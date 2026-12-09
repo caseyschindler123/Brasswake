@@ -450,6 +450,16 @@ test('core and browser share one selection on the exact commit and can start ind
   assert.deepEqual(build.needs,['scope','core','browser']);
   assert.deepEqual(deploy.needs,['scope','build']);
 });
+test('aggregate uses the pinned suite inventory only for scheduled or explicit nonpublishing tests',()=>{
+  const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
+  const checkout=jobs.build.steps.find(step=>step.name==='Check out the validation gate');
+  const gate=jobs.build.steps.find(step=>step.name==='Require scope, core and every selected browser profile');
+  assert.equal(checkout.with.ref,
+    "${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source && !inputs.publish)) && needs.scope.outputs.candidate || github.sha }}");
+  assert.equal(jobs.deploy.steps.find(step=>step.name==='Check out source for live verification').with.ref,'${{ github.sha }}');
+  assert.equal(gate.env.BW_SOURCE,'${{ needs.scope.outputs.candidate }}');
+  assert.match(gate.run,/if \[ "\$\(git rev-parse HEAD\)" != "\$BW_SOURCE" \]; then[\s\S]*exit 1[\s\S]*fi[\s\S]*node game\/test\/release-gate\.js/);
+});
 test('required browser shards cross all profiles and keep independent evidence and fail-closed aggregation',()=>{
   const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
   const {browser,build}=jobs,{matrix}=browser.strategy;

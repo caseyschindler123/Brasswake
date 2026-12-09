@@ -23,7 +23,7 @@ const Landscape = (() => {
     return {x,y,r,species,stage,key,fallbackKey,
       scale:(.9+hash(x,y,274)*.2)*(r===6?.87:1),width:.91+hash(x,y,275)*.18,
       flip:hash(x,y,276)<.5,phase:hash(x,y,277)*Math.PI*2,
-      grove,biome,bird:stage>1&&r!==6&&hash(x,y,278)<.045};
+      grove,biome};
   }
   const family=(region,biome)=>biome>=1&&biome<=8?biome:biome===9?3:biome===10?7:region||1;
   function build(m) {

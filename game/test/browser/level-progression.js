@@ -695,7 +695,6 @@ test('level progression · a gated item and an intact scroll retain unique owner
   await openHouse(page,'death-house');
   await control(page,'farmhome').click();
   await sheet(page).getByRole('button',{name:/^Plot 0,0/}).click();
-  await sheet(page).getByRole('button',{name:'Harvest',exact:true}).click();
   await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
   await page.evaluate(()=>{__bw.Q.farmRoll=0;});
   await page.locator('#enc #sql').fill('SELECT -1');
@@ -775,7 +774,6 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   await enter(page,1);
   const submission=async key=>{
     await plot(key);
-    await sheet(page).getByRole('button',{name:'Harvest',exact:true}).click();
     const sql=await page.evaluate(()=>__bw.Q.task.sql);
     const query=page.locator('#enc');
     await query.locator('#sql').fill(sql);

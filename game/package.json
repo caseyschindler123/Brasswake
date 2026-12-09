@@ -12,6 +12,7 @@
     "test:ui": "node test/run-ui.js",
     "test:dungeons": "node test/dungeon-expeditions.js",
     "test:paths": "node test/path-playthroughs.js",
+    "test:balance": "node test/balance/run.cjs",
     "test:regional-hunts": "node test/balance/two-region.cjs",
     "test:live": "node test/live.js",
     "verify": "node test/verify.js",

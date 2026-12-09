@@ -1,0 +1,423 @@
+{
+  "sourceRelease": "66fdd516c1f1567a266e970bd5fbfb7294b2f2b9",
+  "reviewed": "2026-12-08",
+  "revision": "transparent-v2",
+  "decisions": [
+    {
+      "id": "fish-channel-herring",
+      "name": "Channel Herring",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.channel-herring.webp",
+      "sourceSha256": "b6ce8934a2a8298827db273bd819242fb25447b8edff553aedf9649edcf8b7b5",
+      "imageSha256": "115baeb94050144fa3673310e5ae01479e514245292d803074438e578dfa5e9d"
+    },
+    {
+      "id": "fish-common-dab",
+      "name": "Common Dab",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.common-dab.webp",
+      "sourceSha256": "48ba5c183ee713622485ea9194cb2218c5a9dea304fd982a082178d217220f6f",
+      "imageSha256": "ae37337babf9aad4a83120ed6be36915385c1223c4ba8eaf8389acebea651c5b"
+    },
+    {
+      "id": "fish-shoal-smelt",
+      "name": "Shoal Smelt",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.shoal-smelt.webp",
+      "sourceSha256": "6ebc9ae97c73f5f9c700cb1343a502648fa959e9c755623d13ca8ace06fe33ee",
+      "imageSha256": "572743cdded1ecfd52214847d1ae1e75426e726c6614b44a56738589d64c7f02"
+    },
+    {
+      "id": "fish-harbor-sprat",
+      "name": "Harbor Sprat",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.harbor-sprat.webp",
+      "sourceSha256": "50ecbddd70506088d13266e984022ca785a740a87a7b279f4b3e2c40f68d7fb7",
+      "imageSha256": "a51dc8398e61982dc36a272b64647f3c6044565ef6f588815f26e5f597b13568"
+    },
+    {
+      "id": "fish-dock-perch",
+      "name": "Dock Perch",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.dock-perch.webp",
+      "sourceSha256": "afa8ce68dfd59909729a706134467d055ba6ac4d75f8372a38057d55da68b131",
+      "imageSha256": "1646de0f9e7b13a59fa4636b3b3a1fc42ce6e0a57d30a67d82799f4fa7c72c06"
+    },
+    {
+      "id": "fish-sea-bass",
+      "name": "Sea Bass",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.sea-bass.webp",
+      "sourceSha256": "439cf8b95954b4b24758add067d89d6603faf91990052494d19e8546bffab013",
+      "imageSha256": "61eca5ccd53cc4050ef4dad3e7c117041b94ffc623d4f97481a7d4c71d4a3be5"
+    },
+    {
+      "id": "fish-brass-scaled-wrasse",
+      "name": "Brass-scaled Wrasse",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.brass-scaled-wrasse.webp",
+      "sourceSha256": "e5483a4933f6e3ce72de8149a43229f34381dcb8327f4c512162ace832b49bcf",
+      "imageSha256": "75ad2d659b9d5f862f8cdd72f2caed13b6c9b5eb5772584f61e7e583a408379a"
+    },
+    {
+      "id": "fish-mud-minnow",
+      "name": "Mud Minnow",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.mud-minnow.webp",
+      "sourceSha256": "62ea4f9b072ac6e6bfc05b01244578fef329032d6c7f0c0729ff1e0e609bc012",
+      "imageSha256": "7534c4495e7ab6aed8632361219fbd26dbde9ff3879d5fb09ace65664c007ec8"
+    },
+    {
+      "id": "fish-marsh-pike",
+      "name": "Marsh Pike",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.marsh-pike.webp",
+      "sourceSha256": "e14f46f3b3dc28b68e5134d2a09fed73f3b0013f9ac08ef2a2ac0e7be76e3195",
+      "imageSha256": "fb2990c8a804720385252f4188967a99d4ee4205669e7453066ee2860f3f92d4"
+    },
+    {
+      "id": "fish-stream-dace",
+      "name": "Stream Dace",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.stream-dace.webp",
+      "sourceSha256": "e26b9c77760347e3d824be545d1d71b9a90b04fac250c7aa65263057f72d1c11",
+      "imageSha256": "6191e2a8a0a46f334ed5f9e668d558b87530b1e8433791cd069381db79dca08c"
+    },
+    {
+      "id": "fish-golden-rudd",
+      "name": "Golden Rudd",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.golden-rudd.webp",
+      "sourceSha256": "fe6acd5fa587914dd42e46093932b3ed6ecaaf4f6be29e9a54746e796a2acf14",
+      "imageSha256": "7ffbc6551fe5ca6cf9e0c75d3451f0d7a90e180ae43086b38abcfd3a4ddbf5ea"
+    },
+    {
+      "id": "fish-fell-trout",
+      "name": "Fell Trout",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.fell-trout.webp",
+      "sourceSha256": "24671b66237dee655bf606d8e87da1cfac454a59a9e0e6a5f585e2c9674cb494",
+      "imageSha256": "525c2811f89306980e463309233a50f0adb687ab485d73958842d7b4dabaf170"
+    },
+    {
+      "id": "fish-river-roach",
+      "name": "River Roach",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.river-roach.webp",
+      "sourceSha256": "f328d7db3368772cfe7d786fa03ab46475e5fc81ba93f60842162fdcc703cb26",
+      "imageSha256": "4de65dba6bf19494429fc1964c2ab5411dc90a239a667a4765af76b4a4458dec"
+    },
+    {
+      "id": "fish-ferry-bream",
+      "name": "Ferry Bream",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ferry-bream.webp",
+      "sourceSha256": "ee82f719fda5fbf9cc235d88174175605928579731f3510fe71cee3057081eea",
+      "imageSha256": "8d254a8941632eb8d2cf2f92cb05af65a3aa4c535428b232e4e2d13fedcfbaf5"
+    },
+    {
+      "id": "fish-great-pike",
+      "name": "Great Pike",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.great-pike.webp",
+      "sourceSha256": "873b62f462b2705e32da99abd08bdddf9f89eef76edde5daeb7419c9bee93e80",
+      "imageSha256": "bb0ac1b00b48153f933d415300f4eb0a077974fc18000b23b8554cd0c9edf7d3"
+    },
+    {
+      "id": "fish-old-whiskers",
+      "name": "Old Whiskers",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.old-whiskers.webp",
+      "sourceSha256": "acacbe3f860bcb5259a0e65b9d14e5ece50599222431f78e9bbc77f016adc06f",
+      "imageSha256": "32d174d79d9b5d845ea879f32decc776150f6f1c35f7c7e54f37e8ca1cdec7ab"
+    },
+    {
+      "id": "fish-ash-loach",
+      "name": "Ash Loach",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ash-loach.webp",
+      "sourceSha256": "ad2836fefbac710088eaa5631b87dd663bde8395f919e65d54e3566b47571f91",
+      "imageSha256": "e9d02bba776e1f451db62911defce9ebb268f76e56b16fb5fbf4801867edaee8"
+    },
+    {
+      "id": "fish-cinder-perch",
+      "name": "Cinder Perch",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.cinder-perch.webp",
+      "sourceSha256": "8ea9e6d0ee4b376270ada85381530fc03a9c2dd07548fc952373016ebbb99977",
+      "imageSha256": "1b1eddbe358e18b03a11b150de792d8024e474e77386ef49edc4009180664e5b"
+    },
+    {
+      "id": "fish-furnace-trout",
+      "name": "Furnace Trout",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.furnace-trout.webp",
+      "sourceSha256": "3298aab760ef6740105b5065baf3fb1c271d254b5a832169aec8c13037396fe5",
+      "imageSha256": "8a52dfabc739c4fedeb80f19e307eea59d861404d3eeff9e0f2c0521c99ab92d"
+    },
+    {
+      "id": "fish-ember-koi",
+      "name": "Ember Koi",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ember-koi.webp",
+      "sourceSha256": "653d2faa9143149137bbafd9e496b47804492f81d4c49908392a22caa6983791",
+      "imageSha256": "0c45d24ff070d01a3595261d410e49929c9be631cc5942fbca6e136b9b696db7"
+    },
+    {
+      "id": "fish-blind-cavefish",
+      "name": "Blind Cavefish",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.blind-cavefish.webp",
+      "sourceSha256": "7cb92a3649e0ff6b2806ff75709df59ff1a32aa0e168e1369e44520c835a3dfe",
+      "imageSha256": "7d056489bf6533a28728bdb9e18919ccadd097e1df09c9012eb41ee514e5fdf5"
+    },
+    {
+      "id": "fish-pale-loach",
+      "name": "Pale Loach",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.pale-loach.webp",
+      "sourceSha256": "799a3ca8cf2d9a47138389e83d0ef03e473f38f98fa2b2bac9d174c80fbd8f14",
+      "imageSha256": "0c89b514ca344eaa01229e6103470630f1fb81673b77588f8004217448e596bd"
+    },
+    {
+      "id": "fish-lantern-eel",
+      "name": "Lantern Eel",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.lantern-eel.webp",
+      "sourceSha256": "ada157a00d9bffc433f52f4dc745eb19d741a2e8b52c05ffd71adc85c9a0e2d5",
+      "imageSha256": "f4e48ebdfac5b51ecacc7146a6c1108b683d7d3c2d1bdf9e8092d9186bf74e1a"
+    },
+    {
+      "id": "fish-glimmerfin",
+      "name": "Glimmerfin",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.glimmerfin.webp",
+      "sourceSha256": "d2e7070ecd77200cfa60e316d4387e82fe904fcab7e2202633316a362ece03a4",
+      "imageSha256": "345440addff3a326408aea2ab3c89d03aa3bb771bb9b122dc8655db7f4b9c73c"
+    },
+    {
+      "id": "fish-ice-smelt",
+      "name": "Ice Smelt",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ice-smelt.webp",
+      "sourceSha256": "cf52e328713ba7f4ac0f4118ff665edfeeb4df8012e036a1090704020b82d68f",
+      "imageSha256": "f23f0a652694a8af9b84ac904caa6dc55db28babdcf0af3744e5cb5700864d25"
+    },
+    {
+      "id": "fish-snow-char",
+      "name": "Snow Char",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.snow-char.webp",
+      "sourceSha256": "e1f5da8aa79809f09705c342e587522c9a80520e2569c1f9c3602bc65476f7ac",
+      "imageSha256": "2c169667db8d3d98282aedf84b9d3af4db9b86019526def72cefe6321b55c112"
+    },
+    {
+      "id": "fish-frost-salmon",
+      "name": "Frost Salmon",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.frost-salmon.webp",
+      "sourceSha256": "0a27ca1bf1f5f59efda6af724f14763e9cb31650795b5b0dd25981a405dfab98",
+      "imageSha256": "1619424f8e104c0edbd7f1a53ec7aaf0363d8d360d2215a25d8b384a4821f7e9"
+    },
+    {
+      "id": "fish-glacier-ghostfish",
+      "name": "Glacier Ghostfish",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.glacier-ghostfish.webp",
+      "sourceSha256": "c6716c16859e0463b89e418564d99a6b738ab0a342bf77034cd2300eace0e664",
+      "imageSha256": "61c35b476fb8c250ac27f4e84b2207dcf0d15138358fe04b35fad149cef15ea6"
+    },
+    {
+      "id": "fish-ink-minnow",
+      "name": "Ink Minnow",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ink-minnow.webp",
+      "sourceSha256": "5931448655de46d0b6579e41eef06332cd27053e14e06a45761689624a618d14",
+      "imageSha256": "1e5a053bef31a37fbcaf5135a6865b5a5fd2737e093b3a81eac7811d1cc4b185"
+    },
+    {
+      "id": "fish-paper-carp",
+      "name": "Paper Carp",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.paper-carp.webp",
+      "sourceSha256": "7e0d1042e71bc4620cdda3247f87dabd873dd0fc1fd2ebcac52b4ed2d9dbec8f",
+      "imageSha256": "80877e2661edff796bd4787f3e144307d8bb56cbef40cce741087e96b935d234"
+    },
+    {
+      "id": "fish-scholars-sturgeon",
+      "name": "Scholar’s Sturgeon",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.scholars-sturgeon.webp",
+      "sourceSha256": "00745ff3f460841d9aaea4bf03226517ad7d021761de948a42b291200e1dd8cb",
+      "imageSha256": "ca4377dcc50dcb1c316477b2633897d62719280c1035467116967c80f4635909"
+    },
+    {
+      "id": "fish-the-footnote",
+      "name": "The Footnote",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.the-footnote.webp",
+      "sourceSha256": "995f722d7b7d5b8bccc440130188c37d803308d252da6fc93e9f19b0dbc23d59",
+      "imageSha256": "c25fa9e15d1453d97af72007eb3e12b752dcece47d01a860264eb140977108a3"
+    },
+    {
+      "id": "fish-three-spined-stickleback",
+      "name": "Three-spined Stickleback",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.three-spined-stickleback.webp",
+      "sourceSha256": "a212294d21c3b59d4f61f7e9aa7834e640b24cee195185891c7bd11821eeda73",
+      "imageSha256": "55334df49df3029261e7620f897668cd09d0a061d26f28d1c4f0cf6dbe5c5001"
+    },
+    {
+      "id": "fish-tench",
+      "name": "Tench",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.tench.webp",
+      "sourceSha256": "541b96d77d54c3a040bf18c91ffa67e6c2997ea1df7a3fcdc916522775cb5bec",
+      "imageSha256": "1bd67430c02474944d845ea840b9e31b828acf9573db1f7feda536028c39bdef"
+    },
+    {
+      "id": "fish-crucian-carp",
+      "name": "Crucian Carp",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.crucian-carp.webp",
+      "sourceSha256": "f2682f36b8228157ebaa2303c3beb6e7cb8a2c5b508b8d2b6e6381c28c410ebf",
+      "imageSha256": "54f3e44e2b2802bd6a39cf7a0b08c9ab9ae2968b05abf0705a6ed3f02fae6b7a"
+    },
+    {
+      "id": "fish-atlantic-mackerel",
+      "name": "Atlantic Mackerel",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.atlantic-mackerel.webp",
+      "sourceSha256": "8f20dc6b6f4c826fb378a6e11fe379294c6a7f8f87a57f68701aadc4a4c581bc",
+      "imageSha256": "bdb8d34712b1f019b11f15b9e45a4a7384bb7cc8479a3ce984bba4cc3826adb6"
+    },
+    {
+      "id": "fish-blue-whiting",
+      "name": "Blue Whiting",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.blue-whiting.webp",
+      "sourceSha256": "805126465016e5d683712643667a432a85d3d274d7654863ed89eb43eea8710f",
+      "imageSha256": "0b5c15a714943fedebeaed9ff606e276db07dfe2b80d2a876af0ae113babb118"
+    },
+    {
+      "id": "fish-porbeagle",
+      "name": "Porbeagle",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.porbeagle.webp",
+      "sourceSha256": "7158aecd6f4e7d7bec51fdf2f78415736cd1161dfce293dafb40cdb3e463f7c5",
+      "imageSha256": "a5e9e192a598644a51c4474eef6d3a3d4ca112d0317ca989acd0289ae28f3cae"
+    },
+    {
+      "id": "fish-european-flounder",
+      "name": "European Flounder",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.european-flounder.webp",
+      "sourceSha256": "a46e0d6abe8385c89bc01597e48ccf3d02e0d84e27e6c16c4eae943a372ff420",
+      "imageSha256": "0d0ca218364b26715455e7fb0e95be2211cc425bf49b590035fcff9394edf6dc"
+    },
+    {
+      "id": "fish-thinlip-mullet",
+      "name": "Thinlip Mullet",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.thinlip-mullet.webp",
+      "sourceSha256": "a1f2c0b49bd5d1f7744b524934983c32e15218f0db7f4d52a9fc3ba51ea1f0dc",
+      "imageSha256": "8de1d3e8128ba1469e10de0a0d878406a5f80eb480a219e61a93730c1bfa6d75"
+    },
+    {
+      "id": "fish-brown-trout",
+      "name": "Brown Trout",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.brown-trout.webp",
+      "sourceSha256": "b3b6ae06ecd3ccb817278bbd4b52f00966938d6151899dd169351273e0df6ee7",
+      "imageSha256": "49400049314fd3039f87db4f7cbd06c1a1a370e594b301e0582bd536954d9a86"
+    },
+    {
+      "id": "fish-bullhead",
+      "name": "Bullhead",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.bullhead.webp",
+      "sourceSha256": "86e73507c89dd5f5891f690a51c5a8c20ee22e693c4d117bea42a0b4e5ae86c7",
+      "imageSha256": "c267e7d92d87eaf009ade6901796cec58470b25d6e5d6d0fe12c9b6d9ad0ef24"
+    },
+    {
+      "id": "fish-barbel",
+      "name": "Barbel",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.barbel.webp",
+      "sourceSha256": "6eb60f7a3fefbc9fd6c3e3afd818f074fa6eaff5ea6e87e0d86d580b5e4256b7",
+      "imageSha256": "217dc5cbe66724ee22b1b01a7e35eff22a5fb6f1a698eb70485dbb45c517fec5"
+    },
+    {
+      "id": "fish-grayling",
+      "name": "Grayling",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.grayling.webp",
+      "sourceSha256": "8becd9ec46da5814c5550566fa96d3b43c0532365ff5db0c4fab91d152a12255",
+      "imageSha256": "188a18ba55d86f47c6d0dde739274a3c7c229c8b1d8a846f15c6597341a17cde"
+    },
+    {
+      "id": "fish-brook-lamprey",
+      "name": "Brook Lamprey",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.brook-lamprey.webp",
+      "sourceSha256": "ceb81d9b09e8be2f1943e9dc77e2f26be230e6865e366508da099f9351b89f18",
+      "imageSha256": "ac780a57cd64a131361232a4c53b3b898885418966bdb0133538268e397f7a47"
+    },
+    {
+      "id": "fish-copper-pollock",
+      "name": "Copper Pollock",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.copper-pollock.webp",
+      "sourceSha256": "4d0702d5961656ea142046e7368243bf92af23dfc2889f1cebcef29243c5a581",
+      "imageSha256": "46621c1d248c36cc26f31153ee746a8994b665171ec9593746c0dfbc1a713e69"
+    },
+    {
+      "id": "fish-ballan-wrasse",
+      "name": "Ballan Wrasse",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.ballan-wrasse.webp",
+      "sourceSha256": "c9a4831d70fce58842c9caf83c56c05927990489e769ccda912c42b31b7b6d09",
+      "imageSha256": "74f3d8aa1afcc5cddb56befac553da04242c3a15a9b76c1571e499180ae61584"
+    },
+    {
+      "id": "fish-dragonet",
+      "name": "Dragonet",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.dragonet.webp",
+      "sourceSha256": "c27dd9cc2b0640f9f0b897c6bfe4a4439b492a8e2101444c18b1e2fdec0753fb",
+      "imageSha256": "a588d6874d7b2c688e96085fba461edc08ab5250e9af4c480f3e1aed67cab736"
+    },
+    {
+      "id": "fish-arctic-cisco",
+      "name": "Arctic Cisco",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.arctic-cisco.webp",
+      "sourceSha256": "a00391a50f242516c11ecfb4f2db02c15f6cbbb17827aeef34b3f98977680442",
+      "imageSha256": "cb51d426376d3888a83c88db9c0d6ab7c6f17b9d221a41945a1f8aaaa59a0ac5"
+    },
+    {
+      "id": "fish-lake-whitefish",
+      "name": "Lake Whitefish",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.lake-whitefish.webp",
+      "sourceSha256": "2db30002eb0f32f84adb30d4bba168c886dd5ded31ed8f7323f425583982582c",
+      "imageSha256": "18e5b665c9e974c670ad0939422f6817d3eab51fb211d99ac4bbd70af215d34a"
+    },
+    {
+      "id": "fish-lantern-halibut",
+      "name": "Lantern Halibut",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.lantern-halibut.webp",
+      "sourceSha256": "e5920405c281ec7de3e36acdf1cf406f08f094bb0c0d2bf83c3f7c9cea8ebe73",
+      "imageSha256": "1a0f86b4cfa9450706e23a6d3e2eb484f685a03ff8b579274ab573b2bd4e1829"
+    },
+    {
+      "id": "fish-black-scabbardfish",
+      "name": "Black Scabbardfish",
+      "decision": "approved",
+      "source": "game/art/field-guide/fish.black-scabbardfish.webp",
+      "sourceSha256": "4bbf5a25ec28559a85bfbc668781a118b2dc3bbffed965326a147050211f4a24",
+      "imageSha256": "b8230d0b4918d43048a710d16d29da6515263b441b66a806e16bd81cc7de685f"
+    }
+  ]
+}

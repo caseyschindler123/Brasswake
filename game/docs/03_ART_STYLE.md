@@ -319,7 +319,7 @@ The Marigold uses the diagonal town projection and the painted three-master’s 
 
 The timber-side correction shipped December 8. Hosted Chromium captures at 390 × 720 and 1280 × 800 show the rescue rope over the rail and the clear gangplank opening. [Verified release](RELEASE_HISTORY.md#marigold-timber-sides)
 
-The earlier overhead artwork remains reproducible from `arttools/prologue_prompts.json` and `arttools/prologue_art_inputs.json`. The pinned `arttools/prologue_art.py` process packs it as `game/art/ship/deck.webp` and `src/artship.js`. Historical rendering evidence is in [Release History](RELEASE_HISTORY.md).
+The earlier overhead artwork remains reproducible from `arttools/prologue_prompts.json` and `arttools/prologue_art_inputs.json`. Run `arttools/prologue_art.py` to replay it in `work/archived-prologue-art/` or another archive directory. The original arrival, rescue and dock-crowd illustrations remain available as source art for historical review. [Release History](RELEASE_HISTORY.md)
 
 ## Living places and actor readability
 
@@ -348,6 +348,15 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-08. Root distinct painted forage cels in the world and show four painted growth stages on owned plots. Use the same root anchor on both world projections and keep the nursery recognisable as a teaching bed. [World plant artwork and verification](plans/2026-12-08-painted-world-plants.md)
+
+- 2026-12-08. Casey approved the exact Atlantic Sailfish and Yellowfin Tuna PNGs for both catch and guide. The guide may also reuse the existing Bellwater Tench catch PNG. Reference the same packed image from both surfaces for each of these species. [Approved sources and SHA-256 hashes](../../arttools/central_lake_shared_fish_sources.json)
+
+- 2026-12-08. Casey approved both illustrations for seven new Central Lake fish. Reuse each approved transparent PNG in the catch panel and its paired transparent WebP in guide lists and entries. The art record identifies each pair by species and file hash. [Central Lake fish art](plans/2026-12-08-central-lake-and-fishing-records.md#transparent-fish-art)
+
+- 2026-12-08. Casey approved the exact 52 Central Lake catch cutouts from the existing species paintings. Keep the catch image distinct from its guide plate so each surface can retain its approved edges, contrast and framing. The Central Lake record lists the packed revisions and remaining planned coverage. [Central Lake fish art](plans/2026-12-08-central-lake-and-fishing-records.md#transparent-fish-art)
+- 2026-12-08. Retire the overhead deck and three superseded arrival and rescue illustrations from the game bundle. Retain their sources and replay receipts. The live Marigold uses the painted three-master atlas.
 
 - 2026-12-08. Outdoor guides resolve species-specific fish, mushroom and forage plates consistently across reports and firsthand records. Creature pages use their matching encounter art. Reid’s nursery dialogue uses Casey’s approved portrait. [Verified release](RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 

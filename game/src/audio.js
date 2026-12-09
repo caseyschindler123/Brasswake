@@ -266,7 +266,7 @@ const Sound = (() => {
   let ctx = null, master = null, muBus = null, fxBus = null, noiseBuf = null, src = () => null, timer = 0;
   const percent = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(PREF) || 'null'); } catch (e) { }
+  try { saved = JSON.parse((typeof PracticeBoot==='undefined' ? localStorage : PracticeBoot.storage).getItem(PREF) || 'null'); } catch (e) { }
   const pref = {
     mu: saved?.mu === 0 || saved?.mu === false ? 0 : 1,
     fx: saved?.fx === 0 || saved?.fx === false ? 0 : 1,
@@ -274,7 +274,7 @@ const Sound = (() => {
     fxVolume: percent(saved?.fxVolume, DEFAULT_VOLUME.fx)
   };
   const level = channel => pref[channel] ? pref[channel + 'Volume'] / 100 : 0;
-  const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch (e) { } };
+  const savePref = () => { try { (typeof PracticeBoot==='undefined' ? localStorage : PracticeBoot.storage).setItem(PREF, JSON.stringify(pref)); } catch (e) { } };
   const buf = {}, order = [], retry = {}, pos = {};
   const musicLoads = new Map(), MUSIC_LOAD_LIMIT = 2;
   let cur = null, want = null, pending = null, cueId = null, cueDeadline = 0;

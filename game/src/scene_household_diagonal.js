@@ -26,7 +26,6 @@
     [2,3,1,2],[1,2,1,3],[0,3,2,1],[0,1,0,1],
   ];
   const householdCatalogWalls='estates/catalog-walls.webp';
-  const householdCatalogPlants='estates/catalog-plants.webp';
   const householdCatalogInterior='estates/catalog-interiors.webp';
   const householdWallCells={1:0,3:1,16:2,6:3,17:3};
   const householdFittingCells={f4_bed:0,f4_rtable:1,f4_stool:2,f4_chest:3,f4_shelf:4,f4_bench:5};
@@ -1531,20 +1530,20 @@
     return true;
   }
   function householdCropLayers(e,list,left,top) {
-    const pr=tallyView.project,early=e.stage<2;
-    const cell={oats:early?0:1,carrot:early?2:3,clover:4,pear:5,barley:6,glassbell:7}[e.crop];
-    const authored=householdCatalogCell(householdCatalogPlants,cell,4,96);
-    const image=authored||e.obj.c;
-    const scale=[.10,.14,.184,.221][e.stage]??.221;
+    const pr=tallyView.project;
+    const nursery=e.kind==='farmnursery';
+    const scale=nursery ? .24 : .23;
     let bounds;
     // Follow the two soil grooves, leaving a visible strip between the rows.
-    const offsets=e.crop==='pear'?[[.5,.5]]:[[.27,.39],[.73,.61]];
+    const offsets=nursery?[[.20,.35],[.50,.48],[.80,.61]]:
+      e.crop==='pear'?[[.5,.5]]:[[.27,.39],[.73,.61]];
     for(const [i,[a,b]] of offsets.entries()){
+      const image=nursery&&i===1?FarmArt.render('oats',0):e.obj.c;
       const salt=((e.x*11+e.y*7+i*13)%11-5)/100;
       const x=e.x+a+salt,y=e.y+b-salt/2,[px,py]=pr(x,y);
       const size=scale*(1+salt*2.6);
-      const widthRatio=e.crop==='pear'?1:.76;
-      const w=image.width*size*widthRatio,h=image.height*size,ox=px-w/2,oy=py-h*(authored?.97:.875);
+      const w=image.width*size,h=image.height*size;
+      const ox=px-FarmArt.anchor[0]*size,oy=py-FarmArt.anchor[1]*size;
       list.push([x+y,null,g=>{
         g.save();g.imageSmoothingEnabled=true;
         if((e.x+e.y+i)%2===0){g.translate(px*2,0);g.scale(-1,1);}

@@ -1,5 +1,19 @@
 # Earned regional campaigns
 
+For the released level and XP system, use the [progression release balance replay](progression-release.md). The creature combat tools below test encounter routes and mechanics. Results drawn from archived characters describe their recorded loadouts and source revision.
+
+For a custom matchup, paired build comparison, action trace or two-hour hunt, use [Custom combat studies](matchups.md).
+
+## Fishing market controls
+
+Run the finite-route check from the repository root with Node 24.
+
+~~~powershell
+node game/test/balance/fishing-market.cjs --out work/fishing-market.json
+~~~
+
+The replay uses the current checkout’s quote and catch rules with a bounded captured route fixture. It covers starter, expert, optimized local tackle, same-day exhaustion, fresh regions and date rollover. Omit the output option for console results only. The [December 8 study](../../docs/studies/2026-12-08-fishing-market.md) records the matched comparison, inputs and native receipt checks.
+
 ## Whole-world creature combat acceptance
 
 Run these commands from the repository root with Node 24. Build the revision you want to measure, then set `$env:BW_TEST_PORT = '31902'` and run `node game/test/server.js` in a separate terminal. Capture current geometry and spawns from that build. Replay using the same checkout so the snapshot and runtime rules stay paired. Node uses the browser combat callbacks, as in the campaign studies below.
@@ -32,9 +46,9 @@ checkpoint for regions 3, 5 and 7 and records the input hashes. It carries
 the equipment and resources from those checkpoints into the encounter.
 Use the browser movement and dungeon component checks for native input, fog, stair transitions and recovery. Use `npm run test:dungeons` from `game/` for continuous first-to-last-floor expedition evidence after prepared entry. Neither field replays nor prepared browser entry measure what a new player earns before the dungeon.
 
-## Regional campaign runs
+## Historical use-based regional campaigns
 
-Run the estate balance studies on the selected code with a common seed block:
+Reproduce the estate balance studies from their recorded pre-level checkout using a common seed block. The commands and results below preserve that study’s practice-based rules. For current progression pacing and eligible XP, use the linked level-era replay above.
 
 ```powershell
 node game/test/balance/two-region.cjs 12 8 160 1729 work/estate-casual.jsonl --regions=8 --workbench --hunt-style=casual

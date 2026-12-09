@@ -1,6 +1,6 @@
 # Combat progression, the economy and house purchase
 
-**November 29, 2026 · Planned · Implementation and release pending**
+**Historical proposal from November 29, 2026.** The pending work and use-based awards below describe the original design checkpoint. Current character progression uses [levels and point allocation](../02_GAMEPLAY.md#4-characters-skills-and-paths).
 
 This build owns combat progression, ordinary gold and equipment drops, deed pricing, house purchase and placement. Its handoff is an owned, placed home in the selected world. The [standalone profession plan](2026-11-29-farm-professions-technical-spec.md) owns all farm interfaces and seed integration. The [combined design](2026-11-29-farming-harvesting-and-taming.md) records regional balance assumptions.
 

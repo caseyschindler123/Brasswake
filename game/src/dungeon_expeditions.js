@@ -120,21 +120,24 @@ const DungeonExpeditions = (() => {
     8: [['bronze', 'Bronze records door', 'Use the records door'], ['records', 'Staff records grille', 'Take the staff stair'], ['permit', 'Wire-glass permit door', 'Pass through the permit door'], ['charter', 'Charter-vault door', 'Use the charter door']]
   };
   const plan = (r, f) => plans[r]?.[f] || (f === 3 ? deep[r] : undefined);
-  const records = {
-    2: ['Lockkeeper’s work list', {work:['bank','status','mark']}, "CREATE TABLE work(bank,status,mark); INSERT INTO work VALUES ('west','closed','Split pole'),('east','ready','Net post'),('east','inspection due','Three notches');", "SELECT mark FROM work WHERE bank='east' AND status='inspection due'", 'Find the east-bank crossing whose inspection is due.', 'Three notches', 'The crossing is marked with three notches. Look for the same mark beside the cache route.'],
-    3: ['Burial roll', {burials:['company','grave']}, "CREATE TABLE burials(company,grave); INSERT INTO burials VALUES ('Stag','S1'),('Stag','S2'),('Bear','B1'),('Bear','B2'),('Bear','B3');", 'SELECT company, COUNT(*) FROM burials GROUP BY company', 'Both companies were allotted three graves. Count the recorded graves per company to see which is missing one.', 'Stag', 'The Stag company has two recorded graves. Look for a stag carving by the unmarked grave.'],
-    4: ['Runner’s sightings', {sightings:['trail','creature'],markers:['trail','mark']}, "CREATE TABLE sightings(trail,creature); INSERT INTO sightings VALUES (1,'crawler'),(2,'none'),(3,'widow'); CREATE TABLE markers(trail,mark); INSERT INTO markers VALUES (1,'Blue reed'),(2,'Double knot'),(3,'Long thread');", "SELECT mark FROM sightings JOIN markers USING(trail) WHERE creature='none'", 'Join sightings to markers to find the trail with no creatures reported.', 'Double knot', 'A double knot marks the quieter route. Follow the matching thread.'],
-    5: ['Damper maintenance ledger', {service:['damper','serviced','mark']}, "CREATE TABLE service(damper,serviced,mark); INSERT INTO service VALUES ('main','200-04-02','Red plate'),('return',NULL,'Copper notch'),('exhaust','200-04-08','White plate');", "SELECT damper, COALESCE(serviced,'unserviced') AS last_service, mark FROM service", 'Show each damper and its mark. Use COALESCE to identify the one with no service date.', 'Copper notch', 'The return damper has no service date. Find the copper notch beside its control.'],
-    6: ['Expedition observations', {outward:['peg','mark'],returns:['peg']}, "CREATE TABLE outward(peg,mark); INSERT INTO outward VALUES (1,'Twin quartz'),(2,'Empty lamp hook'),(3,'Square peg'); CREATE TABLE returns(peg); INSERT INTO returns VALUES (1),(3);", 'SELECT mark FROM outward WHERE NOT EXISTS (SELECT 1 FROM returns WHERE returns.peg=outward.peg)', 'Find the outward survey marker with no return reading.', 'Empty lamp hook', 'The survey stopped at an empty lamp hook. Look for it on the dry approach.'],
-    7: ['Cistern inspections', {checks:['span','visit','reading']}, "CREATE TABLE checks(span,visit,reading); INSERT INTO checks VALUES ('Bell post',1,4),('Bell post',2,1),('Double-cut post',1,5),('Double-cut post',2,5);", 'SELECT span, reading, LAG(reading) OVER (PARTITION BY span ORDER BY visit) AS previous FROM checks', 'Use LAG to compare visits on each span. Look for the span with two readings of five.', 'Double-cut post', 'The span marked with a double cut has two readings of five. Check its maintenance crossing.'],
-    8: ['Split shelf catalogue', {returns:['mark','room'],charters:['mark','room']}, "CREATE TABLE returns(mark,room); INSERT INTO returns VALUES ('Green mark','Reading hall'),('Red mark','Permit desk'); CREATE TABLE charters(mark,room); INSERT INTO charters VALUES ('Red mark','Permit desk'),('Copper diamond','Service shelves');", 'SELECT mark,room FROM returns UNION SELECT mark,room FROM charters', 'Combine both catalogues with UNION to recover the service shelves’ mark.', 'Copper diamond', 'The copper diamond identifies the service shelves. Look for that device in the passage.']
+  const practiceStations = {
+    2: ['Crossing rail', 'filter', 'cartography', 'Three notches are cut into the rail beside the crossing.', 'The rail takes your weight.'],
+    3: ['Stone weight', 'group', 'healing', 'A stag is carved into the stone beside the path.', 'The stone holds steady.'],
+    4: ['Trail cord', 'join', 'carpentry', 'A double knot hangs beside the quieter passage.', 'The cord pulls tight.'],
+    5: ['Damper handle', 'coalesce', 'smith', 'You can see a copper notch beside the return damper.', 'The handle moves freely.'],
+    6: ['Lamp hook', 'exists', 'inscription', 'An empty hook juts from the wall beside the dry approach.', 'The hook holds against your pull.'],
+    7: ['Crossing post', 'lag', 'arms', 'A post with two cuts stands beside the maintenance crossing.', 'The post stops rattling.'],
+    8: ['Shelf brace', 'union', 'carpentry', 'A copper diamond is set into the stone beside the service shelves.', 'The brace seats flush.']
   };
+
   function recordFor(r) {
-    const item=records[r];
-    if(!item)return null;
-    const [title,cols,script,sql,ask,value,clue]=item;
-    return {title,cols,script,value,clue,task:{kind:'read',learningPrepared:true,ask,sql,
-      ret:'The record’s rows',tables:Object.keys(cols),kw:['SELECT'],tip:ask}};
+    const station = practiceStations[r];
+    if (!station) return null;
+    const [title,concept,profession,visible,outcome] = station;
+    return {title,visible,outcome,get task() {
+      const curriculum = typeof ProfessionCurriculum === 'undefined' ? require('./profession_curriculum.js') : ProfessionCurriculum;
+      return {...curriculum.practiceForm(concept,profession,r,r),learningPrepared:true};
+    }};
   }
   const size = p => [p.map[0].length * SCALE, p.map.length * SCALE];
   const passable = t => t === DRY || t === CROSSING;

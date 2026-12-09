@@ -14,20 +14,22 @@ function* tiles(x,y,w,h) {
 }
 
 test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occupied town and harbour', () => {
-  assert.deepEqual(geography.city(1), [294,909,346,944]);
+  const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
+  assert.deepEqual(geography.city(1),[...tile(294,909),...tile(346,944)]);
   const expected = [
-    [300,922,10,6],[313,923,7,5],[329,922,13,7],[300,935,12,9],[315,936,14,7],
-    [323,949,7,7],[332,936,6,4],[340,936,6,5],[314,911,7,5],[323,910,8,7],
-    [314,901,12,8],[300,909,5,4],[307,909,5,4],[334,910,5,4],[341,910,5,4],
+    [300,922,10,6],[313,923,7,5],[332,922,13,7],[300,935,12,9],[313,936,14,7],
+    [323,949,7,7],[332,936,6,4],[340,936,6,5],[314,911,7,5],[322,910,8,7],
+    [314,901,12,8],[300,909,5,4],[307,909,5,4],[335,910,5,4],[341,910,5,4],
     [300,953,13,9],[320,970,12,9],[284,989,11,8]
   ];
-  assert.deepEqual(town.buildings.map(b=>[b.x,b.y,b.w,b.h]),expected);
+  assert.deepEqual(town.buildings.map(b=>[b.x,b.y,b.w,b.h]),expected.map(([x,y,w,h])=>[...tile(x,y),w,h]));
   assert.equal(town.buildings.flatMap(b=>b.doors).length,26);
   assert.equal(town.buildings.flatMap(b=>b.levels).length,24);
   const occupied = new Set(), streets = new Set();
   for (const b of town.buildings) {
     for (const [x,y] of tiles(b.x,b.y,b.w,b.h)) {
       assert.ok(!occupied.has(key(x,y)),b.name+' overlaps at '+key(x,y));
+      assert.equal(geography.inlandWater(x,y),false,b.name+" intersects the river");
       occupied.add(key(x,y));
     }
   }
@@ -35,7 +37,7 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
   for (const {path} of town.spurs) for (const point of path) streets.add(key(...point));
   for (const point of streets) assert.ok(!occupied.has(point),'Street enters lot at '+point);
   for (const [,x,y] of town.fixtures) streets.delete(key(x,y));
-  const queue = [[310,931]], reached = new Set([key(...queue[0])]);
+  const queue = [tile(310,931)], reached = new Set([key(...queue[0])]);
   for (let i=0; i<queue.length; i++) for (const [dx,dy] of steps) {
     const x=queue[i][0]+dx, y=queue[i][1]+dy, next=key(x,y);
     if (!streets.has(next) || reached.has(next)) continue;
@@ -47,6 +49,9 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
     for (let i=0; i<d.span; i++) {
       assert.ok(reached.has(key(d.out[0]+(d.side==='S'?i:0),d.out[1]+(d.side==='E'?i:0))),b.name+' '+d.use);
     }
+  }
+  for (const [x,y] of [[994,2121],[995,2121],[980,2134],[981,2134]]) {
+    assert.equal(geography.inlandWater(x,y),false,`grounded riverfront apron at ${x},${y}`);
   }
 });
 

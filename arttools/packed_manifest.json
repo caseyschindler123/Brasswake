@@ -2197,6 +2197,15 @@
     ]
   },
   {
+    "path": "art/farm/plants.webp",
+    "size": 637846,
+    "sha256": "628020ebcbab18d18f30ea1b6cff724c10dae0ce4f65da816ab87289cbefae4d",
+    "dimensions": [
+      960,
+      768
+    ]
+  },
+  {
     "path": "art/field-guide/fish.arctic-cisco.webp",
     "size": 22514,
     "sha256": "a00391a50f242516c11ecfb4f2db02c15f6cbbb17827aeef34b3f98977680442",
@@ -2209,6 +2218,15 @@
     "path": "art/field-guide/fish.ash-loach.webp",
     "size": 25432,
     "sha256": "ad2836fefbac710088eaa5631b87dd663bde8395f919e65d54e3566b47571f91",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.atlantic-blue-marlin.webp",
+    "size": 24332,
+    "sha256": "e1c09843b9335ac5fc154a4c04fa6dc9a6c815f99454b8fe7f2c9faa06c5383d",
     "dimensions": [
       352,
       352
@@ -2245,6 +2263,15 @@
     "path": "art/field-guide/fish.black-scabbardfish.webp",
     "size": 19754,
     "sha256": "4bbf5a25ec28559a85bfbc668781a118b2dc3bbffed965326a147050211f4a24",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.blackfin-tuna.webp",
+    "size": 33870,
+    "sha256": "448018c53270b029c217ad27badfabb286bfda080f0b509cc46f5ffa7d89b1aa",
     "dimensions": [
       352,
       352
@@ -2326,6 +2353,15 @@
     "path": "art/field-guide/fish.common-dab.webp",
     "size": 25820,
     "sha256": "48ba5c183ee713622485ea9194cb2218c5a9dea304fd982a082178d217220f6f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.common-dolphinfish.webp",
+    "size": 44342,
+    "sha256": "80e461ab5da86f729f6f7f36aec8da79dc26c3aa1115afb236d03194eb374370",
     "dimensions": [
       352,
       352
@@ -2512,6 +2548,15 @@
     ]
   },
   {
+    "path": "art/field-guide/fish.lamplight-char.webp",
+    "size": 37462,
+    "sha256": "bbfdaeea76aed74db35139ea7981078710089bf80bbf5d8b5c99a5ecf83d1ab4",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/field-guide/fish.lantern-eel.webp",
     "size": 21246,
     "sha256": "ada157a00d9bffc433f52f4dc745eb19d741a2e8b52c05ffd71adc85c9a0e2d5",
@@ -2542,6 +2587,15 @@
     "path": "art/field-guide/fish.mud-minnow.webp",
     "size": 27612,
     "sha256": "62ea4f9b072ac6e6bfc05b01244578fef329032d6c7f0c0729ff1e0e609bc012",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.north-atlantic-swordfish.webp",
+    "size": 20516,
+    "sha256": "a2eb44a4a48177456c539841ce9237d1ca12c78d68affd8d1bea14d54d205063",
     "dimensions": [
       352,
       352
@@ -2647,6 +2701,15 @@
     ]
   },
   {
+    "path": "art/field-guide/fish.starwake-sail.webp",
+    "size": 31092,
+    "sha256": "1cf6e822c12c70e98f2bc7dae8bb09e225dc4d85d18d0fe0facaa2cb76267d10",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/field-guide/fish.stream-dace.webp",
     "size": 20956,
     "sha256": "e26b9c77760347e3d824be545d1d71b9a90b04fac250c7aa65263057f72d1c11",
@@ -2695,6 +2758,15 @@
     "path": "art/field-guide/fish.three-spined-stickleback.webp",
     "size": 19080,
     "sha256": "a212294d21c3b59d4f61f7e9aa7834e640b24cee195185891c7bd11821eeda73",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.wahoo.webp",
+    "size": 26126,
+    "sha256": "b1e4a0d527111f7a866135e179952920be4629d61fcb52a360fbb1f82ccba416",
     "dimensions": [
       352,
       352
@@ -3202,6 +3274,1581 @@
     "dimensions": [
       352,
       352
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-0.png",
+    "size": 87705,
+    "sha256": "9ed3c18f2dcac797f816e71af33fff8e917a6af2c31073bd2032997388db23b6",
+    "dimensions": [
+      64,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-1.png",
+    "size": 83883,
+    "sha256": "6b90d6c8abed062c28bd51b9d6ab514551838518620c45a3cb89711d3e890c56",
+    "dimensions": [
+      82,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-2.png",
+    "size": 49300,
+    "sha256": "c7c11a0477c344f38e78cdc4cd7f92f81bac93db9755432b9be24b9d0bc8e52b",
+    "dimensions": [
+      48,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-3.png",
+    "size": 73531,
+    "sha256": "3fa887de26755e14b1bf259dbda473b5d0605ddb387fae36ba24229c9ca9c5c3",
+    "dimensions": [
+      70,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-4.png",
+    "size": 88691,
+    "sha256": "91ff9a8ce3206669eee89dde2a554434a10e48b43a697483b9bc4460cda3cddd",
+    "dimensions": [
+      70,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-5.png",
+    "size": 80169,
+    "sha256": "cb75b87f32a7a2cfe175312bbdae48d839da47a5afb9520c8a700c7ffcba7d61",
+    "dimensions": [
+      76,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-6.png",
+    "size": 51084,
+    "sha256": "c5719c16aff328a57b0358a6812943cfb43a3f96998c4d70218baef5f5a2b9d9",
+    "dimensions": [
+      42,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-knight-7.png",
+    "size": 82747,
+    "sha256": "30c906ddccd1c6debe009e00282315cb7cd63a7fbfa621d2206edfdf33efeec4",
+    "dimensions": [
+      68,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-0.png",
+    "size": 72344,
+    "sha256": "81d6ce83d96f82d4f951d7b08bcfe2f84df5003e9a055b2c9fc62066bc0ba5bb",
+    "dimensions": [
+      58,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-1.png",
+    "size": 76930,
+    "sha256": "288d3f36c4e7857366c798f39dcf4722f79ce90fd09c7bf81b310eb13540810c",
+    "dimensions": [
+      74,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-2.png",
+    "size": 43404,
+    "sha256": "7d40e012187a78e5cd823f7e19908ab541e1ec9ae75ed9778b80778d40371c5f",
+    "dimensions": [
+      46,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-3.png",
+    "size": 68349,
+    "sha256": "a0b9549e2e17139f6b81638cb71707f0dd6adf48d97b61ba2796067038f7448c",
+    "dimensions": [
+      68,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-4.png",
+    "size": 79089,
+    "sha256": "4c3f3fd77af65b6a9d50bcbf559ea3aef8d2040ab31a87c9d35aaf26a6bafbb6",
+    "dimensions": [
+      66,
+      936
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-5.png",
+    "size": 67904,
+    "sha256": "fe67b0f76a2766588917dba191d90c0b9650d78832e4a172298ca3aac37dd8f0",
+    "dimensions": [
+      72,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-6.png",
+    "size": 52816,
+    "sha256": "407a7708698c122401a23e478a402cf353c9ebd7e0b92aefd1afb3d0b62a289a",
+    "dimensions": [
+      42,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-leather-7.png",
+    "size": 83897,
+    "sha256": "06f2b1fac4a5d5df2ceece440bddd63772c9858a5382fbf0ccc730f4a7fac99b",
+    "dimensions": [
+      64,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-0.png",
+    "size": 62766,
+    "sha256": "048728e79de2112c87e691398b8311093bc965624c783355ec723b79d0ad7716",
+    "dimensions": [
+      62,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-1.png",
+    "size": 72270,
+    "sha256": "8374ffd9ba0add7c8051ea07dd73292a25efca62101fc22716b7fd9104e612cb",
+    "dimensions": [
+      78,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-2.png",
+    "size": 42258,
+    "sha256": "b9718a350a319799c1c486dbd2a3b46e8df329b89f2cefd5664e6af13f7c0701",
+    "dimensions": [
+      46,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-3.png",
+    "size": 64718,
+    "sha256": "e3956625e2774761930317d8b1813d7b6a1c416bbb262021733142ec3df68d13",
+    "dimensions": [
+      66,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-4.png",
+    "size": 80856,
+    "sha256": "b21cfa5b9496d9fa088fdc6f8dbc0cfb7f518ae608045f0b14a1f737d39fac95",
+    "dimensions": [
+      68,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-5.png",
+    "size": 75089,
+    "sha256": "a7523436b996969d10372a46afbb899133596e70e2f5ea9f360aa64fabb6a1be",
+    "dimensions": [
+      72,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-6.png",
+    "size": 48109,
+    "sha256": "746d91102b23d3cfe71b23a6a544818f699304cfde136bbc5e5377f3158867ba",
+    "dimensions": [
+      40,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-mail-7.png",
+    "size": 77539,
+    "sha256": "66b8b844928c5c6fa79b76a580438f3a3fb963f99d1b6ea38dff4d7a0f698edb",
+    "dimensions": [
+      68,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-0.png",
+    "size": 77128,
+    "sha256": "e39b2beafb735e4b38ce2051a3bd0ec8524ff63409ba2304adf2264cc00e73f1",
+    "dimensions": [
+      64,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-1.png",
+    "size": 77838,
+    "sha256": "de81d6609bcb141ba67a559533d3bb07f5b5c32607e1a198ea91b4c98f65d241",
+    "dimensions": [
+      74,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-2.png",
+    "size": 47671,
+    "sha256": "a9118bb3d52e816c6e81ecc1590223c8dbe9215d239a9e863b773d9fa922045b",
+    "dimensions": [
+      46,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-3.png",
+    "size": 77637,
+    "sha256": "4a5dbff2964b037498ea5851f1eb497023236b0ab95d66cf08b503901961f993",
+    "dimensions": [
+      66,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-4.png",
+    "size": 84570,
+    "sha256": "f8c1522bc551fb40c2fe7f9a2deb41842c2216a7851f62339e0fd1e745fc4608",
+    "dimensions": [
+      68,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-5.png",
+    "size": 82191,
+    "sha256": "f12c34e126f3591373aa6eae4a7630a9d35c342db47c01b0354209b2c2283094",
+    "dimensions": [
+      76,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-6.png",
+    "size": 51606,
+    "sha256": "a9c30bf98cf5b3705d91ec2eb7a1c97896c60d0ccb0d8976390168e857f246e9",
+    "dimensions": [
+      42,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-plate-7.png",
+    "size": 79253,
+    "sha256": "d61c7eec859afb63af1fe1e0037325e69cce4bc1cf130a5bb4b8f12c7e672570",
+    "dimensions": [
+      68,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-0.png",
+    "size": 83827,
+    "sha256": "62192a738af39feb33ffae68d6bb475577d486b5093f37da22009843bdb1d6e1",
+    "dimensions": [
+      64,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-1.png",
+    "size": 83945,
+    "sha256": "71857ce43fc61cbf4fd69c970f4c2737e99b2eb6d4a7ce972dfb4d03d509b284",
+    "dimensions": [
+      80,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-2.png",
+    "size": 51413,
+    "sha256": "3459c8d3934ddc4656704155b6cfba959d6c8a8e342b03f4d292cd36fafd1d26",
+    "dimensions": [
+      54,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-3.png",
+    "size": 68342,
+    "sha256": "3ac4e79b5de54fffcb7a0d7662d380a5fc2bb153f755ef847a4c67dd2f505165",
+    "dimensions": [
+      72,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-4.png",
+    "size": 77423,
+    "sha256": "4f3afb84f560f83ef73a21133e23f493ab93cccdf67229ddd6da3c21e090d9a3",
+    "dimensions": [
+      70,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-5.png",
+    "size": 81111,
+    "sha256": "238f4b1ac9bfff04a51a61f689c450c8894ba06f2634a30c268f3fa6f1af2ed8",
+    "dimensions": [
+      74,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-6.png",
+    "size": 53981,
+    "sha256": "dc0824774fe72cbc83b9977cd5da91619d014b6baa7cc0e73834012072e544fd",
+    "dimensions": [
+      48,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-robe-7.png",
+    "size": 63123,
+    "sha256": "c2628029b9feb1407f649dc707afff1f7986236b1e28a3626be0fac9ce541f79",
+    "dimensions": [
+      68,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-0.png",
+    "size": 78983,
+    "sha256": "f3c20c1a8a7b5ad5a57e9c21bb4ff91d91591e47ccd4c626974c09adedd60c7d",
+    "dimensions": [
+      58,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-1.png",
+    "size": 73633,
+    "sha256": "f4c3d2730959bcc0326e47c727d36c3fb5923cec742b47ffbf6af5973a1fc095",
+    "dimensions": [
+      70,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-2.png",
+    "size": 42599,
+    "sha256": "cf4af136f2a015b73e351dd13adcbe9af57d9dffa63ba547c5b00f7c6bcac3bf",
+    "dimensions": [
+      46,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-3.png",
+    "size": 65098,
+    "sha256": "1cb20f8686d4beac14d6a1988afde9dae2a486d3253532d925e410b242d1f871",
+    "dimensions": [
+      66,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-4.png",
+    "size": 81121,
+    "sha256": "f4b7dc27709d5fdde950e6974df5ec7f5b666903da2c3a3fb3bad80add6415ec",
+    "dimensions": [
+      64,
+      948
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-5.png",
+    "size": 73680,
+    "sha256": "c9d645634cca0dfb52496fc58d6a51a9274403fefdbd29608a162c6ef85f905f",
+    "dimensions": [
+      70,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-6.png",
+    "size": 48230,
+    "sha256": "638e8971c0e76924b100b8f45f1ff3c0eb6603a54793214467f87e410e6020bf",
+    "dimensions": [
+      40,
+      960
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-man-tunic-7.png",
+    "size": 74344,
+    "sha256": "8f59d926fb54cd44f122e15c059c8449b787e1c0b50d6234df994ff171f6f5dd",
+    "dimensions": [
+      64,
+      972
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-0.png",
+    "size": 74841,
+    "sha256": "00371d577f4845909903bb06b4e63d6ebd7c28a32c5166a3b626e55d16c9aa2c",
+    "dimensions": [
+      58,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-1.png",
+    "size": 69294,
+    "sha256": "a9941861530e18681d6a9ec06deb42b151dad8e7d695ea31ece861daaef649e0",
+    "dimensions": [
+      72,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-2.png",
+    "size": 47872,
+    "sha256": "b1174e5f85a5fa51d0bb6a712e5150794b820d20677525e9c6b0af31d2ec818e",
+    "dimensions": [
+      46,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-3.png",
+    "size": 61757,
+    "sha256": "93c8c7d887e3ee274e204de8f42379b7a1cfd15f475ef0b5a620545d641a5b3e",
+    "dimensions": [
+      64,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-4.png",
+    "size": 77928,
+    "sha256": "9c3db5ea49145368b3fe0c84b720a8e5a1cb1c2a9b6869ac6aa66964b2265e05",
+    "dimensions": [
+      64,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-5.png",
+    "size": 82068,
+    "sha256": "4a36e69ebf24ccbc6cca04ebb8b7fd274cfbc23060805dfa9735cc4e15cc0a2d",
+    "dimensions": [
+      70,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-6.png",
+    "size": 51933,
+    "sha256": "78739d07b5f1d00b630536600f33cb7b97c70ebabe9fbdc54cb4fd6d655ff7bf",
+    "dimensions": [
+      42,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-knight-7.png",
+    "size": 65553,
+    "sha256": "4106fcce938e592dc9b27d5cad2701145472e68f9ba6018df599393f0f72d225",
+    "dimensions": [
+      62,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-0.png",
+    "size": 66803,
+    "sha256": "ef240500cb9bae7480a5d77146c5b28fd2dcd54625c8ff23f2fa6783e21cd360",
+    "dimensions": [
+      58,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-1.png",
+    "size": 69272,
+    "sha256": "55e7707772f148f35544607caabc6d7cf048ce2076c863e829e10d1486ffd89d",
+    "dimensions": [
+      70,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-2.png",
+    "size": 47766,
+    "sha256": "9b9b237bef7da89036bfc24cefb0b3e198e538ea6ba92575b0cc6c917e301a9b",
+    "dimensions": [
+      46,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-3.png",
+    "size": 67619,
+    "sha256": "3aa3ea5f0c6dc007d5be76a0142c9e91a22d7cfd84cc7471cb78b06d65add59b",
+    "dimensions": [
+      66,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-4.png",
+    "size": 73272,
+    "sha256": "11ac11f268497a673104e52f66c773b01179c8d073a059b55b2c5409769ffd9a",
+    "dimensions": [
+      64,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-5.png",
+    "size": 70666,
+    "sha256": "6ff8c285672d873bbefa7c30f867ae3428966f57a20b8105c9a83b6564462bd1",
+    "dimensions": [
+      70,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-6.png",
+    "size": 49950,
+    "sha256": "46fd1aed15caab7ef88aa5d823a563b7fc3689ec1c36eb18edc2ff9251d4d2a0",
+    "dimensions": [
+      42,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-leather-7.png",
+    "size": 68405,
+    "sha256": "587ccfda7a47590a40a97d93e632795af444f3f4b773c0cb7d6fdebab4aad973",
+    "dimensions": [
+      62,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-0.png",
+    "size": 70919,
+    "sha256": "6391a1a15d797d3a7e8d9fd069af92b98afb1edecc700bfbbf78d9ef02d3e182",
+    "dimensions": [
+      56,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-1.png",
+    "size": 67593,
+    "sha256": "338a56af5068d76bf5f20348482d138ea7989e452766680fcfded70ae07ff165",
+    "dimensions": [
+      70,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-2.png",
+    "size": 47892,
+    "sha256": "cb720e43dd7410c3e79664387a5243ad7279aeec91094f76ccd4263d9956bc04",
+    "dimensions": [
+      44,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-3.png",
+    "size": 65103,
+    "sha256": "cfcbc92bf3cd538e4db86adcb3a3e667b9776220a582bf600f85861901e6d23f",
+    "dimensions": [
+      62,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-4.png",
+    "size": 69878,
+    "sha256": "b3a8613b3ca508f7d4b047950e9b15ff9d808358e9af58e83029a80988251164",
+    "dimensions": [
+      60,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-5.png",
+    "size": 69411,
+    "sha256": "2084ef3122622400657c25eb195e75d043cfaa7018a91accba38cc035a70b94a",
+    "dimensions": [
+      66,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-6.png",
+    "size": 53146,
+    "sha256": "7473359077675618fc6775494e87b6e9af1741869057fbca6d62abc98eaebba2",
+    "dimensions": [
+      40,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-mail-7.png",
+    "size": 69011,
+    "sha256": "116c9cfa5f6295283c7ed4fea10eb92de5b55b0de5f16d207d119083171d91a3",
+    "dimensions": [
+      60,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-0.png",
+    "size": 75360,
+    "sha256": "cfc16b29b6cfadb2a7d2df6a2d4de04fa607e128c5c95cd45906546af5200f58",
+    "dimensions": [
+      58,
+      936
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-1.png",
+    "size": 71223,
+    "sha256": "f52b2b554737adb8f10e3a209dbe2543c35643c9fdc91d99cc41777ce8e05181",
+    "dimensions": [
+      68,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-2.png",
+    "size": 47220,
+    "sha256": "b584b68788b232bd498c5a4c8108a58ccdbc7ac204a57532ac45e8e5ac88422f",
+    "dimensions": [
+      46,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-3.png",
+    "size": 69235,
+    "sha256": "3ecf779019f473c94811ade16344e417381fbdfb4b6fa478297c3992bb0019c1",
+    "dimensions": [
+      68,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-4.png",
+    "size": 81570,
+    "sha256": "a5d2916ad88652199651dfed07853f55e89b6059a397642709766d90df74881a",
+    "dimensions": [
+      64,
+      888
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-5.png",
+    "size": 81308,
+    "sha256": "429007775a6092ca9788a93b592a5633d110de047d516b19e75d808348bf3f4a",
+    "dimensions": [
+      72,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-6.png",
+    "size": 53535,
+    "sha256": "57933ca27a8b72726fb5a87f9667a1f8770e5a7046b5b797216a82135081f0ca",
+    "dimensions": [
+      42,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-plate-7.png",
+    "size": 60405,
+    "sha256": "a87cf925111919e980e8a69b4e8ff2d66dcc4a6a56fa851acdc283ef9acd1a7b",
+    "dimensions": [
+      62,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-0.png",
+    "size": 74029,
+    "sha256": "43322f51331a8ba4489d0f1326d9aed3b3ff7a9912c65a0f5d1bc6b274bd5383",
+    "dimensions": [
+      62,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-1.png",
+    "size": 67198,
+    "sha256": "b25783f550f9a057e6dcda6b3532cd28f620192f3ca174f2341dc5ec8f85498d",
+    "dimensions": [
+      74,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-2.png",
+    "size": 53511,
+    "sha256": "d0f7ff0ddbe8aac8a7975671b7b20c8a0551df7efbea4418426adba0fb7c2ab8",
+    "dimensions": [
+      56,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-3.png",
+    "size": 66889,
+    "sha256": "7cb732ebb7bd14f1a781a0db20552dabd0f40685b6ca1979d2c1d186824813c0",
+    "dimensions": [
+      72,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-4.png",
+    "size": 57192,
+    "sha256": "388a3bf7f26cbc49ec38d048fffa978dd054f98a0ee3bf4cd4d16481fe939acb",
+    "dimensions": [
+      64,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-5.png",
+    "size": 65193,
+    "sha256": "47ad8bc26b3ddd6865a5e1e4b19393f981f069a31d78ef3727c20eb2be7e54dd",
+    "dimensions": [
+      70,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-6.png",
+    "size": 52572,
+    "sha256": "579beedc3b46dc6ce25c83345e066196965f1f1d8c671811157ae1bfed581003",
+    "dimensions": [
+      50,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-robe-7.png",
+    "size": 52610,
+    "sha256": "83ea4ce1a56b38374d747fca3d737e34d033319fde13a48d023a0ce48e604c7c",
+    "dimensions": [
+      62,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-0.png",
+    "size": 70960,
+    "sha256": "9c7f60196d05af5caad1cb5e1e8448e31386e31890e66d1cead80dc1f8dedaec",
+    "dimensions": [
+      54,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-1.png",
+    "size": 65167,
+    "sha256": "a14f9c631f81fc7a452d88e5fc358f5caa496a25b847c36828059594e487a345",
+    "dimensions": [
+      66,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-2.png",
+    "size": 43340,
+    "sha256": "2b0db60ac2e0ac2cca587d863859fdaa9eeeb6c6cfbc104bb13e9f20b0c6e180",
+    "dimensions": [
+      44,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-3.png",
+    "size": 58057,
+    "sha256": "449c01ecf5198752fef5222c703f10cc912e7524537b6b3c6e4393c6165bfe50",
+    "dimensions": [
+      62,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-4.png",
+    "size": 67074,
+    "sha256": "91efc699b2530d5e099e538db22727c7fa740da66c4fe7f1089b0166e5a1f540",
+    "dimensions": [
+      60,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-5.png",
+    "size": 70980,
+    "sha256": "3748c595a865f3bdcbf6ad340c6f83a045c8a003d020510ef7037121d564ed2e",
+    "dimensions": [
+      66,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-6.png",
+    "size": 46710,
+    "sha256": "0b44ac015457c13dde12344edc9331edf1e435db00379a332a667929586a26b1",
+    "dimensions": [
+      40,
+      900
+    ]
+  },
+  {
+    "path": "art/fishing/actions/natural-woman-tunic-7.png",
+    "size": 65718,
+    "sha256": "afd9daad22fb5c0248464f06e54d865bf93e856f6424a06a16799348e1a8411a",
+    "dimensions": [
+      58,
+      912
+    ]
+  },
+  {
+    "path": "art/fishing/arctic-cisco.png",
+    "size": 30862,
+    "sha256": "cb51d426376d3888a83c88db9c0d6ab7c6f17b9d221a41945a1f8aaaa59a0ac5",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ash-loach.png",
+    "size": 30146,
+    "sha256": "e9d02bba776e1f451db62911defce9ebb268f76e56b16fb5fbf4801867edaee8",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/atlantic-blue-marlin.png",
+    "size": 19928,
+    "sha256": "8a3fc9d050b5c78e843e761f6c4fab258de4a8cfe797ccd25b328b31d2b5216f",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/atlantic-sailfish.png",
+    "size": 1282539,
+    "sha256": "d0a126be9b0fbc99399201fb985bdce70470ee8d3628738c016859f63f6f8d6d",
+    "dimensions": [
+      1774,
+      887
+    ]
+  },
+  {
+    "path": "art/fishing/atlantic-mackerel.png",
+    "size": 32455,
+    "sha256": "bdb8d34712b1f019b11f15b9e45a4a7384bb7cc8479a3ce984bba4cc3826adb6",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ballan-wrasse.png",
+    "size": 57164,
+    "sha256": "74f3d8aa1afcc5cddb56befac553da04242c3a15a9b76c1571e499180ae61584",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/barbel.png",
+    "size": 41365,
+    "sha256": "217dc5cbe66724ee22b1b01a7e35eff22a5fb6f1a698eb70485dbb45c517fec5",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/bellwater-tench.png",
+    "size": 1331444,
+    "sha256": "bbff68f484197212be66263dde677b3de69ed3749dc7c55d6dacb849236a3fe7",
+    "dimensions": [
+      1774,
+      887
+    ]
+  },
+  {
+    "path": "art/fishing/black-scabbardfish.png",
+    "size": 20419,
+    "sha256": "b8230d0b4918d43048a710d16d29da6515263b441b66a806e16bd81cc7de685f",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/blackfin-tuna.png",
+    "size": 28236,
+    "sha256": "079482107a41214a3d816f64238012d55c27bdeefe0687b23611dc32967b0097",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/blind-cavefish.png",
+    "size": 47097,
+    "sha256": "7d056489bf6533a28728bdb9e18919ccadd097e1df09c9012eb41ee514e5fdf5",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/blue-whiting.png",
+    "size": 30872,
+    "sha256": "0b5c15a714943fedebeaed9ff606e276db07dfe2b80d2a876af0ae113babb118",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/brass-scaled-wrasse.png",
+    "size": 48281,
+    "sha256": "75ad2d659b9d5f862f8cdd72f2caed13b6c9b5eb5772584f61e7e583a408379a",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/brook-lamprey.png",
+    "size": 22641,
+    "sha256": "ac780a57cd64a131361232a4c53b3b898885418966bdb0133538268e397f7a47",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/brown-trout.png",
+    "size": 42572,
+    "sha256": "49400049314fd3039f87db4f7cbd06c1a1a370e594b301e0582bd536954d9a86",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/bullhead.png",
+    "size": 49337,
+    "sha256": "c267e7d92d87eaf009ade6901796cec58470b25d6e5d6d0fe12c9b6d9ad0ef24",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/channel-herring.png",
+    "size": 37540,
+    "sha256": "115baeb94050144fa3673310e5ae01479e514245292d803074438e578dfa5e9d",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/cinder-perch.png",
+    "size": 51729,
+    "sha256": "1b1eddbe358e18b03a11b150de792d8024e474e77386ef49edc4009180664e5b",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/common-dab.png",
+    "size": 56485,
+    "sha256": "ae37337babf9aad4a83120ed6be36915385c1223c4ba8eaf8389acebea651c5b",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/common-dolphinfish.png",
+    "size": 30237,
+    "sha256": "b530b57d160ea6dade219a8a341be4dbefdd1792efac665d32b21637b01056ed",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/copper-pollock.png",
+    "size": 37677,
+    "sha256": "46621c1d248c36cc26f31153ee746a8994b665171ec9593746c0dfbc1a713e69",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/crucian-carp.png",
+    "size": 51594,
+    "sha256": "54f3e44e2b2802bd6a39cf7a0b08c9ab9ae2968b05abf0705a6ed3f02fae6b7a",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/dock-perch.png",
+    "size": 54680,
+    "sha256": "1646de0f9e7b13a59fa4636b3b3a1fc42ce6e0a57d30a67d82799f4fa7c72c06",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/dragonet.png",
+    "size": 38949,
+    "sha256": "a588d6874d7b2c688e96085fba461edc08ab5250e9af4c480f3e1aed67cab736",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ember-koi.png",
+    "size": 57750,
+    "sha256": "0c45d24ff070d01a3595261d410e49929c9be631cc5942fbca6e136b9b696db7",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/european-flounder.png",
+    "size": 54979,
+    "sha256": "0d0ca218364b26715455e7fb0e95be2211cc425bf49b590035fcff9394edf6dc",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/fell-trout.png",
+    "size": 42395,
+    "sha256": "525c2811f89306980e463309233a50f0adb687ab485d73958842d7b4dabaf170",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ferry-bream.png",
+    "size": 50031,
+    "sha256": "8d254a8941632eb8d2cf2f92cb05af65a3aa4c535428b232e4e2d13fedcfbaf5",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/frost-salmon.png",
+    "size": 39341,
+    "sha256": "1619424f8e104c0edbd7f1a53ec7aaf0363d8d360d2215a25d8b384a4821f7e9",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/furnace-trout.png",
+    "size": 42735,
+    "sha256": "8a52dfabc739c4fedeb80f19e307eea59d861404d3eeff9e0f2c0521c99ab92d",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ghost-eel.png",
+    "size": 28248,
+    "sha256": "0eadb260bffe218e07cd54bcf8128622d5d0d608be4b318b6967079aedf73ec1",
+    "dimensions": [
+      128,
+      128
+    ]
+  },
+  {
+    "path": "art/fishing/glacier-ghostfish.png",
+    "size": 43383,
+    "sha256": "61c35b476fb8c250ac27f4e84b2207dcf0d15138358fe04b35fad149cef15ea6",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/glimmerfin.png",
+    "size": 42803,
+    "sha256": "345440addff3a326408aea2ab3c89d03aa3bb771bb9b122dc8655db7f4b9c73c",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/golden-rudd.png",
+    "size": 50828,
+    "sha256": "7ffbc6551fe5ca6cf9e0c75d3451f0d7a90e180ae43086b38abcfd3a4ddbf5ea",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/grayling.png",
+    "size": 44231,
+    "sha256": "188a18ba55d86f47c6d0dde739274a3c7c229c8b1d8a846f15c6597341a17cde",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/great-pike.png",
+    "size": 38998,
+    "sha256": "bb0ac1b00b48153f933d415300f4eb0a077974fc18000b23b8554cd0c9edf7d3",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/harbor-sprat.png",
+    "size": 29148,
+    "sha256": "a51dc8398e61982dc36a272b64647f3c6044565ef6f588815f26e5f597b13568",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ice-smelt.png",
+    "size": 27317,
+    "sha256": "f23f0a652694a8af9b84ac904caa6dc55db28babdcf0af3744e5cb5700864d25",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/ink-minnow.png",
+    "size": 34532,
+    "sha256": "1e5a053bef31a37fbcaf5135a6865b5a5fd2737e093b3a81eac7811d1cc4b185",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/lake-whitefish.png",
+    "size": 41259,
+    "sha256": "18e5b665c9e974c670ad0939422f6817d3eab51fb211d99ac4bbd70af215d34a",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/lamplight-char.png",
+    "size": 30124,
+    "sha256": "70b081bb713e46aa98e4a027fa55b6ace6d46b7640641545a8798a547376464a",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/lantern-eel.png",
+    "size": 25134,
+    "sha256": "f4e48ebdfac5b51ecacc7146a6c1108b683d7d3c2d1bdf9e8092d9186bf74e1a",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/lantern-halibut.png",
+    "size": 52743,
+    "sha256": "1a0f86b4cfa9450706e23a6d3e2eb484f685a03ff8b579274ab573b2bd4e1829",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/marsh-pike.png",
+    "size": 34327,
+    "sha256": "fb2990c8a804720385252f4188967a99d4ee4205669e7453066ee2860f3f92d4",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/mud-minnow.png",
+    "size": 44391,
+    "sha256": "7534c4495e7ab6aed8632361219fbd26dbde9ff3879d5fb09ace65664c007ec8",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/north-atlantic-swordfish.png",
+    "size": 17759,
+    "sha256": "f64a786e19a8ce76696c424993bd384df4772423677385663336c2fce8b6eecd",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/old-whiskers.png",
+    "size": 39172,
+    "sha256": "32d174d79d9b5d845ea879f32decc776150f6f1c35f7c7e54f37e8ca1cdec7ab",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/pale-loach.png",
+    "size": 27784,
+    "sha256": "0c89b514ca344eaa01229e6103470630f1fb81673b77588f8004217448e596bd",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/paper-carp.png",
+    "size": 54782,
+    "sha256": "80877e2661edff796bd4787f3e144307d8bb56cbef40cce741087e96b935d234",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/porbeagle.png",
+    "size": 38035,
+    "sha256": "a5e9e192a598644a51c4474eef6d3a3d4ca112d0317ca989acd0289ae28f3cae",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/reed-perch.png",
+    "size": 1074154,
+    "sha256": "36faefaa76f6f5f86ceb81bf85d2a6d777ffd4bc82aed5e66d1f2e371905cd09",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  {
+    "path": "art/fishing/river-roach.png",
+    "size": 44571,
+    "sha256": "4de65dba6bf19494429fc1964c2ab5411dc90a239a667a4765af76b4a4458dec",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/sand-goby.png",
+    "size": 11194,
+    "sha256": "3f8b2a728bf05668127133b3b277754a40239543877a3bb0a12f53af3dbc8474",
+    "dimensions": [
+      128,
+      128
+    ]
+  },
+  {
+    "path": "art/fishing/scholars-sturgeon.png",
+    "size": 28976,
+    "sha256": "ca4377dcc50dcb1c316477b2633897d62719280c1035467116967c80f4635909",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/sea-bass.png",
+    "size": 41400,
+    "sha256": "61eca5ccd53cc4050ef4dad3e7c117041b94ffc623d4f97481a7d4c71d4a3be5",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/shoal-smelt.png",
+    "size": 17647,
+    "sha256": "572743cdded1ecfd52214847d1ae1e75426e726c6614b44a56738589d64c7f02",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/snow-char.png",
+    "size": 40745,
+    "sha256": "2c169667db8d3d98282aedf84b9d3af4db9b86019526def72cefe6321b55c112",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-body-pilot-frame-0.png",
+    "size": 5494,
+    "sha256": "7377eb55d3930940dbde34e7a65f4f87baf038a532052eeea1a35eb32f675da7",
+    "dimensions": [
+      31,
+      66
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-body-pilot-frame-1.png",
+    "size": 5630,
+    "sha256": "40a5f5d1485b72aabd674faec4c360045a4592e48511a2f97f0663914ae82018",
+    "dimensions": [
+      33,
+      66
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-body-pilot-frame-2.png",
+    "size": 5774,
+    "sha256": "fbbde2deaee5dea757d6bfaf0e5facbd0d83cb4d72b3e9f0c503253dabef3447",
+    "dimensions": [
+      43,
+      67
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-body-pilot-frame-3.png",
+    "size": 5695,
+    "sha256": "75d956fa41d84d0d465712e086697875df774f2102c0736727e8121b3851386f",
+    "dimensions": [
+      45,
+      65
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-0.png",
+    "size": 4995,
+    "sha256": "ba6878c1539fadf1efc53087b542b5c690c06eb76a82cbc6d5172418d0e2780d",
+    "dimensions": [
+      31,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-1.png",
+    "size": 4941,
+    "sha256": "5bd5ce800d32eb29ab9d03655f449afb16f9c402fb537a8eaed61ea27fbf432d",
+    "dimensions": [
+      31,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-2.png",
+    "size": 5201,
+    "sha256": "b51203270e2bb3775c5a291eea823efa584c9d71ca2dcca0ea7a1ace4c1f08f8",
+    "dimensions": [
+      33,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-3.png",
+    "size": 5472,
+    "sha256": "504bd7bdae62be14a58a2732aa1e5fbe51107a16d65e2eca910cd2d7f6a03537",
+    "dimensions": [
+      38,
+      65
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-4.png",
+    "size": 5370,
+    "sha256": "ff5dbb1353918c747cc2ec40b0c4951f13b5a109806ae03f26f635d8a52ceb5c",
+    "dimensions": [
+      34,
+      65
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-5.png",
+    "size": 5082,
+    "sha256": "b4680030bddfde86642c2c44ce37a06de0f4d43f4f26ec3a55800a1812903b63",
+    "dimensions": [
+      33,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-6.png",
+    "size": 5091,
+    "sha256": "9efa63bd1b8ea7c0a7ee2f888438ee658bf1237f5b372cf72b108359cd813528",
+    "dimensions": [
+      33,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/rod-pilot/fishing-continuity-frame-7.png",
+    "size": 5085,
+    "sha256": "36b1406c76c1924bd99d71a7ffb5b3167d9789d3aba31f30e756dbb56d3011da",
+    "dimensions": [
+      32,
+      64
+    ]
+  },
+  {
+    "path": "art/fishing/split-cane-pilot.png",
+    "size": 24577,
+    "sha256": "ebcabc62725776872175e2fc573266e287f32820cf60e9d9c7c124fa140dfbed",
+    "dimensions": [
+      543,
+      66
+    ]
+  },
+  {
+    "path": "art/fishing/starwake-sail.png",
+    "size": 24418,
+    "sha256": "724d9f98965e3eeb0cabe189064f143f5724c97622b13d00df30b77c52932eb0",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/stream-dace.png",
+    "size": 34997,
+    "sha256": "6191e2a8a0a46f334ed5f9e668d558b87530b1e8433791cd069381db79dca08c",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/sun-carp.png",
+    "size": 17420,
+    "sha256": "41716ae87c61f4df89aef02a9892bfd800764ae3f4f90622ab2a5d4f38b28411",
+    "dimensions": [
+      128,
+      128
+    ]
+  },
+  {
+    "path": "art/fishing/tench.png",
+    "size": 50955,
+    "sha256": "1bd67430c02474944d845ea840b9e31b828acf9573db1f7feda536028c39bdef",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/the-footnote.png",
+    "size": 35629,
+    "sha256": "c25fa9e15d1453d97af72007eb3e12b752dcece47d01a860264eb140977108a3",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/thinlip-mullet.png",
+    "size": 39723,
+    "sha256": "8de1d3e8128ba1469e10de0a0d878406a5f80eb480a219e61a93730c1bfa6d75",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/three-spined-stickleback.png",
+    "size": 30997,
+    "sha256": "55334df49df3029261e7620f897668cd09d0a061d26f28d1c4f0cf6dbe5c5001",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/wahoo.png",
+    "size": 20720,
+    "sha256": "0b0fb286832b1d9003afc4dba48e9e11568ad11612dab19299f36df450257833",
+    "dimensions": [
+      256,
+      160
+    ]
+  },
+  {
+    "path": "art/fishing/yellowfin-tuna.png",
+    "size": 1404611,
+    "sha256": "311ed1eabc55ead6a505b1e04e4184e9f161a7a561e098a2455d93efa36a95ca",
+    "dimensions": [
+      1774,
+      887
     ]
   },
   {
@@ -17997,12 +19644,435 @@
     ]
   },
   {
-    "path": "art/ship/deck.webp",
-    "sha256": "a5f59ae48691caea361feb29a836e3d034f9fc02f7f5ff67d1bc366a85e47279",
-    "size": 213306,
+    "path": "art/skiff/far-mask.png",
+    "size": 6289,
+    "sha256": "373055f6abd54846bcdec42fafe7d9da44407e09cc8b2b9dae10a2fbbf2294b3",
     "dimensions": [
-      480,
-      1454
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/far.png",
+    "size": 54801,
+    "sha256": "2922b1714124b854e1103763fabe9b260501ab7c614e2442e1ea762d3604d28e",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/heading-1-mask.png",
+    "size": 8927,
+    "sha256": "f42bef8df9b0f36a169f95552b07fcc1b374c76a4637406b97b10bc7c69d8836",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-1.png",
+    "size": 96618,
+    "sha256": "634fe89ae1b82a13c2767410c2f2a3eb05fa747d8b26493d8726a67a4a35be2c",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-2-mask.png",
+    "size": 10368,
+    "sha256": "6a36282aaf3cc90d1d1d88b47c35d3bd89ad1640fcbe9c249f5d98d45e2753bb",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-2.png",
+    "size": 99268,
+    "sha256": "96540ab9a177b12ede365f75ef6fb8ad1548598ea4d267bfe9c02fddebbfbd74",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-3-mask.png",
+    "size": 7590,
+    "sha256": "a012035cc31e8b22dfe7d89d8112908d3cb65b062bae1ad77c3f9efe6a13cd19",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-3.png",
+    "size": 71611,
+    "sha256": "6e53379c59f793ad1fe6ee10ce88e3bb972b76322d839cf7aef46a649e6483ea",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-5-mask.png",
+    "size": 8940,
+    "sha256": "ae0a7b7f76755b96c50a8d65e50414199b66e4519dc7e8c7f6889e298d0bf1f1",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-5.png",
+    "size": 95284,
+    "sha256": "97235772f36b6f381d260d557f1554a0f4417200196e2f7ff48f59c66387569e",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-6-mask.png",
+    "size": 9855,
+    "sha256": "1f0b058cc39aa89011457f4485ab10be77ce45008d261d3dc26fcd1a899ebe32",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-6.png",
+    "size": 97568,
+    "sha256": "590e6cdff99bfbeb52961c9f9af9e09717be6cce8f7e614058c647dfd88ad76f",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-7-mask.png",
+    "size": 8142,
+    "sha256": "8e1b8f12723a7be0f6c39104b2a61f78186792f265c2b5f25980e773f1930336",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/heading-7.png",
+    "size": 72733,
+    "sha256": "8f5640d3b57cc2aa0ab1a13b5d16686cd1e69c29a9c39bbe037a17dd09675c5f",
+    "dimensions": [
+      456,
+      336
+    ]
+  },
+  {
+    "path": "art/skiff/near-mask.png",
+    "size": 6130,
+    "sha256": "e0f17c60c34c90744e67c411fb177af98291207dcc61572d3cd7594b236755a2",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/skiff/near.png",
+    "size": 58403,
+    "sha256": "114c1ff2c88f9f1ed753c26b5785b3d36e40f977c4faab1aab2dbb02b0e1eff8",
+    "dimensions": [
+      300,
+      216
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-0-mask.png",
+    "size": 12974,
+    "sha256": "8f509cbb32245e4cc42e3ac48f76081cd1d19e9fde6993b296f09353c17525c3",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-0.png",
+    "size": 111495,
+    "sha256": "f51e42ce2077b96d56fe18d74a1820b707f760ef7b5380c3a32ab5519727531f",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-1-mask.png",
+    "size": 10790,
+    "sha256": "7c57d3ae1941759cdc84f2b80f8d7912b8822efd1ccdc09a278462b59e95e306",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-1.png",
+    "size": 121558,
+    "sha256": "34501186ed9f2a6cc8d8c03ba564b2dd051910e1387fb4b338e7ecbcc57b012b",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-2-mask.png",
+    "size": 12227,
+    "sha256": "a0a79e23cf201f963c41b6e09a7b4edec8589094afad0a49b0e6605441e54607",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-2.png",
+    "size": 113895,
+    "sha256": "ebd9cbb59954874d6d0c653b92205f90ee5f51b5062892cd850347d2d92353b5",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-3-mask.png",
+    "size": 8023,
+    "sha256": "1abbb36548f27a882e63d25344d07a5bec44215831e3bde94fd4ba0feb04844a",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-3.png",
+    "size": 81703,
+    "sha256": "b71e1c3f6f0aedfff60eefe6a6f36e7827d86fd7c3e2727516be5e94744e9bb3",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-4-mask.png",
+    "size": 11852,
+    "sha256": "43f986387d202f1599d5fc47662b99d7e7af3d239f24693f9d8843c5989eb18c",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-4.png",
+    "size": 143262,
+    "sha256": "7b05386040df9e257b285ed8346d699215c6aa29125b1e1f25069c094a26b56b",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-5-mask.png",
+    "size": 10795,
+    "sha256": "8287152f2fc4b0f7038c75291deda46972247efb4259a466562b14e6e70a172a",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-5.png",
+    "size": 124516,
+    "sha256": "d5cf284f992c2e09394e4f6331565c8a3067cb0a309815e22c7ab03242164219",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-6-mask.png",
+    "size": 12760,
+    "sha256": "0237156586c501bd437f2c4f4bca636249602aa4885ff34b8a1b7b274f8a98db",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-6.png",
+    "size": 115785,
+    "sha256": "c41db27d33c29cf56b5dddee3e2066ccd806b9eebc38dfa32aecb7e65b52ac33",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-7-mask.png",
+    "size": 9788,
+    "sha256": "b0d5e59c814f982255e7993e502fb162ec28b4c29be186bdbbdc449d3c82aa38",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/fishing-lugger-7.png",
+    "size": 79385,
+    "sha256": "184717b3ff46143c42385d3b06a360e1e5d5e14a1d6aab436729d819c068ffcd",
+    "dimensions": [
+      464,
+      400
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-0-mask.png",
+    "size": 19344,
+    "sha256": "34cb230c45ed44f2759ae8e6faa1a1eeb29e6e8f5c41a96f2c8614560f9ac854",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-0.png",
+    "size": 219536,
+    "sha256": "865368c81a2173b0f74ef28e4f9d384990de098ffaa3dc086befe97a0f8d94eb",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-1-mask.png",
+    "size": 17420,
+    "sha256": "d755e231d1963bc8a52e306f200b9c9885ebb9befbc3bb6f6d23f077989f6356",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-1.png",
+    "size": 236188,
+    "sha256": "4e4c265807bff1900a17e33ca8c3772309b82aeeb63b70f1a8593a967a9136c5",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-2-mask.png",
+    "size": 20091,
+    "sha256": "3d97d37b604e79a54326e9f698ab0a8eaf7cf3526e2b1eb6e409edb54ef363a6",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-2.png",
+    "size": 222337,
+    "sha256": "02e4c56b1a37749b9eba78e87438fab3bb21da38d11534e4524fb2ef5388ffd5",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-3-mask.png",
+    "size": 13378,
+    "sha256": "091d4a2d293474d17d07ed399b953d2ae49b82a821752cc0915b48a6cbfb5651",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-3.png",
+    "size": 169209,
+    "sha256": "e0591ff3d9eaa9505a9b841395bf026d2aaef1082a8d667a764320c78d781f29",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-4-mask.png",
+    "size": 18594,
+    "sha256": "8dd3f968ff071ce9e04938c0d23cdf5bfd4d4ba538011100ee042f2a4eb90d89",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-4.png",
+    "size": 265609,
+    "sha256": "1ce8b90c1d765a4c7048eb27a45a1f948ac75221e1cb67ac26f96cfa3414f79c",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-5-mask.png",
+    "size": 17447,
+    "sha256": "046a90ebc3d6b597f0ffe544de2ddf6f91cc9df391036e9ce1943a520e9b5344",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-5.png",
+    "size": 236440,
+    "sha256": "e0aa7b55ad05466225d599c32c136296c9ae7160724a48084ac967a528978f91",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-6-mask.png",
+    "size": 19170,
+    "sha256": "195334dc4ecb9bd7b9b12229c05ef8f96f3d3a61d0a7efd8e95db908f5ce43ce",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-6.png",
+    "size": 221152,
+    "sha256": "d1339db1c1ede3090c7aca66d2cee2946d6534df4f7e8803fd89a1c18465eb83",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-7-mask.png",
+    "size": 15563,
+    "sha256": "67a06acd54ba605772bfe67cdda3509dc6a31f5f3afe6af838d1936cf7db0ed7",
+    "dimensions": [
+      696,
+      520
+    ]
+  },
+  {
+    "path": "art/workboats/offshore-boat-7.png",
+    "size": 168752,
+    "sha256": "1764525eeb572ce67f718dff33a405bef21fb321d912b498aaed14d3560d75ea",
+    "dimensions": [
+      696,
+      520
     ]
   },
   {
@@ -18015,36 +20085,9 @@
     ]
   },
   {
-    "path": "art/t/J02.jpg",
-    "size": 245644,
-    "sha256": "89be63cb513de9967b0f0d80365565b6d9efb8e47291708a1bad799834fd8954",
-    "dimensions": [
-      1200,
-      800
-    ]
-  },
-  {
     "path": "art/t/J03.jpg",
     "size": 235256,
     "sha256": "9e3bdfb471857db0665adbda3dcf08dee627ac3b0999a0f0830659fef12281cb",
-    "dimensions": [
-      1200,
-      800
-    ]
-  },
-  {
-    "path": "art/t/J04.jpg",
-    "size": 246043,
-    "sha256": "d150afa62233e9782e481ea8b73457dd64ebbcf6f7669cab0b082602e56f53f1",
-    "dimensions": [
-      1200,
-      800
-    ]
-  },
-  {
-    "path": "art/t/J05.jpg",
-    "size": 226706,
-    "sha256": "429b02a50c316276953a9d80a6438da83b9bc6d83de316a22c78847c044a8669",
     "dimensions": [
       1200,
       800
@@ -18615,6 +20658,150 @@
     "dimensions": [
       384,
       480
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-0-mask.png",
+    "size": 8741,
+    "sha256": "3fa6f01cd0ed261a0702054c557fc9e0e0b9c88100800a959868dda6dad9caf8",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-0.png",
+    "size": 75562,
+    "sha256": "b87a920b627f8c8e493d9a770eb9d60c2018c54f7ad03bf1fde297935173b084",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-1-mask.png",
+    "size": 7060,
+    "sha256": "ec0a98cfd66528a1f22f819b2a2641bb91ff55891dedc07f73fca8d036f49d13",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-1.png",
+    "size": 77395,
+    "sha256": "aab82df71afd5253b256c489a1e1149ca42073bb5292e47460753e4cf03a02e2",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-2-mask.png",
+    "size": 9090,
+    "sha256": "de3256046f8ed95e73c035ee7f1ebe90a41a0095a2db938badd886598ac7a638",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-2.png",
+    "size": 77049,
+    "sha256": "8312aeba51531cb838a84f5bfe63c1b2cef58522f9ef7dd99cd2bc17beb2cf97",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-3-mask.png",
+    "size": 3872,
+    "sha256": "b55dc61fc04f6d4cb87d70edf8d5da7be077cd3f1fc1c823401a044370880673",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-3.png",
+    "size": 58100,
+    "sha256": "8c206dc4c25720854e00b8f8842602a457ef7d113c1bf6f4888ab60131891188",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-4-mask.png",
+    "size": 9150,
+    "sha256": "5e1c8f518c0c9733ed6b55f2ce8f76d4755f6d39fd5eccf9af07e1b74af2eee5",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-4.png",
+    "size": 78842,
+    "sha256": "902b87c1d9c67de0e4d06f80f05bcbf10d3ec70890cb6efb8724e1eed6d7425b",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-5-mask.png",
+    "size": 7079,
+    "sha256": "fbf5ad801eff2c8ea4bdf63b15ac73f9fee5f1c97ddb21aaabd10bbf2da7f13d",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-5.png",
+    "size": 79012,
+    "sha256": "7570d9a98713e612be7cc156f151190d8b9015043cfba3b46080c3f96c722b1e",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-6-mask.png",
+    "size": 8679,
+    "sha256": "b3a4ba8c38d9f6b632f901f8f3f4785e6e66fc4b716a7d4db0ddac6ca1e4920c",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-6.png",
+    "size": 77954,
+    "sha256": "4de9dd570d33f174667da71dbea5973e73de48e4664240f7c46cac9b6ef0fbda",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-7-mask.png",
+    "size": 3854,
+    "sha256": "844a00e54e6eedb65e89769553ce58671799a4c31b4ca14446912443bc1e83f5",
+    "dimensions": [
+      416,
+      264
+    ]
+  },
+  {
+    "path": "art/workboats/riverboat-7.png",
+    "size": 55639,
+    "sha256": "fe555e8d603f83a74dffb3fff40a84abe650110a60a50e20b8680b68d36b330e",
+    "dimensions": [
+      416,
+      264
     ]
   },
   {

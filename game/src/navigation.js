@@ -2,11 +2,9 @@
 const Navigation = (() => {
   const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
-  function create(width, height, walkable, clearStep) {
+  function create(width, height, walkable, clearStep, {diagonal = false} = {}) {
     const size = width * height;
-    // Reuse search memory; short local routes never need to clear the whole world.
-    const generation = new Uint32Array(size), previous = new Int32Array(size), cost = new Uint32Array(size);
-    let search = 0;
+    const pageBits=10,pageSize=1<<pageBits,pageMask=pageSize-1;
     const valid = at => Array.isArray(at) && Number.isInteger(at[0]) && Number.isInteger(at[1])
       && at[0] >= 0 && at[1] >= 0 && at[0] < width && at[1] < height;
     const index = at => at[1] * width + at[0];
@@ -61,19 +59,28 @@ const Navigation = (() => {
         return first;
       }
 
-      if (++search >= 0xffffffff) { generation.fill(0); search = 1; }
-      const startId = index(start), endId = index(goal), usedCrossing = new Map();
-      generation[startId] = search; cost[startId] = 0; previous[startId] = -1;
+      // Zero cost is an untouched tile. Allocate clear pages on demand and release them after routing.
+      const pages=new Map();
+      const startId=index(start),endId=index(goal),usedCrossing=new Map();
+      function store(id, distance, from){
+        const key=id>>pageBits,at=(id&pageMask)*2;
+        let page=pages.get(key);
+        if(!page){page=new Int32Array(pageSize*2);pages.set(key,page);}
+        page[at]=distance+1;page[at+1]=from;
+      }
+      const seenCost=id=>(pages.get(id>>pageBits)?.[(id&pageMask)*2]||0)-1;
+      const parent=id=>pages.get(id>>pageBits)[(id&pageMask)*2+1];
+      store(startId,0,-1);
       push({ id: startId, f: estimate(...start), g: 0 });
       let expanded = 0;
       while (heap.length && expanded < Math.min(size, limit)) {
         const node = pop(), id = node.id;
-        if (node.g !== cost[id]) continue;
+        if(node.g!==seenCost(id))continue;
         expanded++;
         if (id === endId) {
           let boarding = null;
           const path = [];
-          for (let at = id; at >= 0; at = previous[at]) {
+          for (let at = id; at >= 0; at=parent(at)) {
             const edge = usedCrossing.get(at);
             if (edge) {
               boarding = { route: edge.route, side: edge.side };
@@ -81,13 +88,14 @@ const Navigation = (() => {
             } else path.push([at % width, Math.floor(at / width)]);
           }
           path.reverse();
-          return { path, boarding, distance: cost[id] };
+          return { path, boarding, distance: node.g };
         }
-        const x = id % width, y = Math.floor(id / width), step = node.g + 1;
-        function visit(nx, ny, edge) {
+        const x = id % width, y = Math.floor(id / width);
+        function visit(nx, ny, edge, length = 1) {
+          const step = node.g + length;
           const ni = ny * width + nx;
-          if ((generation[ni] === search && cost[ni] <= step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
-          generation[ni] = search; cost[ni] = step; previous[ni] = id;
+          if ((seenCost(ni)>=0&&seenCost(ni)<=step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
+          store(ni,step,id);
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);
           push({ id: ni, f: step + estimate(nx, ny), g: step });
@@ -96,6 +104,13 @@ const Navigation = (() => {
         if (x + 1 < width) visit(x + 1, y);
         if (y > 0) visit(x, y - 1);
         if (y + 1 < height) visit(x, y + 1);
+        if (diagonal) for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+          const nx = x + dx, ny = y + dy;
+          // Like manual piloting, do not squeeze diagonally between blocked
+          // side cells. Charge two cardinal units for the Manhattan estimate.
+          if (nx >= 0 && nx < width && ny >= 0 && ny < height && walkable(nx, y) && walkable(x, ny))
+            visit(nx, ny, null, 2);
+        }
         for (const edge of crossings.get(id) || []) visit(edge.to % width, Math.floor(edge.to / width), edge);
       }
       return null;

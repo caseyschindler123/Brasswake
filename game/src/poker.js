@@ -110,41 +110,9 @@ const Poker = (() => {
     }
     return cnt ? win / cnt : 1 / (opps.length + 1);
   }
-  function mkBot(p, n) { return { p, n, f: zeros(n).map(() => new Uint8Array(1326).fill(1)), tilt: 0, asked: {} }; }
-  function botStart(bot, h, me) { bot.me = me; bot.asked = {}; bot.f.forEach(f => f.fill(1)); if (bot.tilt > 0) bot.tilt--; }
-  function botEnd(bot, h) { if (bot.p.tilt && h.start[bot.me] - h.stack[bot.me] >= 15 * h.bb) bot.tilt = 3; }
-  // the questions an opponent can put to another player's hand. Each is real SQL plus the same count worked out directly.
-  const QS = [
-    { l: 1, mk: () => ({ sql: 'WHERE rank >= 10', f: (a, b) => (R(a) >= 10) + (R(b) >= 10) }) },
-    { l: 1, mk: () => ({ sql: 'WHERE rank = 14', f: (a, b) => (R(a) === 14) + (R(b) === 14) }) },
-    { l: 1, mk: () => ({ sql: 'WHERE rank >= 12', f: (a, b) => (R(a) >= 12) + (R(b) >= 12) }) },
-    { l: 1, mk: () => ({ sql: 'WHERE rank <= 7', f: (a, b) => (R(a) <= 7) + (R(b) <= 7) }) },
-    { l: 2, mk: () => ({ sel: 'COUNT(DISTINCT rank)', sql: '', f: (a, b) => R(a) === R(b) ? 1 : 2 }) },
-    { l: 2, pre: 1, mk: () => ({ sel: 'COUNT(DISTINCT suit)', sql: '', f: (a, b) => SU(a) === SU(b) ? 1 : 2 }) },
-    { l: 2, post: 1, mk: h => { const rs = h.board.map(R); return { sql: 'WHERE rank IN (SELECT rank FROM board)', f: (a, b) => (rs.indexOf(R(a)) >= 0) + (rs.indexOf(R(b)) >= 0) }; } },
-    { l: 2, post: 1, mk: h => { const n = [0, 0, 0, 0]; h.board.forEach(c => n[SU(c)]++); const s = n.indexOf(Math.max.apply(null, n)); return n[s] < 2 ? null : { sql: `WHERE suit = '${SUITS[s]}'`, f: (a, b) => (SU(a) === s) + (SU(b) === s) }; } },
-    { l: 3, post: 1, mk: h => { const m = Math.max.apply(null, h.board.map(R)); return { sql: 'WHERE rank > (SELECT MAX(rank) FROM board)', f: (a, b) => (R(a) > m) + (R(b) > m) }; } },
-    { l: 3, post: 1, mk: h => { const m = Math.max.apply(null, h.board.map(R)); return { sql: 'WHERE rank = (SELECT MAX(rank) FROM board)', f: (a, b) => (R(a) === m) + (R(b) === m) }; } },
-    { l: 3, mk: (h, me) => { const m = Math.max(R(h.hole[me][0]), R(h.hole[me][1])); return { sql: 'WHERE rank > (SELECT MAX(rank) FROM my_hand)', f: (a, b) => (R(a) > m) + (R(b) > m) }; } },
-    { l: 3, post: 1, mk: h => { const ss = h.board.map(SU); return { from: 'your_hand y JOIN board b ON b.suit = y.suit', sql: '', f: (a, b) => ss.filter(s => s === SU(a)).length + ss.filter(s => s === SU(b)).length }; } },
-    { l: 4, post: 1, mk: h => { const rs = h.board.map(R), lo = Math.min.apply(null, rs) - 2, hi = Math.max.apply(null, rs) + 2; return { sql: 'WHERE rank BETWEEN (SELECT MIN(rank) FROM board) - 2 AND (SELECT MAX(rank) FROM board) + 2', f: (a, b) => (R(a) >= lo && R(a) <= hi) + (R(b) >= lo && R(b) <= hi) }; } },
-    { l: 4, pre: 1, mk: () => ({ sql: 'WHERE rank >= 13', f: (a, b) => (R(a) >= 13) + (R(b) >= 13) }) },
-    { l: 4, post: 1, mk: h => { const m2 = h.board.map(R).sort((x, y) => y - x)[1]; return { sql: 'WHERE rank >= (SELECT rank FROM board ORDER BY rank DESC LIMIT 1 OFFSET 1)', f: (a, b) => (R(a) >= m2) + (R(b) >= m2) }; } },
-  ];
-  const qText = q => `SELECT ${q.sel || 'COUNT(*)'} FROM ${q.from || 'your_hand'}${q.sql ? ' ' + q.sql : ''}`;
-  // one question a street, put to one player: whoever bet last, else anyone still in. Weak players ask blunt questions and sometimes fumble the query; strong ones pick the question that splits the most.
-  function ask(bot, h, T) {
-    const lvl = bot.p.sql, me = bot.me, pre = h.street === 0; if (h.out[me]) return null; const cand = []; for (let j = 0; j < h.n; j++) if (j !== me && !h.out[j]) cand.push(j); if (!cand.length) return null;
-    const t = h.agg >= 0 && h.agg !== me && !h.out[h.agg] && rnd() < .7 ? h.agg : cand[Math.floor(rnd() * cand.length)], w = T.pub[t], f = bot.f[t], mine = h.hole[me], dead = mine.concat(h.board);
-    const ent = g => { const d = {}; let s = 0; for (let i = 0; i < 1326; i++) if (f[i] && w[i] > 0 && dead.indexOf(CA[i]) < 0 && dead.indexOf(CB[i]) < 0) { const k = g(CA[i], CB[i]); d[k] = (d[k] || 0) + w[i]; s += w[i]; } let e = 0; for (const k in d) { const p = d[k] / s; e -= p * Math.log2(p); } return e; };
-    const pool = []; QS.forEach((q, i) => { if (q.l > lvl || bot.asked[t + '.' + i] || (q.pre && !pre) || (q.post && pre)) return; const m = q.mk(h, me); if (m) pool.push({ i, m, e: lvl >= 3 ? ent(m.f) : 0 }); });
-    if (!pool.length) return null; let c;
-    if (lvl >= 4) c = pool.reduce((x, y) => y.e > x.e ? y : x); else if (lvl === 3) { const a = pool[Math.floor(rnd() * pool.length)], b = pool[Math.floor(rnd() * pool.length)]; c = a.e > b.e ? a : b; } else c = pool[Math.floor(rnd() * pool.length)];
-    bot.asked[t + '.' + c.i] = 1; const sql = qText(c.m);
-    if (rnd() < [0, .22, .1, .04, 0][lvl]) return { target: t, sql: rnd() < .5 ? sql.replace('FROM', 'FORM') : sql.replace('COUNT(', 'COUNT '), err: true };
-    const ans = c.m.f(h.hole[t][0], h.hole[t][1]); for (let i = 0; i < 1326; i++) if (f[i] && c.m.f(CA[i], CB[i]) !== ans) f[i] = 0;
-    return { target: t, sql, ans };
-  }
+  function mkBot(p, n) { return {p,n,tilt:0}; }
+  function botStart(bot, h, me) { bot.me=me; if(bot.tilt>0)bot.tilt--; }
+  function botEnd(bot, h) { if(bot.p.tilt&&h.start[bot.me]-h.stack[bot.me]>=15*h.bb)bot.tilt=3; }
 
   /* ---------- how an opponent plays ---------- */
   const pickOf = a => a[Math.floor(rnd() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -171,7 +139,7 @@ const Poker = (() => {
       if (lvl === 2) { if (pc < .028 || (pc > .2 && pc < .2 + .012 * bluffK)) return raiseTo(h.cur * 2.3); return pc < Math.min(.3, (.075 + (h.n === 2 ? .22 : 0) + station - p.nit) * 9 / Math.max(7, size)) ? CALL : FOLD; }
       return pc < .022 ? raiseTo(L.maxTo) : pc < .045 + station * .5 ? CALL : FOLD;
     }
-    const st = h.street, board = h.board, opps = []; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opps.push({ w: T.pub[j], f: bot.f[j] });
+    const st = h.street, board = h.board, opps = []; for (let j = 0; j < h.n; j++) if (j !== w && !h.out[j]) opps.push({ w: T.pub[j] });
     let e = equity(hole, board, opps, p.sims || 200) + (rnd() - .5) * 2 * p.noise;
     const made = ev(hole.concat(board)), dr = st < 3 ? draws(hole[0], hole[1], board) : 0, top = Math.max.apply(null, board.map(R));
     if (p.tp && catOf(made) === 1 && (R(hole[0]) === top || R(hole[1]) === top)) e += p.tp;   // falls in love with top pair
@@ -192,20 +160,78 @@ const Poker = (() => {
     return FOLD;
   }
 
-  /* ---------- the tables a read is written against. Richer rooms keep the cards in a shape that takes more SQL to open. ---------- */
-  const row = c => `(${R(c)},'${SUITS[SU(c)]}')`, flat = (n, cs) => `CREATE TABLE ${n} (rank INTEGER, suit TEXT);` + (cs.length ? `INSERT INTO ${n} VALUES ${cs.map(row).join(',')};` : '');
-  const CARDS = () => { const v = []; for (let c = 0; c < 52; c++) v.push(`(${c + 101},${R(c)},'${SUITS[SU(c)]}')`); return `CREATE TABLE cards (card_id INTEGER, rank INTEGER, suit TEXT);INSERT INTO cards VALUES ${v.join(',')};`; };
-  function tables(h, me, guard, names, past, handNo) {
-    const live = []; for (let j = 0; j < h.n; j++) if (j !== me && !h.out[j]) live.push(j); const q = s => `'${s.replace(/'/g, "''")}'`;
-    let s = flat('my_hand', h.hole[me]) + flat('board', h.board), cols = { my_hand: ['rank', 'suit'], board: ['rank', 'suit'] }, note = 'hands holds the cards of every player still in.';
-    const seats = () => { cols.seats = ['seat', 'player']; return `CREATE TABLE seats (seat INTEGER, player TEXT);INSERT INTO seats VALUES ${names.map((nm, j) => `(${j + 1},${q(nm)})`).filter((_, j) => j !== me).join(',')};`; };
-    if (guard === 'keyed') { s += CARDS() + seats() + `CREATE TABLE hands (seat INTEGER, card_id INTEGER);` + (live.length ? `INSERT INTO hands VALUES ${live.map(j => h.hole[j].map(c => `(${j + 1},${c + 101})`).join(',')).join(',')};` : ''); cols.hands = ['seat', 'card_id']; cols.cards = ['card_id', 'rank', 'suit']; note = 'This room files hands by seat and card number. Join hands to cards for rank and suit, and to seats for the name.'; }
-    else if (guard === 'coded') { s += `CREATE TABLE hands (player TEXT, card TEXT);` + (live.length ? `INSERT INTO hands VALUES ${live.map(j => h.hole[j].map(c => `(${q(names[j])},'${name(c)}')`).join(',')).join(',')};` : '') + `CREATE TABLE ranks (code TEXT, rank INTEGER);INSERT INTO ranks VALUES ${RCH.slice(2).split('').map((ch, i) => `('${ch}',${i + 2})`).join(',')};CREATE TABLE suits (code TEXT, suit TEXT);INSERT INTO suits VALUES ${SUITS.map((x, i) => `('${SCH[i]}','${x}')`).join(',')};`; cols.hands = ['player', 'card']; cols.ranks = ['code', 'rank']; cols.suits = ['code', 'suit']; note = "This room writes cards as codes like 'Kd' or 'Ts'. substr(card, 1, 1) is the rank code and substr(card, 2, 1) the suit code."; }
-    else if (guard === 'logged') { const v = []; past.forEach((hd, k) => hd.forEach(x => v.push(`(${handNo - past.length + k},${x[0] + 1},${x[1] + 101})`))); live.forEach(j => h.hole[j].forEach(c => v.push(`(${handNo},${j + 1},${c + 101})`))); s += CARDS() + seats() + `CREATE TABLE deal_log (hand_no INTEGER, seat INTEGER, card_id INTEGER);INSERT INTO deal_log VALUES ${v.join(',')};`; cols.deal_log = ['hand_no', 'seat', 'card_id']; cols.cards = ['card_id', 'rank', 'suit']; note = 'This room keeps one log of every hand dealt tonight. This hand is the highest hand_no. Join to cards and seats.'; }
-    else { s += `CREATE TABLE hands (player TEXT, rank INTEGER, suit TEXT);` + (live.length ? `INSERT INTO hands VALUES ${live.map(j => h.hole[j].map(c => `(${q(names[j])},${R(c)},'${SUITS[SU(c)]}')`).join(',')).join(',')};` : ''); cols.hands = ['player', 'rank', 'suit']; }
-    return { script: s, cols, note };
+  function readForm(guard, street) {
+    const pattern=['check','call','raise','raise','call','fold'];
+    const moves=['call','raise','check','fold'];
+    const target=[moves[street]||moves[0],moves[(street+1)%moves.length]];
+    const markers=['C','R','K','F'];
+    const keyed=moves.map((move,i)=>[i+1,move]);
+    const sample=pattern.map((move,i)=>[i+1,moves.indexOf(move)+1]);
+    const commands=['SELECT','FROM','COUNT(*)','WHERE','IN (','GROUP BY','ORDER BY'];
+    let patterns, from='rehearsal', filter='', instruction='Use the rehearsal.';
+    switch(guard){
+      case 'keyed':
+        patterns={rehearsal:{cols:['sample','signal'],rows:sample},signals:{cols:['signal','move'],rows:keyed}};
+        from+=' JOIN signals USING (signal)';
+        instruction='Join rehearsal to signals on signal.';
+        break;
+      case 'coded':
+        patterns={rehearsal:{cols:['sample','mark'],rows:sample.map(([i,signal])=>[i,markers[signal-1]+'-'+i])},
+          signals:{cols:['code','move'],rows:moves.map((move,i)=>[markers[i],move])}};
+        from+=' JOIN signals ON SUBSTR(rehearsal.mark,1,1) = signals.code';
+        instruction='Join rehearsal to signals. The first character of mark is the signal code.';
+        commands.push('SUBSTR(');
+        break;
+      case 'logged':
+        patterns={rehearsal:{cols:['block_no','sample','signal'],rows:[...sample.map(([i,signal])=>[2,i,signal]),
+          ...keyed.map(([signal],i)=>[1,i+1,signal])]},signals:{cols:['signal','move'],rows:keyed}};
+        from+=' JOIN signals USING (signal)';
+        filter='block_no = (SELECT MAX(block_no) FROM rehearsal) AND ';
+        instruction='Join rehearsal to signals on signal. Use only the highest block_no.';
+        commands.push('MAX(');
+        break;
+      default:
+        patterns={rehearsal:{cols:['sample','move'],rows:pattern.map((move,i)=>[i+1,move])}};
+    }
+    const joined=Object.hasOwn(patterns,'signals');
+    if(joined)commands.push('JOIN','ON');
+    const practiceSetup=Object.entries(patterns).map(([name,{cols,rows}])=>{
+      const declarations=cols.map(column=>column+' '+(['move','code','mark'].includes(column)?'TEXT':'INTEGER'));
+      const values=rows.map(row=>'('+row.map(value=>typeof value==='string'?"'"+value+"'":value).join(',')+')');
+      return `CREATE TABLE ${name} (${declarations.join(',')}); INSERT INTO ${name} VALUES ${values.join(',')};`;
+    }).join(' ');
+    return {
+      id:'poker-form-'+guard+'-'+street,kind:'read',schemaOnly:true,tables:Object.keys(patterns),patterns,practiceSetup,
+      referenceCommands:commands,
+      ask:`${instruction} Show move and its count for '${target[0]}' and '${target[1]}'. Group by move, then sort by move.`,
+      sql:`SELECT move, COUNT(*) FROM ${from} WHERE ${filter}move IN ('${target.join("', '")}') GROUP BY move ORDER BY move`,
+      ret:'move, count',order:[0],...(joined?{must:['join']}:{})
+    };
   }
-  // the regulars. Each plays sound hold'em bent by one or two habits; richer rooms seat players who bend less and ask sharper questions.
+  function readTell({street,moves,names},grade) {
+    if(grade==='wrong')return '';
+    const prior=moves.filter(move=>move.street===street&&move.seat!==0&&move.type!=='fold');
+    const bets=prior.filter(move=>move.type==='raise');
+    const last=bets.at(-1)||prior.at(-1);
+    if(!last)return 'No opponent has made a voluntary move on this street yet.';
+    if(grade!=='correct')return bets.length?
+      'You notice chips going in by choice this street.':'You have seen only checks or calls this street.';
+    const name=names[last.seat], earlier=moves.slice(0,moves.lastIndexOf(last)).filter(move=>move.seat===last.seat);
+    const previous=earlier.at(-1);
+    if(last.type==='raise'){
+      if(previous?.street===street&&previous.type==='check')return name+' checked, then raised when the wager came back around.';
+      if(previous&&['check','call'].includes(previous.type)){
+        return name+' was content to '+previous.type+' before this wager. This time they pushed enough chips forward to '+(last.call?'raise.':'open the betting.');
+      }
+      if(earlier.some(move=>move.type==='raise'))return name+' has put extra chips in more than once this hand.';
+      if(last.stack>0&&last.amount>=last.stack/3)return name+' moved at least a third of their remaining stack into this wager.';
+      return last.call?name+' counted out more than the call.':name+' moved chips forward before anyone else bet.';
+    }
+    if(last.type==='call'&&earlier.some(move=>move.type==='call'))return name+' has matched more than one wager without raising this hand.';
+    if(last.type==='call')return name+' matched the wager and left the rest of their chips in place.';
+    return name+' passed the action without touching their stack.';
+  }
+
   const SOLID = { open: .82, limp: 0, def: .58, tb: .15, agg: 1, bluff: 1, station: 0, nit: 0, chase: 0, tp: 0, tilt: 0, noise: .03, sims: 200, sql: 4 };
   const ARCH = [
     { tag: 'calls too much', open: 1.15, limp: .55, def: .8, tb: .04, agg: .6, bluff: .3, station: .12, chase: .08, tp: .05, noise: .08 },
@@ -222,10 +248,7 @@ const Poker = (() => {
   const ROOM = [{ bb: 2, guard: 'open' }, { bb: 4, guard: 'open' }, { bb: 10, guard: 'open' }, { bb: 20, guard: 'keyed' }, { bb: 50, guard: 'coded' }, { bb: 100, guard: 'logged' }, { bb: 200, guard: 'logged' }, { bb: 500, guard: 'logged' }];
   // the five regulars of a town's room: an archetype's habits, toned down as the stakes rise
   function regulars(r) { const k = 1.2 - r * .09; return SEATS[r - 1].map((a, i) => { const A = ARCH[a], o = { name: NAMES[(r - 1) * 5 + i], tag: A.tag }; for (const key in SOLID) o[key] = A[key] == null ? SOLID[key] : SOLID[key] + (A[key] - SOLID[key]) * k; o.sql = clamp(Math.ceil(r / 2) + (a === 7 ? 1 : 0) - (a === 0 ? 1 : 0), 1, 4); o.tilt = A.tilt || 0; return o; }); }
-  // a read must be one SELECT COUNT(...) and nothing else: the house tells you how many, never which
-  const isCount = sql => /^\s*select\s+count\s*\(\s*(\*|(distinct\s+)?[\w.]+)\s*\)\s*(as\s+\w+\s+)?from\b/i.test(sql);
-
-  return { SOLID, ARCH, ROOM, regulars, ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, ask, decide, tables, isCount, qText, QS, PCT, cls, CA, CB, withRandom(fn, operation) {
+  return { SOLID, ARCH, ROOM, regulars, ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, decide, readForm, readTell, PCT, cls, CA, CB, withRandom(fn, operation) {
     const previous = rnd;
     rnd = fn;
     try { return operation(); } finally { rnd = previous; }

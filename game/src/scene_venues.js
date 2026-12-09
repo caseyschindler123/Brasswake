@@ -317,9 +317,11 @@
       // First-day Odalys and Tamsin keep their original meetings. The other
       // chapter masters receive visitors in their guildhalls.
       if (r !== 1) venueSeat(m, bySlot('guild'), entity('npc', 0), [2,2]);
-      const assignments = [null, ['guild', 'civic'], ['guild', 'civic'], ['guild', 'civic'], ['guild', 'civic'],
-        ['work', 'guild'], ['work', 'civic'], ['civic', 'bank'], ['guild', 'civic']];
-      assignments[r].forEach((slot, j) => venueSeat(m, slot === 'civic' ? civic : bySlot(slot), entity('npc', j + 1), [2, 3]));
+      const assignments = [null, ['guild', 'civic'], ['guild', 'civic'], ['guild', 'civic'], ['civic', 'civic'],
+        ['civic', 'guild'], ['civic', 'civic'], ['civic', 'civic'], ['guild', 'civic']];
+      const stances = {5:[[4,3],[3,2]],6:[[2,3],[4,3]]};
+      assignments[r].forEach((slot, j) => venueSeat(m, slot === 'civic' ? civic : bySlot(slot),
+        entity('npc', j + 1), stances[r]?.[j]||[2 + j, 3]));
       const keeper = venuePosition(m, civic, [2, 2]);
       if (keeper) addEnt(m, { kind: 'folk', r, x: keeper[0], y: keeper[1], venueId: civic.plan.id,
         name: civicSpec.role, sub: civic.name, venueLine: Interiors.civicLines[r],
@@ -431,8 +433,35 @@
     if(b?.slot!=='dojo')return null;
     return buildingContainsPlayer(b)?b:null;
   }
+  function dojoPosition(b, x, y, actor) {
+    if(b.measured)return measuredDojoPosition(b,x,y,actor);
+    const want=dojoAt(b,x,y);
+    const previous=actor && actor.y*world.w+actor.x;
+    const occupied=actor && world.occ.get(previous)===actor;
+    if(occupied)world.occ.delete(previous);
+    try {
+      const reachable=venueReach(world,b);
+      let at=null,distance=Infinity;
+      for(const i of reachable){
+        const xx=i%world.w,yy=Math.floor(i/world.w);
+        if(P.x===xx&&P.y===yy ||
+          b.plan.tiles[(yy-b.y)*b.w+xx-b.x]!==Buildings.FLOOR ||
+          b.plan.doors.some(d=>xx===b.x+d.inside.x&&yy===b.y+d.inside.y))continue;
+        const away=Math.abs(want[0]-xx)+Math.abs(want[1]-yy);
+        if(away>=distance)continue;
+        if(!chartSteps.some(([dx,dy])=>reachable.has((yy+dy)*world.w+xx+dx)&&
+          landmarkStepClear(world,xx+dx,yy+dy,xx,yy)))continue;
+        at=[xx,yy];distance=away;
+      }
+      return at;
+    } finally {
+      if(occupied)world.occ.set(previous,actor);
+    }
+  }
   function dojoActor(b, actor, dynamic=false) {
-    const [x,y]=b.measured?measuredDojoPosition(b,actor.x,actor.y):dojoAt(b,actor.x,actor.y);
+    const at=dojoPosition(b,actor.x,actor.y);
+    if(!at)return null;
+    const [x,y]=at;
     return addEnt(world,{...actor,x,y,r:b.r,venueId:b.plan.id,dojoDynamic:dynamic});
   }
   function dojoRoster(b, fill) {
@@ -453,15 +482,14 @@
       [[x,y],[x+1,y-1]].every(([lx,ly])=>{
         const [xx,yy]=dojoAt(b,lx,ly),index=yy*world.w+xx;
         if(P.x===xx&&P.y===yy||world.occ.has(index)||world.solid[index])return false;
-        if(!b.measured)return Buildings.walkable(b.plan,lx,ly);
-        const at=measuredDojoPosition(b,lx,ly);
-        return at[0]===xx&&at[1]===yy;
+        const at=dojoPosition(b,lx,ly);
+        return at?.[0]===xx&&at[1]===yy;
       }));
     if(spots){
       const [x,y]=spots;
       const a=dojoActor(b,{...first,x,y},true), c=dojoActor(b,{...second,x:x+1,y:y-1},true);
-      faceActor(a,1,-1);
-      faceActor(c,-1,1);
+      if(a)faceActor(a,1,-1);
+      if(c)faceActor(c,-1,1);
     }else{
       // Keep both teachers available when the drill stance is occupied.
       for(const actor of pair)dojoActor(b,{...actor,spar:0},true);
@@ -483,7 +511,8 @@
   function moveDojoActor(actor,x,y) {
     const b=currentDojo();
     if(!b||actor.venueId!==b.plan.id)return;
-    const at=b.measured?measuredDojoPosition(b,x,y,actor):dojoAt(b,x,y);
+    const at=dojoPosition(b,x,y,actor);
+    if(!at)return;
     sit(world,actor,...at);
     [actor.fx,actor.fy]=at;
     actor.tx=actor.ty=null;

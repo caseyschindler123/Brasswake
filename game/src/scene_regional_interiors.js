@@ -50,7 +50,7 @@
     'Weigh and register fleece lots','Rest between crossings and repair harness','Receive and secure ore samples',
     'Receive readers and move the collections','Warm travellers and record the weather','Receive petitions and hear the council'];
   const roomPurpose={bank:'Count deposits and consult account records',casino:'Play cards and wait for an open seat',
-    guild:'Register company work and review the rolls',palace:'Receive petitions and hear the council',
+    guild:'Speak to the Circle master and ask about the Trials',palace:'Receive petitions and hear the council',
     tavern:'Eat supper and sit by the fire',inn:'Receive travellers and serve meals',work:'Work at trade benches and sort tools',
     shop:'Consult samples and sort stock',healer:'Treat patients and prepare supplies',dojo:'Train and consult lesson notes',
     stable:'Tend horses and store tack',cartographer:'Read route charts and consult maps',architect:'Review building plans and survey notes',

@@ -7,7 +7,8 @@
     }
     const reserved=new Set(m.props.map(o=>index(o.x,o.y)));
     for(let r=1;r<RegionalTownPlans.architects.length;r++){
-      const [x,y,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
+      const [oldX,oldY,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
+      const [x,y]=Geography.fromTownSurvey(r,oldX,oldY);
       const actor=m.ents.find(e=>e.kind==='architect'&&e.r===r);
       if(!actor)throw Error('Missing architect in region '+r);
       const b={x,y,w,h,r,slot:'architect',townCore:true,by:(y+h)*T-1};
@@ -18,7 +19,7 @@
         parcels.add(i);
       }
       const id='architect-'+r;
-      const spec=RegionalWalks[r].buildings[id];
+      const spec=regionalSurvey[r].buildings[id];
       worldBuilding(m,b,{id,name:actor.name+' · Architect',serviceId:'service:'+r+':architect',diagram:regionalDiagram(spec),doors:[{side,offset}]});
       regionalDetail(b,spec);
       b.furniture=spec.counter.map(([i,j])=>({p:'f'+r+'_counter',x:i+.5,y:j+.84,fit:['Drafting counter',.91,.68,1.08]}));
@@ -37,7 +38,8 @@
         m.venueRoofs.set(index(x+j%w,y+Math.floor(j/w)),b);
       m.keep[index(actor.x,actor.y)]=1;
       // Extend the existing public approach using the local walking surface.
-      for(const [xx,yy] of walk){
+      for(const [sx,sy] of walk){
+        const [xx,yy]=Geography.fromTownSurvey(r,sx,sy);
         const i=index(xx,yy);
         if(m.solid[i]||m.t[i]===4)throw Error('Blocked architect approach '+r);
         if(m.t[i]<2||m.t[i]===5)m.t[i]=r===2?6:r===3||r===7?2:3;
@@ -52,8 +54,10 @@
         return m.reg[i]===r&&t<8&&t!==4&&!m.solid[i]&&!parcels.has(i);
       };
       const doors=m.blds.filter(b=>b.r===r&&b.enter).flatMap(b=>b.plan.doors.map(d=>({x:b.x+d.outside.x,y:b.y+d.outside.y})));
-      const cells=RegionalTownPlans.layout(r,open,doors);
-      for(const {x,y,tier,tile} of cells.values()){
+      const surveyDoors=doors.map(({x,y})=>{const [sx,sy]=Geography.toTownSurvey(r,x,y);return {x:sx,y:sy};});
+      const cells=RegionalTownPlans.layout(r,(x,y)=>open(...Geography.fromTownSurvey(r,x,y)),surveyDoors);
+      for(const {x:sx,y:sy,tier,tile} of cells.values()){
+        const [x,y]=Geography.fromTownSurvey(r,sx,sy);
         const i=index(x,y),old=m.t[i],quiet=tier==='yard'||tier==='green';
         if(old===6&&(r!==2||!Geography.land(x,y)))continue;
         if(quiet&&(reserved.has(i)||m.occ.has(i)||m.doorApproaches.has(i)))continue;
@@ -93,7 +97,39 @@
     regionalWindowDuty(m);
     fitMapRoomStaff(m);
     for(const b of m.blds)fitRegionalInterior(m,b);
+    fitTownQuestContacts(m);
     fitMapWallCharts(m);
+  }
+
+  // A quest contact needs a public interior stance with its own reachable prompt.
+  function fitTownQuestContacts(m) {
+    const cell=(x,y)=>y*m.w+x;
+    const rooms=new Map(m.blds.filter(b=>b.enter).map(b=>[b.plan.id,b]));
+    for(const actor of m.ents.filter(e=>e.kind==='npc'&&e.i>0&&e.r>1)){
+      const room=rooms.get(actor.venueId);
+      if(!room)continue;
+      const contacts=m.ents.filter(e=>e!==actor&&e.r===actor.r&&e.venueId===actor.venueId);
+      const clear=(x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny);
+      const approach=(seen,x,y)=>chartSteps.some(([dx,dy])=>{
+        const nx=x+dx,ny=y+dy;
+        return seen.has(cell(nx,ny))&&clear(nx,ny,x,y)&&!contacts.some(other=>
+          Math.hypot(other.x-nx,other.y-ny)<=1&&clear(nx,ny,other.x,other.y));
+      });
+      const previous=cell(actor.x,actor.y);
+      if(approach(venueReach(m,room),actor.x,actor.y))continue;
+      if(m.occ.get(previous)===actor)m.occ.delete(previous);
+      const reachable=venueReach(m,room);
+      const positions=[...reachable].map(i=>[i%m.w,Math.floor(i/m.w),i])
+        .filter(([x,y,i])=>i!==previous&&!m.doorApproaches.has(i)&&
+          !room.furniture.some(f=>x===room.x+Math.floor(f.x)&&y===room.y+Math.floor(f.y)))
+        .sort(([x,y],[a,b])=>Math.hypot(x-actor.x,y-actor.y)-Math.hypot(a-actor.x,b-actor.y));
+      const next=positions.find(([x,y,i])=>{
+        const seen=venueReach(m,room,i);
+        return seen.size===reachable.size-1&&approach(seen,x,y);
+      });
+      if(next)regionalMoveOccupant(m,actor,next[0],next[1]);
+      else if(actor.solid)m.occ.set(previous,actor);
+    }
   }
 
   function fitMapRoomStaff(m) {
@@ -257,14 +293,22 @@
   }
 
   function regionalWorldMini(m) {
-    const image=mk(m.w,m.h),g=image.getContext('2d'),frame=g.createImageData(m.w,m.h),pixels=frame.data;
-    for(let i=0;i<m.t.length;i++){
-      const b=m.pal[m.b[i]],k=m.t[i],c=hex([b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt][k]);
-      const gain=k===9?(hash(i%m.w,Math.floor(i/m.w),5)<.5?.72:b.cap?1.5:.95):k<2?(m.fo[i]?.62:.85):1;
-      for(let j=0;j<3;j++)pixels[i*4+j]=Math.min(255,c[j]*gain);
-      pixels[i*4+3]=255;
+    const image=mk(m.w,m.h),g=image.getContext('2d');
+    const colours=m.pal.map(b=>[b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt].map(hex));
+    const freshwater={shallow:hex('#4e8274'),mid:hex('#396d78'),deep:hex('#2d526a')};
+    for(let y0=0;y0<m.h;y0+=64){
+      const frame=g.createImageData(m.w,Math.min(64,m.h-y0)),pixels=frame.data;
+      for(let off=0;off<pixels.length/4;off++){
+        const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w),k=m.t[i],bio=m.b[i];
+        const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
+        const c=fresh?freshwater[fresh.depth]:colours[bio][k];
+        const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(m.fo[i]?.62:.85):1;
+        for(let cidx=0;cidx<3;cidx++)pixels[off*4+cidx]=Math.min(255,c[cidx]*gain);
+        pixels[off*4+3]=255;
+      }
+      g.putImageData(frame,0,y0);
     }
-    g.putImageData(frame,0,0);g.fillStyle='#5a3a2a';
+    g.fillStyle='#5a3a2a';
     for(const b of m.blds){
       if(!b.plan){g.fillRect(b.x,b.y,b.w,b.h);continue;}
       for(const [i,roof] of b.plan.roof.entries())if(roof)g.fillRect(b.x+i%b.w,b.y+Math.floor(i/b.w),1,1);

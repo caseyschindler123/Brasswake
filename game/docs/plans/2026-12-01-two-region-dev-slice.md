@@ -1,6 +1,6 @@
 # Tallyport and Brackwater playable Dev slice
 
-**Local Dev branch:** `codex/dev-two-region-hunts`. The live game follows its existing progression.
+**Historical Dev study.** Branch `codex/dev-two-region-hunts` measured regional fights under the former use-based progression. See [current character progression](../02_GAMEPLAY.md#4-characters-skills-and-paths) for the released level and XP rules.
 
 ### Results
 

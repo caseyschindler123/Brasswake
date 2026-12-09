@@ -35,23 +35,19 @@ init().then(SQL => {
       if (t.order) {
         if (t.order.some(c => c >= want.cols.length)) fail(tag, 'order idx out of range');
         const m = /\sLIMIT\s+(\d+)\s*$/i.exec(t.sql);
-        if (m) { const all = Engine.runRead(t.sql.replace(/\sLIMIT\s+\d+\s*$/i, '')), n = +m[1]; if (all.rows.length > n && t.order.every(c => String(all.rows[n - 1][c]) === String(all.rows[n][c]))) fail(tag, 'LIMIT boundary tie', all.rows[n - 1], all.rows[n]); }
+        if (m) { const all = Engine.target({...t, sql:t.sql.replace(/\sLIMIT\s+\d+\s*$/i, '')}), n = +m[1]; if (all.rows.length > n && t.order.every(c => String(all.rows[n - 1][c]) === String(all.rows[n][c]))) fail(tag, 'LIMIT boundary tie', all.rows[n - 1], all.rows[n]); }
         const rev = Engine.judge({ cols: want.cols, rows: want.rows.slice().reverse() }, want, t.order);
         const distinct = new Set(want.rows.map(r => t.order.map(c => r[c]).join('|'))).size;
         if (distinct > 1 && rev.ok) fail(tag, 'reversed order accepted');
       } else if (/\sLIMIT\s+\d+\s*$/i.test(t.sql) && !/LIMIT 1$/i.test(t.sql)) fail(tag, 'LIMIT without order check');
-      if (/LIMIT 1$/i.test(t.sql)) { const all = Engine.runRead(t.sql.replace(/\sLIMIT\s+\d+\s*$/i, '')); const k = all.cols.length - 1; if (all.rows.length > 1 && all.rows[0][k] === all.rows[1][k]) fail(tag, 'LIMIT 1 tie', all.rows[0], all.rows[1]); }
+      if (/LIMIT 1$/i.test(t.sql)) { const all = Engine.target({...t, sql:t.sql.replace(/\sLIMIT\s+\d+\s*$/i, '')}); const k = all.cols.length - 1; if (all.rows.length > 1 && all.rows[0][k] === all.rows[1][k]) fail(tag, 'LIMIT 1 tie', all.rows[0], all.rows[1]); }
     }
     if (verbose && !quiet) console.log(tag.padEnd(8), String(want.rows.length).padStart(4) + 'r', want.cols.length + 'c', '[' + Engine.skillsUsed(Engine.bare(t.sql)).join(',') + ']', JSON.stringify(want.rows[0]).slice(0, 90));
     return 'ok';
   }
-  // unpaid invoice for c803
-  const unpaid = Engine.runRead("SELECT invoice_id FROM invoices WHERE paid_date IS NULL AND amount_paid = 0 ORDER BY invoice_id LIMIT 3").rows.map(r => r[0]);
-  console.log('unpaid invoice candidates', unpaid);
   for (const c of Content.CONTRACTS) {
-    const t = Object.assign({}, c, { sql: c.sql.replace(/%INV%/g, unpaid[1]) });
-    vet(c.id, t);
-    if (c.lesson) { const d = new SQL.Database(); try { d.run(World.SCHEMA); d.run('CREATE TABLE notes (note_id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, body TEXT)'); d.exec(c.lesson.code.replace(/CREATE TABLE notes/, 'CREATE TABLE notes2')); } catch (e) { fail(c.id, 'lesson code', e.message); } d.close(); }
+    vet(c.id, c);
+    if (c.lesson) { const d = new SQL.Database(); try { d.run(c.practiceSetup); d.exec(c.lesson.code); } catch (e) { fail(c.id, 'lesson code', e.message); } d.close(); }
     if (!c.hint) fail(c.id, 'no hint');
   }
   for (const b of Content.BOUNTIES) { let empty = 0; const N = 150; for (let i = 0; i < N; i++) { const t = b.gen(R); if (vet(b.id, t, true) === 'empty') empty++; } console.log(b.id, 'r' + b.r, b.title.padEnd(22), 'empty', empty + '/' + N); if (empty > N * 0.4) fail(b.id, 'too many empties'); }

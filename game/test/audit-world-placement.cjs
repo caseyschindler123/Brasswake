@@ -16,7 +16,7 @@ async function main() {
     await page.route(/\/vendor\/game-[0-9a-f]{64}\.js$/, async route => {
       const response = await route.fetch();
       const original = await response.text();
-      const returnScene = 'return { householdThumb,';
+      const returnScene = 'return { fishingGuideWaters, plantGuideSite,';
       const worldReady = 'm.landscape=Landscape.build(m);';
       if (!original.includes(returnScene) || !original.includes(worldReady)) throw Error('Missing audit hooks');
       const body = original.replace(worldReady, worldReady +
@@ -32,7 +32,9 @@ async function main() {
     const frame = page.frames().find(f => f.url().includes('visual_test=1'));
     const result = await frame.evaluate(audit);
     if (process.argv[2]) await fs.writeFile(process.argv[2], JSON.stringify(result, null, 2));
-    console.log(JSON.stringify({ ...result, issues: result.issues.slice(0, 75), wallIssues: result.wallIssues.slice(0, 25) }, null, 2));
+    const { roster, parcels, ...summary } = result;
+    console.log(JSON.stringify({ ...summary, actorsRecorded: roster.length, parcelsRecorded: parcels.length,
+      issues: result.issues.slice(0, 30), wallIssues: result.wallIssues.slice(0, 15) }, null, 2));
     if (process.argv[3]) {
       await fs.mkdir(process.argv[3], { recursive: true });
       const suspects = await frame.evaluate(()=>{
@@ -57,8 +59,9 @@ async function main() {
         await page.screenshot({ path: path.join(process.argv[3], name+'.png') });
       }
     }
-    if(result.issues.length||result.wallIssues.length)
-      throw Error(`Placement audit found ${result.issues.length} actor and ${result.wallIssues.length} wall flags`);
+    const parcelsAtRisk=result.parcels.filter(b=>b.wet.length||b.approaches.some(door=>!door.dry||!door.reachable));
+    if(result.issues.length||result.wallIssues.length||parcelsAtRisk.length)
+      throw Error(`Placement audit found ${result.issues.length} actor, ${result.wallIssues.length} wall and ${parcelsAtRisk.length} parcel flags`);
   } finally {
     await browser.close();
   }
@@ -67,6 +70,7 @@ async function main() {
 function audit() {
   const { world } = Scene.debug(), hooks = window.__placementHooks;
   const issues = [], wallIssues = [], exceptions = {}, underRoof = [], spaces = {}, roles = {};
+  const roster = [], parcels = [];
   const route = { actors: 0, stops: 0, cells: 0, localCells: 0, localEdges: 0 };
   const reachable = hooks.chartReachable(world);
   const chartOffsets=hooks.chartSteps.map(([dx,dy])=>dx+dy*world.w);
@@ -83,7 +87,7 @@ function audit() {
   const four = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const eight = four.concat([[1, 1], [-1, 1], [-1, -1], [1, -1]]);
   const human = e => NpcAppearance.isHuman(e) || !!e.npcLook ||
-    ['farmbookseller','farmnursery','farmmarket','resident','traveller'].includes(e.kind);
+    ['farmbookseller','farmnursery','farmmarket','resident','traveller','reidactor','reidtamsin'].includes(e.kind);
   function scan(m, scope, actors) {
     const count = spaces[scope] = { actors: 0, homes: 0, roamers: 0, legalSteps: 0 };
     const byTile = new Map();
@@ -159,6 +163,10 @@ function audit() {
       if(e.venueSeated)exempt('seated resident');
       if(e.kind==='ferry')exempt('ferry landing service');
       const home=e.regionalDuty?.home || (Array.isArray(e.home) ? e.home : null);
+      const actor={scope,region:e.r,kind:e.kind,name:e.name,index:e.i,
+        venue:e.venueId||b?.plan?.id||m.venue?.id,at:[x,y],home,
+        approaches:approach,stops:[],seated:!!e.venueSeated};
+      roster.push(actor);
       if(home){
         count.homes++;
         if(!dry(...home))note('blocked home',home);
@@ -195,6 +203,7 @@ function audit() {
         try{
           if(hooks.livingNpcPublic(e,state,x,y)){
             const reach=hooks.livingNpcReach(e,state), stops=hooks.livingNpcStops(e,state,reach);
+            actor.stops=stops;
             route.actors++;route.cells+=reach.size;route.stops+=stops.length;
           }
         }finally{[e.x,e.y]=saved;}
@@ -242,6 +251,30 @@ function audit() {
   Scene.hop(...Scene.towns()[1]);
   const walls = { parcels: 0, faces: 0, samples: 0, blockedStarts: 0, gaps: 0, families:{} };
   for(const b of world.blds){
+    if(b.r===1){
+      const footprint=[],wet=[],approaches=[];
+      const water=(x,y)=>{
+        const i=y*world.w+x;
+        return world.t[i]===4||world.regionalWaterUnder?.has(i)||world.tallyRiver?.has(i);
+      };
+      for(let dy=0;dy<b.h;dy++)for(let dx=0;dx<b.w;dx++){
+        if(b.plan&&!Buildings.contains(b.plan,dx,dy))continue;
+        const at=[b.x+dx,b.y+dy];
+        footprint.push(at);
+        if(water(...at))wet.push(at);
+      }
+      for(const d of b.plan?.doors||[])for(let k=0;k<(d.span||1);k++){
+        const x=b.x+k*d.facing.y,y=b.y+k*d.facing.x;
+        const u=x+d.outside.x,v=y+d.outside.y;
+        const cells=[[u,v],[u+d.facing.x,v+d.facing.y]];
+        approaches.push({cells,dry:cells.every(p=>!water(...p)),
+          reachable:cells.some(([a,b])=>!!reachable[b*world.w+a])});
+      }
+      const stairs=Scene.venues().filter(v=>v.building===b).map(v=>({
+        floor:v.floor,stair:v.stair,street:v.street,landing:v.landing
+      }));
+      parcels.push({id:b.plan?.id,name:b.name||b.slot,origin:[b.x,b.y],footprint,wet,approaches,stairs});
+    }
     const family=b.measured?'measured':b.foundation?'surveyed':b.regionalOutline?'bevel':b.plan?'tile':'scenery';
     const edges=b.measured?b.foundation.edges:hooks.regionalShape(b).bays.flatMap(edge=>{
       if(!edge.passage)return [edge];
@@ -297,7 +330,7 @@ function audit() {
       }
     }
   }
-  return {spaces,roles,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates,
+  return {size:[world.w,world.h],spaces,roles,roster,parcels,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates,
     pavedReach:{blockedLinks,cutLinks}};
 }
 

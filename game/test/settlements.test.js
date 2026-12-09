@@ -53,7 +53,7 @@ test('every regional casino frontage has three distinct stations with reachable 
 
 test('water or a pier under a foundation or its margin rejects the parcel before terrain stamping', () => {
   const src=fs.readFileSync(require.resolve('../src/scene_world'),'utf8');
-  const place=vm.runInNewContext(src+'\nworldGrownBuilding',{BuildingCache:{create(){}}});
+  const place=vm.runInNewContext(src+'\nworldGrownBuilding',{Geography,BuildingCache:{create(){}}});
   const m={w:16,h:16,t:new Uint8Array(256)};
   for(const terrain of [4,6])for(const [x,y] of [[4,4],[3,3],[6,8],[9,9]]){
     m.t.fill(0);

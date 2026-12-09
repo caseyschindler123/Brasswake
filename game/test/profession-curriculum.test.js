@@ -119,8 +119,8 @@ test('equivalent business results give focus evidence only when the method chang
   assert.equal(guided.methodMatch, false);
 
   const unused = build('cte');
-  const unusedSql = 'WITH ignored AS (SELECT * FROM planting_orders) ' + unused._alternative;
-  const hiddenKeyword = '/* WITH related AS (SELECT * FROM planting_orders) */ ' + unused._alternative;
+  const unusedSql = 'WITH ignored AS (SELECT * FROM planting_patterns) ' + unused._alternative;
+  const hiddenKeyword = '/* WITH related AS (SELECT * FROM planting_patterns) */ ' + unused._alternative;
   const unrelated = build('case');
   const padded = unrelated._alternative + " WHERE (SELECT CASE WHEN 'CASE' = 'CASE' THEN 1 ELSE 0 END) >= 0";
   for (const [task, sql] of [[unused, unusedSql], [unused, hiddenKeyword], [unrelated, padded]]) {
@@ -129,9 +129,9 @@ test('equivalent business results give focus evidence only when the method chang
   }
 
   const correlated = build('correlated');
-  const ornament = 'SELECT o.id, o.seed_trays FROM planting_orders o ' +
-    'JOIN (SELECT p.plot, AVG(p.seed_trays) AS mean FROM planting_orders p GROUP BY p.plot) averages ON averages.plot = o.plot ' +
-    'WHERE o.seed_trays > averages.mean AND (1 OR EXISTS (SELECT 1 FROM planting_orders unused WHERE unused.id = o.id))';
+  const ornament = 'SELECT o.id, o.seed_trays FROM planting_patterns o ' +
+    'JOIN (SELECT p.plot, AVG(p.seed_trays) AS mean FROM planting_patterns p GROUP BY p.plot) averages ON averages.plot = o.plot ' +
+    'WHERE o.seed_trays > averages.mean AND (1 OR EXISTS (SELECT 1 FROM planting_patterns unused WHERE unused.id = o.id))';
   assert.deepEqual(correct(correlated, ornament).demonstratedConceptIds, []);
   const aliases = build('relation-alias');
   assert.deepEqual(correct(aliases, aliases._alternative).demonstratedConceptIds, []);
@@ -153,12 +153,12 @@ test('wrong tie policy, missing boundaries, Cartesian results, and memorized row
     ['boolean', task => task.sql.replace('AND (', 'AND ').replace(/\)$/, '')],
     ['in', task => task.sql.replace(", 'salvage'", '')],
     ['like', task => task.sql.replace("LIKE '", "LIKE '%")],
-    ['null', () => "SELECT id FROM planting_orders WHERE COALESCE(grower, '') = ''"],
+    ['null', () => "SELECT id FROM planting_patterns WHERE COALESCE(grower, '') = ''"],
     ['agg', task => task.sql.replace('COUNT(inspected_on)', 'COUNT(*)')],
     ['group', task => task.sql.replace(/ GROUP BY .+/, '')],
     ['outer', task => task.sql.replace('LEFT JOIN', 'INNER JOIN')],
     ['self', task => task.sql.replace('parent.id = child.parent_id', 'parent.id = child.id')],
-    ['relation-alias', task => task.sql.replace('d.order_id = o.id', 'd.id = o.id')],
+    ['relation-alias', task => task.sql.replace('d.pattern_id = o.id', 'd.id = o.id')],
     ['case', task => task.sql.replace("'urgent'", "'next'")],
     ['coalesce', task => task.sql.replace('COALESCE(grower,', "COALESCE(NULLIF(grower, ''),")],
     ['text', task => task.sql.replace('TRIM(raw_code)', 'raw_code')],
@@ -178,7 +178,7 @@ test('wrong tie policy, missing boundaries, Cartesian results, and memorized row
     ['limit', task => task.sql.replace('id ASC', 'id DESC')],
     ['between', task => task._alternative.replace('>=', '>')],
     ['having', task => task.sql.replace('>=', '>')],
-    ['join', task => task.sql.replace('d.order_id = o.id', '1')],
+    ['join', task => task.sql.replace('d.pattern_id = o.id', '1')],
     ['rank', task => task.sql.replace('RANK()', 'ROW_NUMBER()')],
     ['frame', task => task.sql.replace('ROWS BETWEEN 1 PRECEDING AND CURRENT ROW', '')],
     ['select', task => task.sql.replace('crop, plot', 'plot, crop')]
@@ -190,7 +190,7 @@ test('wrong tie policy, missing boundaries, Cartesian results, and memorized row
   }
   const task = build('null');
   const target = Curriculum.target(task, SQL);
-  const memorized = 'SELECT id FROM planting_orders WHERE id IN (' + target.rows.map(row => row[0]).join(', ') + ')';
+  const memorized = 'SELECT id FROM planting_patterns WHERE id IN (' + target.rows.map(row => row[0]).join(', ') + ')';
   const result = Curriculum.grade(task, memorized, SQL);
   assert.equal(result.resultMatch, false);
   assert.equal(result.why, 'fixture');
@@ -199,7 +199,7 @@ test('wrong tie policy, missing boundaries, Cartesian results, and memorized row
 test('write, schema and transaction postconditions protect the ledger and verify real changes', () => {
   const failures = [
     ['insert', task => task.sql.replace('INSERT INTO', 'UPDATE')],
-    ['update', task => task.sql + " UPDATE planting_orders SET grade = 'damaged';"],
+    ['update', task => task.sql + " UPDATE planting_patterns SET grade = 'damaged';"],
     ['delete', task => task.sql.replace(" < '1427", " <= '1427")],
     ['create', task => task.sql.replace('NOT NULL', '')],
     ['constraints', task => task.sql.replace('UNIQUE', '')],
@@ -229,7 +229,7 @@ test('write, schema and transaction postconditions protect the ledger and verify
   assert.deepEqual(correct(update, equivalent).demonstratedConceptIds, []);
 
   const readOnly = build('select');
-  assert.equal(Curriculum.grade(readOnly, readOnly.sql + '; DELETE FROM planting_orders;', SQL).resultMatch, false);
+  assert.equal(Curriculum.grade(readOnly, readOnly.sql + '; DELETE FROM planting_patterns;', SQL).resultMatch, false);
   assert.equal(Curriculum.grade(update, 'PRAGMA foreign_keys=OFF; ' + update.sql, SQL).resultMatch, false);
 });
 

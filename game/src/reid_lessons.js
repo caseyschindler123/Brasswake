@@ -1,13 +1,15 @@
 /* Personal lesson receipts are saved with the current character in their world. */
 const ReidLessons = (() => {
-  const titles = { oats: 'Gather wild oats', fishing: 'Cast from the pier', water: 'Water the teaching bed', tonic: 'Brew a Healing Draught' };
+  const titles = { oats: 'Forage for wild oats', fishing: 'Cast from the pier', water: 'Water the teaching bed', tonic: 'Brew a Healing Draught' };
   const state = actor => actor?.reidLessons?.v === 1 ? actor.reidLessons : {};
   const write = actor => {
     if (state(actor).v !== 1) actor.reidLessons = { v: 1 };
     return actor.reidLessons;
   };
   function captureHistoricPier(actor) {
-    if(state(actor).pierHistoryChecked===true)return;
+    const current=state(actor);
+    if(current.active==='fishing'&&!Object.hasOwn(current,'atPier'))current.atPier=true;
+    if(current.pierHistoryChecked===true)return;
     const progress=write(actor);
     if(actor.fishd?.['f1-pier']?.n>0)progress.cast=true;
     progress.pierHistoryChecked=true;
@@ -27,6 +29,37 @@ const ReidLessons = (() => {
   const completed = (actor, id) => id === 'fishing' ? state(actor).fishing === true : !!state(actor)[id];
   function select(actor, id) {
     write(actor).active = Object.hasOwn(titles, id) && !completed(actor, id) ? id : null;
+  }
+  function see(actor, scene) {
+    const progress = write(actor);
+    progress.seen ??= {};
+    if (progress.seen[scene]) return false;
+    progress.seen[scene] = true;
+    return true;
+  }
+  function accompany(actor, active) {
+    write(actor).atPier = !!active;
+  }
+  const pierFish = {
+    'harbor-sprat':['A little sprat! He’s tiny, but he’s perfect.'],
+    'dock-perch':['A dock perch! That’s a proper fish. That’s dinner!'],
+    'sand-goby':['A goby! Look at his little face!'],
+    'common-dab':['A dab! Look, he’s totally flat, and both his eyes are on one side. I love him.'],
+    'sea-bass':['A SEA BASS? Off the pier, on your first lesson? Are you kidding me?'],
+    'brass-scaled-wrasse':['Dude. That’s a brass-scaled wrasse.',
+      'DUDE. That is AWESOME. That’s bigger than anything I’ve ever caught!',
+      'I’ve been fishing off this pier for years and I’ve never even seen one. Dude, that is awesome. Wait till people hear about this!']
+  };
+  function reactToLanding(actor, receipt, now, reel) {
+    const progress = state(actor);
+    if (!progress.atPier || receipt?.fid !== 'f1-pier' || receipt.destination?.access !== 'shore' ||
+        !Number.isFinite(now) || !Number.isFinite(receipt.at) || !Number.isFinite(reel) || reel <= 0 || now < receipt.at + reel ||
+        !Number.isSafeInteger(receipt.sequence) || receipt.sequence <= (progress.lastPierReaction?.sequence || 0) ||
+        typeof receipt.castId !== 'string') return null;
+    progress.lastPierReaction = {castId:receipt.castId, sequence:receipt.sequence};
+    progress.caughtAtPier = true;
+    const species = typeof receipt.species === 'string' ? receipt.species.replace(/^fish-/,'') : '';
+    return ['Whooooooa, he absolutely GORKED it!', ...(pierFish[species] || [])];
   }
   function record(actor, event) {
     if (!actor || !event) return false;
@@ -83,26 +116,25 @@ const ReidLessons = (() => {
       {row:3,crop:{id:'oats',care:1,elapsed:6*60000}},
     ];
   }
-  function careTask(farm,actor) {
-    const rows=bed(actor).map(({row,crop})=>[row,farm.crops[crop.id].name,farm.chore(crop).kind]);
-    const cols=['bed','crop','care'];
-    const script='CREATE TABLE farm_records (bed INTEGER, crop TEXT, care TEXT); INSERT INTO farm_records VALUES '+
-      rows.map(([row,crop,care])=>"("+row+",'"+crop+"','"+care+"')").join(',');
-    return {id:'reid-teaching-bed',r:1,kind:'read',practice:false,kw:['SELECT','FROM'],tables:['farm_records'],
-      ask:'Copy the care sheet. Show the bed, crop and care columns from farm_records.',
-      ret:'bed, crop, care',sql:'SELECT bed, crop, care FROM farm_records',careSheet:{cols,rows,script}};
+  function careTask() {
+    const cols=['number','colour','size'];
+    const rows=[[1,'red','small'],[2,'blue','large'],[3,'green','small']];
+    const script="CREATE TABLE samples (number INTEGER, colour TEXT, size TEXT); "+
+      "INSERT INTO samples VALUES (1,'red','small'),(2,'blue','large'),(3,'green','small');";
+    return {id:'reid-teaching-bed',r:1,kind:'read',practice:false,kw:['SELECT','FROM'],tables:['samples'],
+      ask:'Show number, colour and size from samples.',
+      ret:'number, colour, size',sql:'SELECT number, colour, size FROM samples',careSheet:{script},patterns:{samples:{cols,rows}}};
   }
-  function workshopTask(recipe,material) {
-    const cols=['recipe','ingredient','quantity'];
-    const rows=[[recipe.name,material,recipe.mats]];
-    const literal=value=>"'"+value.replaceAll("'","''")+"'";
-    const readScript='CREATE TABLE workshop_recipe (recipe TEXT, ingredient TEXT, quantity INTEGER); '+
-      'INSERT INTO workshop_recipe VALUES ('+literal(recipe.name)+','+literal(material)+','+recipe.mats+');';
-    return {id:'reid-healing-draught',r:1,kind:'read',kw:['SELECT','FROM'],tables:['workshop_recipe'],schemaOnly:true,
-      ask:'Show the ingredient and quantity columns from workshop_recipe.',
-      tip:'Use SELECT for the two columns and FROM for the workshop table.',
-      ret:'ingredient, quantity',sql:'SELECT ingredient, quantity FROM workshop_recipe',readScript,pattern:{cols,rows}};
+  function workshopTask() {
+    const cols=['colour','shape','quantity'];
+    const rows=[['blue','circle',3],['red','square',2]];
+    const readScript="CREATE TABLE samples (colour TEXT, shape TEXT, quantity INTEGER); "+
+      "INSERT INTO samples VALUES ('blue','circle',3),('red','square',2);";
+    return {id:'reid-healing-draught',r:1,kind:'read',kw:['SELECT','FROM'],tables:['samples'],schemaOnly:true,
+      ask:'Show the shape and quantity columns from samples.',
+      tip:'Use SELECT for the two columns and FROM for the table.',
+      ret:'shape, quantity',sql:'SELECT shape, quantity FROM samples',readScript,pattern:{cols,rows}};
   }
-  return { careTask, workshopTask, titles, state, captureHistoricPier, select, record, completed, ownsRod, issueRod, equipRod, hasEquippedRod, syncFishing, bed };
+  return { careTask, workshopTask, titles, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, issueRod, equipRod, hasEquippedRod, syncFishing, bed };
 })();
 if (typeof module !== 'undefined') module.exports = ReidLessons;

@@ -17,7 +17,7 @@ const ServicePlaces=(()=>{
   const offerings = {
     shop:['Buy and sell goods'], bank:['Deposit and withdraw gold', 'Store belongings'], tavern:['Talk to the keeper', 'Guest rooms'],
     work:['Craft and enchant equipment'], healer:['Treatment and draughts', 'Recovery ward'], casino:["Brasswake Hold'em", 'Blackjack', 'Wheel', 'MB-800 and MB-820 Mastery at the poker dealer'],
-    guild:['Company business', 'Trial marks'], cartographer:['Consult local charts', 'Buy regional maps'], dojo:['Lessons and sparring'],
+    guild:['Circle teaching', 'Trial marks'], cartographer:['Consult local charts', 'Buy regional maps'], dojo:['Lessons and sparring'],
     architect:['Buy local building blueprints'],
     civic:['Speak to the keeper', 'Visit the upper rooms'], stable:['Buy a horse'],
   };

@@ -85,6 +85,18 @@ const BattleRules = (() => {
     });
   }
 
-  return Object.freeze({ WEAPONS, health, maneuver, enemyHit, ward, guard, study, intent });
+  function gradedOdds(skill, difficulty, grade, share) {
+    const base = Math.max(10, Math.min(95, 50 + 2 * (skill - difficulty)));
+    let percent = base * .05;
+    if (grade === 'correct') percent = Math.max(base, 35);
+    if (grade === 'close') percent = base * .6;
+    if (grade === 'partial') {
+      const matched = Math.max(0, Math.min(1, ((share || .5) - .5) / .5));
+      percent = base * (.3 + .2 * matched);
+    }
+    return {base, p:Math.round(percent)};
+  }
+
+  return Object.freeze({ WEAPONS, health, maneuver, enemyHit, ward, guard, study, intent, gradedOdds });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BattleRules;

@@ -29,7 +29,7 @@ function paint(id,level,actor) {
     c.getContext=()=>g;
     return c;
   }
-  const runtime=vm.createContext({T:16,artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
+  const runtime=vm.createContext({Geography:require('../src/geography'),T:16,artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
     img:file=>({ok:true,im:{file}}),architecturePiece:(_r,name)=>art(name),worldPiece:art,
     venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
     hash:(x,y,r)=>((Math.imul(x,733)^Math.imul(y,1931)^Math.imul(r,421))>>>0)%997/997,

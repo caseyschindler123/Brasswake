@@ -20,8 +20,8 @@ function fixture([x, y]) {
   const added = [], towns = []; towns[5] = [24, 24];
   const geography = { region: (x, y) => x >= 0 && y >= 0 && x < w && y < h ? 5 : 0,
     inTown: (x, y) => Math.abs(x - 24) <= 3 && Math.abs(y - 24) <= 3 };
-  const restore = new Function('world', 'WW', 'WH', 'TOWN', 'Geography', 'clearHomes', 'addHome',
-    restoreSource + '\nreturn restoreHomes;')(world, w, h, towns, geography, () => {}, home => added.push(home));
+  const restore = new Function('world', 'WW', 'WH', 'TOWN', 'Geography', 'clearHomes', 'addHome', 'shorelineEstateNeedsMove',
+    restoreSource + '\nreturn restoreHomes;')(world, w, h, towns, geography, () => {}, home => added.push(home), () => false);
   return { world, restore, added, index: y * w + x,
     home: { id: 'saved-home', r: 5, x: null, y: -10000, w: 4, h: 3, chest: [{ id: 'kept-item' }] } };
 }

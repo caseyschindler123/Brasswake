@@ -16,18 +16,25 @@ SEMANTICS = {"cloth": 1, "leather": 2, "plate": 3, "skin": 4,
              "hair": 10, "gloves": 8, "boots": 9, "trim": 7}
 COMBAT_ACTIONS = ("swing", "thrust", "swingtwo", "thrusttwo", "bow", "crossbow",
                   "cast", "book", "unarmed", "block", "hit", "fall")
+FISHING_ACTIONS = ("fishCast", "fishHook", "fishReel")
 OUTFITS = ("tunic", "robe", "leather", "mail", "plate", "knight")
 SOCKETS = ("head", "collar", "torso", "waist",
            "leftShoulder", "leftElbow", "leftForearm", "leftPalm", "leftFoot",
            "rightShoulder", "rightElbow", "rightForearm", "rightPalm", "rightFoot")
 
 
-def coverage(manifest):
+def action_bearings(sheet, action):
+    mirrors = sheet.get("mirrors", [])
+    if action in FISHING_ACTIONS and not sheet.get("fishingMirrorProof"):
+        mirrors = []
+    return [sheet["bearing"], *mirrors]
+
+
+def coverage(manifest, requested_fishing=False):
     keys = set()
     for sheet in manifest["sheets"]:
-        bearings = [sheet["bearing"], *sheet.get("mirrors", [])]
-        for bearing in bearings:
-            for action in sheet["actions"]:
+        for action in sheet["actions"]:
+            for bearing in action_bearings(sheet, action):
                 key = (sheet["body"], sheet["outfit"], bearing, action)
                 if key in keys:
                     raise ValueError(f"Repeated action coverage: {key}")
@@ -42,7 +49,8 @@ def coverage(manifest):
             other="knight" if outfit=="plate" else "plate"
             keys.add((body,other,bearing,action))
     missing = {}
-    for action in COMBAT_ACTIONS:
+    required = COMBAT_ACTIONS + FISHING_ACTIONS if requested_fishing else COMBAT_ACTIONS
+    for action in required:
         missing[action] = [
             f"{body}/{outfit}/{bearing}" for body in ("man", "woman")
             for outfit in OUTFITS for bearing in range(8)
@@ -205,13 +213,12 @@ def stage_page(game, pages, name, cels):
 
 
 def registered_actions(index, sheet, outfit, frames, actions, derived=False):
-    bearings = [sheet["bearing"], *sheet.get("mirrors", [])]
     for action, phase in actions.items():
         if len(phase) != 12:
             raise ValueError(f"{sheet['id']}/{action} requires twelve slot assignments")
         if any(not 0 <= i < len(frames) for i in phase):
             raise ValueError(f"Invalid action coverage: {sheet['id']}/{action}")
-        for bearing in bearings:
+        for bearing in action_bearings(sheet, action):
             key = f"{sheet['body']}/{outfit}/{bearing}/{action}"
             if key in index:
                 if derived:
@@ -396,15 +403,18 @@ if __name__ == "__main__":
                         help="Register only the human-action pages this recipe owns")
     parser.add_argument("--require-complete", action="store_true",
                         help="Require every production combat and drill key before packing")
+    parser.add_argument("--require-fishing", action="store_true",
+                        help="Require fishing cast, hook, and reel fits for both bodies, all outfits, and all bearings")
     parser.add_argument("--coverage", type=Path, help="Write missing body, outfit and bearing keys to JSON")
     args = parser.parse_args()
     game = ROOT / "game"
-    missing = coverage(json.loads(args.receipt.read_text(encoding="utf-8")))
+    missing = coverage(json.loads(args.receipt.read_text(encoding="utf-8")), args.require_fishing)
     if args.coverage:
         args.coverage.write_text(json.dumps(missing, indent=2) + "\n", encoding="utf-8")
-    if args.require_complete and any(missing.values()):
-        counts = ", ".join(f"{action}: {len(gaps)}" for action, gaps in missing.items() if gaps)
-        parser.error(f"Missing combat coverage ({counts})")
+    required = FISHING_ACTIONS if args.require_fishing and not args.require_complete else missing
+    if (args.require_complete or args.require_fishing) and any(missing[action] for action in required):
+        counts = ", ".join(f"{action}: {len(missing[action])}" for action in required if missing[action])
+        parser.error(f"Missing action coverage ({counts})")
     pages = pack(args.source_root, args.receipt, game)
     if args.update_manifest:
         update_integrity_manifest(game, pages)

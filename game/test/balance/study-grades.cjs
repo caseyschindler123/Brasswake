@@ -46,4 +46,4 @@ function gradeBalance(summary, { minDeath, maxDeath } = TARGETS.routine) {
   return { label: targetGrade(summary.riskInterval, minDeath, maxDeath), minDeath, maxDeath };
 }
 
-module.exports = { TARGETS, wilson, gradeDifficulty, gradeBalance };
+module.exports = { TARGETS, wilson, gradeDifficulty, gradeBalance, targetGrade };

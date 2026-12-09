@@ -34,6 +34,11 @@ const FieldGuideArt = (() => {
     'a40', // Stray Terrier
   ]);
   const plates = Object.freeze({
+    fishing: Object.freeze({
+      'fish.atlantic-sailfish': 'art/fishing/atlantic-sailfish.png',
+      'fish.bellwater-tench': 'art/fishing/bellwater-tench.png',
+      'fish.yellowfin-tuna': 'art/fishing/yellowfin-tuna.png',
+    }),
     creatures: Object.freeze({
       hart: 'art/taming/marsh-hart.webp',
     }),
@@ -51,6 +56,8 @@ const FieldGuideArt = (() => {
   // Each listed ID has its own packed, source-traced guide plate.
   const catalogPlates = Object.freeze({
     fishing: new Set([
+      'fish.atlantic-blue-marlin', 'fish.blackfin-tuna', 'fish.common-dolphinfish', 'fish.lamplight-char',
+      'fish.north-atlantic-swordfish', 'fish.starwake-sail', 'fish.wahoo',
       'fish.channel-herring', 'fish.sand-goby', 'fish.common-dab', 'fish.shoal-smelt',
       'fish.harbor-sprat', 'fish.dock-perch', 'fish.sea-bass', 'fish.brass-scaled-wrasse',
       'fish.mud-minnow', 'fish.reed-perch', 'fish.marsh-pike', 'fish.ghost-eel',

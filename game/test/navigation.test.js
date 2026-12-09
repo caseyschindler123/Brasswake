@@ -59,16 +59,41 @@ test('outside, unreachable and budget-exhausted routes terminate; the search can
   assert.deepEqual(nav.route([1, 1], [1, 1]).path, [[1, 1]]);
 });
 
+test('corner-safe diagonal search is opt-in and still uses the supplied step check', () => {
+  const open=()=>true;
+  assert.equal(grid(['..','..']).route([0,0],[1,1]).path.length,3);
+  assert.deepEqual(Navigation.create(2,2,open,null,{diagonal:true}).route([0,0],[1,1]).path,[[0,0],[1,1]]);
+  const narrow=Navigation.create(2,2,(x,y)=>x===y,null,{diagonal:true});
+  assert.equal(narrow.route([0,0],[1,1]),null);
+  const levelStep=Navigation.create(2,2,open,(x,y,nx,ny)=>x===nx||y===ny,{diagonal:true});
+  assert.equal(levelStep.route([0,0],[1,1]).path.length,3);
+});
+
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const BoatRoutes = require('../src/boat_routes');
 const sceneFragment = fs.readFileSync(path.join(__dirname, '../src/scene_cartography.js'), 'utf8');
+
+test('under a bridge, the pilot and water tap stay at water level while walking uses the deck', () => {
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_tallyport_view.js'),'utf8');
+  const world={w:20,bridgeWater:new Map([[5*20+4,3.5]]),solid:new Uint8Array(400),t:new Uint8Array(400).fill(6)};
+  const result=vm.runInNewContext(source+`
+    tallyView={project:(x,y,z)=>[x,z],unproject:(x,y,z)=>[x,y+z]};
+    const foot=[tallyPlayerElevation(),projectGround(4.5,5.5),tallyGroundTap(9,11)];
+    P.boatId=1;
+    JSON.stringify({foot,pilot:[tallyPlayerElevation(),projectGround(4.5,5.5),tallyGroundTap(9,11)]});
+  `,{T:16,TallyportPlan:{tileMetres:1.5},world,map:world,P:{fx:4,fy:5},zoom:2,
+    regionalElevation:()=>3.75,regionalCellGrade:()=>3.75,householdGroundElevation:()=>0});
+  assert.deepEqual(JSON.parse(result),{foot:[3.75,[9,7.5],[4.5,9.25]],pilot:[0,[9,0],[4.5,5.5]]});
+});
 
 test('a fishing bank remains chartable under passing wildlife and respawning resources', () => {
   const w=10, h=10, m={w,h,t:new Uint8Array(w*h).fill(4),solid:new Uint8Array(w*h),
+    b:new Uint8Array(w*h),pal:[{}],
     reg:new Uint8Array(w*h).fill(6),occ:new Map()};
   for(let x=1;x<=4;x++)m.t[5*w+x]=0;
-  const bank=vm.runInNewContext(sceneFragment+'\n(m => chartFishingBank(m,5,5,6,chartReachable(m)))',{townArrival:()=>[1,5]});
+  const bank=vm.runInNewContext(sceneFragment+'\n(m => chartFishingBank(m,6,5,6,chartReachable(m)))',{BoatRoutes,townArrival:()=>[1,5]});
   const at=5*w+4;
   for(const occupant of [null,{kind:'mon',wander:1},{kind:'node'}]){
     if(occupant)m.occ.set(at,occupant);
@@ -84,9 +109,18 @@ test('a fishing bank remains chartable under passing wildlife and respawning res
 function canvas(width, height) {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const ctx = {
-    getImageData: () => ({ data: pixels.slice() }),
-    createImageData: () => ({ data: new Uint8ClampedArray(pixels.length) }),
-    putImageData: image => pixels.set(image.data),
+    getImageData(x=0,y=0,w=width,h=height){
+      const data=new Uint8ClampedArray(w*h*4);
+      for(let row=0;row<h;row++){
+        const from=((y+row)*width+x)*4;
+        data.set(pixels.subarray(from,from+w*4),row*w*4);
+      }
+      return {data,width:w,height:h};
+    },
+    createImageData(w=width,h=height){return {data:new Uint8ClampedArray(w*h*4),width:w,height:h};},
+    putImageData({data,width:w,height:h},x=0,y=0){
+      for(let row=0;row<h;row++)pixels.set(data.subarray(row*w*4,(row+1)*w*4),((y+row)*width+x)*4);
+    },
   };
   return { pixels, getContext: () => ctx };
 }
@@ -98,7 +132,7 @@ test('world and local charts share opaque fog, update changed cells, and isolate
     reg[i] = i % 8 < 4 ? 1 : 2;
   }
   const draw = vm.runInNewContext(sceneFragment + '\ncartographyMap', {
-    world: { w: 8, h: 4, mini, reg, cartography: {} }, Cartography: { cellSize: 4 }, mk: canvas,
+    BoatRoutes, world: { w: 8, h: 4, mini, reg, cartography: {} }, Cartography: { cellSize: 4 }, mk: canvas,
   });
   const pixel = (c, x) => Array.from(c.pixels.subarray(x * 4, x * 4 + 4));
   const black = [0, 0, 0, 255], surface = [150, 100, 60, 255];
@@ -126,7 +160,7 @@ test('moving a physical atlas restores the previous house, fits a tiny tower and
   const world = { w: 40, h: 30, cartography: {}, blds: [], ents: [], occ: new Map(), solid: new Uint8Array(1200), seen: new Uint8Array(1200) };
   const P = { x: 0, y: 0 };
   const api = vm.runInNewContext(sceneFragment + '\n({ install: cartographyAtlas, inside: cartographyInsideHome })', {
-    world, map: world, P, T: 16, K: 3, CartographyArt: { at: { grand_atlas: { r: [0, 0, 288, 199] } } },
+    BoatRoutes, world, map: world, P, T: 16, K: 3, CartographyArt: { at: { grand_atlas: { r: [0, 0, 288, 199] } } },
     addEnt(m, e) { m.ents.push(e); m.occ.set(e.y * m.w + e.x, e); return e; },
   });
   const homes = [[3, 2], [2, 2], [6, 4]].map(([w, h], i) => {

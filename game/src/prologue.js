@@ -76,19 +76,23 @@ const Prologue = (() => {
     const realm = home(p), who = cleanName(name) || 'stranger';
     const beats = {
       rescue: { title: 'The Brass Sea', text: 'A rope lands beside you. Tamsin leans over the rail while another sailor takes the strain. “Hold on. We’ve got you!”' },
-      name: { title: 'Aboard the Marigold', text: '“Easy. I’m Tamsin. We pulled you aboard the Marigold. What should I call you?”' },
+      name: { title: 'Aboard the Marigold', text: '“Easy, you’re all right. I’m Tamsin. We pulled you aboard the Marigold. You were lucky we saw you. What’s your name?”' },
       home: { title: 'A place to call home', text: `“All right, ${who}. Where are you from?”` },
       recognition: { title: 'A familiar name', text: '“' + recognition(path, who, realm) + '”' },
-      question: { title: 'An impossible journey', text: `“How the hell did you get out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
+      question: { title: 'An impossible journey', text: `“But how did you end up all the way out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
       where: { title: 'Bound for Tallyport', text: '“Yesterday?” Tamsin looks out to sea. “I’m glad we found you.”\n\n“You’re off the coast of Brasswake. We should reach Tallyport in another three days if the weather holds. Try to get some rest.”' },
       walk: { title: 'Find your feet', text: 'Push the movement stick or press the arrow keys to walk over to Tamsin. Tap her name when you get close.' },
-      decktalk: { title: 'A little help ashore', text: '“You’re doing better. When we dock, I’ll introduce you to Odalys Brine. She teaches SQL. It’s how people here put power into a spell or a strike, and you’ll need it for the other skills you practice, too.”\n\n“She’ll help you get started. You don’t have to decide what you’ll do with it yet, and you can stay with us while we ask about your journey.”' },
-      chart: { title: 'A map for the journey', text: '“Tap Map. I sketched the coast and marked where we’re landing. It’s a pretty shitty map, but once you’re ashore, it’ll fill in as you walk. Tap × to come back to the deck.”' },
-      kit: { title: 'Your things', text: '“Tap Bag. We tucked a Healing Draught and some bandages in with your things. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.”' },
-      hero: { title: 'Find your strength', text: '“Open Skills. Win battles and finish work to earn XP. Each new level gives you points for skills and attributes.”' },
-      ledger: { title: 'A place to learn', text: '“Open the Ledger. You can practice queries there and go back to any lessons you’ve had. We’ll try a query against the cargo manifest before we land. Close the Ledger with × when you’re ready.”' },
-      cargo: { title: 'Read the manifest', text: '“Try reading the cargo list with a query. Odalys can show you what else SQL can do when we get to Tallyport.”' },
-      arrival: { title: 'Tallyport · three days later', text: 'Three days later, the Marigold ties up at Tallyport. “Come on,” Tamsin says. “Let’s find Odalys.” Walk across the gangplank onto the pier.' }
+      decktalk: { title: 'Feeling better', text: '“Look at you, walking around already! How are you feeling?”' },
+      chart: { title: 'A map for the journey', text: '“I drew you a map of the coast. It’s not very good, but it shows where we’re landing.”',
+        instruction: 'Tap Map. It fills in as you explore. Tap × to come back to the deck.' },
+      kit: { title: 'Your things', text: '“We put a Healing Draught and some bandages in with your things, just in case.”',
+        instruction: 'Tap Bag. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.' },
+      hero: { title: 'Find your strength', text: '“You’ll get stronger the more you do. Everyone does.”',
+        instruction: 'Open Skills. You earn XP from battles and work. Each new level gives you points for skills and attributes.' },
+      ledger: { title: 'Your book', text: '“That book’s yours too. You can keep notes in it.”',
+        instruction: 'Open the Ledger. Close it with × when you’re ready.' },
+      cargo: { title: 'Help with the rope', text: '“Before we land, can you help me tie this rope to the cleat? That’s the metal hook on the rail.”' },
+      arrival: { title: 'Tallyport · three days later', text: 'Three days later, the Marigold ties up at Tallyport.\n\nBram says, “We’re tied up, Tamsin. I saw Odalys heading to the dojo a little while ago.”\n\n“Thanks, Bram. Come on, I’ll walk you over and introduce you.”', instruction: 'Walk across the gangplank onto the pier.' }
     };
     return beats[p.phase] || null;
   }

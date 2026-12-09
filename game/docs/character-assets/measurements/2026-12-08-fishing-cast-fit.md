@@ -1,0 +1,72 @@
+# Split-cane fishing rod native fit
+
+The local pilot uses the painted 543 × 66 transparent split-cane rod. The grip center is (87, 19) and the top guide is (539, 12) in the source raster. The scene scales the grip-to-guide axis between the actor's painted palm and the projected rod tip. It bends the source in narrow bands to preserve the wrapped handle, shaft grain and reel. The projected fishing line begins at that same guide and ends at the selected water-cell center.
+
+The directional cast uses the equipped figure's existing painted outfit bank. The crop carries the visible palm sockets from the authored frame. The renderer clips a small patch of the actual hand back over the painted grip and draws a near skiff gunwale over the lower body. The skiff's casting clearance uses the same heading, center, mooring offset and scale as the painted hull.
+
+| Phase | Target moment |
+| --- | ---: |
+| Wind-up and backswing | Cast 0–350 ms |
+| Forward release | 350–700 ms |
+| Tackle contacts the selected tile | 850 ms |
+| Follow-through | 700–1,180 ms |
+| Slack float or line-entry rest | 850–5,000 ms |
+| Taut line and timed set | 5,000 ms through the visible 3,000 ms bite window |
+| Successful hook lift before the landing query | 300 ms |
+| Quiet, broken-line, missed or landed retrieve | Up to 960 ms of world motion |
+
+Reduced motion keeps the ready rod pose and tackle marker stable while preserving the timing pointer. The saved cast and SQL transaction govern the physical outcome.
+
+The visual review uses native Chromium at 390 × 720 and 1280 × 900. Casey approved the rear three-quarter motion reference for fitting on 2026-12-08. The coordinator reviewed the native shore and skiff recordings and approved the four-cel northwest robe cast as a prototype. A second native skiff run used the same pose bank through idle, cast, slack wait, lift, reel and recovery. The rendered pose trace returned to the starting idle sprite without a fallback. The coordinator approved that continuity sequence as the fit reference for northwest robe. The approved clip SHA-256 is `5cb1f980707608916cc9a89ea3cb56d75f7cd0ef55b53fd861a6cdac1e275321`. The remaining outfit and bearing reviews and the production action bank are open.
+
+The dedicated packed fishing actions use the right palm and its recorded shaft axis through whole-body fitting. In the front plate fit, rotate the shaft farther sideways at release from the fixed right palm so the grip and first guide clear the metal gauntlet silhouette. Test this at game size with the same facing and target. The independently painted east and west sleeve fits retain visible near and far palms. The weapon packer verifies connected alpha, skin or glove material at the grip, and arm continuity into the body. Programmatic coverage checks accompany the art bank. The final native proof follows the same equipped actor from idle through the cast, hook, reel and return.
+
+### Native south, west and east cast frames
+
+The December 8 held-frame preview put the same equipped actor on a real South Cove bank or skiff, then showed the four packed cast poses for that actor's facing. The male Plate Cuirass used the south-facing bank shot. The female fitted sleeve used the west-facing bank shot and the east-facing position aboard a skiff. Local Chromium used 390 × 720 on shore and 1280 × 900 on the skiff. Native frame traces confirmed headings 0, 2 and 6, both support anchors and the right palm and shaft data on all twelve frames. The same actor and world position persisted in each preview. The furthest support displacement from that actor's first cast frame was 0.76, 1.21 and 0.79 fitted raster pixels respectively. Trace SHA-256 is `fd4a1125d87e9d3d6e1d84efb16bb0a82aab34ec7b641149c57821710fc82279`.
+
+The south plate finish still shifts from cool steel at idle to warmer metal in the cast. The sleeve poses need their worn skin, hair and outfit layers fitted before a production continuity approval. These held cast frames leave the bite, lift, reel and return art unverified for the three headings. They add no approved production keys to the full 288-key bank.
+
+### Equipped outfit continuity pass
+
+The next local preview processed twenty-four painted cels through the same material and identity compositor as the registered weapon actions. It covers the south Plate Cuirass and both fitted sleeve profiles. The south cast and retrieve retain the equipped iron finish. The west and east actors retain their equipped clothing, hair and selected dark and standard skin respectively. The renderer recorded each heading, the right palm and the intended face and material through the cast, bite, hook, reel and recovery. Aligning the west retrieval sheet with its planted boot baseline reduced that fit's maximum support displacement from 2.63 to 1.64 fitted pixels. South and east measured 1.41 and 0.79 respectively. The held 390 × 720 and 1280 × 900 fit receipt has SHA-256 `c4db9703ee3c3968d89c46097d728dcbf90d9fff6f35e08438944fdda00e71b2`.
+
+All three 390 × 720, 1× recordings now show an actual touch cast, timed hook, SQL landing and return at the same position with the same actor. East uses skiff 1 in the complete skiff pilot. Each proof uses the smaller single bobber and a short surface ripple. The south, west and east clip hashes are respectively `2fcac921925058eae2cc90b3052da130b3eecb007baa3ded8e48d14589061ba8`, `13f7e975f72bc90a170b18594562b59e504ff60b4cff046b50f1df25c691f261` and `a5e833fdb2b843c4bd38f9789c0474b3ab4da835904fe95b840caef65efc8f09`. These three remain local review examples. The other native outfit and bearing combinations remain outside this proof.
+
+## December 8 release refinement
+
+Casey approved the painted upright robed shore motion as the reference. The twelve cropped cels keep the source foot origin and right palm measured in the review. The same rod artwork is visible in equipped idle. The loaded tip bends toward the line after the hook, and the free hand moves at the reel as the float comes toward the actor. The SQL workspace shows a crop of the actual loaded scene and the result follows a 1,500 ms native reel. Other equipped looks keep their own materials and use compatible pose data as it becomes available. The directional fit bank has a separate review.
+
+## Natural action bank staged for review
+
+The combined fit uses one twelve-pose clock for both bodies, six outfits and eight bearings. Each bearing has its own right-hand fit. The fishing registry publishes Cast, Hook and Reel keys through the existing painted outfit compositor. Idle uses the same motion reference. The standard compositor retains equipped hair, skin, headwear, gloves, footwear and cloaks. The active outfit loads its eight bearing atlases at character entry. Viewing a different armor in the bag also starts loading its fishing fit when the rod is equipped.
+
+The private four-bearing review uses manifest SHA-256 `f0aaacf40dc0240a683aafc14058494a56b5c4212bb8fcfa0e97e96f30fea99f`. It contains 48 body and outfit fits for south, west, northwest and east. The joint private package checks 96 fits, 288 action keys and all existing combat action keys. The art remains private while the scoped reviews are open.
+
+## December 8 northeast lead-step reference
+
+Casey approved the exact northeast man in leather, `northeast-leather-angler-step-and-release.gif`, SHA-256 `fd2969ca61ed976752607bc833387be96cb7baa05ffcbcf3691dc90504b0c95d`, with “looks great!!”. The uninterrupted 224 × 186 native phone crop shows the five-second wait, one landed Reed Perch, the 1,500 ms reel and equipped idle. The actor loads onto the rear foot, plants the lead boot and transfers weight into the stroke. The lure starts paying out at 590 ms, during forward movement. The right palm remains attached to the handle.
+
+The previous 288 action keys were returned for rework. This approval covers the exact pilot and establishes its motion as the reference. The other body, outfit and bearing fits require their own native checks and grouped review before promotion.
+
+### Frontal rod and restored casting direction
+
+The frontal fit lifts the pole beside the right glove both before the cast and through the wait. The stroke dips toward the selected water, line starts to pay out at 590 ms, and the angler raises the rod by 1,110 ms. A shallow near-water target may project close to the boat. The projected target and fishing timers still belong to the original cast.
+
+A native desktop SQL reload initially rendered the wrong resting heading for 124 ms. The restored first world paint now uses the held SQL receipt's target and the equipped hooked pose. In the west-facing leather proof the actor remained at [1252,1568] facing the original [1250,1569] target, retained the syntax draft, and landed a single fish after correction. The same paid sequence finished its reel before feedback. This verification and the 48 private outfit/direction fits are local evidence. Only the exact separately recorded personal decisions count as approvals.
+
+### North tunic approval and south plate review
+
+Casey approved the north-facing woman in a tunic on shore, GIF SHA-256 `c358b3f04fe4b398d683178900e2f6748ee978af5494b78db275ae0c1c3e1e25`. Its waist-grip atlas SHA-256 is `91efc699b2530d5e099e538db22727c7fa740da66c4fe7f1089b0166e5a1f540`. During the north-facing wait the rod direction blends toward (−0.28, −0.96) between 1,030 and 1,270 ms. The other phases keep the original axis.
+
+The south-facing man in plate aboard the skiff went through an initial personal review. The original-scale GIF `south-plate-skiff-fishing-wait-r3.gif` has SHA-256 `02b7808ef6901a020e15df071a521be69a471cd1c3a37d7cb08b30986918ac94`. The 11.60-second recording shows the actual wait, the successful SQL hook and reel, and equipped idle. The rod stays visible at 2.99 and 4.63 seconds into the wait.
+
+Casey approved the revised south cast, `south-plate-skiff-forward-cast-r4.gif`, SHA-256 `f165393ca72bae1084a23b618c61422bfa53878c279875ddbbdbb0729e0b6869`. The reauthored right arm drives a straight handle and a flexing tip toward the tapped float. The exact composed idle head is ten visible pixels wide with an opaque footprint of 123 pixels. The same person retains those measurements in fishing-ready and wait. The visible collar still follows the painted armor and body action. At 852 ms the forward shaft points from the right palm toward the actual float. The normal-speed 10.8-second clip shows one landed fish and a 1,509 ms reel before feedback. Casey authorized the remaining fittings using the three personally reviewed references.
+
+### Combined production fit
+
+The north, northeast, southeast and southwest input manifest has SHA-256 `a911f9be622ca3f4dc54054a59c4d7426aabe8c944a4d74e65b2bec23578a482`. The south, west, northwest and east input manifest has SHA-256 `d8b361db6b002f0d521bfb2c439a9509e727c640bbd71d114cf9d96c6bec1a7c`. The packed registry has SHA-256 `1dc2fb707d06bc9ddcd56dfeff23040b46bb0d9fa0636174805d342ca7573614`.
+
+The eight native casts cover the complete gesture at 1× on phone and desktop, including shore and occupied skiff. The 96 standing comparisons check both bodies and all six outfit families. The south, west, northwest and east cases also passed a full set of 576 staged pose samples with equipped headwear, cloak, gloves and boots. Every pose matched the standing face width and kept an opaque right-hand contact. Two east hooked poses were repainted to clear the face. The front-quarter portrait uses the standing crown-to-collar fit. The handle stays rigid through the first guide while the outer blank bends in each bearing. The first saved SQL frame keeps the right authored heading and the paid cast resumes once.
+
+The normal-speed all-direction review index has SHA-256 `adf848c4a4bcc76f851d4a23d4d154f41a3b212f7b540100974018dfa2554bbe`. It links the eight landed-cast recordings and the local fit evidence. The merged per-fit evidence has SHA-256 `bbbd611f7e41e607f3784377c1966674e61e1d5f4fb22d05fc1ef5399958cd14` and records 1,152 base phase checks and 576 accessory phase checks. The north and east gallery clips both use unobstructed water. The east card also links the actual desktop shore run. Testing used browser phone and desktop viewports. Casey's personal approvals apply to the recorded north, northeast and south examples. Local packing and focused offline manifest checks passed. Combined release verification is pending.

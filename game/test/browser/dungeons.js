@@ -891,20 +891,21 @@ for(let r=1;r<=8;r++){
   });
 }
 
-test('the Bilge docket reads local cargo without changing rewards or the saved skill record',async({page},info)=>{
+test('the Bilge cleat form keeps physical directions visible and preserves rewards and skill state',async({page},info)=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed)}));
   await interact(f,'r1f0-docket',{fixture:true,steps:0});
-  await expect(f.locator('#enc .ask')).toContainText('blue coil');
-  await f.locator('#enc #sql').fill('SELECT mark FROM docket');
+  await expect(f.locator('#enc .ask')).toContainText('motion and grip');
+  await expect(f.locator('#enc .q-body')).toContainText('A blue coil is painted');
+  await f.locator('#enc #sql').fill('SELECT motion FROM rope_form');
   await f.locator('#enc #kb [data-fn=run]').click();
-  await expect(f.locator('#q-out')).toContainText('Look for the bay');
-  await f.locator('#enc #sql').fill("SELECT bay FROM docket WHERE mark = 'Blue coil'");
+  await expect(f.locator('#q-out')).toContainText('column');
+  await f.locator('#enc #sql').fill('SELECT motion, grip FROM rope_form');
   await f.locator('#enc #kb [data-fn=run]').click();
-  await expect(f.locator('#enc h2')).toHaveText('The high locker');
-  await screenshot(page,info,'bilge-cargo-docket');
+  await expect(f.locator('#enc h2')).toHaveText('SQL complete');
+  await screenshot(page,info,'bilge-ropewalk-form');
   await f.locator('#enc .q-foot [data-a=qleave]').click();
   const after=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed),lore:__bw.DP.current().lore['r1f0-docket']}));
   expect(after).toEqual({...before,lore:true});

@@ -5,6 +5,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../src/scene_b.js'), 'utf8');
 const Dungeons = require('../src/dungeons');
 const NpcAppearance = require('../src/npc_appearance');
+const Geography = require('../src/geography');
 
 function functionText(name) {
   const start = source.indexOf('  function ' + name + '(');
@@ -25,9 +26,9 @@ function fixture(node = false) {
   let samples = 0;
   const math = Object.create(Math); math.random = () => { samples++; return .5; };
   const addEnt = (m, e) => { m.ents.push(e); m.occ.set(e.y * m.w + e.x, e); return e; };
-  const advance = new Function('map', 'P', 'host', 'Math', 'addEnt', 'monSprite', 'Dungeons', 'NpcAppearance',
+  const advance = new Function('map', 'P', 'host', 'Math', 'addEnt', 'monSprite', 'Dungeons', 'NpcAppearance', 'reidOatVerge',
     ['freeNear', 'wildLife', 'spawnMon', 'spawnNode', 'advanceRespawns'].map(functionText).join('\n') + '\nreturn advanceRespawns;')(
-      map, { x: 1, y: 1 }, host, math, addEnt, () => null, Dungeons, NpcAppearance);
+      map, { x: 1, y: 1 }, host, math, addEnt, () => null, Dungeons, NpcAppearance, Geography.fromTownSurvey(1,351,902));
   return { map, terr, advance, samples: () => samples };
 }
 

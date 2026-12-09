@@ -4,6 +4,21 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const BattleRules = require('../src/battle_rules');
 
+test('graded landing odds match the combat action curve across skill, share and difficulty', () => {
+  const {gradedOdds} = BattleRules;
+  const percentages = (skill,diff) => [
+    gradedOdds(skill,diff,'wrong').p,
+    gradedOdds(skill,diff,'partial',.5).p,
+    gradedOdds(skill,diff,'partial',.75).p,
+    gradedOdds(skill,diff,'partial',1).p,
+    gradedOdds(skill,diff,'close').p,
+    gradedOdds(skill,diff,'correct').p,
+  ];
+  assert.deepEqual(percentages(50,50),[3,15,20,25,30,50]);
+  assert.deepEqual(percentages(0,92),[1,3,4,5,6,35]);
+  assert.deepEqual(percentages(100,8),[5,29,38,48,57,95]);
+});
+
 test('weapon exchanges keep the damage ranges, fencing swing advantage and archery opening', () => {
   assert.deepEqual(BattleRules.WEAPONS, {
     swords: { n: 'Sword', verb: 'Strike', swings: 2, dmg: [9, 13] },

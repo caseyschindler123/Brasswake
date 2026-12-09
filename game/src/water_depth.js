@@ -17,49 +17,82 @@ const WaterDepth = (() => {
     }
   }
 
-  function shallows(map) {
-    const { w, h } = map, near = new Uint8Array(w * h);
-    coast(map,(x,y)=>{
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx >= 0 && yy >= 0 && xx < w && yy < h && surfaceWater(map,yy * w + xx)) near[yy * w + xx] = 1;
-      }
-    });
-    return near;
-  }
+  const shoreStencils=coastDirections.map(([dx,dy])=>{
+    const cells=[];
+    for(let y=-fadeWidth;y<=fadeWidth;y++)for(let x=-fadeWidth;x<=fadeWidth;x++){
+      const ox=Math.abs(x-dx*.5),oy=Math.abs(y-dy*.5);
+      const d=Math.hypot(dx?ox:Math.max(0,ox-.5),dy?oy:Math.max(0,oy-.5));
+      const coverage=x===0&&y===0?1:Math.max(0,1-d/fadeWidth);
+      const opacity=Math.round(255*coverage*coverage*(3-2*coverage));
+      if(opacity)cells.push([x,y,opacity]);
+    }
+    return cells;
+  });
 
-  function shoreField(map) {
-    const {w,h}=map, field=new Uint8Array(w*h);
+  function layers(map,wantNear=true,wantField=true){
+    const {w,h}=map;
+    const near=wantNear?new Uint8Array(w*h):null,field=wantField?new Uint8Array(w*h):null;
+    const inlandBanks=map.freshwater&&wantNear&&wantField?new Set():null;
     coast(map,(x,y,edges)=>{
-      for(const [dx,dy] of edges){
-        const edgeX=x+.5+dx*.5,edgeY=y+.5+dy*.5;
-        for(let yy=Math.max(0,y-fadeWidth);yy<=Math.min(h-1,y+fadeWidth);yy++)
-          for(let xx=Math.max(0,x-fadeWidth);xx<=Math.min(w-1,x+fadeWidth);xx++){
-            const offsetX=Math.abs(xx+.5-edgeX),offsetY=Math.abs(yy+.5-edgeY);
-            const distance=Math.hypot(dx?offsetX:Math.max(0,offsetX-.5),dy?offsetY:Math.max(0,offsetY-.5));
-            // Land-side samples help the filter reach full opacity at the waterline.
-            const coverage=xx===x&&yy===y?1:Math.max(0,1-distance/fadeWidth);
-            const opacity=Math.round(255*coverage*coverage*(3-2*coverage));
-            const i=yy*w+xx;
-            field[i]=Math.max(field[i],opacity);
-          }
+      if(inlandBanks&&edges.some(([dx,dy])=>{
+        const i=(y+dy)*w+x+dx,b=map.b[i];
+        return b!==0&&map.pal[b]?.liquid!=='lava';
+      }))inlandBanks.add(y*w+x);
+      if(near)for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++){
+        for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++){
+          const i=yy*w+xx;
+          if(surfaceWater(map,i))near[i]=1;
+        }
+      }
+      if(field)for(const edge of edges){
+        const stencil=shoreStencils[coastDirections.indexOf(edge)];
+        for(const [dx,dy,opacity] of stencil){
+          const xx=x+dx,yy=y+dy;
+          if(xx<0||xx>=w||yy<0||yy>=h)continue;
+          const i=yy*w+xx;
+          if(opacity>field[i])field[i]=opacity;
+        }
       }
     });
-    return field;
+    return {near,field,inlandBanks};
   }
+  const shallows=map=>layers(map,true,false).near;
+  const shoreField=map=>layers(map,false,true).field;
 
-  function sample(field,w,h,x,y){
+  function interpolate(w,h,x,y,value){
     const x0=Math.floor(x-.5),y0=Math.floor(y-.5),u=x-.5-x0,v=y-.5-y0;
-    const at=(xx,yy)=>field[Math.max(0,Math.min(h-1,yy))*w+Math.max(0,Math.min(w-1,xx))];
+    const at=(xx,yy)=>value(Math.max(0,Math.min(w-1,xx)),Math.max(0,Math.min(h-1,yy)));
     const north=at(x0,y0)*(1-u)+at(x0+1,y0)*u;
     const south=at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u;
     return north*(1-v)+south*v;
+  }
+  const sample=(field,w,h,x,y)=>interpolate(w,h,x,y,(u,v)=>field[v*w+u]);
+  function shoreFreshness(map,x,y){
+    const {w,h,freshwater}=map;
+    return interpolate(w,h,x,y,(u,v)=>{
+      let fresh=0,wet=0;
+      // A dry sample borrows its nearest water palette. At an estuary both
+      // palettes contribute. This keeps the grid out of the painted waterline.
+      for(let yy=Math.max(0,v-1);yy<=Math.min(h-1,v+1);yy++){
+        for(let xx=Math.max(0,u-1);xx<=Math.min(w-1,u+1);xx++){
+          const i=yy*w+xx;
+          if(!surfaceWater(map,i))continue;
+          const weight=4>>((xx!==u)+(yy!==v));
+          wet+=weight;
+          if(freshwater.has(i))fresh+=weight;
+        }
+      }
+      return wet?fresh/wet:0;
+    });
   }
   function deckShadow(map,x,y){
     const {w,h,regionalWaterUnder:covered}=map,ix=Math.floor(x),iy=Math.floor(y);
     if(!covered?.size||ix<0||iy<0||ix>=w||iy>=h||!surfaceWater(map,ix+iy*w))return 0;
     const a=Math.floor(x-.5),b=Math.floor(y-.5),u=x-.5-a,v=y-.5-b;
-    const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h?Number(covered.has(x+y*w)):0;
+    const at=(x,y)=>{
+      const i=x+y*w;
+      return Number(x>=0&&y>=0&&x<w&&y<h&&covered.has(i)&&!map.marketDrawbridge?.cells.has(i));
+    };
     const north=at(a,b)*(1-u)+at(a+1,b)*u,south=at(a,b+1)*(1-u)+at(a+1,b+1)*u;
     return Math.round(48*(north*(1-v)+south*v));
   }
@@ -85,6 +118,6 @@ const WaterDepth = (() => {
     return null;
   }
 
-  return { shallows, shoreField, sample, fishingPool, surfaceWater, deckShadow };
+  return { layers, shallows, shoreField, sample, shoreFreshness, fishingPool, surfaceWater, deckShadow };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;

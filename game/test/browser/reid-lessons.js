@@ -1,13 +1,84 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {speech,query,prepareFishingRod}=require('./first-day-helper');
+const {speech,query}=require('./first-day-helper');
+const {walk}=require('./dungeon-helper');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+
+test('Reid reacts once when a saved pier landing finishes reeling',async({page},info)=>{
+  test.setTimeout(220000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const at=Date.now();
+  await page.clock.setFixedTime(at);
+  const account=fixtureAccount(),world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=fixtureCharacter({uid:'reid-reel',name:'Ada',path:'crafter',gold:700});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },account);
+  const enter=async()=>{
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await page.locator('[data-a=playslot]').first().click();
+    await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,null,{timeout:35000});
+  };
+  await page.goto('/index.html?visual_test=1');
+  await test.step('Open the first slot',enter);
+  const seeded=await page.evaluate(()=>{
+    const {S,A}=__bw,world=A.world;
+    const pier=Scene.find(e=>e.fid==='f1-pier');
+    if(!pier?.castAt)throw Error('The lesson pier needs an accessible stance');
+    Scene.hop(...pier.castAt);
+    S.pos=[...pier.castAt];
+    ReidLessons.accompany(S,true);
+    // Seed a settled receipt to test feedback and reload independently from the cast and skill roll.
+    const castId=world+':'+S.uid+':cast:1';
+    S.fishingCast={actor:S.uid,world,sequence:1,last:{
+      id:castId,status:'landed',endedAt:Date.now(),
+      landing:{sequence:1,species:'fish-sand-goby',massMg:1000,region:1,
+        fid:pier.fid,waterTile:[pier.x,pier.y],destination:{access:'shore',owner:S.uid,world}}
+    }};
+    if(!FishingCast.rememberLanding(S,world,{id:castId,candidate:{rig:'float'},text:'Fish landed.'}))throw Error('Invalid receipt fixture');
+    __bw.save();
+    return {castId,reel:FishingCast.REEL,gold:S.gold,food:S.food};
+  });
+  expect(seeded.reel).toBe(1500);
+  await test.step('Reopen the slot with the saved landing',async()=>{
+    await page.reload();
+    await enter();
+  });
+  const line=page.locator('#say-text').filter({hasText:'absolutely GORKED it'});
+  await expect(line).toBeHidden();
+  expect(await page.evaluate(()=>ReidLessons.state(__bw.S).lastPierReaction)).toBeUndefined();
+  await page.clock.setFixedTime(at+seeded.reel);
+  await expect(line).toBeVisible();
+  const reaction=()=>page.evaluate(()=>({seen:ReidLessons.state(__bw.S).lastPierReaction?.castId,gold:__bw.S.gold,food:__bw.S.food}));
+  await expect.poll(reaction).toEqual({seen:seeded.castId,gold:seeded.gold,food:seeded.food});
+  await test.step('Reopen the slot after the reaction',async()=>{
+    await page.reload();
+    await enter();
+  });
+  await expect(page.locator('.fishing-cast-panel.landed')).toBeVisible();
+  await expect(line).toBeHidden();
+  await page.evaluate(()=>{
+    const {S,A}=__bw;
+    S.fishingCast.sequence=2;
+    S.fishingCast.last={id:A.world+':'+S.uid+':cast:2',status:'escaped',endedAt:Date.now()};
+    __bw.save();
+  });
+  await test.step('Reopen the slot after an escape',async()=>{
+    await page.reload();
+    await enter();
+  });
+  await expect(line).toBeHidden();
+  expect(await reaction()).toEqual({seen:seeded.castId,gold:seeded.gold,food:seeded.food});
+});
 
 test('Reid lessons settle through town contacts and ordinary job controls',async({page},info)=>{
-  test.setTimeout(150000);
+  test.setTimeout(300000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);
   await page.goto('/__visual?scene=tallyport');
-  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:90000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   async function select(id){
     const wanted=f.locator('#say [data-a=reidlesson][data-id="'+id+'"]');
@@ -25,8 +96,21 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
     if(await close.isVisible())await close.click();
   };
-  async function contact(kind, fields={}){
+  async function contact(kind, fields={}, walking=false){
     await dismiss();
+    if(walking){
+      const at=await f.evaluate(({kind,fields})=>{
+        const e=Scene.find(e=>e.kind===kind&&Object.entries(fields).every(([key,value])=>e[key]===value));
+        if(!e)throw Error('Missing walking destination '+kind);
+        return {pos:[e.x,e.y],name:e.name};
+      },{kind,fields});
+      await walk(f,at.pos,{fixture:false,steps:0,fullSurfaceJourney:true});
+      const context=f.locator('#world-contact');
+      await expect(context).toHaveAccessibleName(at.name);
+      if(info.project.use.hasTouch)await context.tap();
+      else await context.click();
+      return;
+    }
     const target=await f.evaluate(({kind,fields})=>{
       const e=Scene.ents().find(e=>e.kind===kind&&Object.entries(fields).every(([key,value])=>e[key]===value));
       if(!e)throw Error('Missing lesson target '+kind);
@@ -82,13 +166,25 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await screenshot(page,info,'dock-cat-free-entry');
   await contact('reidactor');
   await select('oats');
-  await contact('farmplant',{crop:'oats',r:1});
-  await f.getByRole('button',{name:/Harvest/}).click();
+  await expect(f.locator('#say')).toContainText('Wild oats grow');
+  await dismiss();
+  const patch=await f.evaluate(()=>{
+    const e=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
+    return {pos:e.pos,town:Scene.debug().forageInTown(...e.pos)};
+  });
+  const surveyed=await f.evaluate(()=>({oats:Geography.fromTownSurvey(1,351,902),gate:Geography.fromTownSurvey(1,349,909)}));
+  expect(patch).toEqual({pos:surveyed.oats,town:false});
+  await walk(f,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true},false);
+  await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(surveyed.gate);
+  await screenshot(page,info,'haverly-gate');
+  await contact('farmplant',{farmKey:'1:reid-oats'},true);
+  await expect(f.locator('#enc #sql')).toBeVisible();
   await submit();
   await expect(f.locator('#enc')).toContainText('seed');
+  expect(await f.evaluate(()=>FieldJournal.baseline(__bw.S).sources['seen:farm:1:reid-oats'])).toBeGreaterThan(0);
   await screenshot(page,info,'harvested-oats');
   await f.locator('#enc [data-a=qleave]').first().click();
-  await contact('farmmarket',{r:1});
+  await contact('farmmarket',{r:1},true);
   await f.getByRole('button',{name:'Show your oats to the baker'}).click();
   await f.getByRole('button',{name:'Oat seed',exact:true}).click();
   await expect(f.locator('#sheet')).toContainText('Wild oats lesson complete');
@@ -128,25 +224,102 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await contact('reidtamsin');
   await speech(f,'#say [data-a=reidissue]');
   await speech(f,'#say [data-a=reidequip]');
-  await contact('fish',{fid:'f1-pier'});
-  await prepareFishingRod(f);
-  await f.locator('[data-a=cast][data-i="0"]').click();
-  await submit();
+  expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+  const coach=f.locator('#coach').getByRole('button',{name:'Got it',exact:true});
+  if(await coach.isVisible())await coach.click();
+  await dismiss();
+  const pierWindow=await f.evaluate(()=>{
+    const pier=Scene.find(e=>e.fid==='f1-pier');
+    if(!pier?.castAt)throw Error('The guided pier has no casting stance');
+    Scene.hop(...pier.castAt);
+    const {world}=Scene.debug(),{S,A}=__bw;
+    const [px,py]=pier.castAt,reach=BoatRoutes.SHORE_CAST_RANGE;
+    const candidates=[];
+    for(let y=py-reach;y<=py+reach;y++)for(let x=px-reach;x<=px+reach;x++){
+      const water=Scene.fishableWater({x,y});
+      if(water?.access==='shore'&&water.waterHabitat==='salt-harbor'&&
+          water.stance?.every((at,i)=>at===pier.castAt[i]))candidates.push({...water,x,y});
+    }
+    if(!candidates.length)throw Error('The guided pier does not have reachable natural water.');
+    const start=Date.now();
+    S.gd=11; // Tamsin’s guided pier step, independent of Reid’s lesson.
+    // Use an existing phase of the natural water reachable from the actual stance.
+    for(let offset=0;offset<8*72000;offset+=1000){
+      const at=start+offset;
+      const patches=FishingCast.patches(S,A.world,candidates,
+        (x,y)=>BoatRoutes.waterProfile(world,x,y),at,A.worlds[A.world]);
+      if(patches.some(patch=>patch.patchExpires>at+8000))return offset ? at : null;
+    }
+    throw Error('No natural fishing patch reached the guided pier in eight cycles.');
+  });
+  if(pierWindow)await page.clock.setSystemTime(pierWindow);
+  expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n||0)).toBe(0);
+  await f.waitForFunction(()=>{
+    const pier=Scene.sites().find(e=>e.id==='f1-pier');
+    return Scene.debug().viewSettled&&Scene.fishingTargets().some(target=>
+      target.stance?.every((at,i)=>at===pier.castAt[i])&&target.waterHabitat==='salt-harbor'&&
+      target.patchExpires>Date.now()+5000);
+  });
+  await expect(f.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
+  const at=await f.evaluate(()=>{
+    const stance=Scene.sites().find(site=>site.id==='f1-pier').castAt;
+    const water=Scene.fishingTargets().filter(target=>target.waterHabitat==='salt-harbor'&&
+      target.stance?.every((at,i)=>at===stance[i])&&target.patchExpires>Date.now()+5000);
+    const stage=document.querySelector('#stage').getBoundingClientRect();
+    let target;
+    for(const cell of water){
+      for(const [dx,dy] of [[.5,.5],[.2,.5],[.8,.5],[.5,.2],[.5,.8]]){
+        const [x,y]=Scene.projectGround(cell.x+dx,cell.y+dy,0);
+        if(document.elementFromPoint(stage.left+x,stage.top+y)?.matches('#stage canvas')){
+          target={x,y};
+          break;
+        }
+      }
+      if(target)break;
+    }
+    if(!target)throw Error('No visible water input at the guided pier.');
+    // Keep this lesson concerned with the actual cast. A quiet draw lets the tutorial continue.
+    const request=navigator.locks.request.bind(navigator.locks);
+    navigator.locks.request=(name,callback)=>{
+      if(name!=='brasswake.timed-fishing-save')return request(name,callback);
+      delete navigator.locks.request;
+      return request(name,lock=>{
+        const random=Math.random;
+        Math.random=()=>.99;
+        try{return callback(lock);}finally{Math.random=random;}
+      });
+    };
+    return target;
+  });
+  const stage=await f.locator('#stage').boundingBox();
+  await page.mouse.move(stage.x+at.x,stage.y+at.y);
+  await page.mouse.down();
+  await expect(f.locator('#sheet')).toContainText('Fish this water');
+  await page.mouse.up();
+  expect(await f.evaluate(()=>({gd:__bw.S.gd, casts:__bw.S.fishd['f1-pier']?.n||0,
+    credit:ReidLessons.state(__bw.S).fishing===true}))).toEqual({gd:11,casts:0,credit:false});
+  await dismiss();
+  if(info.project.use.hasTouch)await page.touchscreen.tap(stage.x+at.x,stage.y+at.y);
+  else await page.mouse.click(stage.x+at.x,stage.y+at.y);
   await expect.poll(async()=>(await getState()).lesson.fishing).toBe(true);
+  expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n)).toBe(1);
   expect((await getState()).eq).toEqual(before.eq);
   await screenshot(page,info,'pier-cast');
-  await f.locator('[data-a=fileave]').last().click();
+  await f.waitForFunction(()=>!FishingCast.get(__bw.S,__bw.A.world));
+  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);
+  await f.evaluate(()=>{__bw.S.gd=99;});
+  if(pierWindow)await page.clock.setSystemTime(Date.now());
   await contact('reidactor');
   await select('tonic');
   await contact('bench',{lessonBench:true});
   const stock=await getState();
   for(let attempt=0;attempt<8;attempt++){
     await f.getByRole('button',{name:'Brew with the workshop’s supplies'}).click();
-    await expect(f.locator('#enc .ask')).toContainText('ingredient and quantity columns from workshop_recipe');
+    await expect(f.locator('#enc .ask')).toContainText('shape and quantity columns from samples');
     await expect(f.locator('#q-body .workshop-pattern')).toHaveText('Healing Draught · 5 × Salt Crystal supplied');
     await f.getByRole('button',{name:'Tables',exact:true}).click();
-    await expect(f.locator('#klist table')).toContainText('Salt Crystal');
-    await query(f,'SELECT ingredient, quantity FROM workshop_recipe');
+    await expect(f.locator('#klist table')).toContainText('circle');
+    await query(f,'SELECT shape, quantity FROM samples');
     if((await getState()).lesson.tonic)break;
     await f.locator('#enc [data-a=qleave]').first().click();
     await contact('bench',{lessonBench:true});
@@ -160,11 +333,114 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   expect(errors).toEqual([]);
 });
 
+test('wild forage uses exterior ground in all towns and repairs old saved plants',async({page},info)=>{
+  test.setTimeout(245000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:90000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  const first=await f.evaluate(()=>{
+    const {world,forageInTown}=Scene.debug();
+    const audit=Scene.ecologyLayoutAudit();
+    const land=OutdoorEcology.entries.filter(row=>row.category!=='fish');
+    const first=world.ents.filter(e=>['farmplant','node'].includes(e.kind));
+    return {towns:Scene.towns().slice(1).map(at=>forageInTown(...at)), found:land.length,
+      missing:land.filter(row=>!audit.species[row.id].length).map(row=>row.id),
+      islands:['c:fungus','i:fungus','r:plant'].map(key=>audit.patches[key]),
+      outside:first.filter(e=>e.kind==='farmplant').length,
+      inside:first.filter(e=>forageInTown(e.x,e.y)).map(e=>e.name)};
+  });
+  expect(first).toMatchObject({towns:Array(8).fill(true),found:56,missing:[],inside:[]});
+  expect(first.outside).toBeGreaterThan(0);
+  for(const island of first.islands)expect(island).toHaveLength(2);
+  for(let r=2;r<=8;r++){
+    await f.evaluate(r=>{Scene.load(Scene.towns()[r],r);Scene.farmRefresh();},r);
+    const regional=await f.evaluate(r=>{
+      const {world,forageInTown}=Scene.debug();
+      return world.ents.filter(e=>e.kind==='farmplant'&&e.r===r).map(e=>forageInTown(e.x,e.y));
+    },r);
+    expect(regional.length).toBeGreaterThan(0);
+    expect(regional).not.toContain(true);
+  }
+  const fixture=await f.evaluate(()=>{
+    Scene.load(Geography.fromTownSurvey(1,310,931),1);Scene.farmRefresh();
+    const {S,A}=__bw, farm=A.worlds[A.world].farm;
+    const old=Geography.fromTownSurvey(1,316,929), live='ecology:h:fungus:0', empty='ecology:h:fungus:1';
+    const keeper='ecology:h:plant:0', competing='ecology:h:plant:1';
+    const neighbor=farm.patches[keeper].pos;
+    farm.time=Farm.day-40000;
+    const life=Farm.nextId(farm), deadline=Farm.day+20000;
+    farm.patches[live]={id:'fungus-oyster',pos:old,life};
+    farm.patches[empty]={pos:Geography.fromTownSurvey(1,318,930),at:deadline};
+    farm.patches[competing]={...farm.patches[competing],pos:neighbor};
+    const cell={space:'world',region:1,x:312,y:912,count:1};
+    S.fieldJournal={v:1,historical:{},leaves:{},sources:{['seen:farm:'+live]:life},
+      pages:{'plants:fungus.oyster':{total:1,reports:[],cells:{'world:1:312:912':cell}}}};
+    farm.books.plants=true;
+    const historical={status:'confirmed',total:1,historical:0,reports:[],cells:[{...cell,space:'earlier-map'}]};
+    if(!__bw.save())throw Error('Failed to write the v10 fixture');
+    if(!localStorage.getItem('brasswake.acct.v10'))throw Error('Missing v10 device save');
+    return {old,live,empty,keeper,competing,neighbor,life,deadline,historical};
+  });
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await expect(page.locator('#title')).toBeHidden({timeout:120000});
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,undefined,{timeout:120000});
+  const restored=await page.evaluate(({old,live,empty,keeper,competing})=>{
+    Scene.farmRefresh();
+    const {S,A}=__bw, farm=A.worlds[A.world].farm, {forageInTown}=Scene.debug();
+    return {live:farm.patches[live], empty:farm.patches[empty], keeper:farm.patches[keeper].pos,
+      competitor:farm.patches[competing].pos, historical:FieldJournal.page(S,'plants','fungus-oyster'),
+      town:[live,empty,keeper,competing].map(key=>forageInTown(...farm.patches[key].pos)),
+      stale:!!Scene.find(e=>e.farmKey===live&&e.x===old[0]&&e.y===old[1])};
+  },fixture);
+  expect(restored).toMatchObject({live:{life:fixture.life,id:'fungus-oyster'},empty:{at:fixture.deadline},
+    keeper:fixture.neighbor, historical:fixture.historical,town:Array(4).fill(false),stale:false});
+  expect(restored.competitor).not.toEqual(fixture.neighbor);
+  const regrowth=await page.evaluate(({empty,deadline})=>{
+    const farm=__bw.A.worlds[__bw.A.world].farm;
+    Farm.advance(farm,Farm.day-farm.time);Scene.farmRefresh();
+    const acrossDay=!!Scene.find(e=>e.farmKey===empty);
+    Farm.advance(farm,deadline-farm.time);Scene.farmRefresh();
+    const patch=Scene.find(e=>e.farmKey===empty);
+    return {acrossDay,site:patch?.pos,town:patch&&Scene.debug().forageInTown(...patch.pos)};
+  },fixture);
+  expect(regrowth).toEqual({acrossDay:false,site:restored.empty.pos,town:false});
+  await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
+  await page.getByRole('button',{name:'Herbalist’s Atlas',exact:true}).click();
+  await page.locator('#sheet').getByRole('button',{name:'Oyster',exact:true}).click();
+  await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
+  await expect(page.locator('#sheet .field-map').first().locator('.field-heat')).toHaveCount(0);
+  await page.getByText('Earlier map sightings',{exact:true}).click();
+  await expect(page.getByRole('img',{name:'Earlier world map'})).toBeVisible();
+  await expect(page.locator('#sheet .field-map').nth(1).locator('.field-heat')).toHaveText('1');
+  await screenshot(page,info,'older-field-guide-heat');
+  await page.locator('#sheet').getByRole('button',{name:'Done',exact:true}).click();
+  const closeBag=page.locator('#view .pclose');
+  if(await closeBag.isVisible())await closeBag.click();
+  const material=await page.evaluate(()=>{
+    const e=Scene.find(e=>e.kind==='node'&&e.r===1);
+    if(!e)throw Error('No surface material node in Tallyport countryside');
+    const {world}=Scene.debug();
+    Scene.kill(e);
+    const task=world.respawn.find(task=>task.node&&task.terr===e.terr);
+    const seconds=task.t;
+    task.t=0;
+    return {seconds,territory:[e.terr.x,e.terr.y]};
+  });
+  expect(material.seconds).toBe(240);
+  await expect.poll(()=>page.evaluate(([x,y])=>{
+    const e=Scene.find(e=>e.kind==='node'&&!e.dying&&e.terr.x===x&&e.terr.y===y);
+    return e?Scene.debug().forageInTown(e.x,e.y):null;
+  },material.territory)).toBe(false);
+});
+
 test('a fresh arrival can gather Reid’s wild oats before the first guided fight',async({page},info)=>{
   test.setTimeout(360000);
   const {chooseCreationAppearance}=require('./creation-helper');
   const {fullArrival}=require('./intro-helper');
-  const {person,visit}=require('./first-day-helper');
+  const {person,visit,readFirstSql}=require('./first-day-helper');
   const stats={fixture:false,steps:0,queries:0,fullSurfaceJourney:true};
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -190,9 +466,9 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   }
   await button('Try the dummy').click();
   await page.locator('[data-a=practicepage]').click();
-  await page.getByRole('button',{name:'Write',exact:true}).click();
-  await query(page,'SELECT name FROM items');
-  await expect(page.locator('#enc')).toContainText('Reid Wagner');
+  await readFirstSql(page);
+  await query(page,'SELECT name FROM specimens');
+  await expect(page.locator('#enc')).toContainText('Your first ability');
   await page.locator('#enc [data-a=qleave]').last().click();
   await visit(page,'hallexit',stats);
   const expectedStep=await page.evaluate(()=>__bw.S.gd);
@@ -215,8 +491,8 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const close=page.getByRole('button',{name:'Close conversation'});
   await close.click();
   await expect.poll(()=>page.evaluate(()=>Scene.ents().filter(e=>e.farmEntity).map(e=>e.crop))).toEqual(['oats']);
-  await visit(page,'farmplant',stats,{crop:'oats',r:1});
-  await page.getByRole('button',{name:/Harvest/}).click();
+  await visit(page,'farmplant',stats,{farmKey:'1:reid-oats'});
+  await expect(page.locator('#enc #sql')).toBeVisible();
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
   await query(page,sql);

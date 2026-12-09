@@ -52,6 +52,16 @@ const SliceTrials = (() => {
       !!(state.dj?.[region]?.ranked || state.dj?.[region - 1]?.ranked));
   }
 
+  const sponsored = state => !!(state.trialsSponsor==='hesper'||state.trialsSponsor==='varrick'||
+    state.won||Object.values(state.boss||{}).some(Boolean));
+
+  function sponsor(state,source) {
+    if (sponsored(state)) return false;
+    if (source!=='varrick'&&(source!=='hesper'||!state.dj?.[1]?.ranked)) return false;
+    state.trialsSponsor=source;
+    return true;
+  }
+
   function councilRequirement(state) {
     if ([1, 2, 3, 4, 5, 6, 7].some(region => !state.boss?.[region])) return 'marks';
     if (!state.won && !state.boss?.[8] && !state.dj?.[8]?.ranked) return 'dojo';
@@ -89,6 +99,6 @@ const SliceTrials = (() => {
     return Object.fromEntries(resourceKeys.map(key => [key, state[key]]));
   }
 
-  return Object.freeze({ profile, rankAvailable, councilRequirement, guardHolds, deepNovice, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
+  return Object.freeze({ profile, rankAvailable, sponsored, sponsor, councilRequirement, guardHolds, deepNovice, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SliceTrials;

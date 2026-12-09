@@ -8,6 +8,8 @@ const Dungeons=require('../src/dungeons.js');
 const BuildingCache=require('../src/building_cache.js');
 const LandmarkFootprints=require('../src/landmark_footprints.js');
 const Movement=require('../src/movement.js');
+const Geography=require('../src/geography.js');
+const RegionalWalks=require('../src/regional_walks.js');
 
 function harness(){
   const canvases=[];
@@ -17,7 +19,7 @@ function harness(){
       {get(target,key){if(key in target)return target[key];return (...args)=>ops.push([key,...args]);},set(target,key,value){target[key]=value;return true;}});
     c.getContext=()=>g;canvases.push(c);return c;
   }
-  const context={T:16,K:3,TS:48,CS:16,Buildings,Dungeons,BuildingCache,LandmarkFootprints,Movement,Map,Set,Uint8Array,Math,
+  const context={T:16,K:3,TS:48,CS:16,Buildings,Dungeons,BuildingCache,LandmarkFootprints,Movement,Geography,RegionalWalks,Map,Set,Uint8Array,Math,
     mk:canvas,document:{createElement:()=>canvas(0,0)},Path2D:class{moveTo(){}lineTo(){}closePath(){}},
     Interiors:{timber:Array(9).fill('#796047'),trim:Array(9).fill('#826f62')},
     performance:{now:()=>1000},cam:{x:0,y:0},vw:200,vh:220,map:null,world:null,P:{x:0,y:0,fx:0,fy:0},

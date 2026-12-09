@@ -2,11 +2,11 @@
 const FarmScreen = (() => {
   const {crops,animals,seed,sample}=Farm;
   const {books,price:bookPrice,dockCat}=FieldJournal;
-  const skills={farming:'Farming',harvesting:'Harvesting',taming:'Animal Taming'};
+  const skills={farming:'Farming',harvesting:'Foraging',taming:'Animal Taming'};
   const name=key=>OutdoorEcology.item(key)?.name||(key.startsWith('seed:')?crops[key.slice(5)].name+' seed':crops[key.slice(5)].sample);
   function create(host) {
     let page, serial=0, guidePage=0, listScroll=0, creatureScroll=0, parentCreature=null, lastCreature=null;
-    const {esc,sheet,toast}=host;
+    const {esc,sheet,toast,weightMeta}=host;
     const f=host.farm, s=host.character;
     const button=(label,op,key='',off=false)=>`<button class="btn sm" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}>${esc(label)}</button>`;
     const list=rows=>rows.length?`<ul class="goods farm-goods">${rows.map(row=>`<li>${row}</li>`).join('')}</ul>`:'<p>Nothing here yet.</p>';
@@ -20,6 +20,26 @@ const FarmScreen = (() => {
       if(entity?.homeId)entity.hid=entity.homeId;
       page={view,entity,key,owner:s(),world:host.world()};
       draw();
+    }
+    const offerings=(actor,food)=>[food,...Object.keys(actor.farmGoods||{}).filter(key=>key.startsWith('crop:')&&key!==food)];
+    function contact(view,entity,key) {
+      if(!host.reach(entity))return;
+      if(entity.homeId)entity.hid=entity.homeId;
+      const farm=f(),actor=s(),target={view,entity,key,owner:actor,world:host.world()};
+      if(view==='wild')return host.query('harvest',target);
+      if(view==='plot'){
+        const crop=farm.parcels[entity.hid]?.tiles[key]?.crop;
+        if(crop&&Farm.ripe(crop))return host.query('harvest',target);
+      }
+      if(view==='tame' && host.closeEnough(entity)){
+        const state=FarmField.tameState(farm,actor,target);
+        if(state&&!state.attempt){
+          const available=offerings(actor,state.food).filter(food=>Farm.foodCount(actor,food)>0);
+          const request=available.length===1&&available[0]===state.food&&FarmField.taskRequest(farm,actor,'offer',target,state.food);
+          if(request&&typeof request!=='string')return host.query('offer',target,state.food);
+        }
+      }
+      return open(view,entity,key);
     }
     function book(view,entity,id) {
       if(!FieldJournal.canOpen(f(),s(),view,id))return toast(books[view]+' · '+bookPrice+' gold at a field bookseller.');
@@ -53,7 +73,7 @@ const FarmScreen = (() => {
         const parcel=farm.parcels[entity.hid];
         const neighbors=Object.keys(parcel.tiles).filter(cell=>cell!==key&&distance(cell,key)===1);
         if(host.skill('farming')>=60)actions+=neighbors.map(cell=>button('Irrigate with '+cell+' · 40 gold','furrow',cell)).join('');
-        heading('Plot '+key,`${c?portrait(c):''}<p>${esc(cropStatus(t))}</p>${c?`<p>Harvesting ${c.gate} · SQL Circle ${c.circle}</p>`:''}<div class="row">${actions}</div>${button('Farm','home')}`);
+        heading('Plot '+key,`${p?cropPortrait(p):''}<p>${esc(cropStatus(t))}</p>${c?`<p>Foraging ${c.gate} · SQL Circle ${c.circle}</p>`:''}<div class="row">${actions}</div>${button('Farm','home')}`);
       } else if(view==='chest'){
         const chest=farm.chests[entity.hid]||{};
         heading('Farm chest',input('quantity','Units')+list(holderKeys(s().farmGoods,chest).map(k=>`${esc(name(k))} · bag ${count(k)} · chest ${chest[k]||0} ${button('Store','store',k,!count(k))}${button('Take','take',k,!chest[k])}`))+button('Farm','home'));
@@ -63,7 +83,7 @@ const FarmScreen = (() => {
       } else if(view==='market'){
         const stand=farm.stands[entity.r], paid=stand?.paid>farm.time;
         const lease=paid?`Paid for ${Math.ceil((stand.paid-farm.time)/1000)} more seconds`:'Stand closed. You can recover unsold stock.';
-        heading(host.region(entity.r)+' farmers’ market',wallet()+`<div class="row">${button('Buy oat seed · 3 gold','seed','',farm.gold<3)}${button('Sell oats to baker · 2 gold each','baker','',!count(sample('oats')))}${button('Bookseller','books')}${button('Profession practice','practice')}</div>
+        heading(host.region(entity.r)+' farmers’ market',wallet()+`<div class="row">${button('Buy oat seed · 3 gold','seed','',farm.gold<3)}${weightMeta({store:'farmGoods',key:seed('oats')})}${button('Sell oats to baker · 2 gold each','baker','',!count(sample('oats')))}${button('Bookseller','books')}${button('Profession practice','practice')}</div>
           <p>${lease}. Rent paid ${stand?.rent||0} gold. Town budget left ${80-(stand?.day===Farm.currentDay(farm)?stand.spent:0)} gold.</p>
           ${paid?button(stand.renew?'Stop renewal':'Renew when due','renew'):button('Rent · 8 gold','rent','',farm.gold<8)}
           ${input('quantity','Units')}${input('price','Ask per unit')}
@@ -88,10 +108,6 @@ const FarmScreen = (() => {
         if(view==='release')heading('Release '+a.name,`<p>This frees the stall.</p>`+button('Release '+a.name,'release',key)+button('Cancel','stable'));
         if(view==='rename')heading('Name '+a.name,`<label>Name <input maxlength="32" id="farm-name" value="${esc(a.name)}"></label>`+button('Save name','name',key)+button('Cancel','stable'));
         if(view==='cargo')heading(a.name+'’s cargo',`<p>${Farm.size(a.cargo)} of ${animals[a.species].cargo} units</p>`+input('quantity','Units')+list(holderKeys(s().farmGoods,a.cargo).map(k=>`${esc(name(k))} · bag ${count(k)} · cargo ${a.cargo[k]||0} ${button('Load','load',k,!count(k))}${button('Unload','unload',k,!a.cargo[k])}`))+button('Stable','stable'));
-      } else if(view==='wild'){
-        const patch=farm.patches[entity.farmKey],c=patch&&(crops[patch.id]||OutdoorEcology.species(patch.id));
-        if(!c)return host.close();
-        heading(c.name,`<p>${c.habitat} · Harvesting ${c.gate} · SQL Circle ${c.circle}</p>`+risk(c)+button('Harvest','harvest','',host.skill('harvesting')<c.gate));
       } else if(view==='tameEnd'){
         const a=animals[entity.species], sight=farm.sightings[entity.species];
         if(sight?.attempt?.owner!==s().uid)return open('tame',entity);
@@ -101,7 +117,7 @@ const FarmScreen = (() => {
         const a=animals[entity.species], sight=farm.sightings[entity.species];
         if(!sight||sight.life!==entity.life)return host.close();
         const food=Farm.foodKey(a),skill=host.skill('taming'),near=host.closeEnough(entity);
-        const foods=[food,...Object.keys(s().farmGoods||{}).filter(k=>k.startsWith('crop:')&&k!==food)];
+        const foods=offerings(s(),food);
         const note=skill<a.gate?'Requires Taming '+a.gate+'. Your Taming is '+skill.toFixed(1)+'.':!near?'Move closer.':
           sight.attempt?.owner===s().uid?'Food offered · Stall reserved':
           sight.attempt?'Another member of your household is taming this animal.':
@@ -113,7 +129,7 @@ const FarmScreen = (() => {
             sight.attempt?'':foods.map(k=>button('Offer '+Farm.foodInfo(k).name,'offer',k,!Farm.foodCount(s(),k))).join('')));
       } else if(view==='books'){
         heading('Field books','<p>Carried gold '+s().gold+'</p>'+
-          Object.entries(books).map(([id,label])=>button(farm.books[id]?label:label+' · '+bookPrice+' gold',farm.books[id]?'book':'buybook',id)).join('')+
+          Object.entries(books).map(([id,label])=>`<div>${button(farm.books[id]?label:label+' · '+bookPrice+' gold',farm.books[id]?'book':'buybook',id)}${weightMeta({store:'books',key:id})}</div>`).join('')+
           button('Dock Cat · free','dockcat')+(entity?.r?button('Ask for a field report','fieldreports'):''));
       } else if(view==='fieldreports'){
         const waters=host.guideWaters(entity.r);
@@ -124,9 +140,10 @@ const FarmScreen = (() => {
       } else if(view==='fishing'){
         heading(books.fishing,list(FieldJournal.entries('fishing').map(([id,c])=>button(c.name,'entry',id))));
       } else if(view==='fishpage'){
-        const c=FieldJournal.species('fishing',key);
+        const c=FieldJournal.species('fishing',key), best=host.fishBest(key);
         heading(c.name,guideDetail('fishing',key,c,c.regions,'<p>'+esc(Farm.rarities[c.rarity]+' · '+c.habitat)+'</p>'+
-          '<p>'+esc(c.gate?'Mid water · Fishing '+c.gate:'The near bank')+'</p>')+button('Back','return'));
+          (best?'<p>Personal best · '+esc(best)+'</p>':'')+
+          '<p>'+esc('Minimum skill · Fishing '+c.gate)+'</p>')+button('Back','return'));
       } else if(view==='plants'||view==='creatures'){
         if(view==='creatures')return guideList();
         heading('Herbalist’s Atlas',`<div class="farm-guide-grid">${FieldJournal.entries('plants').map(([id,c])=>`<div>${host.guidePortrait('plants',id,c,true)}${button(c.name,'entry',id)}</div>`).join('')}</div>`);
@@ -143,14 +160,14 @@ const FarmScreen = (() => {
         const regions=plant?c.regions:[c.region];
         heading(c.name,guideDetail(plant?'plants':'creatures',key,c,regions,`<ul>
           <li>${plant?Farm.rarities[c.band]:TamingView.rarity(c)}</li>
-          <li>${c.habitat}</li><li>SQL Circle ${c.circle} · ${plant?'Harvesting':'Animal Taming'} ${c.gate}</li>
+          <li>${c.habitat}</li><li>SQL Circle ${c.circle} · ${plant?'Foraging':'Animal Taming'} ${c.gate}</li>
           <li>${plant?'Yields seed and '+esc(c.sample.toLowerCase()):'Food '+esc(food.name.toLowerCase())}</li>
           <li>${esc(source)}</li>
           ${plant?`<li>${{oats:'Food, baker orders, market, pony feed',clover:'Marsh hart offering',carrot:'Food and hill ram offering',pear:'Cinder courser offering',barley:'Food and snow elk offering',silverthorn:'Protect a piece of equipment',duskflower:'Dye a garment violet',glassbell:'Reveal nearby tracks or feed a glasshorn'}[cropId]}</li>`:''}
           ${plant?`<li>Water after sowing. ${c===crops.clover?'Water and weed at halfway.':'Weed at halfway.'} ${c.gate>=45?'Water again at three quarters.':''}</li>`:`<li>${farm.discoveries[key]?'Tamed in this household':'Wild animal'}</li>`}</ul>`)+
           (plant?risk(c):food.crop?button(farm.books.plants?'Open food entry':'Food entry · Herbalist’s Atlas','food',food.crop):'')+button('Back','return'));
       } else if(view==='bag'){
-        heading('Farm goods',list(Object.entries(s().farmGoods||{}).map(([k,n])=>`${esc(name(k))} × ${n} ${OutdoorEcology.item(k)?host.specimenControls(k,button):['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(k)?button(k==='crop:glassbell'?'Reveal tracks · 90 seconds':'Eat','use',k):''}`))+
+        heading('Farm goods',list(Object.entries(s().farmGoods||{}).filter(([k,n])=>Farm.good(k)&&Number.isSafeInteger(n)&&n>0).map(([k,n])=>`${esc(name(k))} × ${n} · ${weightMeta({store:'farmGoods',key:k},n)} ${OutdoorEcology.item(k)?host.specimenControls(k,button):['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(k)?button(k==='crop:glassbell'?'Reveal tracks · 90 seconds':'Eat','use',k):''}`))+
           (count(sample('duskflower'))||count(sample('silverthorn'))?list(s().inv.map(it=>`${esc(it.name)} ${count(sample('duskflower'))&&['cloak','armor'].includes(it.slot)?button('Dye violet','dye',it.id):''}${count(sample('silverthorn'))&&!it.bless&&['weapon','armor','shield','head','hands','feet','cloak'].includes(it.slot)?button('Protect for one death or 12 minutes','resin',it.id):''}`)):''));
       }
     }
@@ -159,7 +176,11 @@ const FarmScreen = (() => {
       return FieldGuideView.status(record)+'<div class="field-plate-intro">'+host.guidePortrait(book,id,entry)+
         '<div>'+facts+'</div></div>'+FieldGuideView.history(record,host,regions);
     }
-    const portrait=c=>c.sprite?host.portrait(c):`<img class="farm-portrait" alt="" src="${FarmArt.render(Object.keys(crops).find(id=>crops[id]===c)).toDataURL()}">`;
+    const portrait=c=>host.portrait(c);
+    function cropPortrait(crop){
+      const image=FarmArt.render(crop.id,FarmArt.stage(crop));
+      return image?`<img class="farm-portrait" alt="" src="${image.toDataURL()}">`:'';
+    }
     const risk=c=>c.poison?`<p class="farm-risk">A failed harvest has a ${c.poison[0]*100}% chance to deal ${c.poison[1]} poison damage. It can kill you.</p>`:'';
     const holderKeys=(...holders)=>[...new Set(holders.flatMap(o=>Object.keys(o||{})))].filter(key=>!OutdoorEcology.bound(key));
     const distance=(a,b)=>{const [x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
@@ -179,7 +200,8 @@ const FarmScreen = (() => {
       if(op==='tameEnd'&&view==='tame'&&host.closeEnough(entity))return open('tameEnd',entity);
       if(op==='tameInspect'&&view==='tameEnd')return open('tame',entity);
       if(['home','workers','stable','market','books','fieldreports','practice','chest'].includes(op))return open(op,entity);
-      if(['plot','cargo','all','releaseAsk','nameAsk'].includes(op))return open(({all:'home',releaseAsk:'release',nameAsk:'rename'})[op]||op,entity,key||'all');
+      if(op==='plot')return contact('plot',entity,key);
+      if(['cargo','all','releaseAsk','nameAsk'].includes(op))return open(({all:'home',releaseAsk:'release',nameAsk:'rename'})[op]||op,entity,key||'all');
       if(op==='book'&&view==='books'&&f().books[key])return book(key,entity);
       if(op==='dockcat'&&view==='books')return book('creatures',entity,dockCat);
       if(op==='fieldreport'&&view==='fieldreports'){
@@ -327,7 +349,7 @@ const FarmScreen = (() => {
       if(view==='bag')return host.use(op,key);
       return fail;
     }
-    return {open,book,act,draw,name,clear:()=>{page=null;parentCreature=null;serial++;}};
+    return {open,contact,book,act,draw,name,clear:()=>{page=null;parentCreature=null;serial++;}};
   }
   return {create};
 })();

@@ -1,4 +1,4 @@
-/* ===== WORLD: the Brasswake Trading Company ledger (deterministic seed data) ===== */
+/* ===== WORLD: independent SQL sandbox examples (deterministic seed data) ===== */
 const World = (() => {
   const farmTasks=typeof FarmTasks!=='undefined'?FarmTasks:typeof require==='function'?require('./farm_tasks'):null;
   const TODAY = '2026-06-30';
@@ -17,15 +17,15 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
   const NOTES = {
     farm_records: 'Nursery beds, crops and their due chores. Minutes are measured from planting.',
     feeding_signs: 'Food sightings recorded at wild feeding sites. Visits count signs at the same location.',
-    customers: 'Shops and guilds that buy from us. rep_id is NULL when no sales factor is assigned.',
+    customers: 'Sample retail accounts. rep_id is NULL when no account representative is assigned.',
     orders: 'Sales orders. status is Shipped, Open or Cancelled.',
     order_lines: 'One row per item on an order. Line revenue = qty * unit_price * (1 - discount).',
-    items: 'What we stock. unit_cost is what we pay; unit_price is what we charge.',
+    items: 'Sample stock. unit_cost is the purchase cost and unit_price is the sale price.',
     invoices: 'Bills for shipped orders. paid_date is NULL until paid in full. Open balance = amount - amount_paid.',
-    vendors: 'Who we import from. lead_time_days is their promised delivery time.',
-    purchase_orders: 'Our orders to vendors. received_date is NULL until goods arrive.',
+    vendors: 'Sample suppliers. lead_time_days is the promised delivery time.',
+    purchase_orders: 'Sample orders to suppliers. received_date is NULL until goods arrive.',
     po_lines: 'One row per item on a purchase order.',
-    employees: 'Company staff. manager_id points at another employee.'
+    employees: 'Sample staff. manager_id points at another employee.'
   };
   const ORDER = ['customers', 'orders', 'order_lines', 'items', 'invoices', 'vendors', 'purchase_orders', 'po_lines', 'employees', 'farm_records', 'feeding_signs'];
 
@@ -35,18 +35,18 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
   const REPS = [3, 4, 5, 6, 7];
 
   const EMP = [
-    [1, 'Maren Holt', 'Guildmaster', null, '2012-03-14', 9800],
-    [2, 'Tobin Ash', 'Sales Warden', 1, '2014-09-01', 6400],
-    [3, 'Ilse Fenn', 'Sales Factor', 2, '2016-05-20', 4100],
-    [4, 'Corwin Dale', 'Sales Factor', 2, '2018-02-11', 3900],
-    [5, 'Bryn Okoro', 'Sales Factor', 2, '2019-11-04', 3850],
-    [6, 'Sefa Lund', 'Sales Factor', 2, '2022-06-27', 3300],
-    [7, 'Hale Verity', 'Sales Factor', 2, '2025-08-18', 2900],
-    [8, 'Odalys Brine', 'Quartermaster', 1, '2013-07-30', 5600],
-    [9, 'Pim Underhill', 'Stock Clerk', 8, '2024-01-15', 2400],
-    [10, 'Maud Tallow', 'Reckoner', 1, '2015-04-02', 6100],
-    [11, 'Nym Sable', 'Ledger Clerk', 10, '2021-10-12', 2800],
-    [12, 'Brannoch Reeve', 'Buyer', 8, '2017-12-05', 4300]
+    [1, 'Ada Bell', 'Shop manager', null, '2012-03-14', 9800],
+    [2, 'Jon Vale', 'Account supervisor', 1, '2014-09-01', 6400],
+    [3, 'Mina Orr', 'Account representative', 2, '2016-05-20', 4100],
+    [4, 'Theo Pike', 'Account representative', 2, '2018-02-11', 3900],
+    [5, 'Ruth Ames', 'Account representative', 2, '2019-11-04', 3850],
+    [6, 'Eli Webb', 'Account representative', 2, '2022-06-27', 3300],
+    [7, 'Ivo Finch', 'Account representative', 2, '2025-08-18', 2900],
+    [8, 'Nora Lane', 'Quartermaster', 1, '2013-07-30', 5600],
+    [9, 'Ada Dell', 'Stock Clerk', 8, '2024-01-15', 2400],
+    [10, 'Gus Birch', 'Reckoner', 1, '2015-04-02', 6100],
+    [11, 'Iris Finch', 'Ledger Clerk', 10, '2021-10-12', 2800],
+    [12, 'Cora Moss', 'Buyer', 8, '2017-12-05', 4300]
   ];
   const VEN = [
     [1, 'Dwarrowdeep Foundry', 'Dwarrowdeep', 45, 4],
@@ -76,15 +76,15 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
   const NEVER_SOLD = [8, 22, 40, 47];      // item ids with no sales
   const DISCONTINUED = [22, 40, 31];
   const CUST = [
-    ['The Gilded Anvil', 'Tallyport'], ['Harborlight Outfitters', 'Tallyport'], ['Brine & Barrel', 'Tallyport'], ['Tallyport Watch Armory', 'Tallyport'],
-    ['Quay Street Apothecary', 'Tallyport'], ['Gull & Compass Supply', 'Tallyport'], ['Saltmere Chandlery', 'Saltmere'], ['The Drowned Lantern', 'Saltmere'],
-    ['Saltmere Shipwrights Guild', 'Saltmere'], ['Tidewater Provisioners', 'Saltmere'], ['Mistral Herbs', 'Saltmere'], ['Greywater Arms', 'Greywater'],
-    ['Fenwick & Daughters', 'Greywater'], ['The Copper Kettle', 'Greywater'], ['Greywater Rangers Lodge', 'Greywater'], ['Lowtide Sundries', 'Greywater'],
-    ['Emberfall Forgeworks', 'Emberfall'], ['Cinder & Coal Trading', 'Emberfall'], ['The Alembic', 'Emberfall'], ['Emberfall Caravan Company', 'Emberfall'],
-    ['Hearthstone Goods', 'Emberfall'], ['Redmantle Outfitters', 'Emberfall'], ['Thornwick Apothecary', 'Thornwick'], ['Bramble Lane Supply', 'Thornwick'],
-    ['The Thorn & Thistle', 'Thornwick'], ['Thornwick Militia Stores', 'Thornwick'], ['Oakhollow Traders', 'Thornwick'], ['Highmoor Outpost', 'Highmoor'],
-    ['Stag & Pine Mercantile', 'Highmoor'], ['Highmoor Wardens', 'Highmoor'], ['Cairn Road Supply', 'Highmoor'], ['Frostgate Garrison', 'Frostgate'],
-    ['The Rime Lantern', 'Frostgate'], ['Northwind Furs & Steel', 'Frostgate'], ['Icefall Alchemists', 'Frostgate'], ['Last Hearth Trading Post', 'Frostgate']
+    ['Sample shop 1', 'Tallyport'], ['Sample shop 2', 'Tallyport'], ['Sample shop 3', 'Tallyport'], ['Sample shop 4', 'Tallyport'],
+    ['Sample shop 5', 'Tallyport'], ['Sample shop 6', 'Tallyport'], ['Sample shop 7', 'Saltmere'], ['Sample shop 8', 'Saltmere'],
+    ['Sample shop 9', 'Saltmere'], ['Sample shop 10', 'Saltmere'], ['Sample shop 11', 'Saltmere'], ['Sample shop 12', 'Greywater'],
+    ['Sample shop 13', 'Greywater'], ['Sample shop 14', 'Greywater'], ['Sample shop 15', 'Greywater'], ['Sample shop 16', 'Greywater'],
+    ['Sample shop 17', 'Emberfall'], ['Sample shop 18', 'Emberfall'], ['Sample shop 19', 'Emberfall'], ['Sample shop 20', 'Emberfall'],
+    ['Sample shop 21', 'Emberfall'], ['Sample shop 22', 'Emberfall'], ['Sample shop 23', 'Thornwick'], ['Sample shop 24', 'Thornwick'],
+    ['Sample shop 25', 'Thornwick'], ['Sample shop 26', 'Thornwick'], ['Sample shop 27', 'Thornwick'], ['Sample shop 28', 'Highmoor'],
+    ['Sample shop 29', 'Highmoor'], ['Sample shop 30', 'Highmoor'], ['Sample shop 31', 'Highmoor'], ['Sample shop 32', 'Frostgate'],
+    ['Sample shop 33', 'Frostgate'], ['Sample shop 34', 'Frostgate'], ['Sample shop 35', 'Frostgate'], ['Sample shop 36', 'Frostgate']
   ];
   const NO_ORDERS = [16, 27, 36];          // customer ids that never ordered
   const NO_REP = [6, 16, 24, 33];
@@ -125,7 +125,7 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
     const days = []; for (let k = 0; k < 330; k++) days.push(D0 + 4 + Math.floor(Math.pow(r(), 0.8) * (span - 4))); days.sort((a, b) => a - b);
     days.forEach(d => {
       const c = pick(buyers), id = ++oid, age = today - d;
-      let rep = c[7] || pick(REPS); if (rep === 7 && d < HIRE) rep = 3;   // Hale Verity was hired 2025-08-18
+      let rep = c[7] || pick(REPS); if (rep === 7 && d < HIRE) rep = 3;   // sample staff member started on this date
       let status = age <= 14 ? (r() < 0.85 ? 'Open' : 'Shipped') : age <= 32 ? (r() < 0.35 ? 'Open' : 'Shipped') : 'Shipped';
       if (r() < 0.06) status = 'Cancelled';
       T.orders.push([id, c[0], iso(d), status, rep]);
@@ -137,7 +137,7 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
         T.order_lines.push([id, ln, it[0], qty, it[4], disc]);
         total += Math.round(qty * it[4] * (1 - disc) * 100);
       }
-      const scheme = c[0] === 2 && d >= HIRE;                  // the story: one account, one factor, goods shipped and never billed
+      const scheme = c[0] === 2 && d >= HIRE;                  // sample exception for missing-measure joins
       if (status === 'Shipped' && r() >= 0.965) { if (noise++ % 5 && !scheme) { const idate = d + 1 + Math.floor(r2() * 5), pd = idate + 4 + Math.floor(r2() * 40), amount = total / 100, paid = idate + 30 < today && pd <= today; T.invoices.push([6000 + noise, id, c[0], iso(idate), iso(idate + 30), amount, paid ? amount : 0, paid ? iso(pd) : null]); } }
       else if (status === 'Shipped') {
         const idate = d + ri(1, 5), due = idate + 30, amount = total / 100;
@@ -166,10 +166,16 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
     return T;
   }
 
-  function build(SQL) {
+  const heldPrefixSamples = new Set([0,7,13,18,24,32]);
+  function build(SQL, heldFishing = false) {
     const db = new SQL.Database(); db.run(SCHEMA);
     if(farmTasks)db.run(farmTasks.data);
-    const T = generate(); db.run('BEGIN');
+    const T = generate();
+    if (heldFishing) {
+      // Older saved LIKE queries expect a mix of names with and without this prefix.
+      T.customers.forEach((row, i) => { row[1] = (heldPrefixSamples.has(i) ? 'The Sample ' : 'Sample ') + (i+1); });
+    }
+    db.run('BEGIN');
     for (const t of Object.keys(T)) {
       if (!T[t].length) continue;
       const st = db.prepare(`INSERT INTO ${t} VALUES (${T[t][0].map(() => '?').join(',')})`);
@@ -177,6 +183,6 @@ CREATE TABLE po_lines (po_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id
     }
     db.run('COMMIT'); return db;
   }
-  return { TODAY, SCHEMA, NOTES, ORDER, CITIES, CATS, TIERS, REPS, EMP, VEN, CUST, build, generate };
+  return { TODAY, SCHEMA, NOTES, ORDER, CITIES, CATS, TIERS, REPS, EMP, VEN, CUST, build, buildHeldFishing: SQL => build(SQL, true), generate };
 })();
 if (typeof module !== 'undefined') module.exports = World;

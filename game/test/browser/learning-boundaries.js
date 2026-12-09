@@ -369,7 +369,7 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await speech(page,'#say [data-a=learnpractice]');
   await expect(page.locator('#enc #sql')).toBeVisible();
   const before=await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}));
-  const guidedAnswers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
+  const guidedAnswers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
   await expect.poll(()=>page.evaluate(()=>__bw.Q.guidedTechnique)).toBe(true);
   let learned;
   for(let bout=0;bout<2;bout++){

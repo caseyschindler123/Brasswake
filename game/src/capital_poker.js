@@ -127,11 +127,20 @@ const CapitalPoker = (() => {
     }));
   }
   function unpack(snapshot) {
-    return JSON.parse(JSON.stringify(snapshot),(_,value)=>{
+    const play = JSON.parse(JSON.stringify(snapshot),(_,value)=>{
       if (!value || typeof value.bytes!=='string') return value;
       const bytes=Uint8Array.from(atob(value.bytes),ch=>ch.charCodeAt(0));
       return value.float ? new Float32Array(bytes.buffer) : bytes;
     });
+    if (!Array.isArray(play.moves)) play.draft='';
+    play.streetSeen ??= play.askSt ?? -1;
+    play.moves ??= [];
+    play.reads = (play.reads||[]).map(read=>read.grade?read:{st:read.st});
+    delete play.past;
+    delete play.theirs;
+    delete play.askSt;
+    for (const bot of play.bots||[]) if(bot){delete bot.f;delete bot.asked;}
+    return play;
   }
   return {pack,unpack,fee,starting,prizes,stakes,weekend,random,enter,name,profile,tables,blinds,deal,round,withdraw,complete};
 })();

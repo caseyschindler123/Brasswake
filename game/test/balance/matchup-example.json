@@ -1,0 +1,5 @@
+[
+  {"label":"standing","opponent":"b401","discipline":"magery","skill":70,"wrongRate":0.1,"tactics":"stand"},
+  {"label":"kiting","opponent":"b401","discipline":"magery","skill":70,"wrongRate":0.1,"tactics":"kite"},
+  {"label":"town bandage stop","study":"hunt","opponent":"b101","discipline":"swords","skill":70,"wrongRate":0.1,"service":"town"}
+]

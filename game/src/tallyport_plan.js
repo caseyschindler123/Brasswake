@@ -1,6 +1,6 @@
 // Measured Tallyport design. All rectangles are northwest corner, width, depth.
 // World X runs east and Y south. Level room and fitting offsets are parcel-local.
-const TallyportPlan = (() => {
+const TallyportPlan = ((geography) => {
   const tileMetres = 1.5;
   function level(name, height, roomRows, openings, fit, form = {}) {
     const rooms = roomRows.map(([n, x, y, w, h]) => ({ n, x, y, w, h }));
@@ -46,11 +46,11 @@ const TallyportPlan = (() => {
           [
             ["Stair hall", 0, 0, 2, 6],
             ["Clerks’ office", 2, 0, 5, 6],
-            ["Audit room", 7, 0, 3, 6]
+            ["Meeting room", 7, 0, 3, 6]
           ],
           [[0,1,"E",2,2],[1,2,"E",7,2]],
           [
-            ["Audit desk", 7, 1, 2, 1]
+            ["Meeting table", 7, 1, 2, 1]
           ]),
       ]),
     parcel(2, "Harbour Guildhall", 313, 923, 7, 5, [311,923],
@@ -58,7 +58,7 @@ const TallyportPlan = (() => {
         level("Ground", 2.7,
           [
             ["Rolls", 0, 0, 3, 2],
-            ["Contract desk", 0, 2, 3, 3],
+            ["Workshop desk", 0, 2, 3, 3],
             ["Meeting room", 3, 0, 4, 5]
           ],
           [[0,1,"S",1,2],[1,2,"E",3,3]],
@@ -351,8 +351,9 @@ const TallyportPlan = (() => {
     ["School Lane", 326, 918, 2, 18, "lane"],
     ["East Road", 346, 909, 2, 36, "street"],
     ["South Market Lane", 299, 944, 49, 2, "lane"],
-    ["Exchange Lane", 312, 932, 2, 13, "lane"],
-    ["Card Room Bend", 329, 932, 2, 13, "lane"],
+    ["Exchange Lane", 312, 932, 1, 13, "lane"],
+    ["Card Room frontage", 327, 932, 1, 11, "lane"],
+    ["Card Room lane", 325, 933, 3, 1, "lane"],
     ["Smiths’ Lane", 338, 932, 2, 13, "lane"],
     ["Quayside", 292, 908, 8, 77, "quay"],
     ["North pier", 238, 931, 57, 3, "deck"],
@@ -366,12 +367,12 @@ const TallyportPlan = (() => {
     ["Warehouse cartway", 332, 946, 2, 35, "lane"],
     ["Stores loading apron", 299, 962, 11, 2, "lane"],
     ["Warehouse turning apron", 323, 979, 11, 2, "lane"],
-    ["Horse yard", 316, 909, 7, 2, "lane"]
+    ["Horse yard", 316, 909, 5, 2, "lane"]
   ];
   const fixtures = [
     ["Harbor tower", 293, 929],
     ["Market stall", 313, 933],
-    ["Farmers’ market", 313, 936],
+    ["Farmers’ market", 314, 935],
     ["Field bookseller", 310, 934],
     ["Town nursery", 316, 934],
     ["Architect", 319, 934],
@@ -537,6 +538,22 @@ const TallyportPlan = (() => {
     floor.fit.push(...(newFittings[b.id]?.[floor.name] || []));
   }
 
-  return { buildings, roads, fixtures, anchors, spurs, migrateSlot, core: [294, 909, 53, 36], tileMetres, slabMetres: 0.25 };
-})();
+  const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
+  const shifts=new Map([[3,3],[5,-2],[10,-1],[14,1]]);
+  const moved=buildings.map(b=>{
+    const dx=shifts.get(b.id)||0,[x,y]=tile(b.x+dx,b.y);
+    return {...b,x,y,old:tile(...b.old),doors:b.doors.map(d=>({...d,
+      at:tile(d.at[0]+dx,d.at[1]),out:tile(d.out[0]+dx,d.out[1]),
+    }))};
+  });
+  const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);
+  const feature=([name,x,y])=>[name,...tile(x,y)];
+  const walk=spurs.map(({name,corners,path})=>{
+    const b=buildings.find(b=>name.startsWith(b.name+" /"));
+    const dx=shifts.get(b?.id)||0,move=([x,y])=>tile(x+dx,y);
+    return {name,corners:corners.map(move),path:path.map(move)};
+  });
+  return {buildings:moved,roads:streets,fixtures:fixtures.map(feature),anchors:anchors.map(feature),
+    spurs:walk,migrateSlot,core:[...tile(294,909),53,36],tileMetres,slabMetres:.25};
+})(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

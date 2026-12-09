@@ -8,7 +8,7 @@ After the existing arrival and first SQL lesson, a player can meet Reid at Tally
 
 | Lesson | Player action | Observable result |
 | --- | --- | --- |
-| Foraging | Find wild oats, use Harvesting and take the usable parts to the appropriate specialist | The bag distinguishes planting stock from produce the baker buys. |
+| Foraging | Find wild oats, use Foraging and take the usable parts to the appropriate specialist | The bag distinguishes planting stock from produce the baker buys. |
 | Fishing | Get a rod from Tamsin, equip it and cast from the pier | A prior actual cast counts. A landed fish adds a personal entry and its location. |
 | Farming | Read the nursery care sheet, select the dry row and water the shared bed | The row visibly changes and no land purchase is required. |
 | Crafting | Use the workshop pattern and supplied materials to make a Healing Draught | A failed attempt can be retried. The first successful bottle remains in the bag. |
@@ -45,6 +45,14 @@ A new character used ordinary movement, dialogue and SQL to complete Tamsin’s 
 All 56 fish, 24 mushrooms and 32 other harvestables had a reachable habitat in the generated-world audit. Actual casts at starter skill produced distinct harbor, lake and skerry catches. All 73 existing fishing sites retained a legal bank and their quota. Each of eight boat sellers had at least two berths and a navigable local voyage. A skiff sailed 387 tiles from Haverly to Brackwater while a second stayed behind. Both markers, positions, waypoint actions and boarding identity survived reload. A separate first voyage verified four charged casts, personal discoveries, landing and reboarding.
 
 The approved portrait and illustrated guides were reviewed in actual dialogue and book screens on 390×720 Chromium and desktop. A prepared rare-page drop exercised looting, reading and reload. A prepared level-55 character completed the Wavy Cap study after landing a qualifying fish and could use the ordinary next mastery scroll afterward. Phone coverage used browser emulation.
+
+## Central Lake continuity gate
+
+The verified live comparison is `66fdd516`. Preserve the arrival with Tamsin, Odalys’s first SQL lesson, then Reid’s optional nursery introduction. Reid offers four independently resumable lessons and the free illustrated Dock Cat entry. The baker, Tamsin, the nursery keeper and the Harbour Workshop remain the appropriate specialists. Use a legal wild-oats patch outside Tallyport and test a safe beginner walk out and back. The supplied teaching bed remains an intentional town service with the existing paid job and unpaid practice rules.
+
+A new fisher gets a free starter rod and hand-tied rig. The pier lesson needs no owned boat, purchase or Fishing rank. A held preview leaves the cast allowance and both lesson cursors alone. A paid cast at the actual pier counts for Reid, including an earlier qualifying cast. Its settled result advances Tamsin’s active pier step even if nothing bites or the fish escapes. Only a landing can record a personal fish discovery and qualify for ordinary rewards. Capacity and cargo outcomes must follow the final landing rules. The optional SQL practice and salvage menu remains available under its own heading. Fishing Waters gives the current minimum Fishing rank and uses highlighted patches for actual catch requirements.
+
+Pending before the joint Central Lake and Developer Mode release are Casey’s final dialogue handoff and a fresh phone and desktop walkthrough on the integrated source. Include the outdoor-placement rules, the working boat, cargo and capacity, and the final loot and landing path together. Exercise skipping and returning, earlier pier credit, hold versus paid cast, miss, escape and keep, and all four lesson reviews after reload. Record exact source and build receipts with the coordinator.
 
 ## Review and release gates
 

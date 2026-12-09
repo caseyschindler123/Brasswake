@@ -46,10 +46,39 @@ test('one named wild life settles once across save and reload',()=>{
   ]);
   const entity=early[0];
   const req=Field.taskRequest(f,actor,'harvest',{view:'wild',entity});
+  assert.equal(req.label,'Forage Oyster');
   assert.equal(Field.resolve(f,actor,req,1,0,()=>{}).progress.samples,1);
   const loaded=Farm.normalize(JSON.parse(JSON.stringify(f)));
   assert.equal(Field.resolve(loaded,actor,req,1,0,()=>{}),null);
   assert.equal(actor.farmGoods['specimen:fungus-oyster'],1);
+});
+
+test('relocation preserves a live patch and an empty patch deadline across serialization',()=>{
+  const f=Farm.create();
+  f.time=Farm.day-5;
+  const liveKey='ecology:h:fungus:0', emptyKey='ecology:h:fungus:1';
+  const old={kind:'farmplant',farmKey:liveKey,life:Farm.nextId(f),pos:[316,929]};
+  f.patches[liveKey]={id:'fungus-oyster',pos:old.pos,life:old.life};
+  f.patches[emptyKey]={pos:[318,930],at:Farm.day+5};
+  const next={[liveKey]:[349,900],[emptyKey]:[350,900]};
+  const place=(region,key,previous)=>next[key]||previous||null;
+  const visible=farm=>Field.populate(farm,1,()=>null,()=>0,()=>{},place);
+  const [moved]=visible(f);
+  assert.deepEqual(moved.pos,next[liveKey]);
+  assert.equal(moved.life,old.life);
+  assert.deepEqual(f.patches[emptyKey],{pos:next[emptyKey],at:Farm.day+5});
+  const actor={uid:'founder',sk:{harvesting:100},farmGoods:{}};
+  const request=entity=>Field.taskRequest(f,actor,'harvest',{view:'wild',entity});
+  assert.equal(request(old),'This plant is no longer ready.');
+  const req=request(moved);
+  assert.ok(Field.resolve(f,actor,req,1,.5,()=>{}));
+  assert.equal(Field.resolve(f,actor,req,1,.5,()=>{}),null);
+  const loaded=Farm.normalize(JSON.parse(JSON.stringify(f)));
+  Farm.advance(loaded,7);
+  assert.equal(visible(loaded).some(e=>e.farmKey===emptyKey),false);
+  Farm.advance(loaded,3);
+  assert.ok(visible(loaded).some(e=>e.farmKey===emptyKey&&e.life>old.life));
+  assert.equal(loaded.patches[liveKey].at,Farm.day-5+6*Farm.minute);
 });
 
 test('studies cannot move to another character through shared stock',()=>{
@@ -121,21 +150,39 @@ test('named and discovery casts consume only canonical legacy allowances',()=>{
   assert.equal(Ecology.quota({...cast,waterTile:[8,1]},{fid:'f1-7'},sites),'f1-2');
 });
 
-test('every new field specimen has a cached silhouette and starter families have distinct geometry',()=>{
+test('every world specimen and crop stage has its own painted atlas cell',async()=>{
+  const atlas=fs.readFileSync(require.resolve('../src/artfarmplants'),'utf8');
   const source=fs.readFileSync(require.resolve('../src/farm_art'),'utf8');
   const document={createElement(){
-    const strokes=[];
-    const graphics=new Proxy({}, {get:(_target,key)=>(...args)=>strokes.push([key,...args])});
-    return {strokes,getContext:()=>graphics};
+    const draws=[];
+    return {draws,getContext:()=>({drawImage:(...args)=>draws.push(args)})};
   }};
-  const art=vm.runInNewContext(source+'\nFarmArt',{document,Farm,OutdoorEcology:Ecology});
-  for(const row of Ecology.land){
-    const image=art.render(row.id);
-    assert.ok(image?.strokes.length>10,row.id);
-    assert.equal(image,art.render(row.id));
+  const art=vm.runInNewContext(atlas+'\n'+source+'\nFarmArt',{document,Farm});
+  const sheet={};
+  assert.equal(await art.preload(()=>({p:Promise.resolve(true),im:sheet})),true);
+  const unique=new Set();
+  const check=(id,stage)=>{
+    const image=art.render(id,stage);
+    assert.ok(image,id);
+    assert.equal(image,art.render(id,stage));
+    assert.equal(image.draws.length,1);
+    const [source,x,y,width,height]=image.draws[0];
+    assert.equal(source,sheet);
+    assert.equal(width,96);
+    assert.equal(height,96);
+    unique.add(x+','+y);
+  };
+  for(const row of Ecology.land)check(row.id);
+  for(const id of Object.keys(Farm.crops)){
+    for(const [expected,progress] of [0,.34,.67,1].entries()){
+      const stage=art.stage({id,elapsed:Farm.crops[id].time*Farm.minute*progress});
+      assert.equal(stage,expected,id);
+      check(id,stage);
+    }
+    assert.equal(art.render(id),art.render(id,3));
   }
-  const visible=['fungus-oyster','fungus-shaggy-inkcap','plant-blackberry','plant-sea-lettuce'];
-  assert.equal(new Set(visible.map(id=>JSON.stringify(art.render(id).strokes))).size,visible.length);
+  assert.equal(unique.size,80);
+  assert.equal(art.render('missing-plant'),null);
 });
 
 test('untouched legacy farm data does not acquire ecology ledgers',()=>{

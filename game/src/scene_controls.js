@@ -7,7 +7,7 @@
   let joy = null;
   const heldKeys = new Set();
 
-  const inputAvailable = () => running && map && P && !locked && !(host.inputBlocked && host.inputBlocked());
+  const inputAvailable = () => running && map && P && !locked && !host.fishingBlocking?.() && !(host.inputBlocked && host.inputBlocked());
   const movementKey = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const editsText = el => !!(el && (el.isContentEditable || el.closest?.('input, textarea, select')));
 
@@ -57,20 +57,71 @@
     joystickVisual(x * scale, y * scale, joy.run ? 'run' : 'walk');
   }
 
-  function initWorldPinch(el,canvas,overlay,tap){
-    const touches=new Map();
-    let consumed=false,suppressClickUntil=0;
+  function initWorldPinch(el,canvas,overlay,tap,fishingAt,fish){
+    const touches=new Map(), HOLD_MS=500, TAP_SLOP=12;
+    let consumed=false,suppressClickUntil=0,suppressBoatClickUntil=0,waterPress=null;
+    const isCanvas=target=>target===canvas||target===overlay;
+    const boatButton=target=>target.closest?.('.boat-controls button');
+    // Chromium can target a nearby boat button even when the finger is on water.
+    const adjustedBoatTouch=e=>e.pointerType==='touch'&&boatButton(e.target)&&
+      isCanvas(el.ownerDocument.elementFromPoint(e.clientX,e.clientY));
+    const waterSurface=e=>isCanvas(e.target)||adjustedBoatTouch(e)||e.target.closest?.('#world-contact');
+
+    function cancelWaterPress() {
+      if(!waterPress)return;
+      waterPress.cancelled=true;
+      clearTimeout(waterPress.timer);
+    }
+
+    function finishWaterPress(e) {
+      if(waterPress?.pointer!==e.pointerId)return false;
+      const press=waterPress;
+      waterPress=null;
+      clearTimeout(press.timer);
+      suppressClickUntil=performance.now()+500;
+      if(e.type==='pointerup'&&!press.cancelled&&!press.inspected&&inputAvailable()&&
+        Math.hypot(e.clientX-press.x,e.clientY-press.y)<=TAP_SLOP){
+        const inspect=performance.now()-press.at>=HOLD_MS;
+        if(!inspect&&press.target.inspectOnly)tap(e);
+        else fish(press.target,inspect);
+      }
+      return true;
+    }
+
+    function armWaterPress(e) {
+      if(waterPress||e.button!==0||!waterSurface(e))return;
+      const target=fishingAt(e);
+      if(!target)return;
+      const press=waterPress={pointer:e.pointerId,target,x:e.clientX,y:e.clientY,at:performance.now()};
+      if(e.pointerType!=='touch')e.target.setPointerCapture?.(e.pointerId);
+      press.timer=setTimeout(()=>{
+        if(waterPress!==press||press.cancelled||!inputAvailable())return;
+        press.inspected=true;
+        fish(press.target,true);
+      },HOLD_MS);
+    }
     function pair(){
       const [a,b]=touches.values(),rect=el.getBoundingClientRect();
       return {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),
         midpoint:[(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top]};
     }
-    const reset=()=>{touches.clear();pinch=null;consumed=false;};
+    const reset=()=>{cancelWaterPress();waterPress=null;touches.clear();pinch=null;consumed=false;suppressBoatClickUntil=0;};
     el.addEventListener('pointerdown',e=>{
-      const surface=e.target===canvas||e.target===overlay;
-      if(e.pointerType!=='touch'||GHOST?.kind||!inputAvailable()||(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate')))return;
-      touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,surface,moved:false});
+      const adjusted=adjustedBoatTouch(e);
+      const surface=isCanvas(e.target)||adjusted;
+      if(GHOST?.kind||!inputAvailable())return;
+      if(e.pointerType!=='touch'){
+        armWaterPress(e);
+        return;
+      }
+      if(!adjusted&&boatButton(e.target))suppressBoatClickUntil=0;
+      if(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate'))return;
+      if(adjusted&&e.cancelable)e.preventDefault();
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
+        startedAt:performance.now(),surface,moved:false});
       // Touch pointers implicitly capture their original target until release.
+      if(touches.size===1&&!consumed)armWaterPress(e);
+      else cancelWaterPress();
       if(touches.size===2){
         const {distance,midpoint}=pair();
         pinch={distance,scale:cameraScale,offset:midpoint.map((n,i)=>n-cameraCenter[i]-cameraShift[i])};
@@ -78,10 +129,12 @@
       }else if(touches.size>2)pinch=null;
     });
     el.addEventListener('pointermove',e=>{
+      if(waterPress?.pointer===e.pointerId&&Math.hypot(e.clientX-waterPress.x,e.clientY-waterPress.y)>TAP_SLOP)
+        cancelWaterPress();
       const finger=touches.get(e.pointerId);
       if(!finger)return;
       finger.x=e.clientX;finger.y=e.clientY;
-      finger.moved||=Math.hypot(finger.x-finger.startX,finger.y-finger.startY)>12;
+      finger.moved||=Math.hypot(finger.x-finger.startX,finger.y-finger.startY)>TAP_SLOP;
       if(!pinch||touches.size!==2)return;
       const {distance,midpoint}=pair();
       cameraScale=Math.round(100*clamp(pinch.scale*distance/pinch.distance,1,2))/100;
@@ -99,10 +152,13 @@
       wheelZoomUntil=performance.now()+120;size();
     },{passive:false});
     function finish(e){
-      const finger=touches.get(e.pointerId);
+      const waterHandled=finishWaterPress(e),finger=touches.get(e.pointerId);
       if(!finger)return;
-      if(consumed)suppressClickUntil=performance.now()+500;
-      const singleTap=e.type==='pointerup'&&!consumed&&!finger.moved&&finger.surface&&inputAvailable();
+      const ignored=consumed||finger.moved||performance.now()-finger.startedAt>=HOLD_MS;
+      if(ignored)suppressClickUntil=performance.now()+500;
+      // The synthetic click can snap to a control after the water tap moved the camera.
+      if(finger.surface&&e.type==='pointerup')suppressBoatClickUntil=performance.now()+500;
+      const singleTap=e.type==='pointerup'&&!waterHandled&&!ignored&&finger.surface&&inputAvailable();
       touches.delete(e.pointerId);
       if(touches.size<2)pinch=null;
       if(!touches.size)consumed=false;
@@ -110,13 +166,20 @@
     }
     for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,finish);
     el.addEventListener('click',e=>{
-      if(performance.now()<suppressClickUntil&&(e.target===canvas||e.target===overlay||e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate'))){
+      const fromTouch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
+      const afterWorldTouch=boatButton(e.target)&&fromTouch&&performance.now()<suppressBoatClickUntil;
+      if(e.detail&&(afterWorldTouch||adjustedBoatTouch(e)||performance.now()<suppressClickUntil&&
+        (isCanvas(e.target)||e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate')))){
         e.preventDefault();e.stopImmediatePropagation();
       }
     },true);
+    el.addEventListener('contextmenu',e=>{
+      if(waterSurface(e)&&(waterPress||performance.now()<suppressClickUntil))e.preventDefault();
+    });
     window.addEventListener('blur',reset);
     window.addEventListener('pagehide',reset);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+    return pointer=>waterPress?.pointer===pointer;
   }
 
   function initSceneControls(el) {

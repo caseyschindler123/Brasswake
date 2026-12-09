@@ -143,38 +143,112 @@
   // Flood using permanent collision. Roaming actors and respawning wilderness nodes
   // may move before the traveller arrives; actual route steps check live occupancy.
   function chartReachable(m) {
-    const seen = new Uint8Array(m.w * m.h), queue = new Int32Array(seen.length);
-    let head = 0, tail = 0;
-    function visit(x, y) {
-      const i = y * m.w + x;
-      if (seen[i] || !chartDry(m, x, y)) return;
-      const e = m.occ.get(i);
-      if (e && !e.wander && !['mon', 'node', 'corpse', 'companion'].includes(e.kind)) return;
-      seen[i] = 1; queue[tail++] = i;
-    }
-    for (const r of [1, 2, 5]) visit(...townArrival(r));
-    while (head < tail) {
-      const id = queue[head++], x = id % m.w, y = Math.floor(id / m.w);
-      const walls=m.pavedWallSteps?.get(id)||0;
-      for(let step=0;step<chartSteps.length;step++){
-        if(walls&(1<<step))continue;
-        const [dx,dy]=chartSteps[step];
-        if(!m.regionalGrade||regionalGradeClear(m,x,y,x+dx,y+dy))visit(x+dx,y+dy);
+    const {w,h,t,solid,occ,pavedWallSteps,regionalGradeCells}=m;
+    const seen=new Uint8Array(w*h),queue=m.roadScratch?.queue||new Int32Array(seen.length);
+    // The road builder has already cleared its predecessor buffer. Reuse it
+    // for the per-cell collision flags and leave it clean for the next caller.
+    const scratch=m.roadScratch?.prev;
+    const edges=scratch?new Uint8Array(scratch.buffer,scratch.byteOffset,seen.length):new Uint8Array(seen.length);
+    if(scratch)edges.fill(0);
+    const fixed=1,grade=2,wallShift=2;
+    for(const [i,e] of occ)if(!e.wander&&!["mon","node","corpse","companion"].includes(e.kind))edges[i]|=fixed;
+    for(const i of regionalGradeCells||[])edges[i]|=grade;
+    for(const [i,walls] of pavedWallSteps||[])edges[i]|=walls<<wallShift;
+    let head=0,tail=0;
+    for(const r of [1,2,5]){
+      const [x,y]=townArrival(r),i=y*w+x;
+      if(!seen[i]&&!solid[i]&&t[i]!==4&&!(edges[i]&fixed)){
+        seen[i]=1;queue[tail++]=i;
       }
     }
+    const offsets=chartSteps.map(([dx,dy])=>dx+dy*w);
+    while(head<tail){
+      const i=queue[head++],x=i%w,from=edges[i],walls=from>>>wallShift;
+      for(let step=0;step<chartSteps.length;step++){
+        if(walls&(1<<step))continue;
+        const next=i+offsets[step];
+        if(next<0||next>=seen.length||step===1&&x===w-1||step===2&&x===0||
+          seen[next]||solid[next]||t[next]===4)continue;
+        const to=edges[next];
+        if(to&fixed)continue;
+        if(((from|to)&grade)&&!regionalGradeClear(m,x,Math.floor(i/w),next%w,Math.floor(next/w)))continue;
+        seen[next]=1;queue[tail++]=next;
+      }
+    }
+    if(scratch)edges.fill(0);
     return seen;
   }
 
   // Use permanent reachability for a saved casting step, even if someone is passing through.
   function chartFishingBank(m, x, y, r, reachable) {
     let alternate = null;
-    for (const [dx, dy] of chartSteps) {
+    for (const [dx, dy] of fishingShoreOffsets) {
       const a = x + dx, b = y + dy, i = b * m.w + a;
       if (!chartDry(m, a, b) || !reachable[i]) continue;
+      if (!BoatRoutes.shoreCastClear(m,a,b,x,y)) continue;
       if (m.reg[i] === r) return [a, b];
       if (!alternate) alternate = [a, b];
     }
     return alternate;
+  }
+  const shoreCastRange=BoatRoutes.SHORE_CAST_RANGE;
+  const shoreCastAxis=Array.from({length:2*shoreCastRange+1},(_,i)=>i-shoreCastRange);
+  const fishingShoreOffsets=shoreCastAxis.flatMap(dy=>shoreCastAxis.map(dx=>[dx,dy]))
+    .filter(([dx,dy])=>dx*dx+dy*dy<=shoreCastRange**2&&(dx||dy))
+    .sort(([x,y],[u,v])=>x*x+y*y-u*u-v*v);
+
+  function fitNamedFishingWaters(m,reachable) {
+    const waters=m.ents.filter(e=>e.kind==='fish');
+    const searchRadius=180;
+    const lakeWaters=waters.filter(e=>e.r===5);
+    // A casting search visits many adjacent tiles. Stamp each lake obstruction once.
+    const lakeBounds=lakeWaters.length&&{
+      left:Math.max(2,Math.round(Math.min(...lakeWaters.map(e=>e.x)))-searchRadius),
+      right:Math.min(m.w-3,Math.round(Math.max(...lakeWaters.map(e=>e.x)))+searchRadius),
+      top:Math.max(2,Math.round(Math.min(...lakeWaters.map(e=>e.y)))-searchRadius),
+      bottom:Math.min(m.h-3,Math.round(Math.max(...lakeWaters.map(e=>e.y)))+searchRadius)
+    };
+    const lakeObstacles=new Set();
+    if(lakeBounds)for(const p of m.props){
+      const vessel=/ship|boat/.test(p.kind),radius=vessel?6:1;
+      if(!p.solid&&!p.berth&&!vessel&&!/buoy|wetrock/.test(p.kind))continue;
+      const left=Math.max(lakeBounds.left,Math.ceil(p.x-radius));
+      const right=Math.min(lakeBounds.right,Math.floor(p.x+radius));
+      const top=Math.max(lakeBounds.top,Math.ceil(p.y-radius));
+      const bottom=Math.min(lakeBounds.bottom,Math.floor(p.y+radius));
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)lakeObstacles.add(y*m.w+x);
+    }
+    for(const e of waters){
+      let stance=null;
+      const seed=e.fid==='f1-0'?Geography.fromTownSurvey(1,266,954):[e.x,e.y];
+      const at=shorelineRing(m,seed,(x,y)=>{
+        const i=y*m.w+x,occupant=m.occ.get(i);
+        if(e.r!==5&&m.reg[i]!==e.r||!BoatRoutes.castWater(m,x,y)||occupant&&occupant!==e)return false;
+        if(e.r===5&&lakeObstacles.has(i))return false;
+        if((x!==e.x||y!==e.y)&&waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))
+          return false;
+        const bank=chartFishingBank(m,x,y,e.r,reachable);
+        if(!bank||e.r===5&&m.reg[bank[1]*m.w+bank[0]]!==5)return false;
+        stance=bank;
+        return true;
+      },e.fid==='f1-pier'?6:searchRadius);
+      if(!at)throw Error('No reachable offshore casting water for '+e.fid);
+      const [x,y]=at;
+      const site=m.sites.find(s=>s.id===e.fid);
+      if(x!==e.x||y!==e.y){
+        sit(m,e,x,y);
+        e.fx=x;e.fy=y;
+        site.x=x;site.y=y;
+      }
+      site.castAt=stance;
+      e.castAt=stance;
+      e.pool={x:x+.5,y:y+.5};
+      m.keep[stance[1]*m.w+stance[0]]=1;
+      if(e.fid==='f1-pier'){
+        m.spots.pierfish=at;
+        m.spots.piercast=stance;
+      }
+    }
   }
 
   function cartographySetup(m, reachable) {
@@ -656,55 +730,55 @@
     let cache = previewRegion ? chart.preview : chart.mapCache;
     if (cache && cache.region === previewRegion && (previewRegion ||
       (revision !== undefined && cache.revision === revision && cache.mask === mask && cache.rights === rights))) return cache.canvas;
-    if (!chart.source) {
-      const pixels = world.mini.getContext('2d').getImageData(0, 0, w, h);
-      chart.source = new Uint32Array(pixels.data.buffer);
-      // Read/write channels by bytes; the Uint32Array is only an opaque packed-pixel copy.
-      const bytes = new Uint8ClampedArray(pixels.data);
-      for (let i = 0; i < bytes.length; i += 4) {
-        const luma = .30 * bytes[i] + .59 * bytes[i + 1] + .11 * bytes[i + 2];
-        bytes[i] = bytes[i] * .25 + luma * .3 + 14;
-        bytes[i + 1] = bytes[i + 1] * .25 + luma * .3 + 16;
-        bytes[i + 2] = bytes[i + 2] * .25 + luma * .3 + 18;
-      }
-      chart.muted = new Uint32Array(bytes.buffer);
-      chart.black = new Uint32Array(Uint8Array.of(0, 0, 0, 255).buffer)[0];
+    if(!cache){
+      const canvas=mk(w,h);
+      cache={canvas,ctx:canvas.getContext('2d')};
+      if(previewRegion)chart.preview=cache;else chart.mapCache=cache;
     }
-    if (!cache) {
-      const canvas = mk(w, h), ctx = canvas.getContext('2d'), image = ctx.createImageData(w, h);
-      cache = { canvas, ctx, image, output: new Uint32Array(image.data.buffer) };
-      if (previewRegion) chart.preview = cache; else chart.mapCache = cache;
-    }
-    const full = cache.region !== previewRegion || cache.mask !== mask || cache.rights !== rights || !cache.previous;
-    const size = Cartography.cellSize, cols = Math.ceil(w / size);
-    let left = w, top = h, right = 0, bottom = 0;
-    function paint(x0, y0, x1, y1, explored) {
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-        const i = y * w + x, r = world.reg[i];
-        cache.output[i] = previewRegion ? (r === previewRegion ? chart.muted[i] : chart.black)
-          : explored ? chart.source[i] : rights & (1 << r) ? chart.muted[i] : chart.black;
-      }
-    }
-    if (previewRegion) {
-      paint(0, 0, w, h, false); left = top = 0; right = w; bottom = h;
-    } else {
-      const groups = Math.ceil(cols * Math.ceil(h / size) / 6);
-      if (full) cache.previous = new Uint8Array(groups);
-      for (let group = 0; group < groups; group++) {
-        const bits = mask ? mask[group] : 0, changed = full ? 63 : cache.previous[group] ^ bits;
-        if (!changed) continue;
-        cache.previous[group] = bits;
-        for (let bit = 0; bit < 6; bit++) {
-          if (!(changed & (1 << bit))) continue;
-          const cell = group * 6 + bit, x = cell % cols * size, y = Math.floor(cell / cols) * size;
-          if (y >= h) break;
-          const endX = Math.min(w, x + size), endY = Math.min(h, y + size);
-          paint(x, y, endX, endY, bits & (1 << bit));
-          left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, endX); bottom = Math.max(bottom, endY);
+    const size=Cartography.cellSize,cols=Math.ceil(w/size);
+    const groups=Math.ceil(cols*Math.ceil(h/size)/6);
+    const full=cache.region!==previewRegion||cache.mask!==mask||cache.rights!==rights||!cache.previous;
+    let left=w,top=h,right=0,bottom=0;
+    if(full||previewRegion){
+      left=top=0;right=w;bottom=h;
+      if(!previewRegion)cache.previous=mask?.slice()||new Uint8Array(groups);
+    }else{
+      for(let group=0;group<groups;group++){
+        const bits=mask?.[group]||0,changed=cache.previous[group]^bits;
+        if(!changed)continue;
+        cache.previous[group]=bits;
+        for(let bit=0;bit<6;bit++){
+          if(!(changed&(1<<bit)))continue;
+          const cell=group*6+bit,x=cell%cols*size,y=Math.floor(cell/cols)*size;
+          if(y>=h)break;
+          left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+size);bottom=Math.max(bottom,y+size);
         }
       }
+      right=Math.min(right,w);bottom=Math.min(bottom,h);
     }
-    if (right > left && bottom > top) cache.ctx.putImageData(cache.image, 0, 0, left, top, right - left, bottom - top);
+    // Paint dirty strips from the original map. Full-size RGBA copies of the
+    // world and the masked rendering do not have to coexist in JS memory.
+    const source=world.mini.getContext('2d');
+    if(right>left)for(let y0=top;y0<bottom;y0+=64){
+      const rows=Math.min(64,bottom-y0),image=source.getImageData(left,y0,right-left,rows),bytes=image.data;
+      let p=0;
+      for(let y=y0;y<y0+rows;y++){
+        const cellRow=Math.floor(y/size)*cols;
+        for(let x=left;x<right;x++,p+=4){
+          const i=y*w+x,r=world.reg[i],cell=cellRow+Math.floor(x/size);
+          if(!previewRegion&&((mask?.[Math.floor(cell/6)]||0)&(1<<(cell%6))))continue;
+          if(previewRegion?r!==previewRegion:!(rights&(1<<r))){
+            bytes[p]=bytes[p+1]=bytes[p+2]=0;bytes[p+3]=255;
+            continue;
+          }
+          const luma=.30*bytes[p]+.59*bytes[p+1]+.11*bytes[p+2];
+          bytes[p]=bytes[p]*.25+luma*.3+14;
+          bytes[p+1]=bytes[p+1]*.25+luma*.3+16;
+          bytes[p+2]=bytes[p+2]*.25+luma*.3+18;
+        }
+      }
+      cache.ctx.putImageData(image,left,y0);
+    }
     Object.assign(cache, { mask, rights, revision, region: previewRegion });
     return cache.canvas;
   }

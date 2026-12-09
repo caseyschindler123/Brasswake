@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const {fullArrival}=require('./intro-helper');
 const {drivePath}=require('./movement');
-const {speech,clickWorld}=require('./first-day-helper');
+const {speech,clickWorld,readFirstSql}=require('./first-day-helper');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
 async function dismissTravelTalk(page) {
@@ -201,13 +201,13 @@ async function firstDojoLesson(page,info) {
   await speech(page,'#say [data-a=odx][data-n="1"]');
   await speech(page,'#say [data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
-  for(const [turn,columns] of ['opening','opening, guard','*'].entries()){
+  for(const [turn,columns] of ['name','name, colour','*'].entries()){
     await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
-    await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+    await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
     await spar.getByRole('button',{name:'Write',exact:true}).click();
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM specimens');
     await spar.getByRole('button',{name:'Run',exact:true}).click();
     await expect(spar.locator('th')).toHaveCount(turn+1);
     if(!turn)await screenshot(page,info,'published-dojo-sparring-result');
@@ -219,8 +219,8 @@ async function firstDojoLesson(page,info) {
   const lesson=page.locator('#enc');
   await expect(lesson.locator('#sql')).toHaveCount(0);
   await lesson.getByRole('button',{name:'Attack',exact:true}).click();
-  await lesson.getByRole('button',{name:'Write',exact:true}).click();
-  await lesson.locator('#sql').fill('SELECT name FROM items');
+  await readFirstSql(page);
+  await lesson.locator('#sql').fill('SELECT name FROM specimens');
   await lesson.locator('#kb [data-fn=run]').tap();
   await expect(lesson).toContainText('Your first ability');
   await screenshot(page,info,'published-dojo-dummy');
@@ -231,14 +231,14 @@ async function firstDojoLesson(page,info) {
 // Answer from the published wording. Each row is a way a player could apply
 // the sorting lesson to one of Davy's questions.
 const sortingAnswers = [
-  [/^Show just the vendor names/, 'SELECT name FROM vendors ORDER BY name'],
-  [/^Show each customer’s city and name, with names/, 'SELECT city, name FROM customers ORDER BY name DESC'],
-  [/^Show the item name and price/, 'SELECT name, unit_price FROM items ORDER BY unit_price'],
-  [/^Show each employee’s salary/, 'SELECT salary, name FROM employees ORDER BY salary DESC'],
-  [/^Show the order date, status and order number/, 'SELECT order_date, status, order_id FROM orders ORDER BY order_date DESC'],
-  [/^Show each vendor’s realm, rating and name/, 'SELECT realm, rating, name FROM vendors ORDER BY realm, rating DESC'],
-  [/^Show each customer’s city and name\. Sort cities/, 'SELECT city, name FROM customers ORDER BY city DESC, name'],
-  [/^Show category, price, name and quantity/, 'SELECT category, unit_price, name, stock_qty FROM items ORDER BY category, unit_price DESC, name'],
+  [/^Show just the station names/, 'SELECT name FROM stations ORDER BY name'],
+  [/^Show each course’s city and name, with names/, 'SELECT city, name FROM courses ORDER BY name DESC'],
+  [/^Show the weight name and target weight/, 'SELECT name, target_weight FROM weights ORDER BY target_weight'],
+  [/^Show each partner’s practice minutes/, 'SELECT practice_minutes, name FROM partners ORDER BY practice_minutes DESC'],
+  [/^Show the run date, status and run number/, 'SELECT run_date, status, run_id FROM runs ORDER BY run_date DESC'],
+  [/^Show each station’s realm, rating and name/, 'SELECT realm, rating, name FROM stations ORDER BY realm, rating DESC'],
+  [/^Show each course’s city and name\. Sort cities/, 'SELECT city, name FROM courses ORDER BY city DESC, name'],
+  [/^Show category, target weight, name and quantity/, 'SELECT category, target_weight, name, repetitions FROM weights ORDER BY category, target_weight DESC, name'],
 ];
 
 async function learnSorting(page, info) {
@@ -247,7 +247,7 @@ async function learnSorting(page, info) {
   await expect(menu).toContainText('Davy Pruitt');
   await menu.locator('[data-a=learnconcept][data-id=sort]').click();
   const exercise = page.locator('#enc');
-  // The cargo and first ability lessons already taught SELECT on this save.
+  // Odalys already taught SELECT on this save.
   await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeHidden();
   await expect(exercise.getByRole('heading', { name: 'Sorting rows', exact: true })).toBeVisible();
   await expect(exercise.getByText('What it returns', { exact: true })).toBeVisible();

@@ -126,3 +126,10 @@ test('skin and clothing adjust only their painted areas and preserve alpha and b
   assert.deepEqual(get(40, 68), boot);
   assert.deepEqual(get(42, 19), [255, 80, 1, 0]);
 });
+
+test('the eight standing Circle masters use the existing fitted robe outfit', () => {
+  assert.deepEqual(Content.FOLK.map((cast,i)=>NPC.describe({kind:'npc',name:cast[0][0],r:i+1}).combo),
+    [7,7,7,2,2,2,7,2]);
+  assert.equal(Content.FOLK[6][2][0],'Watch runner');
+  assert.equal(NPC.describe({kind:'master',name:'Hesper Coyle',r:1}).combo,6);
+});

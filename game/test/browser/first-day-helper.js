@@ -3,23 +3,38 @@ const {screenshot,observeErrors}=require('./flow');
 const {walk,liveFight,crossDoor}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+async function holdFishingWater(f, target) {
+  const stage=f.locator('#stage');
+  const bounds=await stage.boundingBox();
+  const point=await f.evaluate(({x,y})=>Scene.projectWater(x+.5,y+.5),target);
+  const page=typeof f.page==='function'?f.page():f;
+  await page.mouse.move(bounds.x+point[0],bounds.y+point[1]);
+  await page.mouse.down();
+  await expect(f.locator('#sheet')).toBeVisible();
+  await page.mouse.up();
+}
+
 async function openPierFishing(f) {
-  const name=await f.evaluate(()=>{
+  const spot=await f.evaluate(()=>{
     const spot=Scene.find(e=>e.fid==='f1-pier');
     if(!spot?.castAt)throw Error('The guided pier has no casting stance');
     Scene.hop(...spot.castAt);
-    return spot.name;
+    return {x:spot.x,y:spot.y};
   });
-  await f.getByRole('button',{name,exact:true}).click();
-  await expect(f.locator('#sheet')).toBeVisible();
+  await expect.poll(()=>f.evaluate(({x,y})=>!!Scene.fishingInspectableAt(x,y),spot)).toBe(true);
+  await holdFishingWater(f,spot);
+  await f.locator('[data-a=fishpractice][data-id="f1-pier"]').click();
 }
 
 async function prepareFishingRod(f) {
-  const take=f.locator('#sheet [data-a=reidissue]');
-  if(await take.isVisible())await take.click();
-  const equip=f.locator('#sheet [data-a=reidequip]');
-  if(await equip.isVisible())await equip.click();
+  // The focused interaction fixtures start after receiving Tamsin’s starter tool.
+  await f.evaluate(()=>{
+    const actor=__bw.S;
+    ReidLessons.issueRod(actor);
+    ReidLessons.equipRod(actor,true);
+  });
 }
+
 async function speech(f, action) {
   if(action)await expect(f.locator('#say')).toBeVisible();
   for(let i=0;i<12;i++){
@@ -30,6 +45,14 @@ async function speech(f, action) {
     await f.locator('#say-text').click();
   }
   throw Error('Dialogue did not expose '+action);
+}
+async function advanceToPassage(f, words) {
+  const passage=f.locator('#say-text');
+  for(let i=0;i<8;i++){
+    if((await passage.textContent()).includes(words))return;
+    await passage.click();
+  }
+  await expect(passage).toContainText(words);
 }
 async function clickWorld(f,at,labelKind){
   for(let attempt=0;attempt<3;attempt++){
@@ -81,7 +104,7 @@ async function person(f,kind,stats){
     if(live.distance>2.4)continue;
     const ctx=f.locator('#world-contact');
     try{
-      if(await ctx.isVisible()&&(await ctx.innerText()).includes(live.name))await ctx.click({timeout:1500});
+      if(await ctx.isVisible()&&(await ctx.innerText()).includes(live.name))await ctx.click({timeout:5000});
       else await clickWorld(f,live.at);
     }catch(error){
       if(await f.locator('#say-text').isVisible()){await speech(f);continue;}
@@ -161,11 +184,19 @@ async function visit(f,kind,stats,extra={}){
 }
 function beginnerAnswer(ask){
   const all=ask.match(/Show everything in the (\w+) table/);if(all)return 'SELECT * FROM '+all[1];
-  if(/Show every row and column of the employees table/.test(ask))return 'SELECT * FROM employees';
-  const forms=[[/stock quantity for every item/,'stock_qty','items'],[/each customer’s name followed by their city/,'name, city','customers'],[/hire date followed by the name for every employee/,'hire_date, name','employees'],[/order number, date and status for every order/,'order_id, order_date, status','orders'],[/realm, rating and name of every vendor/,'realm, rating, name','vendors'],[/each item’s category, name, stock quantity and price/,'category, name, stock_qty, unit_price','items']];
-  for(const [pattern,columns,table]of forms)if(pattern.test(ask))return 'SELECT '+columns+' FROM '+table;
-  const pick=ask.match(/Show the (.+?) of every (\w+)\./);if(!pick)throw Error('Unexpected untaught first-day query: '+ask);
-  return 'SELECT '+pick[1].replace(/ and the /g,', ')+' FROM '+({vendor:'vendors',item:'items',customer:'customers',employee:'employees'}[pick[2]]);
+  const columns=ask.match(/Show every row and column of the (\w+) table/);if(columns)return 'SELECT * FROM '+columns[1];
+  const forms=[
+    [/repetition counts? for every weight/,'repetitions','weights'],
+    [/each course’s name followed by their city/,'name, city','courses'],
+    [/first training date followed by the name for every partner/,'start_date, name','partners'],
+    [/run number, date and status for every run/,'run_id, run_date, status','runs'],
+    [/realm, rating and name of every station/,'realm, rating, name','stations'],
+    [/each weight’s category, name, repetition counts? and target weight/,'category, name, repetitions, target_weight','weights'],
+  ];
+  for(const [pattern,fields,table] of forms)if(pattern.test(ask))return 'SELECT '+fields+' FROM '+table;
+  const pick=ask.match(/Show the (.+?) of every (station|weight|course|partner)\./);
+  if(!pick)throw Error('Unexpected untaught first-day query: '+ask);
+  return 'SELECT '+pick[1].replace(/ and the /g,', ')+' FROM '+pick[2]+'s';
 }
 async function beginnerFight(f,stats,options={}){
   if(await f.evaluate(()=>!!__bw.Combat&&(!__bw.F||__bw.F.live)))return liveFight(f,stats,beginnerAnswer,30,options);
@@ -224,7 +255,7 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats,{preserveDialogue:true});await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
   // The gift is granted before Tamsin's queued line opens. Dismiss that line
   // before tapping Bag, which a conversation can intercept during the click.
-  await expect(f.locator('#say-text')).toContainText('Open your Bag');
+  await expect(f.locator('#say')).toContainText('Open your Bag');
   await speech(f);
   await expect(f.locator('#say')).toBeHidden();
   const bag = f.getByRole('button', {name:'Bag', exact:true});
@@ -243,7 +274,7 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'stallkeep',stats,{r:1});await f.locator('#sheet [data-a=sellcommon]').click();await expect(f.locator('#sheet')).toContainText('Choose goods to sell');await expect(f.locator('#sheet')).toContainText('Tap the price');await expect(f.locator('#coach')).toBeHidden();await f.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon+'"]').click();await expect(f.locator('#sheet')).toContainText('Review this sale');await f.locator('#sheet [data-a=sellconfirm]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);await speech(f);
   await person(f,'dojo',stats);await person(f,'odalys',stats);await speech(f,'#say [data-a=learnpractice]');
   const trainingBefore=await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}));
-  const guidedAnswers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
+  const guidedAnswers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
   for(let i=0;i<3;i++){
     if(i===2){await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f,info,'guided-technique-sort-example');}
     await query(f,guidedAnswers[i]);stats.queries++;
@@ -259,10 +290,18 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'banker',stats,{r:1});await speech(f,'[data-a=bankopen]');{const bankCoach=f.locator('[data-a=coachok]');if(await bankCoach.isVisible())await bankCoach.click();}await f.locator('[data-a=bdep]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(10);await expect(f.locator('#sheet')).toBeVisible();await f.locator('.sheet-x').click();await speech(f);
   await visit(f,'lookout',stats);await speech(f);await screenshot(f,info,'harbour-tower-and-road');
   if(fish){
-    const pier=await f.evaluate(()=>Scene.spots().pierfish);await walk(f,pier,stats,true);await speech(f);
+    const pier=await f.evaluate(()=>Scene.find(e=>e.fid==='f1-pier').castAt);await walk(f,pier,stats,true);await speech(f);
     await expect.poll(()=>f.evaluate(()=>{const e=Scene.guideEnt(),p=Scene.pos();return !!e&&Math.hypot(e.fx-p[0],e.fy-p[1])<4;})).toBe(true);
-    await visit(f,'fish',stats,{x:pier[0],y:pier[1]});
-    if(await coach.isVisible())await coach.click();await prepareFishingRod(f);await f.locator('[data-a=cast][data-i="0"]').click();
+    if(!await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))){
+      await visit(f,'guide',stats);
+      if(await f.locator('#say [data-a=reidissue]').count())await speech(f,'[data-a=reidissue]');
+      if(await f.locator('#say [data-a=reidequip]').count())await speech(f,'[data-a=reidequip]');
+      await speech(f);
+      expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+    }
+    await openPierFishing(f);
+    const cast=f.locator('[data-a=cast][data-i="0"]');
+    await cast.click();
     await query(f,beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText()));stats.queries++;
     await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
     await expect(f.locator('#say')).toBeHidden();await screenshot(f,info,'guided-first-cast-result');await f.locator('[data-a=fileave]').last().click();await speech(f);
@@ -275,9 +314,23 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'chest',stats,{tutorial:true});await expect(f.locator('#sheet').getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();await screenshot(f,info,'first-cellar-chest');await f.locator('#sheet button[data-a=closesheet]').last().click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
   await crossDoor(f,'r1f0-up',stats);await speech(f);
   await roadFarewell(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
-  await expect(f.locator('#say')).toBeVisible();await expect(f.locator('#say-text')).toContainText('New Reader.');await expect(f.locator('#say-text')).toContainText('Marigold');await screenshot(f,info,'tamsin-farewell-at-the-road');await speech(f);
+  await expect(f.locator('#say')).toBeVisible();await advanceToPassage(f,'Marigold');await screenshot(f,info,'tamsin-farewell-at-the-road');await speech(f,'#say [data-a=guidefarewell][data-reply=thanks]');await speech(f);
   expect(await f.evaluate(()=>({tut:__bw.S.tut,practice:!!__bw.S.seen['intro.practice'],bank:__bw.S.bank.gold>0}))).toEqual({tut:3,practice:true,bank:true});
 }
 
 
-module.exports={openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};
+async function readFirstSql(page) {
+  const lesson=page.locator('#enc');
+  const next=()=>lesson.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(lesson.getByRole('heading',{name:'Tables',exact:true})).toBeVisible();
+  await next();
+  await lesson.getByRole('button',{name:'Aster',exact:true}).click();
+  await next();
+  await lesson.getByRole('button',{name:'colour',exact:true}).click();
+  await next();
+  await expect(lesson.locator('pre')).toContainText('SELECT colour FROM specimens');
+  await lesson.getByRole('button',{name:'Write your query',exact:true}).click();
+  await expect(lesson.locator('#sql')).toBeEditable();
+}
+
+module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};

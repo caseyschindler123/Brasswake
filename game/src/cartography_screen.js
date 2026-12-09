@@ -3,9 +3,9 @@ const CartographyScreen = (() => {
   const C = Cartography, regions = [1, 2, 3, 4, 5, 6, 7, 8];
   const labels = { town:'Town', stairs:'Dungeon entrance', poi:'Landmark', fish:'Fishing water', ferry:'Ferry quay',
     home:'Homestead', lair:'Lair', hunt:'Wilderness hunt', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
-    dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Lost table', keeper:'Keeper',
+    dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Travel note', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
-  const siteType = site => ({personalboat:'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
+  const siteType = site => ({personalboat:site.charter?'Chartered skiff':'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
   const money = n => n.toLocaleString('en-US') + ' gold';
 
   function create(adapter) {
@@ -798,7 +798,17 @@ const CartographyScreen = (() => {
         if (C.canTravel(current(), site, { mode: 'atlas', surface: surface(), blocked: blocked(), houseId: record.h.id, installedHouseId: h.id })) moveTo(site);
       }
     };
-    return { map, dungeon, zoomChart, bindInput, shop, chart, atlas, houseHTML, snapshot, visual, moved, restore, guide, actions };
+    function charterHome() {
+      const site = publicDestination('boat-dock:1'), cart = current();
+      if (!site || !cart) return false;
+      const previous = cart.waypoint;
+      cart.waypoint = {id:site.id};
+      if (save()) return true;
+      cart.waypoint = previous;
+      return false;
+    }
+
+    return { map, dungeon, zoomChart, bindInput, shop, chart, atlas, houseHTML, snapshot, visual, moved, restore, guide, actions, charterHome };
   }
 
   return { create };

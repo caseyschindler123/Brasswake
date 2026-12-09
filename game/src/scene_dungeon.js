@@ -244,7 +244,7 @@
       }else{
         if(e.tutorial&&!opt.tutorial)continue;
         if(e.tutorial)e.kind='chest';
-        e.sub=e.kind==='dtravel'?(e.portal?.label||'Stairs'):e.kind==='dcache'?'Treasure':e.kind==='dlever'?'Open a shortcut':e.kind==='dsecret'?'Investigate':e.kind==='dlore'?'Read':e.kind==='dgate'?'Passage':e.kind==='ltable'?'A lost table':'Vault';
+        e.sub=e.kind==='dtravel'?(e.portal?.label||'Stairs'):e.kind==='dcache'?'Treasure':e.kind==='dlever'?'Open a shortcut':e.kind==='dsecret'?'Investigate':e.kind==='dlore'?'Read':e.kind==='dgate'?'Passage':e.kind==='ltable'?'Travel note':'Vault';
         e.ok=e.kind==='chest'||e.kind==='dcache'?(p.claimed[e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id]?'chestopen':'chest'):e.kind==='ltable'?(host.haveTable(r)?'pi_pedestal0':'pi_pedestal'):null;
         if(e.kind==='dlever')e.obj=dungeonClueArt(e,'control');
         if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark');

@@ -100,6 +100,12 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const original = region === 8 ? await vendorRecords(page) : null;
     for (let index = 0; index < 3; index++) {
       const specialist = await meet(page, index);
+      if (region === 1 && index === 0) {
+        const size = page.viewportSize();
+        if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
+        await screenshot(page, info, 'dojo-student-introduction');
+        if (info.project.use.hasTouch) await page.setViewportSize(size);
+      }
       const task = await explain(page, specialist);
       if (index === 0 && (region === 1 || region === 8)) {
         await expect(page.locator('#toast > div')).toHaveCount(0);

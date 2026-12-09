@@ -44,7 +44,7 @@ test('the mask is deterministic when compiled in a fresh module and is bounded',
   const file = require.resolve('../src/geography');
   delete require.cache[file];
   const fresh = require(file);
-  assert.deepEqual(fresh.size, [768, 1152]);
+  assert.deepEqual(fresh.size, [2176, 3264]);
   // Read in reverse order so a different first query triggers compilation.
   let mismatches = 0;
   for (let y = height - 1; y >= 0; y--) {
@@ -76,7 +76,22 @@ test('a mainland and two substantial inhabited islands have separate walking com
   assert.ok(counts.get(5) > 25000);
   const skerries = [...counts].filter(([id]) => id > 8);
   assert.ok(skerries.length >= 3);
-  assert.ok(skerries.every(([, tiles]) => tiles < 1000));
+  assert.ok(skerries.every(([, tiles]) => tiles < 8000));
+});
+
+test('scanline terrain agrees with point geography at every tile', () => {
+  const regions = new Uint8Array(total), land = new Uint8Array(width);
+  let mismatches = 0;
+  for (let y = 0; y < height; y++) {
+    Geography.terrainRow(y, regions, land);
+    for (let x = 0; x < width; x++) {
+      const coast = !Geography.land(x-2,y)||!Geography.land(x+2,y)||
+        !Geography.land(x,y-2)||!Geography.land(x,y+2);
+      if (regions[at(x,y)] !== Geography.region(x,y)||land[x] !==
+          (Geography.land(x,y)?coast?2:1:0)) mismatches++;
+    }
+  }
+  assert.equal(mismatches,0);
 });
 
 test('settlement envelopes are dry, including the 160 by 130 tile capital extent', () => {
@@ -154,4 +169,76 @@ test('mainland links cover all mainland towns and ferry landings adjoin the open
     }
   }
   assert.deepEqual(connections, [[1, 2], [2, 3], [4, 5], [5, 8]]);
+});
+
+test('authored inland water keeps the coastal mask and gives each lake island a dry centre', () => {
+  const counts=new Map();
+  const tallyportWaters=new Set();
+  Geography.forEachFreshwater((x,y,profile)=>{
+    assert.equal(profile.salinity,profile.habitat==='estuary'?'brackish':'fresh');
+    assert.ok(Geography.land(x,y),profile.name+' lies on its historical landmass');
+    if(Geography.inTown(x,y,1))tallyportWaters.add(profile.name);
+    const key=profile.habitat+':'+profile.depth;
+    counts.set(key,(counts.get(key)||0)+1);
+  });
+  assert.deepEqual([...tallyportWaters].sort(),['Tallyport River']);
+  for(const habitat of ['meadow-pond','reed-pond','freshwater-pocket','spring-pond','lake-cove'])
+    assert.ok(counts.get(habitat+':shallow')>10,habitat+' has a genuine shallow shelf');
+  assert.ok(counts.get('lake-basin:deep')>1000);
+  assert.ok(counts.get('lake-cold-drop:deep')>1000);
+  const dock=Geography.lakeLaunch;
+  assert.equal(Geography.freshwaterAt(dock.x,dock.y),null);
+  assert.equal(Geography.freshwaterAt(dock.x+dock.dx,dock.y+dock.dy)?.bodyId,'central-lake');
+  for(const island of Geography.lakeIslands){
+    assert.equal(Geography.freshwaterAt(...island.at),null);
+    assert.equal(Geography.lakeIslandAt(...island.at),island);
+  }
+});
+
+test('all three deltas cut a brackish shore around dry bars while retaining surveyed channel tiles',()=>{
+  const atlas=require('../src/world_atlas');
+  const bars=Geography.riverBars();
+  for(const feature of [...atlas.riverDeltas,...atlas.riverBars]){
+    const cells=bars.get(feature.id);
+    assert.ok(cells.length>=8,feature.id+' retains an identifiable sandbar');
+    for(const i of cells)assert.equal(Geography.inlandWater(i%atlas.size[0],Math.floor(i/atlas.size[0])),false);
+  }
+  for(const [x,y,name] of [[1993,944,'Kell Inflow'],[1725,1736,'Haverly Inflow'],[981,2205,'Tallyport Estuary']]){
+    assert.equal(Geography.freshwaterAt(x,y)?.name,name);
+  }
+  const mouths=new Map(atlas.riverDeltas.map(delta=>[delta.name,0]));
+  Geography.forEachFreshwater((x,y,profile)=>{
+    if(!mouths.has(profile.name))return;
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!Geography.land(x+dx,y+dy)))
+      mouths.set(profile.name,mouths.get(profile.name)+1);
+  });
+  for(const [name,n] of mouths)assert.ok(n>=5,name+' opens to sea along its actual boundary');
+});
+
+test('waterway classification crosses lake, bridge, river mouth and sea without changing the profile',()=>{
+  const RiverSurface=require('../src/river_surface');
+  const w=35,h=24,t=new Uint8Array(w*h),b=new Uint8Array(w*h),freshwater=new Set(),bridgeWater=new Map();
+  const index=(x,y)=>y*w+x,names=new Map();
+  for(let x=4;x<=26;x++){
+    const name=x<=7?'Central Lake':x>=23?'Kell Delta':'Kell Inflow';
+    const i=index(x,9);
+    t[i]=4;b[i]=12;freshwater.add(i);names.set(i,{name,habitat:x===16?'river-riffle':'estuary'});
+  }
+  t[index(15,9)]=6;bridgeWater.set(index(15,9),3.5);
+  t[index(27,9)]=4;
+  const map={w,h,t,b,freshwater,bridgeWater};
+  const atlas={rivers:[['Kell',[[8,9],[24,9]]],['Four Fords',[[4,15],[20,15]]]],
+    tributary:[[4,17],[8,15]],tallyport:[[20,15],[22,15]],estuary:[[22,15],[25,15]],
+    riverDeltas:[{reach:'Kell',name:'Kell Delta',seam:[[22,9],[25,9]],plume:[[23,9],[30,9]]}]};
+  map.riverNavigation=RiverSurface.navigation(map,atlas,(x,y)=>names.get(index(x,y)));
+  const at=x=>RiverSurface.waterway(map,x,9);
+  assert.equal(at(7).kind,'lake');
+  assert.equal(at(8).transition,'lake');
+  assert.deepEqual(at(15),{kind:'river',reach:'Kell',downstream:[1,0],riverboatOnly:true});
+  assert.deepEqual(at(16),at(15),'an alternate fishing profile still uses the same physical reach');
+  assert.equal(at(21).transition,'mouth');
+  assert.equal(at(22).riverboatOnly,false);
+  assert.equal(at(26).kind,'mouth');
+  assert.equal(at(27).kind,'sea');
+  assert.equal(at(28),null);
 });

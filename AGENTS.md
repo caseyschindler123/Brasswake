@@ -1,5 +1,9 @@
 # Brasswake coding workflow
 
+## Coordinator chats
+
+When Casey says **“you’re a new coordinator”** or asks to resume coordinating a Brasswake project, follow the [Coordinator skill](.agents/skills/brasswake-coordinator/SKILL.md). For a new project ask about personal review first, deployment second and **“What are we building?”** last, one question at a time. Wait for Go. Only the Coordinator releases that project. Explicit project-specific automatic deployment uses the release skill’s selection exception.
+
 ## Investigate by default
 
 Treat ideas, questions, investigations and requests for recommendations as read-only. Start implementation when Casey explicitly asks to build, fix or change something. Agreement with a proposal is feedback. A request to update documentation or save a plan authorizes that artifact only.

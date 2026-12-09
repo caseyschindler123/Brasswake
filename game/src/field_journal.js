@@ -23,8 +23,9 @@ const FieldJournal = (() => {
     if(book==='plants'&&Object.hasOwn(farm.crops,id))return 'plant.'+id;
     return /^(fish|fungus|plant)-/.test(id)?id.replace('-','.'):id;
   }
-  const aliases = new Map(Object.entries(fish).map(([id,entry])=>[entry.name,id]));
-  const fishId = name => aliases.get(name);
+  const fishName = name => typeof name==='string' ? name.trim().toLowerCase().replaceAll('’',"'") : '';
+  const aliases = new Map(Object.entries(fish).map(([id,entry])=>[fishName(entry.name),id]));
+  const fishId = name => aliases.get(fishName(name));
   const key = value => typeof value==='string' && /^[a-z0-9][a-z0-9:_.-]{0,79}$/i.test(value) &&
     !Object.hasOwn(Object.prototype,value);
   function species(book,id) {
@@ -38,6 +39,7 @@ const FieldJournal = (() => {
       const canonical=speciesId(book,id);
       if(!key(canonical))continue;
       catalogs[book][canonical]={...catalogs[book][canonical],...entry};
+      if(book==='fishing'&&fishName(entry.name))aliases.set(fishName(entry.name),canonical);
     }
   }
   function installEcology(ecology) {
@@ -49,6 +51,17 @@ const FieldJournal = (() => {
       const gate=original?.gate??(book==='fishing'?[0,20,45,45][row.band]:row.gate);
       const habitat=book==='plants'&&original?original.habitat:row.habitat;
       register(book,{[id]:{...row,...original,habitat,grounds:row.grounds,regions:row.regions,rarity,gate}});
+    }
+  }
+  function installFishing(catalog) {
+    for(const row of catalog.species){
+      const original=species('fishing',row.id);
+      const habitat=row.grounds.map(id=>id.replaceAll('-',' ')).join(' / ');
+      register('fishing',{[row.id]:{
+        ...row,...original,habitat,grounds:original?.grounds||[],
+        regions:row.regions||original?.regions||[],waterHabitats:row.grounds,sqlCircle:row.sqlCircle,
+        rarity:original?.rarity??row.band,gate:row.gate,legacyHabitat:original?.habitat,
+      }});
     }
   }
   const entries = book => Object.hasOwn(books,book)?Object.entries(catalogs[book]):[];
@@ -64,40 +77,57 @@ const FieldJournal = (() => {
   const whole = value => Number.isSafeInteger(value) && value>=0;
   const positive = value => whole(value) && value>0;
   const normalized = new WeakSet();
+  const originalGrid = '768x1152';
+  const activeGrid = () => typeof Geography==='undefined' ? originalGrid : Geography.size.join('x');
   const siteValid = site => object(site)&&key(site.space)&&Number.isInteger(site.region)&&
     site.region>=1&&site.region<=8&&[site.x,site.y].every(n=>Number.isFinite(n)&&n>=0&&n<8192);
   function seenSource(source) {
     if(typeof source!=='string'||!source.startsWith('farm:'))return false;
     const slot=source.slice(5);
-    return slot==='dock-cat'||Object.hasOwn(farm.animals,slot)||
+    return slot==='dock-cat'||slot==='1:reid-oats'||Object.hasOwn(farm.animals,slot)||
       /^[1-8]:[0-5]$/.test(slot)||/^ecology:[phclbivfkrqwdao]:(fungus|plant):[01]$/.test(slot);
   }
   function olderCatches(slot) {
     const historical = {};
     for(const [name,total] of Object.entries(slot.fishlog||{})){
       const id=fishId(name);
-      if(id&&Number.isSafeInteger(total)&&total>0)historical[id]=total;
+      if(id&&Number.isSafeInteger(total)&&total>0)historical[id]=Math.min(Number.MAX_SAFE_INTEGER,(historical[id]||0)+total);
     }
     return historical;
   }
   function baseline(slot) {
     const raw=slot.fieldJournal;
     if(object(raw)&&normalized.has(raw))return raw;
-    const journal={v:1,historical:olderCatches(slot),pages:{},sources:{},leaves:{}};
+    const historical=olderCatches(slot);
+    const grid=activeGrid();
+    const journal={v:1,historical,pages:{},sources:{},leaves:{},...(grid===originalGrid?{}:{grid})};
+    const oldSurface=raw?.grid!==grid&&grid!==originalGrid;
     if(raw?.v===1){
-      if(object(raw.historical))journal.historical=Object.fromEntries(Object.entries(raw.historical)
-        .filter(([id,n])=>species('fishing',id)&&positive(n)));
+      journal.historical=object(raw.historical)?Object.fromEntries(Object.entries(raw.historical)
+        .filter(([id,n])=>species('fishing',id)&&positive(n))):{};
       for(const [code,entry] of Object.entries(object(raw.pages)?raw.pages:{})){
         const [book,id]=code.split(':');
         if(!species(book,id)||!object(entry))continue;
-        const cells={};
+        const cells={}, cellCounts={world:0,'earlier-map':0,other:0};
         for(const c of Object.values(object(entry.cells)?entry.cells:{})){
           if(!siteValid(c)||!positive(c.count)||!Number.isInteger(c.x)||!Number.isInteger(c.y)||
-            c.x%24||c.y%24||Object.keys(cells).length>=192)continue;
-          cells[[c.space,c.region,c.x,c.y].join(':')]={space:c.space,region:c.region,x:c.x,y:c.y,count:c.count};
+            c.x%24||c.y%24)continue;
+          // Old bins have no exact point or water body to project onto the expanded surface.
+          const space=oldSurface&&c.space==='world'?'earlier-map':c.space;
+          const category=space==='world'||space==='earlier-map'?space:'other';
+          if(cellCounts[category]>=192)continue;
+          const cellKey=[space,c.region,c.x,c.y].join(':');
+          if(!cells[cellKey])cellCounts[category]++;
+          cells[cellKey]={space,region:c.region,x:c.x,y:c.y,count:c.count};
         }
         const reports=Array.isArray(entry.reports)?[...new Set(entry.reports.filter(key))].slice(0,24):[];
         journal.pages[book+':'+speciesId(book,id)]={reports,cells,total:whole(entry.total)?entry.total:0};
+      }
+      // Older lists did not resolve all the landed name aliases. Recover their
+      // totals independently of the journal's verified location cells.
+      for(const [id,total] of Object.entries(historical)){
+        const unmarked=Math.max(0,total-(journal.pages['fishing:'+id]?.total||0));
+        if(unmarked>(journal.historical[id]||0))journal.historical[id]=unmarked;
       }
       for(const [id,read] of Object.entries(object(raw.leaves)?raw.leaves:{})){
         if(leaf(id)&&(read===0||read===1))journal.leaves[id]=read;
@@ -143,7 +173,7 @@ const FieldJournal = (() => {
       target.total++;
       const x=Math.floor(site.x/24)*24,y=Math.floor(site.y/24)*24;
       const cellKey=[site.space,site.region,x,y].join(':');
-      if(!target.cells[cellKey]&&Object.keys(target.cells).length<192)
+      if(!target.cells[cellKey]&&Object.values(target.cells).filter(cell=>cell.space===site.space).length<192)
         target.cells[cellKey]={space:site.space,region:site.region,x,y,count:0};
       if(target.cells[cellKey])target.cells[cellKey].count++;
     }
@@ -208,15 +238,21 @@ const FieldJournal = (() => {
     });
   }
   function fishingClue(entry,region,waters,origin) {
-    const candidates=waters.filter(w=>w.region===region&&(entry.grounds.includes(w.ground)||entry.native&&w.named));
+    const timed=entry.waterHabitats?.length>0;
+    const candidates=waters.filter(w=>w.region===region&&(timed?
+      entry.waterHabitats.includes(w.waterHabitat)&&
+        (w.access==='boat'||!w.boatRequired)&&
+        (w.depth==='deep'||entry.layers?.some(layer=>layer!=='deep')):
+      entry.grounds.includes(w.ground)||entry.native&&w.named));
     const distance=w=>(w.x-origin.x)**2+(w.y-origin.y)**2;
     const water=candidates.sort((a,b)=>Number(b.id==='f1-pier')-Number(a.id==='f1-pier')||
-      Number(entry.grounds.includes(b.ground))-Number(entry.grounds.includes(a.ground))||
+      (timed?Number(a.access==='boat')-Number(b.access==='boat')||Number(!!b.charted)-Number(!!a.charted):
+        Number(entry.grounds.includes(b.ground))-Number(entry.grounds.includes(a.ground)))||
       distance(a)-distance(b)||a.id.localeCompare(b.id))[0];
     if(!water)return null;
     // Mid water selects rare fish even when fishing skill makes deep-channel treasure eligible.
     return {water,cast:content.CASTS[entry.gate?1:0].n,gate:entry.gate};
   }
-  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,owned,buy,baseline,page,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
+  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,owned,buy,baseline,page,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
 })();
 if(typeof module!=='undefined')module.exports=FieldJournal;

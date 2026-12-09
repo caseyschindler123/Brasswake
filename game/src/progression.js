@@ -2,7 +2,7 @@
 const Progression = (() => {
   const CAP = 700, STAT_CAP = 225, STAT_MIN = 10, STAT_MAX = 100;
   const skills = [
-    ['farming','Farming','Raise crops and tend larger plots.'], ['harvesting','Harvesting','Gather seeds and samples from plants.'], ['taming','Animal Taming','Earn the trust of wild animals.'],
+    ['farming','Farming','Raise crops and tend larger plots.'], ['harvesting','Foraging','Gather seeds and specimens from wild plants and fungi.'], ['taming','Animal Taming','Earn the trust of wild animals.'],
     ['swords', 'Swordsmanship', 'Heavy hits. Two swings an exchange.'], ['fencing', 'Fencing', 'Lighter hits. Three swings an exchange.'],
     ['archery', 'Archery', 'A safer ranged opening exchange.'], ['magery', 'Magery', 'Cast attack, healing and protective spells.'],
     ['stealing', 'Stealing', 'Inspect a target and lift a purse or selected prize.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],

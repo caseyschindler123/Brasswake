@@ -39,7 +39,8 @@ function section(source, first, next) {
 }
 const g = (a,b) => section(game,a,b);
 const dependencies = { LiveCombat, Techniques, Progression, CharacterLevels, AdvancementRewards, AdvancementOrders, Farm, BattleRules, EquipmentRules,
-  CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), Deep:runtime('deep'),
+  CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), IlvaStory:runtime('ilva_story'), Dojo:runtime('dojo'),
+  PracticeBank:runtime('practice_bank'), PracticeBoot:Object.freeze({active:false}),
   Backstab:runtime('backstab'), FieldJournal:runtime('field_journal'), Content, SliceTrials,
   QueryFeedback:{...QueryFeedback,prepare:noop}, noop, yes, no };
 const controller = new Function('LiveCombat','Techniques','BattleRules',
@@ -47,8 +48,8 @@ const controller = new Function('LiveCombat','Techniques','BattleRules',
 
 const createRuntime = new Function('lib','S','rnd','io',[
   '"use strict";',
-  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
-  'const {BOSSES,UNIQUES,CIRCLE}=Content; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
+  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,CreatureLoot,Dungeons,IlvaStory,Dojo,PracticeBank,PracticeBoot,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
+  'const {BOSSES,UNIQUES,CIRCLE,REGIONS}=Content; const tName=r=>REGIONS[r-1].name; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
   'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
   'const A={world:0,worlds:[io.world||{}]}, farmState=()=>({time:io.farmTime?.()||0}), sceneUp=false, sceneOwner=null;',
@@ -82,6 +83,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('function winF(res, gl)','function loseF'),
   g('const DJ = r','const tName = r'),
   g('function rankedDojoEncounter(e)','function openRankedOffer'),
+  g('function ilvaWork(actor, region)','function curriculumPractical'),
   g('function startRankedBout()','// the two students in the ring'),
   'return {Combat, encounter:liveEncounter, get fight(){return F;}, open:openF, retire:retireLiveFight,',
   '  submit:runLiveSQL, win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'

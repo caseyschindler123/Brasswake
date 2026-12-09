@@ -1,4 +1,4 @@
-/* ===== HOUSE GAMES: a wheel with a flaw you can find in its history, and blackjack with a shoe you can count ===== */
+/* Casino wheel and blackjack rules, including isolated SQL counting exercises. */
 const House = (() => {
   let rnd = Math.random;
   const rng = seed => { let s = (seed >>> 0) || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
@@ -28,7 +28,7 @@ const House = (() => {
   function cover(res) { if (res.err) return { err: res.err }; const set = []; for (const row of res.rows) { const n = +row[0]; if (!(n >= 1 && n <= 36 && Math.floor(n) === n)) return { err: 'A bet must return pocket numbers from 1 to 36 in its first column.' }; if (set.indexOf(n) < 0) set.push(n); }
     if (!set.length) return { err: 'That query returns no pockets.' }; if (set.length > 30) return { err: 'The house takes bets on 30 pockets or fewer.' }; return { set, pays: RETURN / set.length }; }
 
-  /* ---------- the Count: blackjack from a two-deck shoe. Every card shown is logged, so the shoe can be counted with a query. ---------- */
+  /* ---------- the Count: blackjack from a two-deck shoe. Physical counts use only revealed cards. ---------- */
   const pts = c => { const r = (c >> 2) + 2; return r === 14 ? 11 : r > 10 ? 10 : r; };
   function total(cs) { let t = 0, a = 0; for (const c of cs) { const p = pts(c); t += p; if (p === 11) a++; } while (t > 21 && a) { t -= 10; a--; } return { t, soft: a > 0 }; }
   function newShoe() { const d = []; for (let k = 0; k < 2; k++) for (let c = 0; c < 52; c++) d.push(c); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), x = d[i]; d[i] = d[j]; d[j] = x; } return { cards: d, seen: [], no: 1 }; }
@@ -40,14 +40,63 @@ const House = (() => {
     if (a === 'hit' || a === 'hit1') { const c = sh.cards.pop(); g.me.push(c); sh.seen.push(c); const t = total(g.me).t; if (t > 21) { g.over = true; g.res = 'bust'; g.net = -g.bet; sh.seen.push(g.dl[1]); return g; } if (a === 'hit' && t < 21) return g; }
     sh.seen.push(g.dl[1]); while (total(g.dl).t < 17) { const c = sh.cards.pop(); g.dl.push(c); sh.seen.push(c); }
     const m = total(g.me).t, d = total(g.dl).t; g.over = true; g.res = d > 21 ? 'dealer busts' : m > d ? 'win' : m < d ? 'lose' : 'push'; g.net = d > 21 || m > d ? g.bet : m < d ? -g.bet : 0; return g; }
-  function bjTables(sh, guard, past) {
-    const row = (c, i) => `(${i + 1},${(c >> 2) + 2},${pts(c)})`, CARDS = () => { const v = []; for (let c = 0; c < 52; c++) v.push(`(${c + 101},${(c >> 2) + 2},${pts(c)})`); return `CREATE TABLE cards (card_id INTEGER, rank INTEGER, points INTEGER);INSERT INTO cards VALUES ${v.join(',')};`; };
-    if (guard === 'open') return { script: `CREATE TABLE seen (seq INTEGER, rank INTEGER, points INTEGER);` + (sh.seen.length ? `INSERT INTO seen VALUES ${sh.seen.map(row).join(',')};` : ''), cols: { seen: ['seq', 'rank', 'points'] }, note: 'seen holds every card shown since the shuffle. points is 2 to 10, and 11 for an ace. The shoe is 104 cards.' };
-    if (guard === 'logged') { const v = []; past.forEach((cs, k) => cs.forEach((c, i) => v.push(`(${sh.no - past.length + k},${i + 1},${c + 101})`))); sh.seen.forEach((c, i) => v.push(`(${sh.no},${i + 1},${c + 101})`));
-      return { script: CARDS() + `CREATE TABLE shoe_log (shoe_no INTEGER, seq INTEGER, card_id INTEGER);` + (v.length ? `INSERT INTO shoe_log VALUES ${v.join(',')};` : ''), cols: { shoe_log: ['shoe_no', 'seq', 'card_id'], cards: ['card_id', 'rank', 'points'] }, note: 'shoe_log holds every card shown tonight, across every shoe. This shoe is the highest shoe_no. Join to cards for points. A shoe is 104 cards.' }; }
-    return { script: CARDS() + `CREATE TABLE seen (seq INTEGER, card_id INTEGER);` + (sh.seen.length ? `INSERT INTO seen VALUES ${sh.seen.map((c, i) => `(${i + 1},${c + 101})`).join(',')};` : ''), cols: { seen: ['seq', 'card_id'], cards: ['card_id', 'rank', 'points'] }, note: 'seen holds the card number of every card shown since the shuffle. Join it to cards for points. The shoe is 104 cards.' };
+  const hiLo = points => points <= 6 ? 1 : points >= 10 ? -1 : 0;
+  function bjObservedCount(shoe) {
+    return {shoe:shoe.no, seen:shoe.seen.length, count:shoe.seen.reduce((sum, card) => sum + hiLo(pts(card)), 0)};
+  }
+
+  // These examples have no input from the dealer, hand, shoe or save.
+  const countSamples = [[4, 6, 8, 2, 10, 5, 11], [10, 11, 7, 9, 6, 10]];
+  const key = points => 100 + points;
+  const values = rows => rows.map(row => '(' + row.join(',') + ')').join(',');
+  function countSetup(mode, points, sample) {
+    if (mode === 'open') return 'CREATE TABLE card_notes (step INTEGER, points INTEGER); INSERT INTO card_notes VALUES ' +
+      values(points.map((value,i) => [i+1, value])) + ';';
+    const keyRows = Array.from({length:10}, (_,i) => [key(i+2), i+2]);
+    const lookup = 'CREATE TABLE rank_key (mark INTEGER PRIMARY KEY, points INTEGER); INSERT INTO rank_key VALUES ' + values(keyRows) + ';';
+    if (mode === 'keyed') return lookup + 'CREATE TABLE card_notes (step INTEGER, mark INTEGER); INSERT INTO card_notes VALUES ' +
+      values(points.map((value,i) => [i+1, key(value)])) + ';';
+    const oldExample = [2, 3, 10].map((value,i) => [1,i+1,key(value)]);
+    return lookup + 'CREATE TABLE practice_shoes (sample INTEGER, step INTEGER, mark INTEGER); INSERT INTO practice_shoes VALUES ' +
+      values(oldExample.concat(points.map((value,i) => [sample,i+1,key(value)]))) + ';';
+  }
+  const countForms = {
+    open: {
+      columns:{card_notes:['step','points']},
+      source:'FROM card_notes',
+      detail:'Use every row from card_notes.',
+    },
+    keyed: {
+      columns:{card_notes:['step','mark'],rank_key:['mark','points']},
+      source:'FROM card_notes n JOIN rank_key r ON n.mark = r.mark',
+      detail:'Join card_notes to rank_key on mark to find each card’s points.',
+    },
+    logged: {
+      columns:{practice_shoes:['sample','step','mark'],rank_key:['mark','points']},
+      source:'FROM practice_shoes n JOIN rank_key r ON n.mark = r.mark WHERE n.sample = (SELECT MAX(sample) FROM practice_shoes)',
+      detail:'Join practice_shoes to rank_key on mark. Use only the highest sample number.',
+    },
+  };
+  function bjForm(mode) {
+    if (!Object.hasOwn(countForms, mode)) mode = 'open';
+    const {columns,source,detail} = countForms[mode];
+    const commands = ['SELECT','FROM','SUM(','CASE WHEN','THEN','ELSE','END','AS','COUNT(*)','BETWEEN','AND'];
+    if (mode !== 'open') commands.push('JOIN','ON');
+    if (mode === 'logged') commands.push('WHERE','MAX(');
+    return {
+      kind:'read', countForm:true, columns, tables:Object.keys(columns), schemaOnly:true, detail,
+      referenceCommands:commands,
+      sql:'SELECT SUM(CASE WHEN points <= 6 THEN 1 WHEN points >= 10 THEN -1 ELSE 0 END) AS count ' + source,
+      practiceSetup:countSetup(mode,countSamples[0],2), checkSetup:countSetup(mode,countSamples[1],4),
+    };
+  }
+  function bjGrade(task, sql, engine) {
+    const shown = engine.grade(task,sql);
+    if (!shown.ok) return shown;
+    const second = engine.grade({...task, practiceSetup:task.checkSetup},sql);
+    return second.ok ? shown : {ok:false, grade:'wrong', msg:'That answer needs to work on the second sample too. Calculate the count from the sample rows.'};
   }
   const BJGUARD = ['open', 'open', 'open', 'keyed', 'keyed', 'logged', 'logged', 'logged'];
-  return { POCKETS, RETURN, flaw, draw, wheelTables, cover, pts, total, newShoe, bjDeal, bjAct, bjTables, BJGUARD, seed: f => { rnd = f; } };
+  return { POCKETS, RETURN, flaw, draw, wheelTables, cover, pts, total, newShoe, bjDeal, bjAct, bjForm, bjGrade, bjObservedCount, BJGUARD, seed: f => { rnd = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = House;

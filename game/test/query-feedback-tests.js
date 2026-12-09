@@ -52,24 +52,24 @@ module.exports = Engine => {
 
   const db = Engine.scratch(FirstDay.script);
   try {
-    const destination = FirstDay.tasks[1], cols = FirstDay.tasks[2];
+    const colour = FirstDay.tasks[1], cols = FirstDay.tasks[2];
     const check = (practice, sql) => FirstDay.grade(db, practice, sql, Engine);
-    const typo = 'SELECT destinaton FROM manifest';
-    const unknown = check(destination, typo);
-    assert.match(unknown.err, /No such column: destinaton.*Tables/);
+    const typo = 'SELECT colur FROM specimens';
+    const unknown = check(colour, typo);
+    assert.match(unknown.err, /No such column: colur.*Tables/);
     assert.doesNotMatch(unknown.err, /single quotes|Atlas/);
-    assert.match(check(destination, 'SELECT destination FROM manifst').err, /No such table: manifst.*Tables/);
-    for (const quoted of ['"destinaton"', "'destination'"]) {
-      const sql = `SELECT ${quoted} FROM manifest`, result = check(destination, sql);
+    assert.match(check(colour, 'SELECT colour FROM specmens').err, /No such table: specmens.*Tables/);
+    for (const quoted of ['"colur"', "'colour'"]) {
+      const sql = `SELECT ${quoted} FROM specimens`, result = check(colour, sql);
       assert.equal(result.why, 'values');
       assert.equal(result.got.rows[0][0], quoted.slice(1, -1));
-      assert.match(Feedback.explain(destination, sql, result), /returned the text.*Tables/);
+      assert.match(Feedback.explain(colour, sql, result), /returned the text.*Tables/);
     }
-    assert.ok(check(destination, 'SELECT "destination" FROM manifest').ok);
-    const alias = 'SELECT name quantity FROM manifest', aliasResult = check(cols, alias);
+    assert.ok(check(colour, 'SELECT "colour" FROM specimens').ok);
+    const alias = 'SELECT name mass FROM specimens', aliasResult = check(cols, alias);
     assert.equal(aliasResult.why, 'colcount');
-    assert.deepEqual(aliasResult.got.cols, ['quantity']);
-    assert.match(Feedback.explain(cols, alias, aliasResult), /SQLite used quantity as a name for name.*Add a comma/);
+    assert.deepEqual(aliasResult.got.cols, ['mass']);
+    assert.match(Feedback.explain(cols, alias, aliasResult), /SQLite used mass as a name for name.*Add a comma/);
     assert.match(Feedback.explain(cols, alias, aliasResult), /complete rows.*different column count earns no power/);
   } finally { db.close(); }
 

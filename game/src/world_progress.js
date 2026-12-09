@@ -1,6 +1,17 @@
 // World revision is independent of the character and account data formats.
 const WorldProgress = ((geography) => {
   const revision = 3;
+  const towns=geography.surveyedTowns;
+  const city=r=>{
+    const [x,y]=towns[r];
+    return r===8?[x-80,y-65,x+80,y+65]:[x-26,y-21,x+26,y+14];
+  };
+  const inTown=(x,y)=>towns.some((town,r)=>{
+    if(!town)return false;
+    const [x0,y0,x1,y1]=city(r);
+    return x>=x0&&y>=y0&&x<=x1&&y<=y1;
+  });
+  const land=(x,y)=>!!geography.surveyedLandmass(x,y);
   const legacySize = [576, 1008];
   // Town anchors from the rectangular world used by revision 2.
   const legacyTowns = [null, [100, 892], [448, 872], [416, 642], [154, 618],
@@ -28,7 +39,7 @@ const WorldProgress = ((geography) => {
 
   function translate(point, region) {
     if (!legacyPoint(point)) return null;
-    const [oldX, oldY] = legacyTowns[region], [x, y] = geography.towns[region];
+    const [oldX, oldY] = legacyTowns[region], [x, y] = towns[region];
     return [point[0] + x - oldX, point[1] + y - oldY];
   }
 
@@ -49,10 +60,10 @@ const WorldProgress = ((geography) => {
   }
 
   function surfacePoint(point, region, dx = 0, dy = 3) {
-    const [x, y] = geography.towns[region];
-    const usable = (tx, ty) => geography.region(tx, ty) === region && geography.land(tx, ty) &&
-      geography.land(tx - 1, ty) && geography.land(tx + 1, ty) &&
-      geography.land(tx, ty - 1) && geography.land(tx, ty + 1);
+    const [x, y] = towns[region];
+    const usable = (tx, ty) => geography.surveyedRegion(tx, ty) === region && land(tx, ty) &&
+      land(tx - 1, ty) && land(tx + 1, ty) &&
+      land(tx, ty - 1) && land(tx, ty + 1);
     return near(translate(point, region), usable, 24) || [x + dx, y + dy];
   }
 
@@ -90,15 +101,15 @@ const WorldProgress = ((geography) => {
     const dimension = n => Number.isInteger(n) && n > 0 && n <= 8 ? n : 1;
     const w = dimension(home.w), h = dimension(home.h);
     const usable = (x, y) => {
-      if (geography.region(x, y) !== region) return false;
+      if (geography.surveyedRegion(x, y) !== region) return false;
       for (let dy = -1; dy <= h + 1; dy++) {
         for (let dx = -1; dx <= w; dx++) {
-          if (!geography.land(x + dx, y + dy) || geography.inTown(x + dx, y + dy)) return false;
+          if (!land(x + dx, y + dy) || inTown(x + dx, y + dy)) return false;
         }
       }
       return true;
     };
-    const [x0, , x1, y1] = geography.city(region);
+    const [x0, , x1, y1] = city(region);
     const farmEdge = [Math.floor((x0 + x1) / 2), y1 + 5];
     const candidate = near(translate(point, region), usable, 24) || near(farmEdge, usable, 24) || farmEdge;
     [home.x, home.y] = candidate;

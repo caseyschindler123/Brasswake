@@ -84,5 +84,5 @@ const TamingView = (() => {
         actions(req,state,stock,esc)+(state.attempt?'':`<p class="taming-cost">Your first answer spends 1 ${esc(Farm.foodInfo(req.key).name.toLowerCase())} and reserves a stall.</p>`)+(answer||'')}
       </div></div>`;
   }
-  return {rarity,stamp,bars,scene,fitGround};
+  return {rarity,stamp,bars,art,scene,fitGround};
 })();

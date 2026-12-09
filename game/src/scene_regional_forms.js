@@ -67,7 +67,7 @@
     for(const b of m.blds) {
       const previous=b.plan;
       if(!previous)continue;
-      const spec=RegionalWalks[b.r]?.buildings[previous.id];
+      const spec=regionalSurvey[b.r]?.buildings[previous.id];
       if(!spec||b.home||b.measured||b.x!==(spec.beforeX??spec.x)||b.y!==spec.y)continue;
       regionalDetail(b,spec);
       if(spec.surveyed)continue;

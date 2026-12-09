@@ -15,7 +15,7 @@ async function nameAboard(page,name){
 }
 async function skipArrival(page,name){
   await nameAboard(page,name);
-  await page.locator('[data-a=skipguide]').click();
+  await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
 }
 async function settleTitle(page){
@@ -56,16 +56,29 @@ async function shipApproach(page,property){
     await drivePath(page,path,false);await page.waitForTimeout(120);
   }throw Error('Could not approach ship target');
 }
-async function walkAshore(page) {
+async function walkAshore(page, info) {
   const [dx,dy]=await page.evaluate(()=>Scene.projectHeading(1,0));
   const stick=page.locator('.movement-joystick'),box=await stick.boundingBox();
   const x=box.x+box.width/2,y=box.y+box.height/2;
-  await page.mouse.move(x,y);
-  await page.mouse.down();
+  const destination={x:x+dx*box.width*.38,y:y+dy*box.height*.38};
+  const touch=info.project.use.hasTouch&&info.project.use.browserName==='chromium'?
+    await page.context().newCDPSession(page):null;
   try {
-    await page.mouse.move(x+dx*box.width*.38,y+dy*box.height*.38);
-    await expect(page.locator('#onboard')).toBeHidden();
-  } finally { await page.mouse.up(); }
+    if(touch){
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[destination]});
+    }else{
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(destination.x,destination.y);
+    }
+    await page.waitForFunction(()=>Scene.debug().map?.ship?.landing===true||!Scene.inShip());
+  }finally{
+    if(touch){
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await touch.detach();
+    }else await page.mouse.up();
+  }
 }
 async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true,visibleOnly=false,railApproachOffset={}}={}){
   const holdInput=async({key,stickMove},{duration,label,leave=false})=>{
@@ -155,14 +168,22 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
     await runToEastRail(8.6);
     await walkUntil({stickMove:{dx:-1,dy:1,run:true}},'Tamsin');
   }else await shipApproach(page,'shipPerson');await expect(page.locator('#world-contact')).toHaveText('Tamsin');if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
-  await expect(page.locator('#onboard')).toContainText('teaches SQL');
+  await expect(page.locator('#onboard')).toContainText('How are you feeling?');
+  await expect(page.locator('#onboard')).not.toContainText('SQL');
+  await page.getByRole('button',{name:'Better. Thank you for pulling me out.'}).click();
   if(screenshot)await screenshot(page,info,'meet-tamsin-on-deck');
   await page.locator('[data-a=boatnext]').click();
   await orientAboard(page,info,screenshot);
   await expect(page.locator('#onboard')).toContainText('three days later');
   await shipApproach(page,'shipExit');
   if(screenshot)await screenshot(page,info,'gangplank-arrival');
-  await walkAshore(page);
+  await walkAshore(page,info);
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.waitForFunction(()=>{
+    const {map,world}=Scene.debug();
+    return map===world&&!map?.pending&&Scene.region()===1&&!Scene.inShip();
+  });
+  await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('#hud')).toContainText(name);
   await expect(page.locator('#say')).toContainText('Odalys Brine');
 }
@@ -189,13 +210,13 @@ async function orientAboard(page,info,screenshot,reopen){
     }
     if(review&&screenshot&&phase==='chart')await screenshot(page,info,'boat-chart-controls');
     if(review&&phase==='chart'){
-      await expect(page.locator('#onboard .say-text')).toContainText('Tap Map');
+      await expect(page.locator('#onboard .boat-instruction')).toContainText('Tap Map');
       await page.locator('#onboard .boat-content').evaluate(el=>{el.scrollTop=el.scrollHeight;});
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
     }
     if(tab==='hero'){
-      await expect(page.locator('#onboard .say-text')).toContainText('Open Skills. Win battles and finish work to earn XP. Each new level gives you points for skills and attributes.');
+      await expect(page.locator('#onboard .boat-instruction')).toContainText('Open Skills. You earn XP from battles and work.');
       if(review && screenshot)await screenshot(page,info,'boat-skills-spoken');
     }
     await control.click();
@@ -215,20 +236,23 @@ async function orientAboard(page,info,screenshot,reopen){
   if(reopen)await reopen('cargo');
   await page.locator('[data-a=boatmanifest]').click();
   await expect(page.locator('#onboard')).toBeHidden();
-  await page.getByRole('button',{name:'Write the query'}).click();
-  if (reopen) {
-    await page.locator('#sql').fill('SELECT destination');
+  await page.getByRole('button',{name:'I can’t do it. Why do I feel so weak?'}).click();
+  await page.getByRole('button',{name:'Watch Tamsin'}).click();
+  if(reopen){
     await page.locator('#enc [data-a=qleave]').click();
     await reopen('cargo');
     await page.locator('[data-a=boatmanifest]').click();
-    await expect(page.locator('#sql')).toHaveValue('SELECT destination');
   }
-  await page.locator('#sql').fill('SELECT destination FROM manifest');
-  await page.locator('#kb [data-fn=run]').click();
-  await expect(page.locator('#enc')).toContainText('Destinations for the porter');
+  await expect(page.locator('#enc #sql')).toHaveAttribute('readonly','');
+  await expect(page.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
+  await page.locator('#enc #kb [data-fn=run]').click();
+  await expect(page.locator('#enc')).toContainText('The rope holds');
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
   await expect(page.locator('#onboard')).toBeHidden();
-  await page.getByRole('button',{name:'Give Tamsin the result'}).click();
+  for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){
+    await page.getByRole('button',{name:label,exact:true}).click();
+  }
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
+
 }
 module.exports={nameAboard,skipArrival,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle};

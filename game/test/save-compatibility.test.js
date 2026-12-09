@@ -38,20 +38,33 @@ function runtime(storage, revision=v9Release) {
   if (modern) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
   if (v10||revision===v9Release) dependencies.unshift('regional_walks','regional_save');
   if(v10){
-    dependencies.unshift('outdoor_ecology', 'reid_lessons');
+    dependencies.unshift('practice_boot','outdoor_ecology', 'reid_lessons', 'ilva_story');
     dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
+    dependencies.splice(dependencies.indexOf('geography'),1);
+    dependencies.unshift('world_atlas','geography');
+    dependencies.push('legacy_fishing_water','world_expansion_fishing','world_expansion_save');
   }
   if (modern) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;
   const quiet = () => {};
+  const localStorage = {
+    getItem: name => storage.get(name) ?? null,
+    setItem: (name, value) => {
+      if (storage.rejectWrites) throw new Error('Device storage unavailable');
+      storage.set(name, value);
+    },
+  };
   const context = vm.createContext({
     ...(modern?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
-    localStorage: {
-      getItem: name => storage.get(name) ?? null,
-      setItem: (name, value) => storage.set(name, value),
+    URL, location: {href:'https://example.test/Brasswake/index.html'},
+    window: {localStorage},
+    localStorage,
+    Scene: {
+      cartographyAtlas: quiet,
+      cartographyCatalogue: () => [],
+      ownedBoatSites: () => [{id:'boat-dock:1',kind:'boatdock',name:'Tallyport boat seller',x:907,y:2130,r:1}],
     },
-    Scene: { cartographyAtlas: quiet },
     document: { querySelectorAll: () => [] },
     $: () => null, boatActive: () => false, now: () => 1000, rid: () => ++itemId,
     region: quiet, esc: quiet, sheet: quiet, toast: quiet, render: quiet, closeSheet: quiet,
@@ -67,6 +80,7 @@ function runtime(storage, revision=v9Release) {
     ...dependencies.map(file => source(file, revision)),
     source('cartography_screen', revision),
     'let S, DG = null, sceneOwner = null, sceneUp = false, interiorSaveTimer = 0;',
+    ...(v10 ? [between(code,'  const practiceStorage =','  const practiceBlockedActions')] : []),
     between(code, '  const fresh = ', '  function saveCode'),
     between(code, '  const CMap = CartographyScreen.create(', '  function vMap('),
   ];
@@ -84,6 +98,8 @@ function runtime(storage, revision=v9Release) {
     },
     loadDevice() { A = loadA()||freshA(); loadCur(); },
     markStartingPosition() { CMap.restore(); CMap.moved(...Geography.towns[1]); },
+    charterHome: () => CMap.charterHome(),
+    waypoint: () => S.cartography?.waypoint?.id,
     save,
   };`);
   vm.runInContext(sections.join('\n'), context, { filename: (revision || 'working tree') + ':save-adapter' });
@@ -96,6 +112,21 @@ function runtime(storage, revision=v9Release) {
     },
   };
 }
+
+test('the charter waypoint reports the real device write and rolls back a failed save',()=>{
+  const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]={...game.fresh(),name:'Tallyport angler',path:'crafter'};
+  world.slots[0].cartography={...require('../src/cartography').create(),waypoint:{id:'town-2'}};
+  game.writeFixture(account);
+  storage.rejectWrites=true;
+  assert.equal(game.charterHome(),false);
+  assert.equal(game.waypoint(),'town-2');
+  assert.equal(JSON.parse(storage.get(v10Key)).worlds[0].slots[0].cartography.waypoint.id,'town-2');
+  storage.rejectWrites=false;
+  assert.equal(game.charterHome(),true);
+  assert.equal(JSON.parse(storage.get(v10Key)).worlds[0].slots[0].cartography.waypoint.id,'boat-dock:1');
+});
 
 test('an older household relocates both Tallyport characters exactly once across reloads', () => {
   const storage=new Map(), game=runtime(storage), account=game.account(), world=account.worlds[0];
@@ -343,4 +374,53 @@ test('the real v10 device flow starts fresh and fences later v9 writes',()=>{
   assert.ok(settled.worlds.every(world=>world.slots.every(slot=>slot===null)));
   assert.equal(settled.worlds[1].workbenchExample.name,'Current-era proof');
   assert.equal(JSON.parse(storage.get(key)).rev,9000);
+});
+
+test('the real v10 device flow retains a pending landing and its original owned hull',()=>{
+  const FishingCast=require('../src/fishing_cast');
+  const CharacterLevels=require('../src/character_levels');
+  const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];
+  world.cur=world.main=0;
+  const sailor=world.slots[0]=Object.assign(game.fresh(),{uid:'fisher',name:'Fisher',path:'crafter'},
+    CharacterLevels.newProgression('crafter'));
+  const neighbor=world.slots[1]=Object.assign(game.fresh(),{uid:'neighbor',name:'Neighbor',path:'warrior'},
+    CharacterLevels.newProgression('warrior'));
+  sailor.boats={serial:42,active:41,fleet:[41,42].map(id=>({
+    id,owner:sailor.uid,world:0,hull:'coastal-skiff',x:230,y:930,heading:0,dock:1,land:[231,930],
+  }))};
+  const at=Date.UTC(2026,11,8,12);
+  const cast=FishingCast.reserve(sailor,0,{
+    target:{x:232,y:930},patch:{id:'coastal-test',cell:[232,930],expires:at+12_000},
+    context:{access:'boat',boatId:41,region:1,bodyId:'coast'},
+    candidate:{kind:'bite',id:'fish-sand-goby',massMg:710},skill:25,difficulty:0,draw:0,
+  },at,world);
+  assert.ok(cast);
+  assert.ok(FishingCast.activate(sailor,0,cast.id,at+5000));
+  assert.equal(FishingCast.resolve(sailor,0,cast.id,{elapsed:1500,now:at+6500}).status,'hooked');
+  assert.equal(FishingCast.land(sailor,0,cast.id,{landed:true,now:at+12_000}).status,'landed');
+  assert.ok(FishingCast.deferLanding(sailor,0,cast.id));
+  sailor.boats.active=42;
+  game.writeFixture(account);
+
+  const reopened=runtime(storage,null);
+  reopened.loadDevice();
+  assert.equal(reopened.save(),true);
+  const saved=JSON.parse(storage.get(v10Key)), restored=saved.worlds[0].slots[0];
+  const pending=FishingCast.pendingLanding(restored,0);
+  assert.deepEqual(pending.destination,{access:'boat',owner:sailor.uid,world:0,boatId:41});
+  assert.equal(pending.massMg,710);
+  assert.equal(restored.boats.active,42);
+  assert.equal(saved.worlds[0].slots[1].uid,neighbor.uid);
+  assert.equal(saved.worlds[0].slots[1].fishingCast,undefined);
+  assert.equal(FishingCast.pendingLanding(restored,1),null);
+  assert.equal(FishingCast.resolvePendingLanding(restored,0,cast.id,'released').castId,cast.id);
+  reopened.writeFixture(saved);
+
+  const final=runtime(storage,null);
+  final.loadDevice();
+  assert.equal(final.save(),true);
+  const resolved=JSON.parse(storage.get(v10Key)).worlds[0].slots[0];
+  assert.deepEqual(resolved.fishingCast.last.cargoDisposition,{catch:'released'});
+  assert.equal(FishingCast.pendingLanding(resolved,0),null);
+  assert.equal(FishingCast.resolvePendingLanding(resolved,0,cast.id,'kept'),null);
 });

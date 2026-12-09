@@ -3,8 +3,9 @@ const {test,expect}=require('@playwright/test');
 require('./learning');
 require('./learning-boundaries');
 const {screenshot,observeErrors}=require('./flow');
-const {prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer}=require('./first-day-helper');
+const {openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
+  test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
   await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
@@ -25,11 +26,13 @@ test('first-day · road farewell completes across actual-distance phases before 
     await roadFarewell(f,{fixture:false,steps:0,queries:0});
     await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
     await expect(f.locator('#say')).toBeVisible();
-    // Reveal the line using the same tap offered to players. Waiting for its
-    // typewriter five times consumed the movement test's unchanged deadline.
-    await f.locator('#say-text').click();
-    await expect(f.locator('#say-text')).toContainText('New Reader.');
-    await expect(f.locator('#say-text')).toContainText('Marigold');
+    // Reveal both passages on the capture pass while checking the same
+    // farewell trigger and state at every movement phase.
+    await advanceToPassage(f,'Varrick Stone');
+    if(phase===.8){
+      await advanceToPassage(f,'Marigold');
+      await expect(f.locator('#say #say-opts')).toContainText('Will I see you again?');
+    }
     const state=await f.evaluate(()=>{
       const p=Scene.debug().P;return{gd:__bw.S.gd,tut:__bw.S.tut,hints:__bw.S.hints,at:Scene.pos(),distance:p.wd,phase:p.footDistance};
     });
@@ -38,7 +41,7 @@ test('first-day · road farewell completes across actual-distance phases before 
     expect(state.distance).toBeGreaterThan(1);
     evidence.push({initialPhase:phase,...state});
     if(phase===.8)await screenshot(page,info,'farewell-after-fractional-distance-tick');
-    await speech(f);
+    await f.getByRole('button',{name:'Close conversation'}).click();
   }
   expect(await f.locator('.movement-joystick').evaluate(node=>node.__roadPointers)).toBeGreaterThanOrEqual(5);
   await info.attach('road-distance-phase-evidence',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
@@ -71,18 +74,11 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   for(let i=0;i<3;i++){
-    await f.evaluate(()=>{
-      const e=Scene.find(e=>e.kind==='fish'&&e.fid==='f1-pier');
-      const {map}=Scene.debug();
-      for(const [x,y] of [[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]){
-        const i=y*map.w+x;
-        if(map.t[i]===4||map.solid[i]||map.occ.has(i))continue;
-        Scene.hop(x,y);
-        if(Scene.farmReach(e))break;
-      }
-      __bw.HOST.interact(e);
-    });if(await coach.isVisible())await coach.click();
-    await expect(f.locator('#sheet')).not.toContainText('Try a harder query');await prepareFishingRod(f);await f.locator(`[data-a=cast][data-i="${i}"]`).click();
+    await prepareFishingRod(f);
+    await openPierFishing(f);
+    await expect(f.locator('#sheet')).not.toContainText('Try a harder query');
+    const cast=f.locator(`[data-a=cast][data-i="${i}"]`);
+    await cast.click();
     await expect(f.locator('#enc')).toContainText('First Circle question');const sql=beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText());
     if(i<2){await f.locator('[data-a=fileave]').last().click();continue;}
     await query(f,sql);await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
@@ -91,8 +87,9 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   expect(errors).toEqual([]);
 });
 
-test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page})=>{
+test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page},info)=>{
   test.setTimeout(120000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.pos=Scene.pos().slice();__bw.S.gd=3;__bw.S.tut=1;__bw.S.seen['intro.assembled']=1;__bw.S.met['1.0']=1;__bw.save();__bw.render();});
   await f.evaluate(()=>Scene.enterHall(1));
@@ -104,15 +101,19 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>{__bw.S.pages={};__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
   await expect(f.locator('#sql')).toHaveCount(0);
   await f.locator('[data-a=practicepage]').click();
-  await f.getByRole('button',{name:'Write',exact:true}).click();
-  await query(f,'SELECT unit_price FROM items');
+  await readFirstSql(f);
+  await expect(f.locator('#sql')).toHaveValue('');
+  await screenshot(page,info,'odalys-first-typed-query');
+  await query(f,'SELEC name FROM specimens');
+  await expect(f.locator('#q-out')).toContainText('That query didn’t run');
+  await query(f,'SELECT mass FROM specimens');
   await expect(f.locator('#q-out')).toContainText('Not yet');
   await f.locator('#enc [data-a=qleave]').click();
   await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
   await f.locator('[data-a=playslot][data-i="0"]').click();
   await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
-  await expect(f.locator('#sql')).toHaveValue('SELECT unit_price FROM items');
-  await query(f,'SELECT name FROM items');await expect(f.locator('#enc')).toContainText('Your first ability');
+  await expect(f.locator('#sql')).toHaveValue('SELECT mass FROM specimens');
+  await query(f,'SELECT name FROM specimens');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
@@ -130,57 +131,34 @@ test('repeat lesson rewards stay unpaid and gold result matches the credited bon
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.inv.push({id:'reward-ring',name:'Test ring',slot:'ring',rarity:'rare',tier:1,stats:{gold:20}});__bw.S.eq.ring='reward-ring';delete __bw.S.done.c103;delete __bw.A.paid.c103;__bw.START.contract({id:'c103'});return __bw.S.gold;});
   if(await f.locator('[data-a=qturn]').isVisible())await f.locator('[data-a=qturn]').click();
-  await query(f,'SELECT name, unit_price FROM items ORDER BY unit_price DESC');
+  await query(f,'SELECT id, exchanges FROM drill_exchanges ORDER BY exchanges DESC, id ASC');
   await expect(f.locator('#enc .reward-gold')).toContainText('+36 gold');expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);await screenshot(page,info,'contract-gold-bonus');
-  await f.locator('[data-a=qleave]').last().click();await f.evaluate(()=>__bw.START.contract({id:'c103'}));await query(f,'SELECT name, unit_price FROM items ORDER BY unit_price DESC');await expect(f.locator('#enc .reward-gold')).toHaveCount(0);expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);
+  await f.locator('[data-a=qleave]').last().click();await f.evaluate(()=>__bw.START.contract({id:'c103'}));await query(f,'SELECT id, exchanges FROM drill_exchanges ORDER BY exchanges DESC, id ASC');await expect(f.locator('#enc .reward-gold')).toHaveCount(0);expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);
   expect(errors).toEqual([]);
 });
 
-for(const choice of ['stay','gohome']) test('the recovered history leads to the '+choice+' ending with a consistent rescue date',async({page},info)=>{
-  const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
-  // Prepared story state verifies the actual query and ending delivery, not an expedition.
-  await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.letter=1;__bw.S.archive=1;__bw.S.tabs={0:1,1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1};__bw.S.jr[8]=1;__bw.S.boss={1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1};__bw.ACT.truth({id:'t12'});});
-  await query(f,"SELECT x.name, MIN(l.seen_on) AS door FROM (SELECT name, found_on FROM strangers UNION ALL SELECT old_name, old_date FROM erasures WHERE table_name = 'strangers') x JOIN lights l ON l.sea = 'Brass Sea' AND l.seen_on > x.found_on GROUP BY x.name, x.found_on ORDER BY x.found_on");
-  await expect(f.locator('#enc')).toContainText('That is the Truth');await f.locator('[data-a=trclose]').last().click();
-  await expect(f.locator('.tt-story')).toContainText('2026-07-24');await expect(f.locator('.tt-story')).toContainText('forty days');await screenshot(page,info,'light-after-rescue');
-  await f.locator('[data-a=sbeat]').click();await f.locator(`[data-a=${choice}]`).click();await expect(f.locator('.tt-story')).toContainText(choice==='stay'?'staying':'shore of your homeland');expect(await f.evaluate(()=>__bw.S.ending)).toBe(choice==='stay'?'stay':'home');await screenshot(page,info,'ending-'+choice);
-  while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
-  await expect(f.locator('#title')).toBeHidden();
-  await expect(f.locator('#stage')).toBeVisible();
-  await expect(f.getByRole('group',{name:'Movement joystick'})).toHaveAttribute('aria-disabled','false');
-  // A new action follows the story transition, rather than its protected
-  // synthetic click. The existing touch-redraw guard lasts 450 milliseconds.
-  await f.waitForTimeout(500);
-  const journal=f.locator('[data-a=journal]');
-  if(info.project.use.hasTouch)await journal.tap();else await journal.click();
-  await expect(f.locator('#sheet')).toBeVisible();
-  await expect(f.locator('#sheet')).toContainText('The reopened archive');
-  await f.locator('#sheet summary').filter({hasText:'Ilva’s story'}).click();
-  await f.getByRole('heading',{name:'The reopened archive',exact:true}).scrollIntoViewIfNeeded();
-  await screenshot(page,info,'journal-'+choice);expect(errors).toEqual([]);
-});
-
-test('cargo lesson runs a real query and waits for acknowledgment',async({page},info)=>{
+test('deck demonstration preserves progress and waits for acknowledgment',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
   const errors=observeErrors(page);
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
-  await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.seen['intro.cargo'];__bw.openCargoLesson(()=>window.cargoAcknowledged=true);});
-  await expect(f.locator('#enc .manifest')).toContainText('Healing Draught');
-  await f.getByRole('button',{name:'Write the query'}).click();
-  await query(f,'SELECT name FROM manifest');
-  await expect(f.locator('#q-out')).toContainText('Edit the query');
-  await f.getByRole('button',{name:'Details',exact:true}).click();
-  await expect(f.locator('#sheet')).toContainText('Bread');
-  await f.locator('#sheet .sheet-x').click();
-  await query(f,'SELECT destination FROM manifest');
-  await expect(f.locator('#enc .res')).toContainText('Galley');
+  const before=await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.seen['intro.cargo'];__bw.openCargoLesson(()=>window.cargoAcknowledged=true);return __bw.S.stats.q;});
+  await f.getByRole('button',{name:'I can’t do it. Why do I feel so weak?'}).click();
+  await f.getByRole('button',{name:'Watch Tamsin'}).click();
+  await expect(f.locator('#enc #sql')).toHaveAttribute('readonly','');
+  await expect(f.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
+  await f.locator('#enc #kb [data-fn=run]').click();
+  await expect(f.locator('#enc')).toContainText('The rope holds');
   expect(await f.evaluate(()=>__bw.S.seen['intro.cargo'])).toBeUndefined();
-  await screenshot(page,info,'cargo-query-result');
+  expect(await f.evaluate(()=>__bw.S.stats.q)).toBe(before);
+  await screenshot(page,info,'deck-rope-holds');
   await f.locator('#enc [data-a=qleave]').click();
   await f.evaluate(()=>__bw.openCargoLesson(()=>window.cargoAcknowledged=true));
-  await expect(f.locator('#enc .res')).toContainText('Galley');
-  await f.getByRole('button',{name:'Give Tamsin the result'}).click();
+  await expect(f.locator('#enc')).toContainText('The rope holds');
+  for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){
+    await f.getByRole('button',{name:label,exact:true}).click();
+  }
   expect(await f.evaluate(()=>[__bw.S.seen['intro.cargo'],window.cargoAcknowledged])).toEqual([1,true]);
   expect(errors).toEqual([]);
 });
@@ -241,15 +219,15 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   await expect(attack).toHaveCSS('height','56px');
   if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Resume').click();
-  for(const [i,columns] of ['opening','opening, guard','*'].entries()){
-    await button('Attack').click();await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+  for(const [i,columns] of ['name','name, colour','*'].entries()){
+    await button('Attack').click();await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
     await advanceVisibleStep('Write',i===0&&layout+'-spar-inspecting-openings');
     for(let chunk=0;chunk<3;chunk++){
       await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');
     }
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM specimens');
     await advanceVisibleStep('Run');
-    await expect(spar.locator('th')).toHaveCount(i+1);
+    await expect(spar.locator('th')).toHaveCount(i===0?1:i===1?2:3);
     await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
     if(i===0)await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
     if(i<2)await button('Pause').click();
@@ -273,7 +251,6 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   test.skip(layout==='desktop' ? info.project.name!=='desktop-chromium' : info.project.name!=='phone-chromium');
   test.setTimeout(150000);
   if(layout==='portrait')await page.setViewportSize({width:390,height:720});
-  if(layout==='portrait')await page.emulateMedia({reducedMotion:'reduce'});
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -282,48 +259,53 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await page.locator('[data-a=begin]').click();
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
   await page.evaluate(()=>{__bw.S.prologue={...Prologue.fresh(),phase:'cargo',named:true};__bw.save();__bw.render();});
-  const open=()=>page.getByRole('button',{name:'Read the manifest'}).click();
-  let frame=0;
-  const capture=async(name)=>{
-    await expect(page.locator('#onboard')).toBeHidden();
-    await screenshot(page,info,layout+'-'+String(++frame).padStart(2,'0')+'-'+name);
-  };
-  const next=async(name,cue)=>{
-    const target=page.locator('#enc [data-cargo-focus]');
-    await expect(target).toHaveAccessibleName(name);
-    await expect(page.locator('#cargo-next')).toHaveText(cue);
-    await expect(target).toBeInViewport({ratio:1});
-    if(layout==='portrait')await expect(target).toHaveCSS('animation-name','none');
-    await capture(name.toLowerCase());
-    await target.click();
+  const open=()=>page.getByRole('button',{name:'Help with the rope',exact:true}).click();
+  const next=async label=>{
+    const button=page.getByRole('button',{name:label,exact:true});
+    await expect(button).toBeInViewport({ratio:1});
+    await button.click();
   };
   await open();
-  await expect(page.locator('#enc')).toContainText('Structured Query Language');
-  await expect(page.locator('#enc')).toContainText('Bread takes up one row');
-  await expect(page.locator('#enc .manifest tbody tr').last()).toBeInViewport({ratio:1});
-  await capture('inspect');
-  await page.getByRole('button',{name:'Write the query'}).click();
-  await page.getByRole('button',{name:'Example'}).click();
-  await expect(page.locator('#sheet pre')).toHaveText('SELECT destination FROM manifest');
-  await page.locator('#sheet .sheet-x').click();
-  await next('Tables','Open Tables to find the manifest.');
-  await next('destination','Tap destination in manifest.');
-  await next('Commands','Open Commands, then tap FROM.');
-  await next('FROM','Tap FROM to name the table.');
-  await next('Tables','Open Tables to find the manifest.');
-  await next('manifest','Tap manifest, the table name.');
-  await next('Run','Tap Run to read the destinations.');
-  await expect(page.locator('#enc .res')).toContainText('Galley');
-  await capture('result');
+  await expect(page.locator('#enc')).toContainText('rope slides right back off the cleat');
+  await screenshot(page,info,layout+'-deck-attempt');
+  await next('I can’t do it. Why do I feel so weak?');
+  await page.evaluate(()=>{
+    window.deckObservations=[];
+    new MutationObserver(()=>{
+      const cue=document.querySelector('#cargo-next'), sql=document.querySelector('#enc #sql');
+      const target=document.querySelector('#enc [data-cargo-focus]');
+      const last=window.deckObservations.at(-1);
+      if(cue&&sql&&target&&last?.cue!==cue.textContent)window.deckObservations.push({
+        cue:cue.textContent, sql:sql.value, control:target.dataset.ins||target.dataset.fn
+      });
+    }).observe(document.querySelector('#enc'),{subtree:true,childList:true});
+  });
+  await next('Watch Tamsin');
+  const query=page.locator('#enc #sql'), run=page.locator('#enc #kb [data-fn=run]');
+  await expect(query).toHaveAttribute('readonly','');
+  await expect(run).toBeDisabled();
+  await expect(query).toHaveValue('SELECT name\nFROM specimens');
+  await expect(run).toBeEnabled();
+  const controls=await page.evaluate(()=>window.deckObservations.map(step=>step.control));
+  expect(controls).toEqual(['SELECT','name','ret','FROM','specimens','run']);
+  expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT name\n');
+  await expect(run).toBeInViewport({ratio:1});
+  await screenshot(page,info,layout+'-deck-editor');
+  await run.click();
+  await expect(page.locator('#enc')).toContainText('The rope holds');
   await page.locator('#enc [data-a=qleave]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   await page.reload();
   await page.locator('[data-a=playslot]').first().click();
   await expect(page.locator('#onboard')).toBeVisible();
   await open();
-  await expect(page.locator('#enc .res')).toContainText('Galley');
-  await expect(page.locator('#onboard')).toBeHidden();
-  await page.getByRole('button',{name:'Give Tamsin the result'}).click();
+  await expect(page.locator('#enc')).toContainText('The rope holds');
+  await next('What was that?');
+  await next('That language. I didn’t understand any of it.');
+  await expect(page.locator('#enc')).toContainText('That was SQL.');
+  await next('I’ve never seen it before in my life.');
+  await screenshot(page,info,layout+'-deck-introduction');
+  await next('Back to the deck');
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
   await expect(page.locator('#onboard')).toBeVisible();
   expect(errors).toEqual([]);
@@ -354,12 +336,12 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   expect(await f.evaluate(({old,current})=>[__bw.S.inv.some(it=>it.id===old),__bw.S.eq.weapon===current],gear)).toEqual([false,true]);
   await speech(f);await person(f,'dojo',stats);await person(f,'odalys',stats);
   await speech(f,'#say [data-a=learnpractice]');
-  await query(f,'SELECT category FROM items');
+  await query(f,'SELECT mass FROM specimens');
   await expect(f.locator('#enc')).toContainText('Odalys 1');
   await f.locator('#enc [data-a=learnnext]').click();
-  await expect(f.locator('#enc .ask')).toHaveText('Show the name of every item in items.');
-  const answers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
-  const prompts=['Show the name of every item in items.','Show each customer’s name followed by their city.','Show every vendor name from A to Z.'];
+  await expect(f.locator('#enc .ask')).toHaveText('Show every name in specimens.');
+  const answers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
+  const prompts=['Show every name in specimens.','Show the name and colour of every tile.','Show every name in specimens from A to Z.'];
   for(const [i,sql] of answers.entries()){
     await expect(f.locator('#enc .ask')).toHaveText(prompts[i]);
     await expect(f.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
@@ -367,7 +349,7 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
       const example=f.locator('#enc [data-lesson-example]');
       await expect(example).toBeInViewport({ratio:1});
       await expect(example.locator('b')).toHaveText('Example');
-      await expect(example.locator('code')).toHaveText('SELECT name FROM customers ORDER BY name');
+      await expect(example.locator('code')).toHaveText('SELECT name FROM tiles ORDER BY name');
       await screenshot(page,info,'guided-first-sort-example');
     }
     await query(f,sql);

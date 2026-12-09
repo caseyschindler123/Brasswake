@@ -425,7 +425,10 @@ function campaigns(config) {
           row.dojoAttempts++;
           travel(time.dojo);
           fight(area.ranked, 'ranked');
-          if (actor.dj?.[area.r]?.ranked) row.rankedWin = stamp();
+          if (actor.dj?.[area.r]?.ranked) {
+            row.rankedWin = stamp();
+            if (area.r === 1) Trials.sponsor(actor, 'hesper');
+          }
           hunt.previous = null;
         }
         if (qualified()) row.eligible ??= stamp();

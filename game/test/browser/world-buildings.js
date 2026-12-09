@@ -1188,6 +1188,7 @@ test('surface roads join the mainland towns and connect each island town to its 
       atlas: WorldArt.at[p.kind]?.f,
     }));
     const dryShips = m.props.filter(p => p.kind.startsWith('ship_')).filter(p => {
+      if(p.r===8&&p.berth?.measured)return !p.berth.water;
       const half = WorldArt.at[p.kind].r[2] / 3 * (p.sc || 1) / 16 / 2;
       for (let x = Math.floor(p.x + .5 - half); x < Math.ceil(p.x + .5 + half); x++)
         if (m.t[index(x, p.y)] !== 4 || m.b[index(x, p.y)] !== 0) return true;
@@ -1221,12 +1222,12 @@ test('surface roads join the mainland towns and connect each island town to its 
       }),
     }));
     const fish = m.ents.find(e => e.kind === 'fish' && e.fid === 'f1-pier');
-    const guidedFishing = !!fish && m.t[index(fish.x, fish.y)] === 4 && neighbours.some(([dx, dy]) => {
-      const i = index(fish.x + dx, fish.y + dy);
-      return mainland[i] && passable(i) && m.t[i] === 6 && !m.occ.has(i);
-    });
+    const bank=fish?.castAt&&index(...fish.castAt);
+    const guidedFishing=bank!==undefined&&mainland[bank]&&passable(bank)&&m.t[bank]===6&&!m.occ.has(bank)&&
+      BoatRoutes.shoreCastClear(m,...fish.castAt,fish.x,fish.y);
     const [cx0, cy0, cx1, cy1] = Geography.city(8);
-    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, serviceEntries, dungeonEntries,
+    const capitalFleet=m.props.filter(p=>p.aldermootVessel).map(p=>({name:p.name,water:p.berth.water}));
+    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, capitalFleet, serviceEntries, dungeonEntries,
       examiners, guidedFishing,
       capital: m.blds.filter(b => b.x >= cx0 && b.y >= cy0 && b.x + b.w - 1 <= cx1 && b.y + b.h - 1 <= cy1).length,
       specialists: services.map(e => ({ name: e.name,
@@ -1253,7 +1254,7 @@ test('surface roads join the mainland towns and connect each island town to its 
   expect(facts.capital).toBeGreaterThanOrEqual(60);
   expect(facts.capital).toBeLessThanOrEqual(80);
   expect(facts.districts.map(d => d.name)).toEqual(expect.arrayContaining([
-    'Council Terrace', 'Temple & Gardens', 'Grand Market', 'Merchants’ Quarter', 'Harbour', 'Residential Wards',
+    'Council Terrace', 'Temple & Gardens', 'Grand Market', 'Merchants’ Quarter', 'Aldermoot Harbour', 'Residential Wards',
   ]));
   expect(facts.districts).toHaveLength(6);
   for (const district of facts.districts) expect(district.walkable, district.name).toBeGreaterThan(50);
@@ -1262,6 +1263,8 @@ test('surface roads join the mainland towns and connect each island town to its 
   expect(facts.ships.map(p => p.kind)).toEqual(expect.arrayContaining(['ship_three', 'ship_cog', 'ship_ferry']));
   expect(facts.marigold).toBe(true);
   expect(facts.dryShips).toEqual([]);
+  expect(facts.capitalFleet).toHaveLength(9);
+  expect(facts.capitalFleet.filter(vessel=>!vessel.water)).toEqual([]);
   for (const ship of facts.ships) expect(ship, ship.kind).toMatchObject({ atlas: 'world/ships.webp', water: true });
   expect(facts.shipTile).toBeTruthy();
   await stage(frame, facts.shipTile);

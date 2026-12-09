@@ -1,0 +1,530 @@
+{
+  "layoutSource": "64259add5200dab74ca2a7105ee8ca4a7da291ee",
+  "offshoreWindowSource": "ff8cf5d1d8c641a0cc4902c63808a97c730610d0",
+  "links": [
+    [
+      "starter",
+      "lake",
+      423
+    ],
+    [
+      "lake",
+      "region-3",
+      390
+    ],
+    [
+      "region-3",
+      "starter",
+      413
+    ],
+    [
+      "highwatch",
+      "aldermoot",
+      412
+    ],
+    [
+      "aldermoot",
+      "region-6",
+      511
+    ],
+    [
+      "region-6",
+      "highwatch",
+      385
+    ],
+    [
+      "starter",
+      "highwatch",
+      1149
+    ]
+  ],
+  "markets": {
+    "starter": {
+      "kind": "stallkeep",
+      "name": "Stallkeeper",
+      "r": 1,
+      "x": 313,
+      "y": 933
+    },
+    "lake": {
+      "kind": "boatseller",
+      "name": "Lake boat seller",
+      "r": 4,
+      "x": 389,
+      "y": 586,
+      "dockId": "central-lake-launch"
+    },
+    "region-3": {
+      "kind": "stallkeep",
+      "name": "Stallkeeper",
+      "r": 3,
+      "x": 563,
+      "y": 770
+    },
+    "highwatch": {
+      "kind": "boatseller",
+      "name": "Boat seller",
+      "r": 7,
+      "x": 631,
+      "y": 102,
+      "dockId": "offshore-rocks"
+    },
+    "aldermoot": {
+      "kind": "stallkeep",
+      "name": "Stallkeeper",
+      "r": 8,
+      "x": 326,
+      "y": 209
+    },
+    "region-6": {
+      "kind": "stallkeep",
+      "name": "Stallkeeper",
+      "r": 6,
+      "x": 610,
+      "y": 436
+    }
+  },
+  "ports": {
+    "starter": [
+      {
+        "name": "Tallyport quay",
+        "region": 1,
+        "profile": "salt-harbor",
+        "quota": "f1-0",
+        "outbound": 22,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "return": 22,
+        "patchSizes": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "f1-1",
+        "region": 1,
+        "profile": "salt-harbor",
+        "quota": "f1-1",
+        "outbound": 25,
+        "return": 25,
+        "access": "shore",
+        "depth": "mid",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.4583333333333333
+      },
+      {
+        "name": "f1-3",
+        "region": 1,
+        "profile": "river-run",
+        "quota": "f1-3",
+        "outbound": 31,
+        "return": 31,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f1-2",
+        "region": 1,
+        "profile": "river-pool",
+        "quota": "f1-2",
+        "outbound": 45,
+        "return": 45,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.5833333333333334
+      }
+    ],
+    "lake": [
+      {
+        "name": "f4-1",
+        "region": 4,
+        "profile": "river-run",
+        "quota": "f4-1",
+        "outbound": 60,
+        "return": 60,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f4-6",
+        "region": 4,
+        "profile": "river-pool",
+        "quota": "f4-6",
+        "outbound": 62,
+        "return": 62,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f4-0",
+        "region": 4,
+        "profile": "river-pool",
+        "quota": "f4-0",
+        "outbound": 84,
+        "return": 84,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.7083333333333334
+      },
+      {
+        "name": "f4-8",
+        "region": 4,
+        "profile": "river-pool",
+        "quota": "f4-8",
+        "outbound": 90,
+        "return": 90,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.6666666666666666
+      },
+      {
+        "name": "f4-2",
+        "region": 4,
+        "profile": "river-run",
+        "quota": "f4-2",
+        "outbound": 93,
+        "return": 93,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f4-4",
+        "region": 4,
+        "profile": "river-pool",
+        "quota": "f4-4",
+        "outbound": 115,
+        "return": 115,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      }
+    ],
+    "region-3": [
+      {
+        "name": "f3-5",
+        "region": 3,
+        "profile": "river-pool",
+        "quota": "f3-5",
+        "outbound": 33,
+        "return": 33,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f3-2",
+        "region": 3,
+        "profile": "river-pool",
+        "quota": "f3-2",
+        "outbound": 34,
+        "return": 34,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f3-6",
+        "region": 3,
+        "profile": "river-pool",
+        "quota": "f3-6",
+        "outbound": 35,
+        "return": 35,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.4166666666666667
+      },
+      {
+        "name": "f3-7",
+        "region": 3,
+        "profile": "salt-cove",
+        "quota": "f3-7",
+        "outbound": 42,
+        "return": 42,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f3-0",
+        "region": 3,
+        "profile": "river-pool",
+        "quota": "f3-0",
+        "outbound": 46,
+        "return": 46,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      }
+    ],
+    "highwatch": [
+      {
+        "name": "Highwatch cold shelf",
+        "region": 7,
+        "profile": "cold-shelf",
+        "quota": "offshore7",
+        "outbound": 59,
+        "access": "boat",
+        "depth": "deep",
+        "open": true,
+        "return": 59,
+        "patchSizes": [
+          21,
+          21,
+          27,
+          18,
+          16,
+          7,
+          8,
+          2,
+          7,
+          2,
+          4,
+          8,
+          25,
+          25,
+          21,
+          19,
+          7
+        ]
+      }
+    ],
+    "aldermoot": [
+      {
+        "name": "f8-1",
+        "region": 8,
+        "profile": "river-pool",
+        "quota": "f8-1",
+        "outbound": 36,
+        "return": 36,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f8-7",
+        "region": 8,
+        "profile": "river-pool",
+        "quota": "f8-7",
+        "outbound": 55,
+        "return": 55,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.6666666666666666
+      },
+      {
+        "name": "f8-0",
+        "region": 8,
+        "profile": "salt-reef",
+        "quota": "f8-0",
+        "outbound": 62,
+        "return": 62,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f8-8",
+        "region": 8,
+        "profile": "river-pool",
+        "quota": "f8-8",
+        "outbound": 86,
+        "return": 86,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f8-4",
+        "region": 8,
+        "profile": "river-pool",
+        "quota": "f8-4",
+        "outbound": 96,
+        "return": 96,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      }
+    ],
+    "region-6": [
+      {
+        "name": "f6-6",
+        "region": 6,
+        "profile": "river-pool",
+        "quota": "f6-6",
+        "outbound": 28,
+        "return": 28,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.3333333333333333
+      },
+      {
+        "name": "f6-5",
+        "region": 6,
+        "profile": "river-pool",
+        "quota": "f6-5",
+        "outbound": 31,
+        "return": 31,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.625
+      },
+      {
+        "name": "f6-1",
+        "region": 6,
+        "profile": "river-pool",
+        "quota": "f6-1",
+        "outbound": 35,
+        "return": 35,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f6-0",
+        "region": 6,
+        "profile": "river-pool",
+        "quota": "f6-0",
+        "outbound": 47,
+        "return": 47,
+        "access": "shore",
+        "depth": "shallow",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      },
+      {
+        "name": "f6-4",
+        "region": 6,
+        "profile": "river-pool",
+        "quota": "f6-4",
+        "outbound": 50,
+        "return": 50,
+        "access": "shore",
+        "depth": "mid",
+        "open": false,
+        "exactMarker": true,
+        "availableFraction": 0.75
+      }
+    ]
+  },
+  "focused": [
+    {
+      "name": "Highwatch focused deep strip",
+      "sites": [
+        {
+          "name": "Highwatch cold shelf",
+          "region": 7,
+          "profile": "cold-shelf",
+          "quota": "offshore7",
+          "outbound": 59,
+          "access": "boat",
+          "depth": "deep",
+          "open": true,
+          "return": 59,
+          "patchSizes": [
+            21,
+            21,
+            27,
+            18,
+            16,
+            7,
+            8,
+            2,
+            7,
+            2,
+            4,
+            8,
+            25,
+            25,
+            21,
+            19,
+            7
+          ]
+        }
+      ],
+      "capital": 15,
+      "rig": "strip-basic",
+      "layer": "deep",
+      "gold": 45
+    },
+    {
+      "name": "Tallyport warm current advanced",
+      "sites": [
+        {
+          "name": "Tallyport warm current",
+          "region": 1,
+          "profile": "warm-current",
+          "quota": "offshore1",
+          "outbound": 48,
+          "access": "boat",
+          "depth": "deep",
+          "open": true,
+          "return": 48,
+          "patchSizes": [
+            18,
+            21,
+            21,
+            15,
+            16,
+            27,
+            13,
+            21
+          ]
+        }
+      ],
+      "capital": 15,
+      "rig": "baitfish-advanced",
+      "gold": 60
+    }
+  ]
+}

@@ -1,5 +1,5 @@
   /* Surface architecture and harbours. Geometry is shared by movement, roofs and room art. */
-  const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal', 'meadow'];
+  const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal', 'meadow', 'beach'];
   const WORLD_BUILDING_CACHE = BuildingCache.create(32 * 1024 * 1024);
   // Original packed dimensions define the extra row of solid cells behind legacy buildings.
   // Their rendering now comes from the measured modular architecture.
@@ -334,7 +334,7 @@
     return o;
   }
   function worldBuildingPlan(o,options){
-    return Buildings.compile({id:options.id||'building-'+o.r+'-'+o.x+'-'+o.y,
+    return Buildings.compile({id:options.id||'building-'+o.r+'-'+Geography.toTownSurvey(o.r,o.x,o.y).join('-'),
       x:o.x,y:o.y,w:o.w,h:o.h,shape:options.shape||'rect',diagram:options.diagram,
       doors:options.closed?[]:options.doors||['south']});
   }
@@ -557,6 +557,253 @@
       m.keep[i] = 1; m.surface[i] = surface;
     }
   }
+
+
+  function namedFreshwater(m,x,y){
+    const island=Geography.lakeIslandAt(x,y);
+    if(island)return {id:'island:'+island.name,name:island.name,water:true};
+    for(const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0],[0,-1]]){
+      const i=(y+dy)*m.w+x+dx;
+      if(m.t[i]!==4||!m.freshwater?.has(i))continue;
+      const part=Geography.freshwaterAt(x+dx,y+dy);
+      if(!part)continue;
+      const cove=part.habitat==='lake-cove';
+      return {id:cove?'lake-south-cove':part.name,name:cove?'South Cove':part.name,water:true};
+    }
+    return null;
+  }
+  function worldRiverCrossings(m) {
+    const index=(x,y)=>y*m.w+x;
+    // The survey adds the architects after freshwater. Reserve their approach
+    // tiles here before grades are assigned to neighbouring bridge ramps.
+    const futureApproaches=new Set();
+    for(let r=1;r<RegionalTownPlans.architects.length;r++)
+      for(const [x,y] of RegionalTownPlans.architects[r][6])
+        futureApproaches.add(index(...Geography.fromTownSurvey(r,x,y)));
+    const parcel=(x,y)=>m.venueRoofs?.has(index(x,y))||m.doorApproaches?.has(index(x,y))||futureApproaches.has(index(x,y));
+    const plans=WorldAtlas.townBridges.map(([name,x0,y0,x1,y1])=>
+      [name,Math.round((x0+x1)/2),y0,true,y1-y0+1]);
+    plans.push(...WorldAtlas.countryBridges.map(plan=>[...plan,2]));
+    m.raisedBridges=[];
+    for(const [name,x,y,across,width] of plans){
+      const point=(along,side=0)=>across?[x+along,y+side]:[x+side,y+along];
+      const cell=(along,side)=>index(...point(along,side));
+      let left=Infinity,right=-Infinity;
+      for(let d=-18;d<=18;d++)for(let side=0;side<width;side++){
+        if(!m.freshwater.has(cell(d,side)))continue;
+        left=Math.min(left,d);right=Math.max(right,d);
+      }
+      if(left===Infinity)throw Error("No surveyed water at "+name);
+      const moving=name==='Market bridge';
+      const bridgeTreads=moving?0:16;
+      // Bridge-water clearance describes the available sailing route. The
+      // Market leaves separately control entry at the helm.
+      const headroom=3.5,deckHeight=moving?.68:headroom+.25,run=moving?3:6;
+      const wet=along=>{
+        for(let side=0;side<width;side++)if(m.t[cell(along,side)]===4)return true;
+        return false;
+      };
+      if(!moving){
+        // Older side channels are also water. Set the stairs back beyond any
+        // pool that would otherwise surround the foot of a flight.
+        for(const direction of [-1,1]){
+          let end=direction<0?left:right;
+          for(let d=1;d<=run+1;d++){
+            const next=end+direction*d;
+            if(!wet(next))continue;
+            if(Math.abs(next)>48)throw Error('No dry stair approach for '+name);
+            end=next;d=0;
+          }
+          if(direction<0)left=end;
+          else right=end;
+        }
+      }
+      const landingOffset=moving?1:1.25;
+      const levelWest=left-landingOffset,levelEast=right+landingOffset;
+      const slopeRun=run-(moving?1:0);
+      // Seat the hinges on the banks so the raised leaf thickness clears the water.
+      const bridge=moving?MarketDrawbridge.create(x+left-.19,x+right+1.19,y+.22,y+width-.22,deckHeight):null;
+      if(bridge)m.marketDrawbridge=bridge;
+      const knots=[[left-run,0],[levelWest,deckHeight],[levelEast,deckHeight],[right+run,0]]
+        .map(([along,z])=>[...point(along),z]);
+      const steps=[];
+      const along=across?x:y;
+      const supports=bridgeTreads?{banks:[along+left,along+right+1],run:.90,foot:2.25,depth:.22}:null;
+      const crossing={name,knots,width,steps,moving,bridgeTreads,supports};
+      for(let side=0;side<width;side++)for(let d=left-run;d<=right+run;d++){
+        const [xx,yy]=point(d,side),i=index(xx,yy);
+        if(parcel(xx,yy))continue;
+        const fraction=Math.min(1,(d-left+run)/slopeRun,(right+run-d)/slopeRun);
+        const water=m.freshwater.has(i)||(!moving&&m.t[i]===4);
+        m.t[i]=water?6:moving?3:2;
+        m.surface[i]=0;
+        m.keep[i]=1;m.solid[i]=0;m.o[i]=0;m.fo[i]=0;
+        if(water){
+          const atBrace=supports&&(d===left||d===right);
+          m.bridgeWater.set(i,atBrace?supports.foot-supports.depth:headroom);
+        }
+        if(bridge&&d>=left&&d<=right)bridge.cells.add(i);
+        if(bridgeTreads&&water)(m.steppedBridgeWater??=new Set()).add(i);
+        steps.push([i,bridgeTreads?regionalLaneGrade(crossing,xx,yy):fraction*deckHeight,water]);
+      }
+      m.raisedBridges.push(crossing);
+    }
+  }
+
+  function fitBridgeCaches(m) {
+    const decks=new Set(m.raisedBridges.flatMap(bridge=>bridge.steps.map(([i])=>i)));
+    for(const cache of m.ents){
+      if(cache.kind!=='cache'||!decks.has(cache.y*m.w+cache.x))continue;
+      const bank=shorelineRing(m,[cache.x,cache.y],(x,y)=>{
+        const i=y*m.w+x;
+        return m.reg[i]===cache.r&&m.seen[i]&&m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.occ.has(i);
+      },12);
+      if(!bank)continue;
+      sit(m,cache,...bank);
+      m.keep[bank[0]+bank[1]*m.w]=1;
+    }
+  }
+
+  function worldFreshwater(m) {
+    const flooded=m.freshwater=new Set(),landworks=m.freshwaterLandworks=new Set();
+    m.bridgeWater=new Map();
+    m.riverSandbars=new Map();
+    const landmarks=[];
+    Geography.forEachFreshwater((x,y,water)=>{
+      const i=y*m.w+x;
+      if(water.outlet)m.tallyRiver.add(i);
+      flooded.add(i);
+      m.t[i]=4;
+      m.b[i]=12;
+      m.solid[i]=1;
+      m.o[i]=m.fo[i]=0;
+      m.keep[i]=1;
+      m.surface[i]=0;
+    });
+    for(const [id,cells] of Geography.riverBars()){
+      const dry=[];
+      for(const i of cells){
+        if(m.t[i]===4||m.keep[i]||m.occ.has(i))continue;
+        m.t[i]=5;m.surface[i]=0;m.o[i]=0;m.fo[i]=0;m.solid[i]=0;m.keep[i]=1;
+        if(m.b[i]===9)m.b[i]=m.reg[i];
+        landworks.add(i);
+        dry.push(i);
+      }
+      m.riverSandbars.set(id,dry);
+    }
+    worldRiverCrossings(m);
+    const isFlooded=(x,y)=>flooded.has(y*m.w+x);
+    const propDry=p=>!isFlooded(p.x,p.y);
+    m.props=m.props.filter(propDry);
+
+    const lockLand=(x,y,k,surface=0,reserved=false)=>{
+      if(isFlooded(x,y))return;
+      const i=y*m.w+x;
+      worldStamp(m,x,y,x,y,Geography.region(x,y),k,surface);
+      if(reserved)landworks.add(i);
+      m.fo[i]=0;
+    };
+    // A short public land approach connects the launch to the south bank.
+    for(const i of flooded){
+      const x=i%m.w,y=Math.floor(i/m.w),part=Geography.freshwaterAt(x,y);
+      for(const [dx,dy] of D4){
+        const tx=x+dx,ty=y+dy,j=ty*m.w+tx;
+        if(!Geography.land(tx,ty)||m.t[j]>1||m.keep[j]||m.solid[j]||m.o[j])continue;
+        lockLand(tx,ty,5,part.substrate==="rock"?5:0);
+      }
+    }
+    const launch=Geography.lakeLaunch;
+    for(let x=launch.x-6;x<=launch.x+6;x++)for(let y=launch.y;y<=launch.y+3;y++){
+      const i=y*m.w+x;
+      if(y===launch.y&&isFlooded(x,y)){
+        m.t[i]=6;m.b[i]=launch.region;m.solid[i]=0;m.surface[i]=2;m.keep[i]=1;
+        flooded.delete(i);landworks.add(i);
+      }else lockLand(x,y,2,0,true);
+    }
+    for(let y=launch.y-12;y<=launch.y+1;y++)for(let x=launch.x-20;x<=launch.x+20;x++){
+      const i=y*m.w+x;
+      if(m.keep[i]||m.solid[i]&&!m.o[i]||m.occ.has(i))continue;
+      if([[1,0],[0,1],[-1,0],[0,-1]].some(([dx,dy])=>Geography.freshwaterAt(x+dx,y+dy)?.habitat==='lake-cove'))
+        lockLand(x,y,5,0,true);
+    }
+    // Steam pools elsewhere on Cinderwick remain hot. A gravel rim and an
+    // approach from the established road make this isolated cold spring usable.
+    const [springX,springY]=Geography.fromTownSurvey(5,132,537);
+    for(let y=springY;y<=springY+24;y++)for(let x=springX;x<=springX+26;x++){
+      const i=y*m.w+x;
+      if(m.t[i]!==4||m.pal[m.b[i]].liquid!=='lava')continue;
+      if([[1,0],[0,1],[-1,0],[0,-1]].some(([dx,dy])=>Geography.freshwaterAt(x+dx,y+dy)?.habitat==='spring-pond'))
+        lockLand(x,y,5,4,true);
+    }
+    for(let x=springX;x<=springX+3;x++)lockLand(x,springY+11,2,0,true);
+    for(const island of Geography.lakeIslands){
+      const [ix,iy]=island.at;
+      for(let y=iy-18;y<=iy+18;y++)for(let x=ix-18;x<=ix+18;x++){
+        if(Geography.lakeIslandAt(x,y)!==island)continue;
+        if(island.terrain==='rock')lockLand(x,y,5,5);
+        else if(Geography.freshwaterAt(x-1,y)||Geography.freshwaterAt(x+1,y)||
+                Geography.freshwaterAt(x,y-1)||Geography.freshwaterAt(x,y+1))lockLand(x,y,5);
+        else lockLand(x,y,1);
+      }
+      landmarks.push({id:'water:'+island.name.toLowerCase().replaceAll(' ','-'),
+        kind:'sailingsite',name:island.name,x:ix,y:iy,r:island.region});
+    }
+
+    // The native world already placed everything outside these surveyed shapes.
+    // Move any drowned hunting anchor to comparable reachable ground, with the
+    // same encounter identity, and leave all clear anchors exactly in place.
+    m.seen=worldReach(m);
+    fitBridgeCaches(m);
+    for(const t of m.terr){
+      if(!isFlooded(t.x,t.y))continue;
+      const [x,y]=shorelineRing(m,[t.x,t.y],(x,y)=>{
+        const i=y*m.w+x;
+        return m.t[i]<2&&!m.solid[i]&&!m.keep[i]&&m.seen[i]&&m.reg[i]===t.r;
+      })||[t.x,t.y];
+      [t.x,t.y]=[x,y];
+    }
+    for(const island of Geography.lakeIslands){
+      const [ix,iy]=island.at;
+      for(let y=iy-18;y<=iy+18;y++)for(let x=ix-18;x<=ix+18;x++)
+        if(Geography.lakeIslandAt(x,y)===island)m.seen[y*m.w+x]=1;
+    }
+
+    // Register marked freshwater destinations at a bank when footsteps reach
+    // them. The island destinations can be routed to by skiff on the chart.
+    const wetProfile=(x,y)=>isFlooded(x,y)&&m.t[y*m.w+x]===4&&Geography.freshwaterAt(x,y);
+    for(const part of Geography.freshwaterBodies){
+      const [cx,cy]=part.points[0];
+      const at=shorelineRing(m,[cx,cy],(x,y)=>{
+        const i=y*m.w+x;
+        return m.seen[i]&&!m.solid[i]&&m.t[i]!==4&&[[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>
+          wetProfile(x+dx,y+dy)?.name===part.name);
+      },30);
+      if(at)landmarks.push({id:'water:'+part.name.toLowerCase().replaceAll(' ','-'),
+        kind:'waterside',name:part.name,x:at[0],y:at[1],r:part.region});
+    }
+    m.waterLandmarks=landmarks;
+
+    // Reuse the existing water plants and keep the public ramp and deep channel clear.
+    if(AD?.places)Geography.forEachFreshwater((x,y,{cover,bank,region})=>{
+      if(bank>3||!['reed','weed'].includes(cover)||!wetProfile(x,y)||
+         Math.hypot(x-launch.x,y-launch.y)<7||hash(x,y,127)<.945)return;
+      const kind=bank===1&&cover==='reed'?'reeds':'lilies';
+      if(AD.places[kind])m.props.push({x,y,kind:'pi_'+kind,r:region,solid:0});
+    });
+  }
+
+  function shorelineRing(m,origin,usable,radius=180) {
+    if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite))return null;
+    const [x0,y0]=origin.map(Math.round);
+    for(let d=0;d<=radius;d++)for(let dy=-d;dy<=d;dy++){
+      const step=Math.abs(dy)===d?1:2*d;
+      for(let dx=-d;dx<=d;dx+=step){
+        const x=x0+dx,y=y0+dy;
+        if(x>=2&&y>=2&&x<m.w-2&&y<m.h-2&&usable(x,y))return [x,y];
+      }
+    }
+    return null;
+  }
   function worldPrepareGround(m) {
     m.surface = new Uint8Array(m.w * m.h);
     for (let i = 0; i < m.t.length; i++) if (m.t[i] === 5) {
@@ -568,26 +815,38 @@
       const a = Geography.city(r);
       worldStamp(m, ...a.slice(0, 2), ...a.slice(2), r, r === 8 ? 3 : 0, r === 8 ? 3 : 0);
     }
-    // A real working basin west of Tallyport, connected to the open sea.
-    worldStamp(m, 210, 908, 291, 984, 1, 4);
-    worldStamp(m, 292, 908, 299, 984, 1, 3, 1);
-    for (const y of [931, 950, 972]) worldStamp(m, 238, y, 294, y + 2, 1, 6, 2);
-    // A broad cargo apron gives the new arrival room to walk and run on a phone.
-    worldStamp(m, 278, 931, 294, 941, 1, 6, 2);
-    worldStamp(m, 299, 929, 320, 932, 1, 2);
-    m.spots.dock = [288, 931];
-    m.spots.pierfish = [237, 932];
-    m.districts.push({ name: 'Tallyport Harbour', r: 1, box: [238, 908, 302, 985] });
-    // Aldermoot's port lies below its western city wall, with a public approach.
-    worldStamp(m, 194, 270, 244, 315, 8, 4);
-    worldStamp(m, 245, 264, 253, 315, 8, 3, 1);
-    for (const y of [276, 295, 311]) worldStamp(m, 208, y, 249, y + 2, 8, 6, 2);
-    worldStamp(m, 250, 247, 253, 270, 8, 3, 3);
+    const survey=(r,x0,y0,x1,y1,tile,surface)=>worldStamp(m,
+      ...Geography.fromTownSurvey(r,x0,y0),...Geography.fromTownSurvey(r,x1,y1),r,tile,surface);
+    // Keep both working basins connected to the sea in the expanded coast.
+    survey(1,210,908,291,984,4);
+    survey(1,292,908,299,984,3,1);
+    for(const y of [931,950,972])survey(1,238,y,294,y+2,6,2);
+    survey(1,278,931,294,941,6,2);
+    survey(1,299,929,320,932,2);
+    m.spots.dock=Geography.fromTownSurvey(1,288,931);
+    m.spots.pierfish=Geography.fromTownSurvey(1,236,932);
+    m.districts.push({name:"Tallyport Harbour",r:1,box:[...Geography.fromTownSurvey(1,238,908),...Geography.fromTownSurvey(1,302,985)]});
+    const gradeTownParcel=(x,y,w,h)=>{
+      for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){
+        const i=yy*m.w+xx;
+        if(m.t[i]===4&&m.b[i]!==0&&Geography.land(xx,yy))worldStamp(m,xx,yy,xx,yy,1,0);
+      }
+    };
+    for(const b of TallyportPlan.buildings)gradeTownParcel(b.x,b.y,b.w,b.h);
+    for(const [,x,y,w,h,kind] of TallyportPlan.roads)if(kind!=="deck")gradeTownParcel(x,y,w,h);
+    for(const spur of TallyportPlan.spurs)for(const [x,y] of spur.path)gradeTownParcel(x,y,1,1);
+    const capital=(x0,y0,x1,y1,tile,surface)=>worldStamp(m,x0,y0,x1,y1,8,tile,surface);
+    capital(833,709,839,713,3,1);
+    capital(831,717,839,725,3,1);
+    capital(840,709,845,751,3,1);
+    capital(829,735,841,737,6,2);
+    capital(830,747,841,749,6,2);
+    capital(845,734,851,738,3,1);
   }
   function worldRoad(m, a, b, rect, tile = 2) {
     const n = m.w * m.h;
     if (!m.roadScratch) m.roadScratch = { prev: new Int32Array(n), queue: new Int32Array(n) };
-    const { prev, queue } = m.roadScratch; prev.fill(0);
+    const {prev,queue}=m.roadScratch;
     const sx = Math.round(a[0]), sy = Math.round(a[1]), tx = Math.round(b[0]), ty = Math.round(b[1]);
     const start = sy * m.w + sx, goal = ty * m.w + tx, mass = Geography.landmass(sx, sy);
     if (!mass || mass !== Geography.landmass(tx, ty)) return false;
@@ -603,7 +862,10 @@
         prev[i] = at + 1; queue[tail++] = i;
       }
     }
-    if (!prev[goal]) return false;
+    if(!prev[goal]){
+      for(let i=0;i<tail;i++)prev[queue[i]]=0;
+      return false;
+    }
     for (let at = goal; at !== start;) {
       const x = at % m.w, y = Math.floor(at / m.w);
       rect(x, y, x, y, tile, 1);
@@ -613,16 +875,100 @@
         rect(x+dx,y+dy,x+dx,y+dy,tile,0);
       at = prior;
     }
-    rect(sx, sy, sx, sy, tile, 1);
+    rect(sx,sy,sx,sy,tile,1);
+    for(let i=0;i<tail;i++)prev[queue[i]]=0;
     return true;
   }
   function worldReach(m) {
-    const result = reach(m, ...townArrival(1));
-    for (const r of [2, 5]) {
-      const island = reach(m, ...townArrival(r));
-      for (let i = 0; i < result.length; i++) result[i] |= island[i];
+    return reach(m, [1, 2, 5].map(townArrival));
+  }
+
+  function fitRegionalTravelRoads(m){
+    const index=(x,y)=>y*m.w+x;
+    const outside=(x,y)=>chartRouteOpen(m,x,y)&&!m.venueRoofs.has(index(x,y));
+    const street=(x,y)=>outside(x,y)&&(m.townPublic[index(x,y)]||[2,3,6].includes(m.t[index(x,y)]));
+    const clear=(x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny);
+    const streets=Navigation.create(m.w,m.h,street,clear);
+    const land=Navigation.create(m.w,m.h,outside,clear);
+    const nearbyRoad=at=>shorelineRing(m,at,street,18)||shorelineRing(m,at,outside,18);
+    function paint(path,left=0,top=0){
+      for(const [u,v] of path){
+        const x=u+left,y=v+top,i=index(x,y);
+        if(street(x,y))continue;
+        m.t[i]=2;m.keep[i]=1;m.o[i]=0;m.fo[i]=0;
+      }
     }
-    return result;
+    function joinNearby(from,to){
+      if(!from||!to||streets.route(from,to,[],6000))return;
+      let path;
+      for(const pad of [12,36,96]){
+        const left=Math.max(1,Math.min(from[0],to[0])-pad),top=Math.max(1,Math.min(from[1],to[1])-pad);
+        const right=Math.min(m.w-2,Math.max(from[0],to[0])+pad),bottom=Math.min(m.h-2,Math.max(from[1],to[1])+pad);
+        const local=Navigation.create(right-left+1,bottom-top+1,(x,y)=>outside(x+left,y+top),
+          (x,y,nx,ny)=>clear(x+left,y+top,nx+left,ny+top));
+        path=local.route([from[0]-left,from[1]-top],[to[0]-left,to[1]-top])?.path;
+        if(!path)continue;
+        paint(path,left,top);
+        return;
+      }
+    }
+    function ensureRoad(from,to,label){
+      if(from&&to&&streets.route(from,to))return;
+      const trail=from&&to&&land.route(from,to);
+      if(!trail)throw Error('No continuous dry road for '+label);
+      paint(trail.path);
+    }
+    function joinFixedBridgeBank(bridge,tip,dx,dy){
+      const [x,y]=tip;
+      const width=bridge.width;
+      const starts=Array.from({length:width},(_,side)=>[x+side*Math.abs(dy),y+side*Math.abs(dx)])
+        .filter(p=>outside(...p));
+      const queue=starts.slice(),prior=new Map(starts.map(p=>[index(...p),null]));
+      for(let head=0;head<queue.length;head++){
+        const at=queue[head],[u,v]=at;
+        const distance=Math.abs(u-x)+Math.abs(v-y);
+        if(distance>=3&&street(u,v)){
+          const path=[];
+          for(let p=at;p;p=prior.get(index(...p)))path.push(p);
+          paint(path);
+          return;
+        }
+        for(const [sx,sy] of chartSteps){
+          const nx=u+sx,ny=v+sy,id=index(nx,ny);
+          if(prior.has(id)||Math.abs(nx-x)+Math.abs(ny-y)>96||(nx-x)*dx+(ny-y)*dy<0||
+            m.regionalDecks.has(id)||m.t[id]===6||!outside(nx,ny)||!clear(u,v,nx,ny))continue;
+          prior.set(id,at);queue.push([nx,ny]);
+        }
+      }
+      throw Error('No dry road from '+bridge.name+' at '+x+','+y);
+    }
+    // The initial roads guide settlement placement. Water and final building
+    // grades can cut short sections, so fit those joins against final collision.
+    for(const [a,b,waypoints] of WorldAtlas.roads){
+      const junctions=[townArrival(a),...waypoints,townArrival(b)].map(nearbyRoad);
+      for(let i=1;i<junctions.length;i++)joinNearby(junctions[i-1],junctions[i]);
+    }
+    for(const bridge of m.raisedBridges){
+      const tips=[bridge.knots[0],bridge.knots.at(-1)];
+      for(const [i,[x,y]] of tips.entries()){
+        const [ax,ay]=tips[1-i],dx=Math.sign(x-ax),dy=Math.sign(y-ay);
+        if(!bridge.moving){
+          joinFixedBridgeBank(bridge,[x,y],dx,dy);
+          continue;
+        }
+        const anchor=shorelineRing(m,[x+4*dx,y+4*dy],(u,v)=>street(u,v)&&
+          !m.regionalDecks.has(index(u,v))&&((u-x)*dx+(v-y)*dy)>=0,36);
+        if(anchor)joinNearby(nearbyRoad([x,y]),anchor);
+      }
+    }
+    for(const [a,b] of WorldAtlas.roads){
+      ensureRoad(nearbyRoad(townArrival(a)),nearbyRoad(townArrival(b)),a+'–'+b);
+    }
+    for(const ferry of m.ferries)for(const side of [ferry.from,ferry.to]){
+      const approaches=chartSteps.map(([dx,dy])=>[side.at[0]+dx,side.at[1]+dy]).filter(p=>outside(...p));
+      const terminal=approaches.find(p=>street(...p))||approaches[0];
+      ensureRoad(nearbyRoad(townArrival(side.r)),terminal,ferry.id);
+    }
   }
   // Test the terrain before construction paints the parcel. The extra tile keeps
   // the visible shoreline outside the foundation and its street landing.
@@ -653,7 +999,7 @@
     const districts = [
       ['Council Terrace', [-24, -64, 26, -29]], ['Temple & Gardens', [27, -64, 79, -29]],
       ['Grand Market', [-27, -27, 27, 23]], ['Merchants’ Quarter', [-79, -64, -29, 5]],
-      ['Harbour', [-136, 64, -76, 115]], ['Residential Wards', [-79, 24, 79, 64]]
+      ['Aldermoot Harbour', [-125, -30, -78, 28]], ['Residential Wards', [-79, 24, 79, 64]]
     ];
     for (const [name, a] of districts) m.districts.push({ name, r, box: [cx + a[0], cy + a[1], cx + a[2], cy + a[3]] });
     const stamp = (x0, y0, x1, y1, tile = 3) => worldStamp(m, cx + x0, cy + y0, cx + x1, cy + y1, r, tile, tile === 3 ? 3 : 0);
@@ -748,40 +1094,39 @@
     [300,953,13,9,'warehouse',{id:'building-1-302-953',name:'Marigold Stores',shape:'L'}],
     [320,970,12,9,'warehouse',{id:'building-1-302-970',name:'Harbour Warehouse'}],
     [284,989,11,8,'shop',{id:'building-1-277-988',serviceId:'service:1:shop:277:988',name:'Harbour Office'}],
-  ];
+  ].map(([x,y,...lot])=>[...Geography.fromTownSurvey(1,x,y),...lot]);
 
   function worldHarbourDecor(m, put, EE, road) {
-    const prop = (x, y, key, r, scale = 1) => put(x, y, key, r, { solid: 0, sc: scale });
+    const prop = (x,y,key,r,scale=1) => put(...Geography.fromTownSurvey(r,x,y),key,r,{solid:0,sc:scale});
     prop(273, 930, 'ship_three', 1, 1.25); prop(262, 949, 'ship_cog', 1, 1.1);
     prop(282, 971, 'ship_ferry', 1, 1.1);
-    prop(220, 275, 'ship_three', 8, 1.15); prop(225, 294, 'ship_cog', 8, 1.05);
-    prop(239, 294, 'ship_ferry', 8, .8);
-    prop(253, 265, 'land_lighthouse', 8, .85);
-    for (const r of [1, 8]) {
-      const x = r === 1 ? 294 : 250, y = r === 1 ? 914 : 269;
-      for (let i = 0; i < 12; i++) prop(x + (i % 2) * 3, y + i * 5, 'dock_' + (i % 14), r, .7);
-    }
+    put(837,710,"land_lighthouse",8,{solid:0,sc:.85});
+    for(let i=0;i<12;i++)prop(294+(i%2)*3,914+i*5,'dock_'+i,1,.7);
+    for(let i=0;i<6;i++)put(843,712+i*6,'dock_'+i,8,{solid:0,sc:.7});
     // Surveyed dry lots beside the basin retain the historic building IDs.
     for (const [x,y,w,h,slot,options] of harbourBuildings) {
       if(!worldGrownBuilding(m,x,y,w,h,slot,1,options))throw Error('No dry front entrance for '+options.name);
       for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)m.roadParcels.add(yy*m.w+xx);
     }
-    m.spots.marigold = [288, 931];
-    EE('landmark', 292, 931, 1, { name: 'The Marigold', sub: 'Merchant ship', place: 'marigold', ok: 'sign' });
-    for (const [i, x, y] of [[0, 291, 937], [1, 284, 938]]) EE('folk', x, y, 1, {
+    m.spots.marigold = m.spots.dock.slice();
+    EE('landmark', ...Geography.fromTownSurvey(1,292,931), 1, { name: 'The Marigold', sub: 'Merchant ship', place: 'marigold', ok: 'sign' });
+    for (const [i, x, y] of [[0, 291, 937], [1, 284, 938]]) EE('folk', ...Geography.fromTownSurvey(1,x,y), 1, {
       name: i ? 'Dockworker' : 'Porter', sub: 'Harbour crew', wander: 3, t: 1 + i,
-      roam: [279, 932, 293, 940], spr: folkSprite(AD && AD.chars.extra.stall, 'harbour-crew-' + i,
+      roam:[...Geography.fromTownSurvey(1,279,932),...Geography.fromTownSurvey(1,293,940)], spr: folkSprite(AD && AD.chars.extra.stall, 'harbour-crew-' + i,
         { top: i ? '#5a675c' : '#725c42', hat: '#514833' }) });
     m.ferries = Geography.ferries.map(route => ({ id: route.id,
       from: { r: route.from.region, at: route.from.tile.slice() },
       to: { r: route.to.region, at: route.to.tile.slice() } }));
-    m.ferries[0].from.at = [289, 973];
-    m.ferries[3].to.at = [249, 296];
+    m.ferries[0].from.at = Geography.fromTownSurvey(1,289,973);
+    m.ferries[3].to.at=[829,736];
     for (const route of m.ferries) for (const [side, end] of [['from', route.from], ['to', route.to]]) {
       if ((end.r === 1 && route.id === 'tallyport-brackwater') || end.r === 8) {
         // These two landings are part of the authored working harbours.
       } else {
-        const [x, y] = end.at; let best = null;
+        const planned=end.at,mass=end.r===2||end.r===5?end.r:1;
+        const found=shorelineRing(m,planned,(x,y)=>Geography.landmass(x,y)===mass,24);
+        if(!found)throw Error("No shore at ferry landing "+route.id);
+        const [x,y]=found;let best=null;
         for (let d = 1; d <= 18 && !best; d++) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           if (!Geography.land(x + dx * d, y + dy * d)) { best = [dx, dy, d]; break; }
         }
@@ -805,18 +1150,18 @@
           if (alongside && distance < score) { berth = [bx, by]; score = distance; }
         }
         if (!berth) throw new Error('No wet ferry berth at ' + route.id);
-        prop(berth[0], berth[1], 'ship_ferry', end.r, scale);
+        put(...berth,'ship_ferry',end.r,{solid:0,sc:scale});
       }
       if (end.r === 1 || end.r === 8) {
-        const quay = end.r === 1 ? [299,973] : [251,265];
-        if (!road(quay,townPoint(end.r,townPlans[end.r].harbour))) throw new Error('No public harbour road in ' + end.r);
+        const quay=end.r===1?Geography.fromTownSurvey(1,299,973):[848,736];
+        if(!road(quay,end.r===8?townPoint(8,[-80,0]):townPoint(1,townPlans[1].harbour))) throw new Error('No public harbour road in ' + end.r);
       }
       worldStamp(m, end.at[0], end.at[1], end.at[0] + 1, end.at[1] + 1, end.r, 6, 2);
       EE('ferry', end.at[0], end.at[1], end.r, { name: 'Ferryman', sub: 'Free crossing', route: route.id, side,
         spr: folkSprite(AD && AD.chars.extra.tavern, 'ferry-' + route.id + side, { top: '#35546b', hat: '#494032' }) });
     }
     // Chart the crossing through actual open water; never draw a ferry across a headland.
-    const n = m.w * m.h, previous = new Int32Array(n), queue = new Int32Array(n);
+    const {prev:previous,queue}=m.roadScratch;
     const water = (x, y) => x > 0 && y > 0 && x < m.w - 1 && y < m.h - 1
       && m.t[y * m.w + x] === 4 && m.b[y * m.w + x] === 0;
     const offshore = p => {
@@ -842,6 +1187,15 @@
       points.push(a); points.reverse();
       route.path = points.filter((p, i) => !i || i === points.length - 1
         || p[0] - points[i-1][0] !== points[i+1][0] - p[0] || p[1] - points[i-1][1] !== points[i+1][1] - p[1]);
+    }
+    previous.fill(0);
+    for(const {region,x,y,dx,dy} of PersonalBoats.docks.slice(1,7)){
+      const ra=[x-3*dx,y-3*dy];
+      if(!road(ra,townArrival(region)))throw Error("No path to boat launch in region "+region);
+      for(let along=0;along<=4;along++)for(let across=-4;across<=4;across++){
+        const xx=x-dx*along+dy*across,yy=y-dy*along+dx*across;
+        worldStamp(m,xx,yy,xx,yy,region,3,1);
+      }
     }
     m.spots.ferries = m.ferries;
   }

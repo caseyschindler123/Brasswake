@@ -3,48 +3,48 @@ const ProfessionCurriculum = (() => {
   const learning = typeof Learning === 'undefined' ? require('./learning.js') : Learning;
   const engine = typeof Engine === 'undefined' ? require('./engine.js') : Engine;
 
-  // A work ledger and its counterpart name the actual records, units and customer.
-  // The problem authors below address roles in those ledgers, not global table names.
+  // Two disposable training patterns per profession give the same concept different data.
+  // IDs support historical presentation keys. The rows never come from gameplay state.
   const professions = [
     ['farming', 'Farming', ['farming'], 'farmnursery', 'planting and harvest',
-      ['planting_orders', 'seed_stores', 'plot', 'crop', 'seed_trays', 'discarded_trays', 'grower', ['East beds', 'Mill garden', 'River rows'], ['Cabbage', 'Duskflower', 'Beans'], 'The nursery needs a planting manifest before it opens the seed store.'],
-      ['harvest_receipts', 'pickup_loads', 'collection_point', 'produce', 'baskets', 'bruised_baskets', 'carrier', ['Mill porch', 'South gate', 'Harbor stall'], ['Leeks', 'Radishes', 'Glassbell'], 'A grower needs to reconcile the baskets from yesterday’s pickups.']],
-    ['harvesting', 'Harvesting', ['harvesting'], 'farmnursery', 'common specimen survey',
-      ['plant_surveys', 'field_samples', 'habitat', 'specimen', 'stems', 'damaged_stems', 'collector', ['Alder path', 'Brook meadow', 'Chalk bank'], ['Dockleaf', 'Mallow', 'Yarrow'], 'The field instructor is planning where to send the next group of gatherers.'],
-      ['sample_deliveries', 'herb_sacks', 'receiving_desk', 'herb', 'bundles', 'spoiled_bundles', 'examiner', ['Nursery table', 'Apothecary door', 'East gate'], ['Wild mint', 'Sweet balm', 'Nettle'], 'A buyer needs a count from the sealed herb deliveries.']],
+      ['planting_orders', 'seed_traces', 'plot', 'crop', 'seed_trays', 'discarded_trays', 'grower', ['East beds', 'Mill garden', 'River rows'], ['Cabbage', 'Duskflower', 'Beans'], 'Try the seed spacing pattern.'],
+      ['harvest_receipts', 'bundle_checks', 'collection_point', 'produce', 'baskets', 'bruised_baskets', 'carrier', ['Mill porch', 'South gate', 'Harbor stall'], ['Leeks', 'Radishes', 'Glassbell'], 'Keep the stems from bruising as you lift them.']],
+    ['harvesting', 'Foraging', ['harvesting'], 'farmnursery', 'common specimen survey',
+      ['plant_surveys', 'field_samples', 'habitat', 'specimen', 'stems', 'damaged_stems', 'collector', ['Alder path', 'Brook meadow', 'Chalk bank'], ['Dockleaf', 'Mallow', 'Yarrow'], 'Cut above the leaf so another stem can grow.'],
+      ['sample_deliveries', 'herb_sacks', 'sorting_mat', 'herb', 'bundles', 'spoiled_bundles', 'examiner', ['Nursery table', 'Apothecary door', 'East gate'], ['Wild mint', 'Sweet balm', 'Nettle'], 'Sort the bundles by the shape of the leaf.']],
     ['taming', 'Animal taming', ['taming'], 'stallkeep', 'animal tracking and care',
-      ['wildlife_observations', 'track_samples', 'grazing_range', 'species', 'sightings', 'uncertain_sightings', 'tracker', ['Orchard edge', 'Grass bank', 'Willow ford'], ['Hen', 'Hare', 'Goat'], 'The keeper needs a record of the signs before sending a tracker out.'],
-      ['care_orders', 'feed_deliveries', 'pen', 'ration', 'scoops', 'spilled_scoops', 'keeper', ['East pen', 'Lower yard', 'Road shelter'], ['Oats', 'Hay', 'Mash'], 'The stable has to reconcile its feed deliveries before the evening round.']],
-    ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'fishing and catch delivery',
-      ['cast_records', 'catch_baskets', 'water', 'species', 'caught', 'released', 'angler', ['Pier pools', 'Stone reach', 'Tidal steps'], ['Herring', 'Perch', 'Dab'], 'A fisher needs to decide where to set the next lines.'],
-      ['dock_receipts', 'market_crates', 'berth', 'catch', 'crates', 'rejected_crates', 'buyer', ['Salt berth', 'North pier', 'Market float'], ['Smelt', 'Eel', 'Mackerel'], 'The dock buyer needs a statement of crates ready for market.']],
+      ['wildlife_observations', 'track_samples', 'grazing_range', 'species', 'sightings', 'uncertain_sightings', 'tracker', ['Orchard edge', 'Grass bank', 'Willow ford'], ['Hen', 'Hare', 'Goat'], 'Approach from the side and give the animal room to feed.'],
+      ['care_orders', 'feeding_checks', 'pen', 'ration', 'scoops', 'spilled_scoops', 'keeper', ['East pen', 'Lower yard', 'Road shelter'], ['Oats', 'Hay', 'Mash'], 'Set the feed where the animal can reach it without crowding you.']],
+    ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'casting and landing fish',
+      ['cast_records', 'catch_baskets', 'water', 'species', 'caught', 'released', 'angler', ['Pier pools', 'Stone reach', 'Tidal steps'], ['Herring', 'Perch', 'Dab'], 'Hold the line clear of the edge as you cast.'],
+      ['dock_receipts', 'landing_checks', 'berth', 'catch', 'casts', 'missed_casts', 'angler', ['Salt berth', 'North pier', 'Practice float'], ['Smelt', 'Eel', 'Mackerel'], 'Bring the fish over the edge without letting the line slack.']],
     ['smith', 'Blacksmithing', ['smith'], 'bench', 'forge production',
-      ['forge_batches', 'metal_draws', 'hearth', 'alloy', 'blanks', 'cracked_blanks', 'smith', ['North forge', 'Quay forge', 'Small hearth'], ['Iron', 'Bronze', 'Steel'], 'The smith needs a tally before the blanks go to the grinding bench.'],
-      ['fitting_orders', 'fitting_shipments', 'bench', 'fitting', 'pieces', 'failed_pieces', 'fitter', ['Tool bench', 'Gate shed', 'Repair shop'], ['Hasp', 'Hinge', 'Rivet'], 'A customer is waiting for a quotation on gate fittings.']],
+      ['forge_batches', 'metal_draws', 'hearth', 'alloy', 'blanks', 'cracked_blanks', 'smith', ['North forge', 'Quay forge', 'Small hearth'], ['Iron', 'Bronze', 'Steel'], 'Hold the blank square as it meets the grinding stone.'],
+      ['fitting_orders', 'hinge_checks', 'bench', 'fitting', 'pieces', 'failed_pieces', 'fitter', ['Tool bench', 'Gate shed', 'Repair shop'], ['Hasp', 'Hinge', 'Rivet'], 'Set the hinge flush so it can turn without binding.']],
     ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'draught preparation',
-      ['draught_trials', 'reagent_draws', 'station', 'compound', 'vials', 'failed_vials', 'brewer', ['Warm bench', 'Window bench', 'Stone table'], ['Wound wash', 'Cooling salts', 'Sleep draught'], 'The alchemist needs the trial records before choosing the next mixture.'],
-      ['reagent_purchases', 'sealed_pouches', 'supplier_stall', 'reagent', 'measures', 'tainted_measures', 'buyer', ['Apothecary row', 'Quay table', 'Herb market'], ['Blue salt', 'Mallow oil', 'Ash powder'], 'A client is checking purchases against the seals on the reagent pouches.']],
+      ['draught_trials', 'reagent_draws', 'station', 'compound', 'vials', 'failed_vials', 'brewer', ['Warm bench', 'Window bench', 'Stone table'], ['Wound wash', 'Cooling salts', 'Sleep draught'], 'Keep the heat steady while the draught clears.'],
+      ['reagent_purchases', 'sealed_pouches', 'mixing_bench', 'reagent', 'measures', 'spilled_measures', 'brewer', ['Apothecary bench', 'Quay table', 'Herb bench'], ['Blue salt', 'Mallow oil', 'Ash powder'], 'Mix the powder a pinch at a time.']],
     ['carpentry', 'Carpentry', ['carpentry'], 'bench', 'furniture production',
-      ['timber_lots', 'board_stacks', 'yard', 'wood', 'boards', 'warped_boards', 'sawyer', ['East stack', 'Saw yard', 'Dry shed'], ['Alder', 'Ash', 'Oak'], 'The carpenter needs to know which boards are ready to cut.'],
-      ['construction_orders', 'furniture_deliveries', 'room', 'component', 'cut_lengths', 'scrap_lengths', 'joiner', ['Loft', 'Pantry', 'Workshop'], ['Shelf rail', 'Bed slat', 'Chest lid'], 'A customer needs a bill of materials before work begins upstairs.']],
-    ['inscription', 'Inscription', ['inscription'], 'bench', 'scroll and ward production',
-      ['scroll_copies', 'paper_bundles', 'desk', 'script', 'sheets', 'smudged_sheets', 'scribe', ['Upper desk', 'Copy room', 'Window desk'], ['Waymark', 'Sealing hand', 'Lamp charm'], 'The scribe needs a clear count of good sheets for the next copying run.'],
-      ['engraving_commissions', 'proof_deliveries', 'press', 'design', 'proofs', 'rejected_proofs', 'engraver', ['River press', 'Guild desk', 'Letter shop'], ['Harbor mark', 'Door ward', 'Guild seal'], 'A client has asked for the latest proofs and their corrections.']],
-    ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'lock and watch audit',
-      ['lock_audits', 'key_checks', 'entrance', 'mechanism', 'checks', 'failed_checks', 'locksmith', ['Back stair', 'Counting room', 'Strongroom'], ['Pin lock', 'Warded lock', 'Latch'], 'The locksmith wants a list of the practice locks still needing attention.'],
-      ['watch_schedules', 'watch_returns', 'post', 'assignment', 'rounds', 'missed_rounds', 'watcher', ['East stair', 'Hall door', 'Ledger room'], ['Cover check', 'Quiet approach', 'Seal inventory'], 'The watch needs to compare cover checks and sealed inventory with its schedule.']],
+      ['timber_lots', 'board_stacks', 'yard', 'wood', 'boards', 'warped_boards', 'sawyer', ['East stack', 'Saw yard', 'Dry shed'], ['Alder', 'Ash', 'Oak'], 'Brace the board before beginning the cut.'],
+      ['construction_orders', 'joinery_checks', 'room', 'component', 'cut_lengths', 'scrap_lengths', 'joiner', ['Loft', 'Pantry', 'Workshop'], ['Shelf rail', 'Bed slat', 'Chest lid'], 'Seat both ends of the rail before testing its weight.']],
+    ['inscription', 'Inscription', ['inscription'], 'bench', 'inscribing scrolls and wards',
+      ['scroll_copies', 'paper_bundles', 'desk', 'script', 'sheets', 'smudged_sheets', 'scribe', ['Upper desk', 'Copy room', 'Window desk'], ['Waymark', 'Sealing hand', 'Lamp charm'], 'Hold the nib shallow enough to leave a clean stroke.'],
+      ['engraving_commissions', 'imprint_checks', 'press', 'design', 'proofs', 'rejected_proofs', 'engraver', ['River press', 'Guild desk', 'Letter shop'], ['Harbor mark', 'Door ward', 'Guild seal'], 'Lift the sheet cleanly so the wet marks stay sharp.']],
+    ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'locks and quiet approaches',
+      ['lock_audits', 'key_checks', 'entrance', 'mechanism', 'checks', 'failed_checks', 'locksmith', ['Back stair', 'Corner room', 'Strongroom'], ['Pin lock', 'Warded lock', 'Latch'], 'Feel for the catch as you turn the pick.'],
+      ['watch_schedules', 'watch_returns', 'post', 'assignment', 'rounds', 'missed_rounds', 'watcher', ['East stair', 'Hall door', 'Practice room'], ['Cover check', 'Quiet approach', 'Light step'], 'Try the quiet approach pattern.']],
     ['healing', 'Healing and anatomy', ['healing', 'anatomy'], 'healer', 'care and bandage inspection',
-      ['care_logs', 'ward_dispatches', 'ward', 'procedure', 'dressings', 'discarded_dressings', 'attendant', ['Lower ward', 'Chapel hall', 'Quay room'], ['Wrist wrap', 'Shoulder sling', 'Burn dressing'], 'The healer needs a care summary before the afternoon round.'],
-      ['bandage_lots', 'clinic_receipts', 'cupboard', 'dressing', 'rolls', 'torn_rolls', 'inspector', ['East case', 'High shelf', 'Supply cart'], ['Linen roll', 'Gauze pad', 'Cotton strip'], 'The clinic must reconcile its new bandage stock before dispatch.']],
+      ['care_logs', 'wrap_trials', 'ward', 'procedure', 'dressings', 'discarded_dressings', 'attendant', ['Lower ward', 'Chapel hall', 'Quay room'], ['Wrist wrap', 'Shoulder sling', 'Burn dressing'], 'Support the arm before settling the wrap.'],
+      ['bandage_lots', 'wrap_checks', 'cupboard', 'dressing', 'rolls', 'torn_rolls', 'inspector', ['East case', 'High shelf', 'Supply cart'], ['Linen roll', 'Gauze pad', 'Cotton strip'], 'Keep the wrap even and leave space for the joint to move.']],
     ['arcane', 'Arcane practice', ['magery', 'eval', 'meditation', 'resisting'], 'specialist', 'spell and ward practice',
-      ['spell_observations', 'spell_measurements', 'ring', 'spell', 'observations', 'faded_signs', 'observer', ['Inner ring', 'North dais', 'Practice yard'], ['Spark', 'Ward', 'Mend'], 'The dojo instructor is comparing observations before preparing a practice ward.'],
-      ['ward_specifications', 'ward_tests', 'post', 'component', 'placements', 'failed_placements', 'enchanter', ['North window', 'Study door', 'South arch'], ['Seal chalk', 'Braid', 'Copper line'], 'A ward maker needs to account for the tests on the client’s doorways.']],
+      ['spell_observations', 'spell_measurements', 'ring', 'spell', 'observations', 'faded_signs', 'observer', ['Inner ring', 'North dais', 'Practice yard'], ['Spark', 'Ward', 'Mend'], 'Keep your hand steady while the ward settles.'],
+      ['ward_specifications', 'ward_tests', 'post', 'component', 'placements', 'failed_placements', 'enchanter', ['North window', 'Study door', 'South arch'], ['Seal chalk', 'Braid', 'Copper line'], 'Set the chalk line where the ward meets the sill.']],
     ['arms', 'Arms', ['swords', 'fencing', 'archery', 'tactics', 'parrying'], 'specialist', 'arms and range practice',
-      ['drill_exchanges', 'range_returns', 'lane', 'drill', 'exchanges', 'void_exchanges', 'marshal', ['Yard circle', 'Pell lane', 'Butts'], ['Parry', 'Lunge', 'Loose'], 'The marshal needs the exchanges sorted before setting the next drill.'],
-      ['armory_stock', 'armory_deliveries', 'rack', 'weapon', 'sets', 'broken_sets', 'armorer', ['Chest rack', 'Upper hooks', 'Range shed'], ['Rapier', 'Buckler', 'Shortbow'], 'The armorer is checking what can go out for practice before the next delivery.']],
+      ['drill_exchanges', 'drill_trials', 'lane', 'drill', 'exchanges', 'void_exchanges', 'marshal', ['Yard circle', 'Pell lane', 'Butts'], ['Parry', 'Lunge', 'Loose'], 'Set your feet for the next exchange.'],
+      ['armory_stock', 'guard_checks', 'rack', 'weapon', 'sets', 'broken_sets', 'armorer', ['Chest rack', 'Upper hooks', 'Range shed'], ['Rapier', 'Buckler', 'Shortbow'], 'Bring the guard up without locking your elbow.']],
     ['cartography', 'Cartography', ['cartography'], 'cartographer', 'map and waypoint survey',
-      ['route_surveys', 'waypoint_checks', 'district', 'landmark', 'marks', 'obscured_marks', 'surveyor', ['Town road', 'River bank', 'North ridge'], ['Milestone', 'Cairn', 'Bridge'], 'The chart counter needs an updated record before copying the walking routes.'],
-      ['chart_revisions', 'chart_deliveries', 'chart_room', 'sheet', 'copies', 'recalled_copies', 'cartographer', ['Harbor room', 'Ledger desk', 'Window case'], ['Town plan', 'Flood map', 'Ridge chart'], 'The cartographer needs to reconcile which revised sheets reached each desk.']]
+      ['route_surveys', 'waypoint_checks', 'district', 'landmark', 'marks', 'obscured_marks', 'surveyor', ['Town road', 'River bank', 'North ridge'], ['Milestone', 'Cairn', 'Bridge'], 'Keep the ridge and bridge aligned on the chart.'],
+      ['chart_revisions', 'bearing_checks', 'chart_room', 'sheet', 'copies', 'recalled_copies', 'cartographer', ['Harbor room', 'Chart desk', 'Window case'], ['Town plan', 'Flood map', 'Ridge chart'], 'Check the bearing against the edge of the sheet.']]
   ].map(([id, label, skills, hostKind, fieldWork, ...families]) => ({
     id, label, skills, fieldWork,
     access: { region: 1, hostKind, fallbackHostKind: 'farmnursery', repeatable: true, campaignClear: false, ownership: false },
@@ -69,21 +69,21 @@ const ProfessionCurriculum = (() => {
   const activities = new Set(['lesson', 'practical-quest', 'commission', 'field', 'plant', 'harvest', 'collect',
     'offer', 'fish', 'craft', 'audit', 'treat', 'spell', 'combat', 'survey']);
   const skillAssignments = {
-    hiding: 'Check the cover from which a watcher could see the practice lock.',
-    stealth: 'Check the quiet approach to the watch post.',
-    stealing: 'Audit the ward inventory for the locksmith before the next watch.',
-    lockpicking: 'Inspect the practice lock and check its keys against the inventory.',
-    anatomy: 'Check the dressings specified for each injury.',
-    healing: 'Prepare the dressing dispatch for the ward attendant.',
-    magery: 'Compare the notes from the casting practice.',
-    eval: 'Check the measured effects recorded for each spell.',
-    meditation: 'Compare the observations from each meditation post.',
-    resisting: 'Check which ward placements need another test.',
-    swords: 'Check the supplies needed for the sword drills.',
-    fencing: 'Prepare the equipment records for the lunge drills.',
-    archery: 'Reconcile the returns from the archery range.',
-    tactics: 'Check the order in which the drills should run.',
-    parrying: 'Check which shield sets can go out for parry practice.'
+    hiding: 'Take cover where the watcher cannot see your hands.',
+    stealth: 'Keep your step light on the approach.',
+    stealing: 'Slip the piece free without scraping the hook.',
+    lockpicking: 'Turn the pick as the catch gives.',
+    anatomy: 'Find where the joint bears weight.',
+    healing: 'Set the wrap where it supports the weight.',
+    magery: 'Hold your breath steady through the cast.',
+    eval: 'Feel how the cast changes when you move your hand.',
+    meditation: 'Let your breathing settle.',
+    resisting: 'Hold the ward until the pressure eases.',
+    swords: 'Keep the sword in line through the cut.',
+    fencing: 'Keep your front foot under you through the lunge.',
+    archery: 'Keep the draw even until you loose.',
+    tactics: 'Time the second move as your partner steps.',
+    parrying: 'Turn the shield enough to guide the strike past you.'
   };
   const concepts = learning.CONCEPTS;
   const conceptById = new Map(concepts.map(concept => [concept.id, concept]));
@@ -98,6 +98,15 @@ const ProfessionCurriculum = (() => {
     return h >>> 0;
   }
 
+  // Keep dataset keys stable for saved history. SQL names describe the practice pieces.
+  const patternNames = {
+    planting_orders:'planting_patterns', harvest_receipts:'bundle_patterns', sample_deliveries:'sorting_patterns',
+    care_orders:'feeding_patterns', dock_receipts:'landing_patterns', fitting_orders:'hinge_patterns',
+    reagent_purchases:'mixing_patterns', construction_orders:'joinery_patterns', engraving_commissions:'imprint_patterns',
+    lock_audits:'lock_patterns', watch_schedules:'step_patterns', care_logs:'wrap_patterns',
+    armory_stock:'guard_patterns'
+  };
+
   function fixture(binding, variant, seed, challenge) {
     const {key, related, group, item, measure, waste, assigned, sites, items, slot} = binding;
     const roll = hash([key, variant.id, seed].join(':'));
@@ -105,7 +114,7 @@ const ProfessionCurriculum = (() => {
     const start = 31 + roll % 41 + variants.indexOf(variant) * 50;
     const codes = slot ? ['A7', 'A71', 'BA7', 'B8', 'B80', 'C3', 'C30', 'Z9', 'R7'] :
       ['B4', 'B44', 'AB4', 'A5', 'A50', 'C6', 'C60', 'Z1', 'R4'];
-    const table = key;
+    const table = patternNames[key] || key;
     const archive = table + '_archive';
     const intake = table + '_intake';
     const report = table + '_live_report';
@@ -126,7 +135,7 @@ const ProfessionCurriculum = (() => {
       '  ' + codes[challenge && i === 0 ? 2 : challenge && i === 2 ? 0 : i].toLowerCase() + '  ', assignments[i], '1427-' + schedules[i],
       checks[i] && '1427-' + checks[i], parents[i] === null ? null : ids[parents[i]]
     ]);
-    const deliveryRows = [
+    const confirmationRows = [
       [start + 20, ids[0], 3 + shift, '1427-02-03'], [start + 21, ids[0], 5 + shift, '1427-02-04'],
       [start + 22, ids[1], 1, '1427-02-05'], [start + 23, ids[3], 4 + shift, '1427-02-06'],
       [start + 24, ids[challenge ? 6 : 5], 7 + shift + slot, '1427-02-08'], [start + 25, ids[3], 1, '1427-02-08']
@@ -141,17 +150,17 @@ const ProfessionCurriculum = (() => {
   parent_id INTEGER REFERENCES ${table}(id)
 );
 CREATE TABLE ${related} (
-  id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES ${table}(id),
+  id INTEGER PRIMARY KEY, pattern_id INTEGER NOT NULL REFERENCES ${table}(id),
   confirmed INTEGER NOT NULL, recorded_on TEXT NOT NULL
 );
 CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     const data = [
-      insertRows(table, mainRows), insertRows(related, deliveryRows), insertRows(archive, historyRows)
+      insertRows(table, mainRows), insertRows(related, confirmationRows), insertRows(archive, historyRows)
     ].join('\n');
     return {
       ...binding, table, archive, intake, report, lookup, ids, amounts, codes, shift, start,
       setup: schema + '\n' + data,
-      columns: {[table]: columns, [related]: ['id', 'order_id', 'confirmed', 'recorded_on'], [archive]: [group, item]},
+      columns: {[table]: columns, [related]: ['id', 'pattern_id', 'confirmed', 'recorded_on'], [archive]: [group, item]},
       lowDate: '1427-02-01', highDate: variant.alternate ? '1427-02-07' : '1427-02-05',
       limit: variant.alternate ? 3 : 2,
       threshold: (variant.alternate ? 5 : 7) + shift,
@@ -215,18 +224,18 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       having: () => read(`Show each ${g} with a total of at least ${groupFloor} in ${m}. Return ${g} and total, including a group exactly on the cutoff.`,
         `${g}, total`, `${groupMeasure} HAVING SUM(${m}) >= ${groupFloor}`,
         `SELECT ${g}, total FROM (${groupMeasure}) WHERE total >= ${groupFloor}`),
-      join: () => read(`Match entries in ${t} to each confirmation in ${s} through order_id. Show entry id, confirmation id and confirmed. Keep one row for every match.`,
-        'entry_id, confirmation_id, confirmed', `SELECT o.id AS entry_id, d.id AS confirmation_id, d.confirmed FROM ${t} o JOIN ${s} d ON d.order_id = o.id`,
-        `SELECT o.id, d.id, d.confirmed FROM ${t} o, ${s} d WHERE d.order_id = o.id`),
+      join: () => read(`Match entries in ${t} to each confirmation in ${s} through pattern_id. Show entry id, confirmation id and confirmed. Keep one row for every match.`,
+        'entry_id, confirmation_id, confirmed', `SELECT o.id AS entry_id, d.id AS confirmation_id, d.confirmed FROM ${t} o JOIN ${s} d ON d.pattern_id = o.id`,
+        `SELECT o.id, d.id, d.confirmed FROM ${t} o, ${s} d WHERE d.pattern_id = o.id`),
       outer: () => read(`Find entries in ${t} with no confirmation in ${s}. Show each unmatched entry id.`, 'id',
-        `SELECT o.id FROM ${t} o LEFT JOIN ${s} d ON d.order_id = o.id WHERE d.id IS NULL`,
-        `SELECT o.id FROM ${t} o WHERE NOT EXISTS (SELECT 1 FROM ${s} d WHERE d.order_id = o.id)`),
+        `SELECT o.id FROM ${t} o LEFT JOIN ${s} d ON d.pattern_id = o.id WHERE d.id IS NULL`,
+        `SELECT o.id FROM ${t} o WHERE NOT EXISTS (SELECT 1 FROM ${s} d WHERE d.pattern_id = o.id)`),
       self: () => read(`Some entries in ${t} are follow-ups. For each that has a parent, show the follow-up id and the parent’s code.`,
         'follow_up, parent_code', `SELECT child.id AS follow_up, parent.code AS parent_code FROM ${t} child JOIN ${t} parent ON parent.id = child.parent_id`,
         `SELECT child.id, (SELECT parent.code FROM ${t} parent WHERE parent.id = child.parent_id) FROM ${t} child WHERE child.parent_id IS NOT NULL`),
-      'relation-alias': () => read(`Match ${t} to ${s} through order_id. Show the entry id, the confirmation id and the entry’s ${i}. Use the relation names to tell the id columns apart.`,
-        `entry_id, confirmation_id, ${i}`, `SELECT o.id AS entry_id, d.id AS confirmation_id, o.${i} FROM ${t} AS o JOIN ${s} AS d ON d.order_id = o.id`,
-        `SELECT ${t}.id AS entry_id, ${s}.id AS confirmation_id, ${t}.${i} FROM ${t} JOIN ${s} ON ${s}.order_id = ${t}.id`),
+      'relation-alias': () => read(`Match ${t} to ${s} through pattern_id. Show the entry id, the confirmation id and the entry’s ${i}. Use the relation names to tell the id columns apart.`,
+        `entry_id, confirmation_id, ${i}`, `SELECT o.id AS entry_id, d.id AS confirmation_id, o.${i} FROM ${t} AS o JOIN ${s} AS d ON d.pattern_id = o.id`,
+        `SELECT ${t}.id AS entry_id, ${s}.id AS confirmation_id, ${t}.${i} FROM ${t} JOIN ${s} ON ${s}.pattern_id = ${t}.id`),
       case: () => read(`Show id and its priority. Label a ${m} of ${top} or more urgent, ${mid} or more next, and everything else hold. Apply urgent first.`, 'id, priority',
         `SELECT id, CASE WHEN ${m} >= ${top} THEN 'urgent' WHEN ${m} >= ${mid} THEN 'next' ELSE 'hold' END AS priority FROM ${t}`,
         `SELECT id, IIF(${m} >= ${top}, 'urgent', IIF(${m} >= ${mid}, 'next', 'hold')) AS priority FROM ${t}`),
@@ -249,8 +258,8 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
         `SELECT id, ${m} FROM ${t} WHERE ${m} > (SELECT AVG(${m}) FROM ${t})`,
         `SELECT id, ${m} FROM ${t} JOIN (SELECT AVG(${m}) AS average FROM ${t}) ON ${m} > average`),
       exists: () => read(`Show each entry id once if it has any confirmation in ${s} with confirmed of at least 3.`, 'id',
-        `SELECT o.id FROM ${t} o WHERE EXISTS (SELECT 1 FROM ${s} d WHERE d.order_id = o.id AND d.confirmed >= 3)`,
-        `SELECT DISTINCT o.id FROM ${t} o JOIN ${s} d ON d.order_id = o.id WHERE d.confirmed >= 3`),
+        `SELECT o.id FROM ${t} o WHERE EXISTS (SELECT 1 FROM ${s} d WHERE d.pattern_id = o.id AND d.confirmed >= 3)`,
+        `SELECT DISTINCT o.id FROM ${t} o JOIN ${s} d ON d.pattern_id = o.id WHERE d.confirmed >= 3`),
       correlated: () => read(`Show id and ${m} for entries whose ${m} is above the average for their own ${g}.`, `id, ${m}`,
         `SELECT o.id, o.${m} FROM ${t} o WHERE o.${m} > (SELECT AVG(n.${m}) FROM ${t} n WHERE n.${g} = o.${g})`,
         `WITH means AS (SELECT ${g}, AVG(${m}) AS average FROM ${t} GROUP BY ${g}) SELECT o.id, o.${m} FROM ${t} o JOIN means USING (${g}) WHERE o.${m} > means.average`),
@@ -275,7 +284,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       lag: () => read(`Show id and the change in ${m} from the previous entry at the same ${g}. Read by opened_on then id, both ascending. Give the first entry at each ${g} a NULL change.`, 'id, change',
         `SELECT id, ${m} - LAG(${m}) OVER (${clusterOrder}) AS change FROM ${t}`,
         `SELECT a.id, a.${m} - (SELECT b.${m} FROM ${t} b WHERE b.${g} = a.${g} AND (b.opened_on, b.id) < (a.opened_on, a.id) ORDER BY b.opened_on DESC, b.id DESC LIMIT 1) FROM ${t} a`),
-      union: () => read(`Reconcile ${t} with ${archive}. Show ${g} and ${i}, including pairs found in either ledger. Show each pair only once.`, `${g}, ${i}`,
+      union: () => read(`Reconcile ${t} with ${archive}. Show ${g} and ${i}, including pairs found in either practice table. Show each pair only once.`, `${g}, ${i}`,
         `SELECT ${g}, ${i} FROM ${t} UNION SELECT ${g}, ${i} FROM ${archive}`,
         `SELECT DISTINCT ${g}, ${i} FROM (SELECT ${g}, ${i} FROM ${t} UNION ALL SELECT ${g}, ${i} FROM ${archive})`)
     };
@@ -314,10 +323,10 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     ];
     const goals = {
       insert: () => ({
-        ask: `Register the missing confirmation in ${s}. Use id ${newId}, order_id ${targetId}, confirmed ${limit} and recorded_on ${date}. Keep all the existing confirmations.`,
-        ret: 'id, order_id, confirmed, recorded_on',
-        sql: `INSERT INTO ${s} (id, order_id, confirmed, recorded_on) VALUES (${newId}, ${targetId}, ${limit}, '${date}');`,
-        alternative: `INSERT INTO ${s} (recorded_on, confirmed, order_id, id) SELECT '${date}', ${limit}, id, ${newId} FROM ${t} WHERE code = '${targetCode}';`,
+        ask: `Register the missing confirmation in ${s}. Use id ${newId}, pattern_id ${targetId}, confirmed ${limit} and recorded_on ${date}. Keep all the existing confirmations.`,
+        ret: 'id, pattern_id, confirmed, recorded_on',
+        sql: `INSERT INTO ${s} (id, pattern_id, confirmed, recorded_on) VALUES (${newId}, ${targetId}, ${limit}, '${date}');`,
+        alternative: `INSERT INTO ${s} (recorded_on, confirmed, pattern_id, id) SELECT '${date}', ${limit}, id, ${newId} FROM ${t} WHERE code = '${targetCode}';`,
         check: `SELECT * FROM ${s} ORDER BY id`, writable: [s]
       }),
       update: () => ({
@@ -329,10 +338,10 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       }),
       delete: () => ({
         ask: `Remove expired confirmations from ${s} with recorded_on before ${date}. The confirmations on that date are still current.`,
-        ret: 'id, order_id, recorded_on',
+        ret: 'id, pattern_id, recorded_on',
         sql: `DELETE FROM ${s} WHERE recorded_on < '${date}';`,
         alternative: `DELETE FROM ${s} WHERE NOT recorded_on >= '${date}';`,
-        check: `SELECT id, order_id, recorded_on FROM ${s} ORDER BY id`, writable: [s]
+        check: `SELECT id, pattern_id, recorded_on FROM ${s} ORDER BY id`, writable: [s]
       }),
       create: () => ({
         ask: `Create an empty table named ${intake}. Give it id as INTEGER PRIMARY KEY, code as required TEXT, and ${m} as a required INTEGER, in that order.`,
@@ -349,7 +358,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
         check: schemaCheck(intake), writable: [intake], objectType: 'table', constraintRows
       }),
       view: () => ({
-        ask: `Create a live view named ${report} of ${t}. Show id, ${g} and ${m} for rows with ${m} of at least ${f.threshold}, in that column order. It must show new values when the ledger changes.`,
+        ask: `Create a live view named ${report} of ${t}. Show id, ${g} and ${m} for rows with ${m} of at least ${f.threshold}, in that column order. It must show new values when the source table changes.`,
         ret: `id, ${g}, ${m}`,
         sql: `CREATE VIEW ${report} AS SELECT id, ${g}, ${m} FROM ${t} WHERE ${m} >= ${f.threshold};`,
         alternative: `CREATE VIEW ${report} (id, ${g}, ${m}) AS SELECT id, ${g}, ${m} FROM ${t} WHERE ${f.threshold} <= ${m};`,
@@ -397,10 +406,10 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     } : null;
     const id = [profession, conceptId, variant.id, dataset.key, hash(seed).toString(36)].join('.');
     const sourceActivity = activity || variant.activity;
-    const opener = presentation === 'guided' ? 'Let’s work through an example from our ledger.' :
-      presentation === 'practical' ? `For your practical assignment, prepare the ${binding.fieldWork} record.` :
+    const opener = presentation === 'guided' ? 'Try this SQL example with practice data.' :
+      presentation === 'practical' ? `Use this practice pattern for ${binding.fieldWork}.` :
       skillAssignments[sourceActivity] || dataset.commission;
-    const writingNote = writing ? ' Use the practice copy for this work.' : '';
+    const writingNote = writing ? ' This exercise writes to a disposable copy.' : '';
     return {
       curriculum: true, id, presentationId: id, kind: writing ? 'dml' : 'read', r: concept.circle || 1,
       circle: concept.circle || 1, conceptId, targetConceptIds: [conceptId],
@@ -421,6 +430,75 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       seed,
       _alternative: objective.alternative,
       _assessment: {objective, proofGoal, proofSetup: proof.setup}
+    };
+  }
+  // Action rolls use the regular result grader against this exercise’s rows.
+  function motionForm(source, profession, seed = 0) {
+    const original = learning.annotate(source);
+    if (!original) return null;
+    const circle = Math.max(1, Math.min(8, original.r || 1));
+    const target = [...original.concepts].reverse().find(id =>
+      conceptById.get(id)?.circle === circle && (original.kind === 'dml' || circle !== 8 || id === 'union'));
+    const conceptId = target || (original.kind === 'dml' ? 'update' : circle === 8 ? 'union' : 'select');
+    const task = practiceForm(conceptId, profession, original.r, seed);
+    if (!task) return null;
+    const must = original.must?.filter(name => engine.usesMethod(engine.bare(task.sql), name));
+    return {...task, must, tpl:original.tpl, family:original.family};
+  }
+
+  const writeSteps = `
+CREATE TABLE practice_steps (id INTEGER PRIMARY KEY, label TEXT NOT NULL, reach INTEGER NOT NULL);
+INSERT INTO practice_steps VALUES
+  (1,'Guard',2), (2,'Brace',3), (3,'Lunge',7),
+  (4,'Turn',2), (5,'Parry',5), (6,'Recover',1);
+`;
+  const stepCheck = 'SELECT id, label, reach FROM practice_steps ORDER BY id';
+  const practiceWrites = {
+    801: ['insert', 'Add a step numbered 7 named Advance, with reach 4.',
+      "INSERT INTO practice_steps VALUES (7,'Advance',4)", stepCheck],
+    802: ['update', 'Set reach to 4 for every step with reach below 3.',
+      'UPDATE practice_steps SET reach=4 WHERE reach<3', stepCheck],
+    803: ['update', 'Set the reach of step 2 to 4.',
+      'UPDATE practice_steps SET reach=4 WHERE id=2', stepCheck],
+    804: ['delete', 'Remove every step with reach below 3.',
+      'DELETE FROM practice_steps WHERE reach<3', stepCheck],
+    805: ['constraints', 'Create practice_turns with INTEGER turn_id as its primary key, a required TEXT stance, and a required INTEGER reach.',
+      'CREATE TABLE practice_turns (turn_id INTEGER PRIMARY KEY, stance TEXT NOT NULL, reach INTEGER NOT NULL)',
+      `SELECT name,type,"notnull",pk FROM pragma_table_info('practice_turns') ORDER BY cid`],
+    806: ['insert', 'Add step 7 Advance at reach 4, and step 8 Retreat at reach 3.',
+      "INSERT INTO practice_steps VALUES (7,'Advance',4),(8,'Retreat',3)", stepCheck],
+    808: ['update', 'Set the label of step 1 to High Guard.',
+      "UPDATE practice_steps SET label='High Guard' WHERE id=1", stepCheck],
+    809: ['view', 'Create a view called short_steps. It should show id, label and reach for steps with reach up to 3.',
+      'CREATE VIEW short_steps AS SELECT id,label,reach FROM practice_steps WHERE reach<=3',
+      'SELECT * FROM short_steps ORDER BY id'],
+    810: ['index', 'Create an index called ix_step_reach on the reach column, shortest first.',
+      'CREATE INDEX ix_step_reach ON practice_steps (reach)',
+      `SELECT name,"desc" FROM pragma_index_xinfo('ix_step_reach') WHERE "key"=1 ORDER BY seqno`],
+    811: ['insert', 'Copy every step with reach below 3. Add 10 to each copied id and keep the same label and reach.',
+      'INSERT INTO practice_steps SELECT id+10,label,reach FROM practice_steps WHERE reach<3',
+      'SELECT id,label,reach FROM practice_steps WHERE id>10 ORDER BY id']
+  };
+
+  function practiceWriteForm(seed) {
+    const [family, ask, sql, check] = practiceWrites[seed];
+    const concept = conceptById.get(family);
+    return {
+      kind:'dml', r:8, title:concept.title, family, sql, check, ask, hint:concept.body, kw:concept.commands,
+      practiceSetup:writeSteps, schemaOnly:true, tables:['practice_steps'],
+      columns:{practice_steps:['id','label','reach']},
+      lesson:{title:concept.title, body:concept.body, code:sql, example:ask}
+    };
+  }
+
+  function practiceForm(conceptId, profession, r, seed) {
+    const form = buildTask({conceptId, profession, seed, presentation:'guided'});
+    if (!form) return null;
+    const {kind, sql, check, setup, tables, columns, ret, kw, order, objective} = form;
+    return {
+      kind, sql, check, tables, columns, ret, kw, order, schemaOnly:true, practiceSetup:setup,
+      ask:objective.text, hint:form.lesson.body, title:form.title, r, family:conceptId,
+      lesson:{...form.lesson, example:objective.text}
     };
   }
   // Preserve source locations so a method can be challenged without touching quoted
@@ -594,7 +672,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     if (objective.exactValues) {
       const keys = result => result.rows.map(row => JSON.stringify(row)).sort();
       const target = keys(want);
-      if (keys(got).some((key, i) => key !== target[i])) return {...judged, ok: false, why: 'values', msg: 'Check the result values and how the ledger stores them.'};
+      if (keys(got).some((key, i) => key !== target[i])) return {...judged, ok: false, why: 'values', msg: 'Check the result values and how the practice table stores them.'};
     }
     return judged;
   }
@@ -619,7 +697,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     return withDatabase(SQL, setup, db => {
       db.run('PRAGMA query_only = ON');
       const want = query(db, objective.sql);
-      if (!readOnly.test(engine.uncomment(sql))) return {want, err: 'Read from the ledger with SELECT or WITH.'};
+      if (!readOnly.test(engine.uncomment(sql))) return {want, err: 'Read the practice table with SELECT or WITH.'};
       let got;
       try { got = query(db, sql); }
       catch (error) { return {want, err: error.message}; }
@@ -754,7 +832,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
         }
         if (objective.changeViewSource) {
           db.run(objective.changeViewSource);
-          if (!same(query(db, objective.check), expected.afterChange)) return wrong('The report must reflect changes to the ledger.');
+          if (!same(query(db, objective.check), expected.afterChange)) return wrong('The view must reflect changes to the practice table.');
         }
         const demonstrated = learning.conceptsFor(committedSql).includes(id) || id === 'transaction' && phases.length === 4;
         return {...result, got, want, demonstrated};
@@ -765,7 +843,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
   }
 
   function grade(task, userSql, SQL) {
-    if (!task?.curriculum || typeof SQL?.Database !== 'function') return {ok: false, err: 'The profession ledger is unavailable.'};
+    if (!task?.curriculum || typeof SQL?.Database !== 'function') return {ok: false, err: 'The practice database is unavailable.'};
     const sql = engine.clean(userSql);
     if (!sql) return {ok: false, err: 'Write a query first.'};
     const id = task.conceptId, {objective, proofGoal, proofSetup} = task._assessment;
@@ -784,7 +862,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     };
     if (visible.err) return {...details, ok: false, grade: 'wrong', quality: 0};
     if (visible.ok && !resultMatch) return {
-      ...details, ok: false, why: 'fixture', msg: 'This result matched one ledger. Check that your statement works when the records change.',
+      ...details, ok: false, why: 'fixture', msg: 'This result matched one set of practice rows. Check that your statement works when the rows change.',
       grade: 'wrong', quality: 0
     };
     if (resultMatch && !methodMatch) return {
@@ -814,6 +892,6 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     });
   }
 
-  return {catalog, buildTask, grade, preview, target};
+  return {motionForm, practiceForm, practiceWriteForm, catalog, buildTask, grade, preview, target};
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionCurriculum;

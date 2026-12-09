@@ -239,7 +239,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.sha }}
+          # Scheduled and explicit historical selections use the suite inventory of the pinned commit.
+          ref: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source && !inputs.publish)) && needs.scope.outputs.candidate || github.sha }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -251,7 +252,12 @@ jobs:
           BW_SELECTION: ${{ needs.scope.outputs.plan }}
           BW_BROWSER_RESULT: ${{ needs.browser.result }}
           BW_SOURCE: ${{ needs.scope.outputs.candidate }}
-        run: env GITHUB_SHA="$BW_SOURCE" node game/test/release-gate.js
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$BW_SOURCE" ]; then
+            echo "Validation gate checkout does not match the selected source." >&2
+            exit 1
+          fi
+          env GITHUB_SHA="$BW_SOURCE" node game/test/release-gate.js
 
   deploy:
     if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.result == 'success' && needs.build.result == 'success' && needs.scope.outputs.live == 'true'

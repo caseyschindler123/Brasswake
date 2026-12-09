@@ -1,6 +1,7 @@
 // Game-relative paths excluded from current packed releases.
 // Keep licenses, named illustrations and the equipment icon atlas available.
 const retired = [
+  /^art\/(?:ship\/deck\.webp|t\/J0[245]\.jpg)$/,
   /^art\/(?:b[1-8]|bc|hm)\.webp$/,
   /^art\/estates\/[1-8]-(?:cottage|homestead|great-house|manor|castle)(?:-walk-in(?:-open)?)?\.webp$/,
   /^art\/estates\/(?:fence-kit|fence-post|fence-side|stable-kit)\.webp$/,

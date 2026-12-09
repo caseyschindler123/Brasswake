@@ -59,6 +59,54 @@ const AdvancementOrders = (() => {
     return true;
   }
 
+  function linkWatershed(state, actor, event, time) {
+    const active = state.active[actor];
+    if (active?.order !== 'watershed' || event?.kind !== 'fish' || !event.id || !event.payload ||
+        active.evidence.some(row => row.id === event.id || row.payload === event.payload) || time < active.last) return false;
+    if (active.evidence.length >= 12) {
+      let old = active.evidence.findIndex(row => row.kind === 'fish' && !row.payload);
+      if (old < 0 && !active.evidence.some(row => row.site === event.site)) {
+        const sites = active.evidence.map(row => row.site);
+        old = active.evidence.findIndex(row => row.kind === 'fish' &&
+          sites.some((site,index) => site === row.site && active.evidence[index] !== row));
+      }
+      if (old < 0) return false;
+      active.evidence.splice(old,1);
+    }
+    return recognize(state,actor,event,time);
+  }
+
+  function forgetWatershedCatch(state, actor, catchId) {
+    const active = state.active[actor];
+    if (active?.order !== 'watershed') return;
+    active.evidence = active.evidence.filter(row => row.kind !== 'fish' || row.payload !== catchId);
+  }
+
+  function watershedShipment(active, holdsCatch, genericCount) {
+    if (active?.order !== 'watershed') return null;
+    const evidence = active.evidence.filter(row => row.kind === 'fish');
+    const linked = evidence.flatMap(row => {
+      const held = row.payload && holdsCatch(row);
+      return held ? [{row,packed:held.packedFor === active.id}] : [];
+    }).sort((a,b) => Number(b.packed) - Number(a.packed)).map(item=>item.row);
+    const legacy = evidence.filter(row => !row.payload);
+    const options = [...linked,...legacy];
+    // The order retains at most twelve observations. Prefer using its held catches first.
+    for (const [i, first] of options.entries()) {
+      for (const [j, second] of options.slice(i+1).entries()) {
+        for (const third of options.slice(i+j+2)) {
+          const rows = [first,second,third];
+          if (new Set(rows.map(row=>row.site).filter(Boolean)).size < 2) continue;
+          const catches = rows.flatMap(row=>row.payload ? [row.payload] : []);
+          const legacyCount = rows.length - catches.length;
+          if (legacyCount <= genericCount && new Set(catches).size === catches.length)
+            return {catches,legacyCount};
+        }
+      }
+    }
+    return null;
+  }
+
   function progress(active, time) {
     const order=byId.get(active?.order);
     if(!order)return {ready:false};
@@ -92,7 +140,7 @@ const AdvancementOrders = (() => {
     return receipt;
   }
 
-  return Object.freeze({catalog,sponsorCosts,fresh,accept,recognize,progress,credit,serviceOrder,settle});
+  return Object.freeze({catalog,sponsorCosts,fresh,accept,recognize,progress,credit,serviceOrder,settle,linkWatershed,forgetWatershedCatch,watershedShipment});
 })();
 
 if(typeof module!=='undefined')module.exports=AdvancementOrders;

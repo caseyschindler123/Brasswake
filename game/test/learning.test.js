@@ -12,6 +12,7 @@ before(async () => {
   SQL = await init();
   Engine.init(SQL, World);
 });
+const readForm = Engine.readTask;
 const all = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(r => Learning.pool(r));
 const get = variant => all.find(t => t.variant === variant || t.id === variant);
 const find = (r, family) => Learning.pool(r).find(t => t.family === family);
@@ -101,7 +102,7 @@ test('SQL requirements distinguish expressions, keyword-shaped names and nested 
   assert.equal(c.variant, d.variant);
 });
 
-test('all authored targets execute on the actual ledger and writes stay isolated', () => {
+test('all authored targets execute on their visible form and writes stay isolated', () => {
   const validated = new Set();
   const before = Engine.runRead('SELECT * FROM vendors');
   for (const task of all) {
@@ -110,6 +111,12 @@ test('all authored targets execute on the actual ledger and writes stay isolated
     assert.ok(task.ask && task.family && task.variant && task.datasets.length, task.id);
     assert.deepEqual(task.concepts, Learning.conceptsFor(task.sql), task.id);
     assert.ok(task.concepts.every(id => Learning.CONCEPTS.find(c => c.id === id).circle <= task.r), task.id);
+    assert.equal(task.schemaOnly, true);
+    for (const table of task.tables) {
+      const preview = readForm(task, 'SELECT * FROM ' + table + ' LIMIT 12');
+      assert.deepEqual(preview.cols, task.columns[table], task.id+' '+table);
+    }
+    assert.match(readForm(task, 'SELECT * FROM customers').err, /no such table/i);
     const success = Engine.check(task, task.sql);
     assert.ok(success.ok, `${task.id}: ${success.err || success.msg}`);
     const wanted = success.want;
@@ -129,7 +136,7 @@ test('all authored targets execute on the actual ledger and writes stay isolated
       if (new Set(ordered.map(JSON.stringify)).size > 1) assert.ok(!Engine.judge(reversal, wanted, task.order).ok, task.id);
       const limit = task.kind === 'read' && task.sql.match(/\sLIMIT\s+(\d+)\s*$/i);
       if (limit) {
-        const count = Number(limit[1]), unlimited = Engine.runRead(task.sql.slice(0, limit.index));
+        const count = Number(limit[1]), unlimited = readForm(task, task.sql.slice(0, limit.index));
         assert.equal(wanted.rows.length, count, task.id);
         if (unlimited.rows.length > count) {
           const withoutLimit = tuples(unlimited);
@@ -143,17 +150,14 @@ test('all authored targets execute on the actual ledger and writes stay isolated
 });
 
 test('worked examples run independently and retain meaningful SQLite edge cases', () => {
-  const db = World.build(SQL);
-  try {
-    for (const c of Learning.CONCEPTS) {
-      db.run('SAVEPOINT learning_example');
-      // The transaction lesson includes its own BEGIN and ROLLBACK.
-      if (c.id === 'transaction') db.run('RELEASE learning_example');
+  for (const c of Learning.CONCEPTS) {
+    const db = new SQL.Database();
+    try {
+      db.run(c.practiceSetup);
       assert.doesNotThrow(() => db.exec(c.code), c.id);
-      if (c.id !== 'transaction') db.run('ROLLBACK TO learning_example; RELEASE learning_example');
+    } finally {
+      db.close();
     }
-  } finally {
-    db.close();
   }
   const rates = Engine.target(get('rank-vendor-pair')).rows;
   assert.ok(rates.some(([, , rank, dense]) => rank > dense));
@@ -164,25 +168,25 @@ test('worked examples run independently and retain meaningful SQLite edge cases'
   assert.ok(quotient.some(([, v]) => v !== null && !Number.isInteger(v)));
   for (const task of Learning.pool(1).filter(t => t.family === 'distinct')) {
     const dedupe = task.sql.replace(/\sLIMIT\s+\d+$/i, '');
-    assert.ok(Engine.runRead(dedupe).rows.length < Engine.runRead(dedupe.replace('DISTINCT ', '')).rows.length, task.id);
+    assert.ok(readForm(task,dedupe).rows.length < readForm(task,dedupe.replace('DISTINCT ', '')).rows.length, task.id);
   }
 });
 
 test('equivalent correct queries pass and explicit required forms still matter', () => {
-  assert.ok(Engine.check(get('unique-pair'), 'SELECT tier, city FROM customers GROUP BY tier, city').ok);
-  assert.ok(Engine.check(get('unique-top-values'), 'SELECT rating FROM vendors GROUP BY rating ORDER BY 1 DESC LIMIT 3').ok);
-  assert.ok(Engine.check(get('c209'), "SELECT name, tier, region FROM customers WHERE region = 'North' AND tier IN ('Gold','Silver')").ok);
-  assert.ok(Engine.check(get('c408'), 'SELECT name, joined_date FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM orders)').ok);
-  assert.ok(Engine.check(get('delete-vendor'), 'DELETE FROM vendors WHERE vendor_id IN (8)').ok);
+  assert.ok(Engine.check(get('unique-pair'), 'SELECT tier, city FROM courses GROUP BY tier, city').ok);
+  assert.ok(Engine.check(get('unique-top-values'), 'SELECT rating FROM stations GROUP BY rating ORDER BY 1 DESC LIMIT 3').ok);
+  assert.ok(Engine.check(get('c209'), "SELECT name, tier, region FROM courses WHERE region = 'North' AND tier IN ('Gold','Silver')").ok);
+  assert.ok(Engine.check(get('c408'), 'SELECT name, opened_date FROM courses WHERE course_id NOT IN (SELECT course_id FROM runs)').ok);
+  assert.ok(Engine.check(get('delete-vendor'), 'DELETE FROM stations WHERE station_id IN (8)').ok);
   const view = get('schema-vendor-view');
   assert.ok(!Engine.check(view, view.sql.replace('CREATE VIEW', 'CREATE TABLE')).ok);
-  assert.ok(Engine.check(view, view.sql.replace('lead_time_days <= 14', '14 >= lead_time_days')).ok);
+  assert.ok(Engine.check(view, view.sql.replace('rest_days <= 14', '14 >= rest_days')).ok);
   const unique = get('schema-two-rules');
   const compound = Engine.check(unique, unique.sql.replace('UNIQUE, note TEXT', ', note TEXT, UNIQUE (code, note)'));
   assert.ok(!compound.ok && !compound.err);
   const order = get('schema-priority-index');
   assert.ok(!Engine.check(order, order.sql.replace('DESC', 'ASC')).ok);
-  assert.equal(Engine.check(get('union-remove-dups'), 'SELECT region FROM customers WHERE 0').ok, false);
+  assert.equal(Engine.check(get('union-remove-dups'), 'SELECT region FROM courses WHERE 0').ok, false);
   const union = get('union-remove-dups');
   const unionValues = Engine.target(union).rows.map(([v]) => `('${v}')`).join(', ');
   const sameRows = `WITH parts(name) AS (VALUES ${unionValues}) SELECT name FROM parts ORDER BY name`;
@@ -285,7 +289,7 @@ test('normalization keeps bounded evidence and discards the draft membership fil
   assert.deepEqual(migrated, state);
   Learning.record(migrated, first, { ok: true });
   assert.deepEqual(migrated.evidence.sort.attempts.at(-1), {
-    key: first.fingerprint, variant: first.variant, data: 'vendors', ok: true
+    key: first.fingerprint, variant: first.variant, data: 'stations', ok: true
   });
   const dirty = Learning.normalize({
     ...state, rev: Infinity, introduced: { filter: true, delete: 1, unknown: true },

@@ -1,0 +1,99 @@
+{
+  "approval": {
+    "reviewer": "Casey Schindler",
+    "date": "2026-12-08",
+    "scope": "Both exact images for each of the seven pairs",
+    "message": "theyre all approved."
+  },
+  "references": [
+    "https://myfwc.com/wildlifehabitats/profiles/saltwater/tuna/blackfin-tuna/",
+    "https://www.fisheries.noaa.gov/resource/outreach-materials/atlantic-swordfish-and-billfish-identification-guide",
+    "https://www.fisheries.noaa.gov/species/atlantic-mahi-mahi/resources"
+  ],
+  "decisions": [
+    {
+      "id": "fish-blackfin-tuna",
+      "name": "Blackfin Tuna",
+      "decision": "approved",
+      "revision": "1890ef51cf1e52fe",
+      "catchSha256": "079482107a41214a3d816f64238012d55c27bdeefe0687b23611dc32967b0097",
+      "guideSha256": "448018c53270b029c217ad27badfabb286bfda080f0b509cc46f5ffa7d89b1aa",
+      "original": "exec-148becd3-c894-47ca-bc2e-221896526e2f.png",
+      "sourceSha256": "238902465dd5116b2383e0ef013355cf11ccba944ab32ff6673cbaebc9d8d9ae",
+      "method": "Included image tool, native RGBA",
+      "brief": "Blackfin tuna (Thunnus atlanticus). Compact torpedo tuna, midnight blue-black dorsal, narrow muted bronze flank stripe above silver pale belly, long swept pectoral nearly reaches the second dorsal origin, short unextended second dorsal and anal fins, dark finlets edged cream, forked crescent tail. Keep dorsal second fin and finlets visibly dusky."
+    },
+    {
+      "id": "fish-common-dolphinfish",
+      "name": "Mahi-mahi",
+      "decision": "approved",
+      "revision": "a152e5eedba948be",
+      "catchSha256": "b530b57d160ea6dade219a8a341be4dbefdd1792efac665d32b21637b01056ed",
+      "guideSha256": "80e461ab5da86f729f6f7f36aec8da79dc26c3aa1115afb236d03194eb374370",
+      "original": "exec-d1318188-568d-4081-99b7-482a17da05bf.png",
+      "sourceSha256": "a87a91b5a027c01cd7b8741f0223eaf90e305ae03428c044c3410b159ad4881e",
+      "method": "Included image tool, native RGBA",
+      "brief": "Common dolphinfish / Mahi-mahi (Coryphaena hippurus). Deep blunt steep squared forehead, blunt snout and small mouth, body narrows toward a deeply forked tail. A single continuous low, long dark teal-blue dorsal begins behind forehead and runs almost to tail. Green cyan back, intense gold lower flank, a scatter of cobalt spots. Strong side silhouette with recognizable forehead."
+    },
+    {
+      "id": "fish-wahoo",
+      "name": "Wahoo",
+      "decision": "approved",
+      "revision": "bcd4ef2af0c15517",
+      "catchSha256": "0b0fb286832b1d9003afc4dba48e9e11568ad11612dab19299f36df450257833",
+      "guideSha256": "b1e4a0d527111f7a866135e179952920be4629d61fcb52a360fbb1f82ccba416",
+      "original": "exec-8c3001da-d0b5-4b5f-9b61-12e049a86c79.png",
+      "sourceSha256": "bbeb3e2282a97154d328a1c8a84fcce53decd99efcea8f76aaa64f15c14000c0",
+      "method": "Included image tool, native RGBA",
+      "brief": "Wahoo (Acanthocybium solandri). Extremely slender long blue-silver torpedo, pointed snout and visibly toothed narrow mouth where natural, many fine vertical indigo bars across steel-silver side, two dorsal fins with long low first run and detached rear finlets, slim tail base and crescent fork. Body much narrower than tuna. Sharp fins and snout."
+    },
+    {
+      "id": "fish-atlantic-blue-marlin",
+      "name": "Atlantic Blue Marlin",
+      "decision": "approved",
+      "revision": "3128902de5fdadea",
+      "catchSha256": "8a3fc9d050b5c78e843e761f6c4fab258de4a8cfe797ccd25b328b31d2b5216f",
+      "guideSha256": "e1c09843b9335ac5fc154a4c04fa6dc9a6c815f99454b8fe7f2c9faa06c5383d",
+      "original": "exec-5375d02e-81d8-435f-9921-3f818f88c441.png",
+      "sourceSha256": "2b7be77bceb2dd69b6b44f6cf3e98560315561e8ddfba636acc87ac6dd833e85",
+      "method": "Included image tool, native RGBA",
+      "brief": "Atlantic blue marlin (Makaira nigricans). Stout powerful forward shoulders taper sharply towards tail; a long round spear-like upper bill at the exact front of the head. First dorsal is pointed and high at front then falls low along back, visibly lower than a sailfish, pointed triangular anal, slim pelvic fins, strong crescent tail. Midnight cobalt back with separated understated blue vertical bars over silver lower flank. One normal anatomical head and one bill only."
+    },
+    {
+      "id": "fish-north-atlantic-swordfish",
+      "name": "North Atlantic Swordfish",
+      "decision": "approved",
+      "revision": "fd8c988483039335",
+      "catchSha256": "f64a786e19a8ce76696c424993bd384df4772423677385663336c2fce8b6eecd",
+      "guideSha256": "a2eb44a4a48177456c539841ce9237d1ca12c78d68affd8d1bea14d54d205063",
+      "original": "exec-371d9b5d-211b-4de1-aa9d-7b8f2eefa98c.png",
+      "sourceSha256": "639587c6f67529e66dd87819a200563104fbd0c06dfd16af28cf42acaf068fb7",
+      "method": "Included image tool, native RGBA",
+      "brief": "North Atlantic swordfish (Xiphias gladius). Long broad flat swordlike smooth upper rostrum, sizable eye, gently rounded heavy front shoulders and streamlined body. One separate tall crescent-shaped first dorsal and much smaller distinct second dorsal near tail, rigid swept pectoral fins, the belly directly beneath pectorals has ZERO pelvic fins, one small anal fin behind mid-body, strong clean forked crescent tail. No stripes. Natural charcoal-bronze back and pale argent flank. Preserve entire bill and fork."
+    },
+    {
+      "id": "fish-lamplight-char",
+      "name": "Lamplight Char",
+      "decision": "approved",
+      "revision": "4e91bec09d16d9c5",
+      "catchSha256": "70b081bb713e46aa98e4a027fa55b6ace6d46b7640641545a8798a547376464a",
+      "guideSha256": "bbfdaeea76aed74db35139ea7981078710089bf80bbf5d8b5c99a5ecf83d1ab4",
+      "original": "exec-9d329843-f08a-4c9b-9a56-3b9192201f53.png",
+      "sourceSha256": "c683d64c18e7db1017b8ac9974e54510809366590aa7fc4ff3f36c1e1afa708f",
+      "method": "Included image tool, native RGBA",
+      "brief": "Lamplight Char, a fictional cold-water Arctic char analogue. Stout salmonid fusiform body with blunt slightly elongated jaw, single triangular dorsal, very small separate adipose fin near tail, clean shallow-forked tail, creamy white sharp leading edges on the pelvic and anal fins. Deep slate-green back, cold bluish flanks, subtle warm copper near belly, sparse small warm amber spots like lamplight along the flank. Delicate gold spots painted with fish scales, no emissive glow halo."
+    },
+    {
+      "id": "fish-starwake-sail",
+      "name": "Starwake Sail",
+      "decision": "approved",
+      "revision": "6553ace8340a2dc0",
+      "catchSha256": "724d9f98965e3eeb0cabe189064f143f5724c97622b13d00df30b77c52932eb0",
+      "guideSha256": "1cf6e822c12c70e98f2bc7dae8bb09e225dc4d85d18d0fe0facaa2cb76267d10",
+      "original": "exec-e3f29201-6ce6-4a17-a976-3c90bfa777c6.png",
+      "sourceSha256": "674fd1dee8c293a18b84446510bbe31ce5f82d1fc74932441530ac99041055e6",
+      "method": "Included image tool, native RGBA",
+      "brief": "Starwake Sail, a fictional offshore dusk sailfish analogue. Lean elongated fast billfish, long narrow round sharp bill, huge distinctive first dorsal sail much taller than body across most of the back, thin long pelvic streamers and crescent tail. Deep midnight indigo and teal with a subtle warm copper accent along the edge and sparse pearl star-points confined inside the opaque sail membrane. Pale metallic silver flank. No supernatural glow outside silhouette. Preserve fin tips and belly streamers."
+    }
+  ]
+}

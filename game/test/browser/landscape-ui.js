@@ -1,6 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 
 async function openDev(page){
   await page.goto('/__dev/game?visual_test=1');
@@ -207,9 +208,9 @@ test('world and HUD taps keep their screen positions after the document scrolls 
     const spot=Scene.find(e=>e.fid==='f1-pier');
     Scene.hop(...spot.castAt);
   });
-  await expect(page.getByRole('button',{name:'End of the pier',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'End of the pier',exact:true})).toHaveCount(0);
   const points=await page.evaluate(()=>{
-    const pool=Scene.find(e=>e.fid==='f1-pier').pool,[px,py]=Scene.projectGround(pool.x,pool.y);
+    const pier=Scene.find(e=>e.fid==='f1-pier'),[px,py]=Scene.projectWater(pier.x+.5,pier.y+.5);
     const stage=document.querySelector('#stage').getBoundingClientRect(), map=document.querySelector('#minimap').getBoundingClientRect();
     const stick=document.querySelector('#movement-joystick').getBoundingClientRect();
     return {water:[stage.left+px,stage.top+py],map:[map.x+map.width/2,map.y+map.height/2],stick:[stick.x+stick.width*.76,stick.y+stick.height/2]};
@@ -240,8 +241,10 @@ test('world and HUD taps keep their screen positions after the document scrolls 
   expect(hit.x).toBeGreaterThan(10);
   expect(Math.abs(hit.y)).toBeLessThan(2);
   await tap(points.water);
-  await expect(page.locator('#sheet [data-a=reidissue]')).toBeVisible();
-  await require('./first-day-helper').prepareFishingRod(page);
+  await expect(page.locator('#sheet')).toBeHidden();
+  const {prepareFishingRod,openPierFishing}=require('./first-day-helper');
+  await prepareFishingRod(page);
+  await openPierFishing(page);
   await expect(page.locator('[data-a=cast]').first()).toBeVisible();
   await page.locator('.sheet-x').click();
   await expect(page.locator('#sheet')).toBeHidden();
@@ -335,7 +338,7 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await expect(page.locator('#onboard .say-port')).toBeVisible();
   await expect(page.locator('#onboard .say-port')).toHaveAttribute('src','art/p/named/tamsin.webp');
   await expect.poll(()=>page.locator('#onboard .say-port').evaluate(img=>img.naturalWidth)).toBe(352);
-  await expect(page.locator('#onboard .say-text')).toContainText('What should I call you?');
+  await expect(page.locator('#onboard .say-text')).toContainText('What’s your name?');
   expect(await page.locator('#onboard .boat-content').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(page.locator('#onboard .say-box .opts [data-a=boatname]')).toBeInViewport({ratio:1});
   await screenshot(page,info,'tamsin-opening-dialogue');
@@ -480,41 +483,62 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   expect(errors).toEqual([]);
 });
 
+async function openRecoveryQuery(page, touch, entryTimeout=45000) {
+  const account=fixtureAccount();
+  const world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=fixtureCharacter({name:'Reference Reader',mana:1,stamina:1,seen:{fight:1,fprompt:1}});
+  await page.addInitScript(save=>{
+    localStorage.setItem('brasswake.acct.v10',JSON.stringify(save));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  const play=page.locator('[data-a=playslot]').first();
+  if(touch)await play.tap();else await play.click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:entryTimeout});
+  const recover=page.locator('#combat-bar [data-id=recover]');
+  if(touch)await recover.tap();else await recover.click();
+}
+
 test('battle Tables browse columns and insert at the selected range',async({page},info)=>{
-  const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
-  await page.evaluate(()=>Dev.resources({mana:1,stamina:1}));await page.locator('#combat-bar [data-id=recover]').click();
+  const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});
+  await openRecoveryQuery(page,info.project.use.hasTouch);
   const fight=page.locator('#fight');
   await expect(fight.locator('#klist').getByRole('heading')).toHaveCount(0);
   await expect(fight.locator('.kbar button')).toHaveCount(3);
   const keyboard=fight.locator('.battle-query-keys'), center=async()=>{const box=await keyboard.boundingBox();return box.x+box.width/2;};
   const initialCenter=await center();
   expect(initialCenter).toBeCloseTo(422,0);
-  await page.locator('#sql').fill('SELECT replace_me FROM items');
-  await page.locator('#sql').evaluate(el=>el.setSelectionRange(7,17));
   await fight.getByRole('button',{name:'Tables',exact:true}).click();
   await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
   const browser=fight.getByRole('region',{name:'Tables and columns'});
   await expect(browser.getByRole('heading',{name:'Tables',exact:true})).toHaveCount(0);
   const questionTables=browser.locator(':scope > .battle-table-entry > [data-schema-table]');
   if(await questionTables.count()===1)await expect(questionTables).toHaveAttribute('open','');
-  const items=browser.locator('[data-schema-table=items]'), itemsSummary=items.locator(':scope > summary');
-  if(!await itemsSummary.isVisible())await browser.locator('[data-schema-other] > summary').click();
-  if(!await items.evaluate(node=>node.open))await itemsSummary.click();
-  await expect(page.locator('#sql')).toHaveValue('SELECT replace_me FROM items');
+  const table=questionTables.first(), fields=table.locator(':scope > summary');
+  if(!await table.evaluate(node=>node.open))await fields.click();
+  const name=await table.getAttribute('data-schema-table');
+  const column=table.locator('button.li.cl').first();
+  const field=(await column.textContent()).trim();
+  const draft=`SELECT replace_me FROM ${name}`;
+  await page.locator('#sql').fill(draft);
+  await page.locator('#sql').evaluate(el=>el.setSelectionRange(7,17));
+  await expect(page.locator('#sql')).toHaveValue(draft);
   expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([7,17]);
-  await items.getByRole('button',{name:'name',exact:true}).click();
-  const inserted=await page.locator('#sql').inputValue();expect(inserted).toContain('name');expect(inserted).not.toContain('replace_me');
-  await expect(items).toHaveAttribute('open','');
-  await page.locator('#sql').fill('SELECT name FROM replace_me');
-  await page.locator('#sql').evaluate(el=>el.setSelectionRange(17,el.value.length));
-  await itemsSummary.click();
-  const tableName=browser.getByRole('button',{name:'items',exact:true});
+  await column.click();
+  expect((await page.locator('#sql').inputValue()).replace(/\s+/g,' ').trim()).toBe(`SELECT ${field} FROM ${name}`);
+  await expect(table).toHaveAttribute('open','');
+  const prefix=`SELECT ${field} FROM `;
+  await page.locator('#sql').fill(prefix+'replace_me');
+  await page.locator('#sql').evaluate((el,start)=>el.setSelectionRange(start,el.value.length),prefix.length);
+  await fields.click();
+  const tableName=browser.getByRole('button',{name,exact:true});
   if(info.project.use.hasTouch) await tableName.tap(); else await tableName.click();
-  await expect(items).not.toHaveAttribute('open','');
+  await expect(table).not.toHaveAttribute('open','');
   await screenshot(page,info,'table-name-and-fields');
-  await itemsSummary.click();
-  await expect(page.locator('#sql')).toHaveValue(/^SELECT name FROM items\s*$/);
-  const preview=items.locator('[data-schema-preview]');
+  await fields.click();
+  expect((await page.locator('#sql').inputValue()).trimEnd()).toBe(prefix+name);
+  const preview=table.locator('[data-schema-preview]');
   await expect(preview.locator('table')).toHaveCount(0);
   await preview.locator('summary').click();
   await expect(preview.locator('table tbody tr').first()).toBeVisible();
@@ -576,6 +600,60 @@ test('battle Tables browse columns and insert at the selected range',async({page
   }
   await expect(fight.getByRole('button',{name:'Run',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('native SQL keyboard leaves the question, editor and reference controls usable at phone sizes', async ({page}, info) => {
+  test.skip(!info.project.use.hasTouch, 'Exercises the coarse-pointer phone shell');
+  test.setTimeout(120000);
+  await openRecoveryQuery(page,true,90000);
+  const fight=page.locator('#fight');
+  const sql=fight.locator('#sql');
+  await fight.locator('[data-fn=sys]').tap();
+  await expect(sql).toBeFocused();
+  await sql.pressSequentially('SELECT 17');
+  await sql.press('ArrowLeft');
+  for(const {width,height,visible,top} of [
+    {width:390,height:844,visible:320,top:35},
+    {width:844,height:390,visible:138,top:17},
+    {width:390,height:720,visible:265,top:0}
+  ]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(({visible,top})=>{
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
+      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:top});
+      visualViewport.dispatchEvent(new Event('resize'));
+    },{visible,top});
+    await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+    const control = label => fight.getByRole('button',{name:label,exact:true});
+    const selectors = [fight.locator('.battle-question'),sql,control('Commands'),control('Tables'),control('Help'),control('Run')];
+    const visibleHeight = async locator => locator.evaluate(el=>{
+      const r=el.getBoundingClientRect(), v=visualViewport;
+      let top=Math.max(r.top,v.offsetTop), bottom=Math.min(r.bottom,v.offsetTop+v.height);
+      for(let parent=el.parentElement;parent;parent=parent.parentElement){
+        if(getComputedStyle(parent).overflowY==='visible')continue;
+        const clip=parent.getBoundingClientRect();
+        top=Math.max(top,clip.top);bottom=Math.min(bottom,clip.bottom);
+      }
+      return Math.max(0,Math.round(bottom-top));
+    });
+    const reach=await Promise.all(selectors.map(visibleHeight));
+    await screenshot(page,info,`native-sql-${width}x${height}`);
+    expect.soft(Math.min(...reach),`Question, editor, Commands, Tables, Help and Run at ${width}×${height}: ${reach}`).toBeGreaterThanOrEqual(24);
+    await control('Tables').tap();
+    await expect(fight.getByRole('region',{name:'Tables and columns'})).toBeVisible();
+    await expect(sql).toBeFocused();
+    await control('Help').tap();
+    await expect(fight.getByRole('region',{name:'Query help'})).toBeVisible();
+    await expect(sql).toBeFocused();
+    await expect(sql).toHaveValue('SELECT 17');
+    expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([8,8]);
+  }
+  await page.evaluate(()=>{
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
 });
 
 test('Compact character views group skills and show technique requirements',async({page})=>{

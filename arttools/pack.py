@@ -186,10 +186,12 @@ if has('S01', 'S02', 'S03'):
     for n in range(1, 4): im = Image.open(f'{S}S/S{n:02d}.png').convert('RGB').resize((720, 1080), Image.LANCZOS); im.save(OUT + f'bg/S{n:02d}.jpg', quality=76, optimize=True, progressive=True); sizes[f'bg/S{n:02d}.jpg'] = os.path.getsize(OUT + f'bg/S{n:02d}.jpg')
     data['tables'] = 1
 for n in range(1, 17): im = Image.open(f'{S}I/I{n:02d}.png').convert('RGB').resize((1080, 720), Image.LANCZOS); im.save(OUT + f'bg/I{n:02d}.jpg', quality=76, optimize=True, progressive=True); sizes[f'bg/I{n:02d}.jpg'] = os.path.getsize(OUT + f'bg/I{n:02d}.jpg')
+data['story_bg'] = []
 for n in range(1, 12):
-    if not os.path.exists(f'{S}J/J{n:02d}.png'): continue
+    if n in (2, 4, 5) or not os.path.exists(f'{S}J/J{n:02d}.png'):
+        continue
     im = Image.open(f'{S}J/J{n:02d}.png').convert('RGB').resize((1200, 800), Image.LANCZOS); im.save(OUT + f't/J{n:02d}.jpg', quality=78, optimize=True, progressive=True); sizes[f't/J{n:02d}.jpg'] = os.path.getsize(OUT + f't/J{n:02d}.jpg')
-data['story_bg'] = sorted(n for n in range(1, 12) if os.path.exists(f'{S}J/J{n:02d}.png'))
+    data['story_bg'].append(n)
 if os.path.exists(f'{S}Z/Z01.png'):
     im = Image.open(f'{S}Z/Z01.png').convert('RGB').resize((720, 1080), Image.LANCZOS)
     im.save(OUT + 'bg/Z01.jpg', quality=78, optimize=True, progressive=True)

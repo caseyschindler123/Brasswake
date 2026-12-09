@@ -12,6 +12,19 @@ const FarmField = (() => {
     {full:27,usable:14,miss:22},
     {full:22,usable:11,miss:24},
   ];
+  const lessonOatsKey = '1:reid-oats';
+  function relocate(f, key, patch, site, changed) {
+    const pos = site(patch.pos);
+    if (!pos) return null;
+    if (pos[0] === patch.pos[0] && pos[1] === patch.pos[1]) return patch;
+    const moved = f.patches[key] = {...patch, pos};
+    changed();
+    return moved;
+  }
+  function plant(key, patch, name, ground) {
+    return {kind:'farmplant', farmKey:key, life:patch.life, pos:patch.pos,
+      name, crop:patch.id, ...(ground ? {ecologyGround:ground} : {})};
+  }
   function populate(f,region,site,roll,changed=()=>{},ecologySite) {
     const out=[];
     for(let i=0;i<6;i++){
@@ -19,10 +32,14 @@ const FarmField = (() => {
       let patch=f.patches[key];
       if(!patch || !patch.id&&patch.at<=f.time){
         const id=Farm.wildCrop(region,roll(),roll());
-        const pos=site(region,id,patch?.pos);
-        if(pos){f.patches[key]=patch={id,pos,life:Farm.nextId(f)};changed();}
+        const pos=site(region,id,patch?.pos,null,key,false);
+        if(!pos)continue;
+        f.patches[key]=patch={id,pos,life:Farm.nextId(f)};
+        changed();
+      }else{
+        patch=relocate(f,key,patch,pos=>site(region,patch.id,pos,null,key,true),changed);
       }
-      if(patch?.id)out.push({kind:'farmplant',farmKey:key,life:patch.life,pos:patch.pos,name:crops[patch.id].name,crop:patch.id});
+      if(patch?.id)out.push(plant(key,patch,crops[patch.id].name));
     }
     for(const [ground,route] of ecologySite?Object.entries(ecology.routes):[]){
       if(route.region!==region)continue;
@@ -32,17 +49,16 @@ const FarmField = (() => {
           const key='ecology:'+ground+':'+category+':'+slot;
           let patch=f.patches[key];
           if(!patch || (!patch.id && patch.at<=f.time)){
-            const pos=patch?.pos||ecologySite(region,key);
+            const pos=ecologySite(region,key,patch?.pos);
             if(!pos)continue;
             const row=ecology.patchSpecies(ground,category,slot,!patch,roll(),roll());
             patch=f.patches[key]=row ? {id:row.id,pos,life:Farm.nextId(f)} : {pos,at:f.time+6*Farm.minute};
             changed();
+          }else{
+            patch=relocate(f,key,patch,pos=>ecologySite(region,key,pos),changed);
           }
-          if(patch.id){
-            const row=ecology.species(patch.id);
-            if(row)out.push({kind:'farmplant',farmKey:key,life:patch.life,pos:patch.pos,
-              name:row.name,crop:row.id,ecologyGround:ground});
-          }
+          const row=ecology.species(patch?.id);
+          if(row)out.push(plant(key,patch,row.name,ground));
         }
       }
     }
@@ -50,22 +66,18 @@ const FarmField = (() => {
     return out;
   }
   function populateLessonOats(f,site,changed) {
-    const key='1:reid-oats';
-    let patch=Object.entries(f.patches).find(([id,entry])=>/^1:[0-5]$/.test(id)&&entry.id==='oats');
-    if(!patch){
-      let lesson=f.patches[key];
-      if(!lesson||!lesson.id&&lesson.at<=f.time){
-        const pos=site(1,'oats',lesson?.pos,'lesson');
-        if(pos){
-          lesson=f.patches[key]={id:'oats',pos,life:Farm.nextId(f)};
-          changed();
-        }
-      }
-      if(lesson?.id)patch=[key,lesson];
+    const key=lessonOatsKey;
+    let patch=f.patches[key];
+    const place=pos=>site(1,'oats',pos,'lesson',key,true);
+    if(!patch || !patch.id&&patch.at<=f.time){
+      const pos=place(patch?.pos);
+      if(!pos)return [];
+      f.patches[key]=patch={id:'oats',pos,life:Farm.nextId(f)};
+      changed();
+    }else{
+      patch=relocate(f,key,patch,place,changed);
     }
-    if(!patch)return [];
-    const [farmKey,{id:crop,pos,life}]=patch;
-    return [{kind:'farmplant',farmKey,life,pos,name:crops[crop].name,crop}];
+    return patch?.id?[plant(key,patch,crops.oats.name)]:[];
   }
   function populateAnimals(f,region,site,roll,out,changed) {
     const cohort=Object.entries(animals).filter(([,a])=>a.region===region);
@@ -110,7 +122,8 @@ const FarmField = (() => {
     }
     if(page.view==='wild'){
       const patch=f.patches[page.entity.farmKey];
-      if(patch?.id&&patch.life===page.entity.life)return patch;
+      const pos=page.entity.pos;
+      if(patch?.id&&patch.life===page.entity.life&&(!pos||pos[0]===patch.pos[0]&&pos[1]===patch.pos[1]))return patch;
     }
     return null;
   }
@@ -162,10 +175,12 @@ const FarmField = (() => {
       const plant=subject(f,page);
       if(!plant)return 'This plant is no longer ready.';
       const c=crops[plant.id]||ecology.species(plant.id);
-      if((s.sk.harvesting||0)<c.gate)return 'Harvesting '+c.gate+' is required.';
+      if((s.sk.harvesting||0)<c.gate)return 'Foraging '+c.gate+' is required.';
       if(Farm.size(s.farmGoods||{})>95)return 'Make room for both the sample and seeds.';
-      return {op,page,life:plant.life,circle:c.circle,variant:plant.life, label:'Harvest '+c.name,
-        risk:c.poison?`A failed harvest can deal ${c.poison[1]} poison damage (${c.poison[0]*100}% chance). The plant is lost on failure.`:'Your submission resolves this harvest.'};
+      const wild=page.view==='wild';
+      const action=wild?'foraging attempt':'harvest';
+      return {op,page,life:plant.life,circle:c.circle,variant:plant.life, label:(wild?'Forage ':'Harvest ')+c.name,
+        risk:c.poison?`A failed ${action} can deal ${c.poison[1]} poison damage (${c.poison[0]*100}% chance). The plant is lost on failure.`:`Your submission resolves this ${action}.`};
     }
     if(op==='offer')return tameRequest(f,s,page,key);
     if(op==='job'){
@@ -251,6 +266,6 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,populateLessonOats,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
+  return {populate,populateLessonOats,lessonOatsKey,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

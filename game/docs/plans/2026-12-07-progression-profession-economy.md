@@ -2,6 +2,8 @@
 
 Planning evidence for Studies C and D, December 7, 2026. Source reference `1403f182`. All character XP, sponsorship, commissions and advancement-item rates below are proposed. “Hour” means elapsed play including query entry unless explicitly marked foreground. The household clock advances one workday per 12 foreground minutes. Fishing refreshes on the real local calendar date. Those clocks lead to materially different play patterns.
 
+The [expanded-map equal-time comparison](2026-12-08-fishing-progression-study.md#expanded-map-equal-time-comparison) compares the later combined rules, paid sales, operating costs and character XP on matching wall clocks.
+
 ## Profession progression
 
 Use the **difficulty of the completed outcome**. Skill rank enables activities. A 100-rank character collecting oats still earns the oats award. Grant XP after successful resolution, once per concrete outcome. Rewards round to the nearest integer after the family multiplier. No award on partial inputs, authoring SQL in isolation, spoiled materials, missed catches, opening a UI or handing the same goods back and forth.

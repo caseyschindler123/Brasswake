@@ -192,7 +192,7 @@ const DungeonPlansMarsh = {
       ],
       gateName: 'Bearer’s side screen',
       leverName: 'Bearer’s latch',
-      secretName: 'Inspect the company emblem',
+      secretName: 'Inspect the bronze stag',
       cacheName: 'Unmarked grave offering',
       noteName: 'Shieldbearer Orlen’s processional instructions',
       entryName: 'Bearer’s landing',

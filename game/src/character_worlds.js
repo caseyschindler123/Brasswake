@@ -65,9 +65,14 @@ const CharacterWorlds = (() => {
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);
+    if (record(source.fishingWater)) {
+      const cells=Object.entries(source.fishingWater).filter(([cell,expiry])=>
+        /^\d{1,4},\d{1,4}$/.test(cell) && Number.isSafeInteger(expiry) && expiry>0);
+      if(cells.length)world.fishingWater=Object.fromEntries(cells);
+    }
     if (Number.isInteger(source.wv)) world.wv = source.wv;
     for (const key of ['cur','main']) if (Number.isInteger(source[key]) && source[key]>=0 && source[key]<slots && world.slots[source[key]]) world[key] = source[key];
-    if(era===1)for(const [key,value] of Object.entries(source))if(!Object.hasOwn(world,key))world[key]=clone(value);
+    if(era===1)for(const [key,value] of Object.entries(source))if(key!=='fishingWater'&&!Object.hasOwn(world,key))world[key]=clone(value);
     return world;
   }
   function facade(account) {

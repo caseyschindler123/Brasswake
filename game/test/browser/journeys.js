@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,clickWorld,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer}=require('./first-day-helper');
+const {speech,clickWorld,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer,readFirstSql}=require('./first-day-helper');
 
 // Retain action traces, DOM snapshots and named screenshots without
 // encoding gameplay frames throughout a multi-minute real-time journey.
@@ -20,13 +20,13 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await person(page,'odalys',stats);await speech(page,'[data-a=odx][data-n="1"]');
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
-  for(const [i,columns] of [['1','opening'],['2','opening, guard'],['3','*']]){
+  for(const [i,columns] of [['1','name'],['2','name, colour'],['3','*']]){
     await expect(spar.locator('.f-head b')).toContainText(i+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
-    await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+    await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
     await spar.getByRole('button',{name:'Write',exact:true}).click();
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM specimens');
     await spar.getByRole('button',{name:'Run',exact:true}).click();
     await expect(spar.locator('th')).toHaveCount(i==='1'?1:i==='2'?2:3);
     if(i==='1')await screenshot(page,info,'sparring-sql-result');
@@ -39,10 +39,10 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold+25);
   await expect(page.locator('#sql')).toHaveCount(0);
   await page.locator('[data-a=practicepage]').click();
-  await page.getByRole('button',{name:'Write',exact:true}).click();
-  await query(page,'SELECT unit_price FROM items');
+  await readFirstSql(page);
+  await query(page,'SELECT mass FROM specimens');
   await expect(page.locator('#q-out')).toContainText('Not yet');
-  await query(page,'SELECT name FROM items');stats.queries++;
+  await query(page,'SELECT name FROM specimens');stats.queries++;
   await expect(page.locator('#enc')).toContainText('Your first ability');
   expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
   await screenshot(page,info,'safe-first-ability');

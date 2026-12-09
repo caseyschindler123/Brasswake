@@ -58,10 +58,10 @@ async function playerFlow(page, info) {
   await screenshot(page, info, 'sql-result');
   await page.locator('[data-a=lsub][data-s=grimoire]').click();
   await page.locator('[data-a=reviewintro]').click();
-  await expect(page.locator('.manifest')).toContainText('Healing Draught');
+  await expect(page.locator('#sheet table.res').first()).toContainText('Aster');
   await expect(page.locator('#sheet')).toContainText('SELECT chooses columns');
   await expect(page.locator('#sheet .res')).toHaveCount(4);
-  await screenshot(page, info, 'manifest-query-result');
+  await screenshot(page, info, 'odalys-sql-reference');
   await page.locator('#sheet .sheet-x').click();
 
   await page.locator('#view .pclose').click();
@@ -135,6 +135,7 @@ async function playerFlow(page, info) {
   await page.locator('[data-a=worldpick][aria-pressed=true]').click();
   await expect(page.locator('#picker-load [role=status]')).toBeEmpty();
   await page.locator('[data-a="playslot"]').press('Enter');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await expect(page.locator('#title')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
   await page.locator('#hud [data-a=progression]').click();

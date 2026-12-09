@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Cartography = require('../src/cartography');
+const Geography = require('../src/geography');
+const [worldWidth,worldHeight]=Geography.size;
 const Hunts = require('../src/hunt_charts');
 const Dungeons = require('../src/dungeons');
 
@@ -65,8 +67,8 @@ test('walking adds a bounded circle of cells and retains previously charted grou
   assert.equal(Cartography.reveal(mask, 0, 0, 9999), true);
   assert.equal(Cartography.exploredAt(mask, 0, 0), true);
   assert.equal(Cartography.exploredAt(mask, 16, 0), false);
-  assert.equal(Cartography.exploredAt(mask, 767, 1151), false);
-  assert.equal(Cartography.reveal(mask, 768, 300), false);
+  assert.equal(Cartography.exploredAt(mask, worldWidth-1, worldHeight-1), false);
+  assert.equal(Cartography.reveal(mask, worldWidth, 300), false);
   assert.equal(Cartography.reveal(mask, NaN, 300), false);
   assert.equal(Cartography.exploredAt(mask, -1, 0), false);
   assert.equal(Cartography.exploredAt(mask, 160, 300), true);
@@ -75,11 +77,11 @@ test('walking adds a bounded circle of cells and retains previously charted grou
 test('the packed form round-trips edge and sparsely revealed cells', () => {
   const mask = Cartography.createMask();
   assert.equal(Cartography.encode(mask), '');
-  for (const [x, y] of [[0, 0], [360, 600], [767, 1151]]) Cartography.reveal(mask, x, y);
+  for (const [x, y] of [[0, 0], [360, 600], [worldWidth-1, worldHeight-1]]) Cartography.reveal(mask, x, y);
   const packed = Cartography.encode(mask);
   const loaded = Cartography.decode(JSON.parse(JSON.stringify(packed)));
   assert.deepEqual(loaded, mask);
-  assert.equal(Cartography.exploredAt(loaded, 767, 1151), true);
+  assert.equal(Cartography.exploredAt(loaded, worldWidth-1, worldHeight-1), true);
   assert.equal(Cartography.exploredAt(loaded, 767, 0), false);
   assert.equal(Cartography.exploredAt(loaded, 360, 600), true);
   assert.equal(Cartography.exploredAt(loaded, 361, 650), false);
@@ -88,8 +90,8 @@ test('the packed form round-trips edge and sparsely revealed cells', () => {
 test('corrupt and oversize discovery strings cannot reveal terrain or expand slot storage', () => {
   const blank = Cartography.createMask();
   for (const explored of ['B B', 'B\n', '/+', '_'.repeat(blank.length + 1), [], {}]) {
-    const restored = Cartography.normalize({ v: 1, explored, maps: { 1: true }, waypoint: { id: 'town-1' } });
-    assert.deepEqual(restored, { v: 1, explored: '', maps: { 1: true }, waypoint: { id: 'town-1' } });
+    const restored = Cartography.normalize({ v: 2, explored, maps: { 1: true }, waypoint: { id: 'town-1' } });
+    assert.deepEqual(restored, { v: 2, explored: '', maps: { 1: true }, waypoint: { id: 'town-1' } });
     assert.deepEqual(Cartography.decode(explored), blank);
   }
   assert.equal(Cartography.encode(Cartography.decode('BAAA')), 'B');
@@ -105,14 +107,14 @@ test('all five fully explored slots serialize compactly and remain independent',
   for (const state of states) {
     const mask = Cartography.decode(state.explored);
     assert.deepEqual(mask, full);
-    assert.equal(Cartography.exploredAt(mask, 767, 1151), true);
+    assert.equal(Cartography.exploredAt(mask, worldWidth-1, worldHeight-1), true);
   }
   const firstOnly = Cartography.decode(states[0].explored);
   firstOnly.fill(0);
   states[0].explored = Cartography.encode(firstOnly);
   states[0].waypoint = { id: 'town-1' };
   delete states[0].maps[1];
-  assert.equal(Cartography.exploredAt(Cartography.decode(states[1].explored), 767, 1151), true);
+  assert.equal(Cartography.exploredAt(Cartography.decode(states[1].explored), worldWidth-1, worldHeight-1), true);
   assert.equal(Cartography.ownsMap(states[1], 1), true);
   assert.equal(states[1].waypoint, null);
   assert.notEqual(Cartography.create().maps, Cartography.create().maps);
@@ -120,11 +122,11 @@ test('all five fully explored slots serialize compactly and remain independent',
 
 test('normalization accepts only current map booleans and a stable, coordinate-free waypoint', () => {
   const saved = {
-    v: 1, explored: 'BAAA', maps: { 0: true, 1: true, 2: 1, 3: 'true', 8: true, 9: true, '02': true },
+    v: 2, explored: 'BAAA', maps: { 0: true, 1: true, 2: 1, 3: 'true', 8: true, 9: true, '02': true },
     waypoint: { id: 'ferry:tallyport-brackwater:from', x: 25, y: 30, teleport: true }
   };
   const state = Cartography.normalize(saved);
-  assert.deepEqual(state, { v: 1, explored: 'B', maps: { 1: true, 8: true }, waypoint: { id: saved.waypoint.id } });
+  assert.deepEqual(state, { v: 2, explored: 'B', maps: { 1: true, 8: true }, waypoint: { id: saved.waypoint.id } });
   state.maps[1] = false;
   state.waypoint.id = 'town-1';
   assert.equal(saved.maps[1], true);
@@ -137,6 +139,16 @@ test('normalization accepts only current map booleans and a stable, coordinate-f
   assert.equal(Cartography.ownsMap({ v: 1, maps: Object.create({ 1: true }) }, 1), false);
 });
 
+test('old chart discovery follows the revised world and retains the named waypoint',()=>{
+  const [x,y]=Geography.fromTownSurvey(8,0,0);
+  const prior={v:1,explored:'B',maps:{8:true},waypoint:{id:'town8'}};
+  const current=Cartography.normalize(prior);
+  assert.equal(current.v,2);
+  assert.deepEqual(current.maps,prior.maps);
+  assert.deepEqual(current.waypoint,prior.waypoint);
+  assert.ok(Cartography.exploredAt(Cartography.decode(current.explored),x,y));
+  assert.deepEqual(Cartography.normalize(current),current);
+});
 test('regional purchase quotes recheck the shop, gold and ownership after each purchase', () => {
   const state = Cartography.create();
   let wallet = 13200;

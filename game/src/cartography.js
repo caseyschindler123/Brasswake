@@ -1,12 +1,13 @@
 /* Surface exploration and map entitlements, independent of Scene and the economy UI. */
-const Cartography = (() => {
-  const VERSION = 1;
-  const width = 768, height = 1152, cellSize = 4, radius = 14;
+const Cartography = ((geography) => {
+  const VERSION = 2;
+  const [width,height]=geography.size;
+  const cellSize=4,radius=14;
   const cols = width / cellSize, rows = height / cellSize;
   const groups = cols * rows / 6;
   const digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const regionCount = 8, atlasPrice = 30000;
-  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt', 'boatdock', 'sailingsite']);
+  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt', 'boatdock', 'sailingsite', 'waterside']);
   const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
   const inBounds = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x < width && y >= 0 && y < height;
   const validRegion = r => Number.isInteger(r) && r >= 1 && r <= regionCount;
@@ -16,27 +17,41 @@ const Cartography = (() => {
   const create = () => ({ v: VERSION, explored: '', maps: {}, waypoint: null });
   const createMask = () => new Uint8Array(groups);
 
-  function normalizeExplored(saved) {
-    if (typeof saved !== 'string' || saved.length > groups || /[^A-Za-z0-9_-]/.test(saved)) return '';
-    let end = saved.length;
-    while (end && saved[end - 1] === digits[0]) end--;
-    return saved.slice(0, end);
-  }
-
-  function decode(saved) {
-    const mask = createMask(), packed = normalizeExplored(saved);
-    for (let i = 0; i < packed.length; i++) mask[i] = digits.indexOf(packed[i]);
+  function readExplored(saved){
+    if(typeof saved!=='string'||saved.length>groups||/[^A-Za-z0-9_.-]/.test(saved))return null;
+    const mask=createMask();
+    let at=0;
+    for(let i=0;i<saved.length;i++){
+      if(saved[i]!=='.'){
+        if(at===groups)return null;
+        mask[at++]=digits.indexOf(saved[i]);
+        continue;
+      }
+      const close=saved.indexOf(".",i+1),digits36=saved.slice(i+1,close);
+      if(close<0||!/^([1-9a-z][0-9a-z]{0,3})$/.test(digits36))return null;
+      const count=parseInt(digits36,36),value=digits.indexOf(saved[close+1]);
+      if(value<0||count<6||at+count>groups)return null;
+      mask.fill(value,at,at+count);
+      at+=count;i=close+1;
+    }
     return mask;
   }
 
-  function encode(mask) {
-    if (!validMask(mask)) return '';
-    let end = mask.length;
-    while (end && mask[end - 1] === 0) end--;
-    let packed = '';
-    for (let i = 0; i < end; i++) {
-      if (mask[i] >= digits.length) return '';
-      packed += digits[mask[i]];
+  function decode(saved){return readExplored(saved)||createMask();}
+
+  function encode(mask){
+    if(!validMask(mask))return '';
+    let end=mask.length;
+    while(end&&!mask[end-1])end--;
+    let packed="";
+    for(let i=0;i<end;){
+      const ch=digits[mask[i]];
+      if(ch===undefined)return '';
+      let next=i+1;
+      while(next<end&&mask[next]===mask[i])next++;
+      const count=next-i;
+      packed+=count>=6?"."+count.toString(36)+"."+ch:ch.repeat(count);
+      i=next;
     }
     return packed;
   }
@@ -76,17 +91,35 @@ const Cartography = (() => {
   }
 
   function ownsMap(state, r) {
-    const maps = state && state.v === VERSION && state.maps;
+    const maps = state && [1,VERSION].includes(state.v) && state.maps;
     return !!(validRegion(r) && maps && typeof maps === 'object' && !Array.isArray(maps) && own(maps, r) && maps[r] === true);
+  }
+
+  function moveExploration(saved){
+    const oldCols=768/cellSize,oldGroups=oldCols*(1152/cellSize)/6;
+    if(typeof saved!=='string'||saved.length>oldGroups||/[^A-Za-z0-9_-]/.test(saved))return '';
+    const mask=createMask();
+    for(let i=0;i<saved.length;i++){
+      const group=digits.indexOf(saved[i]);
+      for(let bit=0;bit<6;bit++){
+        if(!(group&(1<<bit)))continue;
+        const cell=i*6+bit,sx=(cell%oldCols)*cellSize,sy=Math.floor(cell/oldCols)*cellSize;
+        const [x,y]=geography.fromTownSurvey(geography.surveyedRegion(sx,sy),sx,sy);
+        if(!inBounds(x,y))continue;
+        const to=Math.floor(y/cellSize)*cols+Math.floor(x/cellSize);
+        mask[Math.floor(to/6)]|=1<<(to%6);
+      }
+    }
+    return encode(mask);
   }
 
   function normalize(value) {
     const state = create();
-    if (!value || value.v !== VERSION) return state;
-    state.explored = normalizeExplored(value.explored);
+    if(!value||![1,VERSION].includes(value.v))return state;
+    state.explored=value.v===1?moveExploration(value.explored):encode(decode(value.explored));
     state.waypoint = normalizeWaypoint(value.waypoint);
     for (let r = 1; r <= regionCount; r++) {
-      if (ownsMap(value, r)) state.maps[r] = true;
+      if(ownsMap(value,r))state.maps[r]=true;
     }
     return state;
   }
@@ -123,7 +156,7 @@ const Cartography = (() => {
   }
   const isPublicDestination = dest => validDestination(dest) && publicKinds.has(dest.kind);
   const isPersonalBoatDestination = dest => validDestination(dest) && dest.kind === 'personalboat';
-  const waypointOnly = dest => ['hunt','boatdock','sailingsite'].includes(dest.kind);
+  const waypointOnly = dest => ['hunt','boatdock','sailingsite','waterside'].includes(dest.kind);
 
   function canTravel(state, dest, context) {
     if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || waypointOnly(dest)) return false;
@@ -133,5 +166,5 @@ const Cartography = (() => {
 
   return { VERSION, width, height, cellSize, radius, create, createMask, decode, encode, reveal, exploredAt,
     normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel };
-})();
+})(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined') module.exports = Cartography;

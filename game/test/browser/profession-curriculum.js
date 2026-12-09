@@ -443,7 +443,7 @@ test('profession curriculum · a keeper assigns an Eighth Circle tracking record
 
 function equivalentOuter(task) {
   return 'SELECT o.id FROM ' + task.table + ' o WHERE NOT EXISTS (SELECT 1 FROM ' +
-    task.related + ' d WHERE d.order_id = o.id)';
+    task.related + ' d WHERE d.pattern_id = o.id)';
 }
 
 async function correctOuter(page, task, comment = '') {

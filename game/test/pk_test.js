@@ -32,12 +32,12 @@ for (let i = 0; i < 30000; i++) { const n = 2 + Math.floor(rnd() * 5), st = []; 
   assert.strictEqual(h.stack.reduce((a, b) => a + b, 0), sum, 'chips conserved'); }
 console.log('rules ok');
 // 3. opponents: six seats, 50 big blinds each every hand, button moving round
-const scripted = kind => ({ start() { }, read() { }, move(h) { const L = P.legal(h); if (kind === 'call') return { type: 'call' }; if (kind === 'fold') return { type: L.check ? 'check' : 'fold' }; if (kind === 'jam') return { type: 'raise', amt: L.maxTo };
+const scripted = kind => ({ start() { }, move(h) { const L = P.legal(h); if (kind === 'call') return { type: 'call' }; if (kind === 'fold') return { type: L.check ? 'check' : 'fold' }; if (kind === 'jam') return { type: 'raise', amt: L.maxTo };
   if (kind === 'minraise') return rnd() < .5 ? { type: 'raise', amt: L.minTo } : { type: 'call' }; const x = rnd(); return x < .3 ? { type: 'fold' } : x < .75 ? { type: 'call' } : { type: 'raise', amt: L.minTo + rnd() * (L.maxTo - L.minTo) * .3 }; } });
-const botPlayer = prof => { const b = P.mkBot(prof, 6); return { b, start(h, me) { P.botStart(b, h, me); }, read(h, T) { return P.ask(b, h, T); }, move(h, T) { return P.decide(b, h, T); }, end(h) { P.botEnd(b, h); } }; };
+const botPlayer = prof => { const b = P.mkBot(prof, 6); return { b, start(h, me) { P.botStart(b, h, me); }, move(h, T) { return P.decide(b, h, T); }, end(h) { P.botEnd(b, h); } }; };
 function match(pl, hands) { const n = pl.length, net = new Array(n).fill(0); let tiny = 0, bets = 0;
-  for (let i = 0; i < hands; i++) { const h = P.deal(2, new Array(n).fill(100), i % n), T = P.mkTable(n); pl.forEach((p, k) => p.start(h, k)); let st = -1, c = 0;
-    while (!h.over) { if (h.street !== st) { st = h.street; pl.forEach((p, k) => { if (!h.out[k]) p.read(h, T); }); } const w = h.to, board = h.board.slice(), street = h.street, cur = h.cur, pot = h.pot, m = pl[w].move(h, T), L = P.legal(h);
+  for (let i = 0; i < hands; i++) { const h = P.deal(2, new Array(n).fill(100), i % n), T = P.mkTable(n); pl.forEach((p, k) => p.start(h, k)); let c = 0;
+    while (!h.over) {  const w = h.to, board = h.board.slice(), street = h.street, cur = h.cur, pot = h.pot, m = pl[w].move(h, T), L = P.legal(h);
       const t = m.type === 'raise' && L.canRaise ? 'raise' : m.type === 'fold' && !L.check ? 'fold' : L.check ? 'check' : 'call';
       if (t === 'raise' && pl[w].b) { bets++; if (cur === 0 && street > 0 && m.amt < pot * .3 && m.amt < L.maxTo) tiny++; }
       P.act(h, m.type, m.amt); if (t !== 'fold') P.track(T, h, w, t, board, street); assert(++c < 300, 'hand ends'); }
@@ -48,15 +48,3 @@ for (const k of ['call', 'fold', 'minraise', 'random']) { const r = match([botPl
 for (const r of [1, 3, 5, 8]) { const regs = P.regulars(r), res = match([botPlayer(P.SOLID)].concat(regs.map(botPlayer)), HN); played += HN; tiny += res.tiny; allBets += res.bets; console.log(`room ${r}: sound player ${res.bb100[0].toFixed(0)} bb/100 | ` + regs.map((o, i) => `${o.name} (${o.tag}) ${res.bb100[i + 1].toFixed(0)}`).join(', ')); }
 console.log(`bets under 30% of the pot: ${tiny} of ${allBets}`); assert.strictEqual(tiny, 0);
 console.log('ms per hand', ((Date.now() - t0) / played).toFixed(1));
-// 4. every question an opponent can ask is real SQL that returns the same count as its direct calculation
-require('sql.js')().then(SQL => { let n = 0;
-  for (let i = 0; i < 400; i++) { const h = P.deal(2, [100, 100], i & 1); h.out = [false, false]; h.board = h.full.slice(0, [0, 3, 4, 5][i % 4]); h.street = i % 4;
-    const db = new SQL.Database(); db.exec(`CREATE TABLE your_hand (rank INTEGER, suit TEXT);INSERT INTO your_hand VALUES ${h.hole[0].map(c => `(${P.R(c)},'${P.SUITS[P.SU(c)]}')`).join(',')};` + P.tables(h, 1, 'open', ['a', 'b'], [], 1).script);
-    for (const q of P.QS) { if ((q.pre && h.street) || (q.post && !h.street)) continue; const m = q.mk(h, 1); if (!m) continue; const got = db.exec(P.qText(m))[0].values[0][0]; assert.strictEqual(got, m.f(h.hole[0][0], h.hole[0][1]), P.qText(m)); assert(P.isCount(P.qText(m))); n++; }
-    db.close(); }
-  assert(!P.isCount('SELECT MAX(rank) FROM hands') && !P.isCount('SELECT COUNT(*) * 100 FROM hands') && !P.isCount('SELECT rank FROM hands') && P.isCount('select count(distinct suit) from hands'));
-  // every room's table shape answers a correct read with the true count
-  for (let i = 0; i < 60; i++) { const h = P.deal(2, [100, 100, 100, 100, 100, 100], i % 6), nm = ['You', 'Ann', 'Bo', 'Cy', "D'Arc", 'Eve']; if (i % 2) { P.act(h, 'fold'); } const truth = j => h.hole[j].filter(c => P.R(c) >= 10).length, who = h.out[3] ? 4 : 3;
-    const Q = { open: `select count(*) from hands where player = 'NAME' and rank >= 10`, keyed: `select count(*) from hands h join cards c on c.card_id = h.card_id join seats s on s.seat = h.seat where s.player = 'NAME' and c.rank >= 10`, coded: `select count(*) from hands h join ranks r on r.code = substr(h.card, 1, 1) where h.player = 'NAME' and r.rank >= 10`, logged: `select count(*) from deal_log l join cards c on c.card_id = l.card_id join seats s on s.seat = l.seat where l.hand_no = (select max(hand_no) from deal_log) and s.player = 'NAME' and c.rank >= 10` };
-    for (const g in Q) { const t = P.tables(h, 0, g, nm, [[[1, 5], [1, 9], [2, 30], [2, 44]]], 77), db = new SQL.Database(); db.exec(t.script); assert.strictEqual(db.exec(Q[g].replace('NAME', nm[who].replace("'", "''")))[0].values[0][0], truth(who), g); db.close(); } }
-  console.log('opponent questions ok:', n, 'checked against SQL'); });

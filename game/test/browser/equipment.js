@@ -228,3 +228,96 @@ test('taking rare dye from a body adds a vial and using it spends exactly one',a
   expect(await page.evaluate(()=>({dye:__bw.S.app.dye,quantity:__bw.S.dyes.ember}))).toEqual({dye:'ember',quantity:1});
   await screenshot(page,info,'rare-dye-in-bag');
 });
+
+test('item weights appear before equipping, buying, storing and taking loot', async ({page}, info) => {
+  if (info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
+  const errors = observeErrors(page);
+  await open(page);
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('button',{name:'Grams and kilograms',exact:true}).click();
+  await page.locator('#view [data-t=world]').click();
+  const fixture = await page.evaluate(() => {
+    Dev.resources({gold:100000});
+    const weapon = Dev.grant({weapon:'swords',equip:false});
+    const unknown = {
+      id:'legacy-weight-unknown', name:'Old unmarked keepsake', slot:'relic', rarity:'common', stats:{}, ic:'gem', trophy:true,
+    };
+    __bw.S.inv.push(unknown);
+    __bw.S.tonics = 3;
+    __bw.S.farmGoods = {'seed:oats':7, 'specimen:fish-three-spined-stickleback':1};
+    return {weapon,unknown,weight:'Weight '+ItemMass.formatMg(ItemMass.measureMg({store:'inv',value:weapon}),'metric')};
+  });
+
+  const sheet = page.locator('#sheet');
+  const bag = () => page.locator('#nav [data-t=bag]').click();
+  const close = () => sheet.getByRole('button',{name:'Close',exact:true}).click();
+  await bag();
+  await page.locator('#view [data-a=item][data-id="'+fixture.weapon.id+'"]').click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText(fixture.weight);
+  await expect(sheet.getByRole('button',{name:'Equip',exact:true})).toBeVisible();
+  await screenshot(page,info,'item-weight-gear');
+  await sheet.getByRole('button',{name:'Equip',exact:true}).click();
+  expect(await page.evaluate(()=>__bw.S.eq.weapon)).toBe(fixture.weapon.id);
+  if (await sheet.isVisible()) await close();
+
+  await page.locator('#view [data-a=item][data-id="'+fixture.unknown.id+'"]').click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight unknown');
+  await close();
+  await page.locator('#view [data-a=supply][data-k=tonic]').click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight 750 g total · 250 g each');
+  await screenshot(page,info,'item-weight-supply');
+  await close();
+  await page.locator('#view [data-a=farmbag]').click();
+  await expect(sheet.getByText('Weight 42 g total · 6 g each')).toBeVisible();
+  await expect(sheet.getByText(/Estimated weight .+ g/)).toBeVisible();
+  await close();
+
+  await page.locator('#view [data-t=world]').click();
+  const healer = await page.evaluate(() => {
+    Dev.teleport({region:1});
+    const healer = Scene.ents().find(e=>e.r===1&&e.kind==='healer');
+    if (!healer) return false;
+    __bw.HOST.interact(healer);
+    return true;
+  });
+  expect(healer,'Tallyport healer fixture').toBe(true);
+  const bandages = sheet.locator('li.good').filter({hasText:'Five bandages'});
+  await expect(bandages.locator('[data-item-weight]')).toHaveText('Weight 150 g total · 30 g each');
+  await expect(sheet.locator('li.good').filter({hasText:'Healing Draught'}).locator('[data-item-weight]')).toHaveText('Weight 250 g');
+  await expect(sheet.locator('li.good').filter({hasText:'Bind my wounds'}).locator('[data-item-weight]')).toHaveCount(0);
+  await screenshot(page,info,'item-weight-shop');
+  const before = await page.evaluate(()=>({gold:__bw.S.gold,bandages:__bw.S.bandages}));
+  await bandages.getByRole('button',{name:'3 gold',exact:true}).click();
+  expect(await page.evaluate(()=>({gold:__bw.S.gold,bandages:__bw.S.bandages}))).toEqual({
+    gold:before.gold-3,bandages:before.bandages+5,
+  });
+  await close();
+
+  await page.evaluate(() => {
+    const [x,y]=Scene.pos();
+    const loot={gold:6,mats:{2:2},dyes:{ember:2}};
+    __bw.HOST.interact(Scene.remains(x,y,loot,300,'Item weight loot'));
+  });
+  const dye = sheet.getByRole('button',{name:'Ember glow dye',exact:true});
+  await expect(sheet.getByRole('button',{name:'Gold',exact:true}).locator('[data-item-weight]')).toHaveText('48 g');
+  await expect(sheet.getByRole('button',{name:'Bog Iron',exact:true}).locator('[data-item-weight]')).toHaveText('1.8 kg');
+  await expect(dye).toHaveAccessibleDescription('Weight 130 g total · 65 g each');
+  await screenshot(page,info,'item-weight-loot');
+  await dye.click();
+  expect(await page.evaluate(()=>__bw.S.dyes.ember)).toBe(2);
+  await close();
+
+  await page.evaluate(() => {
+    __bw.S.bank.items.push({id:'bank-legacy-shield',name:'Wooden Shield',slot:'shield',stats:{def:3},ic:'shield_1',rarity:'common'});
+    const banker = Scene.ents().find(e=>e.r===1&&e.kind==='bank');
+    if (banker) __bw.HOST.interact(banker);
+    else __bw.setCE({kind:'bank',name:'Banker',r:1});
+  });
+  if (!await sheet.locator('[data-a=btake]').count()) await page.evaluate(()=>__bw.ACT.bankopen());
+  const row = sheet.locator('li.good').filter({hasText:'Wooden Shield'});
+  await expect(row.locator('[data-item-weight]')).toHaveText('Weight 2.486 kg');
+  await screenshot(page,info,'item-weight-bank');
+  await row.getByRole('button',{name:'Take',exact:true}).click();
+  expect(await page.evaluate(()=>__bw.S.inv.some(it=>it.id==='bank-legacy-shield'))).toBe(true);
+  expect(errors).toEqual([]);
+});

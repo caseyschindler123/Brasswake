@@ -42,9 +42,10 @@
     const [sx,sy]=g.assetShift||[0,0];
     const claims=new Set(), approaches=new Set(), translated=[];
     const own=m.blds.find(b=>b.home?.id===home?.id&&b.home)?.home;
-    for(const {home:h} of m.blds){
-      if(!h)continue;
-      const isOwn=h.id===own?.id;
+    const houses=m.blds.flatMap(b=>b.home?[b.home]:[]);
+    if(restoring&&moving&&home&&!own)houses.push(home);
+    for(const h of houses){
+      const isOwn=h.id===(own||home)?.id;
       if(!isOwn||!house){
         for(const key of Estates.rect(h.x,h.y,h.w,h.h))claims.add(key);
         approaches.add(Estates.cell(h.x+estateDoorOffset(h),h.y+h.h));
@@ -52,7 +53,7 @@
       const [ox,oy]=estatePlotOrigin(h);
       for(const local of Object.keys(farms[h.id]?.tiles||{})){
         const [u,v]=Estates.xy(local),px=ox+u,py=oy+v;
-        if(isOwn&&moving)translated.push({key:Estates.cell(x+u+sx,y+v+sy)});
+        if(isOwn&&moving)translated.push({key:Estates.cell(px+x-h.x+sx,py+y-h.y+sy)});
         else claims.add(Estates.cell(px,py));
       }
       for(const stall of Object.values(h.stalls||{})){
@@ -119,6 +120,49 @@
     return {why:errors[0]?.why||null,errors,cells,entrance,objects:[...objects.values()],
       price:moving?0:base+objects.size*Estates.prices.clearance};
   }
+
+  function shorelineEstateNeedsMove(m,h,x0=h?.x,y0=h?.y) {
+    if(!m.freshwater?.size||!h||!Number.isInteger(h.x)||!Number.isInteger(h.y)||!Number.isInteger(h.w)||!Number.isInteger(h.h))return false;
+    const dx=x0-h.x,dy=y0-h.y;
+    const submerged=(x,y)=>{
+      x+=dx;y+=dy;
+      const i=y*m.w+x;
+      return m.freshwater.has(i)||m.freshwaterLandworks?.has(i)||!!Geography.lakeIslandAt(x,y);
+    };
+    for(let y=h.y-1;y<=h.y+h.h;y++)for(let x=h.x-1;x<=h.x+h.w;x++)
+      if(submerged(x,y))return true;
+    for(const stall of Object.values(h.stalls||{})){
+      for(let y=stall.y;y<=stall.y+3;y++)for(let x=stall.x;x<stall.x+2;x++)if(submerged(x,y))return true;
+    }
+    const [x,y]=estatePlotOrigin(h);
+    return Object.keys(host.farmParcels?.()?.[h.id]?.tiles||{}).some(key=>{
+      const [dx,dy]=Estates.xy(key);
+      return submerged(x+dx,y+dy);
+    });
+  }
+
+  function relocateShorelineEstate(m,h) {
+    const plan=Estates.plan(h.blueprint),blueprint={...plan,w:h.w,h:h.h};
+    const origin=[h.x,h.y], region=h.r||Geography.region(...origin), landmass=Geography.landmass(...origin);
+    let quote;
+    const usable=(x,y)=>{
+      if(Geography.landmass(x,y)!==landmass||shorelineEstateNeedsMove(m,h,x,y))return false;
+      quote=estateFits({kind:'relocate',blueprint,home:h,x,y,assetShift:[0,0]},true);
+      return !quote.why;
+    };
+    const at=shorelineRing(m,origin,(x,y)=>Geography.region(x,y)===region&&usable(x,y))
+      ||shorelineRing(m,origin,usable,260);
+    if(!at)return null;
+    const [dx,dy]=[at[0]-h.x,at[1]-h.y];
+    for(const stall of Object.values(h.stalls||{})){
+      stall.x+=dx;
+      stall.y+=dy;
+    }
+    h.cleared=Object.fromEntries(quote.objects.map(o=>[o.id,{key:o.key,scenery:o.scenery}]));
+    [h.x,h.y]=at;
+    return [origin,[dx,dy]];
+  }
+
   function estateReserveFoundation(m,b) {
     const state=estateMap(m),footprint=state.building;
     const clear=(i,key)=>{

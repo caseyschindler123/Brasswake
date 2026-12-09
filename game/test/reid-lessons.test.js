@@ -78,7 +78,7 @@ test('guided oats expose one real patch without drawing unrelated fields or wild
   const old = {id:'carrot',pos:[40,40],life:Farm.nextId(farm)};
   farm.patches['1:0'] = old;
   let changes=0;
-  const site = () => [350,936];
+  const site = () => [351,902];
   const changed = () => { changes++; };
   const [oats] = field.populateLessonOats(farm,site,changed);
   assert.equal(oats.crop,'oats');
@@ -92,21 +92,48 @@ test('guided oats expose one real patch without drawing unrelated fields or wild
   assert.equal(changes,1);
 });
 
-test('the workshop pattern uses the normal SQL grades and cannot read the town Ledger',async()=>{
+test('the workshop uses neutral sample data and cannot read the town Ledger',async()=>{
   const World=require('../src/world');
   const Engine=require('../src/engine');
   const init=require('sql.js/dist/sql-asm.js');
   Engine.init(await init(),World);
-  const task=Reid.workshopTask({name:'Healing Draught',mats:5},'Salt Crystal');
-  assert.deepEqual(task.pattern.rows,[['Healing Draught','Salt Crystal',5]]);
-  assert.deepEqual(Engine.target(task),{cols:['ingredient','quantity'],rows:[['Salt Crystal',5]]});
-  assert.equal(Engine.grade(task,'SELECT ingredient, quantity FROM workshop_recipe').grade,'correct');
-  assert.equal(Engine.grade(task,'SELECT quantity, ingredient FROM workshop_recipe').grade,'close');
-  assert.equal(Engine.grade(task,'SELECT recipe, quantity FROM workshop_recipe').grade,'wrong');
+  const task=Reid.workshopTask();
+  assert.deepEqual(task.pattern.rows,[['blue','circle',3],['red','square',2]]);
+  assert.deepEqual(Engine.target(task),{cols:['shape','quantity'],rows:[['circle',3],['square',2]]});
+  assert.equal(Engine.grade(task,'SELECT shape, quantity FROM samples').grade,'correct');
+  assert.equal(Engine.grade(task,'SELECT quantity, shape FROM samples').grade,'close');
+  assert.equal(Engine.grade(task,'SELECT colour, quantity FROM samples').grade,'wrong');
   assert.ok(Engine.grade(task,'SELECT name FROM items').err);
-  assert.ok(Engine.grade(task,'DELETE FROM workshop_recipe').err);
-  assert.ok(Engine.runRead('SELECT * FROM workshop_recipe').err);
+  assert.ok(Engine.grade(task,'DELETE FROM samples').err);
+  assert.ok(Engine.runRead('SELECT * FROM samples').err);
   assert.equal(Engine.grade({kind:'read',sql:'SELECT name FROM items'},'SELECT name FROM items').grade,'correct');
+});
+
+test('Reid reacts to each shore-pier landing after its reel and only once across saved characters',()=>{
+  const actor={};
+  Reid.accompany(actor,true);
+  const receipt={castId:'world:actor:cast:4',sequence:4,fid:'f1-pier',at:4000,species:'sand-goby',destination:{access:'shore'}};
+  assert.equal(Reid.reactToLanding(actor,null,5500,1500),null);
+  assert.equal(Reid.reactToLanding(actor,receipt,5499,1500),null);
+  assert.equal(Reid.reactToLanding(actor,{...receipt,destination:{access:'boat'}},5500,1500),null);
+  assert.equal(Reid.reactToLanding(actor,{...receipt,fid:'another-site'},5500,1500),null);
+  assert.equal(Reid.state(actor).caughtAtPier,undefined);
+  assert.equal(Reid.reactToLanding(actor,receipt,5500,1500).length,2);
+  const restored=JSON.parse(JSON.stringify(actor));
+  assert.equal(Reid.reactToLanding(restored,receipt,5501,1500),null);
+  assert.equal(Reid.reactToLanding(restored,{...receipt,castId:'world:actor:cast:3',sequence:3},5501,1500),null);
+  assert.equal(Reid.state(restored).lastPierReaction.castId,receipt.castId);
+  Reid.accompany(restored,false);
+  assert.equal(Reid.reactToLanding(restored,{...receipt,castId:'world:actor:cast:5',sequence:5},5501,1500),null);
+});
+
+test('a restored fishing lesson brings Reid to the pier and preserves a later departure',()=>{
+  const actor={reidLessons:{v:1,active:'fishing',pierHistoryChecked:true}};
+  Reid.captureHistoricPier(actor);
+  assert.equal(Reid.state(actor).atPier,true);
+  Reid.accompany(actor,false);
+  Reid.captureHistoricPier(actor);
+  assert.equal(Reid.state(actor).atPier,false);
 });
 
 test('a beginner can complete unpaid teaching with the household’s Farming jobs exhausted',()=>{

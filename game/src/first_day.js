@@ -1,24 +1,36 @@
-/* A small practice copy of the Marigold's manifest. It never changes the town's records. */
+/* Static SQL examples shared by the deck demonstration and Odalys’s lesson. */
 const FirstDay = (() => {
-  const columns = ['name', 'quantity', 'destination'];
-  const rows = [['Bread', 12, 'Galley'], ['Healing Draught', 4, 'Healer'], ['Rope', 6, 'Harbour']];
-  const script = "CREATE TABLE manifest (name TEXT, quantity INTEGER, destination TEXT); INSERT INTO manifest VALUES ('Bread',12,'Galley'),('Healing Draught',4,'Healer'),('Rope',6,'Harbour');";
-  const tasks = [
-    { ask: 'The cook needs the supply names. Show the name of every supply in manifest.', ret: 'name', sql: 'SELECT name FROM manifest', tip: 'SELECT says which column you want. FROM says which table holds it.', tables: ['manifest'], practice: true },
-    { ask: 'The porter needs the destinations. Show the destination of every supply in manifest.', ret: 'destination', sql: 'SELECT destination FROM manifest', tip: 'Use the same structure. Change the column after SELECT.', tables: ['manifest'], practice: true },
-    { ask: 'Show the name and quantity of every supply in manifest.', ret: 'name, quantity', sql: 'SELECT name, quantity FROM manifest', tip: 'Put a comma between the two column names. Their order determines the result columns.', tables: ['manifest'], practice: true },
-    { ask: 'Show every column for every supply in manifest.', ret: 'all columns', sql: 'SELECT * FROM manifest', tip: 'The star (*) means all columns. It keeps every row.', tables: ['manifest'], practice: true },
-    { ask: 'Now use the harbour records. Show the name of every item in items.', ret: 'name', sql: 'SELECT name FROM items', tip: 'This is the full town Ledger, with more rows. The SELECT/FROM pattern works here too.', tables: ['items'] },
-    { ask: 'Wex needs to contact customers. Show the name and city of every customer in customers.', ret: 'name, city', sql: 'SELECT name, city FROM customers', tip: 'Open Columns if you need a reminder. Choose the two facts Wex asked for.', tables: ['customers'] }
-  ].map(t => Object.assign({ kind: 'read', title: 'Help unload the Marigold', kw: ['SELECT', 'FROM'] }, t));
-  const techniqueRounds = [
-    { ask:'Show the name of every item in items.', ret:'name', sql:'SELECT name FROM items', tables:['items'] },
-    { ask:'Show each customer’s name followed by their city.', ret:'name, city', sql:'SELECT name, city FROM customers', tables:['customers'] },
-    { ask:'Show every vendor name from A to Z.', ret:'name', sql:'SELECT name FROM vendors ORDER BY name',
-      tables:['vendors'], order:[0], kw:['SELECT','FROM','ORDER BY'],
-      model:'SELECT name FROM customers ORDER BY name' }
-  ].map(task => ({ kind:'read', r:1, kw:['SELECT','FROM'], ...task }));
+  const columns = ['name', 'mass', 'colour'];
+  const rows = [['Aster', 12, 'White'], ['Clover', 4, 'Purple'], ['Moss', 6, 'Green']];
+  const script = `CREATE TABLE specimens (name TEXT, mass INTEGER, colour TEXT);
+INSERT INTO specimens VALUES ('Aster',12,'White'),('Clover',4,'Purple'),('Moss',6,'Green');
+CREATE TABLE tiles (name TEXT, colour TEXT);
+INSERT INTO tiles VALUES ('Glaze','Blue'),('Slate','Gray'),('Ochre','Yellow'),('Jade','Green');
+CREATE VIEW forms AS SELECT name, mass AS quantity, colour AS destination FROM specimens;
+CREATE VIEW manifest AS SELECT * FROM forms;
+CREATE VIEW stance_cards AS SELECT name, mass AS reach, colour AS grip FROM specimens;
+CREATE VIEW footwork_cards AS SELECT name, colour AS foot FROM tiles;
+CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM specimens;`;
+  const starter = tasks => tasks.map(task => ({
+    kind:'read', r:1, kw:['SELECT','FROM'], practiceSetup:script, schemaOnly:true,
+    columns:{specimens:columns, tiles:['name','colour']}, ...task
+  }));
+  const tasks = starter([
+    {ask:'Show every name in specimens.', ret:'name', sql:'SELECT name FROM specimens', tables:['specimens']},
+    {ask:'Show the colour of every specimen.', ret:'colour', sql:'SELECT colour FROM specimens', tables:['specimens'],
+      tip:'Use SELECT to choose colour, then use FROM to name the specimens table.'},
+    {ask:'Show the name and mass of every specimen.', ret:'name, mass', sql:'SELECT name, mass FROM specimens', tables:['specimens']},
+    {ask:'Show every column in specimens.', ret:'all columns', sql:'SELECT * FROM specimens', tables:['specimens']},
+    {ask:'Show every name in tiles.', ret:'name', sql:'SELECT name FROM tiles', tables:['tiles']},
+    {ask:'Show the name and colour of every tile.', ret:'name, colour', sql:'SELECT name, colour FROM tiles', tables:['tiles']}
+  ]);
+  const techniqueRounds = [tasks[0], tasks[5], {...tasks[0],
+    ask:'Show every name in specimens from A to Z.', sql:'SELECT name FROM specimens ORDER BY name',
+    order:[0], kw:['SELECT','FROM','ORDER BY'], model:'SELECT name FROM tiles ORDER BY name'
+  }];
+  const deckTask = tasks[0];
   const techniqueRound = wins => techniqueRounds[wins] || null;
+  const dummyTask = () => techniqueRound(0);
 
   function grade(db, task, sql, engine) {
     const got = db.read(sql), want = db.read(task.sql);
@@ -30,6 +42,6 @@ const FirstDay = (() => {
     if (Array.isArray(line)) return line.map(String).filter(Boolean);
     return String(line).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   }
-  return { columns, rows, script, tasks, techniqueRound, grade, dialogue };
+  return { columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

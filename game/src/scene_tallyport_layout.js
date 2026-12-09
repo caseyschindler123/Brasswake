@@ -158,6 +158,7 @@
   function rebuildTallyport(m){
     const slots=['bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable','house','cottage','house','cottage','warehouse','warehouse','shop'];
     const used=new Set();
+    const tile=(x,y)=>Geography.fromTownSurvey(1,x,y);
     const assignments=TallyportPlan.buildings.map(spec=>{
       const slot=slots[spec.id-1];
       const eligible=b=>b.r===1&&b.slot===slot&&!used.has(b);
@@ -174,8 +175,10 @@
       if(fixtureKinds[e.kind]){
         fixtureActors.push(e);continue;
       }
-      const a=assignments.find(({b})=>e.venueId===b.plan.id||b.cartographer&&['cartographer','regionchart'].includes(e.kind));
-      if(a)a.staff.push([e,[e.x-a.oldX,e.y-a.oldY]]);
+      const contact=e.kind==="npc"&&({1:{parcel:2,at:[3,3]},2:{parcel:4,at:[9,3]}})[e.i];
+      const a=assignments.find(({b,spec})=>contact?spec.id===contact.parcel:
+        e.venueId===b.plan.id||b.cartographer&&["cartographer","regionchart"].includes(e.kind));
+      if(a)a.staff.push([e,contact?contact.at:[e.x-a.oldX,e.y-a.oldY]]);
     }
     for(const e of [...assignments.flatMap(a=>a.staff.map(([e])=>e)),...fixtureActors]){
       const i=e.y*m.w+e.x;if(m.occ.get(i)===e)m.occ.delete(i);
@@ -187,7 +190,7 @@
       claim(x,y);measuredStamp(m,x,y,0);m.townPublic[i]=0;
     };
     measuredCells(...TallyportPlan.core,ground);
-    for(const [dx,dy,ex,ey] of [...townPlans[1].courts,...townPlans[1].lanes])measuredCells(320+dx,930+dy,ex-dx+1,ey-dy+1,ground);
+    for(const [dx,dy,ex,ey] of [...townPlans[1].courts,...townPlans[1].lanes])measuredCells(TOWN[1][0]+dx,TOWN[1][1]+dy,ex-dx+1,ey-dy+1,ground);
     for(const {b} of assignments)measuredCells(b.x,b.y,b.w,b.h,ground);
     const publicCell=(x,y,t,s)=>{claim(x,y);measuredStamp(m,x,y,t,s);m.townPublic[y*m.w+x]=1;};
     for(const [,x,y,w,h,kind] of TallyportPlan.roads){
@@ -238,12 +241,14 @@
       measuredSiting(m,e,f.slice(1));delete e.venueId;
       if(e.kind==='bench')e.measuredFitting='workbench';
     }
-    m.props.push({kind:'stall',x:313,y:933,r:1,solid:0,measuredBox:[313,933,1,1]},{kind:'f1_bench',x:321,y:934,r:1,solid:1,measuredBox:[321,934,2,1]});
-    for(let x=321;x<=322;x++)m.solid[934*m.w+x]=1;
+    const [sx,sy]=tile(313,933),[bx,by]=tile(321,934);
+    m.props.push({kind:"stall",x:sx,y:sy,r:1,solid:0,measuredBox:[sx,sy,1,1]},
+      {kind:"f1_bench",x:bx,y:by,r:1,solid:1,measuredBox:[bx,by,2,1]});
+    for(let x=bx;x<=bx+1;x++)m.solid[by*m.w+x]=1;
     for(const {b,staff} of assignments)measuredStaff(m,b,staff,measuredProtected(m,b));
     // Odalys meets townsfolk on Quay Street, near the guildhall.
     const odalys=m.ents.find(e=>e.r===1&&e.kind==='npc'&&e.i===0);
-    const quay=[[312,930],[312,931],[313,930]].find(([x,y])=>{
+    const quay=[[312,930],[312,931],[313,930]].map(p=>tile(...p)).find(([x,y])=>{
       const i=y*m.w+x;
       return m.townPublic[i]&&!m.solid[i]&&!m.occ.has(i)&&!m.landmarkCells.has(i);
     });
@@ -282,13 +287,17 @@
       }
     };
     const nursery=fixtures.find(([name])=>name==='Town nursery').slice(1);
-    placeLessonActor(nursery,{kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'});
+    const reid=placeLessonActor(nursery,{kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'});
+    if(reid){
+      reid.lessonHome=[reid.x,reid.y];
+      m.reidLessonActor=reid;
+    }
     const dock=m.spots.dock;
     if(dock){
       placeLessonActor(dock,{kind:'reidtamsin',lessonRole:'tamsin',solid:0,name:'Tamsin',sub:'Deckhand, the Marigold'},true);
     }
     // Keep the cat on the public quay, clear of the boarding contact on the north apron.
-    placeLessonActor([296,940],{kind:'fieldcat',lessonRole:'dockcat',species:'a11',life:1,
+    placeLessonActor(tile(296,940),{kind:'fieldcat',lessonRole:'dockcat',species:'a11',life:1,
       name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'});
     const workshop=assignments.find(({spec})=>spec.id===7)?.b;
     if(workshop){

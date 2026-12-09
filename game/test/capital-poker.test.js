@@ -19,11 +19,12 @@ test('a restored account retains the owning player, cards, typed bot ranges and 
   const seats=Capital.tables(run)[0],h=Capital.deal(run,seats),T=Poker.mkTable(h.n);
   T.pub[0][113]=.125;
   const bot=Poker.mkBot(Capital.profile(1),6);
-  bot.f[1][251]=0;run.hand=Capital.pack({h,T,bot});
+  run.hand=Capital.pack({h,T,bot,readSt:1,reads:[{st:1,grade:'correct',tell:'A player matched the wager.'}]});
   const restored=Worlds.normalize(JSON.parse(JSON.stringify(a))).capitalPoker.run;
   assert.equal(restored.owner,run.owner);
   const frame=Capital.unpack(restored.hand);
   assert.deepEqual(frame.h,h);assert.deepEqual(frame.T,T);assert.deepEqual(frame.bot,bot);
+  assert.equal(frame.readSt,1);assert.equal(frame.reads[0].tell,'A player matched the wager.');
   assert.equal(Capital.random(restored,()=>Capital.random({seed:1},()=>1)),1);
   assert.deepEqual(Capital.deal(restored,seats),Capital.deal(run,seats));
 });

@@ -200,12 +200,12 @@ test('each floor seal and the deep boss are required for one daily vault payment
   }
 });
 
-test('only the main character can recover a lost table after the keeper falls', () => {
+test('only the main character can recover a travel note after the keeper falls', () => {
   const h = harness({ r: 3 });
   h.game.enter(3); h.stairs(1);
   const table = h.by(e => e.kind === 'ltable');
   h.game.table(table);
-  assert.match(h.lastDialog(), /keeper guards/i);
+  assert.match(h.lastDialog(), /keeper stands between/i);
   assert.deepEqual(h.calls.tables, []);
   h.game.victory(h.by(e => e.kind === 'keeper'));
   h.supporting();

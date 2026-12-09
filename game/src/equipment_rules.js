@@ -227,6 +227,19 @@ const EquipmentRules = (() => {
     return RARITIES[Math.max(grade, ENCHANT_RARITY[magic?.level || 0], finish, materialGrade)];
   }
 
+  function fishingEnchantment(item, danger, random, magic) {
+    if (magic) {
+      const id = item.slot === 'weapon' ? (item.w === 'magery' ? 'focus' : 'precision')
+        : (unit(random) < .5 ? 'vitality' : 'protection');
+      return { id, level:1 };
+    }
+    const rolled = rollEnchantment(item, danger, 0, random);
+    if (!rolled) return null;
+    const grade = RARITIES.indexOf(item.rarity);
+    const max = ENCHANT_RARITY.findLastIndex(value => value <= grade);
+    return { id:rolled.id, level:Math.min(rolled.level, max) };
+  }
+
   function decorate(item, options = {}) {
     if (!PHYSICAL(item) || item.equipment?.v === VERSION) return item;
     const { random = Math.random, source = 'loot' } = options;
@@ -240,7 +253,8 @@ const EquipmentRules = (() => {
       equipment: {
         v: VERSION, material: chosen.id, quality, base: statsOf(item.stats), legacy: {},
         baseName: options.baseName || item.name, baseRarity: item.rarity,
-        enchantment: source === 'loot' ? rollEnchantment(item, danger, luck, random) : null,
+        enchantment: source === 'loot' ? rollEnchantment(item, danger, luck, random) :
+          source === 'fishing' ? fishingEnchantment(item, danger, random, options.fishingMagic) : null,
       },
     };
     return { ...next, name: name(next), rarity: rarity(next), stats: { ...item.stats, ...breakdown(next).total } };

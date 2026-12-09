@@ -70,6 +70,18 @@ test('long play retains a single landing cursor and still confirms a newly encou
   assert.equal(Object.keys(actor.fieldJournal.sources).length,2);
 });
 
+test('Reid’s exterior oat patch confirms once per life and retains the original heat cell',()=>{
+  const actor={};
+  const oats={kind:'seen',book:'plants',id:'plant.oats',source:'farm:1:reid-oats',generation:9,site};
+  assert.equal(FieldJournal.record(actor,oats).firstConfirmation,true);
+  const loaded=JSON.parse(JSON.stringify(actor));
+  const moved={...oats,site:{...site,x:351,y:902}};
+  assert.equal(FieldJournal.record(loaded,moved).changed,false);
+  assert.equal(FieldJournal.page(loaded,'plants','plant.oats').cells[0].x,192);
+  assert.equal(FieldJournal.record(loaded,{...moved,generation:10}).changed,true);
+  assert.equal(FieldJournal.page(loaded,'plants','plant.oats').total,2);
+});
+
 test('partial journal and historical fish rows cannot create false map marks',()=>{
   const slot={fishlog:{'Harbor Sprat':4,'Dock Perch':-5,'Sea Bass':'2'},
     fieldJournal:{v:1,pages:{'fishing:fish.harbor-sprat':{reports:{},cells:{corrupt:{x:'100'}},total:null}},sources:[]}};
@@ -151,4 +163,44 @@ test('every town has a distinct set of catalog-backed leads',()=>{
     assert.ok(hints.length>=3);
     for(const {entry} of hints)assert.ok((entry.regions||[entry.region]).includes(region),entry.name);
   }
+});
+
+test('expanded fishing guide maps all 66 aliases and keeps only genuine locations after legacy normalization',()=>{
+  const ecology=require('../src/outdoor_ecology');
+  const fishing=require('../src/fishing_catalog');
+  FieldJournal.installEcology(ecology);
+  FieldJournal.installFishing(fishing);
+  assert.equal(FieldJournal.entries('fishing').length,66);
+  for(const row of fishing.species) {
+    const canonical=FieldJournal.speciesId('fishing',row.id);
+    assert.equal(FieldJournal.fishId(row.name),canonical);
+    const entry=FieldJournal.species('fishing',canonical);
+    assert.equal(entry.sqlCircle,row.sqlCircle);
+    assert.equal(entry.gate,row.gate);
+    assert.deepEqual(entry.waterHabitats,row.grounds);
+  }
+  assert.equal(FieldJournal.fishId("SCHOLAR'S STURGEON"),'fish.scholars-sturgeon');
+  assert.equal(FieldJournal.species('fishing','fish.harbor-sprat').sqlCircle,0);
+  assert.equal(FieldJournal.species('fishing','fish.north-atlantic-swordfish').sqlCircle,8);
+  const actor={fishlog:{'Sand Goby':4,"Scholar's Sturgeon":3},
+    fieldJournal:{v:1,historical:{},pages:{
+      'fishing:fish.sand-goby':{reports:['local-guide'],cells:{
+        'world:1:192:792':{space:'world',region:1,x:192,y:792,count:1},
+      },total:1}},sources:{landed:19}}};
+  const save=CharacterWorlds.fresh();
+  save.worlds[0].slots[0]=actor;
+  const normalized=CharacterWorlds.normalize(JSON.parse(JSON.stringify(save))).worlds[0].slots[0];
+  const old=FieldJournal.page(normalized,'fishing','fish.sand-goby');
+  assert.equal(old.total,4);
+  assert.equal(old.historical,3);
+  assert.deepEqual(old.reports,['local-guide']);
+  assert.equal(old.cells.length,1);
+  assert.equal(old.cells[0].count,1);
+  assert.equal(FieldJournal.page(normalized,'fishing','fish.scholars-sturgeon').historical,3);
+  const marlin={book:'fishing',id:'fish-atlantic-blue-marlin',kind:'landed',source:'west-shelf',generation:20,site};
+  assert.equal(FieldJournal.record(normalized,marlin).firstConfirmation,true);
+  assert.equal(FieldJournal.record(normalized,marlin).changed,false);
+  const reopened=JSON.parse(JSON.stringify(normalized));
+  assert.equal(FieldJournal.page(reopened,'fishing','fish-atlantic-blue-marlin').total,1);
+  assert.equal(FieldJournal.page(reopened,'fishing','fish.sand-goby').total,4);
 });

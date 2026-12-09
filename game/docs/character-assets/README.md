@@ -11,6 +11,10 @@ Use this register when planning, generating, fitting, packing, changing or revie
 | Mounts and color | [Horse breeds, tack, rider and ground contact](mount.md) · [Material finishes](finish.md) · [Cloth dyes and hair colors](dye.md) |
 | Technical evidence | [Measurement files](measurements/) · [Source revisions and hashes](sources.md) |
 
+### Still Hand Circle masters
+
+The local Still Hand build assigns the existing [Travelling Robe](gear.md#travelling-robe) fit to Odalys Brine, Ilse Fenn, Maud Tallow, Tobin Ash, Brannoch Reeve, Nym Sable, Maren Holt and Bryn Okoro. Their named body profiles, hairstyles, skin tones and cloth palettes carry over. The independent dojo masters retain their existing outfits. Published named portraits remain in their original records. Review evidence for the changed gameplay combinations is pending.
+
 ## Which fit to use
 
 | Surface | Measurements and consumer |

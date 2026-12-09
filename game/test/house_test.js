@@ -17,9 +17,35 @@ function play(ramp, rounds) { const sh = H.newShoe(); let net = 0, wag = 0; for 
 const flat = play(false, 600000), cnt = play(true, 600000);
 console.log(`blackjack: flat bet ${(100 * flat.perUnit).toFixed(2)}% of each bet; counting with a 1-to-10 spread ${(100 * cnt.perUnit).toFixed(2)}% of money bet, ${cnt.perRound.toFixed(3)} gold a round at a base bet of 2`);
 assert(flat.perUnit < 0 && flat.perUnit > -.03);
-require('sql.js')().then(SQL => { const sh = H.newShoe(); for (let i = 0; i < 9; i++) { const g = H.bjDeal(sh, 1); while (!g.over) H.bjAct(sh, g, basic(g.me, g.dl[0])); }
-  let rc = 0; for (const c of sh.seen) { const p = H.pts(c); rc += p <= 6 ? 1 : p >= 10 ? -1 : 0; }
-  const Q = { open: 'SELECT SUM(CASE WHEN points <= 6 THEN 1 WHEN points >= 10 THEN -1 ELSE 0 END) FROM seen', keyed: 'SELECT SUM(CASE WHEN c.points <= 6 THEN 1 WHEN c.points >= 10 THEN -1 ELSE 0 END) FROM seen s JOIN cards c ON c.card_id = s.card_id', logged: 'SELECT SUM(CASE WHEN c.points <= 6 THEN 1 WHEN c.points >= 10 THEN -1 ELSE 0 END) FROM shoe_log s JOIN cards c ON c.card_id = s.card_id WHERE s.shoe_no = (SELECT MAX(shoe_no) FROM shoe_log)' };
-  for (const g in Q) { const db = new SQL.Database(); db.exec(H.bjTables(sh, g, [[1, 2, 3], [4, 5]]).script); assert.strictEqual(db.exec(Q[g])[0].values[0][0], rc, g); db.close(); }
+require('sql.js')().then(SQL => {
+  const card = rank => (rank-2)*4;
+  const shoe = {cards:Array(34).fill(card(8)).concat([card(14),card(7),card(3),card(2)]), seen:[], no:1};
+  const hand = H.bjDeal(shoe, 2);
+  assert.equal(hand.over,false);
+  assert.deepEqual(H.bjObservedCount(shoe),{shoe:1,seen:3,count:2});
+  assert(!shoe.seen.includes(card(14)));
+  H.bjAct(shoe,hand,'stand');
+  assert.deepEqual(H.bjObservedCount(shoe),{shoe:1,seen:4,count:1});
+  assert.equal(hand.net,-2);
+  H.bjAct(shoe,hand,'hit');
+  assert.equal(shoe.seen.length,4);
+  shoe.cards.length=29;
+  H.bjDeal(shoe,2);
+  assert.equal(shoe.no,2);
+  assert.equal(shoe.fresh,true);
+  assert(H.bjObservedCount(shoe).seen<=4);
+
+  const Engine = require('../src/engine.js');
+  Engine.init(SQL,require('../src/world.js'));
+  for (const guard of ['open','keyed','logged']) {
+    const task=H.bjForm(guard), before=H.bjObservedCount(shoe);
+    assert(H.bjGrade(task,task.sql,Engine).ok);
+    const equivalent=task.sql.replace('points <= 6','points BETWEEN 2 AND 6');
+    assert(H.bjGrade(task,equivalent,Engine).ok);
+    assert(H.bjGrade(task,'SELECT FROM',Engine).err);
+    assert(H.bjGrade(task,'SELECT * FROM seen',Engine).err);
+    assert(!H.bjGrade(task,'SELECT 2',Engine).ok);
+    assert.deepEqual(H.bjObservedCount(shoe),before);
+  }
   const F = H.flaw(2, 'x'), db = new SQL.Database(); db.exec(H.wheelTables(F).script); const best = db.exec('SELECT book, COUNT(*) n FROM spins GROUP BY book ORDER BY n DESC')[0].values; assert(best.length === 4); const F2 = H.flaw(7, 'x'), db2 = new SQL.Database(); db2.exec(H.wheelTables(F2).script); assert.strictEqual(db2.exec(`SELECT COUNT(*) FROM wheel WHERE ${F2.sql}`)[0].values[0][0], F2.hot.length);
   console.log('house tables ok'); });

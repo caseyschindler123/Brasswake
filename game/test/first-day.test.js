@@ -7,10 +7,11 @@ globalThis.World = World;
 const Engine = require('../src/engine');
 const init = require('../node_modules/sql.js/dist/sql-asm');
 
-test('manifest practice accepts equivalent queries and cannot mutate the records', async () => {
+test('the first lesson accepts the current table and earlier drafts, and rejects writes', async () => {
   Engine.init(await init(), World);
   const db = Engine.scratch(FirstDay.script);
-  assert.equal(FirstDay.grade(db, FirstDay.tasks[0], '/* supply names */ select m.name from manifest m;', Engine).ok, true);
+  assert.equal(FirstDay.grade(db, FirstDay.tasks[0], 'SELECT name FROM specimens', Engine).ok, true);
+  assert.equal(FirstDay.grade(db, FirstDay.tasks[0], '/* saved draft */ select m.name from manifest m;', Engine).ok, true);
   assert.equal(FirstDay.grade(db, FirstDay.tasks[0], 'SELECT quantity FROM manifest', Engine).ok, false);
   assert.equal(FirstDay.grade(db,FirstDay.tasks[0],'WITH supplies AS (SELECT name FROM manifest) SELECT name FROM supplies',Engine).ok,true);
   assert.ok(db.read('DELETE FROM manifest').err);
@@ -38,12 +39,12 @@ test('required dojo rounds use one column, two columns, and one simple sort', as
   Engine.init(await init(),World);
   const rounds = [0,1,2].map(FirstDay.techniqueRound);
   assert.deepEqual(rounds.map(t=>t.sql),[
-    'SELECT name FROM items',
-    'SELECT name, city FROM customers',
-    'SELECT name FROM vendors ORDER BY name'
+    'SELECT name FROM specimens',
+    'SELECT name, colour FROM tiles',
+    'SELECT name FROM specimens ORDER BY name'
   ]);
   for (const t of rounds) assert.equal(Engine.grade(t,t.sql).ok,true);
-  assert.equal(Engine.grade(rounds[2],'SELECT name FROM vendors ORDER BY name DESC').ok,false);
+  assert.equal(Engine.grade(rounds[2],'SELECT name FROM specimens ORDER BY name DESC').ok,false);
   assert.equal(Engine.grade(rounds[2],rounds[2].model).ok,false);
   assert.equal(FirstDay.techniqueRound(3),null);
 });

@@ -120,9 +120,14 @@ const TerrainEdges=(()=>{
   }
   function paint(m,g,x0,y0,count,size,wall,projected=false){
     if(m.dungeon||m.hall||m.venue||m.ship)return;
-    const at=(x,y)=>x>=0&&x<m.w&&y>=0&&y<m.h?m.t[y*m.w+x]:-1;
+    const leaves=m.marketDrawbridge?.cells;
+    const at=(x,y)=>{
+      if(x<0||x>=m.w||y<0||y>=m.h)return -1;
+      const i=y*m.w+x;
+      return leaves?.has(i)||m.steppedBridgeWater?.has(i)?4:m.t[i];
+    };
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
-      const i=y*m.w+x,tile=m.t[i];if(tile!==3&&tile!==6)continue;
+      const i=y*m.w+x,tile=at(x,y);if(tile!==3&&tile!==6)continue;
       if(m.venueRoofs?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
       if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall,projected);
@@ -211,15 +216,49 @@ const TerrainEdges=(()=>{
     return false;
   }
 
-  function paintShore(m,g,x0,y0,count,size,pattern){
+
+  function paintShore(m,g,x0,y0,count,size,pattern,weight=null){
     const scale=4, pixels=count*size;
     paintMask(g,x0,y0,count,size,scale,
-      (x,y)=>WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale),
+      (x,y)=>{
+        const sx=x0-1+(x+.5)/scale, sy=y0-1+(y+.5)/scale;
+        return WaterDepth.sample(m.shoreField,m.w,m.h,sx,sy)*(weight?weight(sx,sy):1);
+      },
       layer=>{
         layer.fillStyle=pattern;
         layer.fillRect(x0*size,y0*size,pixels,pixels);
       });
   }
+
+  function inlandBankIntersects(m,x0,y0,count){
+    const banks=m.inlandBanks;
+    if(!banks?.size)return false;
+    for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)
+      for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++)
+        if(banks.has(y*m.w+x))return true;
+    return false;
+  }
+
+  function paintInlandBanks(m,g,x0,y0,count,size,scale,contour){
+    const banks=m.inlandBanks,pixels=count*size;
+    paintMask(g,x0,y0,count,size,scale,(x,y)=>{
+      const level=contour(x,y);
+      if(level<=-.06||level>=.38)return 0;
+      const wx=x0-1+(x+.5)/scale,wy=y0-1+(y+.5)/scale;
+      const u=Math.floor(wx),v=Math.floor(wy),at=v*m.w+u;
+      if(v<1||v>=m.h-1||u<1||u>=m.w-1)return 0;
+      if(!banks.has(at)&&!(m.t[at]===4&&
+        (banks.has(at-1)||banks.has(at+1)||banks.has(at-m.w)||banks.has(at+m.w))))return 0;
+      const variance=(Math.sin(wx*2.7+wy*1.9)+Math.sin(wx*6.1-wy*4.3))*.035;
+      const outer=Math.max(0,Math.min(1,(.27+variance-level)/.24));
+      const waterEdge=Math.min(1,(level+.06)/.08);
+      return Math.round(170*waterEdge*outer);
+    },layer=>{
+      layer.fillStyle='#625440';
+      layer.fillRect(x0*size,y0*size,pixels,pixels);
+    });
+  }
+
   function paintDeckWater(m,g,x0,y0,count,size){
     const cells=m.regionalWaterUnder;
     if(!cells?.size)return;
@@ -246,6 +285,6 @@ const TerrainEdges=(()=>{
         if(m.t[y*m.w+x]!==4)dry.push([x,y]);
     return dry;
   }
-  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,paintDeckWater,dryOverlaps};
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,inlandBankIntersects,paintInlandBanks,paintDeckWater,dryOverlaps};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

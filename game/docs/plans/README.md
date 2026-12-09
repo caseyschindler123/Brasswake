@@ -4,7 +4,7 @@ Each dated file records its own scope, status, and evidence. Use the status at t
 
 ## Level-based progression and human combat
 
-- [Verified December 8 release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
+- The [verified December 8 release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat) replaced use-based skill and attribute gains with levels and point allocation. Earlier skill-growth plans record their original test rules and balance targets. [Current character rules](../02_GAMEPLAY.md#4-characters-skills-and-paths)
 - [Character progression and Studies A–F](2026-12-07-character-progression-and-sql-curriculum.md), [per-level table](2026-12-07-progression-level-table.md) and [SQL curriculum and Ledger](2026-12-07-progression-sql-curriculum.md)
 - [Illustrated human actions](2026-12-07-illustrated-human-combat.md) and [ambient dojo partner contact](2026-12-07-ambient-dojo-contact.md)
 - The [Marigold timber-side follow-up](../RELEASE_HISTORY.md#marigold-timber-sides) follows the original [First Steps boarding work](2026-12-06-first-steps-marigold.md).

@@ -196,8 +196,8 @@ test('death protects insured and blessed gear and dropped equipment can be recov
 test('fishing, dungeon keys and chest, and dojo practice remain playable', async ({ page }, info) => {
   test.setTimeout(150000);
   const errors = observeErrors(page), f = await game(page);
-  await openPierFishing(f);
-  await expect(f.locator('#sheet [data-a=reidissue]')).toBeVisible();
+  await f.evaluate(()=>{const pier=Scene.find(e=>e.fid==='f1-pier');Scene.hop(...pier.castAt);});
+  await expect(f.getByRole('button',{name:'End of the pier',exact:true})).toHaveCount(0);
   await expect(f.locator('#sheet [data-a=cast]')).toHaveCount(0);
   const rejected=await f.evaluate(()=>{
     const before=JSON.stringify(__bw.S.fishd);
@@ -207,7 +207,9 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   expect(rejected).toEqual({opened:false,spent:false});
   await expect(f.locator('#enc')).toBeHidden();
   await prepareFishingRod(f);
-  await coach(f); await f.locator('[data-a=cast]').first().click();
+  await coach(f);
+  await openPierFishing(f);
+  await f.locator('[data-a=cast]').first().click();
   await run(f, await f.evaluate(() => __bw.FI.task.sql));
   await expect(f.locator('#enc')).toContainText('3 casts left here');
   const color = await f.locator('.pk-dock [data-a=fileave]').evaluate(el => getComputedStyle(el).color);
@@ -264,7 +266,72 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   expect(errors).toEqual([]);
 });
 
-test('poker accepts a commented count without wasting the read', async ({ page }, info) => {
+test('blackjack grades the count query without reading the shoe or changing the wager', async ({page},info) => {
+  test.setTimeout(130000);
+  const errors=observeErrors(page), f=await game(page);
+  await f.evaluate(() => {
+    House.seed(() => .2);
+    window.__bwFast=true;
+    __bw.S.gold=500;
+    __bw.save();
+    __bw.SH.casino({kind:'casino',r:1,name:'Card room'});
+  });
+  await f.getByRole('button',{name:'Deal',exact:true}).click();
+  await coach(f);
+  const bet=f.getByRole('button',{name:'Bet 2',exact:true});
+  const count=f.getByRole('button',{name:'Count shown cards',exact:true});
+  const read=f.locator('[data-bj-observed]');
+  const wallet=()=>f.evaluate(()=>__bw.S.gold);
+  await bet.click();
+  await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(1);
+  await expect(count).toHaveCount(0);
+  await expect(f.locator('#enc #sql')).toHaveCount(0);
+  await f.getByRole('button',{name:'Stand',exact:true}).click();
+  await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(0);
+  expect(await wallet()).toBe(498);
+  await count.click();
+  await expect(f.locator('#enc .fi-ask')).toContainText('sample cards');
+  await expect(f.locator('#enc .fi-ask')).toBeInViewport();
+  await expect(f.getByRole('button',{name:'‹ Back',exact:true})).toBeVisible();
+  await expect(f.getByRole('region',{name:'Tables and columns'})).toContainText('card_notes');
+  await f.getByRole('button',{name:'Commands',exact:true}).click();
+  await expect(f.locator('#kb [data-ins="SUM("]').first()).toBeVisible();
+  await f.getByRole('button',{name:'Tables',exact:true}).click();
+  if(info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
+  await screenshot(page,info,'blackjack-counting-form');
+  await run(f,'SELECT FROM');
+  await expect(f.locator('#enc [role=alert]')).toBeInViewport();
+  await expect(f.locator('#enc #sql')).toHaveValue('SELECT FROM');
+  await expect(read).toHaveCount(0);
+  await run(f,'SELECT * FROM seen');
+  await expect(f.locator('#enc [role=alert]')).toContainText(/no such table/i);
+  await run(f,'SELECT 2');
+  await expect(f.locator('#enc [role=alert]')).toContainText('second sample');
+  expect(await wallet()).toBe(498);
+  await run(f,'SELECT COUNT(CASE WHEN points BETWEEN 2 AND 6 THEN 1 END) - COUNT(CASE WHEN points >= 10 THEN 1 END) FROM card_notes');
+  await expect(read).toContainText('Running count -3');
+  await expect(read).toContainText('6 cards shown');
+  await f.getByRole('button',{name:'Use my count query again',exact:true}).click();
+  await expect(read).toContainText('Running count -3');
+  expect(await wallet()).toBe(498);
+  await bet.click();
+  await expect(read).toHaveCount(0);
+  const goldBeforeReload=await wallet();
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await expect.poll(()=>page.evaluate(()=>__bw.S.gold)).toBe(goldBeforeReload);
+  await page.waitForFunction(()=>document.querySelector('#title').hidden, null, {timeout:45000});
+  await page.evaluate(()=>__bw.SH.casino({kind:'casino',r:1,name:'Card room'}));
+  await page.getByRole('button',{name:'Deal',exact:true}).click();
+  await coach(page);
+  await expect(page.locator('#enc .pk-seat')).toHaveCount(0);
+  await expect(page.locator('[data-bj-observed]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Count shown cards',exact:true})).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('poker grades a commented rehearsal and keeps private cards outside SQL', async ({ page }, info) => {
   const errors = observeErrors(page), f = await game(page);
   await f.evaluate(() => {
     // Seat the player first before the flop, with the same cards across browser profiles.
@@ -318,11 +385,17 @@ test('poker accepts a commented count without wasting the read', async ({ page }
     await screenshot(page, info, size.width===390 ? 'poker-portrait' : 'poker-table-' + size.width);
   }
   await f.locator('[data-a=pkread]').click();
+  await expect(f.getByRole('button',{name:'GROUP BY',exact:true})).toBeVisible();
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   await screenshot(page, info, 'poker-count-editor');
-  await run(f, '/* my read; */ SELECT /* count; */ COUNT(*) FROM hands; -- done;');
+  const work=await f.evaluate(()=>Poker.readForm(__bw.PK.room.guard,__bw.PK.h.street));
+  expect(await f.evaluate(()=>__bw.KB.tables)).toEqual(['rehearsal']);
+  await run(f,'/* my read; */ '+work.sql+'; -- done;');
   const read = await f.evaluate(() => __bw.PK.reads[0]);
   expect(read.err).toBeUndefined();
-  expect(read.ans).toMatch(/^(\d+|more than 10)$/);
+  expect(read.grade).toBe('correct');
+  expect(read.tell).toMatch(/voluntary move|matched|passed|rais|open the betting|counted out|remaining stack|extra chips/);
+  expect(read.ans).toBeUndefined();
   await expect(f.locator('[data-a=pkread]')).toBeDisabled();
   await screenshot(page, info, 'poker-commented-count');
   await f.locator('[data-a=pkhistory]').click();
@@ -361,3 +434,176 @@ test('poker accepts a commented count without wasting the read', async ({ page }
   await expect(f.locator('#enc')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+async function townContactThroughWorld(f,r,index) {
+  const dismiss=f.locator('#say [data-a=saydismiss]');
+  if(await dismiss.isVisible())await dismiss.click();
+  await f.waitForFunction(()=>!!Scene.debug().world&&!Scene.traveling());
+  const name=await f.evaluate(({r,index})=>{
+    const {map,world,interactionDistance}=Scene.debug();
+    const e=world.ents.find(e=>e.kind==='npc'&&e.i===index&&e.r===r);
+    if(!e)throw Error('Missing town contact '+r+'.'+index);
+    const tiles=[];
+    for(let y=e.y-3;y<=e.y+3;y++)for(let x=e.x-3;x<=e.x+3;x++)tiles.push([x,y]);
+    const distance=([x,y])=>Math.hypot(x-e.x,y-e.y);
+    tiles.sort((a,b)=>distance(a)-distance(b));
+    for(const [x,y] of tiles){
+      const i=y*map.w+x;
+      if(map.solid[i]||map.occ.has(i)||map.t[i]===4)continue;
+      Scene.hop(x,y);
+      const at=Scene.pos();
+      if(at[0]!==x||at[1]!==y||!Number.isFinite(interactionDistance(e)))continue;
+      const reach=interactionDistance(e);
+      const other=Scene.ents().some(target=>target!==e&&target.kind!=='dojo'&&interactionDistance(target)<=reach);
+      if(!other)return e.name;
+    }
+    throw Error('No adjacent town quest approach for '+e.name+' at '+e.x+','+e.y);
+  },{r,index});
+  const button=f.locator('#world-contact');
+  await expect(button).toHaveAccessibleName(name);
+  await button.click();
+}
+
+// The fixture supplies the starting position. NPC replies and SQL use the player interface.
+test('optional town work retries, switches route, reloads and pays once',async({page},info)=>{
+  test.setTimeout(220000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const {speech,query}=require('./first-day-helper');
+  const {screenshot}=require('./flow');
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  let f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  await f.evaluate(()=>{window.__bwFast=true;});
+  const contact=index=>townContactThroughWorld(f,1,index);
+  const phase=()=>f.evaluate(()=>TownQuests.state(__bw.S,TownQuests.forTown(1)).phase);
+  await contact(2);
+  await speech(f,'#say [data-a=townquest]');
+  await speech(f,'#say [data-a=townaccept]');
+  await expect.poll(phase).toBe('accepted');
+  await contact(1);
+  await speech(f,'#say [data-a=townquest]');
+  await speech(f,'#say [data-a=townwork][data-id=brace]');
+  await query(f,'SELECT FROM');
+  await expect(f.locator('#q-out')).toContainText('That query didn’t run');
+  await query(f,'SELECT NULL');
+  await expect(f.locator('#enc')).toContainText('Try again');
+  await expect(f.locator('#enc')).toContainText('The cleat twists loose');
+  await expect.poll(phase).toBe('accepted');
+  expect(await f.evaluate(()=>!!__bw.S.ilvaWork?.[1])).toBe(false);
+  await f.locator('#enc footer [data-a=qleave]').click();
+  await contact(1);
+  await speech(f,'#say [data-a=townquest]');
+  await speech(f,'#say [data-a=townwork][data-id=line]');
+  await f.evaluate(()=>{
+    const key='brasswake.acct.v10', prior=localStorage.getItem(key);
+    const updated=JSON.parse(prior);
+    updated.rev++;
+    window.restoreQuestTestSave=()=>localStorage.setItem(key,prior);
+    localStorage.setItem(key,JSON.stringify(updated));
+  });
+  await query(f,'SELECT sample FROM examples ORDER BY sequence');
+  await expect(f.locator('#enc')).toBeHidden();
+  await expect.poll(phase).toBe('accepted');
+  await f.evaluate(()=>{window.restoreQuestTestSave();});
+  await contact(1);
+  await speech(f,'#say [data-a=townquest]');
+  await speech(f,'#say [data-a=townwork][data-id=line]');
+  await screenshot(page,info,'tallyport-town-work');
+  await f.evaluate(()=>{Math.random=()=>0.01;});
+  await query(f,'SELECT sample FROM examples ORDER BY sequence');
+  await expect(f.locator('#enc')).toContainText('Work done');
+  await expect(f.locator('#enc')).toContainText('The dock sits flat on the water.');
+  await expect.poll(phase).toBe('worked');
+  expect(await f.evaluate(()=>__bw.S.ilvaWork?.[1])).toBe(1);
+  const gold=await f.evaluate(()=>__bw.S.gold);
+  await page.goto('/index.html?visual_test=1');
+  f=page.mainFrame();
+  await f.evaluate(()=>{window.__bwFast=true;});
+  await expect(f.locator('#artload')).toBeHidden({timeout:45000});
+  await f.locator('[data-a=playslot]').first().click();
+  await contact(2);
+  await speech(f,'#say [data-a=townquest]');
+  await speech(f,'#say [data-a=townclaim]');
+  await expect.poll(phase).toBe('completed');
+  expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold+25);
+  expect(await f.evaluate(()=>__bw.S.ilvaWork?.[1])).toBe(1);
+  await contact(2);
+  await expect(f.locator('#say')).toBeVisible();
+  await expect(f.locator('#say [data-a=townquest]')).toHaveCount(0);
+  expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold+25);
+  expect(errors).toEqual([]);
+});
+
+test('quest notices reach the named workers in the eight town layouts',async({page},info)=>{
+  test.setTimeout(240000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const {speech}=require('./first-day-helper');
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  await f.evaluate(()=>{window.__bwFast=true;});
+  for(const {r,giver,worker,title} of require('../../src/town_quests').towns){
+    await f.evaluate(r=>{
+      const [x,y]=Scene.towns()[r];
+      Scene.load([x,y],r);
+    },r);
+    await townContactThroughWorld(f,r,giver);
+    await expect(f.locator('#say [data-a=townquest]')).toContainText(title);
+    await speech(f,'#say [data-a=townquest]');
+    await speech(f,'#say [data-a=townaccept]');
+    await townContactThroughWorld(f,r,worker);
+    await speech(f,'#say [data-a=townquest]');
+    const actions=f.locator('#say [data-a=townwork]');
+    const next=f.locator('#say-next');
+    for(let passage=0;passage<12&&await next.isVisible()&&!(await actions.count());passage++)await next.click();
+    await expect(actions).toHaveCount(2);
+    await f.locator('#say [data-a=saydismiss]').click();
+  }
+  expect(errors).toEqual([]);
+});
+
+for(const source of ['varrick','hesper']){
+  test(`Tallyport sponsorship through ${source} can be deferred and accepted once`,async({page},info)=>{
+    test.setTimeout(180000);
+    if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+    const {speech}=require('./first-day-helper');
+    const errors=observeErrors(page);
+    await page.goto('/__visual?scene=tallyport');
+    await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+    const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+    await f.evaluate(()=>{window.__bwFast=true;});
+    await f.evaluate(source=>{
+      if(source==='hesper'){
+        // A saved first ranked win. The repeated dialogue is the flow under test.
+        __bw.S.dj ??= {};
+        __bw.S.dj[1]={...__bw.S.dj[1],ranked:true};
+        Scene.enterHall(1);
+      }else{
+        const [x,y]=Scene.spots().boss1;
+        Scene.load([x,y+2],1);
+      }
+    },source);
+    if(source==='hesper')await f.waitForFunction(()=>Scene.inHall()===1);
+    const offer=async()=>{
+      await f.evaluate(source=>{
+        const e=Scene.ents().find(e=>e.r===1&&e.kind===(source==='hesper'?'master':'boss'));
+        if(!e)throw Error('No first-tier sponsor in the scene');
+        Scene.hop(e.x,e.y+1);
+        __bw.HOST.interact(e);
+      },source);
+      if(source==='hesper')await speech(f,'#say [data-a=sponsoroffer]');
+      await expect(f.locator('#say')).toBeVisible();
+    };
+    await offer();
+    await speech(f,'#say [data-a=sponsordefer]');
+    expect(await f.evaluate(()=>SliceTrials.sponsored(__bw.S))).toBe(false);
+    await offer();
+    await screenshot(page,info,'tallyport-sponsorship-'+source);
+    await speech(f,'#say [data-a=sponsoraccept]');
+    expect(await f.evaluate(()=>__bw.A.slots[__bw.A.cur].trialsSponsor)).toBe(source);
+    expect(await f.evaluate(()=>Object.keys(__bw.S.boss).length)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}

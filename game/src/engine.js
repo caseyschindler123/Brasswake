@@ -1,14 +1,24 @@
 /* ===== ENGINE: run SQL, judge answers, detect which skills a query used ===== */
 const Engine = (() => {
-  let SQL = null, base = null, ro = null, sandbox = null;
+  let SQL = null, base = null, heldFishingBase = null, seedWorld = null, ro = null, sandbox = null;
   const ROWCAP = 5000;
 
+  const formSnapshots = new Map();
   function init(sqlLib, world) {
-    SQL = sqlLib; const db = world.build(SQL); base = db.export(); db.close();
+    formSnapshots.clear();
+    SQL = sqlLib; seedWorld = world; heldFishingBase = null; const db = world.build(SQL); base = db.export(); db.close();
     ro = new SQL.Database(base); ro.run('PRAGMA query_only = ON');
     sandbox = new SQL.Database(base);
   }
   const clone = () => new SQL.Database(base);
+  function heldFishingDb() {
+    if (!heldFishingBase) {
+      const db = seedWorld.buildHeldFishing(SQL);
+      try { heldFishingBase = db.export(); }
+      finally { db.close(); }
+    }
+    return new SQL.Database(heldFishingBase);
+  }
   function resetSandbox() { if (sandbox) sandbox.close(); sandbox = new SQL.Database(base); }
 
   // phones love to "fix" punctuation; undo it before SQLite sees it
@@ -47,7 +57,7 @@ const Engine = (() => {
     else if (/ambiguous column/i.test(m)) tip = ' Two tables share that name. Prefix it: o.customer_id.';
     else if (/misuse of aggregate/i.test(m)) tip = ' Aggregates go in HAVING, not WHERE.';
     else if (/misuse of window/i.test(m)) tip = ' Compute the window in a CTE, then filter outside it.';
-    else if (/readonly|read-only|query_only/i.test(m)) tip = ' This task only reads the ledger. Use SELECT.';
+    else if (/readonly|read-only|query_only/i.test(m)) tip = ' This practice table is read-only. Use SELECT.';
     return m.charAt(0).toUpperCase() + m.slice(1) + '.' + tip;
   }
   function select(db, sql) {
@@ -62,7 +72,7 @@ const Engine = (() => {
     if (/^\s*(INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|REPLACE|PRAGMA|ATTACH|BEGIN|COMMIT|ROLLBACK)\b/i.test(ss[0].replace(/^\s*(--[^\n]*\n\s*)*/, ''))) return { err: 'Read-only task. Start with SELECT or WITH.' };
     try { return select(ro, ss[0]); } catch (e) { return { err: friendly(e) }; }
   }
-  // free play: anything goes, against a private copy of the ledger
+  // free play: anything goes, against a private practice database
   function runSandbox(sql) {
     const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' };
     try {
@@ -105,16 +115,40 @@ const Engine = (() => {
   }
 
   function readTask(task,sql) {
-    if(!task.readScript)return runRead(sql);
-    const db=scratch(task.readScript);
+    const script = task.readScript || task.practiceSetup;
+    if(!script&&!task.heldFishing)return runRead(sql);
+    const db=task.heldFishing ? readOnly(heldFishingDb()) : task.bankForm ? readOnly(formDb(script)) : scratch(script);
     try{return db.read(sql);}
     finally{db.close();}
   }
 
+  // A form database contains only the exercise setup. Legacy detached exercises use the shared practice bank.
+  function formDb(script) {
+    const saved = formSnapshots.get(script);
+    if (saved) {
+      formSnapshots.delete(script);
+      formSnapshots.set(script, saved);
+      return new SQL.Database(saved);
+    }
+    const db = new SQL.Database();
+    try {
+      db.run(script);
+      const bytes = db.export();
+      formSnapshots.set(script, bytes);
+      if (formSnapshots.size > 16) formSnapshots.delete(formSnapshots.keys().next().value);
+      return db;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+  }
+  const taskDb = task => task.heldFishing ? heldFishingDb() : task.bankForm ? formDb(task.practiceSetup) : task.practiceSetup ? new SQL.Database() : clone();
+  const taskSetup = task => task.bankForm ? null : task.practiceSetup || task.setup;
+
   // task: {sql, order, must?, kind?:'dml', setup?, check?}
   function target(task) {
-    if (task.kind === 'dml') { const d = clone(); try { if (task.setup) d.run(task.setup); d.run(task.sql); return select(d, task.check); } finally { d.close(); } }
-    if(task.readScript){
+    if (task.kind === 'dml') { const d = taskDb(task); try { if (taskSetup(task)) d.run(taskSetup(task)); d.run(task.sql); return select(d, task.check); } finally { d.close(); } }
+    if(task.readScript || task.practiceSetup || task.heldFishing){
       const result=readTask(task,task.sql);
       if(result.err)throw Error(result.err);
       return result;
@@ -127,17 +161,17 @@ const Engine = (() => {
     let got;
     if (task.kind === 'dml') {
       const ss = statements(userSql); if (!ss.length) return { ok: false, err: 'Write a statement first.' };
-      const d = clone();
+      const d = taskDb(task);
       let initial;
-      try { if (task.setup) d.run(task.setup); try { initial = select(d, task.check); } catch (_) { initial = null; } for (const s of ss) d.run(s); got = select(d, task.check); }
+      try { if (taskSetup(task)) d.run(taskSetup(task)); try { initial = select(d, task.check); } catch (_) { initial = null; } for (const s of ss) d.run(s); got = select(d, task.check); }
       catch (e) { return { ok: false, err: friendly(e), want }; } finally { d.close(); }
       const v = judge(got, want, want.cols.map((_, i) => i));
-      if (!v.ok) v.msg = 'The ledger does not match the target afterwards. ' + (v.diff ? '' : `Target check: ${want.rows.length} row(s). Yours: ${got.rows.length}.`);
+      if (!v.ok) v.msg = 'The practice database does not match the target afterwards. ' + (v.diff ? '' : `Target check: ${want.rows.length} row(s). Yours: ${got.rows.length}.`);
       return Object.assign(v, { got, want, initialShare: shareOf(initial, want), used: skillsUsed(b) });
     }
     got = readTask(task,userSql); if (got.err) return { ok: false, err: got.err, want };
     const v = judge(got, want, task.order || null);
-    if (v.ok && task.must) for (const m of task.must) if (!MUST[m].re.test(b)) { v.ok = false; v.why = 'must'; v.msg = `Rows are right, but this one needs ${MUST[m].label}.`; break; }
+    if (v.ok && task.must) for (const m of task.must) if (!usesMethod(b, m)) { v.ok = false; v.why = 'must'; v.msg = `Rows are right, but this one needs ${MUST[m].label}.`; break; }
     return Object.assign(v, { got, want, used: skillsUsed(b) });
   }
 
@@ -164,6 +198,7 @@ const Engine = (() => {
     exists: { re: /\bEXISTS\b/, label: 'EXISTS' }, union: { re: /\bUNION\b/, label: 'UNION' }, having: { re: /\bHAVING\b/, label: 'HAVING' },
     join: { re: /\bJOIN\b/, label: 'JOIN' }, subquery: { re: /\(\s*SELECT\b/, label: 'a subquery' }, groupby: { re: /\bGROUP\s+BY\b/, label: 'GROUP BY' }
   };
+  const usesMethod = (bareSql, name) => !!MUST[name]?.re.test(bareSql);
   function skillsUsed(b) {
     const u = [], has = re => re.test(b);
     if (has(/\bSELECT\b/)) u.push('select');
@@ -190,9 +225,12 @@ const Engine = (() => {
   function sandboxScript(sql) { try { sandbox.exec(sql); } catch (e) { /* hero tables are a convenience */ } }
   // a small throwaway database built from a script, for games that deal their own tables
   function scratch(script) {
-    const d = new SQL.Database(); d.exec(script); d.run('PRAGMA query_only = ON');
+    const d = new SQL.Database(); d.exec(script); return readOnly(d);
+  }
+  function readOnly(d) {
+    d.run('PRAGMA query_only = ON');
     return { read(sql) { const ss = statements(sql); if (!ss.length) return { err: 'Write a query first.' }; if (ss.length > 1) return { err: 'One statement at a time.' }; if (!/^\s*(SELECT|WITH)\b/i.test(ss[0])) return { err: 'Start with SELECT or WITH.' }; try { return select(d, ss[0]); } catch (e) { return { err: friendly(e) }; } }, close() { d.close(); } };
   }
-  return { init, scratch, check, grade, shareOf, QUALITY, target, runRead, runSandbox, resetSandbox, skillsUsed, bare, clean, uncomment, atlas, peek, judge, sandboxScript, ready: () => !!ro };
+  return { init, scratch, readTask, check, grade, shareOf, QUALITY, target, runRead, runSandbox, resetSandbox, skillsUsed, usesMethod, bare, clean, uncomment, statements, atlas, peek, judge, sandboxScript, ready: () => !!ro };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

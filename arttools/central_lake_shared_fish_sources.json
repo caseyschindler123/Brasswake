@@ -1,0 +1,30 @@
+{
+  "reviewer": "Casey Schindler",
+  "reviewScope": "offshore-fish-art-review-scope.json",
+  "decisions": [
+    {
+      "id": "fish-atlantic-sailfish",
+      "name": "Atlantic Sailfish",
+      "approvedUse": "Catch result and guide",
+      "reviewSource": "atlantic-sailfish-cutout-review.png",
+      "sha256": "d0a126be9b0fbc99399201fb985bdce70470ee8d3628738c016859f63f6f8d6d",
+      "path": "art/fishing/atlantic-sailfish.png"
+    },
+    {
+      "id": "fish-yellowfin-tuna",
+      "name": "Yellowfin Tuna",
+      "approvedUse": "Catch result and guide",
+      "reviewSource": "yellowfin-tuna-cutout-review.png",
+      "sha256": "311ed1eabc55ead6a505b1e04e4184e9f161a7a561e098a2455d93efa36a95ca",
+      "path": "art/fishing/yellowfin-tuna.png"
+    },
+    {
+      "id": "fish-bellwater-tench",
+      "name": "Bellwater Tench",
+      "approvedUse": "Guide only. Catch result already approved.",
+      "reviewSource": "bellwater-tench-transparent-pilot.png",
+      "sha256": "bbff68f484197212be66263dde677b3de69ed3749dc7c55d6dacb849236a3fe7",
+      "path": "art/fishing/bellwater-tench.png"
+    }
+  ]
+}

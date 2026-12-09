@@ -1,4 +1,4 @@
-/* Reference queries reflect the town's nursery and survey records. */
+/* Static nursery and field patterns supply the practice queries. */
 const FarmTaskRules=typeof module!=='undefined'?require('./farm'):Farm;
 const FarmTasks = (() => {
   const data = `
@@ -92,12 +92,13 @@ INSERT INTO feeding_signs VALUES
         grouping,`SELECT ${grouping} FROM ${table} WHERE ${range} INTERSECT SELECT ${grouping} FROM ${table} WHERE ${filter} AND visits>=2`],
     ];
     const [ask,ret,sql,order,must]=tasks[circle-1];
-    return {id:`tame-${species}-${circle}-${kind}-${watch}`,r:circle,kind:'read',ask,ret,sql,order,must,tables:[table]};
+    return {id:`tame-${species}-${circle}-${kind}-${watch}`,r:circle,kind:'read',ask,ret,sql,order,must,tables:[table],schemaOnly:true,practiceSetup:fieldData};
   }
   function at(circle,variant){
     const tasks=rows[circle-1],index=variant%tasks.length;
     const [ask,ret,sql,order,must]=tasks[index];
-    return {id:'profession-'+circle+'-'+index,r:circle,kind:'read',ask,ret,sql,order,must};
+    const tables=['farm_records','feeding_signs'].filter(table=>sql.includes(table));
+    return {id:'profession-'+circle+'-'+index,r:circle,kind:'read',ask,ret,sql,order,must,tables,schemaOnly:true,practiceSetup:data};
   }
   return {data:data+fieldData,at,taming};
 })();

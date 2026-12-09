@@ -224,8 +224,8 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
   });
   const fishing = [];
   for (const roll of [.01, .999]) {
-    await openPierFishing(f);
     await prepareFishingRod(f);
+    await openPierFishing(f);
     const dismiss = f.locator('[data-a=coachok]');
     if(await dismiss.isVisible())await dismiss.click();
     await f.evaluate(()=>{__sounds.length=0;});

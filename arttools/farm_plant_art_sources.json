@@ -1,0 +1,602 @@
+{
+  "tool": "Included image generation",
+  "separatelyBilledApiCalls": 0,
+  "encoder": "Pillow 13.0.0 lossless WebP method 6",
+  "sources": {
+    "pilot": {
+      "file": "exec-0c1d59d5-1a6f-4052-816b-793fb350ea61.png",
+      "grid": [
+        2,
+        2
+      ],
+      "prompt": "An ordered 2 by 2 sprite sheet for Brasswake, painted medieval game at elevated three-quarter camera. Native transparent alpha; no terrain, no background, no labels, no numbers, no grid, no decorative icons. Four independent botanical clumps, centered exactly in their quadrant with wide 12 percent breathing room and no touching. Top left: mature wild oat (Avena): four distinct irregular thin olive stems, recurved blade leaves, individual pale bronze pendulous single spikelets hanging on fine diverging branched panicle stalks, asymmetrical gently leaning crown and clustered grass roots, dark olive shaded near root, straw upper-left highlights, no dense wheat ears. Top right: young green oat tiller, distinct thin arching oat leaves without grain. Lower left: ripe Hill Carrot clump, lush irregular fern-cut green carrot tops with 2 very small burnt-orange root shoulders emerging at the ground. Lower right: mature scarlet elfcup fungus, a cluster of 3 deep scarlet concave cups with curved striated pale outer walls, one larger irregular cup accented from upper left, little wood texture below for ground contact. Real hand-painted gouache materials, lower contrast textured shadows, legible silhouette when each quadrant is shown at 32 px, not simple flat vector shapes. Emphasize opaque crisp silhouettes and choice contrast, with clean true transparency outside each object. Even cell spacing, physically rooted bottom contact within each individual sprite.",
+      "cells": [
+        null,
+        {
+          "id": "oats",
+          "stage": 1,
+          "limits": [
+            56,
+            40
+          ]
+        },
+        null,
+        {
+          "id": "fungus-scarlet-elfcup",
+          "limits": [
+            71,
+            49
+          ]
+        }
+      ],
+      "sha256": "679f616c09cf76d8b8587aeb17ca7f2ee1e65d92066132d0a7c8bf47e084677d"
+    },
+    "grain-and-foliage": {
+      "file": "exec-e7475762-6160-4727-bba5-1f5b93ad7092.png",
+      "grid": [
+        4,
+        4
+      ],
+      "prompt": "Game sprite contact sheet for Brasswake, hand-painted detailed gouache lit from top left, high elevated three-quarter isometric view, botanical realism and grounded mottled foliage. Exactly four columns x four rows on native transparent background, 16 independent sprite cells. Every subject centered at matching fractional positions evenly, ample 10% transparent safe area inside every cell, physically rooted toward the lower quarter of its cell, every complete sprite isolated. No headings, labels, symbols, lines, scenery, pots, soil discs, white rims, or external shadows. Each row is a different planted crop, explicitly left to right from freshly sprouted through leafy and developing to mature. Show real botanical form differences, uneven branching and narrow hard natural edges, lit top surfaces and deep colored shadow tones; readable as tiny 24 px game sprites. Camera and scale per row consistent. First row OATS: young paired narrow green arching tiller; grown vegetative irregular narrow-leaf grass tuft; boot-stage olive stems plus sparse drooping green panicles; harvest-ready four slender olive stems carrying branched straw panicles with single drooping bronze seed spikelets, distinct from barley. Second row DUSK CLOVER: two trifoliate gray-green leaf stalks; spreading trifoliate leafy clump; compact lavender buds above mat; mauve pin-cushion heads with dark purple underside above trifoliate leaves. Third row HILL CARROT: young thin paired cotyledons; emerging cut fern fronds; mature fernlike lace greens; dense fern green foliage with one sunset-orange shoulder barely above ground. Fourth row EMBER PEAR: small two-leaf woody seedling; taller single sage-leaf branch; short forked muted sage bush with one green-red unripe pear; dwarf gnarled bush with three small orange-rose pears and gray-green leaves.",
+      "cells": [
+        {
+          "id": "oats",
+          "stage": 0,
+          "box": [
+            0,
+            0,
+            288,
+            318
+          ]
+        },
+        null,
+        {
+          "id": "oats",
+          "stage": 2,
+          "box": [
+            610,
+            0,
+            931,
+            318
+          ]
+        },
+        null,
+        {
+          "id": "clover",
+          "stage": 0,
+          "box": [
+            0,
+            340,
+            296,
+            626
+          ]
+        },
+        {
+          "id": "clover",
+          "stage": 1,
+          "box": [
+            296,
+            340,
+            617,
+            626
+          ]
+        },
+        {
+          "id": "clover",
+          "stage": 2,
+          "box": [
+            617,
+            340,
+            934,
+            626
+          ]
+        },
+        {
+          "id": "clover",
+          "stage": 3,
+          "box": [
+            934,
+            340,
+            1263,
+            626
+          ]
+        },
+        {
+          "id": "carrot",
+          "stage": 0,
+          "box": [
+            0,
+            632,
+            295,
+            911
+          ]
+        },
+        {
+          "id": "carrot",
+          "stage": 1,
+          "box": [
+            295,
+            632,
+            593,
+            911
+          ]
+        },
+        {
+          "id": "carrot",
+          "stage": 2,
+          "box": [
+            593,
+            632,
+            933,
+            911
+          ]
+        },
+        {
+          "id": "carrot",
+          "stage": 3,
+          "box": [
+            933,
+            632,
+            1263,
+            911
+          ]
+        },
+        {
+          "id": "pear",
+          "stage": 0,
+          "box": [
+            0,
+            912,
+            298,
+            1246
+          ]
+        },
+        {
+          "id": "pear",
+          "stage": 1,
+          "box": [
+            298,
+            912,
+            601,
+            1246
+          ]
+        },
+        {
+          "id": "pear",
+          "stage": 2,
+          "box": [
+            601,
+            912,
+            929,
+            1246
+          ]
+        },
+        {
+          "id": "pear",
+          "stage": 3,
+          "box": [
+            929,
+            912,
+            1263,
+            1246
+          ]
+        }
+      ],
+      "sha256": "49de3b9a301f60c99fb9b82e0b909c2fedd6070e4ec24c0e930c4585d44c1715"
+    },
+    "cold-and-magic": {
+      "file": "exec-adcd865c-20a8-4233-a6f9-6eeb6c55630d.png",
+      "grid": [
+        4,
+        4
+      ],
+      "prompt": "Game sprite contact sheet for Brasswake, hand-painted detailed gouache lit from top left, high elevated three-quarter isometric view, botanical realism and grounded mottled foliage. Exactly four columns x four rows on native transparent background, 16 independent sprite cells. Every subject centered at matching fractional positions evenly, ample 10% transparent safe area inside every cell, physically rooted toward the lower quarter of its cell, every complete sprite isolated. No headings, labels, symbols, lines, scenery, pots, soil discs, white rims, or external shadows. Each row is a different planted crop, explicitly left to right from freshly sprouted through leafy and developing to mature. Show real botanical form differences, uneven branching and narrow hard natural edges, lit top surfaces and deep colored shadow tones; readable as tiny 24 px game sprites. Camera and scale per row consistent. First row FROST BARLEY: two folded grass leaves; blue-green tillers; short erect bristly ears with blue-green blades; ripe tightly packed pale ashy straw ears with very long frosted awns. Second row SILVERTHORN: small silvery seedling; angular lilac-grey twig and clustered dusty leaves; branching silver-green thorned shrub; dense elegant pale moon-silver thorn shrub with cream resin dots and slate-green shadows. Third row DUSKFLOWER: two young broad dusky-purple leaves; soft indigo foliage; dark violet tightly folded upright buds; star-like deep violet five-petal flowers facing upward on angular dark stems. Fourth row GLASSBELL: paired glossy cool-green sprouts; dark sea-green strappy tuft; translucent pale blue oval flower buds; translucent sea-glass cyan pendent open bell flowers with green stems, visibly bell-shaped.",
+      "cells": [
+        {
+          "id": "barley",
+          "stage": 0,
+          "box": [
+            0,
+            0,
+            280,
+            315
+          ]
+        },
+        {
+          "id": "barley",
+          "stage": 1,
+          "box": [
+            280,
+            0,
+            572,
+            315
+          ]
+        },
+        {
+          "id": "barley",
+          "stage": 2,
+          "box": [
+            572,
+            0,
+            895,
+            315
+          ]
+        },
+        {
+          "id": "barley",
+          "stage": 3,
+          "box": [
+            895,
+            0,
+            1261,
+            315
+          ]
+        },
+        {
+          "id": "silverthorn",
+          "stage": 0,
+          "box": [
+            0,
+            316,
+            270,
+            630
+          ]
+        },
+        {
+          "id": "silverthorn",
+          "stage": 1,
+          "box": [
+            270,
+            316,
+            550,
+            630
+          ]
+        },
+        {
+          "id": "silverthorn",
+          "stage": 2,
+          "box": [
+            550,
+            316,
+            876,
+            630
+          ]
+        },
+        {
+          "id": "silverthorn",
+          "stage": 3,
+          "box": [
+            876,
+            316,
+            1261,
+            630
+          ]
+        },
+        {
+          "id": "duskflower",
+          "stage": 0,
+          "box": [
+            0,
+            630,
+            250,
+            924
+          ]
+        },
+        {
+          "id": "duskflower",
+          "stage": 1,
+          "box": [
+            250,
+            630,
+            558,
+            924
+          ]
+        },
+        {
+          "id": "duskflower",
+          "stage": 2,
+          "box": [
+            558,
+            630,
+            868,
+            924
+          ]
+        },
+        {
+          "id": "duskflower",
+          "stage": 3,
+          "box": [
+            868,
+            630,
+            1261,
+            924
+          ]
+        },
+        {
+          "id": "glassbell",
+          "stage": 0,
+          "box": [
+            0,
+            924,
+            240,
+            1247
+          ]
+        },
+        {
+          "id": "glassbell",
+          "stage": 1,
+          "box": [
+            240,
+            924,
+            550,
+            1247
+          ]
+        },
+        {
+          "id": "glassbell",
+          "stage": 2,
+          "box": [
+            550,
+            924,
+            868,
+            1247
+          ]
+        },
+        {
+          "id": "glassbell",
+          "stage": 3,
+          "box": [
+            868,
+            924,
+            1261,
+            1247
+          ]
+        }
+      ],
+      "sha256": "b816140899b2944e46e87256deb93147cc1048a8b2c9070d86310e4ad119d0f3"
+    },
+    "fungi-a": {
+      "file": "exec-c87a4b76-49e9-436d-8c53-ee5171463ff9.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Oyster (white buff shell fans with ridged gills)|Shaggy Inkcap (three shaggy white drooping long caps with dark margins)|Chanterelle (wavy yolk-orange funnel lobes with ridges descending stem)|Hedgehog mushroom (biscuit caps and tiny pale teeth below exposed brim)|Lionâ€™s Mane (one cream pompom with dangling fur-like spines on dark bark)|Hen of the Woods (many overlapping small brown ruffled fans forming dense rosette)|Black Trumpet (dark slate irregular hollow trumpets in group)|Morel (tan honeycombed elongated conical caps)",
+      "cells": [
+        null,
+        {
+          "id": "fungus-shaggy-inkcap"
+        },
+        {
+          "id": "fungus-chanterelle"
+        },
+        {
+          "id": "fungus-hedgehog"
+        },
+        {
+          "id": "fungus-lions-mane"
+        },
+        {
+          "id": "fungus-hen-of-the-woods"
+        },
+        {
+          "id": "fungus-black-trumpet"
+        },
+        {
+          "id": "fungus-morel"
+        }
+      ],
+      "sha256": "465e8a112daf5dfb1fd3189cda74b4d162def4593bc5ea9075c06a19ae2933b7"
+    },
+    "fungi-b": {
+      "file": "exec-c923f0e7-9129-4599-86c0-f0f8ba10022e.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Liberty Cap (slender stems and small tan pointed nipples)|Wavy Cap (chestnut broad wavy lobed thin rim, pale stem)|Velvet Shank (small glossy golden orange clumped caps and velvet dark stem bases)|Wood Blewit (lilac pale rounded fleshy caps, violet stems)|Turkey Tail (thin concentric cream and tobacco striped semicircular fans from small angled log)|Dryadâ€™s Saddle (large pale tan kidney bracket with leopard scales on a small bark fragment)|Birch Polypore (white buff hoof shelves from a small black-flecked birch bark section)|Artistâ€™s Conk (broad dark woody gray conk with cream pore underside and irregular edge)",
+      "cells": [
+        {
+          "id": "fungus-liberty-cap"
+        },
+        {
+          "id": "fungus-wavy-cap"
+        },
+        {
+          "id": "fungus-velvet-shank"
+        },
+        {
+          "id": "fungus-wood-blewit"
+        },
+        {
+          "id": "fungus-turkey-tail"
+        },
+        {
+          "id": "fungus-dryads-saddle"
+        },
+        {
+          "id": "fungus-birch-polypore"
+        },
+        {
+          "id": "fungus-artists-conk"
+        }
+      ],
+      "sha256": "ecc5be28e9a44bafd546fcbac190db4adaa7776dff61ceeff61ecee948ee616a"
+    },
+    "fungi-c": {
+      "file": "exec-ca07e1a1-c239-4c2d-a61e-3199b8d11ad6.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Saffron Milkcap (orange concentrically ringed concave caps, curled rim)|Penny Bun porcini (broad glossy tan cushion caps on thick pale stems)|Cauliflower Fungus (large intricately cream ribbon rosette, no stem visible)|Scarlet Elfcup (three concave vivid scarlet cups, cream striated exteriors)|Fairy Ring Champignon (several pale buff button caps on thin stems in a curved small grouping)|Parasol (tall broad beige speckled open canopy with central umbo and thin stem ring)|Sulphur Tuft (tight tuft of sulphur yellow green caps with russet crowns)|Violet Webcap (dark velvet violet caps, deep purple thick stems)",
+      "cells": [
+        {
+          "id": "fungus-saffron-milkcap"
+        },
+        {
+          "id": "fungus-penny-bun"
+        },
+        {
+          "id": "fungus-cauliflower-fungus"
+        },
+        null,
+        {
+          "id": "fungus-fairy-ring-champignon"
+        },
+        {
+          "id": "fungus-parasol"
+        },
+        {
+          "id": "fungus-sulphur-tuft"
+        },
+        {
+          "id": "fungus-violet-webcap"
+        }
+      ],
+      "sha256": "6e950705a1259eb3a4b09530495529af4c8afd23320dc5a48e87aa788e6af436"
+    },
+    "wild-a": {
+      "file": "exec-79230765-83be-4440-a6d1-91b10be72f23.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Blackberry (thorny arching bramble with serrated leaf sets and bead-like black ripe berry clusters)|Sea beet (low glossy pointed green rosette, red-brown veins)|Rock samphire (succulent blue-sage salt fennel divided stems and yellow buds)|Sorrel (arrow-shaped fresh greens with short rusty spikes)|Wild mint (oval serrated fresh sage leaf pairs with pale lavender whorls along stem)|Sea lettuce (rippled upright bright olive chartreuse thin translucent sheets at sand level)|Dulse (deep reddish-magenta branching leathery ocean ribbons at ground)|Bladderwrack (olive amber strap blades with forked tips and paired air bladders)",
+      "cells": [
+        {
+          "id": "plant-blackberry"
+        },
+        {
+          "id": "plant-sea-beet"
+        },
+        {
+          "id": "plant-rock-samphire"
+        },
+        {
+          "id": "plant-sorrel"
+        },
+        {
+          "id": "plant-wild-mint"
+        },
+        {
+          "id": "plant-sea-lettuce"
+        },
+        {
+          "id": "plant-dulse"
+        },
+        {
+          "id": "plant-bladderwrack"
+        }
+      ],
+      "sha256": "9a03a846ab14645ce4019d61198488c39ac7c1532de11b38dae127afee0f6ae2"
+    },
+    "wild-b": {
+      "file": "exec-594ce5a9-761f-4248-b6c0-784e65662846.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Sea kale (broad waxy blue-grey ruffled leaves with small white blossoms)|Reedmace (swordlike green reeds with vertical cigar-brown cattails)|Bog myrtle (short woody branch, tapered gray olive leaves and toasted catkins)|Water mint (upright green stems and round pale lavender globes, burgundy stems)|Bilberry (small oval matte leaves and dark blue individual waxy berries)|Hazelnut (round saw-edged foliage and two green frilled husks holding russet nuts)|Wild garlic (low long green leaves and airy round umbels of six-point white stars)|Flax (fine sprays of slender grey green stems with a few sky-blue five-petal flowers)",
+      "cells": [
+        {
+          "id": "plant-sea-kale"
+        },
+        {
+          "id": "plant-reedmace"
+        },
+        {
+          "id": "plant-bog-myrtle"
+        },
+        {
+          "id": "plant-water-mint"
+        },
+        {
+          "id": "plant-bilberry"
+        },
+        {
+          "id": "plant-hazelnut"
+        },
+        {
+          "id": "plant-wild-garlic"
+        },
+        {
+          "id": "plant-flax"
+        }
+      ],
+      "sha256": "655c3b2944498b6ccb28c8c43ec9965961762a8c3810643927ea04a3c7207f7b"
+    },
+    "wild-c": {
+      "file": "exec-80e1b637-b172-4707-ba56-0a9110a44c59.png",
+      "grid": [
+        4,
+        2
+      ],
+      "prompt": "An exact 4 columns by 2 rows ordered sprite asset contact sheet on genuine transparent native alpha for a medieval game. Eight separate equally-spaced rooted specimens in elevated three-quarter camera, one per cell, with ample space around every sprite and fully isolated. Hand-painted botanical gouache realism, matte and rich shaded colored surfaces, subtle warm upper-left highlights, shade near stem base, camera looking down, authentic and unmistakably distinct silhouettes that will still read at just 24 pixels. No illustrations on paper, text, labels, dots of soil, grounds, grids, cast shadows, scenery, or props. Keep entire specimen clustered together and grounded toward the lower fourth of each individual cell. Exact read order left to right TOP then BOTTOM: Madder (rough angular sprawling stems with rings of narrow pointed leaves and tiny red-black berries)|Weld (green narrow upright stalks with a tall cream-yellow dense tapering spike)|Nettle (opposite serrate triangular leaves and wispy green panicles)|Wood sorrel (delicate shamrock hearts with white pink-lined bells)|Juniper (matte evergreen thin needle sprays with wax-blue cones)|Crowberry (dense low creeping wiry shrub with needle-like olive leaves and black round berries)|Woad (bluish lower spear leaves and an upright frothy yellow four-petal spray)|Sea aster (succulent shore leaves with lilac daisies and ochre centers)",
+      "cells": [
+        {
+          "id": "plant-madder"
+        },
+        {
+          "id": "plant-weld"
+        },
+        {
+          "id": "plant-nettle"
+        },
+        {
+          "id": "plant-wood-sorrel"
+        },
+        {
+          "id": "plant-juniper"
+        },
+        {
+          "id": "plant-crowberry"
+        },
+        {
+          "id": "plant-woad"
+        },
+        {
+          "id": "plant-sea-aster"
+        }
+      ],
+      "sha256": "3ce72a3b0dc6effd36d5ef69632667e0a573b885d55bbfe2da23ec3de2e9c31c"
+    },
+    "mature-wild-oats": {
+      "file": "exec-23dee0f1-3ee0-49f6-9b6d-17592d07c530.png",
+      "grid": [
+        1,
+        1
+      ],
+      "prompt": "Single transparent pixel-sized medieval RPG world sprite. Mature wild oats, Avena, seen from a game isometric elevated 3/4 outdoor camera. Oats for a new-player foraging target. Broad low irregular clump of six sturdy distinct olive stalks rising from overlapping lush grassy leaves, with branching pendulous oat panicles. Show individual highly legible golden-cream seed drop shapes with crisp light and shadow along their hanging outside edge; no tight wheat heads or multiple grains glued into clusters. Lower half leafy enough to anchor at thumbnail size. Top left key light, a patch of warm tan dead grass and tiny attached brown roots, neither dirt platform nor floating illustration. Natural muted romantic painterly game look with cast leaf-on-leaf shading, rich textures, NO outlined cartoon or flat strokes. Make the stem and panicle shape bold and instantly visible even at 35 pixels tall. Keep detail mostly opaque, clean transparency, subject large but clear 8% margin around all edges. One single complete plant painting with no props or ground plane.",
+      "cells": [
+        {
+          "id": "oats",
+          "stage": 3,
+          "limits": [
+            86,
+            78
+          ]
+        }
+      ],
+      "sha256": "39c467f5b1e41043735579d41f95706c1fcebc2065f88c9bcc45efc3a00b51f3"
+    },
+    "oyster-on-bark": {
+      "file": "exec-2f809cc7-d1e1-48c1-9053-022f4baf3559.png",
+      "grid": [
+        1,
+        1
+      ],
+      "prompt": "Single transparent background miniature environment sprite for Brasswake, a medieval painterly isometric elevated (roughly 30 degree down) CRPG. Mature oyster mushrooms Pleurotus ostreatus naturally attached to the side of a short dark fallen hardwood fragment. One light oyster beige fan at left, two staggered tan-gray overlapping shell caps at right, gills subtly visible under two turned caps and clear attachment to bark. A thin wet broken reddish-gray little wood fragment, physically supporting the fungus, keeping all caps close and irregular cluster ground footprint. Low camera-facing edge with raised flesh and warm-lit left top, dark gill grooves and muted painterly realistic texture. Thumbnail clarity at 35 pixels, clear bright distinct fronts and shady brown bark; no sticker rim. Center the complete compact cluster on transparent alpha with clear margins. No scene, dirt platform, rings or borders around object, cast shadows, labels, or ornamental decoration. The fallen thin bark is the only substrate.",
+      "cells": [
+        {
+          "id": "fungus-oyster",
+          "limits": [
+            87,
+            58
+          ]
+        }
+      ],
+      "sha256": "f258ac9b628923bc2ad6ae57adffbc02fc835d13a75abb3a0744ebe6da8baea8"
+    }
+  }
+}

@@ -1081,40 +1081,30 @@ test('world scenery · shrubs and shallow ponds admit the hero while the Bilge l
   await screenshot(page,info,'bilge-landmark-collision');
 });
 
-test('venues · every fishing ripple is offshore and the guided pier casts from the dock',async({page},info)=>{
+test('venues · named waters are offshore and the pier opens through water alone',async({page},info)=>{
   const frame=await surface(page);
   const result=await frame.evaluate(()=>{
     const {world}=Scene.debug(),fish=world.ents.filter(e=>e.kind==='fish');
     const unsafe=[];
     for(const e of fish){
-      const {x,y}=e.pool;
-      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
-        if(world.t[(Math.floor(y)+oy)*world.w+Math.floor(x)+ox]!==4)
-          unsafe.push([e.fid,'ripple on land',ox,oy]);
-      }
       const at=world.cartography.named.get(e.fid)?.at;
       if(!at){unsafe.push([e.fid,'missing chart destination']);continue;}
       const [bx,by]=at,i=by*world.w+bx;
-      if(bx!==e.castAt[0]||by!==e.castAt[1]||Math.abs(bx-e.x)+Math.abs(by-e.y)!==1||
-        !world.seen[i]||world.solid[i]||world.t[i]===4||!world.keep[i]||world.occ.get(i)?.kind==='node')
+      if(!BoatRoutes.castWater(world,e.x,e.y)||!BoatRoutes.shoreCastClear(world,bx,by,e.x,e.y)||
+        bx!==e.castAt[0]||by!==e.castAt[1]||!world.seen[i]||!world.keep[i]||world.occ.get(i)?.kind==='node')
         unsafe.push([e.fid,'invalid casting step',at,world.occ.get(i)?.kind]);
     }
     const pier=fish.find(e=>e.fid==='f1-pier'),at=world.cartography.named.get(pier.fid).at;
-    return {count:fish.length,unsafe,at,tile:world.t[at[1]*world.w+at[0]],pool:pier.pool};
+    return {count:fish.length,unsafe,at};
   });
-  expect(result).toMatchObject({count:73,unsafe:[],tile:6});
+  expect(result).toMatchObject({count:73,unsafe:[]});
   await stage(frame,result.at);
-  // Changing locations fades the scene in before it accepts world taps.
-  // Wait for the actual casting interaction at the pier before tapping the water.
-  await expect(frame.getByRole('button',{name:'End of the pier',exact:true})).toBeVisible();
-  await screenshot(page,info,'offshore-pier-ripple');
-  const tap=await frame.evaluate(pool=>{
-    const [x,y]=Scene.projectGround(pool.x,pool.y);
-    return {x,y};
-  },result.pool);
-  await frame.locator('#stage').click({position:tap});
-  await expect(frame.locator('#sheet [data-a=reidissue]')).toBeVisible();
-  await require('./first-day-helper').prepareFishingRod(frame);
+  await expect(frame.getByRole('button',{name:'End of the pier',exact:true})).toHaveCount(0);
+  expect(await frame.evaluate(()=>Scene.debug().labels.some(({e})=>e.kind==='fish'))).toBe(false);
+  const {prepareFishingRod,openPierFishing}=require('./first-day-helper');
+  await prepareFishingRod(frame);
+  await screenshot(page,info,'pier-without-fishing-markers');
+  await openPierFishing(frame);
   await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
 });
 
@@ -1446,9 +1436,11 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   await expect(call).toBeVisible();
   await expect(page.locator('.capital-field')).toContainText('60 left · 10 tables · 6 paid');
   await page.locator('[data-a=pkread]').click();
-  await page.locator('#sql').fill('SELECT COUNT(*) FROM deal_log');
+  const study=await page.evaluate(()=>Poker.readForm(__bw.PK.room.guard,__bw.PK.h.street));
+  await page.locator('#sql').fill(study.sql+' LIMIT 1');
   await page.locator('#kb [data-fn=run]').click();
   await expect(page.locator('[data-a=pkread]')).toBeDisabled();
+  await expect(page.locator('.tally-answer')).toContainText('Partly right SQL');
   await screenshot(page,info,'aldermoot-open-table');
   const dealt=await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}));
   await page.getByRole('button',{name:'Save & leave',exact:true}).click();
@@ -1463,6 +1455,7 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   await page.locator('[data-a=capitalresume]').click();
   await expect(call).toBeVisible();
   await expect(page.locator('[data-a=pkread]')).toBeDisabled();
+  await expect(page.locator('.tally-answer')).toContainText('Partly right SQL');
   expect(await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}))).toEqual(dealt);
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
   await page.getByRole('button',{name:'Save & leave',exact:true}).click();

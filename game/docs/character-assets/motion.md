@@ -726,3 +726,29 @@ Ambient dojo partners use the shared one-hand thrust and hit poses for an unarme
  "gap": "Production coverage needs evidence. No matching action entry in the indexed view catalog."
 }
 ```
+
+
+## Fishing rod cast and set
+
+```json
+{
+ "id": "motion/fishing-rod-cast",
+ "group": "motion",
+ "title": "Fishing rod cast and set",
+ "spec": {
+  "camera": "Native elevated world and occupied-skiff camera",
+  "timingMs": [0, 350, 850, 5000, 8000],
+  "grip": "Visible painted world palm from the current directional figure and sleeve; canvas-local position after fitted crop and scene projection",
+  "contact": "Ground tile center or occupied skiff deck; the line endpoint is the center of the selected water cell at water height"
+ },
+ "requires": [
+  "Show the rod turning toward the target, backswing, spring forward, water entry, wait, bite, set, quiet retrieve and break",
+  "Measure both body templates and their fitted extremes, arm/hand/sleeve material, all supported bearings, palm side and occlusion against clothes and near gunwale",
+  "Inspect shore and occupied boat at 390 by 720 and desktop, including bright shallows, dark open water, reeds and reduced motion"
+ ],
+ "fits": ["measurements/2026-12-08-fishing-cast-fit.md"],
+ "sources": ["views"],
+ "review": [],
+ "gap": "Casey requested dedicated painted casting movements and bearings. Start with an authored fitting pilot and record the exact contact and pose deltas per frame. The six-profile bearing audit and personal review are open."
+}
+```

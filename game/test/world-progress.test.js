@@ -1,13 +1,14 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Geography = require('../src/geography');
+const WorldExpansionSave = require('../src/world_expansion_save');
 const WorldProgress = require('../src/world_progress');
 
 const oldTowns = [, [100, 892], [448, 872], [416, 642], [154, 618],
   [134, 388], [448, 368], [420, 138], [144, 126]];
 const offset = ([x, y], dx, dy) => [x + dx, y + dy];
 const oldPoint = (r, dx, dy) => offset(oldTowns[r], dx, dy);
-const newPoint = (r, dx, dy) => offset(Geography.towns[r], dx, dy);
+const newPoint = (r, dx, dy) => offset(Geography.surveyedTowns[r], dx, dy);
 
 test('saved errand directions and place names follow moved sites without changing progress or rewards', () => {
   const find = { id: 'h2-5', type: 'find', at: 'p2-shrine', from: 'Robin', who: 'the fallen statue', where: 'east',
@@ -165,16 +166,48 @@ test('out-of-range legacy coordinates use safe regional candidates and keep firs
   assert.deepEqual(home.chest, [{ id: 'kept' }]);
   for (let dy = -1; dy <= home.h + 1; dy++) {
     for (let dx = -1; dx <= home.w; dx++) {
-      assert.ok(Geography.land(home.x + dx, home.y + dy));
-      assert.equal(Geography.inTown(home.x + dx, home.y + dy), 0);
+      assert.ok(Geography.surveyedLandmass(home.x + dx, home.y + dy));
+      assert.equal(Geography.inTown(...Geography.fromTownSurvey(home.r,home.x+dx,home.y+dy)),0);
     }
   }
 });
 
 test('an old countryside position translated into sea stays on the same island', () => {
   const character = { wv: 2, region: 2, pos: oldPoint(2, 111, 31) };
-  assert.equal(Geography.land(...newPoint(2, 111, 31)), false);
+  assert.equal(Boolean(Geography.surveyedLandmass(...newPoint(2, 111, 31))), false);
   WorldProgress.migrateCharacter(character);
-  assert.equal(Geography.landmass(...character.pos), 2);
-  assert.equal(Geography.region(...character.pos), 2);
+  assert.equal(Geography.surveyedLandmass(...character.pos), 2);
+  assert.equal(Geography.surveyedRegion(...character.pos), 2);
+});
+
+test('expanded world migrates every slot and preserves floor positions and two boat identities',()=>{
+  const lake={id:7,hull:'coastal-skiff',dock:4,owner:'c11',world:0,bodyId:'central-lake',
+    x:389,y:583,land:[389,584],heading:3,hold:{fish:2}};
+  const sea={id:11,hull:'fishing-lugger',dock:1,owner:'c11',world:0,x:239,y:949,land:[239,950],heading:0};
+  const sailor={uid:'c11',wv:3,region:4,pos:[389,583],boats:{serial:11,active:7,fleet:[lake,sea]}};
+  const indoor={wv:3,region:1,pos:[335,929],interior:{id:'dojo-1',floor:1,back:[335,929],pos:[4,2]}};
+  const dead={wv:3,region:5,pos:[100,527],dungeon:{r:5,back:[105,580],pos:[7,10]},
+    remains:{x:106,y:528,r:5,gold:12}};
+  const home={id:'portrait-house',x:341,y:971,w:5,h:6,r:1,items:[{name:'Old ring'}]};
+  const world={wv:3,slots:[sailor,indoor,null,dead],homes:[home],farm:{patches:{
+    '1:reid-oats':{pos:[351,902],region:1,ready:22}}},fishingWater:{'239,949':10000}};
+  WorldExpansionSave.migrateWorld(world);
+  assert.equal(world.wv,4);
+  assert.deepEqual(sailor.pos,[1180,1573]);
+  assert.deepEqual([lake.x,lake.y,lake.land],[1180,1573,[1180,1574]]);
+  assert.deepEqual(lake.hold,{fish:2});
+  assert.equal(sailor.boats.active,7);
+  assert.equal(sea.dock,1);
+  assert.deepEqual(sea.land,Geography.fromTownSurvey(1,239,950));
+  assert.deepEqual(indoor.interior.back,Geography.fromTownSurvey(1,338,929));
+  assert.deepEqual(indoor.interior.pos,[4,2]);
+  assert.deepEqual(dead.dungeon.pos,[7,10]);
+  assert.deepEqual(dead.dungeon.back,Geography.fromTownSurvey(5,105,580));
+  assert.equal(dead.remains.gold,12);
+  assert.deepEqual([home.x,home.y],Geography.fromTownSurvey(1,341,971));
+  assert.deepEqual(home.items,[{name:'Old ring'}]);
+  assert.deepEqual(world.farm.patches['1:reid-oats'].pos,Geography.fromTownSurvey(1,351,902));
+  const once=JSON.stringify(world);
+  WorldExpansionSave.migrateWorld(world);
+  assert.equal(JSON.stringify(world),once);
 });

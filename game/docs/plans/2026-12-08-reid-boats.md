@@ -35,7 +35,7 @@ The proposed first skerry lies six tiles west of the north pier tip at (238,931)
 
 ## December 8 implementation decisions
 
-- A skiff costs 15 carried gold. A new character can spend 15 of their starting 30 on the three guides and still buy a skiff. Additional skiffs cost the same amount. The Tallyport middle pier has multiple slips. Kell and Highwatch use a second boarding face alongside the natural first slip.
+- At the verified coastal release, skiffs cost 15 carried gold. A starting character could spend 15 of their starting 30 on the three guides and still buy a skiff. The [boat purchase and charter plan](2026-12-08-starter-skiff-charter.md#shop-and-terms) records prices for the planned combined release. The Tallyport middle pier has multiple slips. Kell and Highwatch use a second boarding face alongside the natural first slip.
 - The optional boat record lives on the character slot in v10. The hull renderer uses world-space heading and the scene projection. The boat scene provides actual water and stance through `Scene.fishableWater(target)`. The helper returns the authored ground ID as habitat for the ecology registry and the current world ID. The existing fishing sheet supplies Near, Mid and Deep casts.
 - Proposed longer voyages visit the west Tallyport shelf, Highwatch outer shelf, Brackwater south reef and east Kell reef. Placement of the reachable shoreline, exact site names and ecology routes must agree in the integrated build.
 

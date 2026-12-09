@@ -25,6 +25,9 @@
   }
   function enterShip(owner, phase, pos) {
     if (map && map.ship && map.ship.owner === owner) { shipStage(phase); return; }
+    worldPiece('pier');
+    worldPiece('pier_edge');
+    worldPiece('ship_three');
     SHIP_MAP = genShip(owner, phase, pos); go(SHIP_MAP, ...SHIP_MAP.entry); banner = null; shipStage(phase, true);
   }
   function shipStage(phase, initial) {
@@ -74,47 +77,32 @@
     [9,6.95,12.05], [12,5.95,13], [15,4.96,13], [18,4.96,13], [19,4.96,13],
     [27,4.96,13], [28,5.66,13], [30,5.96,13], [30.38,6.22,12.75]
   ];
+  const marigoldHullDimensions=()=>({
+    length:SHIP_STATIONS.at(-1)[0]-SHIP_STATIONS[0][0],
+    beam:Math.max(...SHIP_STATIONS.map(([,left,right])=>right-left))
+  });
   const shipStrakeU=y=>480+(y-SHIP_STATIONS[0][0])*14;
   const shipGunwaleHeight=y=>.88+.16*Math.max(0,1-(y-SHIP_STATIONS[0][0])/5,1-(SHIP_STATIONS.at(-1)[0]-y)/3);
-  const shipTimberPatterns = new Map();
-  function shipTimber(g, colour) {
-    if (shipTimberPatterns.has(colour)) return shipTimberPatterns.get(colour);
-    const palettes={
-      deck:['#a77b4e','#ba8e5d','#b28454','#a87c50','#b58a59','#ad8154'],
-      pier:['#796047','#917558','#87684c','#957554','#81674c','#9b7e5d'],
-      ramp:['#967145','#ad8553','#a27c4d','#947044','#aa8352','#9c7749']
-    };
-    const tile=mk(72,252),paint=tile.getContext('2d'),q=rng(752);
-    const colours=palettes[colour];
-    for (let i=0;i<colours.length;i++) {
-      const x=i*12,joint=(i*47+28)%252;
-      paint.fillStyle=colours[i];paint.fillRect(x,0,12,252);
-      paint.fillStyle='#493426';paint.fillRect(x,0,1,252);paint.fillRect(x,joint,12,1);
-      paint.fillStyle='#f0cd9366';paint.fillRect(x+1,0,1,252);paint.fillRect(x+1,joint+1,10,1);
-      for (let j=0;j<11;j++) {
-        const u=x+2+q()*9,v=q()*252,h=12+q()*42;
-        paint.fillStyle=j%2?'#edc38939':'#573b272f';
-        paint.fillRect(u,v,1,h);
-        if(v+h>252)paint.fillRect(u,0,1,v+h-252);
-      }
-      paint.fillStyle='#473e32';paint.fillRect(x+3,joint+4,1.5,1.5);paint.fillRect(x+9,joint+4,1.5,1.5);
-    }
-    const pattern=g.createPattern(tile,'repeat');
-    shipTimberPatterns.set(colour,pattern);
-    return pattern;
-  }
   function shipGroundPlane(g,x,y,z,scale,across) {
     const a=shipProject(x,y,z),u=shipProject(x+1,y,z),v=shipProject(x,y+1,z);
     const [h,w]=across?[v,u]:[u,v];
     g.transform((h[0]-a[0])/scale,(h[1]-a[1])/scale,(w[0]-a[0])/scale,(w[1]-a[1])/scale,...a);
   }
   function shipBoards(g,points,kind) {
+    const planks=worldPiece('pier');
     g.save();
-    harbourFill(g,points,'#98744e');
-    g.clip();
-    shipGroundPlane(g,0,0,0,TS,false);
-    g.fillStyle=shipTimber(g,kind);
-    g.fillRect(-64*TS,-64*TS,128*TS,128*TS);
+    harbourFill(g,points,kind==='pier'?'#73523a':'#98744e');
+    if(planks){
+      const paint=kind==='pier'?planks:harbourDeckMaterial(planks);
+      // The walkable deck's long axis is local y. Use the same painted grain
+      // and tile scale as the harbour view of the Marigold.
+      const a=shipProject(0,0),u=shipProject(0,3.3),v=shipProject(2.4,0);
+      g.clip();
+      g.transform((u[0]-a[0])/paint.width,(u[1]-a[1])/paint.width,
+        (v[0]-a[0])/paint.height,(v[1]-a[1])/paint.height,...a);
+      g.fillStyle=g.createPattern(paint,'repeat');
+      g.fillRect(-6*paint.width,-6*paint.height,24*paint.width,24*paint.height);
+    }
     g.restore();
   }
   function shipWater(g,bounds,now) {
@@ -188,8 +176,13 @@
   function shipDock(g,top,bottom) {
     const x=SHIP_SHORE,edge=x+SHIP_PIER_WIDTH,y=Prologue.gangplank[1];
     shipBoards(g,shipRect(x,top,SHIP_PIER_WIDTH,bottom-top).map(p=>shipProject(...p)),'pier');
-    harbourFill(g,[shipProject(edge,top),shipProject(edge,bottom),
-      shipProject(edge,bottom,-.70),shipProject(edge,top,-.70)],'#6e5140');
+    const wood=worldPiece('pier_edge');
+    for(let start=Math.floor(top/2.4)*2.4;start<bottom;start+=2.4){
+      const end=start+2.4;
+      const face=[shipProject(edge,start),shipProject(edge,end),shipProject(edge,end,-.70),shipProject(edge,start,-.70)];
+      harbourFill(g,face,'#6e5140');
+      if(wood)shipQuad(g,wood,shipRect(0,0,wood.width,wood.height),face);
+    }
     for(const z of [-.12,-.31,-.63])
       harbourLine(g,[shipProject(edge,top,z),shipProject(edge,bottom,z)],z===-.12?'#b0946b':'#513c2f',1.1);
     for(let row=Math.ceil(top/2.4)*2.4;row<bottom;row+=2.4){
@@ -274,6 +267,7 @@
   }
   function shipLayers(list) {
     shipBulwarkLayers(list);
+    const paint=worldPiece('ship_three');
     for (const [i,y] of Prologue.masts.entries()) {
       list.push([9+y+1.35,null,g=>{
         const height=i===1?5.9:4.6, x=9.5, cy=y+.5;
@@ -291,8 +285,12 @@
           harbourLine(g,[shipProject(x-reach,cy+.20,z),shipProject(x+reach,cy+.20,z)],'#856c4b',.6);
         }
         harbourLine(g,[port,starboard],'#49392b',2.55);
-        harbourLine(g,[base,top],'#533921',4.7);
-        harbourLine(g,[[base[0]+.9,base[1]],[top[0]+.9,top[1]]],'#ba905e',1.3);
+        if(paint){
+          const [,column,start,end]=HARBOUR_VESSELS.ship_three.masts[i];
+          const mast=harbourMasked(paint,'mast'+i,[[column-5,start],[column+5,start],[column+12,end],[column-12,end]]);
+          const sx=5/24,sy=(base[1]-top[1])/(end-start);
+          g.drawImage(mast.im,base[0]+(mast.x-column)*sx,top[1],mast.w*sx,mast.h*sy);
+        }
         // Lash the furled cloth to the yard at intervals.
         const cloth=[port,shipProject(x-1.43,cy,height-.78),shipProject(x,cy,height-.91),
           shipProject(x+1.43,cy,height-.79),starboard];

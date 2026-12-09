@@ -1,6 +1,7 @@
 require('./test/browser-path');
 const { defineConfig } = require('@playwright/test');
 const live = process.env.BW_LIVE === '1';
+const selectedSuites = require('./test/ui-suites').suitesFromEnvironment();
 const localURL = 'http://localhost:' + (process.env.BW_TEST_PORT || 8781);
 const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
   isMobile: true, hasTouch: true };
@@ -11,7 +12,7 @@ const chromiumSession = live ? undefined : require('./test/release-session').chr
 
 module.exports = defineConfig({
   testDir: './test/browser',
-  testMatch: live ? 'live.spec.js' : 'ui.spec.js',
+  testMatch: live ? 'live.spec.js' : ['ui.spec.js', ...(selectedSuites.includes('first-day') ? ['story-flow.spec.js'] : [])],
   timeout: live ? 180000 : 60000,
   expect: { timeout: 15000 },
   fullyParallel: true,

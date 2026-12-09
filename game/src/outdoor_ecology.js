@@ -2,7 +2,7 @@
 const OutdoorEcology = (() => {
   const routes = Object.freeze({
     p: Object.freeze({ region: 1, habitat: "salt harbor" }),
-    h: Object.freeze({ region: 1, habitat: "hedge and fallen wood" }),
+    h: Object.freeze({ region: 1, habitat: "verge beyond the Haverly gate" }),
     c: Object.freeze({ region: 1, habitat: "salt cove and wrack line" }),
     l: Object.freeze({ region: 1, habitat: "sheltered lake" }),
     b: Object.freeze({ region: 2, habitat: "brackish marsh" }),
@@ -14,7 +14,7 @@ const OutdoorEcology = (() => {
     q: Object.freeze({ region: 6, habitat: "sheltered lake and damp woodland" }),
     w: Object.freeze({ region: 7, habitat: "cold lake and foothill" }),
     d: Object.freeze({ region: 7, habitat: "deep offshore" }),
-    a: Object.freeze({ region: 8, habitat: "river and mulch beds" }),
+    a: Object.freeze({ region: 8, habitat: "fields beyond the south gate" }),
     o: Object.freeze({ region: 1, habitat: "deep offshore" }),
   });
   const rows = [
@@ -179,7 +179,8 @@ const OutdoorEcology = (() => {
     if(context.habitat!=='coast')return context;
     const [x,y]=context.waterTile;
     // The sheltered sea inlet by the Cinderwick quay lies outside the island land mask.
-    if(Math.hypot(x-38,y-504)<=4)return {...context,region:5,habitat:'cinderwick-cooling-inlet'};
+    const dock=typeof Geography==='undefined'?[38,504]:Geography.fromTownSurvey(5,38,504);
+    if(Math.hypot(x-dock[0],y-dock[1])<=4)return {...context,region:5,habitat:'cinderwick-cooling-inlet'};
     return context;
   }
   function fishingGround(context, target) {

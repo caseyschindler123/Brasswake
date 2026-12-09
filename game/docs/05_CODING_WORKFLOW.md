@@ -91,7 +91,9 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ### Development and release selection
 
-Use an isolated branch and worktree for each task. Commit after local checks and register each source SHA, its originating chat, its checks and any prerequisite SHAs with `git bw-release ready`. Work queued in this clone stays available across worktrees and chat restarts. It remains on this machine until Casey approves a batch.
+For a multi-chat project, start a Brasswake chat with **“you’re a new coordinator.”** The [Coordinator skill](../../.agents/skills/brasswake-coordinator/SKILL.md) asks about personal review, then deployment, then the build itself. After Go, the Coordinator recruits builder chats, reviews Astra 6.2 plans, directs Sol 6.2 implementation and owns integration and release. Say **“resume coordinating”** with the project name to recover its local record in the same clone.
+
+Use an isolated branch and worktree for each task. Commit after local checks and register each source SHA, its originating chat, its checks and any prerequisite SHAs with `git bw-release ready`. Work queued in this clone stays available across worktrees and chat restarts. It remains local until Casey approves a batch or explicitly delegates project selection to the Coordinator under the release skill.
 
 For a multi-chat project, say **“you’re a new coordinator.”** The locally installed Coordinator skill records the personal review and deployment choices before the build. If Casey delegates selection for that project, the Coordinator still displays the inventory and verifies its reviews, prerequisites and holds. Say **“resume coordinating”** with the project name to recover the local record.
 
@@ -135,6 +137,8 @@ Before delegating, give the worker a concrete deliverable, owned files, relevant
 ## Decision log
 
 - 2026-12-07. Casey chose a focused deployment route for iterations, full validation on demand, and a full gate before public release. Overnight validation records fully verified playable builds. Recovery remains an explicit release-owner action with save and offline compatibility evidence.
+
+- 2026-12-06. Casey adopted the Coordinator role with independent personal review and deployment choices. Delegated release authority covers one reviewed project and its necessary repairs. Ordinary deploy chats keep explicit batch selection.
 
 - 2026-12-04: Casey chose local commits after testing, explicit batch selection in a fresh deploy chat, parallel CI on the combined candidate and failure handoffs to the originating chats. The deploy chat owns integration and hosted verification. This supersedes the automatic per-task publication rule.
 

@@ -5,6 +5,14 @@ const P = require('../src/progression');
 const hero = (fields = {}) => P.normalize({ path: 'warrior', ...fields });
 const capped = { swords: 100, fencing: 100, archery: 100, magery: 100, smith: 100, healing: 100, fishing: 100 };
 
+test('Foraging displays a saved harvesting rank under its original skill ID',()=>{
+  assert.equal(P.skills.find(([id])=>id==='harvesting')[1],'Foraging');
+  const novice=hero();
+  const veteran=hero({sk:{harvesting:45.2}});
+  assert.equal(novice.sk.harvesting||0,0);
+  assert.equal(hero(JSON.parse(JSON.stringify(veteran))).sk.harvesting,45.2);
+});
+
 test('safe early-region Recover doubles earned mana within the existing resource cap',()=>{
   for(const r of [1,2,3]){
     const s=hero({region:r,attr:{int:60,str:25,dex:35},sk:{meditation:20}});

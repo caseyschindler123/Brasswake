@@ -3,9 +3,9 @@ const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudi
 const { drivePath } = require('./movement');
 const worldRequests=new WeakMap();
 
-async function world(page) {
+async function world(page,rockAudit=false) {
   worldRequests.set(page,waitForWorldRequests(page));
-  await page.goto('/__visual?scene=tallyport');
+  await page.goto('/__visual?scene=tallyport'+(rockAudit?'&rock_audit=1':''));
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
@@ -75,8 +75,39 @@ async function clickFerry(frame, id, side) {
   return button;
 }
 
+test('fixed river bridge stairs meet a dry road on each bank',async({page})=>{
+  const frame=await world(page);
+  const spans=await frame.evaluate(()=>{
+    const {world:m,movementClear,movementTile}=Scene.debug();
+    const index=([x,y])=>y*m.w+x;
+    const dry=point=>m.t[index(point)]!==4&&!m.bridgeWater.has(index(point))&&!movementTile(...point);
+    const road=point=>dry(point)&&!m.regionalDecks.has(index(point))&&[2,3].includes(m.t[index(point)]);
+    return m.raisedBridges.filter(bridge=>!bridge.moving).map(({name,knots,width})=>{
+      const axis=knots[0][0]===knots[3][0]?1:0;
+      const banks=[0,3].map(k=>{
+        const [x,y]=knots[k],direction=k?1:-1,toe=knots[k][axis];
+        const queue=Array.from({length:width},(_,side)=>axis?[x+side,y]:[x,y+side]).filter(dry);
+        const seen=new Set(queue.map(index));
+        for(let head=0;head<queue.length;head++){
+          const [u,v]=queue[head];
+          if(Math.abs(u-x)+Math.abs(v-y)>=3)return true;
+          for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+            const next=[u+dx,v+dy],i=index(next);
+            if(seen.has(i)||(next[axis]-toe)*direction<0||!road(next)||!movementClear(u,v,...next))continue;
+            queue.push(next);seen.add(i);
+          }
+        }
+        return false;
+      });
+      return {name,banks};
+    });
+  });
+  expect(spans).toHaveLength(8);
+  for(const {name,banks} of spans)expect(banks,name).toEqual([true,true]);
+});
+
 test('mountain passes remain walkable beside the rock face in two regions',async({page},info)=>{
-  const errors=observeErrors(page),frame=await world(page);
+  const errors=observeErrors(page),frame=await world(page,true);
   const clearance=await frame.evaluate(()=>{
     const {world:m}=Scene.debug(),before=m.rockBefore,after=m.rockAudit;
     const raisedRange=m.ranges.map(r=>r.h/(r.w*ArtData.ranges[r.k][1]/ArtData.ranges[r.k][0]));
@@ -599,47 +630,159 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   expect(errors).toEqual([]);
 });
 
-test('coastal skiffs keep separate berths and resume with the right owner', async ({page},info) => {
-  test.setTimeout(150000);
+test('coastal skiffs keep separate berths, exact cargo and one weight preference', async ({page},info) => {
+  test.setTimeout(200000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const {price:skiffPrice}=require('../../src/personal_boats');
   const account=fixtureAccount(), world=account.worlds[0];
   world.cur=world.main=0;
-  world.slots[0]=fixtureCharacter({name:'Skiff Tester',gold:30,pos:[240,950]});
+  world.slots[0]=fixtureCharacter({name:'Skiff Tester',gold:6251+2*skiffPrice,pos:[240,950]});
   world.slots[1]=fixtureCharacter({name:'Shore Tester',gold:30,pos:[240,950]});
   await page.addInitScript(value=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
   },account);
+  const press = locator => info.project.use.hasTouch ? locator.tap() : locator.click();
   async function enter(slot){
     await page.goto('/index.html?visual_test=1');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-    await warmCharacterPickerAudio(page);
-    await page.locator('[data-a=playslot]').nth(slot).click();
+    // WebKit can leave the effects cache empty in this headless environment.
+    if(info.project.use.browserName!=='webkit')await warmCharacterPickerAudio(page);
+    await press(page.locator('[data-a=playslot]').nth(slot));
     await expect(page.locator('#title')).toBeHidden({timeout:45000});
   }
   await enter(0);
+  await page.evaluate(()=>{
+    const actor=__bw.S, account=__bw.A, world=account.world;
+    ReidLessons.issueRod(actor);
+    const farm=account.worlds[world].farm ||= Farm.create();
+    farm.books.fishing=true;
+    actor.tonics=3;
+    for(const [id,massMg] of [['fish-sand-goby',710],['fish-atlantic-blue-marlin',520000000]]){
+      const recorded=FishingRecords.record(actor,world,{
+        id,massMg,region:1,sequence:FishingRecords.nextSequence(actor,world),disposition:'keep',
+      });
+      if(!recorded?.catchId)throw Error('Cannot create the catch fixture for '+id);
+    }
+    __bw.save();
+  });
   const survey=await page.evaluate(()=>{
     const {world}=Scene.debug();
-    return PersonalBoats.docks.map(d=>BoatRoutes.berths(world,d).length);
+    return PersonalBoats.launchDocks.map(dock=>BoatRoutes.availableBerths(world,dock,[]).length);
   });
-  expect(survey).toHaveLength(8);
+  expect(survey).toHaveLength(9);
   expect(Math.min(...survey)).toBeGreaterThanOrEqual(2);
+  const expectedBerths=[];
   for(let i=0;i<2;i++){
-    await page.getByRole('button',{name:'Buy a skiff',exact:true}).click();
+    const [x,y]=await page.evaluate(()=>BoatRoutes.availableBerths(
+      Scene.debug().world,PersonalBoats.docks[0],__bw.S.boats?.fleet||[],
+    )[0]);
+    expectedBerths.push([i+1,x,y]);
+    await press(page.getByRole('button',{name:'Buy a skiff',exact:true}));
     await expect(page.locator('.boat-controls')).toBeHidden();
-    await page.getByRole('button',{name:'Buy skiff',exact:true}).click();
+    await press(page.getByRole('button',{name:'Buy skiff',exact:true}));
+    await expect.poll(()=>page.evaluate(()=>__bw.S.boats?.fleet.length)).toBe(i+1);
+    await expect(page.locator('#sheet')).toBeHidden();
   }
   const inventory=await page.evaluate(()=>({gold:__bw.S.gold,fleet:__bw.S.boats.fleet}));
-  expect(inventory.gold).toBe(0);
-  expect(inventory.fleet.map(b=>[b.id,b.x,b.y])).toEqual([[1,240,949],[2,239,949]]);
-  await page.getByRole('button',{name:'Board Skiff 1',exact:true}).click();
+  expect(inventory.gold).toBe(6251);
+  expect(inventory.fleet.map(boat=>[boat.id,boat.x,boat.y])).toEqual(expectedBerths);
+  expect(new Set(inventory.fleet.map(boat=>[boat.x,boat.y].join(','))).size).toBe(2);
+  const clearance=await page.evaluate(()=>{
+    const {world}=Scene.debug();
+    return __bw.S.boats.fleet.every(boat=>BoatRoutes.skiffWaterline(world,BoatRoutes.mooredSkiff(world,boat)));
+  });
+  expect(clearance).toBe(true);
+  const holdButton=page.getByRole('button',{name:'Hold · Skiff 1',exact:true});
+  await press(holdButton);
+  const hold=page.locator('#sheet');
+  await expect(hold.getByRole('heading',{name:'Skiff 1 hold'})).toBeVisible();
+  await press(hold.getByRole('button',{name:'Load from pack'}));
+  await hold.getByLabel('Quantity of Gold coins').fill('6250');
+  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Load',exact:true}));
+  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Load',exact:true}));
+  await expect(page.getByText('There is not enough room by weight.',{exact:true})).toBeVisible();
+  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  const savedFacts=()=>page.evaluate(()=>{
+    const actor=__bw.S, world=__bw.A.world, hold=BoatCargo.view(actor,world,1);
+    return {gold:actor.gold,used:hold.usedMg,free:hold.freeMg,capacity:hold.capacityGrams,
+      cargo:hold.entries.map(row=>[row.id,row.count,row.weightMg]),
+      fish:FishingRecords.stock(actor,world).map(row=>[row.id,row.massMg,row.quote]),
+      best:['fish-sand-goby','fish-atlantic-blue-marlin'].map(id=>FishingRecords.page(actor,world,id).best.mg)};
+  });
+  const unchanged=await savedFacts();
+  expect(unchanged).toMatchObject({gold:1,used:50000000,free:0,capacity:50000,best:[710,520000000]});
+  const closeSheet=()=>press(hold.getByRole('button',{name:'Close',exact:true}));
+  const closeView=()=>press(page.locator('#view .view-close button'));
+  const openSettings=()=>press(page.getByRole('button',{name:'Settings',exact:true}));
+  const option=label=>page.getByRole('button',{name:label,exact:true});
+  const bag=()=>press(page.locator('#nav [data-t=bag]'));
+  const showFish=async(tiny,large,stack)=>{
+    await bag();
+    await press(page.locator('#view [data-a=supply][data-k=tonic]'));
+    await expect(hold.locator('[data-item-weight]')).toHaveText(stack);
+    await closeSheet();
+    await press(page.locator('#view [data-a=reidrod]'));
+    await press(hold.getByRole('button',{name:'Tackle and catch records'}));
+    await press(hold.getByRole('button',{name:'Catch',exact:true}));
+    await expect(hold.getByRole('listitem').filter({hasText:'Sand Goby'})).toContainText(tiny);
+    await expect(hold.getByRole('listitem').filter({hasText:'Atlantic Blue Marlin'})).toContainText(large);
+    await press(hold.getByRole('button',{name:'Records',exact:true}));
+    await expect(hold.getByRole('listitem').filter({hasText:'Sand Goby'})).toContainText('Best '+tiny);
+    await expect(hold.getByRole('listitem').filter({hasText:'Atlantic Blue Marlin'})).toContainText('Best ≈ '+large);
+    await screenshot(page,info,'weight-fish-records-'+(tiny.includes('oz')?'pounds':'metric'));
+    await closeSheet();
+    await press(page.locator('#view [data-a=farmbooks][data-id=fishing]'));
+    await press(hold.getByRole('button',{name:'Sand Goby',exact:true}));
+    await expect(hold.getByText('Personal best · '+tiny,{exact:true})).toBeVisible();
+    await closeSheet();
+    await closeView();
+  };
+  await screenshot(page,info,'weight-hold-pounds');
+  await closeSheet();
+  await showFish('0.025 oz','1146.4 lb','Weight 1.65 lb total · 8.82 oz each');
+  await openSettings();
+  await expect(option('Pounds and ounces')).toHaveAttribute('aria-pressed','true');
+  await press(option('Grams and kilograms'));
+  await expect(option('Grams and kilograms')).toHaveAttribute('aria-pressed','true');
+  await screenshot(page,info,'weight-settings-metric');
+  await closeView();
+  await press(holdButton);
+  await expect(hold).toContainText('50 kg / 50 kg · 0 g free');
+  await screenshot(page,info,'weight-hold-metric');
+  await closeSheet();
+  await showFish('0.71 g','520.0 kg','Weight 750 g total · 250 g each');
+  expect(await savedFacts()).toEqual(unchanged);
+
+  await enter(0);
+  expect(await savedFacts()).toEqual(unchanged);
+  await openSettings();
+  await expect(option('Grams and kilograms')).toHaveAttribute('aria-pressed','true');
+  await press(option('Pounds and ounces'));
+  await expect(option('Pounds and ounces')).toHaveAttribute('aria-pressed','true');
+  await closeView();
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.weightUnits'))).toBe('imperial');
+  await press(holdButton);
+  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  expect(await savedFacts()).toEqual(unchanged);
+  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Unload',exact:true}));
+  await expect(hold).toContainText('0.28 oz free');
+  await screenshot(page,info,'tallyport-skiff-hold');
+  await press(hold.getByRole('button',{name:'Close',exact:true}));
+  await press(page.getByRole('button',{name:'Board Skiff 1',exact:true}));
   await focusMovement(page);
-  await holdWorldHeading(page,page,[0,-1],()=>expect.poll(()=>page.evaluate(()=>Scene.pos()[1])).toBeLessThan(948));
+  await holdWorldHeading(page,page,[0,-1],()=>expect.poll(()=>page.evaluate(()=>Scene.pos()[1])).toBeLessThan(inventory.fleet[0].y-1));
   const afloat=await page.evaluate(()=>{__bw.save();return Scene.pos();});
   await screenshot(page,info,'tallyport-skiff-afloat');
   await enter(1);
   expect(await page.evaluate(()=>Scene.ownedBoatSites().filter(s=>s.kind==='personalboat'))).toEqual([]);
   await enter(0);
   expect(await page.evaluate(()=>[Scene.piloting(),Scene.pos()])).toEqual([1,afloat]);
+  await press(page.getByRole('button',{name:'Hold',exact:true}));
+  await expect(hold).toContainText('0.28 oz free');
+  await expect(hold.getByRole('button',{name:'Unload',exact:true})).toHaveCount(0);
+  await press(hold.getByRole('button',{name:'Close',exact:true}));
   await page.locator('#minimap').click();
   await dismissCoach(page);
   await page.getByRole('button',{name:'World',exact:true}).click();

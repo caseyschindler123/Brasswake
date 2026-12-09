@@ -98,7 +98,7 @@ const Dungeons = (() => {
   ];
   keepers.forEach(([name, role, scale], i) => {
     const id = `k${i + 1}`;
-    species[id] = { id, art: id, name, role, scale, tpl: `b${i + 1}03`, description: 'Guards the vault and its lost table.' };
+    species[id] = { id, art: id, name, role, scale, tpl: `b${i + 1}03`, description: 'Guards the vault and the travel note inside.' };
   });
 
   const floorRosters = [
@@ -422,9 +422,12 @@ const Dungeons = (() => {
       })};
   });
   const docket = {
-    script:"CREATE TABLE docket (mark TEXT, bay TEXT); INSERT INTO docket VALUES ('Anchor','Crane bay'),('Blue coil','High locker'),('Split oar','Salt steps');",
-    task:{kind:'read',learningPrepared:true,ask:'The dockhand marked the cargo with pictures. Show the marks and bays in the docket to find the blue coil.',ret:'mark, bay',sql:'SELECT mark, bay FROM docket',tables:['docket'],kw:['SELECT','FROM'],tip:'Read the mark and bay columns. The same coil is painted by the locker passage.'},
-    clue:'The blue coil is in the high locker. Look for the painted coil near the end of the ropewalk.'
+    title:'Ropewalk cleat',
+    visible:'A blue coil is painted beside the high locker passage at the far end of the ropewalk.',
+    outcome:'The line holds fast to the cleat.',
+    task:{kind:'read',learningPrepared:true,schemaOnly:true,ask:'Show the motion and grip in rope_form.',
+      ret:'motion, grip',sql:'SELECT motion, grip FROM rope_form',tables:['rope_form'],kw:['SELECT','FROM'],
+      practiceSetup:"CREATE TABLE rope_form (motion TEXT, grip TEXT); INSERT INTO rope_form VALUES ('Take','Firm'),('Hold','Firm'),('Ease','Loose');"}
   };
   const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
   const geometry=spec=>Layouts.compile({...spec,w:spec.r===1?spec.oldW:W,h:spec.r===1?spec.oldH:H});
@@ -514,7 +517,7 @@ const Dungeons = (() => {
     const loreRoom = byId.v || byId.y;
     anchor('lore', 'dlore', position(loreRoom, 2, -1), `Note in ${loreRoom.name}`, { text: spec.note, room: loreRoom.id });
 
-    if(g.authored?.docket)anchor('docket','dlore',g.authored.docket,'Cargo docket',{room:'y',docket:true,text:'The blue coil was moved to the high locker. Its painted mark is still on the door.'});
+    if(g.authored?.docket)anchor('docket','dlore',g.authored.docket,docket.title,{room:'y',docket:true,text:docket.visible});
 
     const mob = (key, point, room, id, data = {}) => {
       const sp = species[id];

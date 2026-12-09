@@ -146,11 +146,11 @@
     }
     return false;
   }
-  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false,householdApproach=null) {
+  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false,householdApproach=null,fieldFocus=null) {
     const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
     const base=tallyView?.focus;
     const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
-    const focus=[actor,householdApproach].find(f=>f&&depth>f.depth&&
+    const focus=[actor,householdApproach,fieldFocus].find(f=>f&&depth>f.depth&&
       (householdCrossing||plant.key.startsWith('tree'))&&canopyOverHero(im,x,y,plant,flip,shear,f));
     if(focus){
       const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear);
@@ -186,14 +186,282 @@
     }
     g.restore();g.globalAlpha=1;
   }
-  function landscapeBird(list,o,foot,now) {
-    if(!o.bird||landscapeReduced&&landscapeReduced.matches)return;
-    const t=(now/1000+o.phase*9)%33;if(t>14)return;
-    const im=artFx2(3,t<10?2:Math.floor(now/115)%4);if(!im)return;
-    const s=landscapePiece(o.r,o.key);if(!s)return;
-    const flight=Math.max(0,t-10),direction=o.flip?-1:1;
-    const width=o.width||1,root=o.flip?lw(s.c)-s.ax:s.ax;
-    const x=o.x*T+8+((o.flip?.45:.55)*lw(s.c)-root)*o.scale*width+direction*flight*19;
-    const y=foot-s.ay*o.scale+lh(s.c)*o.scale*.23-flight*7;
-    list.push(landscapeRoot([foot+.1,im,x-3,y-3,direction<0,.17,0,t>13?14-t:1],o.x,o.y,foot));
+  // Regional wildlife shares the scene projection, including ascent and descent.
+  const ambientBirds = {
+    gull:   { color:[151,151,143], width:15.5, length:11, group:3, water:true },
+    mallard:{ color:[107,110,92], width:13, length:11, group:3, water:true },
+    hawk:   { color:[126,105,79], width:15.5, length:13.5, group:1 },
+    raven:  { color:[70,69,66], width:14.5, length:13.5, group:1, perch:'a26' },
+    pigeon: { color:[134,133,130], width:11.5, length:9.5, group:3, perch:'a37' }
+  };
+  const ambientRegions = [[], ['gull'], ['mallard'], ['hawk'], ['hawk','mallard'], ['raven'], [], ['raven'], ['pigeon']];
+  let flies = [], birdWait = 24, butterflyWait = 18, visibleCanopies = [];
+  let treeBirds = null, treeBirdWait = 16;
+  const treeBirdCooldowns = new Map();
+
+  function clearAmbientWildlife() {
+    flies = [];
+    visibleCanopies = [];
+    treeBirds = null;
+    treeBirdWait = 16+Math.random()*20;
+    birdWait = 24 + Math.random()*16;
+    butterflyWait = 18 + Math.random()*17;
+  }
+
+  function ambientWorldPoint(x,y,z=0) {
+    return tallyView ? tallyView.unproject(x,y,z) :
+      [(x+Math.round(cam.x*K)/K)/T,(y+Math.round(cam.y*K)/K+z*TALLY_METRE)/T];
+  }
+
+  function ambientCell(x,y) {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    return x>=0 && y>=0 && x<world.w && y<world.h ? y*world.w+x : -1;
+  }
+
+  function butterflyHabitat(x,y) {
+    const i = ambientCell(x,y), r = world.reg[i];
+    return r>=1 && r<=4 && world.t[i]<2 && !world.solid[i] &&
+      !world.landscape?.buildingCells.has(i) && !world.estates?.building.has(i);
+  }
+
+  function ambientCanopy(layer,ox,oy,now,across=.5) {
+    const plant = layer[10];
+    if(!plant?.key.startsWith('tree') || layer.floorClip || layer[7]<.98) return null;
+    const left = layer[2]-ox, top = layer[3]-oy;
+    if(left+plant.w<24 || left>vw-24 || top+plant.h<24 || top>vh-24) return null;
+    const image = layer[1], height = Math.ceil(image.height*.42);
+    const col = Math.floor(image.width*(layer[4]?1-across:across));
+    const alpha = image.getContext('2d').getImageData(col,0,1,height).data;
+    let row = 0;
+    while(row<height && alpha[4*row+3]<150) row++;
+    if(row===height) return null;
+    const rise = row/image.height*plant.h;
+    const shear = Landscape.wind(plant,now/1000,false);
+    const x = left+plant.w*across+shear*(rise-plant.originY), y = top+rise-2;
+    if(x<24 || x>vw-24 || y<24 || y>vh-24) return null;
+    const [,rootY] = sceneGroundPoint(...layer.plantRoot);
+    const z = (rootY-y)/TALLY_METRE;
+    return { point:[...ambientWorldPoint(x,y,z),z], x, y };
+  }
+
+  function placeTreeBirds(layers,ox,oy,now,key) {
+    treeBirdWait = 42+Math.random()*30;
+    if(treeBirds || flies.some(f=>f.key)) return;
+    for(const [id,until] of treeBirdCooldowns) if(until<=now) treeBirdCooldowns.delete(id);
+    const bird = ambientBirds[key];
+    if(!paintedCreatureTurns(bird.perch,1,true)) {
+      treeBirdWait = 3;
+      return;
+    }
+    const distance = ([x,y]) => Math.hypot(P.fx+.5-x,P.fy+.5-y);
+    const candidates = layers.filter(layer => {
+      const root = layer.plantRoot;
+      if(!root || !layer[10]?.key.startsWith('tree') || treeBirdCooldowns.has(root.join(','))) return false;
+      const gap = distance(root);
+      return gap>=3.25 && gap<=10;
+    });
+    const count = bird.group===1 ? 1 : Math.random()<.55 ? 2 : 3;
+    // Search a few nearby crowns. Small or clipped trees may only have one painted branch.
+    const start = Math.random()*candidates.length|0;
+    for(let i=0;i<Math.min(8,candidates.length);i++) {
+      const layer = candidates[(start+i)%candidates.length], root = layer.plantRoot, seats = [];
+      for(const across of [.5,.24,.76,.1,.9]) {
+        const seat = ambientCanopy(layer,ox,oy,now,across);
+        if(seat && seats.every(other=>Math.abs(seat.x-other.x)>=8)) seats.push(seat);
+        if(seats.length===count) break;
+      }
+      if(seats.length!==count) continue;
+      treeBirdCooldowns.set(root.join(','),now+120000);
+      treeBirds = {
+        root, region:curReg, left:36,
+        members:seats.map(({point})=>({ key,point,previous:point,landed:true,heading:Math.random()*Math.PI*2,phase:Math.random() }))
+      };
+      return;
+    }
+  }
+
+  function updateAmbientCanopies(layers,ox,oy,now) {
+    const key = map===world && !P.venueFloor && !landscapeReduced?.matches &&
+      ambientRegions[curReg]?.find(name=>ambientBirds[name].perch);
+    visibleCanopies = key && birdWait<=.12
+      ? layers.filter(layer=>layer.plantRoot).map(layer=>ambientCanopy(layer,ox,oy,now)).filter(Boolean) : [];
+    if(key && treeBirdWait<=0) placeTreeBirds(layers,ox,oy,now,key);
+  }
+
+  function stepTreeBirds(dt) {
+    const group = treeBirds;
+    if(!group) return;
+    const [x,y] = group.root, cell = ambientCell(x,y);
+    const gap = Math.hypot(P.fx+.5-x,P.fy+.5-y);
+    if(gap>14 || group.region!==curReg ||
+      world.landscape?.buildingCells.has(cell) || world.estates?.treeClearance.has(cell)) {
+      treeBirds = null;
+      return;
+    }
+    group.left -= dt;
+    if(gap>2.3 && group.left>0) return;
+    const [px,py] = sceneGroundPoint(P.fx+.5,P.fy+.5);
+    const [rx,ry] = sceneGroundPoint(x,y);
+    const away = Math.atan2(ry-py,rx-px);
+    for(const [index,bird] of group.members.entries()) {
+      const angle = away+(Math.random()-.5)*1.1+(index===0?0:index===1?-.34:.34);
+      const [sx,sy] = sceneGroundPoint(...bird.point), lift = 2.5+bird.point[2];
+      const distance = Math.hypot(vw,vh)+60;
+      const target = ambientWorldPoint(sx+Math.cos(angle)*distance,sy+Math.sin(angle)*distance-45,lift);
+      flies.push({...bird, age:index===0?0:-index*(.15+Math.random()*.1),
+        route:[bird.point,[...target,lift]], duration:distance/(68+Math.random()*18), flushed:true});
+    }
+    treeBirds = null;
+  }
+
+  function startAmbientBirds() {
+    const roster = ambientRegions[curReg];
+    const z = 1.9;
+    const center = [vw*(.28+Math.random()*.44),vh*(.27+Math.random()*.46)];
+    const wet = [[0,0],[-28,0],[28,0],[0,-28],[0,28]].some(([dx,dy]) =>
+      world.t[ambientCell(...ambientWorldPoint(center[0]+dx,center[1]+dy,z))]===4);
+    const candidates = roster.filter(key => !ambientBirds[key].water || wet);
+    if(!candidates.length) return;
+    const key = candidates[Math.random()*candidates.length|0], bird = ambientBirds[key];
+    const canopies = bird.perch && Math.random()<.25 ? visibleCanopies : [];
+    const canopy = canopies[Math.random()*canopies.length|0];
+    if(canopy) {
+      center[0] = canopy.x;
+      center[1] = canopy.y;
+      paintedCreatureTurns(bird.perch,1,true);
+    }
+    const angle = Math.random()*Math.PI*2, dx = Math.cos(angle), dy = Math.sin(angle);
+    const count = canopy ? 1 : bird.group===1 ? 1 : 2+(Math.random()<.45 ? 1 : 0);
+    const edge = (x,y,vx,vy) => Math.min(
+      ((vx>0?vw+64:-64)-x)/vx,((vy>0?vh+64:-64)-y)/vy);
+    for(let i=0;i<count;i++) {
+      const back = i*(10+Math.random()*8), side = i===0 ? 0 : (i%2?1:-1)*(5+Math.random()*8);
+      const x = center[0]-dx*back-dy*side, y = center[1]-dy*back+dx*side;
+      const enter = edge(center[0],center[1],-dx,-dy), exit = edge(center[0],center[1],dx,dy);
+      const canopyDrop = canopy ? 28 : 0;
+      const start = [...ambientWorldPoint(x-dx*enter,y-dy*enter-canopyDrop,z),z];
+      const end = [...ambientWorldPoint(x+dx*exit,y+dy*exit-canopyDrop,z),z];
+      const route = canopy ? [start,canopy.point,end] : [start,end];
+      const speed = 57 + Math.random()*18;
+      flies.push({ key, point:start, previous:start, route, leg:0, age:0, perch:canopy ? 1.7+Math.random()*1.4 : 0,
+        travel:[enter/speed,exit/speed], duration:(enter+exit)/speed, phase:Math.random() });
+    }
+  }
+
+  function stepAmbientWildlife(dt) {
+    if(map!==world || P.venueFloor || landscapeReduced?.matches) {
+      if(flies.length || treeBirds) clearAmbientWildlife();
+      return;
+    }
+    const day = Math.cos((clock-.78)*Math.PI*2)<.15;
+    const warm = day && curReg>=1 && curReg<=4;
+    if(day && treeBirdWait>0) treeBirdWait-=dt;
+    stepTreeBirds(dt);
+    if(ambientRegions[curReg]?.length && (birdWait-=dt)<=0) {
+      birdWait = 24+Math.random()*16;
+      if(!treeBirds && !flies.some(f=>f.key)) startAmbientBirds();
+    }
+    if(warm && (butterflyWait-=dt)<=0) {
+      butterflyWait = 18+Math.random()*17;
+      const [x,y] = ambientWorldPoint(vw*(.15+Math.random()*.7),vh*(.15+Math.random()*.7),.35);
+      if(butterflyHabitat(x,y) && flies.filter(f=>!f.key).length<2) {
+        const angle = Math.random()*Math.PI*2, point = [x,y,.35];
+        flies.push({point,previous:point,angle,phase:Math.random(),age:0,duration:11+Math.random()*8,
+          color:Math.random()<.5?'#f8efd3':'#f2c443'});
+      }
+    }
+    flies = flies.filter(f => {
+      f.age += dt;
+      if(!f.key) {
+        if(!warm || f.age>=f.duration) return false;
+        const [x,y,z] = f.point;
+        f.angle += Math.sin(f.age*3+f.phase*6)*dt*2;
+        f.previous = f.point;
+        f.point = [x+Math.cos(f.angle)*dt*.8,y+Math.sin(f.angle)*dt*.8,z];
+        if(!butterflyHabitat(...f.point)) return false;
+      } else if(!f.perch) {
+        if(f.age<0) return true;
+        if(f.age>=f.duration) return false;
+        f.landed = false;
+        f.previous = f.point;
+        const t = f.age/f.duration;
+        const progress = f.flushed ? t*(.48+.52*t) : t;
+        f.point = f.route[0].map((value,i)=>value+(f.route[1][i]-value)*progress);
+      } else {
+        const [inbound,outbound] = f.travel, leaving = f.age-inbound-f.perch;
+        if(leaving>=outbound) return false;
+        const leg = f.age<inbound ? 0 : leaving<=0 ? 1 : 2;
+        f.landed = leg===1;
+        if(!f.landed || f.leg===0) {
+          const start = f.route[leg===2?1:0], end = f.route[leg===2?2:1];
+          const t = leg===2 ? leaving/outbound : Math.min(1,f.age/inbound);
+          const eased = leg===2 ? t*t*(2-t) : t*(1+t-t*t);
+          f.previous = f.point;
+          f.point = start.map((value,i)=>value+(end[i]-value)*eased);
+        }
+        f.leg = leg;
+      }
+      const [x,y] = sceneGroundPoint(...f.point);
+      return x>=-150 && x<=vw+150 && y>=-150 && y<=vh+150;
+    });
+  }
+
+  const ambientFrames = new Map();
+  function ambientFrame(row,frame,color) {
+    const key = row+'/'+frame+'/'+color;
+    if(ambientFrames.has(key)) return ambientFrames.get(key);
+    const art = artFx2(row,frame);
+    if(!art) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = art.width;
+    canvas.height = art.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(art,0,0);
+    if(row===3) {
+      // Shift the plumage palette while retaining the painted feather values.
+      const pixels = ctx.getImageData(0,0,canvas.width,canvas.height), data = pixels.data;
+      for(let i=0;i<data.length;i+=4) {
+        if(!data[i+3]) continue;
+        const light = .21*data[i]+.72*data[i+1]+.07*data[i+2];
+        for(let c=0;c<3;c++) data[i+c] = color[c]+(light-103)*.91;
+      }
+      ctx.putImageData(pixels,0,0);
+    } else {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = .6;
+      ctx.fillStyle = color;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+    ambientFrames.set(key,canvas);
+    return canvas;
+  }
+
+  const perchBearings = ['b','ur','s','dr','f','dl','l','ul'];
+  function paintAmbientWildlife(g,now) {
+    if(map!==world || P.venueFloor) return;
+    for(const f of treeBirds ? flies.concat(treeBirds.members) : flies) {
+      const [x,y] = sceneGroundPoint(...f.point);
+      if(x<-20 || y<-20 || x>vw+20 || y>vh+20) continue;
+      const [px,py] = sceneGroundPoint(...f.previous);
+      if(Math.hypot(x-px,y-py)>.0001) f.heading = Math.atan2(y-py,x-px)+Math.PI/2;
+      const heading = f.heading||0, bird = ambientBirds[f.key];
+      const bearing = perchBearings[(Math.round(heading/(Math.PI/4))+8)%8];
+      const standing = f.landed && paintedCreatureTurns(bird.perch,1,true)?.[bearing]?.[0];
+      g.save();
+      g.translate(x,y);
+      g.imageSmoothingEnabled = true;
+      if(standing) {
+        const width = bird.width*.9, height = width*standing.height/standing.width;
+        g.drawImage(standing,-width/2,2-height,width,height);
+      } else {
+        g.rotate(heading);
+        const beat = f.landed ? 2 : Math.floor(now/(bird?105:70)+f.phase*16)%4;
+        const image = ambientFrame(bird?3:2,beat,bird?.color||f.color);
+        if(!bird) g.globalAlpha = Math.min(1,f.age*2,(f.duration-f.age)*2);
+        const width = bird?.width||10, length = bird?.length||10;
+        if(image) g.drawImage(image,-width/2,-length/2,width,length);
+      }
+      g.restore();
+    }
   }

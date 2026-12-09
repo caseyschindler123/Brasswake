@@ -41,6 +41,7 @@ test('creation · unavailable preview art leaves the creation controls usable',a
 
 for(const skip of [true,false]){
   test(`creation · ${skip?'skipped':'guided'} landfall survives a reload during preparation`,async({page})=>{
+    test.setTimeout(150000);
     const phase=skip?'name':'arrival';
     const slot=page.locator('[data-a=playslot][data-i="0"]');
     const saved=()=>page.evaluate(()=>{
@@ -49,7 +50,7 @@ for(const skip of [true,false]){
       return {phase:prologue.phase,gd,tut,pos};
     });
     const land=async()=>{
-      if(skip)await page.locator('[data-a=skipguide]').click();
+      if(skip)await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
       else{
         await shipApproach(page,'shipExit');
         await walkAshore(page);
@@ -79,7 +80,7 @@ for(const skip of [true,false]){
       }).then(()=>warm(...args));
     });
     await land();
-    await expect.poll(()=>page.evaluate(()=>!!window.__landingPreparation)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>!!window.__landingPreparation),{timeout:65000}).toBe(true);
     await expect(page.locator('#artload')).toBeVisible();
     expect(await page.evaluate(()=>Scene.inShip())).toBe(false);
     await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
@@ -97,7 +98,7 @@ for(const skip of [true,false]){
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);
     expect(await page.evaluate(()=>Scene.inShip())).toBe(true);
     await land();
-    await expect(page.locator('#artload')).toBeHidden();
+    await expect(page.locator('#artload')).toBeHidden({timeout:65000});
     await expect(page.locator('#onboard')).toBeHidden();
     await expect.poll(saved).toMatchObject({phase:'done',gd:skip?15:3,tut:skip?3:0,pos:[expect.any(Number),expect.any(Number)]});
     expect(await page.evaluate(()=>Scene.inShip())).toBe(false);
@@ -247,6 +248,8 @@ async function visibleRescue(page,info,railApproachOffset){
   await require('./intro-helper').fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true,railApproachOffset});
 }
 test('visible controls carry the rescued character all the way ashore',async({page},info)=>{
+  // Include the sustained deck movement and the chapter's review captures.
+  test.setTimeout(90000);
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await visibleRescue(page,info);expect(errors).toEqual([]);
 });
 
@@ -411,6 +414,6 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();
-  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page);
+  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page);
   await expect(page.locator('#onboard')).toBeHidden();await expect.poll(()=>page.evaluate(()=>({done:__bw.S.prologue.phase,gd:__bw.S.gd,ship:Scene.inShip()}))).toEqual({done:'done',gd:3,ship:false});await screenshot(page,info,'resumed-arrival-ashore');expect(errors).toEqual([]);
 });

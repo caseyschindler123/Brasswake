@@ -1,17 +1,39 @@
+  // Keep survey cell indices and parcel IDs tied to their original town grids.
+  const regionalSurvey=RegionalWalks.map(district=>{
+    if(!district)return district;
+    const {r}=district;
+    const point=([x,y,...rest])=>[...Geography.fromTownSurvey(r,x,y),...rest];
+    const cell=i=>Geography.surveyedCell(r,i);
+    const buildings=Object.fromEntries(Object.entries(district.buildings).map(([id,spec])=>{
+      const [x,y]=point([spec.x,spec.y]);
+      const beforeX=spec.beforeX==null?undefined:point([spec.beforeX,spec.y])[0];
+      return [id,{...spec,x,y,beforeX}];
+    }));
+    return {...district,buildings,
+      street:district.street.map(cell),main:district.main.map(cell),wet:district.wet.map(cell),
+      heights:district.heights.map(([i,z])=>[cell(i),z]),
+      grades:district.grades.map(g=>({...g,knots:g.knots.map(point)})),
+      zones:district.zones.map(z=>{const [x,y]=point([z.x,z.y]);return {...z,x,y};}),
+      clear:district.clear.map(point),joins:district.joins.map(([a,b,edges])=>[a,b,edges.map(point)]),
+    };
+  });
   function applyRegionalGround(m) {
     const grade=m.regionalGrade=new Map(), lanes=m.regionalLanes=new Map();
     const structures=m.regionalStructures=[],barriers=m.regionalBarriers=new Set();
-    const wallBetween=(a,b)=>barriers.add(Math.min(a,b)+':'+Math.max(a,b));
+    const gradeCells=m.regionalGradeCells=new Set();
+    const wallBetween=(a,b)=>{
+      gradeCells.add(a);gradeCells.add(b);barriers.add(Math.min(a,b)+":"+Math.max(a,b));
+    };
     const decks=m.regionalDecks=new Set(),wet=m.regionalWet=new Set(),ward=m.regionalTownNamed=new Map();
     const parcelAt=new Map();
     for(const b of m.blds)for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
       if(!b.plan||Buildings.contains(b.plan,x,y))parcelAt.set(b.x+x+(b.y+y)*m.w,b);
     }
     const at=(x,y)=>x+y*m.w;
-    for(const district of RegionalWalks.slice(1)){
+    for(const district of regionalSurvey.slice(1)){
       const {r}=district, primary=new Set(district.main);
       if(r===8)for(let y=135;y<=265;y++)for(let x=250;x<=410;x++){
-        const i=at(x,y);
+        const i=at(...Geography.fromTownSurvey(r,x,y));
         if(m.surface[i]===3)m.surface[i]=0;
       }
       for(const [i,z] of district.heights)grade.set(i,z);
@@ -27,12 +49,13 @@
         if(parcelAt.has(i)||m.solid[i]||m.t[i]===4)continue;
         if(r!==1&&m.t[i]!==6)m.t[i]=r===3||r===7?2:r===2?6:3;
         m.townPublic[i]=r;m.keep[i]=1;
-        if(r===1&&i%m.w>=292&&i%m.w<=313&&Math.floor(i/m.w)>=947&&Math.floor(i/m.w)<=972)
+        const [sx,sy]=Geography.toTownSurvey(r,i%m.w,Math.floor(i/m.w));
+        if(r===1&&sx>=292&&sx<=313&&sy>=947&&sy<=972)
           ward.set(i,'Tallyport Harbour');
         if(r!==1){
-          const council=r===8&&i%m.w>=328&&i%m.w<=332&&Math.floor(i/m.w)>=160&&Math.floor(i/m.w)<=210;
+          const council=r===8&&sx>=328&&sx<=332&&sy>=160&&sy<=210;
           m.regionalGround.set(i,council?'main':r===8?'walk':primary.has(i)?'main':'walk');
-          if(r===8)m.surface[i]=council&&(i%m.w===328||i%m.w===332||Math.floor(i/m.w)%12<2)?3:0;
+          if(r===8)m.surface[i]=council&&(sx===328||sx===332||sy%12<2)?3:0;
         }
         if(r===2&&(grade.get(i)||0)>0)decks.add(i);
       }
@@ -65,12 +88,15 @@
           }
         }
       }
-      if(r===2&&[652,653,654,655,656].every(x=>m.t[at(x,1020)]===4))
-        m.props.push({x:654,y:1020,kind:'pi_rowboat',r:2,solid:0});
+      if(r===2&&[652,653,654,655,656].every(x=>m.t[at(...Geography.fromTownSurvey(r,x,1020))]===4)){
+        const [x,y]=Geography.fromTownSurvey(r,654,1020);
+        m.props.push({x,y,kind:'pi_rowboat',r:2,solid:0});
+      }
       if(r===3){
         const nearParcel=(x,y)=>[-2,-1,0,1,2].some(dy=>[-2,-1,0,1,2].some(dx=>parcelAt.has(at(x+dx,y+dy))));
         const paths=new Set(district.street);
-        for(const [x,y] of [[567,781],[571,781],[575,781],[569,783],[573,783]]){
+        for(const [a,b] of [[567,781],[571,781],[575,781],[569,783],[573,783]]){
+          const [x,y]=Geography.fromTownSurvey(r,a,b);
           const i=at(x,y);
           if(paths.has(i)||m.occ.has(i)||m.solid[i]||nearParcel(x,y))continue;
           m.keep[i]=1;m.o[i]=2;m.solid[i]=1;
@@ -109,7 +135,21 @@
         }
       }
     }
+    for(const district of m.districts||[])if(district.name==="Aldermoot Harbour"){
+      const [left,top,right,bottom]=district.box;
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)ward.set(at(x,y),district.name);
+    }
+    for(const bridge of m.raisedBridges||[]){
+      const {knots,width,moving,bridgeTreads,supports}=bridge;
+      const lane={knots,width,treads:0,raised:true,moving,bridgeTreads,supports};
+      for(const [i,z,water] of bridge.steps){
+        grade.set(i,z);lanes.set(i,lane);decks.add(i);
+        if(water)wet.add(i);
+      }
+    }
+    for(const i of grade.keys())gradeCells.add(i);
     m.regionalWaterUnder=new Set([...wet].filter(i=>decks.has(i)));
+    for(const i of m.bridgeWater?.keys()||[])m.regionalWaterUnder.add(i);
   }
 
   function regionalCellGrade(m,x,y){
@@ -127,10 +167,24 @@
       const vertical=regionalCellGrade(m,ix,iy+Math.sign(dy));
       return z+(Math.abs(dx)*(horizontal-z)+Math.abs(dy)*(vertical-z));
     }
+    return regionalLaneGrade(flight,x,y);
+  }
+
+  function regionalLaneGrade(flight,x,y){
+    if(flight.bridgeTreads){
+      const axis=flight.knots[0][0]===flight.knots.at(-1)[0]?1:0;
+      const u=axis?y:x;
+      const [start,near,far,end]=flight.knots;
+      const rise=Math.min((u-start[axis])/(near[axis]-start[axis]),(end[axis]-u)/(end[axis]-far[axis]));
+      const step=Math.max(0,Math.min(flight.bridgeTreads,Math.floor(rise*flight.bridgeTreads+1e-8)));
+      return step*near[2]/flight.bridgeTreads;
+    }
     let best=Infinity,elevation=0;
     for(let i=1;i<flight.knots.length;i++){
       const [ax,ay,az]=flight.knots[i-1],[bx,by,bz]=flight.knots[i],dx=bx-ax,dy=by-ay;
-      const along=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+      const run=dx*dx+dy*dy;
+      if(!run)continue;
+      const along=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/run));
       const distance=Math.hypot(x-ax-dx*along,y-ay-dy*along);
       if(distance<best){best=distance;elevation=az+(bz-az)*along;}
     }
@@ -201,31 +255,40 @@
     const pr=tallyView.project, grade=map.regionalGrade, lanes=map.regionalLanes;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=x+y*map.w, z=grade.get(i)||0, deck=map.regionalDecks.has(i);
+      if(map.marketDrawbridge?.cells.has(i))continue;
       if(!z&&!deck&&!lanes.has(i))continue;
       if(map.t[i]===4)continue;
-      const next=lanes.get(i);
+      const next=lanes.get(i),raised=next?.raised;
+      if(next?.bridgeTreads){
+        regionalSteppedBridgeLayer(list,pr,next,x,y);
+        continue;
+      }
       const south=regionalCellGrade(map,x,y+1),east=regionalCellGrade(map,x+1,y);
       const eastEdge=east<z-.08&&(!next||next!==lanes.get(i+1));
       const southEdge=south<z-.08&&(!next||next!==lanes.get(i+map.w));
       if(deck&&!next&&!eastEdge&&!southEdge&&map.venueRoofs?.has(i))continue;
-      const material=deck?'#7e5939':map.reg[i]===8?'#c1ac8a':'#8a8377';
+      const plank=deck&&!next?.moving;
+      const material=plank?'#7e5939':map.reg[i]===8?'#c1ac8a':'#8a8377';
       const kell=map.reg[i]===6&&!deck;
       const key=x+y-.045;
+      const h=(a,b)=>raised?regionalLaneGrade(next,a-.5,b-.5):regionalElevation(map,a-.5,b-.5);
       const paint=g=>{
         const design=next?.treads>0 ? next : null;
         const a=pr(x,y,z),b=pr(x+1,y,z),c=pr(x+1,y+1,z),d=pr(x,y+1,z);
-        const wood=deck?architecturePiece(2,'post_inner'):architecturePiece(map.reg[i]||1,'foundation');
+        const wood=plank?architecturePiece(2,'post_inner'):architecturePiece(map.reg[i]||1,'foundation');
         // Use the exposed rubble courses and omit the kit's pilasters and coping.
         const retaining=kell&&wood?cut('architecture/region-6.webp',619,563,250,174):wood;
-        const surfaceKey=deck?'floor2':map.reg[i]===8?'plaza':'floor'+map.reg[i];
-        const surfaceArt=map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
-        if(eastEdge){
-          const water=map.t[i+1]===4;
+        const surfaceKey=plank?'floor2':'floor'+map.reg[i];
+        const cobble=next?.moving&&img('g/cobble.webp');
+        const surfaceArt=cobble?continuousMaterial(cobble.ok?cobble.im:null):
+          map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
+        if(eastEdge&&!raised){
+          const water=WaterDepth.surfaceWater(map,i+1);
           regionalRetainingFace(g,pr,retaining,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water,kell);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x+.88,y],[0,1],z,material);
         }
-        if(southEdge){
-          const water=map.t[i+map.w]===4;
+        if(southEdge&&!raised){
+          const water=WaterDepth.surfaceWater(map,i+map.w);
           regionalRetainingFace(g,pr,retaining,[x,y+1],[x+1,y+1],water&&deck?z-.17:water?-.3:south,z,material,.22,water,kell);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x,y+.88],[1,0],z,material);
         }
@@ -272,14 +335,29 @@
               surface(q,across+1,low+.003),surface(p,across+1,low+.003)],'#bc9b6e48');
           }
         }else if(next){
-          const h=(a,b)=>regionalElevation(map,a-.5,b-.5);
           regionalFace(g,surfaceArt,pr(x,y,h(x,y)),pr(x+1,y,h(x+1,y)),pr(x,y+1,h(x,y+1)),material,.05,[.5,.5],[x*.5,y*.5]);
+          if(raised){
+            for(const [inside,a,b] of [[lanes.get(i+1)===next,[x+1,y],[x+1,y+1]],
+              [lanes.get(i+map.w)===next,[x,y+1],[x+1,y+1]]]){
+              if(inside)continue;
+              const topA=h(...a),topB=h(...b);
+              regionalFace(g,wood,pr(...a,topA),pr(...b,topB),
+                pr(...a,next.moving?0:topA-.25),material,.32,[1,.3]);
+              if(!next.moving) {
+                harbourLine(g,[pr(...a,topA+.43),pr(...b,topB+.43)],'#5e412b',2);
+                harbourLine(g,[pr(...a,topA+.43),pr(...a,topA)],'#5e412b',2);
+              }
+            }
+          }
         }else regionalFace(g,surfaceArt,a,b,d,material,deck?.10:.11,[.5,.5],[x*.5,y*.5]);
       };
       const shadedWater=deck&&map.regionalWet.has(i);
       const upper=next?Math.max(z,south,east)+.36:z;
       const lower=eastEdge||southEdge||next||shadedWater?Math.min(-.32,z,south,east):z;
-      const bounds=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].flatMap(p=>[pr(...p,upper),pr(...p,lower)]);
+      const bounds=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].flatMap(p=>{
+        const bridgeHeight=raised?h(...p):0;
+        return [pr(...p,raised?bridgeHeight+.55:upper),pr(...p,raised?bridgeHeight-.25:lower)];
+      });
       const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
       const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
       if(box[2]<-4||box[0]>vw+4||box[3]<-4||box[1]>vh+4)continue;
@@ -301,6 +379,234 @@
       if(z.x>x1+2||z.y>y1+2||z.x+z.w<x0-2||z.y+z.h<y0-2)continue;
       regionalStreetStructure(list,pr,z);
     }
+    const bridge=map.marketDrawbridge;
+    if(bridge&&bridge.east>=x0-4&&bridge.west<=x1+4&&bridge.south>=y0-4&&bridge.north<=y1+4)
+      marketDrawbridgeLayers(list,pr,bridge);
+  }
+
+  function marketDrawbridgeLayers(list,pr,{west,east,north,south,height,angle}) {
+    const deck=continuousMaterial(worldPiece('floor2'));
+    const stone=architecturePiece(1,'foundation');
+    const rise=Math.sin(angle),reach=Math.cos(angle),length=(east-west)/2;
+    for(const [hinge,direction] of [[west,1],[east,-1]]) {
+      // The stone bearings sit outside the surveyed channel, on the banks.
+      list.push([hinge+south-.08,null,g=>{
+        for(const y of [north,south-.21]) {
+          const x=hinge+(direction>0?-.31:0);
+          regionalBox(g,pr,stone,x,y,.31,.21,-.12,height+.45,'#756d60');
+          harbourLine(g,[pr(hinge,y+.105,height-.04),pr(hinge-direction*.29,y+.105,height-.04)],'#2b2927',2.1);
+        }
+      }]);
+      const point=(u,y,z=0)=>pr(hinge+direction*(u*reach+z*rise),y,height+u*rise-z*reach);
+      const count=Math.ceil(length/.50);
+      for(let i=0;i<count;i++) {
+        const a=i*length/count,b=(i+1)*length/count;
+        for(let y=north;y<south;y++) {
+          const projectedX=hinge+direction*reach*(a+b)/2;
+          list.push([projectedX+y+.44,null,g=>{
+            const y2=Math.min(south,y+1);
+            regionalFace(g,deck,point(a,y),point(b,y),point(a,y2),'#897052',
+              i%3===0?.12:.04,[.4,.5],[a*.5,y*.5]);
+            harbourLine(g,[point(a,y),point(a,y2)],'#493927a0',.74);
+            if(i===count-1) {
+              harbourFill(g,[point(b,y),point(b,y2),point(b,y2,.16),point(b,y,.16)],'#5c4632');
+            }
+            if(y===north||y2===south) {
+              const side=y===north?y:y2;
+              harbourFill(g,[point(a,side),point(b,side),point(b,side,.16),point(a,side,.16)],'#5d442f');
+              harbourLine(g,[point(a,side,-.42),point(b,side,-.42)],'#654932',1.65);
+              if(i%2===0)harbourLine(g,[point(a,side),point(a,side,-.43)],'#604430',1.5);
+            }
+          }]);
+        }
+      }
+    }
+  }
+
+  function regionalSteppedBridgeLayer(list,pr,lane,x,y) {
+    const {knots,width,bridgeTreads,supports}=lane;
+    const axis=knots[0][0]===knots.at(-1)[0]?1:0;
+    const along=axis?y:x,side=axis?x:y,edge=knots[0][1-axis],height=knots[1][2];
+    const [low,landingStart,landingEnd,high]=knots.map(point=>point[axis]+.5);
+    const [start,end]=supports.banks;
+    const point=(u,v,z)=>axis?pr(v,u,z):pr(u,v,z);
+    const corners=[along,along+1].flatMap(u=>[side,side+1].flatMap(v=>[point(u,v,0),point(u,v,height+.65)]));
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+    const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
+    if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)return;
+    const paint=g=>{
+      const stone=regionalRoofField('paving');
+      const rubble=architecturePiece(6,'foundation')?cut('architecture/region-6.webp',619,563,250,174):stone;
+      const timber=continuousMaterial(worldPiece('floor2'));
+      const dirt=img('g/dry.webp');
+      const soil=continuousMaterial(dirt.ok?dirt.im:null);
+      const groundSide=side+1;
+      const front=groundSide===edge+width;
+      const top=(a,b,z,art,tone,shade)=>regionalFace(g,art,point(a,side,z),point(b,side,z),
+        point(a,groundSide,z),tone,shade,[(b-a)*.6,.54],[a*.6,side*.54]);
+      const treadTop=(a,b,z,fullStart,fullEnd)=>{
+        top(a,b,z,stone,'#938775',.09);
+        bridgeTreadWear(g,point,a,b,z,side,edge,width,fullStart,fullEnd,soil);
+      };
+      const riser=(u,z,next)=>regionalFace(g,rubble,point(u,side,z),point(u,groundSide,z),
+        point(u,side,next),'#8a8173',.29,[.5,Math.max(.18,Math.abs(z-next)*.75)]);
+      const stoneSide=(a,b,z)=>{
+        regionalFace(g,rubble,point(a,groundSide,z),point(b,groundSide,z),
+          point(a,groundSide,0),'#8a8173',.21,[(b-a)*.68,z*.64],[a*.68,0]);
+        bridgeMoss(g,a,b,z,groundSide,(u,v)=>point(u,groundSide,v));
+      };
+      const nosing=(u,z)=>harbourLine(g,[point(u,side,z),point(u,groundSide,z)],'#c5b39574',.66);
+      const rise=height/bridgeTreads;
+      for(const [a,b,ascending] of [[low,landingStart,true],[landingEnd,high,false]]){
+        if(a>=along+1||b<=along)continue;
+        const tread=(b-a)/bridgeTreads;
+        for(let step=0;step<bridgeTreads;step++){
+          const from=a+step*tread,to=from+tread;
+          const p=Math.max(along,from),q=Math.min(along+1,to);
+          if(q<=p)continue;
+          const z=rise*(ascending?step:bridgeTreads-1-step);
+          if(front&&z>0)stoneSide(p,q,z);
+          treadTop(p,q,z,from,to);
+          if(!ascending&&to<=along+1&&z>0){
+            riser(to,z,z-rise);
+            nosing(to,z);
+          }
+          if(ascending&&from>=along&&step){
+            riser(from,z,z-rise);
+            nosing(from,z);
+          }
+        }
+      }
+      for(const [a,b,stairEdge] of [[landingStart,start,landingStart],[end,landingEnd,landingEnd]]){
+        const p=Math.max(along,a),q=Math.min(along+1,b);
+        if(q<=p)continue;
+        if(front)stoneSide(p,q,height);
+        if(p<=stairEdge&&stairEdge<=q){
+          riser(stairEdge,height,height-rise);
+          nosing(stairEdge,height);
+        }
+        treadTop(p,q,height,a,b);
+      }
+      const girderBottom=height-.25;
+      // The masonry bank face stops below the timber seat.
+      if(along+1===start){
+        riser(start,girderBottom,0);
+        bridgeMoss(g,side,groundSide,girderBottom,start,(v,z)=>point(start,v,z));
+      }
+      for(const [bank,direction] of [[start,1],[end,-1]]){
+        if(direction>0?along!==bank:along+1!==bank)continue;
+        const knee=bank+direction*supports.run,beamSide=side===edge?side+.14:groundSide-.14;
+        const narrow=beamSide-.10,wide=beamSide+.10,foot=supports.foot,shaft=supports.depth;
+        const shoulder=girderBottom+.07;
+        regionalFace(g,timber,point(bank,narrow,foot),point(knee,narrow,shoulder),
+          point(bank,wide,foot),'#7b5a39',.13,[1,.35]);
+        regionalFace(g,timber,point(bank,wide,foot),point(knee,wide,shoulder),
+          point(bank,wide,foot-shaft),'#694a30',.23,[1,.35]);
+        harbourLine(g,[point(bank,wide,foot-.025),point(knee,wide,shoulder-.025)],'#906d46',.85);
+      }
+      const a=Math.max(along,start),b=Math.min(along+1,end);
+      if(b<=a)return;
+      top(a,b,height,timber,'#8b6846',.02);
+      if(front)regionalFace(g,timber,point(a,groundSide,height),point(b,groundSide,height),
+        point(a,groundSide,girderBottom),'#61472f',.27,[(b-a)*.62,.35],[a*.62,0]);
+      for(const rail of [side===edge?side+.09:null,front?groundSide-.09:null]){
+        if(rail==null)continue;
+        bridgeTimberRail(g,point,timber,a,b,rail,height);
+      }
+    };
+    list.push([x+y-.045,null,regionalSurfacePaint(map,'stone-bridge:'+x+':'+y,box,paint)]);
+  }
+
+  function bridgeTimberRail(g,point,timber,a,b,rail,z){
+    const near=rail+.042,far=rail-.042;
+    for(const [level,depth] of [[z+.56,.095],[z+.30,.065]]){
+      const phase=[a*.62,rail*.32],repeats=[(b-a)*.62,.16];
+      regionalFace(g,timber,point(a,near,level),point(b,near,level),
+        point(a,near,level-depth),'#694c34',.23,repeats,phase);
+      regionalFace(g,timber,point(a,far,level),point(b,far,level),
+        point(a,near,level),'#876949',-.11,repeats,phase);
+      const worn=a+(b-a)*(.18+hash(Math.round(a),Math.round(rail),48)*.36);
+      harbourLine(g,[point(worn,near,level-.015),point(b-.06,near,level-.026)],'#c5a47792',.68);
+    }
+    const left=a+.025,right=Math.min(b,a+.13),cap=z+.605;
+    regionalFace(g,timber,point(left,near+.016,cap),point(left,near+.016,z+.02),
+      point(right,near+.016,cap),'#6a4e36',.13,[.56,.16],[a*.37,.2]);
+    regionalFace(g,timber,point(right,far-.016,cap),point(right,far-.016,z+.02),
+      point(right,near+.016,cap),'#534032',.30,[.56,.16],[a*.37,.6]);
+    regionalFace(g,timber,point(left,far-.016,cap),point(right,far-.016,cap),
+      point(left,near+.016,cap),'#96805d',-.09,[.2,.2]);
+    for(const peg of [.535,.275])
+      harbourLine(g,[point(a+.068,near+.018,z+peg),point(a+.082,near+.018,z+peg)],'#392a21',1.1);
+  }
+
+  function bridgeTreadWear(g,point,a,b,z,side,edge,width,start,end,soil){
+    const seed=Math.round(start*512),length=end-start;
+    const outer=side===edge?-1:side===edge+width-1?1:0;
+    const u=start+length*(.22+hash(seed,side,240)*.65);
+    const inset=.06+Math.pow(hash(seed,side,241),1.85)*.62;
+    const v=side+(outer>0?1-inset:inset);
+    const du=length*(.20+hash(seed,side,242)*.47),dv=.08+hash(seed,side,243)*.27;
+    const wear=hash(seed,side,244);
+    const face=[[a,side],[b,side],[b,side+1],[a,side+1]].map(([u,v])=>point(u,v,z));
+    g.save();
+    g.beginPath();
+    regionalPath(g,face);
+    g.clip();
+    if(wear>.28){
+      g.save();
+      g.beginPath();
+      const patch=Array.from({length:12},(_,k)=>{
+        const angle=k*Math.PI/6,r=.48+hash(seed,side,245+k)*.63;
+        return point(u+Math.cos(angle)*du*r,v+Math.sin(angle)*dv*r,z);
+      });
+      regionalPath(g,patch);
+      g.clip();
+      g.globalCompositeOperation='multiply';
+      g.globalAlpha=(.046+wear*(outer?.075:.038))*(length>.5?.72:1);
+      regionalFace(g,soil,point(start,side,z),point(end,side,z),point(start,side+1,z),
+        '#8b744f',0,[length*1.7,1.8],[start*.9,side*.9]);
+      g.restore();
+    }
+    for(let fleck=0;fleck<12;fleck++){
+      const u0=u+du*(hash(seed,side,261+fleck)*2-1),v0=v+1.3*dv*(hash(seed,side,281+fleck)*2-1);
+      const du0=.019+hash(seed,side,301+fleck)*.033,dv0=.016+hash(seed,side,321+fleck)*.035;
+      harbourFill(g,[point(u0,v0,z),point(u0+du0,v0,z),point(u0+du0*.75,v0+dv0,z),point(u0,v0+dv0,z)],
+        fleck%3===0?'#c3a67e28':'#57493231');
+    }
+    g.restore();
+  }
+
+  function bridgeMoss(g,a,b,height,seed,point){
+    g.save();
+    g.beginPath();
+    regionalPath(g,[point(a,0),point(b,0),point(b,height),point(a,height)]);
+    g.clip();
+    const pitch=.46;
+    const colors=['#424d2cb5','#586739c6','#687e41cf','#7d8f4b9d','#8994588c'];
+    for(let col=Math.floor((a-.4)/pitch);col<=Math.floor((b+.4)/pitch);col++){
+      const center=(col+.21+hash(col,seed,410)*.58)*pitch;
+      for(let row=0;row<3;row++){
+        const n=430+row*71;
+        if(hash(col,seed,n)<[.18,.50,.63][row])continue;
+        const z=[.09,.46,1.20][row]+hash(col,seed,n+1)*[.27,.74,1.57][row];
+        const span=.12+hash(col,seed,n+2)*.20,depth=.13+hash(col,seed,n+3)*.23;
+        if(z-depth>height||center+span<a||center-span>b)continue;
+        const fringe=Array.from({length:12},(_,k)=>{
+          const angle=k*Math.PI/6,r=.58+hash(col,seed,n+4+k)*.54;
+          return point(center+span*r*Math.cos(angle),z+depth*r*Math.sin(angle));
+        });
+        harbourFill(g,fringe,'#3b4230a8');
+        for(let fleck=0;fleck<19;fleck++){
+          const angle=hash(col,seed,n+18+fleck)*Math.PI*2;
+          const spread=Math.sqrt(hash(col,seed,n+38+fleck));
+          const u=center+Math.cos(angle)*span*spread,v=z+Math.sin(angle)*depth*spread;
+          const sx=.023+hash(col,seed,n+58+fleck)*.037,sy=sx*.72;
+          harbourFill(g,[point(u-sx,v),point(u,v+sy),point(u+sx,v+sy*.24),point(u+sx*.55,v-sy),point(u-sx*.6,v-sy*.8)],
+            colors[fleck%colors.length]);
+        }
+      }
+    }
+    g.restore();
   }
 
   function regionalDeckBent(g,pr,wood,[x,y],[dx,dy],z,color){

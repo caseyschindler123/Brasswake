@@ -7,6 +7,14 @@ const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
 const state=page=>page.evaluate(()=>structuredClone(__bw.A.worlds[__bw.A.world].farm));
 const menu=page=>click(page,'Done');
+async function startTameQuery(page,food){
+  const encounter=page.locator('#enc'), editor=encounter.locator('#sql');
+  const offer=open(page).getByRole('button',{name:'Offer '+food,exact:true});
+  if(await offer.isVisible())await offer.click();
+  if(!await editor.isVisible())
+    await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
+  await expect(editor).toBeVisible();
+}
 async function boot(page,{download=false,level=1,skills,supportSkills}={}){
   const a=fixtureAccount(), w=a.worlds[0];
   w.cur=w.main=0;
@@ -27,7 +35,7 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
     await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:150000});
   }
   await page.locator('[data-a=playslot]').first().click();
-  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,undefined,{timeout:120000});
   await page.evaluate(()=>{
     const t=Scene.towns()[1],{world}=Scene.debug();
     let at;
@@ -47,21 +55,27 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
   });
 }
-async function approach(page,kind,region,species,touch=false){
+async function approach(page,kind,region,species,touch=false,{activate=true}={}){
   const dest=await page.evaluate(({kind,region,species})=>{
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&(!species||e.species===species||e.crop===species));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
-    const to=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+    const candidates=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
       const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
     });
+    const to=candidates.find(([x,y])=>{
+      // The dry tile south of Tallyport's market is on the other side of a
+      // casino wall. Use the same contact check as the player-facing action.
+      Scene.hop(x,y);
+      return kind!=='farmmarket'||Scene.farmReach(e);
+    });
     if(!to)throw Error('No approach to '+kind);
-    Scene.hop(...to);
     return {at:[e.x,e.y],name:e.name};
   },{kind,region,species});
   await page.waitForFunction(()=>!Scene.debug().map.pending);
   // Address the real visible contact when several fixtures share a market square.
   const contact=page.locator('#world-contact');
   await expect(contact).toHaveAccessibleName(dest.name);
+  if(!activate)return contact;
   if(touch)await contact.tap();
   else await contact.click();
 }
@@ -115,9 +129,65 @@ async function grow(page,seed='Oats',minutes=12){
   await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
   await click(page,'Weed');if(minutes===18)await click(page,'Water');
   await menu(page);await advance(page,minutes*30000);
-  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');await submit(page);
+  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await submit(page);
   await page.locator('#enc [data-a=qleave]').last().click();
 }
+
+test('farm · phone keyboard keeps household funds available through rotation',async({page},info)=>{
+  test.skip(!info.project.use.hasTouch,'Exercises the coarse-pointer phone shell');
+  test.setTimeout(120000);
+  await page.setViewportSize({width:390,height:844});
+  await boot(page);
+  await approach(page,'myhome',1,undefined,true);
+  await open(page).getByRole('button',{name:'Household farm',exact:true}).tap();
+  await open(page).getByText('Household funds',{exact:true}).tap();
+  const gold=open(page).getByRole('spinbutton',{name:'Gold'});
+  await gold.tap();
+  await gold.fill('');await gold.pressSequentially('23');
+  for(const [width,height,visible,offset] of [[390,844,315,20],[844,390,138,14],[390,720,260,0]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(([visible,offset])=>{
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
+      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:offset});
+      visualViewport.dispatchEvent(new Event('resize'));
+    },[visible,offset]);
+    await expect(page.locator('#top')).toBeHidden();
+    await screenshot(page,info,`farm-funds-${width}x${height}`);
+    await expect.soft(gold).toBeFocused();
+    expect.soft(await gold.evaluate(el=>{
+      const r=el.getBoundingClientRect(),v=visualViewport;
+      return r.top>=v.offsetTop&&r.bottom<=v.offsetTop+v.height&&
+        el===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    }),`Gold input reachable in ${width}×${height}`).toBe(true);
+    await expect(gold).toHaveValue('23');
+    if(width===844){
+      const deposit=open(page).getByRole('button',{name:'Deposit cash',exact:true});
+      const card=open(page).locator('.sheet-card');
+      if(info.project.use.browserName==='webkit')await card.evaluate(el=>el.scrollBy(0,54));
+      else{
+        const box=await card.boundingBox();
+        await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+        await page.mouse.wheel(0,54);
+      }
+      await expect.poll(()=>deposit.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      })).toBe(true);
+      await expect(gold).toBeFocused();
+    }
+  }
+  await page.evaluate(()=>{
+    document.activeElement.blur();
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  const before=await state(page);
+  await open(page).getByRole('button',{name:'Deposit cash',exact:true}).tap();
+  expect((await state(page)).gold).toBe(before.gold+23);
+  await open(page).getByRole('button',{name:'Done',exact:true}).tap();
+  await expect(open(page)).toBeHidden();
+});
 
 test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
   test.setTimeout(process.env.BW_FARM_REALTIME==='1'?20*60000:150000);
@@ -289,7 +359,31 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
       stall:Object.keys(f.stable.stalls)[0]};
     Scene.hop(market.x,market.y);Scene.farmRefresh();__bw.save();
   });
-  await approach(page,'farmplant',2,'clover');await expect(open(page)).toContainText('Dusk clover');await click(page,'Harvest');await submit(page);
+  const outOfReach=await page.evaluate(()=>{
+    const {S,HOST}=__bw, plant=Scene.ents().find(e=>e.kind==='farmplant'&&e.crop==='clover');
+    const before=JSON.stringify(S.farmGoods);
+    if(!plant||Scene.farmReach(plant))return false;
+    HOST.interact(plant);
+    return !__bw.Q&&before===JSON.stringify(S.farmGoods);
+  });
+  expect(outOfReach).toBe(true);
+  const ripePlant=await approach(page,'farmplant',2,'clover',false,{activate:false});
+  const {x,y,width,height}=await ripePlant.boundingBox();
+  const [px,py]=[x+width/2,y+height/2];
+  const beforePlant=(await state(page)).patches['2:0'];
+  await page.mouse.move(px,py);await page.mouse.down();await page.mouse.move(px+18,py);
+  await page.mouse.move(px,py);await page.mouse.up();
+  await expect(page.locator('#enc')).toBeHidden();
+  await page.mouse.down();
+  await expect(page.locator('#enc')).toBeHidden();
+  await page.waitForTimeout(520);
+  await page.mouse.up();
+  await expect(page.locator('#enc')).toBeHidden();
+  expect((await state(page)).patches['2:0']).toEqual(beforePlant);
+  await ripePlant.press('Enter');
+  await expect(page.locator('#enc')).toContainText('Forage Dusk clover');
+  await expect(open(page)).toBeHidden();
+  await submit(page);
   await page.locator('#enc [data-a=qleave]').last().click();
   expect(await page.evaluate(()=>__bw.S.farmGoods['seed:clover'])).toBeGreaterThan(0);
   await grow(page,'Dusk clover',18);
@@ -308,8 +402,11 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   const tame=()=>encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   await click(page,'Offer Dusk clover sprig');
   await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','0');
-  await expect(encounter.getByRole('button',{name:/^Soothe/})).toBeDisabled();
-  await tame();await submit(page);
+  await expect(encounter.locator('#sql')).toBeVisible();
+  await expect(encounter).toContainText('First submission spends 1 dusk clover sprig');
+  await expect(encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(before);
+  await submit(page);
   await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','30');
   await expect(encounter.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','95');
   await tame();await query(page,'SELECT 1');
@@ -383,7 +480,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
     },{ridden,breed})).toBe(true);
   }
   await expectHorse(false);
-  await click(page,'Offer Oat bundle');
+  await startTameQuery(page,'Oat bundle');
   const ponyEncounter=page.locator('#enc');
   const profile=ponyEncounter.locator('.taming-profile.ground');
   await expect(profile).toHaveAttribute('data-contact','fitted');
@@ -396,7 +493,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   expect(contact.foot).toBeLessThan(90);
   expect(contact.gap).toBeLessThan(1);
   for(let turn=0;turn<3;turn++){
-    await ponyEncounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
+    if(turn)await ponyEncounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
     await query(page,await page.evaluate(()=>__bw.Q.task.sql));
   }
   await expect(ponyEncounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
@@ -431,7 +528,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     __bw.S.deeds=[{blueprint:'1-cottage',uid:'protected-a'},{blueprint:'1-cottage',uid:'protected-b'}];
     __bw.save();
   });
-  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');
+  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
   await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
   await screenshot(page,info,'lethal-harvest-risk');
   await page.evaluate(()=>{
@@ -545,11 +642,13 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await expect(open(page)).toContainText('Animal Taming · 30');
   expect(await points()).toEqual({rank:30,unspent:beforeInvest.unspent-1});
   await open(page).locator('.sheet-x').click();
-  await talk();await click(page,'Offer Dusk clover sprig');await tame();
+  await talk();
+  await expect(open(page)).toBeHidden();
+  await expect(enc.locator('#sql')).toBeVisible();
   await page.locator('#sql').fill('SELECT 1');
   await enc.getByRole('button',{name:/Leave/}).click();
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
-  await talk();await click(page,'Offer Dusk clover sprig');
+  await talk();await startTameQuery(page,'Dusk clover sprig');
   await expect(page.locator('#toast')).not.toContainText('shies away');
   await screenshot(page,info,'layered-hart-opening');
   if(info.project.use.isMobile){
@@ -560,7 +659,6 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
     await screenshot(page,info,'layered-hart-720x320');
     await page.setViewportSize({width:844,height:390});
   }
-  await tame();
   const answer=await page.evaluate(()=>__bw.Q.task.sql);
   await page.evaluate(()=>{
     const original=Storage.prototype.setItem;
@@ -607,8 +705,8 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   expect(ended.retreat).toBeGreaterThan((await state(page)).time);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(2);
   await advance(page,2*60000);await page.evaluate(()=>Scene.farmRefresh());
-  await talk();await click(page,'Offer Dusk clover sprig');
-  for(let turn=0;turn<5;turn++){await tame();await query(page,'SELECT 1');}
+  await talk();await startTameQuery(page,'Dusk clover sprig');
+  for(let turn=0;turn<5;turn++){if(turn)await tame();await query(page,'SELECT 1');}
   await expect(enc.getByRole('heading',{name:'Spooked'})).toBeVisible();
   await meter('Patience',0);
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
@@ -616,44 +714,173 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
 });
 
 test('farm · catch the right fish and tame land, perched and swimming companions',async({page},info)=>{
-  test.setTimeout(170000);
+  test.setTimeout(360000);
   await boot(page,{level:44,skills:{fishing:80,taming:95}});
   const enc=page.locator('#enc'), errors=observeErrors(page);
   await page.evaluate(()=>{
     __bw.S.farmGoods={'crop:glassbell':1};
-    __bw.A.worlds[0].farm.stable.capacity=4;__bw.save();
+    const farm=__bw.A.worlds[0].farm ||= Farm.create();
+    farm.stable.capacity=4;__bw.save();
   });
-  async function fish(region,cast,key,quantity){
-    await approach(page,'fish',region);
-    await prepareFishingRod(page);
-    expect(await page.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+  await approach(page,'fish',1);
+  await prepareFishingRod(page);
+  expect(await page.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+  await open(page).getByRole('button',{name:'Close',exact:true}).click();
+  const fishingTimings=[];
+  const nameFor=suffix=>({'harbor-sprat':'Harbor Sprat','marsh-pike':'Marsh Pike'})[suffix];
+  async function fish(suffix,region,habitat,origin,key,quantity){
+    const id='fish-'+suffix, stage=page.locator('#stage');
     for(let i=0;i<quantity;i++){
-      await open(page).locator(`[data-a="cast"][data-i="${cast}"]`).click();
-      const sql=await page.evaluate(()=>__bw.FI.task.sql);
-      await page.evaluate(()=>{
-        const grade=Engine.grade, random=Math.random;
-        Engine.grade=(...args)=>{
-          Engine.grade=grade;
-          const result=grade(...args);
-          // Keep the real SQL result, then choose a successful native food catch.
-          const draws=[.4,.4,.75];
-          Math.random=()=>{
-            const value=draws.shift();
-            if(!draws.length)Math.random=random;
-            return value;
-          };
-          return result;
+      const pick=await page.waitForFunction(({id,region,habitat,origin})=>{
+        const {world,forageInTown}=Scene.debug(), {S,A}=__bw;
+        const profile=(x,y)=>BoatRoutes.waterProfile(world,x,y);
+        const pier=region===1&&Scene.sites().find(site=>site.id==="f1-pier");
+        const [cx,cy]=pier?[pier.x,pier.y]:Geography.fromTownSurvey(region,...origin), water=[];
+        const range=BoatRoutes.SHORE_CAST_RANGE;
+        const axis=Array.from({length:2*range+1},(_,i)=>i-range);
+        const offsets=axis.flatMap(dy=>axis.map(dx=>[dx,dy])).filter(([dx,dy])=>dx*dx+dy*dy<=range*range);
+        for(let y=cy-16;y<=cy+16;y++)for(let x=cx-16;x<=cx+16;x++){
+          if(!BoatRoutes.castWater(world,x,y)||profile(x,y)?.habitat!==habitat)continue;
+          for(const [dx,dy] of offsets){
+            const cast=BoatRoutes.fishableWater(world,{x:x+dx,y:y+dy},{x,y});
+            if(cast?.region!==region)continue;
+            const sx=x+dx, sy=y+dy;
+            const unsafe=world.ents.some(e=>e.kind==='mon'&&e.agg&&!e.dead&&Math.hypot(e.x-sx,e.y-sy)<13)||
+              world.terr.some(e=>e.agg&&Math.hypot(e.x-sx,e.y-sy)<(e.rad||7)+9);
+            if(!unsafe){water.push({...cast,x,y});break;}
+          }
+        }
+        const active=FishingCast.patches(S,A.world,water,profile,Date.now(),A.worlds[A.world]);
+        const canPlaceCompetitor=({stance:[x,y]})=>{
+          const cell=y*world.w+x;
+          return !forageInTown(x,y)&&world.forageReach[cell]&&[0,1,5].includes(world.t[cell])&&
+            !world.forageParcels.has(cell)&&!world.doorApproaches.has(cell)&&!world.occ.has(cell)&&
+            !Object.values(A.worlds[A.world].farm?.patches||{}).some(({pos})=>pos[0]===x&&pos[1]===y);
         };
+        const cast=active.sort((a,b)=>b.patchExpires-a.patchExpires).find(row=>
+          row.patchExpires>Date.now()+8000&&(region!==2||canPlaceCompetitor(row)));
+        if(!cast)return false;
+        const {patchId,stance,x,y}=cast;
+        const spec={profile:cast,access:'shore',skill:S.sk.fishing,tackle:'plain',time:0.25};
+        for(let n=0;n<1024;n++)if(FishingCatalog.candidate(spec,{species:n/1024,legendary:.99})?.id===id)
+          return {x,y,stance,patchId,draw:n/1024};
+        return false;
+      },{id,region,habitat,origin},{timeout:40000,polling:150});
+      const target=await pick.jsonValue();
+      await pick.dispose();
+      const competingPlant=region===2;
+      await page.evaluate(({stance,competingPlant})=>{
+        Scene.hop(...stance);
+        if(competingPlant){
+          const farm=__bw.A.worlds[__bw.A.world].farm;
+          // The generic interaction can select this plant while the water remains castable.
+          farm.patches['ecology:b:fungus:0']={id:'fungus-scarlet-elfcup',pos:stance,life:Farm.nextId(farm)};
+          Scene.farmRefresh();
+        }
+      },{stance:target.stance,competingPlant});
+      await page.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
+      if(competingPlant)await expect(page.locator('#world-contact')).toHaveAccessibleName('Scarlet Elfcup');
+      await expect.poll(()=>page.evaluate(({x,y,patchId})=>Scene.fishingTargets().some(water=>
+        water.x===x&&water.y===y&&water.patchId===patchId),target)).toBe(true);
+      const castPoint=()=>page.evaluate(({x,y})=>{
+        const box=document.querySelector('#stage').getBoundingClientRect();
+        for(const [dx,dy] of [[.5,.5],[.25,.5],[.75,.5],[.5,.25],[.5,.75]]){
+          const [left,top]=Scene.projectGround(x+dx,y+dy,0);
+          const point={x:box.left+left,y:box.top+top};
+          if(document.elementFromPoint(point.x,point.y)?.matches('#stage canvas'))return point;
+        }
+        throw Error('No visible water input inside fishing tile '+x+','+y);
+      },target);
+      const inspectionPoint=await castPoint();
+      await expect(stage.getByRole('button',{name:/^(SQL fishing|Inspect water|Next spot)$/})).toHaveCount(0);
+      await page.mouse.move(inspectionPoint.x,inspectionPoint.y);
+      await page.mouse.down();
+      await expect(open(page)).toContainText(nameFor(suffix));
+      await page.mouse.up();
+      expect(await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world))).toBeNull();
+      const journalBefore=await page.evaluate(id=>FieldJournal.page(__bw.S,'fishing',id),id);
+      expect(journalBefore.total).toBe(i);
+      await expect(open(page).getByRole('button',{name:'Cast here',exact:true})).toHaveCount(0);
+      await open(page).getByRole('button',{name:'Close',exact:true}).click();
+      await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
+      await expect.poll(()=>page.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
+      const point=await castPoint();
+      await page.evaluate(({draw})=>{
+        // Seed only the next real reservation inside its native lock. Keep the
+        // interaction, timing, query and market transitions under production rules.
+        const request=navigator.locks.request.bind(navigator.locks);
+        navigator.locks.request=(name,callback)=>{
+          if(name!=='brasswake.timed-fishing-save')return request(name,callback);
+          delete navigator.locks.request;
+          return request(name,lock=>{
+            const random=Math.random, draws=[draw,.99,.99,.001,.001,.99,.5,.5,.5,.001];
+            Math.random=()=>draws.length?draws.shift():random();
+            try{return callback(lock);}finally{Math.random=random;}
+          });
+        };
+      },target);
+      if(info.project.use.hasTouch)await page.touchscreen.tap(point.x,point.y);
+      else await page.mouse.click(point.x,point.y);
+      await expect.poll(()=>page.evaluate(()=>{
+        const cast=FishingCast.get(__bw.S,__bw.A.world);
+        return cast&&{id:cast.candidate.id,patchId:cast.patch.id,...cast.target};
+      })).toEqual({id,patchId:target.patchId,x:target.x,y:target.y});
+      const hook=page.getByRole('button',{name:'Set Hook',exact:true});
+      await expect(hook).toBeHidden();
+      await expect(hook).toBeEnabled({timeout:9000});
+      await page.waitForFunction(()=>{
+        const pointer=document.querySelector('.fishing-cast-pointer');
+        return Number.parseFloat(pointer?.style.left)>=43;
+      },null,{timeout:2500});
+      if(info.project.use.hasTouch)await hook.tap();
+      else await hook.click();
+      await expect(enc.getByRole('heading',{name:'Land '+nameFor(suffix)})).toBeVisible();
+      const {id:castId,task,readyAt,startedAt,activatedAt,hookedAt,elapsed}=await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world));
+      const before=await page.evaluate(key=>__bw.S.food[key]||0,key);
+      expect(before).toBe(i);
+      await enc.locator('#sql').fill(task.sql);
+      await enc.locator('#kb [data-fn=run]').click();
+      await expect.poll(()=>page.evaluate(()=>{
+        const {id,status}=__bw.S.fishingCast.last||{};
+        return {id,status};
+      })).toEqual({id:castId,status:'landed'});
+      const journalAfter=await page.evaluate(id=>FieldJournal.page(__bw.S,'fishing',id),id);
+      expect(journalAfter).toMatchObject({status:'confirmed',total:i+1});
+      expect(journalAfter.cells.reduce((sum,cell)=>sum+cell.count,0)).toBe(i+1);
+      const {endedAt,grade,chance}=await page.evaluate(()=>__bw.S.fishingCast.last);
+      expect(endedAt).toBeGreaterThanOrEqual(hookedAt);
+      const catchArt=page.locator('.fishing-cast-panel.landed .fishing-cast-catch');
+      await expect(catchArt).toHaveAttribute('src','art/fishing/'+suffix+'.png');
+      expect(await catchArt.evaluate(async image=>{
+        await image.decode();
+        return [image.naturalWidth,image.naturalHeight];
+      })).toEqual([256,160]);
+      if(i===0)await screenshot(page,info,'catch-art-'+suffix);
+      fishingTimings.push({id,castId,region,habitat,coordinates:[target.x,target.y],castWaitMs:readyAt-startedAt,
+        actualBiteMs:activatedAt-startedAt,hookElapsedMs:elapsed,preparedSqlMs:endedAt-hookedAt,grade,chance});
+      await info.attach('native-fishing-'+suffix+'-'+(i+1)+'.json',{
+        contentType:'application/json',body:JSON.stringify(fishingTimings.at(-1))
       });
-      await query(page,sql);
-      await expect(enc).toContainText('A clean cast');
-      expect(await page.evaluate(key=>__bw.S.food[key],key)).toBe(i+1);
-      if(i+1<quantity)await enc.getByRole('button',{name:/^Cast again/}).click();
+      expect(grade).toBe('correct');
+      expect(await page.evaluate(key=>__bw.S.food[key]||0,key)).toBe(before);
+
+      await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
+      await page.locator('[data-a=reidrod]').click();
+      await click(page,'Tackle and catch records');
+      await click(page,'Catch');
+      await open(page).locator('li').filter({hasText:nameFor(suffix)}).getByRole('button',{name:'Pack provision',exact:true}).click();
+      await expect.poll(()=>page.evaluate(key=>__bw.S.food[key]||0,key)).toBe(i+1);
+      expect(await page.evaluate(id=>FishingRecords.stock(__bw.S,__bw.A.world).some(row=>row.id===id),id)).toBe(false);
+      await open(page).getByRole('button',{name:'Close',exact:true}).click();
+      const closeBag=page.locator('#view .pclose');
+      if(await closeBag.isVisible())await closeBag.click();
     }
-    await enc.getByRole('button',{name:'Leave the water'}).click();
   }
-  await fish(1,0,'fish',2);
-  await fish(2,1,'marshpike',1);
+  await fish('harbor-sprat',1,'salt-harbor',[292,915],'fish',2);
+  await fish('marsh-pike',2,'freshwater-pocket',[686,1062],'marshpike',1);
+  await info.attach('native-fishing-and-sql-timings.json',{
+    contentType:'application/json',body:JSON.stringify(fishingTimings,null,2)
+  });
   for(const [id,label,food] of [
     ['a11','Dock Cat','Fish'],['a10','Pelican','Fish'],['a14','River Otter','Marsh pike'],['glasshorn','Glasshorn','Glassbell flower'],
   ]){
@@ -681,7 +908,7 @@ test('farm · catch the right fish and tame land, perched and swimming companion
     },id);
     const contact=page.locator('#world-contact');
     await expect(contact).toHaveAccessibleName(label);await contact.click();
-    await click(page,'Offer '+food);
+    await startTameQuery(page,food);
     const art=enc.locator('.taming-art');
     await expect(art.locator('.taming-plate')).toBeVisible();
     await expect(art.locator('.taming-profile img')).toBeVisible();
@@ -690,11 +917,11 @@ test('farm · catch the right fish and tame land, perched and swimming companion
     const count=await page.evaluate(id=>Farm.foodCount(__bw.S,Farm.foodKey(Farm.animals[id])),id);
     const tame=enc.getByRole('button',{name:'Tame Answer with SQL',exact:true});
     if(id==='glasshorn'){
-      await tame.click();await query(page,'SELECT 1');
+      await query(page,'SELECT 1');
       await expect(enc.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','76');
       await expect(enc.getByRole('button',{name:/^Soothe .*0 left in bag/})).toBeDisabled();
       await screenshot(page,info,'glasshorn-last-flower');
-    }
+    }else await query(page,await page.evaluate(()=>__bw.Q.task.sql));
     for(let round=0;round<5&&await tame.isVisible();round++){
       await tame.click();
       await query(page,await page.evaluate(()=>__bw.Q.task.sql));
