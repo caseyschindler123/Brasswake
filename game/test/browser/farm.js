@@ -40,17 +40,22 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>!!Scene.pos()&&!Scene.debug().map.pending)).toBe(true);
   await page.evaluate(()=>{
-    const t=Scene.towns()[1],{world}=Scene.debug();
+    const [townX,townY]=Scene.towns()[1],{world}=Scene.debug();
     let at;
-    for(let d=16;d<65&&!at;d++){
-      for(const [x,y] of [[t[0]+d,t[1]+d],[t[0]-d,t[1]+d],[t[0]+d,t[1]-d],[t[0]-d,t[1]-d],[t[0]+d,t[1]],[t[0],t[1]+d]]){
-        if(world.terr.some(p=>Math.hypot(p.x-x,p.y-y)<(p.rad||6)+6))continue;
-        if(Scene.homeFits(x,y,3,2))continue;
-        const h={id:'farm-test-home',x,y,w:3,h:2};
-        if(Scene.estateFits({kind:'plot',home:h,x:x+5,y:y+4}).why)continue;
-        const stool=Scene.estateFits({kind:'stall',home:h,x:x+7,y:y+4});
-        if(stool.why||stool.objects.length)continue;
-        at=[x,y];break;
+    // Check the whole nearby perimeter, since clear ground varies with live occupancy.
+    for(let distance=16;distance<65&&!at;distance++){
+      for(let dy=-distance;dy<=distance&&!at;dy++){
+        const step=Math.abs(dy)===distance?1:2*distance;
+        for(let dx=-distance;dx<=distance;dx+=step){
+          const x=townX+dx,y=townY+dy;
+          if(Scene.estateRegion(x,y)!==1||!world.forageReach[(y+2)*world.w+x+1])continue;
+          if(world.terr.some(p=>Math.hypot(p.x-x,p.y-y)<(p.rad||6)+6))continue;
+          const h={id:'farm-test-home',x,y,w:3,h:2};
+          if(Scene.estateFits({kind:'plot',home:h,x:x+5,y:y+4}).why)continue;
+          const stall=Scene.estateFits({kind:'stall',home:h,x:x+7,y:y+4});
+          if(stall.why||stall.objects.length||Scene.homeFits(x,y,3,2))continue;
+          at=[x,y];break;
+        }
       }
     }
     if(!at)throw Error('Missing accessible home site');
@@ -109,30 +114,38 @@ async function submit(page){
   await expect(page.locator('#enc')).toContainText('Full result');
 }
 async function pickInstallation(page,kind){
-  const h=await page.evaluate(()=>{
-    const {home}=Scene.ghostNow();
-    return {x:home.x,y:home.y};
-  });
-  await page.evaluate(({x,y,kind})=>{
-    const ghost=Scene.ghostNow();
-    Scene.ghost({...ghost,x:x+(kind==='plot'?5:7),y:y+4});
-    __bw.HOST.ghostMoved();
-  },{...h,kind});
-  return page.locator('#placebar [data-a=placego]');
+  const placement=await page.evaluate(kind=>{
+    const ghost=Scene.ghostNow(),{home}=ghost;
+    const plotX=home.blueprint?home.x:home.x+home.w+2;
+    const plotY=home.blueprint?home.y:home.y+home.h+2;
+    const startX=plotX+(kind==='stall'?2:0);
+    for(let y=plotY;y<plotY+6;y++)for(let x=startX;x<startX+6;x++){
+      if(Scene.estateRegion(x,y)!==home.r)continue;
+      const next={...ghost,x,y};
+      const quote=Scene.estateFits(next);
+      if(quote.why||quote.objects.length)continue;
+      Scene.ghost(next);
+      __bw.HOST.ghostMoved();
+      return {at:[x,y],tile:Estates.cell(x-plotX,y-plotY)};
+    }
+    throw Error('No clear '+kind+' site beside Farm Cottage');
+  },kind);
+  return {...placement,button:page.locator('#placebar [data-a=placego]')};
 }
 
-async function grow(page,seed='Oats',minutes=12){
+async function grow(page,tile,seed='Oats',minutes=12){
+  const plot=open(page).getByRole('button',{name:new RegExp('^Plot '+tile+' ·')});
   await home(page);
-  await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  await plot.click();
   if(await open(page).getByRole('button',{name:'Clear plot',exact:true}).isVisible())await click(page,'Clear plot');
   if(await open(page).getByRole('button',{name:'Till',exact:true}).isVisible())await click(page,'Till');
   await click(page,'Sow '+seed+' · 1 gold');
   await click(page,'Water');await menu(page);
   await advance(page,minutes*30000);
-  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  await home(page);await plot.click();
   await click(page,'Weed');if(minutes===18)await click(page,'Water');
   await menu(page);await advance(page,minutes*30000);
-  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await submit(page);
+  await home(page);await plot.click();await submit(page);
   await page.locator('#enc [data-a=qleave]').last().click();
 }
 
@@ -199,28 +212,28 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
   await home(page);await deposit(page,99);
   await click(page,'Till ground · 100 gold');
-  let install=await pickInstallation(page,'plot');
-  await expect(install).toBeDisabled();
+  const unpaid=await pickInstallation(page,'plot');
+  await expect(unpaid.button).toBeDisabled();
   await expect(page.locator('#placebar')).toContainText('short 1 gold');
   await screenshot(page,info,'new-square-quote');
   await page.locator('#placebar [data-a=placecancel]').click();
   expect(await state(page)).toMatchObject({gold:99,parcels:{}});
   await home(page);await deposit(page,1);await click(page,'Till ground · 100 gold');
-  install=await pickInstallation(page,'plot');
+  const {button:install,tile}=await pickInstallation(page,'plot');
   await expect(install).toBeEnabled();
-  await page.evaluate(()=>{
+  await page.evaluate(tile=>{
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
       if(key==='brasswake.acct.v10'){
         const account=JSON.parse(value);
-        if(account.worlds[account.world].farm?.parcels['farm-test-home']?.tiles['0,0']){
+        if(account.worlds[account.world].farm?.parcels['farm-test-home']?.tiles[tile]){
           Storage.prototype.setItem=original;
           throw new DOMException('Fixture could not write till','QuotaExceededError');
         }
       }
       return original.call(this,key,value);
     };
-  });
+  },tile);
   await install.click();
   await expect(page.locator('#toast')).toContainText('could not be written');
   expect(await state(page)).toMatchObject({gold:100,parcels:{}});
@@ -230,9 +243,9 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   expect((await state(page)).gold).toBe(0);
   await home(page);await deposit(page,8);await menu(page);
   await approach(page,'farmmarket',1);await click(page,'Buy oat seed · 3 gold');await menu(page);
-  await grow(page);
+  await grow(page,tile);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(3);
-  await home(page);await deposit(page,40);await click(page,'Farmhands');await click(page,'Hire · 12 gold');await click(page,'Assign 0,0');
+  await home(page);await deposit(page,40);await click(page,'Farmhands');await click(page,'Hire · 12 gold');await click(page,'Assign '+tile);
   await screenshot(page,info,'farmhand-paid');await menu(page);
   await approach(page,'farmmarket',1);await click(page,'Rent · 8 gold');
   await open(page).getByRole('spinbutton',{name:'Units'}).fill('3');
@@ -294,9 +307,17 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   const errors=observeErrors(page);
   await boot(page,{skills:{farming:15,harvesting:15,taming:30}});await home(page);await deposit(page,620);
   await click(page,'Till ground · 100 gold');
-  await (await pickInstallation(page,'plot')).click();
+  const plot=await pickInstallation(page,'plot');
+  await plot.button.click();
   await home(page);await click(page,'Farm stable');await click(page,'Place stall · 400 gold');
-  await (await pickInstallation(page,'stall')).click();
+  await page.evaluate(([x,y])=>{
+    Scene.ghost({...Scene.ghostNow(),x,y});
+    __bw.HOST.ghostMoved();
+  },plot.at);
+  await expect(page.locator('#placebar')).toContainText('This space is already in use.');
+  await expect(page.locator('#placebar [data-a=placego]')).toBeDisabled();
+  const stall=await pickInstallation(page,'stall');
+  await stall.button.click();
   expect((await state(page)).gold).toBe(120);
   await approach(page,'farmmarket',1);await click(page,'Bookseller');
   await click(page,'Herbalist’s Atlas · 5 gold');
@@ -389,7 +410,7 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await submit(page);
   await page.locator('#enc [data-a=qleave]').last().click();
   expect(await page.evaluate(()=>__bw.S.farmGoods['seed:clover'])).toBeGreaterThan(0);
-  await grow(page,'Dusk clover',18);
+  await grow(page,plot.tile,'Dusk clover',18);
   await page.evaluate(()=>{
     const {world}=Scene.debug(), market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
     Scene.hop(market.x,market.y);Scene.farmRefresh();
