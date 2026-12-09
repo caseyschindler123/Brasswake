@@ -3,6 +3,7 @@ const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
 const {newHero,hero,openMagery,setMagery}=require('./offline-flow');
+const {waitForSavedCharacter}=require('./intro-helper');
 const {screenshot}=require('./flow');
 
 test('offline copy survives browser shutdown and a stopped server',async({browserName},info)=>{
@@ -54,7 +55,9 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:20000});
     await expect(page.locator('[data-a=playslot]')).toContainText('Plane Traveller');
     await screenshot(page,info,'offline-restarted-browser-title');
-    await page.locator('[data-a=playslot]').click();await hero(page);
+    await page.locator('[data-a=playslot]').click();
+    await waitForSavedCharacter(page);
+    await hero(page);
     const coldSwing=await page.evaluate(async()=>{
       const scene=Scene.debug(), P=scene.P;
       const start=performance.now(), target={fx:P.fx+.65,fy:P.fy-.65};

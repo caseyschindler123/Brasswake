@@ -116,7 +116,10 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
           .find(([x, y]) => !map.solid[y * map.w + x] && !map.occ.has(y * map.w + x) && map.t[y * map.w + x] !== 4);
         if (!at) throw Error('No clear music combat approach');
         Scene.hop(...at);
-        if (boss) { __bw.setCE(e); __bw.START.boss(); }
+        if (boss) {
+          SliceTrials.sponsor(__bw.S, 'varrick');
+          __bw.setCE(e); __bw.START.boss();
+        }
         else __bw.HOST.interact(e);
         const action = __bw.Combat.snapshot().actions.find(a => a.id.startsWith('basic.') && a.ready);
         if (!action || !__bw.Combat.begin(action.id)) throw Error('Music fixture did not begin a ready live action');

@@ -5178,6 +5178,8 @@
   }
   function settledLanding(row,context,receipt,disposition) {
     const intoHold=receipt.destination?.access==='boat' && disposition==='keep';
+    // Import historical counts before recordTimed includes this landing.
+    FieldJournal.baseline(S);
     const landing=FishingRecords.recordTimed(S,A.world,receipt.castId,disposition,intoHold);
     if(!landing)throw new Error('Invalid fishing landing');
     if(intoHold){
@@ -5185,7 +5187,6 @@
       const kept=admitBoatFind(receipt,{ref:{kind:'catch',item},count:1,id:landing.catchId},BoatCargo.originKinds.timedFish);
       if(!kept.ok)throw new Error('The hold could not keep the landed fish');
     }
-    FieldJournal.baseline(S);
     const sequence=(Number.isSafeInteger(S.ecologyFishingSequence)?S.ecologyFishingSequence:0)+1;
     const [x,y]=context.waterTile;
     FieldJournal.record(S,{kind:'landed',book:'fishing',id:row.id,source:context.fid,generation:sequence,
