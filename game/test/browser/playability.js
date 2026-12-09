@@ -2,6 +2,8 @@ const { test, expect } = require('@playwright/test');
 const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+const Farm=require('../../src/farm');
 
 async function game(page) {
   await page.goto('/__visual?scene=tallyport');
@@ -73,14 +75,72 @@ test('commented queries survive Format, grading, and sandbox execution', async (
   expect(errors).toEqual([]);
 });
 
+async function fieldPageCharacter(page) {
+  const account = fixtureAccount(), world = account.worlds[0];
+  world.cur = world.main = 0;
+  world.slots[0] = fixtureCharacter({
+    name: 'Visual Tester', path: 'mage', look: 4, tabs: { bag: 1, hero: 1, map: 1, ledger: 1 },
+  });
+  world.farm = Farm.create();
+  // Start before the next seal appearance so the fight cannot grant a coincidental sighting.
+  world.farm.draws.a09 = { next: Farm.day, misses: 0 };
+  await page.addInitScript(saved => {
+    if (!localStorage.getItem('brasswake.acct.v10')) {
+      localStorage.setItem('brasswake.acct.v10', JSON.stringify(saved));
+    }
+  }, account);
+  await page.goto('/index.html?visual_test=1');
+  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await waitForSavedCharacter(page);
+}
+
+const harbourSealPage = page => page.evaluate(() => FieldJournal.page(__bw.S, 'creatures', 'a09'));
+
+async function showHarbourSeal(page) {
+  const site = await page.evaluate(() => {
+    const { S, A } = __bw, { world } = Scene.debug();
+    const pier = Scene.sites().find(site => site.id === 'f1-pier');
+    if (!pier) throw Error('Missing the Tallyport harbour');
+    const shoreSteps = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+    for (let y = pier.y - 24; y <= pier.y + 24; y++) for (let x = pier.x - 24; x <= pier.x + 24; x++) {
+      const cell = y * world.w + x;
+      const water = world.t[cell] === 4 && !world.occ.has(cell) && Scene.waterProfileAt(x, y);
+      if (water?.salinity !== 'salt' || water.habitat !== 'salt-harbor') continue;
+      const bank = shoreSteps.map(([dx, dy]) => [x + dx, y + dy]).find(([bx, by]) => {
+        const land = by * world.w + bx;
+        const safe = Scene.safePosition([bx, by], 1);
+        return world.reg[land] === 1 && world.t[land] !== 4 && !world.occ.has(land) &&
+          safe?.[0] === bx && safe?.[1] === by;
+      });
+      if (!bank) continue;
+      const farm = A.worlds[A.world].farm;
+      farm.sightings.a09 = { pos: [x, y], life: Farm.nextId(farm), terrain: 'shallows', water: true, until: farm.time + Farm.day };
+      Scene.hop(...bank);
+      Scene.farmRefresh();
+      if (!Scene.find(entity => entity.kind === 'farmwild' && entity.species === 'a09')) {
+        throw Error('The harbour seal was not placed in the live scene');
+      }
+      return { region: 1, x: Math.floor(x / 24) * 24, y: Math.floor(y / 24) * 24, count: 1 };
+    }
+    throw Error('No visible harbour seal and shore viewpoint near the Tallyport pier');
+  });
+  await expect.poll(() => harbourSealPage(page)).toMatchObject({
+    status: 'confirmed', total: 1, cells: [{ space: 'world', ...site }],
+  });
+}
+
 test('combat errors remain readable, correct attacks win, and loot can be banked', async ({ page }, info) => {
   test.setTimeout(120000);
-  const errors = observeErrors(page), f = await game(page);
+  const errors = observeErrors(page), f = page;
+  await fieldPageCharacter(f);
+  expect(await harbourSealPage(f)).toMatchObject({ status: 'unrecorded', total: 0, cells: [] });
   await f.evaluate(() => {
     const s=__bw.S;
     s.sk.swords=100;
     Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
     if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');
+    // The visual new-player fixture also began with the mage's unequipped starter weapon.
+    s.inv.push(__bw.makeItem('common', 1, 'weapon', 'magery', { source: 'starter' }));
     const sword = __bw.makeItem('rare', 1, 'weapon', 'swords');
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon = sword.id;
@@ -167,7 +227,15 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
       items:s.inv.filter(item=>item.id===id).length,fieldPage:FieldJournal.page(s,'creatures','a09')};
   },id)).toEqual(persisted);
   await page.locator('#nav [data-t=bag]').click();
-  await expect(page.getByRole('button',{name:'Harbour Seal · field page',exact:true})).toBeVisible();
+  const sealPage=page.getByRole('button',{name:'Harbour Seal · field page',exact:true});
+  await expect(sealPage).toBeVisible();
+  await page.locator('#view .pclose').click();
+  await showHarbourSeal(page);
+  expect(await harbourSealPage(page)).toMatchObject({ reports: ['field-page:1'] });
+  await page.locator('#nav [data-t=bag]').click();
+  await sealPage.click();
+  await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
+  await expect(page.locator('#sheet .field-heat')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
