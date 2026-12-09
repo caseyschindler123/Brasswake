@@ -349,6 +349,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-09. Fit the final painted rock silhouettes clear of river banks, road approaches and bridge decks. Keep exposed ground open where a removed painting supplied the only collision. [Expanded world mountain clearance](plans/2026-12-08-eightfold-world.md#december-9-mountain-clearance)
+
 - 2026-12-08. Root distinct painted forage cels in the world and show four painted growth stages on owned plots. Use the same root anchor on both world projections and keep the nursery recognisable as a teaching bed. [World plant artwork and verification](plans/2026-12-08-painted-world-plants.md)
 
 - 2026-12-08. Casey approved the exact Atlantic Sailfish and Yellowfin Tuna PNGs for both catch and guide. The guide may also reuse the existing Bellwater Tench catch PNG. Reference the same packed image from both surfaces for each of these species. [Approved sources and SHA-256 hashes](../../arttools/central_lake_shared_fish_sources.json)

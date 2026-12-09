@@ -189,6 +189,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-09 — Keep wilderness camp footprints, encounter pockets and retreat routes in their owning region. Expanded camps retain their authored exit and encounter counts. [Eightfold world plan](plans/2026-12-08-eightfold-world.md#december-9-camp-approaches)
+
 - 2026-12-09 — Mount the Tallyport Map Room sign near the southwest corner, where it remains visible and usable from the dry frontage beside the raised North Street Bridge.
 
 - 2026-12-08 — The planned Tallyport riverfront keeps ground parcels, doorstep aprons and pedestrian approaches on dry support. Surveyed turning water stays clear of occupied parcels, and the street spans retain continuous navigation below. [Eightfold riverfront plan](plans/2026-12-08-eightfold-world.md)

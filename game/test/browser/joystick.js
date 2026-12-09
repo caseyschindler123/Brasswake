@@ -459,10 +459,19 @@ test('joystick · slower gaits keep travel, contact sounds and distance events s
   try{
     for(const [run,dx,dy]of [[false,1,0],[true,1,0],[true,1,1]]){
       await frame.evaluate(({dx,dy})=>{
-        const {map:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];
-        const free=(x,y)=>{const i=y*m.w+x;return m.reg[i]===1&&m.seen[i]&&!m.solid[i]&&!m.occ.has(i);};
+        const {map:m,movementClear,movementTile}=Scene.debug(),[cx,cy]=Scene.towns()[1];
+        const free=(x,y)=>{const i=y*m.w+x;return m.reg[i]===1&&m.seen[i]&&m.t[i]!==4&&m.t[i]!==6&&!m.solid[i]&&!m.occ.has(i);};
+        // A dry tile can still cross a continuous wall or a bridge edge.
+        const clearLane=(x,y)=>{
+          for(let k=0;k<11*20;k++){
+            const start=k/20,end=(k+1)/20;
+            const ax=x+dx*start,ay=y+dy*start,bx=x+dx*end,by=y+dy*end;
+            if(!Movement.clear(bx,by,movementTile,ax,ay)||!movementClear(ax,ay,bx,by))return false;
+          }
+          return true;
+        };
         for(let y=cy-32;y<cy+32;y++)for(let x=cx-40;x<cx+40;x++){
-          if(!Array.from({length:12},(_,k)=>[x+k*dx,y+k*dy]).every(([xx,yy])=>free(xx,yy)&&free(xx+1,yy)&&free(xx,yy+1)))continue;
+          if(!Array.from({length:12},(_,k)=>[x+k*dx,y+k*dy]).every(([xx,yy])=>free(xx,yy)&&free(xx+1,yy)&&free(xx,yy+1))||!clearLane(x,y))continue;
           Scene.hop(x,y);window.__gaitSounds=[];window.__gaitMoved=[];return;
         }
         throw Error('No clear gait lane');

@@ -41,11 +41,19 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await page.locator('#sheet .sheet-x').click();
   const site=await page.evaluate(()=>{
     const blueprint=Estates.plan('1-homestead'), upgrade=Estates.plan('1-great-house');
-    const {world}=Scene.debug(),[cx,cy]=Scene.towns()[1],eligible=[];
-    for(let dy=-60;dy<=60;dy+=4)for(let dx=-68;dx<=68;dx+=4){
+    const {world,regionalElevation}=Scene.debug(),[cx,cy]=Scene.towns()[1],eligible=[];
+    const residents=world.ents.filter(e=>e.wander||e.adventurer||e.agg);
+    for(let dy=-155;dy<=155;dy+=4)for(let dx=-155;dx<=155;dx+=4){
       const x=cx+dx,y=cy+dy;
+      if(world.terr.some(t=>Math.hypot(t.x-x,t.y-y)<(t.rad||7)+18)||
+        residents.some(e=>Math.hypot(e.x-x,e.y-y)<24))continue;
+      const cell=y*world.w+x;
+      if(world.t[cell]>1||!world.seen[cell]||Scene.estateRegion(x,y)!==1)continue;
       const quote=Scene.estateFits({kind:'house',blueprint,x,y});
-      if(quote.why||Scene.estateRegion(x,y)!==1||Scene.estateFits({kind:'house',blueprint:upgrade,x,y}).why)continue;
+      if(quote.why||Scene.estateFits({kind:'house',blueprint:upgrade,x,y}).why)continue;
+      // Keep the projected snap cell away from slopes and foreground grade layers.
+      const [tx,ty]=[x+blueprint.w/2,y+blueprint.h/2];
+      if([-2,0,2].some(dx=>[-2,0,2].some(dy=>regionalElevation(tx+dx,ty+dy)!==0)))continue;
       const cover=world.props.filter(p=>p.x>=x-4&&p.x<=x+upgrade.w+4&&p.y>=y-4&&p.y<=y+upgrade.h+5).length;
       eligible.push({x,y,quote,cover});
     }
@@ -70,7 +78,10 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   // The ghost floors its top-left position after subtracting half its size.
   // Aim halfway inside that snap interval so integer touch coordinates stay in it.
-  const buildPoint=await page.evaluate(({x,y,w,h})=>Scene.projectGround(x+w/2+.5,y+h/2+.5),site);
+  const buildPoint=await page.evaluate(({x,y,w,h})=>{
+    Scene.debug().draw();
+    return Scene.projectGround(x+w/2+.5,y+h/2+.5);
+  },site);
   await tapStage(buildPoint);
   await expect.poll(()=>page.evaluate(()=>{
     const {x,y,why}=Scene.ghostNow();
@@ -140,6 +151,11 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await page.evaluate(()=>{Storage.prototype.setItem=window.savedWrite;delete window.savedWrite;});
   await commit.click();
   expect((await pieces()).find(p=>p.shape==='weapon').payload.value).toEqual(sword);
+  expect(await page.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world=account.worlds[account.world];
+    return world.slots[world.cur].interior;
+  })).toMatchObject({id:expect.stringMatching(/^estate:/),f:0,layout:2});
   if(offline)await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -173,7 +189,7 @@ test('household furnishings carry a cup and preserve the original sword',async({
     const home=__bw.S.homes[0];
     const x=home.x-1,y=home.y+home.h+2;
     Scene.hop(x,y);__bw.HOST.moved(x,y,false,false);
-    if(Scene.ghostNow().quote.why)throw Error('Upgrade fixture is blocked: '+Scene.ghostNow().quote.why);
+    if(Scene.ghostNow().quote.why)throw Error('Upgrade fixture is blocked: '+JSON.stringify(Scene.ghostNow().quote.errors));
   });
   await expect(page.getByText('3 placed items will move to Household recovery.',{exact:true})).toBeVisible();
   await page.locator('[data-a=placego]').click();

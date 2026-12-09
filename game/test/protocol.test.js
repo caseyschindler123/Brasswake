@@ -474,7 +474,7 @@ test('required browser shards cross all profiles and keep independent evidence a
   assert.equal(rows.length,12);assert.ok(rows.every(row=>row.browser));
   assert.equal(browser.strategy['fail-fast'],false);
   assert.equal(browser['timeout-minutes'],
-    "${{ matrix.project == 'phone-webkit' && needs.scope.outputs.full == 'true' && 120 || 90 }}");
+    "${{ needs.scope.outputs.full == 'true' && (matrix.project == 'phone-webkit' || (matrix.project == 'phone-chromium' && matrix.shard == 2)) && 120 || 90 }}");
   assert.equal(jobs.core['timeout-minutes'],90);
   assert.equal(browser.env.BW_UI_WORKERS,'1');
   assert.equal(browser.if,"needs.scope.outputs.ui == 'true'");assert.equal(browser.needs,'scope');

@@ -295,7 +295,10 @@ const Sound = (() => {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   }
-  function unlock() {
+  const leavesDocument = target => target?.closest?.('[data-document-navigation]');
+  function unlock(event) {
+    // Leave audio activation to the destination when this gesture navigates.
+    if (leavesDocument(event?.target) && (event.type !== 'keydown' || event.key === 'Enter' || event.key === ' ')) return;
     const c = makeCtx();
     if (!c) return;
     if (c.state !== 'running') c.resume().then(() => { tick(); warmEffects(); }).catch(() => { }); else { tick(); warmEffects(); }
@@ -625,6 +628,9 @@ const Sound = (() => {
     recent[name] = t;
     try { if (!playSample(sampleFor(effect, detail), effect, detail)) SFX[effect](detail); } catch (e) { try { SFX[effect](detail); } catch (e) { } }
   }
+  function buttonClick(button) {
+    if (!leavesDocument(button) || fxBuffers.has('s_click')) sfx('click');
+  }
 
   function setLevel(channel, key, value) {
     if (pref[key] === value) return;
@@ -646,7 +652,7 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, prepareTitle, sfx, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, prepareTitle, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,

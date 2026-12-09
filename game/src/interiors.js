@@ -109,11 +109,12 @@ const Interiors = (() => {
     return { w, h, diagram: rows, doors: [] };
   }
   function normalizeProgress(data) {
+    const [width,height]=(typeof Geography==='undefined'?require('./geography'):Geography).size;
     const coord = (n, limit) => Number.isInteger(n) && n >= 0 && n < limit;
     if (!data || data.v !== 1 || !([1,-1].includes(data.f)||typeof data.id==='string'&&data.id.startsWith('estate:')&&coord(data.f,3)) || typeof data.id !== 'string'
       || !data.id.length || data.id.length > 96 || !/^[a-zA-Z]/.test(data.id) || /[^a-zA-Z0-9:_-]/.test(data.id)
       || !Number.isInteger(data.r) || data.r < 1 || data.r > 8 || !coord(data.x,128) || !coord(data.y,128)
-      || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;
+      || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],width) || !coord(data.back[1],height)) return null;
     const record={v:1,id:data.id,r:data.r,f:data.f,x:data.x,y:data.y,back:data.back.slice()};
     if(data.layout===2&&data.id.startsWith('estate:'))record.layout=2;
     return record;

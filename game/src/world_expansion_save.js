@@ -25,6 +25,33 @@ const WorldExpansionSave = ((geography) => {
     if(record(object)&&oldPoint([object.x,object.y]))
       [object.x,object.y]=surface([object.x,object.y],r,bodyId);
   }
+  function moveHome(home){
+    if(!record(home)||!oldPoint([home.x,home.y]))return;
+    const [oldX,oldY]=[home.x,home.y];
+    movePair(home,home.r);
+    const dx=home.x-oldX,dy=home.y-oldY;
+    const tile=key=>{
+      if(typeof key!=='string'||!/^\d+,\d+$/.test(key))return key;
+      const [x,y]=key.split(',').map(Number);
+      return (x+dx)+','+(y+dy);
+    };
+    if(Array.isArray(home.land))home.land=home.land.map(tile);
+    if(record(home.gate))home.gate={...home.gate,from:tile(home.gate.from),to:tile(home.gate.to)};
+    for(const stall of Object.values(home.stalls||{})){
+      if(record(stall)&&Number.isInteger(stall.x)&&Number.isInteger(stall.y)){
+        stall.x+=dx;stall.y+=dy;
+      }
+    }
+    if(record(home.cleared)){
+      home.cleared=Object.fromEntries(Object.entries(home.cleared).map(([id,object])=>{
+        if(!record(object))return [id,object];
+        const key=tile(object.key);
+        const migratedId=id===object.key+':'+object.scenery?key+':'+object.scenery:id;
+        return [migratedId,{...object,key,
+          ...(object.id===id?{id:migratedId}:{})}];
+      }));
+    }
+  }
   function migrateSlot(slot){
     if(!record(slot)||slot.wv>=revision)return;
     const fleet=Array.isArray(slot.boats?.fleet)?slot.boats.fleet:[];
@@ -46,7 +73,7 @@ const WorldExpansionSave = ((geography) => {
     if(!record(world))return;
     for(const slot of world.slots||[])migrateSlot(slot);
     if(world.wv>=revision)return;
-    for(const home of world.homes||[])movePair(home,home?.r);
+    for(const home of world.homes||[])moveHome(home);
     for(const [key,patch] of Object.entries(world.farm?.patches||{})){
       if(!Array.isArray(patch?.pos))continue;
       const parts=key.split(':');

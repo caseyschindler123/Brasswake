@@ -1,6 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
+const { waitForSavedCharacter } = require('./intro-helper');
 const { drivePath } = require('./movement');
 const { landmarkProof } = require('./landmark-proof');
 
@@ -58,17 +59,20 @@ async function surface(page, {liveTraffic=false}={}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-  await frame.evaluate(liveTraffic => {
-    Sound.setMu(false);
-    if(liveTraffic)return;
+  await frame.evaluate(() => Sound.setMu(false));
+  if(!liveTraffic)await freezeTraffic(frame);
+  return frame;
+}
+
+async function freezeTraffic(frame) {
+  await frame.evaluate(() => {
     for (const actor of Scene.ents()) if (actor.wander) {
       actor.wander = 0;
       actor.tx = null;
       actor.fx = actor.x;
       actor.fy = actor.y;
     }
-  },liveTraffic);
-  return frame;
+  });
 }
 
 async function stage(frame, at) {
@@ -111,6 +115,18 @@ async function drive(frame, path, run=false) {
   await drivePath(frame, path, run);
   await expect.poll(() => position(frame)).toEqual(path.at(-1));
   await frame.waitForFunction(() => !Scene.traveling());
+}
+
+async function driveDojoAisle(frame,path,[stairX,stairY]){
+  const wide=([x,y])=>Math.abs(x-stairX)>2||Math.abs(y-stairY)>2;
+  // Run through open floor and use walking input beside the stair turns.
+  for(let start=0;start<path.length;){
+    const run=wide(path[start]);
+    let end=start+1;
+    while(end<path.length&&wide(path[end])===run)end++;
+    await drive(frame,path.slice(start,end),run);
+    start=end;
+  }
 }
 
 test('venues · the regional gallery floor and Aldermoot apartment clear foreground geometry',async({page},info)=>{
@@ -159,7 +175,7 @@ async function walkAgainstFront(frame,b,offset=2,inside=false,wallDepth=0){
   const box=await frame.locator('.movement-joystick').boundingBox(),mouse=frame.page().mouse;
   const center=[box.x+box.width/2,box.y+box.height/2];
   const site=await frame.evaluate(({id,offset,inside,wallDepth})=>{
-    const {world,movementClear}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),d=b.plan.doors[0];
+    const {world,movementClear,movementTile}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),d=b.plan.doors[0];
     const {x:doorX,y:doorY}=d.facing, start=inside?d.inside:d.outside;
     const shape=b.measured?b.foundation:b.regionalOutline||b.foundation;
     const wallEdges=all=>shape?shape.edges.filter(e=>!e.door&&(all||e.front||b.regionalOutline)):
@@ -169,12 +185,6 @@ async function walkAgainstFront(frame,b,offset=2,inside=false,wallDepth=0){
     const footY=shape&&!shape.centerFeet?15/16:.5;
     const offsets=[-offset,offset,-offset-1,offset+1];
     if(!b.measured)for(let n=offset+2;n<Math.max(b.w,b.h);n++)offsets.push(-n,n);
-    const blocked=(x,y)=>{
-      const i=y*world.w+x,owner=world.landmarkCells?.get(i),actor=world.occ.get(i);
-      const wall=owner?.plan.tiles[(y-owner.y)*owner.w+x-owner.x]===Buildings.WALL;
-      return world.solid[i]&&(!wall||world.landmarkPropCells?.has(i))||
-        actor&&!actor.npcLook&&!['stairs','dtravel','stock'].includes(actor.kind);
-    };
     const occupies=(x,y)=>shape?LandmarkFootprints.footInside(shape,x-b.x,y-b.y):
       Buildings.contains(b.plan,x-b.x,y-b.y);
     function approach(x,y,dx,dy,fromInside,slideSign,allWalls=false){
@@ -189,9 +199,9 @@ async function walkAgainstFront(frame,b,offset=2,inside=false,wallDepth=0){
       // has to reach that wall and obey its clearance below.
       const direction=fromInside?1:-1;
       let tx=x,ty=y;
-      for(let step=0;step<100;step++){
-        const nx=tx+dx*direction*.025,ny=ty+dy*direction*.025;
-        if(!Movement.clear(nx,ny,blocked,tx,ty)||!movementClear(tx,ty,nx,ny))break;
+      for(let step=0;step<250;step++){
+        const nx=tx+dx*direction*.01,ny=ty+dy*direction*.01;
+        if(!Movement.clear(nx,ny,movementTile,tx,ty)||!movementClear(tx,ty,nx,ny))break;
         tx=nx;ty=ny;
       }
       if(Math.hypot(tx-x,ty-y)<.10||LandmarkFootprints.clear({edges},tx-b.x+.5,ty-b.y+footY,
@@ -200,7 +210,7 @@ async function walkAgainstFront(frame,b,offset=2,inside=false,wallDepth=0){
       const slide=(x,y,nx,ny)=>LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,false);
       for(const sign of [slideSign,-slideSign]){
         const foot={x:Math.round(tx),y:Math.round(ty),fx:tx,fy:ty};
-        Movement.advance(foot,dx*direction+dy*sign,dy*direction+dx*sign,.95,blocked,()=>true,movementClear,slide);
+        Movement.advance(foot,dx*direction+dy*sign,dy*direction+dx*sign,.95,movementTile,()=>true,movementClear,slide);
         if(Math.abs((foot.fx-tx)*dy+(foot.fy-ty)*dx)>.42)return {...site,slideSign:sign};
       }
       return null;
@@ -268,7 +278,7 @@ async function restoreCharacter(page, name, waitForRequests) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
   await page.getByRole('button', { name }).click();
-  await expect(page.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(page);
 }
 
 test('venues · Tallyport survey registers every door bay, landing, working fitting and attendant',async({page})=>{
@@ -641,7 +651,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   await speech(frame,'#say [data-a=odx][data-n="2"]');
   const spar=frame.locator('#fight.lesson-spar');
   await spar.getByRole('button',{name:'Attack',exact:true}).click();
-  await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+  await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
   await spar.getByRole('button',{name:'Write',exact:true}).click();
   await expect(spar.locator('#sql')).toBeVisible();
   await screenshot(page,info,'venue-dojo-first-sql-editor');
@@ -702,6 +712,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   await hero(page);
   await page.locator('[data-a=reset]').click();
   await page.getByRole('button',{name:new RegExp(traveler.name)}).click();
+  await waitForSavedCharacter(page);
   await expect.poll(()=>page.evaluate(()=>Scene.venueState())).toEqual(expected);
   expect(await position(page)).toEqual(upper.walk);
   await drive(page,[route.landing,route.step,route.ground]);
@@ -771,7 +782,8 @@ test('venues · Odalys is reachable outdoors and keeps her nameplate in the dojo
   const encounter=frame.locator('#enc');
   await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
   await encounter.getByRole('button',{name:'Spark',exact:true}).click();
-  await expect(encounter.getByText('Show the name of every item in items.',{exact:true})).toBeVisible();
+  await require('./first-day-helper').readFirstSql(frame);
+  await expect(encounter.getByText('Show every name in specimens.',{exact:true})).toBeVisible();
 });
 
 const townWalks=[{
@@ -787,7 +799,7 @@ townWalks.push(
 );
 for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,async({page},info)=>{
   test.setTimeout(120000);
-  const errors=observeErrors(page),frame=await surface(page);
+  const errors=observeErrors(page),frame=await surface(page,{liveTraffic:true});
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
       id:v.id,type:v.type,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing,
@@ -801,6 +813,9 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
     });
     return {routes,rooms};
   },region);
+  // The chart router distinguishes moving traffic from fixed obstacles.
+  // Freeze residents for the joystick checks only after measuring street access.
+  await freezeTraffic(frame);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
   expect(town.routes.map(b=>b.floor).sort()).toEqual(region===1||region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
   expect(town.routes.filter(route=>!route.reserved)).toEqual([]);
@@ -874,12 +889,22 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
           if(!Buildings.walkable(b.plan,x,y))return false;
           if(b.measured)return !movementTile(wx,wy)&&movementClear(wx,wy,wx,wy);
           return (wx!==stair.x||wy!==stair.y)&&!world.solid[i]&&!world.occ.has(i);
-        },(x,y,nx,ny)=>b.measured?movementClear(b.x+x,b.y+y,b.x+nx,b.y+ny):
-          LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,false));
+        },(x,y,nx,ny)=>{
+          if(!b.measured)return LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,false);
+          // The middle of an edge can cross the stair's near face even
+          // when both tile centres are open.
+          for(let i=1;i<=10;i++){
+            const dx=(nx-x)/10,dy=(ny-y)/10;
+            const fx=b.x+x+dx*(i-1),fy=b.y+y+dy*(i-1);
+            if(!Movement.clear(fx+dx,fy+dy,movementTile,fx,fy)||!movementClear(fx,fy,fx+dx,fy+dy))return false;
+          }
+          return true;
+        });
         return floor.route(local(Scene.pos()),local(ground))?.path.map(([x,y])=>[b.x+x,b.y+y]);
       },v);
       expect(path).toBeTruthy();
-      await drive(frame,path.slice(1),region===1);
+      if(region===1)await driveDojoAisle(frame,path.slice(1),v.step);
+      else await drive(frame,path.slice(1));
       expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
       if(region===1){
         streetExit=[...path.slice(0,-1).reverse(),room.unit[1],room.unit[0]];
@@ -925,8 +950,21 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
             return !room.solid[i]&&!room.occ.has(i)&&!movementTile(wx,wy)&&movementClear(wx,wy,wx,wy);
           },(x,y,nx,ny)=>movementClear(b.x+x,b.y+y,b.x+nx,b.y+ny));
           const start=[P.x-b.x,P.y-b.y];
-          const paths=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(at=>nav.route(start,at)?.path).filter(Boolean);
-          return paths.sort((a,b)=>a.length-b.length)[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
+          const ends=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]], paths=[];
+          // Prefer a continuous lane around the well over equally short
+          // zigzags, which need extra stops to release the thumb at each turn.
+          const lanes=[start,...Array.from({length:b.w*b.h},(_,i)=>[i%b.w,Math.floor(i/b.w)])];
+          for(const at of lanes){
+            const first=nav.route(start,at)?.path;
+            if(!first)continue;
+            for(const end of ends){
+              const last=nav.route(at,end)?.path;
+              if(last)paths.push([...first,...last.slice(1)]);
+            }
+          }
+          const cost=path=>path.length+3*path.slice(2).filter(([x,y],i)=>
+            x!==path[i][0]&&y!==path[i][1]).length;
+          return paths.sort((a,b)=>cost(a)-cost(b))[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
         });
         expect(approach).toBeTruthy();
         async function walkGallery(path) {
@@ -959,14 +997,14 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
               else runs.push({dx,dy,tiles:[tile]});
               previous=tile;
             }
-            // Hold ordinary movement through each straight run. Keep the
-            // feet on their current line through a narrow turn at the well.
+            // Keep the feet on their current line, using an ordinary walk
+            // for the short moves around each corner.
             for(const run of runs){
               const targets=await frame.evaluate(({dx,dy,tiles})=>{
                 const {P}=Scene.debug();
                 return tiles.map(([x,y])=>[dx?x:P.fx,dy?y:P.fy]);
               },run);
-              await drivePath(frame,targets,false);
+              await drivePath(frame,targets,run.tiles.length>=3);
             }
             await frame.waitForFunction(()=>!Scene.traveling());
           }finally{
@@ -1012,7 +1050,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
     await drive(frame,[v.step,v.ground]);
     expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
     if(streetExit){
-      await drive(frame,streetExit);
+      await driveDojoAisle(frame,streetExit,v.step);
       expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
     }
   }

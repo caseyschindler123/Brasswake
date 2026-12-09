@@ -1,4 +1,10 @@
   // Keep survey cell indices and parcel IDs tied to their original town grids.
+  // Brackwater's initial dry parcels were refitted for the expanded shoreline.
+  // These two shells still finish on their surveyed raised foundations.
+  const brackwaterFootings = {
+    'building-2-607-1026': [607,1026],
+    'building-2-662-1028': [663,1028],
+  };
   const regionalSurvey=RegionalWalks.map(district=>{
     if(!district)return district;
     const {r}=district;
@@ -6,8 +12,8 @@
     const cell=i=>Geography.surveyedCell(r,i);
     const buildings=Object.fromEntries(Object.entries(district.buildings).map(([id,spec])=>{
       const [x,y]=point([spec.x,spec.y]);
-      const beforeX=spec.beforeX==null?undefined:point([spec.beforeX,spec.y])[0];
-      return [id,{...spec,x,y,beforeX}];
+      const before=point((r===2&&brackwaterFootings[id])||[spec.beforeX??spec.x,spec.y]);
+      return [id,{...spec,x,y,before}];
     }));
     return {...district,buildings,
       street:district.street.map(cell),main:district.main.map(cell),wet:district.wet.map(cell),
@@ -25,11 +31,15 @@
       gradeCells.add(a);gradeCells.add(b);barriers.add(Math.min(a,b)+":"+Math.max(a,b));
     };
     const decks=m.regionalDecks=new Set(),wet=m.regionalWet=new Set(),ward=m.regionalTownNamed=new Map();
-    const parcelAt=new Map();
-    for(const b of m.blds)for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
-      if(!b.plan||Buildings.contains(b.plan,x,y))parcelAt.set(b.x+x+(b.y+y)*m.w,b);
-    }
     const at=(x,y)=>x+y*m.w;
+    const parcelAt=new Map(), brackwaterLandings=new Set();
+    for(const b of m.blds){
+      if(b.r===2&&b.enter)for(const {outside} of b.plan?.doors||[])
+        brackwaterLandings.add(at(b.x+outside.x,b.y+outside.y));
+      for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
+        if(!b.plan||Buildings.contains(b.plan,x,y))parcelAt.set(at(b.x+x,b.y+y),b);
+      }
+    }
     for(const district of regionalSurvey.slice(1)){
       const {r}=district, primary=new Set(district.main);
       if(r===8)for(let y=135;y<=265;y++)for(let x=250;x<=410;x++){
@@ -62,8 +72,11 @@
       for(const i of district.wet){
         wet.add(i);
         if(decks.has(i)||parcelAt.has(i))continue;
-        if(m.occ.has(i)||m.townPublic[i]&&m.doorApproaches.has(i)){
-          grade.set(i,.45);decks.add(i);m.t[i]=6;continue;
+        const landing=r===2&&brackwaterLandings.has(i);
+        if(landing||m.occ.has(i)||m.townPublic[i]&&m.doorApproaches.has(i)){
+          grade.set(i,.45);decks.add(i);m.t[i]=6;
+          if(landing)m.solid[i]=0;
+          continue;
         }
         m.t[i]=4;m.solid[i]=1;m.keep[i]=1;
       }
@@ -76,6 +89,7 @@
         }
       }
       for(const flight of district.grades){
+        if(r===2&&flight.door==='building-2-655-994'&&!m.blds.some(b=>b.plan?.id===flight.door))continue;
         for(let j=1;j<flight.knots.length;j++){
           const [x,y,z]=flight.knots[j-1],[nx,ny,nz]=flight.knots[j],length=Math.abs(nx-x)+Math.abs(ny-y);
           const dx=Math.sign(nx-x),dy=Math.sign(ny-y);

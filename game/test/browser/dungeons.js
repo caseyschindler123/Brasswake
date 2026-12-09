@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
+const {waitForSavedCharacter}=require('./intro-helper');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
@@ -172,9 +173,12 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
         if ([2,3,6].includes(map.t[i]) && !map.solid[i] && map.seen[i] && !map.occ.has(i)) roadTiles.push([a,b]);
       }
       const bypass=roadTiles.length>0&&roadTiles.every(navigable);
-      if(r===2 || r===6){
-        const bank=r===2?[4,0]:[-4,-3];
-        if(map.t[(y+bank[1])*map.w+x+bank[0]]!==4)
+      // The Eightfold shoreline approaches flank the frontage on the east.
+      // Check both sides of the bank edge at the surveyed entrance offset.
+      const shore={2:[5,-2],6:[4,-4]}[r];
+      if(shore){
+        const [dx,dy]=shore,edge=(y+dy)*map.w+x+dx;
+        if(!WaterDepth.surfaceWater(map,edge)||WaterDepth.surfaceWater(map,edge-1))
           throw Error('Region '+r+' entrance is missing its water-side contact');
       }
       return {bypass,
@@ -708,6 +712,9 @@ for(let r=1;r<=8;r++){
   test('dungeon '+(expedition?'expedition ':'components ')+r+': rendered routes, controls, combat, loot and persistence',async({page},info)=>{
     test.setTimeout(expedition?2700000:240000);
     const errors=observeErrors(page),stats={r,expedition,fixture:!expedition,coverage:expedition?'complete expedition with actual canvas walking':'all-floor UI components with prepared positions',steps:0,queries:0,fights:0,pathRecoveries:0,floors:[]},start=Date.now();
+    const markArchiveStage=stage=>{
+      if(r===8)console.log('Sealed Stacks '+stage+' at '+(Date.now()-start)+' ms');
+    };
     // This verifies one day's vault. Keep its advancing calendar away from
     // midnight; daily rollover itself is covered by dungeon-progress.test.js.
     await page.addInitScript(offset => {
@@ -794,12 +801,14 @@ for(let r=1;r<=8;r++){
       }
     });
     await f.waitForFunction(()=>Scene.debug().map.dungeonFloor);
+    markArchiveStage('entered from the surface');
     if(r===3&&stats.fixture){
       await expect(f.getByRole('button',{name:'Boost with SQL?'})).toBeHidden();
       expect(await f.evaluate(()=>__bw.F)).toBeNull();
     }
     const count=await f.evaluate(r=>Dungeons.get(r).floors.length,r);
     await assertTexture(f);
+    const practiceIds=[];
     for(let floor=0;floor<count;floor++){
       expect(await f.evaluate(()=>__bw.DG.f)).toBe(floor);
       const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,record:e.record,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
@@ -817,12 +826,23 @@ for(let r=1;r<=8;r++){
       const record=entities.find(e=>e.record);
       if(record) {
         await interact(f,record.id,stats);
-        const task=await f.evaluate(()=>({sql:__bw.Q.task.sql,clue:__bw.Q.record.clue,gold:__bw.S.gold,queries:__bw.S.stats.q}));
-        await f.locator('#sql').fill(task.sql);
-        await f.locator('#kb [data-fn=run]').click();
-        await expect(f.locator('#enc')).toContainText(task.clue);
-        await f.locator('[data-a=qleave]').last().click();
-        expect(await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q}))).toEqual({gold:task.gold,queries:task.queries});
+        const station=await f.evaluate(region=>{
+          const {title,visible,outcome}=Dungeons.recordFor(region);
+          return {title,visible,outcome,sql:__bw.Q.task.sql,ask:__bw.Q.task.ask,
+            gold:__bw.S.gold,queries:__bw.S.stats.q};
+        },record.record);
+        const form=f.locator('#enc');
+        await expect(form.locator('.q-body')).toContainText(station.visible);
+        await expect(form.locator('.q-body')).toContainText(station.title);
+        await expect(form.locator('.ask')).toHaveText(station.ask);
+        await form.locator('#sql').fill(station.sql);
+        await form.locator('#kb [data-fn=run]').click();
+        await expect(form.locator('h2')).toHaveText('SQL complete');
+        await expect(form.locator('.q-body')).toContainText(station.outcome);
+        await form.locator('.q-foot [data-a=qleave]').click();
+        expect(await f.evaluate(id=>({gold:__bw.S.gold,queries:__bw.S.stats.q,
+          lore:__bw.DP.current().lore[id]}),record.id)).toEqual({gold:station.gold,queries:station.queries,lore:true});
+        practiceIds.push(record.id);
       }
       const cache=entities.find(e=>e.kind==='dcache');await interact(f,cache.id,stats);
       for(let attempt=0;attempt<10&&await f.locator('[data-a=lockwork]').first().isVisible();attempt++){
@@ -834,14 +854,27 @@ for(let r=1;r<=8;r++){
       await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1));
       const objective=entities.find(e=>e.lieutenant||e.storyKeeper||e.deepBoss);
       if(objective)await engage(f,objective.id,stats);
-      if(objective?.deepBoss)await screenshot(page,info,'dungeon-'+r+'-deep-boss');
+      if(objective?.deepBoss){
+        markArchiveStage('deep boss defeated');
+        await screenshot(page,info,'dungeon-'+r+'-deep-boss');
+      }
       const table=entities.find(e=>e.kind==='ltable');
       if(table){
         await interact(f,table.id,stats);await closeSheet(f);
-        while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
+        if(r===8){
+          const story=f.locator('#title .tt-box');
+          await expect(story).toBeVisible();
+          const next=story.locator('[data-a=sbeat], [data-a=storyreply][data-i="0"]');
+          for(let beat=0;beat<12&&await story.isVisible();beat++)await next.click();
+          await expect(story).toBeHidden();
+          expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
+          await expect(f.locator('#movement-joystick')).toHaveAttribute('aria-disabled','false');
+          markArchiveStage('travel-note conversation closed');
+        }else while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
         expect(await f.evaluate(r=>!!__bw.S.tabs[r],r)).toBe(true);
       }
       stats.floors.push(floor+1);
+      markArchiveStage('floor '+(floor+1)+' explored');
       console.log('Dungeon '+r+' floor '+(floor+1)+' explored; '+stats.fights+' fights, '+stats.queries+' queries.');
       if(floor<count-1){
         const down=await f.evaluate(()=>Scene.debug().map.ents.find(e=>e.kind==='dtravel'&&e.to>__bw.DG.f).id);
@@ -854,8 +887,10 @@ for(let r=1;r<=8;r++){
         const chest=entities.find(e=>e.kind==='chest');await interact(f,chest.id,stats);
         await expect(f.locator('#sheet')).toContainText('The vault chest');await screenshot(page,info,'dungeon-'+r+'-vault');await closeSheet(f);
         const gold=await f.evaluate(()=>__bw.S.gold);await interact(f,chest.id,stats);expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold);
+        markArchiveStage('vault opened and repeat payout rejected');
       }
     }
+    expect(practiceIds).toHaveLength(r===1?0:1);
     // A reload must preserve the final floor, discoveries and claimed vault.
     await f.evaluate(()=>__bw.save());
     const mapped=await f.evaluate(()=>Array.from(Scene.debug().map.discovered).flatMap((v,i)=>v?[i]:[]));
@@ -866,12 +901,22 @@ for(let r=1;r<=8;r++){
     await page.waitForLoadState('networkidle');
     await page.goto('/index.html?visual_test=1');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-    await warmCharacterPickerAudio(page);
-    await page.locator('[data-a=playslot]').first().click();f=page.mainFrame();
+    const picker=page.locator('#title h1');
+    if(info.project.use.hasTouch)await picker.tap();
+    else await picker.click();
+    // This setup warm-up only applies when the picker can create an audio
+    // context. The saved-slot and dungeon persistence checks run in either case.
+    if(await page.evaluate(()=>Sound.state()!=='none'))await warmCharacterPickerAudio(page);
+    await page.locator('[data-a=playslot]').first().click();
+    await waitForSavedCharacter(page);
+    f=page.mainFrame();
     await f.waitForFunction(()=>!!__bw.DG);
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(count-1);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
+    expect(await f.evaluate(ids=>ids.every(id=>__bw.DP.current().lore[id]===true),practiceIds)).toBe(true);
     expect(await f.evaluate(indices=>indices.every(i=>Scene.debug().map.discovered[i]===1),mapped)).toBe(true);
+    if(r===8)expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
+    markArchiveStage('saved floor, vault and discoveries restored');
     await f.evaluate(on=>{window.__bwFast=true;Sound.setMu(on);},musicOn);
     for(let floor=count-1;floor>=0;floor--){
       const up=await f.evaluate(()=>Scene.debug().map.ents.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
@@ -886,6 +931,7 @@ for(let r=1;r<=8;r++){
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(3);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
     stats.elapsedMs=Date.now()-start;
+    markArchiveStage('surface return and floor IV re-entry verified');
     await info.attach(expedition?'expedition-evidence':'component-evidence',{body:JSON.stringify(stats,null,2),contentType:'application/json'});
     expect(errors).toEqual([]);
   });

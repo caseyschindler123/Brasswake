@@ -3162,7 +3162,7 @@
   function title() {
     if(PracticeBoot.active)return practicePicker();
     if (loadError) {
-      showTitle('<div class="tt-box"><h1>Save needs recovery</h1><p>Brasswake could not read the save on this device. The stored copy is still available.</p><button class="tt-btn" data-a="resetbackup">Back up stored save</button><button class="tt-btn quiet" data-a="import">Load a v10 backup</button><button class="tt-btn quiet" data-a="practicemenu">Developer mode</button></div>');
+      showTitle('<div class="tt-box"><h1>Save needs recovery</h1><p>Brasswake could not read the save on this device. The stored copy is still available.</p><button class="tt-btn" data-a="resetbackup">Back up stored save</button><button class="tt-btn quiet" data-a="import">Load a v10 backup</button><button class="tt-btn quiet" data-a="practicemenu" data-document-navigation>Developer mode</button></div>');
       return;
     }
     const scrollTop = $('#title [data-world-picker]')?.scrollTop || 0;
@@ -3176,7 +3176,7 @@
       const p=PATHS.find(x=>x.id===c.path);
       return `<button class="tt-btn${i===A.cur?'':' quiet'}" data-a="playslot" data-i="${i}"><span class="world-slot-label">${role}</span>${esc(c.prologue&&!c.prologue.named&&c.prologue.phase!=='done'?'New arrival':c.name)}<small>${p?p.name:''} · skills ${tot(c)}${c.boss&&Object.keys(c.boss).length?' · '+Object.keys(c.boss).length+' of 8 marks':''}</small></button>`;
     };
-    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots" data-world-picker><h1>Brasswake</h1><div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><div id="picker-load" class="picker-load"><progress aria-label="World loading progress" max="100" hidden></progress><span role="status"></span><button class="btn quiet" data-a="retryentry" hidden>Try again</button></div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}<button class="tt-btn quiet" data-a="practicemenu">Developer mode</button>${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p>${savePanel()}${Offline.html()}</div>`,'world-picker');
+    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots" data-world-picker><h1>Brasswake</h1><div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><div id="picker-load" class="picker-load"><progress aria-label="World loading progress" max="100" hidden></progress><span role="status"></span><button class="btn quiet" data-a="retryentry" hidden>Try again</button></div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}<button class="tt-btn quiet" data-a="practicemenu" data-document-navigation>Developer mode</button>${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p>${savePanel()}${Offline.html()}</div>`,'world-picker');
     if (scrollTop) $('#title [data-world-picker]').scrollTop = scrollTop;
   }
   function returnCharacters(){ if(PracticeBoot.active)return location.replace(PracticeBoot.url()); if(ODX)closeLessonSpar(false,true); save(); PL=null;Scene.ghost(null);const placement=$('#placebar');if(placement)placement.remove(); closeSheet(); closeSay(); tab='world'; title(); render(); }
@@ -3206,7 +3206,7 @@
       ${message?`<p role="status">${esc(message)}</p>`:''}
       <label for="practice-filter">Find an activity</label><input id="practice-filter" type="search" autocomplete="off">
       <p data-practice-empty hidden>No matching activities.</p>${groups}
-      <button type="button" class="btn quiet" data-a="practiceexit">Exit to title</button></div>`, 'world-picker');
+      <button type="button" class="btn quiet" data-a="practiceexit" data-document-navigation>Exit to title</button></div>`, 'world-picker');
   }
   function practiceDetails(id) {
     selectedPractice = PracticeScenarios.groups.flatMap(group => group.scenarios).find(item => item.id===id);
@@ -3218,7 +3218,7 @@
       <header><h1>${esc(selectedPractice.label)}</h1>${selectedPractice.description?`<p>${esc(selectedPractice.description)}</p>`:''}</header>
       <form id="practice-options">${fields}<div class="practice-form-actions">
       <button type="button" class="btn quiet" data-a="practiceselect">Back</button>
-      <button type="submit" class="btn solid">Start practice</button></div></form></div>`, 'world-picker');
+      <button type="submit" class="btn solid" data-document-navigation>Start practice</button></div></form></div>`, 'world-picker');
     const heading = $('#title h1');
     heading.tabIndex = -1;
     heading.focus({preventScroll:true});
@@ -5178,6 +5178,8 @@
   }
   function settledLanding(row,context,receipt,disposition) {
     const intoHold=receipt.destination?.access==='boat' && disposition==='keep';
+    // Import historical counts before recordTimed includes this landing.
+    FieldJournal.baseline(S);
     const landing=FishingRecords.recordTimed(S,A.world,receipt.castId,disposition,intoHold);
     if(!landing)throw new Error('Invalid fishing landing');
     if(intoHold){
@@ -5185,7 +5187,6 @@
       const kept=admitBoatFind(receipt,{ref:{kind:'catch',item},count:1,id:landing.catchId},BoatCargo.originKinds.timedFish);
       if(!kept.ok)throw new Error('The hold could not keep the landed fish');
     }
-    FieldJournal.baseline(S);
     const sequence=(Number.isSafeInteger(S.ecologyFishingSequence)?S.ecologyFishingSequence:0)+1;
     const [x,y]=context.waterTile;
     FieldJournal.record(S,{kind:'landed',book:'fishing',id:row.id,source:context.fid,generation:sequence,
@@ -7001,7 +7002,10 @@
       return sw(a, b, kind, style);
     };
     for (const k of Object.keys(ACT).filter(k => /^(buy|sell)|^(bdep|bwd)$/.test(k))) { const fn = ACT[k]; ACT[k] = (...args) => { const gold = S.gold, result = fn(...args); if (S.gold !== gold) Sound.sfx('coins'); return result; }; }
-    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn')) Sound.sfx('click'); }, true);
+    document.addEventListener('click', e => {
+      const button = e.target.closest?.('.btn');
+      if (button) Sound.buttonClick(button);
+    }, true);
   }
 
 
