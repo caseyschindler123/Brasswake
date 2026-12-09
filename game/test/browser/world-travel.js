@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
 const { drivePath } = require('./movement');
+const { waitForSavedCharacter } = require('./intro-helper');
 const worldRequests=new WeakMap();
 
 async function world(page,rockAudit=false) {
@@ -47,6 +48,11 @@ async function openMap(frame) {
 async function reopenSavedCharacter(page, { warmAudio = true } = {}) {
   const game=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   if(!game)throw Error('Missing game frame before deliberate save reload');
+  const characterIdentity=()=>{
+    const {A,S}=__bw;
+    return {world:A.world,slot:A.cur,uid:S.uid,name:S.name};
+  };
+  const before=await game.evaluate(characterIdentity);
   // Finish the current view and stop old-world animation before navigation.
   // Otherwise an NPC can request a new body sheet after networkidle but
   // before the old document unloads, producing an expected ERR_ABORTED.
@@ -58,8 +64,13 @@ async function reopenSavedCharacter(page, { warmAudio = true } = {}) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
   if (warmAudio) await warmCharacterPickerAudio(page);
-  await page.locator('[data-a=playslot]').first().click();
-  await expect(page.locator('#title')).toBeHidden();
+  const picker=page.locator('#title');
+  await expect(picker.locator('[data-a=worldpick][aria-pressed=true]')).toHaveAttribute('data-i',String(before.world));
+  const slot=picker.locator(`[data-a=playslot][data-i="${before.slot}"]`);
+  await expect(slot).toContainText(before.name);
+  await slot.click();
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(characterIdentity)).toEqual(before);
 }
 
 async function clickFerry(frame, id, side) {
@@ -425,6 +436,8 @@ test('all four ferry routes sail both ways for free and chart their actual sea l
 
 test('regional town travel and a home pad save arrivals immediately and reject remote town travel', async ({ page }, info) => {
   test.setTimeout(120000);
+  // WebKit can leave the effects cache empty in a headless run.
+  const warmAudio=info.project.use.browserName!=='webkit';
   const errors = observeErrors(page), frame = await world(page);
   await frame.evaluate(() => {
     Sound.setMu(false);
@@ -454,7 +467,7 @@ test('regional town travel and a home pad save arrivals immediately and reject r
   });
   expect(brackwater.stored).toEqual(brackwater.actual);
   expect(brackwater.region).toBe(2);
-  await reopenSavedCharacter(page);
+  await reopenSavedCharacter(page, { warmAudio });
   expect(await page.evaluate(() => ({ actual: Scene.pos(), region: Scene.region() })))
     .toEqual({ actual: brackwater.actual, region: 2 });
 
@@ -494,7 +507,7 @@ test('regional town travel and a home pad save arrivals immediately and reject r
   expect(occupiedLanding.actual).toEqual(cottage.actual);
   expect(occupiedLanding.actor).toEqual(cottage.actual);
   expect(occupiedLanding).toMatchObject({occupied:true,dry:true,fixedStayed:true,sharedFixed:true,avoidedFixture:true});
-  await reopenSavedCharacter(page);
+  await reopenSavedCharacter(page, { warmAudio });
   expect(await page.evaluate(() => ({ actual: Scene.pos(), region: Scene.region() })))
     .toEqual({ actual: cottage.actual, region: 1 });
   await screenshot(page, info, 'home-pad-restored');
