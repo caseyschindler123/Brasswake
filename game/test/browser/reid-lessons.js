@@ -84,12 +84,27 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:90000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   async function select(id){
-    const wanted=f.locator('#say [data-a=reidlesson][data-id="'+id+'"]');
-    const more=f.locator('#say-more-replies');
+    const panel=f.locator('#say');
+    await expect(panel.locator('.say-name b')).toHaveText('Reid Wagner');
+    const wanted='[data-a=reidlesson][data-id="'+id+'"]';
+    let back=false;
     for(let attempt=0;attempt<12;attempt++){
-      if(await wanted.isVisible())return wanted.click();
-      if(await more.isVisible()&&await more.isEnabled())await more.click();
-      else await f.locator('#say-text').click();
+      const control=await panel.evaluate((dialog,{wanted,back})=>{
+        // Read the lesson and reply controls from the same rendered page.
+        if(dialog.querySelector('#say-opts '+wanted))return wanted;
+        if(!dialog.querySelector('#say-opts').childElementCount)return '#say-text';
+        const nav=dialog.querySelector('#say-reply-nav');
+        if(nav.hidden)return null;
+        if(!back&&!dialog.querySelector('#say-more-replies').disabled)return '#say-more-replies';
+        if(!dialog.querySelector('#say-prev-replies').disabled)return '#say-prev-replies';
+        return null;
+      },{wanted,back});
+      if(!control)break;
+      const button=panel.locator(control);
+      if(info.project.use.hasTouch)await button.tap();
+      else await button.click();
+      if(control===wanted)return;
+      if(control==='#say-prev-replies')back=true;
     }
     throw Error('Lesson reply unavailable: '+id);
   }
