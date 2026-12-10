@@ -5,9 +5,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const queue = require('./release-queue');
-const { runEvidence, requireEvidence, readJson, browserOutcome } = require('./verification-receipt');
-const { reviewBranch, frozenTargetedBase, requiredRun, artifactFor, verificationReceipt,
-  publicationArguments } = require('./release-promotion');
+const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
+const { reviewBranch, requiredRun, artifactFor, verificationReceipt,
+  publicationArguments, repositoryRuns, candidateRuns, pendingPublications } = require('./release-promotion');
 const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -72,13 +72,13 @@ function fixture(t) {
   return { work, base, commit, dir, sourceEvidence, ready, combined };
 }
 
-function plan(revision, base, { kind = 'developer', testFile = 'green', failures = [], declarations = [] } = {}) {
+function plan(revision, base, { kind = 'developer', testFile = 'green', failures = [], declarations = [], supplements } = {}) {
   return { version: 1, kind, revision, base, systems: ['Queue and verification'],
     risks: [], checks: [
       { id: 'patch', type: 'diff', required: true, acceptance: 'The exact patch passes the Git whitespace check.' },
       { id: 'behavior', type: 'node-test', required: true, acceptance: 'The recorded test checks the affected behavior.',
         files: ['game/test/' + testFile + '.test.js'] },
-    ], knownFailures: failures, declarations,
+    ], knownFailures: failures, declarations, ...(supplements ? { supplements } : {}),
   };
 }
 
@@ -111,9 +111,10 @@ test('another worktree discovers held, ready and dependent commits; validation o
   assert.throws(() => queue.validateCompletion(queue.getActive(batch.candidate), null, []), /has not reached/);
   assert.throws(() => queue.push(batch.candidate), /Required combined evidence is missing/);
   assert.deepEqual(combined(batch).blockers, []);
-  assert.throws(() => queue.push(batch.candidate, 'final', '1', '1'), /Pass targeted verification/);
+  assert.throws(() => queue.push(batch.candidate, 'targeted'), /explicit browser cases/);
   const review = queue.push(batch.candidate);
-  assert.equal(queue.push(batch.candidate).reviewBranch, review.reviewBranch);
+  assert.equal(review.started, true);
+  assert.equal(queue.push(batch.candidate).started, false);
   assert.equal(git('rev-parse', 'origin/main'), base);
   assert.equal(git('ls-remote', 'origin', 'refs/heads/' + review.reviewBranch).split(/\s/)[0], batch.candidate);
   // Simulate a previously published legacy batch in the disposable remote.
@@ -159,8 +160,21 @@ test('full mode is bound to the first push and preserved across a repair', t => 
   const mode = sha => git('show', '-s', '--format=%(trailers:key=Brasswake-Mode,valueonly)', sha);
   assert.equal(mode(batch.candidate), 'full');
   assert.equal(git('diff', '--name-only', source, batch.candidate), '');
-  combined(batch);
-  queue.push(batch.candidate);
+  const finalBranch = 'refs/heads/' + reviewBranch(batch.candidate, true);
+  assert.throws(() => queue.push(batch.candidate), /Required combined evidence is missing/);
+  assert.equal(git('ls-remote', 'origin', finalBranch), '');
+  const prior = { id: 'exact-regression', detail: 'The affected local test must pass on the final source.' };
+  combined(batch, { failures: [prior] });
+  assert.throws(() => queue.push(batch.candidate), /Unresolved exact-regression/);
+  assert.equal(git('ls-remote', 'origin', finalBranch), '');
+  combined(batch, { failures: [{ ...prior, check: 'behavior' }] });
+  const final = queue.push(batch.candidate);
+  assert.equal(final.started, true);
+  assert.equal(final.phase, 'final');
+  assert.equal(queue.push(batch.candidate).started, false);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/codex/verify/*').split('\n').length, 1);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/codex/verify/probe/*'), '');
+  assert.equal(git('rev-parse', 'origin/main'), base);
   git('switch', '--detach', batch.candidate);
   const fix = commit('game.txt', 'fixed feature');
   assert.throws(() => queue.repair(batch.candidate, [fix]), /Required developer evidence is missing/);
@@ -311,6 +325,7 @@ test('exact revision and comparison, actual file digests, and runner version all
   assert.equal(check.status, 'passed');
   assert.deepEqual(check.command.args, ['--test', '--test-reporter=tap', 'game/test/green.test.js']);
   const shallowCopy = path.join(dir, 'stale-runner.cjs');
+  fs.copyFileSync(require.resolve('./release-promotion'), path.join(dir, 'release-promotion.js'));
   fs.writeFileSync(shallowCopy, fs.readFileSync(require.resolve('./verification-receipt'), 'utf8') + '\n// changed runner\n');
   assert.throws(() => require(shallowCopy).requireEvidence('developer', source, base), /Evidence runner changed/);
   assert.throws(() => requireEvidence('combined', source, base), /Required combined evidence is missing/);
@@ -347,7 +362,7 @@ test('known failures, skipped checks, empty tests and interrupted or incomplete 
   const known = { id: 'farm-offline', detail: 'An exact offline reload failed and still needs a regression check.' };
   assert.equal(combined(batch, { failures: [known] }).blockers[0], 'Unresolved farm-offline: ' + known.detail);
   assert.throws(() => queue.push(batch.candidate), /Unresolved farm-offline/);
-  assert.equal(git('ls-remote', 'origin', 'refs/heads/' + reviewBranch(batch.candidate, 'targeted', false, base)), '');
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/' + reviewBranch(batch.candidate)), '');
   assert.throws(() => combined(batch), /Carry forward the recorded failure/);
   assert.deepEqual(combined(batch, { failures: [{ ...known, check: 'behavior' }] }).blockers, []);
   assert.equal(queue.push(batch.candidate).published, false);
@@ -359,22 +374,87 @@ test('known failures, skipped checks, empty tests and interrupted or incomplete 
 
 test('a held batch can advance to its tooling successor without changing the game or touching main', t => {
   const { base, commit, ready } = fixture(t);
+  const published = commit('published.md', 'newer verified public release');
+  git('push', 'origin', published + ':refs/heads/main');
   const source = commit('feature.js', 'held feature');
   ready(source, 'green');
-  const batch = queue.prepare(base, base, [source]);
+  const batch = queue.prepare(published, base, [source]);
+  git('push', 'origin', batch.candidate + ':refs/heads/main');
+  const existingReady = git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/brasswake/ready');
   git('switch', '--detach', batch.candidate);
   fs.mkdirSync('.github/workflows', { recursive: true });
   commit('.github/workflows/verify.yml', 'verification');
   const successor = commit('.github/workflows/publish-approved.yml', 'publication');
-  const next = queue.resumeHeld(batch.candidate, successor);
+  const oldStamp = git('rev-parse', 'refs/brasswake/active');
+  const next = queue.resumeHeld(batch.candidate, successor, { live: published });
   assert.equal(next.previous, batch.candidate);
   assert.equal(next.items[0].sha, source);
-  assert.equal(next.live, base);
-  assert.equal(git('rev-parse', 'origin/main'), base);
+  assert.equal(next.historicalLive, base);
+  assert.equal(next.live, published);
+  assert.equal(git('rev-parse', 'refs/brasswake/attempts/' + batch.candidate), oldStamp);
+  const historical = JSON.parse(git('cat-file', 'tag', oldStamp).split('\n\n').at(-1));
+  assert.equal(historical.live, base);
+  assert.equal(git('rev-parse', 'origin/main'), batch.candidate);
+  assert.equal(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/brasswake/ready'), existingReady);
   assert.throws(() => queue.push(successor), /Required combined evidence is missing/);
   fs.mkdirSync('game/src', { recursive: true });
   const changedGame = commit('game/src/game.js', 'unreviewed game');
-  assert.throws(() => queue.resumeHeld(successor, changedGame), /preserve its exact game inputs/);
+  assert.throws(() => queue.resumeHeld(successor, changedGame, { live: published }), /preserve its exact game inputs/);
+});
+
+test('held adoption accepts only named, evidenced supplements that reproduce every protected input change', t => {
+  const { base, commit, ready, sourceEvidence, combined } = fixture(t);
+  const source = commit('held.txt', 'pending legacy release');
+  ready(source, 'held pass');
+  const batch = queue.prepare(base, base, [source], 'full');
+  git('push', 'origin', batch.candidate + ':refs/heads/main');
+  const readyRefs = git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/brasswake/ready');
+  git('switch', '--detach', batch.candidate);
+  fs.mkdirSync('game/src', { recursive: true });
+  const cartography = commit('game/src/cartography.js', 'reviewed cartography');
+  const packaging = commit('game/package.json', '{"scripts":{"verify":"node test/verify.js"}}');
+  fs.mkdirSync('.github/workflows', { recursive: true });
+  commit('.github/workflows/verify.yml', 'verification');
+  const successor = commit('.github/workflows/publish-approved.yml', 'publication');
+  assert.throws(() => queue.resumeHeld(batch.candidate, successor, { live: base }), /preserve its exact game inputs/);
+  assert.throws(() => queue.resumeHeld(batch.candidate, successor, { live: base, supplements: [cartography] }), /do not reproduce/);
+  assert.throws(() => queue.resumeHeld(batch.candidate, successor, { live: base, supplements: [cartography, packaging] }), /Required combined evidence/);
+  sourceEvidence(successor, batch.candidate, { kind: 'combined', supplements: [cartography, packaging] });
+  assert.throws(() => queue.resumeHeld(batch.candidate, successor, { live: base, supplements: [cartography, packaging] }), /Required developer evidence/);
+  sourceEvidence(cartography);
+  sourceEvidence(packaging);
+  const adopted = queue.resumeHeld(batch.candidate, successor, { live: base, supplements: [cartography, packaging] });
+  assert.equal(adopted.previous, batch.candidate);
+  assert.equal(adopted.mode, 'full');
+  assert.equal(adopted.heldInputReviews[0].to, successor);
+  assert.deepEqual(adopted.heldInputReviews[0].sources.map(item => item.sha), [cartography, packaging]);
+  assert.equal(git('rev-parse', 'origin/main'), batch.candidate);
+  assert.equal(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/brasswake/ready'), readyRefs);
+  assert.throws(() => queue.push(successor), /Required combined evidence is missing/);
+  assert.deepEqual(combined(adopted).blockers, []);
+  assert.equal(queue.push(successor).started, true);
+  assert.equal(git('rev-parse', 'origin/main'), batch.candidate);
+});
+
+test('repository run inventory works before a workflow exists and surfaces transport errors', () => {
+  const sha = 'a'.repeat(40);
+  const repo = 'example/Brasswake';
+  const review = { path: '.github/workflows/verify.yml', head_sha: sha,
+    head_branch: 'codex/verify/final/' + sha, event: 'push', status: 'completed' };
+  const pages = { path: '.github/workflows/pages.yml', head_sha: sha, head_branch: 'main',
+    event: 'push', status: 'in_progress' };
+  const approval = { ...pages, path: '.github/workflows/publish-approved.yml', event: 'workflow_dispatch', status: 'queued' };
+  const validation = { ...pages, event: 'workflow_dispatch', display_title: 'Validate Brasswake without publication (full)' };
+  const runs = repositoryRuns(repo, { head_sha: sha }, endpoint => {
+    assert.equal(endpoint, 'repos/' + repo + '/actions/runs?head_sha=' + sha + '&per_page=100');
+    return [{ workflow_runs: [pages, validation] }, { workflow_runs: [review] }];
+  });
+  assert.deepEqual(candidateRuns(runs, sha, 'publish-approved.yml', 'main', 'workflow_dispatch'), []);
+  assert.deepEqual(candidateRuns(runs, sha, 'verify.yml', review.head_branch, 'push'), [review]);
+  assert.deepEqual(pendingPublications(runs), [pages]);
+  assert.deepEqual(pendingPublications([...runs, approval]), [pages, approval]);
+  for (const failure of ['HTTP 401 Unauthorized', 'HTTP 503 Service Unavailable', 'HTTP 404 repository missing'])
+    assert.throws(() => repositoryRuns(repo, {}, () => { throw Error(failure); }), new RegExp(failure));
 });
 
 test('browser evidence requires the accepted test identity, profile and completed outcomes', () => {
@@ -392,13 +472,61 @@ test('browser evidence requires the accepted test identity, profile and complete
   assert.equal(browserOutcome({ errors: [], suites: [] }, check).status, 'incomplete');
 });
 
+test('a failed combined check blocks the full review before a branch is created', t => {
+  const { base, commit, ready, combined } = fixture(t);
+  const source = commit('failed-review.txt', 'review failure');
+  ready(source, 'green developer handoff');
+  const batch = queue.prepare(base, base, [source], 'full');
+  const evidence = combined(batch, { testFile: 'failing' });
+  assert.equal(evidence.results[1].status, 'failed');
+  assert.throws(() => queue.push(batch.candidate), /behavior: failed/);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/codex/verify/*'), '');
+  assert.equal(git('rev-parse', 'origin/main'), base);
+});
+
+test('a required hosted probe cannot use a local pass or discard the recorded case scope', t => {
+  const { base, commit, sourceEvidence } = fixture(t);
+  const source = commit('case.js', 'hosted diagnostic');
+  const prior = { id: 'browser-proof', detail: 'Known phone regression requires exact hosted evidence.',
+    probe: { profile: 'phone-webkit', caseIds: ['a'.repeat(20) + '-' + 'b'.repeat(20)] } };
+  assert.throws(() => sourceEvidence(source, base, { failures: [{ ...prior, check: 'behavior' }] }),
+    /resolution check matching any declared hosted probe/);
+  const remoteOnly = plan(source, base);
+  remoteOnly.checks.splice(1, 1, { id: 'remote', type: 'hosted-browser', required: true,
+    acceptance: 'Use one exact hosted case.', ...prior.probe, run: '42', attempt: '1' });
+  assert.throws(() => runEvidence(remoteOnly), /required local runtime or tooling test/);
+  const blocked = sourceEvidence(source, base, { failures: [prior] });
+  assert.match(blocked.blockers[0], /Unresolved browser-proof/);
+  assert.throws(() => sourceEvidence(source, base, { failures: [{ id: prior.id, detail: prior.detail, check: 'behavior' }] }),
+    /Keep the required hosted probe scope/);
+});
+
+test('hosted diagnostic evidence binds a bounded case to the exact tested source and report', () => {
+  const revision = 'a'.repeat(40), htmlSha256 = 'b'.repeat(64);
+  const id = 'c'.repeat(20) + '-' + 'd'.repeat(20);
+  const check = { profile: 'phone-webkit', caseIds: [id] };
+  const run = { head_sha: revision, head_branch: 'codex/check/phone-webkit/' + id };
+  const source = { schemaVersion: 1, purpose: 'exact-case-diagnostic', parent: false,
+    ref: 'refs/heads/' + run.head_branch, source: revision, harness: revision, runner: revision,
+    profile: check.profile, ids: [id], artifact: { commit: revision, htmlSha256 } };
+  const result = { profile: check.profile, status: 'passed', selected: [{ id }], release: { commit: revision, htmlSha256 } };
+  assert.doesNotThrow(() => hostedSource(run, source, result, revision, check));
+  assert.throws(() => hostedSource(run, source, result, 'e'.repeat(40), check), /do not match/);
+  assert.throws(() => hostedSource(run, source, { ...result, status: 'failed' }, revision, check), /do not match/);
+  assert.throws(() => hostedSource({ ...run, head_branch: 'codex/verify/full/' + revision }, source,
+    result, revision, check), /planned scope/);
+  const report = { errors: [], suites: [{ specs: [{ id, title: 'Phone regression', file: 'farm.js',
+    tests: [{ projectName: check.profile, results: [{ status: 'passed' }] }] }] }] };
+  assert.equal(browserOutcome(report, check, false).status, 'passed');
+  report.suites[0].specs[0].id = 'e'.repeat(20) + '-' + 'f'.repeat(20);
+  assert.equal(browserOutcome(report, check, false).status, 'incomplete');
+});
+
 test('promotion proof requires the exact staged workflow, unexpired artifact and approval-only hosted run', t => {
   const { base } = fixture(t);
   const digest = 'a'.repeat(64);
-  const branch = reviewBranch(base, 'final', true);
-  const targeted = reviewBranch(base, 'targeted', false, 'e'.repeat(40));
-  assert.equal(frozenTargetedBase('refs/heads/' + targeted, base), 'e'.repeat(40));
-  assert.throws(() => frozenTargetedBase('refs/heads/' + targeted, 'd'.repeat(40)), /does not match/);
+  const branch = reviewBranch(base, true);
+
   assert.deepEqual(publicationArguments('example/Brasswake', base, '22', '2', digest),
     ['workflow', 'run', 'publish-approved.yml', '--repo', 'example/Brasswake', '--ref', 'main',
       '-f', 'source=' + base, '-f', 'verification_run=22', '-f', 'verification_attempt=2', '-f', 'package_sha256=' + digest]);
@@ -415,10 +543,10 @@ test('promotion proof requires the exact staged workflow, unexpired artifact and
   const batch = { candidate: base, live: base, promotion: { game: true, run: '22', htmlSha256: digest } };
   const verified = { schemaVersion: 1, status: 'verified-only', candidate: base, purpose: 'final', runId: 22,
     runAttempt: 2, ref: 'refs/heads/' + branch, plan: { candidate: base }, coverageBase: base, publishedBase: base };
-  assert.equal(verificationReceipt(verified, batch, final, 'final'), verified);
-  assert.throws(() => verificationReceipt({ ...verified, purpose: 'diagnostic' }, batch, final, 'final'), /does not match/);
-  assert.throws(() => verificationReceipt({ ...verified, runAttempt: 1 }, batch, final, 'final'), /does not match/);
-  assert.throws(() => verificationReceipt({ ...verified, coverageBase: 'f'.repeat(40) }, batch, final, 'final'), /does not match/);
+  assert.equal(verificationReceipt(verified, batch, final), verified);
+  assert.throws(() => verificationReceipt({ ...verified, purpose: 'diagnostic' }, batch, final), /does not match/);
+  assert.throws(() => verificationReceipt({ ...verified, runAttempt: 1 }, batch, final), /does not match/);
+  assert.throws(() => verificationReceipt({ ...verified, coverageBase: 'f'.repeat(40) }, batch, final), /does not match/);
   const jobs = [{ name: 'prepare', conclusion: 'success' }, { name: 'deploy', conclusion: 'success' }];
   const play = { commit: base, playable: true, htmlSha256: digest };
   assert.throws(() => queue.validatePromotedCompletion(batch, final, jobs, play), /publish-approved/);

@@ -22,7 +22,7 @@ Store one record per project under `brasswake-projects/<project-slug>/record.md`
 ## Release and recovery
 
 - Exact developer and combined receipts, main and live baselines, selection and unresolved checks
-- Candidate SHA, targeted and final run/attempt, final archive SHA-256, repair handoffs and fix SHAs
+- Candidate SHA, required local checks and any hosted probe run and attempt, final run and archive SHA-256, repair handoffs and fix SHAs
 - Casey's final approval reference, guarded publication run and hosted identity
 - Verified outcome, documentation, cleanup and remaining limitations
 - Current release owner, reserved builder chats and SHAs, unresolved holds, last update and next action

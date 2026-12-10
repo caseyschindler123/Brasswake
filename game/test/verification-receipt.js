@@ -2,14 +2,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
+const { artifactFor } = require('./release-promotion');
 
 const VERSION = 1;
 const SHA = /^[0-9a-f]{40}$/;
 const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PROFILES = new Set(['desktop-chromium', 'phone-chromium', 'phone-webkit']);
+const CASE_ID = /^[a-f0-9]{20}-[a-f0-9]{20}$/;
+const RUN_NUMBER = /^[1-9]\d*$/;
+const BROWSER_ARTIFACT = 'exact-browser-diagnostic';
 const digest = data => createHash('sha256').update(data).digest('hex');
-const runner = digest(fs.readFileSync(__filename));
+const runner = digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion'))]));
 const validText = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 2000;
 
 function ensure(condition, message) {
@@ -31,6 +35,10 @@ function relativeFile(value) {
 function unique(items) {
   return items.length === new Set(items).size;
 }
+function boundedCases(profile, ids) {
+  return PROFILES.has(profile) && Array.isArray(ids) && ids.length > 0 && ids.length <= 6 &&
+    unique(ids) && ids.every(id => CASE_ID.test(id));
+}
 function changedFiles(root, base, revision) {
   return git(root, 'diff', '--name-only', '--no-renames', '-z', base, revision, '--').split('\0').filter(Boolean).sort();
 }
@@ -49,6 +57,10 @@ function validPlan(plan, root) {
   ensure(Array.isArray(plan.systems) && plan.systems.length && plan.systems.every(validText),
     'Name the affected systems.');
   ensure(Array.isArray(plan.risks) && plan.risks.every(validText), 'List risks or use an empty array.');
+  if (plan.supplements !== undefined)
+    ensure(plan.kind === 'combined' && Array.isArray(plan.supplements) && plan.supplements.length &&
+      unique(plan.supplements) && plan.supplements.every(sha => typeof sha === 'string' && SHA.test(sha)),
+    'Reviewed supplements require distinct exact SHAs on a combined plan.');
   ensure(Array.isArray(plan.checks) && plan.checks.length && unique(plan.checks.map(check => check?.id)),
     'Supply the planned checks with distinct IDs.');
   for (const check of plan.checks) {
@@ -72,17 +84,31 @@ function validPlan(plan, root) {
           unique(check.cases.map(item => item.file + '\0' + item.title)),
         'Browser checks must list exact case files and titles.');
         break;
+      case 'hosted-browser':
+        ensure(boundedCases(check.profile, check.caseIds) &&
+          typeof check.run === 'string' && RUN_NUMBER.test(check.run) &&
+          typeof check.attempt === 'string' && RUN_NUMBER.test(check.attempt),
+        'Hosted diagnostics require an exact run, attempt, profile and one to six distinct case IDs.');
+        break;
       default: throw Error('Unsupported check type: ' + check.type);
     }
   }
   ensure(plan.checks.some(check => check.required && check.type === 'diff'), 'A required diff check is missing.');
   const files = changedFiles(root, plan.base, plan.revision);
   if (files.some(file => !/\.md$/i.test(file)))
-    ensure(plan.checks.some(check => check.required && check.type !== 'diff'), 'A non-documentation change needs a required runtime or tooling test.');
+    ensure(plan.checks.some(check => check.required && ['node-test', 'browser'].includes(check.type)),
+      'A non-documentation change needs a required local runtime or tooling test.');
   const known = plan.knownFailures ?? [];
-  ensure(Array.isArray(known) && known.every(item => ID.test(item?.id || '') && validText(item.detail) &&
-    (item.check == null || plan.checks.some(check => check.id === item.check && check.required))) &&
-    unique(known.map(item => item.id)), 'Known failures need distinct IDs and an optional required resolution check.');
+  ensure(Array.isArray(known) && known.every(item => {
+    if (!ID.test(item?.id || '') || !validText(item.detail)) return false;
+    const resolution = plan.checks.find(check => check.required && check.id === item.check);
+    if (item.check != null && !resolution) return false;
+    if (item.probe == null) return true;
+    return boundedCases(item.probe.profile, item.probe.caseIds) && (!resolution ||
+      resolution.type === 'hosted-browser' && resolution.profile === item.probe.profile &&
+      item.probe.caseIds.every(id => resolution.caseIds.includes(id)));
+  }) && unique(known.map(item => item.id)),
+  'Known failures need distinct IDs and a required resolution check matching any declared hosted probe.');
   const declarations = plan.declarations ?? [];
   ensure(Array.isArray(declarations) && declarations.every(item => validText(item?.detail) &&
     (item.artifact == null || path.isAbsolute(item.artifact))),
@@ -224,7 +250,7 @@ function nodeOutcome(output, minimum, files) {
     return { status: 'incomplete', detail: 'Node did not report the required number of completed passing tests.' };
   return { status: 'passed', passed };
 }
-function browserOutcome(report, check) {
+function browserOutcome(report, check, keepAttachments = true) {
   const completed = [];
   const attachments = [];
   function visit(suite) {
@@ -233,19 +259,20 @@ function browserOutcome(report, check) {
         if (test.projectName !== check.profile) continue;
         const result = test.results?.[0];
         completed.push({
+          id: spec.id,
           title: spec.title,
           file: 'game/test/browser/' + spec.file.replaceAll('\\', '/'),
           status: test.results?.length === 1 ? result.status : 'incomplete',
         });
         for (const attached of result?.attachments || [])
-          if (attached.path) attachments.push(artifact(attached.path));
+          if (keepAttachments && attached.path) attachments.push(artifact(attached.path));
       }
     }
     for (const child of suite.suites || []) visit(child);
   }
   for (const suite of report.suites || []) visit(suite);
-  const key = item => item.file + '\0' + item.title;
-  const expected = check.cases.map(key).sort();
+  const key = check.caseIds ? item => item.id : item => item.file + '\0' + item.title;
+  const expected = (check.caseIds ? [...check.caseIds] : check.cases.map(key)).sort();
   const actual = completed.map(key).sort();
   if (report.errors?.length || completed.some(item => ['failed', 'timedOut'].includes(item.status)))
     return { status: 'failed', completed, attachments };
@@ -253,6 +280,84 @@ function browserOutcome(report, check) {
   if (JSON.stringify(expected) !== JSON.stringify(actual) || completed.some(item => item.status !== 'passed'))
     return { status: 'incomplete', completed, attachments, detail: 'Required browser case identities or passing outcomes did not match.' };
   return { status: 'passed', completed, attachments };
+}
+function hostedBranch(run, check) {
+  const branch = run.head_branch?.split('/');
+  const parent = branch?.[2] === 'parent';
+  const expected = ['codex', 'check', ...(parent ? ['parent'] : []), check.profile, ...check.caseIds];
+  ensure(JSON.stringify(branch) === JSON.stringify(expected), 'Hosted diagnostic branch does not match the planned scope.');
+  return parent;
+}
+function hostedSource(run, source, result, revision, check) {
+  const { profile, caseIds } = check;
+  const ref = 'refs/heads/' + run.head_branch;
+  const parent = hostedBranch(run, check);
+  ensure(source.parent === parent &&
+    source.schemaVersion === 1 && source.purpose === 'exact-case-diagnostic' &&
+    source.ref === ref && source.source === revision && source.harness === run.head_sha &&
+    source.profile === profile && JSON.stringify(source.ids) === JSON.stringify(caseIds) &&
+    source.artifact?.commit === revision && HASH.test(source.artifact.htmlSha256 || '') &&
+    (!parent ? source.harness === revision && source.runner === revision :
+      source.harness !== revision && [source.harness, revision].includes(source.runner)) &&
+    result.release?.commit === revision && result.release.htmlSha256 === source.artifact.htmlSha256 &&
+    result.profile === profile && result.status === 'passed' &&
+    JSON.stringify(result.selected?.map(item => item.id)) === JSON.stringify(caseIds),
+  'Hosted diagnostic source, profile, cases or packaged HTML do not match the planned check.');
+}
+function fetchHostedBrowser(root, plan, check, folder) {
+  const options = { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 };
+  const calls = [];
+  function gh(args) {
+    calls.push({ executable: 'gh', args, cwd: root });
+    return execFileSync('gh', args, options);
+  }
+  const destination = path.join(folder, check.id);
+  fs.mkdirSync(destination);
+  const record = { id: check.id, origin: 'github-actions', commands: calls, artifacts: [] };
+  const retain = (name, json) => {
+    const file = path.join(destination, name);
+    fs.writeFileSync(file, JSON.stringify(json, null, 2) + '\n');
+    record.artifacts.push(artifact(file));
+  };
+  try {
+    const { nameWithOwner: repo } = JSON.parse(gh(['repo', 'view', '--json', 'nameWithOwner']));
+    ensure(/^[\w.-]+\/[\w.-]+$/.test(repo || ''), 'Cannot identify the GitHub repository.');
+    const api = 'repos/' + repo + '/actions/runs/' + check.run;
+    const readRun = () => JSON.parse(gh(['api', api]));
+    const run = readRun();
+    retain('run.json', run);
+    ensure(String(run.id) === check.run && String(run.run_attempt) === check.attempt &&
+      run.path === '.github/workflows/browser-check.yml' && run.event === 'push' &&
+      run.head_repository?.full_name?.toLowerCase() === repo.toLowerCase(),
+    'Use the exact hosted browser-check run and attempt from this repository.');
+    hostedBranch(run, check);
+    if (run.status !== 'completed') return { ...record, status: 'incomplete', detail: 'Hosted diagnostic is still open.' };
+    if (run.conclusion !== 'success') return { ...record, status: 'failed', detail: 'Hosted diagnostic ended with ' + run.conclusion };
+    const readArtifact = () => {
+      const { artifacts, total_count: count } = JSON.parse(gh(['api', api + '/artifacts?name=' + BROWSER_ARTIFACT + '&per_page=2']));
+      ensure(count === 1 && artifacts.length === 1, 'Expected one exact browser diagnostic artifact.');
+      return artifactFor(artifacts, artifacts[0].id, BROWSER_ARTIFACT);
+    };
+    const bundle = readArtifact();
+    retain('artifact.json', bundle);
+    const downloaded = path.join(destination, 'download');
+    gh(['run', 'download', check.run, '--repo', repo, '--name', BROWSER_ARTIFACT, '--dir', downloaded]);
+    const latest = readRun(), retained = readArtifact();
+    ensure(latest.run_attempt === run.run_attempt && latest.conclusion === run.conclusion &&
+      retained.id === bundle.id && retained.digest === bundle.digest,
+    'Hosted diagnostic attempt or artifact changed during evidence collection.');
+    const [source, result, report] = ['source.json', 'browser/result.json', 'browser/playwright.json'].map(name => {
+      const file = path.join(downloaded, name);
+      record.artifacts.push(artifact(file));
+      return readJson(file);
+    });
+    hostedSource(run, source, result, plan.revision, check);
+    record.remoteCommand = result.invocation;
+    const outcome = browserOutcome(report, check, false);
+    return { ...record, status: outcome.status, completed: outcome.completed, detail: outcome.detail };
+  } catch (error) {
+    return { ...record, status: 'incomplete', detail: error.message };
+  }
 }
 function cleanRevision(root, revision) {
   ensure(git(root, 'rev-parse', 'HEAD') === revision && !git(root, 'status', '--porcelain', '--untracked-files=normal'),
@@ -326,14 +431,22 @@ function runEvidence(plan, { cwd = process.cwd() } = {}) {
   try {
     if (fs.existsSync(file)) {
       const previous = readSealed(file, store).data;
-      const declared = new Set((plan.knownFailures || []).map(item => item.id));
-      for (const failure of previous.plan.knownFailures || [])
-        ensure(declared.has(failure.id), 'Carry forward the recorded failure and name its resolution check: ' + failure.id);
+      const declared = new Map((plan.knownFailures || []).map(item => [item.id, item]));
+      for (const failure of previous.plan.knownFailures || []) {
+        const next = declared.get(failure.id);
+        ensure(next, 'Carry forward the recorded failure and name its resolution check: ' + failure.id);
+        if (failure.probe)
+          ensure(next.probe?.profile === failure.probe.profile &&
+            failure.probe.caseIds.every(id => next.probe.caseIds.includes(id)),
+          'Keep the required hosted probe scope for ' + failure.id);
+      }
       const carried = new Map(plan.checks.map(check => [check.id, check]));
       for (const result of previous.results.filter(result => result.status === 'failed')) {
         const check = carried.get(result.id);
         const original = previous.plan.checks.find(candidate => candidate.id === result.id);
-        ensure(check && JSON.stringify(check) === JSON.stringify(original),
+        const scope = step => step?.type === 'hosted-browser'
+          ? { ...step, run: null, attempt: null } : step;
+        ensure(check && JSON.stringify(scope(check)) === JSON.stringify(scope(original)),
           'Retain and rerun the previously failed check: ' + result.id);
       }
     }
@@ -353,7 +466,8 @@ function runEvidence(plan, { cwd = process.cwd() } = {}) {
       let result;
       try {
         cleanRevision(root, plan.revision);
-        result = execute(root, plan, check, folder);
+        result = check.type === 'hosted-browser'
+          ? fetchHostedBrowser(root, plan, check, folder) : execute(root, plan, check, folder);
         cleanRevision(root, plan.revision);
       } catch (error) {
         result = { ...(result || { id: check.id, origin: 'runner', artifacts: [] }),
@@ -389,4 +503,4 @@ function requireEvidence(kind, revision, base, { cwd = process.cwd(), expectedSe
   return { file, seal, ...data };
 }
 
-module.exports = { runEvidence, requireEvidence, readJson, browserOutcome };
+module.exports = { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource };

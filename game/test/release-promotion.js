@@ -1,7 +1,7 @@
 // Validation and publication use separate GitHub runs. Keep this contract in
 // sync with verify.yml and publish-approved.yml; a review push never updates main.
 const REVIEW = 'codex/verify/';
-const TARGETED = 'verify.yml';
+const VERIFICATION = 'verify.yml';
 const PUBLICATION = 'publish-approved.yml';
 const SHA = /^[a-f0-9]{40}$/;
 const NUMBER = /^[1-9]\d*$/;
@@ -10,22 +10,13 @@ const HASH = /^[a-f0-9]{64}$/;
 function assert(condition, message) {
   if (!condition) throw Error(message);
 }
-function reviewBranch(sha, phase = 'targeted', full = false, base) {
-  assert(SHA.test(sha) && ['targeted', 'final'].includes(phase), 'Use an exact review revision and phase.');
-  if (phase === 'targeted') {
-    assert(SHA.test(base || ''), 'Targeted review requires the frozen comparison SHA.');
-    return REVIEW + 'probe/' + base + '/' + sha;
-  }
+function reviewBranch(sha, full = false) {
+  assert(SHA.test(sha), 'Use an exact review revision.');
   return REVIEW + (full ? 'full/' : 'final/') + sha;
 }
-function frozenTargetedBase(ref, sha) {
-  const match = /^refs\/heads\/codex\/verify\/probe\/([a-f0-9]{40})\/([a-f0-9]{40})$/.exec(ref);
-  if (!match) return null;
-  assert(match[2] === sha, 'Targeted review branch does not match the source SHA.');
-  return match[1];
-}
+
 function requiredRun(run, workflow, revision, branch) {
-  const event = workflow === TARGETED ? 'push' : 'workflow_dispatch';
+  const event = workflow === VERIFICATION ? 'push' : 'workflow_dispatch';
   assert(run && run.path === '.github/workflows/' + workflow && run.head_sha === revision &&
     run.head_branch === branch && run.event === event &&
     run.status === 'completed' && run.conclusion === 'success' && NUMBER.test(String(run.run_attempt)),
@@ -50,18 +41,34 @@ function pendingHash(value) {
   assert(HASH.test(value || ''), 'Expected a SHA-256 digest.');
   return value;
 }
-function verificationReceipt(receipt, batch, run, phase) {
-  const targeted = phase === 'targeted';
+function verificationReceipt(receipt, batch, run) {
   assert(receipt?.schemaVersion === 1 && receipt.status === 'verified-only' &&
-    receipt.purpose === (targeted ? 'diagnostic' : 'final') && receipt.candidate === batch.candidate &&
+    receipt.purpose === 'final' && receipt.candidate === batch.candidate &&
     String(receipt.runId) === String(run.id) && String(receipt.runAttempt) === String(run.run_attempt) &&
     receipt.ref === 'refs/heads/' + run.head_branch && receipt.plan?.candidate === batch.candidate &&
-    receipt.coverageBase === batch.live && (targeted
-      ? frozenTargetedBase(receipt.ref, batch.candidate) === batch.live : receipt.publishedBase === batch.live),
+    receipt.coverageBase === batch.live && receipt.publishedBase === batch.live,
   'Verification receipt does not match the frozen candidate, run, attempt and baseline.');
   return receipt;
 }
 
+function repositoryRuns(repo, filters, readPages) {
+  const query = new URLSearchParams({ ...filters, per_page: '100' });
+  const pages = readPages('repos/' + repo + '/actions/runs?' + query);
+  assert(Array.isArray(pages) && pages.every(page => Array.isArray(page.workflow_runs)),
+    'Invalid repository Actions run inventory.');
+  return pages.flatMap(page => page.workflow_runs);
+}
+function candidateRuns(runs, source, workflow, branch, event) {
+  return runs.filter(run => run.path === '.github/workflows/' + workflow &&
+    run.head_sha === source && run.head_branch === branch && run.event === event);
+}
+function pendingPublications(runs) {
+  const pending = new Set(['queued', 'in_progress', 'pending', 'waiting', 'requested']);
+  return runs.filter(run => run.head_branch === 'main' && pending.has(run.status) &&
+    (run.path === '.github/workflows/' + PUBLICATION && run.event === 'workflow_dispatch' ||
+    run.path === '.github/workflows/pages.yml' && (run.event === 'push' ||
+      run.event === 'workflow_dispatch' && !run.display_title?.startsWith('Validate Brasswake without publication'))));
+}
 function publicationArguments(repo, source, run, attempt, archive) {
   assert(SHA.test(source) && NUMBER.test(run) && NUMBER.test(attempt), 'Use the exact source and verification run attempt.');
   return ['workflow', 'run', PUBLICATION, '--repo', repo, '--ref', 'main',
@@ -69,5 +76,5 @@ function publicationArguments(repo, source, run, attempt, archive) {
     '-f', 'package_sha256=' + pendingHash(archive)];
 }
 
-module.exports = { reviewBranch, frozenTargetedBase, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
-  publicationArguments, TARGETED, PUBLICATION };
+module.exports = { reviewBranch, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
+  publicationArguments, repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION };

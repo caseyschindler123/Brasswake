@@ -8,12 +8,15 @@ const { publishedSource, isSHA } = require('./deployment-baseline');
 const { readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
 const { runEvidence, requireEvidence, readJson } = require('./verification-receipt');
 const { reviewBranch, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
-  publicationArguments, TARGETED, PUBLICATION } = require('./release-promotion');
+  publicationArguments, repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
 
 const prefix = 'refs/brasswake/';
 const activeRef = prefix + 'active';
 const zero = '0'.repeat(40);
 const lines = value => value.split('\n').filter(Boolean);
+const gamePaths = ['game/src', 'game/art', 'game/vendor', 'game/build.js',
+  'game/retired-art.js', 'game/package.json', 'game/package-lock.json'].map(file => ':(top)' + file);
+const heldPaths = [...gamePaths, ':(top).gitattributes', ':(top).node-version'];
 
 function command(program, args, options = {}) {
   return execFileSync(program, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'],
@@ -234,43 +237,93 @@ function assertMain(batch) {
     'Main moved. Reconcile the candidate.');
   return head;
 }
-function push(sha, phase = 'targeted', runId, attempt) {
+function push(sha, phase = 'final') {
+  assert(phase === 'final', 'Use push <candidate> for final review. Hosted diagnostics select explicit browser cases.');
   const batch = getActive(sha);
   assertMain(batch);
   const evidence = requireEvidence('combined', sha, batch.live);
-  assert(['targeted', 'final'].includes(phase), 'Choose targeted or final review.');
-  if (batch.review) assert(batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
-  let targeted;
-  if (phase === 'final') {
-    assert(batch.review?.targeted, 'Pass targeted verification before starting final verification.');
-    targeted = verifiedCandidate(batch, 'targeted', runId, attempt);
-  }
-  const branch = reviewBranch(sha, phase, ['full', 'rollback'].includes(batch.mode), batch.live);
+  requireHeldSupplementEvidence(batch);
+  if (batch.review?.final) assert(batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
+  const branch = reviewBranch(sha, ['full', 'rollback'].includes(batch.mode));
   const ref = 'refs/heads/' + branch;
   const existing = git('ls-remote', '--refs', 'origin', ref).split(/\s/)[0];
   assert(!existing || existing === sha, 'The exact review branch points to a different revision.');
   if (!existing) git('push', 'origin', sha + ':' + ref);
-  if (batch.review?.[phase] !== branch)
-    updateBatch(batch, { review: { ...batch.review, [phase]: branch, seal: evidence.seal,
-      ...(targeted ? { targetedRun: String(targeted.runId), targetedAttempt: String(targeted.runAttempt) } : {}) } });
-  return { candidate: sha, reviewBranch: branch, phase, published: false };
+  if (batch.review?.final !== branch)
+    updateBatch(batch, { review: { final: branch, seal: evidence.seal } });
+  return { candidate: sha, reviewBranch: branch, phase, started: !existing, published: false };
 }
-function resumeHeld(sha, replacement) {
+function compareSupplementInputs(sha, replacement, supplements) {
+  exact(sha);
+  exact(replacement);
+  assert(supplements.length && supplements.length === new Set(supplements).size,
+    'Supply distinct exact reviewed supplement SHAs.');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-held-inputs-'));
+  const env = { ...process.env, GIT_INDEX_FILE: path.join(directory, 'index') };
+  try {
+    command('git', ['read-tree', sha], { env });
+    for (const supplement of supplements) {
+      single(supplement);
+      const parent = git('rev-parse', supplement + '^');
+      assert(ancestor(sha, parent), 'A reviewed supplement must be based on the held candidate or its descendant.');
+      const patch = execFileSync('git', ['diff', '--binary', '--full-index', '--no-renames',
+        parent, supplement, '--', ...heldPaths], { maxBuffer: 32 * 1024 * 1024 });
+      assert(patch.length, 'Reviewed supplement has no protected game input change: ' + supplement);
+      try { command('git', ['apply', '--cached', '--binary'], { env, input: patch }); }
+      catch { throw Error('Reviewed supplement does not apply to the protected game inputs in order: ' + supplement); }
+    }
+    assert(!command('git', ['diff', '--cached', '--name-only', replacement, '--', ...heldPaths], { env }),
+      'Reviewed supplements do not reproduce the exact protected game input changes.');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+function supplementEvidence(sha, replacement, supplements, expected) {
+  const reviewed = requireEvidence('combined', replacement, sha, { expectedSeal: expected?.seal });
+  assert(JSON.stringify(reviewed.plan.supplements) === JSON.stringify(supplements),
+    'The combined adoption receipt must name the exact reviewed supplements in order.');
+  const sources = supplements.map((source, index) => {
+    const evidence = requireEvidence('developer', source, git('rev-parse', source + '^'),
+      { expectedSeal: expected?.sources[index].seal });
+    return { sha: source, seal: evidence.seal };
+  });
+  return { from: sha, to: replacement, seal: reviewed.seal, sources };
+}
+function requireHeldSupplementEvidence(batch) {
+  const reviews = batch.heldInputReviews || [];
+  for (const review of reviews)
+    supplementEvidence(review.from, review.to, review.sources.map(source => source.sha), review);
+  const latest = reviews.at(-1);
+  if (latest)
+    assert(!git('diff', '--name-only', latest.to, batch.candidate, '--', ...heldPaths),
+      'Protected game inputs changed after the last reviewed held-candidate supplement.');
+}
+function resumeHeld(sha, replacement, { live, supplements = [] }) {
   const { oid, review, verification, promotion, ...batch } = getActive(sha);
+  requireHeldSupplementEvidence(batch);
   const main = git('rev-parse', 'origin/main');
   assert(sha !== exact(replacement) && ancestor(sha, replacement) && ancestor(main, replacement),
     'The new held candidate must descend from the old candidate and current main.');
-  assert(!git('diff', '--name-only', sha, replacement, '--',
-    ':(top)game/src', ':(top)game/art', ':(top)game/vendor', ':(top)game/build.js',
-    ':(top)game/retired-art.js', ':(top)game/package.json', ':(top)game/package-lock.json'),
-  'A held-candidate replacement must preserve its exact game inputs.');
+  assert(ancestor(batch.live, exact(live)) && ancestor(live, replacement),
+    'The verified live baseline must descend from the held live stamp and precede the successor.');
+  const inputsDiffer = git('diff', '--name-only', sha, replacement, '--', ...heldPaths);
+  let adoption;
+  if (supplements.length) {
+    compareSupplementInputs(sha, replacement, supplements);
+    adoption = supplementEvidence(sha, replacement, supplements);
+  } else {
+    assert(!inputsDiffer, 'A held-candidate replacement must preserve its exact game inputs or name reviewed supplements.');
+  }
   assert(git('cat-file', '-t', replacement + ':.github/workflows/verify.yml') === 'blob' &&
     git('cat-file', '-t', replacement + ':.github/workflows/publish-approved.yml') === 'blob',
   'The replacement must include the verification and approval workflows.');
   const previous = prefix + 'attempts/' + sha;
-  if (!lookup(previous)) git('update-ref', previous, oid, zero);
+  const archived = lookup(previous);
+  assert(!archived || archived === oid, 'The archived held stamp differs from the active batch.');
+  if (!archived) git('update-ref', previous, oid, zero);
   return activate({ ...batch, candidate: replacement, parent: main, previous: sha,
-    pushStarted: false, folder: null, held: true }, oid);
+    live, historicalLive: batch.historicalLive || batch.live, pushStarted: false, folder: null, held: true,
+    ...(adoption ? { heldInputReviews: [...(batch.heldInputReviews || []), adoption] } : {}) }, oid);
 }
 function abandon(sha) {
   const batch = getActive(sha);
@@ -297,9 +350,15 @@ function complete(batch, evidence) {
   discardWorktree(batch.folder, batch.candidate);
 }
 const gh = (...args) => JSON.parse(command('gh', args));
+function readRunPages(endpoint) {
+  return gh('api', '--paginate', '--slurp', endpoint);
+}
+function summarizeRun(run) {
+  return { databaseId: run.id, headSha: run.head_sha, status: run.status, conclusion: run.conclusion, url: run.html_url };
+}
 function runsForCandidate(sha, workflow = 'pages.yml', branch = 'main', event = 'push') {
-  return gh('run', 'list', '--workflow', workflow, '--branch', branch, '--event', event, '--commit', sha,
-    '--json', 'databaseId,headSha,status,conclusion,url');
+  const runs = repositoryRuns(repository(), { head_sha: sha, branch, event }, readRunPages);
+  return candidateRuns(runs, sha, workflow, branch, event).map(summarizeRun);
 }
 function repository() {
   const { nameWithOwner } = gh('repo', 'view', '--json', 'nameWithOwner');
@@ -320,17 +379,17 @@ function runArtifact(repo, run, name, id) {
   assert(count === 1 && artifacts.length === 1, 'Expected one retained ' + name + ' artifact.');
   return artifactFor(artifacts, id ?? artifacts[0].id, name);
 }
-function verifiedCandidate(batch, phase, id, attempt) {
+function verifiedCandidate(batch, id, attempt) {
   const repo = repository();
-  const branch = batch.review?.[phase];
-  assert(branch, 'Push the intended review phase before retrieving its evidence.');
-  const run = exactRun(id, attempt, batch.candidate, TARGETED, branch, repo);
-  const name = phase === 'targeted' ? 'diagnostic-verification' : 'verified-candidate';
+  const branch = batch.review?.final;
+  assert(branch, 'Push final review before retrieving its evidence.');
+  const run = exactRun(id, attempt, batch.candidate, VERIFICATION, branch, repo);
+  const name = 'verified-candidate';
   const published = runArtifact(repo, run, name);
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-verify-receipt-'));
   try {
     command('gh', ['run', 'download', id, '--repo', repo, '--name', name, '--dir', directory]);
-    const receipt = verificationReceipt(readJson(path.join(directory, 'verified-candidate.json')), batch, run, phase);
+    const receipt = verificationReceipt(readJson(path.join(directory, 'verified-candidate.json')), batch, run);
     const selectionArtifact = runArtifact(repo, run, 'bw-selection');
     const selectionDir = path.join(directory, 'selection');
     command('gh', ['run', 'download', id, '--repo', repo, '--name', 'bw-selection', '--dir', selectionDir]);
@@ -341,11 +400,11 @@ function verifiedCandidate(batch, phase, id, attempt) {
       selection.ref === receipt.ref && selection.run === id && selection.purpose === receipt.purpose &&
       selection.base === receipt.coverageBase && selection.publishedBase === receipt.publishedBase &&
       JSON.stringify(selection.plan) === JSON.stringify(receipt.plan), 'Verification selection differs from its receipt.');
-    exactRun(id, attempt, batch.candidate, TARGETED, branch, repo);
+    exactRun(id, attempt, batch.candidate, VERIFICATION, branch, repo);
     assert(runArtifact(repo, run, name).id === published.id &&
       runArtifact(repo, run, 'bw-selection').id === selectionArtifact.id,
     'Verification artifacts changed while reading them.');
-    if (phase === 'final' && gameChanged(batch)) {
+    if (gameChanged(batch)) {
       assert(receipt.package?.commit === batch.candidate, 'Final verification did not exercise a game package.');
       pendingHash(receipt.package.htmlSha256);
       pendingHash(receipt.package.archiveSha256);
@@ -358,18 +417,16 @@ function verifiedCandidate(batch, phase, id, attempt) {
   }
 }
 function gameChanged(batch) {
-  return Boolean(git('diff', '--name-only', batch.live, batch.candidate, '--',
-    ':(top)game/src', ':(top)game/art', ':(top)game/vendor', ':(top)game/build.js',
-    ':(top)game/retired-art.js', ':(top)game/package.json', ':(top)game/package-lock.json'));
+  return Boolean(git('diff', '--name-only', batch.live, batch.candidate, '--', ...gamePaths));
 }
 async function promote(sha, id, attempt, approvedArchive, approvalLink) {
   const batch = getActive(sha);
   assertMain(batch);
   const reference = approval(approvalLink);
   const evidence = requireEvidence('combined', sha, batch.live, { expectedSeal: batch.review?.seal });
-  assert(batch.review?.targetedRun && batch.review?.final, 'Targeted and final verification must finish before promotion.');
-  verifiedCandidate(batch, 'targeted', batch.review.targetedRun, batch.review.targetedAttempt);
-  const receipt = verifiedCandidate(batch, 'final', id, attempt);
+  requireHeldSupplementEvidence(batch);
+  assert(batch.review?.final, 'Final verification must finish before promotion.');
+  const receipt = verifiedCandidate(batch, id, attempt);
   const game = gameChanged(batch);
   assert(game ? pendingHash(approvedArchive) === receipt.package.archiveSha256 : approvedArchive === 'none',
     'Supply the approved archive SHA-256 from final verification, or none for a batch without game publication.');
@@ -402,13 +459,10 @@ function jobsFor(run) {
   return gh('run', 'view', String(run.databaseId), '--json', 'jobs').jobs;
 }
 function activeReleases() {
-  // Query each unfinished state separately so older active runs survive a busy history.
+  // The new workflow can run on review branches before it exists on default main.
+  const repo = repository();
   return ['queued', 'in_progress', 'pending', 'waiting', 'requested'].flatMap(status =>
-    [PUBLICATION, 'pages.yml'].flatMap(workflow =>
-      gh('run', 'list', '--workflow', workflow, '--branch', 'main', '--status', status, '--limit', '100',
-        '--json', 'event,status,url,displayTitle').filter(run => workflow === PUBLICATION ||
-        run.event === 'push' || (run.event === 'workflow_dispatch' &&
-          !run.displayTitle.startsWith('Validate Brasswake without publication')))));
+    pendingPublications(repositoryRuns(repo, { branch: 'main', status }, readRunPages)).map(summarizeRun));
 }
 function requireIdle(runs) {
   assert(!runs.length, 'Release already underway. Wait for ' + runs.map(run => run.url).join(', '));
@@ -449,7 +503,7 @@ async function rollback(base, live, owner) {
 }
 function status(batch) {
   const branch = batch.review?.final || batch.review?.targeted;
-  const [run] = branch ? runsForCandidate(batch.candidate, TARGETED, branch) : runsForCandidate(batch.candidate);
+  const [run] = branch ? runsForCandidate(batch.candidate, VERIFICATION, branch) : runsForCandidate(batch.candidate);
   const publishRuns = batch.promotion?.dispatchStarted
     ? runsForCandidate(batch.candidate, PUBLICATION, 'main', 'workflow_dispatch') : [];
   const jobs = run ? jobsFor(run) : [];
@@ -550,8 +604,9 @@ async function cli([action, ...args]) {
     }
     case 'full-test': {
       const batch = getActive(args[0]);
-      assert(batch.mode === 'full', 'Stage a full review batch and pass targeted verification before Full test.');
-      return cli(['push', batch.candidate, 'final', ...args.slice(1)]);
+      assert(batch.mode === 'full', 'Stage a full review batch and record its combined preflight before Full test.');
+      assert(args.length === 1, 'Use full-test <candidate>.');
+      return cli(['push', batch.candidate]);
     }
     case 'rollback': return rollback(args[0], args[1], currentOwner);
     case 'prepare':
@@ -567,24 +622,29 @@ async function cli([action, ...args]) {
       }
     case 'push': {
       refresh();
-      const [sha, phase = 'targeted', run, attempt] = args;
+      const [sha, phase = 'final'] = args;
+      assert(args.length <= 2 && phase === 'final', 'Use push <candidate> for final review. Hosted diagnostics select explicit browser cases.');
       const batch = getActive(sha);
       assertReleaseOwner(batch, currentOwner);
       requireEvidence('combined', sha, batch.live);
       const live = (await publishedSource()).commit;
       assert(live === batch.live, 'Live changed. Reconcile the comparison before pushing for review.');
-      return push(sha, phase, run, attempt);
+      return push(sha, phase);
     }
     case 'promote':
       refresh();
       assert(currentOwner, 'Promote in the owning release chat after Casey approves that exact revision.');
       assertReleaseOwner(getActive(args[0]), currentOwner);
       return promote(...args);
-    case 'resume-held':
+    case 'resume-held': {
+      const [sha, successor, ...reviewed] = args;
       refresh();
-      assertReleaseOwner(getActive(args[0]), currentOwner);
-      assert(require('./deployment-baseline').isSHA(args[1]), 'Supply the exact successor revision.');
-      return resumeHeld(args[0], args[1]);
+      assertReleaseOwner(getActive(sha), currentOwner);
+      assert(!reviewed.length || reviewed[0] === '--supplement' && reviewed.length > 1,
+        'Use resume-held <held> <successor> [--supplement <sha> ...].');
+      const { commit: live } = await publishedSource();
+      return resumeHeld(sha, exact(successor), { live, supplements: reviewed.slice(1) });
+    }
     case 'route': {
       const [sha, job, ...paths] = args;
       return routeFailure(status(getActive(sha)), job, paths);
@@ -681,4 +741,5 @@ async function cli([action, ...args]) {
 if (require.main === module) cli(process.argv.slice(2)).then(result => console.log(JSON.stringify(result, null, 2)))
   .catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
-  validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld };
+  validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
+  compareSupplementInputs };

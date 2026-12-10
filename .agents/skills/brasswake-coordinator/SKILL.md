@@ -32,7 +32,7 @@ Check consequential decisions and representative work early. Relay shared change
 
 Review the complete diff, test results and actual visual evidence against each requirement. Open relevant phone and desktop captures and play animations when applicable. Return specific corrections, then do a lighter second pass for major issues and verify their fixes. A sample never closes a larger assignment. Record accepted SHAs and exclude rejected or superseded work.
 
-Before sending a review branch, inspect the combined diff, record required interaction checks against exact candidate and live SHAs, and retain known failures until their resolution checks pass. Confirm that the impact plan includes required tests, projects and coverage. Run targeted review first and use its matching outcome to start final review. Record both stages in the project record.
+Before sending a review branch, inspect the combined diff, record required interaction checks against exact candidate and live SHAs, and retain known failures until their resolution checks pass. Confirm that the impact plan includes required tests, projects and coverage. Record the local targeted results and any necessary bounded hosted probes in the combined receipt. Start one final review that covers the frozen live-to-candidate comparison. Record the evidence and final run in the project record.
 
 ## Finish at the chosen stopping point
 
