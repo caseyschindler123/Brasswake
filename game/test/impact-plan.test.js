@@ -177,3 +177,8 @@ test('real repack only narrows when every manifest change matches edited artwork
   full(rangePlan(base,save(after,[row(after),{...other,sha256:'a'.repeat(64)}]),{cwd:dir}));
   full(rangePlan(base,save(after,[row(after)]),{cwd:dir}));
 });
+
+test('a new regional or decorative sheet needs a reviewed consumer mapping', () => {
+  for (const file of ['game/art/landscape/region-9.webp', 'game/art/cartography/unknown.webp',
+    'game/art/architecture/new-building.png']) full(plan(file));
+});

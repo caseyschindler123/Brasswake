@@ -28,9 +28,9 @@ const modules = {
   query_feedback:'sql', practice_answers:'sql', sqled:'sql', npc_appearance:'appearance', fishing_schools:'fishingSchools',
 };
 const assets = [
-  [/^game\/art\/architecture\/[^/]+\.(?:webp|png)$/i,'architecture'],
-  [/^game\/art\/cartography\/[^/]+\.(?:webp|png)$/i,'cartographyArt'],
-  [/^game\/art\/landscape\/[^/]+\.(?:webp|png)$/i,'landscapeArt'],
+  [/^game\/art\/architecture\/(?:region-[1-8]|roof-deposits)\.webp$/i,'architecture'],
+  [/^game\/art\/cartography\/(?:atlas|boards|props|regional)\.webp$/i,'cartographyArt'],
+  [/^game\/art\/landscape\/(?:region-[1-8]|catalog-scenery)\.webp$/i,'landscapeArt'],
   [/^game\/art\/(?:mu|fx)\/[^/]+\.(?:mp3|wav|ogg)$/i,'audio'],
 ];
 const registeredFixtures = /^game\/test\/browser\/[\w.-]+\.js$/;
