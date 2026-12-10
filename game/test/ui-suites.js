@@ -27,9 +27,12 @@ function validSelection(plan) {
   if (plan.tier === 'quick') {
     if (plan.mode !== 'quick' || !plan.live || !plan.ui || !plan.core || plan.sessionProfile != null ||
         !Array.isArray(plan.files) || !plan.files.length || plan.files.some(file=>typeof file !== 'string')) return false;
-    const expected = require('./impact-plan').impactPlan({files:plan.files,release:plan.release,live:true});
+    const {manifest} = require('./impact-assets');
+    const changes=plan.repacked?[{status:'M',file:manifest,repacked:plan.repacked}]:[];
+    if (changes.length && !plan.files.includes(manifest)) return false;
+    const expected = require('./impact-plan').impactPlan({files:plan.files,changes,release:plan.release,live:true});
     if (expected.tier !== 'focused') return false;
-    return ['impactVersion','severity','systems','coreGroups','suites','scenes','profiles','sceneProfiles'].every(key=>
+    return ['impactVersion','severity','systems','coreGroups','suites','scenes','profiles','sceneProfiles','repacked'].every(key=>
       JSON.stringify(plan[key]) === JSON.stringify(expected[key]));
   }
   const groups=['all','protocol','assets','build','audio','engine','actors','world','cards','effects','packaging'];

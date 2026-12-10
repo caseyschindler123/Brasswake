@@ -6,6 +6,7 @@ const { normalizeSuites, validSelection } = require('./ui-suites');
 const { encodeSelection } = require('./selection-transport');
 const { CHROMIUM, loadSession, releaseSession } = require('./release-session');
 const { impactPlan, parseChanges, isGame } = require('./impact-plan');
+const {checkManifest} = require('./impact-assets');
 const root = path.resolve(__dirname, '../..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 function runtimePackages(lock) {
@@ -23,7 +24,8 @@ function collectDelta(base, runGit=git, head) {
     for (const file of runGit('ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean))
       changes.push({status:'?',file});
   }
-  return changes;
+  return checkManifest(changes,file=>runGit('show',base+':'+file),
+    file=>head?runGit('show',head+':'+file):fs.readFileSync(path.join(root,file),'utf8'));
 }
 function collectChanges(base,coverageBase,runGit=git) {
   return [...new Set([...new Set([base,coverageBase].filter(Boolean))].flatMap(at=>collectDelta(at,runGit)).map(c=>c.file))];

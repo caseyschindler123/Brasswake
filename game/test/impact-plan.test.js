@@ -126,3 +126,34 @@ test('real Git range uses exact head graph, retains deleted endpoints and never 
   assert.ok(delta.some(change=>change.file===helper&&change.status==='D'));
   assert.throws(()=>rangePlan('--help',head,{cwd:dir}));
 });
+
+test('real repack only narrows when every manifest change matches edited artwork and preserves registration',t=>{
+  const {createHash}=require('node:crypto');
+  const {manifest}=require('./impact-assets');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bw-impact-assets-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8'});
+  git('init','--quiet');git('config','user.name','Scope test');git('config','user.email','test@example.invalid');
+  const asset='game/art/architecture/region-1.webp';
+  fs.mkdirSync(path.join(dir,'arttools'));
+  fs.mkdirSync(path.join(dir,path.dirname(asset)),{recursive:true});
+  const before='packed art', after='re-encoded art';
+  const row=bytes=>({path:asset.slice(5),size:Buffer.byteLength(bytes),
+    sha256:createHash('sha256').update(bytes).digest('hex'),dimensions:[80,80]});
+  const other={...row(before),path:'art/cartography/props.webp'};
+  const save=(bytes,rows)=>{
+    fs.writeFileSync(path.join(dir,asset),bytes);
+    fs.writeFileSync(path.join(dir,manifest),JSON.stringify(rows));
+    git('add','-A');git('commit','--quiet','-m','test pack');
+    return git('rev-parse','HEAD').trim();
+  };
+  const base=save(before,[row(before),other]), next=save(after,[row(after),other]);
+  const p=rangePlan(base,next,{cwd:dir});
+  assert.deepEqual(p.repacked,[asset]);assert.equal(p.severity,'minor');assert.deepEqual(p.coreGroups,['assets','build','protocol']);
+  const quick={...p,release:true,live:true,mode:'quick',tier:'quick'};
+  assert.equal(validSelection(quick),true);
+  assert.equal(validSelection({...quick,repacked:['game/art/architecture/missing.webp']}),false);
+  full(rangePlan(base,save(after,[{...row(after),dimensions:[70,80]},other]),{cwd:dir}));
+  full(rangePlan(base,save(after,[row(after),{...other,sha256:'a'.repeat(64)}]),{cwd:dir}));
+  full(rangePlan(base,save(after,[row(after)]),{cwd:dir}));
+});

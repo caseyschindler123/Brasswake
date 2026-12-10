@@ -1,6 +1,7 @@
 const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {sourceTree, graph, coreOwners, root} = require('./impact-graph');
+const {manifest, checkManifest} = require('./impact-assets');
 const {ALL_SUITES, normalizeSuites} = require('./ui-suites');
 const {PROFILES, SCENES} = require('./scope-policy');
 
@@ -47,6 +48,10 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
   live ??= release;
   const systems = new Set(), reasons = new Set();
   const coreGroups = new Set(), suites = new Set(), scenes = new Set();
+  const indexes=changes.filter(change=>change.file===manifest);
+  const repacked=indexes.length && indexes.every(change=>change.status==='M' && Array.isArray(change.repacked) &&
+    change.repacked.length && change.repacked.every(f=>files.includes(f) && assets.some(([pattern])=>pattern.test(f))))
+    ? unique(indexes.flatMap(change=>change.repacked)) : [];
   let severity = 'minor', browser = false;
   function major(reason) {
     severity = 'major';
@@ -68,6 +73,10 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
     if (!['A','M','?'].includes(status)) major('Removed, renamed, or uncertain path ('+status+'): '+file);
   }
   for (const file of files) {
+    if (file===manifest && repacked.length) {
+      reasons.add('Packed index changed only the sizes and hashes of the reviewed assets.');
+      continue;
+    }
     if (/\.md$/i.test(file) && !isGame(file)) { systems.add('documentation'); continue; }
     const asset = assets.find(([pattern])=>pattern.test(file));
     if (asset) {
@@ -119,7 +128,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
   return {impactVersion, severity, systems:unique(systems), reasons:messages, reason:messages.join(' | '),
     tier:browser?'focused':'none', ui:browser, core:coreGroups.size>0, release, live,
     coreGroups:coreGroups.size?unique(coreGroups):['protocol'], suites:suites.size?normalizeSuites([...suites]):[],
-    profiles:allProfiles(), scenes:[...scenes], sceneProfiles:allProfiles(), files};
+    profiles:allProfiles(), scenes:[...scenes], sceneProfiles:allProfiles(), files,...(repacked.length?{repacked}:{})};
 }
 
 function parseChanges(output) {
@@ -139,6 +148,7 @@ function rangePlan(base,head,{cwd=root,full=false}={}) {
   base = git('rev-parse','--verify',base+'^{commit}').trim();
   head = git('rev-parse','--verify',head+'^{commit}').trim();
   const changes = parseChanges(git('diff','--no-renames','--name-status','-z',base,head,'--'));
+  checkManifest(changes,file=>git('show',base+':'+file),file=>git('show',head+':'+file));
   let exactGraph;
   const plan = impactPlan({changes,dependencyGraph:()=>exactGraph ||= graph(sourceTree(head,cwd)),
     forceReason:full?'Complete verification requested.':undefined,release:false,live:false});
