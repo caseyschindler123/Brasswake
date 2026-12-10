@@ -6,7 +6,8 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const queue = require('./release-queue');
 const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
-const { reviewBranch, requiredRun, artifactFor, verificationReceipt,
+const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
+  requiredRun, artifactFor, verificationReceipt,
   publicationArguments, repositoryRuns, candidateRuns, pendingPublications } = require('./release-promotion');
 const { publicationNeeded, promotionState, dispatchOutcome, dispatchPublication, startPromotion,
   recoverPreparation } = require('./publication-dispatch');
@@ -295,6 +296,175 @@ test('full mode is bound to the first push and preserved across a repair', t => 
   assert.equal(repaired.mode, 'full');
   assert.equal(mode(repaired.candidate), 'full');
   assert.equal(repaired.previous, batch.candidate);
+});
+
+const repairCase = note => "const {test}=require('@playwright/test');\ntest('existing case',()=>{/* " + note + " */});";
+
+function failedHeldReview(t) {
+  const { base, commit, ready, combined } = fixture(t);
+  fs.mkdirSync('.github/workflows', { recursive: true });
+  fs.mkdirSync('game/test/browser', { recursive: true });
+  for (const [file, content] of [
+    ['.github/workflows/verify.yml', '# BW_REPAIR_CONTROL_SHA codex/verify/repair/'],
+    ['.github/workflows/publish-approved.yml', '# publication'],
+    ['game/test/browser/live-combat.js', repairCase('original')],
+    ['game/test/browser/flow.js', 'existing helper'],
+  ]) {
+    fs.writeFileSync(file, content + '\n');
+    git('add', file);
+  }
+  const source = commit('game/test/browser-shard-timings.json', '{}');
+  ready(source, 'fixture passed');
+  const prior = queue.prepare(base, base, [source], 'full');
+  combined(prior);
+  const first = queue.push(prior.candidate);
+  git('switch', '--detach', prior.candidate);
+  const repo = 'example/Brasswake';
+  const failed = { id: 42, run_attempt: 2, path: '.github/workflows/verify.yml',
+    head_branch: first.reviewBranch, head_sha: prior.candidate, head_repository: { full_name: repo },
+    event: 'push', status: 'completed', conclusion: 'failure' };
+  const readRuns = (source, branch) => {
+    assert.equal(source, prior.candidate);
+    assert.equal(branch, first.reviewBranch);
+    return { repo, runs: [failed] };
+  };
+  const controlBranch = 'brasswake-release-control/fixture-reuse-v1';
+  const variable = { name: 'BW_REPAIR_CONTROL_SHA', value: prior.candidate };
+  const protectedBranch = { name: controlBranch, protected: true, commit: { sha: prior.candidate } };
+  const checkControl = (sha, pin = variable, branch = protectedBranch) =>
+    queue.verifyRepairControl(sha, repo, endpoint => {
+      if (endpoint === 'repos/' + repo + '/actions/variables/BW_REPAIR_CONTROL_SHA') return pin;
+      assert.equal(endpoint, 'repos/' + repo + '/branches/' + encodeURIComponent(controlBranch));
+      return branch;
+    });
+  const successor = child => {
+    const batch = queue.resumeHeld(prior.candidate, child, { live: base });
+    assert.deepEqual(combined(batch).blockers, []);
+    return batch;
+  };
+  return { base, prior, commit, combined, failed, readRuns, successor, checkControl, variable, protectedBranch };
+}
+
+test('repair review refs, flags and full failure records require exact identities', () => {
+  const child = 'a'.repeat(40), parent = 'b'.repeat(40);
+  const branch = repairReviewBranch(child, '42', '2');
+  assert.equal(branch, 'codex/verify/repair/42/2/' + child);
+  assert.deepEqual(parseRepairReviewBranch(branch), { run: '42', attempt: '2', source: child });
+  assert.deepEqual(queue.reviewPushArgs([child, '--repair-proof', '42', '2']),
+    { sha: child, flag: '--repair-proof', run: '42', attempt: '2' });
+  assert.equal(queue.reviewPushArgs([child, '--full']).flag, '--full');
+  for (const ref of [branch + '/extra', branch.replace('/42/', '/042/'), 'refs/heads/' + branch,
+    branch.replace(child, child.toUpperCase()), branch.replace('/2/', '/0/')])
+    assert.equal(parseRepairReviewBranch(ref), null);
+  for (const args of [[child, '--repair-proof'], [child, '--repair-proof', '042', '2'],
+    [child, '--repair-proof', '42', '2', '--full'], [child, '--full', 'extra']])
+    assert.throws(() => queue.reviewPushArgs(args), /repair-proof/);
+  assert.equal(reviewRefHead(child + '\trefs/heads/' + branch, branch), child);
+  for (const output of [child + '\trefs/heads/main', child + '\trefs/heads/' + branch + '\tunexpected',
+    'short\trefs/heads/' + branch, child + '\trefs/tags/' + branch])
+    assert.throws(() => reviewRefHead(output, branch), /Unexpected ref/);
+  const repo = 'example/Brasswake';
+  const failed = { id: 42, run_attempt: 2, path: '.github/workflows/verify.yml',
+    head_sha: parent, head_branch: reviewBranch(parent, true), head_repository: { full_name: repo },
+    event: 'push', status: 'completed', conclusion: 'failure' };
+  assert.equal(queue.failedFullReview(failed, parent, repo), true);
+  for (const override of [{ head_sha: child }, { status: 'in_progress' }, { conclusion: 'cancelled' },
+    { head_repository: { full_name: 'other/Brasswake' } }, { head_branch: branch },
+    { event: 'workflow_dispatch' }, { path: '.github/workflows/pages.yml' }])
+    assert.equal(queue.failedFullReview({ ...failed, ...override }, parent, repo), false);
+});
+
+test('failed held full review requires an explicit lane and records an idempotent repair ref', t => {
+  const { base, prior, commit, combined, failed, readRuns, successor, checkControl } = failedHeldReview(t);
+  const child = commit('game/test/browser/live-combat.js', repairCase('focused leaf fix'));
+  const next = successor(child);
+  const repair = { flag: '--repair-proof', run: '79', attempt: '1' };
+  const proof = { source: child, parent: prior.candidate, run: '79', attempt: '1', parentRun: '42', parentAttempt: '2' };
+  const checkedProof = (sha, comparison) => {
+    assert.equal(sha, child);
+    assert.equal(comparison.source, child);
+    assert.equal(checkControl(sha), prior.candidate);
+    return proof;
+  };
+  const push = (request, scan = readRuns, readProof = checkedProof) =>
+    queue.push(child, 'final', request, scan, readProof);
+  const ordinary = 'refs/heads/' + reviewBranch(child, true);
+  const branch = repairReviewBranch(child, '79', '1'), ref = 'refs/heads/' + branch;
+  assert.throws(() => push({}), /preceding full review failed.*--full.*full run 42 attempt 2.*--repair-proof <comparison-run>/);
+  assert.throws(() => push({ ...repair, attempt: '2' }), /current completed failed full/);
+  assert.throws(() => push(repair, () => ({ repo: 'example/Brasswake',
+    runs: [{ ...failed, conclusion: 'success', run_attempt: 3 }, failed] })), /current completed failed full/);
+  for (const overrides of [{ parent: base }, { source: base }, { run: '42' }, { parentRun: '79' }, { parentAttempt: '1' }])
+    assert.throws(() => push(repair, readRuns, () => ({ ...proof, ...overrides })), /current completed failed full/);
+  assert.throws(() => push(repair, readRuns, () => checkControl(child, {})), /not installed.*--full/);
+  assert.equal(git('ls-remote', 'origin', ordinary, ref), '');
+  git('push', 'origin', prior.candidate + ':' + ref);
+  assert.throws(() => push(repair), /points to a different revision/);
+  git('push', 'origin', ':' + ref);
+  assert.equal(push(repair).reviewBranch, branch);
+  assert.equal(queue.getActive(child).review.final, branch);
+  assert.equal(git('ls-remote', 'origin', ref).split(/\s/)[0], child);
+  assert.equal(push({}, () => { throw Error('Already started'); }).started, false);
+  assert.throws(() => push({ flag: '--full' }), /recorded final review differs/);
+  assert.deepEqual(combined(next, { declarations: [{ detail: 'Updated review notes' }] }).blockers, []);
+  assert.throws(() => push(repair), /preflight changed/);
+  assert.equal(git('rev-parse', 'origin/main'), base);
+});
+
+test('repair review requires the protected trusted pin and the installed workflow blob', t => {
+  const { base, prior, commit, checkControl, variable, protectedBranch } = failedHeldReview(t);
+  assert.equal(checkControl(prior.candidate), prior.candidate);
+  for (const [pin, branch] of [[{}, protectedBranch], [variable, { ...protectedBranch, protected: false }],
+    [variable, { ...protectedBranch, commit: { sha: base } }],
+    [{ ...variable, value: 'f'.repeat(40) }, { ...protectedBranch, commit: { sha: 'f'.repeat(40) } }]])
+    assert.throws(() => checkControl(prior.candidate, pin, branch), /not installed.*--full/);
+  const child = commit('.github/workflows/verify.yml', '# other BW_REPAIR_CONTROL_SHA codex/verify/repair/');
+  assert.throws(() => checkControl(child), /not installed.*--full/);
+  const oldWorkflow = commit('.github/workflows/verify.yml', '# old comparison workflow');
+  assert.throws(() => checkControl(oldWorkflow, { ...variable, value: oldWorkflow },
+    { ...protectedBranch, commit: { sha: oldWorkflow } }), /not installed.*--full/);
+});
+
+test('repair review rejects schedule, shared helper, two-file and non-direct changes', t => {
+  const { base, prior, commit, successor, readRuns } = failedHeldReview(t);
+  const active = 'refs/brasswake/active', old = git('rev-parse', active);
+  const request = { flag: '--repair-proof', run: '42', attempt: '2' };
+  const review = (child, options = request, scan = readRuns) => queue.push(child, 'final', options, scan);
+  const cases = [
+    () => commit('game/test/browser-shard-timings.json', '{"changed":true}'),
+    () => commit('game/test/browser/flow.js', 'shared helper change'),
+    () => {
+      fs.writeFileSync('game/test/browser-shard-timings.json', '{"changed":true}');
+      git('add', 'game/test/browser-shard-timings.json');
+      return commit('game/test/browser/live-combat.js', repairCase('leaf and schedule together'));
+    },
+    () => {
+      git('commit', '--allow-empty', '-m', 'intervening revision');
+      return commit('game/test/browser/live-combat.js', repairCase('leaf with the wrong parent'));
+    }
+  ];
+  for (const makeChild of cases) {
+    git('update-ref', active, old);
+    git('switch', '--detach', prior.candidate);
+    const child = makeChild();
+    successor(child);
+    assert.throws(() => review(child), /direct child with a single existing browser-test leaf/);
+    assert.throws(() => review(child, {}), /preceding full review failed.*--full/);
+    assert.equal(git('ls-remote', 'origin', 'refs/heads/' + repairReviewBranch(child, '42', '2')), '');
+  }
+  const child = git('rev-parse', 'HEAD');
+  const full = review(child, { flag: '--full' }, () => { throw Error('Explicit full fallback'); });
+  assert.equal(full.reviewBranch, reviewBranch(child, true));
+  assert.equal(git('rev-parse', 'origin/main'), base);
+});
+
+test('an unchanged held source recovers with its ordinary review route', t => {
+  const { prior, successor } = failedHeldReview(t);
+  git('commit', '--allow-empty', '-m', 'recover the same source');
+  const child = git('rev-parse', 'HEAD');
+  successor(child);
+  const review = queue.push(child, 'final', {}, () => { throw Error('Unchanged recovery'); });
+  assert.equal(review.reviewBranch, reviewBranch(child, true));
 });
 
 test('rollback preserves save source provenance and refuses a changed reader', t => {

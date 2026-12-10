@@ -15,6 +15,25 @@ function reviewBranch(sha, full = false) {
   return REVIEW + (full ? 'full/' : 'final/') + sha;
 }
 
+function repairReviewBranch(source, run, attempt) {
+  assert(SHA.test(source || '') && NUMBER.test(run || '') && NUMBER.test(attempt || ''),
+    'Use the exact child SHA, comparison run ID and attempt for --repair-proof.');
+  return REVIEW + 'repair/' + run + '/' + attempt + '/' + source;
+}
+
+function parseRepairReviewBranch(branch) {
+  const match = /^codex\/verify\/repair\/([1-9]\d*)\/([1-9]\d*)\/([a-f0-9]{40})$/.exec(branch || '');
+  return match ? { run: match[1], attempt: match[2], source: match[3] } : null;
+}
+
+function reviewRefHead(output, branch) {
+  if (!output) return '';
+  const [head, ref, extra] = output.split('\t');
+  assert(SHA.test(head) && ref === 'refs/heads/' + branch && extra === undefined,
+    'Unexpected ref returned for this exact review branch.');
+  return head;
+}
+
 function requiredRun(run, workflow, revision, branch) {
   const event = workflow === VERIFICATION ? 'push' : 'workflow_dispatch';
   assert(run && run.path === '.github/workflows/' + workflow && run.head_sha === revision &&
@@ -83,5 +102,6 @@ function publicationArguments(repo, source, run, attempt, archive) {
     '-f', 'package_sha256=' + pendingHash(archive)];
 }
 
-module.exports = { reviewBranch, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
+module.exports = { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
+  requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
   publicationArguments, repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION };

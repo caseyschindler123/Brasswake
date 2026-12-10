@@ -9,7 +9,8 @@ const { hostedManifest, readVerified, rollbackFiles, saveSourcesHash } = require
 const { publicationNeeded, promotionState, dispatchPublication, requireSameApproval, startPromotion,
   recoverPreparation, requireAcceptedRun } = require('./publication-dispatch');
 const { runEvidence, requireEvidence, readJson } = require('./verification-receipt');
-const { reviewBranch, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
+const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
+  requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
   repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
 
 const prefix = 'refs/brasswake/';
@@ -280,17 +281,139 @@ function assertMain(batch) {
     'Main moved. Reconcile the candidate.');
   return head;
 }
-function push(sha, phase = 'final') {
-  assert(phase === 'final', 'Use push <candidate> for final review. Hosted diagnostics select explicit browser cases.');
+const pushUsage = 'Use push <candidate> [--full | --repair-proof <comparison-run> <attempt>].' +
+  ' Hosted diagnostics select explicit browser cases.';
+const repairControlBranch = 'brasswake-release-control/fixture-reuse-v1';
+const repairControlVariable = 'BW_REPAIR_CONTROL_SHA';
+
+function reviewPushArgs(args) {
+  const [sha, flag, run, attempt] = args;
+  assert(args.length === 1 || args.length === 2 && ['final', '--full'].includes(flag) ||
+    args.length === 4 && flag === '--repair-proof', pushUsage);
+  if (flag === '--repair-proof') repairReviewBranch(sha, run, attempt);
+  return { sha: exact(sha), flag: flag === 'final' ? undefined : flag, run, attempt };
+}
+
+function repairTestLeaf(parent, child, raw) {
+  const [change, file, end, extra] = raw.split('\0');
+  if (end !== '' || extra !== undefined ||
+      !/^:(100644|100755) \1 [a-f0-9]{40} [a-f0-9]{40} M$/.test(change)) return null;
+  if (!/^game\/test\/browser\/[a-z][a-z0-9-]*\.js$/.test(file) ||
+      git('rev-list', '--parents', '-1', child) !== child + ' ' + parent) return null;
+  // The operator checks an existing case file without loading candidate code.
+  // The trusted verifier enumerates the exact case and scope again.
+  const registered = source => /require\(['"]@playwright\/test['"]\)/.test(source) &&
+    /^[\t ]*(?:test|journey)\s*\(/m.test(source);
+  return registered(git('show', parent + ':' + file)) && registered(git('show', child + ':' + file)) ? file : null;
+}
+
+function reviewRuns(source, branch) {
+  const repo = repository();
+  return { repo, runs: repositoryRuns(repo, { head_sha: source, branch, event: 'push' }, readRunPages) };
+}
+
+function failedFullReview(run, source, repo) {
+  return Boolean(run && run.path === '.github/workflows/' + VERIFICATION &&
+    run.head_sha === source && run.head_branch === reviewBranch(source, true) && run.event === 'push' &&
+    run.status === 'completed' && run.conclusion === 'failure' &&
+    /^[1-9]\d*$/.test(String(run.id)) && /^[1-9]\d*$/.test(String(run.run_attempt)) &&
+    run.head_repository?.full_name?.toLowerCase() === repo.toLowerCase());
+}
+
+function priorFullFailure(previous, readRuns) {
+  if (!previous || previous.review?.final !== reviewBranch(previous.candidate, true)) return null;
+  let inventory;
+  try { inventory = readRuns(previous.candidate, previous.review.final); }
+  catch (error) { throw Error('Could not check the preceding full review. Use --full to review this candidate in full.', { cause: error }); }
+  const { repo, runs } = inventory;
+  const [latest] = candidateRuns(runs, previous.candidate, VERIFICATION, previous.review.final, 'push');
+  return failedFullReview(latest, previous.candidate, repo) ? latest : null;
+}
+
+function verifyRepairControl(sha, repo = repository(), read = endpoint => gh('api', endpoint)) {
+  const endpoint = 'repos/' + repo;
+  const unavailable = 'The trusted repair verifier is not installed for this candidate. Use --full to review this candidate in full.';
+  try {
+    const variable = read(endpoint + '/actions/variables/' + repairControlVariable);
+    const branch = read(endpoint + '/branches/' + encodeURIComponent(repairControlBranch));
+    assert(variable.name === repairControlVariable && isSHA(variable.value) &&
+      branch.name === repairControlBranch && branch.protected === true && branch.commit?.sha === variable.value,
+    unavailable);
+    const control = variable.value;
+    assert(git('cat-file', '-t', control) === 'commit', unavailable);
+    const file = '.github/workflows/' + VERIFICATION;
+    const installed = git('ls-tree', control, '--', file);
+    assert(/^100(?:644|755) blob /.test(installed) && git('ls-tree', sha, '--', file) === installed, unavailable);
+    const workflow = git('show', control + ':' + file);
+    assert(workflow.includes(repairControlVariable) && workflow.includes('codex/verify/repair/'), unavailable);
+    return control;
+  } catch (error) {
+    throw Error(unavailable, { cause: error });
+  }
+}
+
+function readRepairComparison(sha, comparison) {
+  const repo = repository();
+  const control = verifyRepairControl(sha, repo);
+  let locate;
+  try {
+    ({ locate } = require('./trusted-repair-proof'));
+    assert(typeof locate === 'function', 'No trusted repair comparison reader.');
+  }
+  catch (error) { throw Error('The trusted repair proof reader is unavailable. Use --full to review this candidate in full.', { cause: error }); }
+  try { return locate(comparison, control, endpoint => gh('api', 'repos/' + repo + endpoint)); }
+  catch (error) { throw Error('Cannot use the repair comparison. ' + error.message + ' Use --full if uncertain.', { cause: error }); }
+}
+
+function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readComparison = readRepairComparison) {
+  assert(phase === 'final', pushUsage);
   const batch = getActive(sha);
   assertMain(batch);
   const evidence = requireEvidence('combined', sha, batch.live);
   requireHeldSupplementEvidence(batch);
-  if (batch.review?.final) assert(batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
-  const branch = reviewBranch(sha, ['full', 'rollback'].includes(batch.mode));
+  const { flag, run, attempt } = request;
+  assert(!flag || flag === '--full' || flag === '--repair-proof', pushUsage);
+  const ordinary = reviewBranch(sha, ['full', 'rollback'].includes(batch.mode));
+  const requested = flag === '--repair-proof' ? repairReviewBranch(sha, run, attempt)
+    : flag === '--full' ? reviewBranch(sha, true) : null;
+  const recorded = batch.review?.final;
+  if (recorded) {
+    assert(batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
+    const repair = parseRepairReviewBranch(recorded);
+    assert((repair ? repair.source === sha : [ordinary, reviewBranch(sha, true)].includes(recorded)) &&
+      (!requested || requested === recorded), 'The recorded final review differs. Reconcile this candidate before choosing another route.');
+  }
+  const branch = recorded || requested || ordinary;
+  const comparison = parseRepairReviewBranch(branch);
   const ref = 'refs/heads/' + branch;
-  const existing = git('ls-remote', '--refs', 'origin', ref).split(/\s/)[0];
+  const existing = reviewRefHead(git('ls-remote', '--refs', 'origin', ref), branch);
   assert(!existing || existing === sha, 'The exact review branch points to a different revision.');
+  if ((!existing || !recorded && comparison) && (comparison || !flag && batch.previous)) {
+    const previous = batch.previous ? record(prefix + 'attempts/' + batch.previous) : null;
+    assert(!batch.previous || previous, 'The preceding candidate record is missing. Use --full to review this candidate in full.');
+    assert(!previous || previous.candidate === batch.previous, 'The archived review does not match the preceding candidate.');
+    const raw = previous ? git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', previous.candidate, sha, '--') : '';
+    if (comparison || raw) {
+      const leaf = previous && repairTestLeaf(previous.candidate, sha, raw);
+      const failed = priorFullFailure(previous, readRuns);
+      if (comparison) {
+        assert(failed, 'Repair proof requires a current completed failed full review of the immediately preceding candidate. Use --full if uncertain.');
+        assert(leaf && batch.live === previous.live,
+          'Repair proof requires a direct child with a single existing browser-test leaf change and the same live baseline. Use --full if uncertain.');
+        const proof = readComparison(sha, comparison);
+        assert(proof.source === sha && proof.parent === previous.candidate &&
+          String(proof.run) === comparison.run && String(proof.attempt) === comparison.attempt &&
+          String(proof.parentRun) === String(failed.id) && String(proof.parentAttempt) === String(failed.run_attempt),
+        'Repair proof must match this child and the current completed failed full review of its parent. Use --full if uncertain.');
+      } else if (failed) {
+        const fallback = 'To run the full review, use push ' + sha + ' --full.';
+        const repair = leaf && batch.live === previous.live
+          ? ' For repair-only review, obtain a successful comparison for full run ' + failed.id + ' attempt ' +
+            failed.run_attempt + ', then use push ' + sha + ' --repair-proof <comparison-run> <attempt>.' : '';
+        throw Error('The preceding full review failed. ' + fallback + repair);
+      }
+    }
+  }
   if (!existing) git('push', 'origin', sha + ':' + ref);
   if (batch.review?.final !== branch)
     updateBatch(batch, { review: { final: branch, seal: evidence.seal } });
@@ -691,15 +814,15 @@ async function cli([action, ...args]) {
         return prepare(base, live, shas, mode);
       }
     case 'push': {
+      const request = reviewPushArgs(args);
       refresh();
-      const [sha, phase = 'final'] = args;
-      assert(args.length <= 2 && phase === 'final', 'Use push <candidate> for final review. Hosted diagnostics select explicit browser cases.');
+      const { sha } = request;
       const batch = getActive(sha);
       assertReleaseOwner(batch, currentOwner);
       requireEvidence('combined', sha, batch.live);
       const live = (await publishedSource()).commit;
       assert(live === batch.live, 'Live changed. Reconcile the comparison before pushing for review.');
-      return push(sha, phase);
+      return push(sha, 'final', request);
     }
     case 'promote':
       refresh();
@@ -817,4 +940,5 @@ if (require.main === module) runCli().then(result => console.log(JSON.stringify(
   .catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
-  compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias };
+  compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias, reviewPushArgs, failedFullReview,
+  verifyRepairControl };

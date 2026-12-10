@@ -21,8 +21,10 @@ const needsBootstrap = !trackedRules.includes('git bw-release ready');
 const existing = fs.existsSync(bootstrap) && fs.readFileSync(bootstrap, 'utf8');
 if (needsBootstrap && existing && !existing.startsWith(marker)) throw Error('Existing primary AGENTS.override.md needs a manual integration.');
 fs.mkdirSync(target, { recursive: true });
-for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
-  'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
+const tools = ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
+  'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'];
+if (fs.existsSync(path.join(__dirname, 'trusted-repair-proof.js'))) tools.push('trusted-repair-proof.js');
+for (const file of tools)
   fs.copyFileSync(path.join(__dirname, file), path.join(target, file));
 fs.mkdirSync(personal, { recursive: true });
 const installedSkill = path.join(personal, 'SKILL.md');
