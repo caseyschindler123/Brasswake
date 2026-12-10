@@ -121,7 +121,7 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
   await page.locator('#sheet .sheet-x').click();
   await page.locator('#view [data-a=import]').click();
   await page.locator('#savebox').fill(code);
-  await page.locator('#sheet [data-a=doimport]').click();
+  await page.locator('#sheet .sheet-x').click();
   // The old scene can still contain the corpse until import replaces the world.
   await require('./intro-helper').waitForSavedCharacter(page);
   const replaced=await page.evaluate(previous=>__bw.S!==previous,previousState);
