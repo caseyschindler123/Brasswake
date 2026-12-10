@@ -5,7 +5,14 @@ const Poker = (() => {
   const CAT = ['high card', 'a pair', 'two pair', 'three of a kind', 'a straight', 'a flush', 'a full house', 'four of a kind', 'a straight flush'];
   const P5 = [50625, 3375, 225, 15, 1], BASE = 759375;
   const pack = (cat, k) => { let v = cat * BASE; for (let i = 0; i < k.length; i++) v += k[i] * P5[i]; return v; };
-  function straight(m) { if (m & 16384) m |= 2; for (let h = 14; h >= 5; h--) if (((m >> (h - 4)) & 31) === 31) return h; return 0; }
+  function straight(mask) {
+    const aceLow = mask & (1 << 14) ? mask | (1 << 1) : mask;
+    for (let high = 14; high >= 5; high--) {
+      const run = 31 << (high - 4);
+      if ((aceLow & run) === run) return high;
+    }
+    return 0;
+  }
   // best five-card hand from five to seven cards, as one number: higher wins, equal ties
   function ev(cs) {
     const rc = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sc = [0, 0, 0, 0], sm = [0, 0, 0, 0]; let rm = 0;
