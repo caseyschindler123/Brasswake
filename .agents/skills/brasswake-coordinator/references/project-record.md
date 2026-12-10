@@ -7,7 +7,7 @@ Store one record per project under `brasswake-projects/<project-slug>/record.md`
 - Project, Coordinator chat and host, starting main SHA
 - Scope, exclusions, acceptance criteria and shared design decisions
 - Casey’s Go and original chat references, personal review points and their outcomes
-- Deployment choice, authorized scope, later changes and holds
+- Selection authority, reserved reviews, final publication approval for the exact candidate and archive, and later holds
 
 ## Assignments
 
@@ -21,8 +21,9 @@ Store one record per project under `brasswake-projects/<project-slug>/record.md`
 
 ## Release and recovery
 
-- Integrated checks, main and live baselines, exact selection and authority
-- Candidate, Actions link, failed jobs, repair handoffs and fix SHAs
+- Exact developer and combined receipts, main and live baselines, selection and unresolved checks
+- Candidate SHA, targeted and final run/attempt, final archive SHA-256, repair handoffs and fix SHAs
+- Casey's final approval reference, guarded publication run and hosted identity
 - Verified outcome, documentation, cleanup and remaining limitations
 - Current release owner, reserved builder chats and SHAs, unresolved holds, last update and next action
 

@@ -5,6 +5,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const queue = require('./release-queue');
+const { runEvidence, requireEvidence, readJson, browserOutcome } = require('./verification-receipt');
+const { reviewBranch, frozenTargetedBase, requiredRun, artifactFor, verificationReceipt,
+  publicationArguments } = require('./release-promotion');
 const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -27,6 +30,17 @@ function fixture(t) {
     git('commit', '-m', content);
     return git('rev-parse', 'HEAD');
   }
+  fs.mkdirSync('game/test', { recursive: true });
+  for (const [name, body] of [
+    ['green', "test('ordinary green check',()=>{});"],
+    ['failing', "test('recorded broken check',()=>{throw Error('known breakage');});"],
+    ['skip', "test.skip('unrun check',()=>{});"],
+    ['empty', "console.log('no assertions');"],
+  ]) {
+    const file = 'game/test/' + name + '.test.js';
+    fs.writeFileSync(file, "const test=require('node:test');\n" + body + '\n');
+    git('add', file);
+  }
   const base = commit('README.md', 'baseline');
   git('push', '-u', 'origin', 'main');
   git('switch', '-c', 'feature');
@@ -41,19 +55,43 @@ function fixture(t) {
     process.chdir(previous);
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  return { work, base, commit, dir };
+  function sourceEvidence(sha, compare = git('rev-parse', sha + '^'), options = {}) {
+    const checkout = fs.mkdtempSync(path.join(dir, 'evidence-checkout-'));
+    git('worktree', 'add', '--detach', checkout, sha);
+    try { return runEvidence(plan(sha, compare, options), { cwd: checkout }); }
+    finally { git('worktree', 'remove', checkout); }
+  }
+  function ready(sha, checks, dependencies = []) {
+    const result = sourceEvidence(sha);
+    assert.deepEqual(result.blockers, []);
+    return queue.ready(sha, checks, owner, dependencies);
+  }
+  function combined(batch, options) {
+    return sourceEvidence(batch.candidate, batch.live, { kind: 'combined', ...options });
+  }
+  return { work, base, commit, dir, sourceEvidence, ready, combined };
 }
 
-test('another worktree discovers held, ready, dependent and legacy commits; one selection reaches a bare remote', t => {
-  const { base, commit, dir } = fixture(t);
+function plan(revision, base, { kind = 'developer', testFile = 'green', failures = [], declarations = [] } = {}) {
+  return { version: 1, kind, revision, base, systems: ['Queue and verification'],
+    risks: [], checks: [
+      { id: 'patch', type: 'diff', required: true, acceptance: 'The exact patch passes the Git whitespace check.' },
+      { id: 'behavior', type: 'node-test', required: true, acceptance: 'The recorded test checks the affected behavior.',
+        files: ['game/test/' + testFile + '.test.js'] },
+    ], knownFailures: failures, declarations,
+  };
+}
+
+test('another worktree discovers held, ready and dependent commits; validation only reaches its review branch', t => {
+  const { base, commit, dir, ready, combined } = fixture(t);
   const held = commit('held.txt', 'held feature');
   const selected = commit('game.txt', 'selected feature');
   const dependent = commit('extra.txt', 'dependent feature');
   const legacy = commit('old.txt', 'legacy feature');
-  queue.ready(held, 'held rule passed', owner);
-  queue.ready(selected, 'selected rule passed', owner);
+  ready(held, 'held rule passed');
+  ready(selected, 'selected rule passed');
   assert.equal(queue.ready(selected, 'selected rule passed', owner).sha, selected);
-  queue.ready(dependent, 'integration passed', owner, [selected]);
+  ready(dependent, 'integration passed', [selected]);
   assert.throws(() => queue.ready(dependent, 'other checks', owner), /different metadata/);
   const deploy = path.join(dir, 'fresh-chat');
   git('worktree', 'add', '--detach', deploy, base);
@@ -71,8 +109,15 @@ test('another worktree discovers held, ready, dependent and legacy commits; one 
   assert.equal(git('rev-parse', 'origin/main'), base);
   assert.deepEqual(git('diff', '--name-only', base, batch.candidate).split('\n'), ['extra.txt', 'game.txt']);
   assert.throws(() => queue.validateCompletion(queue.getActive(batch.candidate), null, []), /has not reached/);
-  queue.push(batch.candidate);
-  queue.push(batch.candidate);
+  assert.throws(() => queue.push(batch.candidate), /Required combined evidence is missing/);
+  assert.deepEqual(combined(batch).blockers, []);
+  assert.throws(() => queue.push(batch.candidate, 'final', '1', '1'), /Pass targeted verification/);
+  const review = queue.push(batch.candidate);
+  assert.equal(queue.push(batch.candidate).reviewBranch, review.reviewBranch);
+  assert.equal(git('rev-parse', 'origin/main'), base);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/' + review.reviewBranch).split(/\s/)[0], batch.candidate);
+  // Simulate a previously published legacy batch in the disposable remote.
+  git('push', 'origin', batch.candidate + ':refs/heads/main');
   assert.throws(() => queue.abandon(batch.candidate), /must be reconciled/);
   const run = { headSha: batch.candidate, status: 'completed', conclusion: 'success', url: 'test-run' };
   const jobs = [{ name: 'build', conclusion: 'success' }, { name: 'deploy', conclusion: 'success' }];
@@ -90,12 +135,12 @@ test('another worktree discovers held, ready, dependent and legacy commits; one 
 });
 
 test('conflicts leave the source checkout intact; an unpushed draft can be released for another selection', t => {
-  const { base, commit } = fixture(t);
+  const { base, commit, ready } = fixture(t);
   const left = commit('README.md', 'left');
   git('switch', '-c', 'right', base);
   const right = commit('README.md', 'right');
-  queue.ready(left, 'left checked', owner);
-  queue.ready(right, 'right checked', owner);
+  ready(left, 'left checked');
+  ready(right, 'right checked');
   assert.throws(() => queue.prepare(base, base, [left, right]), /Could not integrate/);
   assert.equal(git('rev-parse', 'HEAD'), right);
   assert.equal(git('status', '--porcelain'), '');
@@ -107,16 +152,19 @@ test('conflicts leave the source checkout intact; an unpushed draft can be relea
 });
 
 test('full mode is bound to the first push and preserved across a repair', t => {
-  const { base, commit } = fixture(t);
+  const { base, commit, ready, combined, sourceEvidence } = fixture(t);
   const source = commit('game.txt', 'selected feature');
-  queue.ready(source, 'focused feature check', owner);
+  ready(source, 'focused feature check');
   const batch = queue.prepare(base, base, [source], 'full');
   const mode = sha => git('show', '-s', '--format=%(trailers:key=Brasswake-Mode,valueonly)', sha);
   assert.equal(mode(batch.candidate), 'full');
   assert.equal(git('diff', '--name-only', source, batch.candidate), '');
+  combined(batch);
   queue.push(batch.candidate);
   git('switch', '--detach', batch.candidate);
   const fix = commit('game.txt', 'fixed feature');
+  assert.throws(() => queue.repair(batch.candidate, [fix]), /Required developer evidence is missing/);
+  sourceEvidence(fix);
   const repaired = queue.repair(batch.candidate, [fix]);
   assert.equal(repaired.mode, 'full');
   assert.equal(mode(repaired.candidate), 'full');
@@ -154,14 +202,16 @@ test('a fully verified remote tag must carry the exact playable and save identit
 });
 
 test('a repair retains source-chat ownership, rejects a stale fix, and advances only the failed batch', t => {
-  const { base, commit } = fixture(t);
+  const { base, commit, ready, combined, sourceEvidence } = fixture(t);
   const source = commit('feature.js', 'feature');
-  queue.ready(source, 'local checks', owner);
+  ready(source, 'local checks');
   const first = queue.prepare(base, base, [source]);
+  combined(first);
   queue.push(first.candidate);
   assert.throws(() => queue.repair(first.candidate, [source]), /based directly/);
   git('switch', '--detach', first.candidate);
   const fix = commit('feature.js', 'repaired');
+  sourceEvidence(fix);
   const draft = queue.repair(first.candidate, [fix]);
   queue.abandon(draft.candidate);
   assert.equal(queue.getActive(first.candidate).items[0].sha, source);
@@ -178,21 +228,25 @@ test('a repair retains source-chat ownership, rejects a stale fix, and advances 
   assert.throws(() => queue.repairCoverage(base, 'bad'), /full SHA/);
   process.chdir(developer);
   assert.throws(() => queue.push(first.candidate), /candidate changed/);
-  queue.push(second.candidate);
-  assert.equal(git('show', 'origin/main:feature.js'), 'repaired');
+  assert.throws(() => queue.push(second.candidate), /Required combined evidence is missing/);
+  combined(second);
+  const reviewed = queue.push(second.candidate);
+  assert.equal(git('show', 'origin/' + reviewed.reviewBranch + ':feature.js'), 'repaired');
+  assert.equal(git('rev-parse', 'origin/main'), base);
   assert.deepEqual(queue.changes(fix), ['feature.js']);
 });
 
 test('Markdown-only completion uses actual push paths; main drift prevents publishing an old choice', t => {
-  const { base, commit } = fixture(t);
+  const { base, commit, ready } = fixture(t);
   const docs = commit('guide.md', 'docs');
-  queue.ready(docs, 'reviewed diff', owner);
+  ready(docs, 'reviewed diff');
   const first = queue.prepare(base, base, [docs]);
-  queue.push(first.candidate);
+  // Simulate an already published legacy docs-only batch in this bare remote.
+  git('push', 'origin', first.candidate + ':refs/heads/main');
   const active = queue.getActive(first.candidate);
   queue.complete(active, queue.validateCompletion(active, null, []));
   const later = commit('later.js', 'later');
-  queue.ready(later, 'focused check', owner);
+  ready(later, 'focused check');
   const staged = queue.prepare(docs, base, [later]);
   git('switch', '-c', 'another-publisher', docs);
   const other = commit('other.txt', 'other release');
@@ -218,4 +272,159 @@ test('completed failing shards route independently before the overall run finish
   report.handoffs.push('27/' + owner);
   assert.equal(queue.routeFailure(report, '27', ['combat.js']).action, 'follow existing handoff');
   assert.throws(() => queue.routeFailure(report, '28', ['map.js']), /failed job/);
+});
+test('free-text handoffs cannot advance; legacy entries can gain evidence without losing provenance', t => {
+  const { base, commit, sourceEvidence } = fixture(t);
+  const source = commit('game.txt', 'source');
+  assert.throws(() => queue.ready(source, 'claimed a pass', owner), /Required developer evidence is missing/);
+  const ref = 'refs/brasswake/ready/' + source;
+  assert.equal(git('for-each-ref', '--format=%(objectname)', ref), '');
+  const data = { sha: source, subject: 'source', owner, checks: 'legacy summary', dependencies: [] };
+  const tag = 'object ' + source + '\ntype commit\ntag legacy-test\ntagger ' + git('var', 'GIT_COMMITTER_IDENT') +
+    '\n\n' + JSON.stringify(data) + '\n';
+  const oid = execFileSync('git', ['mktag'], { input: tag, encoding: 'utf8' }).trim();
+  git('update-ref', ref, oid);
+  assert.equal(queue.inventory(base, base).ready[0].evidenceStatus, 'legacy');
+  assert.throws(() => queue.prepare(base, base, [source]), /Legacy handoff needs recorded verification/);
+  sourceEvidence(source);
+  assert.throws(() => queue.ready(source, 'different metadata', owner), /different metadata/);
+  const reviewed = queue.ready(source, data.checks, owner);
+  assert.equal(reviewed.owner, owner);
+  assert.deepEqual(reviewed.dependencies, data.dependencies);
+  assert.equal(queue.inventory(base, base).ready[0].evidenceStatus, 'verified');
+  assert.notEqual(git('rev-parse', ref), oid);
+});
+
+test('exact revision and comparison, actual file digests, and runner version all bind the evidence', t => {
+  const { base, commit, dir, sourceEvidence } = fixture(t);
+  const source = commit('game.txt', 'source');
+  const next = commit('another.txt', 'different source');
+  assert.throws(() => runEvidence(plan(source, base)), /clean checkout of the exact planned revision/);
+  assert.throws(() => sourceEvidence(next, base), /source parent/);
+  const screen = path.join(dir, 'manual-capture.txt');
+  fs.writeFileSync(screen, 'existing capture');
+  const result = sourceEvidence(source, base, { declarations: [{ detail: 'Inspected capture', artifact: screen }] });
+  assert.deepEqual(result.files, ['game.txt']);
+  assert.equal(result.declarations[0].origin, 'declared');
+  const check = result.results.find(row => row.id === 'behavior');
+  assert.equal(check.origin, 'runner');
+  assert.equal(check.status, 'passed');
+  assert.deepEqual(check.command.args, ['--test', '--test-reporter=tap', 'game/test/green.test.js']);
+  const shallowCopy = path.join(dir, 'stale-runner.cjs');
+  fs.writeFileSync(shallowCopy, fs.readFileSync(require.resolve('./verification-receipt'), 'utf8') + '\n// changed runner\n');
+  assert.throws(() => require(shallowCopy).requireEvidence('developer', source, base), /Evidence runner changed/);
+  assert.throws(() => requireEvidence('combined', source, base), /Required combined evidence is missing/);
+  fs.unlinkSync(screen);
+  assert.throws(() => requireEvidence('developer', source, base), /Missing or altered evidence artifact/);
+  fs.writeFileSync(screen, 'existing capture');
+  fs.appendFileSync(check.artifacts[0].file, 'fake pass');
+  assert.throws(() => requireEvidence('developer', source, base), /Missing or altered evidence artifact/);
+  const fake = readJson(result.file);
+  fake.results[1].status = 'skipped';
+  fs.writeFileSync(result.file, JSON.stringify(fake));
+  assert.throws(() => requireEvidence('developer', source, base), /integrity seal/);
+});
+
+test('known failures, skipped checks, empty tests and interrupted or incomplete commands block advancement', t => {
+  const { base, commit, ready, sourceEvidence, combined } = fixture(t);
+  const failure = commit('game.txt', 'failure fixture');
+  assert.equal(sourceEvidence(failure, base, { testFile: 'failing' }).results[1].status, 'failed');
+  assert.throws(() => queue.ready(failure, 'claimed good', owner), /behavior: failed/);
+  assert.throws(() => sourceEvidence(failure, base), /Retain and rerun/);
+  const skipped = commit('game.txt', 'skip fixture');
+  assert.equal(sourceEvidence(skipped, failure, { testFile: 'skip' }).results[1].status, 'skipped');
+  assert.throws(() => queue.ready(skipped, 'claimed good', owner), /behavior: skipped/);
+  const empty = commit('game.txt', 'empty fixture');
+  assert.equal(sourceEvidence(empty, skipped, { testFile: 'empty' }).results[1].status, 'incomplete');
+  const absent = commit('game.txt', 'missing test fixture');
+  const noTest = sourceEvidence(absent, empty, { testFile: 'missing' });
+  assert.equal(noTest.results[1].status, 'incomplete');
+  assert.ok(noTest.results[1].detail.includes('not a valid object name') ||
+    noTest.results[1].detail.includes('not tracked'));
+  const source = commit('reviewed.txt', 'review source');
+  ready(source, 'green');
+  const batch = queue.prepare(base, base, [source]);
+  const known = { id: 'farm-offline', detail: 'An exact offline reload failed and still needs a regression check.' };
+  assert.equal(combined(batch, { failures: [known] }).blockers[0], 'Unresolved farm-offline: ' + known.detail);
+  assert.throws(() => queue.push(batch.candidate), /Unresolved farm-offline/);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/' + reviewBranch(batch.candidate, 'targeted', false, base)), '');
+  assert.throws(() => combined(batch), /Carry forward the recorded failure/);
+  assert.deepEqual(combined(batch, { failures: [{ ...known, check: 'behavior' }] }).blockers, []);
+  assert.equal(queue.push(batch.candidate).published, false);
+  assert.equal(git('rev-parse', 'origin/main'), base);
+  const otherFailure = { id: 'window-timeout', detail: 'Household windows timed out on phone WebKit.' };
+  combined(batch, { failures: [{ ...known, check: 'behavior' }, otherFailure] });
+  assert.throws(() => queue.push(batch.candidate, 'final', '12', '1'), /Unresolved window-timeout/);
+});
+
+test('a held batch can advance to its tooling successor without changing the game or touching main', t => {
+  const { base, commit, ready } = fixture(t);
+  const source = commit('feature.js', 'held feature');
+  ready(source, 'green');
+  const batch = queue.prepare(base, base, [source]);
+  git('switch', '--detach', batch.candidate);
+  fs.mkdirSync('.github/workflows', { recursive: true });
+  commit('.github/workflows/verify.yml', 'verification');
+  const successor = commit('.github/workflows/publish-approved.yml', 'publication');
+  const next = queue.resumeHeld(batch.candidate, successor);
+  assert.equal(next.previous, batch.candidate);
+  assert.equal(next.items[0].sha, source);
+  assert.equal(next.live, base);
+  assert.equal(git('rev-parse', 'origin/main'), base);
+  assert.throws(() => queue.push(successor), /Required combined evidence is missing/);
+  fs.mkdirSync('game/src', { recursive: true });
+  const changedGame = commit('game/src/game.js', 'unreviewed game');
+  assert.throws(() => queue.resumeHeld(successor, changedGame), /preserve its exact game inputs/);
+});
+
+test('browser evidence requires the accepted test identity, profile and completed outcomes', () => {
+  const name = 'farm · paid legacy plots and mixed stable capacity survive offline and online reload';
+  const check = { profile: 'desktop-chromium', cases: [{ title: name, file: 'game/test/browser/farm.js' }] };
+  function report(status, options = {}) {
+    return { errors: [], suites: [{ suites: [{ specs: [{ title: options.title || name, file: 'farm.js',
+      tests: [{ projectName: options.project || check.profile, results: [{ status }] }] }] }] }] };
+  }
+  assert.equal(browserOutcome(report('passed'), check).status, 'passed');
+  assert.equal(browserOutcome(report('skipped'), check).status, 'skipped');
+  assert.equal(browserOutcome(report('timedOut'), check).status, 'failed');
+  assert.equal(browserOutcome(report('passed', { title: 'other check' }), check).status, 'incomplete');
+  assert.equal(browserOutcome(report('passed', { project: 'phone-webkit' }), check).status, 'incomplete');
+  assert.equal(browserOutcome({ errors: [], suites: [] }, check).status, 'incomplete');
+});
+
+test('promotion proof requires the exact staged workflow, unexpired artifact and approval-only hosted run', t => {
+  const { base } = fixture(t);
+  const digest = 'a'.repeat(64);
+  const branch = reviewBranch(base, 'final', true);
+  const targeted = reviewBranch(base, 'targeted', false, 'e'.repeat(40));
+  assert.equal(frozenTargetedBase('refs/heads/' + targeted, base), 'e'.repeat(40));
+  assert.throws(() => frozenTargetedBase('refs/heads/' + targeted, 'd'.repeat(40)), /does not match/);
+  assert.deepEqual(publicationArguments('example/Brasswake', base, '22', '2', digest),
+    ['workflow', 'run', 'publish-approved.yml', '--repo', 'example/Brasswake', '--ref', 'main',
+      '-f', 'source=' + base, '-f', 'verification_run=22', '-f', 'verification_attempt=2', '-f', 'package_sha256=' + digest]);
+  assert.throws(() => publicationArguments('example/Brasswake', base, '22', '2', 'missing-digest'), /SHA-256/);
+  const final = { id: 22, path: '.github/workflows/verify.yml', head_sha: base,
+    head_branch: branch, event: 'push', status: 'completed', conclusion: 'success', run_attempt: 2 };
+  assert.equal(requiredRun(final, 'verify.yml', base, branch), final);
+  assert.throws(() => requiredRun({ ...final, conclusion: 'failure' }, 'verify.yml', base, branch), /successful/);
+  assert.throws(() => requiredRun({ ...final, event: 'workflow_dispatch' }, 'verify.yml', base, branch), /successful/);
+  const archive = { id: 12, name: 'verified-candidate', digest: 'sha256:' + digest, size_in_bytes: 10, expired: false };
+  assert.equal(artifactFor([archive], 12, 'verified-candidate'), archive);
+  assert.throws(() => artifactFor([{ ...archive, expired: true }], 12, 'verified-candidate'), /expired/);
+  assert.throws(() => artifactFor([archive], 8, 'verified-candidate'), /exact run/);
+  const batch = { candidate: base, live: base, promotion: { game: true, run: '22', htmlSha256: digest } };
+  const verified = { schemaVersion: 1, status: 'verified-only', candidate: base, purpose: 'final', runId: 22,
+    runAttempt: 2, ref: 'refs/heads/' + branch, plan: { candidate: base }, coverageBase: base, publishedBase: base };
+  assert.equal(verificationReceipt(verified, batch, final, 'final'), verified);
+  assert.throws(() => verificationReceipt({ ...verified, purpose: 'diagnostic' }, batch, final, 'final'), /does not match/);
+  assert.throws(() => verificationReceipt({ ...verified, runAttempt: 1 }, batch, final, 'final'), /does not match/);
+  assert.throws(() => verificationReceipt({ ...verified, coverageBase: 'f'.repeat(40) }, batch, final, 'final'), /does not match/);
+  const jobs = [{ name: 'prepare', conclusion: 'success' }, { name: 'deploy', conclusion: 'success' }];
+  const play = { commit: base, playable: true, htmlSha256: digest };
+  assert.throws(() => queue.validatePromotedCompletion(batch, final, jobs, play), /publish-approved/);
+  const publish = { ...final, path: '.github/workflows/publish-approved.yml', event: 'workflow_dispatch',
+    head_branch: 'main', html_url: 'approval-run' };
+  assert.throws(() => queue.validatePromotedCompletion(batch, publish, jobs, { ...play, htmlSha256: 'b'.repeat(64) }), /approved/);
+  assert.deepEqual(queue.validatePromotedCompletion(batch, publish, jobs, play),
+    { run: 'approval-run', verificationRun: '22', hosted: true, htmlSha256: digest });
 });

@@ -18,7 +18,8 @@ const needsBootstrap = !trackedRules.includes('git bw-release ready');
 const existing = fs.existsSync(bootstrap) && fs.readFileSync(bootstrap, 'utf8');
 if (needsBootstrap && existing && !existing.startsWith(marker)) throw Error('Existing primary AGENTS.override.md needs a manual integration.');
 fs.mkdirSync(target, { recursive: true });
-for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js'])
+for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
+  'verification-receipt.js', 'release-promotion.js'])
   fs.copyFileSync(path.join(__dirname, file), path.join(target, file));
 fs.mkdirSync(personal, { recursive: true });
 const installedSkill = path.join(personal, 'SKILL.md');
@@ -35,7 +36,7 @@ if (needsBootstrap) {
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   if (!fs.existsSync(exclude) || !fs.readFileSync(exclude, 'utf8').split(/\r?\n/).includes('/AGENTS.override.md'))
     fs.appendFileSync(exclude, '\n/AGENTS.override.md\n');
-  fs.writeFileSync(bootstrap, marker + '\nRead AGENTS.md for the repository workflow. Casey has replaced its per-task push and automatic publication rules. Finish development with local tests, a commit and git bw-release ready. A fresh chat receiving deploy must run git bw-release list and wait for Casey to choose the batch before pushing. Use the installed brasswake-release skill for the commands and CI failure handoffs. A release already underway keeps its existing owner.\n');
+  fs.writeFileSync(bootstrap, marker + '\nRead AGENTS.md for the repository workflow. Casey has replaced its per-task push and automatic publication rules. Finish development with a commit, exact verification evidence, and git bw-release ready. A fresh chat receiving deploy must run git bw-release list and wait for batch selection. Validate the reviewed candidate on a review branch and require Casey’s separate approval before publishing. Use the installed brasswake-release skill for the commands and CI failure handoffs. A release already underway keeps its existing owner.\n');
 } else if (existing && existing.startsWith(marker)) {
   fs.unlinkSync(bootstrap);
 }

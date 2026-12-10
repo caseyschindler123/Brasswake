@@ -1,0 +1,14 @@
+---
+name: brasswake-developer
+description: Prepare an exact-revision developer handoff for Brasswake after implementing a game, tooling, test or documentation change; use for local evidence, ready registration and direct-child CI fixes.
+---
+
+# Brasswake developer handoff
+
+Read the checkout's `AGENTS.md` and `game/docs/05_CODING_WORKFLOW.md`. Use the assigned exact source and an isolated worktree. Before changing behavior, identify affected systems, observable acceptance criteria, risks and the existing tests that would catch a regression. Choose checks appropriate to the change.
+
+Commit the intended changes. Run `git bw-release evidence <plan.json>` from the clean exact revision using kind `developer` and its parent as the comparison. Record required test files or cases, failures and skips, and capture links. When a manual capture is relevant, attach it under `declarations` and review it alongside automated results. A summary of an unexecuted or incomplete check does not satisfy the queue.
+
+After the developer receipt passes, use `git bw-release ready <sha> "<review summary>" [prerequisites...]` unless the task has a hold. For a delegated CI repair, return a direct-child SHA and its developer receipt to the release owner. Leave release selection, review branches and approval-only publication with that owner.
+
+Report the exact revision, outcomes and material limits. Keep evidence available while it is under review.
