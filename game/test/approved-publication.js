@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { encodeSelection } = require('./selection-transport');
+const { selectedMatrix } = require('./ci-verify');
+const { hostedManifest } = require('./release-verification');
 const { validSelection } = require('./ui-suites');
 const { isSHA, publishedSource, publicationDecision } = require('./deployment-baseline');
 
@@ -69,12 +71,25 @@ function validateReceipt(receipt, request, run, selectionBytes) {
   requireCondition(receipt.tier === receipt.plan.tier && receipt.plan.ui && receipt.plan.core &&
     (receipt.tier === 'full' || receipt.coverageBase === receipt.publishedBase),
     'Expected full coverage or a selective plan measured from the current publication.');
+  const expectedJobs = ['core', ...selectedMatrix(receipt.plan).map(job => job.key)].sort();
+  requireCondition(Array.isArray(receipt.jobs) && JSON.stringify(receipt.jobs) === JSON.stringify(expectedJobs),
+    'Missing, duplicate or unexpected job in the final approval receipt.');
   const pkg = receipt.package;
   requireCondition(pkg?.commit === request.source && [pkg.archiveSha256, pkg.htmlSha256, pkg.manifestSha256,
     pkg.workerSha256, receipt.packageSha256].every(isDigest) && isId(String(receipt.packageArtifactId)),
     'Missing candidate package identity.');
   requireCondition(pkg.archiveSha256 === request.archiveSha256, 'Approved archive digest differs from verification.');
   return pkg;
+}
+
+function checkPublicationContent(live, manifest, pkg) {
+  const keys = ['htmlSha256', 'manifestSha256', 'workerSha256'];
+  requireCondition(manifest.htmlSha256 === live.htmlSha256 && keys.every(key => isDigest(manifest[key])),
+    'Could not establish the current live game contents.');
+  const identical = keys.every(key => manifest[key] === pkg[key]);
+  requireCondition(live.commit === pkg.commit ? identical : !identical,
+    live.commit === pkg.commit ? 'The already published game differs from the approved package.' :
+      'The live game already has the same contents. Keep this revision as verification-only.');
 }
 
 async function verifyTar(file, receipt, packageReceipt) {
@@ -130,8 +145,7 @@ async function cli(action, env = process.env) {
     await verifyTar(tar, receipt, read(path.join(folder, 'package-receipt.json')));
     const live = await publishedSource();
     publicationDecision(live.commit, req.source, receipt.publishedBase);
-    requireCondition(live.commit !== req.source || live.htmlSha256 === pkg.htmlSha256,
-      'The already published HTML differs from the reviewed package.');
+    checkPublicationContent(live, await hostedManifest(live.commit), pkg);
     fs.mkdirSync('work/promotion/pages', { recursive: true });
     fs.renameSync(tar, 'work/promotion/pages/artifact.tar');
     return;
@@ -140,5 +154,5 @@ async function cli(action, env = process.env) {
 }
 
 if (require.main === module) cli(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { validateRequest, validateRun, selectArtifact, validateReceipt, verifyTar };
+module.exports = { validateRequest, validateRun, selectArtifact, validateReceipt, checkPublicationContent, verifyTar };
 

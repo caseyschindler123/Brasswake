@@ -6,7 +6,8 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { validateRequest, validateRun, selectArtifact, validateReceipt, verifyTar } = require('./approved-publication');
+const { validateRequest, validateRun, selectArtifact, validateReceipt, checkPublicationContent, verifyTar } = require('./approved-publication');
+const { selectedMatrix } = require('./ci-verify');
 const { chooseUI } = require('./select-tests');
 const sha = value => createHash('sha256').update(value).digest('hex');
 const source = 'a'.repeat(40);
@@ -35,6 +36,7 @@ function evidence() {
   const planSha256 = sha(selectionBytes);
   const pack = { run: '320', package: identity, planSha256, archiveSha256: sha(archive) };
   const receipt = { schemaVersion: 1, status: 'verified-only', purpose: 'final', ref: selection.ref,
+    jobs: ['core', ...selectedMatrix(plan).map(job => job.key)].sort(),
     candidate: source, runId: '320', runAttempt: '2', publishedBase: base, coverageBase: base, rollback: false,
     plan, tier: 'full', severity: 'major', planSha256, packageArtifactId: '143', packageSha256: sha(JSON.stringify(identity)),
     package: { ...identity, archiveSha256: pack.archiveSha256 } };
@@ -71,7 +73,7 @@ test('final receipt must bind the reviewed selection, live baseline, exact run a
   const request = validateRequest(env);
   const { receipt, selectionBytes } = evidence();
   assert.deepEqual(validateReceipt(receipt, request, run, selectionBytes), receipt.package);
-  for (const patch of [{ purpose: 'diagnostic' }, { runAttempt: '1' }, { candidate: base }, { publishedBase: null },
+  for (const patch of [{ purpose: 'diagnostic' }, { jobs: [] }, {jobs: ['core', 'core']}, { runAttempt: '1' }, { candidate: base }, { publishedBase: null },
     { coverageBase: source }, { tier: 'none' }, { package: null }, { planSha256: sha('other') }]) {
     assert.throws(() => validateReceipt({ ...receipt, ...patch }, request, run, selectionBytes));
   }
@@ -90,4 +92,15 @@ test('downloaded archive and its producer receipt must match all approved packag
     { package: { ...pack.package, bytes: 1024 } }]) await assert.rejects(verifyTar(file, receipt, { ...pack, ...patch }));
   await fs.appendFile(file, 'changed');
   await assert.rejects(verifyTar(file, receipt, pack), /Archive bytes differ/);
+});
+
+test('verification-only fixture edits keep the published marker, with intact same-source recovery', () => {
+  const { receipt } = evidence();
+  const pkg = receipt.package;
+  const live = { commit: base, htmlSha256: pkg.htmlSha256 };
+  assert.throws(() => checkPublicationContent(live, pkg, pkg), /verification-only/);
+  checkPublicationContent(live, { ...pkg, workerSha256: sha('older worker') }, pkg);
+  checkPublicationContent({ ...live, commit: source }, pkg, pkg);
+  assert.throws(() => checkPublicationContent({ ...live, commit: source }, { ...pkg, workerSha256: sha('different') }, pkg));
+  assert.throws(() => checkPublicationContent(live, { ...pkg, htmlSha256: sha('stale') }, pkg));
 });
