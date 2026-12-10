@@ -18,11 +18,16 @@ async function landmarkProof({id,overlay=false}) {
   const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
   const drawLine=(g,line)=>{g.beginPath();for(const [i,[x,y]] of line.entries())if(i)g.lineTo(x,y);else g.moveTo(x,y);};
   const outline=trace.front.concat(trace.rear.slice().reverse());
-  const reference=make(width,height),g=reference.getContext('2d');
-  drawLine(g,outline);g.closePath();g.fill();
+  // Compare clip coverage on the original floor canvas. WebKit can rasterize
+  // a filled path and a clipped paint operation differently at the same edge.
+  const mask=make(width,trace.h*48),g=mask.getContext('2d');
+  drawLine(g,outline.map(([x,y])=>[x,y-top]));g.closePath();g.clip();
+  g.fillRect(0,0,mask.width,mask.height);
+  const reference=make(width,height),r=reference.getContext('2d');
+  r.drawImage(mask,0,top);
   const actual=make(width,height),a=actual.getContext('2d');
   a.drawImage(view.floor,0,top);
-  const ref=g.getImageData(0,0,width,height).data,runtime=a.getImageData(0,0,width,height).data;
+  const ref=r.getImageData(0,0,width,height).data,runtime=a.getImageData(0,0,width,height).data;
   let mismatched=0;
   for(let i=3;i<ref.length;i+=4)if(ref[i]===0&&runtime[i]>24||ref[i]===255&&runtime[i]<231)mismatched++;
   // The lowest opaque pixel can be a projecting step, pier or post. Compare
