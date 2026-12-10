@@ -45,7 +45,7 @@ test('verification workflow accepts read-only branch/PR events and grants no pub
   assert.equal(workflowContext({ ...run, GITHUB_REF:'refs/pull/12/merge', GITHUB_EVENT_NAME:'pull_request' }).purpose, 'diagnostic');
   for (const [name, job] of Object.entries(workflow.jobs)) {
     assert.equal(job.environment, undefined, name);
-    assert.equal(job.permissions, undefined, name);
+    assert.deepEqual(job.permissions, name === 'scope' ? { contents:'read', actions:'read' } : undefined, name);
     assert.equal(job['runs-on'], 'ubuntu-24.04');
     for (const step of job.steps) {
       assert(!/(?:deploy-pages|configure-pages|upload-pages-artifact)/.test(step.uses || ''));

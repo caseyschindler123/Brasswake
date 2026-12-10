@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { encodeSelection } = require('./selection-transport');
+const { baselineHealth } = require('./baseline-health');
 const { selectedMatrix } = require('./ci-verify');
 const { hostedManifest } = require('./release-verification');
 const { validSelection } = require('./ui-suites');
@@ -144,7 +145,14 @@ async function cli(action, env = process.env) {
     const tar = path.join(folder, 'game.tar');
     await verifyTar(tar, receipt, read(path.join(folder, 'package-receipt.json')));
     const live = await publishedSource();
-    publicationDecision(live.commit, req.source, receipt.publishedBase);
+    const publishing = publicationDecision(live.commit, req.source, receipt.publishedBase);
+    if (publishing && receipt.plan.tier !== 'full') {
+      const selected = read('work/promotion/receipt/selection.json').baselineHealth;
+      requireCondition(selected?.healthy === true && selected.commit === receipt.publishedBase,
+        'Selective final receipt lacks accepted baseline evidence. Run full candidate verification.');
+      const health = await baselineHealth(live.commit, api);
+      requireCondition(health.healthy, health.reason + ' Run full candidate verification before publication.');
+    }
     checkPublicationContent(live, await hostedManifest(live.commit), pkg);
     fs.mkdirSync('work/promotion/pages', { recursive: true });
     fs.renameSync(tar, 'work/promotion/pages/artifact.tar');
@@ -155,4 +163,3 @@ async function cli(action, env = process.env) {
 
 if (require.main === module) cli(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { validateRequest, validateRun, selectArtifact, validateReceipt, checkPublicationContent, verifyTar };
-

@@ -271,6 +271,7 @@ jobs:
           retention-days: 14
 
   record-verified:
+    name: Record verified nightly for ${{ needs.scope.outputs.candidate }}
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
       needs.build.result == 'success' && needs.scope.outputs.full == 'true' &&

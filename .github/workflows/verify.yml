@@ -30,6 +30,9 @@ defaults:
 
 jobs:
   scope:
+    permissions:
+      contents: read
+      actions: read
     if: >-
       github.repository == 'caseyschindler123/Brasswake' &&
       (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/codex/verify/'))
@@ -60,6 +63,7 @@ jobs:
       - name: Select from the exact candidate
         id: select
         env:
+          GH_TOKEN: ${{ github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/heads/codex/verify/probe/') && github.token || '' }}
           BW_PUSH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           BW_VERIFY_REQUEST: ${{ inputs.scope }}
         run: node test/ci-verify.js select

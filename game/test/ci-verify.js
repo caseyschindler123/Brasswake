@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { isAncestor, isSHA, publishedSource } = require('./deployment-baseline');
+const { finalCoverage } = require('./baseline-health');
 const { localManifest, trailer } = require('./release-verification');
 const { encodeSelection } = require('./selection-transport');
 const { PROFILES } = require('./scope-policy');
@@ -95,14 +96,15 @@ async function createSelection() {
   } catch (error) {
     console.log('Coverage baseline is unavailable: ' + error.message);
   }
-  const full = requestedFull || !base;
+  const { full, health } = await finalCoverage(base, diagnostic, requestedFull);
+  if (health) console.log('Final coverage baseline: ' + health.reason);
   const args = ['test/impact-plan.js', '--base', base || source, '--head', source];
   if (full) args.push('--full');
   const plan = validateImpact(JSON.parse(execFileSync(process.execPath, args, {
     cwd:game, encoding:'utf8', maxBuffer:16 * 1024 * 1024,
   })), source, full);
   const selection = { schema:1, source, ref, run:context.run, base, publishedBase, full, rollback,
-    purpose:context.purpose, plan };
+    purpose:context.purpose, baselineHealth:health, plan };
   writeJSON(planPath, selection);
   setOutput('plan_sha256', sha256(fs.readFileSync(planPath)));
   setOutput('build', needsPackage(plan));
@@ -138,6 +140,9 @@ function loadSelection(context, env = process.env) {
     'Verification plan belongs to a different source or run.');
   if (selection.purpose === 'final' && selection.base)
     assert.equal(selection.base, selection.publishedBase, 'Final selection must cover the independently verified live delta.');
+  if (selection.purpose === 'final' && selection.plan.tier !== 'full')
+    assert(selection.baselineHealth?.healthy === true && selection.baselineHealth.commit === selection.base,
+      'Selective final coverage requires hosted baseline acceptance.');
   validateImpact(selection.plan, context.source, selection.full);
   assert.equal(selection.plan.base, selection.base || context.source, 'Selection coverage baseline differs.');
   return selection;
