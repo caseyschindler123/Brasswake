@@ -606,15 +606,23 @@ function noOpControl(negative, review, git, scope, next, pack) {
  * The verifier checks content and cross-artifact bindings and emits no verified-candidate receipt.
  */
 function comparisonCases(comparison, inventory, prior, scope, trustedHarness) {
-  const { run, results } = comparison;
+  const { run, results, suiteInventory } = comparison;
   assert(run?.harness === trustedHarness && run.source === scope.successor &&
     matches(number,run.id) && matches(number,run.attempt) &&
     text(run.ref) && run.ref.startsWith('refs/heads/codex/test-repair-compare/'),
   'Comparison observations must bind the separately trusted harness and successor.');
   sameIds(PROFILES,Object.keys(results || {}),'A fresh observation is required for each native profile.');
+  sameIds(PROFILES,Object.keys(suiteInventory || {}),'The owning suite requires native discovery on each profile.');
   const observed = new Map();
   for (const profile of PROFILES) {
-    const expected = inventory[profile].filter(item=>item.file === scope.file ||
+    const suite = suiteInventory[profile];
+    const full = new Map(inventory[profile].map(item=>[item.id,item]));
+    assert(Array.isArray(suite) && unique(suite.map(item=>item.id)) && suite.every(item=>{
+      const exact = full.get(item.id);
+      return exact?.file === item.file && exact.title === item.title && exact.skipped === item.skipped;
+    }), 'Owning suite discovery differs from the exact full inventory.');
+    const registered = new Set(suite.map(item=>item.id));
+    const expected = inventory[profile].filter(item=>registered.has(item.id) ||
       prior.results.get(profile+'/'+item.id)?.status === 'failed');
     assert(expected.some(item=>item.file === scope.file && item.title === scope.title),'The reviewed case is not in the owning suite.');
     const result = readJSON(results[profile].receipt,'comparison CLI receipt');
@@ -653,7 +661,8 @@ function verifyComparison({ git, review, parent, comparison, liveBaseline, negat
   assert(comparison.parentSource === scope.parent && run.id !== parent.run.id &&
     index.parent === scope.parent && index.successor === scope.successor && index.harness === trustedHarness &&
     index.run === run.id && index.attempt === run.attempt && index.ref === run.ref &&
-    index.suite === scope.suite && index.baseline === liveBaseline,
+    index.suite === scope.suite && index.suiteInventorySha256 === hash(JSON.stringify(comparison.suiteInventory)) &&
+    index.baseline === liveBaseline,
   'Comparison selection differs from the reviewed transition.');
   // No successor API job IDs are synthesized during the active comparison.
   const nextPack = packageEvidence(comparison,{ digest:hash(comparison.selectionBytes) },true);

@@ -161,28 +161,30 @@ test('comparison transport verifies one actual successor replay per profile and 
   delete input.successor;
   const run={id:successor.run.id,attempt:successor.run.attempt,source:childSha,harness:harnessSha,
     ref:'refs/heads/codex/test-repair-compare/101/1/'+parentSha+'/'+childSha};
+  const suiteInventory=Object.fromEntries(PROFILES.map(profile=>[profile,successor.discovery.profiles[profile]
+    .filter(item=>item.file===fixture || item.title==='Independent 0')]));
   const selectionBytes=json({parent:parentSha,successor:childSha,harness:harnessSha, run:run.id,attempt:run.attempt,
-    ref:run.ref,suite:'live-combat',baseline:liveBaseline});
+    ref:run.ref,suite:'live-combat',suiteInventorySha256:digest(JSON.stringify(suiteInventory)),baseline:liveBaseline});
   const kept=JSON.parse(successor.package.receipt);
   kept.planSha256=digest(selectionBytes);
   const resultFor=profile=>{
-    const cases=successor.discovery.profiles[profile].filter(item=>item.file===fixture);
+    const cases=suiteInventory[profile];
     return {
       receipt:json({status:'passed', profile, release:{commit:childSha,htmlSha256:kept.package.htmlSha256},
         selected:cases.map(item=>({id:item.id}))}),
       report:json({errors:[],suites:[{file:'live-combat.js',specs:cases.map(item=>({
-        id:item.id,file:'live-combat.js',title:item.title,tests:[{projectName:profile,results:[
+        id:item.id,file:item.file.slice('game/test/browser/'.length),title:item.title,tests:[{projectName:profile,results:[
           {retry:0,status:item.skipped?'skipped':'passed'},
         ]}],
       }))}]}),
     };
   };
-  input.comparison={parentSource:parentSha,run,selectionBytes,package:{...successor.package,receipt:json(kept)},
+  input.comparison={parentSource:parentSha,run,selectionBytes,suiteInventory,package:{...successor.package,receipt:json(kept)},
     discovery:successor.discovery,results:Object.fromEntries(PROFILES.map(profile=>[profile,resultFor(profile)]))};
   const verified=verifyFixtureReuse(input,{trustedHarness:harnessSha});
   assert.equal(verified.purpose,'reviewed-fixture-comparison');
   assert.equal(verified.control.source,noopSha);
-  assert.equal(verified.cases.filter(item=>item.origin.source===childSha).length,6);
+  assert.equal(verified.cases.filter(item=>item.origin.source===childSha).length,9);
   const original=input.comparison.results['phone-webkit'].report;
   replaceJSON(input.comparison.results['phone-webkit'],'report',report=>report.suites[0].specs[0].tests[0].results[0].retry++);
   assert.throws(()=>verifyFixtureReuse(input,{trustedHarness:harnessSha}),/omitted or retried/);

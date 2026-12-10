@@ -688,12 +688,13 @@ function verifiedTransition(prepared, run, resultRoot, provenanceRecords, {
     discovery:{source:request.parent,profiles:sides.parent.inventory},
   };
   const selectionBytes = Buffer.from(JSON.stringify({ parent:request.parent, successor:request.child, harness:request.harness,
-    suite:leaf.suite, baseline:prepared.baseline, ...run }));
+    suite:leaf.suite, suiteInventorySha256:hash(JSON.stringify(sides.child.suite)), baseline:prepared.baseline, ...run }));
   const childReceipt = Buffer.from(JSON.stringify({ run:run.run, planSha256:hash(selectionBytes),
     archiveSha256:sides.child.archiveSha256, package:sides.child.package.identity }));
   const comparison = {
     run:{ id:run.run, attempt:run.attempt, ref:run.ref, source:request.child, harness:request.harness },
     selectionBytes, parentSource:request.parent, discovery:{ source:request.child, profiles:sides.child.inventory },
+    suiteInventory:sides.child.suite,
     package:packageFacts('child',childReceipt),
     results:Object.fromEntries(PROFILES.map(profile=>{
       const dir = path.join(resultRoot,'child','replay',profile);
