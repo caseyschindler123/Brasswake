@@ -39,6 +39,34 @@ test('browser configuration and specifications parse without launching a browser
   assert.deepEqual(config.projects.map(project => project.name), ['phone-chromium', 'phone-webkit', 'desktop-chromium']);
 });
 
+test('local browser fixtures use their own bound URL and preserve pinned ports', () => {
+  const { execFileSync } = require('node:child_process');
+  const file = require.resolve('../playwright.config');
+  function inspect() {
+    const config = require(process.argv[1]);
+    const capture = line => config.webServer?.wait?.stdout?.exec(line)?.groups?.PLAYWRIGHT_TEST_BASE_URL;
+    console.log(JSON.stringify({
+      baseURL: config.use.baseURL, url: config.webServer?.url, port: config.webServer?.env?.BW_TEST_PORT,
+      reuse: config.webServer?.reuseExistingServer, server: !!config.webServer,
+      ready: capture('Browser fixture: http://localhost:49627\r\n'),
+      incomplete: capture('Browser fixture: http://localhost:49'),
+    }));
+  }
+  const read = (port, hosted, live = false) => JSON.parse(execFileSync(process.execPath,
+    ['-e', '(' + inspect + ')()', file], { encoding:'utf8', env:{
+      ...process.env, BW_TEST_PORT:port, GITHUB_ACTIONS:String(hosted), BW_LIVE:live ? '1' : '0',
+      BW_BASE_URL:'https://example.com/game/',
+    } }));
+  const dynamic = { port:'0', reuse:false, server:true, ready:'http://localhost:49627' };
+  assert.deepEqual(read('', false), dynamic);
+  assert.deepEqual(read('0', false), dynamic);
+  const pinned = port => ({ baseURL:'http://localhost:' + port, url:'http://localhost:' + port + '/__health', reuse:false, server:true });
+  assert.deepEqual(read('9091', false), pinned(9091));
+  assert.deepEqual(read('', true), pinned(8781));
+  assert.deepEqual(read('8793', true), pinned(8793));
+  assert.deepEqual(read('', true, true), { baseURL:'https://example.com/game/', server:false });
+});
+
 const { verifyRelease } = require('./verify-release');
 const { createHash } = require('node:crypto');
 const commit = 'a'.repeat(40), html = '<html>Brasswake</html>';

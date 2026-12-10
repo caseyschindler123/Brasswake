@@ -2,7 +2,8 @@ require('./test/browser-path');
 const { defineConfig } = require('@playwright/test');
 const live = process.env.BW_LIVE === '1';
 const selectedSuites = require('./test/ui-suites').suitesFromEnvironment();
-const localURL = 'http://localhost:' + (process.env.BW_TEST_PORT || 8781);
+const port = process.env.BW_TEST_PORT || (process.env.GITHUB_ACTIONS === 'true' ? '8781' : '0');
+const localURL = port === '0' ? undefined : 'http://localhost:' + port;
 const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
   isMobile: true, hasTouch: true };
 const sceneProfiles=process.env.BW_SCENE_PROFILES?JSON.parse(process.env.BW_SCENE_PROFILES):require('./test/scope-policy').PROFILES;
@@ -24,7 +25,7 @@ module.exports = defineConfig({
     ...(process.env.BW_BROWSER_EXECUTION_EVENTS ?
       [['./test/browser-execution-reporter.js', { file:process.env.BW_BROWSER_EXECUTION_EVENTS }]] : [])],
   use: {
-    baseURL: live ? process.env.BW_BASE_URL : localURL,
+    ...(live ? { baseURL:process.env.BW_BASE_URL } : localURL ? { baseURL:localURL } : {}),
     actionTimeout: 15000,
     navigationTimeout: 45000,
     trace: 'retain-on-failure',
@@ -37,7 +38,12 @@ module.exports = defineConfig({
   ],
   webServer: live ? undefined : {
     command: 'node test/server.js',
-    url: localURL + '/__health',
+    ...(localURL ? { url:localURL + '/__health' } : {
+      // The listening server gets its port from the OS. Playwright passes its
+      // published URL into the workers' built-in baseURL fixture.
+      env: { BW_TEST_PORT:'0' },
+      wait: { stdout: /^Browser fixture: (?<PLAYWRIGHT_TEST_BASE_URL>http:\/\/localhost:\d+)\r?\n/m },
+    }),
     reuseExistingServer: false,
     timeout: 15000,
   },

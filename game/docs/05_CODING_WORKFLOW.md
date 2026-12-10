@@ -40,6 +40,8 @@ From game/, install locked dependencies with npm ci only when needed.
 - npm run test:ui -- --full runs the complete inventory. Existing test:paths/test:dungeons remain separate earned/compressed campaign tools with their own evidence limits.
 - npm run dev serves the existing built game and /__dev on the loopback test server. Run npm run build first when needed. The panel and command scripts are never copied into dist.
 
+Local Playwright runs start their own loopback server on an available port. Set `BW_TEST_PORT` when a caller needs a fixed port. GitHub Actions keeps its configured ports.
+
 These commands select different things: an explicit `test:ui -- --suites=...` adds the short canary; `verify` uses the automatic suite list, which can contain legacy smoke instead. `--scenes` chooses only named visual scenes, and `--capture-profiles` filters only those visual cases. It does not narrow feature tests or canaries. All three browser profiles and all four shards of each remain required when current CI selects UI. Local `--project=<name>` is useful during diagnosis; it does not establish the other required release-profile results. Running `test:ui` without suites/environment selection defaults to the full inventory, so choose a focused command deliberately during iteration.
 
 select-tests.js records selected suites, core groups, scenes and capture profiles. ui-suites.js validates scope metadata and complete full inventory; the aggregate rejects malformed plans and failed/cancelled/skipped selected browser jobs. Current canary covers public character setup, actual SQL and device save/reload in all three profiles. Legacy smoke and every existing scenario remain in full coverage.
@@ -145,6 +147,8 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
+
+- 2026-12-10. Give each local Playwright run its own loopback port so a long-lived fixture or a concurrent check cannot intercept the selected package.
 
 - 2026-12-10. The installed release alias and direct queue CLI rediscover the clone from the working directory before running checks. Inherited Git routing and configuration cannot redirect scratch repositories or evidence. Operator transport settings apply to remote Git operations and stay out of test processes.
 

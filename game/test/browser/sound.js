@@ -8,10 +8,12 @@ const { drivePath } = require('./movement');
 const audioSource = fs.readFileSync(path.join(__dirname, '../../src/audio.js'), 'utf8');
 const effectSource = fs.readFileSync(path.join(__dirname, '../../src/effects.js'), 'utf8');
 
-test('production audio uses generated samples and persistent independent controls', async ({ page }, info) => {
+test('production audio uses generated samples and persistent independent controls', async ({ page, baseURL }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page);
-  await require('./audio-release').audioRelease(page, info, 'http://127.0.0.1:' + (process.env.BW_TEST_PORT || 8781) + '/index.html');
+  const url = new URL('/index.html', baseURL);
+  url.hostname = '127.0.0.1';
+  await require('./audio-release').audioRelease(page, info, url.href);
   expect(errors).toEqual([]);
 });
 

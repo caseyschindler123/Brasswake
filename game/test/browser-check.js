@@ -153,7 +153,7 @@ function main(argv) {
     if (/^[a-f0-9]{40}$/.test(commit) && /^[a-f0-9]{64}$/.test(htmlSha256)) release = { commit, htmlSha256 };
   } catch { /* A missing package marker does not prevent diagnosing local builds. */ }
   const receipt = { invocation: ['node', 'game/test/browser-check.js', ...argv], profile,
-    packageDir, release, port: env.BW_TEST_PORT || '8781',
+    packageDir, release, port: env.BW_TEST_PORT || (env.GITHUB_ACTIONS === 'true' ? '8781' : 'auto'),
     suites: suites, selected: found.map(({ id, file, title }) => ({ id, file, title })), status: 'incomplete' };
   const receiptFile = path.join(directory, 'result.json');
   console.log('Evidence: ' + directory);
