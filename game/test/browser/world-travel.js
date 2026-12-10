@@ -758,7 +758,8 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
     await expect(hold.getByRole('listitem').filter({hasText:'Atlantic Blue Marlin'})).toContainText('Best ≈ '+large);
     await screenshot(page,info,'weight-fish-records-'+(tiny.includes('oz')?'pounds':'metric'));
     await closeSheet();
-    await press(page.locator('#view [data-a=farmbooks][data-id=fishing]'));
+    await press(page.locator('#view .bag-items').getByRole('button',{name:'Fishing Waters',exact:true}));
+    await press(hold.getByRole('button',{name:'Read guide',exact:true}));
     await press(hold.getByRole('button',{name:'Sand Goby',exact:true}));
     await expect(hold.getByText('Personal best · '+tiny,{exact:true})).toBeVisible();
     await closeSheet();

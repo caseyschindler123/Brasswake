@@ -67,9 +67,18 @@ test('character creation keeps the name visible through keyboard pan, input and 
   await page.addInitScript(() => {
     const viewport = window.visualViewport;
     const simulated = {};
+    let editingName = false;
+    window.nameInputViewportReads = 0;
+    window.addEventListener('input', event => {
+      editingName = event.target.id === 'cr-name';
+    }, true);
+    window.addEventListener('input', () => { editingName = false; });
     for (const key of ['height','offsetTop']) {
       const original = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(viewport), key).get;
-      Object.defineProperty(viewport, key, {get: () => simulated[key] ?? original.call(viewport)});
+      Object.defineProperty(viewport, key, {get: () => {
+        if (editingName && key === 'height') window.nameInputViewportReads++;
+        return simulated[key] ?? original.call(viewport);
+      }});
     }
     window.simulateNameKeyboard = (height, offsetTop, event) => {
       Object.assign(simulated, {height, offsetTop});
@@ -84,6 +93,8 @@ test('character creation keeps the name visible through keyboard pan, input and 
   await page.evaluate(() => window.simulateNameKeyboard(102, 0, 'resize'));
   await name.pressSequentially('Marigold FarmerXY');
   await expect(name).toHaveValue('Marigold FarmerX');
+  expect(await page.evaluate(() => window.nameInputViewportReads),
+    'Typing into a settled viewport should not run the phone layout').toBe(0);
   await name.press('End');
   await name.press('ArrowLeft');
   await name.press('Backspace');
@@ -123,7 +134,19 @@ test('free creation controls change the real turning and walking preview and per
     if (/\/art\/bg\/S0[123]\.jpg$/.test(path)) warmBackdrops.add(path);
   });
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await ready(page);
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Appearance Test',"thief",'1');
+  await page.locator('[data-a=newslot]').first().click();
+  const nameField = page.locator('#cr-name');
+  const next = page.locator('[data-a=crnext]');
+  await page.locator('[data-a=pick][data-id=thief]').click();
+  await nameField.fill('  ');
+  await expect(next).toBeDisabled();
+  const savedName = 'Jose\u0301 雪';
+  await page.keyboard.insertText(savedName + ' ');
+  await expect(nameField).toHaveValue('  ' + savedName + ' ');
+  await expect(next).toBeEnabled();
+  if (info.project.name === 'desktop-chromium') await screenshot(page, info, 'creation-desktop-name');
+  await next.click();
+  await page.getByRole('combobox',{name:'Body',exact:true}).selectOption('1');
   const styles=page.getByRole('combobox',{name:'Hair style',exact:true});
   await expect(styles.locator('option')).toHaveText(['Ponytail','Long','Low braid']);
   await expect(styles).toHaveValue('ponytail');
@@ -216,12 +239,13 @@ test('free creation controls change the real turning and walking preview and per
     await page.setViewportSize(landscape);
   }
   await page.locator('[data-a=begin]').click();
-  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'}});
+  expect(await page.evaluate(()=>({name:__bw.S.name,app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({name:savedName,gold:30,app:{body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'}});
   await require('./intro-helper').returnToCharacters(page);
   // The scene streams the remaining regions and mountain ranges in the
   // background. Finish those requests before deliberately replacing the page.
   await expect.poll(()=>warmBackdrops.size).toBe(3);
   await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
+  expect(await page.evaluate(()=>__bw.S.name)).toBe(savedName);
   expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'});expect(errors).toEqual([]);
 });
 
@@ -247,11 +271,17 @@ test('current five-slot saves keep households rewards banks and stories isolated
   await waitForSavedCharacter(page);
   await page.evaluate(()=>__bw.ACT.export());const code=await page.locator('#savebox').inputValue();
   const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported).toMatchObject({v:10,era:1});expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
-  await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);await page.locator('[data-a=doimport]').click();
+  await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);
+  // Import prepares the restored scene in place. Wait for its controls to unlock.
+  await page.locator('[data-a=doimport]').click({noWaitAfter:true});
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.A.world,__bw.A.cur,__bw.S.name])).toEqual([1,0,'World Two']);
   await returnCharacters(page);await page.reload();await ready(page);
   expect(await page.evaluate(()=>({world:__bw.A.world,bank:__bw.A.slots[0].bank.gold,house:__bw.A.homes[0].id}))).toEqual({world:1,bank:777,house:'world-two-home'});
   await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'First World '+i));
-  await page.locator('[data-a=playslot]').first().click();
+  await page.locator('[data-a=playslot]').first().click({noWaitAfter:true});
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.A.world,__bw.A.cur,__bw.S.name])).toEqual([0,0,'First World 0']);
   await expect.poll(()=>page.evaluate(()=>{
     const saved=__bw.S.app,appearance=__bw.HOST.app(),debug=Scene.debug();
     const frame=debug.humanSprite(appearance)?.idle8[0][0];

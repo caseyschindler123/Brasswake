@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { speech } = require('./first-day-helper');
+const { waitForSavedCharacter } = require('./intro-helper');
 
 const action = (f, a, attrs = '') => f.locator(`[data-a="${a}"]${attrs}`);
 async function fixture(page, path = 'warrior', forced = false, blockedFirst = false, template = 'b101') {
@@ -348,7 +349,30 @@ test('battle risk · a shape hint carries reduced power when switching live acti
 });
 
 test('battle risk · ignoring Examiner attacks causes death with the existing recovery rules', async ({ page }, info) => {
+  // Exercise both native recovery and a fresh saved-slot entry.
+  test.setTimeout(150000);
   const errors = observeErrors(page), f = await fixture(page);
+  await f.evaluate(()=>{
+    const {A,S}=__bw;
+    const world=A.worlds[A.world];
+    (world.farm ||= Farm.create()).books.plants=true;
+    S.cartography={...S.cartography,v:1,maps:{1:true}};
+    A.atlas={owned:true,homeId:null};
+    S.gold=77;
+    S.scr={a1:1};
+    __bw.save();
+  });
+  const expectOwnedItems=async(frame)=>{
+    await frame.locator('#nav [data-t=bag]').click();
+    const items=frame.locator('#view .bag-items');
+    await expect(items.getByRole('button',{name:'Herbalist’s Atlas',exact:true})).toHaveCount(1);
+    await expect(items.getByRole('button',{name:'Tallyport map',exact:true})).toHaveCount(1);
+    await expect(items.getByRole('button',{name:'Grand Atlas of Brasswake',exact:true})).toHaveCount(1);
+    await expect(items.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
+    await expect(items.getByRole('button',{name:'Brackwater map',exact:true})).toHaveCount(0);
+  };
+  await expectOwnedItems(f);
+  await f.locator('#view .pclose').click();
   await f.evaluate(() => {
     const e = Scene.find(e => e.kind === 'boss' && e.r === 1);
     if (!e) throw Error('Could not find the First Circle Examiner');
@@ -385,10 +409,28 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await expect(f.locator('#f-after')).toContainText('You fall');
   expect(await f.evaluate(() => __bw.S.hp)).toBe(0);
   expect(await f.evaluate(() => __bw.S.remains.loot.items.some(it => it.slot === 'weapon'))).toBe(true);
+  expect(await f.evaluate(()=>({
+    gold:__bw.S.gold, droppedGold:__bw.S.remains.loot.gold, droppedScrolls:__bw.S.remains.loot.scrolls,
+    bandages:__bw.S.bandages, tonics:__bw.S.tonics,
+  }))).toEqual({gold:0,droppedGold:77,droppedScrolls:['a1'],bandages:4,tonics:1});
   await screenshot(page, info, 'battle-risk-examiner-death');
   await action(f, 'fdone').click();
   expect(await f.evaluate(() => __bw.S.hp)).toBe(await f.evaluate(() => __bw.maxHp()));
   expect(await f.evaluate(() => __bw.S.deathPending)).toBeNull();
+  await expectOwnedItems(f);
+  await f.locator('#view .pclose').click();
+  await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
+  await page.locator('#title [data-a=playslot]').first().click();
+  await waitForSavedCharacter(page);
+  await expectOwnedItems(page);
+  await page.getByRole('button',{name:'Herbalist’s Atlas',exact:true}).click();
+  await page.getByRole('button',{name:'Read guide',exact:true}).click();
+  await expect(page.locator('#sheet').getByRole('button',{name:'Wavy Cap',exact:true})).toBeVisible();
+  await screenshot(page,info,'read-owned-guide-after-death');
+  await page.locator('#sheet .sheet-x').click();
+  await page.getByRole('button',{name:'Tallyport map',exact:true}).click();
+  await page.getByRole('button',{name:'Read map',exact:true}).click();
+  await expect(page.locator('#view .cmap-place')).toHaveText('Tallyport');
   expect(errors).toEqual([]);
 });
 

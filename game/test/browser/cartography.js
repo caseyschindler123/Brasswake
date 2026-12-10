@@ -1076,7 +1076,8 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
 
 test('cartography · buying a map charges once and only permits local regional travel', async ({ page }) => {
   const settleRequests=waitForWorldRequests(page);
-  const errors = observeErrors(page), frame = await adventure(page);
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Survey Reader');
+  await pausePatrols(frame);
   await frame.evaluate(() => { __bw.S.gold = 599; });
   const original = await standBy(frame, 'cartographer', { r: 1 }, true);
   const buy = action(frame, 'cmapbuy', '#sheet');
@@ -1098,8 +1099,14 @@ test('cartography · buying a map charges once and only permits local regional t
   await closeSheet(frame);
   // Ownership of a second region is deliberately present. It still grants no travel from here.
   await frame.evaluate(() => { __bw.S.cartography.maps[2] = true; });
-  await openTab(frame, 'map');
-  await frame.locator('[data-a=cmapregion][data-r="2"]').click();
+  await openTab(frame, 'bag');
+  const bag=frame.locator('#view .bag-items');
+  await expect(bag.locator('button.cell[data-a=bagregionalmap][data-k="1"]')).toHaveAccessibleName('Tallyport map');
+  await expect(bag.locator('button.cell[data-a=bagregionalmap][data-k="3"]')).toHaveCount(0);
+  await bag.locator('button.cell[data-a=bagregionalmap][data-k="2"]').click();
+  await expect(frame.locator('#sheet h2')).toHaveText('Brackwater map');
+  await frame.getByRole('button',{name:'Read map',exact:true}).click();
+  await expect(frame.locator('#view .cmap-place')).toHaveText('Brackwater');
   await expect(action(frame, 'cmaptravel', '#view')).toHaveCount(0);
   await frame.evaluate(() => __bw.ACT.cmaptravel({ id: 'stairs2' }));
   expect(await position(frame)).toEqual(original);
@@ -1200,9 +1207,24 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   expect(await frame.evaluate(() => ({ gold: __bw.S.gold, owned: __bw.A.atlas.owned, installed: __bw.A.atlas.homeId,
     entity: !!Scene.find(e => e.kind === 'homeatlas') }))).toEqual({ gold: 1500, owned: true, installed: null, entity: false });
   await closeSheet(frame);
+  await openTab(frame, 'bag');
+  const atlasItem=frame.locator('#view .bag-items button.cell[data-a=baggrandatlas]');
+  await expect(atlasItem).toHaveCount(1);
+  await atlasItem.click();
+  await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
+  await expect(frame.locator('#sheet')).toContainText('Unplaced household chart table');
+  await expect(action(frame,'cmapatlastravel','#sheet')).toHaveCount(0);
+  await screenshot(page,info,'bag-unplaced-grand-atlas');
+  await closeSheet(frame);
+  await openTab(frame, 'world');
 
   const home = await addAtlasCottage(frame);
   const outside = await installAtlasCottage(frame, home);
+  await openTab(frame, 'bag');
+  await expect(atlasItem).toHaveCount(0);
+  await expect(frame.locator('#view [data-atlas-custody]')).toHaveText('Grand Atlas of Brasswake · Installed at '+home.name);
+  await screenshot(page,info,'bag-installed-atlas-custody');
+  await openTab(frame, 'world');
   await openTab(frame, 'map');
   await expect(action(frame, 'cmapatlastravel', '#view')).toHaveCount(0);
   await frame.evaluate(() => __bw.ACT.cmapatlastravel({ id: 'town8' }));

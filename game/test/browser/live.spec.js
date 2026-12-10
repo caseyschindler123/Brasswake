@@ -282,8 +282,10 @@ if (selected.has('audio')) test('the published generated soundtrack and effects 
 });
 
 if (selected.has('offline')) test('the published game downloads, cold reopens offline, and restores a save file',async({page,context},info)=>{
-  test.setTimeout(300000);
-  await require('./offline-flow').offlineFlow(page,context,info,{url:'./',live:true});
+  const {offlineFlow,HOSTED_DOWNLOAD_TIMEOUT_MS}=require('./offline-flow');
+  // Keep the existing 180 seconds for setup and the cold reopen, backup and restore.
+  test.setTimeout(HOSTED_DOWNLOAD_TIMEOUT_MS+180000);
+  await offlineFlow(page,context,info,{url:'./',live:true});
 });
 
 if (selected.has('battle')) test('the published battle grades SQL and compares the wrong query', async ({ page }, info) => {

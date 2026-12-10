@@ -756,27 +756,31 @@ test('venues · Wool Bank blocks its drawn wall and admits players through the d
   await drive(frame,bank.unit.slice(0,2).reverse());
 });
 
-test('venues · Odalys is reachable outdoors and keeps her nameplate in the dojo',async({page},info)=>{
-  test.setTimeout(100000);
-  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+test('venues · Odalys teaches from one place inside the dojo',async({page},info)=>{
+  test.setTimeout(120000);
+  if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
   const frame=await surface(page);
-  const outdoor=await frame.evaluate(()=>{
-    const {world}=Scene.debug(),e=Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
-    const i=e.y*world.w+e.x;
-    return {name:e.name,outdoors:!world.venueRoofs.has(i),publicStreet:!!world.townPublic[i],at:[e.x,e.y]};
+  const door=await frame.evaluate(()=>{
+    const {world}=Scene.debug(), actors=world.ents.filter(e=>e.name==='Odalys Brine');
+    const b=world.blds.find(b=>b.plan.id==='dojo-1'),d=b.plan.doors[0];
+    return {unit:[d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]),
+      actors:actors.map(e=>({kind:e.kind,venue:e.venueId})),visible:Scene.ents().some(e=>e.name==='Odalys Brine')};
   });
-  expect(outdoor).toMatchObject({name:'Odalys Brine',outdoors:true,publicStreet:true});
-  await approach(frame,'npc',{r:1,i:0});
+  expect(door).toMatchObject({actors:[{kind:'odalys',venue:'dojo-1'}],visible:false});
+  await stage(frame,tallyport(312,930));
   const plate=frame.locator('.npc-nameplate[aria-label="Odalys Brine"]');
-  await expect(plate).toBeVisible();
+  await expect(plate).toHaveCount(0);
   await screenshot(page,info,'odalys-quay-street');
   await frame.evaluate(()=>{
     __bw.S.gd=3;__bw.S.tut=1;__bw.S.met['1.0']=1;__bw.S.seen['intro.assembled']=1;
-    Scene.enterHall(1);
   });
+  await stage(frame,door.unit[0]);
+  await drivePath(frame,door.unit.slice(1),false);
+  await expect.poll(()=>frame.evaluate(()=>Scene.inHall())).toBe(1);
+  await frame.getByRole('button',{name:'Close conversation'}).click();
   await approach(frame,'odalys');
   expect(await frame.evaluate(()=>Scene.ents().filter(e=>e.name==='Odalys Brine').map(e=>e.kind))).toEqual(['odalys']);
-  await frame.getByRole('button',{name:'Close conversation'}).click();
   await expect(plate).toHaveCount(1);
   await expect(plate).toBeVisible();
   await frame.waitForTimeout(5200);
@@ -784,11 +788,27 @@ test('venues · Odalys is reachable outdoors and keeps her nameplate in the dojo
   await screenshot(page,info,'odalys-dojo');
   if(info.project.use.hasTouch)await plate.tap();
   else await plate.click();
+  const {speech,readFirstSql}=require('./first-day-helper');
+  await expect(frame.locator('#say .say-name')).toContainText('Odalys Brine');
+  await expect(frame.locator('#say .say-port')).toBeVisible();
   const encounter=frame.locator('#enc');
+  await expect(encounter).toBeHidden();
+  await expect(frame.getByRole('button',{name:'Try the dummy'})).toBeVisible();
+  await screenshot(page,info,'odalys-resumed-conversation');
+  await speech(frame,'#say [data-a=intropractice]');
   await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
   await encounter.getByRole('button',{name:'Spark',exact:true}).click();
-  await require('./first-day-helper').readFirstSql(frame);
+  await readFirstSql(frame);
   await expect(encounter.getByText('Show every name in specimens.',{exact:true})).toBeVisible();
+  await encounter.getByRole('button',{name:'Leave'}).click();
+  await frame.evaluate(()=>{__bw.S.gd=99;__bw.S.tut=3;});
+  if(info.project.use.hasTouch)await plate.tap();
+  else await plate.click();
+  await expect(frame.locator('#say .say-name')).toContainText('Odalys Brine');
+  await expect(encounter).toBeHidden();
+  await speech(frame,'#say [data-a=circlelesson]');
+  await expect(encounter).toContainText('Practice with Odalys Brine');
+  expect(errors).toEqual([]);
 });
 
 const townWalks=[{

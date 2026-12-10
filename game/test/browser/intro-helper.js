@@ -164,7 +164,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await expect(page.locator('#onboard')).toContainText(name);
   await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('weeks away');
   await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('another three days');
-  await expect(page.locator('#onboard .say-box .opt[data-a=boatnext]')).toBeVisible();
+  await expect(page.locator('#onboard .conversation-panel .opt[data-a=boatnext]')).toBeVisible();
   if(screenshot)await screenshot(page,info,'bound-for-tallyport');
   await page.locator('[data-a=boatnext]').click();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
@@ -199,12 +199,22 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await expect(page.locator('#hud')).toContainText(name);
   await expect(page.locator('#say')).toContainText('Odalys Brine');
 }
+async function cargoReply(page,label) {
+  const conversation=page.getByRole('region',{name:'Conversation'});
+  const reply=conversation.getByRole('button',{name:label,exact:true});
+  const next=conversation.getByRole('button',{name:'Continue',exact:true});
+  for(let i=0;i<8&&!await reply.isVisible();i++)await next.click();
+  await expect(reply).toBeInViewport({ratio:1});
+  await reply.click();
+}
 async function orientAboard(page,info,screenshot,reopen){
   // Keep extra layout probes out of the existing frame-throughput stress runs.
   const review=!/reduced frame throughput|120 ms bursts/.test(info.title);
   for(const [phase,tab]of [['chart','map'],['kit','bag'],['hero','hero'],['ledger','ledger']]){
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);
-    await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
+    const onboard=page.locator('#onboard').getByRole('region',{name:'Conversation',exact:true});
+    await expect(onboard.locator('.say-name')).toContainText('Tamsin');
+    await expect(onboard.locator('.say-port')).toHaveAttribute('src','art/p/named/tamsin.webp');
     await expect(page.locator('#nav button[data-t]')).toHaveCount(3);
     await expect(page.locator('#hud .hud-face')).toHaveCount(0);
     const control=page.locator(tab==='map'?'#minimap':`#nav [data-t=${tab}]`);
@@ -213,6 +223,9 @@ async function orientAboard(page,info,screenshot,reopen){
       await expect(control).toBeInViewport({ratio:1});
     }
     await expect(control).toHaveAttribute('data-guide-control',tab);
+    if(tab==='map'){
+      expect(await control.evaluate(el=>getComputedStyle(el,'::after').content)).toBe('"Map"');
+    }else await expect(control.locator('.nav-name')).toBeVisible();
     if (review && phase === 'chart') {
       await page.emulateMedia({reducedMotion:'reduce'});
       expect(await control.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
@@ -223,7 +236,7 @@ async function orientAboard(page,info,screenshot,reopen){
     if(review&&screenshot&&phase==='chart')await screenshot(page,info,'boat-chart-controls');
     if(review&&phase==='chart'){
       await expect(page.locator('#onboard .boat-instruction')).toContainText('Tap Map');
-      await page.locator('#onboard .boat-content').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await page.locator('#onboard .conversation-body').evaluate(el=>{el.scrollTop=el.scrollHeight;});
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
     }
@@ -234,9 +247,21 @@ async function orientAboard(page,info,screenshot,reopen){
     await control.click();
     await expect(control).not.toHaveAttribute('data-guide-control');
     await expect(page.locator('#view')).toBeVisible();
-    await expect(page.locator('.boat-tool-note')).toContainText('Tamsin');
+    const note=page.locator('.boat-tool-note').getByRole('region',{name:'Conversation',exact:true});
+    await expect(note).toContainText('Tamsin');
+    await expect(note.locator('.say-port')).toBeVisible();
     if(tab==='hero')await expect(page.locator('.boat-tool-note')).toContainText('Tap your level badge to open Character development and spend points. Once you learn a technique, equip it in one of four slots under Techniques.');
-    if(tab==='map'){await expect(page.locator('#view .boat-chart svg')).toBeVisible();await expect(page.locator('#view')).toContainText('not your explored land map');}
+    if(tab==='map'){
+      const mark=page.locator('#view [data-sketch-town]');
+      await expect(mark).toBeVisible();
+      expect(await mark.evaluate(el=>{
+        const x=el.cx.baseVal.value,y=el.cy.baseVal.value;
+        const land=el.ownerSVGElement.querySelector('[data-sketch-land]');
+        const pt=el.ownerSVGElement.createSVGPoint();pt.x=x;pt.y=y;
+        return [x,y,...Geography.towns[1],land.isPointInFill(pt)];
+      })).toEqual([987,2110,987,2110,true]);
+      await expect(page.locator('#view')).toContainText('not your explored land map');
+    }
     if(screenshot)await screenshot(page,info,'boat-'+tab);
     await page.locator('#view .pclose').click();
     if(reopen)await reopen(phase);
@@ -248,8 +273,10 @@ async function orientAboard(page,info,screenshot,reopen){
   if(reopen)await reopen('cargo');
   await page.locator('[data-a=boatmanifest]').click();
   await expect(page.locator('#onboard')).toBeHidden();
-  await page.getByRole('button',{name:'I can’t do it. Why do I feel so weak?'}).click();
-  await page.getByRole('button',{name:'Watch Tamsin'}).click();
+  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  await expect(page.locator('#say .say-port')).toBeVisible();
+  await cargoReply(page,'I can’t do it. Why do I feel so weak?');
+  await cargoReply(page,'Watch Tamsin');
   if(reopen){
     await page.locator('#enc [data-a=qleave]').click();
     await reopen('cargo');
@@ -258,13 +285,14 @@ async function orientAboard(page,info,screenshot,reopen){
   await expect(page.locator('#enc #sql')).toHaveAttribute('readonly','');
   await expect(page.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
   await page.locator('#enc #kb [data-fn=run]').click();
-  await expect(page.locator('#enc')).toContainText('The rope holds');
+  await expect(page.locator('#enc')).toBeHidden();
+  await expect(page.locator('#say')).toContainText('The rope pulls tight');
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
   await expect(page.locator('#onboard')).toBeHidden();
   for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){
-    await page.getByRole('button',{name:label,exact:true}).click();
+    await cargoReply(page,label);
   }
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
 
 }
-module.exports={nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle};
+module.exports={nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};

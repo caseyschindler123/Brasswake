@@ -242,6 +242,110 @@ test('hosted practice uses the real contract grader and leaves the receipt until
   expect(errors).toEqual([]);
 });
 
+test('hosted practice shares a readable SQL workspace across phone rotation',async({page,baseURL},info)=>{
+  test.setTimeout(95000);
+  const touch=!!info.project.use.hasTouch;
+  const press=control=>touch?control.tap():control.click();
+  const sizes=touch?[[390,720],[844,390],[844,320]]:[[1280,800]];
+  await page.setViewportSize({width:sizes[0][0],height:sizes[0][1]});
+  await page.goto(url(baseURL,'?practice=contract&practice.job=read'));
+  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  const write=page.locator('#enc [data-a=qturn]');
+  const fill=page.getByRole('button',{name:'Fill incorrect'});
+  await expect(write.or(fill)).toBeVisible();
+  if(await write.isVisible())await press(write);
+  const editor=page.getByRole('textbox',{name:'Your query'});
+  const run=page.locator('#enc #kb [data-fn=run]');
+  const tables=page.getByRole('button',{name:'Tables',exact:true});
+  const exit=page.getByRole('button',{name:'Exit to title'});
+  const question=page.locator('#enc .battle-question');
+  const prompt=question.locator('.ask');
+  const visibleHeight=locator=>locator.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),viewport=window.visualViewport;
+    let top=Math.max(rect.top,viewport.offsetTop), bottom=Math.min(rect.bottom,viewport.offsetTop+viewport.height);
+    for(let parent=el.parentElement;parent;parent=parent.parentElement){
+      if(getComputedStyle(parent).overflowY==='visible')continue;
+      const clip=parent.getBoundingClientRect();
+      top=Math.max(top,clip.top);bottom=Math.min(bottom,clip.bottom);
+    }
+    return Math.max(0,Math.round(bottom-top));
+  });
+  await press(fill);
+  await expect(editor).toHaveValue(/SELECT /);
+  const draft=await editor.inputValue();
+  await press(tables);
+  const reference=page.getByRole('region',{name:'Tables and columns'});
+  await expect(reference).toBeVisible();
+  const table=reference.locator('.battle-table-entry > [data-schema-table]').first();
+  if(!await table.evaluate(el=>el.open))await press(table.locator(':scope > summary'));
+  const rows=table.locator('[data-schema-preview]');
+  if(!await rows.evaluate(el=>el.open))await press(rows.locator('summary'));
+  await expect(rows.locator('tbody tr').first()).toBeVisible();
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    await expect(editor).toHaveValue(draft);
+    await expect(run).toBeInViewport({ratio:1});
+    await expect(exit).toBeInViewport({ratio:1});
+    const metrics=await page.locator('#enc').evaluate(panel=>Object.fromEntries(
+      ['.battle-question','.qbox','.battle-table-browser','.practice-sql','.battle-query-controls'].map(selector=>{
+        const el=panel.querySelector(selector),r=el.getBoundingClientRect();
+        return [selector,{y:r.y,height:r.height,scrollHeight:el.scrollHeight}];
+      })));
+    await info.attach(`workspace-${width}x${height}`,{body:JSON.stringify(metrics),contentType:'application/json'});
+    await screenshot(page,info,`practice-sql-${width}x${height}`);
+    const last=rows.locator('tbody tr:last-child td').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect.soft(last).toBeInViewport({ratio:.95});
+    expect.soft(await visibleHeight(editor),`Editor at ${width}×${height}`).toBeGreaterThanOrEqual(42);
+    expect.soft(await visibleHeight(prompt),`Prompt text at ${width}×${height}`).toBeGreaterThanOrEqual(16);
+  }
+  if(touch){
+    await page.setViewportSize({width:390,height:720});
+    await press(page.locator('#enc [data-fn=sys]'));
+    await expect(editor).toBeFocused();
+    await editor.press('End');
+    await editor.pressSequentially(' -- draft');
+    const nativeDraft=await editor.inputValue();
+    expect(nativeDraft).toBe(draft+' -- draft');
+    await editor.press('ArrowLeft');
+    const caret=await editor.evaluate(el=>el.selectionStart);
+    for(const [width,height,visible,top] of [[390,720,265,0],[844,390,138,17]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(({visible,top})=>{
+        Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
+        Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:top});
+        visualViewport.dispatchEvent(new Event('resize'));
+      },{visible,top});
+      await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+      const heights=await Promise.all([question,editor,tables,run,fill,exit].map(visibleHeight));
+      expect.soft(Math.min(...heights),`Prompt, editor, Tables, Run, Fill and Exit at ${width}×${height}: ${heights}`).toBeGreaterThanOrEqual(24);
+      expect.soft(await visibleHeight(prompt),`Prompt text with phone keyboard at ${width}×${height}`).toBeGreaterThanOrEqual(16);
+      await info.attach(`native-workspace-${width}x${height}`,{body:JSON.stringify({heights,prompt:await visibleHeight(prompt)}),contentType:'application/json'});
+      await screenshot(page,info,`practice-native-${width}x${height}`);
+      await press(page.getByRole('button',{name:'Help',exact:true}));
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveValue(nativeDraft);
+      expect(await editor.evaluate(el=>el.selectionStart)).toBe(caret);
+      await expect(page.locator('#enc #sqlhl .caret')).toBeInViewport({ratio:.95});
+    }
+  }
+  await press(run);
+  if(touch){
+    await page.evaluate(()=>{
+      delete visualViewport.height;
+      delete visualViewport.offsetTop;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
+  }
+  const grade=page.locator('#q-out .practice-grade-result');
+  await expect(grade).toHaveText('Wrong SQL');
+  await grade.scrollIntoViewIfNeeded();
+  await expect(grade).toBeInViewport({ratio:.95});
+  await press(exit);
+  await expect(page.locator('#title [data-a=practicemenu]')).toBeVisible({timeout:45000});
+});
+
 test('hosted practice opens the ropewalk form with a physical direction',async({page,baseURL})=>{
   const errors=pageErrors(page);
   await page.goto(url(baseURL,'?practice=dungeon&practice.job=docket'));

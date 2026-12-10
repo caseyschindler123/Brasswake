@@ -1,3 +1,4 @@
+const {cargoReply}=require('./intro-helper');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 require('./learning');
@@ -100,6 +101,8 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>Scene.enterHall(1));
   await f.evaluate(()=>{__bw.S.pages={};__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
   await expect(f.locator('#sql')).toHaveCount(0);
+  await expect(f.locator('#say .say-name')).toContainText('Odalys Brine');
+  await speech(f,'#say [data-a=intropractice]');
   await f.locator('[data-a=practicepage]').click();
   await readFirstSql(f);
   await expect(f.locator('#sql')).toHaveValue('');
@@ -112,6 +115,8 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
   await f.locator('[data-a=playslot][data-i="0"]').click();
   await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+  await expect(f.locator('#say .say-name')).toContainText('Odalys Brine');
+  await speech(f,'#say [data-a=intropractice]');
   await expect(f.locator('#sql')).toHaveValue('SELECT mass FROM specimens');
   await query(f,'SELECT name FROM specimens');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
@@ -144,20 +149,22 @@ test('deck demonstration preserves progress and waits for acknowledgment',async(
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.seen['intro.cargo'];__bw.openCargoLesson(()=>window.cargoAcknowledged=true);return __bw.S.stats.q;});
-  await f.getByRole('button',{name:'I can’t do it. Why do I feel so weak?'}).click();
-  await f.getByRole('button',{name:'Watch Tamsin'}).click();
+  await cargoReply(f,'I can’t do it. Why do I feel so weak?');
+  await cargoReply(f,'Watch Tamsin');
   await expect(f.locator('#enc #sql')).toHaveAttribute('readonly','');
   await expect(f.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
   await f.locator('#enc #kb [data-fn=run]').click();
-  await expect(f.locator('#enc')).toContainText('The rope holds');
+  await expect(f.locator('#enc')).toBeHidden();
+  await expect(f.locator('#say')).toContainText('The rope pulls tight');
   expect(await f.evaluate(()=>__bw.S.seen['intro.cargo'])).toBeUndefined();
   expect(await f.evaluate(()=>__bw.S.stats.q)).toBe(before);
   await screenshot(page,info,'deck-rope-holds');
-  await f.locator('#enc [data-a=qleave]').click();
+  await f.getByRole('button',{name:'Close conversation'}).click();
   await f.evaluate(()=>__bw.openCargoLesson(()=>window.cargoAcknowledged=true));
-  await expect(f.locator('#enc')).toContainText('The rope holds');
+  await expect(f.locator('#enc')).toBeHidden();
+  await expect(f.locator('#say')).toContainText('The rope pulls tight');
   for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){
-    await f.getByRole('button',{name:label,exact:true}).click();
+    await cargoReply(f,label);
   }
   expect(await f.evaluate(()=>[__bw.S.seen['intro.cargo'],window.cargoAcknowledged])).toEqual([1,true]);
   expect(errors).toEqual([]);
@@ -260,13 +267,10 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
   await page.evaluate(()=>{__bw.S.prologue={...Prologue.fresh(),phase:'cargo',named:true};__bw.save();__bw.render();});
   const open=()=>page.getByRole('button',{name:'Help with the rope',exact:true}).click();
-  const next=async label=>{
-    const button=page.getByRole('button',{name:label,exact:true});
-    await expect(button).toBeInViewport({ratio:1});
-    await button.click();
-  };
+  const next=label=>cargoReply(page,label);
   await open();
-  await expect(page.locator('#enc')).toContainText('rope slides right back off the cleat');
+  await expect(page.locator('#say')).toContainText('rope slides right back off the cleat');
+  await expect(page.locator('#say .say-port')).toBeVisible();
   await screenshot(page,info,layout+'-deck-attempt');
   await next('I can’t do it. Why do I feel so weak?');
   await page.evaluate(()=>{
@@ -290,19 +294,24 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   expect(controls).toEqual(['SELECT','name','ret','FROM','specimens','run']);
   expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT name\n');
   await expect(run).toBeInViewport({ratio:1});
+  await expect(page.locator('#cargo-next')).toHaveText('Tap Run.');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await run.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).outlineStyle])).toEqual(['none','solid']);
   await screenshot(page,info,layout+'-deck-editor');
   await run.click();
-  await expect(page.locator('#enc')).toContainText('The rope holds');
-  await page.locator('#enc [data-a=qleave]').click();
+  await expect(page.locator('#enc')).toBeHidden();
+  await expect(page.locator('#say')).toContainText('The rope pulls tight');
+  await page.getByRole('button',{name:'Close conversation'}).click();
   await expect(page.locator('#onboard')).toBeVisible();
   await page.reload();
   await page.locator('[data-a=playslot]').first().click();
   await expect(page.locator('#onboard')).toBeVisible();
   await open();
-  await expect(page.locator('#enc')).toContainText('The rope holds');
+  await expect(page.locator('#enc')).toBeHidden();
+  await expect(page.locator('#say')).toContainText('The rope pulls tight');
   await next('What was that?');
   await next('That language. I didn’t understand any of it.');
-  await expect(page.locator('#enc')).toContainText('That was SQL.');
+  await expect(page.locator('#say')).toContainText('That was SQL.');
   await next('I’ve never seen it before in my life.');
   await screenshot(page,info,layout+'-deck-introduction');
   await next('Back to the deck');

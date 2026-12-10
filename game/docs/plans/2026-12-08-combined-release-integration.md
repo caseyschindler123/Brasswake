@@ -8,6 +8,8 @@ Casey delivered the **full approved rewritten script** to the SQL story chat on 
 
 ## Source inventory
 
+The [Eightfold first-play follow-up](2026-12-09-eightfold-first-play-follow-up.md) records the source intake and checks for the separately approved post-publication work.
+
 | Scope | State |
 | --- | --- |
 | Published base and Aldermoot casino | Fetched `origin/main` at `8dd738fbfa79995019d067e85037f03540470d3c`, with its verified game build previously recorded at `66fdd516`. Aldermoot poker and the Capital Open are already in this base. |

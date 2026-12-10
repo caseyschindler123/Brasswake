@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
 const { screenshot } = require('./flow');
-const { skipArrival } = require('./intro-helper');
+const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
 
 // Public save import prepares post-tutorial access and a nearby location.
 async function prepareTraveller(page, name, region, locate, {injured = false, shadows = false} = {}) {
@@ -25,9 +25,12 @@ async function prepareTraveller(page, name, region, locate, {injured = false, sh
   await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
   await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
   await page.locator('[data-a=doimport]').click({timeout:45000});
+  await waitForSavedCharacter(page);
   await page.locator('#view .pclose').click();
   if (await coach.isVisible()) await coach.click();
-  await page.waitForFunction(at => Scene.pos()?.every((v, i) => v === at[i]), at);
+  await page.waitForFunction(({ at, region }) =>
+    Scene.region() === region && Scene.pos()?.every((v, i) => v === at[i]), { at, region });
+  await expect(page.locator('#hud')).toContainText(name);
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
 }
 
@@ -88,6 +91,7 @@ async function barrowsRelease(page, info, { hosted = true } = {}) {
   }, {injured:true});
   const hp = page.locator('#hud [data-resource=hp] [role=meter]');
   const before = Number(await hp.getAttribute('aria-valuenow'));
+  expect(before).toBe(12);
   await page.locator('#combat-bar [data-id=supply]').tap();
   await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
   await expect(page.getByRole('button', {name:'Boost with SQL?'})).toBeVisible();

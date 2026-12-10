@@ -246,16 +246,13 @@
       {kind:"f1_bench",x:bx,y:by,r:1,solid:1,measuredBox:[bx,by,2,1]});
     for(let x=bx;x<=bx+1;x++)m.solid[by*m.w+x]=1;
     for(const {b,staff} of assignments)measuredStaff(m,b,staff,measuredProtected(m,b));
-    // Odalys meets townsfolk on Quay Street, near the guildhall.
     const odalys=m.ents.find(e=>e.r===1&&e.kind==='npc'&&e.i===0);
-    const quay=[[312,930],[312,931],[313,930]].map(p=>tile(...p)).find(([x,y])=>{
-      const i=y*m.w+x;
-      return m.townPublic[i]&&!m.solid[i]&&!m.occ.has(i)&&!m.landmarkCells.has(i);
-    });
-    if(odalys&&quay){
-      measuredSiting(m,odalys,quay);
-      odalys.outdoorOdalys=true;
-      m.keep[quay[1]*m.w+quay[0]]=1;
+    const dojo=assignments.find(({b})=>b.slot==='dojo')?.b;
+    if(odalys&&dojo){
+      const at=measuredSeat(m,dojo,[6,3],measuredProtected(m,dojo));
+      if(!at)throw Error('No reachable position for Odalys in '+dojo.name);
+      measuredSiting(m,odalys,at);
+      Object.assign(odalys,{kind:'odalys',sub:'First Circle master',venueId:dojo.plan.id,wander:0});
     }
     // The seeded population remains intact. Move overlapping outdoor actors onto the nearest public street.
     for(const e of m.ents){

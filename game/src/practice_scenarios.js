@@ -515,7 +515,7 @@ const PracticeScenarios = (() => {
         return pony(ctx);
       case 'fish-mastery':
         act('tab',{t:'bag'});
-        return act('farmbag');
+        return act('farmgood',{k:'specimen:fungus-wavy-cap'});
       case 'combat': {
         if(opponent==='examiner')return kind(ctx,'boss',{r:actor.region});
         const [bounty,r]=creatures[opponent];

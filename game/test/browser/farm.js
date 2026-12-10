@@ -18,12 +18,13 @@ async function startTameQuery(page,food){
     await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   await expect(editor).toBeVisible();
 }
-async function boot(page,{download=false,level=1,skills,supportSkills,farm}={}){
+async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmGoods}={}){
   const a=fixtureAccount(), w=a.worlds[0];
   w.cur=w.main=0;
   if(farm)w.farm=farm;
   const farmer={path:'crafter',look:6,hp:50,seen:{hero:1,shop:1,bag:1}};
   w.slots[0]=fixtureCharacter({...farmer,uid:'farm-main',name:'Ada',gold:700},{level,skills});
+  if(farmGoods)w.slots[0].farmGoods=farmGoods;
   w.slots[1]=fixtureCharacter({...farmer,uid:'farm-support',name:'Rowan',gold:0},{skills:supportSkills});
   await page.addInitScript(a=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(a));
@@ -281,6 +282,95 @@ test('field guides · the dedicated Tallyport bookseller can be opened from the 
   await screenshot(page,info,'tallyport-field-bookseller');
 });
 
+test('bag · carried field goods appear once and update after use',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  const farm=Farm.create();
+  farm.books.plants=true;
+  farm.gold=6;
+  await boot(page,{farm,farmGoods:{'seed:oats':12,'crop:oats':2,'specimen:fish-three-spined-stickleback':1,
+    'crop:carrot':0,'specimen:obsolete':3}});
+  const weapon=await page.evaluate(()=>{
+    const item=__bw.makeItem('common',1,'weapon','swords',{source:'starter'});
+    __bw.S.inv.push(item);
+    __bw.save();
+    return item.id;
+  });
+  const bag=page.locator('#view');
+  const items=bag.getByRole('region',{name:'Other items'});
+  const fieldGoods=items.locator('button.cell[data-a=farmgood]');
+  const seeds=items.locator('button.cell[data-a=farmgood][data-k="seed:oats"]');
+  const oat=items.locator('button.cell[data-a=farmgood][data-k="crop:oats"]');
+  const press=control=>info.project.use.isMobile?control.tap():control.click();
+  const openBag=()=>page.getByRole('button',{name:'Bag',exact:true}).click();
+  const closeBag=()=>bag.getByRole('button',{name:'Close',exact:true}).click();
+  const seedDetails=async(orientation)=>{
+    await press(seeds);
+    await expect(open(page).getByRole('heading',{name:'Oat Seeds'})).toBeVisible();
+    await expect(open(page)).toContainText('12 in bag');
+    await expect(open(page).locator('[data-item-weight]')).toContainText('total');
+    await screenshot(page,info,'oat-seed-details-'+orientation);
+    await menu(page);
+  };
+  await openBag();
+  const gearCapacity=bag.locator('.bag-heading .cap2');
+  await expect(gearCapacity).toHaveText('Gear, trophies & advancement · 1 / 60');
+  await expect(bag.getByRole('button',{name:'Farm goods',exact:true})).toHaveCount(0);
+  await expect(bag.getByRole('button',{name:'Dock Cat · free',exact:true})).toHaveCount(0);
+  await expect(bag.locator(`button.cell[data-a=item][data-id="${weapon}"]`)).toBeVisible();
+  await expect(fieldGoods).toHaveCount(3);
+  await expect(seeds).toHaveAccessibleName('Oat Seeds, 12');
+  await expect(items.getByRole('button',{name:'Three-spined Stickleback, 1'})).toBeVisible();
+  await expect(oat).toHaveAccessibleName('Oat bundle, 2');
+  await items.scrollIntoViewIfNeeded();
+  await screenshot(page,info,'bag-field-goods');
+  await seedDetails(info.project.use.isMobile?'landscape':'desktop');
+  if(info.project.use.isMobile){
+    await page.setViewportSize({width:390,height:720});
+    await items.scrollIntoViewIfNeeded();
+    expect(await items.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(390);
+    await screenshot(page,info,'bag-field-goods-390x720');
+    await seedDetails('portrait');
+  }
+  await expect(bag.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
+  await press(items.getByRole('button',{name:'Herbalist’s Atlas',exact:true}));
+  await click(page,'Read guide');
+  await expect(open(page).getByRole('heading',{name:'Herbalist’s Atlas'})).toBeVisible();
+  await expect(open(page).getByRole('button',{name:'Wavy Cap',exact:true})).toBeVisible();
+  await menu(page);
+  await closeBag();
+  await approach(page,'farmmarket',1);
+  await click(page,'Buy oat seed · 3 gold');
+  await expect.poll(async()=>(await state(page)).gold).toBe(3);
+  await menu(page);
+  await openBag();
+  await expect(seeds).toHaveCount(1);
+  await expect(seeds).toHaveAccessibleName('Oat Seeds, 13');
+  await expect(gearCapacity).toHaveText('Gear, trophies & advancement · 1 / 60');
+  await press(items.getByRole('button',{name:'Three-spined Stickleback, 1'}));
+  await click(page,'Set bait');
+  expect(await page.evaluate(()=>__bw.S.ecologyBait)).toBe('fish-three-spined-stickleback');
+  await menu(page);
+  await press(oat);
+  await click(page,'Eat');
+  await expect(open(page)).toContainText('1 in bag');
+  await expect(oat).toHaveAccessibleName('Oat bundle, 1');
+  await click(page,'Eat');
+  await expect(open(page)).toBeHidden();
+  await expect(oat).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await waitForSavedCharacter(page);
+  await openBag();
+  await expect(fieldGoods).toHaveCount(2);
+  await expect(seeds).toHaveAccessibleName('Oat Seeds, 13');
+  expect(await page.evaluate(()=>__bw.S.farmGoods)).toEqual({
+    'seed:oats':13,'specimen:fish-three-spined-stickleback':1,
+  });
+  expect(errors).toEqual([]);
+});
+
 test('field guides · free cat report becomes a personal sighting',async({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);
@@ -289,6 +379,11 @@ test('field guides · free cat report becomes a personal sighting',async({page},
   farm.draws.a11={next:Farm.day,misses:0};
   await boot(page,{farm});
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  const bag=page.locator('#view');
+  await expect(bag.getByRole('button',{name:'Dock Cat · free',exact:true})).toHaveCount(0);
+  await expect(bag.locator('[data-a=farmgood]')).toHaveCount(0);
+  await bag.getByRole('button',{name:'Close',exact:true}).click();
   await approach(page,'farmmarket',1);
   await click(page,'Bookseller');
   await click(page,'Ask for a field report');
@@ -309,6 +404,7 @@ test('field guides · free cat report becomes a personal sighting',async({page},
   await expect(open(page).getByText('Personally confirmed · 1')).toBeVisible();
   await expect(open(page).locator('.field-heat')).toHaveText('1');
   expect((await state(page)).books.creatures).toBeUndefined();
+  expect(Object.values((await state(page)).stable.animals).some(animal=>animal.species==='a11')).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -419,7 +515,13 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await expect(open(page)).toBeHidden();
   await submit(page);
   await page.locator('#enc [data-a=qleave]').last().click();
-  expect(await page.evaluate(()=>__bw.S.farmGoods['seed:clover'])).toBeGreaterThan(0);
+  const seedCount=await page.evaluate(()=>__bw.S.farmGoods['seed:clover']);
+  expect(seedCount).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  const bag=page.locator('#view');
+  await expect(bag.locator('.bag-items button.cell[data-a=farmgood][data-k="seed:clover"]'))
+    .toHaveAccessibleName('Dusk clover seeds, '+seedCount);
+  await bag.getByRole('button',{name:'Close',exact:true}).click();
   await grow(page,plot.tile,'Dusk clover',18);
   await page.evaluate(()=>{
     const {world}=Scene.debug(), market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');

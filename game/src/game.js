@@ -822,7 +822,7 @@
   async function fillPracticeSql(grade, button) {
     const context = KB.fillPractice;
     const row = button.closest('.practice-sql');
-    const input = row?.parentElement.querySelector('#sql');
+    const input = row?.closest('.qp')?.querySelector('#sql');
     if (!context || !input || input.disabled || input.readOnly || button.closest('[inert]')) return;
     const output = row.querySelector('output');
     const draft = input.value;
@@ -985,7 +985,9 @@
     el.className = 'kb' + (KB.sys ? ' sys' : '');
     const keys = letters + `<div class="row last">${battle || KB.sys ? '' : `<button type="button" class="k fn" data-fn="sym">${KB.sym ? 'abc' : '123'}</button>`}<button type="button" class="k fn" data-fn="sys" aria-label="Switch between the game keyboard and the phone keyboard">${KB.sys ? 'game keys' : '⌨'}</button>${battle || KB.sys || KB.sym ? '' : commonSymbols.map(([k])=>key(k,'ksy')).join('')}${KB.sys ? del : key(' ', 'sp', 'space')}<button type="button" class="k fn ret" data-fn="ret" aria-label="New line">⏎</button>${battle ? '<button type="button" class="k fn" data-fn="fmt">Format</button>' : run}</div>`;
     const symbolRail = !battle || KB.sys ? '' : `<div class="battle-query-symbols" role="group" aria-label="SQL symbols">${commonSymbols.map(([symbol,name])=>key(symbol,'',null,name)).join('')}<button type="button" class="k symbol-toggle" data-fn="sym">${KB.sym?'Letters':'Symbols'}</button></div>`;
-    el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run">${run}${action}</div></div>` : bar + keys;
+    const practice = battle ? el.closest('.qp').querySelector('.practice-sql') : null;
+    el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run"><div class="battle-query-submit">${run}${action}</div></div></div>` : bar + keys;
+    if (practice) el.querySelector('.battle-query-run').append(practice);
     if (battle && KB.list === 'tables') el.querySelector('.battle-table-browser').scrollTop = schemaScroll;
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
@@ -1062,12 +1064,12 @@
   document.addEventListener('pointerup', e => { if (!LT) return; const it = LT.it; LT = null; it.classList.add('dn'); setTimeout(() => it.classList.remove('dn'), 120); kbPress(it); }, true);
   document.addEventListener('pointercancel', () => { LT = null; }, true);
   document.addEventListener('pointerdown', e => {
-    // Keep a reference tap from dismissing the phone keyboard and moving its
-    // target before the click is delivered. Leave table text selectable.
+    // Keep reference and example taps from dismissing the phone keyboard before
+    // the click is delivered. Leave table text selectable.
     if (e.pointerType === 'touch' && KB.sys && document.activeElement?.id === 'sql' &&
-        e.target.closest?.('.battle-query-reference :is(button,summary)')) e.preventDefault();
+        e.target.closest?.('.battle-query-reference :is(button,summary), .practice-sql button')) e.preventDefault();
   }, true);
-  document.addEventListener('pointerdown', e => { const kb = e.target.closest && e.target.closest('#kb'); if (!kb || e.target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a]')) return; e.preventDefault(); if (e.target.closest('#klist')) return; const t0 = performance.now(), dt = t0 - (tapT || t0);
+  document.addEventListener('pointerdown', e => { const kb = e.target.closest && e.target.closest('#kb'); if (!kb || e.target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return; e.preventDefault(); if (e.target.closest('#klist')) return; const t0 = performance.now(), dt = t0 - (tapT || t0);
     const [k, why] = kbPick(kb, e.clientX, e.clientY, e.target); if (S && S.klog) kbLog(k, why, dt); if (!k || k.disabled) return; tapT = t0; if (k.closest('.row') && !k.dataset.fn) kbLetterT = t0; k.classList.add('dn'); setTimeout(() => k.classList.remove('dn'), 110); kbPress(k); if (k.dataset.fn === 'del') { clearTimeout(kbRep); const again = () => { const b = $('#kb [data-fn="del"]'); if (!b) return; kbPress(b); kbRep = setTimeout(again, 70); }; kbRep = setTimeout(again, 380); } });
   document.addEventListener('click', e => {
     const key = e.detail === 0 && e.target.closest('.battle-query-editor #kb button:is([data-fn],[data-k],[data-ins])');
@@ -1155,6 +1157,17 @@
     }
     fitCreationName(vv);
     fitPanel();
+    if (editingSql && keyboardVisible && field.closest('.battle-query-editor')) {
+      // Resizing the workspace can clip the existing selection without scrolling the textarea.
+      const highlight = $('#sqlhl'), caret = highlight?.querySelector('.caret');
+      if (caret) {
+        const box = field.getBoundingClientRect(), cursor = caret.getBoundingClientRect();
+        const top = box.top + field.clientTop, bottom = top + field.clientHeight;
+        if (cursor.top < top) field.scrollTop += Math.floor(cursor.top - top);
+        else if (cursor.bottom > bottom) field.scrollTop += Math.ceil(cursor.bottom - bottom);
+        highlight.scrollTop = field.scrollTop;
+      }
+    }
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', settlePhoneViewport);
@@ -1551,7 +1564,9 @@
   function specialistMenu(r,id) {
     const sp=Learning.specialists(r).find(s=>s.id===id);if(!sp)return;
     const index=Learning.specialists(r).findIndex(s=>s.id===sp.id),name=Dojo.STUDENTS(r)[index].name;
-    sheet(`<p class="eyebrow">${esc(tName(r))} dojo · ${esc(name)}</p><h2>${esc(sp.title)}</h2><p>“${esc(Dojo.STUDENT_GREETING[r-1][index])}”</p>${sp.concepts.map(id=>`<section class="sec"><h3>${esc(concept(id)?.title||id)}${Learning.ready(learningState(),id)?' · ready':''}</h3><button class="btn sm quiet" data-a="learnconcept" data-id="${id}" data-r="${r}" data-spec="${sp.id}">Explain and try it</button></section>`).join('')}<button class="btn solid" data-a="learnpractice" data-r="${r}" data-spec="${sp.id}">Practice ${esc(sp.title)}</button><button class="btn quiet" data-a="learninghub" data-r="${r}">All specialists</button>${Scene.inHall()&&Scene.ents().filter(e=>e.spar).length===2?'<button class="btn quiet" data-a="djwatch">Watch a competitive bout</button>':''}`);
+    const speaker=Scene.find(e=>e.kind==='student'&&e.r===r&&e.i%3===index)||{name};
+    const greeting=conversationMarkup(speaker,{body:conversationPassage('“'+Dojo.STUDENT_GREETING[r-1][index]+'”')});
+    sheet(`<p class="eyebrow">${esc(tName(r))} dojo</p><h2>${esc(sp.title)}</h2>${greeting}${sp.concepts.map(id=>`<section class="sec"><h3>${esc(concept(id)?.title||id)}${Learning.ready(learningState(),id)?' · ready':''}</h3><button class="btn sm quiet" data-a="learnconcept" data-id="${id}" data-r="${r}" data-spec="${sp.id}">Explain and try it</button></section>`).join('')}<button class="btn solid" data-a="learnpractice" data-r="${r}" data-spec="${sp.id}">Practice ${esc(sp.title)}</button><button class="btn quiet" data-a="learninghub" data-r="${r}">All specialists</button>${Scene.inHall()&&Scene.ents().filter(e=>e.spar).length===2?'<button class="btn quiet" data-a="djwatch">Watch a competitive bout</button>':''}`);
   }
   function learningPractice(d={}) {
     if(F||DU||Q&&Q.kind!=='learning')return toast('Finish or leave the current activity before starting dojo practice.');
@@ -1699,7 +1714,7 @@
       names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
     el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'')+(Q.kind==='cargo'?' cargo-lesson':'')+(Q.guidedTechnique?' guided-technique':'');
     if(taming&&Q.step!=='turn')return drawTameScene(el);
-    if (Q.kind === 'cargo') return Q.step==='turn'?drawCargoEditor(el,head):drawDeckLesson(el,head);
+    if (Q.kind === 'cargo') return drawCargoEditor(el,head);
     if (Q.guidedTechnique) return drawGuidedTechnique(el, head);
     if (Q.step === 'dummy-choose') return drawLessonStep(el, head);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
@@ -1845,19 +1860,19 @@
   }
 
   const deckLines = {
-    pull: ['Help with the rope', 'You grab the rope and pull. Your arms shake, and the rope slides right back off the cleat.', 'I can’t do it. Why do I feel so weak?', 'comfort'],
-    comfort: ['Tamsin helps', '“Hey, don’t worry about it. You’ve had a rough few days. Here, let me help you.”', 'Watch Tamsin', 'turn'],
-    holds: ['The rope holds', 'The rope pulls tight around the cleat and stays there. “That’s holding tight. Thanks!”', 'What was that?', 'question'],
-    question: ['Tamsin', '“What was what?”', 'That language. I didn’t understand any of it.', 'answer'],
-    answer: ['Tamsin', '“That was SQL. You don’t know what SQL is?”', 'I’ve never seen it before in my life.', 'laugh'],
-    laugh: ['Tamsin', 'Tamsin laughs. “Sorry, I’m not laughing at you. I’ve just never met anyone who didn’t know it. SQL is the language everyone here uses. Honestly, nobody really knows why it works. It just does.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She’s a master of this stuff, and she’ll teach you everything you need to know.”', 'Back to the deck', 'done']
+    pull: ['You grab the rope and pull. Your arms shake, and the rope slides right back off the cleat.', 'I can’t do it. Why do I feel so weak?', 'comfort'],
+    comfort: ['“Hey, don’t worry about it. You’ve had a rough few days. Here, let me help you.”', 'Watch Tamsin', 'turn'],
+    holds: ['The rope pulls tight around the cleat and stays there. “That’s holding tight. Thanks!”', 'What was that?', 'question'],
+    question: ['“What was what?”', 'That language. I didn’t understand any of it.', 'answer'],
+    answer: ['“That was SQL. You don’t know what SQL is?”', 'I’ve never seen it before in my life.', 'laugh'],
+    laugh: ['Tamsin laughs. “Sorry, I’m not laughing at you. I’ve just never met anyone who didn’t know it. SQL is the language everyone here uses. Honestly, nobody really knows why it works. It just does.”\n\n“When we get to shore, I’ll introduce you to my friend Odalys. She’s a master of this stuff, and she’ll teach you everything you need to know.”', 'Back to the deck', 'done']
   };
 
-  function drawDeckLesson(el, head) {
-    const lesson = Q, [title, line, label, next] = deckLines[lesson.step];
-    el.innerHTML = head('Learn') + '<div class="q-body"><h2>'+esc(title)+'</h2>'+
-      FirstDay.dialogue(line).map(text=>'<p>'+esc(text)+'</p>').join('')+
-      '</div><footer class="q-foot"><button class="btn solid big" data-a="cargostep" data-step="'+next+'">'+esc(label)+'</button></footer>';
+  function drawDeckLesson(step) {
+    const [line, label, next] = deckLines[step];
+    if(boatActive())boatRender();
+    const tamsin=Scene.find(e=>e.shipPerson==='tamsin'||e.lessonRole==='tamsin');
+    dlg(tamsin,line,[{t:label,a:'cargostep',d:{step:next}}]);
   }
 
   const deckQuerySteps = [
@@ -1896,38 +1911,51 @@
     show(reduced?deckQuerySteps.length:0);
   }
 
+  let cargoLesson=null;
   function advanceCargo(step) {
-    if(Q?.kind!=='cargo'||deckLines[Q.step]?.[3]!==step)return;
+    if(cargoLesson?.owner!==S||SB?.opts[0]?.a!=='cargostep'||deckLines[S.seen['intro.deckBeat']]?.[2]!==step)return;
     if(step==='done')return acknowledgeCargo();
-    S.seen['intro.deckBeat']=Q.step=step;
-    save();drawQ();
+    S.seen['intro.deckBeat']=step;
+    save();
+    if(step==='turn')openCargoEditor();
+    else drawDeckLesson(step);
+  }
+
+  function openCargoEditor() {
+    $('#onboard').hidden=true;
+    openQ({kind:'cargo',r:1,step:'turn',title:'Help with the rope',
+      task:{...FirstDay.deckTask,sql:deckQuery,referenceCommands:['SELECT','FROM'],learningPrepared:true}});
   }
 
   function openCargoLesson(onComplete) {
     if(S.seen['intro.cargo'])return onComplete?.();
     if(!ready||Q)return;
-    $('#onboard').hidden=true;
+    cargoLesson={owner:S,onComplete};
     const saved=S.seen['intro.deckBeat'];
     const step=Object.hasOwn(deckLines,saved)||saved==='turn'?saved:S.seen['intro.cargoResult']?'holds':'pull';
-    openQ({kind:'cargo',r:1,step,title:'Help with the rope',onComplete,
-      task:{...FirstDay.deckTask,sql:deckQuery,referenceCommands:['SELECT','FROM'],learningPrepared:true}});
+    S.seen['intro.deckBeat']=step;
+    if(step==='turn')openCargoEditor();
+    else drawDeckLesson(step);
   }
 
   function runCargoLesson() {
-    if(!Q.demoReady)return;
+    if(!Q.demoReady||cargoLesson?.owner!==S)return;
     Engine.readTask(Q.task,Q.task.sql);
-    S.seen['intro.deckBeat']=Q.step='holds';
-    save();drawQ();
+    S.seen['intro.deckBeat']='holds';
+    save();
+    closeQ(false);
+    drawDeckLesson('holds');
   }
 
   function acknowledgeCargo() {
-    const onComplete=Q.onComplete;
+    const {onComplete}=cargoLesson;
+    cargoLesson=null;
     S.seen['intro.cargo']=1;
     delete S.seen['intro.deckBeat'];
     delete S.seen['intro.cargoDraft'];
     delete S.seen['intro.cargoResult'];
     save();
-    closeQ(false);
+    closeSay();
     if(onComplete)onComplete();
     else render();
   }
@@ -1942,7 +1970,7 @@
   }
 
   function introAfter() {
-    const o = Scene.find(e=>e.kind==='odalys') || Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
+    const o = Scene.find(e=>e.kind==='odalys');
     if (!o) return;
     CE=o; dlg(o, '“Hello again. Would you like to practice? There’s always room on the mat.”',
       [{t:'Practice on the dummy',a:'intropractice'},{t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Meet the SQL specialists',a:'learninghub',d:{r:1}}]);
@@ -2800,6 +2828,9 @@
     sheet(`${ART ? '<img class="title-art" alt="" src="art/t/J03.jpg">' : ''}<p class="eyebrow">The Trials are won</p><h2>Tallyport’s champion</h2><p class="story">The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.</p><p class="story">Tallyport has a voice on the council again. The harbor tower is still open if you want to follow Ilva’s travels.</p><p>${jr >= 8 ? 'You have all eight pages of Ilva’s journal.' : `You have found ${jr} of the 8 pages of Ilva’s journal. The rest are still out along the road.`}</p><p>You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.</p><div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Skills at Grandmaster</span><span>${gm} of ${RPG.length}</span><span>Named rares found</span><span>${cx} of ${UNIQUES.length}</span></div><p class="cap2">The world stays open.</p><div class="row end"><button class="btn solid" data-a="closesheet">Carry on</button></div>`);
   }
   const examinerArt = {boss1:'examiners/varrick-stone', boss8:'examiners/the-council'};
+  function conversationPassage(text,{narration=false}={}) {
+    return `<p class="say-text${narration?' conversation-narration':''}">${esc(text)}</p>`;
+  }
   function bossCard(e) {
     if(sponsorshipSource(e)==='varrick')return sponsorshipOffer(e);
     const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, denied = bossAccess(e);
@@ -2810,10 +2841,18 @@
     const refusal=t===8&&denied?(trialMarkCount()<7?
       '“I’m sorry, the council can only examine a candidate who has the other seven marks. You have '+trialMarkCount()+'.'+'”':
       '“You have all seven marks. The council also needs a ranked win at the Aldermoot dojo before it can examine you. Oswin Gale runs it.”'):denied;
-    const illustration = ART && examinerArt[b.id];
-    const pt = illustration ? paintedSpeaker(illustration,'card-port') : portraitHTML(e,'card-port');
+    const portraitClasses = 'say-port art face card-port';
+    const speaker = {...e,name:b.name,sub:b.epithet};
+    const portrait = speakerPortrait(speaker,portraitClasses)||portraitHTML(e,portraitClasses);
+    const brief = (!denied||t<8)?intro.map(line=>conversationPassage(line,{narration:!line.startsWith('“')})).join(''):'';
+    const conditions = `<p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>`;
+    const restriction = denied ? (t===8 ? conversationPassage(refusal) : `<p class="cap2">${esc(refusal)}</p>`) : '';
+    const entry = `<div class="conversation-replies">${t===6&&S.boss[6]?'<button class="btn quiet" data-a="lichsentinel">Ask about the vault keeper</button>':''}<button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${denied ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div>`;
+    const conversation = conversationMarkup(speaker,{heading:'h1',portrait,bodyId:'examiner-briefing',
+      body:brief+conditions+restriction,footer:entry});
     closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
-    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1>${(!denied||t<8)?intro.map(paragraph=>`<p class="story">${esc(paragraph)}</p>`).join(''):''}<p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${denied ? `<p class="cap2">${esc(refusal)}</p>` : ''}<div class="row end">${t===6&&S.boss[6]?'<button class="btn quiet" data-a="lichsentinel">Ask about the vault keeper</button>':''}<button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${denied ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
+    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="examiner-conversation">${conversation}</div>`;
+    $('#examiner-briefing')?.focus({preventScroll:true});
   }
   const closeCard = () => { $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; };
 
@@ -3056,7 +3095,10 @@
     (v.querySelector('.battle-question') || v).scrollTop=keep;
     if(boatActive()){
       const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your Bag shows what you’re wearing. Tap any item for details. Gold stays here in the Bag.',hero:'Tap your level badge to open Character development and spend points. Once you learn a technique, equip it in one of four slots under Techniques.',ledger:S.seen['intro.cargo']?'Try queries in the Sandbox or return to an explanation under Lessons.':'That book’s yours too. You can keep notes in it.'}[tab];
-      if(note)v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin</b><p>${esc(note)}</p></aside>`);
+      if(note){
+        const reader=conversationMarkup(Scene.find(e=>e.shipPerson==='tamsin'),{body:`<p class="say-text">${esc(note)}</p>`});
+        v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note">${reader}</aside>`);
+      }
       unCoach();
     }else if(tab==='map'&&DG)unCoach();else coach({ map: 'map', ledger: 'ledger' }[tab]); if (S.gn && S.gn === tab) { S.gn = 0; save(); renderNav(); }
   }
@@ -3424,8 +3466,12 @@
       const nameField=p.phase==='name'&&!knownName?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
       const options=p.phase==='decktalk'&&!deckReply?
         [{t:'Better. Thank you for pulling me out.',a:'boatfeeling',d:{feeling:'better'}},{t:'Still a bit shaky.',a:'boatfeeling',d:{feeling:'shaky'}}].map(optHTML).join(''):optHTML(response);
-      const content=`<div class="boat-content">${paragraphs}${instruction}</div>${error?`<p class="boat-error" role="alert">${esc(error)}</p>`:''}<div class="opts boat-actions">${nameField}${options}</div><footer class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></footer>`;
-      panel.innerHTML=speechFrame(Scene.find(e=>e.shipPerson==='tamsin'),content);
+      const notice=error?`<p class="boat-error" role="alert">${esc(error)}</p>`:'';
+      panel.innerHTML=conversationMarkup(Scene.find(e=>e.shipPerson==='tamsin'),{
+        bodyId:'boat-dialogue-text',
+        body:paragraphs+instruction,
+        footer:`<footer class="boat-replies">${notice}<div class="opts boat-actions">${nameField}${options}</div><div class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></div></footer>`
+      });
     }else{
       panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${paragraphs}${instruction}</div>${free?'':'<div class="boat-actions"><button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button></div>'}`;
     }
@@ -3505,11 +3551,24 @@
     if(boatActive())return `<section class="place"><p class="eyebrow">Tamsin's sketch</p><h1>Your map</h1></section>${boatChart(true)}<p>The Marigold is approaching Tallyport. This is a rough coastal sketch, not your explored land map. Once ashore, walking records nearby terrain and discovered places. Surveys add detail; travel rights are earned separately.</p><p class="cap2">Legend: brass dot · Tallyport; white boat · the Marigold; dashed line · our approach. The unmarked coast is yours to explore.</p>`;
     return CMap.map() + `<button class="btn sm quiet" data-a="sketch">Tamsin's sketch</button>` + '<p class="cap2">The white dot marks you. Tap a place on the map or in the directory to set a waypoint.</p>' + jobs + homes;
   }
-  let sketchCache = '';
+  let sketchCache='';
   function boatChart(zoom = false) {
-    if(!sketchCache){const paths=[];for(let y=720;y<=1120;y+=4){let start=-1;for(let x=120;x<=744;x+=4){const land=x<744&&Geography.land(x,y);if(land&&start<0)start=x;if(!land&&start>=0){paths.push(`M${start},${y}h${x-start}v4H${start}z`);start=-1;}}}sketchCache=paths.join('');}
-    const sketch=`<svg viewBox="120 720 620 400" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="120" y="720" width="620" height="400" fill="#d9cfaa"/><path d="${sketchCache}" fill="#b4a275"/><path d="M205 1000 Q230 950 320 930" fill="none" stroke="#5c7580" stroke-width="3" stroke-dasharray="8 7"/><path d="M196 1005l9-24 9 24z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle cx="320" cy="930" r="6" fill="#8f5b13"/><text x="332" y="920" fill="#352e20" font-size="20">Tallyport</text><text x="150" y="1040" fill="#354e5c" font-size="18">Marigold</text><text x="400" y="810" fill="#645c43" font-size="18">Uncharted inland</text><text x="155" y="755" fill="#4b5d66" font-size="16">N ↑</text></svg>`;
-    return `<figure class="boat-chart">${zoom?CMap.zoomChart(sketch,620,400,'sketch','cmap-region cmap-sketch'):sketch}<figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
+    const [townX,townY]=Geography.towns[1], [shipX,shipY]=Geography.fromTownSurvey(1,210,1000);
+    const width=420,height=260,left=townX-205,top=townY-120;
+    if(!sketchCache){
+      const paths=[];
+      for(let y=top;y<top+height;y+=4){
+        let start=null;
+        for(let x=left;x<=left+width;x+=4){
+          const land=x<left+width&&Geography.land(x,y);
+          if(land&&start===null)start=x;
+          if(!land&&start!==null){paths.push(`M${start},${y}h${x-start}v4H${start}z`);start=null;}
+        }
+      }
+      sketchCache=paths.join('');
+    }
+    const sketch=`<svg viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#d6dfd8"/><path data-sketch-land d="${sketchCache}" fill="#b4a275"/><path d="M${shipX} ${shipY} Q${shipX+20} ${townY+4} ${townX} ${townY}" fill="none" stroke="#5c7580" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M${shipX-8} ${shipY+5}l8-17 8 17z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle data-sketch-town cx="${townX}" cy="${townY}" r="5" fill="#8f5b13"/><text x="${townX+10}" y="${townY-8}" fill="#352e20" font-size="17">Tallyport</text><text x="${shipX-33}" y="${shipY+24}" fill="#354e5c" font-size="16">Marigold</text><text x="${left+14}" y="${top+22}" fill="#4b5d66" font-size="15">N ↑</text></svg>`;
+    return `<figure class="boat-chart">${zoom?CMap.zoomChart(sketch,width,height,'sketch','cmap-region cmap-sketch'):sketch}<figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
   }
 
   /* World conversations keep their reading position as the speaker changes. */
@@ -3518,17 +3577,16 @@
   const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe','reidactor']);
   function speakerPortrait(e, className = 'say-port art face') {
     if (!ART || !e) return '';
-    if (e.kind === 'reidactor' && e.lessonRole === 'reid' && e.name === 'Reid Wagner') return portraitHTML(e, className);
+    const examiner = (e.kind==='boss'&&BOSSES[e.r-1]) || BOSSES.find(b=>b.name===e.name);
+    const illustration = examinerArt[examiner?.id];
+    if (illustration) return paintedSpeaker(illustration, className);
+    if (illustratedSpeakers.has(e.name)) return portraitHTML(e, className);
     const crew = e.kind === 'guide' || e.lessonRole==='tamsin' || e.shipPerson === 'tamsin' || e.shipPerson === 'captain';
     if (!crew && (!e.pt || (e.kind && !authoredSpeakers.has(e.kind)))) return '';
     return portraitHTML(e, className);
   }
   function paintedSpeaker(id,className) {
     return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
-  }
-  function speechFrame(e,body,more='') {
-    const portrait=speakerPortrait(e);
-    return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
   function conversationPage() {
     const text = SB.parts[SB.i], rest = text.slice(SB.start);
@@ -3558,12 +3616,14 @@
     $('#say-back').hidden = SB.history.length === 0;
     $('#say-next').hidden = false;
     $('#say-next').textContent = SB.last && !SB.opts.length ? 'Done' : 'Continue';
+    $('#say-body').scrollTop = 0;
+    updateConversationMore();
   }
   function fitConversation() {
     const pane = $('#say-page');
     const measure = $('#say-measure');
     const metrics = pane.clientWidth + '/' + getComputedStyle(measure).getPropertyValue('--reading-lines') + '/' + getComputedStyle(measure).font;
-    if (metrics === SB.metrics || !pane.clientWidth) return;
+    if (metrics === SB.metrics || !pane.clientWidth) return updateConversationMore();
     SB.metrics = metrics;
     const wasTyping = SB.typing;
     readConversationPage();
@@ -3580,9 +3640,44 @@
     nav.hidden = SB.opts.length <= perPage;
     $('#say-prev-replies').disabled = start === 0;
     $('#say-more-replies').disabled = start + perPage >= SB.opts.length;
+    updateConversationMore();
+  }
+  function conversationScrollRemaining() {
+    const body = $('#say-body');
+    return body.scrollHeight - body.clientHeight - body.scrollTop > 1;
+  }
+  function updateConversationMore() {
+    const body = $('#say-body'), more = $('#say-more');
+    if (!SB || !body) return;
+    const below = conversationScrollRemaining();
+    const paged = !SB.typing && SB.start + SB.page.length < SB.parts[SB.i].length;
+    more.hidden = !below && !paged;
+    const label = below ? 'Scroll for more' : 'More text below';
+    if (more.textContent !== label) more.textContent = label;
+    body.tabIndex = body.scrollHeight > body.clientHeight + 1 ? 0 : -1;
+  }
+  function moreConversation() {
+    const body = $('#say-body');
+    if (conversationScrollRemaining()) {
+      body.focus({preventScroll:true});
+      body.scrollTop += Math.max(24, body.clientHeight - 24);
+      return;
+    }
+    sayTap();
+    if ($('#say-more')?.hidden) {
+      const next = $('#say-next');
+      (next.hidden ? $('#say-opts button:not(:disabled)') : next)?.focus();
+    }
+  }
+  function conversationMarkup(speaker, {portrait = speakerPortrait(speaker), body, bodyId, heading, actions = '', footer = ''}) {
+    const tag = /^h[1-6]$/.test(heading) ? heading : 'b';
+    const name = speaker?.name ? `<div class="say-name"><${tag}>${esc(speaker.name)}</${tag}>${speaker.sub ? '<small>'+esc(speaker.sub)+'</small>' : ''}</div>` : '<span class="conversation-spacer" aria-hidden="true"></span>';
+    const header = speaker?.name || portrait || actions ? `<header class="conversation-head">${portrait}${name}${actions}</header>` : '';
+    const region = bodyId ? ` id="${esc(bodyId)}" role="region" aria-label="Conversation text" tabindex="0"` : '';
+    return `<section class="conversation-panel" aria-label="Conversation">${header}<div class="conversation-body"${region}>${body}</div>${footer}</section>`;
   }
   function dlg(e, line, opts, extra) {
-    if (SB) clearInterval(SB.timer);
+    if (SB) { clearInterval(SB.timer); SB.resize.disconnect(); }
     $('#sheet').hidden = true;
     opts = (opts || []).filter(Boolean);
     if (opts.length === 1 && opts[0].a === 'closesheet') opts = [];
@@ -3592,15 +3687,22 @@
     SB = {speaker:e, parts:parts.length ? parts : [''], i:0, start:0, opts, extra:extra || '', replies:0, history:[], timer:0};
     const panel = $('#say');
     panel.hidden = false;
-    const portrait = speakerPortrait(e);
-    panel.innerHTML = `<section class="conversation-panel" aria-label="Conversation"><header class="conversation-head">${portrait}<div class="say-name"><b>${esc(e?.name || '')}</b>${e?.sub ? '<small>'+esc(e.sub)+'</small>' : ''}</div><button id="say-back" data-a="sayback" aria-label="Previous passage">‹</button><button id="say-next" data-a="saynext">Continue</button><button class="conversation-close" data-a="saydismiss" aria-label="Close conversation">×</button></header>
-      <div class="conversation-body"><div id="say-page"><p class="say-text" id="say-text"></p><p class="say-text" id="say-measure" aria-hidden="true"></p></div><div id="say-extra"></div><div id="say-opts" class="opts"></div><div id="say-reply-nav" hidden><button id="say-prev-replies" data-a="sayreplies" data-step="-1">Previous replies</button><button id="say-more-replies" data-a="sayreplies" data-step="1">More replies</button></div></div></section>`;
+    panel.innerHTML = conversationMarkup(e, {
+      bodyId:'say-body',
+      actions:'<button id="say-back" data-a="sayback" aria-label="Previous passage">‹</button><button id="say-next" data-a="saynext">Continue</button><button class="conversation-close" data-a="saydismiss" aria-label="Close conversation">×</button>',
+      body:'<div id="say-page"><p class="say-text" id="say-text"></p><p class="say-text" id="say-measure" aria-hidden="true"></p></div><div id="say-extra"></div><div id="say-opts" class="opts"></div><div id="say-reply-nav" hidden><button id="say-prev-replies" data-a="sayreplies" data-step="-1">Previous replies</button><button id="say-more-replies" data-a="sayreplies" data-step="1">More replies</button></div>',
+      footer:'<button id="say-more" data-a="saymore" aria-controls="say-body" hidden></button>'
+    });
+    $('#say-body').addEventListener('scroll', updateConversationMore, {passive:true});
+    SB.resize = new ResizeObserver(updateConversationMore);
+    SB.resize.observe($('#say-body'));
     if (FAST()) SB.i = SB.parts.length - 1;
     sayType();
     fitPanel();
   }
   function sayType() {
     clearInterval(SB.timer);
+    SB.typing = !FAST();
     readConversationPage();
     if (FAST()) return sayStop();
     SB.n = 0; SB.typing = true;
@@ -3618,10 +3720,12 @@
     SB.done = SB.last;
     $('#say-next').hidden = SB.done && SB.opts.length > 0;
     if (SB.done) { $('#say-extra').innerHTML = SB.extra; showReplies(); }
+    updateConversationMore();
   }
   function sayTap() {
     if (!SB) return;
     if (SB.typing) return sayStop();
+    if (conversationScrollRemaining()) return moreConversation();
     if (SB.last) { if (!SB.opts.length) closeSay(); return; }
     SB.history.push([SB.i, SB.start]);
     SB.start += SB.page.length;
@@ -3634,7 +3738,7 @@
     readConversationPage();
     sayStop();
   }
-  function closeSay() { if (SB) clearInterval(SB.timer); SB = null; if (sceneUp && S && !gOn() && Scene.guideEnt()) Scene.guideOff(); const el = $('#say'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; fitPanel(); } }
+  function closeSay() { if (SB) { clearInterval(SB.timer); SB.resize.disconnect(); } SB = null; if (sceneUp && S && !gOn() && Scene.guideEnt()) Scene.guideOff(); const el = $('#say'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; fitPanel(); } }
   const bye = { t: 'Goodbye', a: 'closesheet' }, back = { t: 'Back', a: 'talk' };
   let ferryTicket = 0;
   function ferryOffer(e) {
@@ -3679,7 +3783,12 @@
     toast('Arrived at ' + region(S.region).name);
   }
   function circleMasterContact() {
-    return CE?.kind==='npc'&&CE.i===0&&sceneUp&&Scene.ents().includes(CE)&&Scene.farmReach(CE);
+    return CE?.i===0&&(CE.kind==='npc'||CE.kind==='odalys')&&sceneUp&&Scene.ents().includes(CE)&&Scene.farmReach(CE);
+  }
+  function circleReplies(e) {
+    return [{t:'Practice SQL',a:'circlelesson'},{t:'Where next?',a:'circleonward'},
+      {t:'Pages for sale',n:`${CIRCLE[e.r]} Circle`,a:'pages'},
+      e.r===1&&{t:'What is the Circle?',a:'circleorder'}];
   }
   function circleLesson() {
     if(!ready||!circleMasterContact()||F||Q||DU||staleDevice())return;
@@ -3756,7 +3865,7 @@
     if(!quest||townState(quest.r).phase!=='accepted'||!ready)return;
     const path=TownQuests.pathFor(quest,id);
     if(!path)return;
-    openQ({kind:'town-quest',r:quest.r,title:path.label,task:TownQuests.task(quest,path),quest,path,
+    openQ({kind:'town-quest',r:quest.r,title:path.label,task:TownQuests.task(quest,path),quest,path,speaker:CE,
       rating:townWorkRating(quest,path),owner:S,world:A.world});
   }
   function runTownWork(sql) {
@@ -3783,9 +3892,11 @@
     if(!success)TownQuests.advance(S,quest,'retry');
     save();
     renderHud();
+    const [narration,...replies]=success?path.success:path.retry;
     Q.result='<p class="rollline"><b class="g-'+result.grade+'">'+GRADE_N[result.grade]+'</b> query · '+chance+'% chance</p>'+
       '<h2 class="'+(success?'good':'bad')+'">'+(success?'Work done':'Try again')+'</h2>'+
-      (success?path.success:path.retry).map(paragraph=>'<p>'+esc(paragraph)+'</p>').join('')+
+      '<p>'+esc(narration)+'</p>'+
+      conversationMarkup(Q.speaker,{body:replies.map(line=>conversationPassage(line)).join('')})+
       '<p>'+(success?'Report back to '+esc(FOLK[quest.r-1][quest.giver][0])+'.':'Speak to '+esc(FOLK[quest.r-1][quest.worker][0])+' to retry or choose the other route.')+'</p>'+
       gainsHTML(skillGain?[skillGain]:[])+(result.ok?'':'<p>'+esc(result.msg||'Revise the query and try again.')+'</p>'+answerHTML(task));
     Q.step='result';
@@ -3808,10 +3919,8 @@
     return '<details class="lesson"><summary>Optional town quest · '+esc(quest.title)+'</summary><div class="lb"><p>'+esc(next)+'</p></div></details>';
   }
   const here = () => (CE && CE.r) || S.region;
-  function odalys(line) { const e = sceneUp && !Scene.inDungeon() && Scene.find(x => x.kind === 'npc' && x.i === 0 && x.r === 1); if (e) setTimeout(() => { if (!Q && !F && !SB) { CE = e; dlg(e, line, [bye]); } }, FAST() ? 0 : 350); }
-
   /* ---------- the guided first day. Tamsin, the deckhand who pulled you out, walks you round Tallyport one thing at a time. ---------- */
-  const T1 = () => Scene.towns()[1], SP = k => Scene.spots()[k], entAt = f => { const e = Scene.find(f); return e && [e.x, e.y]; }, odAt = () => entAt(x => x.kind === 'npc' && x.i === 0 && x.r === 1);
+  const T1 = () => Scene.towns()[1], SP = k => Scene.spots()[k], entAt = f => { const e = Scene.find(f); return e && [e.x, e.y]; };
   const nearest = f => { if (!sceneUp) return null; const p = Scene.pos(), m = Scene.debug().map; if (!p || !m) return null; let best = null, bd = 1e9; for (const e of m.ents) if (f(e) && !e.dying) { const d = Math.hypot(e.x - p[0], e.y - p[1]); if (d < bd) { bd = d; best = e; } } return best && [best.x, best.y]; };
   const off = (a, dx, dy) => a && [a[0] + dx, a[1] + dy];
   const GD = [
@@ -3863,7 +3972,7 @@
   function hallFill(r) {
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
     out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
-    if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), dojoEnt(Dojo.ODALYS, 'odalys', 6, 3, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
+    if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
     else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, spar: 1 }), dojoEnt(st[1], 'student', 6, 3, { i: 1, spar: 1 })); }
     out.push(dojoEnt(st[2], 'student', 9, 3, { i: 2 }));
     if (b && !b.out) { out.push(dojoEnt(Dojo.RIVAL, 'sorrel', 5, 5)); const tv = Dojo.TRAVEL[b.trav]; out.push(dojoEnt(tv, 'traveler', 3, 3, { i: b.trav })); }
@@ -5666,9 +5775,15 @@
     return owned(p.id) ? { ...base, meta: book.name, pill: 'in your book' } :
       { ...base, meta: book.name + ' · ' + book.what, price: p.price + ' gold', a: 'buypage', massRef:{store:'scr',key:p.id}, d: { id: p.id }, off: S.gold < p.price };
   });
-  function shopSheet(e, line, goods, extra) { const firstSale = gid()==='sell' && e.kind==='stallkeep' && e.r===1;
+  function shopSheet(e, line, goods, extra, {spoken=true}={}) { const firstSale = gid()==='sell' && e.kind==='stallkeep' && e.r===1;
     if (firstSale) unCoach('trade');
-    else if (e.kind!=='stablekeep') setTimeout(() => coach(goods?.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0); CE = e; sheet(`<div class="shop-head">${portraitHTML(e)}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p><ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`); }
+    else if (e.kind!=='stablekeep') setTimeout(() => coach(goods?.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0);
+    CE = e;
+    const opening = spoken
+      ? `<div class="merchant-conversation">${conversationMarkup(e,{heading:'h2',body:conversationPassage(line)})}</div>`
+      : `<div class="shop-head">${portraitHTML(e)}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p>`;
+    sheet(`${opening}<ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`);
+  }
   /* ---------- the bank: one account shared by every town's banker. Gold and up to 60 things kept there are safe when you die. ---------- */
   const BANK_SLOTS = 60;
   function bankSheet(e) { if (e) CE = e; S.bank = S.bank || { gold: 0, items: [] }; if(e&&gid()!=='bank')coach('bank'); const B = S.bank, worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id)), pt=portraitHTML(CE);
@@ -5691,8 +5806,26 @@
   const haveT = r => !!S.tabs?.[r];
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
   function storyCards(cards, done, flow) { STY = { cards, i: 0, done, flow }; storyDraw(); }
-  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=speakerPortrait({name:c.who,pt:c.pt && A?.story?.[c.pt]},'tt-pt');
-    showTitle(`<div class="tt-art"${bg}></div><div class="tt-box">${c.who ? `<p class="tt-who">${pt}<span>${esc(c.who)}</span></p>` : ''}<p class="tt-story">${esc(c.t)}</p>${c.opts ? c.opts.map((o,i) => `<button class="tt-btn" data-a="${o.a||'storyreply'}" data-i="${i}">${esc(o.t)}</button>`).join('') : `<button class="tt-btn" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`}</div>`); }
+  function storyDraw() {
+    const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData;
+    const bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0)
+      ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '';
+    const backdrop = `<div class="tt-art"${bg}></div>`;
+    const buttonClass = c.who ? 'btn solid' : 'tt-btn';
+    const replies = c.opts ? c.opts.map((o,i) => `<button class="${buttonClass}" data-a="${o.a||'storyreply'}" data-i="${i}">${esc(o.t)}</button>`).join('')
+      : `<button class="${buttonClass}" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`;
+    if (!c.who) {
+      showTitle(`${backdrop}<div class="tt-box"><p class="tt-story">${esc(c.t)}</p>${replies}</div>`);
+      $('#title button')?.focus({preventScroll:true});
+      return;
+    }
+    const speaker={name:c.who,pt:c.pt && A?.story?.[c.pt]};
+    const conversation=conversationMarkup(speaker,{portrait:speakerPortrait(speaker,'say-port art face tt-pt'),
+      bodyId:'story-conversation-text',body:`<p class="say-text tt-story">${esc(c.t)}</p>`,
+      footer:`<div class="conversation-replies">${replies}</div>`});
+    showTitle(`${backdrop}<div class="story-conversation">${conversation}</div>`,'story-dialogue');
+    $('#story-conversation-text')?.focus({preventScroll:true});
+  }
   function storyNext() { if (!STY || STY.cards[STY.i].opts) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; STY = null; hideTitle(); if (d) d(); }
   function storyReply(i) {
     const option = STY?.cards[STY.i].opts?.[i];
@@ -5918,7 +6051,7 @@
     if (!woodworkerAt(e)) return;
     shopSheet({...e,name:'Woodworker'}, 'Furnishings for your house.', HousingFurnishings.stock(e.r).map(row => ({
       ic:row.icon, name:row.name, price:row.price+' gold', massRef:{store:'houseGoods',key:row.key}, a:'buyhousegood', d:{id:row.key}, off:S.gold<row.price
-    })));
+    })), '', {spoken:false});
     CE = e;
   }
   function buyHouseGood(id) {
@@ -6224,11 +6357,6 @@
     myhome(e) { homeSheet(homeById(e.hid)); },
     npc(e) {
       const t = e.r;
-      if(t===1&&e.i===0&&S.tut===0){S.talked=1;return dlg(e,'“Meet me at the dojo. We’ll begin on the practice mat.”',[bye]);}
-      if (t === 1 && e.i === 0 && isMain() && !S.letter && (S.seen['intro.practice'] || haveT(1) || S.boss[1] || S.dj?.[1]?.ranked)) return dlg(e, '“I have a letter for you in the tower. Ilva asked me to hold it until I met someone who knew what it was to come ashore here.”', [{ t: 'Read Ilva’s letter', a: 'letter' }, bye]);
-      if (t === 1 && e.i === 0 && gid() === 'odalys') return dlg(e, '"Not out here. Meet me inside the dojo."', [bye]);
-      if (t === 1 && e.i === 0 && S.odp === 1) { S.odp = 2; save(); return dlg(e, '“Hello again. Would you like to practice? There’s always room on the mat.”', [bye]); }
-      if (t === 1 && e.i === 0 && gid() === 'page') return dlg(e, '"Meet me inside the dojo. We’ll use three short SQL exercises to learn your first techniques."', [bye]);
       const key=t+'.'+e.i, first=!S.met[key];
       S.met[key]=1;
       const copy=TownDialogue.towns[t-1], candidate=isMain()&&trialMarkCount()>0;
@@ -6238,9 +6366,7 @@
         completed?quest.done:t===8&&e.i===2&&(S.won||S.boss[8])?
           '“Good to see you again. Tallyport’s councillor sits on the left now. Her name’s on the door.”':copy.locals[e.i-1][first?0:1];
       if(first)save();
-      dlg(e,line,[townQuestOption(e),e.i===0&&{t:'Practice SQL',a:'circlelesson'},e.i===0&&{t:'Where next?',a:'circleonward'},
-        e.i===0&&{t:'Pages for sale',n:`${CIRCLE[t]} Circle`,a:'pages'},
-        t===1&&e.i===0&&{t:'What is the Circle?',a:'circleorder'},
+      dlg(e,line,[townQuestOption(e),...(e.i===0?circleReplies(e):[]),
         t===1&&e.i===1&&{t:'Ask about studying with Odalys',a:'circlenovice'},
         e.i>0&&isMain()&&S.letter&&{t:'Ask about Ilva Thorne',a:'ask',d:{k:'witness'}},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
@@ -6270,7 +6396,7 @@
       if(e.table && e.table<=4 && CapitalPoker.weekend(new Date())===null) return pkRules(8,e.table);
       capitalRoom();
     },
-    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:PK_TITLE,meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames(),...(e.r===8?[{ic:'cards',name:'Upstairs poker and the Capital Open',meta:'Weekday cash games · Weekend tournament',price:'Schedule',a:'capitalroom'}]:[])]);}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"Mind the wagers. The cards stay face down till the hand is done."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: PK_TITLE, meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
+    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:PK_TITLE,meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames(),...(e.r===8?[{ic:'cards',name:'Upstairs poker and the Capital Open',meta:'Weekday cash games · Weekend tournament',price:'Schedule',a:'capitalroom'}]:[])], '', {spoken:false});}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"Mind the wagers. The cards stay face down till the hand is done."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: PK_TITLE, meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
       { ic: 'wheel', name: 'The Crooked Wheel', meta: `Bet with a query. The wheel has a flaw, and its history is a table. Bets from ${room.bb} gold`, price: 'Wheel', a: 'whopen', d: { r } }, { ic: 'shoe', name: 'The Count', meta: `Blackjack. Use SQL to count the cards you’ve seen. Bets from ${room.bb} gold`, price: 'Deal', a: 'bjopen', d: { r } },...examGames()]); },
     home(e) {
       const date=dayKey(), R=SETTLE[e.role], errands=currentErrands(date), a=errands.find(job=>job.id===e.hid),
@@ -6360,21 +6486,25 @@
     odalys(e) {
       if(gid()==='page')return dlg(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',[{t:'Begin technique training',a:'learnpractice',d:{r:1,guided:1}},bye]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
-        if(S.met['1.0'])return openDummyQuiz();
+        if(S.met['1.0'])return dlg(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'},bye]);
         S.met['intro.odalys']=1;save();
         return dlg(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
           '“Welcome to Tallyport. Let’s start with the basics. Go ahead and attack the practice dummy.”'],
           [{t:'Try the dummy',a:'firstattack'},{t:'Watch Odalys',a:'odx',d:{n:1}},bye]);
       }
-      if(!S.met['intro.odalys']&&!S.seen['intro.practice']){
-        S.met['intro.odalys']=1;save();
-        return dlg(e,'“Hello! I don’t think we’ve met. I’m Odalys Brine. I teach SQL here at the Circle. If you’d ever like to practice, there’s always room on the mat.”',
-          [{t:'Practice SQL',a:'start',d:{k:'intro'}},bye]);
+      const letter=isMain()&&!S.letter&&(S.seen['intro.practice']||haveT(1)||S.boss[1]||S.dj?.[1]?.ranked);
+      const first=!S.met['1.0'];
+      if(first||S.odp===1){
+        S.met['1.0']=1;
+        if(S.odp===1)S.odp=2;
+        save();
       }
-      if(isMain()&&!S.letter&&S.seen['intro.practice'])return dlg(e,'“Hello again. Would you like to practice? There’s always room on the mat.”',
-        [{t:'Read Ilva’s letter',a:'letter'},{t:'Replay the match',a:'sparreplay'},bye]);
-      return dlg(e,'“Hello again. Would you like to practice? There’s always room on the mat.”',
-        [{t:'Practice SQL',a:'start',d:{k:'intro'}},{t:'Replay the match',a:'sparreplay'},bye]);
+      const circle=TownDialogue.towns[0].circle;
+      const line=letter?'“I have a letter for you in the tower. Ilva asked me to hold it until I met someone who knew what it was to come ashore here.”':
+        first?circle.opening:circle.repeat;
+      dlg(e,line,[letter&&{t:'Read Ilva’s letter',a:'letter'},...circleReplies(e),
+        {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
+        {t:'This place',a:'ask',d:{k:'place'}},bye]);
     },
     dummy(e) { if (e.i === 9) { const o = Scene.find(x => x.kind === 'odalys'); return gid() === 'odalys' && o ? (S.met['1.0'] ? openDummyQuiz() : SH.odalys(o)) : null; } Scene.FX.face(e); duOpen({ mode: 'practice', r: e.r, c: e.r, dummy: e }); },
     bracket(e) { djBoard(e.r); },
@@ -6929,6 +7059,14 @@
     const qty = count == null ? '' : `, ${count}`;
     return `<button class="cell" data-a="${action}" data-k="${esc(key)}" aria-label="${esc(name+qty)}" title="${esc(name)}">${ico(icon,count)}</button>`;
   }
+  function bagDocument(name, description, action='', label='', key='') {
+    sheet(`<h2>${esc(name)}</h2>${description}<div class="row end">
+      ${action?`<button class="btn solid" data-a="${action}" data-k="${esc(key)}">${esc(label)}</button>`:''}
+      <button class="btn quiet" data-a="closesheet">Done</button></div>`);
+  }
+  const fieldBookIcons={creatures:'book_arms',plants:'book_craft',fishing:'book_spell'};
+  const fieldPageName=leaf=>leaf.read?leaf.entry.name+' · field page':'Sealed field page';
+  const atlasName='Grand Atlas of Brasswake';
   const slotSilhouette = {
     weapon:'w_swords_1',shield:'shield_1',head:'helm_1',armor:'armor_1',hands:'gloves_1',
     feet:'boots_1',cloak:'cloak_1',ring:'ring_1',charm:'charm_1',relic:'gem'
@@ -6973,16 +7111,25 @@
       collections.push(bagStack('Dungeon finds','sealstamp',null,'bagfinds',''));
     const group = (name, contents) => contents.length
       ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
+    const fieldGoods=farmScreen.bagStacks().map(({key,count,name,icon})=>bagStack(name,icon,count,'farmgood',key));
+    const fieldBooks=Object.entries(FieldJournal.books).filter(([id])=>FieldJournal.owned(farmState(),id))
+      .map(([id,label])=>bagStack(label,fieldBookIcons[id],null,'farmbooks',id));
+    const fieldPages=FieldJournal.leaves(S).map(leaf=>bagStack(fieldPageName(leaf),'scroll',null,'farmfieldleaf',leaf.code));
+    const charts=CMap.ownedRegions().map(r=>bagStack(region(r).name+' map','map2',null,'bagregionalmap',r));
+    const atlas=CMap.atlasCustody();
+    if(atlas&&!atlas.home)charts.push(bagStack(atlasName,'map2',null,'baggrandatlas',''));
+    const recovery=HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid));
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
-      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid))?'<button class="btn sm" data-a="householdrecovery">Household recovery</button>':''}${Object.entries(FieldJournal.books).filter(([id])=>FieldJournal.owned(farmState(),id)).map(([id,label])=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${esc(label)}</button>`).join('')}<button class="btn sm" data-a="farmbooks" data-id="creatures" data-species="a11">Dock Cat · free</button>${FieldJournal.leaves(S).map(leaf=>`<button class="btn sm" data-a="farmfieldleaf" data-id="${esc(leaf.code)}">${leaf.read?esc(leaf.entry.name)+' · field page':'Read sealed field page'}</button>`).join('')}</div>
-      <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
+      <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">Gear, trophies &amp; advancement · ${S.inv.length}&nbsp;/&nbsp;60</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
+      ${recovery?'<div class="row"><button class="btn sm" data-a="householdrecovery">Household recovery</button></div>':''}
+      ${atlas?.home?`<p class="cap2" data-atlas-custody>${atlasName} · Installed at ${esc(atlas.home.name)}</p>`:''}
       ${group('Spare equipment',gear)}
       ${group('Furnishings',furnishings)}
       ${group('Other items',[
         ...(ReidLessons.ownsRod(S)?[bagStack('Starter fishing rod','rod',null,'reidrod','')]:[]),
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
-        ...materials,...dyes,...deeds,...trophies,...collections
+        ...fieldGoods,...fieldBooks,...fieldPages,...charts,...materials,...dyes,...deeds,...trophies,...collections
       ])}
       </div></div>`;
   }
@@ -6997,7 +7144,7 @@
         e.combat.phase === 'chase' && e.combat.hp > 0);
       c.boss = !!(F?.boss && !F.over || pursuingBoss);
       c.fight = c.boss || !!(F?.act === 'fight' && !F.over);
-      const talking = !$('#say').hidden || (!$('#sheet').hidden && !!$('#sheet .shop-head'));
+      const talking = !$('#say').hidden || (!$('#sheet').hidden && !!$('#sheet .shop-head, #sheet .merchant-conversation'));
       if (PK || WH || BJ || (talking && CE && CE.kind === 'casino')) c.venue = 'cards';
       else if (talking && CE && CE.kind === 'tavern') c.venue = 'tavern';
       return c;
@@ -7209,6 +7356,7 @@
   }
   const farmScreen=FarmScreen.create({
     esc,sheet,toast,weightMeta,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
+    refreshBag:()=>{if(tab==='bag')render();},
     estate:e=>homeById(e?.homeId||e?.hid),
     closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
@@ -7756,15 +7904,36 @@
     furnishpack: d=>packFurnishing(d.id,d.confirm==='yes'),
     farmcmd:d=>farmScreen.act(d),
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
-    farmbag:()=>farmScreen.open('bag'),
-    farmbooks:d=>openGuide(d.id,d.species),
+    farmgood:d=>{if(tab==='bag')farmScreen.openBagItem(d.k);},
+    farmbooks(d){
+      if(tab==='bag'&&FieldJournal.owned(farmState(),d.k))
+        bagDocument(FieldJournal.books[d.k],weightMeta({store:'books',key:d.k}),'farmreadbook','Read guide',d.k);
+    },
+    farmreadbook:d=>{if(tab==='bag'&&FieldJournal.owned(farmState(),d.k))openGuide(d.k);},
     farmfieldleaf(d){
-      const page=FieldJournal.leaves(S).find(row=>row.code===d.id);
+      const leaf=FieldJournal.leaves(S).find(row=>row.code===d.k);
+      if(tab==='bag'&&leaf)bagDocument(fieldPageName(leaf),'',
+        'farmreadleaf',leaf.read?'Read field page':'Read sealed field page',leaf.code);
+    },
+    farmreadleaf(d){
+      if(tab!=='bag')return;
+      const page=FieldJournal.leaves(S).find(row=>row.code===d.k);
       if(!page)return;
-      if(!page.read&&farmCommit(()=>!!FieldJournal.readLeaf(S,d.id))!==true)
+      if(!page.read&&farmCommit(()=>!!FieldJournal.readLeaf(S,page.code))!==true)
         return toast('The field page could not be saved. Try reading it again.');
       if(!page.read)render();
       openGuide(page.book,page.id);
+    },
+    bagregionalmap(d){
+      const r=+d.k;
+      if(tab==='bag'&&CMap.ownedRegions().includes(r))
+        bagDocument(region(r).name+' map','<p>Regional survey</p>','bagreadmap','Read map',r);
+    },
+    bagreadmap:d=>{if(tab==='bag'&&CMap.selectOwnedRegion(+d.k))ACT.tab({t:'map'});},
+    baggrandatlas(){
+      const atlas=CMap.atlasCustody();
+      if(tab==='bag'&&atlas&&!atlas.home)
+        bagDocument(atlasName,'<p>Unplaced household chart table. Install it from a house panel.</p>');
     },
     farmnext:d=>{
       const req=currentTame();
@@ -7876,7 +8045,8 @@
       '“Because I belong to an old order, and that’s what we wear. It’s not very interesting, I promise. Now, did you want to practice?”',
       [{t:'Practice SQL',a:'circlelesson'},back]),
     circlenovice:()=>CE?.kind==='npc'&&CE.r===1&&CE.i===1&&dlg(CE,
-      '“I’m her novice. It means I’m learning to teach one day. I’m not supposed to talk about it much, sorry. It’s not a big secret or anything, it’s just how they do things.”',[back]),
+      ['“I’m her novice. It means I’m learning to teach one day. I’m not supposed to talk about it much, sorry. It’s not a big secret or anything, it’s just how they do things.”',
+        '“You’ll find her in the Harbour Training Hall.”'],[back]),
     townquest:townQuestDialogue, townaccept:townAccept, townwork:d=>townStart(d.id), townclaim:townClaim,
     ask: d => { const t = CE.r, r = region(t), sp = Scene.spots(), tw = Scene.towns()[t], dir = p => p ? (Math.abs(p[1] - tw[1]) > Math.abs(p[0] - tw[0]) ? (p[1] < tw[1] ? 'north' : 'south') : (p[0] < tw[0] ? 'west' : 'east')) : 'out'; dlg(CE, d.k === 'place' ? `${TALK.place[t - 1].slice(0, -1)} The examiner’s ring is ${dir(sp['boss' + t])} of town, and ${DUNGEONS[t - 1].name} lies to the ${dir(sp['dun' + t])}."` : t===1&&CE.i===2?'“I was on the quay when the Marigold brought Ilva in, years ago now. Wenna Tull was the captain then. She had the Marigold before Bram did.”':SAY[t - 1][CE.i], [back]); },
     gossip: () => dlg(CE, pick(GOSSIP), [{ t: 'More', a: 'gossip' }, back]),
@@ -7959,7 +8129,7 @@
     exitdungeon: () => DP.exit(), dtravel: d => DP.travel(d.id), dopen: d => DP.open(d.id),
     contract: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.contract(d); },
     start: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START[d.k](d); },
-    saynext: sayTap, sayback: previousPassage, saydismiss: closeSheet,
+    saynext: sayTap, saymore: moreConversation, sayback: previousPassage, saydismiss: closeSheet,
     rivalprizes() {
       if (!SB?.done || SB.speaker?.kind !== 'rival') return;
       const e = SB.speaker, v = rival(e.r), pid = 'h' + e.r + 'r';
@@ -8294,9 +8464,9 @@
   $('#title').addEventListener('input',e=>{
     if(PracticeBoot.active && e.target.id==='practice-filter')return filterPractice(e.target.value);
     if(e.target.id!=='cr-name'||!CR)return;
+    // Focus and viewport events keep the name visible as the keyboard moves.
     CR.name=e.target.value;
     updateCreationNext();
-    if (phoneShell.matches) settlePhoneViewport();
   });
   $('#title').addEventListener('change',e=>{
     const key=e.target.dataset?.create;

@@ -184,11 +184,15 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(unread.leaves).toEqual([false]);
   expect(unread.page.status).toBe('unrecorded');
   await f.locator('#nav [data-t=bag]').click();
+  await f.locator('#view .bag-items').getByRole('button',{name:'Sealed field page',exact:true}).click();
+  expect(await harbourSealPage(f)).toMatchObject({status:'unrecorded',total:0,cells:[]});
   await f.getByRole('button',{name:'Read sealed field page',exact:true}).click();
   await expect(f.locator('#sheet')).toContainText('Harbour Seal');
   await expect(f.locator('#sheet .field-status')).toHaveText('Reported · awaiting your confirmation');
   await expect(f.locator('#sheet .field-heat')).toHaveCount(0);
   await expect(f.getByRole('img',{name:'Harbour Seal illustration'})).toBeVisible();
+  await expect(f.locator('#view button.cell[data-a=farmfieldleaf]')).toHaveAttribute('aria-label','Harbour Seal · field page');
+  await expect(f.locator('#view button.cell[data-a=farmbooks][data-k=creatures]')).toHaveCount(0);
   await screenshot(page,info,'rare-field-page');
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.setCE(Scene.find(e => e.kind === 'banker' && e.r === 1)); __bw.ACT.bankopen(); });
   await coach(f);
@@ -234,6 +238,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(await harbourSealPage(page)).toMatchObject({ reports: ['field-page:1'] });
   await page.locator('#nav [data-t=bag]').click();
   await sealPage.click();
+  await page.getByRole('button',{name:'Read field page',exact:true}).click();
   await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
   await expect(page.locator('#sheet .field-heat')).toHaveCount(1);
   expect(errors).toEqual([]);
@@ -592,6 +597,7 @@ test('optional town work retries, switches route, reloads and pays once',async({
   await f.evaluate(()=>{window.__bwFast=true;});
   await expect(f.locator('#artload')).toBeHidden({timeout:45000});
   await f.locator('[data-a=playslot]').first().click();
+  await waitForSavedCharacter(f);
   await contact(2);
   await speech(f,'#say [data-a=townquest]');
   await speech(f,'#say [data-a=townclaim]');

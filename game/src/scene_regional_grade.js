@@ -401,36 +401,43 @@
   function marketDrawbridgeLayers(list,pr,{west,east,north,south,height,angle}) {
     const deck=continuousMaterial(worldPiece('floor2'));
     const stone=architecturePiece(1,'foundation');
+    const flat=angle===0;
     const rise=Math.sin(angle),reach=Math.cos(angle),length=(east-west)/2;
     for(const [hinge,direction] of [[west,1],[east,-1]]) {
-      // The stone bearings sit outside the surveyed channel, on the banks.
-      list.push([hinge+south-.08,null,g=>{
-        for(const y of [north,south-.21]) {
-          const x=hinge+(direction>0?-.31:0);
+      // The rear bearing sits behind the closed deck. The near bearing
+      // retains the foreground edge of the approach.
+      for(const y of [north,south-.21]) {
+        const x=hinge+(direction>0?-.31:0);
+        list.push([flat&&y===north?x+y-.08:hinge+south-.08,null,g=>{
           regionalBox(g,pr,stone,x,y,.31,.21,-.12,height+.45,'#756d60');
           harbourLine(g,[pr(hinge,y+.105,height-.04),pr(hinge-direction*.29,y+.105,height-.04)],'#2b2927',2.1);
-        }
-      }]);
+        }]);
+      }
       const point=(u,y,z=0)=>pr(hinge+direction*(u*reach+z*rise),y,height+u*rise-z*reach);
       const count=Math.ceil(length/.50);
       for(let i=0;i<count;i++) {
         const a=i*length/count,b=(i+1)*length/count;
+        const firstX=hinge+direction*a*reach,lastX=hinge+direction*b*reach;
+        const centreX=hinge+direction*reach*(a+b)/2;
         for(let y=north;y<south;y++) {
-          const projectedX=hinge+direction*reach*(a+b)/2;
-          list.push([projectedX+y+.44,null,g=>{
-            const y2=Math.min(south,y+1);
+          const y2=Math.min(south,y+1);
+          const side=y===north?y:y2===south?y2:null;
+          // A closed plank is ground. Its back corner sorts it behind
+          // every foot on the plank, including feet arriving mid-strip.
+          const depth=flat?Math.min(firstX,lastX)+y-.045:centreX+y+.44;
+          list.push([depth,null,g=>{
             regionalFace(g,deck,point(a,y),point(b,y),point(a,y2),'#897052',
               i%3===0?.12:.04,[.4,.5],[a*.5,y*.5]);
             harbourLine(g,[point(a,y),point(a,y2)],'#493927a0',.74);
             if(i===count-1) {
               harbourFill(g,[point(b,y),point(b,y2),point(b,y2,.16),point(b,y,.16)],'#5c4632');
             }
-            if(y===north||y2===south) {
-              const side=y===north?y:y2;
+            if(side!==null)
               harbourFill(g,[point(a,side),point(b,side),point(b,side,.16),point(a,side,.16)],'#5d442f');
-              harbourLine(g,[point(a,side,-.42),point(b,side,-.42)],'#654932',1.65);
-              if(i%2===0)harbourLine(g,[point(a,side),point(a,side,-.43)],'#604430',1.5);
-            }
+          }]);
+          if(side!==null)list.push([flat?centreX+side:depth,null,g=>{
+            harbourLine(g,[point(a,side,-.42),point(b,side,-.42)],'#654932',1.65);
+            if(i%2===0)harbourLine(g,[point(a,side),point(a,side,-.43)],'#604430',1.5);
           }]);
         }
       }

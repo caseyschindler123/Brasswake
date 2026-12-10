@@ -2,6 +2,7 @@ const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
+const {setTimeout:delay}=require('node:timers/promises');
 const {screenshot}=require('./flow');
 async function dismissCoach(page){const button=page.locator('[data-a=coachok]');if(await button.isVisible())await button.click();}
 const {skipArrival,waitForSavedCharacter}=require('./intro-helper');
@@ -25,6 +26,46 @@ async function downloadFile(page){
   const pending=page.waitForEvent('download');await page.locator('[data-a=savefile]').click();const download=await pending;
   return {name:download.suggestedFilename(),bytes:await fs.readFile(await download.path())};
 }
+const HOSTED_DOWNLOAD_TIMEOUT_MS=240000;
+const HOSTED_DOWNLOAD_IDLE_MS=60000;
+
+async function waitForHostedOfflineDownload(page){
+  const card=page.locator('#title .offline-card');
+  const started=performance.now();
+  let lastProgress=started,verifiedBytes=0;
+  for(;;){
+    const sample=await card.evaluate(element=>{
+      const progress=element.querySelector('[data-offline-progress]');
+      return {
+        title:element.querySelector('[data-offline-title]').textContent,
+        note:element.querySelector('[data-offline-note]').textContent,
+        bytes:progress.value,
+        total:progress.max
+      };
+    },null,{timeout:5000});
+    const now=performance.now();
+    const detail=`${sample.bytes}/${sample.total} verified bytes`;
+    if(sample.title==='Download incomplete'||sample.title==='Previous offline copy is safe'){
+      throw new Error(`Hosted offline download failed at ${detail}: ${sample.note}`);
+    }
+    if(now-started>=HOSTED_DOWNLOAD_TIMEOUT_MS){
+      throw new Error(`Hosted offline download exceeded ${HOSTED_DOWNLOAD_TIMEOUT_MS/1000}s at ${detail}`);
+    }
+    if(sample.bytes>verifiedBytes){
+      verifiedBytes=sample.bytes;
+      lastProgress=now;
+    }
+    if(sample.title==='Ready for offline play'){
+      expect(sample.bytes,'The worker reported ready before every byte was verified').toBe(sample.total);
+      return sample.bytes;
+    }
+    if(now-lastProgress>=HOSTED_DOWNLOAD_IDLE_MS){
+      throw new Error(`Hosted offline download made no verified-byte progress for ${HOSTED_DOWNLOAD_IDLE_MS/1000}s at ${detail}: ${sample.note}`);
+    }
+    await delay(500);
+  }
+}
+
 async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   const pageErrors=[];page.on('pageerror',e=>pageErrors.push(String(e)));
   /* Exercise browser downloads predictably; the native share path has separate coverage. */
@@ -33,10 +74,12 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   await expect(page.locator('#title .offline-card')).toContainText('MB');
   await screenshot(page,info,'offline-before-download');
   await page.locator('#title [data-a=offlinedownload]').click();
-  await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:120000});
+  const verifiedBytes=live?await waitForHostedOfflineDownload(page):null;
+  if(!live)await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:120000});
   await expect(page.locator('#title [data-a=offlinedownload]')).toBeHidden();
   await expect(page.locator('#title [data-a=savenow]')).toBeInViewport();
   const m=await page.evaluate(async()=>await(await fetch('offline-manifest.json',{cache:'no-store'})).json());
+  if(live)expect(verifiedBytes,'The completed copy must match the hosted manifest byte count').toBe(m.bytes);
   await screenshot(page,info,'offline-ready-title');
   await newHero(page);await hero(page);
   await setMagery(page,2);
@@ -81,4 +124,4 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   expect(pageErrors).toEqual([]);await reopened.close();await context.setOffline(false);
 }
 
-module.exports={offlineFlow,hero,newHero,openMagery,setMagery};
+module.exports={offlineFlow,hero,newHero,openMagery,setMagery,HOSTED_DOWNLOAD_TIMEOUT_MS};

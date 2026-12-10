@@ -2774,8 +2774,7 @@
     if(map!==world)return map.ents;
     const dojo=currentDojo();
     if(P?.venueFloor)return venueRoom(P.venueFloor).ents;
-    return map.ents.filter(e=>!(e.outdoorOdalys&&dojo?.r===1)&&
-      (e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id));
+    return map.ents.filter(e=>e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id);
   }
   let labelTargets = [];
   const visibleTarget = e => e.kind!=='fish' && !host.lessonActorHidden?.(e) && !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e) && householdWindowReach(e);
@@ -3880,7 +3879,7 @@
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
       [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
-    const visibleActors=frame ? frame.actors : currentDojo()?.r===1?actors.filter(e=>!e.outdoorOdalys):actors;
+    const visibleActors=frame ? frame.actors : actors;
     NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue;
       const mapFixture=e.mapWallChart||e.atlasDesk;

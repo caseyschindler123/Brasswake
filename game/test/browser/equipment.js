@@ -238,20 +238,26 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   await page.locator('#view [data-t=world]').click();
   const fixture = await page.evaluate(() => {
     Dev.resources({gold:100000});
+    const previousCount=__bw.S.inv.length;
     const weapon = Dev.grant({weapon:'swords',equip:false});
     const unknown = {
       id:'legacy-weight-unknown', name:'Old unmarked keepsake', slot:'relic', rarity:'common', stats:{}, ic:'gem', trophy:true,
     };
-    __bw.S.inv.push(unknown);
+    __bw.S.inv.push(unknown,AdvancementRewards.item('retrain',{id:'bag-capacity-scroll'}));
     __bw.S.tonics = 3;
     __bw.S.farmGoods = {'seed:oats':7, 'specimen:fish-three-spined-stickleback':1};
-    return {weapon,unknown,weight:'Weight '+ItemMass.formatMg(ItemMass.measureMg({store:'inv',value:weapon}),'metric')};
+    return {weapon,unknown,slotCount:previousCount+3,
+      weight:'Weight '+ItemMass.formatMg(ItemMass.measureMg({store:'inv',value:weapon}),'metric')};
   });
 
   const sheet = page.locator('#sheet');
   const bag = () => page.locator('#nav [data-t=bag]').click();
   const close = () => sheet.getByRole('button',{name:'Close',exact:true}).click();
   await bag();
+  const capacity=page.locator('#view .bag-heading .cap2');
+  const caption='Gear, trophies & advancement · '+fixture.slotCount+' / 60';
+  await expect(capacity).toHaveText(caption);
+  await screenshot(page,info,'bag-capacity-caption');
   await page.locator('#view [data-a=item][data-id="'+fixture.weapon.id+'"]').click();
   await expect(sheet.locator('[data-item-weight]')).toHaveText(fixture.weight);
   await expect(sheet.getByRole('button',{name:'Equip',exact:true})).toBeVisible();
@@ -259,6 +265,7 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   await sheet.getByRole('button',{name:'Equip',exact:true}).click();
   expect(await page.evaluate(()=>__bw.S.eq.weapon)).toBe(fixture.weapon.id);
   if (await sheet.isVisible()) await close();
+  await expect(capacity).toHaveText(caption);
 
   await page.locator('#view [data-a=item][data-id="'+fixture.unknown.id+'"]').click();
   await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight unknown');
@@ -267,9 +274,11 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight 750 g total · 250 g each');
   await screenshot(page,info,'item-weight-supply');
   await close();
-  await page.locator('#view [data-a=farmbag]').click();
-  await expect(sheet.getByText('Weight 42 g total · 6 g each')).toBeVisible();
-  await expect(sheet.getByText(/Estimated weight .+ g/)).toBeVisible();
+  await page.locator('#view .bag-items button.cell[data-a=farmgood][data-k="seed:oats"]').click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight 42 g total · 6 g each');
+  await close();
+  await page.locator('#view .bag-items button.cell[data-a=farmgood][data-k="specimen:fish-three-spined-stickleback"]').click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText(/Estimated weight .+ g/);
   await close();
 
   await page.locator('#view [data-t=world]').click();

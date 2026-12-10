@@ -84,6 +84,21 @@ const CartographyScreen = (() => {
       const atlas = account() && account().atlas;
       return atlas && atlas.owned === true && atlas.homeId && (homes() || []).find(h => h.id === atlas.homeId);
     }
+    function atlasCustody() {
+      return account()?.atlas?.owned===true?{home:installedHome()||null}:null;
+    }
+
+    function ownedRegions() {
+      const cart=current();
+      return regions.filter(r=>C.ownsMap(cart,r));
+    }
+
+    function selectOwnedRegion(r) {
+      if(!C.ownsMap(current(),r))return false;
+      selected=r;
+      worldView=townView=false;
+      return true;
+    }
 
     function updateAtlas() {
       const h = installedHome();
@@ -808,7 +823,8 @@ const CartographyScreen = (() => {
       return false;
     }
 
-    return { map, dungeon, zoomChart, bindInput, shop, chart, atlas, houseHTML, snapshot, visual, moved, restore, guide, actions, charterHome };
+    return { map, dungeon, zoomChart, bindInput, shop, chart, atlas, houseHTML, atlasCustody, ownedRegions,
+      selectOwnedRegion, snapshot, visual, moved, restore, guide, actions, charterHome };
   }
 
   return { create };

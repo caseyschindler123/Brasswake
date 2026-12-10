@@ -12,14 +12,16 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page), frame=await scene(page,'tallyport');
   const npc=await frame.evaluate(()=>{
-    const e=Scene.find(a=>a.kind==='npc'&&a.r===1&&a.i===0);
     const {map}=Scene.debug();
-    const lane=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
-      [4,3,2,1].map(n=>[e.x+dx*n,e.y+dy*n])).find(path=>path.every(([x,y])=>{
-      const i=y*map.w+x;
-      return !map.solid[i]&&map.t[i]!==4&&!map.occ.has(i);
-    }));
-    if(!lane)throw Error('No clear approach to '+e.name);
+    const sighting=Scene.ents().filter(e=>e.kind==='npc'&&e.r===1).map(e=>({
+      e,lane:[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
+        [4,3,2,1].map(n=>[e.x+dx*n,e.y+dy*n])).find(path=>path.every(([x,y])=>{
+        const i=y*map.w+x;
+        return !map.solid[i]&&map.t[i]!==4&&!map.occ.has(i);
+      }))
+    })).find(({lane})=>lane);
+    if(!sighting)throw Error('No clear approach to a Tallyport resident');
+    const {e,lane}=sighting;
     Scene.hop(...lane[0]);
     return {name:e.name, job:e.sub, path:lane.slice(1)};
   });
@@ -118,7 +120,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     // resident cannot retire a fitted atlas between samples.
     Scene.pause();
     const { npcPose, npcFrame, npcCache } = Scene.debug(), count=ArtData.painted.frames;
-    const actor = Scene.find(e => e.kind === 'npc' && e.r === 1 && e.i === 0);
+    const actor = Scene.debug().world.ents.find(e => e.kind === 'odalys');
     const guide = Scene.guideEnt() || Scene.guidePut(actor.x, actor.y + 2), look = actor.npcLook;
     const tunic = { ...look, combo: 6, key: 'cloth-reference' };
     async function readyPose(appearance, pose) {
@@ -298,11 +300,13 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await screenshot(page, info, 'npc-roaming-town');
 
   const approachProof = await frame.evaluateHandle(() => {
-    const e = Scene.find(a => a.kind === 'npc' && a.r === 1 && a.i === 0), { map, npcPose } = Scene.debug();
+    const { map, world, npcPose, movementClear } = Scene.debug();
+    const e = world.ents.find(actor => actor.kind === 'odalys');
     const initial = npcPose(e).direction;
     const approach = [[1, 0], [-1, 0], [0, -1]].find(([dx, dy]) => {
       const index = (e.x + dx) + (e.y + dy) * map.w;
-      return map.t[index] !== 4 && !map.solid[index] && !map.occ.has(index);
+      return map.t[index] !== 4 && !map.solid[index] && !map.occ.has(index)&&
+        movementClear(e.x+dx,e.y+dy,e.x,e.y);
     });
     if (!approach) throw Error('No open direction beside ' + e.name);
     const [dx, dy] = approach;
@@ -412,7 +416,8 @@ test('named dialogue and story portraits follow the person across legacy picture
   await frame.evaluate(()=>__bw.ACT.closesheet());
   await frame.evaluate(()=>{
     __bw.S.seen['intro.practice']=1;
-    const odalys=Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
+    Scene.enterHall(1);
+    const odalys=Scene.find(e=>e.kind==='odalys');
     __bw.HOST.interact(odalys);
   });
   await speech(frame, '#say [data-a=letter]');
@@ -420,10 +425,12 @@ test('named dialogue and story portraits follow the person across legacy picture
   await expect(next).toBeVisible();
   await expect(frame.locator('.tt-pt')).toHaveCount(0);
   await next.click();
-  await expect(frame.locator('.tt-pt')).toHaveCount(0);
+  const storyPortrait=frame.locator('#title .conversation-panel .tt-pt');
+  await expect(storyPortrait).toHaveAttribute('src','art/p/named/odalys-brine.webp');
+  await expect.poll(()=>storyPortrait.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await next.click();
-  await expect(frame.locator('.tt-pt')).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
-  await expect.poll(()=>frame.locator('.tt-pt').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  await expect(storyPortrait).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
+  await expect.poll(()=>storyPortrait.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
 });
 
 // Keep the existing case name for exact CI repair probes.
@@ -442,6 +449,9 @@ test('human examiner cards show their illustrations and retain the Grand Audit e
       __bw.HOST.interact(examiner);
     },region);
     if(region===1){
+      const portrait=frame.locator('#say .say-port');
+      await expect(portrait).toHaveAttribute('src','art/p/examiners/varrick-stone.webp');
+      await expect.poll(()=>portrait.evaluate(img=>img.naturalWidth)).toBe(512);
       await speech(frame, '#say [data-a=sponsoraccept]');
       await speech(frame, '#say [data-a=talk]');
     }
@@ -505,6 +515,7 @@ test('Sorrel’s travelling cape fastens at the collar, leaving her arms free an
 });
 
 test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{
+  if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
   const frame=await scene(page,'tallyport'), panel=frame.locator('.conversation-panel'), words=panel.locator('#say-text');
   const story=await frame.evaluate(()=>{
     const resident=Scene.find(e=>e.kind==='folk'&&!e.shipPerson);
@@ -519,7 +530,12 @@ test('world conversations page long speech and leave every reply reachable in a 
   const first=await getPage(), initial=await panel.boundingBox();
   expect(first.length).toBeLessThan(story.length);
   const next=panel.getByRole('button',{name:'Continue',exact:true});
-  await next.click();await getPage();
+  const more=panel.getByRole('button',{name:'More text below'});
+  await expect(more).toBeVisible();
+  await screenshot(page,info,'long-conversation-more-text');
+  if(info.project.use.hasTouch)await more.tap();
+  else await more.press('Enter');
+  await getPage();
   await panel.getByRole('button',{name:'Previous passage'}).click();
   expect(await words.textContent()).toBe(first);
   const pages=[first], choices=panel.getByRole('button',{name:'Review lessons'});
@@ -528,8 +544,24 @@ test('world conversations page long speech and leave every reply reachable in a 
     expect(await panel.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
   expect(pages.join('')).toBe(story);
+  await expect(more).toBeHidden();
   await expect(choices).toBeInViewport({ratio:1});
   await expect(panel.getByRole('button',{name:'Goodbye'})).toBeInViewport({ratio:1});
+  // Constrain the visible panel to exercise the same overflow fallback used
+  // when controls or viewport space leave less room than the fitted passage.
+  await panel.evaluate(el=>{el.style.maxHeight='112px';});
+  const scrollMore=panel.getByRole('button',{name:'Scroll for more'});
+  const body=panel.getByRole('region',{name:'Conversation text'});
+  await expect(scrollMore).toBeVisible();
+  await expect(body).toHaveAttribute('tabindex','0');
+  await scrollMore.press('Enter');
+  await expect(body).toBeFocused();
+  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await body.press('End');
+  await expect(scrollMore).toBeHidden();
+  await expect(words).toHaveText(pages.at(-1));
+  await panel.evaluate(el=>{el.style.maxHeight='';});
+  await expect(body).toHaveAttribute('tabindex','-1');
   const final=await panel.boundingBox();
   expect(final.x).toBeCloseTo(initial.x,0);
   expect(final.y+final.height).toBeCloseTo(initial.y+initial.height,0);
