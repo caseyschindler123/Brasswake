@@ -24,8 +24,45 @@ function command(program, args, options = {}) {
   return execFileSync(program, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'],
     maxBuffer: 32 * 1024 * 1024, ...options }).trimEnd();
 }
-const git = (...args) => command('git', args);
+const gitTransportVariables = new Set([
+  'GIT_ASKPASS', 'GIT_TERMINAL_PROMPT', 'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_SSH_VARIANT',
+  'GIT_SSL_CAINFO', 'GIT_SSL_CAPATH', 'GIT_SSL_CERT', 'GIT_SSL_KEY', 'GIT_PROXY_COMMAND',
+]);
+const gitTransportCommands = new Set(['fetch', 'push', 'ls-remote']);
+let gitTransport;
+function operatorGitOptions() {
+  return gitTransport ? { env: { ...process.env, ...gitTransport } } : {};
+}
+const git = (...args) => command('git', args, gitTransportCommands.has(args[0]) ? operatorGitOptions() : {});
 function assert(condition, message) { if (!condition) throw Error(message); }
+
+function clearGitEnvironment() {
+  // Git shell aliases export context for the caller's worktree. Keep only the
+  // operator's transport settings for explicit remote operations.
+  const transport = {};
+  for (const key of Object.keys(process.env)) {
+    const name = key.toUpperCase();
+    if (!name.startsWith('GIT_')) continue;
+    if (gitTransportVariables.has(name)) transport[name] = process.env[key];
+    delete process.env[key];
+  }
+  return transport;
+}
+
+function installedAlias(file) {
+  const absolute = path.resolve(file).split(path.sep).join('/');
+  return "!node '" + absolute.replaceAll("'", "'\\''") + "'";
+}
+
+async function runCli() {
+  gitTransport = clearGitEnvironment();
+  if (path.basename(__dirname) === 'brasswake-tools') {
+    const common = git('rev-parse', '--path-format=absolute', '--git-common-dir');
+    assert(fs.realpathSync.native(common) === fs.realpathSync.native(path.dirname(__dirname)),
+      'This installed release queue belongs to another clone.');
+  }
+  return cli(process.argv.slice(2));
+}
 function exact(value) { assert(isSHA(value), 'Use the full SHA shown in the inventory.'); return value; }
 function subject(sha) { return git('show', '-s', '--format=%s', exact(sha)); }
 function lookup(ref) { return git('for-each-ref', '--format=%(objectname)', ref); }
@@ -503,7 +540,7 @@ async function rollback(base, live, owner) {
     'Main or live changed. Refresh the inventory.');
   assert(ancestor(live, base) && lines(git('diff', '--name-only', live, base)).every(file => /\.md$/i.test(file)),
     'Main has unpublished changes. Reconcile them before recovery.');
-  const receipt = readVerified();
+  const receipt = readVerified(git);
   assert(receipt, 'Complete the first fully verified playable release before using rollback.');
   const paths = rollbackFiles(receipt.commit, live);
   assert(receipt.saveSourcesSha256 === saveSourcesHash(live), 'The published build changed save or packaging sources.');
@@ -622,7 +659,7 @@ async function cli([action, ...args]) {
     case 'list': {
       git('fetch', '--no-tags', 'origin');
       const { commit } = await publishedSource();
-      return { ...inventory(git('rev-parse', 'origin/main'), commit), running: activeReleases(), fullyVerified: readVerified() };
+      return { ...inventory(git('rev-parse', 'origin/main'), commit), running: activeReleases(), fullyVerified: readVerified(git) };
     }
     case 'full-test': {
       const batch = getActive(args[0]);
@@ -692,7 +729,7 @@ async function cli([action, ...args]) {
       const probe = path.join(git('rev-parse', '--show-toplevel'), 'game', 'test', 'repair-validation.js');
       assert(fs.existsSync(probe), 'Use a checkout of the active candidate containing the repair probe.');
       return { probe: command(process.execPath, [probe, action === 'probe' ? 'dispatch' : 'recover',
-        '--candidate', candidate, '--repair', repairSha, '--run', runId, '--attempt', attempt, '--job', jobId]) };
+        '--candidate', candidate, '--repair', repairSha, '--run', runId, '--attempt', attempt, '--job', jobId], operatorGitOptions()) };
     }
     case 'sent': {
       const [sha, job, owner] = args;
@@ -765,8 +802,8 @@ async function cli([action, ...args]) {
     default: throw Error('Use evidence, check-evidence, ready, adopt, list, prepare, push, promote, promote-recover, resume-held, status, repair, probe, probe-recover, route, sent, abandon, finish, full-test or rollback.');
   }
 }
-if (require.main === module) cli(process.argv.slice(2)).then(result => console.log(JSON.stringify(result, null, 2)))
+if (require.main === module) runCli().then(result => console.log(JSON.stringify(result, null, 2)))
   .catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
-  compareSupplementInputs, savePromotion };
+  compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias };

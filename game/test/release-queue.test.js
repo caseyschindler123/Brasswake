@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const queue = require('./release-queue');
 const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
 const { reviewBranch, requiredRun, artifactFor, verificationReceipt,
@@ -14,11 +14,11 @@ const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('.
 const owner = '00000000-0000-4000-8000-000000000001';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-function fixture(t) {
+function fixture(t, workName = 'developer') {
   const previous = process.cwd();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-queue-test-'));
   const remote = path.join(dir, 'origin.git');
-  const work = path.join(dir, 'developer');
+  const work = path.join(dir, workName);
   git('init', '--bare', remote);
   git('init', '-b', 'main', work);
   process.chdir(work);
@@ -83,6 +83,116 @@ function plan(revision, base, { kind = 'developer', testFile = 'green', failures
     ], knownFailures: failures, declarations, ...(supplements ? { supplements } : {}),
   };
 }
+
+test('Git context stays out of evidence commands launched from the installed alias or direct CLI', t => {
+  const { work, base, commit, dir } = fixture(t, "developer's checkout");
+  const revision = commit('game/test/scratch.test.js', `
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+test('Git init and configuration belong to scratch', t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-scratch-git-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init');
+  git('config', '--local', 'isolation.marker', 'written to scratch');
+  assert.equal(fs.realpathSync.native(git('rev-parse', '--path-format=absolute', '--git-dir')),
+    fs.realpathSync.native(path.join(cwd, '.git')));
+  assert.equal(git('config', '--local', '--get', 'isolation.marker'), 'written to scratch');
+  assert.deepEqual(Object.keys(process.env).filter(key => /^GIT_/i.test(key)), []);
+});
+`.trim());
+  const linked = path.join(dir, 'linked worktree');
+  const sibling = path.join(dir, 'another worktree');
+  git('worktree', 'add', '--detach', linked, revision);
+  git('worktree', 'add', '--detach', sibling, base);
+  const common = fs.realpathSync.native(path.join(work, '.git'));
+  const tools = path.join(common, 'brasswake-tools');
+  const launcher = path.join(tools, 'release-queue.js');
+  fs.mkdirSync(tools);
+  for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
+    'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
+    fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
+  git('config', '--local', 'alias.bw-release', queue.installedAlias(launcher));
+  const planFile = path.join(dir, 'plan.json');
+  const foreign = path.join(dir, 'foreign');
+  git('init', '-b', 'main', foreign);
+  fs.writeFileSync(planFile, JSON.stringify(plan(revision, base, { testFile: 'scratch' })));
+
+  const at = (cwd, ...args) => git('-C', cwd, ...args);
+  const gitDir = cwd => at(cwd, 'rev-parse', '--path-format=absolute', '--git-dir');
+  const refs = git('show-ref');
+  const configFile = path.join(common, 'config');
+  const config = fs.readFileSync(configFile);
+  const foreignConfigFile = path.join(foreign, '.git', 'config');
+  const foreignConfig = fs.readFileSync(foreignConfigFile);
+  const siblingIndex = path.join(gitDir(sibling), 'index');
+  const index = fs.readFileSync(siblingIndex);
+  const invoke = (program, args, env = {}, cwd = linked) =>
+    spawnSync(program, args, { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
+  const passed = result => {
+    const data = result.stdout.trim() ? JSON.parse(result.stdout) : {};
+    const logs = result.status !== 0 && data.receipt
+      ? readJson(data.receipt).results.flatMap(check => check.artifacts)
+          .map(artifact => fs.readFileSync(artifact.file, 'utf8')).join('\n')
+      : '';
+    assert.equal(result.status, 0, [result.stderr, result.stdout, logs].filter(Boolean).join('\n'));
+    return data;
+  };
+  const receipt = result => {
+    const data = passed(result);
+    assert.equal(data.revision, revision);
+    assert.equal(fs.realpathSync.native(path.dirname(data.receipt)),
+      fs.realpathSync.native(path.join(common, 'brasswake-evidence')));
+    const checked = passed(invoke('git', ['bw-release', 'check-evidence', 'developer', revision, base]));
+    assert.equal(checked.seal, data.seal);
+    assert.deepEqual(checked.files, ['game/test/scratch.test.js']);
+  };
+
+  // An existing installation keeps working with its previous alias definition.
+  git('config', '--local', 'alias.bw-release', '!node "$(git rev-parse --path-format=absolute --git-common-dir)/brasswake-tools/release-queue.js"');
+  receipt(invoke('git', ['bw-release', 'evidence', planFile]));
+  git('config', '--local', 'alias.bw-release', queue.installedAlias(launcher));
+  assert.deepEqual(fs.readFileSync(configFile), config, 'legacy alias evidence must not configure the clone');
+  receipt(invoke('git', ['bw-release', 'evidence', planFile]));
+  const inherited = {
+    GIT_DIR: gitDir(linked), GIT_COMMON_DIR: common, GIT_WORK_TREE: linked, GIT_INDEX_FILE: siblingIndex,
+    GIT_OBJECT_DIRECTORY: path.join(common, 'objects'), GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'isolation.inherited', GIT_CONFIG_VALUE_0: 'wrong repository context',
+    GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'fixture-askpass',
+  };
+  receipt(invoke('git', ['-c', 'isolation.option=also inherited', 'bw-release', 'evidence', planFile], inherited));
+  const direct = { ...inherited, GIT_DIR: gitDir(sibling), GIT_WORK_TREE: sibling };
+  receipt(invoke(process.execPath, [path.join(__dirname, 'release-queue.js'), 'evidence', planFile], direct));
+
+  // The launcher refuses a different physical clone even when its environment points home.
+  const unrelated = invoke(process.execPath, [launcher, 'evidence', planFile], inherited, foreign);
+  assert.equal(unrelated.status, 1);
+  assert.match(unrelated.stderr, /belongs to another clone/);
+  assert.equal(fs.existsSync(path.join(foreign, '.git', 'brasswake-evidence')), false);
+  assert.deepEqual(fs.readFileSync(foreignConfigFile), foreignConfig);
+  assert.deepEqual(fs.readFileSync(configFile), config);
+  assert.deepEqual(fs.readFileSync(siblingIndex), index);
+  assert.equal(git('show-ref'), refs);
+  assert.equal(at(linked, 'rev-parse', 'HEAD'), revision);
+  assert.equal(at(sibling, 'rev-parse', 'HEAD'), base);
+
+  // Only the operator's fetch receives transport options. This local
+  // upload-pack records its environment and aborts before any release work.
+  const transportProbe = path.join(dir, 'transport.js').split(path.sep).join('/');
+  const transportReport = path.join(dir, 'transport.json');
+  fs.writeFileSync(transportProbe, "require('node:fs').writeFileSync(" + JSON.stringify(transportReport) +
+    ", JSON.stringify({ prompt: process.env.GIT_TERMINAL_PROMPT, askpass: process.env.GIT_ASKPASS })); process.exit(1);");
+  git('config', '--local', 'remote.origin.uploadpack', 'node "' + transportProbe + '"');
+  const fetch = invoke('git', ['bw-release', 'promote', revision], inherited);
+  assert.equal(fetch.status, 1);
+  assert.deepEqual(readJson(transportReport), { prompt: '0', askpass: 'fixture-askpass' });
+  assert.equal(git('show-ref'), refs);
+});
 
 test('another worktree discovers held, ready and dependent commits; validation only reaches its review branch', t => {
   const { base, commit, dir, ready, combined } = fixture(t);

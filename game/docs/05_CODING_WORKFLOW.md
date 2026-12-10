@@ -146,6 +146,8 @@ Before delegating, give the worker a concrete deliverable, owned files, relevant
 
 ## Decision log
 
+- 2026-12-10. The installed release alias and direct queue CLI rediscover the clone from the working directory before running checks. Inherited Git routing and configuration cannot redirect scratch repositories or evidence. Operator transport settings apply to remote Git operations and stay out of test processes.
+
 - 2026-12-10. Require exact browser execution receipts and independent unsharded coverage in branch verification. Pin deliberate skips to a case ID and profile using passing run evidence and the source skip rules. [Implementation and local evidence](plans/2026-12-10-browser-execution-integrity.md)
 
 - 2026-12-10: Separate candidate verification from publication. Use one source-stamped package for the selected checks, retain receipts per browser shard, and require Casey's approval for the independently verified source before promotion.

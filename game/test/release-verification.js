@@ -70,12 +70,12 @@ async function hostedManifest(commit) {
     htmlSha256: files.find(file => file.url === 'index.html')?.sha256 };
 }
 
-function readVerified() {
-  const line = git('ls-remote', '--refs', 'origin', verifiedRef);
+function readVerified(remoteGit = git) {
+  const line = remoteGit('ls-remote', '--refs', 'origin', verifiedRef);
   if (!line) return null;
   const [oid] = line.split(/\s/);
   if (!isSHA(oid)) throw Error('Malformed fully verified ref.');
-  git('fetch', '--no-tags', 'origin', oid);
+  remoteGit('fetch', '--no-tags', 'origin', oid);
   const tag = git('cat-file', 'tag', oid);
   const data = JSON.parse(tag.slice(tag.indexOf('\n\n') + 2));
   if (!isSHA(data.commit) || git('rev-parse', oid + '^{commit}') !== data.commit ||

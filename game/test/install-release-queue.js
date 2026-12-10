@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { clearGitEnvironment, installedAlias } = require('./release-queue');
+
+clearGitEnvironment();
 const root = path.resolve(__dirname, '../..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const common = git('rev-parse', '--path-format=absolute', '--git-common-dir');
@@ -30,7 +33,7 @@ const localAuthority = fs.existsSync(installedSkill)
 fs.writeFileSync(installedSkill, localAuthority
   ? releaseSkill.replace(/^For a multi-chat project, follow the locally installed Coordinator skill\.[^\r\n]*/m, () => localAuthority)
   : releaseSkill);
-git('config', '--local', 'alias.bw-release', '!node "$(git rev-parse --path-format=absolute --git-common-dir)/brasswake-tools/release-queue.js"');
+git('config', '--local', 'alias.bw-release', installedAlias(path.join(target, 'release-queue.js')));
 if (needsBootstrap) {
   const exclude = path.join(common, 'info', 'exclude');
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
