@@ -309,25 +309,76 @@ function repairTestLeaf(parent, child, raw) {
 
 function reviewRuns(source, branch) {
   const repo = repository();
-  return { repo, runs: repositoryRuns(repo, { head_sha: source, branch, event: 'push' }, readRunPages) };
+  const runs = repositoryRuns(repo, { head_sha: source, branch, event: 'push' }, readRunPages);
+  return { repo, runs, selection: run => readOriginalSelection(repo, run) };
 }
 
-function failedFullReview(run, source, repo) {
+function failedReview(run, source, repo) {
   return Boolean(run && run.path === '.github/workflows/' + VERIFICATION &&
-    run.head_sha === source && run.head_branch === reviewBranch(source, true) && run.event === 'push' &&
+    run.head_sha === source && [reviewBranch(source, true), reviewBranch(source)].includes(run.head_branch) &&
+    run.event === 'push' &&
     run.status === 'completed' && run.conclusion === 'failure' &&
     /^[1-9]\d*$/.test(String(run.id)) && /^[1-9]\d*$/.test(String(run.run_attempt)) &&
     run.head_repository?.full_name?.toLowerCase() === repo.toLowerCase());
 }
 
+function originalSelectionIsFull(selection, run, live) {
+  const { plan } = selection || {};
+  assert(selection?.schema === 1 && selection.source === run.head_sha && selection.ref === 'refs/heads/' + run.head_branch &&
+    String(selection.run) === String(run.id) && selection.base === live && selection.publishedBase === live &&
+    selection.purpose === 'final' && selection.rollback === false &&
+    plan && (plan.candidate == null || plan.candidate === run.head_sha), 'Original selection is not bound to the exact review and live base.');
+  if (['focused', 'none'].includes(plan.tier)) return false;
+  const fullProfiles = ['desktop-chromium', 'phone-chromium', 'phone-webkit'];
+  assert(plan.tier === 'full' && plan.core === true && Array.isArray(plan.coreGroups) && plan.coreGroups.includes('all') &&
+    Array.isArray(plan.profiles) && JSON.stringify([...plan.profiles].sort()) === JSON.stringify(fullProfiles),
+  'Original selection does not establish full core and browser coverage.');
+  return true;
+}
+
+function readOriginalSelection(repo, run) {
+  const endpoint = 'repos/' + repo + '/actions/runs/' + run.id;
+  const sameAttempt = observed => failedReview(observed, run.head_sha, repo) && observed.head_branch === run.head_branch &&
+    String(observed.id) === String(run.id) && String(observed.run_attempt) === String(run.run_attempt);
+  const attempt = gh('api', endpoint + '/attempts/' + run.run_attempt);
+  assert(sameAttempt(attempt), 'Original verification attempt changed.');
+  const artifact = runArtifact(repo, run, 'bw-selection');
+  assert(Date.parse(artifact.created_at) >= Date.parse(attempt.run_started_at) && artifact.size_in_bytes <= 1024 * 1024,
+    'Original selection artifact cannot be bound to this attempt.');
+  const archive = execFileSync('gh', ['api', 'repos/' + repo + '/actions/artifacts/' + artifact.id + '/zip'],
+    { maxBuffer: 1024 * 1024 });
+  assert(archive.length === artifact.size_in_bytes && 'sha256:' + createHash('sha256').update(archive).digest('hex') === artifact.digest,
+    'Original selection archive differs from the recorded digest.');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-original-selection-'));
+  const zip = path.join(directory, 'selection.zip');
+  try {
+    fs.writeFileSync(zip, archive);
+    const windows = process.platform === 'win32';
+    const extractor = windows ? 'tar.exe' : 'unzip';
+    const entries = command(extractor, [windows ? '-tf' : '-Z1', zip], { maxBuffer: 64 * 1024 });
+    assert(entries === 'selection.json', 'Original selection archive must contain only selection.json.');
+    const json = command(extractor, [windows ? '-xOf' : '-p', zip, 'selection.json'], { maxBuffer: 1024 * 1024 });
+    assert(sameAttempt(gh('api', endpoint)), 'Original verification attempt changed while reading its scope.');
+    return JSON.parse(json);
+  } finally {
+    fs.rmSync(zip, { force: true });
+    fs.rmdirSync(directory);
+  }
+}
+
 function priorFullFailure(previous, readRuns) {
-  if (!previous || previous.review?.final !== reviewBranch(previous.candidate, true)) return null;
-  let inventory;
-  try { inventory = readRuns(previous.candidate, previous.review.final); }
-  catch (error) { throw Error('Could not check the preceding full review. Use --full to review this candidate in full.', { cause: error }); }
-  const { repo, runs } = inventory;
-  const [latest] = candidateRuns(runs, previous.candidate, VERIFICATION, previous.review.final, 'push');
-  return failedFullReview(latest, previous.candidate, repo) ? latest : null;
+  const branch = previous?.review?.final;
+  if (!branch || ![reviewBranch(previous.candidate, true), reviewBranch(previous.candidate)].includes(branch)) return null;
+  try {
+    const { repo, runs, selection } = readRuns(previous.candidate, branch);
+    const [latest] = candidateRuns(runs, previous.candidate, VERIFICATION, branch, 'push');
+    if (!failedReview(latest, previous.candidate, repo)) return null;
+    return branch === reviewBranch(previous.candidate, true) ||
+      originalSelectionIsFull(selection(latest), latest, previous.live) ? latest : null;
+  } catch (error) {
+    throw Error('Could not authenticate the preceding review scope. ' + error.message +
+      ' Use --full to review this candidate in full.', { cause: error });
+  }
 }
 
 function verifyRepairControl(sha, repo = repository(), read = endpoint => gh('api', endpoint)) {
@@ -940,5 +991,5 @@ if (require.main === module) runCli().then(result => console.log(JSON.stringify(
   .catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
-  compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias, reviewPushArgs, failedFullReview,
-  verifyRepairControl };
+  compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias, reviewPushArgs, failedReview,
+  verifyRepairControl, originalSelectionIsFull, readOriginalSelection };

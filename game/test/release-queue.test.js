@@ -300,7 +300,7 @@ test('full mode is bound to the first push and preserved across a repair', t => 
 
 const repairCase = note => "const {test}=require('@playwright/test');\ntest('existing case',()=>{/* " + note + " */});";
 
-function failedHeldReview(t) {
+function failedHeldReview(t, mode = 'full') {
   const { base, commit, ready, combined } = fixture(t);
   fs.mkdirSync('.github/workflows', { recursive: true });
   fs.mkdirSync('game/test/browser', { recursive: true });
@@ -315,7 +315,7 @@ function failedHeldReview(t) {
   }
   const source = commit('game/test/browser-shard-timings.json', '{}');
   ready(source, 'fixture passed');
-  const prior = queue.prepare(base, base, [source], 'full');
+  const prior = queue.prepare(base, base, [source], mode);
   combined(prior);
   const first = queue.push(prior.candidate);
   git('switch', '--detach', prior.candidate);
@@ -367,11 +367,11 @@ test('repair review refs, flags and full failure records require exact identitie
   const failed = { id: 42, run_attempt: 2, path: '.github/workflows/verify.yml',
     head_sha: parent, head_branch: reviewBranch(parent, true), head_repository: { full_name: repo },
     event: 'push', status: 'completed', conclusion: 'failure' };
-  assert.equal(queue.failedFullReview(failed, parent, repo), true);
+  assert.equal(queue.failedReview(failed, parent, repo), true);
   for (const override of [{ head_sha: child }, { status: 'in_progress' }, { conclusion: 'cancelled' },
     { head_repository: { full_name: 'other/Brasswake' } }, { head_branch: branch },
     { event: 'workflow_dispatch' }, { path: '.github/workflows/pages.yml' }])
-    assert.equal(queue.failedFullReview({ ...failed, ...override }, parent, repo), false);
+    assert.equal(queue.failedReview({ ...failed, ...override }, parent, repo), false);
 });
 
 test('failed held full review requires an explicit lane and records an idempotent repair ref', t => {
@@ -467,6 +467,36 @@ test('an unchanged held source recovers with its ordinary review route', t => {
   assert.equal(review.reviewBranch, reviewBranch(child, true));
 });
 
+test('a failed final ref is treated as full only when the exact retained selection says so', t => {
+  const { base, prior, failed, commit, successor, readRuns, checkControl } = failedHeldReview(t, 'quick');
+  assert.equal(failed.head_branch, reviewBranch(prior.candidate));
+  const child = commit('game/test/browser/live-combat.js', repairCase('focused implicit-full repair'));
+  successor(child);
+  const plan = { candidate: prior.candidate, tier:'full', core:true, coreGroups:['all'],
+    profiles:['phone-chromium', 'phone-webkit', 'desktop-chromium'] };
+  const selection = { schema:1, source:prior.candidate, ref:'refs/heads/' + failed.head_branch,
+    run:String(failed.id), purpose:'final', base, publishedBase:base, rollback:false, plan };
+  const synthesize = readSelection => (...args) => ({ ...readRuns(...args), selection: readSelection });
+  const repair = { flag:'--repair-proof', run:'79', attempt:'1' };
+  const proof = () => {
+    checkControl(child);
+    return { source:child, parent:prior.candidate, run:'79', attempt:'1', parentRun:'42', parentAttempt:'2' };
+  };
+  const push = (scope, args = {}) => queue.push(child, 'final', args, synthesize(scope), proof);
+  assert.throws(() => push(() => selection), /preceding full review failed.*--full/);
+  for (const mismatch of [{ source:child }, { base:child }, { publishedBase:child }, { run:'123' },
+    { ref:'refs/heads/main' }, { plan:{...plan,coreGroups:['world']} }, { plan:{...plan,profiles:['phone-webkit']} }])
+    assert.throws(() => push(() => ({ ...selection, ...mismatch })), /authenticate.*Use --full/);
+  assert.throws(() => push(() => { throw Error('selection unavailable'); }), /selection unavailable.*--full/);
+  const selective = () => ({ ...selection, plan:{ ...plan, tier:'focused', coreGroups:['world'] } });
+  assert.throws(() => push(selective, repair), /requires a current completed failed full review/);
+  const stamp = git('rev-parse', 'refs/brasswake/active');
+  assert.equal(push(selective).reviewBranch, reviewBranch(child));
+  git('push', 'origin', ':refs/heads/' + reviewBranch(child));
+  git('update-ref', 'refs/brasswake/active', stamp);
+  assert.equal(push(() => selection, repair).reviewBranch, repairReviewBranch(child, '79', '1'));
+});
+
 test('rollback preserves save source provenance and refuses a changed reader', t => {
   const { commit } = fixture(t);
   fs.mkdirSync('game/src', { recursive: true });
@@ -526,7 +556,7 @@ test('a repair retains source-chat ownership, rejects a stale fix, and advances 
   assert.throws(() => queue.push(first.candidate), /candidate changed/);
   assert.throws(() => queue.push(second.candidate), /Required combined evidence is missing/);
   combined(second);
-  const reviewed = queue.push(second.candidate);
+  const reviewed = queue.push(second.candidate, 'final', {}, () => ({ repo:'example/Brasswake', runs:[] }));
   assert.equal(git('show', 'origin/' + reviewed.reviewBranch + ':feature.js'), 'repaired');
   assert.equal(git('rev-parse', 'origin/main'), base);
   assert.deepEqual(queue.changes(fix), ['feature.js']);
