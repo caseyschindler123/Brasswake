@@ -38,7 +38,12 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
   }
   for(const offset of [-.25,0,.20]){
     await stage(frame,street);
-    if(offset)await steer(Math.sign(offset),0,street[0]+offset);
+    const approachX=street[0]+offset;
+    // Release the sideways input on the game frame. Waiting for a second
+    // browser command can carry the player past the stair mouth before turning.
+    if(offset)await drivePath(frame,[[approachX,street[1]]],false);
+    const startX=await frame.evaluate(()=>Scene.debug().P.fx);
+    expect(Math.abs(startX-approachX)).toBeLessThanOrEqual(.12);
     await steer(0,-1,street[1]-1);
     await steer(0,1,street[1]-.05);
     expect(await floor()).toBe(0);
