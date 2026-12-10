@@ -3,10 +3,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const { execFileSync } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { validateRequest, validateRun, selectArtifact, validateReceipt, checkPublicationContent, verifyTar } = require('./approved-publication');
+const { validateRequest, validateRun, selectArtifact, repairContext, validateReceipt, confirmRepairProof,
+  protectedControl, loadIndependentProof, checkPublicationContent, verifyTar } = require('./approved-publication');
+const { publicationDecision } = require('./deployment-baseline');
 const { selectedMatrix } = require('./ci-verify');
 const { chooseUI } = require('./select-tests');
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -103,4 +106,148 @@ test('verification-only fixture edits keep the published marker, with intact sam
   checkPublicationContent({ ...live, commit: source }, pkg, pkg);
   assert.throws(() => checkPublicationContent({ ...live, commit: source }, { ...pkg, workerSha256: sha('different') }, pkg));
   assert.throws(() => checkPublicationContent(live, { ...pkg, htmlSha256: sha('stale') }, pkg));
+});
+
+const control = 'd'.repeat(40);
+const comparison = sha('the reviewed raw comparison document');
+const repairBranch = 'codex/verify/repair/321/1/' + source;
+const pinnedControlBranch = 'brasswake-release-control/fixture-reuse-v1';
+const repairRun = { ...run, head_branch: repairBranch };
+const parsedRepair = { run: '321', attempt: '1', source };
+
+function repairEvidence() {
+  const { receipt, selectionBytes } = evidence();
+  const selection = JSON.parse(selectionBytes);
+  selection.ref = 'refs/heads/' + repairBranch;
+  const selected = Buffer.from(JSON.stringify(selection, null, 2) + '\n');
+  const repair = { schema: 1, ...parsedRepair, parent: 'c'.repeat(40), parentRun: '319', parentAttempt: '1',
+    control, ref: 'codex/comparison/321', artifactId: '149', artifactBytes: 4096, artifactSha256: sha('comparison ZIP'),
+    comparisonSha256: comparison, provenanceSha256: sha('structured exact-case provenance'), baseline: base,
+    archiveSha256: receipt.package.archiveSha256, packageSha256: receipt.packageSha256,
+    countsByOrigin: { parent: 1400, repair: 28 }, originalFailedCaseIds: ['6cacfa4b79c1be8f210f-0fded0df79badd05c565'] };
+  return { receipt: { ...receipt, schemaVersion: 2, ref: selection.ref, jobs: ['core'],
+    planSha256: sha(selected), repair }, selected, selection };
+}
+
+function mapping(set = { calls: [] }) {
+  return () => ({
+    repairRequest(ref, candidate) {
+      set.calls.push(['ref', ref, candidate]);
+      return ref === 'refs/heads/' + repairBranch && candidate === source ? parsedRepair : null;
+    },
+    validateRepairBinding(repair, request, baseline, digest, packageDigest) {
+      set.calls.push(['binding', request, baseline, digest, packageDigest]);
+      assert.deepEqual(request, parsedRepair);
+      assert.equal(repair.run, request.run);
+      assert.equal(repair.attempt, request.attempt);
+      assert.equal(repair.baseline, baseline);
+      assert.equal(repair.archiveSha256, digest);
+      assert.equal(repair.packageSha256, packageDigest);
+    },
+  });
+}
+
+test('ordinary schema and payload stay unchanged and never load repair code', () => {
+  const request = validateRequest(env);
+  assert.deepEqual(validateRequest({ ...env, APPROVED_REPAIR_COMPARISON_SHA256: '' }), request);
+  assert.throws(() => validateRequest({ ...env, APPROVED_REPAIR_COMPARISON_SHA256: 'current' }), /SHA-256/);
+  const { receipt, selectionBytes } = evidence();
+  const mustNeverLoad = () => assert.fail('ordinary publication loaded the repair proof');
+  assert.deepEqual(validateReceipt(receipt, request, run, selectionBytes, mustNeverLoad), receipt.package);
+  assert.throws(() => validateReceipt({ ...receipt, schemaVersion: 2 }, request, run, selectionBytes, mustNeverLoad),
+    /does not belong/);
+  assert.throws(() => repairContext(run, { ...request, repairComparisonSha256: comparison }, mustNeverLoad),
+    /Ordinary publication/);
+});
+
+test('schema 2 is restricted to the strict ref, approved digest, full plan and bound core result', () => {
+  const set = { calls: [] };
+  const load = mapping(set);
+  const request = validateRequest({ ...env, APPROVED_REPAIR_COMPARISON_SHA256: comparison });
+  const { receipt, selected } = repairEvidence();
+  assert.deepEqual(validateReceipt(receipt, request, repairRun, selected, load), receipt.package);
+  assert.deepEqual(set.calls.at(-1), ['binding', parsedRepair, base, request.archiveSha256, receipt.packageSha256]);
+  assert.throws(() => repairContext(repairRun, validateRequest(env), load), /requires the approved comparison/);
+  for (const head_branch of ['codex/verify/repair', 'codex/verify/repair/x/1/'+source, 'codex/verify/repair/321/1/'+base])
+    assert.throws(() => repairContext({ ...repairRun, head_branch }, request, load), /Invalid strict repair/);
+  for (const changed of [{ schemaVersion: 1 }, { jobs: ['core', 'phone-webkit-1'] }, { severity: 'moderate' },
+    { repair: { ...receipt.repair, comparisonSha256: sha('another comparison') } },
+    { repair: { ...receipt.repair, parentAttempt: '1', run: '318' } },
+    { repair: { ...receipt.repair, archiveSha256: sha('another archive') } }])
+    assert.throws(() => validateReceipt({ ...receipt, ...changed }, request, repairRun, selected, load));
+  assert.throws(() => validateReceipt(receipt, { ...request, repairComparisonSha256: sha('different approval') },
+    repairRun, selected, load), /exact full comparison/);
+});
+
+test('independent proof must agree on complete canonical repair evidence on publication or recovery', async () => {
+  const { receipt } = repairEvidence();
+  const request = validateRequest({ ...env, APPROVED_REPAIR_COMPARISON_SHA256: comparison });
+  let checkCount = 0;
+  const independent = { verifyTrustedRepair(args) {
+    checkCount++;
+    assert.deepEqual(args, { request: parsedRepair, control, baseline: base,
+      archive: receipt.package.archiveSha256, packageDigest: receipt.packageSha256 });
+    return structuredClone(receipt.repair);
+  } };
+  // The exact-source hosted retry must still use the original approved comparison and skip upload.
+  for (const observed of [base, source]) {
+    assert.equal(publicationDecision(observed, source, base, () => true), observed === base);
+    await confirmRepairProof(receipt, request, repairRun, control, independent, mapping());
+  }
+  assert.equal(checkCount, 2);
+  await assert.rejects(confirmRepairProof(receipt, request, repairRun, source, independent, mapping()),
+    /approved protected control/);
+  for (const changed of [{ provenanceSha256: sha('different provenance') }, { originalFailedCaseIds: [] },
+    { countsByOrigin: { parent: 1401, repair: 27 } }, { comparisonSha256: sha('new compare') }]) {
+    const proof = { verifyTrustedRepair: () => ({ ...receipt.repair, ...changed }) };
+    await assert.rejects(confirmRepairProof(receipt, request, repairRun, control, proof, mapping()),
+      /comparison or exact case provenance/);
+  }
+  await assert.rejects(confirmRepairProof(receipt, request, repairRun, control, {
+    verifyTrustedRepair() { throw Error('Official evidence unavailable'); },
+  }, mapping()), /Official evidence unavailable/);
+});
+
+test('control anchor is externally pinned and must resolve to an independently protected exact SHA', async () => {
+  const { receipt } = repairEvidence();
+  const anchored = { name: pinnedControlBranch, protected: true, commit: { sha: control } };
+  const api = value => async endpoint => {
+    assert.equal(endpoint, '/branches/' + encodeURIComponent(pinnedControlBranch));
+    return value;
+  };
+  assert.equal(await protectedControl(api(anchored), control, receipt), control);
+  for (const branch of [{ ...anchored, protected: false }, { ...anchored, commit: { sha: base } },
+    { ...anchored, name: 'another-branch' }])
+    await assert.rejects(protectedControl(api(branch), control, receipt), /protected control branch/);
+  for (const pin of ['', source, base])
+    await assert.rejects(protectedControl(async () => assert.fail('read remote before a valid pin'), pin, receipt),
+      /repository-approved/);
+});
+
+test('protected verifier executes only from a clean independent checkout, with no installed modules', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bw-protected-control-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  function git(...args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim(); }
+  git('init', '--quiet');
+  await fs.mkdir(path.join(root, 'game/test'), { recursive: true });
+  const script = path.join(root, 'game/test/trusted-repair-proof.js');
+  const content = "'use strict'; module.exports = { verifyTrustedRepair() { return 'from protected control'; } };\n";
+  await fs.writeFile(script, content);
+  git('add', '--', 'game/test/trusted-repair-proof.js');
+  git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','--quiet','-m','Protected verifier');
+  const pin = git('rev-parse','HEAD');
+  assert.equal(loadIndependentProof(root, pin).verifyTrustedRepair(), 'from protected control');
+  assert.throws(() => loadIndependentProof(root, control), /different SHA/);
+  await fs.writeFile(script, content + '// altered\n');
+  assert.throws(() => loadIndependentProof(root, pin), /not clean/);
+});
+
+test('workflow performs the protected comparison before staging without broader permissions', async () => {
+  const workflow = await fs.readFile(path.resolve(__dirname, '../../.github/workflows/publish-approved.yml'), 'utf8');
+  const prepare = workflow.split('\n  prepare:\n')[1].split('\n  deploy:\n')[0];
+  assert.match(prepare,/permissions:\s+contents: read\s+actions: read/);
+  assert.doesNotMatch(prepare,/(?:pages|id-token|contents|actions): write/);
+  assert.match(workflow,/APPROVED_REPAIR_COMPARISON_SHA256: \$\{\{ inputs\.repair_comparison_sha256 \}\}/);
+  assert.match(prepare,/ref: \$\{\{ steps\.select\.outputs\.control_sha \}\}\s+path: work\/promotion\/control/);
+  assert.match(prepare,/Check out the independently protected repair verifier[\s\S]*persist-credentials: false[\s\S]*approved-publication\.js prepare[\s\S]*Stage the exact verified tar/);
 });
