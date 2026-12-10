@@ -302,6 +302,8 @@ function matchPackageBytes(parent, child) {
 
 function packageSnapshot(checkout, source) {
   const dist = path.join(checkout,'game','dist');
+  const stamp = json(path.join(dist,'release.json'));
+  assert.equal(stamp.commit,source,'Compared archive was stamped with the wrong checkout.');
   const identity = verifyPackage(dist, source);
   const manifest = json(path.join(dist,'offline-manifest.json'));
   const files = [...manifest.files, ...['offline-manifest.json','service-worker.js'].map(url => {

@@ -92,17 +92,21 @@ jobs:
       - name: Build the exact parent package
         working-directory: parent/game
         env:
-          GITHUB_SHA: ${{ steps.source.outputs.parent }}
+          EXPECTED_SOURCE: ${{ steps.source.outputs.parent }}
         run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
           npm ci
-          node build.js
+          env -u GITHUB_SHA node build.js
+          node -e "require('node:assert/strict').equal(require('./dist/release.json').commit, process.env.EXPECTED_SOURCE)"
       - name: Build the exact child package once
         working-directory: child/game
         env:
-          GITHUB_SHA: ${{ steps.source.outputs.child }}
+          EXPECTED_SOURCE: ${{ steps.source.outputs.child }}
         run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
           npm ci
-          node build.js
+          env -u GITHUB_SHA node build.js
+          node -e "require('node:assert/strict').equal(require('./dist/release.json').commit, process.env.EXPECTED_SOURCE)"
       - name: Bind authenticated parent results, package bytes and native discovery
         id: prepared
         run: node game/test/ci-test-repair-compare.js prepare
