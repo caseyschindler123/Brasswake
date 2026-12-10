@@ -55,8 +55,8 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
   expect(errors).toEqual([]);
 });
 
-async function surface(page, {liveTraffic=false}={}) {
-  await page.goto('/__visual?scene=tallyport');
+async function surface(page, {liveTraffic=false,readyForInput=false}={}) {
+  await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
   await frame.evaluate(() => Sound.setMu(false));
@@ -1319,7 +1319,7 @@ test('venues · public quay reaches Chandlers’ Lane beside the Netmaker', asyn
 });
 
 test('venues · rendered harbor basins are deep while neighboring natural coast is shallow', async ({ page }, info) => {
-  const errors = observeErrors(page), frame = await surface(page);
+  const errors = observeErrors(page), frame = await surface(page,{readyForInput:true});
   const facts = await frame.evaluate(() => {
     const { world: m, GCL, gclass } = Scene.debug(), cardinal = [[0, 1], [1, 0], [-1, 0], [0, -1]];
     const scene = r => {
@@ -1370,7 +1370,7 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     return {crossing:riverCrossing(),basins:[scene(1),scene(8)]
       .map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}))};
   });
-  for (const basin of facts.basins) {
+  async function captureBasin(basin) {
     expect(basin.lighthouse).toBe(basin.r===8);
     expect(basin.count).toBeGreaterThan(10);
     expect(basin.depth).toEqual(['deep']);
@@ -1381,11 +1381,15 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     await frame.waitForTimeout(650); // Capture the water after the scene fade clears.
     await screenshot(page, info, `venue-deep-harbor-${basin.r}`);
   }
+  const [tallyportBasin,aldermootBasin]=facts.basins;
+  // Finish both Tallyport views before switching to Aldermoot's regional art.
+  await captureBasin(tallyportBasin);
   expect(facts.crossing.length).toBeGreaterThan(2);
   await stage(frame,facts.crossing[0]);
   await drive(frame,facts.crossing.slice(1));
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(facts.crossing.at(-1));
   await screenshot(page,info,'venue-bridge-and-natural-shore');
+  await captureBasin(aldermootBasin);
   expect(errors).toEqual([]);
 });
 
