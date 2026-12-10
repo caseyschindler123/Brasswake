@@ -3,6 +3,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { verifyBrowserCoverage, verifyExecution } = require('./browser-execution');
 const { isAncestor, isSHA, publishedSource } = require('./deployment-baseline');
 const { finalCoverage } = require('./baseline-health');
 const { localManifest, trailer } = require('./release-verification');
@@ -182,12 +183,13 @@ function checkBuilt(context, selection, env = process.env) {
   assert.deepEqual(packageReceipt.package, actual);
   return actual;
 }
-function writeCheck(key, context, packageIdentity) {
+function writeCheck(key, context, packageIdentity, result = 'passed', browser) {
   writeJSON(path.join(output, 'result.json'), {
-    schema:1, key, commit:context.source, run:context.run, attempt:context.attempt, result:'passed',
+    schema:1, key, commit:context.source, run:context.run, attempt:context.attempt, result,
     planSha256:process.env.BW_PLAN_SHA256,
     packageSha256:packageIdentity ? sha256(JSON.stringify(packageIdentity)) : null,
     archiveSha256:packageIdentity ? process.env.BW_ARCHIVE_SHA256 : null,
+    ...(browser ? { browser } : {}),
   });
 }
 function verifyResults({ context, selection, scope, core, packageJob, browser, packageSha256, archiveSha256, planSha256, evidence }) {
@@ -196,7 +198,8 @@ function verifyResults({ context, selection, scope, core, packageJob, browser, p
   assert(scope === 'success' && core === 'success' && packageJob === (built ? 'success' : 'skipped') &&
     browser === (plan.ui ? 'success' : 'skipped'), 'A selected verification job did not pass.');
   assert(isHash(planSha256) && (built ? isHash(packageSha256) && isHash(archiveSha256) : !packageSha256 && !archiveSha256), 'Wrong package or plan identity.');
-  const keys = ['core', ...selectedMatrix(plan).map(job => job.key)].sort();
+  const matrix = selectedMatrix(plan);
+  const keys = ['core', ...matrix.map(job => job.key)].sort();
   assert.deepEqual(Object.keys(evidence).sort(), keys, 'Missing or extra selected job evidence.');
   for (const key of keys) {
     const receipt = evidence[key];
@@ -206,6 +209,7 @@ function verifyResults({ context, selection, scope, core, packageJob, browser, p
       receipt.packageSha256 === (built ? packageSha256 : null) &&
       receipt.archiveSha256 === (built ? archiveSha256 : null), 'Mismatched evidence for ' + key);
   }
+  verifyBrowserCoverage(matrix, evidence);
   return keys;
 }
 function collectEvidence() {
@@ -265,13 +269,28 @@ async function main(action, jobKey) {
   } else if (action === 'browser') {
     const job = selectedMatrix(selection.plan).find(candidate => candidate.key === jobKey);
     assert(job, 'Browser shard is outside this plan.');
+    writeCheck(job.key, context, null, 'failed');
     const identity = checkBuilt(context, selection);
     const plan = selection.plan;
-    execute('test/browser-shard.js', [job.project, job.shard], {
-      BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
-      BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
-    });
-    writeCheck(job.key, context, identity);
+    const receiptPath = path.join(output, 'browser-execution.json');
+    fs.rmSync(receiptPath, { force:true });
+    try {
+      execute('test/browser-shard.js', [job.project, job.shard, '--receipt', receiptPath], {
+        BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
+        BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
+      });
+      const receipt = getJSON(receiptPath);
+      verifyExecution(receipt, job);
+      writeCheck(job.key, context, identity, 'passed', receipt);
+    } catch (error) {
+      try {
+        const receipt = fs.existsSync(receiptPath) ? getJSON(receiptPath) : undefined;
+        writeCheck(job.key, context, identity, 'failed', receipt);
+      } catch (receiptError) {
+        console.error('Could not retain the browser execution receipt:', receiptError.message);
+      }
+      throw error;
+    }
   } else if (action === 'finish') finish(context, selection);
   else throw Error('Expected select, package, core, browser or finish.');
 }

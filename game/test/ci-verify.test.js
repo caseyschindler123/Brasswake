@@ -6,6 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const yaml = require('yaml');
+const approvedSkips = require('./browser-approved-skips.json');
+const { executionReceipt, verifyExecution } = require('./browser-execution');
 const { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
 const { ALL_SUITES } = require('./ui-suites');
 const { PROFILES, SCENES } = require('./scope-policy');
@@ -21,9 +23,15 @@ const run = { GITHUB_SHA:source, GITHUB_REF:'refs/heads/codex/verify/test', GITH
   GITHUB_RUN_ID:'77', GITHUB_RUN_ATTEMPT:'2' };
 const context = workflowContext(run);
 
+const exactId = value => '0'.repeat(20) + '-' + createHash('sha256').update(value).digest('hex').slice(0, 20);
+const start = ({ project, expected }) => ({ type:'begin', projects:expected.length ? [project] : [], ids:expected, retries:0 });
+const outcome = (id, status = 'passed', retry = 0) => ({ type:'test', id, status, retry });
+const end = { type:'end', status:'passed' };
+
 function aggregate(plan = impact) {
   const built = needsPackage(plan);
-  const keys = ['core', ...selectedMatrix(plan).map(job => job.key)];
+  const matrix = selectedMatrix(plan);
+  const keys = ['core', ...matrix.map(job => job.key)];
   const state = { context, selection:{plan}, scope:'success', core:'success',
     packageJob:built ? 'success' : 'skipped', browser:plan.ui ? 'success' : 'skipped',
     packageSha256:built ? digest('2') : null, archiveSha256:built ? digest('3') : null, planSha256:digest('1') };
@@ -31,6 +39,13 @@ function aggregate(plan = impact) {
     schema:1, key, commit:source, run:context.run, attempt:'1', result:'passed',
     planSha256:state.planSha256, packageSha256:state.packageSha256, archiveSha256:state.archiveSha256,
   }]));
+  for (const job of matrix) {
+    const expected = [exactId(job.key)];
+    const inventory = job.shard.startsWith('1/') ?
+      matrix.filter(peer => peer.project === job.project).map(peer => exactId(peer.key)) : undefined;
+    const source = { ...job, expected, inventory };
+    state.evidence[job.key].browser = executionReceipt(source, [start(source), outcome(expected[0]), end]);
+  }
   return { keys, state };
 }
 
@@ -57,6 +72,10 @@ test('verification workflow accepts read-only branch/PR events and grants no pub
   assert.equal(scripts.filter(script => /(^|\n)\s*node build\.js\s*(\n|$)/.test(script)).length, 1);
   assert.equal(scripts.filter(script => /sha256sum --check/.test(script)).length, 2);
   assert.equal(workflow.jobs.browser.strategy['fail-fast'], false);
+  const browserSteps = workflow.jobs.browser.steps;
+  assert.equal(browserSteps.find(step => step.with?.name?.startsWith('bw-check-')).if,
+    "always() && !cancelled() && (steps.browser_execution.outcome == 'success' || steps.browser_execution.outcome == 'failure')");
+  assert.equal(browserSteps.find(step => step.with?.name?.startsWith('bw-browser-report-')).if, 'always()');
   const evidenceSteps = workflow.jobs.verified.steps;
   assert(evidenceSteps.some(step => step.with?.name === 'bw-check-core' &&
     step.with.path.endsWith('/results/bw-check-core')));
@@ -100,6 +119,73 @@ test('intentional scope skips package and browser, and still requires the core r
   assert.throws(() => verifyResults({...state, evidence:{}}), /Missing or extra/);
   assert.throws(() => verifyResults({...state, packageJob:'success'}), /selected verification job/);
   assert.throws(() => verifyResults({...state, browser:'success'}), /selected verification job/);
+});
+
+test('browser execution detects a missing test, duplicate attempts and identities outside discovery', () => {
+  const passed = exactId('passed');
+  const other = exactId('other');
+  const job = { project:'phone-webkit', shard:'1/1', expected:[passed], inventory:[passed] };
+  const report = (...events) => executionReceipt(job, events);
+  verifyExecution(report(start(job), outcome(passed), end), job);
+  const missing = report(start(job), end);
+  assert.deepEqual(missing.missing, [passed]);
+  const duplicate = report(start(job), outcome(passed), outcome(passed, 'passed', 1), end);
+  assert.deepEqual(duplicate.duplicates, [passed]);
+  assert.deepEqual(duplicate.retried, [passed]);
+  const unexpected = report(start(job), outcome(passed), outcome(other), end);
+  assert.deepEqual(unexpected.unexpected, [other]);
+  for (const evidence of [missing, duplicate, unexpected, report(start(job), outcome(passed, 'passed', 1), end),
+    report(start(job), outcome(passed)), report({ ...start(job), retries:1 }, outcome(passed), end),
+    report({ ...start(job), ids:[other] }, outcome(passed), end),
+    report(start(job), outcome(passed), { type:'error', details:'private' }, end)])
+    assert.throws(() => verifyExecution(evidence, job), /Incomplete or unsuccessful/);
+  const failed = report(start(job), { ...outcome(passed, 'timedOut'), error:'private', title:'private' },
+    { type:'end', status:'failed' });
+  assert.deepEqual(failed.failed, [passed]);
+  assert.equal(failed.status, 'failed');
+  assert.doesNotMatch(JSON.stringify(failed), /private/);
+});
+
+test('browser skips require an approved exact case in the current profile', () => {
+  const [approved] = approvedSkips['phone-webkit'];
+  const [unapproved] = approvedSkips['desktop-chromium'];
+  assert.deepEqual(Object.keys(approvedSkips).sort(), [...PROFILES].sort());
+  for (const ids of Object.values(approvedSkips)) assert.equal(new Set(ids).size, ids.length);
+  for (const [id, valid] of [[approved, true], [unapproved, false], [exactId('new-skip'), false]]) {
+    const job = { project:'phone-webkit', shard:'1/1', expected:[id], inventory:[id] };
+    const receipt = executionReceipt(job, [start(job), outcome(id, 'skipped'), end]);
+    if (valid) verifyExecution(receipt, job);
+    else assert.throws(() => verifyExecution(receipt, job), /require explicit approval/);
+  }
+});
+
+test('browser aggregate requires complete disjoint native and timed shard inventories', () => {
+  const minor = { ...docs, tier:'focused', ui:true, suites:['canary'] };
+  for (const plan of [minor, { ...minor, severity:'moderate' }, impact]) {
+    const { state } = aggregate(plan);
+    const [first, second] = selectedMatrix(plan).filter(job => job.project === 'phone-webkit');
+    const firstReceipt = state.evidence[first.key].browser;
+    assert(verifyResults(state).includes(first.key));
+    firstReceipt.inventory.push(exactId('silently-missing'));
+    assert.throws(() => verifyResults(state), /union differs from unsharded discovery/);
+    firstReceipt.inventory.pop();
+    delete state.evidence[first.key].browser;
+    assert.throws(() => verifyResults(state), /Missing or invalid browser receipt/);
+    state.evidence[first.key].browser = firstReceipt;
+    if (second) {
+      const secondReceipt = state.evidence[second.key].browser;
+      const emptyShard = { ...second, expected:[] };
+      state.evidence[second.key].browser = executionReceipt(emptyShard, [start(emptyShard), end]);
+      assert.throws(() => verifyResults(state), /union differs from unsharded discovery/);
+      firstReceipt.inventory = firstReceipt.inventory.filter(id => id !== secondReceipt.expected[0]);
+      assert(verifyResults(state).includes(second.key), 'The discovered native split can legitimately assign an empty shard.');
+      firstReceipt.inventory.push(secondReceipt.expected[0]);
+      state.evidence[second.key].browser = secondReceipt;
+      secondReceipt.expected = firstReceipt.expected;
+      secondReceipt.passed = firstReceipt.passed;
+      assert.throws(() => verifyResults(state), /Browser shards overlap/);
+    }
+  }
 });
 
 test('package verification rejects stale source, altered offline bytes, and extra harness files', t => {

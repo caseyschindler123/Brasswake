@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { executionReceipt, verifyExecution } = require('./browser-execution');
 const { PROFILES } = require('./scope-policy');
 const { ALL_SUITES, suitesFromEnvironment } = require('./ui-suites');
 const timings = require('./browser-shard-timings.json');
@@ -28,10 +29,10 @@ function timedPartition(cases, project, count, history = timings) {
   return shards;
 }
 
-function playwright(args, capture = false) {
+function playwright(args, capture = false, env = {}) {
   const result = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...args], {
     cwd: path.resolve(__dirname, '..'), stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
-    encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, ...env },
   });
   if (result.error) throw result.error;
   return result;
@@ -56,24 +57,65 @@ function discover(args, project) {
   return { report, cases };
 }
 
-function runShard([project, shard, option, ...extra]) {
+function runWithReceipt(args, file, identity) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-execution-'));
+  const eventFile = path.join(directory, 'events.jsonl');
+  const save = events => {
+    const receipt = executionReceipt(identity, events);
+    fs.writeFileSync(file, JSON.stringify(receipt) + '\n');
+    return receipt;
+  };
+  let receipt;
+  let result;
+  try {
+    save([]);
+    result = playwright([...args, '--retries=0'], false, { BW_BROWSER_EXECUTION_EVENTS: eventFile });
+  } finally {
+    try {
+      const events = fs.existsSync(eventFile) ? fs.readFileSync(eventFile, 'utf8').trim().split('\n').map(line => {
+        try { return JSON.parse(line); } catch { return { type: 'error' }; }
+      }) : [];
+      receipt = save(events);
+    } finally {
+      fs.rmSync(eventFile, { force: true });
+      fs.rmdirSync(directory);
+    }
+  }
+  if (result.status !== 0) {
+    console.error('Browser execution %s %s: %d failed, %d missing, %d skipped, %d reporter errors.',
+      identity.project, identity.shard, receipt.failed.length, receipt.missing.length, receipt.skipped.length, receipt.errors);
+    return result.status ?? 1;
+  }
+  verifyExecution(receipt, identity);
+  return 0;
+}
+
+function runShard([project, shard, option, receiptPath, ...extra]) {
   if (!PROFILES.includes(project) || !/^(?:1\/1|[12]\/2|[1-4]\/4)$/.test(shard) ||
-      (option !== undefined && option !== '--list') || extra.length) {
-    throw Error('Expected a browser project, 1/1, a two-way shard, or a four-way shard, and optional --list.');
+      ![undefined, '--list', '--receipt'].includes(option) ||
+      (option === '--receipt' ? !receiptPath : receiptPath !== undefined) || extra.length) {
+    throw Error('Expected a browser project, 1/1, a two-way shard, or a four-way shard, and optional --list or --receipt PATH.');
   }
   const args = ['--project=' + project];
   const native = [...args, '--shard=' + shard];
   const listOnly = option === '--list';
   const print = report => { console.log(JSON.stringify(report)); return 0; };
-  const execute = argv => playwright(argv).status ?? 1;
+  const ids = cases => cases.map(test => test.id).sort();
+  const first = shard.startsWith('1/');
+  const useTimings = shard.endsWith('/4') && !process.env.BW_UI_SESSION_PROFILE &&
+    suitesFromEnvironment().length === ALL_SUITES.length;
+  const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
+  const execute = (argv, matched) => receiptPath ? runWithReceipt(argv, receiptPath, {
+    project, shard, expected: ids(matched.cases), ...(first ? { inventory: ids(full.cases) } : {}),
+  }) : playwright(argv).status ?? 1;
 
   // Keep the existing split for focused plans, session filters, and any full
   // inventory lacking empirical timings. Every runner for a profile sees the same inputs.
-  let partition;
-  if (shard.endsWith('/4') && !process.env.BW_UI_SESSION_PROFILE && suitesFromEnvironment().length === ALL_SUITES.length) {
-    partition = timedPartition(discover(args, project).cases, project, 4);
+  const partition = useTimings ? timedPartition(full.cases, project, 4) : undefined;
+  if (!partition) {
+    const matched = listOnly || receiptPath ? (shard === '1/1' && full ? full : discover(native, project)) : undefined;
+    return listOnly ? print(matched.report) : execute(native, matched);
   }
-  if (!partition) return listOnly ? print(discover(native, project).report) : execute(native);
 
   const selected = partition[Number(shard[0]) - 1];
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-shard-'));
@@ -82,7 +124,6 @@ function runShard([project, shard, option, ...extra]) {
     fs.writeFileSync(manifest, selected.cases.map(test => test.description).join('\n') + '\n');
     const selectedArgs = [...args, '--test-list', manifest];
     const matched = discover(selectedArgs, project);
-    const ids = cases => cases.map(test => test.id).sort();
     if (JSON.stringify(ids(matched.cases)) !== JSON.stringify(ids(selected.cases))) {
       throw Error('Playwright matched a different inventory for ' + project + ' shard ' + shard +
         ' (' + matched.cases.length + ' matched, ' + selected.cases.length + ' planned).');
@@ -90,7 +131,7 @@ function runShard([project, shard, option, ...extra]) {
     if (listOnly) return print(matched.report);
     console.log('Timed browser shard %s %s: %d cases, %d modeled seconds.',
       project, shard, selected.cases.length, selected.load);
-    return execute(selectedArgs);
+    return execute(selectedArgs, matched);
   } finally {
     fs.rmSync(manifest, { force: true });
     fs.rmdirSync(directory);

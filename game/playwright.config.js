@@ -20,7 +20,9 @@ module.exports = defineConfig({
   retries: 0,
   workers: process.env.BW_UI_WORKERS ? Number(process.env.BW_UI_WORKERS) : 2,
   outputDir: live ? 'test-results-live' : 'test-results',
-  reporter: [['list'], ['html', { outputFolder: live ? 'playwright-report-live' : 'playwright-report', open: 'never' }]],
+  reporter: [['list'], ['html', { outputFolder: live ? 'playwright-report-live' : 'playwright-report', open: 'never' }],
+    ...(process.env.BW_BROWSER_EXECUTION_EVENTS ?
+      [['./test/browser-execution-reporter.js', { file:process.env.BW_BROWSER_EXECUTION_EVENTS }]] : [])],
   use: {
     baseURL: live ? process.env.BW_BASE_URL : localURL,
     actionTimeout: 15000,

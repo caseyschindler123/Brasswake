@@ -1,0 +1,32 @@
+{
+  "phone-chromium": [
+    "6cacfa4b79c1be8f210f-02313b997bbb276d020f",
+    "6cacfa4b79c1be8f210f-0f5d75e092f69220b077",
+    "6cacfa4b79c1be8f210f-bae695643f82be6ea652",
+    "6cacfa4b79c1be8f210f-d035a57176c7298c1621",
+    "6cacfa4b79c1be8f210f-ea859d0fd89e8dfb26fe",
+    "6cacfa4b79c1be8f210f-fcc538319ae159f9cca9"
+  ],
+  "phone-webkit": [
+    "6cacfa4b79c1be8f210f-062c787bbeccabf8f09a",
+    "6cacfa4b79c1be8f210f-1895e303bf0104a16040",
+    "6cacfa4b79c1be8f210f-2c85a62ac1f63986376f",
+    "6cacfa4b79c1be8f210f-5f5c93b4544ebbe75726",
+    "6cacfa4b79c1be8f210f-730b2dbb9af265eae388",
+    "6cacfa4b79c1be8f210f-c45e38e3de6acf89c1bd",
+    "6cacfa4b79c1be8f210f-cdb4c6f5a775ca459aaa",
+    "6cacfa4b79c1be8f210f-d5cf84ce6345aeef469b",
+    "6cacfa4b79c1be8f210f-f4d2ffa26257cdf4c747"
+  ],
+  "desktop-chromium": [
+    "6cacfa4b79c1be8f210f-0777931ce6e2983e1133",
+    "6cacfa4b79c1be8f210f-0f3a4d894976a52a9f37",
+    "6cacfa4b79c1be8f210f-58bfd9db8f710b1f3e48",
+    "6cacfa4b79c1be8f210f-6a5dbdd69bc866d74c77",
+    "6cacfa4b79c1be8f210f-bad9f9d430cf81ce9161",
+    "6cacfa4b79c1be8f210f-c15fb914404a61a1f006",
+    "6cacfa4b79c1be8f210f-c18ed452209eb887f8d7",
+    "6cacfa4b79c1be8f210f-edec0e1db70208b5fa63",
+    "6cacfa4b79c1be8f210f-fe34205cf73afdf143d8"
+  ]
+}

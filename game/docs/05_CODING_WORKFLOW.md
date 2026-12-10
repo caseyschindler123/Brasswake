@@ -95,6 +95,8 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 The [branch verification runner](plans/2026-12-10-branch-verification-runner.md) checks the exact pushed SHA under `codex/verify/**` with read-only permissions. Probe branches and pull requests to main produce diagnostic evidence. Final branch verification selects against the independently verified live baseline, shares one digest-checked package across the selected jobs and records successful evidence for the exact SHA. The verification workflow never deploys. Promotion is a separate, approval-bound step.
 
+Each selected browser shard records its discovered IDs and actual passed, skipped and failed IDs alongside the usual Playwright list, HTML report and traces. The aggregate requires one result per selected ID with zero retries and compares the disjoint shard union to unsharded discovery for each profile. Only the [recorded profile-specific skips](../test/browser-approved-skips.json) are approved. Review a new skip explicitly before changing that list. A failed shard retains the execution evidence it reached.
+
 ### Development and release selection
 
 For a multi-chat project, start with **“you’re a new coordinator.”** The [Coordinator skill](../../.agents/skills/brasswake-coordinator/SKILL.md) records personal review and selection authority before assigning builders. The Coordinator owns integration and release until handoff.
@@ -142,6 +144,8 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
+
+- 2026-12-10. Require exact browser execution receipts and independent unsharded coverage in branch verification. Pin deliberate skips to a case ID and profile using passing run evidence and the source skip rules. [Implementation and local evidence](plans/2026-12-10-browser-execution-integrity.md)
 
 - 2026-12-10: Separate candidate verification from publication. Use one source-stamped package for the selected checks, retain receipts per browser shard, and require Casey's approval for the independently verified source before promotion.
 
