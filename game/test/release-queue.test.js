@@ -965,6 +965,18 @@ test('unknown publication outcomes cannot be retried or cleared as a pre-dispatc
   assert.equal(dispatchOutcome({ pid: 0, error: { code: 'ENOENT' } }, 'example/Brasswake').state, 'unsent');
 });
 
+test('repair promotion binds the same comparison to the approval and dispatch', () => {
+  const {requireSameApproval} = require('./publication-dispatch');
+  const approval = {run:'22',attempt:'3',packageSha256:'b'.repeat(64),comparisonSha256:'c'.repeat(64)};
+  assert.doesNotThrow(()=>requireSameApproval(approval,{...approval}));
+  assert.throws(()=>requireSameApproval(approval,{...approval,comparisonSha256:'e'.repeat(64)}));
+  assert.throws(()=>requireSameApproval(approval,{...approval,comparisonSha256:undefined}));
+  dispatchPublication('example/Brasswake','a'.repeat(40),approval,(_program,_args,options)=>{
+    assert.equal(JSON.parse(options.input).inputs.repair_comparison_sha256,approval.comparisonSha256);
+    return {pid:0,error:{code:'ENOENT'}};
+  });
+});
+
 test('the publication POST binds the approved archive and retains the exact run ID from GitHub', () => {
   const source = 'a'.repeat(40), archive = 'b'.repeat(64), repo = 'example/Brasswake';
   const expected = acceptedDispatch();
