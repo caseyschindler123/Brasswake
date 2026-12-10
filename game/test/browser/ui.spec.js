@@ -122,7 +122,8 @@ for (const scene of scenes) {
       expect(inside, 'Player has entered Atlas Cottage').toBe(true);
       const worldCanvas = frame.locator('#stage canvas.game').first();
       await expect(worldCanvas).toBeVisible();
-      await frame.waitForFunction(() => !!Scene.find(entity => entity.kind === 'homeatlas')?.obj?.c);
+      await frame.waitForFunction(() => Scene.debug().viewSettled &&
+        !!Scene.find(entity => entity.kind === 'homeatlas')?.obj?.c);
       const painted = await frame.evaluate(async () => {
         const table = Scene.find(entity => entity.kind === 'homeatlas');
         const crop = table.obj.c;
