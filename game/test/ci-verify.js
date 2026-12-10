@@ -9,6 +9,7 @@ const { finalCoverage } = require('./baseline-health');
 const { localManifest, trailer } = require('./release-verification');
 const { encodeSelection } = require('./selection-transport');
 const { PROFILES } = require('./scope-policy');
+const { repairRequest, validateRepairBinding } = require('./trusted-repair-proof');
 const { validSelection } = require('./ui-suites');
 
 const game = path.resolve(__dirname, '..');
@@ -85,7 +86,7 @@ async function createSelection() {
   const diagnostic = context.purpose === 'diagnostic';
   const rollback = trailer('Mode') === 'rollback';
   const requestedFull = process.env.BW_VERIFY_REQUEST === 'full' ||
-    ref.startsWith('refs/heads/codex/verify/full/') || rollback;
+    ref.startsWith('refs/heads/codex/verify/full/') || Boolean(repairRequest(ref, source)) || rollback;
   const publishedBase = diagnostic ? null : await finalPublishedBase(source);
   let base = null;
   let previous = diagnostic ? process.env.BW_PUSH_BASE : publishedBase;
@@ -115,7 +116,7 @@ async function createSelection() {
   setOutput('ui', plan.ui);
   setOutput('rollback', rollback);
   setOutput('full', plan.tier === 'full');
-  const include = selectedMatrix(plan);
+  const include = repairRequest(ref, source) ? [] : selectedMatrix(plan);
   setOutput('matrix', JSON.stringify({ include:include.length ? include : [{ key:'none' }] }));
   if (process.env.GITHUB_STEP_SUMMARY) {
     const summary = [
@@ -195,13 +196,19 @@ function writeCheck(key, context, packageIdentity, result = 'passed', browser) {
     ...(browser ? { browser } : {}),
   });
 }
-function verifyResults({ context, selection, scope, core, packageJob, browser, packageSha256, archiveSha256, planSha256, evidence }) {
+function verifyResults({ context, selection, scope, core, packageJob, browser, packageSha256, archiveSha256, planSha256, evidence, repair }) {
   const { plan } = selection;
+  const request = repairRequest(context.ref, context.source);
+  if (request) {
+    assert(plan.tier === 'full' && plan.ui && plan.core && selection.purpose === 'final' && !selection.rollback,
+      'A repair comparison must reconcile the full forward release plan.');
+    validateRepairBinding(repair, request, selection.publishedBase, archiveSha256, packageSha256);
+  } else assert(!repair, 'An ordinary verification cannot substitute earlier evidence.');
   const built = needsPackage(plan);
   assert(scope === 'success' && core === 'success' && packageJob === (built ? 'success' : 'skipped') &&
-    browser === (plan.ui ? 'success' : 'skipped'), 'A selected verification job did not pass.');
+    browser === (plan.ui && !request ? 'success' : 'skipped'), 'A selected verification job did not pass.');
   assert(isHash(planSha256) && (built ? isHash(packageSha256) && isHash(archiveSha256) : !packageSha256 && !archiveSha256), 'Wrong package or plan identity.');
-  const matrix = selectedMatrix(plan);
+  const matrix = request ? [] : selectedMatrix(plan);
   const keys = ['core', ...matrix.map(job => job.key)].sort();
   assert.deepEqual(Object.keys(evidence).sort(), keys, 'Missing or extra selected job evidence.');
   for (const key of keys) {
@@ -212,7 +219,7 @@ function verifyResults({ context, selection, scope, core, packageJob, browser, p
       receipt.packageSha256 === (built ? packageSha256 : null) &&
       receipt.archiveSha256 === (built ? archiveSha256 : null), 'Mismatched evidence for ' + key);
   }
-  verifyBrowserCoverage(matrix, evidence);
+  if (!request) verifyBrowserCoverage(matrix, evidence);
   return keys;
 }
 function collectEvidence() {
@@ -223,10 +230,21 @@ function collectEvidence() {
   }));
 }
 function finish(context, selection) {
+  const request = repairRequest(context.ref, context.source);
+  let repair;
+  if (request) {
+    const control = process.env.BW_REPAIR_CONTROL_SHA;
+    const directory = path.join(root,'trusted-repair-control');
+    assert(isSHA(control) && git('-C',directory,'rev-parse','HEAD') === control,
+      'The independent repair verifier checkout does not match its configured revision.');
+    const authoritative = require(path.join(directory,'game/test/trusted-repair-proof'));
+    repair = authoritative.verifyTrustedRepair({request, control, baseline:selection.publishedBase,
+      archive:process.env.BW_ARCHIVE_SHA256, packageDigest:process.env.BW_PACKAGE_SHA256, output});
+  }
   const jobs = verifyResults({ context, selection, scope:process.env.BW_SCOPE_RESULT,
     core:process.env.BW_CORE_RESULT, packageJob:process.env.BW_PACKAGE_RESULT, browser:process.env.BW_BROWSER_RESULT,
     packageSha256:process.env.BW_PACKAGE_SHA256, archiveSha256:process.env.BW_ARCHIVE_SHA256,
-    planSha256:process.env.BW_PLAN_SHA256, evidence:collectEvidence() });
+    planSha256:process.env.BW_PLAN_SHA256, evidence:collectEvidence(), repair });
   const artifact = needsPackage(selection.plan) ? JSON.parse(process.env.BW_PACKAGE_RECEIPT) : null;
   if (artifact) {
     assert(artifact.package.commit === context.source && artifact.run === context.run &&
@@ -236,7 +254,7 @@ function finish(context, selection) {
       'Aggregate received inconsistent package evidence.');
   }
   const plan = selection.plan;
-  const receipt = { schemaVersion:1, status:'verified-only', candidate:context.source, ref:context.ref,
+  const receipt = { schemaVersion:repair ? 2 : 1, ...(repair ? {repair} : {}), status:'verified-only', candidate:context.source, ref:context.ref,
     runId:context.run, runAttempt:context.attempt, purpose:selection.purpose,
     coverageBase:selection.base, publishedBase:selection.publishedBase,
     tier:plan.tier, severity:plan.severity, rollback:selection.rollback, planSha256:process.env.BW_PLAN_SHA256,

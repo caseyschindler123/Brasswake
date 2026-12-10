@@ -190,7 +190,7 @@ jobs:
   browser:
     name: verify browser (${{ matrix.project }}, ${{ matrix.shard }})
     needs: [scope, package]
-    if: needs.scope.outputs.ui == 'true' && needs.package.result == 'success'
+    if: needs.scope.outputs.ui == 'true' && needs.package.result == 'success' && !startsWith(github.ref, 'refs/heads/codex/verify/repair/')
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ needs.scope.outputs.full == 'true' && 150 || 90 }}
     strategy:
@@ -257,6 +257,9 @@ jobs:
 
   verified:
     name: Verify complete coverage
+    permissions:
+      contents: read
+      actions: read
     needs: [scope, package, core, browser]
     if: >-
       always() && !cancelled() && github.repository == 'caseyschindler123/Brasswake' &&
@@ -288,9 +291,19 @@ jobs:
         with:
           pattern: bw-check-*-*
           path: work/branch-verification/results
+      - name: Check out the independently configured repair verifier
+        if: startsWith(github.ref, 'refs/heads/codex/verify/repair/')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ vars.BW_REPAIR_CONTROL_SHA }}
+          path: trusted-repair-control
+          persist-credentials: false
+          sparse-checkout: game/test
       - name: Reject missing, stale or unsuccessful evidence
         id: gate
         env:
+          BW_REPAIR_CONTROL_SHA: ${{ vars.BW_REPAIR_CONTROL_SHA }}
+          GH_TOKEN: ${{ github.token }}
           BW_PLAN_SHA256: ${{ needs.scope.outputs.plan_sha256 }}
           BW_PACKAGE_SHA256: ${{ needs.package.outputs.package_sha256 }}
           BW_ARCHIVE_SHA256: ${{ needs.package.outputs.archive_sha256 }}
@@ -307,6 +320,8 @@ jobs:
           path: |
             work/branch-verification/verified-candidate.json
             work/branch-verification/selection.json
+            work/branch-verification/repair-comparison.json
+            work/branch-verification/case-provenance.json
           overwrite: true
           if-no-files-found: error
           retention-days: 14

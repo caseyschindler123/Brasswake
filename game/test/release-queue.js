@@ -463,7 +463,7 @@ function verifiedCandidate(batch, id, attempt) {
 function gameChanged(batch) {
   return Boolean(git('diff', '--name-only', batch.live, batch.candidate, '--', ...gamePaths));
 }
-async function promote(sha, id, attempt, approvedArchive, approvalLink) {
+async function promote(sha, id, attempt, approvedArchive, approvalLink, approvedComparison) {
   const batch = getActive(sha);
   assertMain(batch);
   const reference = approval(approvalLink);
@@ -475,9 +475,19 @@ async function promote(sha, id, attempt, approvedArchive, approvalLink) {
   const archive = approvedArchive === 'none' ? null : pendingHash(approvedArchive);
   assert(archive === (pkg?.archiveSha256 ?? null),
     'Supply the approved archive SHA-256 from final verification, or none when verification produced no package.');
+  const comparisonSha256 = receipt.repair?.comparisonSha256;
+  assert(approvedComparison === comparisonSha256, 'Approval must bind the exact repair comparison digest when that path was used.');
+  if (comparisonSha256) {
+    const { repairRequest, verifyTrustedRepair } = require('./trusted-repair-proof');
+    const variable = gh('api', 'repos/' + repository() + '/actions/variables/BW_REPAIR_CONTROL_SHA');
+    const request = repairRequest(receipt.ref, sha);
+    const actual = verifyTrustedRepair({request, control:variable.value, baseline:batch.live,
+      archive, packageDigest:receipt.packageSha256});
+    require('node:assert/strict').deepEqual(actual,receipt.repair,'The current trusted comparison differs from final verification.');
+  }
   const previous = batch.promotion;
   if (previous) {
-    requireSameApproval(previous, { run: id, attempt, approval: reference, preflight: evidence.seal, packageSha256: archive });
+    requireSameApproval(previous, { run: id, attempt, approval: reference, preflight: evidence.seal, packageSha256: archive, comparisonSha256 });
     const state = promotionState(previous);
     if (state === 'verification-only') return { candidate: sha, promoted: true, published: false, dispatch: previous.dispatch };
     if (state === 'accepted')
@@ -498,6 +508,7 @@ async function promote(sha, id, attempt, approvedArchive, approvalLink) {
       'The GitHub repository owner must dispatch approved publication.');
   }
   const promotion = { run: id, attempt, approval: reference, preflight: evidence.seal, game,
+    ...(comparisonSha256 ? {comparisonSha256} : {}),
     htmlSha256: pkg?.htmlSha256 ?? null, packageSha256: archive, identicalLiveContents: Boolean(pkg && !game) };
   const dispatch = startPromotion(batch, promotion, {
     save: savePromotion,

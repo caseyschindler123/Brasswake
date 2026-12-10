@@ -46,13 +46,14 @@ function dispatchPublication(repo, sha, promotion, spawn = spawnSync) {
     '--method', 'POST', '--input', '-', '-H', 'X-GitHub-Api-Version: 2026-03-10'], {
     encoding: 'utf8', timeout: 60_000, windowsHide: true,
     input: JSON.stringify({ ref: 'main', inputs: { source: sha, verification_run: promotion.run,
-      verification_attempt: promotion.attempt, package_sha256: promotion.packageSha256 } }),
+      verification_attempt: promotion.attempt, package_sha256: promotion.packageSha256,
+      ...(promotion.comparisonSha256 ? {repair_comparison_sha256:promotion.comparisonSha256} : {}) } }),
   });
   return dispatchOutcome(result, repo);
 }
 
 function requireSameApproval(previous, approved) {
-  if (previous && !['run', 'attempt', 'approval', 'preflight', 'packageSha256'].every(key => previous[key] === approved[key]))
+  if (previous && !['run', 'attempt', 'approval', 'preflight', 'packageSha256', 'comparisonSha256'].every(key => previous[key] === approved[key]))
     throw Error('Promotion details changed. Review the existing dispatch before proceeding.');
 }
 function startPromotion(batch, promotion, { save, advance, submit, now = () => new Date().toISOString() }) {

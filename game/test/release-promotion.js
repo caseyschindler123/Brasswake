@@ -42,12 +42,19 @@ function pendingHash(value) {
   return value;
 }
 function verificationReceipt(receipt, batch, run) {
-  assert(receipt?.schemaVersion === 1 && receipt.status === 'verified-only' &&
+  const {repairRequest, validateRepairBinding} = require('./trusted-repair-proof');
+  const request = repairRequest('refs/heads/' + run.head_branch, batch.candidate);
+  assert(receipt?.schemaVersion === (request ? 2 : 1) && receipt.status === 'verified-only' &&
     receipt.purpose === 'final' && receipt.candidate === batch.candidate &&
     String(receipt.runId) === String(run.id) && String(receipt.runAttempt) === String(run.run_attempt) &&
     receipt.ref === 'refs/heads/' + run.head_branch && receipt.plan?.candidate === batch.candidate &&
     receipt.coverageBase === batch.live && receipt.publishedBase === batch.live,
   'Verification receipt does not match the frozen candidate, run, attempt and baseline.');
+  if (request) {
+    assert(receipt.tier === 'full' && !receipt.rollback && JSON.stringify(receipt.jobs) === '["core"]',
+      'A repair release requires the fresh core receipt and a full reconciled comparison.');
+    validateRepairBinding(receipt.repair,request,batch.live,receipt.package?.archiveSha256,receipt.packageSha256);
+  } else assert(!receipt.repair, 'Unexpected inherited evidence on an ordinary verification.');
   return receipt;
 }
 
