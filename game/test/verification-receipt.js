@@ -15,6 +15,7 @@ const BROWSER_ARTIFACT = 'exact-browser-diagnostic';
 const digest = data => createHash('sha256').update(data).digest('hex');
 const runner = digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion'))]));
 const validText = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 2000;
+const frozenHeldRunner = '2f46c4130d3f6a86f676784c6724cfe770b5af67a5dca6a88699a4d1ee3c3678';
 
 function ensure(condition, message) {
   if (!condition) throw Error(message);
@@ -483,13 +484,14 @@ function runEvidence(plan, { cwd = process.cwd() } = {}) {
     release();
   }
 }
-function requireEvidence(kind, revision, base, { cwd = process.cwd(), expectedSeal } = {}) {
+function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSeal } = {}, historicalRunner) {
   const { root, store } = context(cwd);
   const file = receiptPath(store, kind, revision, base);
   ensure(fs.existsSync(file), 'Required ' + kind + ' evidence is missing for ' + revision);
   const { data, seal } = readSealed(file, store);
   ensure(!expectedSeal || expectedSeal === seal, 'Evidence changed. Review and register the current receipt.');
-  ensure(data.version === VERSION && data.runner === runner, 'Evidence runner changed. Verify this revision again.');
+  ensure(data.version === VERSION && (data.runner === runner || historicalRunner && data.runner === historicalRunner),
+    'Evidence runner changed. Verify this revision again.');
   ensure(data.revision === revision && data.base === base && data.plan.kind === kind &&
     data.plan.revision === revision && data.plan.base === base &&
     JSON.stringify(data.files) === JSON.stringify(changedFiles(root, base, revision)),
@@ -503,4 +505,13 @@ function requireEvidence(kind, revision, base, { cwd = process.cwd(), expectedSe
   return { file, seal, ...data };
 }
 
-module.exports = { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource };
+function requireEvidence(kind, revision, base, options) {
+  return verifyEvidence(kind, revision, base, options);
+}
+
+function requireFrozenHeldEvidence(kind, revision, base, expectedSeal, cwd = process.cwd()) {
+  ensure(typeof expectedSeal === 'string' && HASH.test(expectedSeal), 'Frozen held evidence requires its recorded seal.');
+  return verifyEvidence(kind, revision, base, { cwd, expectedSeal }, frozenHeldRunner);
+}
+
+module.exports = { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson, browserOutcome, hostedSource };

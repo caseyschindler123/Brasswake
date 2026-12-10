@@ -8,7 +8,7 @@ const { publishedSource, isSHA } = require('./deployment-baseline');
 const { hostedManifest, readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
 const { publicationNeeded, promotionState, dispatchPublication, requireSameApproval, startPromotion,
   recoverPreparation, requireAcceptedRun } = require('./publication-dispatch');
-const { runEvidence, requireEvidence, readJson } = require('./verification-receipt');
+const { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson } = require('./verification-receipt');
 const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
   requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
   repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
@@ -237,10 +237,19 @@ function repair(sha, fixes) {
   const main = git('rev-parse', 'origin/main');
   assert(main === active.parent || main === sha, 'Main changed. Reconcile the active candidate before repair.');
   assert(fixes.length && new Set(fixes).size === fixes.length, 'Supply distinct, reviewed fix commits.');
-  for (const fix of fixes) {
+  const reviewed = fixes.map(fix => {
     single(fix);
     assert(git('rev-parse', fix + '^') === sha, 'Each fix must be based directly on the failed candidate.');
-    requireEvidence('developer', fix, sha);
+    return requireEvidence('developer', fix, sha);
+  });
+  const [leaf] = fixes;
+  if (fixes.length === 1 && active.mode !== 'rollback' &&
+      [reviewBranch(sha), reviewBranch(sha, true)].includes(active.review?.final) &&
+      repairTestLeaf(sha, leaf)) {
+    const result = resumeHeld(sha, leaf, { live: active.live,
+      exactRepair: { parent: sha, source: leaf, seal: reviewed[0].seal } });
+    discardWorktree(active.folder, active.candidate);
+    return result;
   }
   const patch = assemble(sha, fixes.map(fix => ({ sha: fix })));
   const modified = lines(git('diff', '--no-renames', '--name-only', sha, patch.candidate));
@@ -256,7 +265,7 @@ function repair(sha, fixes) {
         '\nBrasswake-Recovery-Worker: ' + active.workerSha256 : ''));
   patch.candidate = git('-C', patch.folder, 'rev-parse', 'HEAD');
   git('update-ref', prefix + 'attempts/' + sha, oid);
-  const { review, verification, promotion, ...original } = active;
+  const { review, verification, promotion, exactRepair, ...original } = active;
   const result = activate({ ...original, previous: sha, pushStarted: false, parent: main, ...patch,
     repairs: [...active.repairs, ...fixes] }, oid);
   discardWorktree(active.folder, active.candidate);
@@ -300,7 +309,7 @@ function reviewPushArgs(args) {
   return { sha: exact(sha), flag: flag === 'final' ? undefined : flag, run, attempt };
 }
 
-function repairTestLeaf(parent, child, raw) {
+function repairTestLeaf(parent, child, raw = git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', parent, child, '--')) {
   const [change, file, end, extra] = raw.split('\0');
   if (end !== '' || extra !== undefined ||
       !/^:(100644|100755) \1 [a-f0-9]{40} [a-f0-9]{40} M$/.test(change)) return null;
@@ -428,6 +437,7 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   assertMain(batch);
   const evidence = requireEvidence('combined', sha, batch.live);
   requireHeldSupplementEvidence(batch);
+  if (batch.exactRepair) requireExactRepairEvidence(batch.exactRepair, batch.previous, sha);
   const { flag, run, attempt } = request;
   assert(!flag || flag === '--full' || flag === '--repair-proof', pushUsage);
   const ordinary = reviewBranch(sha, ['full', 'rollback'].includes(batch.mode));
@@ -457,6 +467,7 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
         assert(failed, 'Repair proof requires a current completed failed full review of the immediately preceding candidate. Use --full if uncertain.');
         assert(leaf && batch.live === previous.live,
           'Repair proof requires a direct child with a single existing browser-test leaf change and the same live baseline. Use --full if uncertain.');
+        assert(batch.exactRepair, 'Use repair with the reviewed leaf to bind its exact developer receipt before repair review.');
         const proof = readComparison(sha, comparison);
         assert(proof.source === sha && proof.parent === previous.candidate &&
           String(proof.run) === comparison.run && String(proof.attempt) === comparison.attempt &&
@@ -464,7 +475,7 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
         'Repair proof must match this child and the current completed failed full review of its parent. Use --full if uncertain.');
       } else if (failed) {
         const fallback = 'To run the full review, use push ' + sha + ' --full.';
-        const repair = leaf && batch.live === previous.live
+        const repair = leaf && batch.exactRepair && batch.live === previous.live
           ? ' For repair-only review, obtain a successful comparison for full run ' + failed.id + ' attempt ' +
             failed.run_attempt + ', then use push ' + sha + ' --repair-proof <comparison-run> <attempt>.' : '';
         throw Error('The preceding full review failed. ' + fallback + repair);
@@ -508,12 +519,13 @@ function compareSupplementInputs(sha, replacement, supplements) {
   }
 }
 function supplementEvidence(sha, replacement, supplements, expected) {
-  const reviewed = requireEvidence('combined', replacement, sha, { expectedSeal: expected?.seal });
+  const read = (kind, source, base, seal) => expected ? requireFrozenHeldEvidence(kind, source, base, seal)
+    : requireEvidence(kind, source, base);
+  const reviewed = read('combined', replacement, sha, expected?.seal);
   assert(JSON.stringify(reviewed.plan.supplements) === JSON.stringify(supplements),
     'The combined adoption receipt must name the exact reviewed supplements in order.');
   const sources = supplements.map((source, index) => {
-    const evidence = requireEvidence('developer', source, git('rev-parse', source + '^'),
-      { expectedSeal: expected?.sources[index].seal });
+    const evidence = read('developer', source, git('rev-parse', source + '^'), expected?.sources[index].seal);
     return { sha: source, seal: evidence.seal };
   });
   return { from: sha, to: replacement, seal: reviewed.seal, sources };
@@ -526,9 +538,17 @@ function requireHeldSupplementEvidence(batch) {
   if (latest)
     assert(!git('diff', '--name-only', latest.to, batch.candidate, '--', ...heldPaths),
       'Protected game inputs changed after the last reviewed held-candidate supplement.');
+  return reviews.reduce((count, review) => count + 1 + review.sources.length, 0);
 }
-function resumeHeld(sha, replacement, { live, supplements = [] }) {
-  const { oid, review, verification, promotion, ...batch } = getActive(sha);
+
+function requireExactRepairEvidence(repair, parent, source) {
+  assert(repair.parent === parent && repair.source === source && /^[a-f0-9]{64}$/.test(repair.seal || '') &&
+    repairTestLeaf(parent, source), 'The recorded exact repair does not match its candidate, parent and developer seal.');
+  return requireEvidence('developer', source, parent, { expectedSeal: repair.seal });
+}
+
+function resumeHeld(sha, replacement, { live, supplements = [], exactRepair }) {
+  const { oid, review, verification, promotion, exactRepair: priorRepair, ...batch } = getActive(sha);
   requireHeldSupplementEvidence(batch);
   const main = git('rev-parse', 'origin/main');
   assert(sha !== exact(replacement) && ancestor(sha, replacement) && ancestor(main, replacement),
@@ -543,6 +563,10 @@ function resumeHeld(sha, replacement, { live, supplements = [] }) {
   } else {
     assert(!inputsDiffer, 'A held-candidate replacement must preserve its exact game inputs or name reviewed supplements.');
   }
+  if (exactRepair) {
+    assert(!supplements.length && live === batch.live, 'An exact repair must keep the held comparison and game inputs.');
+    requireExactRepairEvidence(exactRepair, sha, replacement);
+  }
   assert(git('cat-file', '-t', replacement + ':.github/workflows/verify.yml') === 'blob' &&
     git('cat-file', '-t', replacement + ':.github/workflows/publish-approved.yml') === 'blob',
   'The replacement must include the verification and approval workflows.');
@@ -552,6 +576,7 @@ function resumeHeld(sha, replacement, { live, supplements = [] }) {
   if (!archived) git('update-ref', previous, oid, zero);
   return activate({ ...batch, candidate: replacement, parent: main, previous: sha,
     live, historicalLive: batch.historicalLive || batch.live, pushStarted: false, folder: null, held: true,
+    ...(exactRepair ? { exactRepair, repairs: [...batch.repairs, replacement] } : {}),
     ...(adoption ? { heldInputReviews: [...(batch.heldInputReviews || []), adoption] } : {}) }, oid);
 }
 function abandon(sha) {
@@ -847,6 +872,10 @@ async function cli([action, ...args]) {
     }
     case 'check-evidence': {
       const [kind, sha, base] = args;
+      if (kind === 'held') {
+        assert(!base && args.length === 2, 'Use check-evidence held <candidate>.');
+        return { candidate: sha, frozenReceipts: requireHeldSupplementEvidence(getActive(sha)) };
+      }
       const result = requireEvidence(kind, sha, base || (kind === 'developer'
         ? git('rev-parse', exact(sha) + '^') : getActive(sha).live));
       return { receipt: result.file, seal: result.seal, revision: result.revision, files: result.files };

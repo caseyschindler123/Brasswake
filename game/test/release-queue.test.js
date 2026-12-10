@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { createHmac } = require('node:crypto');
 const queue = require('./release-queue');
 const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
 const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
@@ -315,7 +316,7 @@ test('full mode is bound to the first push and preserved across a repair', t => 
 const repairCase = note => "const {test}=require('@playwright/test');\ntest('existing case',()=>{/* " + note + " */});";
 
 function failedHeldReview(t, mode = 'full') {
-  const { base, commit, ready, combined } = fixture(t);
+  const { base, commit, ready, combined, sourceEvidence } = fixture(t);
   fs.mkdirSync('.github/workflows', { recursive: true });
   fs.mkdirSync('game/test/browser', { recursive: true });
   for (const [file, content] of [
@@ -356,7 +357,16 @@ function failedHeldReview(t, mode = 'full') {
     assert.deepEqual(combined(batch).blockers, []);
     return batch;
   };
-  return { base, prior, commit, combined, failed, readRuns, successor, checkControl, variable, protectedBranch };
+  const adoptRepair = child => {
+    const developer = sourceEvidence(child);
+    const batch = queue.repair(prior.candidate, [child]);
+    assert.equal(batch.candidate, child);
+    assert.deepEqual(batch.exactRepair, { parent:prior.candidate, source:child, seal:developer.seal });
+    assert.deepEqual(combined(batch).blockers, []);
+    return batch;
+  };
+  return { base, prior, commit, combined, sourceEvidence, failed, readRuns, successor, adoptRepair,
+    checkControl, variable, protectedBranch };
 }
 
 test('repair review refs, flags and full failure records require exact identities', () => {
@@ -389,9 +399,18 @@ test('repair review refs, flags and full failure records require exact identitie
 });
 
 test('failed held full review requires an explicit lane and records an idempotent repair ref', t => {
-  const { base, prior, commit, combined, failed, readRuns, successor, checkControl } = failedHeldReview(t);
+  const { base, prior, commit, combined, sourceEvidence, failed, readRuns, adoptRepair, checkControl } = failedHeldReview(t);
   const child = commit('game/test/browser/live-combat.js', repairCase('focused leaf fix'));
-  const next = successor(child);
+  const parentStamp = git('rev-parse', 'refs/brasswake/active');
+  assert.throws(() => queue.repair(prior.candidate, [child]), /Required developer evidence is missing/);
+  const next = adoptRepair(child);
+  assert.equal(next.previous, prior.candidate);
+  assert.equal(next.owner, prior.owner);
+  assert.equal(next.live, prior.live);
+  assert.deepEqual(next.items, prior.items);
+  assert.deepEqual(next.repairs, [child]);
+  assert.equal(git('rev-parse', 'refs/brasswake/attempts/' + prior.candidate), parentStamp);
+  assert.equal(git('rev-list', '--parents', '-1', child), child + ' ' + prior.candidate);
   const repair = { flag: '--repair-proof', run: '79', attempt: '1' };
   const proof = { source: child, parent: prior.candidate, run: '79', attempt: '1', parentRun: '42', parentAttempt: '2' };
   const checkedProof = (sha, comparison) => {
@@ -404,6 +423,11 @@ test('failed held full review requires an explicit lane and records an idempoten
     queue.push(child, 'final', request, scan, readProof);
   const ordinary = 'refs/heads/' + reviewBranch(child, true);
   const branch = repairReviewBranch(child, '79', '1'), ref = 'refs/heads/' + branch;
+  const developer = requireEvidence('developer', child, prior.candidate, { expectedSeal: next.exactRepair.seal });
+  const savedDeveloper = fs.readFileSync(developer.file);
+  sourceEvidence(child, prior.candidate, { declarations:[{detail:'A later receipt is a different seal'}] });
+  assert.throws(() => push(repair), /Evidence changed/);
+  fs.writeFileSync(developer.file, savedDeveloper);
   assert.throws(() => push({}), /preceding full review failed.*--full.*full run 42 attempt 2.*--repair-proof <comparison-run>/);
   assert.throws(() => push({ ...repair, attempt: '2' }), /current completed failed full/);
   assert.throws(() => push(repair, () => ({ repo: 'example/Brasswake',
@@ -482,9 +506,10 @@ test('an unchanged held source recovers with its ordinary review route', t => {
 });
 
 test('a failed final ref is treated as full only when the exact retained selection says so', t => {
-  const { base, prior, failed, commit, successor, readRuns, checkControl } = failedHeldReview(t, 'quick');
+  const { base, prior, failed, commit, successor, adoptRepair, readRuns, checkControl } = failedHeldReview(t, 'quick');
   assert.equal(failed.head_branch, reviewBranch(prior.candidate));
   const child = commit('game/test/browser/live-combat.js', repairCase('focused implicit-full repair'));
+  const parentStamp = git('rev-parse', 'refs/brasswake/active');
   successor(child);
   const plan = { candidate: prior.candidate, tier:'full', core:true, coreGroups:['all'],
     profiles:['phone-chromium', 'phone-webkit', 'desktop-chromium'] };
@@ -497,6 +522,9 @@ test('a failed final ref is treated as full only when the exact retained selecti
     return { source:child, parent:prior.candidate, run:'79', attempt:'1', parentRun:'42', parentAttempt:'2' };
   };
   const push = (scope, args = {}) => queue.push(child, 'final', args, synthesize(scope), proof);
+  assert.throws(() => push(() => selection, repair), /Use repair with the reviewed leaf/);
+  git('update-ref', 'refs/brasswake/active', parentStamp);
+  adoptRepair(child);
   assert.throws(() => push(() => selection), /preceding full review failed.*--full/);
   for (const mismatch of [{ source:child }, { base:child }, { publishedBase:child }, { run:'123' },
     { ref:'refs/heads/main' }, { plan:{...plan,coreGroups:['world']} }, { plan:{...plan,profiles:['phone-webkit']} }])
@@ -512,9 +540,9 @@ test('a failed final ref is treated as full only when the exact retained selecti
 });
 
 test('final review reserves one admitted route before pushing and can retry that route', t => {
-  const { base, prior, commit, successor, readRuns, checkControl } = failedHeldReview(t);
+  const { base, prior, commit, adoptRepair, readRuns, checkControl } = failedHeldReview(t);
   const child = commit('game/test/browser/live-combat.js', repairCase('admitted repair'));
-  successor(child);
+  adoptRepair(child);
   const full = { flag:'--full' }, repair = { flag:'--repair-proof', run:'79', attempt:'1' };
   const fullRef = 'refs/heads/' + reviewBranch(child, true);
   const repairRef = 'refs/heads/' + repairReviewBranch(child, '79', '1');
@@ -798,6 +826,70 @@ test('held adoption accepts only named, evidenced supplements that reproduce eve
   assert.deepEqual(combined(adopted).blockers, []);
   assert.equal(queue.push(successor).started, true);
   assert.equal(git('rev-parse', 'origin/main'), batch.candidate);
+});
+
+test('only previously frozen held receipts can use the reviewed historical runner', t => {
+  const { base, commit, ready, sourceEvidence, combined } = fixture(t);
+  const legacyRunner = '2f46c4130d3f6a86f676784c6724cfe770b5af67a5dca6a88699a4d1ee3c3678';
+  const active = 'refs/brasswake/active';
+  fs.mkdirSync('.github/workflows', { recursive: true });
+  for (const file of ['.github/workflows/verify.yml', '.github/workflows/publish-approved.yml']) {
+    fs.writeFileSync(file, '# fixture workflow\n');
+    git('add', file);
+  }
+  const source = commit('held.txt', 'hold selected source');
+  ready(source, 'fixture passed');
+  const held = queue.prepare(base, base, [source], 'full');
+  const originalStamp = git('rev-parse', active);
+  git('switch', '--detach', held.candidate);
+  fs.mkdirSync('game/src', { recursive: true });
+  const fix = commit('game/src/game.js', 'reviewed game input');
+  const developer = sourceEvidence(fix);
+  const reviewed = sourceEvidence(fix, held.candidate, { kind:'combined', supplements:[fix] });
+  queue.resumeHeld(held.candidate, fix, { live:base, supplements:[fix] });
+  const { oid, ...adopted } = queue.getActive(fix);
+  const key = fs.readFileSync(path.join(path.dirname(developer.file), 'key'));
+  const reseal = (file, runner) => {
+    const { seal, ...data } = readJson(file);
+    data.runner = runner;
+    const next = createHmac('sha256', key).update(JSON.stringify(data)).digest('hex');
+    fs.writeFileSync(file, JSON.stringify({ ...data, seal:next }));
+    return next;
+  };
+  const review = { ...adopted.heldInputReviews[0], seal:reseal(reviewed.file, legacyRunner),
+    sources:[{ sha:fix, seal:reseal(developer.file, legacyRunner) }] };
+  const stamp = evidence => {
+    const header = ['object ' + fix, 'type commit', 'tag fixture-held-stamp',
+      'tagger ' + git('var', 'GIT_COMMITTER_IDENT'), '', JSON.stringify({...adopted,heldInputReviews:[evidence]}), ''];
+    return execFileSync('git', ['mktag'], { input:header.join('\n'), encoding:'utf8' }).trim();
+  };
+  const frozen = stamp(review);
+  git('update-ref', active, frozen, oid);
+  const check = () => spawnSync(process.execPath, [require.resolve('./release-queue'), 'check-evidence', 'held', fix],
+    { encoding:'utf8' });
+  const accepted = check();
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.deepEqual(JSON.parse(accepted.stdout), { candidate:fix, frozenReceipts:2 });
+  assert.throws(() => requireEvidence('developer', fix, held.candidate, { expectedSeal:review.sources[0].seal }),
+    /Evidence runner changed/);
+  git('update-ref', active, originalStamp);
+  assert.throws(() => queue.resumeHeld(held.candidate, fix, { live:base,supplements:[fix] }), /Evidence runner changed/);
+  git('update-ref', active, frozen);
+  const originalReceipt = fs.readFileSync(developer.file);
+  const unreviewed = reseal(developer.file, 'f'.repeat(64));
+  assert.match(check().stderr, /Evidence changed/);
+  git('update-ref', active, stamp({ ...review, sources:[{ sha:fix, seal:unreviewed }] }));
+  assert.match(check().stderr, /Evidence runner changed/);
+  git('update-ref', active, frozen);
+  sourceEvidence(fix);
+  assert.match(check().stderr, /Evidence changed/);
+  fs.writeFileSync(developer.file, originalReceipt);
+  const child = commit('README.md', 'keep the held protected inputs intact');
+  const next = queue.resumeHeld(fix, child, { live:base });
+  assert.deepEqual(next.heldInputReviews, [review]);
+  combined(next);
+  assert.equal(queue.push(child).published, false);
+  assert.equal(git('rev-parse', 'origin/main'), base);
 });
 
 test('repository run inventory works before a workflow exists and surfaces transport errors', () => {
