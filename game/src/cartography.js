@@ -164,7 +164,20 @@ const Cartography = ((geography) => {
     return context.mode === 'atlas' && stableId(context.houseId) && context.houseId === context.installedHouseId && allMaps(state);
   }
 
+  function directoryRows(rows, rawQuery, sort) {
+    const query = rawQuery.trim().toLocaleLowerCase();
+    const field = ['type', 'region'].includes(sort) ? sort : 'name';
+    const ordered = rows.map(({name, type, region}, index) => ({
+      index, hidden: ![name, type, region].join(' ').toLocaleLowerCase().includes(query)
+    }));
+    return ordered.sort((left, right) => {
+      const a = rows[left.index], b = rows[right.index];
+      if (sort === 'reverse') return b.name.localeCompare(a.name);
+      return a[field].localeCompare(b[field]) || a.name.localeCompare(b.name);
+    });
+  }
+
   return { VERSION, width, height, cellSize, radius, create, createMask, decode, encode, reveal, exploredAt,
-    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel };
+    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel, directoryRows };
 })(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined') module.exports = Cartography;

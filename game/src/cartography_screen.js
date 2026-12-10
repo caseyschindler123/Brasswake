@@ -453,18 +453,16 @@ const CartographyScreen = (() => {
     }
 
     function filterDirectory(directory) {
-      const query = directory.querySelector('input').value.trim().toLocaleLowerCase();
+      const query = directory.querySelector('input').value;
       const sort = directory.querySelector('select').value;
       const list = directory.querySelector('ul');
       const rows = [...list.children];
-      const compare = (a, b, field) => a.dataset[field].localeCompare(b.dataset[field]);
-      rows.sort((a, b) => sort === 'reverse' ? compare(b, a, 'name') :
-        compare(a, b, sort) || compare(a, b, 'name'));
-      for (const row of rows) {
-        row.hidden = !Object.values(row.dataset).join(' ').toLocaleLowerCase().includes(query);
-        list.append(row);
+      const display = C.directoryRows(rows.map(row => row.dataset), query, sort);
+      for (const { index, hidden } of display) {
+        rows[index].hidden = hidden;
+        list.append(rows[index]);
       }
-      directory.querySelector('.cmap-empty').hidden = rows.some(row => !row.hidden);
+      directory.querySelector('.cmap-empty').hidden = display.some(row => !row.hidden);
     }
     const zoomLevels = [1, 1.5, 2, 3, 4];
     function setZoom(frame, index, anchor) {

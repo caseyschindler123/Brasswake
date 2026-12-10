@@ -2,7 +2,7 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const Cartography = require('../../src/cartography');
 const { test, expect } = require('@playwright/test');
 const { PNG } = require('playwright-core/lib/utilsBundle');
-const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
+const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { waitForSavedCharacter } = require('./intro-helper');
 
@@ -271,27 +271,50 @@ async function closeSheet(frame) {
   await expect(frame.locator('#sheet')).toBeHidden();
 }
 
-async function reopenCharacterPicker(page) {
-  // Pause world events through the real menu before tearing down the document.
-  // The old page's networkidle event may already have fired before a new ambient
-  // fetch starts; waiting for that event again does not drain current effects.
-  const active = page.frames().find(frame => frame.url().includes('visual_test=1'));
-  const settings = action(active, 'charactersettings', '#nav');
-  if (await settings.getAttribute('aria-current') !== 'page') await settings.click();
-  await expect.poll(() => active.evaluate(() => {
-    const effects = Sound.status().effects;
-    return effects.loading.length + effects.queued.length;
-  })).toBe(0);
-  await page.waitForLoadState('networkidle');
-  await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
-  await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-}
-
-async function reloadCharacter(page, slot = 0) {
-  await reopenCharacterPicker(page);
-  await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
-  await waitForSavedCharacter(page);
+function prepareMapReopen(page) {
+  // Observe from entry so a previously fired networkidle event cannot hide live requests.
+  const pending = new Set();
+  const started = request => pending.add(request);
+  const finished = request => pending.delete(request);
+  page.on('request', started);
+  page.on('requestfinished', finished);
+  page.on('requestfailed', finished);
+  return async (slot = 0) => {
+    const began = performance.now();
+    const timings = {};
+    let phase = 'pause-world';
+    try {
+      const active = page.frames().find(frame => frame.url().includes('visual_test=1'));
+      expect(active, 'Active map character document').toBeTruthy();
+      const settings = action(active, 'charactersettings', '#nav');
+      if (await settings.getAttribute('aria-current') !== 'page') await settings.click();
+      phase = 'settle-outgoing-resources';
+      const drain = performance.now();
+      await expect.poll(() => active.evaluate(() => {
+        const effects = Sound.status().effects;
+        return {loading:effects.loading.length, queued:effects.queued.length, fonts:document.fonts.status};
+      }), {message:'Outgoing character audio and fonts finish before reopening'}).toEqual({loading:0, queued:0, fonts:'loaded'});
+      await expect.poll(() => pending.size, {message:'Outgoing page requests have finished'}).toBe(0);
+      timings.drainMs = Math.round(performance.now()-drain);
+      phase = 'open-picker';
+      await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
+      await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+      await expect(page.locator('#st-load')).toBeHidden({timeout:45000});
+      phase = 'open-saved-slot';
+      await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
+      await waitForSavedCharacter(page);
+      phase = 'ready';
+    } finally {
+      page.off('request', started);
+      page.off('requestfinished', finished);
+      page.off('requestfailed', finished);
+      await test.info().attach('cartography-reopen', {
+        body: JSON.stringify({phase, elapsedMs:Math.round(performance.now()-began), ...timings,
+          pendingResourceTypes:[...pending].map(request=>request.resourceType()).sort()}),
+        contentType:'application/json'
+      });
+    }
+  };
 }
 
 async function standBy(frame, kind, fields = {}, interact = false) {
@@ -573,13 +596,17 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await search.fill('zz-no-match');
   await expect(frame.getByText('No destinations match.')).toBeVisible();
   await search.fill('');
+  // The Cartography unit test covers complete ordering, ties and all search labels.
+  const displayed = await rows.evaluateAll(results=>results.map(row=>({name:row.dataset.name,type:row.dataset.type})));
+  expect(displayed.length).toBeGreaterThan(2);
   await sort.selectOption('reverse');
-  const names=await rows.evaluateAll(results=>results.map(row=>row.dataset.name));
-  expect(names.length).toBeGreaterThan(2);
-  expect(names).toEqual([...names].sort((a,b)=>b.localeCompare(a)));
+  await expect(rows.first()).toHaveAttribute('data-name',displayed.at(-1).name);
+  await expect(rows.last()).toHaveAttribute('data-name',displayed[0].name);
   await sort.selectOption('type');
-  const types=await rows.evaluateAll(results=>results.map(row=>row.dataset.type));
-  expect(types).toEqual([...types].sort((a,b)=>a.localeCompare(b)));
+  const types=[...new Set(displayed.map(row=>row.type))].sort((a,b)=>a.localeCompare(b));
+  expect(types.length).toBeGreaterThan(1);
+  await expect(rows.first()).toHaveAttribute('data-type',types[0]);
+  await expect(rows.last()).toHaveAttribute('data-type',types.at(-1));
   await screenshot(page,info,'map-destination-directory');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
@@ -790,6 +817,7 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
+  const reopen = prepareMapReopen(page);
   const waypoint = {id:'stairs1'};
   const errors = observeErrors(page), frame = await openCartographer(page, 'Harbour Cartographer',
     {supporting:'Supporting Cartographer', waypoint});
@@ -829,7 +857,7 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   expect(walked.cartography.waypoint).toEqual(waypoint);
   await closeSheet(frame);
 
-  await reloadCharacter(page, world.cur);
+  await reopen(world.cur);
   await expect(page.locator('#hud')).toContainText('Harbour Cartographer');
   expect(await position(page)).toEqual(walked.pos);
   expect(await page.evaluate(() => __bw.CMap.snapshot().waypoint)).toEqual(waypoint);
@@ -1075,7 +1103,7 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
 });
 
 test('cartography · buying a map charges once and only permits local regional travel', async ({ page }) => {
-  const settleRequests=waitForWorldRequests(page);
+  const reopen = prepareMapReopen(page);
   const errors = observeErrors(page), frame = await openCartographer(page, 'Survey Reader');
   await pausePatrols(frame);
   await frame.evaluate(() => { __bw.S.gold = 599; });
@@ -1120,8 +1148,7 @@ test('cartography · buying a map charges once and only permits local regional t
     const world = stored.worlds[stored.world], s = world.slots[world.cur];
     return { at: s.pos, region: s.region, gold: s.gold, owns: s.cartography.maps[1], surface: !Scene.inDungeon() };
   })).toEqual({ at: arrival, region: 1, gold: 400, owns: true, surface: true });
-  await settleRequests();
-  await reloadCharacter(page);
+  await reopen();
   expect(await page.evaluate(() => ({ at: Scene.pos(), gold: __bw.S.gold, owns: __bw.S.cartography.maps[1] })))
     .toEqual({ at: arrival, gold: 400, owns: true });
   expect(errors).toEqual([]);
@@ -1501,6 +1528,7 @@ async function verifyInWorldBackup(page) {
 module.exports = { verifyInWorldBackup };
 
 test('cartography · a purchased and installed Grand Atlas restores through a saved slot', async ({ page }) => {
+  const reopen = prepareMapReopen(page);
   const errors = observeErrors(page), frame = await openCartographer(page, 'Atlas Save Reader');
   await pausePatrols(frame);
   await frame.evaluate(() => {
@@ -1525,7 +1553,7 @@ test('cartography · a purchased and installed Grand Atlas restores through a sa
   const target = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'town8').at);
   await expect.poll(() => position(frame)).toEqual(target);
 
-  await reloadCharacter(page);
+  await reopen();
   expect(await page.evaluate(() => ({ at: Scene.pos(), house: __bw.A.atlas.homeId, gold: __bw.S.gold, restored: !!Scene.find(e => e.kind === 'homeatlas') })))
     .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
   await expect(page.locator('#hud')).toContainText('Atlas Save Reader');

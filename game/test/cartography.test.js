@@ -13,6 +13,38 @@ const filledState = () => {
   return state;
 };
 
+test('destination directory orders every row and searches its visible labels', () => {
+  const rows = Object.freeze([
+    Object.freeze({name:'West Ferry', type:'Boat', region:'Tallyport'}),
+    Object.freeze({name:'East Dojo', type:'Training', region:'Brackwater'}),
+    Object.freeze({name:'East Ferry', type:'Boat', region:'Tallyport'}),
+    Object.freeze({name:'East Ferry', type:'Boat', region:'Brackwater'}),
+    Object.freeze({name:'Bridge', type:'Crossing', region:'Brackwater'})
+  ]);
+  const by = (sort, query = '') => Cartography.directoryRows(rows, query, sort);
+  for (const [sort, expected] of [
+    ['name', [4, 1, 2, 3, 0]],
+    ['reverse', [0, 2, 3, 1, 4]],
+    ['type', [2, 3, 0, 4, 1]],
+    ['region', [4, 1, 3, 2, 0]]
+  ]) assert.deepEqual(by(sort), expected.map(index => ({index, hidden:false})));
+  assert.deepEqual(by('type',' BOAT tallyPORT ').filter(row=>!row.hidden).map(row=>row.index), [2, 0]);
+  assert.deepEqual(by('name','  eAsT dOjO  ').filter(row=>!row.hidden).map(row=>row.index), [1]);
+  assert.equal(by('name','unmatched').every(row=>row.hidden), true);
+  assert.deepEqual(Cartography.directoryRows([], '', 'name'), []);
+});
+
+test('directory presentation leaves a restored historical map and waypoint intact', () => {
+  const save = {v:1, explored:'B', maps:{1:true}, waypoint:{id:town.id}};
+  const cart = Cartography.normalize(structuredClone(save));
+  const serialized = JSON.stringify(cart);
+  const rows = [{name:'Town', type:'Town', region:'Tallyport'}];
+  assert.deepEqual(Cartography.directoryRows(rows, 'nothing', 'region'), [{index:0,hidden:true}]);
+  assert.equal(JSON.stringify(cart), serialized);
+  assert.equal(Cartography.ownsMap(cart, 1), true);
+  assert.deepEqual(cart.waypoint, save.waypoint);
+});
+
 test('local camps are pinnable without granting survey or atlas travel', () => {
   const camp = { ...town, kind: 'hunt', id: 'hunt:1:b101' }, state = filledState();
   assert.equal(Cartography.isPublicDestination(camp), true);

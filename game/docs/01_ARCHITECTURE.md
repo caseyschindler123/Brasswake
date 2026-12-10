@@ -144,6 +144,8 @@ Art tools live in repo-root `arttools/`, including `build_art.py`, `slice.py`, t
 
 ## Runtime structure
 
+The [game-domain and coverage audit](plans/2026-12-10-ci-domain-layering.md) maps the runtime owners, build-time globals, shared fixtures and current verification layers. Cartography owns destination-directory ordering and search over display labels. Its screen adapter applies the model's row order and visibility to the live controls.
+
 Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedback.md), [release evidence](RELEASE_HISTORY.md#sql-answer-power-and-battle-comparisons)): `query_feedback.js` supplies escaped battle comparisons, a bounded token-difference view, one verified small correction (or a labelled reference solution), compact/full SQL disclosure and named hint/show power caps. `Engine.grade` supplies result-based `quality`; `game.js` applies it to attack damage separately from skill-based accuracy. Comparisons are temporary encounter state, with no save change. Read-task overlap penalizes missing/extra/duplicate rows; write-task progress subtracts unchanged baseline rows so a no-op earns no power. Existing full-correct contract and lesson gates remain.
 
 **Onboarding.** Execution-error feedback highlights the relevant part of the submitted query when it can identify one and keeps the editable draft. The explicit Show me flow discloses costs before showing an answer during execution-error repair. Result feedback distinguishes unexecuted SQL from executed results with the wrong columns, rows or order. The shared learning adapter attaches relevant lesson definitions before the first committed attempt at unfamiliar syntax. The existing result grader remains authoritative.
