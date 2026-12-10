@@ -40,6 +40,8 @@ Before sending a review branch, inspect the combined diff, record required inter
 - **Wait for approval** — follow the normal selection prompt in the [release skill](../brasswake-release/SKILL.md).
 - **Automatic selection** — assemble and verify the accepted project after reserved reviews. Present the green candidate, run and package to Casey for explicit publication approval.
 
+After a full review fails, identify each failed case and assign a reproduction before authorizing more verification. Check whether the source changed, which suites consume that change and whether the original package, live baseline and case evidence remain valid. For an admitted single-test repair, report how many cases ran on the child, how many retained their original results, and which failures the new observations resolve. Record the concrete reason for any additional full run. Use the [release skill](../brasswake-release/SKILL.md) for the command and approval details.
+
 Reserve builder chats in the record from recruitment until their work ships or hands off. Only the Coordinator owns the active project release. After final verification, present the exact source, run and attempt, archive digest, checks and limits. Wait for Casey's explicit approval before promoting main or requesting the guarded publication. A hold suspends publication immediately. Keep source, queue entries and evidence through recovery. Close documentation after the verified outcome.
 
 ## Status, pauses and recovery

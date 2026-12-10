@@ -11,4 +11,6 @@ Commit the intended changes. Run `git bw-release evidence <plan.json>` from the 
 
 After the developer receipt passes, use `git bw-release ready <sha> "<review summary>" [prerequisites...]` unless the task has a hold. For a delegated CI repair, return a direct-child SHA and its developer receipt to the release owner. Leave release selection, review branches and approval-only publication with that owner.
 
+For a single-test repair, identify the first incorrect observation in the original trace. Preserve the player action, its required outcome, all relevant setup and the original deadline. Supply a control that changes just the action or outcome and fails at the intended assertion. Return the original full run, failed case and profile, exact parent and repaired source, and the independent control result. The release owner can determine whether the original passing coverage still applies.
+
 Report the exact revision, outcomes and material limits. Keep evidence available while it is under review.
