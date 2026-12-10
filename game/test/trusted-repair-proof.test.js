@@ -9,7 +9,7 @@ const request = {source, run:'244', attempt:'2'};
 const branch = {name:controlBranch, protected:true, commit:{sha:control}};
 const run = {id:244, run_attempt:2, head_sha:control, workflow_id:30, path:'.github/workflows/test-repair-compare.yml',
   event:'push', head_repository:{full_name:repository}, status:'completed', conclusion:'success',
-  head_branch:'codex/test-repair-compare/201/1/' + parent + '/' + source};
+  head_branch:'codex/test-repair-compare/201/1/' + parent + '/' + source + '/review/' + 'e'.repeat(40) + '/' + '8'.repeat(64)};
 const flow = {id:30, path:run.path};
 const archive = {id:96, name:'brasswake-test-repair-diagnostic-2', expired:false, size_in_bytes:4123, digest:'sha256:'+'1'.repeat(64)};
 const artifacts = {total_count:1, artifacts:[archive]};

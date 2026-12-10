@@ -118,7 +118,8 @@ test('a reviewed fixture repair uses a fresh core receipt and the exact authoriz
   const parent = 'b'.repeat(40), baseline = 'c'.repeat(40), control = 'd'.repeat(40);
   const ref = 'refs/heads/codex/verify/repair/244/1/' + source;
   const repair = {schema:1, source, parent, parentRun:'201', parentAttempt:'1', control, run:'244', attempt:'1',
-    ref:'codex/test-repair-compare/201/1/' + parent + '/' + source, artifactId:'9', artifactBytes:512,
+    reviewCommit:'e'.repeat(40),reviewSha256:digest('8'),ref:'codex/test-repair-compare/201/1/' + parent + '/' + source +
+      '/review/' + 'e'.repeat(40) + '/' + digest('8'), artifactId:'9', artifactBytes:512,
     artifactSha256:digest('1'), comparisonSha256:digest('2'), provenanceSha256:digest('3'),
     baseline, archiveSha256:state.archiveSha256, packageSha256:state.packageSha256,
     countsByOrigin:{parent:100,successor:20,unobserved:0},originalFailedCaseIds:{'phone-webkit':[exactId('combat')]}};

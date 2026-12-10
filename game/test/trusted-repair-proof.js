@@ -32,7 +32,7 @@ function authenticateComparison(request, control, controlRef, run, workflow, art
     String(run.id) === request.run && String(run.run_attempt) === request.attempt,
   'The comparison must come from the configured control revision and its successful official attempt.');
   const parts = run.head_branch.split('/');
-  assert(parts.length === 6 && parts[0] === 'codex' && parts[1] === 'test-repair-compare' &&
+  assert(parts.length === 9 && parts[6] === 'review' && sha.test(parts[7]) && /^[0-9a-f]{64}$/.test(parts[8]) && parts[0] === 'codex' && parts[1] === 'test-repair-compare' &&
     decimal.test(parts[2]) && decimal.test(parts[3]) && sha.test(parts[4]) && parts[5] === request.source &&
     parts[4] !== request.source, 'Unexpected comparison ref or source pair.');
   const name = 'brasswake-test-repair-diagnostic-' + request.attempt;
@@ -42,7 +42,7 @@ function authenticateComparison(request, control, controlRef, run, workflow, art
     /^sha256:[a-f0-9]{64}$/.test(artifact.digest) && artifact.size_in_bytes > 0 && artifact.size_in_bytes <= 16 * 1024 * 1024,
   'Missing, expired or invalid comparison artifact.');
   return { source:request.source, parent:parts[4], parentRun:parts[2], parentAttempt:parts[3],
-    control, run:request.run, attempt:request.attempt, ref:run.head_branch,
+    control, run:request.run, attempt:request.attempt, ref:run.head_branch, reviewCommit:parts[7], reviewSha256:parts[8],
     artifactId:String(artifact.id), artifactSha256:artifact.digest.slice(7), artifactBytes:artifact.size_in_bytes };
 }
 
@@ -103,7 +103,9 @@ function validateRepairBinding(repair, request, baseline, archive, packageDigest
     repair.packageSha256 === packageDigest, 'Repair evidence does not belong to this source, package or live baseline.');
   assert(decimal.test(repair.parentRun) && decimal.test(repair.parentAttempt) && decimal.test(repair.artifactId) &&
     Number.isSafeInteger(repair.artifactBytes) && repair.artifactBytes > 0 &&
-    repair.ref === ['codex','test-repair-compare',repair.parentRun,repair.parentAttempt,repair.parent,repair.source].join('/') &&
+    sha.test(repair.reviewCommit) && digest.test(repair.reviewSha256) &&
+    repair.ref === ['codex','test-repair-compare',repair.parentRun,repair.parentAttempt,repair.parent,repair.source,
+      'review',repair.reviewCommit,repair.reviewSha256].join('/') &&
     [repair.comparisonSha256,repair.provenanceSha256,repair.artifactSha256].every(value => digest.test(value)),
   'Repair evidence is missing its original observations or comparison identity.');
   const counts = repair.countsByOrigin;
