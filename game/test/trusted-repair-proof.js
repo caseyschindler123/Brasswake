@@ -138,7 +138,7 @@ function verifyTrustedRepair(options) {
   assert(commit.sha === request.source && commit.parents?.length === 1 && commit.parents[0].sha === proof.parent,
     'The compared source is not the sole direct child of the failed full revision.');
   const {report, provenance} = comparisonArchive(proof);
-  const {publicationSummary} = require('./ci-test-repair-compare');
+  const {publicationSummary} = require('./test-repair-projection');
   const summary = publicationSummary(JSON.parse(report),provenance);
   const repair = bindComparison({proof,summary,report,provenance}, options);
   if (output) {
