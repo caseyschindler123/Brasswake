@@ -439,7 +439,7 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   const ref = 'refs/heads/' + branch;
   const existing = reviewRefHead(git('ls-remote', '--refs', 'origin', ref), branch);
   assert(!existing || existing === sha, 'The exact review branch points to a different revision.');
-  if ((!existing || !recorded && comparison) && (comparison || !flag && batch.previous)) {
+  if ((!existing || !recorded && comparison) && (comparison || !recorded && !flag && batch.previous)) {
     const previous = batch.previous ? record(prefix + 'attempts/' + batch.previous) : null;
     assert(!batch.previous || previous, 'The preceding candidate record is missing. Use --full to review this candidate in full.');
     assert(!previous || previous.candidate === batch.previous, 'The archived review does not match the preceding candidate.');

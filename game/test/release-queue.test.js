@@ -118,7 +118,7 @@ test('Git init and configuration belong to scratch', t => {
   for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
     'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
     fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
-  for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js'])
+  for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
     if (fs.existsSync(path.join(__dirname, file))) fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
   git('config', '--local', 'alias.bw-release', queue.installedAlias(launcher));
   const planFile = path.join(dir, 'plan.json');
@@ -137,6 +137,12 @@ test('Git init and configuration belong to scratch', t => {
   const index = fs.readFileSync(siblingIndex);
   const invoke = (program, args, env = {}, cwd = linked) =>
     spawnSync(program, args, { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
+  const projection = path.join(tools, 'test-repair-projection.js');
+  if (fs.existsSync(projection)) {
+    const result = invoke(process.execPath, ['-e',
+      "require('node:assert/strict').equal(typeof require(process.argv[1]).publicationSummary, 'function')", projection]);
+    assert.equal(result.status, 0, result.stderr);
+  }
   const passed = result => {
     const data = result.stdout.trim() ? JSON.parse(result.stdout) : {};
     const logs = result.status !== 0 && data.receipt
@@ -538,7 +544,7 @@ test('final review reserves one admitted route before pushing and can retry that
   assert.equal(git('ls-remote', 'origin', fullRef), '');
   assert.throws(() => queue.push(child, 'final', repair, readRuns, proof), /recorded final review differs/);
   git('config', '--local', '--unset', 'remote.origin.pushurl');
-  assert.equal(queue.push(child).started, true);
+  assert.equal(queue.push(child, 'final', {}, () => { throw Error('The full route is already reserved'); }).started, true);
   assert.equal(queue.push(child, 'final', full).started, false);
   assert.equal(git('rev-parse', 'origin/main'), base);
 });

@@ -23,7 +23,7 @@ if (needsBootstrap && existing && !existing.startsWith(marker)) throw Error('Exi
 fs.mkdirSync(target, { recursive: true });
 const tools = ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
   'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'];
-for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js'])
+for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
   if (fs.existsSync(path.join(__dirname, file))) tools.push(file);
 for (const file of tools)
   fs.copyFileSync(path.join(__dirname, file), path.join(target, file));
