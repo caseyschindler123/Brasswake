@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "review": {
+    "parent": "6efaed152c75872885b4705d8b1110ec485cc9e1",
+    "successor": "e409cfda0182726f6210ad91f62a7be0aa59fcc1",
+    "file": "game/test/browser/live-combat.js",
+    "title": "a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary reward",
+    "beforeSha256": "1242b4be7849abbda795fc665f5c6212a45af7f27b096c93a4d57d81be70dfb7",
+    "afterSha256": "20392e3e7372da87e86309fdf4dd9459278ecb4ad2eb39649a453e5f6a264966",
+    "reviewer": "Codex independent CI assurance",
+    "reference": "https://github.com/caseyschindler123/Brasswake/actions/runs/48664210556",
+    "rationale": "Native import replaces the active state before checking the restored opponent and saved lifecycle. Existing assertions, timeouts, skips and other cases are preserved. The independent Close control fails on the new state witness while the adjacent native case passes.",
+    "assertionsPreserved": true,
+    "timeoutsAndSkipsPreserved": true,
+    "effectsConfinedToTest": true,
+    "helper": {
+      "module": "./intro-helper",
+      "symbol": "waitForSavedCharacter",
+      "closure": [
+        {
+          "path": "game/test/browser/intro-helper.js",
+          "sha256": "1cffe69a82022fe372cd60047b1bc5cb3ad4092fcaff3dc968c543eb7752b18d"
+        },
+        {
+          "path": "game/test/browser/movement.js",
+          "sha256": "4e71d3b1e092bc3b70a90674472d98c1f41eaefd49bdb48eb4e6ce3208db4d2d"
+        }
+      ],
+      "reason": "The existing saved-character helper waits for input to be restored and rejects a retry. Its lazy import is inside the reviewed body. Its two unchanged modules have no registration effects at load."
+    },
+    "negative": {
+      "source": "7aa33ebde19ff4497e25076a15a4281bee1c8a50",
+      "profile": "phone-webkit",
+      "caseId": "6cacfa4b79c1be8f210f-49095096d761ad13c8d7",
+      "caseIds": [
+        "6cacfa4b79c1be8f210f-4f2aa23c66f64a8cee63",
+        "6cacfa4b79c1be8f210f-49095096d761ad13c8d7"
+      ],
+      "beforeAction": "await page.locator('#sheet [data-a=doimport]').click();",
+      "noOpAction": "await page.locator('#sheet .sheet-x').click();",
+      "afterSha256": "4cb4249f919dbdb0190f19563c5fa19d3ca2bcab1cda6cb47db1407199af1f1b",
+      "witness": "Load replaces the active character state"
+    }
+  },
+  "negativeRun": {
+    "id": "48664434315",
+    "attempt": "1"
+  }
+}
