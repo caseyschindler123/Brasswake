@@ -44,6 +44,7 @@ function evidence() {
 test('owner explicitly binds main, verification attempt and archive to publication', () => {
   assert.equal(validateRequest(env).source, source);
   for (const override of [{ GITHUB_EVENT_NAME: 'push' }, { GITHUB_REF: 'refs/heads/review' },
+    { GITHUB_ACTOR: undefined, GITHUB_TRIGGERING_ACTOR: undefined, GITHUB_REPOSITORY_OWNER: undefined },
     { GITHUB_ACTOR: 'builder' }, { GITHUB_TRIGGERING_ACTOR: 'builder' }, { GITHUB_SHA: base },
     { GITHUB_REPOSITORY: 'other/Brasswake' }, { VERIFICATION_RUN: 'x' }, { VERIFICATION_ATTEMPT: '' },
     { APPROVED_ARCHIVE_SHA256: '' }]) assert.throws(() => validateRequest({ ...env, ...override }));

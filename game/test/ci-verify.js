@@ -87,8 +87,10 @@ async function createSelection() {
   try {
     // First pushes have a zero before-SHA. A diagnostic can use the exact
     // first parent because its evidence cannot authorize publication.
-    if (diagnostic && ref.startsWith('refs/heads/') && (!isSHA(previous) || /^0+$/.test(previous)))
-      previous = git('rev-parse', '--verify', 'HEAD^1');
+    if (diagnostic && ref.startsWith('refs/heads/') && (!isSHA(previous) || /^0+$/.test(previous))) {
+      const parents = git('show', '-s', '--format=%P', 'HEAD').split(' ');
+      previous = parents.length === 1 ? parents[0] : null;
+    }
     if (isSHA(previous) && previous !== source && isAncestor(previous, source)) base = previous;
   } catch (error) {
     console.log('Coverage baseline is unavailable: ' + error.message);

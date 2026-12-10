@@ -22,6 +22,7 @@ function validateRequest(env) {
   requireCondition(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_REF === 'refs/heads/main',
     'Publication requires an explicit dispatch on main.');
   requireCondition(env.GITHUB_REPOSITORY === 'caseyschindler123/Brasswake' &&
+    env.GITHUB_REPOSITORY_OWNER === env.GITHUB_REPOSITORY.split('/')[0] &&
     env.GITHUB_ACTOR === env.GITHUB_REPOSITORY_OWNER && env.GITHUB_TRIGGERING_ACTOR === env.GITHUB_REPOSITORY_OWNER,
     'Only the repository owner can authorize or rerun publication.');
   requireCondition(isSHA(source) && source === env.GITHUB_SHA && isId(runId) && isId(runAttempt),

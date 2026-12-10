@@ -41,19 +41,21 @@ function parseLog(log) {
   return { availability: 'available', planned: planned.length === 1 ? planned[0] : null, cases };
 }
 
+const browserJob = /^(?:verify )?browser \(([^,]+), (\d+)(?:\/\d+)?\)$/;
+
 function profilePlan(selection, name) {
-  const match = name.match(/^browser \(([^,]+), (\d+)\)$/);
+  const match = name.match(browserJob);
   if (!match) return null;
   const profile = selection?.profiles?.find(item => item.profile === match[1]);
   return profile?.shards?.[Number(match[2]) - 1]?.length ?? null;
 }
 
 function stepGroup(name) {
-  if (/^Verify (?:every selected suite|selected core|deployed commit|the still-current)/.test(name)) return 'verification';
+  if (/^Verify (?:every selected (?:suite|browser case)|selected (?:rules|core)|deployed commit|the still-current)/.test(name)) return 'verification';
   if (/^(?:Build |Verify publication artifact)/.test(name)) return 'build';
   if (/^(?:Install .*browser|Install this profile)/.test(name)) return 'browserInstall';
-  if (/^(?:Set up |Check out |Install .*dependencies)/.test(name)) return 'setup';
-  if (/^(?:Retain |Upload )/.test(name)) return 'evidence';
+  if (/^(?:Set up |Check out |Install .*dependencies|Run actions\/(?:setup-node|checkout)@|Run npm ci|Check and unpack)/.test(name)) return 'setup';
+  if (/^(?:Retain |Upload |Run actions\/(?:upload|download)-artifact@)/.test(name)) return 'evidence';
   return 'other';
 }
 
@@ -93,7 +95,7 @@ function normalise(run, { getLog, selection, receipt, fixtureId = exactFixtureId
     throw new Error('Plan candidate does not match the archived run SHA');
   }
   const jobs = run.jobs.map(job => {
-    const browser = /^browser \(/.test(job.name);
+    const browser = browserJob.test(job.name);
     const observed = browser ? parseLog(getLog(job.databaseId ?? job.id)) : null;
     return {
       id: job.databaseId ?? job.id, name: job.name, status: job.status, conclusion: job.conclusion,

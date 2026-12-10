@@ -76,3 +76,13 @@ test('keeps same source, proven same runtime, changed fixtures and unknown runti
   assert.deepEqual(result.failing[0].mixedEvidence,['sameSha']);
   assert.throws(()=>report([mk(1,good),mk(1,bad)]),/Duplicate run attempt/);
 });
+
+test('current verify.yml job and fractional shard names retain browser results and stage timing', () => {
+  const name = 'verify browser (phone-webkit, 1/2)';
+  const steps = [{name: 'Verify every selected browser case in this shard', startedAt:at(10), completedAt:at(17)}];
+  const row = report([snapshot([job(1,name,3,18,'success',steps)], {1:logged}, {selection:profileMap})]).runs[0];
+  assert.equal(row.browserRunnerSeconds,15);
+  assert.equal(row.browserStages.verification,7);
+  assert.equal(row.passed,1);
+  assert.equal(row.unreportedKnown,1);
+});
