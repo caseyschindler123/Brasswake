@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 
-async function adventure(page) {
-  await page.goto('/__visual?scene=tallyport');
+async function adventure(page, { readyForInput = false } = {}) {
+  await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
   const coach = frame.locator('[data-a=coachok]');
@@ -345,13 +345,15 @@ test('joystick · cancellation, capture loss and focus loss clear a held directi
 });
 
 test('joystick · fixture routes centre stopped feet before the dojo dummy lane and retain fractional endpoints',async({page},info)=>{
-  const errors=observeErrors(page),{frame,stick}=await adventure(page);
+  const errors=observeErrors(page),{frame,stick}=await adventure(page,{readyForInput:true});
   await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
   // The welcome opens on entry. Done reveals any remaining text or closes
   // the passage if it has already finished typing.
-  const welcome=frame.getByRole('region',{name:'Conversation'});
+  const welcome=frame.getByRole('region',{name:'Conversation',exact:true});
   await expect(welcome.locator('.say-name b')).toHaveText('Odalys Brine');
-  const passage=await welcome.locator('#say-text').elementHandle();
+  const reading=welcome.getByRole('region',{name:'Conversation text',exact:true});
+  await expect(reading).toBeVisible();
+  const passage=await reading.locator('#say-text').elementHandle();
   const press=button=>info.project.use.hasTouch?button.tap():button.click();
   try{
     await press(welcome.getByRole('button',{name:'Done',exact:true}));

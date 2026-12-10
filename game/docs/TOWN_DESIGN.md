@@ -189,6 +189,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-09 — Keep each public town arrival clear when placing the Field bookseller. Place the bookseller on nearby dry public ground with at least three walkable approaches.
+
 - 2026-12-09 — The closed Tallyport Market drawbridge draws planks below pedestrians, with each rail at its own depth and the northwest hinge bearing behind the walking surface. [Market drawbridge follow-up](plans/2026-12-08-tallyport-market-drawbridge.md#december-9-footing-and-hinge-rendering)
 
 - 2026-12-09 — Keep wilderness camp footprints, encounter pockets and retreat routes in their owning region. Expanded camps retain their authored exit and encounter counts. [Eightfold world plan](plans/2026-12-08-eightfold-world.md#december-9-camp-approaches)
