@@ -91,7 +91,7 @@ const matrix = () => selectedMatrix({ ui:true, tier:'full' });
 function reviewEvidence(request, checkout = root) {
   const pinned = request.review;
   const file = 'game/test/release-reviews/'+request.child+'.json';
-  const ref = 'refs/remotes/origin/codex/repair-review-input/'+request.child;
+  const ref = 'refs/remotes/origin/codex/repair-review-input/'+request.harness+'/'+request.child;
   assert.equal(git(checkout,'show','-s','--format=%P',pinned.commit),request.harness,
     'The review must descend directly from the pinned control revision.');
   git(checkout,'merge-base','--is-ancestor',pinned.commit,ref);

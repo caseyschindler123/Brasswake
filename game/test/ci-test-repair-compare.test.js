@@ -73,7 +73,7 @@ test('the control plane is separate from the eligible exact Git leaf', t => {
   const text='{"schema":1}\n';
   add(reviewPath,text);
   const reviewCommit=commit('Separate review data');
-  git('update-ref','refs/remotes/origin/codex/repair-review-input/'+child,reviewCommit);
+  git('update-ref','refs/remotes/origin/codex/repair-review-input/'+harness+'/'+child,reviewCommit);
   const withReview={...checked,review:{commit:reviewCommit,sha256:digest(text)}};
   assert.deepEqual(reviewEvidence(withReview,directory),{
     binding:{...withReview.review,base:harness,file:reviewPath},bytes:Buffer.from(text),
