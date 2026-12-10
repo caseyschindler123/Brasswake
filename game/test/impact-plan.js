@@ -46,7 +46,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
   files = unique([...files,...changes.map(change=>change.file)]);
   release ??= files.some(isGame);
   live ??= release;
-  const systems = new Set(), reasons = new Set();
+  const systems = new Set(), reasons = new Set(), fullReasons = new Set();
   const coreGroups = new Set(), suites = new Set(), scenes = new Set();
   const indexes=changes.filter(change=>change.file===manifest);
   const repacked=indexes.length && indexes.every(change=>change.status==='M' && Array.isArray(change.repacked) &&
@@ -55,6 +55,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
   let severity = 'minor', browser = false;
   function major(reason) {
     severity = 'major';
+    fullReasons.add(reason);
     reasons.add(reason);
   }
   function domain(name) {
@@ -117,15 +118,17 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
     systems.add(fixture?'shared-browser':isGame(file)?'shared-game':'tooling-or-unmapped');
     major('Shared or unclassified change: '+file);
   }
+  const messages = unique(reasons);
   if (severity === 'major') {
-    return {impactVersion, severity, systems:unique(systems), reasons:unique(reasons),
-      reason:unique(reasons).join(' | '), tier:'full', ui:true, core:true, release, live,
+    const reason = forceReason || unique(fullReasons)[0];
+    return {impactVersion, severity, systems:unique(systems), reasons:messages,
+      reason, tier:'full', ui:true, core:true, release, live,
       coreGroups:['all'], suites:ALL_SUITES.slice(), profiles:allProfiles(), scenes:SCENES.slice(), sceneProfiles:allProfiles(), files};
   }
   if (browser && !suites.has('smoke')) suites.add('canary');
-  const messages = unique(reasons);
   if (!messages.length) messages.push(files.length?'Documentation only.':'No changed paths.');
-  return {impactVersion, severity, systems:unique(systems), reasons:messages, reason:messages.join(' | '),
+  const reason=messages.length>3 ? messages[0]+' ('+messages.length+' scope records)' : messages.join(' | ');
+  return {impactVersion, severity, systems:unique(systems), reasons:messages, reason,
     tier:browser?'focused':'none', ui:browser, core:coreGroups.size>0, release, live,
     coreGroups:coreGroups.size?unique(coreGroups):['protocol'], suites:suites.size?normalizeSuites([...suites]):[],
     profiles:allProfiles(), scenes:[...scenes], sceneProfiles:allProfiles(), files,...(repacked.length?{repacked}:{})};

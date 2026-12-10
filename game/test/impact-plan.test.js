@@ -76,6 +76,16 @@ test('a core-only test selects its real command group',()=>{
   assert.equal(p.release,false);
   assert.equal(validSelection(p),true);
 });
+test('a complete tracked-tree comparison transports the full file list and every individual reason',()=>{
+  const {root}=require('./impact-graph');
+  const {encodeSelection,decodeSelection}=require('./selection-transport');
+  const files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}).split('\0').filter(Boolean);
+  const p=impactPlan({files,forceReason:'Complete verification requested.'});
+  assert.equal(p.reason,'Complete verification requested.');
+  assert.equal(p.files.length,files.length);
+  assert.ok(p.reasons.includes('Shared or unclassified change: game/src/game.js'));
+  assert.deepEqual(decodeSelection(encodeSelection(p)),p);
+});
 test('ambiguous transitive edges, cycles, missing imports and unreviewed global consumers escalate',()=>{
   const base=sourceTree(), a='game/test/browser/fishing-fixture.js', b='game/test/browser/riverboat-fishing.js';
   const code=(file,tail)=>new Map(base.code).set(file,(base.code.get(file)||'')+'\n'+tail);
