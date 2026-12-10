@@ -345,13 +345,20 @@ test('joystick · cancellation, capture loss and focus loss clear a held directi
 });
 
 test('joystick · fixture routes centre stopped feet before the dojo dummy lane and retain fractional endpoints',async({page},info)=>{
+  const started=Date.now();
+  const phase=label=>console.log('joystick-phase '+label+' '+(Date.now()-started));
+  phase('begin');
   const errors=observeErrors(page),{frame,stick}=await adventure(page);
+  phase('adventure-ready');
   await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
+  phase('hall-enter');
   // The welcome opens on entry. Done reveals any remaining text or closes
   // the passage if it has already finished typing.
-  const welcome=frame.getByRole('region',{name:'Conversation'});
+  const welcome=frame.getByRole('region',{name:'Conversation',exact:true});
   await expect(welcome.locator('.say-name b')).toHaveText('Odalys Brine');
-  const passage=await welcome.locator('#say-text').elementHandle();
+  const reading=welcome.getByRole('region',{name:'Conversation text',exact:true});
+  await expect(reading).toBeVisible();
+  const passage=await reading.locator('#say-text').elementHandle();
   const press=button=>info.project.use.hasTouch?button.tap():button.click();
   try{
     await press(welcome.getByRole('button',{name:'Done',exact:true}));
@@ -359,6 +366,7 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   }finally{await passage.dispose();}
   if(await welcome.isVisible())await press(welcome.getByRole('button',{name:'Close conversation',exact:true}));
   await expect(welcome).toBeHidden();
+  phase('welcome-closed');
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const dummy=await frame.evaluate(()=>{
     const actor=Scene.find(e=>e.kind==='dummy'&&e.i===9),{world}=Scene.debug();
@@ -372,13 +380,16 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
     for(const type of ['pointerdown','pointercancel'])node.addEventListener(type,e=>node.__routePointers.push({type,trusted:e.isTrusted}));
   });
   await frame.evaluate(point=>Scene.hop(...point),at(1,1));
+  phase('hop');
   // Stop through the real control in the owned cell's left edge, where an
   // uncentred northward route collides with the dummy's radius clearance.
   await drivePath(frame,[at(.64,1)],false);
+  phase('left-stop');
   expect(await position(frame)).toEqual(at(1,1));
   const stopped=await frame.evaluate(()=>{const p=Scene.debug().P;return{fx:p.fx,fy:p.fy,wd:p.wd};});
   expect(stopped.fx-dummy.x).toBeGreaterThan(.5);expect(stopped.fx-dummy.x).toBeLessThan(.66);
   await drivePath(frame,[at(1,0),at(1,-1)],false);
+  phase('north-stop');
   expect(await position(frame)).toEqual(at(1,-1));
   const arrived=await frame.evaluate(()=>{const p=Scene.debug().P;return{fx:p.fx,fy:p.fy,wd:p.wd};});
   expect(Math.abs(arrived.fx-(dummy.x+1))).toBeLessThanOrEqual(.12);
@@ -387,18 +398,24 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   expect(arrived.wd-stopped.wd).toBeGreaterThan(2.25);
   expect(arrived.wd-stopped.wd).toBeLessThan(2.9);
   await screenshot(page,info,'dojo-fractional-lane');
+  phase('checkpoint-attached');
 
   await frame.evaluate(point=>Scene.hop(...point),at(1,1));
+  phase('hop');
   await drivePath(frame,[at(.64,1)],false);
+  phase('left-stop');
   const before=await frame.evaluate(()=>({fx:Scene.debug().P.fx,wd:Scene.debug().P.wd}));
   await drivePath(frame,[at(1,1)],false);
+  phase('recentre-stop');
   const centred=await frame.evaluate(()=>({fx:Scene.debug().P.fx,wd:Scene.debug().P.wd}));
   expect(await position(frame)).toEqual(at(1,1));
   expect(Math.abs(centred.fx-(dummy.x+1))).toBeLessThanOrEqual(.12);
   expect(centred.wd-before.wd).toBeGreaterThan(.25);
 
   await frame.evaluate(point=>Scene.hop(...point),at(1,1));
+  phase('hop');
   await drivePath(frame,[at(2.25,1)],false);
+  phase('fractional-stop');
   const fractional=await frame.evaluate(()=>[Scene.debug().P.fx,Scene.debug().P.fy]);
   expect(await position(frame)).toEqual(at(2,1));
   expect(fractional[0]-dummy.x).toBeGreaterThanOrEqual(2.25);
@@ -408,6 +425,7 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   expect(events.filter(e=>e.type==='pointerdown'&&e.trusted).length).toBeGreaterThanOrEqual(6);
   expect(events.filter(e=>e.type==='pointercancel').length).toBeGreaterThanOrEqual(6);
   await settled(frame);expect(await position(frame)).toEqual(at(2,1));
+  phase('settled');
   expect(errors).toEqual([]);
 });
 

@@ -1,8 +1,8 @@
 /* Drive the actual thumb control along a prepared collision-checked fixture route. */
 async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
   if(!path.length)return;
-  // One clamped walking frame can travel .11 cells. Alignment is performed by
-  // input, so its precision must accommodate that frame without snapping P.
+  // Centre alignment and fractional walking stops use the same .12-cell
+  // tolerance. A cold town frame can contain two movement updates.
   const precision = .12;
   const position = () => frame.evaluate(() => ({ at:[Scene.debug().P.fx,Scene.debug().P.fy], cell:Scene.pos() }));
   const base = frame.locator('.movement-joystick'),box=await base.boundingBox();
@@ -10,8 +10,12 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
   const page = typeof frame.page === 'function' ? frame.page() : frame;
   const mouse = page.mouse, x = box.x + box.width / 2, y = box.y + box.height / 2;
   async function leg(target,dx,dy,running,tiles,from) {
+    const mark=(step)=>console.log('joystick-leg '+dx+','+dy+' '+step+' '+(Date.now()-opened));
+    const opened=Date.now();
+    mark('begin');
     const distance = box.width / 2 * (running ? .84 : .38);
     await mouse.move(x, y);
+    mark('pointer-positioned');
     const heading = await base.evaluate((n,{target,dx,dy,precision,from,tiles,running,allowResolvedCombat})=>{
       if(n.getAttribute('aria-disabled')==='true')return null;
       const heading=Scene.projectHeading(dx,dy);
@@ -28,7 +32,8 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
           listeners.abort();
           if(pointer!==undefined&&n.hasPointerCapture(pointer))
             n.dispatchEvent(new PointerEvent('pointercancel',{pointerId:pointer}));
-          resolve(reached);
+          const p=Scene.debug().P;
+          resolve(reached?[p.fx,p.fy]:null);
         }
         n.addEventListener('pointerdown',e=>{pointer=e.pointerId;},{...options,once:true});
         function start(e){
@@ -55,18 +60,42 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
       });
       return heading;
     },{target,dx,dy,precision,from,tiles,running,allowResolvedCombat});
+    mark('listener-ready');
     if(!heading)return false;
     const [sx,sy]=heading;
     try {
       await mouse.down();
+      mark('down');
       await mouse.move(x + sx * distance, y + sy * distance);
-      return await frame.evaluate(()=>window.__bwDriverLeg);
-    } finally { if(!page.isClosed())await mouse.up(); }
+      mark('deflected');
+      const result=await frame.evaluate(()=>window.__bwDriverLeg);
+      mark(result?'stopped':'unreached');
+      return result;
+    } finally { if(!page.isClosed())await mouse.up(); mark('released'); }
   }
   async function align(axis,coordinate,at) {
-    if(Math.abs(at[axis]-coordinate)<=precision)return true;
+    const delta=coordinate-at[axis];
+    if(Math.abs(delta)<=precision)return true;
     const target=at.slice();target[axis]=coordinate;
-    return leg(target,axis===0?Math.sign(coordinate-at[0]):0,axis===1?Math.sign(coordinate-at[1]):0,false,1,at);
+    const direction=Math.sign(delta);
+    // Cross into the centre band from the near side before turning.
+    target[axis]-=direction*precision/2;
+    const stopped=await leg(target,axis===0?direction:0,axis===1?direction:0,false,1,at);
+    return stopped&&Math.abs(stopped[axis]-coordinate)<=precision;
+  }
+  async function finishFractionalWalk(target,axis,direction,stopped) {
+    for(let correction=0;stopped;correction++){
+      const past=(stopped[axis]-target[axis])*direction;
+      if(past>=0&&past<=precision)return true;
+      if(correction===2)return false;
+      // When a frame jumps the whole stop band, use the stick to approach
+      // its nearest edge from the feet's actual stopped position.
+      const adjusted=target.slice();
+      const heading=past>precision?-direction:direction;
+      if(past>precision)adjusted[axis]+=direction*precision;
+      stopped=await leg(adjusted,axis===0?heading:0,axis===1?heading:0,false,1,stopped);
+    }
+    return false;
   }
   for (let i = 0; i < path.length;) {
     let from = await position();const point=path[i];
@@ -89,7 +118,12 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
     while (end + 1 < path.length && path[end + 1][0] - path[end][0] === dx && path[end + 1][1] - path[end][1] === dy) end++;
     const target = path[end];
     const current=from.at;
-    if(!await leg(target,dx?Math.sign(target[0]-current[0]):0,dy?Math.sign(target[1]-current[1]):0,run,end-i+1,current))return;
+    const stepX=dx?Math.sign(target[0]-current[0]):0,stepY=dy?Math.sign(target[1]-current[1]):0;
+    const stopped=await leg(target,stepX,stepY,run,end-i+1,current);
+    if(!stopped)return;
+    const axisMoved=stepX&&!stepY?0:stepY&&!stepX?1:null;
+    if(!run&&axisMoved!==null&&!Number.isInteger(target[axisMoved])&&
+       !await finishFractionalWalk(target,axisMoved,axisMoved===0?stepX:stepY,stopped))return;
     i = end + 1;
   }
 }
