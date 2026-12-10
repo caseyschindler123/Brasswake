@@ -1,7 +1,6 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {waitForSavedCharacter}=require('./intro-helper');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
@@ -115,6 +114,7 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
       matching:Object.keys(s.combatLives).filter(item=>item===key).length,leader:!!s.lairday?.L5a};
   },setup);
   expect(saved).toEqual({dead:true,cooldown:true,generation:0,matching:1,leader:false});
+  const previousState=await page.evaluateHandle(()=>__bw.S);
   await page.locator('[data-a=charactersettings]').click();
   await page.locator('#view [data-a=export]').click();
   const code=await page.locator('#savebox').inputValue();
@@ -122,8 +122,11 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
   await page.locator('#view [data-a=import]').click();
   await page.locator('#savebox').fill(code);
   await page.locator('#sheet [data-a=doimport]').click();
-  // The pre-import corpse can still satisfy the sprite check until world entry resets it.
-  await waitForSavedCharacter(page);
+  // The old scene can still contain the corpse until import replaces the world.
+  await require('./intro-helper').waitForSavedCharacter(page);
+  const replaced=await page.evaluate(previous=>__bw.S!==previous,previousState);
+  await previousState.dispose();
+  expect(replaced,'Load replaces the active character state').toBe(true);
   await page.waitForFunction(key=>Scene.find(e=>e.bodyKey===key+':0')?.spr?.registered,setup.key);
   const restored=await page.evaluate(key=>{
     const corpse=Scene.find(e=>e.bodyKey===key+':0');
