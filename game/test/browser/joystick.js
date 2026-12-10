@@ -349,9 +349,11 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
   // The welcome opens on entry. Done reveals any remaining text or closes
   // the passage if it has already finished typing.
-  const welcome=frame.getByRole('region',{name:'Conversation'});
+  const welcome=frame.getByRole('region',{name:'Conversation',exact:true});
   await expect(welcome.locator('.say-name b')).toHaveText('Odalys Brine');
-  const passage=await welcome.locator('#say-text').elementHandle();
+  const reading=welcome.getByRole('region',{name:'Conversation text',exact:true});
+  await expect(reading).toBeVisible();
+  const passage=await reading.locator('#say-text').elementHandle();
   const press=button=>info.project.use.hasTouch?button.tap():button.click();
   try{
     await press(welcome.getByRole('button',{name:'Done',exact:true}));

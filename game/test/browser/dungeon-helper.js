@@ -309,9 +309,25 @@ async function canvasClick(f, x, y) {
   throw Error('Dialogue repeatedly interrupted the ground click');
 }
 async function assertTexture(f) {
-  if(await f.evaluate(()=>Scene.debug().map.layout?.diagonal)){
-    const facts=await f.evaluate(async()=>{
-      const {map,CS,TS}=Scene.debug(), im=new Image();im.src='art/dun/diagonal/'+map.r+'-floor.webp';await im.decode();
+  const diagonal=await f.evaluate(()=>{
+    const {map}=Scene.debug();
+    return map.layout?.diagonal?{region:map.r,floor:map.f}:null;
+  });
+  if(diagonal){
+    const width=await f.evaluate(async region=>{
+      const floorArt=new Image();
+      floorArt.src='art/dun/diagonal/'+region+'-floor.webp';
+      await floorArt.decode();
+      return floorArt.width;
+    },diagonal.region);
+    expect(width).toBeGreaterThan(100);
+    // The renderer can cache fallback chunks before all floor materials load.
+    // Check the actual repainted chunks for the entered floor.
+    await expect.poll(()=>f.evaluate(({region,floor})=>{
+      const {map,CS,TS}=Scene.debug();
+      if(!map?.dungeonFloor||!map.layout?.diagonal||map.pending||map.r!==region||map.f!==floor){
+        return 0;
+      }
       const colors=new Set();
       for(const [key,chunk] of map.chunks){
         const cx=key%1000,cy=Math.floor(key/1000),g=chunk.getContext('2d');
@@ -321,10 +337,11 @@ async function assertTexture(f) {
           for(const dx of [8,20,32])colors.add(g.getImageData(lx*TS+dx,ly*TS+25,1,1).data.join(','));
         }
       }
-      return {width:im.width,colors:colors.size};
-    });
-    expect(facts.width).toBeGreaterThan(100);
-    expect(facts.colors).toBeGreaterThan(10);
+      return colors.size;
+    },diagonal),{
+      message:'Wait for textured chunks on the entered diagonal dungeon floor',
+      timeout:10000,
+    }).toBeGreaterThan(10);
     return;
   }
   let samples=[];

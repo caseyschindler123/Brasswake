@@ -862,12 +862,17 @@ for(let r=1;r<=8;r++){
       }
       const table=entities.find(e=>e.kind==='ltable');
       if(table){
+        if(r===8)expect(await f.evaluate(()=>!!__bw.S.seen['ilva.s3'])).toBe(false);
         await interact(f,table.id,stats);await closeSheet(f);
         if(r===8){
-          const story=f.locator('#title .tt-box');
+          // Both the narration and the named conversation live in this host.
+          const story=f.locator('#title');
           await expect(story).toBeVisible();
-          const next=story.locator('[data-a=sbeat], [data-a=storyreply][data-i="0"]');
-          for(let beat=0;beat<12&&await story.isVisible();beat++)await next.click();
+          const next=story.locator('button[data-a=sbeat], button[data-a=storyreply][data-i="0"]');
+          for(let beat=0;beat<12&&await story.isVisible();beat++){
+            if(info.project.use.hasTouch)await next.tap();
+            else await next.click();
+          }
           await expect(story).toBeHidden();
           expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
           await expect(f.locator('#movement-joystick')).toHaveAttribute('aria-disabled','false');
