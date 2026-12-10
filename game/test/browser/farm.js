@@ -227,26 +227,58 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   await page.locator('#placebar [data-a=placecancel]').click();
   expect(await state(page)).toMatchObject({gold:99,parcels:{}});
   await home(page);await deposit(page,1);await click(page,'Till ground · 100 gold');
-  const {button:install,tile}=await pickInstallation(page,'plot');
-  await expect(install).toBeEnabled();
-  await page.evaluate(tile=>{
-    const original=Storage.prototype.setItem;
-    Storage.prototype.setItem=function(key,value){
-      if(key==='brasswake.acct.v10'){
-        const account=JSON.parse(value);
-        if(account.worlds[account.world].farm?.parcels['farm-test-home']?.tiles[tile]){
-          Storage.prototype.setItem=original;
-          throw new DOMException('Fixture could not write till','QuotaExceededError');
+  // Hold the scene still during the confirmation checks so a roaming actor
+  // cannot change occupancy between the quote and the storage fault.
+  await page.evaluate(()=>Scene.pause());
+  let tile;
+  try {
+    const placement=await pickInstallation(page,'plot');
+    const {button:install,at}=placement;
+    tile=placement.tile;
+    await expect(install).toBeEnabled();
+    const blocker=await page.evaluate(([x,y])=>{
+      const {world}=Scene.debug();
+      const distance=e=>Math.abs(e.x-x)+Math.abs(e.y-y);
+      const actor=world.ents.filter(e=>e.r===1&&e.wander&&!e.dead&&!e.hidden&&
+        world.occ.get(e.y*world.w+e.x)===e).sort((a,b)=>distance(a)-distance(b))[0];
+      if(!actor)throw Error('Missing a roaming actor to block the farm plot');
+      const from=[actor.x,actor.y];
+      Scene.hallMove(actor,x,y);
+      return {from,name:actor.name};
+    },at);
+    await install.click();
+    await expect(page.locator('#placebar')).toContainText('This space is already in use.');
+    await expect(install).toBeDisabled();
+    expect(await state(page)).toMatchObject({gold:100,parcels:{}});
+    await page.evaluate(({at:[x,y],from,name})=>{
+      const {world}=Scene.debug(),actor=world.occ.get(y*world.w+x);
+      if(actor?.name!==name)throw Error('Farm plot blocker moved before it could be restored');
+      Scene.hallMove(actor,...from);
+      Scene.ghost(Scene.ghostNow());
+      __bw.HOST.ghostMoved();
+    },{at,...blocker});
+    await expect(install).toBeEnabled();
+    await page.evaluate(tile=>{
+      const original=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(key==='brasswake.acct.v10'){
+          const account=JSON.parse(value);
+          if(account.worlds[account.world].farm?.parcels['farm-test-home']?.tiles[tile]){
+            Storage.prototype.setItem=original;
+            throw new DOMException('Fixture could not write till','QuotaExceededError');
+          }
         }
-      }
-      return original.call(this,key,value);
-    };
-  },tile);
-  await install.click();
-  await expect(page.locator('#toast')).toContainText('could not be written');
-  expect(await state(page)).toMatchObject({gold:100,parcels:{}});
-  await install.click();
-  expect((await state(page)).gold).toBe(0);
+        return original.call(this,key,value);
+      };
+    },tile);
+    await install.click();
+    await expect(page.locator('#toast')).toContainText('could not be written');
+    expect(await state(page)).toMatchObject({gold:100,parcels:{}});
+    await install.click();
+    expect((await state(page)).gold).toBe(0);
+  }finally{
+    await page.evaluate(()=>Scene.resume());
+  }
   await page.evaluate(()=>__bw.ACT.placego());
   expect((await state(page)).gold).toBe(0);
   await home(page);await deposit(page,8);await menu(page);
