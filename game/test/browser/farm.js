@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const Farm=require('../../src/farm');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot}=require('./flow');
 const {query,prepareFishingRod}=require('./first-day-helper');
@@ -17,9 +18,10 @@ async function startTameQuery(page,food){
     await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   await expect(editor).toBeVisible();
 }
-async function boot(page,{download=false,level=1,skills,supportSkills}={}){
+async function boot(page,{download=false,level=1,skills,supportSkills,farm}={}){
   const a=fixtureAccount(), w=a.worlds[0];
   w.cur=w.main=0;
+  if(farm)w.farm=farm;
   const farmer={path:'crafter',look:6,hp:50,seen:{hero:1,shop:1,bag:1}};
   w.slots[0]=fixtureCharacter({...farmer,uid:'farm-main',name:'Ada',gold:700},{level,skills});
   w.slots[1]=fixtureCharacter({...farmer,uid:'farm-support',name:'Rowan',gold:0},{skills:supportSkills});
@@ -68,7 +70,11 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&
       (!species||e.species===species||e.crop===species)&&(!farmKey||e.farmKey===farmKey));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
-    const candidates=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
+    const offsets=[[0,1],[1,0],[0,-1],[-1,0]];
+    // Start on the walkable plant tile so nearby wildlife cannot outrank it for contact.
+    if(kind==='farmplant')offsets.unshift([0,0]);
+    else offsets.push([0,0]);
+    const candidates=offsets.map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
       const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
     });
     const to=candidates.find(([x,y])=>{
@@ -278,7 +284,10 @@ test('field guides · the dedicated Tallyport bookseller can be opened from the 
 test('field guides · free cat report becomes a personal sighting',async({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);
-  await boot(page);
+  const farm=Farm.create();
+  // A roaming Dock Cat can confirm this page before the bookseller or the fixed quay encounter.
+  farm.draws.a11={next:Farm.day,misses:0};
+  await boot(page,{farm});
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await approach(page,'farmmarket',1);
   await click(page,'Bookseller');
@@ -298,6 +307,7 @@ test('field guides · free cat report becomes a personal sighting',async({page},
   await menu(page);
   await approach(page,'fieldcat',1,'a11');
   await expect(open(page).getByText('Personally confirmed · 1')).toBeVisible();
+  await expect(open(page).locator('.field-heat')).toHaveText('1');
   expect((await state(page)).books.creatures).toBeUndefined();
   expect(errors).toEqual([]);
 });
