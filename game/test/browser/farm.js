@@ -5,6 +5,7 @@ const {observeErrors,screenshot}=require('./flow');
 const {query,prepareFishingRod}=require('./first-day-helper');
 const {findShoreFish,fishingPoint,hookNativeFish}=require('./fishing-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
+const {installEstateSiteFixture}=require('./estate-site-fixture');
 
 const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
@@ -1006,19 +1007,33 @@ test('farm · catch the right fish and tame land, perched and swimming companion
 test('farm · paid legacy plots and mixed stable capacity survive offline and online reload',async({page,context},info)=>{
   test.skip(info.project.name!=='desktop-chromium','The cold-cache offline package has its own cross-profile gate.');
   test.setTimeout(260000);
+  await installEstateSiteFixture(page);
   await boot(page,{download:true});
   const {saved,...expected}=await page.evaluate(()=>{
     const w=__bw.A.worlds[__bw.A.world],h=w.homes.find(h=>h.id==='farm-test-home'),f=w.farm||=Farm.create();
-    const b=Estates.plan('1-cottage'),{world}=Scene.debug(),[cx,cy]=Scene.towns()[1];
-    const sites=[[375,977],[415,932],[309,890]];
-    for(let d=24;d<96;d+=3)sites.push([cx-d,cy+d],[cx+d,cy-d]);
-    const site=sites.find(([x,y])=>!Scene.estateFits({kind:'house',blueprint:b,x,y}).why);
-    if(!site)throw Error('Missing an open farm-aware legacy cottage site');
-    const [x,y]=site,q=Scene.estateFits({kind:'house',blueprint:b,x,y}),[a,c]=Estates.xy(q.entrance);
+    const b=Estates.plan('1-cottage'),{world}=Scene.debug();
+    let site;
+    for(const [x,y] of estateFixtureSites(1,230,2)){
+      const quote=Scene.estateFits({kind:'house',blueprint:b,x,y});
+      if(quote.why)continue;
+      const [a,c]=Estates.xy(quote.entrance);
+      // Check the walk from the door through both cells of the saved gate.
+      const openApproach=[0,1,2,3].every(dy=>{
+        const i=(c+dy)*world.w+a;
+        return world.forageReach[i]&&world.t[i]<=1&&!world.solid[i]&&!world.occ.has(i);
+      });
+      if(!openApproach)continue;
+      const home={id:'offline-paid-home',blueprint:b.id,x,y,w:b.w,h:b.h};
+      if(Scene.estateFits({kind:'plot',home,x:x+6,y:y+6}).why)continue;
+      site={x,y,a,c,objects:quote.objects};
+      break;
+    }
+    if(!site)throw Error('Missing a reachable legacy cottage site with an open crop square');
+    const {x,y,a,c,objects}=site;
     const old={id:'offline-paid-home',blueprint:b.id,layout:2,householdLayout:1,x,y,w:b.w,h:b.h,
       r:Scene.estateRegion(x,y),chest:[{id:'heirloom'}],
       land:Estates.rect(x-1,y-1,b.w+3,b.h+4),gate:{from:Estates.cell(a,c+2),to:Estates.cell(a,c+3),side:2},
-      cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+      cleared:Object.fromEntries(objects.map(o=>[o.id,o]))};
     h.stalls={'stall-1':{id:'stall-1',x:h.x+7,y:h.y+4},'stall-2':{id:'stall-2',x:h.x+10,y:h.y+4}};
     w.homes.push(old);
     f.gold=161;f.serial=25;f.stable.capacity=1;

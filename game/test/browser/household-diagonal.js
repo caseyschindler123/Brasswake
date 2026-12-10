@@ -5,6 +5,7 @@ const { drivePath } = require('./movement');
 module.exports = ({surface}) => {
   test('household windows show moving residents on the actual furnished floor',async({page},info)=>{
     test.setTimeout(125000);
+    const phone=info.project.name.startsWith('phone');
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
       const blueprint=Estates.plan('8-manor'),{world,movementTile,movementClear}=Scene.debug();
@@ -72,7 +73,7 @@ module.exports = ({surface}) => {
       return require('node:crypto').createHash('sha256').update(png).digest('hex');
     };
     for(const side of ['east','south']){
-      if(info.project.name.startsWith('phone')){
+      if(phone){
         await frame.evaluate(({side,x,y,w,h})=>{
           const {P,draw}=Scene.debug();
           const fx=x+w*(side==='east'?.96:.62),fy=y+h*(side==='south'?.96:.53);
@@ -81,7 +82,7 @@ module.exports = ({surface}) => {
           draw();
         },{side,...site});
       }
-      const motion=await frame.evaluate(({side,site:{x,y,w,h}})=>{
+      const motion=await frame.evaluate(({side,site:{x,y,w,h},phone})=>{
         const {world,draw,zoom}=Scene.debug(),template=world.ents.find(e=>e.npcLook&&!e.hidden);
         const stage=document.querySelector('#stage');
         const shown=s=>s.bounds[0]>8&&s.bounds[1]>8&&s.bounds[2]<stage.clientWidth/zoom-8&&s.bounds[3]<stage.clientHeight/zoom-8;
@@ -92,28 +93,39 @@ module.exports = ({surface}) => {
         const actor={...template,id:'window-resident',kind:'folk',solid:0,sv:0,hidden:false,ax:0,ay:0,
           venueFloor:null,tx:null,ty:null,busy:false,wander:0,chase:0};
         world.ents.push(actor);
-        for(const floor of levels){
+        const inspectPose=(floor,dx,dy)=>{
           const flight=floor?b.estateStairs[floor-1]:null;
-          if(flight&&!flight.room)continue;
+          if(flight&&!flight.room)return null;
           actor.venueFloor=flight;
           const solid=(ax,ay)=>flight?flight.room.solid[(Math.round(ay)-y)*w+Math.round(ax)-x]:world.solid[Math.round(ay)*world.w+Math.round(ax)];
-          for(let dy=.75;dy<h-1;dy+=.35)for(let dx=.75;dx<w-1;dx+=.35){
           const ax=x+dx,ay=y+dy, next=[ax+(side==='south'?.22:0),ay+(side==='east'?.22:0)];
-          if(solid(ax,ay)||solid(...next))continue;
+          if(solid(ax,ay)||solid(...next))return null;
           Object.assign(actor,{x:ax,y:ay,fx:ax,fy:ay});
           draw();
           const opening=Scene.debug().householdWindows().samples.find(s=>s.floor===floor&&s.side===side&&s.upperBody&&shown(s));
-          if(!opening)continue;
+          if(!opening)return null;
           Object.assign(actor,{fx:next[0],fy:next[1]});
           draw();
-          if(!Scene.debug().householdWindows().samples.some(s=>s.floor===floor&&s.side===side&&s.actors&&shown(s)))continue;
+          if(!Scene.debug().householdWindows().samples.some(s=>s.floor===floor&&s.side===side&&s.actors&&shown(s)))return null;
           Object.assign(actor,{fx:ax,fy:ay});
           draw();
           return {from:[ax,ay],next,bounds:opening.bounds,floor,blocked:!Scene.debug().householdWindowReach(actor)};
+        };
+        // These relative poses are the exhaustive search's first matches for
+        // this manor in the phone framing. Still verify them on the live scene.
+        if(phone){
+          const offset=side==='east'?[10.2,1.1]:[6,6.35];
+          const pose=inspectPose(1,...offset);
+          if(pose)return pose;
+        }
+        for(const floor of levels){
+          for(let dy=.75;dy<h-1;dy+=.35)for(let dx=.75;dx<w-1;dx+=.35){
+            const pose=inspectPose(floor,dx,dy);
+            if(pose)return pose;
           }
         }
         throw Error('No visible walkable route for '+side);
-      },{side,site});
+      },{side,site,phone});
       expect(motion.blocked).toBe(true);
       await capture(side+'-resident-start');
       const first=await closeup(motion.bounds,side+'-window-start-detail');
@@ -137,7 +149,7 @@ module.exports = ({surface}) => {
       await capture(side+'-resident-after-420ms');
       expect(await closeup(motion.bounds,side+'-window-after-420ms-detail')).not.toBe(first);
     }
-    if(info.project.name.startsWith('phone'))await frame.evaluate(({x,y,w,h,look})=>{
+    if(phone)await frame.evaluate(({x,y,w,h,look})=>{
       const {P,draw}=Scene.debug();
       P.fx=x+w-1;P.fy=y+h+3;
       Scene.FX.viewport({},look);
@@ -177,7 +189,7 @@ module.exports = ({surface}) => {
     if(info.project.name==='desktop-chromium')expect(drift).toBeLessThan(3);
     expect(await frame.evaluate(()=>Scene.debug().householdWindows().samples.length)).toBe(0);
     await capture('same-room-cutaway');
-    if(info.project.name.startsWith('phone')){
+    if(phone){
       await page.setViewportSize({width:390,height:720});
       await frame.evaluate(({x,y,w,h,look})=>{
         const {P,draw}=Scene.debug();
