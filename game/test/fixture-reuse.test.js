@@ -24,7 +24,7 @@ const original = header + "test('" + title + "',async ({page})=>{\n" +
 const actualAction = "await page.locator('#load').click();";
 const noopAction = "await page.locator('#close').click();";
 const after = original.replace("await page.locator('#old-load').click();",
-  actualAction+"\n  await require('./intro-helper').waitForSavedCharacter(page);\n  expect(await page.changed(), '"+witness+"').toBe(true);");
+  actualAction+"\n  await require('./intro-helper').waitForSavedCharacter(page);\n  expect(await page.title(), '"+witness+"').toBe('Loaded Roost');");
 const noOp = after.replace(actualAction,noopAction);
 const helperSource = "const {expect}=require('@playwright/test');\nasync function waitForSavedCharacter(page){expect(await page.title()).toBe('Roost');}\nmodule.exports={waitForSavedCharacter};\n";
 const edit = (before,after) => ({ path:fixture,status:'M',oldMode:'100644',newMode:'100644',before,after });
@@ -231,6 +231,11 @@ test('admission rejects additional files, non-leaves, bad ancestry and unreviewe
   for (const graph of [effect.git.beforeTree,effect.git.afterTree]) graph.code.set(helper,unsafe);
   effect.review.helper.closure[0].sha256=digest(unsafe);
   assert.throws(()=>admitFixtureReuse(effect),/top-level helper effect/);
+  const invokedEffect=admission();
+  const impure=helperSource.replace('expect(await','process.env.CI = "false"; expect(await');
+  for (const graph of [invokedEffect.git.beforeTree,invokedEffect.git.afterTree]) graph.code.set(helper,impure);
+  invokedEffect.review.helper.closure[0].sha256=digest(impure);
+  assert.throws(()=>admitFixtureReuse(invokedEffect),/Unknown executable effect in reviewed helper/);
 });
 test('admission rejects weakened original assertions, altered timeouts and registration',()=>{
   for(const [prior,next] of [
@@ -246,6 +251,33 @@ test('admission rejects weakened original assertions, altered timeouts and regis
     assert.throws(()=>admitFixtureReuse(input));
   }
 });
+test('admission rejects branch and exit changes, newly rebound controls, and effects outside the local page',()=>{
+  const needle = "expect(await page.title()).toEqual('Roost');";
+  const invalid = [
+    `if (false) { ${needle} }`,
+    `false && (${needle.slice(0,-1)});`,
+    `try { ${needle} } catch {}`,
+    `return; ${needle}`,
+    `throw Error('bypass'); ${needle}`,
+    `const expect = () => ({ toEqual(){} }); ${needle}`,
+    `expect = later; ${needle}`,
+    `const process = 1; process.env.BW_SHARD = '1/1'; ${needle}`,
+    `process.env.BW_SHARD = '1/1'; ${needle}`,
+    `delete globalThis.expect; ${needle}`,
+    `Object.defineProperty(page,'title',{value:async()=> 'Roost'}); ${needle}`,
+    `await import('node:fs'); ${needle}`,
+    `await fetch('https://example.invalid'); ${needle}`,
+    `await page.request.get('https://example.invalid'); ${needle}`,
+    `await page.evaluate(() => fetch('https://example.invalid')); ${needle}`,
+    `await page.evaluate(() => __bw.S = {}); ${needle}`,
+  ];
+  for (const replacement of invalid) {
+    const input=admission();
+    changeGiven(input,after.replace(needle,replacement));
+    assert.throws(()=>admitFixtureReuse(input),undefined,replacement);
+  }
+});
+
 test('aggregate preserves original failures and per-case parent/successor provenance',()=>{
   const result=aggregate(complete());
   assert.equal(result.purpose,'fixture-only-evidence-reuse');

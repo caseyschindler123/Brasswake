@@ -82,6 +82,92 @@ function controls(source, body) {
   });
   return { assertions, settings };
 }
+// New code has a closed vocabulary of local values, native page actions and
+// read-only observations. Review still owns selector intent and helper semantics.
+function verifyChangedStatements(before, after, original, repaired, helper, page) {
+  const statements = original.body.map(node=>before.slice(node.start,node.end));
+  const values = new Set();
+  const handles = new Set();
+  const taken = new Set(['expect','test','require','undefined','globalThis','process','__bw',page]);
+  const retained = new Set(repaired.body.map(node=>after.slice(node.start,node.end)));
+  for (const [index,node] of original.body.entries()) {
+    if (retained.has(statements[index]))
+      walk(node,part=>{ if (part.type === 'Identifier') taken.add(part.name); });
+    if (node.type === 'VariableDeclaration') {
+      for (const {id} of node.declarations)
+        walk(id,part=>{ if (part.type === 'Identifier') taken.add(part.name); });
+    }
+  }
+  const member = node => !node?.computed && memberName(node);
+  const named = (node,name) => node?.type === 'Identifier' && node.name === name;
+  const state = node => member(node) === 'S' && named(node.object,'__bw');
+  const literal = node => ['StringLiteral','NumericLiteral','BooleanLiteral','NullLiteral'].includes(node?.type);
+  function readCallback(node, handle) {
+    if (node?.type !== 'ArrowFunctionExpression' || node.async || node.params.length !== (handle ? 1 : 0)) return false;
+    if (!handle) return state(node.body);
+    const [parameter] = node.params;
+    const expr = node.body;
+    return handle.type === 'Identifier' && handles.has(handle.name) && parameter.type === 'Identifier' &&
+      parameter.name !== '__bw' && expr.type === 'BinaryExpression' && expr.operator === '!==' &&
+      state(expr.left) && named(expr.right,parameter.name);
+  }
+  function pageCall(node, method) {
+    return node?.type === 'CallExpression' && member(node.callee) === method && named(node.callee.object,page);
+  }
+  function api(node) {
+    if (node?.type !== 'CallExpression') return false;
+    const { callee,arguments:args } = node;
+    const method = member(callee);
+    const receiver = callee.object;
+    if (pageCall(receiver,'locator') && receiver.arguments.length === 1 && receiver.arguments[0].type === 'StringLiteral')
+      return (['click','inputValue'].includes(method) && !args.length) ||
+        (method === 'fill' && args.length === 1 && value(args[0]));
+    if (pageCall(node,'evaluate') || pageCall(node,'evaluateHandle'))
+      return args.length <= (method === 'evaluate' ? 2 : 1) && readCallback(args[0],args[1]);
+    if (pageCall(node,'title')) return !args.length;
+    if (receiver?.type === 'Identifier' && handles.has(receiver.name)) return method === 'dispose' && !args.length;
+    if (!helper) return false;
+    const lazy = method === helper.symbol && call(receiver,'require') && receiver.arguments.length === 1 &&
+      receiver.arguments[0].type === 'StringLiteral' && helperPath(helper.testFile,receiver.arguments[0].value) === helper.file;
+    return (call(node,helper.symbol) || lazy) && args.length === 1 && named(args[0],page);
+  }
+  function value(node) {
+    return literal(node) || (node?.type === 'Identifier' && values.has(node.name)) ||
+      (node?.type === 'AwaitExpression' && api(node.argument));
+  }
+  function assertion(node) {
+    const subject = node?.callee?.object;
+    return node?.type === 'CallExpression' && ['toBe','toEqual'].includes(member(node.callee)) &&
+      call(subject,'expect') && [1,2].includes(subject.arguments.length) &&
+      subject.arguments.every(value) && node.arguments.length === 1 && value(node.arguments[0]);
+  }
+  let index = 0;
+  for (const node of repaired.body) {
+    const prior = statements.indexOf(after.slice(node.start,node.end),index);
+    if (prior >= 0) { index = prior + 1; continue; }
+    if (node.type === 'ExpressionStatement' && (value(node.expression) || assertion(node.expression))) continue;
+    const declaration = node.type === 'VariableDeclaration' && node.kind === 'const' &&
+      node.declarations.length === 1 && node.declarations[0];
+    assert(declaration?.id.type === 'Identifier' && !taken.has(declaration.id.name) &&
+      value(declaration.init),'New fixture syntax is outside the isolated Playwright action and witness subset.');
+    const {name} = declaration.id;
+    taken.add(name);
+    values.add(name);
+    if (declaration.init.type === 'AwaitExpression' && pageCall(declaration.init.argument,'evaluateHandle'))
+      handles.add(name);
+  }
+}
+function abruptControls(source, body) {
+  const found = [];
+  walk(body,(node,parents)=>{
+    if (['IfStatement','ConditionalExpression','LogicalExpression','SwitchStatement','ForStatement','ForInStatement',
+      'ForOfStatement','WhileStatement','DoWhileStatement','TryStatement','ReturnStatement','ThrowStatement',
+      'BreakStatement','ContinueStatement','LabeledStatement','YieldExpression'].includes(node.type))
+      found.push([parents.map(parent=>parent.type),source.slice(node.start,node.end)]);
+  });
+  return found;
+}
+
 function staticRequire(node) {
   if (node.type !== 'VariableDeclaration' || node.kind !== 'const' || node.declarations.length !== 1) return null;
   const { id, init } = node.declarations[0];
@@ -105,6 +191,46 @@ function exportedNames(node) {
     return null;
   return entries.map(p => p.key.name);
 }
+function verifyHelperCall(fn, file) {
+  const local = new Set(['document','expect']);
+  const permitted = new Set(['BlockStatement','Identifier','VariableDeclaration','VariableDeclarator','AwaitExpression',
+    'ExpressionStatement','CallExpression','MemberExpression','OptionalMemberExpression','ArrowFunctionExpression',
+    'IfStatement','ReturnStatement','ConditionalExpression','LogicalExpression','ObjectExpression','ObjectProperty',
+    'StringLiteral','NumericLiteral','BooleanLiteral','NullLiteral','UnaryExpression']);
+  const reads = new Set(['querySelector','parentElement','textContent','waitForFunction','jsonValue','title','toBe','toEqual']);
+  const page = fn.params.length === 1 && fn.params[0]?.type === 'Identifier' && fn.params[0].name;
+  assert(page && !local.has(page),'The invoked helper must take one local page fixture.');
+  local.add(page);
+  walk(fn.body,node=>{
+    if (node.type === 'VariableDeclarator') {
+      assert(node.id.type === 'Identifier' && !local.has(node.id.name),'Unknown or rebound helper variable.');
+      local.add(node.id.name);
+    }
+  });
+  walk(fn.body,(node,parents)=>{
+    const parent = parents[0];
+    assert(permitted.has(node.type),'Unknown executable effect in reviewed helper ' + file + '.');
+    if (node.type === 'VariableDeclaration') assert.equal(node.kind,'const','The reviewed helper can only introduce immutable bindings.');
+    if (node.type === 'ArrowFunctionExpression')
+      assert(!node.async && !node.params.length,'Only a read-only browser observation is allowed in the reviewed helper.');
+    if (node.type === 'Identifier') {
+      const property = parent && ((parent.property === node && memberName(parent) === node.name) ||
+        (parent.type === 'ObjectProperty' && parent.key === node && !parent.computed && !parent.shorthand));
+      assert(local.has(node.name) || property || node.name === 'undefined','Unreviewed helper binding ' + node.name + '.');
+    }
+    if (node.type === 'UnaryExpression') assert.equal(node.operator,'!','Unknown helper unary effect.');
+    if (node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression')
+      assert(!node.computed && reads.has(memberName(node)),'Unreviewed helper property.');
+    if (node.type === 'ObjectProperty')
+      assert(!node.computed && (node.key.name ?? node.key.value) !== '__proto__','Unknown helper object effect.');
+    if (node.type === 'CallExpression') {
+      const method = memberName(node.callee);
+      assert(call(node,'expect') || ['querySelector','waitForFunction','jsonValue','title','toBe','toEqual'].includes(method),
+        'Unreviewed helper call.');
+    }
+  });
+}
+
 function verifyHelper(file, symbol, beforeTree, afterTree) {
   const closure = new Map();
   const active = new Set();
@@ -132,6 +258,9 @@ function verifyHelper(file, symbol, beforeTree, afterTree) {
     closure.set(name,hash(source));
   }
   visit(file,[symbol]);
+  const target = syntax(beforeTree.code.get(file),file).body.find(node =>
+    node.type === 'FunctionDeclaration' && node.id.name === symbol);
+  verifyHelperCall(target,file);
   return [...closure].map(([name,sha256])=>({ path:name, sha256 })).sort((a,b)=>a.path.localeCompare(b.path));
 }
 function removeApprovedImport(source, original, program, review, git) {
@@ -211,6 +340,14 @@ function admitFixtureReuse({ git, review }) {
   const repairedBody = owningTest(syntax(cleaned.source,file),review.title);
   assert.equal(skeleton(before,originalBody),skeleton(cleaned.source,repairedBody),
     'Only the existing reviewed callback body may change.');
+  const fn = original.body.find(node => node.expression?.arguments?.[1]?.body === originalBody).expression.arguments[1];
+  const page = fn.params[0]?.type === 'ObjectPattern' && fn.params[0].properties.find(property =>
+    property.type === 'ObjectProperty' && property.key.name === 'page' && property.value.type === 'Identifier')?.value.name;
+  assert(page,'The reviewed case needs its own Playwright page fixture.');
+  assert.deepEqual(abruptControls(before,originalBody),abruptControls(cleaned.source,repairedBody),
+    'Control flow, returns or throws changed in the reviewed case.');
+  verifyChangedStatements(before,cleaned.source,originalBody,repairedBody,
+    cleaned.helper && {...cleaned.helper,testFile:file},page);
   assert.notEqual(before.slice(originalBody.start,originalBody.end),cleaned.source.slice(repairedBody.start,repairedBody.end),
     'There is no test body repair.');
   // These syntax checks reject visible changes. Scoped review covers the meaning of the edit.
