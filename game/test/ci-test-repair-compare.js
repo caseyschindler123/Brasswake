@@ -472,7 +472,10 @@ function provenance(prepared, successor, run) {
 function compact(reports) {
   return Object.fromEntries(Object.entries(reports).map(([profile, { outcome, ...status }])=>[profile,{
     ...status, recorded:outcome?.length || 0,
-    ...(outcome ? { failed:outcome.filter(item=>item.status!=='passed').map(item=>item.id) } : {}),
+    ...(outcome ? {
+      failed:outcome.filter(item=>!['passed','skipped'].includes(item.status)).map(item=>item.id),
+      skipped:outcome.filter(item=>item.status === 'skipped').map(item=>item.id),
+    } : {}),
   }]));
 }
 
