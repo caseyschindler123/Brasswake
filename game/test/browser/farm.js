@@ -68,7 +68,11 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&
       (!species||e.species===species||e.crop===species)&&(!farmKey||e.farmKey===farmKey));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
-    const candidates=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
+    const offsets=[[0,1],[1,0],[0,-1],[-1,0]];
+    // Start on the walkable plant tile so nearby wildlife cannot outrank it for contact.
+    if(kind==='farmplant')offsets.unshift([0,0]);
+    else offsets.push([0,0]);
+    const candidates=offsets.map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
       const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
     });
     const to=candidates.find(([x,y])=>{
