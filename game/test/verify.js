@@ -5,6 +5,8 @@ const { decodeSelection } = require('./selection-transport');
 const { validSelection } = require('./ui-suites');
 const deferUI = process.argv.includes('--defer-ui');
 const useSelection = process.argv.includes('--use-selection');
+const preparedBuild = process.argv.includes('--prepared-build');
+if (preparedBuild && !useSelection) throw Error('A prepared build requires the exact shared CI selection.');
 if (deferUI && process.argv.includes('--ui')) throw new Error('Cannot defer an explicit --ui request');
 if (useSelection && !deferUI) throw new Error('Shared CI selection requires --defer-ui.');
 process.chdir(path.resolve(__dirname, '..'));
@@ -21,7 +23,10 @@ const selected = useSelection ? decodeSelection(process.env.BW_SELECTION)
 if (!validSelection(selected)) throw new Error('Invalid verification selection.');
 const groups=new Set(selected.coreGroups);
 const {entries, names} = require('./core-inventory');
-for(let i=0;i<entries.length;i++)if(groups.has('all')||groups.has(names[i]))run(...entries[i]);
+for (let i = 0; i < entries.length; i++) {
+  if (preparedBuild && names[i] === 'build') continue;
+  if (groups.has('all') || groups.has(names[i])) run(...entries[i]);
+}
 const compact = {
   'quick-world': ['interiors', 'building-cache', 'home-restoration', 'movement', 'tallyport-architecture'],
   'quick-combat': ['combat-controller', 'battle-rules'],

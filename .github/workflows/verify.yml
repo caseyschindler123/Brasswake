@@ -1,0 +1,306 @@
+name: Verify Brasswake candidate
+run-name: Verify Brasswake (${{ github.ref_name }} @ ${{ github.sha }})
+
+on:
+  push:
+    branches: ['codex/verify/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Automatic impact selection or complete inventory
+        type: choice
+        options: [auto, full]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasswake-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/work/playwright-browsers
+
+defaults:
+  run:
+    working-directory: game
+
+jobs:
+  scope:
+    if: >-
+      github.repository == 'caseyschindler123/Brasswake' &&
+      (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/codex/verify/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      plan_sha256: ${{ steps.select.outputs.plan_sha256 }}
+      plan_artifact: ${{ steps.upload.outputs.artifact-id }}
+      build: ${{ steps.select.outputs.build }}
+      ui: ${{ steps.select.outputs.ui }}
+      rollback: ${{ steps.select.outputs.rollback }}
+      full: ${{ steps.select.outputs.full }}
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: |
+            .github
+            game/src
+            game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Select from the exact candidate
+        id: select
+        env:
+          BW_PUSH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BW_VERIFY_REQUEST: ${{ inputs.scope }}
+        run: node test/ci-verify.js select
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: bw-selection
+          path: work/branch-verification/selection.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    if: needs.scope.outputs.build == 'true'
+    needs: scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      package_sha256: ${{ steps.identity.outputs.package_sha256 }}
+      archive_sha256: ${{ steps.identity.outputs.archive_sha256 }}
+      package_receipt: ${{ steps.identity.outputs.package_receipt }}
+      package_artifact: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      BW_PLAN_SHA256: ${{ needs.scope.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            game/art
+            game/src
+            game/test
+            game/vendor
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.scope.outputs.plan_artifact }}
+          path: work/branch-verification
+      - run: npm ci
+      - name: Build and hash the exact static game once
+        id: identity
+        run: |
+          node build.js
+          mkdir -p ../work/branch-verification/artifact
+          archive=../work/branch-verification/artifact/game.tar
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a=rX -cf "$archive" -C dist .
+          BW_ARCHIVE_SHA256="$(sha256sum "$archive" | cut -d ' ' -f1)" node test/ci-verify.js package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: verified-game-package
+          path: work/branch-verification/artifact/
+          overwrite: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  core:
+    needs: [scope, package]
+    if: >-
+      !cancelled() && needs.scope.result == 'success' &&
+      (needs.package.result == 'success' || (needs.scope.outputs.build == 'false' && needs.package.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      BW_PLAN_SHA256: ${{ needs.scope.outputs.plan_sha256 }}
+      BW_PACKAGE_SHA256: ${{ needs.package.outputs.package_sha256 }}
+      BW_ARCHIVE_SHA256: ${{ needs.package.outputs.archive_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: |
+            .github
+            arttools
+            game/art
+            game/docs
+            game/src
+            game/test
+            game/vendor
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.scope.outputs.plan_artifact }}
+          path: work/branch-verification
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.scope.outputs.build == 'true'
+        with:
+          artifact-ids: ${{ needs.package.outputs.package_artifact }}
+          path: work/branch-verification/artifact
+      - name: Check and unpack the shared archive
+        if: needs.scope.outputs.build == 'true'
+        run: |
+          [[ "$BW_ARCHIVE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          archive=../work/branch-verification/artifact/game.tar
+          printf '%s  %s\n' "$BW_ARCHIVE_SHA256" "$archive" | sha256sum --check
+          mkdir dist
+          tar -xf "$archive" -C dist
+      - run: npm ci
+      - name: Bootstrap the rollback browser
+        if: needs.scope.outputs.rollback == 'true'
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Verify selected rules, tooling and rollback where applicable
+        run: node test/ci-verify.js core
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bw-check-core
+          path: work/branch-verification/result.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+  browser:
+    name: verify browser (${{ matrix.project }}, ${{ matrix.shard }})
+    needs: [scope, package]
+    if: needs.scope.outputs.ui == 'true' && needs.package.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ needs.scope.outputs.full == 'true' && 150 || 90 }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.scope.outputs.matrix || '{"include":[{"key":"none"}]}') }}
+    env:
+      BW_PLAN_SHA256: ${{ needs.scope.outputs.plan_sha256 }}
+      BW_PACKAGE_SHA256: ${{ needs.package.outputs.package_sha256 }}
+      BW_ARCHIVE_SHA256: ${{ needs.package.outputs.archive_sha256 }}
+      BW_VERIFY_JOB: ${{ matrix.key }}
+      BW_BROWSER_ENGINE: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            game/src
+            game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.scope.outputs.plan_artifact }}
+          path: work/branch-verification
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.package.outputs.package_artifact }}
+          path: work/branch-verification/artifact
+      - name: Check and unpack the shared archive
+        run: |
+          [[ "$BW_ARCHIVE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          archive=../work/branch-verification/artifact/game.tar
+          printf '%s  %s\n' "$BW_ARCHIVE_SHA256" "$archive" | sha256sum --check
+          mkdir dist
+          tar -xf "$archive" -C dist
+      - run: npm ci
+      - name: Install the locked browser and OS dependencies
+        run: node node_modules/@playwright/test/cli.js install --with-deps "$BW_BROWSER_ENGINE"
+      - name: Verify every selected browser case in this shard
+        run: node test/ci-verify.js browser "$BW_VERIFY_JOB"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bw-browser-report-${{ matrix.key }}
+          path: |
+            game/playwright-report/
+            game/test-results/
+          overwrite: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bw-check-${{ matrix.key }}
+          path: work/branch-verification/result.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+  verified:
+    name: Verify complete coverage
+    needs: [scope, package, core, browser]
+    if: >-
+      always() && !cancelled() && github.repository == 'caseyschindler123/Brasswake' &&
+      (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/codex/verify/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.scope.result == 'success'
+        with:
+          artifact-ids: ${{ needs.scope.outputs.plan_artifact }}
+          path: work/branch-verification
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.core.result == 'success'
+        with:
+          name: bw-check-core
+          path: work/branch-verification/results/bw-check-core
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.browser.result == 'success'
+        with:
+          pattern: bw-check-*-*
+          path: work/branch-verification/results
+      - name: Reject missing, stale or unsuccessful evidence
+        id: gate
+        env:
+          BW_PLAN_SHA256: ${{ needs.scope.outputs.plan_sha256 }}
+          BW_PACKAGE_SHA256: ${{ needs.package.outputs.package_sha256 }}
+          BW_ARCHIVE_SHA256: ${{ needs.package.outputs.archive_sha256 }}
+          BW_PACKAGE_RECEIPT: ${{ needs.package.outputs.package_receipt }}
+          BW_PACKAGE_ARTIFACT_ID: ${{ needs.package.outputs.package_artifact }}
+          BW_SCOPE_RESULT: ${{ needs.scope.result }}
+          BW_PACKAGE_RESULT: ${{ needs.package.result }}
+          BW_CORE_RESULT: ${{ needs.core.result }}
+          BW_BROWSER_RESULT: ${{ needs.browser.result }}
+        run: node test/ci-verify.js finish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.gate.outputs.evidence_name }}
+          path: |
+            work/branch-verification/verified-candidate.json
+            work/branch-verification/selection.json
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14

@@ -117,9 +117,11 @@ async function main() {
     git('worktree', 'add', '--detach', checkout, live);
     added = true;
     const outgoing = path.join(temp, 'outgoing-dist');
-    const recovery = path.join(temp, 'recovery-dist');
+    const prepared = process.argv.includes('--prepared-build');
+    const recovery = prepared ? path.resolve(game, process.env.BW_DIST || 'dist') : path.join(temp, 'recovery-dist');
     const before = build(path.join(checkout, 'game'), outgoing, live);
-    const after = build(game, recovery, git('rev-parse', 'HEAD'));
+    const source = git('rev-parse', 'HEAD');
+    const after = prepared ? localManifest(recovery, source) : build(game, recovery, source);
     if (after.manifestSha256 !== trailer('Recovery-Manifest') ||
         after.workerSha256 !== trailer('Recovery-Worker') || before.workerSha256 !== after.workerSha256 ||
         before.version === after.version)

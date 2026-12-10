@@ -1,0 +1,130 @@
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const yaml = require('yaml');
+const { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
+const { ALL_SUITES } = require('./ui-suites');
+const { PROFILES, SCENES } = require('./scope-policy');
+
+const source = 'a'.repeat(40);
+const digest = ch => ch.repeat(64);
+const impact = { impactVersion:1, severity:'major', systems:['tooling-or-unmapped'], reasons:['Full.'],
+  tier:'full', ui:true, core:true, release:false, live:false, coreGroups:['all'], suites:ALL_SUITES,
+  profiles:PROFILES, scenes:SCENES, sceneProfiles:PROFILES, candidate:source };
+const docs = { ...impact, severity:'minor', tier:'none', ui:false, core:false, coreGroups:['protocol'], suites:[], scenes:[] };
+const run = { GITHUB_SHA:source, GITHUB_REF:'refs/heads/codex/verify/test', GITHUB_EVENT_NAME:'push',
+  GITHUB_RUN_ID:'77', GITHUB_RUN_ATTEMPT:'2' };
+const context = workflowContext(run);
+
+function aggregate(plan = impact) {
+  const built = needsPackage(plan);
+  const keys = ['core', ...selectedMatrix(plan).map(job => job.key)];
+  const state = { context, selection:{plan}, scope:'success', core:'success',
+    packageJob:built ? 'success' : 'skipped', browser:plan.ui ? 'success' : 'skipped',
+    packageSha256:built ? digest('2') : null, archiveSha256:built ? digest('3') : null, planSha256:digest('1') };
+  state.evidence = Object.fromEntries(keys.map(key => [key, {
+    schema:1, key, commit:source, run:context.run, attempt:'1', result:'passed',
+    planSha256:state.planSha256, packageSha256:state.packageSha256, archiveSha256:state.archiveSha256,
+  }]));
+  return { keys, state };
+}
+
+test('verification workflow accepts read-only branch/PR events and grants no publication credential', () => {
+  const file = path.resolve(__dirname, '../../.github/workflows/verify.yml');
+  const workflow = yaml.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(workflow.on.push.branches, ['codex/verify/**']);
+  assert.deepEqual(workflow.on.pull_request.branches, ['main']);
+  assert.equal(workflow.on.pull_request_target, undefined);
+  assert.deepEqual(workflow.permissions, { contents:'read' });
+  assert.equal(workflowContext({ ...run, GITHUB_REF:'refs/heads/codex/verify/probe/test' }).purpose, 'diagnostic');
+  assert.equal(workflowContext({ ...run, GITHUB_REF:'refs/pull/12/merge', GITHUB_EVENT_NAME:'pull_request' }).purpose, 'diagnostic');
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    assert.equal(job.environment, undefined, name);
+    assert.equal(job.permissions, undefined, name);
+    assert.equal(job['runs-on'], 'ubuntu-24.04');
+    for (const step of job.steps) {
+      assert(!/(?:deploy-pages|configure-pages|upload-pages-artifact)/.test(step.uses || ''));
+      if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with['persist-credentials'], false);
+      if (step.uses?.startsWith('actions/setup-node@')) assert.equal(step.with['node-version-file'], '.node-version');
+    }
+  }
+  const scripts = Object.values(workflow.jobs).flatMap(job => job.steps.map(step => step.run || ''));
+  assert.equal(scripts.filter(script => /(^|\n)\s*node build\.js\s*(\n|$)/.test(script)).length, 1);
+  assert.equal(scripts.filter(script => /sha256sum --check/.test(script)).length, 2);
+  assert.equal(workflow.jobs.browser.strategy['fail-fast'], false);
+  const evidenceSteps = workflow.jobs.verified.steps;
+  assert(evidenceSteps.some(step => step.with?.name === 'bw-check-core' &&
+    step.with.path.endsWith('/results/bw-check-core')));
+  assert.match(evidenceSteps.at(-1).with.path, /verified-candidate\.json\n.*selection\.json/);
+  for (const GITHUB_REF of ['refs/heads/main','refs/tags/codex/verify/test','refs/pull/12/merge'])
+    assert.throws(() => workflowContext({ ...run, GITHUB_REF }), /Expected an exact verification/);
+  assert.throws(() => workflowContext({ ...run, GITHUB_EVENT_NAME:'pull_request_target' }), /Expected an exact verification/);
+});
+
+test('major and explicitly full plans retain the complete inventory and profile matrix', () => {
+  assert.equal(validateImpact(impact, source, true), impact);
+  assert.equal(selectedMatrix(impact).length, 12);
+  assert(selectedMatrix(impact).every(job => /^[1-4]\/4$/.test(job.shard)));
+  const compact = { ...docs, tier:'focused', ui:true, suites:['canary'] };
+  assert.deepEqual(selectedMatrix(validateImpact(compact, source, false)).map(job => job.project), PROFILES);
+  const moderate = validateImpact({...compact,severity:'moderate'}, source, false);
+  assert.deepEqual(selectedMatrix(moderate).map(job => job.shard), ['1/2','2/2','1/2','2/2','1/2','2/2']);
+  for (const [plan, full] of [[compact,true],[{...compact,severity:'major'},false],
+    [{...impact,suites:ALL_SUITES.slice(1)},false],[{...impact,release:true},false],[{...impact,live:true},false],
+    [{...impact,candidate:'b'.repeat(40)},false]]) assert.throws(() => validateImpact(plan, source, full));
+});
+
+test('aggregate fails closed for missing, skipped, wrong-run, wrong-attempt or wrong-package evidence', () => {
+  const { keys, state } = aggregate();
+  assert.deepEqual(verifyResults(state), keys.sort(), 'Successful siblings can come from the prior same-run attempt.');
+  for (const change of [{scope:'skipped'},{core:'failure'},{browser:'cancelled'},{browser:'skipped'},
+    {packageJob:'skipped'},{archiveSha256:digest('4')},{planSha256:digest('4')}]) {
+    assert.throws(() => verifyResults({...state,...change}));
+  }
+  const key = keys.find(id => id !== 'core');
+  const { [key]:shard, ...other } = state.evidence;
+  assert.throws(() => verifyResults({ ...state, evidence:other }), /Missing or extra/);
+  assert.throws(() => verifyResults({ ...state, evidence:{...state.evidence, extra:shard} }), /Missing or extra/);
+  for (const change of [{attempt:'3'},{run:'76'},{commit:'b'.repeat(40)},{packageSha256:null},{archiveSha256:null},{result:'skipped'}])
+    assert.throws(() => verifyResults({ ...state, evidence:{...other,[key]:{...shard,...change}} }), /Mismatched evidence/);
+});
+
+test('intentional scope skips package and browser, and still requires the core receipt', () => {
+  const { state } = aggregate(docs);
+  assert.deepEqual(verifyResults(state), ['core']);
+  assert.throws(() => verifyResults({...state, evidence:{}}), /Missing or extra/);
+  assert.throws(() => verifyResults({...state, packageJob:'success'}), /selected verification job/);
+  assert.throws(() => verifyResults({...state, browser:'success'}), /selected verification job/);
+});
+
+test('package verification rejects stale source, altered offline bytes, and extra harness files', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-ci-verify-'));
+  t.after(() => fs.rmSync(directory, { recursive:true, force:true }));
+  const hash = input => createHash('sha256').update(input).digest('hex');
+  const put = (name, value) => fs.writeFileSync(path.join(directory, name), value);
+  const game = 'console.log("static")';
+  const bundle = 'vendor/game-' + hash(game) + '.js';
+  const files = [];
+  function add(url, content) {
+    put(url, content);
+    files.push({ url, bytes:Buffer.byteLength(content), sha256:hash(content) });
+  }
+  fs.mkdirSync(path.join(directory, 'vendor'));
+  add('index.html', '<script defer src="' + bundle + '"></script>');
+  add(bundle, game);
+  add('manifest.webmanifest', '{}');
+  put('release.json', JSON.stringify({commit:source,htmlSha256:files[0].sha256}));
+  put('service-worker.js', 'const worker = true;');
+  put('offline-manifest.json', JSON.stringify({ version:digest('b'), bytes:files.reduce((sum,f) => sum + f.bytes,0), files }));
+  assert.equal(verifyPackage(directory, source).entries, 3);
+  assert.throws(() => verifyPackage(directory, 'c'.repeat(40)), /Malformed publication/);
+  put(bundle, game + '\n');
+  assert.throws(() => verifyPackage(directory, source), /failed integrity/);
+  put(bundle, game);
+  fs.mkdirSync(path.join(directory, '__dev'));
+  put('__dev/commands.js', 'fixture');
+  assert.throws(() => verifyPackage(directory, source), /Unexpected package entry/);
+});

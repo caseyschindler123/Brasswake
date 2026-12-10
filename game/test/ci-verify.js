@@ -1,0 +1,264 @@
+const assert = require('node:assert/strict');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { isAncestor, isSHA, publishedSource } = require('./deployment-baseline');
+const { localManifest, trailer } = require('./release-verification');
+const { encodeSelection } = require('./selection-transport');
+const { PROFILES } = require('./scope-policy');
+const { validSelection } = require('./ui-suites');
+
+const game = path.resolve(__dirname, '..');
+const root = path.dirname(game);
+const output = path.join(root, 'work', 'branch-verification');
+const planPath = path.join(output, 'selection.json');
+const artifactPath = path.join(output, 'artifact');
+const dist = path.resolve(game, process.env.BW_DIST || 'dist');
+const sha256 = data => createHash('sha256').update(data).digest('hex');
+const isHash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const getJSON = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+const runNumber = value => typeof value === 'string' && /^[1-9]\d*$/.test(value);
+
+function writeJSON(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+function setOutput(name, value) {
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + value + '\n');
+}
+function execute(script, args = [], env = {}) {
+  const result = spawnSync(process.execPath, [script, ...args], { cwd:game, stdio:'inherit',
+    env: { ...process.env, ...env } });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, script + ' did not pass.');
+}
+function workflowContext(env = process.env) {
+  const { GITHUB_SHA:source, GITHUB_REF:ref, GITHUB_EVENT_NAME:event, GITHUB_RUN_ID:run,
+    GITHUB_RUN_ATTEMPT:attempt } = env;
+  const pr = event === 'pull_request' && /^refs\/pull\/[1-9]\d*\/merge$/.test(ref || '');
+  const branch = ['push', 'workflow_dispatch'].includes(event) && /^refs\/heads\/codex\/verify\/.+/.test(ref || '');
+  assert(isSHA(source) && (pr || branch) && runNumber(run) && runNumber(attempt),
+    'Expected an exact verification branch or pull-request merge SHA.');
+  const purpose = pr || ref.startsWith('refs/heads/codex/verify/probe/') ? 'diagnostic' : 'final';
+  return { source, ref, run, attempt, purpose };
+}
+function validateImpact(plan, source, full) {
+  assert(validSelection(plan) && plan.impactVersion === 1 &&
+    ['minor', 'moderate', 'major'].includes(plan.severity) &&
+    Array.isArray(plan.systems) && Array.isArray(plan.reasons) &&
+    plan.release === false && plan.live === false &&
+    (plan.mode == null || plan.mode === '') &&
+    (plan.candidate == null || plan.candidate === source),
+    'Expected a valid verification-only impact plan.');
+  assert(!(full || plan.severity === 'major') || plan.tier === 'full',
+    'Full verification requires the full legacy inventory.');
+  return plan;
+}
+function selectedMatrix(plan) {
+  const count = plan.tier === 'full' ? 4 : plan.severity === 'moderate' ? 2 : 1;
+  if (!plan.ui) return [];
+  // Impact suites remain portable across all currently required engines.
+  return PROFILES.flatMap(project => Array.from({ length:count }, (_, i) => ({
+    key:project + '-' + (i + 1), project, browser:project.endsWith('webkit') ? 'webkit' : 'chromium',
+    shard:(i + 1) + '/' + count,
+  })));
+}
+function needsPackage(plan) {
+  return plan.ui || plan.coreGroups.some(group => ['all','build','packaging'].includes(group));
+}
+
+async function createSelection() {
+  const context = workflowContext();
+  const { source, ref } = context;
+  assert.equal(git('rev-parse', 'HEAD'), source, 'Selector checkout differs from the workflow SHA.');
+  const diagnostic = context.purpose === 'diagnostic';
+  const rollback = trailer('Mode') === 'rollback';
+  const requestedFull = process.env.BW_VERIFY_REQUEST === 'full' ||
+    ref.startsWith('refs/heads/codex/verify/full/') || rollback;
+  let publishedBase = null;
+  if (!diagnostic) {
+    try { publishedBase = (await publishedSource()).commit; }
+    catch (error) { console.log('Hosted baseline unavailable: ' + error.message); }
+  }
+  let base = null;
+  let previous = diagnostic ? process.env.BW_PUSH_BASE : publishedBase;
+  try {
+    // First pushes have a zero before-SHA. A diagnostic can use the exact
+    // first parent because its evidence cannot authorize publication.
+    if (diagnostic && ref.startsWith('refs/heads/') && (!isSHA(previous) || /^0+$/.test(previous)))
+      previous = git('rev-parse', '--verify', 'HEAD^1');
+    if (isSHA(previous) && previous !== source && isAncestor(previous, source)) base = previous;
+  } catch (error) {
+    console.log('Coverage baseline is unavailable: ' + error.message);
+  }
+  const full = requestedFull || !base;
+  const args = ['test/impact-plan.js', '--base', base || source, '--head', source];
+  if (full) args.push('--full');
+  const plan = validateImpact(JSON.parse(execFileSync(process.execPath, args, {
+    cwd:game, encoding:'utf8', maxBuffer:16 * 1024 * 1024,
+  })), source, full);
+  const selection = { schema:1, source, ref, run:context.run, base, publishedBase, full, rollback,
+    purpose:context.purpose, plan };
+  writeJSON(planPath, selection);
+  setOutput('plan_sha256', sha256(fs.readFileSync(planPath)));
+  setOutput('build', needsPackage(plan));
+  setOutput('ui', plan.ui);
+  setOutput('rollback', rollback);
+  setOutput('full', plan.tier === 'full');
+  const include = selectedMatrix(plan);
+  setOutput('matrix', JSON.stringify({ include:include.length ? include : [{ key:'none' }] }));
+  console.log(JSON.stringify({ source, base, purpose:selection.purpose, tier:plan.tier, severity:plan.severity,
+    package:needsPackage(plan), browserJobs:include.map(job => job.key) }));
+}
+function loadSelection(context, env = process.env) {
+  assert.equal(git('rev-parse', 'HEAD'), context.source, 'Job checkout differs from the workflow SHA.');
+  const bytes = fs.readFileSync(planPath);
+  assert(isHash(env.BW_PLAN_SHA256) && sha256(bytes) === env.BW_PLAN_SHA256, 'Verification plan digest differs.');
+  const selection = JSON.parse(bytes);
+  assert(selection.schema === 1 && selection.source === context.source && selection.ref === context.ref &&
+    selection.run === context.run && typeof selection.full === 'boolean' &&
+    (selection.full || isSHA(selection.base)) && (selection.publishedBase === null || isSHA(selection.publishedBase)) &&
+    typeof selection.rollback === 'boolean' && selection.purpose === context.purpose,
+    'Verification plan belongs to a different source or run.');
+  if (selection.purpose === 'final' && selection.base)
+    assert.equal(selection.base, selection.publishedBase, 'Final selection must cover the independently verified live delta.');
+  validateImpact(selection.plan, context.source, selection.full);
+  assert.equal(selection.plan.base, selection.base || context.source, 'Selection coverage baseline differs.');
+  return selection;
+}
+
+function verifyPackage(directory, exactSource) {
+  assert(fs.lstatSync(directory).isDirectory(), 'Expected a regular package directory.');
+  const actualFiles = new Set();
+  function visit(relative = '') {
+    for (const entry of fs.readdirSync(path.join(directory, relative), { withFileTypes:true })) {
+      const name = relative ? relative + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) visit(name);
+      else {
+        assert(entry.isFile() && !name.startsWith('__dev'), 'Unexpected package entry: ' + name);
+        actualFiles.add(name);
+      }
+    }
+  }
+  visit();
+  const identity = localManifest(directory, exactSource);
+  const inventory = getJSON(path.join(directory, 'offline-manifest.json'));
+  const expected = new Set(['release.json','service-worker.js','offline-manifest.json', ...inventory.files.map(f => f.url)]);
+  assert.deepEqual(actualFiles, expected, 'Package includes files outside the offline inventory.');
+  const html = fs.readFileSync(path.join(directory, 'index.html'), 'utf8');
+  assert(!/\/__dev(?:\/|['"])/.test(html), 'Test harness was packaged into the public HTML.');
+  return { ...identity, entries:inventory.files.length, bytes:inventory.bytes };
+}
+
+function checkBuilt(context, selection, env = process.env) {
+  if (!needsPackage(selection.plan)) return null;
+  const packageReceipt = getJSON(path.join(artifactPath, 'package-receipt.json'));
+  const actual = verifyPackage(dist, context.source);
+  assert(isHash(env.BW_PACKAGE_SHA256) && sha256(JSON.stringify(actual)) === env.BW_PACKAGE_SHA256 &&
+    packageReceipt.planSha256 === env.BW_PLAN_SHA256 && packageReceipt.run === context.run &&
+    isHash(env.BW_ARCHIVE_SHA256) && packageReceipt.archiveSha256 === env.BW_ARCHIVE_SHA256,
+    'Package is stale or does not match the selected source and digests.');
+  assert.deepEqual(packageReceipt.package, actual);
+  return actual;
+}
+function writeCheck(key, context, packageIdentity) {
+  writeJSON(path.join(output, 'result.json'), {
+    schema:1, key, commit:context.source, run:context.run, attempt:context.attempt, result:'passed',
+    planSha256:process.env.BW_PLAN_SHA256,
+    packageSha256:packageIdentity ? sha256(JSON.stringify(packageIdentity)) : null,
+    archiveSha256:packageIdentity ? process.env.BW_ARCHIVE_SHA256 : null,
+  });
+}
+function verifyResults({ context, selection, scope, core, packageJob, browser, packageSha256, archiveSha256, planSha256, evidence }) {
+  const { plan } = selection;
+  const built = needsPackage(plan);
+  assert(scope === 'success' && core === 'success' && packageJob === (built ? 'success' : 'skipped') &&
+    browser === (plan.ui ? 'success' : 'skipped'), 'A selected verification job did not pass.');
+  assert(isHash(planSha256) && (built ? isHash(packageSha256) && isHash(archiveSha256) : !packageSha256 && !archiveSha256), 'Wrong package or plan identity.');
+  const keys = ['core', ...selectedMatrix(plan).map(job => job.key)].sort();
+  assert.deepEqual(Object.keys(evidence).sort(), keys, 'Missing or extra selected job evidence.');
+  for (const key of keys) {
+    const receipt = evidence[key];
+    assert(receipt.schema === 1 && receipt.key === key && receipt.commit === context.source &&
+      receipt.run === context.run && runNumber(receipt.attempt) && Number(receipt.attempt) <= Number(context.attempt) &&
+      receipt.result === 'passed' && receipt.planSha256 === planSha256 &&
+      receipt.packageSha256 === (built ? packageSha256 : null) &&
+      receipt.archiveSha256 === (built ? archiveSha256 : null), 'Mismatched evidence for ' + key);
+  }
+  return keys;
+}
+function collectEvidence() {
+  const directory = path.join(output, 'results');
+  return Object.fromEntries(fs.readdirSync(directory).map(name => {
+    assert(name.startsWith('bw-check-'), 'Unexpected verification receipt path.');
+    return [name.slice(9), getJSON(path.join(directory, name, 'result.json'))];
+  }));
+}
+function finish(context, selection) {
+  const jobs = verifyResults({ context, selection, scope:process.env.BW_SCOPE_RESULT,
+    core:process.env.BW_CORE_RESULT, packageJob:process.env.BW_PACKAGE_RESULT, browser:process.env.BW_BROWSER_RESULT,
+    packageSha256:process.env.BW_PACKAGE_SHA256, archiveSha256:process.env.BW_ARCHIVE_SHA256,
+    planSha256:process.env.BW_PLAN_SHA256, evidence:collectEvidence() });
+  const artifact = needsPackage(selection.plan) ? JSON.parse(process.env.BW_PACKAGE_RECEIPT) : null;
+  if (artifact) {
+    assert(artifact.package.commit === context.source && artifact.run === context.run &&
+      artifact.planSha256 === process.env.BW_PLAN_SHA256 &&
+      sha256(JSON.stringify(artifact.package)) === process.env.BW_PACKAGE_SHA256 && artifact.archiveSha256 === process.env.BW_ARCHIVE_SHA256 &&
+      runNumber(process.env.BW_PACKAGE_ARTIFACT_ID),
+      'Aggregate received inconsistent package evidence.');
+  }
+  const plan = selection.plan;
+  const receipt = { schemaVersion:1, status:'verified-only', candidate:context.source, ref:context.ref,
+    runId:context.run, runAttempt:context.attempt, purpose:selection.purpose,
+    coverageBase:selection.base, publishedBase:selection.publishedBase,
+    tier:plan.tier, severity:plan.severity, rollback:selection.rollback, planSha256:process.env.BW_PLAN_SHA256,
+    plan, packageSha256:process.env.BW_PACKAGE_SHA256 || null,
+    packageArtifactId:process.env.BW_PACKAGE_ARTIFACT_ID || null,
+    package:artifact ? { ...artifact.package, archiveSha256:artifact.archiveSha256 } : null, jobs };
+  writeJSON(path.join(output, 'verified-candidate.json'), receipt);
+  setOutput('evidence_name', selection.purpose === 'final' ? 'verified-candidate' : 'diagnostic-verification');
+  console.log(JSON.stringify({ candidate:receipt.candidate, purpose:receipt.purpose, tier:receipt.tier, jobs }));
+}
+
+async function main(action, jobKey) {
+  if (action === 'select') return createSelection();
+  const context = workflowContext();
+  const selection = loadSelection(context);
+  if (action === 'package') {
+    assert(needsPackage(selection.plan), 'The plan does not select a package.');
+    const identity = verifyPackage(dist, context.source);
+    // The caller calculates the tar digest after the sole build.
+    assert(isHash(process.env.BW_ARCHIVE_SHA256), 'Expected the package archive digest.');
+    const receipt = { package:identity, run:context.run,
+      planSha256:process.env.BW_PLAN_SHA256, archiveSha256:process.env.BW_ARCHIVE_SHA256 };
+    writeJSON(path.join(artifactPath, 'package-receipt.json'), receipt);
+    setOutput('package_receipt', JSON.stringify(receipt));
+    setOutput('package_sha256', sha256(JSON.stringify(identity)));
+    setOutput('archive_sha256', process.env.BW_ARCHIVE_SHA256);
+  } else if (action === 'core') {
+    const identity = checkBuilt(context, selection);
+    execute('test/verify.js', ['--defer-ui','--use-selection', ...(identity ? ['--prepared-build'] : [])],
+      { BW_SELECTION:encodeSelection(selection.plan) });
+    if (selection.rollback) execute('test/rollback-verification.js', ['--prepared-build']);
+    writeCheck('core', context, identity);
+  } else if (action === 'browser') {
+    const job = selectedMatrix(selection.plan).find(candidate => candidate.key === jobKey);
+    assert(job, 'Browser shard is outside this plan.');
+    const identity = checkBuilt(context, selection);
+    const plan = selection.plan;
+    execute('test/browser-shard.js', [job.project, job.shard], {
+      BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
+      BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
+    });
+    writeCheck(job.key, context, identity);
+  } else if (action === 'finish') finish(context, selection);
+  else throw Error('Expected select, package, core, browser or finish.');
+}
+
+if (require.main === module) main(...process.argv.slice(2)).catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+module.exports = { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext };

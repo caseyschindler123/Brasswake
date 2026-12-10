@@ -91,6 +91,10 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ## Commit, CI and publication
 
+### Verification-only candidates
+
+The [branch verification runner](plans/2026-12-10-branch-verification-runner.md) checks the exact pushed SHA under `codex/verify/**` with read-only permissions. Probe branches and pull requests to main produce diagnostic evidence. Final branch verification selects against the independently verified live baseline, shares one digest-checked package across the selected jobs and records successful evidence for the exact SHA. The verification workflow never deploys. Promotion is a separate, approval-bound step.
+
 ### Development and release selection
 
 For a multi-chat project, start a Brasswake chat with **“you’re a new coordinator.”** The [Coordinator skill](../../.agents/skills/brasswake-coordinator/SKILL.md) asks about personal review, then deployment, then the build itself. After Go, the Coordinator recruits builder chats, reviews Astra 6.2 plans, directs Sol 6.2 implementation and owns integration and release. Say **“resume coordinating”** with the project name to recover its local record in the same clone.
@@ -137,6 +141,8 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
+
+- 2026-12-10: Separate candidate verification from publication. Use one source-stamped package for the selected checks, retain receipts per browser shard, and require Casey's approval for the independently verified source before promotion.
 
 - 2026-12-09. Builders run the tests covering each changed behavior locally. Before pushing, the [Coordinator](../../.agents/skills/brasswake-coordinator/SKILL.md) checks interactions on the combined candidate and confirms its CI selection includes the required tests.
 

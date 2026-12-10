@@ -13,7 +13,7 @@ const entries=[
   ['Music routing, assets and playback lifecycle', ['--test', 'test/music.test.js']],
   ['World ownership, continuous motion and presentation', ['--test', 'test/worlds_test.js', 'test/movement.test.js', 'test/interaction-rules.test.js', 'test/actor-rig.test.js', 'test/painted-character.test.js', 'test/fitted-head-integration.test.js', 'test/paper-hand.test.js', 'test/painted-book-carry.test.js', 'test/human-locomotion.test.js', 'test/human-costume.test.js', 'test/human-sprites.test.js', 'test/living-places.test.js', 'test/landscape.test.js', 'test/respawn.test.js','test/attachment-fit.test.js','test/deletion-rules.test.js','test/mounts.test.js','test/save-compatibility.test.js','test/progression-reset.test.js','test/progression-snapshots.test.js']],
   ['Build', ['build.js']],
-  ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js', 'test/impact-plan.test.js', 'test/release-queue.test.js', 'test/repair-validation.test.js']],
+  ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js', 'test/impact-plan.test.js', 'test/release-queue.test.js', 'test/repair-validation.test.js', 'test/ci-verify.test.js', 'test/ci-metrics.test.js', 'test/approved-publication.test.js']],
   ['Offline storage and server', ['--test','test/server.test.js','test/offline.test.js']],
 ];
 const names=['assets','engine','actors','world','engine','world','cards','cards','effects','world','audio','actors','build','protocol','packaging'];
