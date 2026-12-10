@@ -374,7 +374,6 @@ test('venues · civic layouts have real open space and preserve existing roads a
     const capitalBounds = Geography.city(8);
     const capital = world.blds.filter(b => b.x >= capitalBounds[0] && b.y >= capitalBounds[1] &&
       b.x + b.w - 1 <= capitalBounds[2] && b.y + b.h - 1 <= capitalBounds[3]).length;
-    const roads = Geography.roadLinks.map(pair => [...pair]);
     const streets = registry.filter(v => v.type === 'civic').map(({ building: b, r }) => {
       const free = ([x, y]) => {
         const i = y * world.w + x;
@@ -391,7 +390,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
       return !!path && path.every(([x, y]) => !world.solid[y * world.w + x] && world.t[y * world.w + x] !== 4) &&
         path.some(([x, y]) => world.t[y * world.w + x] === 2);
     });
-    return { civic, capital, roads, streets, clearRoads, stairs: registry.length, upperRooms:registry.filter(v=>v.floor===1).length, cellars:registry.filter(v=>v.floor===-1).length, distinctStairs: new Set(registry.map(v => v.id)).size,
+    return { civic, capital, streets, clearRoads, stairs: registry.length, upperRooms:registry.filter(v=>v.floor===1).length, cellars:registry.filter(v=>v.floor===-1).length, distinctStairs: new Set(registry.map(v => v.id)).size,
       dojoGalleries:registry.filter(v=>v.type==='dojo'&&v.floor===1).map(v=>v.r).sort(),
       dungeons: Scene.cartographyCatalogue().filter(d => d.kind === 'stairs').map(d => d.id),
       ferries: Scene.ferries().map(f => f.id) };
@@ -402,7 +401,6 @@ test('venues · civic layouts have real open space and preserve existing roads a
   for (const b of facts.civic) expect(b.open).toBeGreaterThan(4);
   expect(facts.capital).toBeGreaterThanOrEqual(60);
   expect(facts.capital).toBeLessThanOrEqual(80);
-  expect(facts.roads).toEqual([[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
   expect(facts.clearRoads).toEqual([true, true]);
   expect(facts.stairs).toBe(42);
   expect(facts.upperRooms).toBe(34);

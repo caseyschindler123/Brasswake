@@ -140,6 +140,13 @@ test('region identities match mainland proximity and island boundaries', () => {
   assert.equal(invalid, 0);
 });
 
+test('the authored mainland road catalogue keeps its ordered, immutable endpoints', () => {
+  const roads = Geography.roadLinks;
+  assert.deepEqual(roads, [[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
+  assert.ok(Object.isFrozen(roads));
+  for (const endpoints of roads) assert.ok(Object.isFrozen(endpoints), 'Road endpoints are immutable');
+});
+
 test('mainland links cover all mainland towns and ferry landings adjoin the open sea', () => {
   const mainland = new Set([1, 3, 4, 6, 7, 8]);
   const joined = new Set([1]);
