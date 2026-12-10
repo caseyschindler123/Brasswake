@@ -3277,6 +3277,7 @@
   let heroPaintImage=null;
   function placeFieldBooksellers(m,reachable) {
     for(const seller of m.ents.filter(e=>e.kind==='farmbookseller')){
+      const [arrivalX,arrivalY]=townArrival(seller.r);
       const contacts=m.ents.filter(e=>e!==seller&&e.r===seller.r&&!e.venueId&&
         Math.hypot(e.x-seller.x,e.y-seller.y)<=16);
       const open=(x,y)=>{
@@ -3284,7 +3285,7 @@
         return !!reachable[i]&&m.reg[i]===seller.r&&chartDry(m,x,y)&&
           (!occupant||occupant===seller)&&!m.venueRoofs.has(i)&&!m.doorApproaches.has(i);
       };
-      const suitable=(x,y)=>open(x,y)&&m.townPublic[y*m.w+x]&&
+      const suitable=(x,y)=>(x!==arrivalX||y!==arrivalY)&&open(x,y)&&m.townPublic[y*m.w+x]&&
         !contacts.some(e=>Math.hypot(e.x-x,e.y-y)<(e.npcLook||e.wander?3:2))&&
         chartSteps.filter(([dx,dy])=>open(x+dx,y+dy)&&landmarkStepClear(m,x+dx,y+dy,x,y)).length>=3;
       let at;
