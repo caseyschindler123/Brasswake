@@ -1,0 +1,182 @@
+name: Publish an approved Brasswake candidate
+run-name: Publish approved ${{ inputs.source }}
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main commit approved for publication
+        required: true
+        type: string
+      package_sha256:
+        description: Reviewed SHA-256 of the verified game.tar archive
+        required: true
+        type: string
+      verification_run:
+        description: Successful final verify.yml run for that commit
+        required: true
+        type: string
+      verification_attempt:
+        description: Reviewed successful attempt number
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasswake-pages-publication
+  cancel-in-progress: false
+
+env:
+  APPROVED_SOURCE: ${{ inputs.source }}
+  APPROVED_ARCHIVE_SHA256: ${{ inputs.package_sha256 }}
+  VERIFICATION_RUN: ${{ inputs.verification_run }}
+  VERIFICATION_ATTEMPT: ${{ inputs.verification_attempt }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      published_base: ${{ steps.select.outputs.published_base }}
+      full: ${{ steps.select.outputs.full }}
+      html: ${{ steps.select.outputs.html }}
+      manifest: ${{ steps.select.outputs.manifest }}
+      worker: ${{ steps.select.outputs.worker }}
+      plan: ${{ steps.select.outputs.plan }}
+    steps:
+      - name: Require owner dispatch on the approved main revision
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$APPROVED_SOURCE"
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - id: locate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node game/test/approved-publication.js locate
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ steps.locate.outputs.receipt_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.verification_run }}
+          path: work/promotion/receipt
+          merge-multiple: true
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node game/test/approved-publication.js select
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ steps.select.outputs.package_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.verification_run }}
+          path: work/promotion/package
+          merge-multiple: true
+      - name: Check package digest and current publication baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node game/test/approved-publication.js prepare
+      - name: Stage the exact verified tar for Pages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: github-pages
+          path: work/promotion/pages/artifact.tar
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 1
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || 'https://caseyschindler123.github.io/Brasswake/' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - working-directory: game
+        run: npm ci
+      - working-directory: game
+        run: npx playwright install --with-deps chromium
+      - id: order
+        env:
+          BW_VERIFIED_BASE: ${{ needs.prepare.outputs.published_base }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$APPROVED_SOURCE"
+          node game/test/deployment-baseline.js --guard
+      - id: deployment
+        if: steps.order.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - name: Verify public identity and actual game behavior
+        working-directory: game
+        env:
+          BW_BASE_URL: https://caseyschindler123.github.io/Brasswake/
+          BW_EXPECT_HTML_SHA256: ${{ needs.prepare.outputs.html }}
+          BW_EXPECT_COMMIT: ${{ inputs.source }}
+          BW_LIVE_UI: 'true'
+          BW_SELECTION: ${{ needs.prepare.outputs.plan }}
+        run: node test/live.js
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: live-verification
+          overwrite: true
+          retention-days: 14
+          path: |
+            work/live-release.json
+            work/live-playable.json
+            game/playwright-report-live/
+            game/test-results-live/
+
+  record-verified:
+    needs: [prepare, deploy]
+    if: needs.prepare.outputs.full == 'true' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: live-verification
+          path: work/verified-receipt
+      - working-directory: game
+        env:
+          BW_SOURCE: ${{ inputs.source }}
+          BW_PACKAGE_SHA256: ${{ needs.prepare.outputs.manifest }}
+          BW_WORKER_SHA256: ${{ needs.prepare.outputs.worker }}
+        run: node test/release-verification.js record
+

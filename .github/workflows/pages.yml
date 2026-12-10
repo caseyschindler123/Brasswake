@@ -1,15 +1,5 @@
-name: Test and deploy Brasswake
-run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.publish && 'Publish verified Brasswake release' || (inputs.source && format('Validate Brasswake without publication ({0})', inputs.source) || 'Validate Brasswake without publication')) || '' }}
-
+name: Comprehensive Brasswake regression
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
   workflow_dispatch:
     inputs:
       source:
@@ -20,10 +10,6 @@ on:
         type: choice
         options: [full, smoke, auto]
         default: full
-      publish:
-        description: Publish main after explicit full verification
-        type: boolean
-        default: false
   schedule:
     - cron: '20 9 * * *'
 
@@ -34,7 +20,7 @@ env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/work/playwright-browsers
 
 concurrency:
-  group: pages-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || github.event_name == 'workflow_dispatch' && !inputs.publish && 'validation' || 'release' }}
+  group: regression-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -59,7 +45,7 @@ jobs:
     env:
       BW_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       BW_VERIFY_SCOPE: ${{ github.event_name == 'schedule' && 'full' || inputs.scope || 'auto' }}
-      BW_PUBLISH: ${{ inputs.publish && 'true' || 'false' }}
+      BW_PUBLISH: 'false'
     permissions:
       contents: read
       pages: read
@@ -78,14 +64,6 @@ jobs:
         id: source
         working-directory: game
         run: node test/release-verification.js pin
-      - name: Verify the published coverage baseline
-        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.publish
-        working-directory: game
-        run: node test/deployment-baseline.js
-      - name: Restore original batch coverage for a repair push
-        if: github.event_name == 'push'
-        working-directory: game
-        run: node test/release-queue.js ci-base
       - name: Select verification and publication scope
         id: select
         working-directory: game
@@ -157,14 +135,6 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node test/rollback-verification.js
-      - name: Configure Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.outputs.release == 'true'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Upload site
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.outputs.release == 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: game/dist
 
   browser:
     # The repair probe reads the profile and shard from this stable job name.
@@ -240,7 +210,7 @@ jobs:
         with:
           persist-credentials: false
           # Scheduled and explicit historical selections use the suite inventory of the pinned commit.
-          ref: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source && !inputs.publish)) && needs.scope.outputs.candidate || github.sha }}
+          ref: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source)) && needs.scope.outputs.candidate || github.sha }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -258,70 +228,6 @@ jobs:
             exit 1
           fi
           env GITHUB_SHA="$BW_SOURCE" node game/test/release-gate.js
-
-  deploy:
-    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.result == 'success' && needs.build.result == 'success' && needs.scope.outputs.live == 'true'
-    needs: [scope, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || 'https://caseyschindler123.github.io/Brasswake/' }}
-    steps:
-      - name: Check out source for live verification
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-          ref: ${{ github.sha }}
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: game/package-lock.json
-      - name: Install live test dependencies
-        working-directory: game
-        run: npm ci
-      - name: Install live browser when UI verification is relevant
-        if: needs.scope.outputs.ui == 'true'
-        working-directory: game
-        run: npx playwright install --with-deps chromium
-      - name: Reject stale or divergent publication
-        id: order
-        env:
-          BW_VERIFIED_BASE: ${{ needs.scope.outputs.coverage_base }}
-        working-directory: game
-        run: node test/deployment-baseline.js --guard
-      - name: Deploy to GitHub Pages
-        if: steps.order.outputs.publish == 'true'
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Verify deployed commit and relevant game behavior
-        working-directory: game
-        env:
-          BW_BASE_URL: ${{ steps.deployment.outputs.page_url || 'https://caseyschindler123.github.io/Brasswake/' }}
-          BW_EXPECT_COMMIT: ${{ github.sha }}
-          BW_LIVE_UI: ${{ needs.scope.outputs.ui }}
-          BW_SELECTION: ${{ needs.scope.outputs.plan }}
-        run: node test/live.js
-      - name: Retain live verification evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: live-verification
-          overwrite: true
-          path: |
-            game/playwright-report-live/
-            game/test-results-live/
-            work/live-release.json
-            work/live-playable.json
-          if-no-files-found: ignore
-          retention-days: 14
 
   verify-nightly-live:
     if: github.event_name == 'schedule' && needs.build.result == 'success'
@@ -368,8 +274,8 @@ jobs:
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
       needs.build.result == 'success' && needs.scope.outputs.full == 'true' &&
-      (needs.deploy.result == 'success' || needs.verify-nightly-live.outputs.playable == 'true')
-    needs: [scope, core, build, deploy, verify-nightly-live]
+      needs.verify-nightly-live.outputs.playable == 'true'
+    needs: [scope, core, build, verify-nightly-live]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -384,7 +290,7 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: ${{ github.event_name == 'schedule' && 'nightly-live-verification' || 'live-verification' }}
+          name: nightly-live-verification
           path: work/verified-receipt
       - name: Record the last fully verified playable release
         working-directory: game

@@ -337,17 +337,12 @@ test('Actions retains all profiles, validates the plan and isolates nightly queu
   assert.match(aggregate,/needs: \[scope, core, browser\]/);assert.match(aggregate,/always\(\) && !cancelled\(\)/);
   assert.match(aggregate,/BW_BROWSER_RESULT: \$\{\{ needs\.browser\.result \}\}/);
   assert.match(aggregate,/BW_SELECTION: \$\{\{ needs\.scope\.outputs\.plan \}\}/);assert.match(aggregate,/node game\/test\/release-gate\.js/);
-  const deploy=workflow.split('\n  deploy:\n')[1];assert.match(deploy,/needs: \[scope, build\]/);
-  assert.match(deploy,/needs\.build\.result == 'success'/);assert.match(deploy,/needs\.scope\.outputs\.live == 'true'/);
-  assert.match(deploy,/github.ref == 'refs\/heads\/main'/);assert.match(deploy,/!cancelled\(\)/);
-  assert.match(deploy,/node test\/deployment-baseline\.js --guard/);assert.match(deploy,/fetch-depth: 0/);
-  assert.match(deploy,/BW_VERIFIED_BASE: \$\{\{ needs\.scope\.outputs\.coverage_base \}\}/);
-  assert.match(workflow,/run: node test\/deployment-baseline\.js\n/);
-  assert.doesNotMatch(workflow,/run: npm run (build|verify|test:protocol|test:live)/);
-  assert.equal((workflow.match(/run: env GITHUB_SHA="\$BW_SOURCE" node build\.js/g)||[]).length,2);
-  assert.equal((workflow.match(/needs\.scope\.outputs\.release == 'true'/g)||[]).length,3);
-  assert.match(workflow,/schedule:\n    - cron: '20 9 \* \* \*'/);assert.match(workflow,/'nightly'.*'validation'.*'release'/);
-  assert.match(workflow,/publish:[\s\S]*?default: false/);assert.doesNotMatch(workflow,/continue-on-error: true/);
+  const rules=require('yaml').parse(workflow);
+  assert.deepEqual(Object.keys(rules.on).sort(),['schedule','workflow_dispatch']);
+  assert.equal(rules.jobs.deploy,undefined);
+  assert.doesNotMatch(workflow,/actions\/deploy-pages|pages: write|continue-on-error: true/);
+  assert.equal(rules.on.schedule[0].cron,'20 9 * * *');
+  assert.equal(rules.jobs['record-verified'].needs.includes('verify-nightly-live'),true);
 });
 test('a full publication mode cannot pass with a focused or different candidate plan', () => {
   const candidate = 'a'.repeat(40);
@@ -418,18 +413,18 @@ test('quick gameplay stays bounded while full validation and deployment infrastr
 test('workflow YAML rejects duplicate keys and preserves baseline/publication wiring',()=>{
   const YAML=require('yaml');const document=YAML.parseDocument(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'),{uniqueKeys:true});
   assert.deepEqual(document.errors,[]);const jobs=document.toJS().jobs;
-  const checkout=jobs.deploy.steps.find(s=>s.name==='Check out source for live verification');
-  assert.equal(checkout.with['fetch-depth'],0);assert.equal(checkout.with['persist-credentials'],false);
-  const guard=jobs.deploy.steps.find(s=>s.id==='order'),deploy=jobs.deploy.steps.find(s=>s.id==='deployment');
-  assert.ok(jobs.deploy.steps.indexOf(guard)<jobs.deploy.steps.indexOf(deploy));
-  assert.equal(deploy.if,"steps.order.outputs.publish == 'true'");
-  assert.equal(jobs.scope.outputs.coverage_base,'${{ steps.select.outputs.coverage_base }}');
+  assert.equal(jobs.deploy,undefined);
   assert.equal(jobs.scope.outputs.ui_session_profile,'${{ steps.select.outputs.ui_session_profile }}');
   assert.equal(jobs.browser.env.BW_UI_SESSION_PROFILE,'${{ needs.scope.outputs.ui_session_profile }}');
   assert.equal(jobs.scope.steps.find(s=>s.id==='select').run,'node test/select-tests.js');
-  assert.ok(jobs.scope.steps.findIndex(s=>s.run==='node test/deployment-baseline.js')<
-    jobs.scope.steps.findIndex(s=>s.id==='select'));
-  assert.equal(jobs.deploy.steps.find(s=>s.run==='node test/live.js').env.BW_SELECTION,'${{ needs.scope.outputs.plan }}');
+  const publish=YAML.parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/publish-approved.yml'),'utf8'));
+  assert.deepEqual(Object.keys(publish.on),['workflow_dispatch']);
+  assert.equal(publish.jobs.deploy.needs,'prepare');
+  const steps=publish.jobs.deploy.steps;
+  const order=steps.findIndex(s=>s.id==='order'), upload=steps.findIndex(s=>s.id==='deployment');
+  assert.ok(order>=0 && order<upload);
+  assert.equal(steps[upload].if,"steps.order.outputs.publish == 'true'");
+  assert.equal(steps.find(s=>s.run==='node test/live.js').env.BW_SELECTION,'${{ needs.prepare.outputs.plan }}');
 });
 test('core and browser share one selection on the exact commit and can start independently',()=>{
   const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
@@ -448,15 +443,15 @@ test('core and browser share one selection on the exact commit and can start ind
   assert.equal(browser.env.BW_SCENES,'${{ needs.scope.outputs.scenes }}');
   assert.equal(browser.env.BW_SCENE_PROFILES,'${{ needs.scope.outputs.scene_profiles }}');
   assert.deepEqual(build.needs,['scope','core','browser']);
-  assert.deepEqual(deploy.needs,['scope','build']);
+  assert.equal(deploy,undefined);
 });
 test('aggregate uses the pinned suite inventory only for scheduled or explicit nonpublishing tests',()=>{
   const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
   const checkout=jobs.build.steps.find(step=>step.name==='Check out the validation gate');
   const gate=jobs.build.steps.find(step=>step.name==='Require scope, core and every selected browser profile');
   assert.equal(checkout.with.ref,
-    "${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source && !inputs.publish)) && needs.scope.outputs.candidate || github.sha }}");
-  assert.equal(jobs.deploy.steps.find(step=>step.name==='Check out source for live verification').with.ref,'${{ github.sha }}');
+    "${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.source)) && needs.scope.outputs.candidate || github.sha }}");
+  assert.equal(jobs['verify-nightly-live'].needs.includes('build'),true);
   assert.equal(gate.env.BW_SOURCE,'${{ needs.scope.outputs.candidate }}');
   assert.match(gate.run,/if \[ "\$\(git rev-parse HEAD\)" != "\$BW_SOURCE" \]; then[\s\S]*exit 1[\s\S]*fi[\s\S]*node game\/test\/release-gate\.js/);
 });

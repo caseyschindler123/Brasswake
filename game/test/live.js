@@ -17,6 +17,8 @@ async function main() {
   const suites = process.env.BW_SELECTION === undefined ? undefined
     : liveSuites(decodeSelection(process.env.BW_SELECTION));
   const receipt = await verifyRelease({ baseURL, expectedCommit: commit });
+  if (process.env.BW_EXPECT_HTML_SHA256 && receipt.htmlSha256 !== process.env.BW_EXPECT_HTML_SHA256)
+    throw Error('Hosted HTML differs from the approved verification package.');
   fs.mkdirSync('../work', { recursive: true });
   fs.writeFileSync('../work/live-release.json', JSON.stringify(receipt, null, 2) + '\n');
   console.log('Verified live commit and HTML hash: ' + receipt.commit);
