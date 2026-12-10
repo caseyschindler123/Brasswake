@@ -78,6 +78,8 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   test.setTimeout(300000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);
+  // Install before the scene stores deadlines based on performance.now().
+  await page.clock.install();
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:90000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
@@ -237,10 +239,15 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const coach=f.locator('#coach').getByRole('button',{name:'Got it',exact:true});
   if(await coach.isVisible())await coach.click();
   await dismiss();
-  const pierWindow=await f.evaluate(()=>{
+  await f.evaluate(()=>{
     const pier=Scene.find(e=>e.fid==='f1-pier');
     if(!pier?.castAt)throw Error('The guided pier has no casting stance');
     Scene.hop(...pier.castAt);
+    __bw.S.gd=11; // Tamsin’s guided pier step, independent of Reid’s lesson.
+  });
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  const pierWindow=await f.evaluate(()=>{
+    const pier=Scene.find(e=>e.fid==='f1-pier');
     const {world}=Scene.debug(),{S,A}=__bw;
     const [px,py]=pier.castAt,reach=BoatRoutes.SHORE_CAST_RANGE;
     const candidates=[];
@@ -251,13 +258,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     }
     if(!candidates.length)throw Error('The guided pier does not have reachable natural water.');
     const start=Date.now();
-    S.gd=11; // Tamsin’s guided pier step, independent of Reid’s lesson.
-    // Use an existing phase of the natural water reachable from the actual stance.
+    // Leave time in the natural window to inspect the water, close it, and cast.
     for(let offset=0;offset<8*72000;offset+=1000){
       const at=start+offset;
       const patches=FishingCast.patches(S,A.world,candidates,
         (x,y)=>BoatRoutes.waterProfile(world,x,y),at,A.worlds[A.world]);
-      if(patches.some(patch=>patch.patchExpires>at+8000))return offset ? at : null;
+      if(patches.some(patch=>patch.patchExpires>at+20000))return offset ? at : null;
     }
     throw Error('No natural fishing patch reached the guided pier in eight cycles.');
   });
