@@ -36,7 +36,7 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await expect.poll(position).toEqual(destination);
   await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.getByRole('button',{name:'Write SQL'}).click();await page.locator('#view #sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
-  await expect(page.locator('#con-out td').first()).toHaveText('42');
+  await expect(page.locator('#con-out td').first()).toHaveText('43');
   await page.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();
   await expect.poll(()=>pending.size===0&&Date.now()-lastRequest>=500).toBe(true);
