@@ -1,11 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
+const { openTallyport, waitForSurfaceControls } = require('./surface-fixture');
 
 async function settlement(page, {freezeRoaming = true, readyForInput = false} = {}) {
-  await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
-  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
-  const frame = page.frames().find(f=>f.url().includes('visual_test=1'));
+  const frame=await openTallyport(page,{readyForInput});
   await frame.evaluate(freezeRoaming => {
     Sound.setMu(false);
     for(const actor of Scene.ents())if(freezeRoaming&&actor.wander){
@@ -68,8 +67,7 @@ async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
     return [d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);
   },{r,key});
   // The entry banner may still be fading after the controls become playable.
-  await frame.waitForFunction(()=>!Scene.debug().map.pending);
-  await expect(frame.getByRole('group',{name:'Movement joystick'})).toHaveAttribute('aria-disabled','false');
+  await waitForSurfaceControls(frame);
   await drivePath(frame,[door,inside],false);
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(inside);
   await walkAisle(frame,[inside,...routeOffsets.map(([dx,dy])=>[inside[0]+dx,inside[1]+dy])]);

@@ -1421,7 +1421,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
       for(const {at,junction} of magnified?locations.slice(2):locations){
         Scene.hop(...at);
         while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
-        const {world,draw}=Scene.debug();
+        const {world,P,draw}=Scene.debug();
         const now=performance.now();
         const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
         const ground=[],water=[];
@@ -1437,6 +1437,12 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
             }
           }
           Math.random=()=>.5;performance.now=()=>now;
+          // Drawing itself consumes hit flashes even while the scene clock is fixed.
+          const flashes=[P,...world.ents].filter(actor=>actor.flash>0).map(actor=>[actor,actor.flash]);
+          const drawStill=()=>{
+            try{draw();}
+            finally{for(const [actor,flash] of flashes)actor.flash=flash;}
+          };
           const pixels=()=>ctx.getImageData(0,0,canvas.width,canvas.height).data;
           const delta=(before,after,i)=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
           const sampleOrigin=()=>[canvas.width,canvas.height,Scene.debug().zoom,...Scene.projectGround(...at)].join(',');
@@ -1445,7 +1451,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
           // Establish the baseline from two untouched frames with identical sampled pixels.
           for(let pass=0;pass<=70;pass++){
             const cached=new Map(world.chunks);
-            draw();
+            drawStill();
             if(cached.size!==world.chunks.size||[...cached].some(([key,chunk])=>world.chunks.get(key)!==chunk)){
               previous=null;
               continue;
@@ -1474,7 +1480,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
           }
           if(!before)throw Error('Untouched paint did not settle at '+at+' zoom '+Scene.debug().zoom);
           const checkUntouched=phase=>{
-            draw();
+            drawStill();
             const untouched=pixels();
             if(sampleOrigin()!==origin||probes.some(i=>delta(before,untouched,i)!==0))
               throw Error('Untouched paint changed '+phase+' at '+at+' zoom '+Scene.debug().zoom);
@@ -1488,7 +1494,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
                 (this.getTransform().b<0?'east':'south')===side){skipped++;return;}
               return drawImage.call(this,img,...args);
             };
-            draw();
+            drawStill();
             const after=pixels();
             ctx.drawImage=drawImage;
             checkUntouched('after suppressing the '+side+' face');

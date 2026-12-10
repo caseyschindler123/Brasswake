@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { waitForSavedCharacter } = require('./intro-helper');
 const { drivePath } = require('./movement');
+const { openTallyport } = require('./surface-fixture');
 const { landmarkProof } = require('./landmark-proof');
 
 const {fromTownSurvey} = require('../../src/geography');
@@ -56,9 +57,7 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
 });
 
 async function surface(page, {liveTraffic=false,readyForInput=false}={}) {
-  await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
-  const frame = page.frames().find(f => f.url().includes('visual_test=1'));
+  const frame=await openTallyport(page,{readyForInput});
   await frame.evaluate(() => Sound.setMu(false));
   if(!liveTraffic)await freezeTraffic(frame);
   return frame;
@@ -287,7 +286,7 @@ async function restoreCharacter(page, name, waitForRequests) {
 }
 
 test('venues · Tallyport survey registers every door bay, landing, working fitting and attendant',async({page})=>{
-  const audit=await require('./measured-town').measuredTownAudit(await surface(page,{liveTraffic:true}));
+  const audit=await require('./measured-town').measuredTownAudit(await surface(page,{liveTraffic:true,readyForInput:true}));
   expect(audit.errors).toEqual([]);
   expect(audit).toMatchObject({lots:18,floors:24,doors:audit.plannedDoors});
 });

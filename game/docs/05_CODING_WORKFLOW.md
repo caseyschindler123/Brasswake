@@ -28,6 +28,8 @@ Mixed changes union their risks; labels cannot override unknown/high-risk eviden
 
 The matrix describes how to develop efficiently; the selector determines the executable release gate. Current fast automatic paths are limited: tooling/equivalent fixture extraction select `canary,dev-mode`; reviewed landscape/architecture/cartography atlas changes select `canary,scenes`; other mapped feature families retain legacy `smoke` plus affected suites. Their selected core groups are still reduced. Global CSS, monolithic/shared game code and unknown files remain conservative. A Dev scenario passing does not authorize substituting it for a different selected suite.
 
+The [targeted browser development guide](BROWSER_DEVELOPMENT.md) covers repo-root commands for exact identities, suite checks and retained failures.
+
 From game/, install locked dependencies with npm ci only when needed.
 
 - npm run verify -- --defer-ui selects and executes the relevant core groups/build. It defers browser work to exact-commit CI; it does not pretend selected UI passed.
