@@ -2,6 +2,23 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { runtimePackages } = require('./select-tests');
 
+test('verification, recovery and publication use the pinned runner family and Node version', () => {
+  const fs = require('node:fs'), path = require('node:path'), YAML = require('yaml');
+  const root = path.resolve(__dirname, '../..');
+  const version = fs.readFileSync(path.join(root, '.node-version'), 'utf8').trim();
+  for (const name of ['verify', 'browser-check', 'pages', 'repair-validation', 'publish-approved']) {
+    const workflow = YAML.parse(fs.readFileSync(path.join(root, '.github/workflows', name + '.yml'), 'utf8'));
+    for (const [id, job] of Object.entries(workflow.jobs)) {
+      assert.equal(job['runs-on'], 'ubuntu-24.04', name + '/' + id);
+      const setup = job.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
+      assert.ok(setup, name + '/' + id);
+      // The nightly can check out a historical game revision that predates .node-version.
+      if (name === 'pages') assert.equal(setup.with['node-version'], version);
+      else assert.equal(setup.with['node-version-file'], name === 'repair-validation' ? 'validator/.node-version' : '.node-version');
+    }
+  }
+});
+
 test('development-only lockfile additions do not select game UI tests', () => {
   const packages = { 'node_modules/sql.js': { version: '1.17.0', integrity: 'runtime-hash' } };
   assert.deepEqual(runtimePackages({ packages }), runtimePackages({ packages: { ...packages,
