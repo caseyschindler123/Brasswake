@@ -423,6 +423,71 @@ test('hosted practice switches from an open contract to live combat through Acti
   expect(errors).toEqual([]);
 });
 
+test('hosted practice opens both public poker presets and grades their table reads',async({page,baseURL},info)=>{
+  test.setTimeout(120000);
+  const touch=!!info.project.use.hasTouch;
+  const press=button=>touch?button.tap():button.click();
+  if(touch)await page.setViewportSize({width:390,height:720});
+  // The Capital preset opens tournament registration on a real weekend.
+  await page.clock.setFixedTime(new Date(2026,11,6,13));
+  const errors=pageErrors(page), start=url(baseURL);
+  await page.goto(new URL('/__health',start).href);
+  await page.evaluate(({key,account})=>localStorage.setItem(key,JSON.stringify(account)),{key:keys[0],account:savedAccount()});
+  const original=fingerprints(await bytes(page));
+  await page.goto(start);
+  await savedTitleBeforeNavigation(page);
+  await press(page.getByRole('button',{name:'Developer mode',exact:true}));
+  const bar=page.locator('#practice-bar'), table=page.locator('#enc');
+  const read=table.getByRole('button',{name:'Read the table',exact:true});
+  const run=table.getByRole('button',{name:'Run',exact:true});
+  const editor=table.getByRole('textbox',{name:'Your query'});
+  const receipt=table.locator('.tally-answer');
+
+  for(const [value,label] of [['poker','Poker · read the table'],['capital','Capital Poker · read the table']]){
+    await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible();
+    await page.getByRole('searchbox').fill('Casino reads');
+    await press(page.getByRole('button',{name:'Casino reads',exact:true}));
+    await page.getByRole('combobox',{name:'Table',exact:true}).selectOption({label});
+    await settlePickerAssets(page);
+    await press(page.getByRole('button',{name:'Start practice',exact:true}));
+    await expect(page).toHaveURL(url(baseURL,`?practice=casino&practice.game=${value}`));
+    await expect(bar.locator('[data-practice-label]')).toHaveText('Casino reads',{timeout:45000});
+    if(value==='capital'){
+      await expect(page.getByRole('heading',{name:'Aldermoot poker room'})).toBeVisible();
+      await press(page.getByRole('button',{name:'Enter · 500 gold',exact:true}));
+      await expect(table.locator('.capital-field')).toContainText('60 left · 10 tables · 6 paid');
+    }else{
+      await expect(table.getByRole('heading',{name:"Brasswake Hold'em"})).toBeVisible({timeout:45000});
+      await expect(table.locator('.capital-field')).toHaveCount(0);
+      // The first hand can end before the big blind gets a turn.
+      const next=table.getByRole('button',{name:'Next hand',exact:true});
+      await expect(read.or(next)).toBeVisible();
+      if(await next.isVisible())await press(next);
+    }
+    await expect(read).toBeEnabled();
+    await press(read);
+    if(value==='poker'){
+      await editor.fill('SELECT * FROM hands');
+    }else{
+      await press(table.getByRole('button',{name:'Fill correct',exact:true}));
+      await expect(editor).toHaveValue(/SELECT/i);
+    }
+    await press(run);
+    await expect(receipt).toContainText(value==='poker'?/no such table: hands.*read is spent/i:/^Correct SQL\./);
+    await expect(read).toBeDisabled();
+    await receipt.scrollIntoViewIfNeeded();
+    await expect(receipt).toBeInViewport({ratio:.95});
+    await screenshot(page,info,`practice-${value}-receipt`);
+    await settlePickerAssets(page);
+    await press(bar.getByRole('button',{name:value==='poker'?'Activities':'Exit to title',exact:true}));
+    if(value==='poker')await expect(page).toHaveURL(url(baseURL,'?practice=menu'));
+  }
+  await expect(page).toHaveURL(start);
+  await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible();
+  expect(fingerprints(await bytes(page))).toEqual(original);
+  expect(errors).toEqual([]);
+});
+
 test('hosted practice ignores an active cloud and hot adapter',async({page,context,baseURL})=>{
   test.setTimeout(90000);
   const account=savedAccount();

@@ -36,11 +36,13 @@ The impact graph also expands whole suites. `cards` selects Smoke, Scenes, Playa
 
 ## Proposed routine matrix
 
+Decision for this iteration. Keep the existing three-profile selection. Two saved invocations do not justify a profile exception. The matrix below records the evaluated option.
+
 For this known rank-only diagnostic, keep C/W/D on all currently three-profile cases except case 13. Keep D for case 13 and the existing desktop-only case 57. Effective executions become **67 C + 67 W + 69 D = 203**, two fewer than 205. Keep all three profiles under existing case applicability for major and nightly verification. Preserve current behavior for mixed, shared, unclassified, geometry, input, persistence or layout changes. Do not infer this exception from a filename alone. A future registered plan needs an explicit reviewed case ID and a fail-closed matrix check.
 
 Case 13’s desktop test retains the real assembled map and existing topology checks. The retained Tallyport arrival, town walk-in, survey landing, dojo study, civic route and canvas scene controls still exercise mobile setup, pointer paths and rendering. The single-case reduction has narrow expected benefit. Desktop can still be the wall-clock critical path. The current audit does not justify removing any entire venue, practice, settlement or general smoke suite by profile.
 
-**Missing direct callers.** `practice_scenarios.js` exposes **Poker · read the table** and **Capital Poker · read the table**. The selected practice suite runs sandbox, contract, combat activity switch and ropewalk, and it has no native picker → either poker preset → Run → exit case. Add a phone WebKit and desktop Chromium representative through the public picker before proposing to remove the practice suite on poker changes. A seeded wheel or straight-flush showdown is also not established by the two browser journeys. The existing card Node group owns the ranking boundaries and the diagnostic has exhaustive proof over 8,192 rank masks. Test scenario additions or other selection reductions would require their own evidence.
+**Direct caller coverage.** The 69-case baseline had no public picker → poker preset → Run → exit journey. The added hosted-practice case exercises both **Poker · read the table** and **Capital Poker · read the table** through the public picker. It observes a private table being rejected, a correct Capital read on a fixed weekend, the one-read limit, and the ordinary save on return. The baseline inventory below remains the historical comparison. A seeded wheel or straight-flush showdown is still covered through the card Node group and the diagnostic's exhaustive comparison over 8,192 rank masks.
 
 ## Moved assertion
 
