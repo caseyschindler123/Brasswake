@@ -111,6 +111,18 @@ async function createSelection() {
   setOutput('full', plan.tier === 'full');
   const include = selectedMatrix(plan);
   setOutput('matrix', JSON.stringify({ include:include.length ? include : [{ key:'none' }] }));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const summary = [
+      '## Verification scope', '',
+      '| Candidate | Risk | Browser suites | Browser jobs |', '| --- | --- | ---: | ---: |',
+      '| `' + source.slice(0,12) + '` | ' + plan.severity + ' | ' + plan.suites.length + ' | ' + include.length + ' |',
+      '', 'Comparison source: ' + (base ? '`' + base + '`' : 'unavailable; full inventory requested') + '.',
+      'Selected game systems: ' + (plan.systems.join(', ') || 'none') + '.',
+      'The bw-selection artifact records every changed path and selection reason.',
+      'To inspect elapsed time and failures, run `node game/test/ci-metrics.js status ' + context.run + '`.', ''
+    ];
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));
+  }
   console.log(JSON.stringify({ source, base, purpose:selection.purpose, tier:plan.tier, severity:plan.severity,
     package:needsPackage(plan), browserJobs:include.map(job => job.key) }));
 }
