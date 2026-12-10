@@ -63,9 +63,20 @@ async function settleEffects(page) {
     loading: [], queued: [],
   });
 }
+async function settlePickerAssets(page) {
+  await settleEffects(page);
+  // CSS fonts load on demand, including after same-tab history restores.
+  await page.evaluate(async()=>{ await document.fonts.ready; });
+}
 async function title(page) {
   await expect(page.locator('#title h1')).toBeVisible({timeout:45000});
   await expect(page.locator('#artload')).toBeHidden();
+}
+async function savedTitleBeforeNavigation(page) {
+  await title(page);
+  // The download size appears after the ordinary title fetches its manifest.
+  await expect(page.locator('#title [data-offline-note]')).toContainText(/\b\d+(?:\.\d+)? MB\b/);
+  await settlePickerAssets(page);
 }
 async function exerciseSandbox(page) {
   const fill = page.getByRole('button',{name:'Fill example SQL'});
@@ -77,6 +88,10 @@ async function exerciseSandbox(page) {
   await expect(page.locator('#con-out')).toHaveText(/The sandbox has/);
   await page.locator('#view #kb [data-a=conrun]').click();
   await expect(page.locator('#con-out td').first()).toHaveText('5');
+  expect(await page.evaluate(async()=>{
+    const fonts=await document.fonts.load('400 16px "IBM Plex Mono"');
+    return fonts.map(font=>font.status);
+  })).toEqual(['loaded']);
 }
 
 test('hosted practice picker, valid routes and two volatile characters preserve live save and preferences',async({page,context,baseURL},info)=>{
@@ -85,13 +100,13 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   if(info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
   const errors = pickerErrors(page), start = url(baseURL);
   await page.goto(start);
-  await title(page);
+  await savedTitleBeforeNavigation(page);
   await page.evaluate(({keys,account})=>{
     const data=[JSON.stringify(account),'{"mu":0,"fx":0,"muVolume":23,"fxVolume":62}','{"radius":44,"transparency":95}','{"id":"cloud-v1","baseId":"cloud-v1","rev":12}','historic-character-must-survive','metric'];
     keys.forEach((key,index)=>localStorage.setItem(key,data[index]));
   },{keys,account:savedAccount()});
   await page.reload();
-  await title(page);
+  await savedTitleBeforeNavigation(page);
   await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible();
   const original=await bytes(page);
   await page.getByRole('button',{name:'Developer mode',exact:true}).click();
@@ -104,7 +119,7 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await page.getByRole('searchbox').fill('SQL sandbox');
   await page.getByRole('button',{name:'SQL sandbox',exact:true}).click();
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await exerciseSandbox(page);
   await expect(page.getByRole('button',{name:'Fill correct'})).toHaveCount(0);
@@ -130,8 +145,8 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   const practicePrefs=await page.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')]);
   expect(practicePrefs.map(JSON.parse)).toMatchObject([{radius:64},{muVolume:100}]);
   expect(await other.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')])).toEqual([null,null]);
-  await settleEffects(other);
-  await settleEffects(page);
+  await settlePickerAssets(other);
+  await settlePickerAssets(page);
   await other.close();
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(original));
   expect(await page.evaluate(()=>[typeof window.__bw,typeof window.Dev])).toEqual(['undefined','undefined']);
@@ -157,16 +172,16 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
   await page.locator('[data-a=charactersettings]').click();
   await expect(page.getByRole('button',{name:'Grams and kilograms'})).toHaveAttribute('aria-pressed','true');
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.reload();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.goBack();
   await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible({timeout:45000});
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.goForward();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
-  await settleEffects(page);
+  await settlePickerAssets(page);
   const departureEffects = [];
   const watchEffects = request => {
     if (new URL(request.url()).pathname.includes('/art/fx/')) departureEffects.push(request.url());
@@ -182,11 +197,11 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   expect(departureEffects).toEqual([]);
   await page.getByRole('searchbox').fill('SQL sandbox');
   await page.getByRole('button',{name:'SQL sandbox',exact:true}).click();
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await exerciseSandbox(page);
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
-  await settleEffects(page);
+  await settlePickerAssets(page);
   await page.getByRole('button',{name:'Exit to title'}).click();
   await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible({timeout:45000});
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(changed));

@@ -1,10 +1,69 @@
 const {test,expect}=require('@playwright/test');
 const {spawn}=require('node:child_process');
+const http=require('node:http');
 const path=require('node:path');
 const fs=require('node:fs');
 const {newHero,hero,openMagery,setMagery}=require('./offline-flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {screenshot}=require('./flow');
+
+function storageSnapshot(page,url) {
+  return page.evaluate(async address=>{
+    const scope=new URL(address);
+    const prefix='brasswake-offline-v1:'+scope.pathname+':';
+    const cacheNames=await caches.keys();
+    const key=name=>new URL('__offline_'+name,scope).href;
+    const meta=cacheNames.includes(prefix+'meta')?await caches.open(prefix+'meta'):null;
+    const active=await meta?.match(key('active'));
+    const copies=[];
+    for(const name of cacheNames.filter(name=>name.startsWith(prefix)&&name!==prefix+'meta')){
+      const cache=await caches.open(name);
+      const entries=new Set((await cache.keys()).map(request=>request.url));
+      const marker=await cache.match(key('complete__'));
+      const manifest=await marker?.json();
+      const index=await cache.match(new URL('index.html',scope).href);
+      const body=index&&await index.arrayBuffer();
+      const digest=body&&await crypto.subtle.digest('SHA-256',body);
+      const hash=digest&&Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+      copies.push({name,entries:entries.size,manifestEntries:manifest?.files.length,
+        firstMissing:manifest?.files.find(file=>!entries.has(new URL(file.url,scope).href))?.url,
+        indexBytes:body?.byteLength,indexHash:hash,
+        expectedIndexHash:manifest?.files.find(file=>file.url==='index.html')?.sha256});
+    }
+    const storage=navigator.storage;
+    return {origin:scope.origin,persisted:await storage?.persisted?.(),estimate:await storage?.estimate?.(),
+      active:await active?.json(),registered:!!(await navigator.serviceWorker.getRegistration(scope.href))?.active,
+      accountKeys:Object.keys(localStorage).filter(name=>name.startsWith('brasswake.acct.')),copies};
+  },url);
+}
+
+async function reportStorage(page,url,phase) {
+  try {
+    console.log(JSON.stringify({phase,...await storageSnapshot(page,url)}));
+  } catch(error) {
+    console.log(JSON.stringify({phase,storageError:error.message}));
+  }
+}
+
+async function inspectAfterColdFailure(context,page,url) {
+  const inspector=http.createServer((request,response)=>{
+    response.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
+    response.end('<!doctype html><title>Read-only offline storage diagnostic</title>');
+  });
+  try {
+    // Only after the original navigation has failed. This out-of-scope page
+    // exposes the surviving same-origin browser data without running the game.
+    const address=new URL(url);
+    await new Promise((resolve,reject)=>inspector.once('error',reject).listen(Number(address.port),'127.0.0.1',resolve));
+    await context.setOffline(false);
+    await page.goto(new URL('/__offline_storage_diagnostic',address).href,{timeout:5000});
+    await reportStorage(page,url,'offline-storage-after-failure');
+  } catch(error) {
+    console.log(JSON.stringify({phase:'offline-storage-inspection-error',error:error.message}));
+  } finally {
+    if(inspector.listening)await new Promise(resolve=>inspector.close(resolve));
+  }
+}
 
 test('offline copy survives browser shutdown and a stopped server',async({browserName},info)=>{
   test.setTimeout(240000);
@@ -36,6 +95,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await page.locator('#title [data-a=offlinedownload]').click();
     await expect(page.locator('#title [data-offline-title]')).toHaveText(/^(Ready for offline play|Download incomplete)$/,{timeout:120000});
     expect(await page.locator('#title [data-offline-title]').textContent(),await page.locator('#title [data-offline-note]').textContent()).toBe('Ready for offline play');
+    await reportStorage(page,url,'offline-storage-after-download');
     await newHero(page);await hero(page);
     await setMagery(page,2);
     await page.evaluate(()=>{
@@ -50,7 +110,14 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     /* The original server is gone, in addition to the browser's offline flag. */
     await expect(async()=>{await fetch(url,{signal:AbortSignal.timeout(2000)});}).rejects.toThrow();
     context=await type.launchPersistentContext(profile,{...options,offline:true});
-    page=context.pages()[0]||await context.newPage();await page.goto(url);
+    page=context.pages()[0]||await context.newPage();
+    try {
+      await page.goto(url);
+    } catch(error) {
+      await inspectAfterColdFailure(context,page,url);
+      throw error;
+    }
+    await reportStorage(page,url,'offline-storage-after-cold-start');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
     await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:20000});
     await expect(page.locator('[data-a=playslot]')).toContainText('Plane Traveller');
