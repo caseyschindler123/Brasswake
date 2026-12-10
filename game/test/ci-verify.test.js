@@ -113,6 +113,25 @@ test('aggregate fails closed for missing, skipped, wrong-run, wrong-attempt or w
     assert.throws(() => verifyResults({ ...state, evidence:{...other,[key]:{...shard,...change}} }), /Mismatched evidence/);
 });
 
+test('a reviewed fixture repair uses a fresh core receipt and the exact authorized comparison', () => {
+  const {state} = aggregate();
+  const parent = 'b'.repeat(40), baseline = 'c'.repeat(40), control = 'd'.repeat(40);
+  const ref = 'refs/heads/codex/verify/repair/244/1/' + source;
+  const repair = {schema:1, source, parent, parentRun:'201', parentAttempt:'1', control, run:'244', attempt:'1',
+    ref:'codex/test-repair-compare/201/1/' + parent + '/' + source, artifactId:'9', artifactBytes:512,
+    artifactSha256:digest('1'), comparisonSha256:digest('2'), provenanceSha256:digest('3'),
+    baseline, archiveSha256:state.archiveSha256, packageSha256:state.packageSha256,
+    countsByOrigin:{parent:100,successor:20,unobserved:0},originalFailedCaseIds:{'phone-webkit':[exactId('combat')]}};
+  const input = {...state, context:{...context,ref}, browser:'skipped', repair,
+    selection:{plan:impact, purpose:'final',publishedBase:baseline}, evidence:{core:state.evidence.core}};
+  assert.deepEqual(verifyResults(input),['core']);
+  for (const delta of [{context}, {repair:null}, {evidence:{}}, {core:'skipped'}, {browser:'failure'},
+    {selection:{...input.selection, rollback:true}}, {packageSha256:digest('9')},
+    {selection:{...input.selection,plan:docs}}, {repair:{...repair,attempt:'2'}}]) {
+    assert.throws(()=>verifyResults({...input,...delta}));
+  }
+});
+
 test('intentional scope skips package and browser, and still requires the core receipt', () => {
   const { state } = aggregate(docs);
   assert.deepEqual(verifyResults(state), ['core']);

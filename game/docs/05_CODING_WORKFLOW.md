@@ -146,7 +146,13 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
+### A single failed test late in a release
+
+Start with the failing case, its actual trace and a reproducible explanation. When the same commit hit a confirmed runner problem, rerun the failed jobs in their original run. When a test needs a source change, verify its complete owning suite and check its meaningful failure condition. A reviewed one-test repair can use the protected comparison procedure after installation. Its report identifies the exact prior case results reused and the fresh results on the repaired revision. A change to production code or shared test infrastructure goes back through the impact selector. The decision, command and current rollout status are in the [repair evidence plan](plans/2026-12-10-test-only-repair-evidence.md).
+
 ## Decision log
+
+- 2026-12-10. A single repaired test during a major release prompted repeated 92–108 minute verifications. The repair operator now distinguishes unchanged-source retries, reviewed single-test comparisons and broader source changes. The first release-control installation still needs independent verification and Casey's approval to publish.
 
 - 2026-12-10. Give each local Playwright run its own loopback port so a long-lived fixture or a concurrent check cannot intercept the selected package.
 
