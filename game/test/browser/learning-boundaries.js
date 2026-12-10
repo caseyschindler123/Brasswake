@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot } = require('./flow');
 const { speech } = require('./first-day-helper');
+const { drivePath } = require('./movement');
 
 const nav = (page, tab) => page.locator(tab==='world'?'#view .pclose':'#nav [data-t="' + tab + '"]');
 const sheet = page => page.locator('#sheet');
@@ -257,10 +258,10 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   expect(errors).toEqual([]);
 });
 
-async function openVendor(page, kind, index) {
-  const name = await page.evaluate(({ kind, index }) => {
+async function openVendor(page, kind) {
+  const name = await page.evaluate(kind => {
     const { map } = Scene.debug();
-    const vendor = Scene.find(e => e.kind === kind && e.r === 1 && (index == null || e.i === index));
+    const vendor = Scene.find(e => e.kind === kind && e.r === 1);
     if (!vendor) throw Error('Missing vendor ' + kind);
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
       const x = vendor.x + dx, y = vendor.y + dy, i = y * map.w + x;
@@ -269,11 +270,24 @@ async function openVendor(page, kind, index) {
       return vendor.name;
     }
     throw Error('No clear vendor approach for ' + kind);
-  }, { kind, index });
+  }, kind);
   const ctx = page.locator('#world-contact');
   await expect(ctx).toBeVisible();
   await expect(ctx).toContainText(name);
   await ctx.click();
+}
+
+async function enterOdalysDojo(page) {
+  const path = await page.evaluate(() => {
+    const dojo = Scene.debug().world.blds.find(b => b.plan.id === 'dojo-1');
+    const door = dojo.plan.doors[0];
+    const tile = p => [dojo.x + p.x, dojo.y + p.y];
+    Scene.hop(...tile(door.outside));
+    return [tile(door), tile(door.inside)];
+  });
+  await page.waitForFunction(() => !Scene.debug().map.pending);
+  await drivePath(page, path, false);
+  await expect.poll(() => page.evaluate(() => Scene.inHall())).toBe(1);
 }
 
 async function shopIcons(page) {
@@ -322,7 +336,9 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
   await screenshot(page, info, 'stall-material-and-atlas-icons');
   await sheet(page).getByRole('button', { name: 'Close', exact: true }).click();
 
-  await openVendor(page, 'npc', 0);
+  await enterOdalysDojo(page);
+  await openVendor(page, 'odalys');
+  await expect(page.locator('#say .say-name')).toContainText('Odalys Brine');
   await speech(page, '#say [data-a="pages"]');
   await expect(sheet(page).getByRole('heading', { name: /^Pages for sale/ })).toBeVisible();
   await expect(sheet(page).locator('[data-a="buypage"]').first()).toBeVisible();
@@ -367,15 +383,11 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await screenshot(page,info,'tamsin-sends-you-back-to-odalys');
   await speech(page);
   await page.evaluate(()=>Dev.resources({gold:1000}));
-  await openVendor(page,'npc',0);
-  await expect(page.locator('#say [data-a=learnpractice]')).toHaveCount(0);
-  await page.locator('#say-text').click();
-  await expect(page.locator('#say-text')).toContainText('inside the dojo');
-  await expect(page.locator('#say-text')).toContainText('three short SQL exercises');
-  await speech(page);
-  await page.evaluate(()=>Scene.enterHall(1));
-  await expect.poll(()=>page.evaluate(()=>!!Scene.inHall())).toBe(true);
+  expect(await page.evaluate(()=>Scene.ents().some(e=>e.name==='Odalys Brine'))).toBe(false);
+  await enterOdalysDojo(page);
   await openVendor(page,'odalys');
+  await expect(page.locator('#say .say-name')).toContainText('Odalys Brine');
+  await expect(page.getByRole('button',{name:'Begin technique training',exact:true})).toBeVisible();
   await speech(page,'#say [data-a=learnpractice]');
   await expect(page.locator('#enc #sql')).toBeVisible();
   const before=await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}));

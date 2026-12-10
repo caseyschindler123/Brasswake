@@ -418,6 +418,7 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   expect(regrowth).toEqual({acrossDay:false,site:restored.empty.pos,town:false});
   await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
   await page.getByRole('button',{name:'Herbalist’s Atlas',exact:true}).click();
+  await page.locator('#sheet').getByRole('button',{name:'Read guide',exact:true}).click();
   await page.locator('#sheet').getByRole('button',{name:'Oyster',exact:true}).click();
   await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
   await expect(page.locator('#sheet .field-map').first().locator('.field-heat')).toHaveCount(0);

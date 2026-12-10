@@ -13,14 +13,14 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   const errors=observeErrors(page), frame=await scene(page,'tallyport');
   const npc=await frame.evaluate(()=>{
     const {map}=Scene.debug();
-    const sighting=Scene.ents().filter(e=>e.kind==='npc'&&e.r===1).map(e=>({
+    const sighting=Scene.ents().filter(e=>e.kind==='npc'&&e.r===1&&e.name==='Pim Underhill').map(e=>({
       e,lane:[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
         [4,3,2,1].map(n=>[e.x+dx*n,e.y+dy*n])).find(path=>path.every(([x,y])=>{
         const i=y*map.w+x;
         return !map.solid[i]&&map.t[i]!==4&&!map.occ.has(i);
       }))
     })).find(({lane})=>lane);
-    if(!sighting)throw Error('No clear approach to a Tallyport resident');
+    if(!sighting)throw Error('No clear approach to Pim');
     const {e,lane}=sighting;
     Scene.hop(...lane[0]);
     return {name:e.name, job:e.sub, path:lane.slice(1)};
@@ -57,19 +57,66 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
   await expect(plate).toBeAttached(); // The body tap refreshes the name while the conversation shows it.
-  await expect(frame.locator('#say')).toBeVisible();
+  const conversation=frame.getByRole('region',{name:'Conversation',exact:true});
+  await expect(conversation).toBeVisible();
   await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
+  const press=button=>info.project.use.hasTouch?button.tap():button.click();
+  const replies=conversation.locator('#say-opts .opt span');
+  const more=conversation.getByRole('button',{name:'More replies',exact:true});
+  const previous=conversation.getByRole('button',{name:'Previous replies',exact:true});
+  const pimReplies=['Ask about studying with Odalys','This place','Goodbye'];
+  await expect(replies).toHaveText(pimReplies);
+  for(const name of pimReplies){
+    const reply=conversation.getByRole('button',{name,exact:true});
+    await expect(reply).toBeEnabled();
+    await expect(reply).toBeInViewport({ratio:1});
+  }
+  await expect(more).toBeHidden();
+  await expect(previous).toBeHidden();
   await screenshot(page,info,'resident-reading-panel');
   if(!info.project.use.hasTouch){
-    const listed=await frame.evaluate(()=>__bw.SB.opts.map(option=>option.t));
-    const replies=frame.locator('#say-opts .opt span'), first=await replies.allTextContents();
-    await frame.getByRole('button',{name:'More replies'}).click();
-    expect([...first,...await replies.allTextContents()]).toEqual(listed);
-    await frame.getByRole('button',{name:'Previous replies'}).click();
-    expect(await replies.allTextContents()).toEqual(first);
     await page.setViewportSize({width:1280,height:800});
     await screenshot(page,info,'npc-name-and-job-desktop');
   }
+  await press(conversation.getByRole('button',{name:'Goodbye',exact:true}));
+  await expect(conversation).toBeHidden();
+
+  // Hesper's ordinary dojo menu has more replies than fit in this portrait panel.
+  await page.setViewportSize({width:390,height:720});
+  await frame.evaluate(()=>{
+    Scene.enterHall(1);
+    const master=Scene.find(e=>e.kind==='master'&&e.r===1);
+    const {map}=Scene.debug();
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[master.x+dx,master.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!at)throw Error('No clear approach to the Tallyport dojo master');
+    Scene.hop(...at);
+  });
+  const contact=frame.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName('Hesper Coyle');
+  await press(contact);
+  await expect(conversation.locator('.say-name b')).toHaveText('Hesper Coyle');
+  const text=conversation.locator('#say-text');
+  for(let i=0;i<12&&!(await replies.first().isVisible());i++)await press(text);
+  await expect(replies.first()).toBeVisible();
+  const listed=await frame.evaluate(()=>__bw.SB.opts.map(option=>option.t));
+  const first=await replies.allTextContents();
+  expect(first.length).toBeGreaterThan(0);
+  expect(listed.length).toBeGreaterThan(first.length);
+  await expect(previous).toBeDisabled();
+  await press(more);
+  const second=await replies.allTextContents();
+  expect(second.length).toBeGreaterThan(0);
+  expect([...first,...second]).toEqual(listed);
+  await expect(more).toBeDisabled();
+  await press(previous);
+  await expect(replies).toHaveText(first);
+  await press(more);
+  await expect(replies).toHaveText(second);
+  const goodbye=conversation.getByRole('button',{name:'Goodbye',exact:true});
+  await expect(goodbye).toBeInViewport({ratio:1});
+  await press(goodbye);
+  await expect(conversation).toBeHidden();
   expect(errors).toEqual([]);
 });
 
