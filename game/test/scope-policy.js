@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const ROOT=path.resolve(__dirname,'../..');
 const PROFILES=['phone-chromium','phone-webkit','desktop-chromium'];
-const SCENES=['title','tallyport','fight','bag','paperdoll','dungeon','dojo','interior'];
+const SCENES=['title','tallyport','fight','bag','paperdoll','dungeon','dojo','interior','grand-atlas'];
 // Complete unchanged fixture behavior was verified in Actions 45703705378.
 const FIXTURE_BASE='f7988d84ba8269015db0716b3b0b1e65e29e6578';
 function registrationEquivalent({readOld,readNow}={}){

@@ -82,6 +82,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
     const asset = assets.find(([pattern])=>pattern.test(file));
     if (asset) {
       domain(asset[1]);
+      if (file.toLowerCase()==='game/art/cartography/atlas.webp') scenes.add('grand-atlas');
       reasons.add('Decorative or audio asset: '+asset[1]);
       continue;
     }

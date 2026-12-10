@@ -72,14 +72,16 @@ if (selected.has('smoke')) test('a player can create, query, navigate, export, i
   expect(errors).toEqual([]);
 });
 
-const scenes = selected.has('scenes') ? process.env.BW_SCENES?JSON.parse(process.env.BW_SCENES):['title', 'tallyport', 'fight', 'bag', 'paperdoll', 'dungeon', 'dojo', 'interior'] : selected.has('smoke') ? ['title', 'tallyport'] : [];
-if(!Array.isArray(scenes)||scenes.some(s=>!require('../scope-policy').SCENES.includes(s)))throw Error('Invalid scene selection');
+const { SCENES } = require('../scope-policy');
+const scenes = selected.has('scenes') ? process.env.BW_SCENES?JSON.parse(process.env.BW_SCENES):SCENES : selected.has('smoke') ? ['title', 'tallyport'] : [];
+if(!Array.isArray(scenes)||scenes.some(s=>!SCENES.includes(s)))throw Error('Invalid scene selection');
 if(selected.has('scenes')&&!scenes.length)throw Error('Selected scenes cannot be empty');
 for (const scene of scenes) {
   test('visual scene: ' + scene, async ({ page }, info) => {
     const errors = observeErrors(page);
-    await page.goto('/__visual?scene=' + scene);
-    await expect(page.locator('body')).toHaveAttribute('data-ready', scene, { timeout: 45000 });
+    const fixture = scene === 'grand-atlas' ? 'tallyport' : scene;
+    await page.goto('/__visual?scene=' + fixture);
+    await expect(page.locator('body')).toHaveAttribute('data-ready', fixture, { timeout: 45000 });
     const frame = page.frames().find(frame => frame.url().includes('visual_test=1'));
     expect(frame).toBeTruthy();
     await expect(frame.locator('#artload')).toBeHidden();
@@ -106,6 +108,46 @@ for (const scene of scenes) {
     if (scene === 'paperdoll') await expect(frame.locator('#view .bag-worn canvas')).toBeVisible();
     if (scene === 'dungeon') expect(await frame.evaluate(() => Scene.inDungeon())).toBeTruthy();
     if (scene === 'dojo') expect(await frame.evaluate(() => Scene.inHall())).toBeTruthy();
+    if (scene === 'grand-atlas') {
+      const { addAtlasCottage } = require('./atlas-fixture');
+      const home = await addAtlasCottage(frame);
+      const inside = await frame.evaluate(home => {
+        __bw.A.atlas = { owned: true, homeId: home.id };
+        __bw.CMap.restore();
+        const atlas = Scene.find(entity => entity.kind === 'homeatlas' && entity.hid === home.id);
+        if (!atlas) throw Error('The installed Grand Atlas was not restored');
+        Scene.load([atlas.x, atlas.y + 1], home.r);
+        return Scene.cartographyInsideHome(home);
+      }, home);
+      expect(inside, 'Player has entered Atlas Cottage').toBe(true);
+      const worldCanvas = frame.locator('#stage canvas.game').first();
+      await expect(worldCanvas).toBeVisible();
+      await frame.waitForFunction(() => !!Scene.find(entity => entity.kind === 'homeatlas')?.obj?.c);
+      const painted = await frame.evaluate(async () => {
+        const table = Scene.find(entity => entity.kind === 'homeatlas');
+        const crop = table.obj.c;
+        const screen = document.querySelector('#stage canvas.game');
+        const pixels = crop.getContext('2d').getImageData(0, 0, crop.width, crop.height).data;
+        const colors = new Set();
+        for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 127)
+          colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
+        const proto = CanvasRenderingContext2D.prototype;
+        const draw = proto.drawImage;
+        const onStage = await new Promise(resolve => {
+          const finish = value => { clearTimeout(deadline); proto.drawImage = draw; resolve(value); };
+          const deadline = setTimeout(() => finish(false), 4000);
+          proto.drawImage = function(image, ...args) {
+            const result = draw.call(this, image, ...args);
+            if (this.canvas === screen && image === crop) finish(true);
+            return result;
+          };
+        });
+        return { asset: CartographyArt.at[table.ok]?.f, onStage, colors: colors.size };
+      });
+      expect(painted.asset).toBe('cartography/atlas.webp');
+      expect(painted.onStage, 'Installed Atlas crop painted to the visible world canvas').toBe(true);
+      expect(painted.colors, 'Atlas crop has readable opaque artwork').toBeGreaterThan(32);
+    }
     await screenshot(page, info, scene);
     if (scene === 'interior') {
       const id = await frame.evaluate(() => {

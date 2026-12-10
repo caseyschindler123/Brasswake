@@ -38,6 +38,16 @@ test('the cosmetic override cannot discard the Reid lesson or the architectural 
   assert.deepEqual(browserShards(mixed),[1,2]);
   assert.deepEqual(mixed,plan(lesson,art,art));
 });
+test('only the Grand Atlas sheet adds its placed-prop scene to minor cartography art',()=>{
+  const atlas = plan('game/art/cartography/atlas.webp');
+  assert.equal(atlas.severity,'minor');
+  assert.deepEqual(atlas.suites,['canary','scenes']);
+  assert.deepEqual(atlas.scenes,['tallyport','grand-atlas']);
+  assert.deepEqual(atlas.profiles,PROFILES);
+  assert.deepEqual(browserShards(atlas),[1]);
+  assert.equal(validSelection(atlas),true);
+  assert.deepEqual(plan('game/art/cartography/props.webp').scenes,['tallyport']);
+});
 test('scoped rule follows a transitive global consumer and its registered unit and browser groups',()=>{
   const p = plan('game/src/poker.js');
   assert.equal(p.severity,'moderate');
