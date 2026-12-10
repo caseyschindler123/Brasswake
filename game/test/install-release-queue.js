@@ -19,7 +19,7 @@ const existing = fs.existsSync(bootstrap) && fs.readFileSync(bootstrap, 'utf8');
 if (needsBootstrap && existing && !existing.startsWith(marker)) throw Error('Existing primary AGENTS.override.md needs a manual integration.');
 fs.mkdirSync(target, { recursive: true });
 for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
-  'verification-receipt.js', 'release-promotion.js'])
+  'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
   fs.copyFileSync(path.join(__dirname, file), path.join(target, file));
 fs.mkdirSync(personal, { recursive: true });
 const installedSkill = path.join(personal, 'SKILL.md');

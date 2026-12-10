@@ -5,10 +5,12 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { publishedSource, isSHA } = require('./deployment-baseline');
-const { readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
+const { hostedManifest, readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
+const { publicationNeeded, promotionState, dispatchPublication, requireSameApproval, startPromotion,
+  recoverPreparation, requireAcceptedRun } = require('./publication-dispatch');
 const { runEvidence, requireEvidence, readJson } = require('./verification-receipt');
 const { reviewBranch, requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
-  publicationArguments, repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
+  repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
 
 const prefix = 'refs/brasswake/';
 const activeRef = prefix + 'active';
@@ -228,8 +230,12 @@ function authorizedLive(batch, live) {
 function updateBatch(batch, changes) {
   const { oid, ...saved } = batch;
   const data = { ...saved, ...changes };
-  git('update-ref', activeRef, tag(batch.candidate, data), oid);
-  return data;
+  const updated = tag(batch.candidate, data);
+  git('update-ref', activeRef, updated, oid);
+  return { oid: updated, ...data };
+}
+function savePromotion(batch, promotion) {
+  return updateBatch(batch, { promotion });
 }
 function assertMain(batch) {
   const head = git('rev-parse', 'origin/main');
@@ -404,8 +410,9 @@ function verifiedCandidate(batch, id, attempt) {
     assert(runArtifact(repo, run, name).id === published.id &&
       runArtifact(repo, run, 'bw-selection').id === selectionArtifact.id,
     'Verification artifacts changed while reading them.');
-    if (gameChanged(batch)) {
-      assert(receipt.package?.commit === batch.candidate, 'Final verification did not exercise a game package.');
+    assert(receipt.package || !gameChanged(batch), 'Final verification did not exercise a game package.');
+    if (receipt.package) {
+      assert(receipt.package.commit === batch.candidate, 'Final verification used a different game package.');
       pendingHash(receipt.package.htmlSha256);
       pendingHash(receipt.package.archiveSha256);
       assert(/^[1-9]\d*$/.test(String(receipt.packageArtifactId)), 'Final verification is missing its package artifact ID.');
@@ -427,32 +434,45 @@ async function promote(sha, id, attempt, approvedArchive, approvalLink) {
   requireHeldSupplementEvidence(batch);
   assert(batch.review?.final, 'Final verification must finish before promotion.');
   const receipt = verifiedCandidate(batch, id, attempt);
-  const game = gameChanged(batch);
-  assert(game ? pendingHash(approvedArchive) === receipt.package.archiveSha256 : approvedArchive === 'none',
-    'Supply the approved archive SHA-256 from final verification, or none for a batch without game publication.');
+  const pkg = receipt.package;
+  const archive = approvedArchive === 'none' ? null : pendingHash(approvedArchive);
+  assert(archive === (pkg?.archiveSha256 ?? null),
+    'Supply the approved archive SHA-256 from final verification, or none when verification produced no package.');
   const previous = batch.promotion;
   if (previous) {
-    assert(previous.run === id && previous.attempt === attempt && previous.approval === reference &&
-      previous.preflight === evidence.seal, 'Promotion details changed. Review the existing dispatch before proceeding.');
-    if (previous.dispatchStarted) return { candidate: sha, publicationRequested: game, dispatchAlreadyStarted: true };
+    requireSameApproval(previous, { run: id, attempt, approval: reference, preflight: evidence.seal, packageSha256: archive });
+    const state = promotionState(previous);
+    if (state === 'verification-only') return { candidate: sha, promoted: true, published: false, dispatch: previous.dispatch };
+    if (state === 'accepted')
+      return { candidate: sha, publicationRequested: true, dispatchAlreadyStarted: true, dispatch: previous.dispatch };
+    assert(state === 'unsent', 'Publication dispatch is ' + state + '. Run status to reconcile it before continuing.');
   }
-  const live = (await publishedSource()).commit;
-  assert(live === batch.live, 'Live changed since verification. Recheck the candidate and request new approval.');
-  const repo = repository();
+  const live = await publishedSource();
+  assert(live.commit === batch.live, 'Live changed since verification. Recheck the candidate and request new approval.');
+  const manifest = pkg ? await hostedManifest(live.commit) : null;
+  const game = publicationNeeded(pkg, live, manifest);
+  const reread = pkg ? await publishedSource() : live;
+  assert(reread.commit === live.commit && reread.htmlSha256 === live.htmlSha256,
+    'Live changed while checking package equivalence.');
+  const repo = game ? repository() : null;
   if (game) {
     requireIdle(activeReleases());
     assert(gh('api', 'user').login?.toLowerCase() === repo.split('/')[0].toLowerCase(),
       'The GitHub repository owner must dispatch approved publication.');
   }
   const promotion = { run: id, attempt, approval: reference, preflight: evidence.seal, game,
-    htmlSha256: receipt.package?.htmlSha256 ?? null, packageSha256: receipt.package?.archiveSha256 ?? null };
-  if (!previous) updateBatch(batch, { promotion });
-  if (git('rev-parse', 'origin/main') !== sha) git('push', 'origin', sha + ':refs/heads/main');
-  assert(git('ls-remote', '--refs', 'origin', 'refs/heads/main').split(/\s/)[0] === sha,
-    'Main does not equal the approved source; publication was not requested.');
-  if (!game) return { candidate: sha, promoted: true, published: false };
-  updateBatch(getActive(sha), { promotion: { ...promotion, dispatchStarted: new Date().toISOString() } });
-  const dispatch = command('gh', publicationArguments(repo, sha, id, attempt, promotion.packageSha256));
+    htmlSha256: pkg?.htmlSha256 ?? null, packageSha256: archive, identicalLiveContents: Boolean(pkg && !game) };
+  const dispatch = startPromotion(batch, promotion, {
+    save: savePromotion,
+    advance() {
+      if (git('rev-parse', 'origin/main') !== sha) git('push', 'origin', sha + ':refs/heads/main');
+      assert(git('ls-remote', '--refs', 'origin', 'refs/heads/main').split(/\s/)[0] === sha,
+        'Main does not equal the approved source. Publication was not requested.');
+    },
+    submit: () => dispatchPublication(repo, sha, promotion),
+  });
+  if (dispatch.state === 'verification-only') return { candidate: sha, promoted: true, published: false, dispatch };
+  assert(dispatch.state === 'accepted', dispatch.detail || 'Publication request did not return an accepted run.');
   return { candidate: sha, publicationRequested: true, dispatch };
 }
 function jobsFor(run) {
@@ -504,7 +524,7 @@ async function rollback(base, live, owner) {
 function status(batch) {
   const branch = batch.review?.final || batch.review?.targeted;
   const [run] = branch ? runsForCandidate(batch.candidate, VERIFICATION, branch) : runsForCandidate(batch.candidate);
-  const publishRuns = batch.promotion?.dispatchStarted
+  const publishRuns = ['submitting', 'accepted', 'unknown'].includes(promotionState(batch.promotion))
     ? runsForCandidate(batch.candidate, PUBLICATION, 'main', 'workflow_dispatch') : [];
   const jobs = run ? jobsFor(run) : [];
   return { batch, run, publishRuns, handoffs: lines(git('for-each-ref', '--format=%(refname:strip=4)', prefix + 'sent/' + batch.candidate + '/')),
@@ -544,8 +564,10 @@ function validateCompletion(batch, run, jobs) {
 function validatePromotedCompletion(batch, run, jobs, receipt) {
   assert(batch.promotion && ancestor(batch.candidate, git('rev-parse', 'origin/main')),
     'The approved candidate has not reached main.');
-  if (!batch.promotion.game) return { verificationRun: batch.promotion.run, hosted: false };
+  if (!batch.promotion.game) return { verificationRun: batch.promotion.run, hosted: false, verificationOnly: true,
+    ...(batch.promotion.identicalLiveContents ? { identicalLiveContents: true } : {}) };
   requiredRun(run, PUBLICATION, batch.candidate, 'main');
+  requireAcceptedRun(batch.promotion, run);
   assert(jobs.some(job => job.name === 'prepare' && job.conclusion === 'success') &&
     jobs.some(job => job.name === 'deploy' && job.conclusion === 'success'),
   'Approval-only publication did not complete its guarded deploy.');
@@ -636,6 +658,12 @@ async function cli([action, ...args]) {
       assert(currentOwner, 'Promote in the owning release chat after Casey approves that exact revision.');
       assertReleaseOwner(getActive(args[0]), currentOwner);
       return promote(...args);
+    case 'promote-recover': {
+      const batch = getActive(args[0]);
+      assert(currentOwner, 'Recover in the owning release chat.');
+      assertReleaseOwner(batch, currentOwner);
+      return { candidate: batch.candidate, dispatch: recoverPreparation(batch, savePromotion) };
+    }
     case 'resume-held': {
       const [sha, successor, ...reviewed] = args;
       refresh();
@@ -701,9 +729,7 @@ async function cli([action, ...args]) {
         if (batch.promotion.game) {
           const repo = repository();
           const run = exactRun(args[1], args[2], batch.candidate, PUBLICATION, 'main', repo);
-          assert(batch.promotion.dispatchStarted && new Date(run.created_at) >=
-            new Date(new Date(batch.promotion.dispatchStarted).getTime() - 5000),
-          'Publication run predates this candidate approval.');
+          requireAcceptedRun(batch.promotion, run);
           const owner = repo.split('/')[0].toLowerCase();
           assert(run.actor?.login?.toLowerCase() === owner && run.triggering_actor?.login?.toLowerCase() === owner,
             'Publication run was not approved by the repository owner.');
@@ -712,6 +738,7 @@ async function cli([action, ...args]) {
           const receipt = hostedReceipt(ghRun, batch.candidate, true);
           evidence = validatePromotedCompletion(batch, run, jobsFor(ghRun), receipt);
         } else {
+          assert(promotionState(batch.promotion) === 'verification-only', 'Complete the approved verification-only promotion first.');
           evidence = validatePromotedCompletion(batch);
         }
         complete(batch, evidence);
@@ -735,11 +762,11 @@ async function cli([action, ...args]) {
       complete(batch, evidence);
       return evidence;
     }
-    default: throw Error('Use evidence, check-evidence, ready, adopt, list, prepare, push, promote, resume-held, status, repair, probe, probe-recover, route, sent, abandon, finish, full-test or rollback.');
+    default: throw Error('Use evidence, check-evidence, ready, adopt, list, prepare, push, promote, promote-recover, resume-held, status, repair, probe, probe-recover, route, sent, abandon, finish, full-test or rollback.');
   }
 }
 if (require.main === module) cli(process.argv.slice(2)).then(result => console.log(JSON.stringify(result, null, 2)))
   .catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
-  compareSupplementInputs };
+  compareSupplementInputs, savePromotion };

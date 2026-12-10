@@ -8,6 +8,8 @@ const queue = require('./release-queue');
 const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
 const { reviewBranch, requiredRun, artifactFor, verificationReceipt,
   publicationArguments, repositoryRuns, candidateRuns, pendingPublications } = require('./release-promotion');
+const { publicationNeeded, promotionState, dispatchOutcome, dispatchPublication, startPromotion,
+  recoverPreparation } = require('./publication-dispatch');
 const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -540,7 +542,8 @@ test('promotion proof requires the exact staged workflow, unexpired artifact and
   assert.equal(artifactFor([archive], 12, 'verified-candidate'), archive);
   assert.throws(() => artifactFor([{ ...archive, expired: true }], 12, 'verified-candidate'), /expired/);
   assert.throws(() => artifactFor([archive], 8, 'verified-candidate'), /exact run/);
-  const batch = { candidate: base, live: base, promotion: { game: true, run: '22', htmlSha256: digest } };
+  const batch = { candidate: base, live: base, promotion: { game: true, run: '22', htmlSha256: digest,
+    dispatch: { state: 'accepted', runId: '913' } } };
   const verified = { schemaVersion: 1, status: 'verified-only', candidate: base, purpose: 'final', runId: 22,
     runAttempt: 2, ref: 'refs/heads/' + branch, plan: { candidate: base }, coverageBase: base, publishedBase: base };
   assert.equal(verificationReceipt(verified, batch, final), verified);
@@ -550,9 +553,143 @@ test('promotion proof requires the exact staged workflow, unexpired artifact and
   const jobs = [{ name: 'prepare', conclusion: 'success' }, { name: 'deploy', conclusion: 'success' }];
   const play = { commit: base, playable: true, htmlSha256: digest };
   assert.throws(() => queue.validatePromotedCompletion(batch, final, jobs, play), /publish-approved/);
-  const publish = { ...final, path: '.github/workflows/publish-approved.yml', event: 'workflow_dispatch',
+  const publish = { ...final, id: 913, path: '.github/workflows/publish-approved.yml', event: 'workflow_dispatch',
     head_branch: 'main', html_url: 'approval-run' };
+  assert.throws(() => queue.validatePromotedCompletion(batch, { ...publish, id: 914 }, jobs, play), /returned by the approved dispatch/);
   assert.throws(() => queue.validatePromotedCompletion(batch, publish, jobs, { ...play, htmlSha256: 'b'.repeat(64) }), /approved/);
   assert.deepEqual(queue.validatePromotedCompletion(batch, publish, jobs, play),
     { run: 'approval-run', verificationRun: '22', hosted: true, htmlSha256: digest });
+});
+function promotionFixture(t) {
+  const { base } = fixture(t);
+  const batch = { base, live: base, parent: base, candidate: base, mode: 'full', items: [], repairs: [] };
+  const tag = ['object ' + base, 'type commit', 'tag promotion-fixture',
+    'tagger ' + git('var', 'GIT_COMMITTER_IDENT'), '', JSON.stringify(batch), ''].join('\n');
+  const oid = execFileSync('git', ['mktag'], { input: tag, encoding: 'utf8' }).trim();
+  git('update-ref', 'refs/brasswake/active', oid);
+  const approved = { run: '22', attempt: '3', approval: 'https://chatgpt.com/c/approved',
+    preflight: 'a'.repeat(64), htmlSha256: 'b'.repeat(64), packageSha256: 'c'.repeat(64), game: true };
+  return {
+    base, approved, batch: queue.getActive(base),
+    read: () => queue.getActive(base),
+    effects: { save: queue.savePromotion, advance() {}, submit() { return acceptedDispatch(); } },
+  };
+}
+
+function acceptedDispatch(id = '913') {
+  return { state: 'accepted', runId: id, url: 'https://github.com/example/Brasswake/actions/runs/' + id };
+}
+
+test('promotion CAS only allows one publisher when both callers observed the original stamp', t => {
+  const { approved, batch, effects, read } = promotionFixture(t);
+  const sameSnapshot = read();
+  let posts = 0;
+  const dispatch = startPromotion(batch, approved, { ...effects, advance() {
+    assert.throws(() => startPromotion(sameSnapshot, approved, { ...effects, submit() {
+      posts++;
+      return acceptedDispatch('914');
+    } }), /cannot lock ref|is at.*expected/i);
+  }, submit() { posts++; return acceptedDispatch(); } });
+  assert.equal(posts, 1);
+  assert.equal(dispatch.runId, '913');
+  assert.equal(read().promotion.dispatch.state, 'accepted');
+  assert.throws(() => startPromotion(read(), approved, effects), /already recorded/);
+});
+
+test('a promotion stopped before its submission claim can recover without giving the old caller a POST', t => {
+  const { approved, batch, effects, read } = promotionFixture(t);
+  let posts = 0;
+  const submit = () => { posts++; return acceptedDispatch(); };
+  assert.throws(() => startPromotion(batch, approved, { ...effects, submit, advance() {
+    assert.equal(promotionState(read().promotion), 'preparing');
+    assert.equal(recoverPreparation(read(), queue.savePromotion).state, 'unsent');
+  } }), /cannot lock ref|is at.*expected/i);
+  assert.equal(posts, 0);
+  assert.equal(startPromotion(read(), approved, { ...effects, submit }).state, 'accepted');
+  assert.equal(posts, 1);
+});
+
+test('a failed main advance never submits, and a rejected POST permits only the same approval to retry', t => {
+  const { approved, batch, effects, read } = promotionFixture(t);
+  let posts = 0;
+  const submit = () => {
+    posts++;
+    return dispatchOutcome({ pid: 10, status: 1,
+      stdout: 'HTTP/2 403 Forbidden\r\nX-GitHub-Request-Id: ABCD:1234\r\n\r\n{"message":"Forbidden"}' },
+    'example/Brasswake');
+  };
+  assert.throws(() => startPromotion(batch, approved, { ...effects, submit, advance() {
+    throw Error('remote main changed');
+  } }), /remote main changed/);
+  assert.equal(posts, 0);
+  assert.equal(promotionState(read().promotion), 'unsent');
+  assert.equal(startPromotion(read(), approved, { ...effects, submit }).state, 'unsent');
+  assert.equal(posts, 1);
+  for (const field of ['approval', 'run', 'attempt', 'packageSha256', 'preflight'])
+    assert.throws(() => startPromotion(read(), { ...approved, [field]: 'different' }, { ...effects, submit }),
+      /Promotion details changed/);
+  assert.equal(posts, 1);
+  assert.equal(startPromotion(read(), approved, effects).runId, '913');
+});
+
+test('unknown publication outcomes cannot be retried or cleared as a pre-dispatch reservation', t => {
+  const { approved, batch, effects, read } = promotionFixture(t);
+  let posts = 0;
+  const dispatch = startPromotion(batch, approved, { ...effects, submit() {
+    posts++;
+    throw Error('connection reset after the write');
+  } });
+  assert.equal(dispatch.state, 'unknown');
+  assert.throws(() => startPromotion(read(), approved, { ...effects, submit() { posts++; } }), /already recorded/);
+  assert.throws(() => recoverPreparation(read(), queue.savePromotion), /cannot be retried automatically/);
+  assert.equal(posts, 1);
+  assert.equal(promotionState({ dispatchStarted: 'legacy' }), 'unknown');
+  assert.equal(dispatchOutcome({ pid: 4, status: null, signal: 'SIGTERM', error: { code: 'ETIMEDOUT' } },
+    'example/Brasswake').state, 'unknown');
+  assert.equal(dispatchOutcome({ pid: 4, status: 1,
+    stdout: 'HTTP/2 503 Service Unavailable\r\nX-GitHub-Request-Id: A:B\r\n\r\n{}' }, 'example/Brasswake').state, 'unknown');
+  assert.equal(dispatchOutcome({ pid: 4, status: 1, stdout: 'HTTP/2 403 Forbidden\r\n\r\n{}' },
+    'example/Brasswake').state, 'unknown');
+  assert.equal(dispatchOutcome({ pid: 4, status: 0, stdout: 'HTTP/2 200 OK\r\n\r\n{}' },
+    'example/Brasswake').state, 'unknown');
+  assert.equal(dispatchOutcome({ pid: 0, error: { code: 'ENOENT' } }, 'example/Brasswake').state, 'unsent');
+});
+
+test('the publication POST binds the approved archive and retains the exact run ID from GitHub', () => {
+  const source = 'a'.repeat(40), archive = 'b'.repeat(64), repo = 'example/Brasswake';
+  const expected = acceptedDispatch();
+  const actual = dispatchPublication(repo, source, { run: '22', attempt: '3', packageSha256: archive },
+    (program, args, options) => {
+      assert.equal(program, 'gh');
+      assert.ok(args.includes('repos/example/Brasswake/actions/workflows/publish-approved.yml/dispatches'));
+      assert.ok(args.includes('X-GitHub-Api-Version: 2026-03-10'));
+      assert.deepEqual(JSON.parse(options.input), { ref: 'main', inputs: {
+        source, verification_run: '22', verification_attempt: '3', package_sha256: archive,
+      } });
+      return { pid: 31, status: 0, stdout: 'HTTP/2 200 OK\r\nX-GitHub-Request-Id: ABCD:1234\r\n\r\n' +
+        JSON.stringify({ workflow_run_id: 913, html_url: expected.url }) };
+    });
+  assert.deepEqual(actual, expected);
+});
+
+test('a verified package with identical live contents can finish without any publication request', t => {
+  const { base, approved, batch, effects, read } = promotionFixture(t);
+  const content = { htmlSha256: 'b'.repeat(64), manifestSha256: 'd'.repeat(64), workerSha256: 'e'.repeat(64) };
+  const live = { commit: base, htmlSha256: content.htmlSha256 };
+  const pkg = { ...content, commit: 'f'.repeat(40), archiveSha256: approved.packageSha256 };
+  assert.equal(publicationNeeded(pkg, live, content), false);
+  assert.equal(publicationNeeded(pkg, live, { ...content, workerSha256: '9'.repeat(64) }), true);
+  assert.equal(publicationNeeded(null, live, null), false);
+  assert.throws(() => publicationNeeded(pkg, live, { ...content, htmlSha256: '1'.repeat(64) }), /Cannot establish/);
+  let touchedMain = false;
+  const dispatch = startPromotion(batch, { ...approved, game: false, identicalLiveContents: true },
+    { ...effects, advance() { touchedMain = true; }, submit() { assert.fail('No Pages dispatch is needed.'); } });
+  assert.equal(dispatch.state, 'verification-only');
+  assert.equal(touchedMain, true);
+  const promoted = read();
+  const evidence = queue.validatePromotedCompletion(promoted);
+  assert.deepEqual(evidence, { verificationRun: approved.run, hosted: false, verificationOnly: true, identicalLiveContents: true });
+  queue.complete(promoted, evidence);
+  assert.equal(git('for-each-ref', '--format=%(refname)', 'refs/brasswake/active'), '');
+  assert.equal(git('for-each-ref', '--format=%(refname)', 'refs/brasswake/finished'), 'refs/brasswake/finished/' + base);
 });
