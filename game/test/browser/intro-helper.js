@@ -202,8 +202,9 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
 async function cargoReply(page,label) {
   const conversation=page.getByRole('region',{name:'Conversation'});
   const reply=conversation.getByRole('button',{name:label,exact:true});
-  const next=conversation.getByRole('button',{name:'Continue',exact:true});
-  for(let i=0;i<8&&!await reply.isVisible();i++)await next.click();
+  // The passage remains a native advance target when the typewriter hides Continue.
+  const passage=conversation.locator('#say-text');
+  for(let i=0;i<8&&!await reply.isVisible();i++)await passage.click();
   await expect(reply).toBeInViewport({ratio:1});
   await reply.click();
 }
