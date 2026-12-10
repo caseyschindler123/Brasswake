@@ -1,0 +1,153 @@
+const {execFileSync} = require('node:child_process');
+const path = require('node:path');
+const {sourceTree, graph, coreOwners, root} = require('./impact-graph');
+const {ALL_SUITES, normalizeSuites} = require('./ui-suites');
+const {PROFILES, SCENES} = require('./scope-policy');
+
+const impactVersion = 1;
+const domains = {
+  architecture: {minor:true, scenes:['tallyport','interior','dungeon']},
+  cartographyArt: {minor:true, scenes:['tallyport']},
+  landscapeArt: {minor:true, scenes:['tallyport']},
+  landscape: {core:['world'], suites:['smoke','scenes','npc-appearance','living-world','world-buildings','cartography']},
+  worldViews: {core:['world'], suites:['smoke','scenes','living-world','world-buildings','venues','cartography']},
+  audio: {core:['audio'], suites:['smoke','scenes','sound','music']},
+  effects: {core:['effects'], suites:['smoke','scenes','sound','battle-risk']},
+  cards: {core:['cards'], suites:['smoke','scenes','playability','venues','settlements']},
+  capitalTournament: {core:['cards'], suites:['playability','venues','settlements','hosted-practice']},
+  sql: {core:['engine','world'], suites:['smoke','scenes','query-feedback','playability','battle-risk','battle-boundaries','first-day','hosted-practice']},
+  appearance: {core:['actors'], suites:['smoke','scenes','npc-appearance','worlds','arming','prologue','painted-release']},
+  fishingSchools: {core:['actors','world'], suites:['smoke','skill-system','reid-lessons','journeys','cartography','world-travel']},
+};
+const modules = {
+  artarchitecture:'architecture', artcartography:'cartographyArt', artlandscape:'landscapeArt',
+  landscape:'landscape', scene_landscape:'landscape', building_view:'worldViews', building_cache:'worldViews',
+  terrain_edges:'worldViews', service_places:'worldViews', scene_living:'worldViews',
+  audio:'audio', effects:'effects', poker:'cards', casino:'cards', capital_poker:'capitalTournament',
+  query_feedback:'sql', practice_answers:'sql', sqled:'sql', npc_appearance:'appearance', fishing_schools:'fishingSchools',
+};
+const assets = [
+  [/^game\/art\/architecture\/[^/]+\.(?:webp|png)$/i,'architecture'],
+  [/^game\/art\/cartography\/[^/]+\.(?:webp|png)$/i,'cartographyArt'],
+  [/^game\/art\/landscape\/[^/]+\.(?:webp|png)$/i,'landscapeArt'],
+  [/^game\/art\/(?:mu|fx)\/[^/]+\.(?:mp3|wav|ogg)$/i,'audio'],
+];
+const registeredFixtures = /^game\/test\/browser\/[\w.-]+\.js$/;
+// These helpers control boot, saved state or shared input across multiple domains.
+const highRiskFixture = /\/(?:flow|movement|intro-helper|creation-helper|progression-fixture|offline-flow|battle-release|dungeons|ui\.spec|live\.spec)\.js$/;
+const isGame = file => /^game\/(?:src|art|vendor)\//.test(file) || file === 'game/build.js';
+const unique = arr => [...new Set(arr)].sort();
+const allProfiles = () => PROFILES.slice();
+let workingGraph;
+const defaultGraph = () => workingGraph ||= graph(sourceTree());
+
+function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceReason, release, live} = {}) {
+  files = unique([...files,...changes.map(change=>change.file)]);
+  release ??= files.some(isGame);
+  live ??= release;
+  const systems = new Set(), reasons = new Set();
+  const coreGroups = new Set(), suites = new Set(), scenes = new Set();
+  let severity = 'minor', browser = false;
+  function major(reason) {
+    severity = 'major';
+    reasons.add(reason);
+  }
+  function domain(name) {
+    const policy = domains[name];
+    if (!policy) throw Error('Unmapped domain '+name);
+    systems.add(name);
+    browser = true;
+    if (!policy.minor && severity !== 'major') severity = 'moderate';
+    for (const group of ['assets','build','protocol',...policy.core || []]) coreGroups.add(group);
+    for (const suite of policy.suites || ['canary','scenes']) suites.add(suite);
+    if (policy.scenes) policy.scenes.forEach(scene=>scenes.add(scene));
+    else if (policy.suites?.includes('scenes')) SCENES.forEach(scene=>scenes.add(scene));
+  }
+  if (forceReason) major(forceReason);
+  for (const {file,status} of changes) {
+    if (!['A','M','?'].includes(status)) major('Removed, renamed, or uncertain path ('+status+'): '+file);
+  }
+  for (const file of files) {
+    if (/\.md$/i.test(file) && !isGame(file)) { systems.add('documentation'); continue; }
+    const asset = assets.find(([pattern])=>pattern.test(file));
+    if (asset) {
+      domain(asset[1]);
+      reasons.add('Decorative or audio asset: '+asset[1]);
+      continue;
+    }
+    const stem = path.posix.basename(file,'.js');
+    const source = file === 'game/src/'+stem+'.js' && Object.hasOwn(modules,stem);
+    const fixture = registeredFixtures.test(file);
+    if (source || (fixture && !highRiskFixture.test(file))) {
+      try {
+        const uses = dependencyGraph().impact(file);
+        for (const id of uses.modules) domain(modules[id]);
+        for (const group of uses.groups) coreGroups.add(group);
+        if (fixture) {
+          systems.add('browser-fixtures');
+          browser = true;
+          if (severity !== 'major') severity = 'moderate';
+          suites.add('smoke');
+          coreGroups.add('build');
+          coreGroups.add('protocol');
+          // The first-day module's long journeys live under their own registration.
+          if (stem==='first-day') suites.add('journeys');
+        }
+        for (const suite of uses.suites) suites.add(suite);
+        reasons.add(file+' → '+[...uses.modules,...uses.suites].join(', '));
+      } catch (err) { systems.add('unresolved-dependencies'); major(err.message); }
+      continue;
+    }
+    const group = coreOwners.get(file);
+    if (group && group !== 'protocol') {
+      coreGroups.add(group);
+      systems.add('core-tests');
+      reasons.add(file+' → '+group);
+      continue;
+    }
+    systems.add(fixture?'shared-browser':isGame(file)?'shared-game':'tooling-or-unmapped');
+    major('Shared or unclassified change: '+file);
+  }
+  if (severity === 'major') {
+    return {impactVersion, severity, systems:unique(systems), reasons:unique(reasons),
+      reason:unique(reasons).join(' | '), tier:'full', ui:true, core:true, release, live,
+      coreGroups:['all'], suites:ALL_SUITES.slice(), profiles:allProfiles(), scenes:SCENES.slice(), sceneProfiles:allProfiles(), files};
+  }
+  if (browser && !suites.has('smoke')) suites.add('canary');
+  const messages = unique(reasons);
+  if (!messages.length) messages.push(files.length?'Documentation only.':'No changed paths.');
+  return {impactVersion, severity, systems:unique(systems), reasons:messages, reason:messages.join(' | '),
+    tier:browser?'focused':'none', ui:browser, core:coreGroups.size>0, release, live,
+    coreGroups:coreGroups.size?unique(coreGroups):['protocol'], suites:suites.size?normalizeSuites([...suites]):[],
+    profiles:allProfiles(), scenes:[...scenes], sceneProfiles:allProfiles(), files};
+}
+
+function parseChanges(output) {
+  const parts = output.split('\0');
+  if (parts.pop() !== '' || parts.length%2) throw Error('Invalid Git name-status records.');
+  const changes = [];
+  for (let i=0;i<parts.length;i+=2) {
+    if (!/^[AMDTUXB]$/.test(parts[i]) || !parts[i+1]) throw Error('Invalid Git change status.');
+    changes.push({status:parts[i],file:parts[i+1]});
+  }
+  return changes;
+}
+function rangePlan(base,head,{cwd=root,full=false}={}) {
+  const git = (...args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  // Resolve only object IDs; never pass caller-controlled Git options or revision ranges.
+  if (![base,head].every(sha=>/^[a-f0-9]{7,40}$/.test(sha||''))) throw Error('Use two Git commit IDs for --base and --head.');
+  base = git('rev-parse','--verify',base+'^{commit}').trim();
+  head = git('rev-parse','--verify',head+'^{commit}').trim();
+  const changes = parseChanges(git('diff','--no-renames','--name-status','-z',base,head,'--'));
+  let exactGraph;
+  const plan = impactPlan({changes,dependencyGraph:()=>exactGraph ||= graph(sourceTree(head,cwd)),
+    forceReason:full?'Complete verification requested.':undefined,release:false,live:false});
+  return {...plan,base,candidate:head};
+}
+if (require.main === module) {
+  const args=process.argv.slice(2);
+  if (args[0]!=='--base'||args[2]!=='--head'||!(args.length===4 || (args.length===5 && args[4]==='--full')))
+    throw Error('Usage: node test/impact-plan.js --base <SHA> --head <SHA> [--full]');
+  console.log(JSON.stringify(rangePlan(args[1],args[3],{full:args.length===5}),null,2));
+}
+module.exports={impactVersion,impactPlan,rangePlan,parseChanges,isGame};

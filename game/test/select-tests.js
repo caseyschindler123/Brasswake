@@ -2,41 +2,12 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { assertDeploymentOrder, isSHA } = require('./deployment-baseline');
-const { ALL_SUITES, MODULES, normalizeSuites, validSelection } = require('./ui-suites');
+const { normalizeSuites, validSelection } = require('./ui-suites');
 const { encodeSelection } = require('./selection-transport');
-const { FILE: SESSION_FILE, CHROMIUM, loadSession, releaseSession } = require('./release-session');
-const { infrastructure, quickProfile } = require('./quick-profile');
+const { CHROMIUM, loadSession, releaseSession } = require('./release-session');
+const { impactPlan, parseChanges, isGame } = require('./impact-plan');
 const root = path.resolve(__dirname, '../..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-const protocol = new Set(['game/test/select-tests.js', 'game/test/ui-suites.js',
-  'game/test/verify.js', 'game/test/run-ui.js', 'game/test/release-gate.js',
-  'game/test/deployment-baseline.js', 'game/test/live.js', 'game/test/live-suites.js', 'game/test/workflow.test.js', 'game/test/protocol.test.js', 'game/playwright.config.js', 'game/test/browser/ui.spec.js', 'game/test/browser/live.spec.js',
-  'game/package.json', 'game/package-lock.json', SESSION_FILE, 'game/test/release-session.js', 'game/test/selection-transport.js']);
-const runner = new Set(['game/test/select-tests.js', 'game/test/ui-suites.js',
-  'game/test/verify.js', 'game/test/run-ui.js', 'game/test/live.js', 'game/test/live-suites.js', 'game/playwright.config.js', 'game/test/browser/ui.spec.js', 'game/test/browser/live.spec.js']);
-const sourceGroups = [
-  [/^game\/src\/(audio|music)\.js$|^game\/art\/(mu|fx)\//, ['music', 'sound', 'scenes']],
-  // ActorRig also supplies physical walking/running speeds: it stays full.
-  [/^game\/src\/npc_appearance\.js$/, ['npc-appearance', 'worlds', 'arming', 'prologue', 'scenes']],
-  [/^game\/src\/(building_view|building_cache|terrain_edges|service_places|scene_living)\.js$/,
-    ['living-world', 'world-buildings', 'venues', 'cartography', 'scenes']],
-  [/^game\/src\/(query_feedback|sqled)\.js$/, ['query-feedback', 'playability', 'battle-risk', 'battle-boundaries', 'scenes']],
-  [/^game\/src\/effects\.js$/, ['sound', 'battle-risk', 'scenes']],
-  [/^game\/src\/(poker|casino)\.js$/, ['playability', 'venues', 'scenes']],
-  // Presentation ecology never mutates collision, world state or gameplay RNG.
-  // Physical generation (scene_b/world), movement and saves still fall back to full.
-  [/^game\/src\/(landscape|scene_landscape|artlandscape)\.js$|^game\/art\/landscape\//,
-    ['npc-appearance', 'living-world', 'world-buildings', 'cartography', 'scenes']],
-  // Atlas rectangles/images affect presentation; physical blueprints, travel,
-  // progression and the save bridge deliberately remain outside these mappings.
-  [/^game\/src\/artarchitecture\.js$|^game\/art\/architecture\//,
-    ['living-world', 'world-buildings', 'venues', 'dungeons', 'scenes']],
-  [/^game\/src\/artcartography\.js$|^game\/art\/cartography\//,
-    ['cartography', 'world-buildings', 'scenes']],
-];
-const sharedFixtures = new Set(['flow', 'movement', 'intro-helper', 'offline-flow', 'dungeons', 'battle-release']);
-const isGame = f => /^game\/(src|art|vendor)\//.test(f) || f === 'game/build.js';
-const isDoc = f => /\.md$/i.test(f);
 function runtimePackages(lock) {
   return Object.fromEntries(Object.entries(lock.packages || {}).filter(([name, item]) => name && !item.dev)
     .sort(([a], [b]) => a.localeCompare(b)).map(([name, item]) => [name, {
@@ -46,61 +17,37 @@ function runtimePackages(lock) {
 function packagingScripts(manifest) {
   return Object.fromEntries(['build','prebuild','postbuild','preinstall','install','postinstall','prepare'].map(k=>[k,manifest.scripts?.[k]||null]));
 }
-function collectChanges(base, coverageBase, runGit = git) {
-  const files=[];
-  for(const at of new Set([base,coverageBase].filter(Boolean)))
-    files.push(...runGit('diff','--no-renames','--name-only','-z',at,'--').split('\0').filter(Boolean));
-  files.push(...runGit('ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean));
-  return [...new Set(files)];
+function collectDelta(base, runGit=git, head) {
+  const changes=parseChanges(runGit('diff','--no-renames','--name-status','-z',base,...(head?[head]:[]),'--'));
+  if (!head) {
+    for (const file of runGit('ls-files','--others','--exclude-standard','-z').split('\0').filter(Boolean))
+      changes.push({status:'?',file});
+  }
+  return changes;
 }
-function chooseLegacyUI({ files = [], runtimeChanged = false, packagingChanged = false, baselineAvailable = true,
-  releaseChanged, alreadyPublished = false, scope = 'auto', event = 'local', publish = false, ref = 'refs/heads/main' } = {}) {
-  if (!['auto', 'smoke', 'full'].includes(scope)) throw Error('Unknown verification scope: ' + scope);
-  if (publish && (event !== 'workflow_dispatch' || scope !== 'full' || ref !== 'refs/heads/main'))
-    throw Error('Manual publication requires explicit full verification on main.');
-  if (scope === 'smoke' && event !== 'workflow_dispatch') throw Error('Smoke-only scope is restricted to non-publishing manual validation.');
-  let release = releaseChanged ?? (files.some(isGame) || runtimeChanged || packagingChanged || !baselineAvailable);
-  if (event === 'schedule' || event === 'workflow_dispatch') release = publish;
-  const live = release || alreadyPublished;
-  const core = live || files.some(f => !isDoc(f) && !protocol.has(f) && !/^\.github\//.test(f));
-  const full = reason => ({ tier: 'full', ui: true, core: true, release, live, suites: ALL_SUITES.slice(), reason });
-  if (event === 'schedule' || scope === 'full') return full('Full verification requested; includes long playthroughs.');
-  if (scope === 'smoke') return { tier: 'focused', ui: true, core: false, release: false, live: false, suites: ['smoke'], reason: 'Non-publishing manual smoke validation.' };
-  if (!baselineAvailable) return full('No reliable comparison; conservatively verify the complete game.');
-  if (runtimeChanged || packagingChanged || files.includes('game/build.js')) return full('Runtime dependency or release packaging changed.');
-  const selected = new Set();
-  for (const file of files) {
-    if (runner.has(file)) {
-      selected.add('smoke');
-      if (file === 'game/test/browser/ui.spec.js' || file === 'game/playwright.config.js') selected.add('scenes');
-      continue;
-    }
-    if (isGame(file)) {
-      const group = sourceGroups.find(([pattern]) => pattern.test(file));
-      if (!group) return full('Shared core or unclassified game change: ' + file);
-      for (const suite of group[1]) selected.add(suite);
-    } else if (file.startsWith('game/test/browser/')) {
-      const name = path.posix.basename(file, '.js');
-      if (sharedFixtures.has(name) || !MODULES.includes(name)) return full('Shared or unclassified browser fixture changed: ' + file);
-      selected.add(name);
-      // Editing the file that owns the long cases must exercise those cases too.
-      if (name === 'first-day') selected.add('journeys');
-      if (name === 'battle-risk') selected.add('battle-boundaries');
-    }
-  }
-  if (selected.size) {
-    selected.add('smoke');
-    return { tier: 'focused', ui: true, core, release, live, suites: normalizeSuites([...selected]), reason: 'Smoke plus affected suites; unknown/shared changes always select full coverage.' };
-  }
-  return { tier: 'none', ui: false, core, release: false, live: false, suites: [], reason: 'No game/UI impact; validate affected automation without publication.' };
+function collectChanges(base,coverageBase,runGit=git) {
+  return [...new Set([...new Set([base,coverageBase].filter(Boolean))].flatMap(at=>collectDelta(at,runGit)).map(c=>c.file))];
 }
 function chooseUI(options={}) {
- const {scopePlan}=require('./scope-policy');
- const files=options.files||[];
- const {tooling}=require('./scope-policy');
- const legacy=chooseLegacyUI({...options,files:files.filter(f=>!tooling(f))});
- if(options.event==='schedule'||options.scope==='full'||options.baselineAvailable===false||options.runtimeChanged||options.packagingChanged)return scopePlan(legacy,files,{equivalent:()=>false});
- return scopePlan(legacy,files);
+  const {scope='auto',event='local',files=[],changes=[],baselineAvailable=true,
+    packagingChanged=false,runtimeChanged=false,publish=false,ref='refs/heads/main'}=options;
+  if (!['auto','smoke','full'].includes(scope)) throw Error('Unknown verification scope: '+scope);
+  if (publish && (event!=='workflow_dispatch'||scope!=='full'||ref!=='refs/heads/main'))
+    throw Error('Manual publication requires explicit full verification on main.');
+  if (scope==='smoke' && event!=='workflow_dispatch')
+    throw Error('Smoke-only scope is restricted to non-publishing manual validation.');
+  let release=options.releaseChanged??(files.some(isGame)||runtimeChanged||packagingChanged||!baselineAvailable);
+  if (event==='schedule'||event==='workflow_dispatch') release=publish;
+  const live=release||Boolean(options.alreadyPublished);
+  if (scope==='smoke') {
+    const reason='Non-publishing manual smoke validation.';
+    return {...impactPlan(),ui:true,tier:'focused',suites:['smoke'],reasons:[reason],reason};
+  }
+  let forceReason;
+  if (scope==='full'||event==='schedule') forceReason='Complete verification requested.';
+  else if (!baselineAvailable) forceReason='No reliable comparison; select complete verification.';
+  else if (runtimeChanged||packagingChanged) forceReason='Runtime dependency or release packaging changed.';
+  return impactPlan({files,changes,forceReason,live,release,dependencyGraph:options.dependencyGraph});
 }
 function selection({ forceFull = false, env = process.env, runGit = git, assertOrder = assertDeploymentOrder, now = Date.now() } = {}) {
   const event = env.GITHUB_EVENT_NAME || 'local';
@@ -126,29 +73,21 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
     if (!isSHA(base) || /^0+$/.test(base)) throw Error('Missing comparison SHA');
     runGit('cat-file', '-e', base + '^{commit}');
   } catch { base = undefined; baselineAvailable = false; }
-  let files = [], currentFiles = [], runtimeChanged = false, packagingChanged = false, releaseChanged;
+  let files = [], changes = [], runtimeChanged = false, packagingChanged = false, releaseChanged;
   try {
     if (!base && !coverageBase) throw Error('No comparison');
-    files = collectChanges(base, undefined, runGit);
-    currentFiles = files;
-    if(coverageBase){
-      const {FIXTURE_BASE}=require('./scope-policy');
-      const publishedDelta=collectChanges(coverageBase,undefined,runGit);
-      const historical=publishedDelta.filter(isGame);
-      currentFiles=[...new Set([...currentFiles,...publishedDelta])];
-      const fixtureDelta = mode === 'quick' ? [] : collectChanges(FIXTURE_BASE, undefined, runGit).filter(f => !isGame(f));
-      files = [...new Set(mode === 'quick' ? currentFiles : [...files, ...historical, ...fixtureDelta])];
-      releaseChanged=historical.length>0;
-    }
-    // CI validates this ancestor before setting it. A repair to hosted tests can
-    // arrive after the faulty game was published and its hosted checks failed.
+    const deltas=new Map();
+    const diff=at=>{
+      if (!deltas.has(at)) deltas.set(at,collectDelta(at,runGit,env.CI?'HEAD':undefined));
+      return deltas.get(at);
+    };
+    // Every range matters, even on a test-only repair. An earlier failed change
+    // is still part of the release until the verified live source contains it.
     const batchLive = env.BW_BATCH_LIVE_BASE;
-    if (batchLive) {
-      const batchDelta = collectChanges(batchLive, undefined, runGit);
-      files = [...new Set([...files, ...batchDelta])];
-      currentFiles = [...new Set([...currentFiles, ...batchDelta])];
-      releaseChanged ||= batchDelta.some(isGame);
-    }
+    for (const at of new Set([base,coverageBase,batchLive].filter(Boolean))) changes.push(...diff(at));
+    files=[...new Set(changes.map(c=>c.file))].sort();
+    if (coverageBase) releaseChanged=diff(coverageBase).some(c=>isGame(c.file));
+    if (batchLive) releaseChanged||=diff(batchLive).some(c=>isGame(c.file));
     const readAt = (at,file) => JSON.parse(runGit('show', at + ':' + file));
     const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
     for(const at of new Set([base,coverageBase,batchLive].filter(Boolean))) {
@@ -161,20 +100,19 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
     }
   } catch { baselineAvailable = false; releaseChanged = undefined; }
   const candidate = runGit('rev-parse','HEAD').trim();
-  if (mode === 'quick' && (currentFiles.some(infrastructure) || !baselineAvailable || runtimeChanged || packagingChanged))
-    scope = 'full';
   if (coverageBase && publishingEvent && releaseChanged !== false) assertOrder(coverageBase,candidate);
   const alreadyPublished = publishingEvent && coverageBase === candidate &&
     (files.some(isGame) || runtimeChanged || packagingChanged);
-  if (mode === 'quick' && scope === 'auto' && (releaseChanged || alreadyPublished)) {
-    return { tier: 'quick', mode, candidate, core: true, ui: true, release: Boolean(releaseChanged), live: true,
-      reason: 'Bounded gameplay checks against the verified live source and selected batch.',
-      ...quickProfile(files), base, coverageBase, files };
-  }
-  const normal = { ...options, scope, files, runtimeChanged, packagingChanged, baselineAvailable, releaseChanged, alreadyPublished };
+  let exactGraph;
+  const {graph,sourceTree}=require('./impact-graph');
+  const normal = { ...options, scope, files, changes, runtimeChanged, packagingChanged, baselineAvailable, releaseChanged, alreadyPublished,
+    dependencyGraph:env.CI ? ()=>exactGraph ||= graph(sourceTree('HEAD')) : undefined };
   const selected = chooseUI(normal);
+  if (mode === 'quick' && selected.tier === 'focused' && selected.live) {
+    return {...selected,tier:'quick',mode,candidate,base,coverageBase,files};
+  }
   const session = selected.release && !mode ? releaseSession({ ...options, ci:env.CI, coverageBase, candidate,
-    baselineAvailable, runtimeChanged, packagingChanged, files:currentFiles, now }) : undefined;
+    baselineAvailable, runtimeChanged, packagingChanged, files, now }) : undefined;
   if (session === null)
     return { ...chooseUI({...normal,scope:'full'}), reason:'Session release profile did not match verified scope; complete verification selected.', base, coverageBase, files };
   if (session) {
@@ -185,12 +123,13 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
       reason:profile.coreGroups.includes('all')
         ? 'Approved painted-character session: full core, focused Chromium and critical WebKit, with full hosted verification.'
         : 'Approved targeted hotfix session: affected core and browser suites, with full hosted verification.',
-      sessionProfile:session, base, coverageBase, files:[...new Set([...files,...currentFiles])] };
+      sessionProfile:session, base, coverageBase, files };
   }
   return { ...selected, base, coverageBase, files, ...(mode ? { mode, candidate } : {}) };
 }
 function browserShards(plan) {
-  return plan.tier === 'quick' ? [1] : [1, 2, 3, 4];
+  if (plan.tier === 'full' || plan.tier === 'session') return [1, 2, 3, 4];
+  return plan.severity === 'moderate' ? [1, 2] : [1];
 }
 function saveSelection(selected) {
   if (!validSelection(selected)) throw Error('Invalid verification selection.');
@@ -200,6 +139,7 @@ function saveSelection(selected) {
     const outputs = { ui: selected.ui, core: selected.core, release: selected.release, live: selected.live, coverage_base: selected.coverageBase || '',
       suites: JSON.stringify(selected.suites), scenes: JSON.stringify(selected.scenes), scene_profiles: JSON.stringify(selected.sceneProfiles),
       ui_session_profile: selected.sessionProfile?.id || '',
+      severity: selected.severity, profiles: JSON.stringify(selected.profiles),
       full: selected.tier === 'full',
       rollback: selected.mode === 'rollback',
       shards: JSON.stringify(browserShards(selected)),

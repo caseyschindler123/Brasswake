@@ -29,7 +29,7 @@ test('fixture extraction proves unchanged callbacks and helper bodies against ve
 
 test('cosmetic assets select changed captures and bounded core groups; mixed risk stays full',()=>{
   const plan=chooseUI({files:['game/art/architecture/region-2.webp']});assert.deepEqual(plan.coreGroups,['assets','build','protocol']);
-  assert.deepEqual(plan.suites,['canary','scenes']);assert.deepEqual(plan.sceneProfiles,['phone-chromium','desktop-chromium']);
+  assert.deepEqual(plan.suites,['canary','scenes']);assert.deepEqual(plan.sceneProfiles,PROFILES);
   assert.equal(validSelection(plan),true);
   for(const risky of ['game/src/style.css','game/src/world_progress.js','game/src/service-worker.js'])assert.equal(chooseUI({files:['game/art/architecture/region-2.webp',risky]}).tier,'full');
   const bad={...plan,coreGroups:['invented']};assert.equal(validSelection(bad),false);

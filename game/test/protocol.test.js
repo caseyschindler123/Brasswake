@@ -13,6 +13,8 @@ const { FILE: SESSION_FILE, loadSession, webkitGrep } = require('./release-sessi
 const { encodeSelection, decodeSelection, PREFIX, MAX_ENCODED_BYTES, MAX_DECODED_BYTES } = require('./selection-transport');
 const { timedPartition } = require('./browser-shard');
 
+const modified = files => files.map(file=>'M\0'+file+'\0').join('');
+
 for (const file of ['AGENTS.md', 'game/docs/05_CODING_WORKFLOW.md']) {
   test('tooling/docs do not publish or run game UI: ' + file, () => {
     const plan=chooseUI({files:[file]});assert.equal(plan.ui,false);assert.equal(plan.release,false);assert.equal(plan.core,false);
@@ -90,12 +92,12 @@ test('hosted selection always retains smoke, affected behavior and all risky/ful
   assert.deepEqual(liveSuites(plan(['game/art/landscape/region-1.webp'])),['smoke','offline']);
   assert.deepEqual(liveSuites(plan(['game/src/audio.js'])),['smoke','audio']);
   assert.deepEqual(liveSuites(plan(['game/art/fx/door.wav'])),['smoke','audio','offline']);
-  assert.deepEqual(liveSuites(plan(['game/src/query_feedback.js'])),['smoke','battle']);
+  assert.deepEqual(liveSuites(plan(['game/src/query_feedback.js'])),['smoke','battle','arrival']);
   assert.deepEqual(liveSuites(plan(['game/src/npc_appearance.js'])),['smoke','arrival']);
   for(const file of ['game/src/game.js','game/src/offline.js','game/build.js','game/src/movement.js','game/src/actor_rig.js','game/src/unknown.js'])
     assert.deepEqual(liveSuites(plan([file])),LIVE_SUITES);
   assert.deepEqual(liveSuites(chooseUI({event:'schedule'})),LIVE_SUITES);
-  assert.deepEqual(liveSuites(chooseUI({files:['game/src/audio.js']})),LIVE_SUITES,'missing changed-file evidence cannot omit offline checks');
+  assert.deepEqual(liveSuites({...chooseUI({files:['game/src/audio.js']}),files:undefined}),LIVE_SUITES,'missing changed-file evidence cannot omit offline checks');
   assert.deepEqual(suitesFromLiveEnvironment(undefined),LIVE_SUITES);
   for(const value of ['', '[]', 'null','{}','["smoke","unknown"]','["audio"]','["smoke","smoke"]'])
     assert.throws(()=>suitesFromLiveEnvironment(value));
@@ -117,9 +119,9 @@ test('suite repairs keep their tests; shared fixture repairs require full covera
     assert.equal(chooseUI({files:['game/test/browser/'+name+'.js']}).tier,'full');
   assert.ok(chooseUI({files:['game/test/browser/battle-risk.js']}).suites.includes('battle-boundaries'));
 });
-test('runner wiring executes smoke/scenes without publishing unchanged assets',()=>{
+test('runner wiring verifies the complete inventory without publishing unchanged assets',()=>{
   const plan=chooseUI({files:['game/test/select-tests.js','game/test/browser/ui.spec.js']});
-  assert.deepEqual(plan.suites,['canary','dev-mode']);assert.equal(plan.core,false);assert.equal(plan.release,false);
+  assert.deepEqual(plan.suites,ALL_SUITES);assert.equal(plan.core,true);assert.equal(plan.release,false);
 });
 test('pure test changes still run their core assertions',()=>{
   const plan=chooseUI({files:['game/test/progression.test.js']});assert.equal(plan.core,true);assert.equal(plan.ui,false);assert.equal(plan.release,false);
@@ -135,7 +137,7 @@ test('failed game rollout remains in coverage when the next push only fixes a te
   const files=collectChanges('failed-push','published-good',(...args)=>{
     calls.push(args);
     if(args[0]==='ls-files')return '';
-    return args.includes('published-good')?'game/src/character_worlds.js\0game/test/browser/worlds.js\0':'game/test/browser/worlds.js\0';
+    return modified(args.includes('published-good')?['game/src/character_worlds.js','game/test/browser/worlds.js']:['game/test/browser/worlds.js']);
   });
   const plan=chooseUI({files});assert.equal(plan.tier,'full');assert.equal(plan.release,true);
   assert.equal(calls.filter(a=>a[0]==='diff').length,2);
@@ -183,7 +185,7 @@ test('coverage unions failed pushes; publication uses only actual live differenc
       assertOrder:(a,b)=>{assert.notEqual(event,'pull_request','PRs do not attempt rollback checks');assert.equal(a,published);assert.equal(b,candidate);},
       runGit:(...args)=>{
         if(args[0]==='rev-parse')return candidate;
-        if(args[0]==='diff')return (batchLive && args.includes(batchLive)?batchFiles:args.includes(published)?liveFiles:pushFiles).join('\0')+'\0';
+        if(args[0]==='diff')return modified(batchLive && args.includes(batchLive)?batchFiles:args.includes(published)?liveFiles:pushFiles);
         if(args[0]==='show')return args[1]==='-s'?'':args[1].endsWith('package-lock.json')?currentLock:currentPackage;
         return '';
       }});
@@ -372,30 +374,28 @@ test('quick gameplay stays bounded while full validation and deployment infrastr
         if (command !== 'diff') return '';
         const at = args[3];
         comparisons.push(at);
-        return (at === repairBase ? batchFiles : [previous, live].includes(at) ? files
-          : ['game/test/browser/movement.js', 'game/test/browser/journeys.js']).join('\0');
+        return modified(at === repairBase ? batchFiles : [previous, live].includes(at) ? files
+          : ['game/test/browser/movement.js', 'game/test/browser/journeys.js']);
       },
     });
     return { ...result, comparisons };
   }
   const statuses = { scope: 'success', core: 'success', browser: 'success', expectedCommit: candidate };
-  for (const file of ['game/src/game.js', 'game/src/scene_b.js', 'game/src/scene_regional_interiors.js',
-    'game/src/scene_town_windows.js', 'game/src/furniture_renderer.js', 'game/art/furniture/table.webp',
-    'game/src/new_gameplay.js']) {
-    const selected = plan([file]);
-    assert.equal(selected.tier, 'quick', file);
-    assert.deepEqual(selected.suites, ['canary', 'scenes']);
-    assert.ok(selected.scenes.includes('interior'));
-    assert.deepEqual(selected.comparisons, [previous, published]);
-    assert.deepEqual(browserShards(selected), [1]);
-    assert.equal(releaseGate({ ...statuses, plan: selected }), true);
-    assert.equal(releaseGate({ ...statuses, plan: { ...selected, scenes: ['title'] } }), false);
-    assert.equal(releaseGate({ ...statuses, plan: { ...selected, coreGroups: ['assets', 'build'] } }), false);
+  for (const [file,severity,count] of [['game/art/architecture/region-1.webp','minor',1],['game/src/poker.js','moderate',2]]) {
+    const selected=plan([file]);
+    assert.equal(selected.tier,'quick',file);
+    assert.equal(selected.severity,severity);
+    assert.deepEqual(selected.comparisons,[previous,published]);
+    assert.equal(browserShards(selected).length,count);
+    assert.equal(releaseGate({...statuses,plan:selected}),true);
+    assert.equal(releaseGate({...statuses,plan:{...selected,scenes:['title']}}),false);
+    assert.equal(releaseGate({...statuses,plan:{...selected,coreGroups:['assets']}}),false);
   }
-  for (const file of ['game/src/game.js', 'game/src/scene_b.js', 'game/src/scene_regional_interiors.js', 'game/src/new_gameplay.js'])
-    assert.ok(plan([file]).coreGroups.includes('quick-saves'), file);
-  assert.ok(!plan(['game/src/scene_town_windows.js']).coreGroups.includes('quick-saves'));
-  assert.ok(plan(['game/test/browser/living-world.js'], { batchFiles: ['game/src/game.js'] }).coreGroups.includes('quick-saves'));
+  for (const file of ['game/src/game.js','game/src/scene_b.js','game/src/scene_regional_interiors.js','game/src/new_gameplay.js']) {
+    assert.equal(plan([file]).tier,'full',file);
+    assert.deepEqual(plan([file]).suites,ALL_SUITES);
+  }
+  assert.equal(plan(['game/test/browser/living-world.js'],{batchFiles:['game/src/game.js']}).tier,'full');
   assert.equal(plan(['game/src/game.js'], { live: candidate }).live, true);
   assert.equal(plan(['game/docs/plan.md']).live, false);
   for (const selected of [
@@ -509,7 +509,7 @@ test('painted session requires a matching active main push and retains full core
     runGit:(...args)=>{
       if(args[0]==='rev-parse')return candidate;
       if(args[0]==='cat-file' && noComparison)throw Error('missing comparison');
-      if(args[0]==='diff')return (args[4]===previous||args[4]===expectedBase?delta:[]).join('\0')+'\0';
+      if(args[0]==='diff')return modified(args[4]===previous||args[4]===expectedBase?delta:[]);
       if(args[0]==='show')return args[1]==='-s'?'':args[1].endsWith('package-lock.json')?lock:packageBefore;
       return '';
     },
@@ -560,7 +560,7 @@ test('facing hotfix session binds the exact baseline, window, changed paths and 
       BW_RELEASE_BASE:reference,BW_RELEASE_VERIFIED:'true'},
     runGit:(...args)=>{
       if(args[0]==='rev-parse')return candidate;
-      if(args[0]==='diff')return (args[4]===previous||args[4]===reference?delta:[]).join('\0')+'\0';
+      if(args[0]==='diff')return modified(args[4]===previous||args[4]===reference?delta:[]);
       if(args[0]==='show')return args[1].endsWith('package-lock.json')?lock:pkg;
       return '';
     },
@@ -590,7 +590,7 @@ test('intro hotfix binds baseline, expiry, paths, all profiles and every relevan
   const simulate=(delta=files,reference=base,now=Date.parse(record.startsAt)+1000)=>selection({
     now,assertOrder:(published,head)=>assert.deepEqual([published,head],[reference,candidate]),
     env:{CI:'true',GITHUB_EVENT_NAME:'push',GITHUB_REF:'refs/heads/main',BW_DIFF_BASE:previous,BW_RELEASE_BASE:reference,BW_RELEASE_VERIFIED:'true'},
-    runGit:(...args)=>{if(args[0]==='rev-parse')return candidate;if(args[0]==='diff')return(args[4]===previous||args[4]===reference?delta:[]).join('\0')+'\0';if(args[0]==='show')return args[1].endsWith('package-lock.json')?lock:pkg;return '';},
+    runGit:(...args)=>{if(args[0]==='rev-parse')return candidate;if(args[0]==='diff')return modified(args[4]===previous||args[4]===reference?delta:[]);if(args[0]==='show')return args[1].endsWith('package-lock.json')?lock:pkg;return '';},
   });
   const selected=simulate();
   assert.equal(selected.tier,'session');assert.equal(validSelection(selected),true);
@@ -706,6 +706,19 @@ test('workflow shards preserve every filtered case and allow empty shards',()=>{
     const discovered=[1,2,3,4].map(shard=>listSuites(suites,{project,shard:shard+'/4',sceneProfiles,workflowShard:true}));
     assert.deepEqual(discovered.flat().map(key).sort(),expected);
     assert.equal(discovered.some(shard=>shard.length===0),project!=='desktop-chromium');
+  }
+});
+
+test('two moderate-impact shards partition each profile exactly and retain the real player flow',()=>{
+  const {suites}=chooseUI({files:['game/src/poker.js']});
+  const complete=listSuites(suites);
+  const key=test=>JSON.stringify([test.project,test.file,test.title]);
+  for (const project of require('./scope-policy').PROFILES) {
+    const expected=complete.filter(test=>test.project===project).map(key).sort();
+    const actual=[1,2].flatMap(number=>listSuites(suites,{project,shard:number+'/2',workflowShard:true})).map(key).sort();
+    assert.deepEqual(actual,expected);
+    assert.equal(new Set(actual).size,actual.length);
+    assert.ok(actual.some(title=>title.includes('create, query, navigate, export, import, and reload')));
   }
 });
 

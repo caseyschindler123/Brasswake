@@ -18,14 +18,19 @@ function suitesFromEnvironment(value = process.env.BW_UI_SUITES) {
 function validSelection(plan) {
   if (!plan || !['none', 'focused', 'full', 'session', 'quick'].includes(plan.tier) ||
       ['ui', 'core', 'release', 'live'].some(k => typeof plan[k] !== 'boolean') || !Array.isArray(plan.suites)) return false;
+  if (plan.impactVersion !== undefined && (plan.impactVersion!==1 ||
+      !['minor','moderate','major'].includes(plan.severity) ||
+      !Array.isArray(plan.systems) || plan.systems.some(system=>typeof system!=='string') ||
+      !Array.isArray(plan.reasons) || !plan.reasons.length || plan.reasons.some(reason=>typeof reason!=='string') ||
+      (plan.tier!=='session' && ((plan.severity==='major') !== (plan.tier==='full'))))) return false;
   const {PROFILES,SCENES}=require('./scope-policy');
   if (plan.tier === 'quick') {
-    const { infrastructure, quickProfile } = require('./quick-profile');
     if (plan.mode !== 'quick' || !plan.live || !plan.ui || !plan.core || plan.sessionProfile != null ||
-        !Array.isArray(plan.files) || !plan.files.length ||
-        plan.files.some(file => typeof file !== 'string' || infrastructure(file))) return false;
-    return Object.entries(quickProfile(plan.files)).every(([key, value]) =>
-      JSON.stringify(plan[key]) === JSON.stringify(value));
+        !Array.isArray(plan.files) || !plan.files.length || plan.files.some(file=>typeof file !== 'string')) return false;
+    const expected = require('./impact-plan').impactPlan({files:plan.files,release:plan.release,live:true});
+    if (expected.tier !== 'focused') return false;
+    return ['impactVersion','severity','systems','coreGroups','suites','scenes','profiles','sceneProfiles'].every(key=>
+      JSON.stringify(plan[key]) === JSON.stringify(expected[key]));
   }
   const groups=['all','protocol','assets','build','audio','engine','actors','world','cards','effects','packaging'];
   if(!Array.isArray(plan.coreGroups)||!plan.coreGroups.length||new Set(plan.coreGroups).size!==plan.coreGroups.length||plan.coreGroups.some(g=>!groups.includes(g))||
