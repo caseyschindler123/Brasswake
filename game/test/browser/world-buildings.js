@@ -1437,35 +1437,49 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
             }
           }
           Math.random=()=>.5;performance.now=()=>now;
-          // viewSettled covers the transition. Visible terrain still fills in
-          // one chunk per draw. Compare fascia only after the cache stops changing.
-          let terrainReady=false;
+          const pixels=()=>ctx.getImageData(0,0,canvas.width,canvas.height).data;
+          const delta=(before,after,i)=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
+          const sampleOrigin=()=>[canvas.width,canvas.height,Scene.debug().zoom,...Scene.projectGround(...at)].join(',');
+          let origin,probes,previous,before;
+          // A settled camera and unchanged terrain cache do not rule out a transient effect.
+          // Establish the baseline from two untouched frames with identical sampled pixels.
           for(let pass=0;pass<=70;pass++){
             const cached=new Map(world.chunks);
             draw();
-            if(cached.size===world.chunks.size&&[...cached].every(([key,chunk])=>world.chunks.get(key)===chunk)){
-              terrainReady=true;
+            if(cached.size!==world.chunks.size||[...cached].some(([key,chunk])=>world.chunks.get(key)!==chunk)){
+              previous=null;
+              continue;
+            }
+            const projected=sampleOrigin();
+            if(projected!==origin){
+              origin=projected;
+              previous=null;
+              ground.length=water.length=0;
+              const ratio=canvas.width/canvas.getBoundingClientRect().width;
+              for(let y=at[1]-4;y<=at[1]+5;y++)for(let x=at[0]-4;x<=at[0]+5;x++){
+                const samples=world.t[y*world.w+x]===4?water:ground;
+                for(const u of [.18,.32,.50,.68,.82])for(const v of [.18,.32,.50,.68,.82]){
+                  const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
+                  if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)samples.push((py*canvas.width+px)*4);
+                }
+              }
+              probes=[...ground,...water];
+            }
+            const painted=pixels();
+            if(previous&&probes.every(i=>delta(previous,painted,i)===0)){
+              before=painted;
               break;
             }
+            previous=painted;
           }
-          if(!terrainReady)throw Error('Terrain did not finish painting at '+at);
-          const ratio=canvas.width/canvas.getBoundingClientRect().width;
-          for(let y=at[1]-4;y<=at[1]+5;y++)for(let x=at[0]-4;x<=at[0]+5;x++){
-            const t=world.t[y*world.w+x],probes=t===4?water:ground;
-            for(const u of [.18,.32,.50,.68,.82])for(const v of [.18,.32,.50,.68,.82]){
-              const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
-              if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)probes.push((py*canvas.width+px)*4);
-            }
-          }
-          const pixels=()=>ctx.getImageData(0,0,canvas.width,canvas.height).data;
-          const before=pixels(),probes=[...ground,...water];
-          const delta=(after,i)=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
-          const checkUntouched=()=>{
+          if(!before)throw Error('Untouched paint did not settle at '+at+' zoom '+Scene.debug().zoom);
+          const checkUntouched=phase=>{
             draw();
             const untouched=pixels();
-            if(probes.some(i=>delta(untouched,i)!==0))throw Error('Untouched paint changed at '+at+' zoom '+Scene.debug().zoom);
+            if(sampleOrigin()!==origin||probes.some(i=>delta(before,untouched,i)!==0))
+              throw Error('Untouched paint changed '+phase+' at '+at+' zoom '+Scene.debug().zoom);
           };
-          checkUntouched();
+          checkUntouched('before suppressing either face');
           for(const side of ['east','south']){
             let skipped=0;
             ctx.drawImage=function(img,...args){
@@ -1477,8 +1491,8 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
             draw();
             const after=pixels();
             ctx.drawImage=drawImage;
-            checkUntouched();
-            const changed=i=>delta(after,i)>24;
+            checkUntouched('after suppressing the '+side+' face');
+            const changed=i=>delta(before,after,i)>24;
             counts.push({at,junction,side,checked:ground.length,skipped,overlaps:ground.filter(changed).length,water:water.filter(changed).length});
           }
         }finally{
