@@ -34,7 +34,13 @@ let gitTransport;
 function operatorGitOptions() {
   return gitTransport ? { env: { ...process.env, ...gitTransport } } : {};
 }
-const git = (...args) => command('git', args, gitTransportCommands.has(args[0]) ? operatorGitOptions() : {});
+const git = (...args) => {
+  const transport = gitTransportCommands.has(args[0]);
+  // A reviewed comparison ref includes both sources and the review digest.
+  // Use long paths for its Windows tracking ref without changing clone-wide configuration.
+  const argv = transport && process.platform === 'win32' ? ['-c','core.longpaths=true',...args] : args;
+  return command('git', argv, transport ? operatorGitOptions() : {});
+};
 function assert(condition, message) { if (!condition) throw Error(message); }
 
 function clearGitEnvironment() {
