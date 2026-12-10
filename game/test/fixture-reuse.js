@@ -266,9 +266,9 @@ function safeFile(name) {
   return typeof name === 'string' && /^(?:[\w.-]+\/)*[\w.-]+$/.test(name) &&
     !name.split('/').some(value=>value === '.' || value === '..');
 }
-function packageEvidence(evidence, selected) {
+function packageEvidence(evidence, selected, localComparison = false) {
   const { package:pack, run } = evidence;
-  const reference = artifact(pack.artifact,run,'verified-game-package');
+  const reference = localComparison ? null : artifact(pack.artifact,run,'verified-game-package');
   const receipt = readJSON(pack.receipt,'package receipt');
   const identity = receipt.package;
   assert(receipt.run === run.id && receipt.planSha256 === selected.digest && matches(hex,receipt.archiveSha256) &&
@@ -468,7 +468,80 @@ function noOpControl(negative, review, git, scope, next, pack) {
  * Every regular archive entry is scanned and hashed by the runner. No downloaded JS is evaluated.
  * The verifier checks content and cross-artifact bindings and emits no verified-candidate receipt.
  */
-function verifyFixtureReuse({ git, review, parent, successor, liveBaseline, negative }, { trustedHarness } = {}) {
+function comparisonCases(comparison, inventory, prior, scope, trustedHarness) {
+  const { run, results } = comparison;
+  assert(run?.harness === trustedHarness && run.source === scope.successor &&
+    matches(number,run.id) && matches(number,run.attempt) &&
+    text(run.ref) && run.ref.startsWith('refs/heads/codex/test-repair-compare/'),
+  'Comparison observations must bind the separately trusted harness and successor.');
+  sameIds(PROFILES,Object.keys(results || {}),'A fresh observation is required for each native profile.');
+  const observed = new Map();
+  for (const profile of PROFILES) {
+    const expected = inventory[profile].filter(item=>item.file === scope.file ||
+      prior.results.get(profile+'/'+item.id)?.status === 'failed');
+    assert(expected.some(item=>item.file === scope.file && item.title === scope.title),'The reviewed case is not in the owning suite.');
+    const result = readJSON(results[profile].receipt,'comparison CLI receipt');
+    const report = readJSON(results[profile].report,'comparison native report');
+    const { commit, htmlSha256 } = readJSON(comparison.package.receipt,'comparison package receipt').package;
+    assert(result.status === 'passed' && result.profile === profile && result.release?.commit === commit &&
+      result.release.htmlSha256 === htmlSha256,'The successor replay did not pass on the exact package.');
+    const cases = readCases(report,profile);
+    sameIds(expected.map(item=>item.id),result.selected?.map(item=>item.id),'Selected successor coverage differs from the required suite and failures.');
+    sameIds(expected.map(item=>item.id),cases.map(item=>item.id),'Executed successor coverage differs from the required suite and failures.');
+    const specs = report.suites.flatMap(function walk(suite) {
+      return [...(suite.specs || []), ...(suite.suites || []).flatMap(walk)];
+    });
+    assert(specs.every(spec=>spec.tests[0].results.length === 1 && spec.tests[0].results[0].retry === 0),
+      'A successor case was omitted or retried.');
+    for (const item of cases) {
+      const exact = expected.find(caseInfo=>caseInfo.id === item.id);
+      const status = exact.skipped ? 'skipped' : 'passed';
+      assert(exact.file === browserDir+item.file && exact.title === item.title &&
+        JSON.stringify(item.statuses) === JSON.stringify([status]), 'A successor case changed identity or expected disposition.');
+      observed.set(profile+'/'+item.id,{ ...exact, profile, status, origin:{
+        source:run.source,harness:run.harness,run:run.id,attempt:run.attempt,
+        receiptSha256:hash(results[profile].receipt),reportSha256:hash(results[profile].report),
+      } });
+    }
+  }
+  return { results:observed };
+}
+
+function verifyComparison({ git, review, parent, comparison, liveBaseline, negative }, trustedHarness) {
+  const scope = admitFixtureReuse({git,review});
+  const selected = selection(parent,scope.parent,liveBaseline,scope.suite,true);
+  const originalPack = packageEvidence(parent,selected);
+  const index = readJSON(comparison.selectionBytes,'comparison selection');
+  const { run } = comparison;
+  assert(comparison.parentSource === scope.parent && run.id !== parent.run.id &&
+    index.parent === scope.parent && index.successor === scope.successor && index.harness === trustedHarness &&
+    index.run === run.id && index.attempt === run.attempt && index.ref === run.ref &&
+    index.suite === scope.suite && index.baseline === liveBaseline,
+  'Comparison selection differs from the reviewed transition.');
+  // No successor API job IDs are synthesized during the active comparison.
+  const nextPack = packageEvidence(comparison,{ digest:hash(comparison.selectionBytes) },true);
+  assert(nextPack.archiveSha256 !== originalPack.archiveSha256,'An independently stamped successor archive is required.');
+  assert.deepEqual(nextPack.canonicalFiles,originalPack.canonicalFiles,'Production bytes differ outside the canonical commit stamp.');
+  const inventory = fullInventory(parent);
+  const candidate = fullInventory(comparison);
+  assert.deepEqual(candidate,inventory,'The full native inventory or approved skips changed.');
+  const prior = outcomes(parent,selected,originalPack,inventory,scope,true);
+  const next = comparisonCases(comparison,candidate,prior,scope,trustedHarness);
+  const originalFailures = [...prior.results.values()].filter(item=>item.status === 'failed');
+  assert(originalFailures.some(item=>item.file === scope.file && item.title === scope.title) &&
+    originalFailures.every(item=>next.results.get(item.profile+'/'+item.id)?.status === 'passed'),
+  'The reviewed original failure or another failed case remains unobserved.');
+  const control = noOpControl(negative,review,git,scope,next,nextPack);
+  return { schemaVersion:1, purpose:'reviewed-fixture-comparison', scope, control, originalFailures,
+    cases:[...prior.results].map(([key,item])=>next.results.get(key) || item) };
+}
+
+function verifyFixtureReuse({ git, review, parent, successor, comparison, liveBaseline, negative }, { trustedHarness } = {}) {
+  if (comparison) {
+    assert(!successor && matches(commitId,trustedHarness) && matches(commitId,liveBaseline),
+      'A comparison requires a separately trusted harness and verified published baseline.');
+    return verifyComparison({git,review,parent,comparison,liveBaseline,negative},trustedHarness);
+  }
   const scope = admitFixtureReuse({git,review});
   assert(matches(commitId,liveBaseline) && matches(commitId,trustedHarness),
     'An independently verified live baseline and trusted successor workflow SHA are required.');

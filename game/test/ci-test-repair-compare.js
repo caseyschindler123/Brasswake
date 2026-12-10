@@ -13,11 +13,12 @@ const { PROFILES } = require('./scope-policy');
 const approvedSkips = require('./browser-approved-skips.json');
 
 const repository = 'caseyschindler123/Brasswake';
-const prefix = 'refs/heads/codex/test-repair-compare/';
 const root = path.resolve(__dirname, '../..');
 const work = path.join(root, 'work/test-repair-comparison');
 const output = path.join(work, 'diagnostic');
-const reportKind = 'test-repair-diagnostic';
+const handoff = path.join(work, 'handoff');
+const payload = path.join(work, 'child-package');
+const { reportKind,parseRef,diagnosticSummary,publicationSummary } = require('./test-repair-projection');
 const positive = /^[1-9]\d*$/;
 const digest = /^[a-f0-9]{64}$/;
 const number = value => typeof value === 'string' && positive.test(value);
@@ -31,18 +32,12 @@ function write(file, object) {
   fs.writeFileSync(file, JSON.stringify(object, null, 2) + '\n');
 }
 
-function parseRef(ref) {
-  assert(typeof ref === 'string' && ref.startsWith(prefix), 'Use a test-repair comparison branch.');
-  const [run, attempt, parent, child, ...extra] = ref.slice(prefix.length).split('/');
-  assert(!extra.length && positive.test(run || '') && positive.test(attempt || '') &&
-    [parent, child].every(isSHA) && parent !== child, 'Expected exact parent run, attempt, parent SHA and child SHA.');
-  return { run, attempt, parent, child };
-}
-
 function validateRequest(request) {
   assert(request?.schema === 1 && number(request.run) && number(request.attempt) &&
     [request.parent, request.child, request.harness].every(value => typeof value === 'string' && isSHA(value)) &&
     new Set([request.harness, request.parent, request.child]).size === 3, 'Invalid exact comparison request.');
+  if (request.review) assert(isSHA(request.review.commit) && digest.test(request.review.sha256) &&
+    ![request.parent,request.child,request.harness].includes(request.review.commit),'Invalid independent review reference.');
   return request;
 }
 
@@ -70,20 +65,21 @@ function validateCheckouts(request, checkout = root) {
 
 // Optional semantic admission for the owner of a reviewed reuse study. The
 // collected observations remain diagnostic even when the syntax is admitted.
-function reviewedScope(request, review, checkout = root, admit) {
+function gitFacts(request, checkout = root) {
   const { file } = validateCheckouts(request, checkout);
   const beforeTree = sourceTree(request.parent,checkout);
   const afterTree = sourceTree(request.child,checkout);
   const mode = commit => git(checkout,'ls-tree',commit,'--',file).split(' ')[0];
+  return {
+    parent:request.parent, successor:request.child, parents:[request.parent], beforeTree, afterTree,
+    changes:[{path:file, status:'M', oldMode:mode(request.parent), newMode:mode(request.child),
+      before:beforeTree.code.get(file), after:afterTree.code.get(file)}],
+  };
+}
+
+function reviewedScope(request, review, checkout = root, admit) {
   const prove = admit || require('./fixture-reuse').admitFixtureReuse;
-  return prove({
-    git:{
-      parent:request.parent, successor:request.child, parents:[request.parent], beforeTree, afterTree,
-      changes:[{path:file, status:'M', oldMode:mode(request.parent), newMode:mode(request.child),
-        before:beforeTree.code.get(file), after:afterTree.code.get(file)}],
-    },
-    review,
-  });
+  return prove({git:gitFacts(request,checkout),review});
 }
 
 const gh = (...args) => JSON.parse(execFileSync('gh', ['api', ...args], { encoding:'utf8', maxBuffer:8*1024*1024 }));
@@ -91,6 +87,59 @@ const apiPath = request => 'repos/' + repository + '/actions/runs/' + request.ru
 const numbered = value => positive.test(String(value));
 const jobName = ({ project, shard }) => 'verify browser (' + project + ', ' + shard + ')';
 const matrix = () => selectedMatrix({ ui:true, tier:'full' });
+
+function reviewEvidence(request, checkout = root) {
+  const pinned = request.review;
+  const file = 'game/test/release-reviews/'+request.child+'.json';
+  const ref = 'refs/remotes/origin/codex/repair-review-input/'+request.child;
+  assert.equal(git(checkout,'show','-s','--format=%P',pinned.commit),request.harness,
+    'The review must descend directly from the pinned control revision.');
+  git(checkout,'merge-base','--is-ancestor',pinned.commit,ref);
+  const changed = git(checkout,'diff','--name-status','--no-renames',request.harness,pinned.commit,'--');
+  assert.equal(changed,'A\t'+file,'The independent review must add only the named review file.');
+  assert(git(checkout,'ls-tree',pinned.commit,'--',file).startsWith('100644 blob '),'Review must be an ordinary Git blob.');
+  const bytes = execFileSync('git',['show',pinned.commit+':'+file],{cwd:checkout,maxBuffer:128*1024});
+  assert.equal(hash(bytes),pinned.sha256,'Independent review digest differs.');
+  return { binding:{...pinned,base:request.harness,file}, bytes };
+}
+
+function readReview(request, file = path.join(work,'review','review.json')) {
+  const raw = fs.readFileSync(file);
+  assert(request.review && hash(raw) === request.review.sha256,'Independent review digest differs.');
+  const doc = JSON.parse(raw);
+  assert(doc.schema === 1 && doc.review?.parent === request.parent && doc.review.successor === request.child &&
+    number(doc.negativeRun?.id) && number(doc.negativeRun?.attempt), 'Review identifies a different transition or no-op run.');
+  return doc;
+}
+
+function collectNegative(doc) {
+  const { negative } = doc.review;
+  const { id, attempt } = doc.negativeRun;
+  const endpoint = 'repos/'+repository+'/actions/runs/'+id;
+  const run = gh(endpoint);
+  const ref = 'refs/heads/codex/check/'+negative.profile+'/'+negative.caseIds.join('/');
+  assert(run.repository?.full_name === repository && run.head_repository?.full_name === repository &&
+    String(run.id) === id && String(run.run_attempt) === attempt && run.head_sha === negative.source &&
+    'refs/heads/'+run.head_branch === ref && run.path === '.github/workflows/browser-check.yml' &&
+    run.status === 'completed' && run.conclusion === 'failure' && run.event === 'push',
+  'Expected the actual terminal exact no-op control run.');
+  const { jobs } = gh(endpoint+'/attempts/'+attempt+'/jobs?per_page=100');
+  const [job] = jobs;
+  assert(jobs.length === 1 && job.name === 'check' && String(job.run_id) === id &&
+    String(job.run_attempt) === attempt && job.head_sha === negative.source &&
+    job.status === 'completed' && job.conclusion === 'failure', 'No-op check job is stale or incomplete.');
+  const { artifacts } = gh(endpoint+'/artifacts?per_page=100');
+  const exact = artifacts.filter(item=>item.name === 'exact-browser-diagnostic' && !item.expired);
+  const [artifact] = exact;
+  assert(exact.length === 1 && numbered(artifact.id) && /^sha256:[a-f0-9]{64}$/.test(artifact.digest || '') &&
+    String(artifact.workflow_run?.id) === id && artifact.workflow_run?.head_sha === negative.source,
+  'No-op report does not belong to its official source run.');
+  const binding = { source:run.head_sha, harness:run.head_sha };
+  return { run:{id,attempt,latestAttempt:attempt, ...binding, repository, workflow:run.path,
+      event:run.event,status:run.status,conclusion:run.conclusion,ref},
+    job:{id:String(job.id),attempt,status:job.status,conclusion:job.conclusion},
+    artifact:{id:String(artifact.id),digest:artifact.digest.slice(7),name:artifact.name,run:id,attempt,...binding} };
+}
 
 function collectOfficial(request) {
   const endpoint = apiPath(request);
@@ -138,13 +187,19 @@ async function digestFile(file) {
   return hasher.digest('hex');
 }
 
-async function deterministicArchive(dist, executable = 'tar') {
+async function deterministicArchive(dist, executable = 'tar', retained) {
   const tar = spawn(executable,['--sort=name','--mtime=@0','--owner=0','--group=0','--numeric-owner',
     '--mode=a=rX','-cf','-','-C',dist,'.'], { stdio:['ignore','pipe','inherit'] });
   const exited = once(tar,'close');
   exited.catch(()=>{});
   const hasher = createHash('sha256');
-  for await (const chunk of tar.stdout) hasher.update(chunk);
+  const file = retained && await fs.promises.open(retained,'wx');
+  try {
+    for await (const chunk of tar.stdout) {
+      hasher.update(chunk);
+      if (file) await file.writeFile(chunk);
+    }
+  } finally { if (file) await file.close(); }
   const [status] = await exited;
   assert.equal(status,0,'Canonical game archive could not be hashed.');
   return hasher.digest('hex');
@@ -175,9 +230,10 @@ function readInventory(checkout, profile, plan, suites = plan.suites) {
 function browserEnvironment(plan, suites = plan.suites) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (/^(?:BW_|PLAYWRIGHT_JSON_|PW_TEST_|GH_TOKEN$|GITHUB_TOKEN$|NODE_OPTIONS$|NODE_PATH$)/i.test(key)) delete env[key];
+    if (/^(?:BW_|PLAYWRIGHT_JSON_|PW_TEST_|GITHUB_|ACTIONS_|NODE_OPTIONS$|NODE_PATH$)/i.test(key) ||
+        /(?:TOKEN|SECRET|PASSWORD|API_KEY)$/i.test(key)) delete env[key];
   }
-  return { ...env, BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(suites), BW_SCENES:JSON.stringify(plan.scenes),
+  return { ...env, CI:'true', BW_TEST_PORT:'8793', BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(suites), BW_SCENES:JSON.stringify(plan.scenes),
     BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles) };
 }
 
@@ -297,7 +353,7 @@ function makeReplayPlan(parent, child, failed, suites) {
 }
 
 async function prepare(request, official, original, leaf, locations,
-  { live = finalPublishedBase, archive = deterministicArchive } = {}) {
+  { live = finalPublishedBase, archive = deterministicArchive, childArchive } = {}) {
   assert.deepEqual(official.request, request, 'Official input identifies a different comparison.');
   const { plan, publishedBase } = original.selection;
   const baseline = await live(request.parent);
@@ -314,7 +370,8 @@ async function prepare(request, official, original, leaf, locations,
     'Fresh parent does not match the authenticated official package.');
   matchPackageBytes(sides.parent.package, sides.child.package);
   for (const role of ['parent','child']) {
-    sides[role].archiveSha256=await archive(path.join(locations[role],'game','dist'));
+    sides[role].archiveSha256=await archive(path.join(locations[role],'game','dist'),undefined,
+      role === 'child' ? childArchive : undefined);
     assert(digest.test(sides[role].archiveSha256),'Missing canonical archive digest.');
   }
   assert.equal(sides.parent.archiveSha256,original.packageReceipt.archiveSha256,
@@ -324,46 +381,43 @@ async function prepare(request, official, original, leaf, locations,
   return { request, leaf, baseline, official, plan, replay, sides, prior:original.reported };
 }
 
-function replaySide(role, prepared, locations, resultRoot) {
-  const game = path.join(locations[role], 'game');
-  const reports = {};
-  for (const profile of PROFILES) {
+function replayProfile(profile, prepared, checkout, directory) {
+    assert(PROFILES.includes(profile),'Expected an existing native profile.');
+    const game = path.join(checkout,'game');
     const cases = prepared.replay.selections[profile];
-    const directory = path.join(resultRoot, role, 'replay', profile);
     // Use full discovery when a prior failure belongs to another suite.
-    const scope = cases.every(test => prepared.sides[role].suite[profile].some(entry => entry.id === test.id))
-      ? prepared.replay.suites : prepared.plan.suites;
+    const wholeSuite = cases.length === prepared.sides.child.suite[profile].length &&
+      cases.every(test => prepared.sides.child.suite[profile].some(entry => entry.id === test.id));
+    const scope = wholeSuite ? prepared.replay.suites : prepared.plan.suites;
     const cli = path.join(game,'test/browser-check.js');
     const args = ['run','--profile',profile,...scope.flatMap(suite=>['--suite',suite]),
-      ...cases.flatMap(test=>['--id',test.id]),'--output',directory];
+      ...(!wholeSuite ? cases.flatMap(test=>['--id',test.id]) : []),'--output',directory];
     const result = spawnSync(process.execPath, [cli,...args], {
       cwd:game, env:browserEnvironment(prepared.plan,scope), stdio:'inherit',
     });
     const resultFile = path.join(directory,'result.json');
-    let report;
     try {
       if (result.error) throw result.error;
       const receipt = json(resultFile);
-      const { commit, htmlSha256 } = prepared.sides[role].package.identity;
+      const { commit, htmlSha256 } = prepared.sides.child.package.identity;
       assert.deepEqual(receipt.release, { commit, htmlSha256 }, 'Executed package identity differs.');
       assert.deepEqual(sortIds(receipt.selected), sortIds(cases), 'Replay selected different exact test IDs.');
       const projectCases = readCases(json(path.join(directory,'playwright.json')), profile);
       assert.deepEqual(sortIds(projectCases), sortIds(cases), 'Replay did not observe every required case.');
       assert(projectCases.every(test=>test.statuses.length === 1), 'Replay omitted an outcome or retried a case.');
       const outcome = projectCases.map(({id,statuses})=>({id,status:statuses[0]}));
-      const passed = outcome.every(test=>test.status === 'passed');
+      const authorized = new Set(cases.filter(test=>test.skipped).map(test=>test.id));
+      const observed = outcome.filter(test=>test.status === 'skipped').map(test=>test.id).sort();
+      assert.deepEqual(observed,[...authorized].sort(),'Native skips differ from the authorized profile cases.');
+      const passed = outcome.every(test=>test.status === (authorized.has(test.id) ? 'skipped' : 'passed'));
       assert.equal(result.status === 0, passed, 'Replay exit disagrees with recorded outcomes.');
       assert.equal(receipt.status, passed ? 'passed' : 'failed', 'Replay receipt disagrees with its native report.');
-      report = { status:passed ? 'passed' : 'failed', outcome,
-        result:path.relative(resultRoot,resultFile).split(path.sep).join('/'),
+      return { status:passed ? 'passed' : 'failed', outcome,
+        result:'child/replay/'+profile+'/result.json',
         resultSha256:hash(fs.readFileSync(resultFile)) };
     } catch(error) {
-      report = { status:'incomplete', detail:error.message };
+      return { status:'incomplete', detail:error.message };
     }
-    reports[profile] = report;
-    write(path.join(resultRoot,role,'replay-outcomes.json'), reports);
-  }
-  return reports;
 }
 
 
@@ -424,59 +478,6 @@ function compact(reports) {
 
 // Content projection for an independently authenticated caller. Neither this
 // function nor the diagnostic workflow grants verification or release authority.
-function publicationSummary(report, provenanceBytes) {
-  assert(report?.schema === 1 && report.purpose === reportKind && report.status === 'child-replay-passed' &&
-    report.admission === 'independent-reviewed-negative-required', 'Expected a completed diagnostic observation.');
-  assert(Buffer.isBuffer(provenanceBytes) && report.caseProvenance?.file === 'case-provenance.json' &&
-    report.caseProvenance.sha256 === hash(provenanceBytes), 'Case provenance bytes differ from the comparison.');
-  const branch = parseRef(report.comparisonRun?.ref);
-  assert(isSHA(report.harness) && isSHA(report.publishedBaseline) &&
-    number(report.comparisonRun.run) && number(report.comparisonRun.attempt) &&
-    report.comparisonRun.run !== branch.run && report.parentRun?.ref?.startsWith('refs/heads/codex/verify/') &&
-    !report.parentRun.ref.startsWith('refs/heads/codex/verify/probe/') &&
-    report.parentRun?.run === branch.run && report.parentRun.attempt === branch.attempt &&
-    report.parentSource === branch.parent && report.successorSource === branch.child, 'Comparison identities disagree.');
-  const { identity, archiveSha256 } = report.successorPackage;
-  const parent = report.byteComparison?.parentIdentity;
-  assert(identity?.commit === branch.child && parent?.commit === branch.parent &&
-    digest.test(archiveSha256) && digest.test(report.byteComparison?.parentArchiveSha256) &&
-    report.byteComparison?.equalOutsideReleaseCommit === true, 'Comparison has no exact byte-equivalence observation.');
-  const { commit:parentCommit, ...parentBytes } = parent;
-  const { commit:childCommit, ...childBytes } = identity;
-  assert.deepEqual(childBytes,parentBytes,'Compared package identities differ outside the revision stamp.');
-  const casesDocument = JSON.parse(provenanceBytes);
-  assert(casesDocument.schema === 1 && casesDocument.purpose === reportKind &&
-    Array.isArray(casesDocument.cases),'Invalid case provenance format.');
-  const counts = { parent:0, successor:0, unobserved:0 };
-  const recorded = new Map();
-  for (const item of casesDocument.cases) {
-    const key = item.profile + '/' + item.id;
-    assert(PROFILES.includes(item.profile) && /^[a-f0-9]{20}-[a-f0-9]{20}$/.test(item.id) &&
-      ['parent','successor'].includes(item.origin) && !recorded.has(key), 'Invalid or duplicate case provenance.');
-    const expectedRun = item.origin === 'parent' ? report.parentRun : report.comparisonRun;
-    assert(item.source === (item.origin === 'parent' ? parentCommit : childCommit) &&
-      item.run === expectedRun.run && item.attempt === expectedRun.attempt && item.ref === expectedRun.ref &&
-      (item.origin === 'parent' ? ['passed','skipped'].includes(item.outcome) : item.outcome === 'passed'),
-    'Mismatched or unresolved case provenance.');
-    counts[item.origin]++;
-    recorded.set(key,item);
-  }
-  assert(counts.parent > 0 && counts.successor > 0 && PROFILES.every(profile=>casesDocument.cases.some(item=>
-    item.profile === profile && item.origin === 'successor')), 'Incomplete diagnostic profile coverage.');
-  assert.deepEqual(counts,report.countsByOrigin,'Case origin counts disagree.');
-  assert.deepEqual(Object.keys(report.originalFailedCaseIds).sort(),[...PROFILES].sort());
-  const red = PROFILES.flatMap(profile=>report.originalFailedCaseIds[profile].map(id=>profile+'/'+id));
-  assert(red.length && new Set(red).size === red.length && red.every(key=>recorded.get(key)?.origin === 'successor'),
-    'An original failed case is absent from the successor observations.');
-  return {
-    schema:report.schema, purpose:report.purpose, status:report.status, admission:report.admission,
-    harness:report.harness, parentSource:parentCommit, successorSource:childCommit,
-    parentRun:report.parentRun, comparisonRun:report.comparisonRun, publishedBaseline:report.publishedBaseline,
-    successorPackage:report.successorPackage, byteComparison:report.byteComparison,
-    originalFailedCaseIds:report.originalFailedCaseIds, countsByOrigin:counts, caseProvenance:report.caseProvenance,
-  };
-}
-
 async function main([action, requestFile = path.join(work,'request.json'), reviewFile]) {
   if (action === 'ref') {
     const request = refRequest();
@@ -485,6 +486,7 @@ async function main([action, requestFile = path.join(work,'request.json'), revie
     emitOutput('parent',request.parent);
     emitOutput('child',request.child);
     emitOutput('parent_run',request.run);
+    emitOutput('has_review',Boolean(request.review));
     return;
   }
   const request = validateRequest(json(requestFile));
@@ -496,67 +498,148 @@ async function main([action, requestFile = path.join(work,'request.json'), revie
   }
   if (action === 'collect') {
     const official = collectOfficial(request);
+    if (request.review) {
+      const review = reviewEvidence(request);
+      official.review=review.binding;
+      fs.mkdirSync(path.join(work,'review'),{recursive:true});
+      fs.writeFileSync(path.join(work,'review','review.json'),review.bytes);
+    }
     write(path.join(work,'official-run.json'),official);
     write(path.join(output,'parent','official-run.json'),official);
     emitOutput('artifact_ids',Object.values(official.artifacts).map(item=>item.id).join(','));
     return;
   }
-  const leaf = validateCheckouts(request);
-  const locations = Object.fromEntries(['parent','child'].map(role => [role,exactSide(role,request[role])]));
-  const preparedFile = path.join(work,'prepared.json');
+  if (action === 'collect-negative') {
+    const control = collectNegative(readReview(request));
+    write(path.join(work,'negative-run.json'),control);
+    emitOutput('negative_run',control.run.id);
+    emitOutput('negative_artifact',control.artifact.id);
+    return;
+  }
   const run = studyRun();
+  const preparedFile = path.join(handoff,'prepared.json');
   if (action === 'prepare') {
+    const leaf = validateCheckouts(request);
+    const locations = Object.fromEntries(['parent','child'].map(role => [role,exactSide(role,request[role])]));
     const official = json(path.join(work,'official-run.json'));
     const original = await loadOfficial(official,path.join(work,'official'));
-    const prepared = await prepare(request,official,original,leaf,locations);
+    fs.mkdirSync(payload,{recursive:true});
+    const prepared = await prepare(request,official,original,leaf,locations,{childArchive:path.join(payload,'game.tar')});
+    const copy = (from,to) => {
+      fs.mkdirSync(path.dirname(to),{recursive:true});
+      fs.copyFileSync(from,to);
+    };
+    if (request.review) {
+      prepared.review = readReview(request).review;
+      reviewedScope(request,prepared.review);
+      copy(path.join(work,'review','review.json'),path.join(handoff,'review.json'));
+      for (const name of ['source.json','browser/result.json','browser/playwright.json'])
+        copy(path.join(work,'negative',name),path.join(handoff,'negative',name));
+      copy(path.join(work,'negative-run.json'),path.join(handoff,'negative-run.json'));
+    }
+    prepared.comparisonRun = run;
+    write(path.join(handoff,'request.json'),request);
     write(preparedFile,prepared);
     emitOutput('prepared_sha256',await digestFile(preparedFile));
-    write(path.join(output,'comparison.json'),{
+    emitOutput('archive_sha256',prepared.sides.child.archiveSha256);
+    for (const name of Object.keys(official.artifacts)) {
+      const file = name === 'bw-selection' ? 'selection.json' :
+        name === 'verified-game-package' ? 'package-receipt.json' : 'result.json';
+      copy(path.join(work,'official',name,file),path.join(handoff,'official',name,file));
+    }
+    write(path.join(handoff,'comparison.json'),{
       schema:1, purpose:reportKind, status:'incomplete', harness:request.harness,
       parentSource:request.parent, successorSource:request.child, parentRun:originalRun(prepared), comparisonRun:run,
       publishedBaseline:prepared.baseline, leaf, originalFailedCaseIds:prepared.replay.failed,
+      approvedSkipPolicySha256:hash(fs.readFileSync(require.resolve('./browser-approved-skips.json'))),
       successorPackage:{ archiveSha256:prepared.sides.child.archiveSha256, identity:prepared.sides.child.package.identity },
       byteComparison:{ equalOutsideReleaseCommit:true, parentArchiveSha256:prepared.sides.parent.archiveSha256,
         parentIdentity:prepared.sides.parent.package.identity, comparedFiles:prepared.sides.parent.package.files.length+1 },
-      parent:null, child:null, admission:'independent-reviewed-negative-required',
+      parent:{ evidence:'official-full-run', results:'parent/official-outcomes.json' },
+      child:null, admission:'independent-reviewed-negative-required',
     });
-    write(path.join(output,'parent','official-outcomes.json'),{
-      source:request.parent, official:prepared.official, shardReceipts:prepared.prior,
-    });
-    for (const role of ['parent','child']) write(path.join(output,role,'source.json'),{
-      source:request[role], package:prepared.sides[role].package.identity, archiveSha256:prepared.sides[role].archiveSha256,
-      inventory:prepared.sides[role].inventory, suite:prepared.sides[role].suite,
-    });
+    for (const role of ['parent','child'])
+      copy(path.join(locations[role],'game','dist','offline-manifest.json'),path.join(handoff,role+'-manifest.json'));
     return;
   }
-  assert.equal(action,'execute','Expected ref, collect, admit, prepare or execute.');
+  assert(['profile','finish'].includes(action),'Expected ref, collect, collect-negative, admit, prepare, profile or finish.');
   assert(digest.test(process.env.BW_COMPARE_PLAN_DIGEST || '') &&
     await digestFile(preparedFile) === process.env.BW_COMPARE_PLAN_DIGEST, 'Prepared comparison changed.');
   const prepared = json(preparedFile);
   assert.deepEqual(prepared.request,request);
-  assert.deepEqual(prepared.leaf,leaf);
-  const comparison = json(path.join(output,'comparison.json'));
+  assert.deepEqual(prepared.comparisonRun,run);
+  assert.equal(git(root,'rev-parse','HEAD'),request.harness,'Control source changed between jobs.');
+  if (action === 'profile') {
+    const profile = reviewFile;
+    const directory = path.join(work,'profile');
+    const checkout = exactSide('child',request.child);
+    assert.deepEqual(json(path.join(checkout,'game','dist','release.json')),
+      JSON.parse(prepared.sides.child.package.release),'The exact extracted child package stamp changed.');
+    const record = replayProfile(profile,prepared,checkout,directory);
+    write(path.join(directory,'summary.json'),{profile,run,request,preparedSha256:process.env.BW_COMPARE_PLAN_DIGEST,record});
+    if (record.status !== 'passed') process.exitCode=1;
+    return;
+  }
+  const comparison = json(path.join(handoff,'comparison.json'));
   assert.deepEqual(comparison.comparisonRun,run);
   assert.deepEqual([comparison.harness,comparison.parentSource,comparison.successorSource],
     [request.harness,request.parent,request.child]);
-  const observations = {};
-  for (const role of ['parent','child']) {
-    const current = packageSnapshot(locations[role],request[role]);
-    assert.deepEqual(current,prepared.sides[role].package,'Package changed since preparation: '+role);
-    observations[role]=replaySide(role,prepared,locations,output);
-    comparison[role]=compact(observations[role]);
-    write(path.join(output,'comparison.json'),comparison);
+  const children = {};
+  for (const profile of PROFILES) {
+    const directory = path.join(work,'profiles','brasswake-test-repair-child-'+profile+'-'+run.attempt);
+    try {
+      const results = json(path.join(directory,'summary.json'));
+      assert.deepEqual([results.profile,results.run,results.request,results.preparedSha256],
+        [profile,run,request,process.env.BW_COMPARE_PLAN_DIGEST], 'Child profile record is unrelated to the prepared plan.');
+      const { record } = results;
+      if (record.status !== 'incomplete') {
+        assert.equal(hash(fs.readFileSync(path.join(directory,'result.json'))),record.resultSha256,'Profile result was altered.');
+        const target = path.join(output,'child','replay',profile);
+        fs.mkdirSync(target,{recursive:true});
+        for (const file of ['result.json','playwright.json'])
+          fs.copyFileSync(path.join(directory,file),path.join(target,file));
+      }
+      children[profile]=record;
+    } catch(error) { children[profile]={status:'incomplete',detail:error.message}; }
   }
-  const parentRecords = Object.values(observations.parent);
-  const childRecords = Object.values(observations.child);
-  comparison.status = [...parentRecords,...childRecords].some(item=>item.status === 'incomplete')
+  comparison.child=compact(children);
+  const childRecords = Object.values(children);
+  comparison.status = childRecords.some(item=>item.status === 'incomplete')
     ? 'incomplete' : childRecords.every(item=>item.status === 'passed') ? 'child-replay-passed' : 'child-replay-failed';
-  const {countsByOrigin,cases} = provenance(prepared,observations.child,run);
+  write(path.join(output,'parent','official-outcomes.json'),{
+    source:request.parent, official:prepared.official, shardReceipts:prepared.prior,
+  });
+  for (const role of ['parent','child']) write(path.join(output,role,'source.json'),{
+    source:request[role], package:prepared.sides[role].package.identity, archiveSha256:prepared.sides[role].archiveSha256,
+    inventory:prepared.sides[role].inventory, suite:prepared.sides[role].suite,
+  });
+  const {countsByOrigin,cases} = provenance(prepared,children,run);
+
   const origins = path.join(output,'case-provenance.json');
   write(origins,{ schema:1, purpose:reportKind, cases });
   comparison.countsByOrigin=countsByOrigin;
   comparison.caseProvenance={ file:'case-provenance.json', sha256:await digestFile(origins) };
-  if (comparison.status === 'child-replay-passed') publicationSummary(comparison,fs.readFileSync(origins));
+  if (comparison.status === 'child-replay-passed') {
+    diagnosticSummary(comparison,fs.readFileSync(origins));
+    if (request.review) {
+      try {
+        const rawReview = fs.readFileSync(path.join(handoff,'review.json'));
+        assert.equal(hash(rawReview),request.review.sha256,'Pinned review bytes changed after preparation.');
+        const verified = verifiedTransition(prepared,run,output,cases);
+        comparison.semanticProof = { review:prepared.official.review, ...verified };
+        comparison.admission='reviewed-fixture-reuse-verified';
+        publicationSummary(comparison,fs.readFileSync(origins));
+        fs.mkdirSync(path.join(output,'semantic-controls'),{recursive:true});
+        fs.copyFileSync(path.join(handoff,'review.json'),path.join(output,'semantic-controls','review.json'));
+        fs.cpSync(path.join(handoff,'negative'),path.join(output,'semantic-controls','negative'),{recursive:true});
+      } catch(error) {
+        comparison.status='reviewed-comparison-rejected';
+        comparison.admission='independent-reviewed-negative-required';
+        delete comparison.semanticProof;
+        comparison.reviewError=error.message;
+      }
+    }
+  }
   write(path.join(output,'comparison.json'),comparison);
   console.log(JSON.stringify({ purpose:reportKind, status:comparison.status, run, request }));
   if (comparison.status !== 'child-replay-passed') process.exitCode = 1;
@@ -569,5 +652,72 @@ if (require.main === module) main(process.argv.slice(2)).catch(error => {
 module.exports = {
   parseRef, refRequest, validateRequest, validateCheckouts, collectOfficial, loadOfficial, reviewedScope,
   makeReplayPlan, matchPackageBytes, officialOutcomes, readInventory, prepare, packageSnapshot, provenance, publicationSummary,
-  deterministicArchive,
+  deterministicArchive, diagnosticSummary, collectNegative, readReview, verifiedTransition, browserEnvironment, reviewEvidence,
 };
+
+function verifiedTransition(prepared, run, resultRoot, provenanceRecords, {
+  checkout=root, proofDir=handoff, officialDir=path.join(proofDir,'official'), negativeDir=path.join(proofDir,'negative'),
+  negativeOrigin=json(path.join(proofDir,'negative-run.json')),
+} = {}) {
+  const { request, official, sides, leaf, review } = prepared;
+  const facts = gitFacts(request,checkout);
+  const parentRun = { id:request.run, attempt:request.attempt, latestAttempt:request.attempt, source:request.parent,
+    harness:request.parent, repository, workflow:official.workflow, event:'push', status:'completed', conclusion:'failure',
+    ref:originalRun(prepared).ref };
+  const bind = name => ({ ...official.artifacts[name], name, run:parentRun.id, attempt:parentRun.attempt,
+    source:parentRun.source,harness:parentRun.harness });
+  const job = (name, key) => ({
+    id:official.jobs[name].id, conclusion:official.jobs[name].status, status:'completed', attempt:parentRun.attempt,
+    ...(key ? { artifact:bind('bw-check-'+key), bytes:fs.readFileSync(path.join(officialDir,'bw-check-'+key,'result.json')) } : {}),
+  });
+  const packageFacts = (role, receipt) => {
+    const { package:kept, archiveSha256 } = sides[role];
+    const release = Buffer.from(kept.release);
+    return { receipt, archiveSha256, release,
+      manifest:fs.readFileSync(path.join(proofDir,role+'-manifest.json')),
+      files:[...kept.files.map(({url, ...data})=>({path:url,type:'file', ...data})),
+        {path:'release.json',type:'file',bytes:release.length,sha256:hash(release)}] };
+  };
+  const parent = {
+    run:parentRun,
+    scope:{ artifact:bind('bw-selection'), bytes:fs.readFileSync(path.join(officialDir,'bw-selection','selection.json')) },
+    package:{ ...packageFacts('parent',fs.readFileSync(path.join(officialDir,'verified-game-package','package-receipt.json'))),
+      artifact:bind('verified-game-package') },
+    jobs:{scope:job('scope'),package:job('package'),core:job('core','core'),
+      browser:matrix().map(row=>({ ...job(jobName(row),row.key),profile:row.project,shard:row.shard })) },
+    discovery:{source:request.parent,profiles:sides.parent.inventory},
+  };
+  const selectionBytes = Buffer.from(JSON.stringify({ parent:request.parent, successor:request.child, harness:request.harness,
+    suite:leaf.suite, baseline:prepared.baseline, ...run }));
+  const childReceipt = Buffer.from(JSON.stringify({ run:run.run, planSha256:hash(selectionBytes),
+    archiveSha256:sides.child.archiveSha256, package:sides.child.package.identity }));
+  const comparison = {
+    run:{ id:run.run, attempt:run.attempt, ref:run.ref, source:request.child, harness:request.harness },
+    selectionBytes, parentSource:request.parent, discovery:{ source:request.child, profiles:sides.child.inventory },
+    package:packageFacts('child',childReceipt),
+    results:Object.fromEntries(PROFILES.map(profile=>{
+      const dir = path.join(resultRoot,'child','replay',profile);
+      return [profile,{ receipt:fs.readFileSync(path.join(dir,'result.json')),
+        report:fs.readFileSync(path.join(dir,'playwright.json')) }];
+    })),
+  };
+  const negativeSource = review.negative.source;
+  const changes = git(checkout,'diff','--name-status','--no-renames',request.child,negativeSource,'--').split('\n');
+  assert.deepEqual(changes,['M\t'+leaf.file],'No-op control changes an unrelated path.');
+  const bytes = (revision,file) => execFileSync('git',['show',revision+':'+file],{cwd:checkout,encoding:'utf8'});
+  const mode = revision => git(checkout,'ls-tree',revision,'--',leaf.file).split(' ')[0];
+  const negative = { ...negativeOrigin, git:{
+    source:negativeSource, parents:git(checkout,'show','-s','--format=%P',negativeSource).split(' '),
+    changes:[{path:leaf.file,status:'M',oldMode:mode(request.child),newMode:mode(negativeSource),
+      before:bytes(request.child,leaf.file),after:bytes(negativeSource,leaf.file)}],
+  }, source:fs.readFileSync(path.join(negativeDir,'source.json')),
+  result:fs.readFileSync(path.join(negativeDir,'browser','result.json')),
+  report:fs.readFileSync(path.join(negativeDir,'browser','playwright.json')) };
+  assert(negative.run.id !== run.run && negative.run.id !== request.run,'No-op observation must have its own official run.');
+  const { verifyFixtureReuse } = require('./fixture-reuse');
+  const proof = verifyFixtureReuse({ git:facts,review,parent,comparison,liveBaseline:prepared.baseline,negative },
+    { trustedHarness:request.harness });
+  const paired = cases => cases.map(item=>[item.profile,item.id,item.outcome || item.status,item.source || item.origin.source].join('/')).sort();
+  assert.deepEqual(paired(provenanceRecords),paired(proof.cases),'Diagnostic provenance differs from the strict verifier.');
+  return { scope:proof.scope, control:proof.control, proofSha256:hash(JSON.stringify(proof)) };
+}

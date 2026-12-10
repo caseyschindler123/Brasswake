@@ -155,6 +155,42 @@ function replaceJSON(object,key,callback){
   object[key]=json(content);
 }
 
+test('comparison transport verifies one actual successor replay per profile and the trusted no-op',()=>{
+  const input=complete();
+  const { successor, liveBaseline } = input;
+  delete input.successor;
+  const run={id:successor.run.id,attempt:successor.run.attempt,source:childSha,harness:harnessSha,
+    ref:'refs/heads/codex/test-repair-compare/101/1/'+parentSha+'/'+childSha};
+  const selectionBytes=json({parent:parentSha,successor:childSha,harness:harnessSha, run:run.id,attempt:run.attempt,
+    ref:run.ref,suite:'live-combat',baseline:liveBaseline});
+  const kept=JSON.parse(successor.package.receipt);
+  kept.planSha256=digest(selectionBytes);
+  const resultFor=profile=>{
+    const cases=successor.discovery.profiles[profile].filter(item=>item.file===fixture);
+    return {
+      receipt:json({status:'passed', profile, release:{commit:childSha,htmlSha256:kept.package.htmlSha256},
+        selected:cases.map(item=>({id:item.id}))}),
+      report:json({errors:[],suites:[{file:'live-combat.js',specs:cases.map(item=>({
+        id:item.id,file:'live-combat.js',title:item.title,tests:[{projectName:profile,results:[
+          {retry:0,status:item.skipped?'skipped':'passed'},
+        ]}],
+      }))}]}),
+    };
+  };
+  input.comparison={parentSource:parentSha,run,selectionBytes,package:{...successor.package,receipt:json(kept)},
+    discovery:successor.discovery,results:Object.fromEntries(PROFILES.map(profile=>[profile,resultFor(profile)]))};
+  const verified=verifyFixtureReuse(input,{trustedHarness:harnessSha});
+  assert.equal(verified.purpose,'reviewed-fixture-comparison');
+  assert.equal(verified.control.source,noopSha);
+  assert.equal(verified.cases.filter(item=>item.origin.source===childSha).length,6);
+  const original=input.comparison.results['phone-webkit'].report;
+  replaceJSON(input.comparison.results['phone-webkit'],'report',report=>report.suites[0].specs[0].tests[0].results[0].retry++);
+  assert.throws(()=>verifyFixtureReuse(input,{trustedHarness:harnessSha}),/omitted or retried/);
+  input.comparison.results['phone-webkit'].report=original;
+  replaceJSON(input.negative,'report',report=>{report.suites[0].specs[0].tests[0].results[0].errors=[];});
+  assert.throws(()=>verifyFixtureReuse(input,{trustedHarness:harnessSha}),/reason other than the reviewed witness/);
+});
+
 test('admission limits changes to one reviewed case and verifies an exact pure helper closure',()=>{
   const input=admission();
   const proof=admitFixtureReuse(input);

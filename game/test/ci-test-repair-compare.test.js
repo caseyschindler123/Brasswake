@@ -11,7 +11,8 @@ const { selectedMatrix } = require('./ci-verify');
 const { PROFILES, SCENES } = require('./scope-policy');
 const { ALL_SUITES } = require('./ui-suites');
 const { parseRef, refRequest, validateCheckouts, makeReplayPlan, matchPackageBytes,
-  officialOutcomes, reviewedScope, publicationSummary } = require('./ci-test-repair-compare');
+  officialOutcomes, reviewedScope, publicationSummary, diagnosticSummary, reviewEvidence,
+  browserEnvironment } = require('./ci-test-repair-compare');
 
 const sha = char => char.repeat(40);
 const checksum = char => char.repeat(64);
@@ -27,6 +28,7 @@ test('comparison ref binds exact sources and the official parent attempt', () =>
   const env = { GITHUB_SHA:request.harness, GITHUB_REF:ref, GITHUB_EVENT_NAME:'push',
     GITHUB_REPOSITORY:'caseyschindler123/Brasswake' };
   assert.deepEqual(refRequest(env), request);
+  assert.deepEqual(parseRef(ref+'/review/'+sha('d')+'/'+checksum('a')).review,{commit:sha('d'),sha256:checksum('a')});
   for (const invalid of [ref+'/extra',ref.replace('/31/','/031/'), ref.replace('/1/','/0/'),
     ref.replace(request.child,request.parent), ref.replace(request.parent,'main'), ref.replace('/31/','/31%2fscope/'),
     ref.replace('refs/heads','refs/tags'),prefix+'31/1/abc/def'])
@@ -67,6 +69,17 @@ test('the control plane is separate from the eligible exact Git leaf', t => {
       before:'const outcome = 0;\n',after:'const outcome = 1;\n'}]);
     return 'observed';
   }),'observed');
+  const reviewPath='game/test/release-reviews/'+child+'.json';
+  const text='{"schema":1}\n';
+  add(reviewPath,text);
+  const reviewCommit=commit('Separate review data');
+  git('update-ref','refs/remotes/origin/codex/repair-review-input/'+child,reviewCommit);
+  const withReview={...checked,review:{commit:reviewCommit,sha256:digest(text)}};
+  assert.deepEqual(reviewEvidence(withReview,directory),{
+    binding:{...withReview.review,base:harness,file:reviewPath},bytes:Buffer.from(text),
+  });
+  assert.throws(()=>reviewEvidence({...withReview,review:{commit:reviewCommit,sha256:checksum('d')}},directory), /digest differs/);
+  git('checkout','--detach',harness);
   assert.throws(()=>validateCheckouts({...checked,parent:child},directory), /sole direct parent/);
   git('checkout','--detach',parent);
   add('game/test/fixture-reuse.js','module.exports = { altered:true };\n');
@@ -167,12 +180,13 @@ test('comparison projection binds exact provenance bytes and repaired former fai
     countsByOrigin:{parent:1,successor:3,unobserved:0},
     caseProvenance:{file:'case-provenance.json',sha256:digest(bytes)},
   };
-  assert.deepEqual(publicationSummary(report,bytes),report);
-  assert.throws(()=>publicationSummary(report,Buffer.concat([bytes,Buffer.from('\n')])),/bytes differ/);
-  assert.throws(()=>publicationSummary({...report,countsByOrigin:{parent:4}},bytes),/counts disagree/);
-  assert.throws(()=>publicationSummary({...report,originalFailedCaseIds:{...report.originalFailedCaseIds,
+  assert.deepEqual(diagnosticSummary(report,bytes),report);
+  assert.throws(()=>publicationSummary(report,bytes),/semantic no-op/);
+  assert.throws(()=>diagnosticSummary(report,Buffer.concat([bytes,Buffer.from('\n')])),/bytes differ/);
+  assert.throws(()=>diagnosticSummary({...report,countsByOrigin:{parent:4}},bytes),/counts disagree/);
+  assert.throws(()=>diagnosticSummary({...report,originalFailedCaseIds:{...report.originalFailedCaseIds,
     'phone-webkit':[caseId('original')]}},bytes),/absent from the successor/);
-  assert.throws(()=>publicationSummary({...report,status:'incomplete'},bytes),/completed diagnostic/);
+  assert.throws(()=>diagnosticSummary({...report,status:'incomplete'},bytes),/completed diagnostic/);
 });
 
 test('the workflow is a read-only diagnostic and gives credentials only to collection',()=>{
@@ -180,14 +194,35 @@ test('the workflow is a read-only diagnostic and gives credentials only to colle
   const workflow=yaml.parse(fs.readFileSync(file,'utf8'));
   assert.deepEqual(workflow.on,{push:{branches:['codex/test-repair-compare/**']}});
   assert.deepEqual(workflow.permissions,{contents:'read',actions:'read'});
-  const job=workflow.jobs.compare;
-  assert.equal(job['runs-on'],'ubuntu-24.04');
-  assert.equal(job.environment,undefined);
-  assert.equal(job.permissions,undefined);
-  for(const step of job.steps){
+  assert.deepEqual(workflow.jobs.profile.strategy.matrix.include.map(item=>item.profile).sort(),[...PROFILES].sort());
+  assert.equal(workflow.jobs.profile.strategy['fail-fast'],false);
+  for(const job of Object.values(workflow.jobs)) {
+    assert.equal(job['runs-on'],'ubuntu-24.04');
+    assert.equal(job.environment,undefined);
+    assert.equal(job.permissions,undefined);
+  }
+  for(const step of Object.values(workflow.jobs).flatMap(job=>job.steps)){
     if(step.uses?.startsWith('actions/checkout@'))assert.equal(step.with['persist-credentials'],false);
-    if(step.env?.GH_TOKEN)assert.equal(step.run,'node game/test/ci-test-repair-compare.js collect');
+    if(step.env?.GH_TOKEN)assert.match(step.run,/^node game\/test\/ci-test-repair-compare\.js collect(?:-negative)?$/);
     assert(!/deploy|publish|verified-candidate/.test(step.uses || step.with?.name || ''));
   }
-  assert(job.steps.some(step=>step.with?.name?.startsWith('brasswake-test-repair-diagnostic-')));
+  assert(workflow.jobs.finish.steps.some(step=>step.with?.name?.startsWith('brasswake-test-repair-diagnostic-')));
+});
+
+test('browser workers do not inherit control credentials or writable workflow channels',()=>{
+  const blocked=['GH_TOKEN','GITHUB_TOKEN','GITHUB_OUTPUT','GITHUB_ENV','GITHUB_STATE','GITHUB_PATH',
+    'GITHUB_STEP_SUMMARY','ACTIONS_RUNTIME_TOKEN','USER_API_KEY','NODE_OPTIONS'];
+  const prior=blocked.map(key=>process.env[key]);
+  try {
+    for(const key of blocked)process.env[key]='test-only-placeholder';
+    const env=browserEnvironment({suites:['live-combat'],scenes:SCENES,sceneProfiles:PROFILES});
+    assert(blocked.every(key=>env[key]===undefined));
+    assert.equal(env.BW_UI_WORKERS,'1');
+    assert.equal(env.BW_TEST_PORT,'8793');
+  } finally {
+    for(const [index,key] of blocked.entries()){
+      if(prior[index]===undefined)delete process.env[key];
+      else process.env[key]=prior[index];
+    }
+  }
 });
