@@ -71,6 +71,13 @@ function needsPackage(plan) {
   return plan.ui || plan.coreGroups.some(group => ['all','build','packaging'].includes(group));
 }
 
+async function finalPublishedBase(source, read = publishedSource, ancestor = isAncestor) {
+  const { commit } = await read();
+  assert(isSHA(commit) && (commit === source || ancestor(commit, source)),
+    'Final verification requires the live revision to be an ancestor of the candidate.');
+  return commit;
+}
+
 async function createSelection() {
   const context = workflowContext();
   const { source, ref } = context;
@@ -79,11 +86,7 @@ async function createSelection() {
   const rollback = trailer('Mode') === 'rollback';
   const requestedFull = process.env.BW_VERIFY_REQUEST === 'full' ||
     ref.startsWith('refs/heads/codex/verify/full/') || rollback;
-  let publishedBase = null;
-  if (!diagnostic) {
-    try { publishedBase = (await publishedSource()).commit; }
-    catch (error) { console.log('Hosted baseline unavailable: ' + error.message); }
-  }
+  const publishedBase = diagnostic ? null : await finalPublishedBase(source);
   let base = null;
   let previous = diagnostic ? process.env.BW_PUSH_BASE : publishedBase;
   try {
@@ -299,4 +302,4 @@ if (require.main === module) main(...process.argv.slice(2)).catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
-module.exports = { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext };
+module.exports = { finalPublishedBase, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext };

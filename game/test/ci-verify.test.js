@@ -8,7 +8,7 @@ const test = require('node:test');
 const yaml = require('yaml');
 const approvedSkips = require('./browser-approved-skips.json');
 const { executionReceipt, verifyExecution } = require('./browser-execution');
-const { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
+const { finalPublishedBase, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
 const { ALL_SUITES } = require('./ui-suites');
 const { PROFILES, SCENES } = require('./scope-policy');
 const { branchRequest, settings } = require('./ci-browser-diagnostic');
@@ -270,4 +270,13 @@ test('diagnostic checkout pins the actual head or one harness-only parent', t =>
   add('.github/workflows/browser-check.yml','on:\n  push:\n');
   add('game/src/game.js','Changed game\n');
   assert.throws(() => settings({...env,GITHUB_SHA:commit('Disallowed source change')},directory),/only the diagnostic harness/);
+});
+
+test('a final candidate checks the live revision before launching expensive jobs', async () => {
+  const live = 'b'.repeat(40);
+  const read = async () => ({ commit:live });
+  assert.equal(await finalPublishedBase(source, read, (base, next) => base === live && next === source), live);
+  assert.equal(await finalPublishedBase(live, read, () => false), live);
+  await assert.rejects(finalPublishedBase(source, read, () => false), /ancestor/);
+  await assert.rejects(finalPublishedBase(source, async () => { throw Error('Pages unavailable'); }), /Pages unavailable/);
 });

@@ -47,3 +47,5 @@ The read-only [exact-case workflow](../../../.github/workflows/browser-check.yml
 The workflow uploads `verified-game-package` as a root-level `game.tar` and `package-receipt.json`. Before extraction each consumer checks the archive digest. It then checks the source stamp, HTML, worker and full offline inventory. Package identity is the SHA-256 of the compact JSON identity object in the package receipt.
 
 The aggregate uploads `verified-candidate` for final runs or `diagnostic-verification` for PRs and probe branches. Both contain `verified-candidate.json` and the original hashed `selection.json`. Together they record the exact SHA, run/attempt, complete plan, observed published baseline, package artifact ID, package and archive hashes, and selected successful job IDs. Publication requires Casey's separate approval.
+
+A final run first verifies the live marker and bytes and checks ancestry. A failed live lookup or unrelated candidate stops in scope selection while its inexpensive job can be retried. A readable live revision with missing hosted acceptance evidence still requires full verification.
