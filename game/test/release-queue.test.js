@@ -118,6 +118,8 @@ test('Git init and configuration belong to scratch', t => {
   for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
     'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
     fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
+  for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js'])
+    if (fs.existsSync(path.join(__dirname, file))) fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
   git('config', '--local', 'alias.bw-release', queue.installedAlias(launcher));
   const planFile = path.join(dir, 'plan.json');
   const foreign = path.join(dir, 'foreign');
@@ -160,6 +162,12 @@ test('Git init and configuration belong to scratch', t => {
   git('config', '--local', 'alias.bw-release', queue.installedAlias(launcher));
   assert.deepEqual(fs.readFileSync(configFile), config, 'legacy alias evidence must not configure the clone');
   receipt(invoke('git', ['bw-release', 'evidence', planFile]));
+  const invalidRepair = invoke('git', ['bw-release', 'push', revision, '--repair-proof', '0', '1']);
+  assert.equal(invalidRepair.status, 1);
+  assert.match(invalidRepair.stderr, /exact child SHA, comparison run ID and attempt/);
+  const unstagedRepair = invoke('git', ['bw-release', 'push', revision, '--repair-proof', '79', '1']);
+  assert.equal(unstagedRepair.status, 1);
+  assert.match(unstagedRepair.stderr, /Active candidate changed/);
   const inherited = {
     GIT_DIR: gitDir(linked), GIT_COMMON_DIR: common, GIT_WORK_TREE: linked, GIT_INDEX_FILE: siblingIndex,
     GIT_OBJECT_DIRECTORY: path.join(common, 'objects'), GIT_CONFIG_COUNT: '1',
@@ -495,6 +503,44 @@ test('a failed final ref is treated as full only when the exact retained selecti
   git('push', 'origin', ':refs/heads/' + reviewBranch(child));
   git('update-ref', 'refs/brasswake/active', stamp);
   assert.equal(push(() => selection, repair).reviewBranch, repairReviewBranch(child, '79', '1'));
+});
+
+test('final review reserves one admitted route before pushing and can retry that route', t => {
+  const { base, prior, commit, successor, readRuns, checkControl } = failedHeldReview(t);
+  const child = commit('game/test/browser/live-combat.js', repairCase('admitted repair'));
+  successor(child);
+  const full = { flag:'--full' }, repair = { flag:'--repair-proof', run:'79', attempt:'1' };
+  const fullRef = 'refs/heads/' + reviewBranch(child, true);
+  const repairRef = 'refs/heads/' + repairReviewBranch(child, '79', '1');
+  const proof = () => {
+    checkControl(child);
+    return { source:child, parent:prior.candidate, run:'79', attempt:'1', parentRun:'42', parentAttempt:'2' };
+  };
+  assert.throws(() => queue.push(child, 'final', repair, readRuns, () => {
+    throw Error('comparison unavailable');
+  }), /comparison unavailable/);
+  assert.equal(queue.getActive(child).review, undefined);
+  assert.throws(() => queue.push(child, 'final', repair, readRuns, () => {
+    const admitted = proof();
+    assert.equal(queue.push(child, 'final', full).started, true);
+    return admitted;
+  }), /reserve the review route/);
+  assert.equal(git('ls-remote', 'origin', repairRef), '');
+  assert.equal(git('ls-remote', 'origin', fullRef).split(/\s/)[0], child);
+  assert.equal(queue.getActive(child).review.final, reviewBranch(child, true));
+
+  // Model a dropped push after reservation and ensure retry uses the recorded lane.
+  git('push', 'origin', ':' + fullRef);
+  const missingRemote = path.join(process.cwd(), 'unavailable-push.git');
+  git('config', '--local', 'remote.origin.pushurl', missingRemote);
+  assert.throws(() => queue.push(child, 'final', full), /unavailable-push/);
+  assert.equal(queue.getActive(child).review.final, reviewBranch(child, true));
+  assert.equal(git('ls-remote', 'origin', fullRef), '');
+  assert.throws(() => queue.push(child, 'final', repair, readRuns, proof), /recorded final review differs/);
+  git('config', '--local', '--unset', 'remote.origin.pushurl');
+  assert.equal(queue.push(child).started, true);
+  assert.equal(queue.push(child, 'final', full).started, false);
+  assert.equal(git('rev-parse', 'origin/main'), base);
 });
 
 test('rollback preserves save source provenance and refuses a changed reader', t => {

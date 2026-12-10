@@ -465,9 +465,15 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
       }
     }
   }
+  // Reserve the route only after preflight. Different review refs could both
+  // trigger Actions if the active batch were updated after the push.
+  if (!recorded) {
+    try { updateBatch(batch, { review: { final: branch, seal: evidence.seal } }); }
+    catch (error) {
+      throw Error('Could not reserve the review route. Inspect the active batch and retry its recorded route.', { cause: error });
+    }
+  }
   if (!existing) git('push', 'origin', sha + ':' + ref);
-  if (batch.review?.final !== branch)
-    updateBatch(batch, { review: { final: branch, seal: evidence.seal } });
   return { candidate: sha, reviewBranch: branch, phase, started: !existing, published: false };
 }
 function compareSupplementInputs(sha, replacement, supplements) {
