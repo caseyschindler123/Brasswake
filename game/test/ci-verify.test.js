@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -8,6 +9,7 @@ const yaml = require('yaml');
 const { needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
 const { ALL_SUITES } = require('./ui-suites');
 const { PROFILES, SCENES } = require('./scope-policy');
+const { branchRequest, settings } = require('./ci-browser-diagnostic');
 
 const source = 'a'.repeat(40);
 const digest = ch => ch.repeat(64);
@@ -127,4 +129,59 @@ test('package verification rejects stale source, altered offline bytes, and extr
   fs.mkdirSync(path.join(directory, '__dev'));
   put('__dev/commands.js', 'fixture');
   assert.throws(() => verifyPackage(directory, source), /Unexpected package entry/);
+});
+
+const caseId = '6cacfa4b79c1be8f210f-0b289ef9b1712b555bdd';
+const browserRef = 'refs/heads/codex/check/';
+
+test('diagnostic refs decode only bounded exact IDs and have no publication path', () => {
+  const second = '0'.repeat(20) + '-' + '2'.repeat(20);
+  const valid = branchRequest(browserRef + 'phone-webkit/' + caseId + '/' + second);
+  assert.deepEqual(valid, {parent:false,profile:'phone-webkit',ids:[caseId,second],browser:'webkit'});
+  assert.equal(branchRequest(browserRef + 'parent/desktop-chromium/' + caseId).parent, true);
+  for (const ref of [browserRef+'webkit/'+caseId, browserRef+'phone-webkit', browserRef+'phone-webkit/--grep',
+    browserRef+'phone-webkit/'+caseId+'/'+caseId, browserRef+'phone-webkit/%24%28cmd%29',
+    browserRef+'phone-webkit/'+Array.from({length:7},(_,i)=>digest(String(i)).slice(0,20)+'-'+second.slice(21)).join('/'),
+    'refs/heads/codex/verify/phone-webkit/'+caseId, 'refs/pull/4/merge'])
+    assert.throws(() => branchRequest(ref));
+  const workflow = yaml.parse(fs.readFileSync(path.resolve(__dirname,'../../.github/workflows/browser-check.yml'),'utf8'));
+  assert.deepEqual(workflow.on, {push:{branches:['codex/check/**']}});
+  assert.deepEqual(workflow.permissions,{contents:'read'});
+  const job = workflow.jobs.check;
+  assert.equal(job.environment, undefined);
+  assert.equal(job.permissions, undefined);
+  assert.equal(job['runs-on'], 'ubuntu-24.04');
+  assert.equal(job.steps.filter(step => step.uses?.includes('actions/checkout@')).length,2);
+  assert(job.steps.filter(step => step.uses?.includes('actions/checkout@')).every(step => step.with['persist-credentials'] === false));
+  assert.equal(job.steps.find(step => step.name === 'Run exact case selection')['continue-on-error'], undefined);
+  assert(!job.steps.some(step => /(?:pages|verified-candidate|verified-game-package)/.test(step.uses || step.with?.name || '')));
+});
+
+test('diagnostic checkout pins the actual head or one harness-only parent', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-diagnostic-git-'));
+  t.after(() => fs.rmSync(directory,{recursive:true,force:true}));
+  const git = (...args) => execFileSync('git',args,{cwd:directory,encoding:'utf8'}).trim();
+  const add = (name, content) => {
+    fs.mkdirSync(path.dirname(path.join(directory,name)),{recursive:true});
+    fs.writeFileSync(path.join(directory,name),content);
+    git('add','--',name);
+  };
+  const commit = message => {
+    git('-c','user.name=CI test','-c','user.email=ci@example.invalid','commit','--quiet','-m',message);
+    return git('rev-parse','HEAD');
+  };
+  git('init','--quiet');
+  add('game/src/game.js','Original game\n');
+  const original = commit('Original');
+  add('.github/workflows/browser-check.yml','on: push\n');
+  add('game/test/browser-check.js','Diagnostic harness\n');
+  const harness = commit('Diagnostic harness');
+  const env = { GITHUB_EVENT_NAME:'push', GITHUB_SHA:harness, GITHUB_REF:browserRef+'parent/phone-webkit/'+caseId };
+  assert.equal(settings(env,directory).source,original);
+  assert.equal(settings({...env,GITHUB_REF:browserRef+'phone-webkit/'+caseId},directory).source,harness);
+  assert.throws(() => settings({...env,GITHUB_SHA:original},directory),/workflow SHA/);
+  assert.throws(() => settings({...env,GITHUB_EVENT_NAME:'workflow_dispatch'},directory),/require a branch push/);
+  add('.github/workflows/browser-check.yml','on:\n  push:\n');
+  add('game/src/game.js','Changed game\n');
+  assert.throws(() => settings({...env,GITHUB_SHA:commit('Disallowed source change')},directory),/only the diagnostic harness/);
 });

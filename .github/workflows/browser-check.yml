@@ -1,0 +1,66 @@
+name: Check exact Brasswake browser cases
+run-name: Exact browser diagnostic (${{ github.ref_name }})
+
+on:
+  push:
+    branches: ['codex/check/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'caseyschindler123/Brasswake' && startsWith(github.ref, 'refs/heads/codex/check/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/work/playwright-browsers
+      BW_TEST_PORT: '8793'
+    steps:
+      - name: Check out diagnostic harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Validate branch profile, case IDs and tested source
+        id: plan
+        run: node game/test/ci-browser-diagnostic.js plan
+      - name: Check out tested source separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.plan.outputs.source }}
+          path: tested
+          persist-credentials: false
+          sparse-checkout: |
+            game/art
+            game/src
+            game/test
+            game/vendor
+      - name: Build the exact tested source and bootstrap its locked browser
+        working-directory: tested/game
+        env:
+          GITHUB_SHA: ${{ steps.plan.outputs.source }}
+          BW_DIAGNOSTIC_ENGINE: ${{ steps.plan.outputs.browser }}
+        run: |
+          npm ci
+          node build.js
+          node node_modules/@playwright/test/cli.js install --with-deps "$BW_DIAGNOSTIC_ENGINE"
+      - name: Run exact case selection
+        run: node game/test/ci-browser-diagnostic.js run
+      - name: Retain exact source, outcomes and traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exact-browser-diagnostic
+          path: work/browser-diagnostic
+          overwrite: true
+          if-no-files-found: ignore
+          retention-days: 14

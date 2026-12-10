@@ -26,6 +26,14 @@ Use the root [Node lock](../../../.node-version) and run `npm ci` from `game`. C
 
 From `game` run `node test/impact-plan.js --base <base> --head <head> [--full]`, `npm run test:protocol` and `node test/browser-shard.js phone-webkit 1/2 --list` for impact, protocol and actual case discovery. Set `BW_UI_SUITES`, `BW_SCENES` and `BW_SCENE_PROFILES` from the selection. With `BW_DIST` set to a trusted matching package, the same browser runner serves that production package. A local diagnostic with older production bytes records both the harness and game SHAs and the original HTML, manifest and worker hashes. Its evidence is separate from the frozen release candidate. Fixture routes such as `/__dev` exist only on the localhost test process.
 
+## Hosted exact-case diagnosis
+
+Find a stable Playwright ID using `node game/test/browser-check.js list --profile phone-webkit`. On a candidate containing the diagnostic workflow and the Browser Check CLI, the release coordinator can push that same SHA to `codex/check/phone-webkit/<id>`. Append more IDs as separate ref segments to run up to six exact cases of the same profile. A different repair SHA can be checked on the same branch with a normal fast-forward push. This needs no change to the default branch.
+
+For a candidate that predates the diagnostic workflow, use one child commit adding only its workflow, runner, Browser Check CLI and Node pin. The branch `codex/check/parent/phone-webkit/<id>` tests the child’s single exact parent. The workflow builds the tested SHA with its own lockfile. The diagnostic wrapper's SHA and browser-runner source are recorded separately. A source or fixture edit belongs on the tested side of that parent boundary.
+
+The read-only [exact-case workflow](../../../.github/workflows/browser-check.yml) returns the real exit status and retains exact source, plan, outcome and failure traces in `exact-browser-diagnostic`. This workflow does not generate a verified-candidate receipt.
+
 ## Evidence for the approval gate
 
 The workflow uploads `verified-game-package` as a root-level `game.tar` and `package-receipt.json`. Before extraction each consumer checks the archive digest. It then checks the source stamp, HTML, worker and full offline inventory. Package identity is the SHA-256 of the compact JSON identity object in the package receipt.
