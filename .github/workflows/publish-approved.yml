@@ -179,4 +179,3 @@ jobs:
           BW_PACKAGE_SHA256: ${{ needs.prepare.outputs.manifest }}
           BW_WORKER_SHA256: ${{ needs.prepare.outputs.worker }}
         run: node test/release-verification.js record
-
