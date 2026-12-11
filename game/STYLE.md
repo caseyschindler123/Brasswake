@@ -1,6 +1,10 @@
 # Brasswake writing rules
 
-Last updated 2026-12-05. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
+Last updated 2026-12-11. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
+
+## Character conversations
+
+Use the shared conversation panel whenever a character speaks to the player. Show the speaker’s name and approved portrait when available. If a passage overflows, show a visible scroll cue that works with touch and keyboard. Keep every reply reachable on phone and desktop. Narration may use a story card. Show prices, task controls, combat choices and SQL results in the activity that owns them.
 
 ## Write a connected thought
 

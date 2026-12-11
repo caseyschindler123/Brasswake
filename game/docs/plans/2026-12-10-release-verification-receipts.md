@@ -1,6 +1,6 @@
 # Release verification receipts and preflight
 
-Status: implemented and locally verified. Source starts at `c04fedc671a775585520cd46a49d42ccada383ad`. Combined integration and the pending game publication remain open. Casey's publication hold is active.
+Implementation started at `c04fedc671a775585520cd46a49d42ccada383ad`. The combined evidence gate verified `d3018325`, and Casey approved the published archive. [Eightfold release record](../RELEASE_HISTORY.md#eightfold-first-play-and-release-verification)
 
 Free-text check summaries can currently create ready records and a candidate can proceed to the expensive release path without an execution record for its assembled source. This lane changes the local queue and review guidance. The selector and GitHub workflow have separate owners.
 

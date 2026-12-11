@@ -1,6 +1,6 @@
 # Branch verification runner
 
-**Status** Local implementation. Linux Actions verification and approval-bound publication remain with the release coordinator.
+The Linux runner verified the integrated release in 75m 29s and supplied the archive used for publication. [Eightfold release record](../RELEASE_HISTORY.md#eightfold-first-play-and-release-verification)
 
 ## Acceptance
 

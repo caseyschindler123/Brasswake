@@ -1,6 +1,6 @@
 # Targeted browser development and fixture readiness
 
-Base c04fedc671a775585520cd46a49d42ccada383ad. Locally verified and ready for the Coordinator's integration review.
+Base c04fedc671a775585520cd46a49d42ccada383ad. Integrated into `d3018325`. The exact-case runner reproduced a deliberate SQL failure and passed the same case after the expectation was restored. [Eightfold release record](../RELEASE_HISTORY.md#eightfold-first-play-and-release-verification)
 
 ## Milestones
 

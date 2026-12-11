@@ -1,6 +1,6 @@
 # Shared dialogue format
 
-Status on December 9, 2026 is under local verification from published source `7cebdabe64accabe1f149ac5724a3d71f2bfe5ba`.
+Shipped on `d3018325`. Public Chromium checked the approved portrait, speaker, scroll cue, touch replies and dismissal. [Eightfold release record](../RELEASE_HISTORY.md#eightfold-first-play-and-release-verification)
 
 ## Scope and checks
 
@@ -37,6 +37,6 @@ All sixteen regional job paths carry the same result structure in both branches.
 - Touch opened both the merchant and Examiner panels. Keyboard dismissal passed for the Examiner. Chromium captures were reviewed at 390×720, 844×390, and 1280×800 using emulated sizes. Examiner capture text is masked and the protected story has no captures.
 - The scope selector retains the full release gate because the shared runtime and CSS changed.
 
-## Draft wording for the verified release
+## Writing rule adopted for this release
 
 Use the same conversation format whenever a character speaks to the player. Show the speaker's name and their approved portrait when available. Keep passages readable and replies reachable with touch and keyboard at common phone and desktop sizes. Preserve the authored distinction between speech and narration. Keep prices, combat choices, task instructions and SQL results in the activity that owns them.

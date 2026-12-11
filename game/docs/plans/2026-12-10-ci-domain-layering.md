@@ -1,6 +1,6 @@
 # Game domains and layered verification
 
-This plan records the runtime and coverage audit at `c04fedc671a775585520cd46a49d42ccada383ad` and the first implementation in cartography. Release integration is pending. Check results belong to the exact tested candidate.
+This plan records the runtime and coverage audit at `c04fedc671a775585520cd46a49d42ccada383ad` and the first implementation in cartography. The extraction shipped in `d3018325` after full verification. [Eightfold release record](../RELEASE_HISTORY.md#eightfold-first-play-and-release-verification)
 
 This is a simple implementation slice within the broader overhaul. Directory display is read-only, and the existing map and saved-slot journeys give it a bounded acceptance check.
 

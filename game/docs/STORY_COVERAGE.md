@@ -4,6 +4,10 @@ Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing releas
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the [testing plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md). A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
+## Eightfold conversation presentation
+
+Named speech uses the shared conversation panel in the opening voyage, ordinary town contacts, shops, dojo training, quest replies and named story passages. The [renderer inventory](plans/2026-12-09-shared-dialogue-format.md) records these entry points and their local checks. Public verification and its device limits are recorded in the [verified release](RELEASE_HISTORY.md#eightfold-first-play-and-release-verification).
+
 ## Character entry and earlier intro corrections
 
 The December 5 diagonal world release changed the standard creation and entry flow. The name and class precede the appearance preview. Tamsin’s name question offers the already saved name as the reply. A legacy checkpoint awaiting a name still offers a text field. Entry coverage runs through new and returning characters, boat checkpoints and the guided first day. See [release evidence](RELEASE_HISTORY.md#diagonal-world-and-character-entry) for the cases and limits. The scoped changes leave the original editorial coverage below as a historical record.
