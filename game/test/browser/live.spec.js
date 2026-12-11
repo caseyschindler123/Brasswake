@@ -127,7 +127,6 @@ async function walkToDojo(page, info) {
   const roadY=streetY+Math.floor(streetWidth/2);
   const path=[[ax,ay+1],[Math.max(quayX,streetX),ay+1],[streetX,roadY],
     [door.out[0],roadY],door.out];
-  const name='Odalys Brine';
   async function reach(worldPoint){
     const target=onChart(worldPoint);
     let at=await townChartPosition(page);
@@ -141,24 +140,24 @@ async function walkToDojo(page, info) {
     expect(at,'Reach the registered Tallyport waypoint '+worldPoint.join(',')).toEqual(target);
   }
   for(const target of path)await reach(target);
-  // Aim between the two leaves. A chart marker reports a whole tile and can
-  // still sit at the west jamb when it first reaches the pupils' threshold.
-  await holdTownDirection(page,1,0,.55,null);
-  await reach([door.out[0]+1,door.out[1]]);
-  // The chart reports a whole tile. Check that the player crossed before
-  // searching inside, and realign from Quay Street if a jamb stopped the walk.
-  let entered=false;
-  for(const [attempt,leaf] of [1,0,1].entries()){
-    if(attempt){
-      await holdTownDirection(page,0,1,1.4);
-      await reach([door.out[0]+leaf,roadY]);
-      await reach([door.out[0]+leaf,door.out[1]]);
-    }
-    await holdTownDirection(page,0,-1,2.8,name);
-    entered=await page.evaluate(()=>Scene.inHall()===1);
-    if(entered)break;
-  }
-  expect(entered,'Cross the pupils’ entrance into the Harbour Training Hall').toBe(true);
+  // A whole chart tile can still put the player's feet against a jamb.
+  // Back onto the street and centre on the registered second leaf.
+  await dismissTravelTalk(page);
+  const entrance=await page.evaluate(streetOffset=>{
+    const {P,world}=Scene.debug();
+    const hall=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
+    const pupils=hall.plan.doors.find(d=>d.use==='Pupils');
+    const [outside,threshold,inside]=[pupils.outside,pupils,pupils.inside]
+      .map(point=>[hall.x+point.x+pupils.span-1,hall.y+point.y]);
+    const street=outside[1]+streetOffset;
+    return {approach:[[P.fx,street],[outside[0],street],outside],crossing:[threshold,inside]};
+  },roadY-door.out[1]);
+  await drivePath(page,entrance.approach,false);
+  await dismissTravelTalk(page);
+  // Odalys's greeting can interrupt the inward leg after the actual entry.
+  await drivePath(page,entrance.crossing,false);
+  expect(await page.evaluate(()=>Scene.inHall()===1),
+    'Cross the pupils’ entrance into the Harbour Training Hall').toBe(true);
 }
 
 async function meetDojoTeacher(page, name) {

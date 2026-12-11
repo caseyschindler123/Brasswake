@@ -118,7 +118,8 @@ async function playerFlow(page, info) {
   await page.locator('.sheet-x').click();
   await page.locator('#view [data-a="import"]').click();
   await page.locator('#savebox').fill(code);
-  await page.locator('[data-a="doimport"]').click();
+  await page.locator('[data-a="doimport"]').click({noWaitAfter:true});
+  await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
   // Import can select town music on a later audio tick, after an earlier networkidle event.
