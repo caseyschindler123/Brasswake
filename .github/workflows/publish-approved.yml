@@ -120,6 +120,8 @@ jobs:
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/work/playwright-browsers
     permissions:
       contents: read
       pages: write
@@ -140,8 +142,11 @@ jobs:
           cache-dependency-path: game/package-lock.json
       - working-directory: game
         run: npm ci
-      - working-directory: game
-        run: npx playwright install --with-deps chromium
+      - name: Install and launch the locked Chromium before deployment
+        working-directory: game
+        run: |
+          node node_modules/@playwright/test/cli.js install --with-deps chromium
+          node -e "require('@playwright/test').chromium.launch().then(browser => browser.close()).catch(error => { console.error(error); process.exitCode = 1; })"
       - id: order
         env:
           BW_VERIFIED_BASE: ${{ needs.prepare.outputs.published_base }}

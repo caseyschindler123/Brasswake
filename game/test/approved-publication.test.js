@@ -251,3 +251,14 @@ test('workflow performs the protected comparison before staging without broader 
   assert.match(prepare,/ref: \$\{\{ steps\.select\.outputs\.control_sha \}\}\s+path: work\/promotion\/control/);
   assert.match(prepare,/Check out the independently protected repair verifier[\s\S]*persist-credentials: false[\s\S]*approved-publication\.js prepare[\s\S]*Stage the exact verified tar/);
 });
+
+test('publication uses the same locked Chromium path to install, launch and run hosted smoke',async()=>{
+  const workflow=(await fs.readFile(path.join(__dirname,'../../.github/workflows/publish-approved.yml'),'utf8')).replaceAll('\r\n','\n');
+  const deploy=workflow.slice(workflow.indexOf('\n  deploy:'),workflow.indexOf('\n  record-verified:'));
+  assert.match(deploy,/\n    env:\n      PLAYWRIGHT_BROWSERS_PATH: \$\{\{ github\.workspace \}\}\/work\/playwright-browsers/);
+  const install=deploy.indexOf('node node_modules/@playwright/test/cli.js install --with-deps chromium');
+  const launch=deploy.indexOf("require('@playwright/test').chromium.launch()");
+  const publish=deploy.indexOf('uses: actions/deploy-pages@');
+  const smoke=deploy.indexOf('run: node test/live.js');
+  assert(install>=0 && install<launch && launch<publish && publish<smoke);
+});
