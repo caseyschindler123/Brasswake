@@ -2946,11 +2946,21 @@
     if(label && combatEntity(label) && host.combatEnabled?.() && sight(label))return combatTarget(label);
     if(label && Number.isFinite(interactionDistance(label)))return interactNear(label);
     if(body?.kind==='corpse' && Number.isFinite(interactionDistance(body)))return interactNear(body);
-    const contacts=sceneEntities().filter(e=>Math.hypot(e.fx+.5-wx,e.fy+.2-wy)<.75 &&
+    // A person's visible torso can project onto a nearer sign's ground cell.
+    // Resolve painted people before comparing fixture distances, retaining the
+    // same chooser when their bodies or nearby feet overlap.
+    const hitPerson=e=>{
+      const r=e.rendered,x=cam.x+px/zoom,y=cam.y+py/zoom;
+      return npcIdentity(e) && !e.obj && r && x>=(r.leftX??r.left) && x<=(r.rightX??r.right) &&
+        y>=r.topY && y<=(r.bottomY??r.bottom);
+    };
+    const contacts=sceneEntities().filter(e=>(Math.hypot(e.fx+.5-wx,e.fy+.2-wy)<.75 || hitPerson(e)) &&
       (e===GUIDE || npcIdentity(e) || e.kind==='corpse'&&!e.empty) && visibleTarget(e) && Number.isFinite(interactionDistance(e)));
     const corpse=contacts.find(e=>e.kind==='corpse');
     if(corpse && contacts.length>1)return interactNear(corpse);
     if(contacts.length>1){host.chooseTaskContact(contacts,interactNear);return;}
+    const person=contacts.find(hitPerson);
+    if(person){showNpcLabel(person,performance.now());return interactNear(person);}
     if(body===GUIDE && GUIDE)return interactNear(GUIDE);
     if (tallyInspectSign(px, py)) return;
     if(tallyView){

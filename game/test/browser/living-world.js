@@ -890,6 +890,49 @@ test('regional adventurer and hero cannot share a monster target',async({page})=
   expect(errors).toEqual([]);
 });
 
+test('the active guide body stays tappable beside a sign after her name expires',async({page},info)=>{
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  await page.evaluate(()=>{
+    // Seed only the interaction checkpoint that exposed the collision; this
+    // fixture does not claim to earn the guided journey or its combat receipts.
+    Dev.teleport({region:1,x:985,y:2114});
+    __bw.S.gd=4;__bw.S.tut=3;
+    __bw.S.firstDay={version:1,stage:'farewell',gulls:3};
+    const guide=Scene.guidePut(986,2114);
+    if(!guide)throw Error('Missing Tamsin beside the directions sign');
+    Scene.hallMove(guide,986,2114);
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled&&Scene.guideEnt()?.rendered);
+  const plate=page.locator('#npc-nameplates').getByRole('button',{name:'Tamsin',exact:true});
+  await expect(plate).toBeVisible();
+  await expect(plate).toHaveCount(0,{timeout:6500});
+  await expect(page.locator('#say')).toBeHidden();
+  await expect(page.locator('#world-contact')).toHaveAccessibleName('Architect directions');
+  const point=await page.evaluate(()=>{
+    const r=Scene.guideEnt().rendered,{cam,zoom}=Scene.debug();
+    return {x:(r.headX-cam.x)*zoom,y:((r.topY+r.bottomY)/2-cam.y)*zoom};
+  });
+  const stage=page.locator('#stage');
+  if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
+  const choices=page.locator('#sheet-body');
+  if(await choices.getByRole('heading',{name:'Talk to whom?',exact:true}).isVisible())
+    await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
+  await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');
+  await page.locator('#say').getByRole('button',{name:'Close conversation',exact:true}).click();
+  await expect(page.locator('#say')).toBeHidden();
+  await expect(plate).toHaveCount(0,{timeout:6500});
+  const sign=await page.waitForFunction(()=>{
+    if(!Scene.debug().viewSettled)return false;
+    const label=Scene.debug().labels.find(({e})=>e.kind==='roadsign'&&e.name==='Architect directions');
+    return label&&{x:label.x,y:label.y-4};
+  });
+  const caption=await sign.jsonValue();await sign.dispose();
+  if(info.project.use.hasTouch)await stage.tap({position:caption});else await stage.click({position:caption});
+  await expect(page.locator('#sheet').getByRole('heading',{name:'Architect directions',exact:true})).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('the active guide stays tappable when a town resident overlaps her',async({page})=>{
   const errors=observeErrors(page);
   await require('./dev-helper').open(page);

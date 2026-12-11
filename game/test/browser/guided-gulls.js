@@ -51,6 +51,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   await speech(page);
   if(study)await earnedDojoReadiness(page,info,stats);
   await visit(page,'hallexit',stats);
+  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
   await talkToTamsin(page,stats);
   await expect(page.locator('#say')).toContainText(/gulls/i);
   await speech(page,acknowledge);

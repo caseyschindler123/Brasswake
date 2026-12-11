@@ -314,7 +314,28 @@ test('Backstab · Examiner pursuit and brief re-entry keep wounds and committed 
 // This prepared short room uses an eight-tile leash; the shared default24 rule
 // is covered by pure rules. Supply every route cell to the native driver's budget.
 test('Backstab · keeper pursuit stays in the dungeon and full return restores its anchor health',async({page})=>{
-  test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'keeper'});await frame.evaluate(()=>{__bw.Combat.selectTarget(backstabFixtureTarget);backstabFixtureTarget.combat.profile.leash=8;backstabFixtureTarget.combat.profile.range=1.35;});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeLessThan(wounded.max);await frame.evaluate(()=>__bw.Combat.cancel());await move(frame,row(lane.x+2,lane.y,lane.length-2,1),true);expect(await position(frame)).toEqual([lane.x+lane.length-1,lane.y]);
+  test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'keeper'});await frame.evaluate(()=>{__bw.Combat.selectTarget(backstabFixtureTarget);backstabFixtureTarget.combat.profile.leash=8;backstabFixtureTarget.combat.profile.range=1.35;});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeLessThan(wounded.max);
+  await frame.locator('#combat-result [data-a=combatdetails]').click();
+  await expect(frame.locator('#sheet .combat-details')).toBeVisible();
+  await frame.evaluate(()=>{
+    const lock=Scene.FX.lock;
+    window.keeperUnlockHud=[];
+    window.restoreKeeperLock=()=>{Scene.FX.lock=lock;delete window.restoreKeeperLock;};
+    Scene.FX.lock=value=>{
+      if(!value)keeperUnlockHud.push(!document.querySelector('#tracked-task').hidden);
+      return lock(value);
+    };
+  });
+  let unlockHud;
+  try{
+    await frame.locator('#sheet .sheet-x').click();
+    unlockHud=await frame.evaluate(()=>keeperUnlockHud);
+  }finally{
+    await frame.evaluate(()=>{restoreKeeperLock();delete window.keeperUnlockHud;});
+  }
+  expect(unlockHud.length).toBeGreaterThan(0);
+  expect(unlockHud.every(Boolean),'Task preview is restored before movement unlocks').toBe(true);
+  await move(frame,row(lane.x+2,lane.y,lane.length-2,1),true);expect(await position(frame)).toEqual([lane.x+lane.length-1,lane.y]);
   await expect.poll(()=>frame.evaluate(()=>{const e=backstabFixtureTarget;return {phase:e.combat.phase,active:__bw.Combat.active(),leash:e.combat.profile.leash,anchor:e.pursuitAnchor,position:[e.fx,e.fy],player:Scene.pos()};})).toMatchObject({phase:expect.stringMatching(/^(return|idle)$/),active:false});await frame.waitForFunction(({x,y})=>backstabFixtureTarget.x===x&&backstabFixtureTarget.y===y&&backstabFixtureTarget.tx==null&&!backstabFixtureTarget.returning,lane,{timeout:15000});const returned=await combatState(frame);expect(returned.foe).toBe(returned.max);expect(returned.round).toBe(0);expect(returned.kills).toBe(wounded.kills);expect(returned.gold).toBe(wounded.gold);expect(await frame.evaluate(()=>({dungeon:Scene.inDungeonMap(),claimed:__bw.DP.current().keeper}))).toEqual({dungeon:true,claimed:false});expect(errors).toEqual([]);
 });
 

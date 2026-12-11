@@ -1,6 +1,6 @@
 # Guided play, fishing and town usability
 
-**Implemented locally. Awaiting the published Eightfold foundation.** Development started from Eightfold polish candidate `c01856287d0182e47c9bdfca6bff7d03a6c472e8`. After the CI overhaul, Casey authorized publication of this scoped gameplay batch, including both pacing fixes, once combined verification passes. The preceding release coordinator owns Eightfold through its hosted verification and documentation handoff. [Coding workflow](../05_CODING_WORKFLOW.md) · [Release history](../RELEASE_HISTORY.md)
+**Implemented locally. Repairing final verification failures.** Development started from Eightfold polish candidate `c01856287d0182e47c9bdfca6bff7d03a6c472e8`. The selected batch was reconciled on published Eightfold `d30183253184d306e0228876e835cc558cbc23b2` and its documentation closure `cb366c414f111142cc74e911a735d0b508fd081e`. Casey authorized publication of this scoped gameplay batch, including both pacing fixes, once combined verification passes. This project owns its verification, publication and closure. [Coding workflow](../05_CODING_WORKFLOW.md) · [Release history](../RELEASE_HISTORY.md)
 
 This is a complex change. The intro dialogue, Ledger selection, objective arrow, HUD, and once-only inventory transactions must agree after a reload, including in saves made before this update. The fishing rod also crosses ownership, equipment selection, movement art and casting rules.
 

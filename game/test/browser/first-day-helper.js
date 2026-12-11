@@ -170,9 +170,39 @@ async function visit(f,kind,stats,extra={}){
   await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
   if(kind==='guide'){
-    const at=await f.evaluate(()=>{const guide=Scene.guideEnt();return guide?[guide.x,guide.y]:null;});
-    if(!at)continue;
-    await clickWorld(f,at,kind);
+    const nameplate=f.locator('#npc-nameplates').getByRole('button',{name:e.name,exact:true});
+    const contact=f.locator('#world-contact').and(f.getByRole('button',{name:e.name,exact:true}));
+    if(await nameplate.isVisible())await nameplate.click();
+    else if(await contact.isVisible())await contact.click();
+    else{
+      await expect.poll(()=>f.evaluate(name=>{
+        if(document.querySelector('#say:not([hidden]) .say-name b')?.textContent===name)return true;
+        const guide=Scene.guideEnt();
+        return !!(guide?.rendered && guide.tx==null && !Scene.traveling());
+      },e.name)).toBe(true);
+      if(await guideSpeaking())return;
+      const point=await f.evaluate(name=>{
+        const guide=Scene.guideEnt(),body=guide.rendered,{cam,zoom}=Scene.debug();
+        const bottom=body.bottomY??body.bottom;
+        const x=(body.headX-cam.x)*zoom,y=(body.topY+(bottom-body.topY)/2-cam.y)*zoom;
+        const stage=document.querySelector('#stage'),box=stage.getBoundingClientRect();
+        const hit=document.elementFromPoint(box.left+x,box.top+y),button=hit?.closest('button');
+        if(!stage.contains(hit) || button && button.getAttribute('aria-label')!==name)
+          throw Error('The visible guide body is covered by another control.');
+        return {x,y};
+      },e.name);
+      await f.locator('#stage').click({position:point});
+    }
+    const choice=f.locator('#sheet [data-a=taskcontact]').filter({hasText:e.name});
+    if(await choice.isVisible())await f.locator('#sheet').getByRole('button',{name:e.name,exact:true}).click();
+  }
+  else if(kind==='stallkeep'){
+    // The nearby contact can change as a traveler passes. Keep the native
+    // click bound to the intended seller through the final input dispatch.
+    const seller=f.locator('#npc-nameplates button, #world-contact')
+      .and(f.getByRole('button',{name:e.name,exact:true}));
+    await seller.first().click();
+    await expect(f.locator('#sheet [data-a=sellcommon]')).toBeVisible();
   }
   else if(extra.species){if(!await tapCreaturePlate(f,e.id))continue;}
   else if(plate&&await plate.isVisible())await plate.click();

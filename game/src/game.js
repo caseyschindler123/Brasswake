@@ -2214,7 +2214,9 @@
   }
   function retireLiveFight(){
     if(!F?.live)return;const old=F;F=null;if(old.ent)Scene.FX.free(old.ent);
-    $('#fight').hidden=true;$('#fight').innerHTML='';$('#nav').hidden=false;$('#app').classList.remove('infight');Scene.FX.lock(false);Scene.FX.bars([]);Scene.FX.inset(0);
+    $('#fight').hidden=true;$('#fight').innerHTML='';$('#nav').hidden=false;$('#app').classList.remove('infight');
+    renderTrackedHud();
+    Scene.FX.lock(false);Scene.FX.bars([]);Scene.FX.inset(0);
   }
   function hasResolvedCombat(){return !!F?.live&&F.st==='after'&&!F.busy&&!F.over;}
   function retireCombatResult(){if(hasResolvedCombat())Combat.cancel();}
