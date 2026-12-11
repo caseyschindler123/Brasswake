@@ -138,6 +138,12 @@ Keep unpublished drafts, ready entries and run links when a release is paused. A
 
 Use `node game/test/install-release-queue.js` to update the shared alias and release skill when adopting reviewed tooling. During development, invoke `node game/test/release-queue.js` from the implementation checkout and run queue tests against their disposable Git remotes.
 
+#### Recover hosted checks after a successful Pages deployment
+
+The owner can push the reviewed recovery workflow to `codex/hosted-recovery/<source>/<publication-run>/<attempt>` for the supported already published source. The workflow checks the original successful Pages deployment and failed hosted step, reads the original approved verification run and archive from the official preparation log, and confirms current main and the public HTML, bundle, manifest and worker. It runs the source's original `test/live.js` with the original verification selection and locked Chromium. It has no Pages deployment step.
+
+Keep the original failed publication run in the release record. Use the successful recovery run and attempt with the release operator's `finish-recovery` command. The `hosted-recovery-<attempt>` artifact contains `work/hosted-recovery/recovery.json` (schema 1), Playwright discovery and results, and `tested/work/live-release.json` and `tested/work/live-playable.json`. A full verification records the fully verified tag only after those exact hosted cases pass. The recording job executes the original source's normal recorder.
+
 ### Verification and release records
 
 Before an authorized workflow or diagnostic, confirm the active GitHub CLI account has the required access. Publication keeps the exact run ID returned by GitHub. `promote-recover <candidate>` clears a local reservation before submission. An authenticated rejection can be retried with the same approved source, run and package. An ambiguous submission stays blocked against another POST while the release owner reconciles it. Resume a repair diagnostic through its existing exact-run recovery command.

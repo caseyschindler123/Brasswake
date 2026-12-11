@@ -1,0 +1,140 @@
+name: Recover hosted Brasswake verification
+run-name: Recover hosted smoke (${{ github.ref_name }})
+
+on:
+  push:
+    branches: ['codex/hosted-recovery/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasswake-pages-publication
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'caseyschindler123/Brasswake' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/tested/work/playwright-browsers
+    outputs:
+      source: ${{ steps.locate.outputs.source }}
+      record: ${{ steps.seal.outputs.record }}
+      manifest: ${{ steps.seal.outputs.manifest }}
+      worker: ${{ steps.seal.outputs.worker }}
+      artifact: ${{ steps.retained.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Authenticate the original approval and completed deployment
+        id: locate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node game/test/hosted-smoke-recovery.js locate
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          run-id: ${{ steps.locate.outputs.verification_run }}
+          artifact-ids: ${{ steps.locate.outputs.verification_artifact }}
+          github-token: ${{ github.token }}
+          path: work/hosted-recovery/verification
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Check out the original source separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.locate.outputs.source }}
+          path: tested
+          persist-credentials: false
+      - name: Install original locked test dependencies
+        working-directory: tested/game
+        run: npm ci
+      - name: Validate the approved public package and discover the original hosted scope
+        id: prepare
+        run: node game/test/hosted-smoke-recovery.js prepare
+      - name: Install and launch the original locked Chromium
+        working-directory: tested/game
+        run: |
+          node node_modules/@playwright/test/cli.js install --with-deps chromium
+          node -e "require('@playwright/test').chromium.launch().then(browser => browser.close()).catch(error => { console.error(error); process.exitCode = 1; })"
+      - name: Run the unchanged original hosted smoke
+        working-directory: tested/game
+        env:
+          BW_BASE_URL: https://caseyschindler123.github.io/Brasswake/
+          BW_EXPECT_COMMIT: ${{ steps.locate.outputs.source }}
+          BW_EXPECT_HTML_SHA256: ${{ steps.prepare.outputs.html }}
+          BW_LIVE_UI: 'true'
+          BW_SELECTION: ${{ steps.prepare.outputs.plan }}
+          PW_TEST_REPORTER: json
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/work/hosted-recovery/playwright.json
+        run: node test/live.js
+      - name: Check all original cases and seal the playable recovery evidence
+        id: seal
+        run: node game/test/hosted-smoke-recovery.js seal
+      - name: Retain the hosted evidence for this attempt
+        id: retained
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hosted-recovery-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            work/hosted-recovery/recovery.json
+            work/hosted-recovery/discovered.json
+            work/hosted-recovery/playwright.json
+            tested/work/live-release.json
+            tested/work/live-playable.json
+            tested/game/playwright-report-live/
+            tested/game/test-results-live/
+
+  record-verified:
+    needs: verify
+    if: needs.verify.result == 'success' && needs.verify.outputs.record == 'true' && needs.verify.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out only the exact published source used by normal recording
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d30183253184d306e0228876e835cc558cbc23b2
+          fetch-depth: 0
+          sparse-checkout: game/test
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          path: work/recovery-record
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Record the exact fully verified hosted source
+        env:
+          BW_SOURCE: ${{ needs.verify.outputs.source }}
+          BW_PACKAGE_SHA256: ${{ needs.verify.outputs.manifest }}
+          BW_WORKER_SHA256: ${{ needs.verify.outputs.worker }}
+        run: |
+          test "$BW_SOURCE" = d30183253184d306e0228876e835cc558cbc23b2
+          test "$(git rev-parse HEAD)" = "$BW_SOURCE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BW_SOURCE"
+          mkdir -p work/verified-receipt/work
+          cp work/recovery-record/tested/work/live-playable.json work/verified-receipt/work/live-playable.json
+          node game/test/release-verification.js record
+          test "$(git ls-remote origin 'refs/tags/brasswake-fully-verified^{}' | cut -f1)" = "$BW_SOURCE"
