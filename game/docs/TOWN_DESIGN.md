@@ -121,8 +121,8 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 | Harbour Training Hall | (329, 922) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
 | Harbour Exchange | (300, 935) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
 | Harbour Card Room | (315, 936) | 14 × 7 | ground | E5 evening entrance |
-| The Brass Anchor | (323, 949) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
-| Harbour Workshop | (332, 936) | 6 × 4 | ground | E1–2 cart doors |
+| The Brass Anchor | (325, 951) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
+| Harbour Workshop | (333, 938) | 6 × 4 | ground | E1–2 cart doors |
 | Harbour Provisioners | (340, 936) | 6 × 5 | ground | S2 customers · E1 stock |
 | Harbour Infirmary | (314, 911) | 7 × 5 | ground, upper | E3 patients |
 | Tallyport Map Room | (323, 910) | 8 × 7 | ground | S4 cartographer |
@@ -195,7 +195,7 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 - 2026-12-09 — Keep wilderness camp footprints, encounter pockets and retreat routes in their owning region. Expanded camps retain their authored exit and encounter counts. [Eightfold world plan](plans/2026-12-08-eightfold-world.md#december-9-camp-approaches)
 
-- 2026-12-10 — Planned for the guided-play release. Seat the Brass Anchor at survey (325,951) and the Harbour Workshop at (333,938) to give the river a visible margin when the roofs are on. Keep their east and south approaches connected through the surveyed lanes. Verify the water margin from both banks. Match the quay crates and barrels to swept ground contacts and sort their painted pieces against the walking actor.
+- 2026-12-10 — Seat the Brass Anchor at survey (325,951) and the Harbour Workshop at (333,938) to give the river a visible margin when the roofs are on. Keep their east and south approaches connected through the surveyed lanes. Verify the water margin from both banks. Match the quay crates and barrels to swept ground contacts and sort their painted pieces against the walking actor. Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
 - 2026-12-09 — Mount the Tallyport Map Room sign near the southwest corner, where it remains visible and usable from the dry frontage beside the raised North Street Bridge.
 
