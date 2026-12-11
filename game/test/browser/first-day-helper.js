@@ -124,46 +124,81 @@ async function person(f,kind,stats){
 async function query(f,sql){await f.locator('#sql').fill(sql);await f.locator('#kb [data-fn=run]').click();await f.waitForTimeout(500);}
 
 async function tapPerson(f,person,kind) {
-  const opened=kind==='guide'?f.locator('#say:not([hidden]) .say-name b').filter({hasText:person.name})
+  const guide=kind==='guide';
+  const opened=guide?f.locator('#say:not([hidden]) .say-name b').and(f.getByText(person.name,{exact:true}))
     :f.locator('#sheet [data-a=sellcommon]');
-  if(await opened.isVisible())return;
-  // Nameplates can fade or cover the nearest-contact control during input.
-  const named=f.locator('#npc-nameplates button, #world-contact')
-    .and(f.getByRole('button',{name:person.name,exact:true}));
-  let clicked=false;
-  if(await named.first().isVisible()) {
-    try {
-      await named.first().click({timeout:1500});
-      clicked=true;
-    } catch(error) {
-      if(error.name!=='TimeoutError')throw error;
-    }
-  }
-  if(!clicked) {
+  if(await opened.isVisible())return true;
+  if(guide) {
     await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
-    if(await opened.isVisible())return;
-    const visiblePoint=await f.waitForFunction(({person,kind})=>{
-      const actor=kind==='guide'?Scene.guideEnt():Scene.ents().find(actor=>
-        actor.kind===kind&&actor.name===person.name&&actor.x===person.at[0]&&actor.y===person.at[1]);
-      if(!actor?.rendered)return false;
-      const body=actor.rendered,{cam,zoom}=Scene.debug();
-      const bottom=body.bottomY??body.bottom;
-      const stage=document.querySelector('#stage'),box=stage.getBoundingClientRect();
-      for(const fraction of [.5,.35,.65]) {
-        const x=(body.headX-cam.x)*zoom,y=(body.topY+(bottom-body.topY)*fraction-cam.y)*zoom;
-        const hit=document.elementFromPoint(box.left+x,box.top+y),button=hit?.closest('button');
-        if(stage.contains(hit)&&(!button||button.getAttribute('aria-label')===person.name))return {x,y};
-      }
-      return false;
-    },{person,kind},{timeout:15000});
-    const point=await visiblePoint.jsonValue();await visiblePoint.dispose();
-    await f.locator('#stage').click({position:point});
+    if(await opened.isVisible())return true;
+    const inReach=await f.evaluate(name=>{
+      const actor=Scene.guideEnt();
+      if(!actor||actor.name!==name||!Scene.ents().includes(actor))throw Error('Missing guide '+name);
+      return Number.isFinite(Scene.debug().interactionDistance(actor));
+    },person.name);
+    if(!inReach)return false;
   }
-  const choice=f.locator('#sheet [data-a=taskcontact]').and(f.getByRole('button',{name:person.name,exact:true}));
-  await expect.poll(async()=>await opened.isVisible()||await choice.isVisible()).toBe(true);
-  if(await choice.isVisible())await choice.click();
-  if(kind==='guide')await expect(opened).toHaveText(person.name);
-  else await expect(opened).toBeVisible();
+  // A fresh response and the runtime's contact identity distinguish a genuine
+  // loss of reach during the input from a click that never reached the guide.
+  const priorToasts=guide?await f.evaluateHandle(()=>Array.from(document.querySelectorAll('#toast [role=status]'))):null;
+  try {
+    // Nameplates can fade or cover the nearest-contact control during input.
+    const named=f.locator('#npc-nameplates button, #world-contact')
+      .and(f.getByRole('button',{name:person.name,exact:true}));
+    let clicked=false;
+    if(await named.first().isVisible()) {
+      try {
+        await named.first().click({timeout:1500});
+        clicked=true;
+      } catch(error) {
+        if(error.name!=='TimeoutError')throw error;
+      }
+    }
+    if(!clicked) {
+      await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
+      if(await opened.isVisible())return true;
+      const visiblePoint=await f.waitForFunction(({person,kind})=>{
+        const actor=kind==='guide'?Scene.guideEnt():Scene.ents().find(actor=>
+          actor.kind===kind&&actor.name===person.name&&actor.x===person.at[0]&&actor.y===person.at[1]);
+        if(!actor?.rendered)return false;
+        const body=actor.rendered,{cam,zoom}=Scene.debug();
+        const bottom=body.bottomY??body.bottom;
+        const stage=document.querySelector('#stage'),box=stage.getBoundingClientRect();
+        for(const fraction of [.5,.35,.65]) {
+          const x=(body.headX-cam.x)*zoom,y=(body.topY+(bottom-body.topY)*fraction-cam.y)*zoom;
+          const hit=document.elementFromPoint(box.left+x,box.top+y),button=hit?.closest('button');
+          if(stage.contains(hit)&&(!button||button.getAttribute('aria-label')===person.name))return {x,y};
+        }
+        return false;
+      },{person,kind},{timeout:15000});
+      const point=await visiblePoint.jsonValue();await visiblePoint.dispose();
+      await f.locator('#stage').click({position:point});
+    }
+    const choice=f.locator('#sheet [data-a=taskcontact]').and(f.getByRole('button',{name:person.name,exact:true}));
+    const lostReach=()=>guide&&f.evaluate(({name,priorToasts})=>{
+      if(!document.querySelector('#say').hidden||!document.querySelector('#sheet').hidden)return false;
+      const actor=Scene.guideEnt();
+      return !!actor&&actor.name===name&&Scene.ents().includes(actor)&&__bw.Combat.contactIs(actor)&&
+        !Number.isFinite(Scene.debug().interactionDistance(actor))&&
+        Array.from(document.querySelectorAll('#toast [role=status]')).some(toast=>
+          toast.textContent==='Move closer to interact.'&&!priorToasts.includes(toast));
+    },{name:person.name,priorToasts});
+    let reapproach=false;
+    await expect.poll(async()=>await opened.isVisible()||await choice.isVisible()||(reapproach=await lostReach())).toBe(true);
+    if(reapproach)return false;
+    if(await choice.isVisible()) {
+      await choice.click();
+      if(guide) {
+        await expect.poll(async()=>await opened.isVisible()||(reapproach=await lostReach())).toBe(true);
+        if(reapproach)return false;
+      }
+    }
+    if(guide)await expect(opened).toHaveText(person.name);
+    else await expect(opened).toBeVisible();
+    return true;
+  } finally {
+    await priorToasts?.dispose();
+  }
 }
 
 async function visit(f,kind,stats,extra={}){
@@ -175,6 +210,7 @@ async function visit(f,kind,stats,extra={}){
     expect(await f.evaluate(()=>Scene.inHall())).toBe(0);
     return;
   }
+  let adjacent=true;
   for(let attempt=0;attempt<12;attempt++){
   if(kind==='guide' && await f.locator('#say:not([hidden]) [data-a=firstdayadvance]').count())return;
   if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
@@ -207,12 +243,18 @@ async function visit(f,kind,stats,extra={}){
     return;
   }
   const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
-  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
+  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,adjacent);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
   if(await guideSpeaking())return;
   if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
   await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
-  if(kind==='guide'||kind==='stallkeep')await tapPerson(f,e,kind);
+  if(kind==='guide'||kind==='stallkeep'){
+    if(!await tapPerson(f,e,kind)){
+      // A blocked guide step can leave her feet beyond the adjacent grid cell.
+      adjacent=false;
+      continue;
+    }
+  }
   else if(extra.species){if(!await tapCreaturePlate(f,e.id))continue;}
   else if(plate&&await plate.isVisible())await plate.click();
   else if(await f.locator('#world-contact').isVisible()&&(await f.locator('#world-contact').innerText()).includes(e.name))await f.locator('#world-contact').click();
