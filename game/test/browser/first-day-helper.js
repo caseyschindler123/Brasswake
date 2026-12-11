@@ -142,8 +142,9 @@ async function tapPerson(f,person,kind) {
   // loss of reach during the input from a click that never reached the guide.
   const priorToasts=guide?await f.evaluateHandle(()=>Array.from(document.querySelectorAll('#toast [role=status]'))):null;
   try {
-    // Nameplates can fade or cover the nearest-contact control during input.
-    const named=f.locator('#npc-nameplates button, #world-contact')
+    // A nameplate belongs to one actor. The nearest-contact button can
+    // change actors while Playwright retries a covered click.
+    const named=f.locator('#npc-nameplates button')
       .and(f.getByRole('button',{name:person.name,exact:true}));
     let clicked=false;
     if(await named.first().isVisible()) {
