@@ -133,6 +133,13 @@ test('first-day migration · saved loot advances to the existing gift, sale and 
   await page.locator('#sheet [data-a=sellconfirm]').click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(8);
   expect(await kit(page)).toEqual({gd:8,ids:[received.gift],equipped:received.gift,gift:received.gift,bread:3});
+  // The post-sale conversation can start an image request after a quiet drain.
+  const followUp=page.locator('#say:not([hidden])');
+  await expect(followUp.locator('.say-name b')).toHaveText('Tamsin');
+  await expect(followUp.locator('#say-text')).toContainText('Odalys said');
+  const portrait=followUp.locator('img.say-port[src="art/p/named/tamsin.webp"]');
+  await expect.poll(()=>portrait.evaluateAll(images=>images.some(img=>img.complete&&img.naturalWidth>0)),
+    {message:'Tamsin’s post-sale portrait is loaded'}).toBe(true);
   await reload();await enter(page);
   expect((await kit(page)).gd).toBe(8);
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active||null)).toBe(null);
