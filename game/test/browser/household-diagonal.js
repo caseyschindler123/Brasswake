@@ -645,6 +645,13 @@ module.exports = ({surface}) => {
       for(const [x,y] of estateFixtureSites(1)){
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
         if(q.why||q.objects.length)continue;
+        // Keep the footprint and its setback clear while the native placement UI opens.
+        const distanceToSite=(px,py)=>Math.hypot(
+          Math.max(x-1-px,0,px-(x+blueprint.w)),
+          Math.max(y-1-py,0,py-(y+blueprint.h)));
+        const patrol=world.terr.some(t=>distanceToSite(t.x,t.y)<(t.camp?2:(t.rad||7)+2)+8);
+        const visitor=world.ents.some(e=>(e.wander||e.adventurer||e.agg)&&distanceToSite(e.x,e.y)<10);
+        if(patrol||visitor)continue;
         const [a,b]=Estates.xy(q.entrance),front=[a,b+2];
         if(world.solid[front[1]*world.w+front[0]])continue;
         __bw.S.deeds=[{blueprint:blueprint.id}];
@@ -660,14 +667,17 @@ module.exports = ({surface}) => {
     if(await coach.isVisible())await coach.click();
     await frame.locator('[data-a=bagdeed]').first().click();
     await frame.locator('[data-a=placedeed]').click();
-    const point=await frame.evaluate(([x,y])=>{
-      Scene.debug().draw();
-      return Scene.projectGround(x+2.63,y+2.63);
-    },site);
-    const stage=await frame.locator('#stage').boundingBox(),px=stage.x+point[0],py=stage.y+point[1];
-    if(info.project.use.hasTouch)await page.touchscreen.tap(Math.round(px),Math.round(py));
-    else await page.mouse.click(px,py);
-    await expect.poll(()=>frame.evaluate(()=>[Scene.ghostNow().x,Scene.ghostNow().y])).toEqual(site);
+    // The default preview can already be at the selected site, so move it away and back.
+    for(const target of [[site[0],site[1]-1],site]){
+      const point=await frame.evaluate(([x,y])=>{
+        Scene.debug().draw();
+        return Scene.projectGround(x+2.63,y+2.63);
+      },target);
+      const stage=await frame.locator('#stage').boundingBox(),px=stage.x+point[0],py=stage.y+point[1];
+      if(info.project.use.hasTouch)await page.touchscreen.tap(Math.round(px),Math.round(py));
+      else await page.mouse.click(px,py);
+      await expect.poll(()=>frame.evaluate(()=>[Scene.ghostNow().x,Scene.ghostNow().y])).toEqual(target);
+    }
     const bar=frame.locator('#placebar');
     await expect(bar).toContainText('Site · 0 gold');
     await expect(bar.getByRole('button',{name:'Build here'})).toBeEnabled();
@@ -677,6 +687,7 @@ module.exports = ({surface}) => {
     }))).toEqual({tiles:25,gates:false});
     await screenshot(page,info,'diagonal-open-ground-quote');
     await bar.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(bar).toHaveCount(0);
     expect(await frame.evaluate(()=>({gold:__bw.S.gold,homes:__bw.S.homes.length,deeds:__bw.S.deeds.length})))
       .toEqual({gold:5000,homes:0,deeds:1});
   });
