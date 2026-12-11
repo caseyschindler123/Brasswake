@@ -144,6 +144,44 @@ test('an older household relocates both Tallyport characters exactly once across
   assert.deepEqual(positions(),[[1,[302,925]],[1,[341,938]]]);
 });
 
+test('the device save keeps a riverfront upper room across the layout change', () => {
+  const storage = new Map(), game = runtime(storage, null);
+  const account = game.account(), world = account.worlds[0];
+  const tile = (x,y) => require('../src/geography').fromTownSurvey(1,x,y);
+  world.cur = world.main = 0;
+  world.slots[0] = {
+    ...game.fresh(), name:'Tavern guest', path:'warrior', tut:3, tallyportLayout:1,
+    pos:tile(330,953),
+    interior:{v:1,id:'building-1-317-949-upper',r:1,f:1,x:1,y:4,back:tile(330,953)},
+  };
+  world.slots[1] = {
+    ...game.fresh(), name:'Quay apprentice', path:'warrior', tut:3, tallyportLayout:1,
+    pos:tile(334,938),
+  };
+  const [x,y] = tile(331,954);
+  world.slots[2] = {
+    ...game.fresh(), name:'River walker', path:'warrior', tut:3, tallyportLayout:1,
+    pos:[x,y], remains:{x,y,r:1,loot:{gold:7},until:Date.now()+60000},
+  };
+  game.writeFixture(account);
+
+  const read = () => JSON.parse(storage.get(v10Key)).worlds[0].slots.slice(0,3);
+  const first = read();
+  assert.deepEqual(first.map(slot=>[slot.tallyportLayout,slot.pos]), [
+    [2,tile(332,955)], [2,tile(335,940)], [2,tile(332,955)]
+  ]);
+  assert.deepEqual([first[2].remains.x,first[2].remains.y],tile(332,955));
+  assert.equal(first[2].remains.loot.gold,7);
+  assert.deepEqual(first[0].interior, {
+    v:1,id:'building-1-317-949-upper',r:1,f:1,x:1,y:4,back:tile(332,955),
+  });
+  const reopened = runtime(storage,null);
+  reopened.loadDevice();
+  reopened.save();
+  assert.deepEqual(read().map(slot=>[slot.pos,slot.interior,slot.remains]),
+    first.map(slot=>[slot.pos,slot.interior,slot.remains]));
+});
+
 test('a ranked attempt saves field resources and keeps previously earned ranks and dungeon finds', () => {
   const storage = new Map(), game = runtime(storage), account = game.account(), world = account.worlds[0];
   world.cur = world.main = 0;
@@ -396,7 +434,7 @@ test('the real v10 device flow retains a pending landing and its original owned 
   },at,world);
   assert.ok(cast);
   assert.ok(FishingCast.activate(sailor,0,cast.id,at+5000));
-  assert.equal(FishingCast.resolve(sailor,0,cast.id,{elapsed:1500,now:at+6500}).status,'hooked');
+  assert.equal(FishingCast.resolve(sailor,0,cast.id,{elapsed:500,now:at+5500}).status,'hooked');
   assert.equal(FishingCast.land(sailor,0,cast.id,{landed:true,now:at+12_000}).status,'landed');
   assert.ok(FishingCast.deferLanding(sailor,0,cast.id));
   sailor.boats.active=42;

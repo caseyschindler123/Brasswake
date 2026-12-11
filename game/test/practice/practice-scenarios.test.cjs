@@ -47,7 +47,23 @@ test('each published scenario and selectable combination prepares a bounded vali
         const name=scenario.id+' '+JSON.stringify(options);
         assert.ok(native.CharacterLevels.view(actor).ok,name);
         assert.equal(actor.inv.length,1,name);
-        assert.equal(actor.inv[0].id,actor.eq.weapon,name);
+        const [weapon]=actor.inv;
+        assert.equal(weapon.id,'fixture-weapon',name);
+        assert.equal(weapon.slot,'weapon',name);
+        assert.ok(['swords','fencing','archery','magery'].includes(weapon.w),name);
+        const fishingStart=scenario.id==='shore'||scenario.id==='fish-mastery'||
+          scenario.id==='reid'&&options.job==='fishing'||scenario.id==='order'&&options.job==='water';
+        const rod=native.ReidLessons.rodItem(actor);
+        assert.equal(native.ReidLessons.ownsRod(actor),fishingStart,name);
+        assert.equal(native.ReidLessons.hasEquippedRod(actor),fishingStart,name);
+        if(fishingStart){
+          assert.equal(rod?.slot,'weapon',name);
+          assert.equal(actor.eq.weapon,rod.id,name);
+          assert.equal(actor.fishingRod.equipped,undefined,name);
+        }else{
+          assert.equal(rod,null,name);
+          assert.equal(actor.eq.weapon,weapon.id,name);
+        }
         assert.ok(actor.gold>=0&&actor.gold<=1000,name);
         assert.ok(Number.isInteger(actor.region)&&actor.region>=1&&actor.region<=8,name);
         assert.equal(actor.stats.q,0,name);

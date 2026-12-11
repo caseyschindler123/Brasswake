@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {observeErrors,screenshot}=require('./flow');
-const {fishingPoint}=require('./fishing-fixture');
+const {fishingPoint,pressTimedHook}=require('./fishing-fixture');
 
 async function placeRiverboat(page, drifting) {
   const account=fixtureAccount(), world=account.worlds[0];
@@ -147,6 +147,7 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
     context:{boatId:1,access:'boat',fid,stance:patch.stance,waterTile:[patch.x,patch.y]},
     candidate:{kind:'bite',market:{version:2}}});
   expect(paid.cast.context.school??null).toEqual(school);
+  expect(paid.cast.readyAt-paid.cast.startedAt).toBe(5000);
   expect(paid.debit).toBe(1);
   expect(paid.spent).toBeGreaterThan(0);
   if(drifting)expect(paid.tile).not.toEqual(patch.stance);
@@ -156,13 +157,11 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   expect((await read()).debit).toBe(1);
   const hook=page.getByRole('button',{name:'Set Hook',exact:true});
   await expect(hook).toBeEnabled({timeout:9000});
-  await page.waitForFunction(()=>Number.parseFloat(document.querySelector('.fishing-cast-pointer')?.style.left)>=43,
-    null,{timeout:2500});
-  if(info.project.use.hasTouch)await hook.tap();
-  else await hook.click();
+  await pressTimedHook(page,page,info.project.use.hasTouch,!drifting&&!info.project.use.hasTouch);
   const land=page.getByRole('button',{name:'Land fish',exact:true});
   await expect(land).toBeVisible();
   const hooked=(await read()).cast;
+  expect(hooked.deadline-hooked.activatedAt).toBe(1000);
   expect(hooked).toMatchObject({id,phase:'sql',target:paid.cast.target,patch:paid.cast.patch,
     context:paid.cast.context,candidate:paid.cast.candidate});
   await screenshot(page,info,drifting?'riverboat-drifting-seam-sql':'riverboat-anchored-ordinary-sql');
@@ -176,5 +175,44 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   expect(result.hold.filter(entry=>entry.ref.kind==='catch')).toMatchObject([
     {count:1,ref:{item:{boatId:1,id:paid.cast.candidate.id,timed:{castId:id}}}},
   ]);
+  expect(errors).toEqual([]);
+});
+
+test('rod occupies the normal weapon slot and unequips to fallback combat',async({page},info)=>{
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.cur=world.main=0;
+  const bow={id:'retained-bow',slot:'weapon',name:'Yew Bow',w:'archery',rarity:'common',ic:'bow',tier:1,stats:{precision:7}};
+  world.slots[0]=fixtureCharacter({
+    name:'Rod Gear Reader',pos:[320,933],inv:[bow],eq:{weapon:bow.id},
+    fishingRod:{id:'starter-rod',equipped:true},
+  },{level:12,skills:{swords:45,fishing:20}});
+  await page.addInitScript(account=>{if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));},account);
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Rod Gear Reader/}).click();
+  await waitForSavedCharacter(page);
+  await page.locator('#nav [data-t=bag]').click();
+  const slot=page.locator('#view [data-gear-slot=weapon]');
+  const gear=page.locator('#sheet');
+  const basic=()=>page.evaluate(()=>__bw.Combat.snapshot().actions[0].id);
+  await expect(slot).toHaveAttribute('data-id','starter-rod');
+  expect(await basic()).toBe('basic.swords');
+  await slot.click();
+  await expect(gear.locator('[data-item-weight]')).toContainText(await page.evaluate(()=>ItemMass.formatMg(520000)));
+  await screenshot(page,info,'rod-in-weapon-slot');
+  await gear.getByRole('button',{name:'Take off',exact:true}).click();
+  await expect(slot).toHaveAttribute('data-a','bagslot');
+  expect(await basic()).toBe('basic.swords');
+  await slot.click();
+  await gear.locator('[data-id=retained-bow]').click();
+  await gear.getByRole('button',{name:'Equip',exact:true}).click();
+  await expect(slot).toHaveAttribute('data-id',bow.id);
+  expect(await basic()).toBe('basic.archery');
+  await page.locator('#view [data-id=starter-rod]').click();
+  await gear.getByRole('button',{name:'Equip',exact:true}).click();
+  await expect(slot).toHaveAttribute('data-id','starter-rod');
+  expect(await basic()).toBe('basic.swords');
+  expect(await page.evaluate(()=>__bw.S.inv.find(item=>item.id==='retained-bow')?.stats.precision)).toBe(7);
   expect(errors).toEqual([]);
 });

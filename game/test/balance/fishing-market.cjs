@@ -129,7 +129,9 @@ function slate(route,actor,window,sessionStart,rank,query,seed) {
       }
       if(!row||!bite){now+=UI.settle;continue;}
       receipts.bites++;
-      const hooks=actor.weak?{reaction:.15,low:800,high:2200}:{reaction:.04,low:1000,high:2000};const hookAt=timing<hooks.reaction?Cast.SWEEP:hooks.low+(hooks.high-hooks.low)*((timing-hooks.reaction)/(1-hooks.reaction));
+      const hooks=actor.weak?{reaction:.15,low:4/15,high:11/15}:{reaction:.04,low:1/3,high:2/3};
+      const hookAt=timing<hooks.reaction?Cast.SWEEP:
+        Cast.SWEEP*(hooks.low+(hooks.high-hooks.low)*((timing-hooks.reaction)/(1-hooks.reaction)));
       now+=hookAt/1000;
       if(hookAt===Cast.SWEEP)receipts.hookTimeout++;
       if(hook>=Cast.hookChance(rank,row.difficulty,hookAt)){now+=UI.settle;continue;}

@@ -18,7 +18,7 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
   assert.deepEqual(geography.city(1),[...tile(294,909),...tile(346,944)]);
   const expected = [
     [300,922,10,6],[313,923,7,5],[332,922,13,7],[300,935,12,9],[313,936,14,7],
-    [323,949,7,7],[332,936,6,4],[340,936,6,5],[314,911,7,5],[322,910,8,7],
+    [325,951,7,7],[333,938,6,4],[340,936,6,5],[314,911,7,5],[322,910,8,7],
     [314,901,12,8],[300,909,5,4],[307,909,5,4],[335,910,5,4],[341,910,5,4],
     [300,953,13,9],[320,970,12,9],[284,989,11,8]
   ];
@@ -108,4 +108,34 @@ test('loading older characters relocates surface coordinates once and preserves 
   const away={pos:[640,1020]};
   town.migrateSlot(away);
   assert.deepEqual(away.pos,[640,1020]);
+});
+
+test('riverfront setbacks preserve local room coordinates and move older exterior points once', () => {
+  const tile = (x, y) => geography.fromTownSurvey(1, x, y);
+  const slot = {
+    tallyportLayout: 1,
+    pos: tile(323, 951),
+    interior: { x: 2, y: 4, back: tile(330, 953) },
+    dungeon: { x: 4, y: 2, back: tile(333, 937) },
+    remains: { x: tile(334, 938)[0], y: tile(334, 938)[1], loot: ['deed'] },
+    deathPending: { r: 1, at: tile(322, 951) },
+  };
+  town.migrateSlot(slot,true);
+  assert.equal(slot.tallyportLayout, town.layoutRevision);
+  assert.deepEqual(slot.pos, tile(325, 953));
+  assert.deepEqual(slot.interior, { x: 2, y: 4, back: tile(332, 955) });
+  assert.deepEqual(slot.dungeon, { x: 4, y: 2, back: tile(334, 939) });
+  assert.deepEqual([slot.remains.x, slot.remains.y], tile(335, 940));
+  assert.deepEqual(slot.remains.loot, ['deed']);
+  assert.deepEqual(slot.deathPending.at, tile(322, 951));
+  const once = structuredClone(slot);
+  town.migrateSlot(slot,true);
+  assert.deepEqual(slot, once);
+
+  const preExpansion = { tallyportLayout: 1, pos: [323, 951] };
+  town.migrateSlot(preExpansion);
+  assert.deepEqual(preExpansion.pos, [325, 953]);
+  const sameNumbersInExpandedWorld = { tallyportLayout:1, pos:[323, 951] };
+  town.migrateSlot(sameNumbersInExpandedWorld,true);
+  assert.deepEqual(sameNumbersInExpandedWorld.pos,[323,951]);
 });

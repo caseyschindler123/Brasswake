@@ -59,6 +59,38 @@ test('outside, unreachable and budget-exhausted routes terminate; the search can
   assert.deepEqual(nav.route([1, 1], [1, 1]).path, [[1, 1]]);
 });
 
+test('a reverse check rejects a sealed goal early and observes changes on the next route', () => {
+  let entranceBlocked = true;
+  let checks = 0;
+  const start = [0, 0], goal = [16, 15];
+  const pocket = (x, y) => x >= 15 && x <= 17 && y >= 14 && y <= 16;
+  const open = (x, y) => {
+    checks++;
+    return !entranceBlocked || x !== 14 || y !== 15;
+  };
+  const enter = (x, y, nx, ny) =>
+    pocket(x, y) || !pocket(nx, ny) || (x === 14 && y === 15 && nx === 15 && ny === 15);
+  const nav = Navigation.create(70, 40, open, enter);
+  const options = { rejectEnclosedGoal: true };
+
+  assert.equal(nav.route(start, goal), null);
+  const fullChecks = checks;
+  checks = 0;
+  assert.equal(nav.route(start, goal, [], undefined, options), null);
+  assert(checks < fullChecks / 2);
+
+  entranceBlocked = false;
+  const reachable = nav.route(start, goal);
+  assert(reachable);
+  assert.deepEqual(nav.route(start, goal, [], undefined, options), reachable);
+
+  entranceBlocked = true;
+  const ferries = [{ id: 'pocket', from: [65, 30], to: [17, 15] }];
+  const ferryRoute = nav.route(start, goal, ferries);
+  assert.deepEqual(ferryRoute.boarding, { route: 'pocket', side: 'from' });
+  assert.deepEqual(nav.route(start, goal, ferries, undefined, options), ferryRoute);
+});
+
 test('corner-safe diagonal search is opt-in and still uses the supplied step check', () => {
   const open=()=>true;
   assert.equal(grid(['..','..']).route([0,0],[1,1]).path.length,3);

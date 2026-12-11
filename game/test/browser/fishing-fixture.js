@@ -85,6 +85,24 @@ async function fishingPoint(frame,target){
   return {x:bounds.x+point.left,y:bounds.y+point.top};
 }
 
+async function pressTimedHook(frame,page,touch,keyboard=false){
+  const offset=frame===page?null:await (await frame.frameElement()).boundingBox();
+  const location=await frame.waitForFunction(()=>{
+    const button=document.querySelector(".fishing-cast-panel.hooking .fishing-cast-button");
+    const progress=Number.parseFloat(document.querySelector(".fishing-cast-pointer")?.style.left);
+    if(!button||!(progress>=40&&progress<78)||button.getAttribute("aria-disabled")==="true")return null;
+    const rect=button.getBoundingClientRect();
+    const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
+    return document.elementFromPoint(x,y)===button?{x,y}:null;
+  },null,{timeout:2500});
+  const point=await location.jsonValue();
+  const x=point.x+(offset?.x||0), y=point.y+(offset?.y||0);
+  if(keyboard)await page.keyboard.press('Space');
+  else if(touch)await page.touchscreen.tap(x,y);
+  else await page.mouse.click(x,y);
+  await location.dispose();
+}
+
 async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}){
   const point=await fishingPoint(frame,target);
   await frame.evaluate(shoreFishFixture,{id,target,landingDraw});
@@ -100,15 +118,10 @@ async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}
   const hook=frame.getByRole('button',{name:'Set Hook',exact:true});
   await expect(hook).toBeHidden();
   await expect(hook).toBeEnabled({timeout:9000});
-  await frame.waitForFunction(()=>{
-    const pointer=document.querySelector('.fishing-cast-pointer');
-    return Number.parseFloat(pointer?.style.left)>=43;
-  },null,{timeout:2500});
-  if(touch)await hook.tap();
-  else await hook.click();
+  await pressTimedHook(frame,page,touch);
   const encounter=frame.locator('#enc');
   await expect(encounter.locator('.q-steps')).toContainText(name+' ·');
   await expect(encounter.getByRole('button',{name:'Land fish',exact:true})).toBeVisible();
 }
 
-module.exports={findShoreFish,fishingPoint,hookNativeFish};
+module.exports={findShoreFish,fishingPoint,hookNativeFish,pressTimedHook};

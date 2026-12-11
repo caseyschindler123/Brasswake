@@ -20,7 +20,7 @@ function pay(actor, world, shared, {id='fish-old-whiskers', skill=45, version=2}
 
 function hook(actor, world, cast) {
   Cast.activate(actor,world,cast.id,cast.readyAt);
-  assert.equal(Cast.resolve(actor,world,cast.id,{elapsed:1500,now:cast.readyAt+1500}).phase,'sql');
+  assert.equal(Cast.resolve(actor,world,cast.id,{elapsed:500,now:cast.readyAt+500}).phase,'sql');
 }
 
 test('river quote and school survive paid SQL, drift, full hold and repeat disposition', () => {

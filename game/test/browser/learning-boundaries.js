@@ -57,6 +57,8 @@ test('first-day boundaries · guided Deposit all keeps the bank open and advance
     Dev.teleport({ region: 1 });
     Dev.resources({ gold: 73 });
     const s = __bw.S;
+    // The developer fixture skipped the new route. Model a saved legacy bank step.
+    delete s.firstDay;
     s.gd = 9;
     s.tut = 2;
     s.gbk = 0;
@@ -162,15 +164,25 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await sheet(page).locator('[data-a=sellcommon]').click();
   await expect(sheet(page)).toContainText('Choose goods to sell');
   await expect(sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.worn.id+'"]')).toHaveCount(0);
-  await sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.armor.id+'"]').click();
-  await expect(sheet(page).locator('li')).toHaveText([fixtures.armor.name+' · '+fixtures.armorGold+' gold']);
+  const armorSelector = `[data-a=sellpick][data-id="${fixtures.armor.id}"]`;
+  const armorChoice = sheet(page).locator(armorSelector);
+  await expect(armorChoice).toHaveText(fixtures.armorGold+' gold');
+  await expect(sheet(page).locator('li.good').filter({has:page.locator(armorSelector)}).locator('b')).toHaveText(fixtures.armor.name);
+  await armorChoice.click();
+  const reviewedItems = sheet(page).locator('ul.tale > li');
+  await expect(reviewedItems).toHaveCount(1);
+  const itemAndPrice = await reviewedItems.evaluate(row => Array.from(row.childNodes)
+    .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim());
+  expect(itemAndPrice).toBe(fixtures.armor.name+' · '+fixtures.armorGold+' gold');
+  await expect(reviewedItems.locator('.gear-facts')).toHaveText('common armor');
+  await expect(reviewedItems.locator('[data-item-weight]')).toHaveText(/^Weight \d/);
   await screenshot(page,info,'individual-vendor-sale');
   const confirm=sheet(page).getByRole('button',{name:'Sell for '+fixtures.armorGold+' gold',exact:true});
   expect(await state(page)).toEqual(before);
   await sheet(page).getByRole('button',{name:'Keep my items',exact:true}).click();
   expect(await state(page)).toEqual(before);
   await page.evaluate(()=>__bw.ACT.sellcommon());
-  await sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.armor.id+'"]').click();
+  await armorChoice.click();
   await confirm.click();
   await expect(sheet(page)).toBeHidden();
   expect(await state(page)).toEqual({...before,gold:before.gold+fixtures.armorGold,items:before.items.filter(id=>id!==fixtures.armor.id)});
@@ -360,10 +372,14 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   const journal=page.getByRole('button',{name:'Journal',exact:true});
   await page.evaluate(()=>{
     const {S}=__bw;
+    // The old return-to-Odalys step predates the firstDay record.
+    delete S.firstDay;
     S.gd=8;
+    S.tut=2;
     S.met['1.0']=1;
     S.seen['intro.practice']=1;
     S.letter=1; // Already-read story dialogue leaves this fixture on the guided technique route.
+    __bw.save();
     __bw.render();
   });
   await journal.click();
@@ -413,15 +429,20 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
       await page.getByRole('button',{name:'Continue with Tamsin',exact:true}).click();
       await page.evaluate(()=>__bw.ACT.learninghub({r:1}));
       await sheet(page).getByRole('button',{name:'Technique training · mixed bout',exact:true}).click();
-      await expect.poll(()=>page.evaluate(()=>__bw.Q?.guidedTechnique)).toBe(false);
+      await expect.poll(()=>page.evaluate(()=>({kind:__bw.Q?.kind,guided:!!__bw.Q?.guidedTechnique}))).toEqual({kind:'learning',guided:false});
     }else expect(knowledge).toEqual(learned);
   }
   expect(await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}))).toEqual(before);
   await page.locator('#enc .q-head [data-a=qleave]').click();
   await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
-  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.render();});
+  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
   await journal.click();
-  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Win Tallyport’s ranked bout or speak to Varrick Stone');
+  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Challenge Hesper Coyle at the Tallyport dojo');
+  await sheet(page).getByRole('button',{name:'Choose a task'}).click();
+  await page.locator('#view summary').filter({hasText:'Trials'}).click();
+  await page.locator('#view [data-a="tracktask"][data-id="sponsor.varrick"]').click();
+  await journal.click();
+  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Ask Varrick Stone about representing Tallyport');
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page,info,'journal-after-the-guide');
 });

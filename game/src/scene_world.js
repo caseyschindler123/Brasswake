@@ -236,8 +236,9 @@
     for(const b of nearby){
       const upper=sealed&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0]:null;
       const shape=upper?upper.measuredCollision||upper.regionalOutline||upper.foundation:
-        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&(b.harbourCargoCollision||b.surfaceCollision));
       if(!shape)continue;
+      if(b.harbourCargoCollision&&LandmarkFootprints.footInside(shape,nx-b.x,ny-b.y))return false;
       if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
     return true;
@@ -248,7 +249,7 @@
     for(const b of nearby){
       const upper=sealed&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0]:null;
       const shape=upper?upper.measuredCollision||upper.regionalOutline||upper.foundation:
-        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&(b.harbourCargoCollision||b.surfaceCollision));
       if(!shape)continue;
       const slide=LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
       if(slide)return slide;
@@ -1097,11 +1098,14 @@
   ].map(([x,y,...lot])=>[...Geography.fromTownSurvey(1,x,y),...lot]);
 
   function worldHarbourDecor(m, put, EE, road) {
-    const prop = (x,y,key,r,scale=1) => put(...Geography.fromTownSurvey(r,x,y),key,r,{solid:0,sc:scale});
+    const prop = (x,y,key,r,scale=1,options={}) =>
+      put(...Geography.fromTownSurvey(r,x,y),key,r,{solid:0,sc:scale,...options});
     prop(273, 930, 'ship_three', 1, 1.25); prop(262, 949, 'ship_cog', 1, 1.1);
     prop(282, 971, 'ship_ferry', 1, 1.1);
     put(837,710,"land_lighthouse",8,{solid:0,sc:.85});
-    for(let i=0;i<12;i++)prop(294+(i%2)*3,914+i*5,'dock_'+i,1,.7);
+    for(let i=0;i<12;i++){
+      prop(294+(i%2)*3,914+i*5,'dock_'+i,1,.7,{waterfrontFixture:i===5||i===7});
+    }
     for(let i=0;i<6;i++)put(843,712+i*6,'dock_'+i,8,{solid:0,sc:.7});
     // Surveyed dry lots beside the basin retain the historic building IDs.
     for (const [x,y,w,h,slot,options] of harbourBuildings) {

@@ -68,7 +68,7 @@ const EquipmentRules = (() => {
   const ENCHANT_GOLD = [35, 90, 180, 360, 700];
   const MAGIC_CHANCE = [.08, .10, .13, .17, .22, .28, .34, .40];
   const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-  const PHYSICAL = item => item?.slot === 'weapon' || ARMOR_SLOTS.has(item?.slot);
+  const PHYSICAL = item => (!item?.fishingTool && item?.slot === 'weapon') || ARMOR_SLOTS.has(item?.slot);
 
   function getMaterial(id) { return Object.hasOwn(MATERIALS, id) ? MATERIALS[id] : null; }
   function inferredMaterial(item) {

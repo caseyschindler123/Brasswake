@@ -9,7 +9,7 @@ const Navigation = (() => {
       && at[0] >= 0 && at[1] >= 0 && at[0] < width && at[1] < height;
     const index = at => at[1] * width + at[0];
 
-    function route(start, goal, ferries = [], limit = size) {
+    function route(start, goal, ferries = [], limit = size, { rejectEnclosedGoal = false } = {}) {
       if (!valid(start) || !valid(goal) || !walkable(...start) || !walkable(...goal)) return null;
       const endpoints = [], crossings = new Map();
       for (const ferry of ferries) {
@@ -70,6 +70,31 @@ const Navigation = (() => {
       }
       const seenCost=id=>(pages.get(id>>pageBits)?.[(id&pageMask)*2]||0)-1;
       const parent=id=>pages.get(id>>pageBits)[(id&pageMask)*2+1];
+      // A long cardinal search can exhaust its budget outside a tiny sealed goal area.
+      // Follow incoming land edges using the live checks from this same synchronous search.
+      // A connection to the start, a ferry or a larger area leaves A* in charge.
+      function enclosedGoal() {
+        const pending = [endId];
+        const visited = new Set(pending);
+        for (let i = 0; i < pending.length; i++) {
+          const id = pending[i];
+          if (id === startId || crossings.has(id) || pending.length >= 64) return false;
+          const x = id % width, y = Math.floor(id / width);
+          function visitFrom(nx, ny) {
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) return;
+            const from = ny * width + nx;
+            if (visited.has(from) || !walkable(nx, ny) || (clearStep && !clearStep(nx, ny, x, y))) return;
+            visited.add(from);
+            pending.push(from);
+          }
+          visitFrom(x - 1, y);
+          visitFrom(x + 1, y);
+          visitFrom(x, y - 1);
+          visitFrom(x, y + 1);
+        }
+        return true;
+      }
+
       store(startId,0,-1);
       push({ id: startId, f: estimate(...start), g: 0 });
       let expanded = 0;
@@ -77,6 +102,7 @@ const Navigation = (() => {
         const node = pop(), id = node.id;
         if(node.g!==seenCost(id))continue;
         expanded++;
+        if (rejectEnclosedGoal && !diagonal && expanded === 512 && enclosedGoal()) return null;
         if (id === endId) {
           let boarding = null;
           const path = [];

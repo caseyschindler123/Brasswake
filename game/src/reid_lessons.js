@@ -14,16 +14,19 @@ const ReidLessons = (() => {
     if(actor.fishd?.['f1-pier']?.n>0)progress.cast=true;
     progress.pierHistoryChecked=true;
   }
-  const ownsRod = actor => actor?.fishingRod?.id === 'starter-rod';
-  const hasEquippedRod = actor => ownsRod(actor) && actor.fishingRod.equipped === true;
+  const rod = Object.freeze({id:'starter-rod', name:'Starter fishing rod', slot:'weapon',
+    rarity:'common', ic:'rod', fishingTool:true, stats:Object.freeze({})});
+  const ownsRod = actor => actor?.fishingRod?.id === rod.id;
+  const rodItem = actor => ownsRod(actor) ? rod : null;
+  const hasEquippedRod = actor => ownsRod(actor) && actor.eq?.weapon === rod.id;
+  function migrateRod(actor) {
+    if (!ownsRod(actor)) return;
+    if (actor.fishingRod.equipped === true) (actor.eq ??= {}).weapon = rod.id;
+    delete actor.fishingRod.equipped;
+  }
   function issueRod(actor) {
     if (ownsRod(actor)) return false;
-    actor.fishingRod = { id: 'starter-rod', equipped: false };
-    return true;
-  }
-  function equipRod(actor, equipped) {
-    if (!ownsRod(actor)) return false;
-    actor.fishingRod.equipped = equipped;
+    actor.fishingRod = {id:rod.id};
     return true;
   }
   const completed = (actor, id) => id === 'fishing' ? state(actor).fishing === true : !!state(actor)[id];
@@ -135,6 +138,6 @@ const ReidLessons = (() => {
       tip:'Use SELECT for the two columns and FROM for the table.',
       ret:'shape, quantity',sql:'SELECT shape, quantity FROM samples',readScript,pattern:{cols,rows}};
   }
-  return { careTask, workshopTask, titles, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, issueRod, equipRod, hasEquippedRod, syncFishing, bed };
+  return { careTask, workshopTask, titles, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, issueRod, rodItem, migrateRod, hasEquippedRod, syncFishing, bed };
 })();
 if (typeof module !== 'undefined') module.exports = ReidLessons;

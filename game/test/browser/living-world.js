@@ -902,7 +902,9 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     if(!resident||!offset)throw Error('Missing clear guide interaction setup');
     const at=[x+offset[0],y+offset[1]], guide=Scene.guidePut(...at);
     if(!guide)throw Error('Missing Tamsin');
+    delete __bw.S.firstDay;
     __bw.S.gd=11;
+    __bw.S.tut=2;
     resident.wander=0;
     Scene.hallMove(guide,...at);
     Scene.hallMove(resident,...at);
@@ -917,6 +919,9 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     return {x:box.left+sx,y:box.top+sy};
   },spot);
   await page.mouse.click(click.x,click.y);
+  const choices=page.locator('#sheet-body');
+  await expect(choices.getByRole('heading',{name:'Talk to whom?',exact:true})).toBeVisible();
+  await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
   await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');
   expect(errors).toEqual([]);
 });

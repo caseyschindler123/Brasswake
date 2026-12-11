@@ -369,7 +369,15 @@ test('bag · carried field goods appear once and update after use',async({page},
   await press(items.getByRole('button',{name:'Herbalist’s Atlas',exact:true}));
   await click(page,'Read guide');
   await expect(open(page).getByRole('heading',{name:'Herbalist’s Atlas'})).toBeVisible();
-  await expect(open(page).getByRole('button',{name:'Wavy Cap',exact:true})).toBeVisible();
+  const plant = open(page).getByRole('button',{name:'Wavy Cap',exact:true});
+  await expect(plant).toBeVisible();
+  await press(plant);
+  const guideActions = open(page).locator('.menu-actions');
+  const back = guideActions.getByRole('button',{name:'Back',exact:true});
+  await expect(guideActions.getByRole('button',{name:'Done',exact:true})).toBeVisible();
+  expect(await back.evaluate(control => control.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await press(back);
+  await expect(plant).toBeFocused();
   await menu(page);
   await closeBag();
   await approach(page,'farmmarket',1);
@@ -957,7 +965,7 @@ test('farm · catch the right fish and tame land, perched and swimming companion
       expect(await page.evaluate(key=>__bw.S.food[key]||0,key)).toBe(before);
 
       await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
-      await page.locator('[data-a=reidrod]').click();
+      await page.locator('[data-a=item][data-id=starter-rod]').click();
       await click(page,'Tackle and catch records');
       await click(page,'Catch');
       await open(page).locator('li').filter({hasText:nameFor(suffix)}).getByRole('button',{name:'Pack provision',exact:true}).click();

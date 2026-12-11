@@ -95,7 +95,7 @@ test('a charter sale uses the Fisheries amount locked to the paid cast',()=>{
   },now,{});
   const {origin}=Charters.reserveCast(actor,0,boat.id,paid.id);
   Cast.activate(actor,0,paid.id,paid.readyAt);
-  assert.equal(Cast.resolve(actor,0,paid.id,{elapsed:1500,now:paid.readyAt+1500}).phase,'sql');
+  assert.equal(Cast.resolve(actor,0,paid.id,{elapsed:500,now:paid.readyAt+500}).phase,'sql');
   assert.equal(Cast.land(actor,0,paid.id,{landed:true,now:now+9500,collectorOpportunity:true}).status,'landed');
   const {catchId}=Records.recordTimed(actor,0,paid.id,'keep',true);
   const item=Records.stock(actor,0).find(catchRow=>catchRow.catchId===catchId);

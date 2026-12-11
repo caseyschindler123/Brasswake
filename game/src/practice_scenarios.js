@@ -133,7 +133,7 @@ const PracticeScenarios = (() => {
 
   function equipRod(actor) {
     ReidLessons.issueRod(actor);
-    ReidLessons.equipRod(actor,true);
+    (actor.eq ??= {}).weapon = 'starter-rod';
   }
 
   function loadPracticeHold(actor,world,boat) {

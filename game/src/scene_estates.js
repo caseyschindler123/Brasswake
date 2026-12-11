@@ -123,12 +123,13 @@
   }
 
   function shorelineEstateNeedsMove(m,h,x0=h?.x,y0=h?.y) {
-    if(!m.freshwater?.size||!h||!Number.isInteger(h.x)||!Number.isInteger(h.y)||!Number.isInteger(h.w)||!Number.isInteger(h.h))return false;
+    if(!h||!Number.isInteger(h.x)||!Number.isInteger(h.y)||!Number.isInteger(h.w)||!Number.isInteger(h.h))return false;
     const dx=x0-h.x,dy=y0-h.y;
     const submerged=(x,y)=>{
       x+=dx;y+=dy;
       const i=y*m.w+x;
-      return m.freshwater.has(i)||m.freshwaterLandworks?.has(i)||!!Geography.lakeIslandAt(x,y);
+      return m.t[i]===4||m.regionalWaterUnder?.has(i)||m.freshwater?.has(i)||
+        m.freshwaterLandworks?.has(i)||!!Geography.lakeIslandAt(x,y);
     };
     for(let y=h.y-1;y<=h.y+h.h;y++)for(let x=h.x-1;x<=h.x+h.w;x++)
       if(submerged(x,y))return true;
@@ -147,7 +148,7 @@
     const origin=[h.x,h.y], region=h.r||Geography.region(...origin), landmass=Geography.landmass(...origin);
     let quote;
     const usable=(x,y)=>{
-      if(Geography.landmass(x,y)!==landmass||shorelineEstateNeedsMove(m,h,x,y))return false;
+      if((landmass&&Geography.landmass(x,y)!==landmass)||shorelineEstateNeedsMove(m,h,x,y))return false;
       quote=estateFits({kind:'relocate',blueprint,home:h,x,y,assetShift:[0,0]},true);
       return !quote.why;
     };

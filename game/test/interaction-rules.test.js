@@ -41,6 +41,8 @@ test('a guide shares the endpoint with a resident while walls and other targets 
   const tile = 5 * map.w + 5;
   map.occ.set(tile, actor(5, 5, { kind:'folk', npcLook:{} }));
   assert.ok(inReach(hero, guide, map));
+  for(const target of [{kind:'reidtamsin',lessonRole:'tamsin'},{kind:'corpse'}])
+    assert.ok(inReach(hero,{...guide,...target},map));
   assert.equal(inReach(hero, {...guide,kind:'npc'}, map), false);
   map.solid[tile] = 1;
   assert.equal(inReach(hero, guide, map), false);

@@ -13,12 +13,12 @@ test('an old real pier cast credits only its owner and only once the rod is equi
     assert.equal(Reid.issueRod(actor), false);
     Reid.syncFishing(actor);
     assert.equal(Reid.completed(actor, 'fishing'), false);
-    Reid.equipRod(actor, true);
+    (actor.eq ??= {}).weapon = 'starter-rod';
     Reid.syncFishing(actor);
   }
   assert.equal(Reid.completed(returning, 'fishing'), true);
   assert.equal(Reid.completed(sibling, 'fishing'), false);
-  assert.deepEqual(returning.eq, { weapon: 'sword' });
+  assert.deepEqual(returning.eq, { weapon: 'starter-rod' });
   assert.deepEqual(returning.fishd, { 'f1-pier': { day: 'old', n: 1 } });
   // A different shore uses the pier's quota. Loading that count again cannot grant credit.
   sibling.fishd['f1-pier']={ day:'today',n:1 };
@@ -173,4 +173,19 @@ test('a beginner can complete unpaid teaching with the household’s Farming job
   assert.deepEqual(farm,before);
   assert.deepEqual(actor.sk,{farming:0});
   assert.equal(actor.farmGoods,undefined);
+});
+
+test('legacy rod selection migrates once while the exact displaced weapon stays in the bag', () => {
+  const sword = {id:'sword', stats:{dmg:20}};
+  const actor = {inv:[sword], eq:{weapon:sword.id}, fishingRod:{id:'starter-rod', equipped:true}};
+  Reid.migrateRod(actor);
+  assert.equal(Reid.hasEquippedRod(actor), true);
+  assert.deepEqual(actor.fishingRod, {id:'starter-rod'});
+  assert.equal(actor.inv[0], sword);
+  actor.eq.weapon = sword.id;
+  Reid.migrateRod(actor);
+  assert.equal(Reid.hasEquippedRod(actor), false);
+  assert.equal(actor.eq.weapon, sword.id);
+  assert.equal(Reid.issueRod(actor), false);
+  assert.equal(Reid.rodItem(actor).slot, 'weapon');
 });

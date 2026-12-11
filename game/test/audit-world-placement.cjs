@@ -32,7 +32,9 @@ async function main() {
     const frame = page.frames().find(f => f.url().includes('visual_test=1'));
     const result = await frame.evaluate(audit);
     if (process.argv[2]) await fs.writeFile(process.argv[2], JSON.stringify(result, null, 2));
-    const { roster, parcels, ...summary } = result;
+    const { roster, parcels, structures, ...summary } = result;
+    const structuresAtRisk=structures.filter(s=>s.wet.length);
+    console.log(JSON.stringify({structuresRecorded:structures.length,structuresAtRisk},null,2));
     console.log(JSON.stringify({ ...summary, actorsRecorded: roster.length, parcelsRecorded: parcels.length,
       issues: result.issues.slice(0, 30), wallIssues: result.wallIssues.slice(0, 15) }, null, 2));
     if (process.argv[3]) {
@@ -59,15 +61,42 @@ async function main() {
         await page.screenshot({ path: path.join(process.argv[3], name+'.png') });
       }
     }
-    const parcelsAtRisk=result.parcels.filter(b=>b.wet.length||b.approaches.some(door=>!door.dry||!door.reachable));
-    if(result.issues.length||result.wallIssues.length||parcelsAtRisk.length)
-      throw Error(`Placement audit found ${result.issues.length} actor, ${result.wallIssues.length} wall and ${parcelsAtRisk.length} parcel flags`);
+    const parcelsAtRisk=result.parcels.filter(b=>b.wet.length||b.wetBase.length||b.approaches.some(door=>!door.dry||!door.reachable));
+    if(parcelsAtRisk.length)console.log(JSON.stringify({parcelsAtRisk:parcelsAtRisk.map(({footprint, ...parcel})=>parcel)},null,2));
+    if(result.issues.length||result.wallIssues.length||parcelsAtRisk.length||structuresAtRisk.length)
+      throw Error(`Placement audit found ${result.issues.length} actor, ${result.wallIssues.length} wall, ${parcelsAtRisk.length} parcel and ${structuresAtRisk.length} structure flags`);
   } finally {
     await browser.close();
   }
 }
 
 function audit() {
+  // Clip the registered base, in ground coordinates, to an individual water
+  // cell. A shared edge has zero area and is a valid riverfront contact.
+  function clip(points, axis, limit, side) {
+    return points.flatMap((a, i) => {
+      const b = points[(i + 1) % points.length];
+      const insideA = (a[axis] - limit) * side >= 0;
+      const insideB = (b[axis] - limit) * side >= 0;
+      if (insideA === insideB) return insideA ? [a] : [];
+      const cross = a.slice();
+      cross[axis] = limit;
+      const other = 1 - axis;
+      cross[other] += (b[other] - a[other]) * (limit - a[axis]) / (b[axis] - a[axis]);
+      return insideA ? [a, cross] : [cross];
+    });
+  }
+  function overlapsCell(points, x, y) {
+    let ring = clip(points, 0, x, 1);
+    ring = clip(ring, 0, x + 1, -1);
+    ring = clip(ring, 1, y, 1);
+    ring = clip(ring, 1, y + 1, -1);
+    const twiceArea = ring.reduce((area, [u, v], i) => {
+      const [a, b] = ring[(i + 1) % ring.length];
+      return area + u * b - v * a;
+    }, 0);
+    return Math.abs(twiceArea) > 1e-6;
+  }
   const { world } = Scene.debug(), hooks = window.__placementHooks;
   const issues = [], wallIssues = [], exceptions = {}, underRoof = [], spaces = {}, roles = {};
   const roster = [], parcels = [];
@@ -251,29 +280,51 @@ function audit() {
   Scene.hop(...Scene.towns()[1]);
   const walls = { parcels: 0, faces: 0, samples: 0, blockedStarts: 0, gaps: 0, families:{} };
   for(const b of world.blds){
-    if(b.r===1){
-      const footprint=[],wet=[],approaches=[];
+    {
+      const footprint=[],wet=[],wetBase=[],supported=[],approaches=[];
       const water=(x,y)=>{
         const i=y*world.w+x;
         return world.t[i]===4||world.regionalWaterUnder?.has(i)||world.tallyRiver?.has(i);
+      };
+      const raisedSupport=(x,y)=>{
+        const i=y*world.w+x;
+        return b.r===2&&b.regionalRise>0&&world.regionalDecks.has(i)&&
+          world.regionalWaterUnder.has(i)&&world.t[i]!==4;
       };
       for(let dy=0;dy<b.h;dy++)for(let dx=0;dx<b.w;dx++){
         if(b.plan&&!Buildings.contains(b.plan,dx,dy))continue;
         const at=[b.x+dx,b.y+dy];
         footprint.push(at);
-        if(water(...at))wet.push(at);
+        if(water(...at)){
+          if(raisedSupport(...at))supported.push(at);
+          else wet.push(at);
+        }
       }
+      const points=hooks.regionalShape(b).points;
+      if(points?.length){
+        const xs=points.map(([x])=>x), ys=points.map(([,y])=>y);
+        for(let y=Math.floor(Math.min(...ys));y<Math.ceil(Math.max(...ys));y++){
+          for(let x=Math.floor(Math.min(...xs));x<Math.ceil(Math.max(...xs));x++){
+            const col=b.x+x,row=b.y+y;
+            if(water(col,row)&&!raisedSupport(col,row)&&overlapsCell(points,x,y))wetBase.push([col,row]);
+          }
+        }
+      }else wetBase.push(...wet);
       for(const d of b.plan?.doors||[])for(let k=0;k<(d.span||1);k++){
         const x=b.x+k*d.facing.y,y=b.y+k*d.facing.x;
         const u=x+d.outside.x,v=y+d.outside.y;
         const cells=[[u,v],[u+d.facing.x,v+d.facing.y]];
-        approaches.push({cells,dry:cells.every(p=>!water(...p)),
-          reachable:cells.some(([a,b])=>!!reachable[b*world.w+a])});
+        const usable=([x,y])=>{
+          const i=y*world.w+x;
+          return world.t[i]!==4&&(!water(x,y)||world.regionalDecks.has(i));
+        };
+        approaches.push({cells,dry:cells.every(usable),
+          reachable:cells.some(([x,y])=>usable([x,y])&&!!reachable[y*world.w+x])});
       }
       const stairs=Scene.venues().filter(v=>v.building===b).map(v=>({
         floor:v.floor,stair:v.stair,street:v.street,landing:v.landing
       }));
-      parcels.push({id:b.plan?.id,name:b.name||b.slot,origin:[b.x,b.y],footprint,wet,approaches,stairs});
+      parcels.push({id:b.plan?.id,name:b.name||b.slot,region:b.r,origin:[b.x,b.y],footprint,wet,wetBase,supported,approaches,stairs});
     }
     const family=b.measured?'measured':b.foundation?'surveyed':b.regionalOutline?'bevel':b.plan?'tile':'scenery';
     const edges=b.measured?b.foundation.edges:hooks.regionalShape(b).bays.flatMap(edge=>{
@@ -330,7 +381,34 @@ function audit() {
       }
     }
   }
-  return {size:[world.w,world.h],spaces,roles,roster,parcels,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates,
+  const structures=[];
+  function recordStructure(name,region,contacts){
+    const wet=[],supported=[];
+    for(const [x,y] of contacts){
+      const i=y*world.w+x;
+      if(world.t[i]===4||world.tallyRiver?.has(i))wet.push([x,y]);
+      else if(world.regionalWaterUnder?.has(i)){
+        (world.regionalDecks.has(i)?supported:wet).push([x,y]);
+      }
+    }
+    structures.push({name,region,contacts,wet,supported});
+  }
+  for(const zone of world.regionalStructures){
+    if(!['cover','shed'].includes(zone.type))continue;
+    const {x,y,w,h}=zone;
+    const contacts=[];
+    for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+      const corner=(row===0||row===h-1)&&(col===0||col===w-1);
+      if(corner||zone.type==='shed'&&zone.diagram?.[row]?.[col]==='1')contacts.push([x+col,y+row]);
+    }
+    recordStructure(zone.label,zone.r,contacts);
+  }
+  for(const prop of world.props.filter(p=>p.kind==='land_lighthouse')){
+    recordStructure('Aldermoot lighthouse',prop.r,[[prop.x,prop.y]]);
+  }
+  const tower=world.ents.find(e=>e.kind==='lookout'&&e.r===1);
+  if(tower)recordStructure(tower.name,tower.r,[[tower.x,tower.y]]);
+  return {size:[world.w,world.h],spaces,roles,roster,parcels,structures,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates,
     pavedReach:{blockedLinks,cutLinks}};
 }
 

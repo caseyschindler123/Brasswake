@@ -1,7 +1,8 @@
 // Measured Tallyport design. All rectangles are northwest corner, width, depth.
 // World X runs east and Y south. Level room and fitting offsets are parcel-local.
 const TallyportPlan = ((geography) => {
-  const tileMetres = 1.5;
+  const tileMetres = 1.5, layoutRevision = 2;
+  const riverSetbacks = new Map([[6,[2,2]],[7,[1,2]]]);
   function level(name, height, roomRows, openings, fit, form = {}) {
     const rooms = roomRows.map(([n, x, y, w, h]) => ({ n, x, y, w, h }));
     const links = openings.map(([from, to, side, x, y]) => ({ a: rooms[from], b: rooms[to], side, x, y }));
@@ -354,7 +355,9 @@ const TallyportPlan = ((geography) => {
     ["Exchange Lane", 312, 932, 1, 13, "lane"],
     ["Card Room frontage", 327, 932, 1, 11, "lane"],
     ["Card Room lane", 325, 933, 3, 1, "lane"],
-    ["Smiths’ Lane", 338, 932, 2, 13, "lane"],
+    ["Smiths’ Lane", 338, 932, 2, 6, "lane"],
+    ["Smiths’ Lane", 339, 938, 1, 4, "lane"],
+    ["Smiths’ Lane", 338, 942, 2, 3, "lane"],
     ["Quayside", 292, 908, 8, 77, "quay"],
     ["North pier", 238, 931, 57, 3, "deck"],
     ["Cargo apron", 278, 931, 17, 11, "deck"],
@@ -403,10 +406,10 @@ const TallyportPlan = ((geography) => {
     ["Harbour Exchange / Cargo entry", [[301,944]]],
     ["Harbour Exchange / Cargo entry (second leaf)", [[302,944]]],
     ["Harbour Card Room / Evening entrance", [[329,941]]],
-    ["The Brass Anchor / Guests", [[330,953],[332,953]]],
-    ["The Brass Anchor / Kitchen delivery", [[326,956],[332,956]]],
-    ["Harbour Workshop / Cart doors", [[338,937]]],
-    ["Harbour Workshop / Cart doors (second leaf)", [[338,938]]],
+    ["The Brass Anchor / Guests", [[332,955]]],
+    ["The Brass Anchor / Kitchen delivery", [[328,958],[332,958]]],
+    ["Harbour Workshop / Cart doors", [[339,939]]],
+    ["Harbour Workshop / Cart doors (second leaf)", [[339,940]]],
     ["Harbour Provisioners / Customers", [[342,941],[342,944]]],
     ["Harbour Provisioners / Stock", [[346,937]]],
     ["Harbour Infirmary / Patients", [[321,914],[321,918]]],
@@ -456,16 +459,50 @@ const TallyportPlan = ((geography) => {
     return [x + b.x - b.old[0], y + b.y - b.old[1]];
   }
 
-  function migrateSlot(slot) {
-    if (!slot || typeof slot !== 'object' || slot.tallyportLayout >= 1) return;
-    if (slot.pos) slot.pos = relocateSavedPoint(slot.pos);
-    if (slot.dungeon?.back) slot.dungeon.back = relocateSavedPoint(slot.dungeon.back);
-    if (slot.deathPending?.at) slot.deathPending.at = relocateSavedPoint(slot.deathPending.at);
-    if (slot.interior?.back) slot.interior.back = relocateSavedPoint(slot.interior.back);
-    if (slot.remains && typeof slot.remains === 'object') {
-      [slot.remains.x, slot.remains.y] = relocateSavedPoint([slot.remains.x, slot.remains.y]);
+  function relocateRiverfrontPoint(point, expanded, includeApron) {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isInteger)) return point;
+    const [x,y] = point;
+    for (const b of buildings) {
+      const shift = riverSetbacks.get(b.id);
+      if (!shift) continue;
+      const [left,top] = expanded ? tile(b.x,b.y) : [b.x,b.y];
+      const dx = x-left, dy = y-top, [moveX,moveY] = shift;
+      const inside = dx>=0 && dx<b.w && dy>=0 && dy<b.h;
+      const apron = includeApron && b.doors.some(d => {
+        const east = d.side==='E', k = east ? dy : dx;
+        return (east ? dx===b.w : dy===b.h) && k>=d.k && k<d.k+d.span;
+      });
+      if (inside || apron) return [x+moveX,y+moveY];
+
+      // A previous outdoor position can now be inside the moved shell.
+      // Use its public entrance for bodies as well as the returning player.
+      if (dx>=moveX && dx<moveX+b.w && dy>=moveY && dy<moveY+b.h) {
+        const [doorX,doorY] = b.doors[0].out;
+        return [left+doorX-b.x+moveX,top+doorY-b.y+moveY];
+      }
     }
-    slot.tallyportLayout = 1;
+    return point;
+  }
+
+  function migrateSlot(slot, expanded = false) {
+    if (!slot || typeof slot !== 'object' || slot.tallyportLayout >= layoutRevision) return;
+    function move(point, includeApron) {
+      const measured = expanded || slot.tallyportLayout >= 1 ? point : relocateSavedPoint(point);
+      return relocateRiverfrontPoint(measured, expanded, includeApron);
+    }
+    const interiorBack = slot.interior?.back;
+    if (slot.pos) {
+      const exteriorFallback = Array.isArray(slot.pos) && Array.isArray(interiorBack) &&
+        slot.pos[0]===interiorBack[0] && slot.pos[1]===interiorBack[1];
+      slot.pos = move(slot.pos, exteriorFallback);
+    }
+    if (slot.dungeon?.back) slot.dungeon.back = move(slot.dungeon.back);
+    if (slot.deathPending?.at) slot.deathPending.at = move(slot.deathPending.at);
+    if (interiorBack) slot.interior.back = move(interiorBack, true);
+    for (const body of [slot.remains,...Object.values(slot.surfaceBodies||{})]) {
+      if (body && typeof body === 'object') [body.x, body.y] = move([body.x, body.y]);
+    }
+    slot.tallyportLayout = layoutRevision;
   }
 
   // Surveyed furnishing placements for the pilot. A fitting owns its footprint
@@ -541,9 +578,10 @@ const TallyportPlan = ((geography) => {
   const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
   const shifts=new Map([[3,3],[5,-2],[10,-1],[14,1]]);
   const moved=buildings.map(b=>{
-    const dx=shifts.get(b.id)||0,[x,y]=tile(b.x+dx,b.y);
+    const [dx,dy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
+    const [x,y]=tile(b.x+dx,b.y+dy);
     return {...b,x,y,old:tile(...b.old),doors:b.doors.map(d=>({...d,
-      at:tile(d.at[0]+dx,d.at[1]),out:tile(d.out[0]+dx,d.out[1]),
+      at:tile(d.at[0]+dx,d.at[1]+dy),out:tile(d.out[0]+dx,d.out[1]+dy),
     }))};
   });
   const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);
@@ -554,6 +592,6 @@ const TallyportPlan = ((geography) => {
     return {name,corners:corners.map(move),path:path.map(move)};
   });
   return {buildings:moved,roads:streets,fixtures:fixtures.map(feature),anchors:anchors.map(feature),
-    spurs:walk,migrateSlot,core:[...tile(294,909),53,36],tileMetres,slabMetres:.25};
+    spurs:walk,migrateSlot,layoutRevision,core:[...tile(294,909),53,36],tileMetres,slabMetres:.25};
 })(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

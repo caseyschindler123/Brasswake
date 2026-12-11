@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
-const { waitForSavedCharacter } = require('./intro-helper');
+const { prepareOpeningDojo, waitForSavedCharacter } = require('./intro-helper');
 const { drivePath } = require('./movement');
 const { openTallyport } = require('./surface-fixture');
 const { landmarkProof } = require('./landmark-proof');
@@ -590,8 +590,8 @@ test('venues · a returning player can walk from a former dojo floor tile to the
 
 test('venues · the second beginner student has an open teaching approach beside the dojo stair',async({page},info)=>{
   const frame=await surface(page);
+  await prepareOpeningDojo(frame,false);
   const start=await frame.evaluate(()=>{
-    __bw.S.gd=3;
     const b=Scene.debug().world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
     return [b.x+8,b.y+4];
   });
@@ -618,13 +618,7 @@ test('venues · the second beginner student has an open teaching approach beside
 
 test('venues · the first dojo uses modular construction and Odalys still teaches', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
-  await frame.evaluate(() => {
-    __bw.S.gd = 3;
-    __bw.S.tut = 0;
-    delete __bw.S.met['1.0'];
-    delete __bw.S.seen['intro.practice'];
-    delete __bw.S.seen['intro.spar'];
-  });
+  await prepareOpeningDojo(frame,false);
   const door=await frame.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];return [d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);});
   await stage(frame,door[0]);
   // Odalys greets the player as soon as their feet cross the drum, which may
@@ -774,9 +768,7 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   const plate=frame.locator('.npc-nameplate[aria-label="Odalys Brine"]');
   await expect(plate).toHaveCount(0);
   await screenshot(page,info,'odalys-quay-street');
-  await frame.evaluate(()=>{
-    __bw.S.gd=3;__bw.S.tut=1;__bw.S.met['1.0']=1;__bw.S.seen['intro.assembled']=1;
-  });
+  await prepareOpeningDojo(frame,true);
   await stage(frame,door.unit[0]);
   await drivePath(frame,door.unit.slice(1),false);
   await expect.poll(()=>frame.evaluate(()=>Scene.inHall())).toBe(1);

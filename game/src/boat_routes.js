@@ -488,6 +488,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {prepare,skiffPose,skiffWaterline,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {prepare,skiffPose,skiffWaterline,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;

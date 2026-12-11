@@ -240,6 +240,7 @@
       const f=fixtures.find(([name])=>name===fixtureKinds[e.kind]);
       measuredSiting(m,e,f.slice(1));delete e.venueId;
       if(e.kind==='bench')e.measuredFitting='workbench';
+      if(e.kind==='board')e.waterfrontFixture=true;
     }
     const [sx,sy]=tile(313,933),[bx,by]=tile(321,934);
     m.props.push({kind:"stall",x:sx,y:sy,r:1,solid:0,measuredBox:[sx,sy,1,1]},

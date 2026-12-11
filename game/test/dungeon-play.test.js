@@ -355,3 +355,15 @@ test('a chest dye survives a closed reward and re-entry and can be taken only on
   assert.equal(h.game.takeDye('tutorial'),false);
   assert.deepEqual(h.state.dyes,['ember']);
 });
+
+test('the optional starter cellar uses its own entrance after the guide departs',()=>{
+  const h=harness();
+  h.game.enter(1,false,undefined,undefined,true);
+  assert.equal(h.calls.enter.at(-1).tutorial,true);
+  assert.equal(h.calls.guideStart,0);
+  assert.ok(h.by(e=>e.tutorial && e.kind==='dcache'));
+  h.game.exit();
+  h.game.enter(1,false);
+  assert.equal(h.calls.enter.at(-1).tutorial,false);
+  assert.equal(h.calls.guideStart,0);
+});

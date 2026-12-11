@@ -947,7 +947,7 @@ test('world and owned-house architecture retain regional materials, paint choice
 
 const arrow = ([dx, dy]) => dx > 0 ? 'ArrowRight' : dx < 0 ? 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp';
 
-async function press(frame, delta, target, { center = false } = {}) {
+async function press(frame, delta, target, { center = false, walk = false } = {}) {
   const before = await at(frame), key = arrow(delta);
   const keyboard = frame.page().keyboard;
   // The harness is inside an iframe. Focus it before sending native keyboard input.
@@ -960,7 +960,8 @@ async function press(frame, delta, target, { center = false } = {}) {
     const x=box.x+box.width/2,y=box.y+box.height/2;
     await mouse.move(x,y);
     await mouse.down();
-    await mouse.move(x+sx*box.width*.36,y+sy*box.width*.36);
+    const throwDistance=box.width * (walk ? .30 : .36);
+    await mouse.move(x+sx*throwDistance,y+sy*throwDistance);
   }else await keyboard.down(key);
   try {
     if (before.every((value, i) => value === target[i])) {
@@ -1553,6 +1554,70 @@ async function frontDoor(frame, r, name) {
   }, { r, name });
 }
 
+async function holdProjectedMovement(frame, delta, {target, check}) {
+  const [sx, sy] = await frame.evaluate(([x, y]) => Scene.projectHeading(x, y), delta);
+  const box = await frame.locator('.movement-joystick').boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const mouse = frame.page().mouse;
+  await mouse.move(x, y);
+  await mouse.down();
+  try {
+    await mouse.move(x + sx * box.width * .30, y + sy * box.width * .30);
+    await frame.waitForFunction(check, target, { timeout: 6000 });
+    return await frame.evaluate(() => [Scene.debug().P.fx, Scene.debug().P.fy]);
+  } finally {
+    await mouse.up();
+  }
+}
+
+test('Tallyport harbor cargo blocks the player and leaves room to walk around', async ({ page }, info) => {
+  test.setTimeout(120000);
+  const frame = await surface(page);
+  const survey = await frame.evaluate(() => {
+    const { world } = Scene.debug();
+    const cargo = ['dock_2', 'dock_3'].map(kind => {
+      const { x, y } = world.props.find(p => p.kind === kind && p.r === 1);
+      return { kind, obstacle: [x, y], approach: [x, y + 1] };
+    });
+    return { cargo, lookout: world.spots.tower };
+  });
+
+  for (const { kind, obstacle, approach } of survey.cargo) {
+    await stage(frame, approach);
+    const feet = await holdProjectedMovement(frame, [0, -1], {
+      target: approach[1],
+      check: y => Scene.debug().P.fy < y - .06 && !Scene.traveling(),
+    });
+    expect(feet[1], kind).toBeGreaterThan(obstacle[1] + .06);
+    await screenshot(page, info, kind + '-cargo-contact');
+
+    await holdProjectedMovement(frame, [1, 0], { target: obstacle[0] + 1.35, check: x => Scene.debug().P.fx > x });
+    await holdProjectedMovement(frame, [0, -1], { target: obstacle[1] - .25, check: y => Scene.debug().P.fy < y });
+
+    const recovered = await frame.evaluate(at => {
+      const landing = Scene.safePosition(at, 1);
+      Scene.load(at, 1);
+      return { landing, loaded: Scene.pos() };
+    }, obstacle);
+    expect(recovered.landing, kind).not.toEqual(obstacle);
+    expect(recovered.loaded, kind).toEqual(recovered.landing);
+  }
+
+  await stage(frame, [survey.lookout[0], survey.lookout[1] + 1]);
+  // The label draws during arrival fade, before the world accepts interactions.
+  await frame.waitForFunction(() => {
+    const scene = Scene.debug();
+    const lookout = scene.labels.find(({e}) => e.kind === 'lookout');
+    return scene.viewSettled && lookout && Number.isFinite(scene.interactionDistance(lookout.e));
+  });
+  const label = await frame.evaluate(() => {
+    const {x, y} = Scene.debug().labels.find(({e}) => e.kind==='lookout');
+    return {x, y:y-4};
+  });
+  await frame.locator('#stage').click({position:label});
+  await expect(frame.getByRole('button', { name: 'Open the Map' })).toBeVisible();
+});
+
 test('front entrances through waterfront and courtyard buildings have solid jambs and walk-in cutaways', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), frame = await surface(page);
@@ -1581,20 +1646,47 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
     return violations;
   });
   expect(invalid).toEqual([]);
+  // A walking stick throw stays below the running threshold and gives the
+  // native release time to land inside each single-tile doorway assertion.
+  const walk = (delta,target) => press(frame,delta,target,{walk:true});
   const office = await frontDoor(frame, 1, 'Harbour Office');
   const inn = await frontDoor(frame, 8, 'The Capital Inn');
   for (const { id, door, inside, outside, facing, neighbour } of [office, inn]) {
     const entering = facing.map(n => -n);
     await stage(frame, neighbour.approach);
-    await press(frame, entering, neighbour.approach);
+    await walk(entering, neighbour.approach);
     await stage(frame, outside);
-    await press(frame, entering, door);
-    await press(frame, entering, inside);
+    await walk(entering, door);
+    await walk(entering, inside);
     await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), id);
     await screenshot(page, info, id === office.id ? 'harbour-office-front-cutaway' : 'capital-inn-front-cutaway');
-    await press(frame, facing, door);
-    await press(frame, facing, outside);
+    await walk(facing, door);
+    await walk(facing, outside);
     await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), id);
+  }
+
+  for(const name of ['The Brass Anchor','Harbour Workshop']){
+    const doors = await frame.evaluate(name => {
+      const b=Scene.debug().world.blds.find(b=>b.name===name);
+      const surface=({x,y},k,d)=>[b.x+x+d.facing.y*k,b.y+y+d.facing.x*k];
+      return b.plan.doors.flatMap(d=>Array.from({length:d.span},(_,k)=>({
+        outside:surface(d.outside,k,d),threshold:surface(d,k,d),inside:surface(d.inside,k,d),
+        outward:[d.facing.x,d.facing.y]
+      })));
+    }, name);
+    for(const {outside,threshold,inside,outward} of doors){
+      const inward=outward.map(n=>-n);
+      const beyondDoor=({threshold:[x,y],direction:[dx,dy]})=>{
+        const player=Scene.debug().P;
+        return (player.fx-x)*dx+(player.fy-y)*dy>.50;
+      };
+      await stage(frame,outside);
+      await holdProjectedMovement(frame,inward,{target:{threshold,direction:inward},check:beyondDoor});
+      await frame.waitForFunction(name=>Scene.debug().world.blds.find(b=>b.name===name).inside,name);
+      await stage(frame,inside);
+      await holdProjectedMovement(frame,outward,{target:{threshold,direction:outward},check:beyondDoor});
+      await frame.waitForFunction(name=>!Scene.debug().world.blds.find(b=>b.name===name).inside,name);
+    }
   }
 
   const court = await frame.evaluate(id => {
@@ -1622,11 +1714,11 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   expect(court.crossing).toEqual([false,false]);
   await stage(frame, court.covered);
   await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), inn.id);
-  await press(frame, [1, 0], court.covered);
+  await walk([1, 0], court.covered);
   await stage(frame, court.yard);
   await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), inn.id);
-  await press(frame, court.yardDelta, court.yardStep);
-  await press(frame, court.yardDelta.map(n=>-n), court.yard);
+  await walk(court.yardDelta, court.yardStep);
+  await walk(court.yardDelta.map(n=>-n), court.yard);
   const depth = await frame.evaluate(id => {
     Scene.pause();
     const d = Scene.debug(), b = d.map.blds.find(b => b.plan?.id === id), order = [];
@@ -1786,6 +1878,40 @@ test('a player boards the two island ferries from the pier and lands safely with
     await screenshot(page, info, `${target.toLowerCase()}-ferry-arrival`);
   }
   expect(errors).toEqual([]);
+});
+
+test('saved coastal estates recover onto dry foundations and entrances', async ({ page }) => {
+  test.setTimeout(90000);
+  const frame = await surface(page);
+  const result = await frame.evaluate(() => {
+    const {world} = Scene.debug();
+    const original=[943,1942];
+    const index=([x,y])=>y*world.w+x;
+    const wet=at=>world.t[index(at)]===4||world.regionalWaterUnder.has(index(at));
+    const cells=h=>Estates.rect(h.x,h.y,h.w,h.h).map(Estates.xy);
+    if(!wet([944,1942])||world.freshwater.has(index([944,1942])))throw Error('Expected open sea beside the coastal estate');
+    return Estates.catalog.map(blueprint=>{
+      const [x,y]=original;
+      const quote=Scene.estateFits({kind:'house',blueprint,x,y});
+      const blocked=quote.errors.some(e=>e.key==='944,1942'&&e.why==='ground');
+      const h={id:'saved-coastal-estate',blueprint:blueprint.id,r:1,x,y,w:blueprint.w,h:blueprint.h,
+        layout:2,chest:[{id:'stored-item'}]};
+      const wetBefore=cells(h).some(wet);
+      let moves=0;
+      const moved=Scene.restoreHomes([h],()=>moves++);
+      const door=Scene.homeDoor(h.id);
+      const support=cells(h).every(at=>!wet(at)&&world.t[index(at)]<=1);
+      const dryDoor=!!door&&!wet(door)&&world.t[index(door)]<=1&&!world.solid[index(door)];
+      const stable=!Scene.restoreHomes([h],()=>moves++);
+      Scene.restoreHomes([]);
+      return {blueprint:blueprint.id,blocked,wetBefore,moved,moves,support,dryDoor,stable,
+        storedItem:h.chest[0]?.id};
+    });
+  });
+  expect(result).toHaveLength(33);
+  for(const estate of result)expect(estate,estate.blueprint).toMatchObject({
+    blocked:true,wetBefore:true,moved:true,moves:1,support:true,dryDoor:true,stable:true,storedItem:'stored-item',
+  });
 });
 
 test('a displaced saved house relocates once without altering permanent collision', async ({ page }) => {

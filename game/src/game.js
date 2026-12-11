@@ -34,7 +34,7 @@
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, sub = 'work', lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: false, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
-  const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: 1, regionalLayout: 1, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
+  const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: 1, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
@@ -51,7 +51,7 @@
     delete character.dyeU;
   }
 
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);ReidLessons.migrateRod(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(IlvaStory.normalize(s,o)); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -110,7 +110,7 @@
       WorldProgress.migrateAccount(world);
       equipmentTree(world.homes);
       for(const slot of world.slots){
-        TallyportPlan.migrateSlot(slot);
+        TallyportPlan.migrateSlot(slot,slot?.wv>=WorldExpansionSave.revision);
         migrateRegionalPosition(slot);
       }
       WorldExpansionSave.migrateWorld(world);
@@ -133,6 +133,7 @@
     catch(_){deviceSave.ok=false;}
     drawSaveStatus();
     if(deviceSave.ok&&Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
+    if(sceneUp && tab==='world')queueMicrotask(renderTrackedHud);
     return deviceSave.ok;
   }
   function saveCode(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(A))));}
@@ -518,6 +519,12 @@
   const maxRegion = () => Math.max(1, ...Object.keys(S.been).map(Number));
   const region = r => REGIONS[r - 1];
   const itemById = id => S.inv.find(i => i.id === id);
+  const gearById = id => {
+    const rod=ReidLessons.rodItem(S);
+    return rod?.id===id ? rod : itemById(id);
+  };
+  const bagGear = () => S.inv.concat(ReidLessons.rodItem(S) || []);
+  const rodCastLocksWeapon = slot => slot==='weapon' && ReidLessons.hasEquippedRod(S) && castRuntime?.blocking();
   const GIFTB = { gold: ['gold', 10], luck: ['luck', 10], xp: ['xp', 10], learn: ['learn', 15], def: ['def', 8] };
   const legacyGifts = {gold:'t1', luck:'t2', xp:'t3', learn:'t4', def:'t5', mend:'t6', run:'t7', eye:'t8', flee:'t9', body:'t10', hint:'t11', home:'t12'};
   const gift = k => !!S.tw?.[legacyGifts[k]];
@@ -531,7 +538,6 @@
   const WN = { swords: ['Iron Sword', 'Steel Sword', 'Silvered Blade', 'Gilded Longsword'], fencing: ['Iron Rapier', 'Steel Rapier', 'Silvered Rapier', 'Gilded Rapier'], archery: ['Short Bow', 'Long Bow', 'Silvered Bow', 'Gilded Bow'], magery: ['Oak Staff', 'Ash Staff', 'Silvered Staff', 'Gilded Staff'] };
   const GN = { armor: ['Leather Jerkin', 'Chain Shirt', 'Plate Cuirass', 'Knight’s Plate'], shield: ['Wooden Shield', 'Iron Shield', 'Kite Shield', 'Tower Shield'], ring: ['Garnet Ring', 'Sapphire Ring', 'Emerald Ring', 'Moonstone Ring'], charm: ['Sun Amulet', 'Star Amulet', 'Leaf Amulet', 'Moon Amulet'] };
   const SUF = { gold: 'of the Purse', learn: 'of Study', luck: 'of Fortune' }, PRE = { common: '', uncommon: 'Fine ', rare: 'Superior ', epic: 'Exquisite ', legendary: 'Mythic ' };
-  const STATN = {embers:'Fire damage',slaying:'damage to undead',precision:'Accuracy',focus:'Mana cost reduction',warding:'Magic defence',vitality:'Maximum health',quieting:'Hiding chance',endurance:'Maximum stamina', dmg: 'Damage', def: 'Defence', xp: 'Damage', gold: 'Gold', learn: 'Learn bonus', luck: 'Luck', deft: 'Deftness' };
   // weapons you can find: art index (hb/wx), the skill it counts for, how it is carried and swung, the lowest grade it turns up at, its icon
   const WV = [{ v: 0, n: 'Short Sword', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 1, n: 'Longsword', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 2, n: 'Greatsword', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq28' },
     { v: 3, n: 'Broad Axe', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 4, n: 'Battle Axe', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq26' }, { v: 5, n: 'Flanged Mace', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 6, n: 'War Hammer', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq25' },
@@ -590,11 +596,10 @@
   }
   const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon?.w===skill?weapon.stats.precision||0:0)));};
   const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
-  const statLine = it => (it.w ? rpgName(it.w) + ' · ' : '') + Object.keys(it.stats).map(k => `+${it.stats[k]}${['focus','vitality','endurance'].includes(k)?'':'%'} ${STATN[k]||k}`).join(' · ');
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
   const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
-  const itemIcon=it=>{if(it.advancement)return ico('scroll');const url=sceneUp&&Scene.equipmentIcon(it);return url?'<i class="ico material-icon" style="background-image:url('+url+');background-size:contain;background-position:center"></i>':ico(it.ic);};
-  const gearMassRef = item => ({store:'inv', value:item});
+  const itemIcon=it=>{if(it.fishingTool)return ico(it.ic);if(it.advancement)return ico('scroll');const url=sceneUp&&Scene.equipmentIcon(it);return url?'<i class="ico material-icon" style="background-image:url('+url+');background-size:contain;background-position:center"></i>':ico(it.ic);};
+  const gearMassRef = item => item.fishingTool ? {store:'fishingRod', key:item.id} : {store:'inv', value:item};
   const formatWeight = (mg,resolution) => ItemMass.formatMg(mg,weightPrefs.current(),resolution);
   function formatFishWeight(id, mg) {
     const row = FishingCatalog.get(id);
@@ -615,7 +620,7 @@
   }
   const weightMeta = (ref,count=1) => `<small data-item-weight>${weightLabel(ref,count)}</small>`;
   const weightDetail = (ref,count=1) => count > 0 ? `<p class="cap2" data-item-weight>${weightLabel(ref,count)}</p>` : '';
-  const lootHTML = it => `<div class="loot rar-${it.rarity}">${itemIcon(it)}<div><small>${it.rarity} ${it.slot}${it.unique ? ' · named rare' : ''}${equipmentRequirement(it)>1?' · equip at level '+equipmentRequirement(it):''}${S.eq[it.slot]===it.id?' · equipped':''}${it.unique || it.bless ? ' · blessed' : it.ins ? ' · insured' : ''}</small><b>${esc(it.name)}</b>${weightMeta(gearMassRef(it))}<span class="stats">${statLine(it)}</span>${it.lore ? `<span class="lore">${esc(it.lore)}</span>` : ''}${it.sold ? `<small>Bag full: sold for ${it.sold} gold.</small>` : ''}</div></div>`;
+  const lootHTML = it => `<div class="loot rar-${it.rarity}">${itemIcon(it)}<div><b>${esc(it.name)}</b>${GearScreen.summary(it)}${it.lore ? `<span class="lore">${esc(it.lore)}</span>` : ''}${it.sold ? `<small>Bag full: sold for ${it.sold} gold.</small>` : ''}</div></div>`;
 
   /* ---------- repeatable tasks ---------- */
   const tplOf = id => BOUNTIES.find(b => b.id === id), tplSk = {};
@@ -695,7 +700,17 @@
     return `<small data-item-weight title="${full}" aria-label="${full}">${weightLabel(ref,count,true)}</small>`;
   }
   function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; if(gid()!=='loot')coach('loot'); lootDraw(); }
-  function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}" aria-describedby="loot-weight-${i}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small><span id="loot-weight-${i}">${lootWeight(p)}</span></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
+  function lootDraw() {
+    if (!LB) return;
+    const cells = LB.L.map((part, i) => {
+      if (part.taken) return '<span class="lb-cell gone"></span>';
+      const quantity = part.k === 'item' || part.k === 'scroll' ? null : part.n;
+      const collect = `<button class="lb-cell${part.rar ? ' rar-' + part.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(part.nm)}" aria-describedby="loot-weight-${i}">${part.k === 'item' ? itemIcon(part.it) : ico(part.ic, quantity)}<small>${esc(part.nm)}</small><span id="loot-weight-${i}">${lootWeight(part)}</span></button>`;
+      if (part.k !== 'item') return collect;
+      return `<div class="loot-gear-cell">${collect}<button class="btn sm quiet" data-a="inspectlootgear" data-i="${i}" aria-label="Inspect ${esc(part.nm)}">Inspect</button></div>`;
+    });
+    sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${cells.join('')}</div><div class="row end menu-actions"><button class="btn solid" data-a="lootall">Take all</button></div></div>`);
+  }
   function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if(p.k==='field-page'){
@@ -760,7 +775,7 @@
     return all;
   }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
-  function sheet(html) { closeSay(); $('#sheet').classList.remove('road-directions-sheet'); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
+  function sheet(html) { closeSay(); $('#sheet').classList.remove('road-directions-sheet'); $('#sheet-body').innerHTML = html; highlightTaskItem($('#sheet-body')); $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
   const closeSheet = () => { const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); fitPanel(); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
@@ -1572,7 +1587,7 @@
     if(F||DU||Q&&Q.kind!=='learning')return toast('Finish or leave the current activity before starting dojo practice.');
     const old=d.continue&&Q?.kind==='learning'?Q:null,r=+d.r||old?.r||here(),sp=d.spec||old?.specialist||null;
     if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s dojo to practice with its specialists. You can review explanations in Ledger → Lessons.');
-    const guidedTechnique = r === 1 && gid() === 'page' && !!(d.guided || old?.guidedTechnique);
+    const guidedTechnique = r===1 && (gid()==='page' || S.firstDay?.dojoReturn && S.seen['intro.practice']) && !!(d.guided || old?.guidedTechnique);
     const score = old?.practiceScore || [0,0];
     const selection = old?.practiceSelection || {circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp};
     const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
@@ -1987,9 +2002,10 @@
       S.seen['intro.practice'] = 1;
       S.tut = Math.max(1, S.tut);
       delete S.seen['intro.dummyDraft'];
-      if (gid() === 'odalys') { S.gd = gix('fight'); gEnter(); }
+      if (gid() === 'odalys') { const day=FirstDay.begin(S); day.stage='hunt'; day.dojoReturn=true; S.gd=gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = 'Odalys catches the dummy before it hits the floor. “Good! You knocked it right over. Come back any time you want to practice.” Tamsin will wait for you outside.';
+      note = 'Odalys catches the dummy before it hits the floor. “Good! You knocked it right over. Come back here to practice for free. When you’re ready for a ranked bout, ask Hesper Coyle here on the dojo floor. Your first bout is open now. Each win opens the next town’s bout.” Tamsin is waiting outside.';
+      if(S.firstDay?.dojoReturn && S.dj?.[1]?.ranked){ const objective=FirstDay.trackedObjectives(S,{isMain:isMain()}).tasks.find(task=>task.taskId==='dojo-return'); note='Odalys catches the dummy. “Good! You can always come back here for free practice.”'+(objective?' '+esc(objective.action)+'.':'')+' Tamsin is waiting outside.'; }
       if (isMain()) note = IlvaText.firstPractice + ' ' + note;
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
       if (dummy) {
@@ -2207,7 +2223,7 @@
     message:toast,save,changed:()=>{if(typeof renderCombatUI==='function')renderCombatUI();},circle:()=>here(),difficulty:diffOf,maxHp,maxMana:()=>Progression.maxMana(S),maxStamina,
     manaCost:n=>EquipmentRules.castCost(n,bonus('focus')),encounter:liveEncounter,challenge:e=>{CE=e;bossCard(e);},
     backstab:e=>{const why=backstabReason(e);return why?(backstabNotes[why]||'Approach from behind.'):'';},draft:()=>$('#fight #sql')?.value||'',
-    targetReason:e=>e.kind==='boss'?bossAccess(e):e.kind==='keeper'&&gOn()?'Finish the starter cellar before challenging this keeper.':gid()==='odalys'&&S.met['1.0']&&!S.seen['intro.practice']?'Practice with Odalys’s training dummy first.':'',
+    targetReason:e=>e.kind==='boss'?bossAccess(e):e.kind==='keeper'&&gOn()?(S.firstDay?'Finish your first day with Tamsin before challenging this keeper.':'Finish the starter cellar before challenging this keeper.'):gid()==='odalys'&&S.met['1.0']&&!S.seen['intro.practice']?'Practice with Odalys’s training dummy first.':'',
     lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit)=>Scene.beginCombatApproach(e,range,validate,commit),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
@@ -2246,7 +2262,7 @@
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
     task:(circle,e,cfg,presented)=>{
-      if(gid()==='chest'&&e?.tutorial)return prepareLearning(Learning.next(learningState(),{circle:0,beginnerCreature:true,seed:rid(),presented}));
+      if(e?.tutorial && (gid()==='chest' || DG?.tutorial))return prepareLearning(Learning.next(learningState(),{circle:0,beginnerCreature:true,seed:rid(),presented}));
       if(e?.rankedOpponent)return circle>8?AdvancedSQL.next(circle,rid(),presented):Learning.next(learningState(),{circle,seed:rid(),presented});
       if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid(),presented}));
       if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid(),presented));
@@ -2409,7 +2425,7 @@
     const page=bestPage('arms');pickPage(page.id);F.backstab=true;F.verb='Backstab';drawF();
   }
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
-    guideStart:()=>{S.gd++;save();setTimeout(()=>gSay('"Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait."'),600);},guideChest:()=>setTimeout(()=>gDone('chest'),50),
+    guideStart:()=>{S.gd++;save();setTimeout(()=>gSay('"Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait."'),600);},guideChest:()=>{if(gid()==='chest')setTimeout(()=>gDone('chest'),50);else if(S.firstDay?.stage==='done')S.seen['intro.optionalCellar']=1;},
     record:e=>{
       const station = e.docket ? Dungeons.docket : Dungeons.recordFor(e.record);
       openQ({kind:'dungeon-form',r:e.record||1,title:station.title,task:station.task,station,noHint:true});
@@ -2435,6 +2451,7 @@
     }
     if(!sceneUp)return;
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
+    app.style.setProperty('--stage-top',Math.ceil(sr.top-ar.top)+'px');
     const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)');
     let right=0,bottom=0;
     if(panel){
@@ -2446,6 +2463,7 @@
     if(SB)fitConversation();
     showFirstLevelCue();
   }
+  new ResizeObserver(fitPanel).observe($('#tracked-task'));
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncStartupInput() {
     $('#app').inert=startupPending;
@@ -2526,7 +2544,7 @@
     Scene.refresh(); render(); if (f.kind === 'boss' && f.r === 8 && S.won && !S.ended) { S.ended = 1; save(); setTimeout(ending, 500); }
   }
   function taskFor(page) {
-    if (F.tasks) return F.tasks(F.round); if ((S.tut < 2 || gOn()) && F.kind === 'monster' || F.ent&&F.ent.tutorial&&gOn()) return tutTask();
+    if (F.tasks) return F.tasks(F.round); if ((S.tut < 2 || gOn()) && F.kind === 'monster' || F.ent?.tutorial && (gOn() || DG?.tutorial)) return tutTask();
     const c = page.c, tpl = c === F.r && F.sig ? F.sig : pick(BOUNTIES.filter(b => b.r === c)).id,base=makeTask({tpl,seed:seeded(tpl)}),family=Learning.annotate(base).family;return prepareLearning(Learning.next(learningState(),{circle:c,family,seed:rid()})||base);
   }
   function nextEnemyIntent() {
@@ -2772,7 +2790,7 @@
       } else { farmSeedDrop(F.ent,o); if(!dn&&F.ent.lifeKey&&!F.ent.tutorial&&!gOn()){
         const fieldPage=FieldJournal.dropLeaf(S,t,rnd());
         if(fieldPage)o.fieldPage=fieldPage;
-      } Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
+      } const guidedKill=!dn && FirstDay.victory(S,F.ent,life); Scene.corpse(F.ent, o); if(guidedKill)toast('Harbor Gulls '+S.firstDay.gulls+'/3'+(S.firstDay.gulls===3?' · Talk to Tamsin':'')); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (!S.firstDay && gid() === 'fight') { S.gd++; gEnter(true); } } }
     else if (k === 'adventurer') {
       const prize=F.prize==='prize';
       const a=F.ent.adventurer;
@@ -2905,7 +2923,7 @@
       openF({ kind: 'rival', act: st ? 'steal' : 'duel', st: 'prompt', r: t, diff, ent: e, title: R.name, noHint: true, page: st ? sh : null, verb: st ? 'Steal' : 'Answer', kc: c, bonus: bonus2, task: makeTask({ tpl: b.id, seed: seeded(b.id) }), oddsLine: `${odds(rv(st ? 'stealing' : bestWeapon()) + bonus2, diff, 'correct').p}% if correct · one try` }); },
     boss: () => { const e = CE;if(!e||e.kind!=='boss')return;const denied=bossAccess(e);if(denied)return toast(denied);const cfg=liveEncounter(e),b=cfg.boss;closeCard();openF({...cfg,title:b.name,tasks:n=>b.phases[n%b.phases.length](RNG(rid()))}); },
     dungeon: (d={}) => {
-      if(CE?.kind==='stairs'&&(d.floor==null||liveService('stairs')))DP.enter(CE.r,false,Number(d.floor));
+      if(CE?.kind==='stairs'&&(d.floor==null||liveService('stairs')))DP.enter(CE.r,false,Number(d.floor),undefined,!!d.starter && CE.r===1 && S.firstDay?.stage==='done' && S.met['intro.tamsin'] && !S.seen['intro.optionalCellar']);
     },
     guard: e => DP.fight(e),
     keeper: e => DP.fight(e),
@@ -2945,6 +2963,7 @@
       badge.firstElementChild.textContent='Lv '+p.level;
       badge.querySelector('i').style.width=progress+'%';
     }
+    renderTrackedHud();
     hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
     hud.querySelector('.hud-resources').innerHTML=meter('hp','HP',S.hp,maxHp())+
       meter('mana','Mana',S.mana,Progression.maxMana(S))+meter('stamina','Stamina',S.stamina,maxStamina());
@@ -3057,7 +3076,7 @@
       const name=rescue?'Character menu':label, journal=id==='journal';
       const action=journal?'data-a="journal" aria-haspopup="dialog"':`data-a="${rescue?'charactermenu':'tab'}" data-t="${id}"`;
       const art=ART?(journal?ico(icon):`<img alt="" src="art/i/${icon}.webp">`):`<i>${fallback}</i>`;
-      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
+      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedCache?.actor===S && trackedCache.selected?.target?.kind==='menu' && trackedCache.selected.target.tab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
     });
     n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
   }
@@ -3084,6 +3103,7 @@
     v.dataset.screen=tab;
     v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, settings: characterSettingsHTML, bag: vBag }[tab])(); v.dataset.tab = viewKey;
     const view=$('#view');
+    if(tab==='bag')highlightTaskItem(view);
     view.classList.toggle('battle-workspace',sandbox);
     if(sandbox){
       mountQueryWorkspace(view);
@@ -3145,6 +3165,7 @@
     applyGifts();
     restoreAccountScene(true);
     if (gOn()) {
+      if (!S.firstDay && S.gd<=4 && !S.gk) { const day=FirstDay.begin(S); day.stage=S.gd===4?'hunt':'dojo'; day.dojoReturn=S.gd===4; save(); }
       const earlyDockStep = S.gd < gix('odalys');
       if (earlyDockStep) { S.gd = gix('odalys'); save(); }
       gEnter(!earlyDockStep, true);
@@ -3507,7 +3528,7 @@
     enterPreparedScene(()=>{
       S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
       sceneOwner=S;S.pos=Scene.pos();CMap.moved(...S.pos);HOST._k=null;
-      if(skip)gSkip();else{S.gd=gix('odalys');save();gEnter();render();}
+      if(skip)gSkip();else{S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();}
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
@@ -3683,6 +3704,7 @@
     if (opts.length === 1 && opts[0].a === 'closesheet') opts = [];
     const tk = e && (e.hid || `${e.kind}.${e.r}.${e.i ?? e.name}`);
     if (tk) { S.tk = S.tk || {}; S.tk[tk] = 1; }
+    if(e?.kind==='guide' && gOn() && (!S.firstDay || gid()==='odalys') && !S.seen['guide.read.'+S.gd]) { S.seen['guide.read.'+S.gd]=1; save(); }
     const parts = FirstDay.dialogue(line);
     SB = {speaker:e, parts:parts.length ? parts : [''], i:0, start:0, opts, extra:extra || '', replies:0, history:[], timer:0};
     const panel = $('#say');
@@ -3939,15 +3961,86 @@
     { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying) },
     { id: 'road', ob: 'Walk with Tamsin to the examiner’s ring on the road out', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
-  const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? GD[S.gd].id : null, gix = id => GD.findIndex(g => g.id === id);
+  const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? (S.firstDay && S.firstDay.stage!=='dojo' ? FirstDay.step(S) : GD[S.gd].id) : null, gix = id => GD.findIndex(g => g.id === id);
   const gTabs = () => { const t = ['world']; for (let i = 0; i <= Math.min(S.gd, GD.length - 1); i++) (GD[i].tabs || []).forEach(x => t.push(x)); return t; };
   const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
   let GSAY = 0;
-  function gSay(line, opts) { clearInterval(GSAY); if (!line) return; let n = 0; const character=S, step=S.gd; GSAY = setInterval(() => { if (++n > 600 || !gOn() || S!==character || S.gd!==step) return clearInterval(GSAY); if (!S || Q || F || SB || !$('#sheet').hidden || !$('#enc').hidden || !$('#coach').hidden || tab !== 'world' || !$('#title').hidden || !sceneUp || Scene.inHall() || Scene.inDungeon() || Scene.traveling()) return; const p=Scene.pos(),e=Scene.guideEnt(); if (!e || Math.hypot(e.fx-p[0],e.fy-p[1])>4) return; clearInterval(GSAY); CE = tamsin(); dlg(CE, line, opts || [bye], GD[step]?.ob?'<p class="cap2">'+esc(GD[step].ob)+'</p>':''); }, FAST() ? 30 : 350); }
+  const firstDayLines={
+    hunt:'“There are Harbor Gulls down by the water. Come with me and try what you learned on three of them.”',
+    approach:'“Tap the gull’s name to choose it. Get close enough to reach it, then tap Attack.”',
+    reward:'“That makes three! I brought a spare weapon and some bread from the Marigold. Here, take them.”',
+    equip:'“Open your Bag and equip the weapon I gave you. Keep the bread for when you need it.”',
+    sell:'“The stallkeeper buys used gear. Take your old weapon to the stall, choose it and confirm the sale.”',
+    introduction:'“Let’s find Reid Wagner at the town nursery. He showed me how to look after the seed beds. I bet he’d show you, too.”',
+    meet:'“Reid works at the town nursery. Let’s go say hello.”',
+    activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
+    farewell:'“You’ve seen how Reid makes a living here. The Bilge Vaults are under the harbor. The Drowned Knight keeps watch down there, and the Admiral of the Wrecks holds the deepest vault. Get some training at the dojo before you go down there. I’d better get back to the Marigold.”'
+  };
+  function firstDayOptions(step) {
+    const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
+    return [{t:labels[step],a:'firstdayadvance',d:{step}}, {t:'Skip the rest of the guide',a:'gskip'}];
+  }
+  function firstDayEquipped(item) {
+    if(gid()!=='equip' || item.id!==S.gk)return false;
+    S.firstDay.stage=S.firstDay.sold?'introduction':'sell';
+    S.gd=7;
+    S.gn=0;
+    return true;
+  }
+  function firstDaySet(stage,index) {
+    S.firstDay.stage=stage; S.gd=index; save(); HOST._k=null; render();
+  }
+  function firstDayTalk(e) {
+    const day=S.firstDay, stage=FirstDay.step(S);
+    let line=firstDayLines[stage], options;
+    if(stage==='hunt' && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
+    else if(stage==='sell' && !itemById(day.oldWeapon)){
+      const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
+      line=stored?'“Your old weapon is in the bank. You can withdraw it and sell it at the stall, or keep it and come meet Reid.”':
+        '“If you’ve put your old weapon away or lost it, that’s all right. We can go and meet Reid.”';
+      options=firstDayOptions('missing');
+    }else if(stage==='equip' && !itemById(S.gk)){
+      line='“If you put the new weapon away, you can fetch it or carry on with the gear you have.”';
+      options=firstDayOptions('storedGift');
+    }else if(FirstDay.pending(S)){
+      if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Choose your '+day.oldName+' at the stall, then confirm the sale.”';
+      options=firstDayOptions(stage);
+    }
+    else options=[...(ReidLessons.state(S).active==='fishing'?reidRodOptions():[]),{t:'Skip the rest of the guide',a:'gskip'},bye];
+    CE=e; dlg(e,line,options);
+  }
+  function firstDayAdvance(step) {
+    const day=S.firstDay, stage=FirstDay.step(S);
+    if(!gOn() || !day || staleDevice() || !SB || !(CE?.kind==='guide'||CE?.lessonRole==='tamsin'))return;
+    if(step==='approach' && stage==='hunt'){ day.directions=true;day.approach=true; }
+    else if(step==='storedGift' && stage==='equip' && !itemById(S.gk)){ day.stage=day.sold?'introduction':'sell';S.gd=7; }
+    else if(step==='missing' && stage==='sell' && !itemById(day.oldWeapon))day.stage='introduction';
+    else if(step!==stage)return;
+    else if(step==='hunt')day.directions=true;
+    else if(step==='reward'){ gGift(false);day.stage='equip';S.gd=6;S.gn='bag'; }
+    else if(step==='sell')day.saleDirections=true;
+    else if(step==='introduction')day.stage='meet';
+    else if(step==='farewell'){
+      day.stage='done';S.gd=GD.length;S.tut=3;S.gn=0;S.hints++;S.met['intro.tamsin']=1;
+      S.knownEntrances||={};S.knownEntrances[1]=true;
+    }else return;
+    closeSay();save();render();
+    if(step==='reward')toast('Weapon and bread received · Open your Bag');
+    if(step==='farewell')toast('Tamsin returns to the Marigold. You received a Hint Key.');
+  }
+  function firstDayApproach() {
+    const day=S.firstDay;
+    if(!day || day.stage!=='hunt' || day.approach || Q || F || SB || tab!=='world' || !$('#sheet').hidden || !$('#coach').hidden || Scene.inHall() || Scene.inDungeon() || S.region!==1)return false;
+    const p=Scene.pos(), at=nearest(FirstDay.gull);
+    if(!at || Math.hypot(at[0]-p[0],at[1]-p[1])>7)return false;
+    if(!day.approachOffered){day.approachOffered=true;save();}
+    CE=tamsin();dlg(CE,day.directions?firstDayLines.approach:[firstDayLines.hunt,firstDayLines.approach],firstDayOptions('approach'));return true;
+  }
+  function gSay(line, opts) { clearInterval(GSAY); if (!line) return; let n = 0; const character=S, step=S.gd, phase=gid(); GSAY = setInterval(() => { if (++n > 600 || !gOn() || S!==character || S.gd!==step || gid()!==phase || phase==='hunt' && S.firstDay?.directions) return clearInterval(GSAY); if (!S || Q || F || SB || !$('#sheet').hidden || !$('#enc').hidden || !$('#coach').hidden || tab !== 'world' || !$('#title').hidden || !sceneUp || Scene.inHall() || Scene.inDungeon() || Scene.traveling()) return; const p=Scene.pos(),e=Scene.guideEnt(); if (!e || Math.hypot(e.fx-p[0],e.fy-p[1])>4) return; clearInterval(GSAY); CE = tamsin(); dlg(CE, line, opts || [bye], (!S.firstDay || phase==='odalys') && GD[step]?.ob?'<p class="cap2">'+esc(GD[step].ob)+'</p>':''); }, FAST() ? 30 : 350); }
   function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
-  function gEnter(quiet, boot) { clearInterval(GSAY); if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} if (!quiet) gSay(g.say, g.id === 'fish' ? [...reidRodOptions(), { t: 'Skip it', a: 'gnext' }, bye] : null); HOST._k = null; }
+  function gEnter(quiet, boot) { clearInterval(GSAY); if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { if(!quiet && gid()==='hunt' && !S.firstDay.directions)gSay(firstDayLines.hunt,firstDayOptions('hunt')); HOST._k=null; return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} if (!quiet) gSay(g.say, g.id === 'fish' ? [...reidRodOptions(), { t: 'Skip it', a: 'gnext' }, bye] : null); HOST._k = null; }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
-  function gGift(persist=true) { if (S.gk && itemById(S.gk)) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
+  function gGift(persist=true) { if (S.gk) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
   function gEnd() {
     S.gd=GD.length; S.tut=3; S.hints++; S.gn=0;
     S.met['intro.tamsin']=1;save();renderNav();
@@ -3962,7 +4055,7 @@
       `“You’re welcome. I’m glad we found you, ${S.name||'friend'}. Really. Look after yourself, okay?”`,[bye]);
   }
   let GW = 0; function gMoved(x, y, dun, run) { if (S.region !== 1) return; const id = gid(); if (id === 'walk' && ++GW >= 2) { GW = 0; gDone('walk'); } else if (id === 'run' && run && ++GW >= 3) { GW = 0; gDone('run'); } else if (id === 'road' && !dun) { const b = SP('boss1'); if (b && Math.hypot(b[0] - x, b[1] - y) < 6) gDone('road'); } }
-  function gSkip() { if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo'); }
+  function gSkip() { if(S.gd>=GD.length || staleDevice())return; if(S.firstDay)S.firstDay.stage='done'; if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo'); }
 
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
@@ -4403,10 +4496,265 @@
     });
   }
 
+  let trackedCache=null, taskArrow=null, taskContacts=null;
+  function reidTasks(add) {
+    const reid=ReidLessons.state(S);
+    if(reid.seen?.welcome)add('lesson.dock-cat','Reid’s lessons','Look at the Dock Cat on the quay',
+      {kind:'npc',role:'dockcat',region:1},reid.cat?'complete':'available');
+    if(reid.seen?.['liberty-cap'] && S.farmGoods?.['specimen:fungus-liberty-cap'])add('lesson.liberty-cap','Reid’s lessons',
+      'Study the Liberty Cap in your Bag',{kind:'menu',tab:'bag'},'available');
+    if(S.ecologyMastery || S.farmGoods?.['specimen:fungus-wavy-cap'] && masteryEligible())add('fishing.mastery','Fishing','Study Fishing mastery in your Bag',
+      {kind:'menu',tab:'bag'},S.ecologyMastery?'complete':'available');
+    for(const [id,title] of Object.entries(ReidLessons.titles)){
+      const done=ReidLessons.completed(S,id),active=reid.active===id;
+      if(!done && !active && !(S.tut>=1 && reid.seen?.welcome))continue;
+      const destination=!active?{kind:'npc',role:'reid',region:1}:
+        id==='fishing'&&!ReidLessons.ownsRod(S)?{kind:'npc',role:'tamsin',region:1}:
+        id==='fishing'?{kind:'spot',id:'piercast',region:1}:
+        id==='water'?{kind:'farmnursery',region:1}:
+        id==='tonic'?{kind:'lessonBench',region:1}:
+        reid.gathered?{kind:'farmmarket',region:1}:{kind:'farmplant',farmKey:FarmField.lessonOatsKey,region:1};
+      const action=!active?'Meet Reid · '+title:id==='oats'&&reid.gathered?'Take wild oats to the farm market':title;
+      add('lesson.'+id,'Reid’s lessons',action,destination,done?'complete':active?'active':'available');
+    }
+  }
+  function errandTasks(add,date) {
+    for(const job of currentErrands(date)){
+      const ready=errandReady(job),delivery=job.type==='deliver',find=job.type==='find';
+      const target=ready?{kind:'home',hid:job.id}:delivery?{kind:'home',hid:job.to}:
+        find?{kind:'poi',pid:job.at}:job.type==='hunt'?{kind:'mon',tpl:job.tpl}:
+        job.item==='mat'?{kind:'node'}:job.item==='fish'?{kind:'fish'}:{kind:'resource',id:job.item};
+      add('errand.'+job.id+'.'+(job.acceptedOn||job.beginnerDeliveryDay||'legacy'),'Errands',ready?'Report to '+job.from:job.what,
+        target&&{...target,region:job.r},'active',job.n?{label:job.x,current:Math.min(job.n,errandCount(job)),total:job.n}:null);
+    }
+    for(const [hid,finished] of Object.entries(S.er.d))if(finished===date){
+      const home=Scene.sites().find(site=>site.id===hid);
+      if(home)add('errand.done.'+hid+'.'+date,'Errands','Errand for '+home.name,null,'complete');
+    }
+  }
+  function dailyDrillTasks(add,date,regionId) {
+    if(S.stats.ok>=4){
+      const drills=S.rounds?.day===date?S.rounds:null, count=drills?.tasks.filter(x=>x.done).length||0;
+      add('drills.'+date,'Town work','Visit a daily drill board',{kind:'board',region:regionId},drills?.claimed?'complete':drills?'active':'available',
+        {label:'Daily drills',current:count,total:5});
+      for(const [i,drill] of (drills?.tasks||[]).entries()){
+        const definition=BOUNTIES.find(b=>b.id===drill.tpl);
+        if(definition)add('drill.'+date+'.'+i,'Daily drills',definition.title,{kind:'board',region:regionId},drill.done?'complete':'available');
+      }
+    }
+  }
+  function knownTaskDungeons() {
+    return new Set([...Object.keys(S.dungeons||{}),...Object.keys(S.knownEntrances||{}).filter(k=>S.knownEntrances[k])]);
+  }
+  function dungeonTasks(add,date,entrances) {
+    for(const key of entrances){
+      const r=Number(key);
+      if(!Number.isInteger(r)||r<1||r>8)continue;
+      const p=S.dungeons?.[r],today=p?.day===date, floors=Dungeons.get(r).floors.length;
+      const missing=today?DungeonProgress.missing(p,floors):Array.from({length:floors-1},(_,i)=>i);
+      const done=today&&p.claimed?.vault, f=missing[0]??floors-1;
+      const kind=missing.length?'seal':today&&p.deepBoss?'chest':'keeper';
+      const action=missing.length?'Recover the seal on floor '+(f+1):kind==='chest'?'Open the vault chest':'Defeat the vault guardian';
+      add('vault.'+r+'.'+date,'Dungeons',tName(r)+' · '+action,{kind,region:r,floor:f},done?'complete':DG?.r===r?'active':'available',
+        {label:'Floor seals',current:floors-1-missing.length,total:floors-1});
+    }
+  }
+  function professionTasks(add,regionId) {
+    const order=A.worlds[A.world]?.advancementOrders?.active?.[S.uid];
+    if(order){
+      const state=AdvancementOrders.progress(order,A.worlds[A.world].farm?.time||0),definition=AdvancementOrders.catalog.find(row=>row.id===order.order);
+      const task=state.tasks?.find(t=>t.done<t.count);
+      const needsSites=definition?.distinctSites>state.sites;
+      const next=task?.kind||(needsSites?Object.keys(definition.needs)[0]:null);
+      const kind={'water-inspection':'fish','animal-observation':'farmwild',fish:'fish',field:'farmplant',tame:'farmwild',
+        uncommon:'bench',tonic:'bench',scroll:'bench',shelf:'bench',chest:'bench',spellscroll:'bench'}[next];
+      const inspection=['water-inspection','animal-observation'].includes(next);
+      const destination=state.ready?{kind:'master',region:regionId}:inspection?{kind:'inspection',id:next}:kind?{kind,region:regionId}:null;
+      add('order.'+order.id,'Advancement orders',state.ready?(order.review?'Deliver your order':'Review your SQL at the desk'):
+        task?'Complete '+task.kind+' work':needsSites?'Work at another site':'Finish the active shift',destination,'active',
+        task?{label:task.kind,current:task.done,total:task.count}:needsSites?{label:'Sites',current:state.sites,total:definition.distinctSites}:null);
+    }
+    const work=S.curriculumPractical;
+    if(work){
+      const profession=ProfessionCurriculum.catalog().professions.find(p=>p.id===work.profession);
+      const kind={harvesting:'farmplant',taming:'farmwild',fishing:'fish',smith:'bench',alchemy:'bench',carpentry:'bench',inscription:'bench',arms:'student',cartography:'cartographer'}[work.profession];
+      add('practical.'+work.key,'Profession jobs',work.earned?'Report to the nursery instructor':
+        'Complete your '+(profession?.name||work.profession)+' job'+(work.output?' · '+work.output:''),
+        work.earned?{kind:'farmnursery',region:1}:kind?{kind,region:regionId}:null);
+    }
+  }
+  function journalTasks(add,entrances) {
+    for(let r=1;r<=8;r++){
+      const dojo={kind:'master',region:r};
+      if(S.techniques?.dojo?.[r] || (!gOn() || S.tut>=3) && (r===S.region || S.been?.[r]))add('techniques.'+r,'Technique training','Complete free technique training at '+tName(r),dojo,
+        S.techniques?.dojo?.[r]?'complete':'available');
+      if(!isMain())continue;
+      if(r>1 && S.dj?.[r-1]?.sorrel && Dojo.NOTES[r-2])add('note.'+r,'Journal',
+        'Read the note at the '+tName(r)+' dojo',{kind:'rnote',region:r},S.djn?.[r]?'complete':'available');
+      if(S.letter && (S.region===r||S.been?.[r]) && IlvaStory.stage(S)==='work' && !S.ilvaWork?.[r])add('work.'+r,'Journal',
+        'Complete a Circle Master exercise in '+tName(r),r===1?{kind:'npc',role:'odalys',region:1}:{kind:'npc',region:r,i:0},'available',
+        {label:'Regions worked',current:IlvaStory.memories(S).length,total:IlvaStory.requiredMemories});
+      if(entrances.has(String(r)) && S.letter && (S.dungeons?.[r]?.storyKeeper||S.tabs?.[r])){
+        const floor=Dungeons.get(r).storyFloor,defeated=S.dungeons?.[r]?.storyKeeper;
+        add('scroll.'+r,'Journal',defeated?'Read the scroll in the '+tName(r)+' dungeon':'Find the keeper in the '+tName(r)+' dungeon',
+          {kind:defeated?'ltable':'storyKeeper',region:r,floor},S.tabs?.[r]?'complete':'available');
+      }
+      if(S.jr?.[r] || S.letter && Scene.surveyedSpot('page'+r))add('page.'+r,'Journal','Find the journal page near '+tName(r),
+        {kind:'page',region:r},S.jr?.[r]?'complete':'available');
+    }
+    if(isMain()&&!PracticeBoot.active){
+      if(S.letter||S.seen['intro.practice']||haveT(1)||S.boss[1]||S.dj?.[1]?.ranked)
+        add('letter','Journal','Ask Odalys about the letter',{kind:'npc',role:'odalys',region:1},S.letter?'complete':'available');
+      if(S.letter && S.dj?.[8]?.ranked)add('archive','Journal','Ask the Aldermoot master about the archive',
+        {kind:'master',region:8},S.archive||S.tabs?.[8]?'complete':'available');
+      if(['ready','complete'].includes(IlvaStory.stage(S)))add('tower.visit','Journal','Visit the harbor tower',
+        {kind:'lookout',region:1},S.ending?'complete':'available');
+    }
+  }
+  function householdTasks(add,regionId) {
+    const farm=A.worlds[A.world].farm;
+    if(farm && (!gOn()||ReidLessons.state(S).seen?.welcome)){
+      for(const [species,sighting] of Object.entries(farm.sightings||{})){
+        const attempt=sighting.attempt,animal=Farm.animals[species];
+        if(attempt?.owner!==S.uid || !animal || sighting.retreat>farm.time)continue;
+        add('taming.'+sighting.life,'Household work','Continue taming the '+animal.name,
+          {kind:'sighting',species,region:animal.region,pos:sighting.pos},'active',
+          {label:'Taming',current:attempt.tamed,total:100});
+      }
+      const day=Farm.currentDay(farm),sold=farm.baker?.day===day?farm.baker.sold:0;
+      for(const [skill,label] of [['farming','Farming'],['harvesting','Foraging'],['taming','Taming']]){
+        const count=FarmField.job(farm,skill);
+        add('nursery.'+day+'.'+skill,'Household work',label+' job at the nursery',{kind:'farmnursery',region:regionId},count>=2?'complete':'available',
+          {label:'Jobs today',current:count,total:2});
+      }
+      if(sold||S.farmGoods?.[Farm.sample('oats')])add('baker.'+day,'Household work','Sell oats at the farmers’ market',
+        {kind:'farmmarket',region:regionId},sold>=5?'complete':'available',{label:'Oats supplied',current:sold,total:5});
+    }
+  }
+  function legacyObjective() {
+    if(gid()==='chest'&&S.dungeons?.[DG?.r]?.day===dayKey() && S.dungeons[DG.r].claimed?.tutorialKey)return 'Guardian defeated · open the starter chest';
+    return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practice your first ability with Odalys in the dojo' : GD[S.gd].ob;
+  }
+  function currentGuideStep() {
+    if(!boatActive())return gOn()?{id:gid(),action:legacyObjective(),say:!!GD[S.gd].say,target:gid()==='bag'?{kind:'menu',tab:'bag',itemId:S.gk}:{kind:'guide-step'}}:null;
+    const phase=S.prologue.phase,tool=Prologue.toolFor[phase];
+    if(tool && S.prologue.tools?.includes(tool))return {id:phase,action:'Talk to Tamsin',target:{kind:'ship',id:'tamsin'}};
+    if(tool)return {id:phase,action:'Open '+(tool==='hero'?'Skills':tool==='map'?'Map':tool==='bag'?'Bag':'Ledger'),target:{kind:'menu',tab:tool}};
+    if(phase==='walk')return {id:phase,action:'Walk over and talk to Tamsin',target:{kind:'ship',id:'tamsin'}};
+    if(phase==='arrival')return {id:phase,action:'Walk across the gangplank onto the pier',target:{kind:'ship',id:'gangplank'}};
+    return {id:phase,action:phase==='cargo'?'Help Tamsin with the rope':phase==='rescue'?'Take the rope':'Talk to Tamsin',target:null};
+  }
+  function trackedTasks() {
+    if(!S?.path || !sceneUp || sceneOwner!==S)return {rows:[],selected:null,tamsinPending:false};
+    const date=dayKey(), floor=DG?.f, regionId=S.region, boatPhase=boatActive()?S.prologue.phase:null;
+    if(trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.date===date &&
+      trackedCache.boatPhase===boatPhase && trackedCache.floor===floor && trackedCache.region===regionId && trackedCache.id===S.trackedTask)return trackedCache;
+    const guideStep=currentGuideStep();
+    const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep}) || {tasks:[],tamsinPending:false};
+    const rows=intro.tasks.map(row=>{
+      const item=row.target?.itemId && itemById(row.target.itemId);
+      if(row.taskId==='dojo-return')return {...row,group:'Ranked bouts',progress:{label:'Dojo ranks',
+        current:Object.values(S.dj||{}).filter(d=>d.ranked).length,total:8}};
+      return item?{...row,action:row.action+' · '+item.name}:row;
+    });
+    function snapshot() {
+      const selected=TaskTracking.selected(rows,S.trackedTask);
+      trackedCache={actor:S,id:S.trackedTask,rev:S.rev,date,boatPhase,floor,region:regionId,rows,selected,tamsinPending:intro.tamsinPending};
+      return trackedCache;
+    }
+    if(boatPhase)return snapshot();
+    function add(taskId,group,action,target,status='active',progress) {
+      rows.push({taskId,group,action,target,status,progress});
+    }
+    rows.push(...TaskTracking.regional(S,{main:isMain(),showOffers:S.tut>=3 || !gOn(),hasRankTask:rows.some(row=>row.taskId==='dojo-return'),trials:SliceTrials,towns:TownQuests,regions:REGIONS,folk:FOLK,
+      masters:Dojo.MASTERS,bosses:BOSSES,rumors:RUMORS,rumorReady}));
+    const entrances=knownTaskDungeons();
+    reidTasks(add);
+    errandTasks(add,date);
+    dailyDrillTasks(add,date,regionId);
+    dungeonTasks(add,date,entrances);
+    professionTasks(add,regionId);
+    journalTasks(add,entrances);
+    householdTasks(add,regionId);
+    if(capitalRun()?.owner===capitalOwner())add('capital.open','Tournaments','Resume the Capital Open in the upstairs gallery',
+      {kind:'gallery',region:8});
+    const charter=BoatCharters.contract(S,A.world);
+    if(charter)add('charter.'+charter.id,'Fishing','Return the empty charter skiff to the Tallyport boat seller',
+      {kind:'boatseller',region:1},charter.returned?'complete':'active',{label:'Casts used',current:charter.reservations.length,total:BoatCharters.limit});
+    return snapshot();
+  }
+  function legacyGuidePoint() {
+    if(!gOn())return null;
+    const step=GD[S.gd];
+    if(step.id==='odalys')return Scene.taskDestination(S.met['1.0']&&!S.seen['intro.practice']?
+      {kind:'dummy',i:9,region:1}:{kind:'npc',role:'odalys',region:1});
+    if(Scene.inHall())return step.hall?.() || (step.id==='page'?step.arrow():null);
+    if(Scene.inDungeon()!==(step.id==='chest'))return Scene.taskDestination({kind:'stairs',region:1,...(step.id==='chest'?{floor:0}:{})});
+    if(step.id==='chest')return nearest(e=>e.tutorial&&!e.dead&&!e.dying)||nearest(e=>e.kind==='dcache'&&e.tutorial);
+    if(step.id==='vault')return Scene.taskDestination({kind:'stairs',region:1});
+    return step.arrow?.() || null;
+  }
+  function trackedDirection() {
+    if(!sceneUp||!S?.path||Q||F||DU||rankedBout||tab!=='world')return null;
+    const row=trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.region===S.region ? trackedCache.selected : trackedTasks().selected;
+    if(!row?.target)return null;
+    const now=performance.now(), at=Scene.pos();
+    if(!at)return null;
+    if(taskArrow?.row===row && now<taskArrow.nextFrame)return taskArrow.point;
+    const venue=Scene.venueState();
+    const key=[row.taskId,row.stepId,S.region,DG?.f,venue?.id,venue?.f,...at].join('|');
+    if(taskArrow?.row===row && taskArrow.key===key && now<taskArrow.until){taskArrow.nextFrame=now+80;return taskArrow.point;}
+    let destination=row.target;
+    if(destination.kind==='reid'){
+      destination=trackedCache.rows.find(task=>task.taskId==='lesson.'+destination.lesson)?.target ||
+        {kind:'npc',role:'reid',region:1};
+    }
+    let point=destination.kind==='guide-step'?legacyGuidePoint():Scene.taskDestination(destination);
+    if(point && !DG && !Scene.inInterior() && Math.hypot(point[0]-at[0],point[1]-at[1])>8){
+      const id='task:'+row.taskId+':'+point.join(',');
+      point=Scene.cartographyGuide(id,null,{id,kind:'task',x:point[0],y:point[1],name:row.action})?.at||point;
+    }
+    taskArrow={key,row,point,until:now+400,nextFrame:now+80};
+    return point;
+  }
+  function highlightTaskItem(container) {
+    const id=sceneUp && trackedTasks().selected?.target?.itemId;
+    if(!id)return;
+    for(const control of container.querySelectorAll('button[data-id]'))if(control.dataset.id===id)control.classList.add('tracked-item');
+  }
+  function taskCount(row) {
+    const p=row?.progress;
+    return p?(p.complete||p.current===p.total?'✓ ':'')+p.current+'/'+p.total:'';
+  }
+  function trackedList() {
+    const {rows,selected}=trackedTasks(),groups=new Map();
+    for(const row of [selected,...rows.filter(r=>r!==selected)].filter(Boolean)){
+      const key=row.status==='complete'?'Completed':row===selected?'Tracking':row.group||'First day';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(row);
+    }
+    return Array.from(groups,([group,tasks])=>'<details class="lesson task-group" '+(group==='Tracking'?'open':'')+'><summary>'+
+      esc(group)+' · '+tasks.length+'</summary><ul class="tale plain">'+tasks.map(row=>'<li><b>'+esc(row.action)+'</b>'+
+      (row.progress?'<small>'+esc(row.progress.label)+' · '+esc(taskCount(row))+'</small>':'')+
+      (row.status==='complete'?'<small>✓ Completed</small>':row===selected?'<small>Tracking</small>':
+      '<button class="btn sm" data-a="tracktask" data-id="'+esc(row.taskId)+'">Track</button>')+'</li>').join('')+'</ul></details>').join('') ||
+      '<p>No current tasks.</p>';
+  }
+  function renderTrackedHud() {
+    const button=$('#tracked-task'), row=tab==='world'&&!F&&!Q&&!DU&&!PL&&$('#title').hidden?trackedTasks().selected:null;
+    button.hidden=!row;
+    if(!row)return;
+    const action=button.firstElementChild, progress=button.lastElementChild;
+    const preview=row.preview || row.action, count=taskCount(row);
+    if(action.textContent!==preview)action.textContent=preview;
+    if(progress.textContent!==count)progress.textContent=count;
+    progress.hidden=!count;
+    const label='Open tasks. '+row.action+(count?' · '+count:'');
+    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+  }
   function objective() {
     if (!S.path) return 'Choose your path';
-    if(gid()==='chest'&&DP.current()?.claimed.tutorialKey)return 'Guardian defeated · open the starter chest';
-    if (gOn()) return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practice your first ability with Odalys in the dojo' : GD[S.gd].ob;
+    if(gOn())return trackedTasks().rows.find(row=>row.taskId==='first-day')?.action || legacyObjective();
     if(DG){const p=DP.current(),missing=DungeonProgress.missing(p,Dungeons.get(DG.r).floors.length);return 'Floor '+(DG.f+1)+' · '+(p.claimed.vault?'Vault collected · explore or leave':missing.length?missing.length+' floor seals to recover':!p.deepBoss?'Find and defeat the vault boss':'Open the vault chest');}
     const circuit=[1,2,3,4,5,6,7,8], nextRank=circuit.find(r=>!S.dj?.[r]?.ranked);
     if(!isMain())return nextRank?`Win the ranked bout at the ${tName(nextRank)} dojo`:'You have earned all eight dojo ranks';
@@ -4739,7 +5087,7 @@
   const theName = n => /^(a|an|the) /i.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : 'the ' + n.toLowerCase();
   // what this person would ask of you today: the same request all day, a new one tomorrow
   function errandFor(e, date=dayKey(), sites=Scene.sites()) {
-    const g = rngOf(hsh(e.hid + date)), r = e.r, pickG = a => a[Math.floor(g() * a.length)], E = { id: e.hid, r, from: e.name, have: 0 }; let type = pickG(['bring', 'bring', 'hunt', 'hunt', 'deliver', 'find']);
+    const g = rngOf(hsh(e.hid + date)), r = e.r, pickG = a => a[Math.floor(g() * a.length)], E = { id: e.hid, r, from: e.name, have: 0, acceptedOn:date }; let type = pickG(['bring', 'bring', 'hunt', 'hunt', 'deliver', 'find']);
     const homes = sites.filter(s => s.kind === 'home' && s.r === r && s.id !== e.hid), pois = sites.filter(s => s.kind === 'poi' && s.r === r);
     if ((type === 'deliver' && !homes.length) || (type === 'find' && !pois.length)) type = 'bring';
     if (type === 'bring') { const o = pickG([['meat', 2, 'cuts of meat'], ['hide', 2, 'hides'], ['fish', 2, 'fish'], ['mat', 3, 'units of ' + MATS[r]]].filter(o => (SETTLE[e.role].sells || []).indexOf(o[0]) < 0)); E.item = o[0]; E.n = o[1] + Math.floor(g() * 2); E.x = o[2]; E.what = `Bring ${E.n} ${E.x}`; }
@@ -4839,7 +5187,7 @@
     if (R.tonic) goods.push({ ic: 'draught', name: 'Healing Draught', meta: 'Restores 30 health, in or out of a fight', price: 7 * r + ' gold', a: 'buytonic', massRef:{store:'tonics'}, d: { c: 7 * r }, off: S.gold < 7 * r });
     if (R.mats) goods.push({ ic: 'mat' + r, name: MATS[r], meta: 'A crafting material', price: 6 * r + ' gold', a: 'buymat', massRef:{store:'mats',key:r}, d: { c: 6 * r }, off: S.gold < 6 * r });
     if (st.key) goods.push({ ic: 'hintkey', name: 'Hint Key', meta: 'Pays for one hint. One a day', price: 22 * r + ' gold', a: 'buykey', massRef:{store:'hints'}, d: { c: 22 * r }, off: S.gold < 22 * r });
-    st.items.forEach((it, i) => goods.push({ ic:it.ic, massRef:gearMassRef(it), name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buygear', d: { i }, off: S.gold < price(it) }));
+    st.items.forEach((it, i) => goods.push({ item: it, name: it.name, cls: 'rar-' + it.rarity, price: price(it) + ' gold', a: 'buygear', d: { i, stock: it.id }, off: S.gold < price(it) }));
     if (R.pages) goods.push(...pageGoods(r));
     const hd = have('hide');
     const extra = R.materials ? '' :
@@ -4936,13 +5284,16 @@
   function eligibleFishingWater(water,sites=Scene.sites(),rig=FishingRecords.equipped(S,A.world)) {
     return fishingQuotas(water,sites).some(id=>fishLeft(id)>0)&&FishingCatalog.eligible(localFishContext(water,rig)).length>0;
   }
-  function visibleFishingPatches(candidates,profile) {
+  function visibleFishingPatches(candidates,profile,resolve) {
     if(!S||!A||!ReidLessons.hasEquippedRod(S)||!supportsTimedFishing()||!castWorldVisible()||
       FishingCast.pendingLanding(S,A.world))return [];
     const patches=FishingCast.patches(S,A.world,candidates,profile,now(),A.worlds[A.world]);
     const sites=Scene.sites();
     const rig=FishingRecords.equipped(S,A.world);
-    return patches.filter(water=>eligibleFishingWater(water,sites,rig));
+    return patches.flatMap(water=>{
+      const target=resolve ? resolve(water) : water;
+      return target&&eligibleFishingWater(target,sites,rig) ? [target] : [];
+    });
   }
   // Every price and stock mutation is verified again against the current counter.
   function fishMarketReach() {
@@ -5769,7 +6120,37 @@
     }
   }
 
-  const goodHTML = g => `<li class="good">${g.item ? itemIcon(g.item) : ico(g.ic)}<div><b class="${g.cls || ''}">${esc(g.name)}</b>${g.meta ? '<small>'+g.meta+'</small>' : ''}${g.item || g.massRef ? weightMeta(g.item ? gearMassRef(g.item) : g.massRef,g.massCount ?? 1) : ''}</div>${g.pill ? `<span class="pill ok">${g.pill}</span>` : `<button class="btn sm" data-a="${g.a}"${Object.keys(g.d || {}).map(k => ` data-${k}="${esc(g.d[k])}"`).join('')}${g.off ? ' disabled' : ''}>${g.price}</button>`}</li>`;
+  let shopGearReview = null;
+  function goodHTML(g) {
+    const stock = g.d?.stock;
+    const data = Object.entries(g.d || {}).map(([key, value]) => ` data-${key}="${esc(value)}"`).join('');
+    const action = g.pill ? `<span class="pill ok">${g.pill}</span>` :
+      `<button class="btn sm" data-a="${g.a}"${data}${g.off ? ' disabled' : ''}>${g.price}</button>`;
+    const inspect = stock ? `<button class="btn sm quiet" data-a="inspectgear" data-id="${esc(stock)}" data-shop="${g.a}" aria-label="Inspect ${esc(g.name)}">Inspect</button>` : '';
+    const metadata = g.meta ? `<small>${g.meta}</small>` : '';
+    const details = g.item ? GearScreen.summary(g.item) : g.massRef ? weightMeta(g.massRef, g.massCount ?? 1) : '';
+    return `<li class="good${stock ? ' shop-gear' : ''}">${g.item ? itemIcon(g.item) : ico(g.ic)}<div><b class="${g.cls || ''}">${esc(g.name)}</b>${metadata}${details}</div>${stock ? `<div class="shop-gear-actions">${inspect}${action}</div>` : action}</li>`;
+  }
+  function inspectShopGear(shop, id) {
+    const vendor = CE;
+    const stock = shop === 'buy' && vendor?.kind === 'stallkeep' ? S.stall?.stock :
+      shop === 'buygear' && vendor ? S.cs[stockId(vendor)]?.items : null;
+    const item = stock?.find(piece => piece.id === id);
+    if (!item) return;
+    shopGearReview = { vendor, shop, id, owner: S, world: A.world, scroll: $('.sheet-card').scrollTop };
+    sheet(`<h2>Inspect gear</h2><div class="row end menu-actions"><button class="btn quiet" data-a="backgearshop">Back to shop</button></div>${lootHTML(item)}${GearScreen.details(item, {owned:false})}`);
+    $('[data-a="backgearshop"]').focus({preventScroll:true});
+  }
+  function backToGearShop() {
+    const review = shopGearReview;
+    shopGearReview = null;
+    if (!review || review.vendor !== CE || review.owner !== S || review.world !== A.world) return;
+    if (review.shop === 'buy') SH.stallkeep(review.vendor);
+    else countryStock(review.vendor);
+    $('.sheet-card').scrollTop = review.scroll;
+    const inspect = [...document.querySelectorAll('#sheet [data-a="inspectgear"]')].find(button => button.dataset.id === review.id);
+    (inspect || $('#sheet .sheet-x')).focus({preventScroll:true});
+  }
   const pageGoods = r => PAGES.filter(p => p.c === r && !p.rare && ['craft','shadow'].includes(p.book)).map(p => {
     const book = BOOKS[p.book], base = { ic: 'scroll_' + p.book, name: p.name };
     return owned(p.id) ? { ...base, meta: book.name, pill: 'in your book' } :
@@ -5787,7 +6168,7 @@
   /* ---------- the bank: one account shared by every town's banker. Gold and up to 60 things kept there are safe when you die. ---------- */
   const BANK_SLOTS = 60;
   function bankSheet(e) { if (e) CE = e; S.bank = S.bank || { gold: 0, items: [] }; if(e&&gid()!=='bank')coach('bank'); const B = S.bank, worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id)), pt=portraitHTML(CE);
-    const row = (it, a, lab) => `<li class="good">${ico(it.ic)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b><small>${esc(it.slot || '')}</small>${weightMeta(gearMassRef(it))}</div><button class="btn sm" data-a="${a}" data-id="${it.id}">${lab}</button></li>`;
+    const row = (it, a, lab) => `<li class="good">${itemIcon(it)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b>${GearScreen.summary(it)}</div><button class="btn sm" data-a="${a}" data-id="${it.id}">${lab}</button></li>`;
     sheet(`<div class="shop-head">${pt}<div><p class="eyebrow">${esc(region(S.region).name)} bank</p><h2>Your account ${qm('bank')}</h2></div></div>
       <section class="sec"><h2>Gold</h2><p class="cap2">On you ${S.gold} · in the bank ${B.gold}</p><div class="row"><button class="btn sm" data-a="bdep" data-n="all"${S.gold ? '' : ' disabled'}>Deposit all</button><button class="btn sm quiet" data-a="bwd" data-n="50"${B.gold >= 50 ? '' : ' disabled'}>Take 50</button><button class="btn sm quiet" data-a="bwd" data-n="200"${B.gold >= 200 ? '' : ' disabled'}>Take 200</button><button class="btn sm quiet" data-a="bwd" data-n="all"${B.gold ? '' : ' disabled'}>Take all</button></div></section>
       <section class="sec"><h2>In the bank <small>${B.items.length} / ${BANK_SLOTS}</small></h2>${B.items.length ? `<ul class="goods">${B.items.map(it => row(it, 'btake', 'Take')).join('')}</ul>` : '<p class="cap2">Empty.</p>'}</section>
@@ -6278,7 +6659,7 @@
   const canSleep=h=>usesLegacyFittings(h)||hasPiece(h,'bed');
   const canStudy=h=>!!h.shelf||craftedPiece(h,'shelf');
   function homeSheet(h) { if (!h) return; const H = HOUSES[h.shape], wn = PAINT.wall.find(p => p[1] === h.wall), rn = PAINT.roof.find(p => p[1] === h.roof), worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id));
-    const row = (it, a, lab) => `<li class="good">${ico(it.ic)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b><small>${esc(it.slot || '')}</small>${weightMeta(gearMassRef(it))}</div><button class="btn sm" data-a="${a}" data-id="${it.id}" data-h="${h.id}">${lab}</button></li>`;
+    const row = (it, a, lab) => `<li class="good">${itemIcon(it)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b>${GearScreen.summary(it)}</div><button class="btn sm" data-a="${a}" data-id="${it.id}" data-h="${h.id}">${lab}</button></li>`;
     const sw = (kind, list, cur) => `<div class="swatches">${list.map(p => `<button class="sw${p[1] === cur ? ' on' : ''}" style="background:${p[1]}" data-a="paint" data-h="${h.id}" data-k="${kind}" data-c="${p[1]}" aria-label="${esc(p[0])}"></button>`).join('')}</div>`;
     const troph = Object.keys(S.boss).map(r => BOSSES[r - 1].name)
       .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(L => L.id === id)?.name).filter(Boolean),Object.values(S.dungeonTrophies||{}));
@@ -6352,7 +6733,10 @@
     specialist(e) { if (marketSpecialty(e)) countryStock(e); },
     architect:architectSheet,
     banker(e) { if (gid() === 'bank' && !S.gbk) { S.gbk = 1; return dlg(e, '"If you fall out there, you’ll have ten minutes to recover whatever you dropped. I can look after your gold and any gear you leave with me. Open the bank and choose Deposit all to put your gold away."', [{ t: 'Open the bank', a: 'bankopen' }, bye]); } bankSheet(e); },
-    guide(e) { const g = gOn() && GD[S.gd]; dlg(e, (g && g.say) || '"Keep going. I’m right here."', [...(g?.id==='fish'||ReidLessons.state(S).active==='fishing'?reidRodOptions():[]), g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
+    guide(e) { if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
+      if(gid()==='bag' && S.gk && !itemById(S.gk))return dlg(e,'“If you put the weapon away, you can fetch it and try it on. Otherwise, let’s go back to Odalys for some free training.”',
+        [{t:'Go back to Odalys',a:'legacytraining'},bye]);
+      dlg(e, (g && g.say) || '"Keep going. I’m right here."', [...(g?.id==='fish'||ReidLessons.state(S).active==='fishing'?reidRodOptions():[]), g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
     lookout(e) { CE = e; if (gid() === 'tower') { gDone('tower'); return dlg({name:'The view from the harbor tower'}, ['The town spreads out below you, with the road running inland past the fields.','Tamsin says, “That road goes to Brackwater, and then on to the other towns. I’ve only been as far as Haverly.”'], [{ t: 'Open the Map', a: 'tab', d: { t: 'map' } }, bye]); } sheet(`<p class="eyebrow">Tallyport · the harbor</p><h2>Harbor tower</h2><p class="story">From the top you can see the coast and where the road turns north.</p>${ilvaTowerOption()}<div class="row end"><button class="btn quiet" data-a="closesheet">Climb down</button><button class="btn solid" data-a="tab" data-t="map">Open the Map</button></div>`); },
     myhome(e) { homeSheet(homeById(e.hid)); },
     npc(e) {
@@ -6435,7 +6819,7 @@
         '<button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle</button>');
     },
     shopkeep(e) { SH.stallkeep(e); },
-    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buy', d: { i }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
+    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, price: price(it) + ' gold', a: 'buy', d: { i, stock: it.id }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
     registrar(e) {
       const n = Object.keys(S.boss).length;
       const line = !isMain() ? `"${mainName()} is the one on the Trials roll. Seven regional Examiners award the first seven marks, and the council at Aldermoot awards the eighth at the Eighth Trial."` :
@@ -6462,11 +6846,12 @@
       const entries=dungeon.floors.filter(f=>f.f>0&&progress.arrivals[f.f]&&!gOn()).map(f=>({
         t:'Return to '+f.name,n:'Floor '+(f.f+1),a:'start',d:{k:'dungeon',floor:f.f}
       }));
-      if(!entries.length)return DP.enter(e.r,false);
+      const starter=e.r===1 && S.firstDay?.stage==='done' && S.met['intro.tamsin'] && !S.seen['intro.optionalCellar'];
+      if(!entries.length && !starter)return DP.enter(e.r,false);
       const story=haveT(e.r)?'You have collected the travel note.':Dungeons.species[dungeon.keeper].name+' guards a travel note on floor '+(dungeon.storyFloor+1)+'.';
       const seals=Object.keys(progress.seals).length;
       dlg(e,DUNGEONS[e.r-1].blurb,[
-        {t:e.portal?.action||'Descend',n:'Enter on floor 1',a:'start',d:{k:'dungeon'}}, ...entries, bye
+        {t:e.portal?.action||'Descend',n:'Enter on floor 1',a:'start',d:{k:'dungeon'}}, starter&&{t:'Practice in the starter cellar',a:'start',d:{k:'dungeon',starter:1}}, ...entries, bye
       ],`<p class="cap2">${esc(story)} ${seals} of 3 seals for the deep vault.</p>`);
     },
     mon(e) { if (gid()==='odalys' && S.met['1.0'] && !S.seen['intro.practice']) return dlg({name:'Your next lesson'}, '"Try your first ability on Odalys’s training dummy before you face a creature. Tamsin will be waiting outside the dojo."', [bye]); if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.monster(e); },
@@ -6502,7 +6887,7 @@
       const circle=TownDialogue.towns[0].circle;
       const line=letter?'“I have a letter for you in the tower. Ilva asked me to hold it until I met someone who knew what it was to come ashore here.”':
         first?circle.opening:circle.repeat;
-      dlg(e,line,[letter&&{t:'Read Ilva’s letter',a:'letter'},...circleReplies(e),
+      dlg(e,line,[letter&&{t:'Read Ilva’s letter',a:'letter'},S.firstDay?.dojoReturn&&{t:'How do ranked bouts work?',a:'firstdayranks'},S.firstDay?.dojoReturn&&{t:'Free technique training',a:'learnpractice',d:{r:1,guided:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     },
@@ -6510,7 +6895,7 @@
     bracket(e) { djBoard(e.r); },
     rnote(e) { if (!isMain()) return toast(`A note pinned with a dagger. It’s addressed to ${mainName()}.`); const r = e.r; S.djn = S.djn || {}; S.djn[r] = 1; save(); sheet(`<p class="eyebrow">Pinned to a post with a dagger</p><h2>A note</h2>${ART && ArtData.dojo ? '<img class="scene" alt="" src="art/bg/DJ03.jpg">' : ''}<p class="story">${esc(Dojo.NOTES[r - 2])}</p><div class="row end"><button class="btn quiet" data-a="closesheet">Leave it</button></div>`); },
     guard(e) { if (ready) START.guard(e); },
- chest(e) { START.chest(e); }, keeper(e) { if (gOn()) return dlg({name:'Beyond the starter cellar'}, 'There’s a keeper farther down, but today’s chest is in the entrance cellar. Finish there first, then you can go back to Tamsin at the surface.', [bye]); if (ready) START.keeper(e); },
+ chest(e) { START.chest(e); }, keeper(e) { if (S.firstDay && gOn())return dlg({name:'The Bilge Vaults'},'You can return to challenge the keeper after your first day with Tamsin.',[bye]); if (gOn()) return dlg({name:'Beyond the starter cellar'}, 'There’s a keeper farther down, but today’s chest is in the entrance cellar. Finish there first, then you can go back to Tamsin at the surface.', [bye]); if (ready) START.keeper(e); },
     ltable: e => DP.table(e),
     dtravel: e => DP.interact(e), dcache: e => DP.interact(e), dlever: e => DP.interact(e), dgate: e => DP.interact(e), dsecret: e => DP.interact(e), dlore: e => DP.interact(e),
     exit(e) { dlg(e, 'These stairs lead back outside. The places you’ve found will still be on your map when you return.', [{ t: 'Climb out', a: 'exitdungeon' }, { t: 'Stay', a: 'closesheet' }]); },
@@ -6518,8 +6903,8 @@
     journal() {
       const memories=isMain()?IlvaStory.memories(S):[];
       const t=S.region,r=region(t),pages=[1,2,3,4,5,6,7,8].filter(k=>S.jr[k]),marks=[1,2,3,4,5,6,7,8].filter(k=>S.boss[k]);
-      const nextStep=objective();
-      sheet(`<p class="eyebrow">Journal · ${esc(r.name)}</p><h2>Your next step</h2><section class="journal-next"><h3>${esc(nextStep)}</h3><p>${gOn()?'Tamsin is guiding your first day. Follow the gold direction marker in the world, and tap her if you need the instructions again.':DG?'The Map shows the floors and seals you have found.':'Dojos offer ranked bouts and free SQL practice. You can take the first seven examinations in any order once you represent Tallyport.'}</p><button class="btn solid" data-a="tab" data-t="world">Back to the world</button></section>
+      const nextStep=trackedTasks().selected?.action||objective();
+      sheet(`<p class="eyebrow">Journal · ${esc(r.name)}</p><h2>Your next step</h2><section class="journal-next"><h3>${esc(nextStep)}</h3><button class="btn quiet" data-a="opentasks">Choose a task</button><p>${gOn()?'Tamsin is guiding your first day. Follow the gold direction marker in the world, and tap her if you need the instructions again.':DG?'The Map shows the floors and seals you have found.':'Dojos offer ranked bouts and free SQL practice. You can take the first seven examinations in any order once you represent Tallyport.'}</p><button class="btn solid" data-a="tab" data-t="world">Back to the world</button></section>
         <details class="lesson"><summary>Optional SQL practice · ${esc(r.name)}</summary><div class="lb"><p>Dojo students explain local SQL concepts and offer free, untimed practice.</p>${learningSummary(t)}<button class="btn sm" data-a="learninghub" data-r="${t}">See the lessons</button></div></details>
         ${townJournal(t)}
         <details class="lesson"><summary>The Trials · ${marks.length} of 8 marks</summary><div class="lb"><p>${isMain()?SliceTrials.sponsored(S)?'You represent Tallyport in the Trials.':'Win Tallyport’s ranked bout and speak to Hesper Coyle, or ask Varrick Stone at his ring to put your name forward.':esc(mainName())+' represents your account in the Trials.'}</p><p>Seven Examiners award marks at their rings. Bring all seven marks and an Aldermoot ranked win to the council for the eighth examination.</p>${marks.length?`<p>Marks held: ${marks.map(k=>esc(tName(k))).join(', ')}.</p>`:''}${S.won?'<p>Tallyport holds its council seat again.</p>':''}</div></details>
@@ -6689,6 +7074,7 @@
     boatOccupy:id=>{if(S.boats)S.boats.active=id;if(id)Combat.selectContact(null);},
     boatSave:save,boatMoved:coastBoatMoved,boatMessage:toast,boatIntro:boatActive,
     boatWorld:()=>A.world,openBoatHold,
+    fishingRodEquipped:()=>ReidLessons.hasEquippedRod(S),
     fishingEnabled:()=>!!(S&&A&&sceneUp&&ReidLessons.hasEquippedRod(S)&&castWorldVisible()),
     fishingVisual:()=>{
       const visible=castRuntime?.visual();
@@ -6697,6 +7083,7 @@
       return cast?.phase==='sql'?FishingView.savedHook(cast,Date.now()-cast.hookedAt,
         matchMedia('(prefers-reduced-motion: reduce)').matches):null;
     },
+    reidEscorting:()=>gid()==='activity' && !!ReidLessons.state(S).active,
     reidAtPier:()=>ReidLessons.state(S).atPier===true,
     reidLeftPier:()=>{
       if(!ReidLessons.state(S).atPier || staleDevice())return false;
@@ -6720,7 +7107,7 @@
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
     combatUi:()=>renderCombatUI(),
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && firstDayApproach())return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -6783,7 +7170,14 @@
     lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn(),
     guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
+    chooseTaskContact(contacts,interact){
+      taskContacts={owner:S,contacts,interact};
+      sheet('<h2>Talk to whom?</h2>'+contacts.map((e,i)=>'<button class="btn" data-a="taskcontact" data-i="'+i+'">'+esc(e.name||'Tamsin')+'</button>').join(''));
+    },
+    taskInspection:e=>hasInspection(e)?orderInspectionSite(e).kind:null,
+    manualTaskGuide:()=>!!S.trackedTask && trackedCache?.selected?.taskId===S.trackedTask,
     dojoGuide() {
+      if(HOST.manualTaskGuide() || (trackedCache?.selected && trackedCache.selected.target?.kind!=='guide-step'))return null;
       if (gid() !== 'odalys' || S.region !== 1 || !HOST.guideActive() || DU ||
           (S.tut >= 1 && activePursuit()) ||
           Scene.inHall() || Scene.inDungeon() || Scene.inInterior() || Scene.inShip()) return null;
@@ -6795,17 +7189,28 @@
     },
     householdTap:furnishingAt,
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
-    guide() { if (!S.path || Q || F || DU) return null; const lesson=reidTarget();if(lesson)return lesson;if(!gOn())return null; const g = GD[S.gd]; if (Scene.inHall()) return g.hall ? g.hall() : g.id==='page'?g.arrow():null; if (Scene.inDungeon() !== (g.id === 'chest') || g.id === 'odalys') return null; if(g.id==='chest') return nearest(e=>e.tutorial&&!e.dead&&!e.dying) || nearest(e=>e.kind==='dcache'&&e.tutorial); if(g.id==='vault'){const entrance=Scene.cartographyCatalogue().find(e=>e.kind==='stairs'&&e.r===1),leg=entrance&&Scene.cartographyGuide(entrance.id);if(leg)return leg.at;}return g.arrow ? g.arrow() : null; },
+    guide() {
+      if(HOST.manualTaskGuide())return trackedDirection();
+      if(gid()==='odalys' && !Scene.inHall() && (!FirstDay.trackedObjectives || trackedCache?.selected?.target?.kind==='guide-step'))return null;
+      if(FirstDay.trackedObjectives || !gOn()){
+        if(!gOn() && (S.cartography?.waypoint || Scene.dungeonChart()?.chartWaypoint))return null;
+        return trackedDirection();
+      }
+      if (!S.path || Q || F || DU)return null;
+      return reidTarget() || legacyGuidePoint();
+    },
     mark(e) {
+      if(e.kind==='guide'||e.lessonRole==='tamsin')return trackedTasks().tamsinPending?['…','#ffffff']:null;
       const t = e.r; if (e.kind === 'home') { const date=dayKey(), errands=currentErrands(date), a=errands.find(job=>job.id===e.hid); if (errands.some(x => x.type === 'deliver' && x.to === e.hid) || (a && errandReady(a))) return ['!', BRASS]; return !a && S.er.d[e.hid] !== date ? ['?', '#ffffff'] : null; }
       if (e.kind === 'poi') { const kd = PLACES[e.pk][3]; if (Object.values(S.er.a).some(x => x.type === 'find' && x.at === e.pid && !x.found)) return ['!', BRASS]; return kd === 'tale' || (kd === 'heal' ? S.poi[e.pid] === dayKey() : S.poi[e.pid]) ? null : ['✦', '#ffffff']; } if (e.kind === 'npc') { if (t === 1 && e.i === 0 && (gid() === 'page' || (!gOn() && S.tut === 0))) return ['!', BRASS]; return townQuestOption(e) ? ['!', '#ffffff'] : null; }
       if (e.kind === 'boss') return S.boss[t] ? null : ['!', '#ff6a4a']; if (e.kind === 'tavern') return !S.rum[RUMORS[t - 1].id] && rumorReady(t) ? ['?', '#d9b8ff'] : null;
       if (e.kind === 'board') return S.stats.ok >= 4 && !(S.rounds && S.rounds.day === dayKey() && S.rounds.tasks.every(x => x.done)) ? ['!', '#8fe8cf'] : null;
-      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'guide') return ['…', '#ffffff']; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
+      if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
       if(e.lessonRole==='tamsin'){
+        if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
         const first=!S.met['intro.tamsin'];
         if(first){S.met['intro.tamsin']=1;save();}
         const line=first&&!isMain()?'“Hi! I’m Tamsin. I crew on the Marigold. Are you new in town?”':
@@ -6816,7 +7221,7 @@
           '“Hey, it’s good to see you! How are you getting on?”';
         return dlg(e,line,[...reidRodOptions(),bye]);
       }
-      if(e.lessonRole==='reid')return reidMenu(e);
+      if(e.lessonRole==='reid'){ if(gid()==='meet')firstDaySet('activity',8); return reidMenu(e); }
       (SH[e.kind] || (() => { }))(e); if(!$('#sheet').hidden){
       const body=$('#sheet-body');
       if(['boatseller','farmmarket','stallkeep','shopkeep'].includes(e.kind))
@@ -6829,7 +7234,12 @@
       if(curriculumHostKinds.has(e.kind))body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="curriculum" data-curriculum-host>Profession lessons and jobs</button>');
       if(hasInspection(e))body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="orderinspect">Inspect for your order</button>');
     } if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); } },
-    entered(r) { if (S.region === r && S.been[r]) return; S.region = r; S.been[r] = 1; sel = r; save(); },
+    entered(r) {
+      if (S.region===r && S.been[r])return;
+      S.region=r; S.been[r]=1; sel=r;
+      if(sceneUp && S.firstDay && gOn())gPlace();
+      save();
+    },
     sound: (name, detail) => Sound.sfx(name, detail),
     dungeonState: () => DG ? DP.current() : null,
     crossDungeonDoor(e, offset) {
@@ -6839,7 +7249,7 @@
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
     shipLanded(owner) { if (owner === S) boatLand(false); },
-    moved(x, y, dun, run) { if(PL?.kind==='upgrade'&&Scene.ghostNow()){Scene.ghost(Scene.ghostNow());placeBar();} updateHouseholdControls(); if(furnishingEdit&&!currentFurnishing())clearFurnishing(); if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
+    moved(x, y, dun, run) { if(PL?.kind==='upgrade'&&Scene.ghostNow()){Scene.ghost(Scene.ghostNow());placeBar();} updateHouseholdControls(); if(furnishingEdit&&!currentFurnishing())clearFurnishing(); if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) { gMoved(x, y, dun, run); if(gid()==='hunt' && !dun)firstDayApproach(); } if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
     hud(n,at) {
       const button=$('#world-contact'), aboard=boatActive();
       const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
@@ -6863,7 +7273,7 @@
     const q = s => "'" + String(s).replace(/'/g, "''") + "'"; let x = 'DROP TABLE IF EXISTS my_skills; DROP TABLE IF EXISTS my_bag; DROP TABLE IF EXISTS my_materials; DROP TABLE IF EXISTS bestiary; DROP TABLE IF EXISTS recipes;';
     x += 'CREATE TABLE my_skills (skill TEXT, value REAL, title TEXT, times_used INTEGER); CREATE TABLE my_bag (item TEXT, slot TEXT, rarity TEXT, tier INTEGER, xp_pct INTEGER, gold_pct INTEGER, skill_pct INTEGER, luck_pct INTEGER, equipped INTEGER); CREATE TABLE my_materials (material TEXT, region TEXT, qty INTEGER); CREATE TABLE bestiary (monster TEXT, region TEXT, tier INTEGER, material TEXT, pattern TEXT); CREATE TABLE recipes (recipe TEXT, materials INTEGER, sigils INTEGER, makes TEXT);';
     RPG.forEach(s => { const v = rv(s[0]); x += `INSERT INTO my_skills VALUES (${q(s[1])}, ${v}, ${q(skTitle(v))}, 0);`; });
-    S.inv.forEach(i => { x += `INSERT INTO my_bag VALUES (${q(i.name)}, ${q(i.slot)}, ${q(i.rarity)}, ${i.tier || 0}, ${i.stats.xp || i.stats.dmg || 0}, ${i.stats.gold || 0}, ${i.stats.learn || 0}, ${i.stats.luck || 0}, ${S.eq[i.slot] === i.id ? 1 : 0});`; });
+    bagGear().forEach(i => { x += `INSERT INTO my_bag VALUES (${q(i.name)}, ${q(i.slot)}, ${q(i.rarity)}, ${i.tier || 0}, ${i.stats.xp || i.stats.dmg || 0}, ${i.stats.gold || 0}, ${i.stats.learn || 0}, ${i.stats.luck || 0}, ${S.eq[i.slot] === i.id ? 1 : 0});`; });
     for (let k = 1; k <= 8; k++) x += `INSERT INTO my_materials VALUES (${q(MATS[k])}, ${q(region(k).name)}, ${have(k)});`; x += `INSERT INTO my_materials VALUES ('Brass Sigil', NULL, ${have('sigil')});`;
     BOUNTIES.forEach(b => { x += `INSERT INTO bestiary VALUES (${q(MONSTERS[b.id][0])}, ${q(region(b.r).name)}, ${b.r}, ${q(MATS[b.r])}, ${q(b.title)});`; });
     RECIPES.forEach(r => { x += `INSERT INTO recipes VALUES (${q(r.id === 'scroll' ? 'Hint Key' : r.name)}, ${r.mats}, ${r.sigils}, ${q(r.makes)});`; });
@@ -6889,8 +7299,9 @@
   });
   const examGames=()=>['800','820'].map(id=>({ic:'cards',name:'MB-'+id+' Mastery',meta:id==='800'?'Business Central functional consultant practice':'Business Central development in AL',price:'Choose area',a:'exammenu',d:{exam:id}}));
   function vLedger() {
-    if(boatActive()&&!S.seen['intro.cargo'])return '<section class="place"><h1>Ledger</h1><p>Notes from your journey will appear here.</p></section>';
-    let h = `<section class="place"><p class="eyebrow">Free play</p><h1>The Great Ledger ${qm('ledger')}</h1></section><div class="seg">${[['sandbox', 'Sandbox'], ['atlas', 'Tables'], ['grimoire', 'Lessons'], ['exams','Exam practice']].map(x => `<button data-a="lsub" data-s="${x[0]}" aria-pressed="${lsub === x[0]}">${x[1]}</button>`).join('')}</div>`;
+    if(boatActive()&&!S.seen['intro.cargo'])return '<section class="place"><h1>Ledger</h1></section>'+(lsub==='tasks'?trackedList():'<p>Notes from your journey will appear here.</p><button class="btn" data-a="lsub" data-s="tasks">Tasks</button>');
+    let h = `<section class="place"><p class="eyebrow">Free play</p><h1>The Great Ledger ${qm('ledger')}</h1></section><div class="seg">${[['tasks','Tasks'], ['sandbox', 'Sandbox'], ['atlas', 'Tables'], ['grimoire', 'Lessons'], ['exams','Exam practice']].map(x => `<button data-a="lsub" data-s="${x[0]}" aria-pressed="${lsub === x[0]}">${x[1]}</button>`).join('')}</div>`;
+    if(lsub==='tasks')return h+trackedList();
     if(lsub==='grimoire')h+=professionLedger();
     if (lsub === 'sandbox') h += `<div class="editor"><button class="btn solid" data-a="conedit" aria-expanded="${con.editing}">${con.editing?'Hide editor':'Write SQL'}</button><div class="keys tabs"><span class="lab">Try</span>${['SELECT * FROM my_skills ORDER BY value DESC', 'SELECT * FROM bestiary', 'SELECT * FROM my_bag', 'SELECT * FROM my_materials', 'SELECT * FROM recipes'].map(q => `<button data-a="conq" data-q="${esc(q)}">${q.split(' ')[3]}</button>`).join('')}<button class="btn quiet sm" data-a="conreset">Reset copy</button></div><div id="con-out">${con.res ? conHTML(con.res) : '<p class="cap2">The sandbox has a copy of the Ledger and tables about your character.</p>'}</div></div>${con.editing?kbHTML({sandbox:true,tables:World.ORDER.concat(['my_skills','bestiary','my_bag','my_materials','recipes'])},0,'Run',true):''}`;
     else if (lsub === 'atlas') h += atlasHTML();
@@ -7049,7 +7460,7 @@
   const bagSlotName = slot => slot[0].toUpperCase() + slot.slice(1);
   function bagSlotContents(slot) {
     if (!SLOTS.includes(slot)) return;
-    const choices = S.inv.filter(item => item.slot === slot && S.eq[slot] !== item.id);
+    const choices = bagGear().filter(item => item.slot === slot && S.eq[slot] !== item.id);
     sheet(`<h2>${esc(bagSlotName(slot))}</h2>${choices.length ? `<div class="grid bag-slot-choices">${choices.map(bagItemButton).join('')}</div>` : '<p>No spare gear for this slot.</p>'}`);
   }
   function bagItemButton(it) {
@@ -7073,10 +7484,10 @@
   };
   function vBag() {
     const order = it => -RAR.indexOf(it.rarity) * 100 - Object.values(it.stats).reduce((a, b) => a + b, 0);
-    const spare = S.inv.filter(it => S.eq[it.slot] !== it.id).sort((a,b) => order(a)-order(b));
+    const spare = bagGear().filter(it => S.eq[it.slot] !== it.id).sort((a,b) => order(a)-order(b));
     const worn = slot => {
-      const it = itemById(S.eq[slot]), label = bagSlotName(slot);
-      const accessible = it ? `${label}: ${it.name}` : `${label}: Empty`;
+      const it = gearById(S.eq[slot]), label = bagSlotName(slot);
+      const accessible = it ? `${label}: ${it.name}, equipped` : `${label}: Empty`;
       return `<button class="cell ${it ? 'rar-'+it.rarity : 'empty'}" data-gear-slot="${slot}" data-a="${it ? 'item' : 'bagslot'}" ${it ? 'data-id="'+esc(it.id)+'"' : 'data-k="'+slot+'"'} aria-label="${esc(accessible)}" title="${esc(accessible)}">${it ? itemIcon(it) : ico(slotSilhouette[slot])}<em>${label}</em></button>`;
     };
     const scrolls = Object.keys(S.scr).filter(id => S.scr[id] > 0 && pageById(id));
@@ -7127,7 +7538,6 @@
       ${group('Spare equipment',gear)}
       ${group('Furnishings',furnishings)}
       ${group('Other items',[
-        ...(ReidLessons.ownsRod(S)?[bagStack('Starter fishing rod','rod',null,'reidrod','')]:[]),
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
         ...fieldGoods,...fieldBooks,...fieldPages,...charts,...materials,...dyes,...deeds,...trophies,...collections
       ])}
@@ -7172,7 +7582,7 @@
     pendingSale=null;
     const vendor=saleVendor();if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');
     const worn=new Set(Object.values(S.eq)),items=S.inv.filter(it=>!it.unique&&!worn.has(it.id)),hides=have('hide'),scrolls=Object.keys(S.scr).filter(id=>S.scr[id]>0&&owned(id)).map(pageById);
-    sheet(`<p class="eyebrow">${esc(vendor.name)}</p><h2>Choose goods to sell</h2><p>Tap the price beside an item to review its sale. Equipped gear stays with you.</p><ul class="goods">${items.map(it=>goodHTML({item:it,name:it.name,meta:it.rarity+' · '+it.slot,price:worth(it)+' gold',a:'sellpick',d:{id:it.id}})).join('')}${scrolls.map(p=>goodHTML({ic:'scroll',name:p.name+' scroll',meta:'Already learned · '+S.scr[p.id]+' spare',price:20*p.c+' gold each',a:'sellpick',d:{id:'scroll:'+p.id}})).join('')}${hides?goodHTML({ic:'pelt',name:'Hides ×'+hides,meta:'Sell your hides for 3 gold each.',price:hides*3+' gold',a:'sellpick',d:{id:'hides'}}):''}</ul>${items.some(it=>it.rarity==='common')?'<button class="btn quiet" data-a="sellallcommon">Review all unworn common gear</button>':''}${!items.length&&!hides&&!scrolls.length?'<p>There is nothing to sell. Your equipped gear stays with you.</p>':''}<button class="btn quiet" data-a="closesheet">Done</button>`);
+    sheet(`<p class="eyebrow">${esc(vendor.name)}</p><h2>Choose goods to sell</h2><p>Tap the price beside an item to review its sale. Equipped gear stays with you.</p><ul class="goods">${items.map(it=>goodHTML({item:it,name:it.name,price:worth(it)+' gold',a:'sellpick',d:{id:it.id}})).join('')}${scrolls.map(p=>goodHTML({ic:'scroll',name:p.name+' scroll',meta:'Already learned · '+S.scr[p.id]+' spare',price:20*p.c+' gold each',a:'sellpick',d:{id:'scroll:'+p.id}})).join('')}${hides?goodHTML({ic:'pelt',name:'Hides ×'+hides,meta:'Sell your hides for 3 gold each.',price:hides*3+' gold',a:'sellpick',d:{id:'hides'}}):''}</ul>${items.some(it=>it.rarity==='common')?'<button class="btn quiet" data-a="sellallcommon">Review all unworn common gear</button>':''}${!items.length&&!hides&&!scrolls.length?'<p>There is nothing to sell. Your equipped gear stays with you.</p>':''}<button class="btn quiet" data-a="closesheet">Done</button>`);
   }
   function previewCommonSale(id) {
     const vendor=saleVendor();if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');
@@ -7183,7 +7593,7 @@
     if(!quote)return saleChoices();
     pendingSale={owner:S,world:A.world,vendor,ids:items.map(it=>it.id),hides,scroll:scroll?.id,quote};
     const total=lines.some(line=>line.source)?charterSaleText(quote):'Total: '+quote.net+' gold.';
-    sheet(`<h2>Review this sale</h2><p>You are selling to ${esc(vendor.name)}. Only the goods listed below will be sold.</p><ul class="tale plain">${items.map(it=>`<li>${esc(it.name)} · ${worth(it)} gold</li>`).join('')}${hides?`<li>Hides ×${hides} · ${hides*3} gold</li>`:''}${scroll?`<li>${esc(scroll.name)} scroll ×1 · ${20*scroll.c} gold</li>`:''}</ul><p>${total}</p><button class="btn solid" data-a="sellconfirm">Sell for ${quote.net} gold</button><button class="btn quiet" data-a="sellcommon">Choose different goods</button><button class="btn quiet" data-a="closesheet">Keep my items</button>`);
+    sheet(`<h2>Review this sale</h2><p>You are selling to ${esc(vendor.name)}. Only the goods listed below will be sold.</p><ul class="tale plain">${items.map(it=>`<li>${esc(it.name)} · ${worth(it)} gold${id ? GearScreen.summary(it) : ''}</li>`).join('')}${hides?`<li>Hides ×${hides} · ${hides*3} gold</li>`:''}${scroll?`<li>${esc(scroll.name)} scroll ×1 · ${20*scroll.c} gold</li>`:''}</ul><p>${total}</p><button class="btn solid" data-a="sellconfirm">Sell for ${quote.net} gold</button><button class="btn quiet" data-a="sellcommon">Choose different goods</button><button class="btn quiet" data-a="closesheet">Keep my items</button>`);
   }
   function commonSaleLines(items,hides,scroll) {
     const lines=items.map(item=>({id:'gear:'+item.id,gold:worth(item),source:item.charter}));
@@ -7215,6 +7625,7 @@
       S.mats.hide=have('hide')-sale.hides;
       if(scroll){BoatCharters.useScroll(S,A.world,scroll.id);if(!--S.scr[scroll.id])delete S.scr[scroll.id];}
       S.gold+=quote.net;
+      if(S.firstDay && sale.ids.includes(S.firstDay.oldWeapon)){ S.firstDay.sold=true; if(gid()==='sell')S.firstDay.stage='introduction'; }
       return quote;
     };
     let done;
@@ -7222,7 +7633,7 @@
     else if(farmCommit(()=>{done=change();return !!done;})!==true)done=null;
     if(sale.owner!==S||sale.world!==A.world||CE!==sale.vendor)return;
     if(!done)return saleChoices();
-    closeSheet();render();toast(`Sold for ${done.net} gold`);if(gid()==='sell'&&sale.ids.length)gDone('sell');
+    closeSheet();render();toast(`Sold for ${done.net} gold`);if(!S.firstDay&&gid()==='sell'&&sale.ids.length)gDone('sell');
   }
 
   /* World-scoped farm adapter. Rule state stays out of scene entities. */
@@ -7592,12 +8003,13 @@
     if(!ready||!A||!S.path||S.tut<1||staleDevice()||document.hidden||!$('#title').hidden)return [];
     const lesson=ReidLessons.state(S);
     const lessonOats=region===1&&lesson.active==='oats'&&!lesson.gathered;
-    if(gOn()&&!lessonOats)return [];
+    const allowField=!gOn() || ['meet','activity','farewell'].includes(gid());
+    if(!allowField&&!lessonOats)return [];
     let changed=false;
     const markChanged=()=>{changed=true;};
     const farm=farmState();
     const entities=lessonOats?FarmField.populateLessonOats(farm,site,markChanged):[];
-    if(!gOn())entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite));
+    if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite));
     if(changed)save();
     return entities;
   }
@@ -7768,15 +8180,7 @@
   }
   function reidRodOptions() {
     if(!ReidLessons.ownsRod(S))return [{t:'Take the starter rod',a:'reidissue'}];
-    return ReidLessons.hasEquippedRod(S)?[]:[{t:'Equip the starter rod',a:'reidequip',d:{on:'yes'}}];
-  }
-  function reidRodSheet() {
-    if(!ReidLessons.ownsRod(S))return;
-    const on=ReidLessons.hasEquippedRod(S);
-    const mass=formatWeight(ItemMass.measureMg({store:'fishingRod',key:S.fishingRod.id}));
-    sheet('<h2>Starter fishing rod</h2><p>Fishing tool · '+esc(mass)+' · '+(on?'Equipped':'In your bag')+'</p>'+
-      reidButton(on?'Unequip fishing rod':'Equip fishing rod','reidequip','data-on="'+(on?'no':'yes')+'"')+
-      reidButton('Tackle and catch records','fishlocker','data-id="rigs"'));
+    return ReidLessons.hasEquippedRod(S)?[]:[{t:'View the starter rod',a:'item',d:{id:ReidLessons.rodItem(S).id}}];
   }
   function reidIssueRod() {
     const e=CE;
@@ -7786,16 +8190,6 @@
     dlg(e,ReidLessons.state(S).active==='fishing'?
       'Reid’s got you fishing, has he? Here you go. And if he starts shouting, that just means you caught something.':
       'Here you go. Equip it before you cast.',[...reidRodOptions(),bye]);
-  }
-  function reidEquip(on) {
-    if(staleDevice()||!ReidLessons.equipRod(S,on))return;
-    const pending=ReidLessons.state(S).active==='fishing';
-    ReidLessons.syncFishing(S);
-    save();
-    if(pending&&ReidLessons.completed(S,'fishing'))toast('Your earlier pier cast counts.');
-    if(!$('#sheet').hidden)return reidRodSheet();
-    closeSay();
-    toast(on?'Fishing rod equipped.':'Fishing rod unequipped.');
   }
   function reidOatsSheet() {
     if(CE?.kind!=='farmmarket'||CE.r!==1||!farmReach(CE)||!ReidLessons.state(S).gathered)return;
@@ -7858,9 +8252,7 @@
     fisheat:d=>fishingAction('eat',d.id),fishrelease:d=>fishingAction('release',d.id),
     reidlesson:d=>reidSelect(d.id),
     reidreply:d=>{if(CE?.lessonRole==='reid'&&Object.hasOwn(reidReplies,d.id))reidMenu(CE,reidReplies[d.id][1]);},
-    reidrod:reidRodSheet,
     reidissue:reidIssueRod,
-    reidequip:d=>reidEquip(d.on==='yes'),
     reidwater:d=>reidWater(+d.row),
     reidpractice:()=>farmScreen.open('practice',CE),
     reidoats:reidOatsSheet,
@@ -8002,9 +8394,9 @@
       const previous=tab;
       if(PL&&d.t!=='world')ACT.placecancel();
       if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}
-      if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);document.querySelector('[data-guide-control="'+d.t+'"]')?.removeAttribute('data-guide-control');save();}
+      if(boatActive()&&!d.tasks){S.prologue=Prologue.viewed(S.prologue,d.t);document.querySelector('[data-guide-control="'+d.t+'"]')?.removeAttribute('data-guide-control');save();}
       tab=d.t;
-      if(tab==='ledger'){lsub='grimoire';con.editing=false;}
+      if(tab==='ledger'){lsub=d.tasks?'tasks':'grimoire';con.editing=false;}
       if(tab==='map')sel=S.region;
       closeSheet();render();
       if(tab!=='ledger')$('#view').scrollTop=0;
@@ -8015,6 +8407,25 @@
     },
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
+    taskcontact:d=>{
+      const choice=taskContacts;taskContacts=null;
+      if(choice?.owner!==S)return;
+      const e=choice.contacts[+d.i];closeSheet();
+      if(e && (Scene.ents().includes(e)||Scene.guideEnt()===e))choice.interact(e);
+    },
+    opentasks:()=>ACT.tab({t:'ledger',tasks:true}),
+    tracktask:d=>{
+      const row=trackedTasks().rows.find(t=>t.taskId===d.id && t.status!=='complete');
+      if(!row || staleDevice())return;
+      const previous=S.trackedTask;
+      S.trackedTask=row.taskId;
+      if(!save()){
+        if(previous===undefined)delete S.trackedTask;else S.trackedTask=previous;
+        syncA();
+        return toast('Task selection could not be saved.');
+      }
+      ACT.tab({t:'world'});
+    },
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; con.editing=false; render(); }, sel: d => { sel = +d.r; render(); },
     dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
     lichsentinel:()=>{
@@ -8077,7 +8488,7 @@
       const look=LOOK0[p.id]+CR.app.body;
       const slot = CR.slot != null && !A.slots[CR.slot] ? CR.slot : A.slots.findIndex(c => !c); if (slot < 0) return toast('All five slots are taken'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null;
+      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
       title();
       enterPreparedScene(()=>{hideTitle();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
@@ -8109,7 +8520,16 @@
     djwatch: () => { const pr = Scene.ents().filter(x => x.spar); if (pr.length < 2) return; closeSay(); duOpen({ mode: 'watch', r: Scene.inHall(), a: pr[0], b: pr[1] }); },
     dudone: () => { duClose(); }, dunext: () => { if (DU) duRound(); }, duyield: () => { if (DU && DU.mode === 'duel') duEnd(1); }, duover: () => { if (DU) boutOver(); },
     odx: d => odx(+d.n),
- guidefarewell:d=>guideFarewell(d.reply), gnext: () => { closeSay(); if (gid() === 'fish') gDone('fish'); }, bankopen: () => { closeSay(); bankSheet(CE); },
+ legacytraining:()=>{
+      if(!S.firstDay && gid()==='bag' && S.gk && !itemById(S.gk) && CE?.kind==='guide' && SB && !staleDevice()){
+        closeSay();S.gd=gix('page');save();gEnter();
+      }
+    }, firstdayranks:()=>{
+      if(CE?.kind!=='odalys' || !S.firstDay?.dojoReturn)return;
+      const lines=['“A ranked bout is a fight with the master on the dojo floor. Hesper’s is the first. Win here to open the next town’s bout. There are eight in all.”','“Practice is free. The tournament board is for a separate bracket with an entry fee.”'];
+      if(isMain()&&!SliceTrials.sponsored(S))lines.push('“After your first ranked win, Hesper can sponsor you in the Trials. You can also ask Varrick at the ring before you fight her.”');
+      dlg(CE,lines,[bye]);
+    }, firstdayadvance:d=>firstDayAdvance(d.step), guidefarewell:d=>guideFarewell(d.reply), gnext: () => { closeSay(); if (gid() === 'fish') gDone('fish'); }, bankopen: () => { closeSay(); bankSheet(CE); },
     tonic: () => {
       if(F?.live||activePursuit()){
         if(S.techniques?.supply!=='draught')return toast('Prepare a draught after reaching safety.');
@@ -8133,7 +8553,7 @@
     rivalprizes() {
       if (!SB?.done || SB.speaker?.kind !== 'rival') return;
       const e = SB.speaker, v = rival(e.r), pid = 'h' + e.r + 'r';
-      sheet(`<h2>${esc(e.name)}’s prizes</h2>${lootHTML(v.item)}${!owned(pid) && !S.scr[pid] ? scrollHTML(pageById(pid)) : ''}<p>Carries ${v.gold} gold.</p><button class="btn" data-a="talk">Back to conversation</button>`);
+      sheet(`<h2>${esc(e.name)}’s prizes</h2>${lootHTML(v.item)}${GearScreen.details(v.item, {owned:false})}${!owned(pid) && !S.scr[pid] ? scrollHTML(pageById(pid)) : ''}<p>Carries ${v.gold} gold.</p><button class="btn" data-a="talk">Back to conversation</button>`);
     },
     sayreplies: d => { if (SB?.done) { SB.replies = Math.max(0, SB.replies + Number(d.step)); showReplies(); } },
     closesheet: closeSheet, run: () => { if (ODX?.phase === 'run') return advanceLessonSpar(); if (DU) return duRun(); if (FI) fiRun(); else if (WH) whRun(); else if (BJ) bjRun(); else if (PK) submitPokerRead(); else if (Q) runQ(); else if (F) runF(); },
@@ -8169,7 +8589,7 @@
     ctrade: () => CE && countryStock(CE), buyfood: d => { const c = +d.c; if (S.gold < c) return; S.gold -= c; addFood(d.k, 1); save(); renderHud(); toast('Bought ' + FOOD[d.k][0]); if (CE) countryStock(CE); },
     buymat: d => { const c = +d.c, e = CE; if (!e || S.gold < c) return; S.gold -= c; S.mats[e.r] = have(e.r) + 1; save(); renderHud(); toast('Bought ' + MATS[e.r]); countryStock(e); },
     buykey: d => { const c = +d.c, e = CE; if (!e || S.gold < c || !S.cs[e.hid] || !S.cs[e.hid].key) return; S.gold -= c; S.hints++; S.cs[e.hid].key = 0; save(); renderHud(); toast('Bought a Hint Key'); countryStock(e); },
-    buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
+    buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
     sellhides: () => { const e = CE, n = have('hide'); if (!e || !n) return; const g = n * SETTLE[e.role].hides * e.r; S.mats.hide = 0; S.gold += g; save(); renderHud(); toast(`Sold ${n} hide${n === 1 ? '' : 's'} for ${g} gold`); countryStock(e); },
     song: () => { const e = CE, c = e ? 3 * e.r : 0; if (!e || S.gold < c) return toast('Not enough gold'); S.gold -= c; const n = heal(12); save(); renderHud(); dlg(e, pick(GOSSIP), [bye]); toast(`A song: +${n} health`); },
     fishpractice:d=>{const site=Scene.fishingPracticeSite(d.id);if(site)SH.fish(site);},
@@ -8203,6 +8623,16 @@
       $('#f-hint').innerHTML=F.hints.join('');
       if(KB.list==='help')kbDraw();
       fitPanel();
+    },
+    inspectlootgear: d => {
+      const part = LB?.L[+d.i];
+      if (part?.k !== 'item' || part.taken) return;
+      sheet(`<h2>Inspect loot</h2><div class="row end menu-actions"><button class="btn quiet" data-a="backlootgear" data-i="${+d.i}">Back to loot</button></div>${lootHTML(part.it)}${GearScreen.details(part.it, {owned:false})}`);
+      $('#sheet [data-a=backlootgear]').focus({preventScroll:true});
+    },
+    backlootgear: d => {
+      lootDraw();
+      $(`#sheet [data-a=inspectlootgear][data-i="${+d.i}"]`)?.focus();
     },
     lootone: d => { lootTake(+d.i); lootDone(); }, lootall:lootAll, lootclose: () => { LB = null; closeSheet(); },
     coachok: () => { $('#coach').hidden = true; }, why: d => { const el = $('#coach'); el.innerHTML = `<p>${esc(HELP[d.id] || '')}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; },
@@ -8306,12 +8736,36 @@
     installfurniture: d => {const h=homeById(d.h);if(!h||!usesLegacyFittings(h)||!CE||CE.kind!=='myhome'||CE.hid!==h.id&&CE.id!==h.id)return;if(SkillCrafting.install(S,h,d.id)){save();homeSheet(h);toast('Furnishing installed');}},
     studyshelf: d => {const h=homeById(d.h);if(!h||!canStudy(h)||Scene.householdContext()?.home!==h&&(CE?.kind!=='myhome'||CE.hid!==h.id||!farmReach(CE)))return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('+2.5% XP for ten minutes');},
     bench: () => SH.bench(),
-    buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
-    equip: d => { if(staleDevice())return; if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if(it&&!it.trophy&&!it.advancement) { const minLevel=equipmentRequirement(it);if(progressionView()?.level<minLevel)return toast('Equip at level '+minLevel);S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
-    item: d => { const it = itemById(d.id); if (!it) return; if(it.advancement)return advancementItemSheet(it);if(it.trophy)return sheet(lootHTML(it)+'<p class="cap2">Keep this find, store it at the bank or sell it to a trader.</p>'); const on = S.eq[it.slot] === it.id;
+    inspectgear: d => inspectShopGear(d.shop, d.id),
+    backgearshop: backToGearShop,
+    buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || (d.stock && it.id !== d.stock) || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
+    equip: d => {
+      if(staleDevice())return;
+      if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();
+      if(activePursuit()||F)return toast('Find safety before changing equipment.');
+      const it=gearById(d.id);
+      if(!it||it.trophy||it.advancement)return;
+      if(rodCastLocksWeapon(it.slot))return toast('Finish fishing before changing your weapon.');
+      const minLevel=equipmentRequirement(it);
+      if(progressionView()?.level<minLevel)return toast('Equip at level '+minLevel);
+      S.eq[it.slot]=it.id;
+      const guided=firstDayEquipped(it);
+      if(it.fishingTool){
+        const pending=ReidLessons.state(S).active==='fishing';
+        ReidLessons.syncFishing(S);
+        if(pending&&ReidLessons.completed(S,'fishing'))toast('Your earlier pier cast counts.');
+      }
+      Progression.normalize(S);
+      save();
+      closeSheet();
+      render();
+      if(guided)ACT.tab({t:'world'});
+      else if(gid()==='bag'&&it.id===S.gk){ACT.tab({t:'world'});gDone('bag');}
+    },
+    item: d => { const it = gearById(d.id); if (!it) return; if(it.advancement)return advancementItemSheet(it);if(it.trophy)return sheet(lootHTML(it)+'<p class="cap2">Keep this find, store it at the bank or sell it to a trader.</p>'); const on = S.eq[it.slot] === it.id;
       if(!on&&it.slot==='armor'&&ReidLessons.hasEquippedRod(S))Scene.prepareFishingAppearance(appNow(it.id));
-      sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&S.inv.some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
-    unequip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');delete S.eq[d.s];Progression.normalize(S);save(); closeSheet(); render(); },
+      sheet(`${lootHTML(it)}${GearScreen.details(it)}${it.fishingTool ? '<p class="cap2">Fishing tool</p><button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle and catch records</button>' : ''}<div class="row end menu-actions">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&bagGear().some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique || it.fishingTool ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless || it.fishingTool ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
+    unequip: d => { if(staleDevice()||!SLOTS.includes(d.s))return; if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');if(rodCastLocksWeapon(d.s))return toast('Finish fishing before changing your weapon.');delete S.eq[d.s];Progression.normalize(S);save(); closeSheet(); render(); },
     progressdetail: d => progressDetail(d.id,d.stat==='1',d.reclaim),
     progressadjust: d => progressAdjust(d),
     progressbatch: d => batchDevelopment(d),
@@ -8746,7 +9200,7 @@
     if(practiceRoute&&!practiceSetupError)enterPractice();
     else if(!PracticeBoot.active)void cloudInit();
   }
-  GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,stats:statLine,save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
+  GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,requirement:equipmentRequirement,weight:item=>weightMeta(gearMassRef(item)),save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
   if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
   // speech and story use curly quotes; SQL, code and table data keep straight ones
   const cq = t => t.replace(/"/g, (m, i) => (i === 0 || /[\s(\[\u2014\u2013-]/.test(t[i - 1])) ? '\u201c' : '\u201d'), RAW = 'pre,code,textarea,input,script,style,td,th,.qbox,.code,.sqlhl,[data-raw]';

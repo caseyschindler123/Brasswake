@@ -48,3 +48,64 @@ test('required dojo rounds use one column, two columns, and one simple sort', as
   assert.equal(Engine.grade(rounds[2],rounds[2].model).ok,false);
   assert.equal(FirstDay.techniqueRound(3),null);
 });
+
+test('three distinct qualified Harbor Gull victories credit the owning character once',()=>{
+  globalThis.CreatureLoot=require('../src/creature_loot');
+  const actor={path:'warrior',gd:4,eq:{weapon:'starter'},inv:[{id:'starter',name:'Iron Sword'}]};
+  const day=FirstDay.begin(actor), bird={kind:'mon',r:1,inst:{tpl:'b102'}};
+  assert.equal(day.oldWeapon,'starter');
+  for(const wrong of [{kind:'ambient'},{kind:'corpse'},{hidden:true},{dying:0},{r:2},{dead:1},{inst:{tpl:'b102',art:'a10'}},{inst:{tpl:'b102',elite:true}},{inst:{tpl:'b102',dungeon:true}}]){
+    assert.equal(FirstDay.victory(actor,{...bird,...wrong},{}),false);
+  }
+  for(let i=1;i<=3;i++){
+    const life={};
+    assert.equal(FirstDay.victory(actor,bird,life),true);
+    assert.equal(FirstDay.victory(actor,bird,life),false);
+    const restored=JSON.parse(JSON.stringify(actor));
+    const {tasks}=FirstDay.trackedObjectives(restored);
+    assert.deepEqual(tasks[0].progress,{label:'Harbor Gulls',current:i,total:3,complete:i===3});
+  }
+  assert.equal(FirstDay.victory(actor,bird,{}),false);
+  assert.equal(day.stage,'reward');
+  assert.equal(FirstDay.pending(actor),true);
+  assert.deepEqual(FirstDay.begin(actor),day);
+});
+
+test('the guide, active lesson and independent ranked return follow saved character facts',()=>{
+  globalThis.Content=require('../src/quests');
+  globalThis.Dojo=require('../src/dojo');
+  globalThis.ReidLessons=require('../src/reid_lessons');
+  const actor={path:'warrior',gd:8,eq:{},seen:{},dj:{},firstDay:{stage:'activity',dojoReturn:true}};
+  const list=()=>FirstDay.trackedObjectives(actor,{isMain:true});
+  const snapshot=JSON.stringify(actor);
+  assert.equal(list().tasks.length,2);
+  assert.equal(list().tamsinPending,false);
+  assert.match(list().tasks[1].action,/Hesper.*Tallyport/);
+  assert.equal(JSON.stringify(actor),snapshot);
+  actor.reidLessons={v:1,water:{row:2,care:1}};
+  assert.equal(list().tasks[0].stepId,'farewell');
+  assert.equal(list().tamsinPending,true);
+  actor.firstDay.stage='done';actor.gd=15;actor.dj[1]={ranked:true};
+  assert.equal(list().tamsinPending,false);
+  assert.match(list().tasks[0].action,/the master.*Brackwater/);
+  actor.been={2:1};
+  assert.match(list().tasks[0].action,/Pell Rushing.*Brackwater/);
+  for(const source of ['hesper','varrick']){
+    actor.trialsSponsor=source;
+    assert.match(list().tasks[0].action,/Brackwater/);
+  }
+  for(let r=2;r<=8;r++)actor.dj[r]={ranked:true};
+  assert.deepEqual(list().tasks,[]);
+});
+
+test('the old guide step and Tamsin dialogue receipt survive independent task selection',()=>{
+  const actor={gd:9,tut:2,path:'mage',seen:{}};
+  const guideStep={id:'bank',action:'Deposit gold at the bank',target:{kind:'entity',id:'banker'}};
+  const tasks=()=>FirstDay.trackedObjectives(actor,{guideStep});
+  assert.equal(tasks().tasks[0].target,guideStep.target);
+  assert.equal(tasks().tamsinPending,true);
+  actor.seen['guide.read.9']=1;
+  assert.equal(tasks().tamsinPending,false);
+  actor.gd=15;
+  assert.deepEqual(tasks(),{tasks:[],tamsinPending:false});
+});

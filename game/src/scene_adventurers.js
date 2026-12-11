@@ -397,7 +397,7 @@
     const d=a.scene?adventurerDungeon(a.scene):null;
     const nav=d?d.navigate:world.cartography.navigator;
     const ferry=d?[]:world.cartography.ferryLinks;
-    const result=nav.route(a.at,stop.at,ferry,d?5000:25000);
+    const result=nav.route(a.at,stop.at,ferry,d?5000:25000,{rejectEnclosedGoal:!d});
     if(!result)return null;
     const path=result.path.slice(1);
     if(result.boarding){

@@ -477,7 +477,10 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
   for(let guard=0;guard<700;guard++){
     if(stats.stopWhenGuideEnds&&await f.evaluate(()=>__bw.S.gd>=15))return;
     if(stats.solveVisibleFight)await dismiss(f);
-    if(await f.locator('#say').isVisible())await closeSheet(f);
+    if(await f.locator('#say').isVisible()){
+      if(stats.onConversation)await stats.onConversation();
+      await closeSheet(f);
+    }
     if(await f.evaluate(()=>{
       const view=__bw.Combat?.snapshot(),target=view?.target,attack=view?.actions[0];
       const e=target&&Scene.find(e=>e.id===target.id);
@@ -655,4 +658,4 @@ async function engage(f,id,stats,recovering=false){
 }
 
 
-module.exports={dismiss,closeSheet,win,liveFight,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};
+module.exports={dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};

@@ -99,21 +99,60 @@
     g.transform(xx,xy,yx,yy,p[0]-xx*a[0]-yx*a[1],p[1]-xy*a[0]-yy*a[1]);
     g.drawImage(art,0,0);g.restore();
   }
+  function harbourCargoContacts(kind){
+    if(kind==='dock_2')return [[-.06,.22,.56,.56],[.5,.22,.56,.56]];
+    if(kind==='dock_3')return [[.24,.13,.40,.40],[.02,.53,.40,.40],[.51,.53,.40,.40]];
+    return [];
+  }
+
+  function registerHarbourCargo(m){
+    for(const prop of m.props){
+      if(prop.r!==1||m.t[prop.y*m.w+prop.x]===4)continue;
+      const contacts=harbourCargoContacts(prop.kind);
+      if(!contacts.length)continue;
+      const {x,y}=prop;
+      for(const [u,v,w,h] of contacts){
+        const points=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]];
+        const edges=points.map((a,i)=>({a,b:points[(i+1)%points.length]}));
+        const collision={x,y,harbourCargoCollision:{points,edges,centerFeet:true}};
+        for(let row=y-1;row<=y+1;row++)for(let col=x-1;col<=x+2;col++){
+          const i=row*m.w+col;
+          if(!m.landmarkProximity.has(i))m.landmarkProximity.set(i,[]);
+          m.landmarkProximity.get(i).push(collision);
+        }
+      }
+    }
+  }
+
   function harbourCargo(list,o){
-    if(o.kind!=='dock_2'&&o.kind!=='dock_6')return false;
+    if(o.kind!=='dock_2'&&o.kind!=='dock_3'&&o.kind!=='dock_6')return false;
     const art=worldPiece(o.kind);
     if(!art)return true;
     const p=tallyView.project;
     if(o.kind==='dock_2'){
       // The original stack contains a clean braced front, narrow side and lid.
-      const s=.56,h=s*TallyportPlan.tileMetres,baseX=o.x+.5,baseY=o.y+.5-s/2;
-      list.push([o.x+o.y+1.5,null,g=>{
-        for(const [x,y,z] of [[baseX-s,baseY,0],[baseX,baseY,0],[baseX-s/2,baseY,h]]){
+      const contacts=harbourCargoContacts(o.kind);
+      const s=contacts[0][2],h=s*TallyportPlan.tileMetres;
+      for(const [u,v,z] of [...contacts.map(([u,v])=>[u,v,0]),[.22,.22,h]]){
+        const x=o.x+u,y=o.y+v;
+        list.push([x+y+2*s,null,g=>{
           harbourFace(g,art,[[40,22],[75,15],[40,52]],[p(x,y+s,z+h),p(x+s,y+s,z+h),p(x,y+s,z)]);
           harbourFace(g,art,[[27,8],[39,22],[27,38]],[p(x+s,y,z+h),p(x+s,y+s,z+h),p(x+s,y,z)]);
           harbourFace(g,art,[[27,6],[59,1],[40,21]],[p(x,y,z+h),p(x+s,y,z+h),p(x,y+s,z+h)]);
-        }
-      }]);
+        }]);
+      }
+      return true;
+    }
+    if(o.kind==='dock_3'){
+      for(const [u,v,w,d] of harbourCargoContacts(o.kind)){
+        const x=o.x+u,y=o.y+v;
+        const [cx,base]=p(x+w/2,y+d/2),[,top]=p(x+w/2,y+d/2,.81);
+        const width=p(x+w,y+d/2)[0]-p(x,y+d/2)[0];
+        list.push([x+y+w+d,null,g=>{
+          // The isolated front-left barrel retains its painted hoops and rim.
+          g.drawImage(art,0,18,43,65,cx-width*.7,top,width*1.4,base-top);
+        }]);
+      }
       return true;
     }
     const x=o.x-.22,y=o.y+.16,w=1.44,d=.68,h=.20;

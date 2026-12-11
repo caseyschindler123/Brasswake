@@ -622,7 +622,95 @@
       distance: remaining, boarding, target: route.target, adjusted:route.adjusted, arrived: remaining === 0 && !boarding };
   }
 
+  function taskDestination(t) {
+    if(!map || !world || !P || !t || t.kind==='menu')return null;
+    const point=e=>e?[e.x,e.y]:null;
+    const find=predicate=>{
+      let best=null,distance=Infinity;
+      for(const e of sceneEntities()){
+        if(e.dead||e.dying||!predicate(e))continue;
+        const d=Math.hypot(e.x-P.x,e.y-P.y);
+        if(d<distance){distance=d;best=e;}
+      }
+      return best;
+    };
+    if(map.ship)return t.kind==='ship'?(t.id==='gangplank'?Prologue.gangplank:point(find(e=>e.shipPerson===t.id))):null;
+    if(map.estateRoom)return point(find(e=>e.kind==='estateinterior'&&e.action==='leave'));
+    if(map.dungeonFloor){
+      const here=map.f;
+      const next=t.region===map.r && Number.isInteger(t.floor)?t.floor:-1;
+      const entity=next!==here?find(e=>(e.kind==='dtravel'||e.kind==='exit')&&
+        (e.to===here+Math.sign(next-here)||here===0&&next<0&&e.kind==='exit')):
+        find(e=>t.kind==='seal'?e.lieutenant:t.kind==='keeper'?e.deepBoss:t.kind==='storyKeeper'?e.storyKeeper:e.kind===t.kind);
+      if(!entity || entity.hidden)return null;
+      if(Math.hypot(entity.x-P.x,entity.y-P.y)<4 && Number.isFinite(interactionDistance(entity)))return point(entity);
+      const path=dungeonGuidePath(map,{entity},true);
+      return path?.[1] || (path?.length?point(entity):null);
+    }
+    if(map!==world)return null;
+    const gallery=t.kind==='gallery'?world.venues.get('casino-8'):null;
+    if(gallery && P.venueFloor===gallery)return point(find(e=>e.kind==='capitalpoker'&&!e.table));
+    if(P.venueFloor)return P.venueFloor.landing;
+    const from=world.landmarkCells?.get(P.y*world.w+P.x);
+    const inside=from?.plan?.doors?.length && buildingContainsPlayer(from)?from:null;
+    function doorway(b,entering){
+      const door=b.measured?b.plan.doors[0]:b.plan.doors.find(d=>d.side==='south')||b.plan.doors[0];
+      const x=b.x+door.outside.x,y=b.y+door.outside.y;
+      return entering && Math.hypot(P.fx-x,P.fy-y)<1.4?[b.x+door.inside.x,b.y+door.inside.y]:[x,y];
+    }
+    if(gallery){
+      if(inside && inside!==gallery.building)return doorway(inside,false);
+      return inside===gallery.building?gallery.street:doorway(gallery.building,true);
+    }
+    if(Number.isInteger(t.floor))return inside?doorway(inside,false):point(find(e=>e.kind==='stairs'&&e.r===t.region));
+    if(t.kind==='spot')return inside?doorway(inside,false):world.spots[t.id];
+    const actor=find(e=>{
+      if(t.region && e.r!==t.region && e!==GUIDE)return false;
+      if(t.kind==='sighting')return e.kind==='farmwild' && e.species===t.species;
+      if(t.kind==='inspection')return host.taskInspection(e)===t.id;
+      if(t.kind==='resource')return e.kind==='mon' && [t.id,'game'].includes(CreatureLoot.profile(e));
+      if(t.kind==='creature')return t.species==='b102' && FirstDay.gull?FirstDay.gull(e):
+        e.kind==='mon' && CreatureLoot.identity(e)===t.species && !e.inst?.elite;
+      if(t.kind==='venue')return e.kind===t.id;
+      if(t.kind==='npc' && t.role)return t.role==='tamsin'?e===GUIDE||e.lessonRole==='tamsin'&&!host.lessonActorHidden?.(e):
+        e.lessonRole===t.role||e.kind===t.role;
+      if(t.kind==='lessonBench')return e.lessonBench;
+      return e.kind===t.kind && (t.i==null||e.i===t.i) && (!t.tpl||e.inst?.tpl===t.tpl) &&
+        (!t.pid||e.pid===t.pid) && (!t.hid||e.hid===t.hid) && (!t.farmKey||e.farmKey===t.farmKey);
+    });
+    const dojoTarget=['master','odalys','bracket','rnote','dojo','dummy'].includes(t.role||t.id||t.kind);
+    const building=actor?.venueId?world.blds.find(b=>b.plan?.id===actor.venueId):
+      dojoTarget?world.blds.find(b=>b.r===t.region && b.slot==='dojo'):null;
+    if(inside && inside!==building && (!actor||!buildingContains(inside,actor.x,actor.y)))return doorway(inside,false);
+    if(building?.plan?.doors?.length && !buildingContainsPlayer(building))return doorway(building,true);
+    if(!actor && dojoTarget)return world.spots['dojo'+t.region];
+    return actor?.castAt || point(actor) || (t.kind==='sighting'?t.pos:null);
+  }
+
   const dungeonChart = () => map?.dungeonFloor ? map : null;
+  function dungeonGuidePath(floor,site,forTask) {
+    const e=site.entity;
+    const {w,h,discovered} = floor, start = [P.x,P.y], x = e?.x ?? site.x, y = e?.y ?? site.y;
+    const open = (xx,yy) => (forTask || !!discovered[yy*w+xx]) && !playerBlocked(xx,yy,true);
+    const key = [P.x,P.y,x,y].join(':');
+    const cacheKey=forTask?'taskRoute':'chartRoute',navigatorKey=forTask?'taskNavigator':'chartNavigator';
+    let cache = floor[cacheKey];
+    const now = performance.now();
+    if (!cache || cache.key !== key || cache.until < now) {
+      const clearLocalStep = (x,y,nx,ny) => playerMovementClear(x,y,nx,ny) &&
+        (!floor.layout.diagonal || DungeonDiagonal.sameFloorStep(floor.layout.flights,[x,y],[nx,ny]));
+      floor[navigatorKey] ||= Navigation.create(w,h,open,clearLocalStep);
+      const faces = e ? InteractionRules.faces(e) || [[x,y]] : [];
+      const goals = e?.flight ? [e.flight.landing.map(Math.round)] : e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
+      let path = null;
+      for (const goal of goals) {
+        const route = floor[navigatorKey].route(start,goal);
+        if (route && (!path || route.path.length < path.length)) path = route.path;
+      }
+      cache = floor[cacheKey] = {key, until:now+500, path};
+    }
+    return cache.path;
+  }
   function dungeonChartGuide() {
     const floor = dungeonChart(), site = floor?.chartWaypoint, e = site?.entity;
     if (!site || !P) return null;
@@ -630,31 +718,14 @@
       floor.chartWaypoint = floor.chartRoute = null;
       return null;
     }
-    const {w,h,discovered} = floor, start = [P.x,P.y], x = e?.x ?? site.x, y = e?.y ?? site.y;
-    const open = (xx,yy) => !!discovered[yy*w+xx] && !playerBlocked(xx,yy,true);
-    const key = [P.x,P.y,x,y].join(':');
-    let cache = floor.chartRoute;
-    const now = performance.now();
-    if (!cache || cache.key !== key || cache.until < now) {
-      const clearLocalStep = (x,y,nx,ny) => playerMovementClear(x,y,nx,ny) &&
-        (!floor.layout.diagonal || DungeonDiagonal.sameFloorStep(floor.layout.flights,[x,y],[nx,ny]));
-      floor.chartNavigator ||= Navigation.create(w,h,open,clearLocalStep);
-      const faces = e ? InteractionRules.faces(e) || [[x,y]] : [];
-      const goals = e?.flight ? [e.flight.landing.map(Math.round)] : e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
-      let path = null;
-      for (const goal of goals) {
-        const route = floor.chartNavigator.route(start,goal);
-        if (route && (!path || route.path.length < path.length)) path = route.path;
-      }
-      cache = floor.chartRoute = {key, until:now+500, path};
-    }
-    const path = cache.path;
+    const path=dungeonGuidePath(floor,site,false);
     if (!path) return {id:site.id,name:site.name,waiting:true};
     if (path.length === 1) { floor.chartWaypoint = floor.chartRoute = null; return null; }
     return {id:site.id,name:site.name,at:path[1],distance:path.length-1};
   }
 
   function cartographyDrawGuide(o,now) {
+    if(host.manualTaskGuide?.())return;
     const floor = dungeonChart();
     if (locked || !P || (!floor && (map !== world || !host.waypoint))) return;
     const chart = floor || world.cartography;

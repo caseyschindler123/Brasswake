@@ -61,16 +61,16 @@ function fixture(kind='bite', draw=.32) {
   return {actor,world,now,targets,tile,data};
 }
 
-test('one sweep peaks at 1,500 ms and has a strict 3,000 ms timeout',()=>{
+test('one sweep peaks at 500 ms and has a strict 1,000 ms timeout',()=>{
   assert.equal(cast.WAIT,5000);
-  assert.equal(cast.SWEEP,3000);
-  assert.equal(cast.hookChance(40,0,1500),.86);
-  assert.equal(cast.hookChance(40,15,1500),.71);
-  assert.ok(Math.abs(cast.hookChance(40,0,750)-.33949)<.001);
-  assert.equal(cast.hookChance(40,0,750),cast.hookChance(40,0,2250));
+  assert.equal(cast.SWEEP,1000);
+  assert.equal(cast.hookChance(40,0,500),.86);
+  assert.equal(cast.hookChance(40,15,500),.71);
+  assert.ok(Math.abs(cast.hookChance(40,0,250)-.33949)<.001);
+  assert.equal(cast.hookChance(40,0,250),cast.hookChance(40,0,750));
   assert.ok(cast.hookChance(40,0,0)>.02);
-  assert.ok(cast.hookChance(40,0,2999)>.02);
-  assert.equal(cast.hookChance(40,0,3000),0);
+  assert.ok(cast.hookChance(40,0,999)>.02);
+  assert.equal(cast.hookChance(40,0,1000),0);
   assert.equal(cast.hookChance(40,0,-1),0);
 });
 
@@ -96,16 +96,16 @@ test('the waiting bite survives a reload and activates once for its owner',()=>{
   const {actor,world,now,data}=fixture();
   const first=cast.reserve(actor,0,data,now,world);
   assert.equal(cast.activate(actor,0,first.id,now+4999),null);
-  assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+5000}),null);
+  assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5000}),null);
   const restored=JSON.parse(JSON.stringify(actor));
   assert.equal(cast.activate(restored,1,first.id,now+5000),null);
   const bite=cast.activate(restored,0,first.id,now+100_000);
-  assert.equal(bite.deadline,now+103_000);
+  assert.equal(bite.deadline,now+101_000);
   assert.equal(cast.activate(restored,0,first.id,now+100_001),null);
-  const hooked=cast.resolve(restored,0,first.id,{elapsed:1500,now:now+101_500});
+  const hooked=cast.resolve(restored,0,first.id,{elapsed:500,now:now+100_500});
   assert.equal(hooked.status,'hooked');
   assert.equal(hooked.context.bodyId,'lake');
-  assert.equal(cast.resolve(restored,0,first.id,{elapsed:1500,now:now+101_500}),null);
+  assert.equal(cast.resolve(restored,0,first.id,{elapsed:500,now:now+100_500}),null);
   const reopened=JSON.parse(JSON.stringify(restored));
   assert.equal(cast.get(reopened,0).phase,'sql');
   assert.equal(cast.land(reopened,1,first.id,{landed:true,now:now+120_000}),null);
@@ -115,14 +115,14 @@ test('the waiting bite survives a reload and activates once for its owner',()=>{
 });
 
 test('reload, stale input and unattended bites lose exactly one reserve',()=>{
-  for(const answer of [{reload:true,elapsed:1500},{elapsed:3000},{elapsed:1500,clock:3000}]){
+  for(const answer of [{reload:true,elapsed:500},{elapsed:1000},{elapsed:500,clock:1000}]){
     const {actor,world,now,data,tile}=fixture('bite',0);
     const first=cast.reserve(actor,0,data,now,world);
     cast.activate(actor,0,first.id,now+5000);
     const restored=JSON.parse(JSON.stringify(actor));
     const ended=cast.resolve(restored,0,first.id,{...answer,now:now+5000+(answer.clock||0)});
     assert.equal(ended.status,'escaped');
-    assert.equal(cast.resolve(restored,0,first.id,{elapsed:1500,now:now+5001}),null);
+    assert.equal(cast.resolve(restored,0,first.id,{elapsed:500,now:now+5001}),null);
     assert.ok(!cast.patches(restored,0,tiles,profile,now+5001,world).some(t=>String(t.patchCell)===String(tile.patchCell)));
   }
 });
@@ -135,7 +135,7 @@ test('a landed receipt preserves the casting boat and exact milligrams across re
   data.candidate={...data.candidate,id:'fish-sand-goby',massMg:710,find};
   const first=cast.reserve(actor,0,data,now,world);
   assert.ok(cast.activate(actor,0,first.id,now+5000));
-  assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500}).status,'hooked');
+  assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500}).status,'hooked');
   const restored=asPlain(actor);
   restored.boats.active=42;
   assert.equal(cast.land(restored,0,first.id,{landed:true,now:now+12_000}).status,'landed');
@@ -167,7 +167,7 @@ test('the reel restores the original landing once with no new roll or debit',()=
   data.candidate={...data.candidate,massMg:710,landingDraw:.05};
   const first=cast.reserve(actor,0,data,now,world);
   cast.activate(actor,0,first.id,now+5000);
-  cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500});
+  cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500});
   const saved=asPlain(actor), settledAt=now+9000;
   const result=cast.land(saved,0,first.id,{landed:true,now:settledAt});
   assert.ok(cast.rememberLanding(saved,0,{...result,text:'A tench'}));
@@ -218,7 +218,7 @@ test('a held-version pending cast keeps its draft, fixture, draw and one settlem
   const {actor,world,now,data}=fixture('bite',0);
   const first=cast.reserve(actor,0,data,now,world);
   assert.ok(cast.activate(actor,0,first.id,now+5000));
-  assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500}).status,'hooked');
+  assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500}).status,'hooked');
   const pending=cast.get(actor,0);
   // Authored shape and reference from the held Learning catalog.
   pending.task={id:'practice.2.like-prefix', r:2, kind:'read', family:'like',
@@ -248,7 +248,7 @@ test('a shore receipt carries no boat ID and unusable boat IDs never imply shore
     data.context={...data.context,access,boatId};
     const first=cast.reserve(actor,0,data,now,world);
     assert.ok(cast.activate(actor,0,first.id,now+5000));
-    assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500}).status,'hooked');
+    assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500}).status,'hooked');
     assert.equal(cast.land(actor,0,first.id,{landed:true,now:now+12_000}).status,'landed');
     const {destination}=cast.landedReceipt(actor,0,first.id);
     if(access==='shore') assert.deepEqual(asPlain(destination),{access:'shore',owner:actor.uid,world:0});
@@ -269,7 +269,7 @@ test('a pending hold decision blocks a new cast and accepts one terminal choice 
     const first=cast.reserve(actor,0,data,now,world);
     assert.equal(cast.deferLanding(actor,0,first.id),null);
     assert.ok(cast.activate(actor,0,first.id,now+5000));
-    assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500}).status,'hooked');
+    assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500}).status,'hooked');
     assert.equal(cast.land(actor,0,first.id,{landed:true,now:now+12_000}).status,'landed');
     assert.equal(cast.deferLanding(actor,0,first.id).massMg,710);
     assert.equal(cast.deferLanding(actor,0,first.id),null);
@@ -338,7 +338,7 @@ test('a lost manual bite and a landed survey cannot produce a find draw',()=>{
     data.candidate.find={version:1,roll:0,seed:0xffffffff};
     const first=cast.reserve(actor,0,data,now,world);
     if(kind==='bite') assert.ok(cast.activate(actor,0,first.id,now+5000));
-    assert.equal(cast.resolve(actor,0,first.id,{elapsed:1500,now:now+6500}).status,'hooked');
+    assert.equal(cast.resolve(actor,0,first.id,{elapsed:500,now:now+5500}).status,'hooked');
     const landed=kind==='survey';
     assert.equal(cast.land(actor,0,first.id,{landed,now:now+12_000}).status,landed?'landed':'escaped');
     const receipt=cast.landedReceipt(actor,0,first.id);
@@ -436,7 +436,7 @@ test('three 13.5-second landing cycles fit one ordinary generation',()=>{
     assert.ok(pending);
     assert.equal(cast.reserve({uid:'second'},0,reservation,now,world),null);
     assert.ok(cast.activate(actor,0,pending.id,now+5000));
-    assert.equal(cast.resolve(actor,0,pending.id,{elapsed:1500,now:now+6500}).status,'hooked');
+    assert.equal(cast.resolve(actor,0,pending.id,{elapsed:500,now:now+5500}).status,'hooked');
     assert.equal(cast.land(actor,0,pending.id,{landed:true,now:now+step}).status,'landed');
     used.add(String(patchCell));
   }
@@ -486,7 +486,7 @@ test('a real 30-portion connected ocean patch has time for multiple casts and la
   assert.equal(cast.patches(actor,2,candidates,nativeProfile,found.patchExpires,world).length,0);
   const savedActor=JSON.parse(JSON.stringify(actor));
   assert.ok(cast.activate(savedActor,2,lateCast.id,late+5000));
-  assert.equal(cast.resolve(savedActor,2,lateCast.id,{elapsed:1500,now:late+6500}).status,'hooked');
+  assert.equal(cast.resolve(savedActor,2,lateCast.id,{elapsed:500,now:late+5500}).status,'hooked');
   assert.equal(cast.land(savedActor,2,lateCast.id,{landed:true,now:late+13500}).status,'landed');
   assert.equal(cast.patches(other,2,candidates,nativeProfile,found.patchExpires+cooldown-1,world).length,0);
   const restored=JSON.parse(JSON.stringify(world));
@@ -641,4 +641,14 @@ test('the bite and held hook leave a single connected line in every bearing and 
       }
     }
   }
+});
+
+test('a paid cast saved before the shorter sweep retains its original deadline and draw', () => {
+  const {actor,world,now,data}=fixture('bite',.7);
+  const reserved=cast.reserve(actor,0,data,now,world);
+  delete reserved.hookWindow;
+  const restored=JSON.parse(JSON.stringify(actor));
+  const bite=cast.activate(restored,0,reserved.id,now+5000);
+  assert.equal(bite.deadline,now+8000);
+  assert.equal(cast.resolve(restored,0,bite.id,{elapsed:1500,now:now+6500}).status,'hooked');
 });

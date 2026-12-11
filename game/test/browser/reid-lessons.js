@@ -247,9 +247,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await contact('reidactor');
   await select('fishing');
   const before=await getState();
+  const originalWeapon=await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon);
+  expect(originalWeapon).toBeDefined();
   await contact('reidtamsin');
   await speech(f,'#say [data-a=reidissue]');
-  await speech(f,'#say [data-a=reidequip]');
+  await speech(f,'#say [data-a=item][data-id=starter-rod]');
+  await f.locator('#sheet [data-a=equip][data-id=starter-rod]').click();
   expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
   const coach=f.locator('#coach').getByRole('button',{name:'Got it',exact:true});
   if(await coach.isVisible())await coach.click();
@@ -258,7 +261,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const pier=Scene.find(e=>e.fid==='f1-pier');
     if(!pier?.castAt)throw Error('The guided pier has no casting stance');
     Scene.hop(...pier.castAt);
-    __bw.S.gd=11; // Tamsin’s guided pier step, independent of Reid’s lesson.
+    delete __bw.S.firstDay;
+    __bw.S.gd=11; // Tamsin’s historical pier step, independent of Reid’s lesson.
+    __bw.S.tut=2;
   });
   await f.waitForFunction(()=>Scene.debug().viewSettled);
   const pierWindow=await f.evaluate(()=>{
@@ -333,12 +338,21 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   else await page.mouse.click(stage.x+at.x,stage.y+at.y);
   await expect.poll(async()=>(await getState()).lesson.fishing).toBe(true);
   expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n)).toBe(1);
-  expect((await getState()).eq).toEqual(before.eq);
+  expect((await getState()).eq).toEqual({...before.eq,weapon:'starter-rod'});
+  expect(await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon)).toEqual(originalWeapon);
   await screenshot(page,info,'pier-cast');
   await f.waitForFunction(()=>!FishingCast.get(__bw.S,__bw.A.world));
   await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);
   await f.evaluate(()=>{__bw.S.gd=99;});
   if(pierWindow)await page.clock.setSystemTime(Date.now());
+  await dismiss();
+  await f.getByRole('button',{name:'Bag',exact:true}).click();
+  const combatWeaponItem='[data-id="'+originalWeapon.id+'"]';
+  await f.locator('#view [data-a=item]'+combatWeaponItem).click();
+  await f.locator('#sheet [data-a=equip]'+combatWeaponItem).click();
+  expect((await getState()).eq).toEqual(before.eq);
+  expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(false);
+  await f.locator('#view .pclose').click();
   await contact('reidactor');
   await select('tonic');
   await contact('bench',{lessonBench:true});
@@ -358,6 +372,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const done=await getState();
   expect(done.mats).toEqual(stock.mats);
   expect(done.tonics).toBe(stock.tonics+1);
+  expect(done.eq).toEqual(before.eq);
   expect(done.lesson).toMatchObject({cat:true,oats:true,fishing:true,water:{row:2,care:1},tonic:true});
   await screenshot(page,info,'first-healing-draught');
   expect(errors).toEqual([]);
@@ -469,6 +484,7 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
 
 test('a fresh arrival can gather Reid’s wild oats before the first guided fight',async({page},info)=>{
   test.setTimeout(360000);
+  const errors=observeErrors(page);
   const {chooseCreationAppearance}=require('./creation-helper');
   const {fullArrival}=require('./intro-helper');
   const {person,visit,readFirstSql}=require('./first-day-helper');
@@ -504,11 +520,41 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await visit(page,'hallexit',stats);
   const expectedStep=await page.evaluate(()=>__bw.S.gd);
   expect(expectedStep).toBe(4);
-  await visit(page,'reidactor',stats);
+  // Let the post-dojo guide prompt open before starting another walk.
+  await expect(page.locator('#say')).toBeVisible();
+  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  await speech(page,'#say [data-a=firstdayadvance][data-step=hunt]');
+  expect(await page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
+
+  const hud=page.locator('#tracked-task');
+  async function track(id, action){
+    await hud.click();
+    const choice=page.locator('#view [data-a=tracktask][data-id="'+id+'"]');
+    const group=choice.locator('xpath=ancestor::details');
+    if(await group.getAttribute('open')===null)await group.locator('summary').click();
+    await choice.click();
+    await expect(hud).toHaveAttribute('aria-label',action);
+    expect(await page.evaluate(()=>__bw.S.trackedTask)).toBe(id);
+  }
+  const gullsAction='Open tasks. Defeat three Harbor Gulls · 0/3';
+  const oatsAction='Open tasks. Forage for wild oats';
   const oatsReply='#say [data-a=reidlesson][data-id=oats]';
+  const close=page.getByRole('button',{name:'Close conversation'});
+  stats.onConversation=async()=>{
+    const approach='#say [data-a=firstdayadvance][data-step=approach]';
+    if(await page.locator('#say .say-name b').filter({hasText:'Tamsin'}).count() &&
+       await page.evaluate(()=>__bw.S.firstDay.approachOffered && !__bw.S.firstDay.approach))await speech(page,approach);
+  };
+
+  await visit(page,'reidactor',stats);
   await speech(page,oatsReply);
-  const patch=await page.evaluate(()=>__bw.HOST.guide());
+  await close.click();
+  await track('lesson.oats',oatsAction);
+  const patch=await page.evaluate(()=>Scene.taskDestination({kind:'farmplant',farmKey:'1:reid-oats',region:1}));
   expect(patch).toBeTruthy();
+  expect(await page.evaluate(()=>__bw.HOST.guide())).toBeTruthy();
+
+  await visit(page,'reidactor',stats);
   const pause=page.getByRole('button',{name:'Pause this lesson'});
   const more=page.getByRole('button',{name:'More replies'});
   for(let attempts=0;attempts<12&&!await pause.isVisible();attempts++){
@@ -517,10 +563,18 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   }
   await pause.click();
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active)).toBeNull();
-  expect(await page.evaluate(()=>__bw.HOST.guide())).not.toEqual(patch);
-  await speech(page,oatsReply);
-  const close=page.getByRole('button',{name:'Close conversation'});
   await close.click();
+  await track('first-day',gullsAction);
+  // Different destinations may initially share a routing waypoint.
+  const gullTarget=await page.evaluate(()=>Scene.taskDestination({kind:'creature',species:'b102',region:1}));
+  expect(gullTarget).toBeTruthy();
+  expect(gullTarget).not.toEqual(patch);
+
+  await visit(page,'reidactor',stats);
+  await speech(page,oatsReply);
+  expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active)).toBe('oats');
+  await close.click();
+  await track('lesson.oats',oatsAction);
   await expect.poll(()=>page.evaluate(()=>Scene.ents().filter(e=>e.farmEntity).map(e=>e.crop))).toEqual(['oats']);
   await visit(page,'farmplant',stats,{farmKey:'1:reid-oats'});
   await expect(page.locator('#enc #sql')).toBeVisible();
@@ -528,7 +582,14 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
   await query(page,sql);
   await expect(page.locator('#enc')).toContainText('seed');
-  expect(await page.evaluate(()=>__bw.S.gd)).toBe(expectedStep);
-  expect(await page.evaluate(()=>ReidLessons.state(__bw.S).gathered)).toBeGreaterThan(0);
+  const harvested=await page.evaluate(()=>({gd:__bw.S.gd,stage:__bw.S.firstDay.stage,
+    gulls:__bw.S.firstDay.gulls,kills:__bw.S.stats.kills,oats:ReidLessons.state(__bw.S).gathered}));
+  expect(harvested).toMatchObject({gd:expectedStep,stage:'hunt',gulls:0,kills:0});
+  expect(harvested.oats).toBeGreaterThan(0);
   await screenshot(page,info,'oats-during-the-guided-day');
+  await page.locator('#enc [data-a=qleave]').last().click();
+  await track('first-day',gullsAction);
+  await screenshot(page,info,'return-to-the-gull-task');
+  await info.attach('off-order-oats-receipts',{body:JSON.stringify(harvested),contentType:'application/json'});
+  expect(errors).toEqual([]);
 });

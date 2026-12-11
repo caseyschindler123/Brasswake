@@ -737,13 +737,14 @@ Ambient dojo partners use the shared one-hand thrust and hit poses for an unarme
  "title": "Fishing rod cast and set",
  "spec": {
   "camera": "Native elevated world and occupied-skiff camera",
-  "timingMs": [0, 350, 850, 5000, 8000],
+  "timingMs": [0, 350, 850, 5000, 6000],
   "grip": "Visible painted world palm from the current directional figure and sleeve; canvas-local position after fitted crop and scene projection",
   "contact": "Ground tile center or occupied skiff deck; the line endpoint is the center of the selected water cell at water height"
  },
  "requires": [
   "Show the rod turning toward the target, backswing, spring forward, water entry, wait, bite, set, quiet retrieve and break",
   "Measure both body templates and their fitted extremes, arm/hand/sleeve material, all supported bearings, palm side and occlusion against clothes and near gunwale",
+  "Verify carried rod grip on the fitted walk and run frames across both bodies, six outfits and eight bearings, including gloved hands and cloak crossings",
   "Inspect shore and occupied boat at 390 by 720 and desktop, including bright shallows, dark open water, reeds and reduced motion"
  ],
  "fits": ["measurements/2026-12-08-fishing-cast-fit.md"],

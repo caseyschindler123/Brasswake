@@ -70,8 +70,9 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await page.locator('#nav [data-t=bag]').click();
   await selectItem(fixture.weapon.id);
   const breakdown = sheet.locator('[data-equipment-breakdown]');
-  await expect(breakdown).toContainText('Craftsmanship');
-  await expect(breakdown).toContainText('Material');
+  await expect(sheet.locator('.loot')).toContainText('Craftsmanship');
+  await expect(sheet.locator('.loot')).toContainText('Material');
+  await breakdown.locator('summary').click();
   await expect(breakdown).toContainText(`+${fixture.weapon.stats.dmg}% weapon damage`);
   await screenshot(page, info, 'equipment-breakdown');
   const comparison = sheet.locator('[data-equipment-comparison]');
@@ -229,6 +230,81 @@ test('taking rare dye from a body adds a vial and using it spends exactly one',a
   await screenshot(page,info,'rare-dye-in-bag');
 });
 
+test('market gear inspection returns to stock and preserves purchase and sale receipts', async ({page}, info) => {
+  if (info.project.use.isMobile) await page.setViewportSize({width:390,height:720});
+  const errors = observeErrors(page);
+  await open(page);
+  await page.evaluate(() => {
+    Dev.teleport({region:1});
+    Dev.resources({gold:0});
+    Dev.grant({weapon:'swords',equip:true});
+    const vendor = Scene.find(e => e.kind==='stallkeep' && e.r===1);
+    const {map} = Scene.debug();
+    const approach = [[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy]) => [vendor.x+dx,vendor.y+dy])
+      .find(([x,y]) => !map.solid[y*map.w+x] && !map.occ.has(y*map.w+x));
+    if (!approach) throw Error('No clear stallkeeper approach');
+    Scene.warp(...approach);
+    __bw.HOST.interact(vendor);
+    __bw.S.stall.stock.unshift(__bw.makeItem('common',1,'weapon','fencing'));
+    __bw.HOST.interact(vendor);
+  });
+  const state = () => page.evaluate(() => ({
+    gold:__bw.S.gold, gear:__bw.S.inv.map(item => item.id),
+    stock:__bw.S.stall.stock.map(item => item.id), weapon:__bw.S.eq.weapon,
+  }));
+  const press = control => info.project.use.hasTouch ? control.tap() : control.click();
+  const shop = page.locator('#sheet');
+  const row = shop.locator('.shop-gear').first();
+  const inspect = row.getByRole('button',{name:/^Inspect /});
+  const buy = row.locator('[data-a=buy]');
+  const name = await row.locator('b').textContent();
+  const identity = await buy.getAttribute('data-stock');
+  const facts = await row.locator('.gear-facts').textContent();
+  const weight = await row.locator('[data-item-weight]').textContent();
+  const before = await state();
+  await expect(buy).toBeDisabled();
+  await press(inspect);
+  await expect(shop.locator('.loot b')).toHaveText(name);
+  await expect(shop.locator('.gear-facts')).toHaveText(facts);
+  await expect(shop.locator('[data-item-weight]')).toHaveText(weight);
+  await screenshot(page, info, 'inspect-market-gear');
+  await press(shop.getByRole('button',{name:'Back to shop'}));
+  await expect(inspect).toBeFocused();
+  expect(await state()).toEqual(before);
+  await page.evaluate(() => {
+    Dev.resources({gold:100000});
+    __bw.HOST.interact(Scene.find(e => e.kind==='stallkeep' && e.r===1));
+  });
+  const cost = parseInt(await buy.textContent(), 10);
+  await press(buy);
+  const after = await state();
+  expect(after.gold).toBe(100000-cost);
+  expect(after.gear.filter(id => id===identity)).toHaveLength(1);
+  expect(after.stock).not.toContain(identity);
+  expect(after.weapon).toBe(before.weapon);
+
+  const reviewSale = async () => {
+    await press(shop.getByRole('button',{name:'Sell goods',exact:true}));
+    await press(shop.locator(`[data-a=sellpick][data-id="${identity}"]`));
+    await expect(shop.getByRole('heading',{name:'Review this sale'})).toBeVisible();
+    await expect(shop.locator('.gear-facts')).toHaveText(facts);
+  };
+  await reviewSale();
+  await press(shop.getByRole('button',{name:'Keep my items'}));
+  expect(await state()).toEqual(after);
+  await page.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind==='stallkeep' && e.r===1)));
+  await reviewSale();
+  const confirm = shop.getByRole('button',{name:/^Sell for /});
+  const proceeds = Number((await confirm.textContent()).match(/\d+/)[0]);
+  await press(confirm);
+  await expect.poll(state).toEqual({
+    ...after, gold:after.gold+proceeds, gear:after.gear.filter(id => id!==identity),
+  });
+  await page.evaluate(() => __bw.ACT.sellconfirm());
+  expect((await state()).gold).toBe(after.gold+proceeds);
+  expect(errors).toEqual([]);
+});
+
 test('item weights appear before equipping, buying, storing and taking loot', async ({page}, info) => {
   if (info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
   const errors = observeErrors(page);
@@ -266,6 +342,9 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   expect(await page.evaluate(()=>__bw.S.eq.weapon)).toBe(fixture.weapon.id);
   if (await sheet.isVisible()) await close();
   await expect(capacity).toHaveText(caption);
+  await page.locator('#view [data-gear-slot=weapon]').click();
+  await expect(sheet.locator('.gear-facts')).toContainText('Equipped');
+  await close();
 
   await page.locator('#view [data-a=item][data-id="'+fixture.unknown.id+'"]').click();
   await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight unknown');
@@ -302,11 +381,21 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   });
   await close();
 
-  await page.evaluate(() => {
+  const drop = await page.evaluate(() => {
     const [x,y]=Scene.pos();
-    const loot={gold:6,mats:{2:2},dyes:{ember:2}};
+    const item=__bw.makeItem('common',1,'shield');
+    const loot={gold:6,mats:{2:2},dyes:{ember:2},items:[item]};
     __bw.HOST.interact(Scene.remains(x,y,loot,300,'Item weight loot'));
+    return item;
   });
+  const inspectDrop = sheet.getByRole('button',{name:'Inspect '+drop.name,exact:true});
+  await inspectDrop.click();
+  await expect(sheet.locator('.loot b')).toHaveText(drop.name);
+  expect(await page.evaluate(id => __bw.S.inv.some(it => it.id===id),drop.id)).toBe(false);
+  await sheet.getByRole('button',{name:'Back to loot'}).click();
+  await expect(inspectDrop).toBeFocused();
+  await sheet.getByRole('button',{name:drop.name,exact:true}).click();
+  expect(await page.evaluate(id => __bw.S.inv.filter(it => it.id===id).length,drop.id)).toBe(1);
   const dye = sheet.getByRole('button',{name:'Ember glow dye',exact:true});
   await expect(sheet.getByRole('button',{name:'Gold',exact:true}).locator('[data-item-weight]')).toHaveText('48 g');
   await expect(sheet.getByRole('button',{name:'Bog Iron',exact:true}).locator('[data-item-weight]')).toHaveText('1.8 kg');

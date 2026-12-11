@@ -61,10 +61,11 @@ const InteractionRules = (() => {
       const i = y * map.w + x;
       const {solid,occupant}=collision?collision(x,y):{solid:map.solid[i],occupant:map.occ.get(i)};
       const fixtureSurface = fixture && (entity.kind !== 'fish' || map.t[i] === 4);
-      // The guide has no collision footprint, so another person may stop
-      // on her tile while the player is within talking distance.
-      const sharedGuideTile=endpoint&&entity.kind==='guide'&&!!occupant?.npcLook;
-      return (!fixtureSurface && !!solid) || (!!occupant && occupant !== entity && !sharedGuideTile);
+      // Nonblocking contacts and dropped loot can share a person's endpoint.
+      const otherPerson=occupant?.npcLook||occupant?.lessonRole==='reid'||occupant?.lessonRole==='tamsin';
+      const sharedContactTile=endpoint&&otherPerson&&
+        (entity.kind==='guide'||entity.lessonRole==='tamsin'||entity.kind==='corpse');
+      return (!fixtureSurface && !!solid) || (!!occupant && occupant !== entity && !sharedContactTile);
     };
     const check = (x, y, fixture) => {
       const d = Math.hypot(x - player.fx, y - player.fy);

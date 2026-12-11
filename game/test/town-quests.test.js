@@ -98,3 +98,60 @@ test('sponsorship is explicit, reload-safe and independent of tournament wins',(
   assert.equal(Trials.sponsored({won:true}),true);
   assert.equal(Trials.sponsored({boss:{1:0}}),false);
 });
+
+const Tasks = require('../src/task_tracking');
+const regions = TownQuests.towns.map(q=>({name:'Region '+q.r}));
+const context = {
+  main:true, towns:TownQuests, trials:Trials, regions, masters:regions, bosses:regions,
+  folk:regions.map(()=>[['Circle master'],['Worker one'],['Worker two']]),
+  rumors:regions.map((_,i)=>({id:'rumor'+i,title:'Tavern work'})),
+  rumorReady:()=>false
+};
+test('regional tasks honor discovery, remote accepted work and role gates',()=>{
+  const actor={region:1,been:{1:1}};
+  const before=JSON.stringify(actor);
+  const start=Tasks.regional(actor,context);
+  assert.equal(JSON.stringify(actor),before);
+  assert.ok(start.length>0 && start.every(row=>row.target.region===1));
+  const remote=TownQuests.forTown(5), id='town.'+remote.id;
+  TownQuests.advance(actor,remote,'accept');
+  const rows=Tasks.regional(actor,context);
+  const accepted=rows.find(row=>row.taskId===id);
+  const nextAction='Speak to '+context.folk[4][remote.worker][0];
+  assert.equal(accepted.target.i,remote.worker);
+  assert.equal(accepted.preview,nextAction);
+  assert.equal(accepted.action,remote.title+' · '+nextAction);
+  assert.equal(rows.filter(row=>row.target.region===5).length,1);
+  assert.equal(Tasks.selected(rows,id).taskId,id);
+  TownQuests.advance(actor,remote,'work',remote.paths[0].id);
+  assert.equal(Tasks.selected(Tasks.regional(actor,context),id).target.i,remote.giver);
+  TownQuests.advance(actor,remote,'claim',remote.paths[0].id);
+  const finished=Tasks.regional(actor,{...context,main:false});
+  assert.equal(finished.find(row=>row.taskId===id).status,'complete');
+  assert.notEqual(Tasks.selected(finished,id)?.taskId,id);
+  assert.ok(finished.every(x=>x.group!=='Trials'));
+});
+test('tracking retains the task through a checked step and ignores stale selections',()=>{
+  const hunt={taskId:'intro.gulls',stepId:'report',action:'Talk to Tamsin',status:'active',
+    progress:{label:'Gulls',current:3,total:3,complete:true}};
+  assert.equal(Tasks.selected([hunt],'intro.gulls'),hunt);
+  assert.equal(Tasks.selected([hunt],'expired'),hunt);
+  assert.equal(Tasks.selected([{...hunt,status:'complete'}],hunt.taskId),null);
+  assert.equal(Tasks.selected([],null),null);
+});
+
+test('one rank selection advances independently of either sponsorship route',()=>{
+  const actor={region:1,been:{1:1},dj:{1:{ranked:true}}};
+  const rows=Tasks.regional(actor,context);
+  assert.equal(Tasks.selected(rows,'dojo-return').target.region,2);
+  assert.equal(rows.filter(row=>row.taskId==='dojo-return').length,1);
+  assert.deepEqual(rows.filter(row=>row.taskId.startsWith('sponsor.')).map(row=>row.target.region),[1,1]);
+  assert.ok(Tasks.regional(actor,{...context,hasRankTask:true}).every(row=>row.taskId!=='dojo-return'));
+  assert.equal(Trials.sponsor(actor,'varrick'),true);
+  const entered=Tasks.regional(actor,context);
+  assert.equal(Tasks.selected(entered,'dojo-return').target.region,2);
+  assert.ok(entered.every(row=>!row.taskId.startsWith('sponsor.')));
+  for(let r=2;r<=8;r++)actor.dj[r]={ranked:true};
+  const done=Tasks.regional(actor,context).find(row=>row.taskId==='dojo-return');
+  assert.equal(done.status,'complete');assert.equal(done.progress.current,8);
+});

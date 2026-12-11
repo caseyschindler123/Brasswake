@@ -198,7 +198,7 @@ function simulate(policy, allocation, seed, sqlSeconds, {firstSession = null, ac
         now += 1.5;
         continue;
       }
-      const hook = draw() < .04 ? 3000 : 1000 + 1000 * draw();
+      const hook = draw() < .04 ? Cast.SWEEP : Cast.SWEEP * (1 + draw()) / 3;
       now += hook / 1000;
       if (draw() >= Cast.hookChance(rank, fish.difficulty, hook)) {
         now += 1.5;

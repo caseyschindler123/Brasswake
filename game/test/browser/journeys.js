@@ -3,7 +3,9 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,clickWorld,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer,readFirstSql}=require('./first-day-helper');
+const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql}=require('./first-day-helper');
+
+const {finishNewGuidedDay}=require('./guided-gulls');
 
 // Retain action traces, DOM snapshots and named screenshots without
 // encoding gameplay frames throughout a multi-minute real-time journey.
@@ -46,7 +48,7 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await expect(page.locator('#enc')).toContainText('Your first ability');
   expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
   await screenshot(page,info,'safe-first-ability');
-  await finishGuidedDay(page,info,stats,path==='mage',path==='thief');
+  await finishNewGuidedDay(page,info,stats,path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
   if(process.env.BW_EARNED_GUIDED_SAVE==='1'){
     const account=await page.evaluate(()=>{
@@ -57,4 +59,26 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
     fs.writeFileSync(checkpoint,account);
     await info.attach('earned-guided-checkpoint',{path:checkpoint,contentType:'application/json'});
   }
+});
+
+for(const fish of [false,true])journey('legacy first-day return to Odalys through the road farewell · '+(fish?'cast':'skip fishing'),async({page},info)=>{
+  journey.setTimeout(750000);
+  const errors=observeErrors(page),stats={fixture:false,steps:0,queries:0,solveVisibleFight:beginnerFight,fullSurfaceJourney:true};
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  // A pre-update character has sold their old weapon and finished the first practice.
+  await f.evaluate(()=>{
+    __bw.ACT.closesheet();
+    const actor=__bw.S;
+    delete actor.firstDay;
+    actor.gd=8;actor.tut=2;actor.met['1.0']=1;actor.seen['intro.practice']=1;
+    actor.pos=Scene.pos();
+    if(!__bw.save())throw Error('Could not save the historical guide checkpoint');
+    __bw.ACT.reset();
+  });
+  await f.locator('[data-a=playslot][data-i="0"]').click();
+  await require('./intro-helper').waitForSavedCharacter(f);
+  await finishLegacyGuide(f,info,stats,fish);
+  expect(errors).toEqual([]);
 });

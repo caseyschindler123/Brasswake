@@ -32,11 +32,11 @@ async function pausePatrols(frame) {
   });
 }
 
-async function openCartographer(page, name, { supporting, waypoint = null } = {}) {
+async function openCartographer(page, name, { supporting, waypoint = null, fields = {} } = {}) {
   const account = fixtureAccount();
   const actor = (name, waypoint) => fixtureCharacter({
     name, look:4, pos:[320,933], tabs:{bag:1,hero:1,map:1,ledger:1},
-    cartography: {...Cartography.create(), waypoint},
+    cartography: {...Cartography.create(), waypoint}, ...fields,
   });
   account.cur = account.main = 0;
   account.slots[0] = actor(name, waypoint);
@@ -1531,4 +1531,187 @@ test('cartography · a purchased and installed Grand Atlas restores through a sa
     .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
   await expect(page.locator('#hud')).toContainText('Atlas Save Reader');
   expect(errors).toEqual([]);
+});
+
+test('cartography · Ledger selection updates the play objective without changing the map waypoint',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  const phone=info.project.name.startsWith('phone');
+  const press=locator=>phone?locator.tap():locator.click();
+  const f=await openCartographer(page,'Ledger reader',{supporting:'Ledger scout',waypoint:{id:'stairs1'}});
+  await dismissCoach(f);
+  const hud=f.locator('#tracked-task');
+  const original=await f.evaluate(()=>JSON.stringify(__bw.S.cartography?.waypoint));
+  await press(hud);
+  const group=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Town work'})});
+  await expect(f.locator('#view')).not.toContainText(require('../../src/town_quests').forTown(8).title);
+  await press(group.locator('summary'));
+  const button=group.locator('button[data-a=tracktask]').first();
+  const id=await button.getAttribute('data-id');
+  const action=await button.locator('..').locator('b').innerText();
+  await press(button);
+  await expect(hud).toHaveAccessibleName('Open tasks. '+action+' · 0/3');
+  await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
+  expect(await f.evaluate(()=>__bw.S.trackedTask)).toBe(id);
+  expect(await f.evaluate(()=>__bw.A.slots[1].trackedTask)).toBeUndefined();
+  expect(await f.evaluate(()=>JSON.stringify(__bw.S.cartography?.waypoint))).toBe(original);
+  const saved=await f.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
+  expect(JSON.stringify(saved)).toContain('"trackedTask":"'+id+'"');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await waitForSavedCharacter(page);
+  await expect(hud).toHaveAccessibleName('Open tasks. '+action+' · 0/3');
+  await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
+  const sizes=phone?[[390,720],[844,390],[720,320]]:[[1280,800]];
+  const hitTargets={};
+  for(const [i,[width,height]] of sizes.entries()){
+    await page.setViewportSize({width,height});
+    const centerHit=()=>hud.evaluate(e=>{
+      const r=e.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {target:hit ? (hit.id || hit.className || hit.tagName) : null, button:hit?.closest('button')?.id || null};
+    });
+    await expect.poll(centerHit).toMatchObject({button:'tracked-task'});
+    hitTargets[width+'x'+height]=await centerHit();
+    await expect.poll(()=>f.locator('#nav [data-t="bag"]').evaluate(e=>{
+      const r=e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })).toBe(true);
+    await screenshot(page,info,'tracked-world-'+width+'x'+height);
+    await press(hud);
+    await expect(f.locator('.task-group[open]').first()).toContainText(action);
+    if(i+1<sizes.length)await press(f.locator('#view .pclose'));
+  }
+  await info.attach('tracked-objective-center-hits',{body:JSON.stringify(hitTargets),contentType:'application/json'});
+  const ranks=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Ranked bouts'})});
+  await press(ranks.locator('summary'));
+  await press(ranks.locator('[data-a=tracktask][data-id="dojo-return"]'));
+  const entry=await f.evaluate(()=>{
+    const room=Scene.debug().world.blds.find(b=>b.r===1 && b.townLandmark==='dojo'),door=room.plan.doors[0];
+    const at=p=>[room.x+p.x,room.y+p.y];
+    Scene.hop(...at(door.outside));
+    return {inside:at(door.inside),target:Scene.taskDestination({kind:'master',region:1})};
+  });
+  expect(entry.target).toEqual(entry.inside);
+  await require('./dungeon-helper').walk(f,entry.inside,{steps:0,fixture:false},false);
+  await expect.poll(()=>f.evaluate(()=>Scene.inHall())).toBe(1);
+  expect(await f.evaluate(()=>{
+    const master=Scene.find(e=>e.kind==='master'&&e.r===1);
+    return JSON.stringify(Scene.taskDestination({kind:'master',region:1}))===JSON.stringify([master.x,master.y]);
+  })).toBe(true);
+  expect(await f.evaluate(()=>{
+    const s=__bw.S;
+    s.firstDay={version:1,stage:'done',dojoReturn:true,gulls:3};
+    s.dj[1]={...s.dj[1],ranked:true};
+    __bw.save();__bw.render();
+    return s.trackedTask;
+  })).toBe('dojo-return');
+  await expect(hud).toContainText('1/8');
+  await press(hud);
+  await expect(f.locator('.task-group[open]').first()).toContainText('Challenge the master');
+  const sponsors=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Trials'})});
+  await press(sponsors.locator('summary'));
+  for(const id of ['sponsor.hesper','sponsor.varrick'])
+    await expect(sponsors.locator('[data-id="'+id+'"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('cartography · first-day count and pending speaker follow the same saved task',async({page},info)=>{
+  test.setTimeout(120000);
+  const f=await openCartographer(page,'Gull reader');
+  const press=locator=>info.project.use.hasTouch?locator.tap():locator.click();
+  await dismissCoach(f);
+  const controls=await f.evaluate(()=>{
+    const s=__bw.S,day=FirstDay.begin(s);
+    s.gd=4;day.stage='hunt';day.gulls=0;day.directions=true;
+    s.trackedTask='first-day';__bw.save();__bw.render();
+    const tamsin=Scene.guideEnt()||Scene.find(e=>e.lessonRole==='tamsin');
+    return {found:!!tamsin,pending:__bw.HOST.mark(tamsin)};
+  });
+  expect(controls).toEqual({found:true,pending:null});
+  const hud=f.locator('#tracked-task');
+  await expect(hud).toContainText('0/3');
+  for(const count of [1,2,3]){
+    const awarded=await f.evaluate(()=>{
+      const gull=Scene.find(e=>FirstDay.gull(e));
+      if(!gull)return false;
+      const life={};
+      const credited=FirstDay.victory(__bw.S,gull,life);
+      const repeated=FirstDay.victory(__bw.S,gull,life);
+      __bw.save();
+      return credited&&!repeated;
+    });
+    expect(awarded).toBe(true);
+    await expect(hud.locator('.tracked-progress')).toHaveText(count===3?'✓ 3/3':count+'/3');
+  }
+  await expect(hud).toContainText('Talk to Tamsin');
+  await expect(hud).toContainText('✓ 3/3');
+  await press(hud);
+  const selected=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Tracking'})});
+  await expect(selected).toContainText('Harbor Gulls · ✓ 3/3');
+  expect(await f.evaluate(()=>__bw.HOST.mark(Scene.guideEnt()||Scene.find(e=>e.lessonRole==='tamsin'))?.[0])).toBe('…');
+  await screenshot(page,info,'completed-gull-step');
+  await press(f.locator('#view .pclose'));
+  await f.evaluate(()=>{
+    const guide=Scene.guideEnt();
+    if(!guide)throw Error('Missing the moving guide');
+    __bw.HOST.interact(guide);
+  });
+  const reward=f.locator('#say [data-a=firstdayadvance]').filter({hasText:'Take the weapon and bread'});
+  await expect(reward).toBeVisible();
+  await press(reward);
+  await expect(hud).toContainText('Equip the weapon');
+  expect(await f.evaluate(()=>__bw.HOST.mark(Scene.guideEnt()))).toBeNull();
+});
+
+test('cartography · an overlapping pair keeps separate named conversation choices',async({page},info)=>{
+  const f=await openCartographer(page,'Dock reader');
+  await dismissCoach(f);
+  const press=locator=>info.project.use.hasTouch?locator.tap():locator.click();
+  const pair=await f.evaluate(()=>{
+    const reid=Scene.find(e=>e.lessonRole==='reid'),tamsin=Scene.find(e=>e.lessonRole==='tamsin');
+    if(!reid || !tamsin)throw Error('Missing dock contacts');
+    // Arrange the intermittent overlap while retaining both real actor identities and interactions.
+    reid.wander=0;reid.tx=null;
+    Object.assign(tamsin,{x:reid.x,y:reid.y,fx:reid.x,fy:reid.y,wander:0,tx:null,venueId:reid.venueId});
+    const m=Scene.debug().map;
+    const near=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[reid.x+dx,reid.y+dy]).find(([x,y])=>!m.solid[y*m.w+x]&&m.t[y*m.w+x]!==4);
+    Scene.hop(...near);
+    return {reid:reid.name,tamsin:tamsin.name};
+  });
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  const feet=await f.evaluate(()=>{
+    const e=Scene.find(e=>e.lessonRole==='reid');
+    return Scene.projectGround(e.fx+.5,e.fy+.2);
+  });
+  const stage=f.locator('#stage'),position={x:feet[0],y:feet[1]};
+  if(info.project.use.hasTouch)await stage.tap({position});else await stage.click({position});
+  const choices=f.locator('#sheet-body');
+  await expect(choices).toContainText('Talk to whom?');
+  await expect(choices.getByRole('button',{name:pair.tamsin,exact:true})).toBeVisible();
+  await press(choices.getByRole('button',{name:pair.reid,exact:true}));
+  await expect(f.locator('#say')).toContainText(pair.reid);
+});
+
+test('cartography · collect a persisted corpse underneath Tamsin by tapping its feet',async({page},info)=>{
+  const key='1:harbor-rat:0',x=1023,y=2075;
+  const body={x,y,r:1,name:'Wharf Rat, dead',inst:{tpl:'b101',elite:false},
+    loot:{meat:1,items:[],scrolls:[],mats:{}},until:Date.now()+300000};
+  const f=await openCartographer(page,'Wharf reader',{fields:{pos:[x,y+1],surfaceBodies:{[key]:body}}});
+  await dismissCoach(f);
+  const point=await f.evaluate(key=>{
+    const corpse=Scene.find(e=>e.bodyKey===key);
+    if(!corpse)throw Error('Saved corpse was not restored');
+    const guide=Scene.guidePut(corpse.x,corpse.y);
+    if(guide.x!==corpse.x||guide.y!==corpse.y)throw Error('Fixture requires a shared reachable tile');
+    return [corpse.x+.5,corpse.y+.2];
+  },key);
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  const feet=await f.evaluate(p=>Scene.projectGround(...p),point);
+  const options={position:{x:feet[0],y:feet[1]}};
+  const stage=f.locator('#stage'),collect=f.locator('[data-a=lootall]');
+  if(info.project.use.hasTouch)await stage.tap(options);else await stage.click(options);
+  await expect(collect).toBeVisible();
+  if(info.project.use.hasTouch)await collect.tap();else await collect.click();
+  expect(await f.evaluate(key=>!!__bw.S.surfaceBodies?.[key]?.loot?.meat,key)).toBe(false);
 });

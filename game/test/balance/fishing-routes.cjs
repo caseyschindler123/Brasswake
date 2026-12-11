@@ -106,7 +106,7 @@ function play(route, skill, seconds, roaming, seed, legacyDepth, {biteBonus = 0,
           const effect = !bonusSalinity || Catalog.habitats[profile].salinity === bonusSalinity ? biteBonus : 0;
           if (draw() >= Math.min(1,Catalog.biteChance(info) + effect)) { stats.empty++; continue; }
           const missesTiming = draw() < 0.04;
-          const input = missesTiming ? 3000 : 1000 + draw() * 1000;
+          const input = missesTiming ? Cast.SWEEP : Cast.SWEEP * (1 + draw()) / 3;
           now += input / 1000;
           if (draw() >= Cast.hookChance(skill,selected.difficulty,input) || now >= seconds) continue;
           const solve = sqlSeconds(selected.sqlCircle,draw);

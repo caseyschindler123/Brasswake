@@ -76,7 +76,7 @@ function timedCatch(actor,world,{species='fish-harbor-sprat',skill=100,water='si
   assert(cast);
   const ready=cast.readyAt;
   assert(Cast.activate(actor,world,cast.id,ready));
-  assert.equal(Cast.resolve(actor,world,cast.id,{elapsed:1500,now:ready+1500}).status,'hooked');
+  assert.equal(Cast.resolve(actor,world,cast.id,{elapsed:500,now:ready+500}).status,'hooked');
   assert.equal(Cast.landedReceipt(actor,world,cast.id),null);
   const collectorOpportunity=success&&Records.collectorAvailable(actor,world,species,region,cast.candidate.day);
   assert(Cast.land(actor,world,cast.id,{landed:success,now:ready+1501,collectorOpportunity}));
@@ -196,7 +196,7 @@ test('passive boat movement across the hook and saved query keeps the original p
   const spent={...water.fishingWater};
   actor.boats.fleet[0].y++;
   assert.ok(Cast.activate(actor,0,cast.id,start+Cast.WAIT));
-  assert.equal(Cast.resolve(actor,0,cast.id,{elapsed:1500,now:start+Cast.WAIT+1500}).status,'hooked');
+  assert.equal(Cast.resolve(actor,0,cast.id,{elapsed:500,now:start+Cast.WAIT+500}).status,'hooked');
   cast.task=Learning.next(Learning.fresh(),{circle:0,seed:1,beginnerCreature:true,exactCircle:true});
   cast.draft=cast.task.sql;
   const restored=JSON.parse(JSON.stringify(actor)), pending=Cast.get(restored,0);

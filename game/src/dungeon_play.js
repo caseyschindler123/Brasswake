@@ -32,10 +32,10 @@ const DungeonPlay = (() => {
       a.close(); a.scene.enterDungeon(d.r, { floor: f, progress: p, now: a.now(), tutorial: d.tutorial, pos: at });
       a.save(); a.hud();
     }
-    function enter(r, resume, shortcut, approach) {
+    function enter(r, resume, shortcut, approach, starter=false) {
       const saved = resume && s().dungeon;
       const back = saved && saved.back || approach || a.scene.pos();
-      a.setRun({ r, f: 0, back, tutorial: saved ? !!saved.tutorial : r===1 && ['vault','chest'].includes(a.guideId()), done: false, left: 0 });
+      a.setRun({ r, f: 0, back, tutorial: saved ? !!saved.tutorial : r===1 && (starter || ['vault','chest'].includes(a.guideId())), done: false, left: 0 });
       if (!saved && r===1 && a.guideId()==='vault') a.guideStart();
       const discovered=!saved&&!dg().tutorial&&progress(r).arrivals[shortcut];
       floor(saved ? saved.f : discovered ? shortcut : 0, saved?.layout===Dungeons.revision(r) ? [saved.x, saved.y] : null);
@@ -94,7 +94,7 @@ const DungeonPlay = (() => {
         s().dungeonTrophies[t] ||= Dungeons.species[Dungeons.get(t).deepBoss].name;
       }
       if (vault || starter) { s().stats.dungeons++; d.done = true; }
-      if (starter && a.guideId()==='chest') a.guideChest();
+      if (starter) a.guideChest();
       const g=a.grant(o); a.scene.FX.treasure(e.x,e.y); a.save(); a.hud(); a.scene.refresh();
       a.sheet('<p class="eyebrow">'+a.escape(Dungeons.get(t).name)+'</p><h2>'+(starter?'Starter chest':vault?'The vault chest':'A hidden cache')+'</h2>'+(note?'<p class="story">'+note+'</p>':'')+a.spoils(g)+'<p class="cap2">Collected for today.</p>'+dyeButton(p,id)+'<div class="row end"><button class="btn quiet" data-a="closesheet">Close</button></div>');
     }

@@ -13,7 +13,7 @@ const FishingView = (() => {
     return cast?.phase==='sql' ? {...cast,phase:'hooked',time:Math.max(0,time),progress:1,answered:true,reduced} : null;
   }
 
-  function create({ SWEEP, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, supported = () => true, root = () => document.querySelector('#stage') }) {
+  function create({ sweepFor, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, supported = () => true, root = () => document.querySelector('#stage') }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const panel = document.createElement('section');
     panel.className = 'fishing-cast-panel';
@@ -126,7 +126,7 @@ const FishingView = (() => {
 
     function presentation(time) {
       const cast = state();
-      const progress = cast?.phase === 'bite' && localWindow?.id === cast.id ? (time - localWindow.at) / SWEEP : 0;
+      const progress = cast?.phase === 'bite' && localWindow?.id === cast.id ? (time - localWindow.at) / sweepFor(cast) : 0;
       const now=wall();
       if (cast?.phase === 'sql') {
         const age=lastHook?.id===cast.id ? time-lastHook.shownAt : now-cast.hookedAt;
@@ -182,7 +182,7 @@ const FishingView = (() => {
         return;
       } else if (cast.phase === 'bite') {
         if (!localWindow || !shown) pickAnswer(undefined, wall(), true);
-        else if (time - localWindow.at >= SWEEP) pickAnswer(SWEEP, localWindow.wall + SWEEP);
+        else if (time - localWindow.at >= sweepFor(cast)) pickAnswer(sweepFor(cast), localWindow.wall + sweepFor(cast));
         else if (down && !controllerDown) press(time);
       } else if (wall() >= cast.readyAt && !busy && !answer && time >= nextRetry) {
         if (cast.candidate.kind === 'bite') {
@@ -200,7 +200,7 @@ const FishingView = (() => {
       } else {
         mount(cast || feedback);
         if (bite) {
-          pointer.style.left = (Math.min(1, Math.max(0, (time - localWindow.at) / SWEEP)) * 100) + '%';
+          pointer.style.left = (Math.min(1, Math.max(0, (time - localWindow.at) / sweepFor(cast))) * 100) + '%';
           show('A bite!');
         } else {
           const catchResult = feedback;
@@ -337,8 +337,12 @@ const FishingView = (() => {
     return reduced?Number(time>=1070):ease(span(time,590,1070));
   }
 
+  const carryAxes=[[-.61,-.78],[-.91,-.41],[-.85,-.53],[-.81,-.58],
+    [.46,-.88],[.84,-.54],[.99,-.14],[.86,-.50]];
+
   function rodAxis(visual,side){
     const {phase,time,answered,reduced,duration}=visual;
+    if(phase==='rodCarry')return carryAxes[visual.facing]||[side,-.64];
     const swing=[[0,-51],[140,-43],[355,11],[500,22],[550,20],[685,-37],[805,-69],[1010,-69],[1250,-60]];
     let angle=phase==='waiting'?-60:phase==='bite'?answered?-45:-60:
       phase==='hooked'?mix(-49,-29,ease(span(time,0,250))):-51;
@@ -538,7 +542,7 @@ const FishingView = (() => {
 
   function draw(g, visual, grip, target, fingers, rod, shaft, lineExit=null, frontOnly=false, from=null) {
     const {phase,status,time,reduced,duration} = visual;
-    if (phase==='rodReady') {
+    if (phase==='rodReady'||phase==='rodCarry') {
       if(!frontOnly&&rod&&grip){
         const [ax,ay]=shaft||rodAxis(visual,1), [gx,gy]=grip;
         paintedRod(g,rod,grip,[gx+ax*14,gy+ay*14],[gx+ax*27,gy+ay*27]);

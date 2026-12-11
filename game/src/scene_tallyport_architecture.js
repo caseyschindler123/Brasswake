@@ -1653,6 +1653,8 @@
             if(aperture.mode==='closed'){townWindowClosed(facade,id,pr,aperture);continue;}
             const view=townWindowDraw(facade,id,pr,aperture,room,venue);
             if(view.polygon.every(p=>p[0]<0)||view.polygon.every(p=>p[0]>vw))continue;
+            // Skip the room raster only when its entire aperture is beyond the canvas.
+            if(view.polygon.every(([,y])=>y < -2)||view.polygon.every(([,y])=>y > vh+2))continue;
             add(view.limit-.053,view.paint);
           }
         }

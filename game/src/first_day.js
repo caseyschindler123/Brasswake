@@ -1,4 +1,4 @@
-/* Static SQL examples shared by the deck demonstration and Odalys’s lesson. */
+/* Deck and dojo SQL lessons, first-day progress and read-only task descriptions. */
 const FirstDay = (() => {
   const columns = ['name', 'mass', 'colour'];
   const rows = [['Aster', 12, 'White'], ['Clover', 4, 'Purple'], ['Moss', 6, 'Green']];
@@ -42,6 +42,95 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     if (Array.isArray(line)) return line.map(String).filter(Boolean);
     return String(line).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   }
-  return { columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
+  function begin(actor) {
+    if (!actor.firstDay) {
+      const oldWeapon=actor.eq?.weapon || null;
+      actor.firstDay={version:1,stage:'hunt',gulls:0,oldWeapon,oldName:actor.inv?.find(it=>it.id===oldWeapon)?.name || ''};
+    }
+    return actor.firstDay;
+  }
+  const gull = e => e?.kind === 'mon' && e.r === 1 && !e.inst?.dungeon &&
+    !e.inst?.elite && !e.dead && !e.hidden && e.dying==null && CreatureLoot.identity(e) === 'b102';
+  function victory(actor, enemy, life) {
+    const day = actor.firstDay;
+    if (day?.stage !== 'hunt' || !gull(enemy) || !life || life.guidedGull) return false;
+    life.guidedGull = true;
+    day.gulls = Math.min(3, day.gulls + 1);
+    if (day.gulls === 3) day.stage = 'reward';
+    return true;
+  }
+  function reidActivity(actor) {
+    return ['oats','fishing','water','tonic'].some(id=>ReidLessons.completed(actor,id));
+  }
+  function step(actor) {
+    const stage = actor.firstDay?.stage;
+    return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
+  }
+  function pending(actor,guideStep) {
+    if(!actor || actor.gd<0 || actor.gd>=15)return false;
+    if(!actor.firstDay || actor.firstDay.stage==='dojo')return !!guideStep && (guideStep.say!==undefined ? !!guideStep.say : guideStep.id!=='chest') && !actor.seen?.['guide.read.'+actor.gd];
+    switch (step(actor)) {
+      case 'hunt': return !actor.firstDay.directions || !!actor.firstDay.approachOffered && !actor.firstDay.approach;
+      case 'reward': case 'introduction': case 'farewell': return true;
+      case 'equip': return !actor.inv?.some(it=>it.id===actor.gk);
+      case 'sell': return !actor.firstDay.saleDirections || !actor.inv?.some(it=>it.id===actor.firstDay.oldWeapon);
+      default: return false;
+    }
+  }
+  function trackedObjectives(actor,context={}) {
+    if(!actor?.path)return {tasks:[],tamsinPending:false};
+    const tasks=[], day=actor.firstDay, stage=step(actor);
+    const target=(kind,fields={})=>({kind,...fields});
+    const tamsin=target('npc',{role:'tamsin',region:1});
+    const task=(stepId,action,where,progress)=>tasks.push({taskId:'first-day',stepId,action,status:'active',target:where,...(progress?{progress}:{})});
+    const count=day?.gulls||0;
+    const progress={label:'Harbor Gulls',current:count,total:3,complete:count===3};
+    const ship=actor.prologue;
+    if(actor.gd<0 && actor.tut===0 && ship && Prologue.active(ship)) {
+      const phase=ship.phase, tool=Prologue.toolFor[phase], viewed=ship.tools?.includes(tool);
+      const actions={rescue:'Hold on for Tamsin’s rescue',name:'Tell Tamsin your name',home:'Tell Tamsin where you are from',walk:'Walk over to Tamsin on deck',cargo:'Open the cargo manifest',arrival:'Walk down the gangplank'};
+      const names={map:'the map',bag:'your Bag',hero:'Skills',ledger:'the Ledger'};
+      task('ship-'+phase,tool&&!viewed?'Open '+names[tool]:actions[phase]||'Speak to Tamsin aboard the Marigold',context.guideStep?.target||null);
+    } else if((!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
+      const legacy=context.guideStep;
+      task(legacy.id,legacy.action,legacy.target||null);
+    }
+    switch(stage) {
+      case 'hunt': task(stage,'Defeat three Harbor Gulls',target('creature',{species:'b102',region:1}),progress);break;
+      case 'reward': task(stage,'Talk to Tamsin',tamsin,progress);break;
+      case 'equip': {
+        const carried=actor.inv?.some(it=>it.id===actor.gk);
+        task(stage,carried?'Equip the weapon Tamsin gave you':'Talk to Tamsin about the weapon you put away',carried?target('menu',{tab:'bag',itemId:actor.gk}):tamsin);
+        break;
+      }
+      case 'sell': {
+        const carried=actor.inv?.some(it=>it.id===day.oldWeapon);
+        const banked=actor.bank?.items?.some(it=>it.id===day.oldWeapon);
+        if(carried)task(stage,'Sell your old weapon at the stall',target('npc',{role:'stallkeep',region:1,itemId:day.oldWeapon}));
+        else if(banked)task('withdraw','Withdraw your old weapon from the bank',target('npc',{role:'banker',region:1,itemId:day.oldWeapon}));
+        else task('missing','Talk to Tamsin about your old weapon',tamsin);
+        break;
+      }
+      case 'introduction': case 'farewell': task(stage,'Talk to Tamsin',tamsin);break;
+      case 'meet': task(stage,'Meet Reid at the town nursery',target('npc',{role:'reid',region:1}));break;
+      case 'activity': {
+        const lesson=ReidLessons.state(actor).active;
+        const action=lesson ? ReidLessons.titles[lesson] : 'Choose an activity with Reid';
+        task(lesson?'activity-'+lesson:stage,action,target('reid',{lesson:lesson||null}));
+        break;
+      }
+    }
+    if(day?.dojoReturn && actor.path) {
+      let rank=1;
+      while(rank<=8 && actor.dj?.[rank]?.ranked)rank++;
+      const known=rank===1 || actor.region===rank || actor.been?.[rank];
+      const name=rank<=8 && known ? Dojo.MASTERS[rank-1].name : 'the master';
+      if(rank<=8)tasks.push({taskId:'dojo-return',stepId:'rank-'+rank,
+        action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' dojo',
+        status:'active',target:target('npc',{role:'master',region:rank})});
+    }
+    return {tasks,tamsinPending:pending(actor,context.guideStep)};
+  }
+  return { begin, gull, victory, reidActivity, step, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

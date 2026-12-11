@@ -266,6 +266,6 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,populateLessonOats,lessonOatsKey,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
+  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

@@ -31,7 +31,7 @@ test('reserved find and stable item survive a real cast lifecycle and serialized
   },1000,{});
   assert(reserved);
   Cast.activate(actor,'world',reserved.id,6000);
-  assert.equal(Cast.resolve(actor,'world',reserved.id,{elapsed:1500,now:7500}).status,'hooked');
+  assert.equal(Cast.resolve(actor,'world',reserved.id,{elapsed:500,now:6500}).status,'hooked');
   actor = JSON.parse(JSON.stringify(actor));
   assert.deepEqual(Cast.get(actor,'world').candidate.find,find);
   const ended = Cast.land(actor,'world',reserved.id,{landed:true,now:11000});

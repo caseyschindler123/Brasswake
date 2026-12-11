@@ -296,4 +296,34 @@ async function orientAboard(page,info,screenshot,reopen){
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
 
 }
-module.exports={nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};
+async function prepareOpeningDojo(frame, lessonComplete) {
+  return frame.evaluate(lessonComplete=>{
+    __bw.ACT.closesheet();
+    const actor=__bw.S;
+    // The visual preview skipped the guide. Restore the opening dojo checkpoint.
+    FirstDay.begin(actor).stage='dojo';
+    actor.gd=3;
+    actor.tut=lessonComplete?1:0;
+    actor.hints--;
+    actor.inv=actor.inv.filter(item=>item.id!==actor.gk);
+    delete actor.gk;
+    actor.food.loaf-=2;
+    delete actor.seen['intro.practice'];
+    delete actor.seen['intro.spar'];
+    if(lessonComplete){
+      actor.seen['intro.assembled']=1;
+      actor.met['1.0']=1;
+    }else{
+      delete actor.met['1.0'];
+      delete actor.done.c101;
+      delete actor.done.c102;
+      actor.gold-=25;
+    }
+    actor.pos=Scene.pos().slice();
+    __bw.save();
+    __bw.render();
+    return {hp:actor.hp,gold:actor.gold};
+  },lessonComplete);
+}
+
+module.exports={prepareOpeningDojo,nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};

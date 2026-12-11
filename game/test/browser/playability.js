@@ -292,8 +292,10 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   await screenshot(page, info, 'fishing-result');
   await f.locator('.pk-dock [data-a=fileave]').click(); await expect(f.locator('#enc')).toBeHidden();
   await f.evaluate(() => {
-    __bw.S.gd = 12;
     const s=__bw.S;
+    delete s.firstDay;
+    s.gd=12;
+    s.tut=2;
     s.sk.swords=100;
     Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
     if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');

@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
-const {walk,liveFight,crossDoor}=require('./dungeon-helper');
+const {walk,liveFight,crossDoor,tapCreaturePlate}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 async function holdFishingWater(f, target) {
@@ -31,7 +31,7 @@ async function prepareFishingRod(f) {
   await f.evaluate(()=>{
     const actor=__bw.S;
     ReidLessons.issueRod(actor);
-    ReidLessons.equipRod(actor,true);
+    (actor.eq ??= {}).weapon = 'starter-rod';
   });
 }
 
@@ -133,8 +133,10 @@ async function visit(f,kind,stats,extra={}){
     return;
   }
   for(let attempt=0;attempt<12;attempt++){
+  if(kind==='guide' && await f.locator('#say:not([hidden]) [data-a=firstdayadvance]').count())return;
+  if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
   await speech(f);
-  const e=await f.evaluate(({kind,extra})=>{const {template,...fields}=extra,p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&(!template||e.inst?.tpl===template)&&Object.entries(fields).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
+  const e=await f.evaluate(({kind,extra})=>{const {template,species,...fields}=extra,p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&(!template||e.inst?.tpl===template)&&(!species||CreatureLoot.identity(e)===species)&&Object.entries(fields).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
     // Follow the actual roaming creature, rather than its now-stale cell.
     // This fixture identity changes no position, movement or combat rules.
     if(['mon','guard'].includes(kind)&&!a[0].id)a[0].id='firstday-approach-'+Scene.ents().indexOf(a[0]);
@@ -162,13 +164,17 @@ async function visit(f,kind,stats,extra={}){
     return;
   }
   const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
-  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
+  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
+  if(await guideSpeaking())return;
+  if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
+  await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
   if(kind==='guide'){
     const at=await f.evaluate(()=>{const guide=Scene.guideEnt();return guide?[guide.x,guide.y]:null;});
     if(!at)continue;
     await clickWorld(f,at,kind);
   }
+  else if(extra.species){if(!await tapCreaturePlate(f,e.id))continue;}
   else if(plate&&await plate.isVisible())await plate.click();
   else if(await f.locator('#world-contact').isVisible()&&(await f.locator('#world-contact').innerText()).includes(e.name))await f.locator('#world-contact').click();
   else await clickWorld(f,e.at,kind==='banker'?kind:undefined);
@@ -178,7 +184,7 @@ async function visit(f,kind,stats,extra={}){
     if(await f.locator('#say [data-a=bankopen]').isVisible()||(await speaker.allTextContents()).includes(e.name))return;
     continue;
   }
-  if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return;
+  if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return e.id;
   }
   throw Error('Could not approach and engage '+kind);
 }
@@ -248,35 +254,12 @@ async function earnedDojoReadiness(f,info,stats){
   await f.locator('[data-a=lsub][data-s=grimoire]').click();await expect(f.locator('#view')).toContainText('5 of 5 regional SQL concepts ready');
   await screenshot(f,info,'earned-dojo-readiness-and-review');await f.locator('#view .pclose').click();
 }
-async function finishGuidedDay(f,info,stats,fish=false,study=false){
-  await f.locator('[data-a=qleave]').last().click();await speech(f);if(study)await earnedDojoReadiness(f,info,stats);await visit(f,'hallexit',stats);await speech(f);
-  // Follow a common Wharf Rat for the earned first fight. Circle 0 shore
-  // wildlife is covered by the ready-action SQL test and can leave melee reach.
-  await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats,{preserveDialogue:true});await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
-  // The gift is granted before Tamsin's queued line opens. Dismiss that line
-  // before tapping Bag, which a conversation can intercept during the click.
-  await expect(f.locator('#say')).toContainText('Open your Bag');
-  await speech(f);
-  await expect(f.locator('#say')).toBeHidden();
-  const bag = f.getByRole('button', {name:'Bag', exact:true});
-  await bag.click();
-  await expect(f.locator('#doll')).toBeVisible();
-  const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  const {gift,oldWeapon}=await f.evaluate(()=>({gift:__bw.S.gk,oldWeapon:__bw.S.eq.weapon}));
-  await f.locator(`[data-a=item][data-id="${gift}"]`).click();
-  await f.locator('[data-a=equip]').click();
-  expect(await f.evaluate(()=>__bw.S.eq.weapon)).toBe(gift);
-  // The next guide line is queued until the world view resumes and Tamsin is near.
-  await expect(f.locator('#say')).toContainText(/old weapon.*fetch much/);
-  await speech(f);
-  await f.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();await f.locator('[data-a=skilltab][data-id=stats]').click();await expect(f.getByRole('heading',{name:'New arrival',exact:true})).toBeVisible();
-  await f.locator('#nav [data-t=bag]').click();if(await coach.isVisible())await coach.click();await expect(f.locator('#doll')).toBeVisible();await expect(f.locator('.bag-worn [data-a=item]').first()).toBeVisible();await screenshot(f,info,'equipped-weapon-after-first-fight');await f.locator('#view .pclose').click();
-  await visit(f,'stallkeep',stats,{r:1});await f.locator('#sheet [data-a=sellcommon]').click();await expect(f.locator('#sheet')).toContainText('Choose goods to sell');await expect(f.locator('#sheet')).toContainText('Tap the price');await expect(f.locator('#coach')).toBeHidden();await f.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon+'"]').click();await expect(f.locator('#sheet')).toContainText('Review this sale');await f.locator('#sheet [data-a=sellconfirm]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);await speech(f);
+async function finishLegacyGuide(f,info,stats,fish){
   await person(f,'dojo',stats);await person(f,'odalys',stats);await speech(f,'#say [data-a=learnpractice]');
   const trainingBefore=await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}));
   const guidedAnswers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
   for(let i=0;i<3;i++){
-    if(i===2){await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f,info,'guided-technique-sort-example');}
+    if(i===2){await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f.page(),info,'guided-technique-sort-example');}
     await query(f,guidedAnswers[i]);stats.queries++;
     await expect(f.locator('#enc')).toContainText('Your query gives the requested result.');
     expect(await f.evaluate(()=>__bw.Q.practiceScore[0])).toBe(i+1);
@@ -285,10 +268,10 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(9);
   expect(await f.evaluate(()=>Object.keys(__bw.S.techniques.learned))).toEqual(expect.arrayContaining(['swords.cross-cut','fencing.stop-thrust','archery.true-shot','magery.frost-dart']));
   expect(await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}))).toEqual(trainingBefore);
-  await screenshot(f,info,'earned-first-techniques');await f.locator('#enc .q-head [data-a=qleave]').click();
+  await screenshot(f.page(),info,'earned-first-techniques');await f.locator('#enc .q-head [data-a=qleave]').click();
   await visit(f,'hallexit',stats);await speech(f);
   await visit(f,'banker',stats,{r:1});await speech(f,'[data-a=bankopen]');{const bankCoach=f.locator('[data-a=coachok]');if(await bankCoach.isVisible())await bankCoach.click();}await f.locator('[data-a=bdep]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(10);await expect(f.locator('#sheet')).toBeVisible();await f.locator('.sheet-x').click();await speech(f);
-  await visit(f,'lookout',stats);await speech(f);await screenshot(f,info,'harbour-tower-and-road');
+  await visit(f,'lookout',stats);await speech(f);await screenshot(f.page(),info,'harbour-tower-and-road');
   if(fish){
     await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(11);
     const pier=await f.evaluate(()=>{
@@ -303,7 +286,8 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
         await speech(f,'#say [data-a=reidissue]');
         await expect.poll(()=>f.evaluate(()=>ReidLessons.ownsRod(__bw.S))).toBe(true);
       }
-      await speech(f,'#say [data-a=reidequip]');
+      await speech(f,'#say [data-a=item][data-id=starter-rod]');
+      await f.locator('#sheet [data-a=equip][data-id=starter-rod]').click();
       await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
     }
     await speech(f);
@@ -316,17 +300,17 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
     await cast.click();
     await query(f,beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText()));stats.queries++;
     await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
-    await expect(f.locator('#say')).toBeHidden();await screenshot(f,info,'guided-first-cast-result');await f.locator('[data-a=fileave]').last().click();await speech(f);
+    await expect(f.locator('#say')).toBeHidden();await screenshot(f.page(),info,'guided-first-cast-result');await f.locator('[data-a=fileave]').last().click();await speech(f);
   }else{
     // Fishing is explicitly optional. Follow the offered Skip it choice.
     await visit(f,'guide',stats);await speech(f,'[data-a=gnext]');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await speech(f);
   }
   await crossDoor(f,1,stats);await expect.poll(()=>f.evaluate(()=>!!Scene.inDungeon())).toBe(true);await speech(f);
   await visit(f,'guard',stats,{tutorial:true});await beginnerFight(f,stats);
-  await visit(f,'chest',stats,{tutorial:true});await expect(f.locator('#sheet').getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();await screenshot(f,info,'first-cellar-chest');await f.locator('#sheet button[data-a=closesheet]').last().click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
+  await visit(f,'chest',stats,{tutorial:true});await expect(f.locator('#sheet').getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();await screenshot(f.page(),info,'first-cellar-chest');await f.locator('#sheet button[data-a=closesheet]').last().click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
   await crossDoor(f,'r1f0-up',stats);await speech(f);
   await roadFarewell(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
-  await expect(f.locator('#say')).toBeVisible();await advanceToPassage(f,'Marigold');await screenshot(f,info,'tamsin-farewell-at-the-road');await speech(f,'#say [data-a=guidefarewell][data-reply=thanks]');await speech(f);
+  await expect(f.locator('#say')).toBeVisible();await advanceToPassage(f,'Marigold');await screenshot(f.page(),info,'tamsin-farewell-at-the-road');await speech(f,'#say [data-a=guidefarewell][data-reply=thanks]');await speech(f);
   expect(await f.evaluate(()=>({tut:__bw.S.tut,practice:!!__bw.S.seen['intro.practice'],bank:__bw.S.bank.gold>0}))).toEqual({tut:3,practice:true,bank:true});
 }
 
@@ -345,4 +329,4 @@ async function readFirstSql(page) {
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};
+module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

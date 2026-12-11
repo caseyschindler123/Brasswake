@@ -613,6 +613,10 @@
       const socket=frame.sockets?.[side];
       if(socket?.p&&socket.visible!==false)out.fishingPalms[side]=[socket.p[0]-left,socket.p[1]-top];
     }
+    if(state==='walk'||state==='run'){
+      const carry=frame.sockets?.rightPalm;
+      if(carry?.p)out.fishingCarry={p:[carry.p[0]-left,carry.p[1]-top],visible:!!carry.visible};
+    }
     if(fishingPose&&drawn){
       out.fishingAuthored=true;
       out.fishingRodAxis=frame.sockets?.rightPalm?.axis;
@@ -1741,7 +1745,7 @@
           lifeOrigin:prior?[prior.x,prior.y]:null,slotOffset:lead?0:slotOffset});
         if(!old){
           let remaining=n;
-          const sources=m.terr.filter(t=>t.r===r&&t.tpl===tpl&&!t.camp&&!t.lair&&t.n)
+          const sources=m.terr.filter(t=>t.r===r&&t.tpl===tpl&&!t.camp&&!t.lair&&!t.starterGulls&&t.n)
             .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
           for(const t of sources){
             const count=Math.min(remaining,t.n);
@@ -1979,7 +1983,7 @@
       for (let k = 0; k < 5; k++) { const c = find(co => 8 - co.road * 3 + co.forest, 60, 132, 26); if (!c) continue; EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
     }
     for (let r = 1; r <= 8; r++) { const [cx, cy] = TOWN[r], spots = []; for (let k = 0, tries = 0; k < 14 && tries < 4000; tries++) { const a = q() * 6.283, d = 30 + q() * 110, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 16) || m.terr.some(t => t.r === r && Math.hypot(t.x - x, t.y - y) < 14)) continue; spots.push([x, y]); const b = m.b[ix(x, y)], pc = probe(x, y), cls = pc.sea + pc.water > 3 ? (pc.sea > pc.water ? 'coast' : 'water') : pc.rock > 4 ? 'rock' : pc.forest > 9 ? 'forest' : 'open', wl = k % 2 ? host.wild(r, cls) : [], tpl = wl.length ? wl[(x + y + k) % wl.length] : b === 10 ? 'a8' : b === 11 || pc.rock > 4 ? 'a6' : b === 9 ? 'a4' : pc.forest > 9 ? (k % 2 ? 'a2' : 'a3') : ['a1', 'a5', 'a7', 'a4'][k % 4]; m.terr.push({ r, tpl, x, y, n: 3, rad: 6 }); k++; } }
-    m.terr.push({ r: 1, tpl: host.tpls(1)[1], x: T1[0] + 8, y: T1[1] + 17, n: 3, rad: 6, hab: 'open', name: 'The Green' });
+    m.terr.push({ r: 1, tpl: 'b102', starterGulls:true, x: T1[0] + 8, y: T1[1] + 17, n: 3, rad: 6, hab: 'open', name: 'The Green' });
     // the road has people on it, and a fire at the middle of every long leg
     LEGS.slice(0, 7).forEach(([a, b2], lj) => [1 / 3, 2 / 3].forEach((fr, fi) => { const li = lj * 2 + fi, mx = Math.round(TOWN[a][0] + (TOWN[b2][0] - TOWN[a][0]) * fr), my = Math.round(TOWN[a][1] + (TOWN[b2][1] - TOWN[a][1]) * fr); let c = null; for (let d = 0; d < 40 && !c; d++) for (let k = 0; k < 16; k++) { const x = mx + Math.round(Math.cos(k * .39) * d), y = my + Math.round(Math.sin(k * .39) * d); if (inb(x, y) && m.t[ix(x, y)] === 2 && !m.solid[ix(x, y)]) { c = [x, y]; break; } } if (!c) return;
       const r = m.reg[ix(c[0], c[1])] || a; let s = null; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3]]) { const x = c[0] + dx, y = c[1] + dy; if (inb(x, y) && m.t[ix(x, y)] < 2 && !m.solid[ix(x, y)] && !m.occ.has(ix(x, y))) { s = [x, y]; break; } } if (!s) return;
@@ -2166,6 +2170,7 @@
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
     yield 0.54;
     worldFreshwater(m);
+    registerHarbourCargo(m);
     yield 0.56;
     // Keep scenery and settlement placement stable, then release the low
     // shrub bases before computing the final travel and discovery routes.
@@ -2323,15 +2328,28 @@
       return chartDry(m,nx,ny)&&!m.keep[i]&&!m.doorApproaches?.has(i)&&
         Math.hypot(nx-t.x,ny-t.y)<=range&&landmarkStepClear(m,x,y,nx,ny);
     }):null;
-    const p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,patrol);
+    let p;
+    if(t.starterGulls){
+      // The rebuilt town can cover the original green. Use the final walking
+      // component and keep each slot accessible from an adjacent combat tile.
+      const usable=(x,y)=>{
+        const cell=y*m.w+x;
+        return m.forageReach[cell] && !m.keep[cell] && m.t[cell]<=1 && !m.solid[cell] &&
+          !m.occ.has(cell) && !m.doorApproaches?.has(cell) &&
+          (!P || map!==m || Math.hypot(x-P.x,y-P.y)>=5) &&
+          D4.some(([dx,dy])=>m.forageReach[(y+dy)*m.w+x+dx] && landmarkStepClear(m,x,y,x+dx,y+dy));
+      };
+      p=freeNear(m,t,t.rad,usable)||forageSearch([t.x,t.y],32,usable);
+    }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,patrol);
     if(!p)return false;
     const inst=host.spawn(t.tpl);
+    if(t.starterGulls)inst.elite=false;
     if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
     else if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
     addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
       pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
       spr:monSprite(inst.art||inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
-      home:[t.x,t.y],range,alert:0,t:Math.random()*3});
+      home:t.starterGulls?p:[t.x,t.y],range,alert:0,t:Math.random()*3});
     return true;
   }
   function spawnNode(m,t) {
@@ -2782,7 +2800,8 @@
   const npcLabelDuration = 5000;
   let npcLabelLayer, npcLabelTimes = new WeakMap(), nearbyNpcs = new Set();
   const npcLabels = new Map();
-  const npcIdentity = e => !e.dead && !e.empty && !combatEntity(e) && NpcAppearance.isHuman(e);
+  const npcIdentity = e => !e.dead && !e.empty && !combatEntity(e) &&
+    (NpcAppearance.isHuman(e) || e.lessonRole==='reid' || e.lessonRole==='tamsin');
   const npcJob = e => e.job || (e.shipPerson || ['npc','home','guide','master','odalys'].includes(e.kind) ? e.sub : null) ||
     ({student:'Student', adventurer:e.sub||'Adventurer'}[e.kind]);
   function showNpcLabel(e, now) {
@@ -2921,12 +2940,18 @@
       if (host.ghostMoved) host.ghostMoved(GHOST);
       return;
     }
-    if(GUIDE&&host.guideActive?.()&&Number.isFinite(interactionDistance(GUIDE))){
-      const feet=Math.hypot(GUIDE.fx+.5-wx,GUIDE.fy+.2-wy)<.85;
-      const name=labelTargets.find(target=>target.e===GUIDE);
-      const label=name&&Math.abs(px-name.x)<=name.width/2&&py>=name.y-12&&py<=name.y+3;
-      if(feet||label)return interactNear(GUIDE);
-    }
+    // Nameplates can be offset from the body when nearby people share a tile.
+    const label=labelTargets.findLast(t=>!t.plate && Math.abs(px-t.x)<=t.width/2 &&
+      py>=(t.band?.top??t.y-12) && py<=(t.band?.bottom??t.y+3) && visibleTarget(t.e))?.e;
+    if(label && combatEntity(label) && host.combatEnabled?.() && sight(label))return combatTarget(label);
+    if(label && Number.isFinite(interactionDistance(label)))return interactNear(label);
+    if(body?.kind==='corpse' && Number.isFinite(interactionDistance(body)))return interactNear(body);
+    const contacts=sceneEntities().filter(e=>Math.hypot(e.fx+.5-wx,e.fy+.2-wy)<.75 &&
+      (e===GUIDE || npcIdentity(e) || e.kind==='corpse'&&!e.empty) && visibleTarget(e) && Number.isFinite(interactionDistance(e)));
+    const corpse=contacts.find(e=>e.kind==='corpse');
+    if(corpse && contacts.length>1)return interactNear(corpse);
+    if(contacts.length>1){host.chooseTaskContact(contacts,interactNear);return;}
+    if(body===GUIDE && GUIDE)return interactNear(GUIDE);
     if (tallyInspectSign(px, py)) return;
     if(tallyView){
       const x=Math.round(cam.x*K)/K+px/zoom,y=Math.round(cam.y*K)/K+py/zoom;
@@ -2939,16 +2964,6 @@
       return interactNear(body);
     }
     if(tapVenueStair(px,py))return;
-    let label = null;
-    for (let i = labelTargets.length - 1; i >= 0; i--) {
-      const {e,x,y,width,plate,band}=labelTargets[i];
-      if(!plate&&Math.abs(px-x)<=width/2&&py>=(band?.top??y-12)&&py<=(band?.bottom??y+3)&&visibleTarget(e)){
-        label = e;
-        break;
-      }
-    }
-    if(label&&combatEntity(label)&&host.combatEnabled?.()&&sight(label))return combatTarget(label);
-    if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
@@ -3338,7 +3353,7 @@
     host.fieldObserved({owner,kind:'seen',book,id,source:'farm:'+source,generation:e.life,
       site:{space:'world',region:e.r,x:e.fx,y:e.fy}});
   }
-  let fishingTargetsCache, fishingChoice = null, fishingKeyboard;
+  let fishingDisplayCache, fishingTargetsCache, fishingChoice = null, fishingKeyboard;
   let fishingGamepad = [false,false,false];
 
   function fishingGeometry(x,y,origin,includeDistant=false) {
@@ -3374,6 +3389,55 @@
     const targets=host.fishingPatches?.(reachable,fishingWaterProfile) || [];
     targets.sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y) || a.y-b.y || a.x-b.x);
     fishingTargetsCache={player:P,x:P.x,y:P.y,boat:P.boatId,spent,until:now+180,targets};
+    return targets;
+  }
+
+  function distantFishingTargets(now, bounds, origin) {
+    const spent=host.fishingWaterRecord?.();
+    if(fishingDisplayCache?.map!==map||fishingDisplayCache.player!==P||fishingDisplayCache.boat!==P.boatId||fishingDisplayCache.spent!==spent){
+      fishingDisplayCache={map,player:P,boat:P.boatId,spent,blocks:new Map()};
+    }
+    const {blocks}=fishingDisplayCache, size=16;
+    const [minX,minY,maxX,maxY]=bounds;
+    const [left,top,right,bottom]=bounds.map(value=>Math.floor(Math.max(0,value)/size)*size);
+    const visible=new Set(), targets=[], time=Date.now();
+    let scanned=false;
+    for(let y=top;y<=bottom;y+=size)for(let x=left;x<=right;x+=size){
+      const key=y*world.w+x;
+      visible.add(key);
+      let block=blocks.get(key);
+      // Refresh one fishing region per paint to spread patch growth in open water.
+      if(!scanned&&(!block||now>=block.until)){
+        const profiles=block?.profiles||new Map();
+        const profile=(tx,ty)=>{
+          if(tx<0||ty<0||tx>=world.w||ty>=world.h)return null;
+          const tile=ty*world.w+tx;
+          if(!profiles.has(tile))profiles.set(tile,fishingWaterProfile(tx,ty));
+          return profiles.get(tile);
+        };
+        const candidates=[];
+        for(let ty=y;ty<Math.min(y+size,world.h);ty++)for(let tx=x;tx<Math.min(x+size,world.w);tx++){
+          if(world.t[ty*world.w+tx]!==4)continue;
+          const water=profile(tx,ty);
+          if(water?.patchReachable)candidates.push({...water,x:tx,y:ty});
+        }
+        const resolve=water=>{
+          const target=sceneFishableWater(water,origin,true);
+          return target&&{...water,...target};
+        };
+        block={profiles,until:now+1800,targets:host.fishingPatches?.(candidates,profile,resolve)||[]};
+        blocks.set(key,block);
+        scanned=true;
+      }
+      if(!block)continue;
+      for(const target of block.targets){
+        const {x,y,patchExpires}=target;
+        if(x<minX-1||x>maxX+1||y<minY-1||y>maxY+1)continue;
+        if(patchExpires>time&&!BoatRoutes.withinCastRange(P.x,P.y,x,y)&&
+          (!P.boatId||!skiffCoversCast(x,y)))targets.push(target);
+      }
+    }
+    for(const key of blocks.keys())if(!visible.has(key))blocks.delete(key);
     return targets;
   }
 
@@ -3533,9 +3597,74 @@
     return tallyView ? tallyView.project(x,y,0) : [x*T-left,y*T-top];
   }
 
+  const castArc=Array.from({length:65},(_,i)=>{
+    const angle=Math.PI*(i/64-.5);
+    return [Math.cos(angle),Math.sin(angle)];
+  });
+
+  let shoreArc;
+  function fishingRangeHeading() {
+    const direction=Object.keys(FACING_D8)[P.d8]||P.dir;
+    const facing=DIRV[direction]||DIRV.f;
+    if(P.boatId)return facing;
+    if(shoreArc?.map!==map||shoreArc.x!==P.x||shoreArc.y!==P.y){
+      let east=0,south=0;
+      for(const [dx,dy] of fishingShoreOffsets){
+        if(!BoatRoutes.castLane(world,P.x+dx,P.y+dy))continue;
+        const distance=Math.hypot(dx,dy)||1;
+        east+=dx/distance;
+        south+=dy/distance;
+      }
+      shoreArc={map,x:P.x,y:P.y,heading:Math.hypot(east,south)>1?[east,south]:null};
+    }
+    return shoreArc.heading||facing;
+  }
+
+  let rangeStroke;
+  function fishingRangeLayer(g, left, top) {
+    const [dx,dy]=fishingRangeHeading();
+    const cx=P.x+.5,cy=P.y+.5;
+    const center=fishingWaterPoint(cx,cy,left,top);
+    const key=[P.x,P.y,dx,dy,tallyView?.a,tallyView?.b,tallyView?.c,tallyView?.d].join();
+    if(rangeStroke?.map!==map||rangeStroke.key!==key){
+      const path=new Path2D();
+      const radius=BoatRoutes.SHORE_CAST_RANGE/(Math.hypot(dx,dy)||1);
+      let pen=false;
+      for(const [u,v] of castArc){
+        const x=cx+radius*(dx*u-dy*v),y=cy+radius*(dy*u+dx*v);
+        const tx=Math.floor(x),ty=Math.floor(y),at=ty*world.w+tx;
+        if(!BoatRoutes.castLane(world,tx,ty)||world.boatObstacles?.has(at)){
+          pen=false;
+          continue;
+        }
+        const [px,py]=fishingWaterPoint(x,y,left,top);
+        if(pen)path.lineTo(px-center[0],py-center[1]);
+        else path.moveTo(px-center[0],py-center[1]);
+        pen=true;
+      }
+      rangeStroke={map,key,path};
+    }
+    g.save();
+    g.strokeStyle="rgba(179,234,167,.68)";
+    g.lineWidth=1.5/zoom;
+    g.lineCap="round";
+    g.translate(...center);
+    g.stroke(rangeStroke.path);
+    g.restore();
+  }
+
   function fishingPatchLayers(g,targets,focused,left,top) {
     const tiles=targets.filter(({x,y,patchTiles})=>!patchTiles||patchTiles.some(([tx,ty])=>tx===x&&ty===y));
-    FishingView.patchField(g,tiles,(x,y)=>fishingWaterPoint(x,y,left,top),focused?fishingChoice:null);
+    const groups=new Map();
+    for(const tile of tiles){
+      const id=tile.patchId;
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(tile);
+    }
+    for(const group of groups.values()){
+      const selected=focused&&group.some(t=>t.x===fishingChoice?.x&&t.y===fishingChoice?.y)?fishingChoice:null;
+      FishingView.patchField(g,group,(x,y)=>fishingWaterPoint(x,y,left,top),selected);
+    }
   }
 
 
@@ -3567,7 +3696,8 @@
     if(visual.phase==='hooked')fishingStillFocus=[(target[0]+from[0])/2,(target[1]+from[1])/2-10];
     const [,image,ix,iy,flip,size]=hero || [];
     const scale=size || 1, x=ix-left, y=iy-top;
-    const palm=image?.fishingPalms?.rightPalm || (!image?.fishingAuthored&&image?.fishingPalms?.leftPalm);
+    const carry=visual.phase==="rodCarry" ? image?.fishingCarry : null;
+    const palm=carry?.p || image?.fishingPalms?.rightPalm || (!image?.fishingAuthored&&image?.fishingPalms?.leftPalm);
     const axis=FishingView.rodAxis(visual,[1,2,3,4].includes(visual.facing)?-1:1);
     const grip=palm && [
       x+(flip?image.width-palm[0]:palm[0])*scale/K,
@@ -3577,9 +3707,9 @@
     const lineExit=water?skiffLineExit(water):null;
     // A rear-facing shaft disappears behind the player's paint at a crossing.
     // The existing grip-sized overlay keeps the right fingers over the handle.
-    const rear=[3,4,5].includes(visual.facing);
+    const rear=carry?.visible===false||[3,4,5].includes(visual.facing);
     const layer=[depth+(rear?-.004:.004),null,g=>{
-      FishingView.draw(g,visual,grip,target,grip?()=>{
+      FishingView.draw(g,visual,grip,target,grip&&carry?.visible!==false?()=>{
         g.save();
         g.beginPath();g.arc(...grip,1.25*scale,0,Math.PI*2);g.clip();
         g.translate(flip?x+lw(image)*scale:x,y);
@@ -3599,9 +3729,9 @@
     try {
     const cast=map===world?host.fishingVisual?.():null;
     const castFocus=cast&&(cast.phase!=='done'||cast.time<740);
-    const rodReady=map===world&&!castFocus&&host.fishingEnabled?.()&&!P.moving&&!P.path.length&&
-      !P.falling&&!(P.atk>0)&&!host.mounted?.();
-    const fishingVisual=castFocus?cast:rodReady?{phase:'rodReady'}:null;
+    const rodHeld=!castFocus&&host.fishingRodEquipped?.()&&!P.falling&&!(P.atk>0)&&!host.mounted?.();
+    const rodReady=rodHeld&&!P.moving&&!P.path.length;
+    const fishingVisual=castFocus?cast:rodHeld?{phase:rodReady?'rodReady':'rodCarry'}:null;
     wrap.classList.toggle('fishing-in-motion',!!cast&&cast.phase!=='done');
     const g = cx, visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
     const baseX=viewportInsets.left+visibleW*zoom/2,baseY=viewportInsets.top+vv*zoom/2;
@@ -3686,11 +3816,14 @@
     livingDraw(g,ox0,oy0,now);
     if(tallyView)g.restore();
     const fishingTargets=localFishingTargets(now).filter(target=>!cast?.patch||String(cast.patch.cell)!==String(target.patchCell)), fishingFocused=fishingInput(fishingTargets);
-    if(fishingTargets.length){
-      fishingRodSource();
-      fishingPatchLayers(g,fishingTargets,fishingFocused,ox0,oy0);
+    const rangeOrigin=map===world&&host.fishingEnabled?.()&&!GHOST&&sceneFishingOrigin();
+    if(rangeOrigin){
+      const distant=distantFishingTargets(now,[x0,y0,x1,y1],rangeOrigin);
+      fishingRangeLayer(g,ox0,oy0);
+      fishingPatchLayers(g,[...fishingTargets,...distant.filter(target=>!cast?.patch||
+        String(cast.patch.cell)!==String(target.patchCell))],fishingFocused,ox0,oy0);
     }
-    const fishingMeal=map===world&&host.fishingEnabled?.()&&host.fishingMeal?.();
+    const fishingMeal=rangeOrigin&&host.fishingMeal?.();
     const distantFishing=fishingMealTargets(fishingMeal,now);
     if(fishingMeal?.id==='find-freshwater'&&distantFishing.length)fishingPatchLayers(g,distantFishing,false,ox0,oy0);
     const habitatNote=fishingHabitatText(fishingMeal,fishingChoice,distantFishing);
@@ -3737,8 +3870,7 @@
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       const layer=[o.y*T+15,s.c,px,py,false,o.sc||0,0,fades ? .34 : 1];
-      if(tallyView&&map===world&&o.r===1&&o.x===297&&
-          (o.y===939&&o.kind==='dock_5'||o.y===949&&o.kind==='dock_7')){
+      if(tallyView&&map===world&&o.r===1&&o.waterfrontFixture){
         if(o.kind==='dock_7'){
           const [,x,y,w,h]=TallyportPlan.roads.find(([name])=>name==='Middle pier');
           // Move the painted ladder to a usable water edge below its staging tile.
@@ -3830,7 +3962,7 @@
       const fallImage=fallen?.[Math.max(0,Math.min(fallen.length-1,Math.floor((now-P.falling.started)*fallen.length/450)))];
       const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
       if(me&&fishingVisual)fishingVisual.facing=pictureFacing;
-      const rodPose=me&&fishingVisual?s.fishingFrame?.(pictureFacing,fishingVisual):null;
+      const rodPose=me&&(castFocus||rodReady)?s.fishingFrame?.(pictureFacing,fishingVisual):null;
       let actorImage=rodPose || fallImage || baseImage;
       if(me&&baseImage&&host.mounted?.()){
         const rider=s.idle8?.[pictureFacing]?.[0]||baseImage, animal=host.farmMount?.();
@@ -3892,7 +4024,8 @@
       if(map.layout?.diagonal&&diagonalFurnishingLayer(list,map,e,ox0,oy0))continue;
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&e.kind==='dsecret'&&e.cells.length)diagonalGateLayer(list,map,{...e},ox0,oy0);
-      if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===324&&e.y===932)){
+      if(tallyView&&map===world&&e.r===1&&
+          (e.kind==='lookout'||e.kind==='board'&&e.waterfrontFixture)){
         e.tallyShear=0;tallyWaterfrontFixture(list,e.kind,e.x,e.y,e);continue;
       }
       if(diagonalHouseholds&&e.r!==1&&e.kind==='board'){
@@ -4010,7 +4143,7 @@
       if (sx < -50 || sx > ov.width + 50 || venueHiddenEntity(e)) continue;
       const sy = top(e);
       if (sy < -30 || sy > ov.height) continue;
-      const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
+      const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' && e.lessonRole!=='tamsin' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       if(diagonalHouseholds&&e.kind==='myhome'&&d<2.3)continue;
       const selected = !locked && host.combatSelected?.(e);
@@ -5048,9 +5181,10 @@
       e.lessonPlayerAtPier=false;
       return;
     }
-    const goal=atPier?pier:e.lessonHome;
+    const escorting=host.reidEscorting?.();
+    const goal=escorting && !(atPier && distance<=7) ? [P.x,P.y] : atPier?pier:e.lessonHome;
     e.atLessonPier=!!atPier && Math.hypot(e.fx-pier[0],e.fy-pier[1])<=3;
-    e.sub=atPier?'Fishing lesson':'Town nursery';
+    e.sub=atPier?'Fishing lesson':escorting?'Walking with you':'Town nursery';
     if(e.busy)return;
     if(e.tx==null){
       if(Math.abs(e.x-goal[0])+Math.abs(e.y-goal[1])<=2)return;
@@ -5071,7 +5205,11 @@
   }
   function guideOff() { const m = world; if (!m || !GUIDE) return; const k = GUIDE.y * m.w + GUIDE.x; if (m.occ.get(k) === GUIDE) m.occ.delete(k); const i = m.ents.indexOf(GUIDE); if (i >= 0) m.ents.splice(i, 1); GUIDE = null; }
   function remains(x, y, loot, secs, name) { if (!map) return null; const e = { kind: 'corpse', x, y, fx: x, fy: y, r: map.dungeon ? map.r : (map.reg[y * map.w + x] || 1), dead: 1, mine: 1, name: name || 'Your body', sub: 'What you were carrying', loot, decay: secs, spr: heroArt(), solid: 0 }; map.ents.push(e); return e; }
-  function corpse(e, loot) { if (!map || !e || e.dead) return; slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 }); { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
+  function corpse(e, loot) {
+    if (!map || !e || e.dead) return;
+    if (CreatureLoot.identity(e) !== 'b102')
+      slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 });
+    { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
     if(e.terr){
       const delay=respT(e.terr);
       (map.respawn ||= []).push({t:delay,node:false,terr:e.terr,slot:e.slot});
@@ -5396,7 +5534,8 @@
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
-    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
+    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, taskDestination,
+    surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
     fishingStill, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,

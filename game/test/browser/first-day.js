@@ -1,10 +1,11 @@
-const {cargoReply}=require('./intro-helper');
+const {cargoReply,prepareOpeningDojo}=require('./intro-helper');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 require('./learning');
 require('./learning-boundaries');
+require('./first-day-migration');
 const {screenshot,observeErrors}=require('./flow');
-const {openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
+const {openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
@@ -12,6 +13,8 @@ test('first-day · road farewell completes across actual-distance phases before 
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const ring=await f.evaluate(()=>{
     for(const e of Scene.ents())if(e.wander){e.wander=0;e.tx=null;e.fx=e.x;e.fy=e.y;}
+    // This is a legacy road step, seeded after the visual fixture skipped the new route.
+    delete __bw.S.firstDay;
     __bw.S.name='New Reader';
     return Scene.spots().boss1;
   });
@@ -72,7 +75,7 @@ test('supplies explain full health, consume once, and restore the actual amount'
 test('guided fishing keeps every cast within taught SQL and leaves results uninterrupted',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   // Prepared edge state tests all cast choices separately from the earned guided days above.
-  await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
+  await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   for(let i=0;i<3;i++){
     await prepareFishingRod(f);
@@ -92,7 +95,7 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   test.setTimeout(120000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
-  await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.pos=Scene.pos().slice();__bw.S.gd=3;__bw.S.tut=1;__bw.S.seen['intro.assembled']=1;__bw.S.met['1.0']=1;__bw.save();__bw.render();});
+  await prepareOpeningDojo(f,true);
   await f.evaluate(()=>Scene.enterHall(1));
   expect(await f.evaluate(()=>!!Scene.find(e=>e.kind==='odalys'))).toBe(true);
   await f.locator('body').press('ArrowUp',{delay:80});
@@ -178,11 +181,7 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
-  const before=await f.evaluate(()=>{
-    __bw.ACT.closesheet();__bw.S.gd=3;__bw.S.tut=0;
-    delete __bw.S.met['1.0'];delete __bw.S.seen['intro.practice'];delete __bw.S.seen['intro.spar'];
-    return {hp:__bw.S.hp,gold:__bw.S.gold};
-  });
+  const before=await prepareOpeningDojo(f,false);
   const stats={steps:0,fixture:false};
   await person(f,'dojo',stats);
   await person(f,'odalys',stats);
@@ -327,7 +326,7 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const gear=await f.evaluate(()=>{
-    __bw.ACT.closesheet();__bw.S.gd=7;__bw.S.tut=2;
+    __bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=7;__bw.S.tut=2;
     delete __bw.S.seen.trade;
     __bw.S.techniques={v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'};
     const old=__bw.makeItem('common',1,'weapon','swords'),current=__bw.makeItem('uncommon',1,'weapon','swords');
@@ -373,7 +372,7 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   expect(await f.evaluate(()=>Object.values((__bw.A.learning||{}).ready||{}).some(Boolean))).toBe(false);
   await f.getByRole('button',{name:'Continue with Tamsin'}).click();
   await f.evaluate(()=>__bw.ACT.learnpractice({r:1}));
-  expect(await f.evaluate(()=>__bw.Q.guidedTechnique)).toBe(false);
+  expect(await f.evaluate(()=>({kind:__bw.Q?.kind,guided:!!__bw.Q?.guidedTechnique}))).toEqual({kind:'learning',guided:false});
   expect(errors).toEqual([]);
 });
 
@@ -385,7 +384,7 @@ test('guided starter guardian stays within the taught SELECT forms',async({page}
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   await f.evaluate(()=>{
-    __bw.ACT.closesheet();__bw.S.gd=12;__bw.S.tut=2;
+    __bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=12;__bw.S.tut=2;
     __bw.S.knownEntrances={...__bw.S.knownEntrances,1:true};
   });
   await crossDoor(f,1,stats);

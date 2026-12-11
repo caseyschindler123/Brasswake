@@ -72,7 +72,7 @@ function play(route,rank,minutes,capacity,carry,seed) {
     const row=Catalog.candidate(context,seedRolls);
     if(!row||bite>=Catalog.biteChance(context))continue;
     now+=1.5; // Perfect visible timing is an upper envelope.
-    if(set>=Cast.hookChance(rank,row.difficulty,1500))continue;
+    if(set>=Cast.hookChance(rank,row.difficulty,Cast.SWEEP / 2))continue;
     now+=9+3*row.sqlCircle+draw()*8;
     const difficulty=(Math.max(1,row.sqlCircle)-1)*12+8;
     if(land>=gradedOdds(rank,difficulty,'correct',1).p/100 || now>=minutes*60)continue;

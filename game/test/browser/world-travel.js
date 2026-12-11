@@ -635,7 +635,15 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   await expect(frame.locator('#sheet h2')).toHaveText('Fletcher');
   await expect(frame.locator('#sheet .goods')).toContainText('Archery');
   await expect(frame.locator('#sheet [data-a=buygear]')).toHaveCount(2);
+  const inspect = frame.locator('#sheet [data-a=inspectgear]').first();
   const price = await frame.locator('#sheet [data-a=buygear]').first().textContent();
+  const press = control => info.project.use.hasTouch ? control.tap() : control.click();
+  await press(inspect);
+  await expect(frame.locator('#sheet [data-equipment-comparison]')).toBeVisible();
+  await expect(frame.locator('#sheet [data-item-weight]')).toBeVisible();
+  await press(frame.getByRole('button',{name:'Back to shop'}));
+  await expect(inspect).toBeFocused();
+  expect(await frame.evaluate(() => __bw.S.gold)).toBe(1000);
   await frame.locator('#sheet [data-a=buygear]').first().click();
   expect(await frame.evaluate(() => ({ gold: __bw.S.gold, skill: __bw.S.inv.at(-1).w })))
     .toEqual({ gold: 1000 - parseInt(price, 10), skill: 'archery' });
@@ -748,7 +756,7 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
     await press(page.locator('#view [data-a=supply][data-k=tonic]'));
     await expect(hold.locator('[data-item-weight]')).toHaveText(stack);
     await closeSheet();
-    await press(page.locator('#view [data-a=reidrod]'));
+    await press(page.locator('#view [data-a=item][data-id=starter-rod]'));
     await press(hold.getByRole('button',{name:'Tackle and catch records'}));
     await press(hold.getByRole('button',{name:'Catch',exact:true}));
     await expect(hold.getByRole('listitem').filter({hasText:'Sand Goby'})).toContainText(tiny);

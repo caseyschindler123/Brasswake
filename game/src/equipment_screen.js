@@ -24,19 +24,40 @@ const EquipmentScreen = (() => {
     const accuracy = (skill, difficulty) => host.accuracy ? host.accuracy(skill, difficulty) :
       Math.round(Math.max(35, Math.min(95, 50 + 2 * (skill - difficulty))));
 
+    function summary(item) {
+      const required = host.requirement(item);
+      const equipped = host.state().eq[item.slot] === item.id;
+      const identity = [
+        [item.rarity, item.slot].filter(Boolean).join(' '),
+        item.w && skillName(item.w),
+        required > 1 && `Equip at level ${required}`,
+        equipped && 'Equipped',
+        item.unique && 'Named rare',
+        item.unique || item.bless ? 'Blessed' : item.ins && 'Insured',
+      ].filter(Boolean);
+      const material = G.materialOf(item);
+      const quality = G.QUALITY[item.equipment?.quality] || G.QUALITY.standard;
+      const finish = material ? `<small>Material: ${esc(material.name)} · Craftsmanship: ${esc(quality.name)}</small>` : '';
+      const stats = Object.entries(item.stats || {}).map(([key, amount]) => stat(key, amount));
+      return `<small class="gear-facts">${identity.map(esc).join(' · ')}</small>` +
+        (stats.length ? `<span class="stats gear-stats">${stats.map(value => `<span>${esc(value)}</span>`).join('')}</span>` : '') +
+        host.weight(item) + finish;
+    }
+
     function gearBreakdown(item) {
       const material = G.materialOf(item);
       if (!material) return '';
-      const { base, material: contribution, workmanship, magic, legacy, total } = G.breakdown(item);
-      const quality = G.QUALITY[item.equipment?.quality] || G.QUALITY.standard;
+      const { base, material: contribution, workmanship, magic, legacy } = G.breakdown(item);
       const enchantment = item.equipment?.enchantment;
       const effect = enchantment && Object.hasOwn(G.ENCHANTMENTS, enchantment.id) ? effectName(enchantment.id, enchantment.level) : '';
-      const rows = [
-        ['Base', base], [`Material · ${material.name}`, contribution], [`Craftsmanship · ${quality.name}`, workmanship],
-        [effect ? `Enchantment · ${effect}` : 'Enchantment', magic], ['Legacy', legacy], ['Total', total],
-      ];
-      return `<section class="sec" data-equipment-breakdown><h3>Equipment bonuses</h3><div class="kv">${rows.map(([label, values]) =>
-        `<span>${esc(label)}</span><span>${statText(values)}</span>`).join('')}</div></section>`;
+      const additions = [
+        ['Material', contribution], ['Craftsmanship', workmanship],
+        [effect || 'Enchantment', magic], ['Legacy', legacy],
+      ].filter(([, values]) => Object.values(values).some(Boolean));
+      if (!additions.length) return '';
+      const rows = [['Base', base], ...additions];
+      return `<details class="sec" data-equipment-breakdown><summary>Bonus breakdown</summary><div class="kv">${rows.map(([label, values]) =>
+        `<span>${esc(label)}</span><span>${statText(values)}</span>`).join('')}</div></details>`;
     }
 
     function armorComparison(item) {
@@ -46,10 +67,10 @@ const EquipmentScreen = (() => {
       const nextDef = def - (worn?.stats?.def || 0) + (item.stats?.def || 0);
       const nextWarding = warding - (worn?.stats?.warding || 0) + (item.stats?.warding || 0);
       const row = (label, before, after) => `<span>${label}</span><span>${before}% → ${after}%</span>`;
-      return `<section class="sec" data-equipment-mitigation><h3>Equipment mitigation</h3><div class="kv">${
+      return `<section class="sec" data-equipment-mitigation><h3>Equipment mitigation</h3><p class="cap2">Worn gear → inspected gear</p><div class="kv">${
         row('Physical damage', G.mitigation(def), G.mitigation(nextDef)) +
         row('Magical damage', G.mitigation(def, warding, true), G.mitigation(nextDef, nextWarding, true))
-      }</div><p class="cap2">Your worn gear comes first. Equipment can reduce incoming damage by up to ${G.MAX_ARMOR}%.</p></section>`;
+      }</div><p class="cap2">Equipment can reduce incoming damage by up to ${G.MAX_ARMOR}%.</p></section>`;
     }
 
     function weaponComparison(item) {
@@ -82,21 +103,21 @@ const EquipmentScreen = (() => {
         `▲ +${number(amount)} DPS from zero` :
         `${delta > 0 ? '▲' : '▼'} ${number(amount / before.dps * 100)}% ${delta > 0 ? 'more' : 'less'} damage per second · ${delta > 0 ? '+' : '−'}${number(amount)} DPS`;
       return `<section class="sec" data-equipment-comparison><h3>Combat comparison</h3>` +
-        `<p class="cap2">${esc(page.name)} · Circle ${circle} foe · ${esc(skillName(currentSkill))} → ${esc(skillName(item.w))}</p>` +
+        `<p class="cap2">Worn weapon → inspected weapon<br>${esc(page.name)} · Circle ${circle} foe · ${esc(skillName(currentSkill))} → ${esc(skillName(item.w))}</p>` +
         `<p data-equipment-strength><b>${change}</b></p>` +
         `<div class="kv">${row('Expected damage per query', number(before.expectedDamage), number(next.expectedDamage))}` +
         `${row('Combat DPS', number(before.dps), number(next.dps))}${row('Chance per strike', `${number(before.accuracy)}%`, `${number(next.accuracy)}%`)}` +
         `${row('Strikes per query', before.swings, next.swings)}</div>` +
-        '<p class="cap2">Your worn weapon comes first. This assumes stationary basic attacks, correct SQL without hints, and active recovery time against an ordinary, unarmoured foe. SQL pauses the world.</p></section>';
+        '<p class="cap2">This assumes stationary basic attacks, correct SQL without hints, and active recovery time against an ordinary, unarmoured foe. SQL pauses the world.</p></section>';
     }
 
-    function details(item) {
+    function details(item, {owned = true} = {}) {
       const service = host.service();
-      const enchant = service?.valid && G.availableEnchantments(item).length ? `<div class="row end"><button class="btn sm quiet" data-a="enchitem" data-id="${esc(item.id)}">Enchant this item</button></div>` : '';
+      const enchant = owned && service?.valid && G.availableEnchantments(item).length ? `<div class="row end"><button class="btn sm quiet" data-a="enchitem" data-id="${esc(item.id)}">Enchant this item</button></div>` : '';
       const embers = item.stats?.embers;
       const fireBonus = item.slot === 'weapon' && embers ?
         `<p class="cap2">+${embers * G.creatureProfile('Frost Harpy').fireFactor}% fire damage to frost creatures and +${embers * G.creatureProfile('Ember Moth').fireFactor}% to fire creatures.</p>` : '';
-      return fireBonus + gearBreakdown(item) + weaponComparison(item) + armorComparison(item) + enchant;
+      return fireBonus + weaponComparison(item) + armorComparison(item) + gearBreakdown(item) + enchant;
     }
 
     const reason = (quote) => ({
@@ -118,7 +139,7 @@ const EquipmentScreen = (() => {
       if (!item) {
         const choices = owner.inv.filter(piece => G.availableEnchantments(piece).length);
         host.sheet(`<p class="eyebrow">Workbench</p><h2>Enchant equipment</h2><p class="cap2">Choose a piece from your bag. Enchanting always succeeds when you pay the full cost.</p>` +
-          (choices.length ? `<ul class="goods">${choices.map(piece => `<li class="good">${host.itemIcon ? host.itemIcon(piece) : host.icon(piece.ic)}<div><b>${esc(piece.name)}</b><small>${esc(G.materialOf(piece).name)}</small></div><button class="btn sm" data-a="enchitem" data-id="${esc(piece.id)}" aria-label="Enchant ${esc(piece.name)}">Choose</button></li>`).join('')}</ul>` : '<p>You have no weapons or armour to enchant.</p>'));
+          (choices.length ? `<ul class="goods">${choices.map(piece => `<li class="good">${host.itemIcon ? host.itemIcon(piece) : host.icon(piece.ic)}<div><b>${esc(piece.name)}</b>${summary(piece)}</div><button class="btn sm" data-a="enchitem" data-id="${esc(piece.id)}" aria-label="Enchant ${esc(piece.name)}">Choose</button></li>`).join('')}</ul>` : '<p>You have no weapons or armour to enchant.</p>'));
         return true;
       }
       const serial = ++quoteSerial;
@@ -166,7 +187,7 @@ const EquipmentScreen = (() => {
       return true;
     }
 
-    return Object.freeze({ details, openEnchant, enchant });
+    return Object.freeze({ summary, details, openEnchant, enchant });
   }
 
   return Object.freeze({ create });

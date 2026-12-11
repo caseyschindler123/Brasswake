@@ -1,7 +1,7 @@
 /* Fixed-duration cast state and deterministic, bounded water patches. */
 const FishingCast = (() => {
 
-  const WAIT = 5000, SWEEP = 3000, REEL = 1500, RESULT = 2400, PITCH = 2;
+  const WAIT = 5000, SWEEP = 1000, LEGACY_SWEEP = 3000, REEL = 1500, RESULT = 2400, PITCH = 2;
   const SMALL = Object.freeze({size:8, active:54_000, cycle:72_000});
   const BLOCK_PHASE_SPREAD = 36_000;
   const OCEAN = Object.freeze({size:16, active:432_000, cycle:504_000});
@@ -70,10 +70,12 @@ const FishingCast = (() => {
     return active?.id && ['waiting','bite','sql'].includes(active.phase) && instant(active.readyAt) ? active : null;
   }
 
-  function hookChance(skill, difficulty, elapsed) {
-    if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= SWEEP) return 0;
+  const sweepFor = cast => instant(cast?.hookWindow) && cast.hookWindow <= LEGACY_SWEEP ? cast.hookWindow : LEGACY_SWEEP;
+
+  function hookChance(skill, difficulty, elapsed, sweep = SWEEP) {
+    if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= sweep) return 0;
     const peak = 80 + .15 * clamp(Number(skill) || 0, 0, 100) - clamp(Number(difficulty) || 0, 0, 100);
-    return clamp(peak / 100, 0, 1) * Math.exp(-.5 * ((elapsed - SWEEP / 2) / 550) ** 2);
+    return clamp(peak / 100, 0, 1) * Math.exp(-.5 * ((elapsed / sweep - .5) / (550 / LEGACY_SWEEP)) ** 2);
   }
 
   function patchSize(water, seed) {
@@ -246,7 +248,7 @@ const FishingCast = (() => {
     const sequence = book.sequence = Number.isSafeInteger(book.sequence) && book.sequence >= 0 ? book.sequence + 1 : 1;
     const {patchTiles,patchFootprint,...savedContext}=context||{};
     return book.active = { id:world + ':' + actor.uid + ':cast:' + sequence,
-      phase:'waiting', startedAt:now, readyAt:now + WAIT, target, patch, candidate, context:context&&savedContext, skill, difficulty, draw };
+      phase:'waiting', hookWindow:SWEEP, startedAt:now, readyAt:now + WAIT, target, patch, candidate, context:context&&savedContext, skill, difficulty, draw };
   }
 
   function activate(actor, world, id, now) {
@@ -255,7 +257,7 @@ const FishingCast = (() => {
       !instant(now) || now < cast.readyAt) return null;
     cast.phase = 'bite';
     cast.activatedAt = now;
-    cast.deadline = now + SWEEP;
+    cast.deadline = now + sweepFor(cast);
     return cast;
   }
 
@@ -266,9 +268,10 @@ const FishingCast = (() => {
     let status = cast.candidate.kind === 'survey' ? 'hooked' : cast.candidate.kind;
     if (status === 'bite') {
       if (cast.phase !== 'bite') return null;
-      if (reload || elapsed >= SWEEP || now >= cast.deadline) status = 'escaped';
+      const sweep = sweepFor(cast);
+      if (reload || elapsed >= sweep || now >= cast.deadline) status = 'escaped';
       else if (!Number.isFinite(elapsed) || elapsed < 0 || now < cast.activatedAt) return null;
-      else status = cast.draw < hookChance(cast.skill, cast.difficulty, elapsed) ? 'hooked' : 'escaped';
+      else status = cast.draw < hookChance(cast.skill, cast.difficulty, elapsed, sweep) ? 'hooked' : 'escaped';
     }
     if (status === 'hooked') {
       Object.assign(cast, { phase:'sql', status, hookedAt:now, ...(Number.isFinite(elapsed) ? { elapsed } : {}) });
@@ -457,7 +460,7 @@ const FishingCast = (() => {
     return canLock() ? navigator.locks.request('brasswake.timed-fishing-save', change) : Promise.resolve(null);
   }
 
-  const createRuntime = options => FishingView.create({ SWEEP, REEL, RESULT, supported:canLock, ...options });
+  const createRuntime = options => FishingView.create({ sweepFor, REEL, RESULT, supported:canLock, ...options });
   return { WAIT, SWEEP, REEL, riverQuota, patches, reserve, get, activate, resolve, land, landedReceipt, retireSurveyCast, rememberLanding, recentLanding,
     deferLanding, deferSalvage, landingTask, pendingLanding, resolvePendingLanding, hookChance, canLock, exclusive, createRuntime };
 })();
