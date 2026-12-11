@@ -2,6 +2,10 @@ const {expect}=require('@playwright/test');
 const {drivePath}=require('./movement');
 
 async function nameAboard(page,name){
+  await waitForCharacterEntry(page);
+  await answerAboard(page,name);
+}
+async function answerAboard(page,name){
   // The repeatable controls below are the same choices exposed to players.
   const rescue=page.locator('[data-a=boatskiprescue]');
   const answer=page.locator('[data-a=boatname]');
@@ -18,8 +22,8 @@ async function skipArrival(page,name){
   await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
 }
-async function waitForSavedCharacter(page) {
-  // Saved-slot selection and file restore release input after world entry.
+async function waitForCharacterEntry(page) {
+  // Creation, saved-slot selection and restore release input after entry.
   const entry = await page.waitForFunction(() => {
     const retry = document.querySelector('#picker-load [data-a=retryentry]:not([hidden]), #startup-retry:not([hidden])');
     if (retry) return { ready: false, error: retry.parentElement.querySelector('[role=status]')?.textContent };
@@ -27,7 +31,7 @@ async function waitForSavedCharacter(page) {
       document.querySelector('#app:not([inert])');
     return playable ? { ready: true } : null;
   }, undefined, { timeout: 45000, polling: 100 });
-  expect(await entry.jsonValue(), 'Saved character finishes loading without a retry').toEqual({ ready: true });
+  expect(await entry.jsonValue(), 'Character finishes loading without a retry').toEqual({ ready: true });
 }
 
 async function settleTitle(page){
@@ -150,13 +154,14 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
     if(leave)await expect(ctx).not.toHaveText(label,{timeout:1});
     else await expect(ctx).toHaveText(label,{timeout:1});
   };
+  await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toContainText('Hold on');
   if(screenshot){
     await expect.poll(()=>page.evaluate(()=>Scene.debug().map.ship?.time)).toBeGreaterThan(.75);
     await screenshot(page,info,'rescue-in-the-sea');
   }
   if(rescue)await expect(page.locator('[data-a=boatname]')).toBeVisible({timeout:15000});
-  await nameAboard(page,name);
+  await answerAboard(page,name);
   if(screenshot)await screenshot(page,info,'where-are-you-from');
   await expect(page.locator('[data-a=boathome]')).toHaveCount(1);
   await expect(page.locator('[data-a=boathome]')).toContainText('Sunspire');
@@ -326,4 +331,4 @@ async function prepareOpeningDojo(frame, lessonComplete) {
   },lessonComplete);
 }
 
-module.exports={prepareOpeningDojo,nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};
+module.exports={prepareOpeningDojo,nameAboard,skipArrival,waitForCharacterEntry,waitForSavedCharacter:waitForCharacterEntry,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};

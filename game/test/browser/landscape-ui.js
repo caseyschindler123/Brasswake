@@ -179,6 +179,7 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await page.locator('[data-a=newslot]').first().click();
   await chooseCreationAppearance(page,'New Reader',"warrior");
   await page.locator('[data-a=begin]').click();
+  await require('./intro-helper').waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   const stage = await page.locator('#stage').boundingBox();
   expect(stage.x).toBeGreaterThanOrEqual(compact.x);
@@ -330,6 +331,7 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await page.locator('[data-a=newslot]').first().click();
   await chooseCreationAppearance(page,'Landscape Reader',"mage");
   await page.locator('[data-a=begin]').click();
+  await require('./intro-helper').waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   await heroVisible(page);
   await page.locator('[data-a=boatskiprescue]').click();

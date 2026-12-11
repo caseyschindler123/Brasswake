@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
-const {fullArrival}=require('./intro-helper');
+const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
 const {speech,clickWorld,readFirstSql}=require('./first-day-helper');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
@@ -338,6 +338,7 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   await page.setViewportSize({width:390,height:720});
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().tap();await chooseCreationAppearance(page,'Menu Traveller',"warrior");await page.locator('[data-a=begin]').tap();
+  await waitForCharacterEntry(page);
   const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('[data-a=boatname]');
   await expect(rescue.or(name).first()).toBeVisible();
   if(await rescue.isVisible())await rescue.tap();
@@ -350,6 +351,7 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   await page.getByRole('button',{name:'Continue playing',exact:true}).click();await expect(page.locator('#sheet')).toBeHidden();await expect(name).toHaveText('“Menu Traveller.”');
   await page.getByRole('button',{name:'Character menu',exact:true}).click();await page.locator('#sheet').getByRole('button',{name:'Return to characters',exact:true}).click();
   await expect(page.locator('#title')).toBeVisible();await page.waitForLoadState('networkidle');await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').first().click();
+  await waitForCharacterEntry(page);
   await expect(name).toHaveText('“Menu Traveller.”');expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
 });
 

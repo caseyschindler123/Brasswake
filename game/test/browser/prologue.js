@@ -2,7 +2,7 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {nameAboard,shipApproach,walkAshore,waitForSavedCharacter}=require('./intro-helper');
+const {nameAboard,shipApproach,walkAshore,waitForCharacterEntry,waitForSavedCharacter}=require('./intro-helper');
 
 for(const permanent of [false,true]){
   test(`creation · artwork ${permanent?'falls back if the detailed portrait is unavailable':'recovers after one interrupted download'}`,async({page})=>{
@@ -60,6 +60,7 @@ for(const skip of [true,false]){
     await page.locator('[data-a=newslot]').first().click();
     await chooseCreationAppearance(page,'Dock Reader','warrior');
     await page.locator('[data-a=begin]').click();
+    await waitForCharacterEntry(page);
     await page.locator('[data-a=boatskiprescue]').click();
     if(!skip){
       // Prepare the saved arrival checkpoint. The complete walk and orientation
@@ -71,6 +72,7 @@ for(const skip of [true,false]){
       await page.waitForLoadState('networkidle');
       await page.reload();
       await slot.click();
+      await waitForCharacterEntry(page);
     }
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);
     await page.evaluate(()=>{
@@ -95,6 +97,7 @@ for(const skip of [true,false]){
     await page.waitForLoadState('networkidle');
     await page.reload();
     await slot.click();
+    await waitForCharacterEntry(page);
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);
     expect(await page.evaluate(()=>Scene.inShip())).toBe(true);
     await land();
@@ -189,6 +192,7 @@ test('creation · class and name lead to appearance, and the saved character ope
   await expect.poll(fits).toBe(true);
   await screenshot(page,info,'creation-appearance-turned');
   await page.getByRole('button',{name:'Begin',exact:true}).click();
+  await waitForCharacterEntry(page);
   await page.locator('[data-a=boatskiprescue]').click();
   await expect(page.locator('#boat-name')).toHaveCount(0);
   await expect(page.locator('[data-a=boatname]')).toHaveText('“Aster.”');
@@ -393,15 +397,18 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   }
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Mara',"thief",'1');await page.locator('[data-a=begin]').click();
+  await waitForCharacterEntry(page);
   await expect(page.locator('[data-a=boatskiprescue]')).toBeVisible();
   await page.evaluate(()=>{__bw.S.name='';__bw.S.prologue.named=false;__bw.save();});
   await reloadAfterWorldWarmup();
   await page.locator('[data-a=playslot][data-i="0"]').click();
-  await page.locator('[data-a=boatskiprescue]').click();await page.locator('#boat-name').fill('Mara');await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=playslot][data-i="0"]').click();await expect(page.locator('#boat-name')).toHaveValue('Mara');await nameAboard(page,'Mara');
+  await waitForCharacterEntry(page);
+  await page.locator('[data-a=boatskiprescue]').click();await page.locator('#boat-name').fill('Mara');await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=playslot][data-i="0"]').click();await waitForCharacterEntry(page);await expect(page.locator('#boat-name')).toHaveValue('Mara');await nameAboard(page,'Mara');
   await page.locator('[data-a=boathome]').click();
   async function reopen(phase){
     await require('./intro-helper').returnToCharacters(page);await expect(page.locator('#title')).toBeVisible();
     await reloadAfterWorldWarmup();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
+    await waitForCharacterEntry(page);
     await expect(page.locator('#onboard')).toBeVisible();
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);
   }
@@ -413,6 +420,7 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   expect(await page.evaluate(()=>Scene.inShip())).toBe(false);expect(await page.evaluate(()=>__bw.S.pos===null||__bw.S.pos[0]>18)).toBe(true);
   expect(await page.evaluate(()=>__bw.S.app.build)).toBe(0);
   await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
+  await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();
   if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page,info);
