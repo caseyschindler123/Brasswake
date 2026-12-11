@@ -899,11 +899,16 @@ test('the active guide body stays tappable beside a sign after her name expires'
     Dev.teleport({region:1,x:985,y:2114});
     __bw.S.gd=4;__bw.S.tut=3;
     __bw.S.firstDay={version:1,stage:'farewell',gulls:3};
+  });
+  // Let entry finish before starting the guide's real five-second nameplate
+  // lifetime, so a slow scene fade cannot consume it before it is observed.
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await page.evaluate(()=>{
     const guide=Scene.guidePut(986,2114);
     if(!guide)throw Error('Missing Tamsin beside the directions sign');
     Scene.hallMove(guide,986,2114);
   });
-  await page.waitForFunction(()=>Scene.debug().viewSettled&&Scene.guideEnt()?.rendered);
+  await page.waitForFunction(()=>Scene.guideEnt()?.rendered);
   const plate=page.locator('#npc-nameplates').getByRole('button',{name:'Tamsin',exact:true});
   await expect(plate).toBeVisible();
   await expect(plate).toHaveCount(0,{timeout:6500});

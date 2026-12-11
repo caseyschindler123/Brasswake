@@ -2940,12 +2940,14 @@
       if (host.ghostMoved) host.ghostMoved(GHOST);
       return;
     }
+    // A named fixture control already identifies the intended target, even
+    // when nearby people's feet or painted bodies overlap its ground point.
+    if(body && !npcIdentity(body))return interactNear(body);
     // Nameplates can be offset from the body when nearby people share a tile.
     const label=labelTargets.findLast(t=>!t.plate && Math.abs(px-t.x)<=t.width/2 &&
       py>=(t.band?.top??t.y-12) && py<=(t.band?.bottom??t.y+3) && visibleTarget(t.e))?.e;
     if(label && combatEntity(label) && host.combatEnabled?.() && sight(label))return combatTarget(label);
     if(label && Number.isFinite(interactionDistance(label)))return interactNear(label);
-    if(body?.kind==='corpse' && Number.isFinite(interactionDistance(body)))return interactNear(body);
     // A person's visible torso can project onto a nearer sign's ground cell.
     // Resolve painted people before comparing fixture distances, retaining the
     // same chooser when their bodies or nearby feet overlap.
@@ -4841,7 +4843,13 @@
     const moved=(press,e)=>Math.hypot(press.x-e.clientX,press.y-e.clientY)>12;
     const shortPress=(press,e)=>!press.moved&&!moved(press,e)&&performance.now()-press.at<500;
     let pressedBody,worldPress;
-    body.addEventListener('pointerdown', e => { pressedBody={...startPress(e),target:near}; });
+    body.addEventListener('pointerdown', e => {
+      const hit=el.ownerDocument.elementFromPoint(e.clientX,e.clientY);
+      // Chromium can target a nearby button and shift its later click inside
+      // that button. Keep the original canvas touch and its coordinates.
+      pressedBody={...startPress(e),target:near,
+        adjustedCanvas:e.pointerType==='touch'&&(hit===cv||hit===ov)};
+    });
     window.addEventListener('pointermove',e=>{
       if(pressedBody?.id===e.pointerId)pressedBody.moved ||= moved(pressedBody,e);
       if(worldPress?.id===e.pointerId)worldPress.moved ||= moved(worldPress,e);
@@ -4850,7 +4858,11 @@
     body.addEventListener('click', event => {
       if(!near || (event.detail && (near!==pressedBody?.target || !shortPress(pressedBody,event))))return;
       const rect=wrap.getBoundingClientRect();
-      if(event.detail)tapAt(event.clientX-rect.left,event.clientY-rect.top,near);
+      if(event.detail){
+        const adjusted=pressedBody.adjustedCanvas;
+        tapAt((adjusted?pressedBody.x:event.clientX)-rect.left,
+          (adjusted?pressedBody.y:event.clientY)-rect.top,adjusted?null:near);
+      }
       else act();
     });
     // Keep WebKit's compatibility click from retargeting a completed world touch.

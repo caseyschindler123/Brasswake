@@ -30,6 +30,8 @@ async function install(page,slots) {
   await page.goto('/index.html?visual_test=1');
   return async()=>{
     await expect.poll(()=>backdrops.size,{timeout:45000}).toBe(3);
+    // Stop new scene artwork requests before draining requests for this reload.
+    await page.evaluate(()=>Scene.pause());
     await settle();
     backdrops.clear();
     await page.reload();

@@ -27,6 +27,12 @@ An unskipped 740×320 WebKit journey also took Reid's optional forage lesson bef
 
 The combined game passed the preceding publisher's revised Tallyport timber and moving window-resident checks in all three browser profiles. Desktop Chromium also downloaded the offline package and retained a paid legacy plot, its mixed stable and their contents across offline and online reloads.
 
+## Final verification repairs
+
+Full verification of the first candidate passed 1,027 core checks and 1,446 browser cases, with 24 registered skips and three failures. Those failures identified movement resuming before the task preview restored the joystick position, a painted guide resolving to a nearby sign, and a moving contact changing the seller selected by a walkthrough. The next candidate restored the preview before movement, resolved painted people through the contact selector, and bound walkthrough input to the intended person.
+
+The second full run found that the new person hit pass could intercept a named market control. A named dungeon entrance also opened a nearby-person chooser. The repair retains an explicit fixture target before selecting nearby people and preserves the original pixel of a canvas touch that Chromium redirects to a nearby button. The existing market, dungeon return, guide-body and overlapping-person tests cover these paths. Walkthroughs follow expiring or covered name controls through a current named control or an exposed point on the person’s visible body. A saved-character fixture pauses its scene before draining requests for reload, preserving its strict error assertions. The guide-body fixture starts the real nameplate lifetime after scene entry settles. Original failure logs, traces and local diagnostic receipts remain preserved. The consolidated source requires exact local checks and a fresh full gate before publication.
+
 ## Frame pacing verification
 
 Two opposite-order build pairs ran per profile, with the same PC, viewport, game route and locked local assets. Status below uses frame intervals after landfall became playable. The package with the top task preview has a shorter world canvas at the same viewport.
