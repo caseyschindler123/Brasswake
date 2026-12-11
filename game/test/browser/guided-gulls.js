@@ -1,6 +1,6 @@
 const {expect}=require('@playwright/test');
 const {screenshot}=require('./flow');
-const {walk}=require('./dungeon-helper');
+const {drivePath}=require('./movement');
 const {speech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
 
 const acknowledge='#say [data-a=firstdayadvance]';
@@ -24,24 +24,41 @@ async function expectGulls(page,count){
 
 async function checkReidFollows(page,stats){
   const route=await page.evaluate(()=>{
-    const {map:m,P,movementClear}=Scene.debug(),reid=Scene.find(e=>e.lessonRole==='reid');
-    const queue=[[P.x,P.y]],seen=new Set([P.y*m.w+P.x]);
+    const {map:m,P,movementClear,movementTile}=Scene.debug(),reid=Scene.find(e=>e.lessonRole==='reid');
+    const start=[P.x,P.y],from=[reid.fx,reid.fy],queue=[start];
+    const previous=new Map([[P.y*m.w+P.x,null]]);
     for(let i=0;i<queue.length;i++){
       const [x,y]=queue[i];
-      if(Math.hypot(x-P.x,y-P.y)>=5 && Math.hypot(x-reid.fx,y-reid.fy)>=5)return {to:[x,y],from:[reid.fx,reid.fy]};
+      if(Math.hypot(x-start[0],y-start[1])>=5 && Math.hypot(x-from[0],y-from[1])>=5){
+        const path=[];
+        for(let cell=y*m.w+x;previous.get(cell)!==null;cell=previous.get(cell))
+          path.push([cell%m.w,Math.floor(cell/m.w)]);
+        return {to:[x,y],from,start,path:path.reverse()};
+      }
       for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
         const X=x+dx,Y=y+dy,cell=Y*m.w+X;
-        if(Math.abs(X-P.x)>8||Math.abs(Y-P.y)>8||seen.has(cell)||m.solid[cell]||m.occ.has(cell)||m.venueRoofs?.has(cell)||!movementClear(x,y,X,Y))continue;
-        seen.add(cell);queue.push([X,Y]);
+        if(X<0||Y<0||X>=m.w||Y>=m.h||Math.abs(X-start[0])>8||Math.abs(Y-start[1])>8||
+          previous.has(cell)||m.venueRoofs?.has(cell)||movementTile(X,Y)||!movementClear(x,y,X,Y))continue;
+        previous.set(cell,y*m.w+x);queue.push([X,Y]);
       }
     }
     throw Error('No clear walking lane near Reid');
   });
-  await walk(page,route.to,stats,false);
+  // Keep the fixture route on native collision rules, including occupied cells
+  // that the player's joystick can pass.
+  await drivePath(page,route.path,false);
+  const reached=await page.evaluate(()=>{
+    const {P}=Scene.debug();
+    return {cell:Scene.pos(),feet:[P.fx,P.fy]};
+  });
+  expect(reached.cell,'Player reaches the outbound endpoint').toEqual(route.to);
+  expect(Math.max(...reached.feet.map((axis,index)=>Math.abs(axis-route.to[index]))),
+    'Player reaches the centre of the outbound endpoint').toBeLessThanOrEqual(.12);
+  stats.steps+=Math.abs(reached.cell[0]-route.start[0])+Math.abs(reached.cell[1]-route.start[1]);
   await expect.poll(()=>page.evaluate(({from,to})=>{
     const reid=Scene.find(e=>e.lessonRole==='reid');
     return Math.hypot(reid.fx-from[0],reid.fy-from[1])>1 && Math.hypot(reid.fx-to[0],reid.fy-to[1])<3;
-  },route)).toBe(true);
+  },{from:route.from,to:route.to})).toBe(true);
 }
 
 async function finishNewGuidedDay(page,info,stats,study){
