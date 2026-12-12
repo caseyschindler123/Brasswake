@@ -959,6 +959,8 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     return at;
   });
   await page.waitForFunction(()=>!Scene.debug().map.pending);
+  // Dismiss Tamsin's automatic fishing invitation before tapping the overlap.
+  await page.locator('#say:not([hidden]) [aria-label="Close conversation"]').click();
   await expect(page.locator('#world-contact')).toBeVisible();
   const click=await page.evaluate(([x,y])=>{
     const {cam,zoom}=Scene.debug();
