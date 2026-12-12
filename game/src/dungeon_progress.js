@@ -1,6 +1,7 @@
 /* Persistent dungeon rules; deliberately independent of drawing and DOM. */
 const DungeonProgress = (() => {
   const VERSION = 1, RESPAWN = 300000, IMPORTANT_RESPAWN = 900000;
+  const CACHE_RESTOCK=30*60*1000, CACHE_RETRY=20*1000;
   const SEEN_PREFIX = 'b1:', SEEN_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   // Imported saves cannot allocate a discovery map larger than 512 × 512 cells.
   const MAX_SEEN_CELLS = 512 * 512;
@@ -56,6 +57,8 @@ const DungeonProgress = (() => {
           progress.seen[floor] = packSeen(unpackSeen(saved, size));
         }
       }
+      for(const [id,cache] of Object.entries(progress.caches||{}))
+        if(!(cache?.restock>now||cache?.retry>now))delete progress.caches[id];
       if (progress.bodies && typeof progress.bodies === 'object') {
         for (const [id, body] of Object.entries(progress.bodies)) {
           if (!body || !Number.isFinite(body.until) || body.until <= now) delete progress.bodies[id];
@@ -86,6 +89,19 @@ const DungeonProgress = (() => {
   function missing(p, floors) { return Array.from({ length: floors - 1 }, (_, i) => i).filter(i => !p.seals[i]); }
   function canVault(p, floors) { return !!p.deepBoss && missing(p, floors).length === 0; }
   function claim(p, id) { if (p.claimed[id]) return false; p.claimed[id] = true; return true; }
+  // Repeatable caches use absolute deadlines independent of daily story rewards.
+  function cacheStatus(p,id,now){
+    const cache=p.caches?.[id];
+    if(cache?.restock>now)return {phase:'restocking',until:cache.restock};
+    if(cache?.retry>now)return {phase:'retry',until:cache.retry};
+    return {phase:'ready',until:now};
+  }
+  function resolveCache(p,id,now,success){
+    if(cacheStatus(p,id,now).phase!=='ready')return false;
+    const deadline=success?{restock:now+CACHE_RESTOCK}:{retry:now+CACHE_RETRY};
+    (p.caches ||= {})[id]=deadline;
+    return true;
+  }
   // Layout revisions are independent of the account/character save envelope.
   // Stable reward/encounter keys survive; tile addresses cannot cross revisions.
   function revise(p, layouts, revision, now = Date.now()) {
@@ -133,6 +149,6 @@ const DungeonProgress = (() => {
     }
     return point.every(Number.isInteger)&&!blocked(...point);
   }
-  return { VERSION, RESPAWN, IMPORTANT_RESPAWN, packSeen, unpackSeen, compact, ensure, revise, alive, defeat, missing, canVault, claim, validPosition };
+  return { VERSION, RESPAWN, IMPORTANT_RESPAWN, packSeen, unpackSeen, compact, ensure, revise, alive, defeat, missing, canVault, claim, cacheStatus, resolveCache, CACHE_RESTOCK, CACHE_RETRY, validPosition };
 })();
 if (typeof module !== 'undefined') module.exports = DungeonProgress;

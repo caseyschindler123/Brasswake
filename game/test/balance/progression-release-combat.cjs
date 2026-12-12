@@ -62,7 +62,6 @@ function campaigns(config) {
   const LiveCombat = require('../../src/live_combat');
   const Trials = require('../../src/slice_trials');
   const Techniques = require('../../src/techniques');
-  const huntIds = new Set(Catalog.opponents().map(row => row.id));
   const gameSource = readFileSync(runtimeFile('game'), 'utf8');
   const teacher = /Q\.practiceScore\.some\(n=>n>=(\d+)\)/.exec(gameSource);
   assert(teacher, 'Teaching score rule changed. Recheck the modeled instructor visit.');
@@ -86,22 +85,8 @@ function campaigns(config) {
     const missing = [];
     for (const [site, spec] of Object.entries(Camps.sites)) {
       if (Number(site[1]) !== r) continue;
-      const entities = [];
-      for (const [group, [species, count, , , leader]] of spec.groups.entries()) {
-        if (leader) continue;
-        const candidates = ['camp:' + site + ':' + species, 'lair:' + site + ':' + species];
-        if (site.startsWith('H')) candidates.push(species);
-        const id = candidates.find(candidate => huntIds.has(candidate));
-        if (!id) {
-          missing.push({site, species, slots: count});
-          continue;
-        }
-        for (let slot = 0; slot < count; slot++) {
-          const item = Catalog.entity(id);
-          item.id = [site, group, slot].join(':');
-          entities.push(item);
-        }
-      }
+      const {slots: entities, missing: unavailable} = Catalog.ordinaryCampSlots(site, spec);
+      missing.push(...unavailable);
       if (entities.length) pools.push({kind: 'surface', site, entities});
     }
     for (const {f} of dungeon.floors) {

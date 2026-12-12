@@ -7,7 +7,8 @@ const Geography = ((atlas) => {
     [100, 520], [610, 430], [640, 150], [330, 200]]);
   const surveyedWidth = 768, surveyedHeight = 1152;
   const towns = tuples(atlas.towns);
-  const townDeltas = tuples(towns.map((p,i)=>p&&p.map((n,j)=>n-surveyedTowns[i][j])));
+  const regionAnchors = tuples(atlas.regionAnchors || atlas.towns);
+  const townDeltas = tuples(regionAnchors.map((p,i)=>p&&p.map((n,j)=>n-surveyedTowns[i][j])));
   const fromTownSurvey = (r,x,y) => [x+townDeltas[r][0],y+townDeltas[r][1]];
   const toTownSurvey = (r,x,y) => [x-townDeltas[r][0],y-townDeltas[r][1]];
   const surveyedCell = (r,i) => {
@@ -21,6 +22,7 @@ const Geography = ((atlas) => {
   const cities = tuples(towns.map((town, r) => {
     if (!town) return null;
     const [x, y] = town;
+    if(r===4&&atlas.lakefront)return atlas.lakefront.bounds.slice();
     return r === 8 ? [x - 80, y - 65, x + 80, y + 65] : [x - 26, y - 21, x + 26, y + 14];
   }));
   const city = r => cities[r] || null;
@@ -149,7 +151,7 @@ const Geography = ((atlas) => {
     if (!inBounds(x, y)) return 0;
     const mass = landmass(x, y);
     if (mass === 2 || mass === 5) return mass;
-    return nearestMainland(towns,x,y);
+    return nearestMainland(regionAnchors,x,y);
   }
   function nearestMainland(anchors,x,y){
     let best=Infinity,result=0;
@@ -167,11 +169,11 @@ const Geography = ((atlas) => {
     mask ||= compile(outlines,width,height);
     const offset=y*width;
     for(const [order,r] of mainland.entries()){
-      const [x,ty]=towns[r],base=x*x+(y-ty)**2;
+      const [x,ty]=regionAnchors[r],base=x*x+(y-ty)**2;
       let left=0,right=width-1;
       for(const [other,s] of mainland.entries()){
         if(r===s)continue;
-        const [u,sy]=towns[s],step=2*(u-x);
+        const [u,sy]=regionAnchors[s],step=2*(u-x);
         const limit=u*u+(y-sy)**2-base-Number(other<order);
         if(step>0)right=Math.min(right,Math.floor(limit/step));
         else if(step<0)left=Math.max(left,Math.ceil(limit/step));
@@ -385,7 +387,7 @@ const Geography = ((atlas) => {
     const water=freshwater||compileFreshwater();
     return lakeIslands[water.island[Math.floor(y)*width+Math.floor(x)]-1]||null;
   }
-  return { size, towns, surveyedTowns, surveyedLandmass, surveyedRegion, surveyedWater, fromTownSurvey, toTownSurvey, surveyedCell, city, inTown, roadLinks, ferries, landmass, land, region, terrainRow,
+  return { size, towns, regionAnchors, surveyedTowns, surveyedLandmass, surveyedRegion, surveyedWater, fromTownSurvey, toTownSurvey, surveyedCell, city, inTown, roadLinks, ferries, landmass, land, region, terrainRow,
     freshwaterBodies, inlandWater, freshwaterAt, forEachFreshwater, riverBars, lakeIslands, lakeIslandAt, lakeLaunch };
 })(typeof module==='undefined'?WorldAtlas:require('./world_atlas'));
 

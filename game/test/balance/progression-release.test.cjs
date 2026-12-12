@@ -15,7 +15,9 @@ test('the seeded native campaign observes all gates and the first useful techniq
   });
   const [run] = result.runs;
   assert.equal(result.fieldManifest.length, 8);
-  assert(result.fieldManifest[5].sites.some(([name, slots]) => name === 'H6' && slots === 5));
+  assert.deepEqual(result.fieldManifest[5].sites.filter(([name]) => /^[HL]/.test(name)), [['L6a', 30], ['L6b', 26]]);
+  assert(result.fieldManifest.every(region => region.unavailableCatalogSlots.length === 0));
+  assert(result.fieldManifest.every(region => region.sites.every(([name]) => !/^H[2-8]$/.test(name))));
   assert.equal(run.regions.length, 8);
   for (const row of run.regions) {
     assert(row.win, row.name);

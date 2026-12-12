@@ -1,0 +1,93 @@
+/* Northern presentation uses the surveyed borders without owning any terrain. */
+const NorthernBiomes = (() => {
+  const landscape=typeof Landscape==='undefined'?require('./landscape'):Landscape;
+  const regions=[8,7,6], period=4;
+  const pine=[64,79,49], shaleTones=[[88,98,123],[66,75,100],[111,116,137]],
+    frostTones=[[219,232,239],[165,180,185],[171,185,197]];
+  const clamp=n=>Math.max(0,Math.min(1,n));
+  const smooth=n=>{const u=clamp(n);return u*u*(3-2*u);};
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const northern=r=>r>=6&&r<=8;
+
+  function create(w,h,anchors) {
+    const cols=Math.ceil(w/period)+1, rows=Math.ceil(h/period)+1;
+    const cache=new Uint32Array(cols*rows);
+    const boundaries=regions.map(r=>regions.filter(s=>s!==r).map(s=>{
+      const [x,y]=anchors[r], [u,v]=anchors[s], length=Math.hypot(u-x,v-y);
+      return [(x+u)/2,(y+v)/2,(u-x)/length,(v-y)/length];
+    }));
+    const field=landscape.field;
+    function grid(cx,cy) {
+      const i=cy*cols+cx;
+      if(cache[i])return cache[i]-1;
+      const x=cx*period, y=cy*period;
+      const wx=x+15*(field(x/29,y/29,774)-.5), wy=y+15*(field(x/31,y/31,775)-.5);
+      const half=15+10*field(x/43,y/43,776);
+      const support=boundaries.map(sides=>smooth(.5+Math.min(...sides.map(([u,v,dx,dy])=>
+        (u-wx)*dx+(v-wy)*dy))/(2*half)));
+      const total=support[0]+support[1]+support[2];
+      const frost=support[1]/total, kell=support[2]/total, alder=support[0]/total;
+      // Needles cluster near the northern approaches and thin around the south
+      // side of Aldermoot. The grove remains tied to the same registered trunks.
+      const north=smooth((anchors[8][1]+66-y)/220);
+      const copse=smooth((field(x/10,y/10,778)-.25)/.54);
+      const outskirts=smooth((anchors[8][1]+180-y)/130);
+      const evergreen=alder*copse*outskirts*(.22+.78*north);
+      const drift=smooth((frost-.13)/.70+(field(x/3.6,y/3.6,779)-.5)*.36);
+      const packed=Math.round(frost*255)|(Math.round(kell*255)<<8)|
+        (Math.round(evergreen*255)<<16)|(Math.round(drift*255)<<24);
+      cache[i]=(packed+1)>>>0;
+      return packed>>>0;
+    }
+    function at(x,y,out={}) {
+      const gx=Math.max(0,Math.min(w-1,x))/period, gy=Math.max(0,Math.min(h-1,y))/period;
+      const cx=Math.floor(gx),cy=Math.floor(gy), fx=gx-cx,fy=gy-cy;
+      const a=grid(cx,cy),b=grid(cx+1,cy),c=grid(cx,cy+1),d=grid(cx+1,cy+1);
+      const read=shift=>mix(mix(a>>>shift&255,b>>>shift&255,fx),mix(c>>>shift&255,d>>>shift&255,fx),fy)/255;
+      out.highwatch=read(0);out.kell=read(8);
+      out.aldermoot=Math.max(0,1-out.highwatch-out.kell);
+      out.evergreen=read(16);out.snow=read(24);
+      return out;
+    }
+    return {at,cacheBytes:cache.byteLength};
+  }
+
+  function natural(m,i) {
+    const t=m.t[i];
+    if(!northern(m.reg[i]))return false;
+    if(t<2||t===9)return true;
+    if(t!==5||m.surface?.[i])return false;
+    const w=m.w, x=i%w;
+    if(x<2||x>=w-2)return false;
+    return ![i-2,i-1,i+1,i+2,i-w,i+w,i-2*w,i+2*w].some(j=>m.t[j]===4||m.t[j]===6);
+  }
+
+  function foliage(x,y,reg,biome,climate) {
+    const {highwatch,kell,evergreen}=climate;
+    const shade=landscape.hash(x,y,783), species=landscape.hash(x,y,784);
+    const pine=highwatch+evergreen*.86;
+    if(shade<pine) return {region:7, snowless:species>smooth((highwatch-.14)/.67)};
+    if(shade<pine+kell) {
+      // Birch establishes before the large fungal canopy.
+      const mushroom=species<.57*smooth((kell-.28)/.58);
+      return {region:6,species:mushroom?0:1};
+    }
+    return {region:reg===7||reg===6?8:landscape.family(reg,biome)};
+  }
+
+  function weather({highwatch,kell,aldermoot}) {
+    return {snow:highwatch,mote:kell+aldermoot*.32,ambient:.20*kell+.02*aldermoot};
+  }
+
+  function tone(out,base,climate,wooded,stone) {
+    const {evergreen,kell,snow}=climate;
+    const kind=stone?2:wooded?1:0, shale=shaleTones[kind], ice=frostTones[kind];
+    for(let channel=0;channel<3;channel++){
+      const warm=mix(base[channel],pine[channel],evergreen*(wooded?.78:.56));
+      out[channel]=mix(mix(warm,shale[channel],kell),ice[channel],snow);
+    }
+    return out;
+  }
+  return {create,northern,natural,foliage,weather,tone};
+})();
+if(typeof module!=='undefined')module.exports=NorthernBiomes;

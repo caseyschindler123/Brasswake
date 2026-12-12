@@ -233,7 +233,7 @@ function runBattle(config) {
     if(pull){
       const tile=target.y*map.w+target.x;
       if(map.occ.get(tile)===target)map.occ.delete(tile);
-      falls.push({id:target.id,activeSeconds:round(activeSeconds),sqlSeconds});
+      falls.push({id:target.id,activeSeconds:round(activeSeconds),sqlSeconds,loot:dropped,at:[target.x,target.y]});
       record('kill',{foeId:target.id});
     }
     defeated=!pull||!chasing().length;
@@ -277,7 +277,7 @@ function runBattle(config) {
   const creditCombat=!!config.world&&s.progression?.era===1;
   const farmTime=()=>Math.round(((config.foregroundStartSeconds??config.elapsedStartSeconds??0)+activeSeconds)*1000);
   const io={entity:e,elapsed,world,farmTime,isMain:config.isMain,result:null,drop:o=>{dropped=o;},
-    dungeon:{current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
+    dungeon:{interrupt(){},current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
       victory:dungeon?(target=>DungeonProgress.defeat(dungeon(),target,1+Math.round(elapsed()*1000))):yes},
     scene:{FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
       inHall:()=>ranked?e.r:null,ents:entities,theftFacts:()=>arena.facts(e),combatEngage:arena.engage},

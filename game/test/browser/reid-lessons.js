@@ -205,6 +205,14 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await screenshot(page,info,'haverly-gate');
   await contact('farmplant',{farmKey:'1:reid-oats'},true);
   await expect(f.locator('#enc #sql')).toBeVisible();
+  const instructions=f.locator('#enc .query-instructions');
+  const promptToggle=instructions.locator(':scope > summary');
+  await expect(instructions).toHaveAttribute('open','');
+  const togglePrompt=()=>info.project.use.hasTouch?promptToggle.tap():promptToggle.click();
+  await togglePrompt();
+  await expect(instructions).not.toHaveAttribute('open','');
+  await togglePrompt();
+  await expect(instructions.locator('.needs')).toBeVisible();
   await submit();
   await expect(f.locator('#enc')).toContainText('seed');
   expect(await f.evaluate(()=>FieldJournal.baseline(__bw.S).sources['seen:farm:1:reid-oats'])).toBeGreaterThan(0);
@@ -229,7 +237,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
       skills:structuredClone(__bw.S.sk),progression:structuredClone(__bw.S.progression),nurseryXP:__bw.S.nurseryXP};
   });
   const beforeWater=await nurseryEconomy();
-  await contact('farmnursery',{r:1});
+  await dismiss();
+  await expect.poll(()=>f.evaluate(()=>{
+    const reid=Scene.debug().world.reidLessonActor;
+    return [reid.x,reid.y];
+  })).toEqual(await f.evaluate(()=>TallyportPlan.nursery.stand));
+  await contact('farmnursery',{r:1},true);
   await expect(f.locator('#sheet')).toContainText('as unpaid practice');
   await f.getByRole('button',{name:'Water row 1'}).click();
   await expect(f.locator('#enc')).toBeHidden();
@@ -559,6 +572,18 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   expect(patch).toBeTruthy();
   expect(await page.evaluate(()=>__bw.HOST.guide())).toBeTruthy();
 
+  if(info.project.use.hasTouch)await hud.tap();
+  else{await hud.focus();await hud.press('Enter');}
+  const trackedRow=page.locator('#view [data-task-id="lesson.oats"]');
+  await expect(trackedRow).toBeVisible();
+  await expect(trackedRow).toBeFocused();
+  await trackedRow.getByRole('button',{name:'Untrack'}).click();
+  await expect(trackedRow.getByRole('button',{name:'Track',exact:true})).toBeVisible();
+  await page.locator('#view .pclose').click();
+  await expect(hud).toBeHidden();
+  expect(await page.evaluate(()=>({id:__bw.S.trackedTask,route:__bw.HOST.guide(),lesson:ReidLessons.state(__bw.S).active})))
+    .toEqual({id:false,route:null,lesson:'oats'});
+
   await visit(page,'reidactor',stats);
   const pause=page.getByRole('button',{name:'Pause this lesson'});
   const more=page.getByRole('button',{name:'More replies'});
@@ -585,7 +610,51 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await expect(page.locator('#enc #sql')).toBeVisible();
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
-  await query(page,sql);
+  if(info.project.use.hasTouch){
+    const originalViewport=page.viewportSize(), field=page.locator('#enc');
+    const editor=field.locator('#sql'), details=field.locator('.query-instructions');
+    const run=field.getByRole('button',{name:'Run',exact:true});
+    await page.setViewportSize({width:844,height:390});
+    await field.locator('[data-fn=sys]').tap();
+    await editor.fill(sql);
+    await editor.evaluate(el=>el.setSelectionRange(8,13));
+    await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:138});
+      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:17});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    try {
+      await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+      await expect(details).toHaveAttribute('open','');
+      const controls=[details.locator(':scope > summary'),field.locator('.q-head .q-x'),editor,
+        ...['Commands','Tables','Help'].map(name=>field.getByRole('button',{name,exact:true})),run];
+      const visibleHeight=locator=>locator.evaluate(el=>{
+        const r=el.getBoundingClientRect(),v=visualViewport;
+        let top=Math.max(r.top,v.offsetTop), bottom=Math.min(r.bottom,v.offsetTop+v.height);
+        for(let parent=el.parentElement;parent;parent=parent.parentElement){
+          if(getComputedStyle(parent).overflowY==='visible')continue;
+          const clip=parent.getBoundingClientRect();
+          top=Math.max(top,clip.top);bottom=Math.min(bottom,clip.bottom);
+        }
+        return Math.max(0,Math.round(bottom-top));
+      });
+      const heights=await Promise.all(controls.map(visibleHeight));
+      expect(Math.min(...heights),'Instructions, Leave, editor, Commands, Tables, Help and Run: '+heights).toBeGreaterThanOrEqual(24);
+      expect(await details.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
+      await expect(details.locator('.needs')).toContainText('rows in any order');
+      await expect(editor).toBeFocused();
+      expect(await editor.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd])).toEqual([sql,8,13]);
+      await screenshot(page,info,'native-oats-query-844x390');
+      await run.tap();
+    } finally {
+      await page.evaluate(()=>{
+        delete visualViewport.height;
+        delete visualViewport.offsetTop;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await page.setViewportSize(originalViewport);
+    }
+  }else await query(page,sql);
   await expect(page.locator('#enc')).toContainText('seed');
   const harvested=await page.evaluate(()=>({gd:__bw.S.gd,stage:__bw.S.firstDay.stage,
     gulls:__bw.S.firstDay.gulls,kills:__bw.S.stats.kills,oats:ReidLessons.state(__bw.S).gathered}));

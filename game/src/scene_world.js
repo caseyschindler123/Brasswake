@@ -231,6 +231,8 @@
 
   function landmarkStepClear(m,x,y,nx,ny,sealed=false){
     if(!sealed&&!regionalGradeClear(m,x,y,nx,ny))return false;
+    if(Math.max(Math.abs(nx-x),Math.abs(ny-y))>2&&
+      !surfaceEntranceClear(m,x,y,nx,ny,Movement.radius))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){
@@ -238,7 +240,7 @@
       const shape=upper?upper.measuredCollision||upper.regionalOutline||upper.foundation:
         b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&(b.harbourCargoCollision||b.surfaceCollision));
       if(!shape)continue;
-      if(b.harbourCargoCollision&&LandmarkFootprints.footInside(shape,nx-b.x,ny-b.y))return false;
+      if((b.harbourCargoCollision||b.surfaceEntranceCollision)&&LandmarkFootprints.footInside(shape,nx-b.x,ny-b.y))return false;
       if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
     return true;
@@ -581,10 +583,15 @@
     for(let r=1;r<RegionalTownPlans.architects.length;r++)
       for(const [x,y] of RegionalTownPlans.architects[r][6])
         futureApproaches.add(index(...Geography.fromTownSurvey(r,x,y)));
+    for(const [x,y,w,h] of [...Object.values(lakefront.protectedLots),...Object.values(lakefront.parcels).map(p=>[...p.at,...p.span])])
+      for(let yy=y;yy<=y+h;yy++)for(let xx=x;xx<x+w;xx++)futureApproaches.add(index(xx,yy));
     const parcel=(x,y)=>m.venueRoofs?.has(index(x,y))||m.doorApproaches?.has(index(x,y))||futureApproaches.has(index(x,y));
     const plans=WorldAtlas.townBridges.map(([name,x0,y0,x1,y1])=>
       [name,Math.round((x0+x1)/2),y0,true,y1-y0+1]);
     plans.push(...WorldAtlas.countryBridges.map(plan=>[...plan,2]));
+    for(const [name,[x,y],[nx,ny]] of [...lakefront.crossings,...WorldAtlas.splitWeirCrossings]){
+      plans.push([name,Math.round((x+nx)/2),Math.round((y+ny)/2),y===ny,2]);
+    }
     m.raisedBridges=[];
     for(const [name,x,y,across,width] of plans){
       const point=(along,side=0)=>across?[x+along,y+side]:[x+side,y+along];
@@ -713,6 +720,19 @@
         lockLand(tx,ty,5,part.substrate==="rock"?5:0);
       }
     }
+    // Working piers end on the margin of the basin, outside the bridge and
+    // river channel. Hull routing treats the deck perimeter as shore.
+    for(const [name,start,y,end] of lakefront.piers){
+      const dir=Math.sign(end-start);
+      if(isFlooded(start,y)||!isFlooded(end,y))throw Error('Unusable waterfront span for '+name);
+      for(let x=start;x!==end+dir;x+=dir){
+        const i=y*m.w+x;
+        if(m.bridgeWater.has(i)||m.solid[i]&&m.occ.has(i))throw Error('Obstructed waterfront span for '+name);
+        worldStamp(m,x,y,x,y,4,6,2);
+        flooded.delete(i);landworks.add(i);
+      }
+      landmarks.push({id:'pier:'+name.toLowerCase().replaceAll(' ','-'),kind:'waterside',name,x:end,y,r:4});
+    }
     const launch=Geography.lakeLaunch;
     for(let x=launch.x-6;x<=launch.x+6;x++)for(let y=launch.y;y<=launch.y+3;y++){
       const i=y*m.w+x;
@@ -756,6 +776,11 @@
     m.seen=worldReach(m);
     fitBridgeCaches(m);
     for(const t of m.terr){
+      const published=t.starterGulls&&WorldAtlas.huntDestinations.get('hunt:1:b102')?.center;
+      if(published&&chartDry(m,...published)){
+        [t.x,t.y]=published;
+        continue;
+      }
       if(!isFlooded(t.x,t.y))continue;
       const [x,y]=shorelineRing(m,[t.x,t.y],(x,y)=>{
         const i=y*m.w+x;
@@ -813,6 +838,16 @@
     }
     m.districts = [];
     for (let r = 1; r <= 8; r++) {
+      if(r===4){
+        // Grade the occupied envelopes individually. The fields, old crossing,
+        // water approaches and private homestead retain their own terrain.
+        for(const {at:[x,y],span:[w,h]} of Object.values(lakefront.parcels))
+          for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){
+            if(Geography.inlandWater(xx,yy))throw Error('Wet foundation at '+xx+','+yy);
+            worldStamp(m,xx,yy,xx,yy,r,0);
+          }
+        continue;
+      }
       const a = Geography.city(r);
       worldStamp(m, ...a.slice(0, 2), ...a.slice(2), r, r === 8 ? 3 : 0, r === 8 ? 3 : 0);
     }
@@ -824,6 +859,7 @@
     for(const y of [931,950,972])survey(1,238,y,294,y+2,6,2);
     survey(1,278,931,294,941,6,2);
     survey(1,299,929,320,932,2);
+    m.districts.push(...lakefront.districts.map(([name,box])=>({name,r:4,box})));
     m.spots.dock=Geography.fromTownSurvey(1,288,931);
     m.spots.pierfish=Geography.fromTownSurvey(1,236,932);
     m.districts.push({name:"Tallyport Harbour",r:1,box:[...Geography.fromTownSurvey(1,238,908),...Geography.fromTownSurvey(1,302,985)]});
@@ -880,6 +916,33 @@
     for(let i=0;i<tail;i++)prev[queue[i]]=0;
     return true;
   }
+  function worldLakefrontWalks(m,rect,put,lamp) {
+    const [left,top,right,bottom]=lakefront.bounds;
+    const dry=(x,y)=>{
+      const i=y*m.w+x;
+      return Geography.land(x,y)&&!Geography.inlandWater(x,y)&&!m.roadParcels.has(i)&&!m.occ.has(i)
+        &&(!m.solid[i]||m.o[i])&&m.surface[i]!==2;
+    };
+    const walk=Navigation.create(right-left+1,bottom-top+1,(x,y)=>dry(left+x,top+y));
+    const local=([x,y])=>[x-left,y-top];
+    for(const lane of lakefront.shoreWalks)for(let step=1;step<lane.length;step++){
+      const route=walk.route(local(lane[step-1]),local(lane[step]));
+      if(!route)throw Error('No dry waterfront walk at '+lane[step].join(','));
+      for(const [x,y] of route.path){
+        const xx=left+x,yy=top+y;
+        rect(xx,yy,xx,yy,3,0);
+        m.townPublic[yy*m.w+xx]=4;
+      }
+    }
+    for(const [x,y,kind] of lakefront.pierWorks){
+      if(!dry(x,y)||m.townPublic[y*m.w+x])continue;
+      rect(x,y,x,y,5,0);
+      put(x,y,kind,4);
+    }
+    for(const [x,y] of [[1093,1603],[1111,1614],[1144,1612],[1153,1607]])
+      if(dry(x,y)&&!m.townPublic[y*m.w+x])lamp(x,y,4);
+  }
+
   function worldReach(m) {
     return reach(m, [1, 2, 5].map(townArrival));
   }

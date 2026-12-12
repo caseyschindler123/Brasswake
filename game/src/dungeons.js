@@ -147,6 +147,7 @@ const Dungeons = (() => {
     ["chime-bat","Chime Bat","a29","skirmisher",0.58,4],
     ["echo-hunter","Echo Hunter","b601","skirmisher",0.95,8],
     ["prism-weaver","Prism Weaver","d62","caster",1,8,115],
+    ["deep-seam-shade","Deep Seam Shade","b603","caster",.93,8,115],
     ["geode-wyrm","Geode Wyrm","k4","brute",1.4,8],
     ["snow-rat","Snow Rat","b101","skirmisher",0.32,1],
     ["shelf-stalker","Shelf Stalker","l22","skirmisher",0.9,7],
@@ -418,7 +419,7 @@ const Dungeons = (() => {
         const plan=Expeditions.plan(r,f);
         const [oldW,oldH]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
         const {w,h}=Diagonal.measure(r,f);
-        return {...level,r,f,w,h,oldW,oldH,revision:Diagonal.revision};
+        return {...level,id:Diagonal.floorId(r,f),r,f,w,h,oldW,oldH,revision:Diagonal.revisionFor(r)};
       })};
   });
   const docket = {
@@ -604,11 +605,16 @@ const Dungeons = (() => {
     if(!compiled.has(key)){
       const old=previousBuild(r,f);
       if(!old)return undefined;
-      compiled.set(key,Diagonal.rehouse(old));
+      const layout=Diagonal.rehouse(old);
+      for(const e of layout.entities){
+        const creature=species[e.species];
+        if(creature&&e.kind==='dmon')Object.assign(e,{name:creature.name,tpl:creature.tpl,role:creature.role});
+      }
+      compiled.set(key,layout);
     }
     return compiled.get(key);
   }
-  return { get, floor, build, roomAt, REVISION:Diagonal.revision, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+  return { get, floor, build, roomAt, REVISION:Diagonal.revision, districtFinds:Diagonal.districtFinds, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
     ...(typeof module!=='undefined'?{legacyBuild:buildLegacy,previousBuild}:{}) };
 })();
 

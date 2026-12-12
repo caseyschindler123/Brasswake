@@ -11,7 +11,8 @@ const { registrationEquivalent } = require('./scope-policy');
 const { LIVE_SUITES, liveSuites, suitesFromLiveEnvironment } = require('./live-suites');
 const { FILE: SESSION_FILE, loadSession, webkitGrep } = require('./release-session');
 const { encodeSelection, decodeSelection, PREFIX, MAX_ENCODED_BYTES, MAX_DECODED_BYTES } = require('./selection-transport');
-const { timedPartition } = require('./browser-shard');
+const { schedulingReceipts, timedPartition } = require('./browser-shard');
+const { executionReceipt, verifyBrowserCoverage } = require('./browser-execution');
 
 const modified = files => files.map(file=>'M\0'+file+'\0').join('');
 
@@ -623,7 +624,7 @@ function listSuites(suites,{live=false,session,project,shard,workers,workflowSha
     cwd:path.resolve(__dirname,'..'),encoding:'utf8',env,maxBuffer:16*1024*1024});
   assert.equal(result.status,0,result.stderr);const report=JSON.parse(result.stdout);assert.deepEqual(report.errors,[]);
   if(workers)assert.equal(report.config.workers,Number(workers),'discovery must use the workflow worker limit');
-  const cases=[];function visit(s){for(const spec of s.specs||[])for(const t of spec.tests)cases.push({title:spec.title,file:spec.file,project:t.projectName});for(const child of s.suites||[])visit(child);}visit(report);return cases;
+  const cases=[];function visit(s){for(const spec of s.specs||[])for(const t of spec.tests)cases.push({id:spec.id,title:spec.title,file:spec.file,project:t.projectName});for(const child of s.suites||[])visit(child);}visit(report);return cases;
 }
 test('session real discovery keeps each exact WebKit critical case and complete selected Chromium suites',()=>{
   const session=loadSession();
@@ -650,7 +651,15 @@ test('actual discovery retains full long flows and all projects; smoke stays bou
   assert.deepEqual([...new Set(full.map(t=>t.project))].sort(),['desktop-chromium','phone-chromium','phone-webkit']);
   assert.equal(smoke.length,9);assert.ok(smoke.some(t=>t.title.includes('export, import')));
   assert.ok(full.some(t=>t.title.includes('guided day without skipping')));
-  for(const name of MODULES)assert.ok(full.some(t=>t.file.replace(/\\/g,'/').endsWith(name+'.js')),name+' is registered');
+  for(const name of MODULES.filter(name=>name!=='world-expansion'))
+    assert.ok(full.some(t=>t.file.replace(/\\/g,'/').endsWith(name+'.js')),name+' is registered');
+  const { contracts } = require('./world-expansion-preflight');
+  const { PROFILES } = require('./scope-policy');
+  for(const { file, title } of contracts){
+    const collected=full.filter(test=>test.file.replace(/\\/g,'/').endsWith(file.split('/').at(-1))&&test.title===title);
+    const exists=fs.existsSync(path.resolve(__dirname,'../..',file));
+    assert.deepEqual(collected.map(test=>test.project).sort(),exists?PROFILES.slice().sort():[],title);
+  }
   assert.ok(music.length>smoke.length);assert.ok(music.every(t=>smoke.some(s=>s.title===t.title)||t.file.replace(/\\/g,'/').endsWith('music.js')));
   assert.ok(full.length>music.length);assert.ok(full.every(t=>full.filter(c=>c.project===t.project).length===full.length/3));
 });
@@ -665,11 +674,16 @@ test('actual required shard discovery is disjoint and exactly preserves the full
   const browser=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8')).jobs.browser;
   const {matrix}=browser.strategy,workers=browser.env.BW_UI_WORKERS;
   const shards=fullWorkflowShards(matrix);
-  const full=listSuites(ALL_SUITES,{workers}),key=c=>JSON.stringify([c.project,c.file,c.title]);
+  const full=matrix.project.flatMap(project=>listSuites(ALL_SUITES,{workers,project}));
+  const key=c=>JSON.stringify([c.project,c.id]);
   const expected=full.map(key).sort();assert.equal(new Set(expected).size,expected.length);
   const combined=[];
   for(const project of matrix.project){
     const discovered=shards.map(shard=>listSuites(ALL_SUITES,{project,shard:shard+'/'+shards.length,workers,workflowShard:true}));
+    const planned=timedPartition(full.filter(test=>test.project===project),project,shards.length);
+    assert.ok(planned,project+' can seed every timed manifest');
+    assert.deepEqual(discovered.map(cases=>cases.map(key).sort()),
+      planned.map(shard=>shard.cases.map(key).sort()),project+' CLI should use the timed manifests');
     const sets=discovered.map(cases=>new Set(cases.map(key)));
     assert.ok(sets.every(set=>set.size>0));
     for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++)
@@ -684,17 +698,74 @@ test('actual required shard discovery is disjoint and exactly preserves the full
   t.diagnostic('All required shards preserve '+expected.length+' full cases, including all profession journeys.');
 });
 
-test('timed partition is deterministic and leaves the whole profile to native sharding for missing timing data',()=>{
+test('timed partition preserves measured data and spreads long cases when timings are missing',()=>{
   const project='phone-webkit';
   const files=['journeys.js','worlds.js','ui.spec.js'];
   const cases=Array.from({length:12},(_,i)=>({id:String(i).padStart(2,'0'),file:files[i%files.length]}));
-  const known=timedPartition(cases,project,4);
-  assert.deepEqual(known,timedPartition(cases.toReversed(),project,4));
-  assert.deepEqual(known.flatMap(shard=>shard.cases.map(test=>test.id)).sort(),cases.map(test=>test.id));
-  assert.ok(known.every(shard=>shard.cases.filter(test=>test.file==='journeys.js').length===1));
-  assert.ok(known.every(shard=>shard.cases.some(test=>test.file==='ui.spec.js')));
-  assert.equal(timedPartition([...cases,{id:'new',file:'new-test.js'}],project,4),undefined);
-  assert.equal(timedPartition(cases,'a-new-browser',4),undefined);
+  cases.push({id:'new-known',file:'worlds.js'}, {id:'new-suite',file:'new.js',suite:'new'},
+    {id:'new-profile',file:'other.js'});
+  const caseSource={run:'1',attempt:'2',source:'a'.repeat(40)};
+  const history={profiles:[project],sourceRuns:[3],caseSource,
+    medianSecondsByFile:{'ui.spec.js':[20],'journeys.js':[480],'worlds.js':[30],'bad.js':[Infinity]},
+    observationsByProfile:{[project]:{'00':475000,'01':0,'04':-1,'07':Infinity,'10':'80000',deleted:1000000}},
+    suiteSecondsByProfile:{[project]:{new:90}}};
+  const partition=timedPartition(cases,project,4,history);
+  assert.deepEqual(partition,timedPartition(cases.toReversed(),project,4,history));
+  assert.deepEqual(schedulingReceipts(partition,project,history),
+    schedulingReceipts(timedPartition(cases.toReversed(),project,4,history),project,history));
+  const assigned=partition.flatMap(shard=>shard.cases).sort((a,b)=>a.id.localeCompare(b.id));
+  assert.deepEqual(assigned.map(test=>test.id),cases.map(test=>test.id).sort());
+  assert.ok(partition.every(shard=>shard.cases.filter(test=>test.file==='journeys.js').length===1));
+  assert.ok(partition.every(shard=>shard.cases.some(test=>test.file==='ui.spec.js')));
+  const byId=Object.fromEntries(assigned.map(weight=>[weight.id,[weight.kind,weight.seconds]]));
+  assert.deepEqual(byId['00'],['case',475]);
+  for(const id of ['01','04','07','10','new-known'])assert.deepEqual(byId[id],['file',30]);
+  assert.deepEqual(byId['new-suite'],['suite',90]);
+  assert.deepEqual(byId['new-profile'],['profile',30]);
+  assert.ok(timedPartition(cases,'phone-chromium',4,history).every(shard=>
+    shard.cases.every(weight=>weight.kind==='default' && weight.seconds===60)));
+  assert.throws(()=>timedPartition(cases,'a-new-browser',4,history),/Unsupported timing profile/);
+  assert.throws(()=>timedPartition(cases,project,4,null),/history must be an object/);
+  assert.throws(()=>timedPartition([...cases,cases[0]],project,4,history),/Invalid scheduling inventory/);
+  assert.equal(timedPartition(cases.filter(test=>test.file!=='ui.spec.js'),project,4,history),undefined);
+});
+
+test('execution receipts distinguish scheduling estimates, observed passes, skips and missing results',()=>{
+  const project='phone-webkit';
+  const id=index=>index.toString(16).padStart(20,'0')+'-'+'a'.repeat(20);
+  const cases=Array.from({length:12},(_,index)=>({id:id(index),file:index<4?'ui.spec.js':'new.js'}));
+  const timing={run:'120',attempt:'2',source:'a'.repeat(40)};
+  const history={profiles:[project],caseSource:timing,observationsByProfile:{[project]:{[id(0)]:2000}}};
+  const partition=timedPartition(cases,project,4,history);
+  const schedules=schedulingReceipts(partition,project,history);
+  const matrix=partition.map((shard,index)=>({key:String(index),project,shard:(index+1)+'/4'}));
+  const evidence=Object.fromEntries(matrix.map((job,index)=>{
+    const expected=partition[index].cases.map(test=>test.id);
+    const identity={...job,expected,schedule:schedules[index],timing,
+      ...(index===0?{inventory:cases.map(test=>test.id)}:{})};
+    const start={type:'begin',ids:expected,projects:[project],retries:0};
+    const end={type:'end',status:'passed'};
+    const result=(testId,status,durationMs)=>({type:'test',id:testId,status,retry:0,durationMs});
+    const [first,second,third]=expected;
+    const browser=executionReceipt(identity,[start,result(first,'passed',3200),
+      result(second,'passed',0),result(third,'passed',-12),end]);
+    assert.deepEqual(browser.timing.durationsMs,{[first]:3200});
+    const invalid=executionReceipt(identity,[start,result(first,'skipped',300),result(second,'failed',500),
+      {...end,status:'failed'}]);
+    assert.deepEqual(invalid.skipped,[first]);
+    assert.deepEqual(invalid.failed,[second]);
+    assert.deepEqual(invalid.missing,[third]);
+    assert.deepEqual(invalid.timing.durationsMs,{});
+    assert.equal(executionReceipt(identity,[start,result(first,'passed',300),{...end,status:'interrupted'}]).timing,undefined);
+    return [job.key,{browser,run:timing.run,attempt:timing.attempt,commit:timing.source}];
+  }));
+  verifyBrowserCoverage(matrix.toReversed(),evidence);
+  const wrong=structuredClone(evidence);
+  wrong[2].browser.schedule.timingSha256='a'.repeat(64);
+  assert.throws(()=>verifyBrowserCoverage(matrix,wrong),/scheduling snapshots disagree/);
+  wrong[2].browser.schedule=evidence[2].browser.schedule;
+  wrong[2].browser.timing.durationsMs[id(99)]=500;
+  assert.throws(()=>verifyBrowserCoverage(matrix,wrong),/timings must identify passed cases/);
 });
 
 test('workflow shards preserve every filtered case and allow empty shards',()=>{

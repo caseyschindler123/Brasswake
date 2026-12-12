@@ -277,3 +277,292 @@ const DungeonPlansHalls = {
 };
 
 if (typeof module !== 'undefined') module.exports = DungeonPlansHalls;
+
+// Mark widths and bank cuts in survey bays. Entries, flights, room markers
+// and pack centers use those bays with an optional in-bay tile offset.
+function hallsSurvey({size,step=6,purpose,map,stops,gate='vertical',ascent='south',island,roster,districts}){
+  const [w,h]=size, origin=(c,r)=>[3+c*step,3+r*step];
+  const center=([c,r,dx=0,dy=0])=>origin(c,r).map((n,i)=>n+Math.floor(step/2)+(i?dy:dx));
+  const shapes={'.':[],'~':[],'!':[],'=':[],'+':[],X:[],K:[]};
+  for(const [r,row] of map.entries())for(const [c,ink] of Array.from(row).entries()){
+    if(ink===' ')continue;
+    if(!shapes[ink])throw Error('Unknown hall survey terrain '+ink);
+    shapes[ink].push([...origin(c,r),step,step]);
+  }
+  // The winch stands in the water on its original measured square bearing.
+  if(island){const [x,y]=center(island);shapes.K.push([x-1,y-1,3,3]);}
+  const marks=Object.fromEntries(Object.entries(stops).filter(([id])=>id.length===1).map(([id,point])=>[id,center(point)]));
+  districts.forEach(([, ,anchor],i)=>{marks[i+1]=center(anchor);});
+  const [ax,ay]=marks.A;
+  shapes.X.push(ascent==='east'?[ax-2,ay-1,2,4]:[ax-1,ay-2,4,2]);
+  if(stops.L||stops.N){
+    const [bx,by]=marks.B;
+    shapes.X.push([bx-1,by+2,4,2]);
+  }
+  const [gx,gy]=marks.g,[left,top]=origin(...stops.g);
+  if(gate==='vertical')shapes.X.push([gx,top,2,gy-top],[gx,gy+2,2,top+step-gy-2]);
+  else shapes.X.push([left,gy,gx-left,2],[gx+2,gy,left+step-gx-2,2]);
+  const entries=Object.fromEntries(['cache','locked','refuge'].map(id=>[id,center(stops[id])]));
+  const positions=[[0,0],[-2,-1],[2,1],[0,2]];
+  return {w,h,purpose,shapes,marks,entries,districts:districts.map(([id,name,anchor,retreat,packs,extra={}])=>({
+    id,name,anchor:center(anchor),retreat:center(retreat),
+    ...(extra.alternate&&{alternate:center(extra.alternate)}),
+    ...(extra.find&&{find:{species:roster[extra.find[0]],name:extra.find[1],rate:500}}),
+    packs:packs.map(([c,r,types],index)=>{
+      const [x,y]=center([c,r]), direction=index%2?1:-1;
+      return Array.from(types,(type,i)=>{
+        const [dx,dy]=positions[i];
+        if(!roster[type])throw Error('Unknown hall survey creature '+type);
+        return [roster[type],x+direction*dx,y+direction*dy];
+      });
+    })
+  }))};
+}
+
+DungeonPlansHalls.expansion = {
+  '7:0': hallsSurvey({
+    size:[114,72],purpose:'The old runners’ trail stays above the shelf. Shelter at the first winch, or take the yard loop past the wolf beds.',
+    map:[
+      '...   ...         ',
+      '...   ...X        ',
+      '....==....        ',
+      '..X.~~~...~X~.... ',
+      '....~~~...~~~.... ',
+      '....~~~==.~~~...K ',
+      '....~~~...~~~.....',
+      '....~~~...====....',
+      ' ...=====...X.....',
+      '     ~~...........',
+      '         .........',
+    ],
+    stops:{A:[0,0],B:[16,10],g:[5,2],v:[7,2],s:[3,7],c:[7,0],l:[3,3],k:[14,7],L:[15,9],
+      cache:[7,0],locked:[15,5,-2,2],refuge:[1,0]},
+    roster:{a:'b702',b:'snow-rat',c:'l21'},
+    districts:[
+      ['haul-alcoves','Haulage Alcoves',[2,4],[0,2,0,-2],[[1,3,'abb'],[2,4,'bc'],[1,6,'bbc']]],
+      ['runner-yard','Disused Sled Yard',[7,4],[8,1],[[6,2,'aab'],[7,4,'abb'],[7,6,'bcc']]],
+      ['shelf-leeward','Leeward Shelf',[9,7],[7,8],[[9,4,'aac'],[9,6,'acc'],[9,8,'ab']]],
+      ['wolf-bed','Wolf Beds',[15,6],[17,8,0,2],[[14,3,'abc'],[15,5,'ccc'],[16,7,'bcc'],[12,9,'a']]],
+    ],
+  }),
+  '7:1': hallsSurvey({
+    size:[102,104],island:[8,6],
+    purpose:'The frozen span crosses the Bucket Winch basin. A broad shore route connects the pump works and the bunkers if the sluice is closed.',
+    map:[
+      '...        ...  ',
+      '...        ...  ',
+      '....=======...  ',
+      '...~~~~~~=~~X.. ',
+      '...~~~~~~=~~~...',
+      '...~~~~~~=~~~...',
+      '...~~~~~~=~~~...',
+      '...~~~~~~=~~~...',
+      '...~~~~~~=~~~...',
+      '...~========....',
+      '...X..~~~~~.....',
+      '............X...',
+      '  X.........X...',
+      '   .............',
+      '       ..  .....',
+      '            ....',
+    ],
+    stops:{A:[0,0],B:[14,15],g:[6,2],v:[9,2],s:[2,10],c:[12,0],l:[2,4],k:[13,10],q:[1,3],L:[11,13],
+      cache:[12,0],locked:[14,8,2,-2],refuge:[1,0]},
+    roster:{a:'b704',b:'d71',c:'d72'},
+    districts:[
+      ['ice-ledgers','Ice Ledgers',[2,6],[0,3,0,-2],[[1,4,'aab'],[2,6,'abb'],[2,8,'bbc']]],
+      ['winch-crossing','Winch Crossing',[9,7],[8,9],[[9,4,'ab'],[9,6,'ac'],[9,8,'bcc']]],
+      ['pump-works','Pump Works',[14,8],[13,3,0,-2],[[14,4,'bcc'],[14,6,'abc'],[14,8,'ccc']]],
+      ['broken-bunkers','Broken Bunkers',[4,12],[0,11,2,0],[[2,11,'bbc'],[3,13,'abb'],[6,12,'aac']]],
+      ['frozen-overflow','Frozen Overflow',[10,11],[8,14],[[9,11,'bbc'],[11,11,'abc'],[13,13,'acc']]],
+    ],
+  }),
+  '7:2': hallsSurvey({
+    size:[156,76],
+    purpose:'The ravine doubles back past the Warden’s notch. Crossing the first ice shelf saves a bend; the yetis stay in the far lee beyond the second bridge.',
+    map:[
+      '...        ...          ',
+      '.....  ........         ',
+      '....====.......~~X~~~   ',
+      '.X...~~~~~~...~~~~~~..  ',
+      '.....~~~~~~..~~~~~~~..  ',
+      '...X.~~~~~~~==~~~~~~....',
+      '.......~~~~~..~~~~~.....',
+      ' ..X.....=====~~~~......',
+      '   ......X......====....',
+      '         .....X.........',
+      '         .............X.',
+      '                  ......',
+    ],
+    stops:{A:[0,0],B:[23,10,0,2],g:[5,2],v:[8,2],s:[11,8],c:[12,0],l:[4,1],T:[11,3],N:[11,2],
+      cache:[12,0],locked:[20,6],refuge:[1,0]},
+    roster:{a:'l23',b:'shelf-stalker',c:'l12'},
+    districts:[
+      ['first-lee','First Lee',[2,4],[2,0],[[1,2,'ab'],[3,3,'bc'],[1,5,'acc']]],
+      ['above-fissure','Above the Fissure',[7,2],[7,1,2,-2],[[7,2,'bc'],[9,1,'ac'],[13,2,'abc']]],
+      ['short-cut','Short Cut Apron',[5,7],[3,8],[[2,6,'abb'],[5,6,'bc'],[6,8,'aab']]],
+      ['under-rim','Under the Rim',[12,8],[10,10],[[9,7,'bbc'],[12,7,'ac'],[13,9,'aac']]],
+      ['yeti-shelters','Yeti Shelters',[21,6],[23,5,2,1],[[21,3,'ac'],[22,5,'ab'],[21,7,'abc']]],
+      ['broken-ravine','Broken Ravine',[19,9],[20,11],[[18,8,'bbc'],[17,10,'acc'],[20,9,'ab']]],
+    ],
+  }),
+  '7:3': hallsSurvey({
+    size:[148,124],
+    purpose:'The snowfield leads to the White Hart’s open run. Banquet walls give shelter on the royal wing, and a second set of ledges runs under the frozen cascade.',
+    map:[
+      '..    .                ',
+      '..    ...X   .         ',
+      '.........    .         ',
+      ' .X......==.........X..',
+      ' .....X..~~~~~~........',
+      ' ........~~~~~~.....K..',
+      ' ...==...~~~~~~....... ',
+      '  X~===========.~~~... ',
+      '   ~~~~~~~~~...X~~~... ',
+      '   ~~~~~~~~~....~~X... ',
+      '   .~~~~~~~~...X~~~... ',
+      '   ...======...~~~.... ',
+      '    X......~~~~~~~.... ',
+      '     ......~~~~~~~.... ',
+      '     ..X...~~~~~~~...  ',
+      '     ....~~~====.....  ',
+      '      ...  X.........  ',
+      '             ........  ',
+      '             X......   ',
+    ],
+    stops:{A:[0,0],B:[22,4],g:[9,7],v:[13,7],s:[10,14],c:[6,0],l:[3,2],T:[21,4],
+      cache:[6,0],locked:[19,13,-2,2],refuge:[1,0]},
+    roster:{a:'glacier-seer',b:'whiteout-stalker',c:'rime-mammoth'},
+    districts:[
+      ['banquet-ledge','Banquet Ledge',[2,5],[0,2,0,-2],[[1,3,'abb'],[3,4,'bc'],[1,6,'abc']]],
+      ['high-watch','High Watch',[7,4],[7,1],[[6,2,'abb'],[8,3,'bc'],[7,5,'bbc']]],
+      ['royal-wing','Royal Wing',[15,3],[13,1],[[13,3,'abc'],[15,4,'bc'],[17,5,'bcc'],[18,3,'abb']],
+        {alternate:[16,6],find:['c','Winter Court Company Seal']}],
+      ['frozen-cascade','Frozen Cascade',[7,12],[4,11,0,2],[[3,10,'aac'],[5,12,'ac'],[7,13,'abc'],[8,15,'aa']],
+        {alternate:[6,15],find:['a','Frozen Cascade Lens']}],
+      ['guard-bridges','Guard Bridges',[13,10],[15,9],[[12,8,'abb'],[13,10,'ab'],[14,11,'bcc']]],
+      ['low-winter-wall','Low Winter Wall',[19,12],[21,11],[[20,8,'bc'],[19,10,'bcc'],[20,13,'abc']]],
+      ['thaw-apron','Thaw Apron',[16,16],[15,18],[[13,16,'abc'],[16,17,'ac'],[19,17,'bc']]],
+    ],
+  }),
+  '8:0': hallsSurvey({
+    size:[80,68],
+    purpose:'The catalogue court opens onto small reading rooms and a lower service hall. The upper desk stays within sight of the public stair.',
+    map:[
+      '...   ...   ',
+      '....  .X....',
+      '.....==.....',
+      '..X....X....',
+      '....X.......',
+      ' .....K..X..',
+      ' .......X...',
+      '.........X..',
+      '  ..X.......',
+      '    ....... ',
+    ],
+    stops:{A:[0,0],B:[10,9],g:[5,2],v:[7,2],s:[3,3],c:[6,0],l:[1,1],k:[9,3],L:[9,8],
+      cache:[6,0],locked:[9,6],refuge:[2,0]},
+    roster:{a:'paper-moth',b:'bookworm',c:'d82'},
+    districts:[
+      ['catalogue-side','Catalogue Side',[2,4],[0,2,0,-2],[[1,3,'aab'],[1,5,'abb'],[3,4,'ccc']]],
+      ['reading-rooms','Reading Rooms',[8,3],[8,0],[[8,3,'ab'],[9,2,'aac'],[10,4,'abb']]],
+      ['map-lockers','Map Lockers',[5,7],[2,8],[[3,6,'aab'],[5,7,'abc'],[6,8,'acc']]],
+      ['binding-room','Binding Room',[10,7],[11,8],[[10,6,'cc']]],
+    ],
+  }),
+  '8:1': hallsSurvey({
+    size:[124,80],ascent:'east',
+    purpose:'Offset record aisles cross the loading courts. The returns loop runs behind the setters’ cages and the hounds patrol the low bays.',
+    map:[
+      '...   ....          ',
+      '...   .X..          ',
+      '....==......        ',
+      '.X..XX...X...X...   ',
+      '...........X....... ',
+      ' ..X.....X.......X..',
+      ' .....X......X......',
+      ' ..X....X      X....',
+      ' .....X.       .....',
+      ' ...X... X     X....',
+      '  ......   X    ....',
+      '                 ...',
+    ],
+    stops:{A:[0,0],B:[19,11],g:[5,2],v:[6,2],s:[5,8],c:[8,0],l:[2,3],k:[15,4],L:[17,10],
+      cache:[8,0],locked:[17,8],refuge:[1,0]},
+    roster:{a:'d81',b:'l29',c:'l31'},
+    districts:[
+      ['outer-deeds','Outer Deeds',[2,4],[0,2],[[1,4,'ab'],[2,4,'abc'],[2,6,'bcc']]],
+      ['deed-aisles','Deed Aisles',[7,4],[6,1],[[6,3,'aab'],[7,4,'ac'],[7,6,'abc']]],
+      ['returns-loop','Returns Loop',[5,8],[2,9],[[3,8,'abb'],[5,9,'bb'],[6,10,'bbc']]],
+      ['loading-courts','Loading Courts',[13,5],[15,3],[[11,3,'ac'],[12,5,'acc'],[14,6,'abc']]],
+      ['paper-cages','Paper Cages',[16,8],[18,5],[[15,6,'abc'],[16,8,'bc'],[18,9,'acc']]],
+    ],
+  }),
+  '8:2': hallsSurvey({
+    size:[106,90],gate:'horizontal',
+    purpose:'The permit desk divides the public hall from the staff aisle. Follow the lower reading lane back around the secure deed rooms.',
+    map:[
+      '...      ..     ',
+      '.....   X.....  ',
+      '..............   ',
+      '.X.....X...... X ',
+      '....X.....X...   ',
+      '...X..X.K....X   ',
+      '..............   ',
+      ' ..X......X....  ',
+      '   ...X..  .X... ',
+      '   X.....X  .... ',
+      '   ..X....  X....',
+      '   ......X   ....',
+      '    .....    ....',
+      '              ...',
+    ],
+    stops:{A:[0,0],B:[16,13],g:[7,5],v:[8,6],s:[5,8],c:[9,0],l:[4,2],q:[9,5],L:[15,12],
+      cache:[9,0],locked:[14,9],refuge:[1,0]},
+    roster:{a:'redactor',b:'l30',c:'b804',d:'registry-automaton',e:'d81',f:'l31'},
+    districts:[
+      ['permit-room','Permit Room',[3,3],[1,1],[[2,3,'ab'],[3,4,'abc'],[1,6,'bcc']]],
+      ['red-desk','Red Desk',[6,4],[6,2],[[5,3,'abb'],[6,4,'abd'],[6,6,'acc']]],
+      ['staff-aisle','Staff Aisle',[11,4],[12,1],[[9,3,'aba'],[11,4,'bcc'],[11,6,'abc']]],
+      ['supervised-returns','Supervised Returns',[7,10],[4,11],[[4,8,'bef'],[6,9,'abb'],[8,10,'cba']]],
+      ['charter-cage','Charter Cage',[14,8],[16,11],[[13,7,'bc'],[13,9,'bca'],[14,10,'cc']]],
+    ],
+  }),
+  '8:3': hallsSurvey({
+    size:[136,110],gate:'horizontal',
+    purpose:'The public charter court meets the Archivist near the entrance. A screened staff aisle leads to the warden ranks, independently of the lower presses and Borrower’s chamber.',
+    map:[
+      '..                    ',
+      '....... .          .  ',
+      '....K.. ...    .....  ',
+      '....... X....X .....  ',
+      '.......  ..... .....  ',
+      '...XXX.XXXXX..X...... ',
+      '...   ............... ',
+      ' ..X  X...X.... X ...  ',
+      ' ...  X........  X... ',
+      ' ...X  ......X.   ... ',
+      ' ..    X.......  X... ',
+      '  .X    .. X......... ',
+      '  ..   X..  ...X..... ',
+      '   ......X  ......... ',
+      '    ..X     ..... X.. ',
+      '    ...      X     .. ',
+      '                   .. ',
+    ],
+    stops:{A:[0,0],B:[5,2],g:[6,5],v:[13,6],s:[18,13],c:[20,16],l:[20,14],k:[4,4],
+      T:[5,2],N:[6,2],M:[19,16],cache:[20,16],locked:[15,13],refuge:[1,0]},
+    roster:{a:'charter-wraith',b:'brass-bailiff',c:'iron-librarian',d:'vault-tome-golem'},
+    districts:[
+      ['charter-return','Charter Return',[2,8],[0,6],[[1,7,'ab'],[3,8,'bcc'],[1,10,'aac']]],
+      ['north-warden','North Wardens',[10,3],[8,1],[[10,2,'abb'],[10,4,'bc'],[12,4,'bcc']]],
+      ['warden-ranks','Warden Ranks',[16,4],[19,1],[[15,2,'abb'],[16,3,'bcc'],[17,5,'bc'],[20,5,'abc']],
+        {alternate:[14,6],find:['b','Lead Warden’s Register Clip']}],
+      ['counterfoil-walk','Counterfoil Walk',[8,9],[9,7],[[7,8,'ab'],[8,10,'bc'],[8,12,'abc']]],
+      ['tome-press','Tome Press Hall',[14,11],[12,10,-2,2],[[12,9,'ad'],[14,10,'bd'],[14,12,'cd'],[16,13,'dd']],
+        {alternate:[12,14],find:['d','Blind Press Die']}],
+      ['west-loading','West Loading',[5,13],[4,15],[[3,12,'abc'],[4,13,'bc'],[6,15,'acc']]],
+      ['east-binders','East Binders',[19,10],[20,7,2,1],[[19,8,'ac'],[19,10,'ab'],[20,12,'bc']]],
+    ],
+  }),
+};

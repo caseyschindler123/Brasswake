@@ -187,7 +187,23 @@ Large civic halls use quiet stone courses and a readable aisle from the public d
 
 Carry stone courses across neighbouring retaining faces. Keep the taller joins at actual construction breaks, and give treads, risers and landings separate lighting while sampling uninterrupted stone along each course. Keep fixed props on level ground with the complete footprint supported. Feather exposed paving into snow in Highwatch and gravel or dirt in Kell. Paint the projecting roof, rake, fascia and bracket separately on covered walks. Give ordinary roofs a supported projection and material thickness at slope changes and party-wall returns. Set each bracket back on the post or wall and leave clear room for the survey's walking route.
 
+## Four Fords lakefront pilot
+
+The lakefront reconstruction is planned for the world expansion. The [surface register](../src/world_atlas.js) records the town marker (1107,1622), public arrival (1102,1665) and historical region origin (1030,1740). It lists the service foundations, retained identifiers, former approaches, protected homestead, standing stones and western woodland access. Furniture, doors, staff roles and upstairs destinations stay attached to their venues.
+
+The western market and guild use a bank walk to the fishing piers. The lake boatyard uses the existing Central Lake ramp on the east bank. The south bank contains the inn, civic hall, bank and training services. The four raised lakefront crossings and both Split Weir spans share the measured bridge rules. Walking approaches meet dry ground. Riverboats use the existing Central Lake and Tallyport River identities. The Cinderwick ferry retains its two public terminals.
+
+## Outdoor camps in the world expansion
+
+The planned camps use the approved Eightfold envelopes in the [surface register](../src/world_atlas.js). The [district plans](../src/wilderness_camps.js) assign separate approach trails, habitat, structures, encounter packs and optional caches. Each exit belongs to the permanently walkable network. Pack homes stay away from the checked bypasses. Split Weir retains both river crossings. Wharf rats at the Net Sheds and Warden’s Mill give hunters two optional pulls away from the crossing routes. Shore crabs and harbor gulls remain available for early hunts. Smugglers’ Cove has a navigable ocean frontage, a dry route and two gangways to the captain’s deck.
+
+- 2026-12-12 — Trade three Split Weir Net Sheds crab slots for ordinary Wharf Rats. Keep the existing camp population, three caches, and dry and water routes. Planned for the world expansion.
+
+- 2026-12-12 — Consolidate the ten retired outdoor sites into the published replacement destinations and existing regional wildlife. Move the Archive Wardens into the Brass Barracks records wing and the Wreckers’ Beach crews into Smugglers’ Cove. Keep public ferry identities and travel endpoints. Planned for the world expansion.
+
 ## Decision log
+
+- 2026-12-12 — Keep region ownership and the historic survey transform independent of the Four Fords settlement. Keep the shoreline approach, arrival and each service threshold as separate audited coordinates. Planned for the world expansion.
 
 - 2026-12-09 — Keep each public town arrival clear when placing the Field bookseller. Place the bookseller on nearby dry public ground with at least three walkable approaches.
 

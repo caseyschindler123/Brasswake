@@ -1,3 +1,9 @@
+  const lakefront = WorldAtlas.lakefront;
+  const lakeOffset=([x,y])=>[x-lakefront.map[0],y-lakefront.map[1]];
+  const lakeParcel=id=>lakeOffset(lakefront.parcels[id].at);
+  const lakeGround=([x,y,right,bottom,tile])=>[
+    ...lakeOffset([x,y]),...lakeOffset([right,bottom]),tile
+  ];
   // Town plans use tile offsets from their established regional anchors.
   // Buildings use the northwest foundation corner. Roads and courts are inclusive.
   const townPlans = [
@@ -34,18 +40,23 @@
       edges: [[-11,15,2,15,'pi_fence',2], [9,15,24,15,'pi_fence',2], [-22,15,-13,15,'pi_hay',3]],
       gates: { 1: [-29,6], 4: [-30,6], 6: [-21,-23] }, harbour: [6,26],
     },
-    { // Four Fords: widening bridgehead, with two branches beyond the toll.
-      arrival: [-8,3], market: [-5,0],
-      lots: { bank: [-18,-6], casino: [4,-12], dojo: [13,5], civic: [-1,9] },
-      services: { guild: [-7,-8], tavern: [-13,11], work: [13,17], shop: [23,-6], healer: [-14,-16] },
-      homes: [[-16,18], [-19,12], [-6,-17], [16,-18]],
-      courts: [[-14,-1,13,2,3], [-17,3,10,5,3], [-20,6,7,8,3], [-23,9,-6,10,3],
-        [5,-5,15,-2,3], [11,12,28,15,3], [-4,19,12,22,3]],
-      lanes: [[-36,8,-20,10], [-23,8,-21,24], [20,-24,22,4],
-        [13,0,31,2], [26,1,28,14], [10,14,12,22], [9,20,12,28]],
-      edges: [[-30,6,-21,6,'pi_palisade',2], [-30,12,-24,12,'pi_palisade',2],
-        [-4,24,6,24,'pi_fence',2]],
-      gates: { 1: [-22,23], 3: [30,1], 6: [21,-23], 8: [-35,9] }, harbour: [-35,9],
+    { // Four Fords: fishing quays and independent dry approaches.
+      arrival: lakeOffset(lakefront.arrival), market: lakeOffset([1069,1619]),
+      lots: { bank: lakeParcel('bank-4'), casino: lakeParcel('casino-4'), dojo: lakeParcel('dojo-4'),
+        civic: lakeParcel('civic-4') },
+      services: { guild: lakeParcel('building-4-343-692'), tavern: lakeParcel('building-4-337-711'),
+        work: lakeParcel('building-4-363-717'), shop: lakeParcel('building-4-373-694'), healer: lakeParcel('building-4-336-684') },
+      homes: ['334-718','331-712','344-683','366-682'].map(id=>lakeParcel('building-4-'+id)),
+      courts: [[1059,1626,1074,1631,3],[1095,1664,1107,1669,3],[1132,1620,1149,1622,3]].map(lakeGround),
+      lanes: [[1080,1606,1090,1607,3],[1068,1615,1080,1617,3],[1072,1621,1074,1638,2],
+        [1072,1653,1074,1662,2],[1072,1662,1095,1664,2],[1089,1650,1090,1663,2],[1088,1666,1090,1670,2],
+        [1091,1678,1104,1680,2],[1105,1662,1106,1680,2],[1109,1653,1111,1670,2],
+        [1110,1675,1128,1676,2],[1127,1654,1131,1666,2],[1131,1619,1133,1655,2],
+        [1134,1641,1149,1642,2],[1134,1654,1146,1655,2],[1124,1622,1133,1623,2]].map(lakeGround),
+      edges: [],
+      gates: { 1: lakeOffset([1088,1690]), 3: lakeOffset([1155,1665]),
+        6: lakeOffset([1153,1629]), 8: lakeOffset([1048,1642]) },
+      harbour: lakeOffset([1137,1618]),
     },
     { // Cinderwick: long furnace street with a paved weighing yard.
       arrival: [-6,-2], market: [-10,-2],
@@ -110,7 +121,7 @@
       rect(left, top, right, bottom, tile, 0);
       for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
         const i = y * m.w + x;
-        m.townPublic[i] = r;
+        if(r!==4||!Geography.inlandWater(x,y))m.townPublic[i] = r;
         if (r === 8 && tile === 3) m.surface[i] = 3;
       }
     }

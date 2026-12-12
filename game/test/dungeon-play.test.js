@@ -241,7 +241,7 @@ test('restore discards unknown floors and uses a safe entry for invalid coordina
 });
 
 test('legacy expeditions move to the same-floor landing even when their old coordinate remains dry',()=>{
-  const layout=Dungeons.build(1,1),room=layout.rooms.find(r=>r.id==='J'),back=[121,145],point=room.cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p)&&p.join()!==layout.entry.join());
+  const layout=Dungeons.build(1,1),room=layout.rooms.find(r=>r.id==='brake-house'),back=[121,145],point=room.cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p)&&p.join()!==layout.entry.join());
   assert.equal(DungeonProgress.validPosition(layout,point),true);
   const legacy=harness({saved:{layout:2,r:1,f:1,x:point[0],y:point[1],back,tutorial:true}});
   assert.equal(legacy.game.restore(),true);

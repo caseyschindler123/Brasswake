@@ -979,9 +979,15 @@
     }
     return `<div class="qp${battle ? ' battle-query-editor' : ''}"><label for="sql" class="vh">Your query</label><div class="qbox"><pre id="sqlhl" class="sqlhl" aria-hidden="true"></pre><textarea id="sql" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="${KB.sys ? 'text' : 'none'}" placeholder="Your query"></textarea></div>${practiceSqlControls(task,practiceAdapter)}<div id="kb" class="kb"></div></div>`;
   }
-  function mountQueryWorkspace(el) {
+  function mountQueryWorkspace(el, keepQuestion = false) {
     const editor=el.querySelector('.battle-query-editor');
     if(!editor)return;
+    if(keepQuestion){
+      const question=el.querySelector(':scope > .battle-question');
+      const children=[...el.children].filter(child=>child!==editor&&child!==question);
+      question.prepend(...children);
+      return;
+    }
     editor.remove();
     const question=document.createElement('div');
     question.className='battle-question';
@@ -1934,6 +1940,7 @@
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
+  const queryInstructions = content => '<details class="query-instructions" open><summary>Query instructions</summary><div class="query-instructions-content">'+content+'</div></details>';
   function drawQ() {
     if(Q.task)Q.task=prepareLearning(Q.task);
     const el = $('#enc'), t = Q.task, taming=Q.req?.op==='offer', hasL = !!Q.lesson || ['intro','cargo','firstpractice'].includes(Q.kind), names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
@@ -1953,7 +1960,7 @@
     }
     if (Q.step === 'turn') {
       const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
-      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${patternHTML}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
+      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
       if(taming){
         const state=FarmField.tameState(farmState(),S,Q.req.page);
@@ -2626,6 +2633,7 @@
       const deepNovice=SliceTrials.deepNovice(e,opponent,skill,bonus('def'));
       const crushing=(deepNovice||(trial?.crushing||opponent?.overwhelmingDamage)&&skill<=50)&&!defended&&bonus('def')<=12;
       const damage=Math.max(crushing?maxHp():1,force);
+      DP.interrupt(true);
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
       Scene.FX.hit('me','−'+damage,'#f08070',!!release,!spell&&defended>0);renderHud();return damage;
     },
@@ -2730,11 +2738,38 @@
     const reason=backstabReason(F.ent,!!same);if(!same||reason)return toast(backstabNotes[reason||'approach']);
     const page=bestPage('arms');pickPage(page.id);F.backstab=true;F.verb='Backstab';drawF();
   }
+  function dungeonReturnDestination(r) {
+    const start=Scene.dungeonReturn(r,null);
+    if(!start)return null;
+    const towns=Scene.cartographyCatalogue().filter(e=>e.kind==='town'&&e.at)
+      .map(e=>({town:e,lower:Math.hypot(e.at[0]-start[0],e.at[1]-start[1])}))
+      .sort((a,b)=>a.lower-b.lower||a.town.id.localeCompare(b.town.id));
+    let best=null;
+    for(const {town,lower} of towns){
+      if(best&&lower>best.distance)break;
+      const pos=Scene.safePosition(town.at,town.r);
+      if(!pos||pos.some((value,i)=>value!==town.at[i]))continue;
+      const route=Scene.cartographyRoute(town.id,start,undefined,{landOnly:true});
+      if(!route||route.boarding||!route.path.length)continue;
+      if(!best||route.distance<best.distance)
+        best={id:town.id,name:town.name,r:town.r,pos,distance:route.distance};
+    }
+    return best;
+  }
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
     guideStart:()=>{S.gd++;save();gEnter();},guideChest:()=>{if(gid()==='chest')setTimeout(()=>gDone('chest'),50);else if(S.firstDay?.stage==='done')S.seen['intro.optionalCellar']=1;},
     record:e=>{
       const station = e.docket ? Dungeons.docket : Dungeons.recordFor(e.record);
       openQ({kind:'dungeon-form',r:e.record||1,title:station.title,task:station.task,station,noHint:true});
+    },
+    returnDestination:dungeonReturnDestination,
+    travelBlocked:()=>!!(Q||F||DU||ODX||rankedBout||S.hp<=0||S.horse?.mounted||Combat.active()||activePursuit()),
+    stealOdds:difficulty=>odds(rv('stealing'),difficulty,'correct').p,
+    cacheAlert:e=>{
+      if(rnd()>=.33)return;
+      const guard=Scene.ents().find(m=>m.kind==='mon'&&!m.dead&&!m.dying&&m.agg&&
+        Math.hypot(e.x-m.x,e.y-m.y)<=7&&Scene.combatFacts(m)?.visible);
+      if(guard)Scene.combatEngage(guard);
     },
     difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,dyeName:id=>spec(id)?.n,dyeIcon:id=>ico('dye-'+id),pickupDye,unlock:(e,cb)=>lockOffer(e,cb)});
   function barsF() { if (!F) return; const b = F.foe ? [{ e: 'me', pct: S.hp / maxHp() }] : []; if (F.foe && F.ent) b.push({ e: F.ent, pct: F.foe.hp / F.foe.max, name: F.title }); Scene.FX.bars(b); }
@@ -2815,6 +2850,7 @@
     if (moved) save(); }
   function surfaceBodies() { if(!sceneUp)return;Scene.clearRemains();placeBody(); }
   function prepareDeath(deferBody=false) {
+    DP.interrupt();
     if(S.deathPending)return;
     resetTactics();
     if(DG)DP.snapshot();
@@ -2884,7 +2920,7 @@
       const head = workspace && F.live
         ? '<button type="button" class="battle-query-close" data-a="combatback" aria-label="Close">×</button>'
         : `<div class="f-head"><b>${esc(F.title)}</b><div class="f-btns">${F.act==='fight'?'<button class="btn sm quiet" data-a="fchoose">Back</button>':''}</div></div>`;
-      h = head + `<div class="battle-question"><p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${!F.live&&F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div><div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb, workspace)}`;
+      h = head + `<div class="battle-question">${queryInstructions(`<p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${!F.live&&F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div>`)}<div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb, workspace)}`;
     } else {
       const controls=F.after.match(/<div class="row end">[\s\S]*<\/div>$/),body=controls?F.after.slice(0,controls.index):F.after;
       h = `<div class="f-head"><div><b class="g-${F.res.grade}">${F.instant?'Action resolved':GRADE_N[F.res.grade]}</b><small>${F.pline}</small></div>${F.act === 'fight' && !F.over ? `<button class="btn sm quiet" data-a="flee"${F.busy ? ' disabled' : ''}>Flee</button>` : ''}</div><div class="f-result">${F.instant?'':QueryFeedback.html(F.comparison, {power:F.queryPower,open:F.compareOpen,hidePower:F.act!=='fight',note:F.shown?'Shown answer · no practice':F.hint>=2?'Shape hint':F.utility&&F.hint?'Hint used':''})}<div class="swings" id="e-sw">${F.chips}</div><div id="f-after">${body}</div></div><div class="f-actions">${controls?controls[0]:''}</div>`;
@@ -2894,7 +2930,7 @@
       h+=combatTools();
     } if(F.act==='steal'&&F.st==='prompt'&&(F.kind!=='adventurer'||F.prizeGood))h=`<div class="row"><button class="btn sm quiet" data-a="fprize" data-id="purse"${F.kind==='adventurer'&&!F.ent.adventurer.purse?' disabled':''}>Purse · easier</button><button class="btn sm quiet" data-a="fprize" data-id="prize">${esc(F.prizeItem?F.prizeItem.name:F.kind==='rival'?rival(F.r).item.name:'Selected prize')} · −15 effective skill</button><span>${F.prize==='prize'?'Selected prize':'Purse'}</span></div>`+h;
     if (F.st !== 'choose') unCoach('fight', 'stealth'); if (F.st !== 'prompt') unCoach('fprompt');
-    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':'')+(workspace?' battle-workspace':''); if (F.st === 'prompt') { if(!F.live||F.act==='steal')mountQueryWorkspace(el);kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;if(workspace&&memory.schema)KB.schema=memory.schema;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
+    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':'')+(workspace?' battle-workspace':''); if (F.st === 'prompt') { if(!F.live||F.act==='steal')mountQueryWorkspace(el,true);kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;if(workspace&&memory.schema)KB.schema=memory.schema;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
   }
   // the columns the answer needs, in a few words, after the question
   const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
@@ -3000,6 +3036,7 @@
       if(parried){chip('hit','blocked');Scene.FX.hit('me','block','#9be0da');return;}
     const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),magic)/100)*(magic?Progression.resistFactor(S):1)*(1-defended);
       const d=Math.max(1,Math.round((rint(3,6)+2*F.r+(F.boss?2:0))*intent.damage*protection));
+      DP.interrupt(true);
       S.hp=Math.max(0,S.hp-d);chip('ouch','−'+d);Scene.FX.hit('me','−'+d,'#f08070');
       if(intent.manaDrain&&!drained){drained=true;const drain=Math.min(S.mana,intent.manaDrain);S.mana-=drain;chip('ouch','−'+drain+' mana');}
       barsF();renderHud();refreshCombatStatus();
@@ -3231,7 +3268,7 @@
       openF({ kind: 'rival', act: st ? 'steal' : 'duel', st: 'prompt', r: t, diff, ent: e, title: R.name, noHint: true, page: st ? sh : null, verb: st ? 'Steal' : 'Answer', kc: c, bonus: bonus2, task: makeTask({ tpl: b.id, seed: seeded(b.id) }), oddsLine: `${odds(rv(st ? 'stealing' : bestWeapon()) + bonus2, diff, 'correct').p}% if correct · one try` }); },
     boss: () => { const e = CE;if(!e||e.kind!=='boss')return;const denied=bossAccess(e);if(denied)return toast(denied);const cfg=liveEncounter(e),b=cfg.boss;closeCard();openF({...cfg,title:b.name,tasks:n=>b.phases[n%b.phases.length](RNG(rid()))}); },
     dungeon: (d={}) => {
-      if(CE?.kind==='stairs'&&(d.floor==null||liveService('stairs')))DP.enter(CE.r,false,Number(d.floor),undefined,!!d.starter && CE.r===1 && S.firstDay?.stage==='done' && S.met['intro.tamsin'] && !S.seen['intro.optionalCellar']);
+      if(CE?.kind==='stairs'&&(d.floor==null||liveService('stairs')))DP.enter(CE.r,false,Number(d.floor),CE.entrance?.landing,!!d.starter && CE.r===1 && S.firstDay?.stage==='done' && S.met['intro.tamsin'] && !S.seen['intro.optionalCellar']);
     },
     guard: e => DP.fight(e),
     keeper: e => DP.fight(e),
@@ -3398,7 +3435,10 @@
   let skillTab='skills';
   const NAV = [['world', 'Adventure'], ['map', 'Map'], ['settings', 'Settings'], ['bag', 'Bag', 'bag', '◈'], ['hero', 'Skills', 'sword', '⚔'], ['ledger', 'Ledger', 'tome', '❖']];
   function renderNav() {
-    const aboard=boatActive(), rescue=aboard&&!Prologue.toolsAvailable(S.prologue), n=$('#nav'), key=[S.gn,aboard,rescue];
+    const aboard=boatActive(), rescue=aboard&&!Prologue.toolsAvailable(S.prologue), n=$('#nav');
+    const target=trackedTasks().selected?.target;
+    const trackedTab=target?.kind==='menu'?target.tab:null;
+    const key=[S.gn,aboard,rescue,trackedTab];
     if(n.dataset.k===String(key))return;n.dataset.k=key;
     const gear = rescue ? '' : '<button class="settings-gear" data-a="charactersettings" aria-label="Settings" title="Settings"><span class="slot" aria-hidden="true">⚙</span></button>';
     const destinations=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero'));
@@ -3407,7 +3447,7 @@
       const name=rescue?'Character menu':label, journal=id==='journal';
       const action=journal?'data-a="journal" aria-haspopup="dialog"':`data-a="${rescue?'charactermenu':'tab'}" data-t="${id}"`;
       const art=ART?(journal?ico(icon):`<img alt="" src="art/i/${icon}.webp">`):`<i>${fallback}</i>`;
-      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedCache?.actor===S && trackedCache.selected?.target?.kind==='menu' && trackedCache.selected.target.tab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
+      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedTab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
     });
     n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
   }
@@ -5162,12 +5202,30 @@
       groups.get(key).push(row);
     }
     const sections=Array.from(groups,([group,tasks])=>'<details class="lesson task-group'+(group==='Tracking'?' task-group-tracking" open':'"')+'><summary>'+
-      esc(group)+' · '+tasks.length+'</summary><ul class="tale plain">'+tasks.map(row=>'<li><b>'+
+      esc(group)+' · '+tasks.length+'</summary><ul class="tale plain">'+tasks.map(row=>'<li tabindex="-1" data-task-id="'+esc(row.taskId)+'"><b>'+
       (row===selected?'<span class="task-tracking-mark" role="img" aria-label="Currently tracked">➤</span> ':'')+esc(row.action)+'</b>'+
       (row.progress?'<small>'+esc(row.progress.label)+' · '+esc(taskCount(row))+'</small>':'')+
-      (row.status==='complete'?'<small>✓ Completed</small>':row===selected?'':
-      '<button class="btn sm" data-a="tracktask" data-id="'+esc(row.taskId)+'">Track</button>')+'</li>').join('')+'</ul></details>').join('');
+      (row.status==='complete'?'<small>✓ Completed</small>':
+      '<button class="btn sm" data-a="'+(row===selected?'untracktask':'tracktask')+'" data-id="'+esc(row.taskId)+'">'+(row===selected?'Untrack':'Track')+'</button>')+'</li>').join('')+'</ul></details>').join('');
     return '<div class="task-directory">'+(sections||'<p>No current tasks.</p>')+'</div>';
+  }
+  function focusTaskRow(taskId) {
+    if(tab!=='ledger'||lsub!=='tasks')return;
+    const row=[...document.querySelectorAll('#view [data-task-id]')].find(el=>el.dataset.taskId===taskId);
+    if(!row)return;
+    row.closest('details').open=true;
+    row.scrollIntoView({block:'nearest'});
+    row.focus({preventScroll:true});
+  }
+  function selectTrackedTask(id) {
+    if(staleDevice())return false;
+    const previous=S.trackedTask;
+    S.trackedTask=id;
+    if(save())return true;
+    if(previous===undefined)delete S.trackedTask;else S.trackedTask=previous;
+    syncA();
+    toast('Task selection could not be saved.');
+    return false;
   }
   function renderTrackedHud() {
     const button=$('#tracked-task'), row=tab==='world'&&!F&&!Q&&!DU&&!PL&&$('#title').hidden?trackedTasks().selected:null;
@@ -7535,7 +7593,7 @@
         t:'Return to '+f.name,n:'Floor '+(f.f+1),a:'start',d:{k:'dungeon',floor:f.f}
       }));
       const starter=e.r===1 && S.firstDay?.stage==='done' && S.met['intro.tamsin'] && !S.seen['intro.optionalCellar'];
-      if(!entries.length && !starter)return DP.enter(e.r,false);
+      if(!entries.length && !starter)return DP.enter(e.r,false,undefined,e.entrance?.landing);
       const story=haveT(e.r)?'You have collected the travel note.':Dungeons.species[dungeon.keeper].name+' guards a travel note on floor '+(dungeon.storyFloor+1)+'.';
       const seals=Object.keys(progress.seals).length;
       dlg(e,DUNGEONS[e.r-1].blurb,[
@@ -7585,7 +7643,7 @@
     guard(e) { if (ready) START.guard(e); },
  chest(e) { START.chest(e); }, keeper(e) { if (S.firstDay && gOn())return dlg({name:'The Bilge Vaults'},'You can return to challenge the keeper after your first day with Tamsin.',[bye]); if (gOn()) return dlg({name:'Beyond the starter cellar'}, 'There’s a keeper farther down, but today’s chest is in the entrance cellar. Finish there first, then you can go back to Tamsin at the surface.', [bye]); if (ready) START.keeper(e); },
     ltable: e => DP.table(e),
-    dtravel: e => DP.interact(e), dcache: e => DP.interact(e), dlever: e => DP.interact(e), dgate: e => DP.interact(e), dsecret: e => DP.interact(e), dlore: e => DP.interact(e),
+    dtravel: e => DP.interact(e), dreturn: e => DP.interact(e), dcache: e => DP.interact(e), dlever: e => DP.interact(e), dgate: e => DP.interact(e), dsecret: e => DP.interact(e), dlore: e => DP.interact(e),
     exit() { if(DG)DP.exit(); },
     page(e) { if (!isMain()) return toast(`A page of Ilva Thorne’s journal. ${mainName()} is the one following her trail.`); const t = e.r, first = !S.jr[t]; S.jr[t] = 1; if (first) save(); sheet(`<p class="eyebrow">Ilva Thorne’s journal · page ${t} of 8</p><h2>${esc(region(t).name)}</h2><p class="story">${esc(JOURNAL[t - 1])}</p><p class="cap2">${Object.keys(S.jr).length} of 8 pages found. They are kept in your Journal.</p><div class="row end"><button class="btn solid" data-a="closesheet">Keep it</button></div>`); },
     journal() {
@@ -7818,6 +7876,8 @@
         matchMedia('(prefers-reduced-motion: reduce)').matches):null;
     },
     reidEscorting:()=>gid()==='activity' && !!ReidLessons.state(S).active,
+    reidWaterLesson:()=>ReidLessons.state(S).active==='water',
+    reidWatered:()=>ReidLessons.completed(S,'water'),
     reidAtPier:()=>ReidLessons.state(S).atPier===true,
     reidLeftPier:()=>{
       if(!ReidLessons.state(S).atPier || staleDevice())return false;
@@ -7862,6 +7922,7 @@
       }
       const protection=1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),casting)/100;
       const damage=Math.max(1,Math.round((5+look.skill*.085)*protection*(casting?Progression.resistFactor(S):1)));
+      DP.interrupt(true);
       S.hp=Math.max(0,S.hp-damage);
       Scene.FX.hit('me','−'+damage,'#f08070');
       renderHud();
@@ -7913,7 +7974,7 @@
     taskInspection:e=>hasInspection(e)?orderInspectionSite(e).kind:null,
     manualTaskGuide:()=>!!S.trackedTask && trackedCache?.selected?.taskId===S.trackedTask,
     dojoGuide() {
-      if(HOST.manualTaskGuide() || (trackedCache?.selected && trackedCache.selected.target?.kind!=='guide-step'))return null;
+      if(S.trackedTask===false || HOST.manualTaskGuide() || (trackedCache?.selected && trackedCache.selected.target?.kind!=='guide-step'))return null;
       if (gid() !== 'odalys' || S.region !== 1 || !HOST.guideActive() || DU ||
           (S.tut >= 1 && activePursuit()) ||
           Scene.inHall() || Scene.inDungeon() || Scene.inInterior() || Scene.inShip()) return null;
@@ -7978,9 +8039,10 @@
     },
     sound: (name, detail) => Sound.sfx(name, detail),
     dungeonState: () => DG ? DP.current() : null,
+    dungeonMotion:()=>DP.interrupt(true),
     crossDungeonDoor(e, offset) {
       retireCombatResult();
-      if(e.kind==='stairs')DP.enter(e.r,false,undefined,[e.x,e.y+1]);
+      if(e.kind==='stairs')DP.enter(e.r,false,undefined,e.entrance.landing);
       else if(DG)return DP.travel(e.id,offset);
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
@@ -9038,7 +9100,7 @@
       'You can pick up a starter rod from the dock supplies on the pier. Grab one and I’ll meet you at the end.'],
       objective:'Take the starter rod, equip it, and cast from the end of the pier.'},
     water:{line:['We’ve got a seed bed here that’s just for learning, so don’t worry about messing anything up.',
-      'The nursery keeper has a care sheet that says what each row needs. One of the rows needs watering. Find that one and give it a drink.'],
+      'Follow me into the garden. The care sheet at the end of the path tells you which row needs water.'],
       objective:'Open the care sheet at the nursery, then choose the row marked Water.'},
     tonic:{line:['Okay, this one’s indoors. Can we do it fast? It’s sunny out. I can feel the sun happening without me.',
       'The Harbour Workshop has everything you need to brew a Healing Draught. If it goes wrong, they’ve got plenty more supplies. The first bottle you get right is yours to keep.'],
@@ -9325,17 +9387,20 @@
       if(e && (Scene.ents().includes(e)||Scene.guideEnt()===e))choice.interact(e);
     },
     opentasks:()=>ACT.tab({t:'ledger',tasks:true}),
+    trackedtask:()=>{
+      const row=trackedTasks().selected;
+      if(!row)return;
+      ACT.opentasks();
+      focusTaskRow(row.taskId);
+    },
     tracktask:d=>{
       const row=trackedTasks().rows.find(t=>t.taskId===d.id && t.status!=='complete');
-      if(!row || staleDevice())return;
-      const previous=S.trackedTask;
-      S.trackedTask=row.taskId;
-      if(!save()){
-        if(previous===undefined)delete S.trackedTask;else S.trackedTask=previous;
-        syncA();
-        return toast('Task selection could not be saved.');
-      }
-      ACT.tab({t:'world'});
+      if(row&&selectTrackedTask(row.taskId))ACT.tab({t:'world'});
+    },
+    untracktask:d=>{
+      if(trackedTasks().selected?.taskId!==d.id||!selectTrackedTask(false))return;
+      render();
+      focusTaskRow(d.id);
     },
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; con.editing=false; render(); }, sel: d => { sel = +d.r; render(); },
     dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
@@ -9470,7 +9535,7 @@
     buybandages: d => {const c=+d.c;if(!CE||!Number.isFinite(c)||c<1||S.gold<c)return;S.gold-=c;S.bandages=(S.bandages||0)+5;save();renderHud();toast('Bought five bandages');if(CE.kind==='healer')SH.healer(CE);else countryStock(CE);},
     buytonic: d => { const c = +d.c; if (S.gold < c) return; S.gold -= c; S.tonics++; save(); renderHud(); toast('Bought a Healing Draught'); if (CE && SH[CE.kind]) SH[CE.kind](CE); else closeSheet(); },
     rest: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const cost = +d.c || 4 * here(); if (S.gold < cost || S.hp >= maxHp()) return; S.gold -= cost; S.hp = maxHp(); save(); renderHud(); closeSheet(); toast('Rested. Full health'); },
-    exitdungeon: () => DP.exit(), dtravel: d => DP.travel(d.id), dopen: d => DP.open(d.id),
+    exitdungeon: () => DP.exit(), dtravel: d => DP.travel(d.id), dreturn: d => DP.startReturn(d.id), dstealcache: d => DP.stealCache(d.id), dopen: d => DP.open(d.id),
     contract: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.contract(d); },
     start: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START[d.k](d); },
     saynext: sayTap, saymore: moreConversation, sayback: previousPassage, saydismiss: () => closeSay(true),
@@ -9812,7 +9877,7 @@
       <div class="grid">${UNIQUES.map((item,index)=>S.codex[item.id]
         ? bagStack(item.name,'u'+(index+1),null,'bagrare',index)
         : `<button class="cell unk" data-a="bagrare" data-k="${index}" aria-label="Undiscovered named rare">?</button>`).join('')}</div>`),
-    bagfinds: () => sheet(`<h2>Dungeon finds</h2>${CreatureLoot.dungeonFinds.filter(find=>S.huntFinds?.[find.id])
+    bagfinds: () => sheet(`<h2>Dungeon finds</h2>${[...CreatureLoot.dungeonFinds,...Dungeons.districtFinds()].filter(find=>S.huntFinds?.[find.id])
       .map(find=>`<p><b>${esc(find.name)}</b> · ${esc(Dungeons.get(find.region).name)}</p>`).join('')}`),
     bagrare: d => {
       const item=UNIQUES[+d.k];if(!item)return;

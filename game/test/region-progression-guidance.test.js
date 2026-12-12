@@ -10,14 +10,14 @@ const WildernessCamps = require('../src/wilderness_camps');
 const wilderness = id => ({
   id: 'hunt:1:' + id,
   hunt: {campId: id},
-  quarry: [...new Set(WildernessCamps.sites[id].groups.map(([species]) => species))].map(id =>
+  quarry: [...new Set(WildernessCamps.sites[id].districts.flatMap(([, , , , packs])=>packs.map(([species])=>species)))].map(id =>
     Dungeons.combatProfile(Dungeons.species[id] ? {species: id} : {inst: {tpl: id}}))
 });
 const tallyport = HuntCharts.camps(1).map(hunt => ({
   id: 'hunt:1:' + hunt.tpl,
   hunt,
   quarry: [Dungeons.combatProfile({inst: {tpl: hunt.tpl}})]
-})).concat(['H1', 'L1a', 'L1b'].map(wilderness), {
+})).concat(['H1', 'L1a'].map(wilderness), {
   id: 'stairs1', kind: 'stairs', quarry: HuntCharts.floorInfo(1, 0).quarry
 });
 

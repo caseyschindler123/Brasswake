@@ -23,6 +23,12 @@
     for (let r = 1; r <= 8; r++) {
       const [cx, cy] = TOWN[r], w = 8, h = 7;
       let shop = null;
+      if(r===4){
+        const id='building-4-351-678', parcel=lakefront.parcels[id];
+        shop=worldGrownBuilding(m,...parcel.at,w,h,'cartographer',r,{id});
+        if(!shop)throw Error('No dry parcel for the Four Fords Map Room');
+        shop.serviceId=parcel.serviceId;
+      }
       // The capital has occupied every large parcel. One of its unstaffed workshops
       // becomes the public map room, keeping the original footprint and its doors.
       if (r === 8) shop = m.blds.filter(b => b.r === r && b.name === 'City Workshop' && b.plan.shape === 'rect' && b.w >= w && b.h >= h
@@ -220,14 +226,18 @@
     }
     for(const e of waters){
       let stance=null;
-      const seed=e.fid==='f1-0'?Geography.fromTownSurvey(1,266,954):[e.x,e.y];
+      const fixed=WorldAtlas.fishingDestinations.get(e.fid);
+      const seed=fixed?.water||(e.fid==='f1-0'?Geography.fromTownSurvey(1,266,954):[e.x,e.y]);
       const at=shorelineRing(m,seed,(x,y)=>{
         const i=y*m.w+x,occupant=m.occ.get(i);
         if(e.r!==5&&m.reg[i]!==e.r||!BoatRoutes.castWater(m,x,y)||occupant&&occupant!==e)return false;
-        if(e.r===5&&lakeObstacles.has(i))return false;
+        const surveyed=fixed&&x===fixed.water[0]&&y===fixed.water[1];
+        if(e.r===5&&!surveyed&&lakeObstacles.has(i))return false;
         if((x!==e.x||y!==e.y)&&waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))
           return false;
-        const bank=chartFishingBank(m,x,y,e.r,reachable);
+        const published=surveyed&&fixed.approach;
+        const bank=published&&chartDry(m,...published)&&reachable[published[1]*m.w+published[0]]&&
+          BoatRoutes.shoreCastClear(m,...published,x,y)?published:chartFishingBank(m,x,y,e.r,reachable);
         if(!bank||e.r===5&&m.reg[bank[1]*m.w+bank[0]]!==5)return false;
         stance=bank;
         return true;
@@ -276,7 +286,8 @@
     }
     for (let r = 1; r <= 8; r++) {
       const arrival = townArrival(r);
-      destination('town' + r, r, 'town', host.regionName(r), arrival, nearest(...arrival, 5, accessible));
+      const town=destination('town'+r,r,'town',host.regionName(r),r===4?lakefront.map:arrival,nearest(...arrival,5,accessible));
+      if(r===4&&town)[town.x,town.y]=town.site;
       const shop = m.spots['cartographer' + r];
       destination('shop' + r, r, 'poi', host.regionName(r) + ' Map Room', shop, nearest(...shop, 2, accessible));
       const civic = m.venues && Array.from(m.venues.values()).find(v => v.r === r && v.type === 'civic');
@@ -289,7 +300,9 @@
     for (const e of m.ents) {
       const site = [e.x, e.y], r = e.r;
       if (e.kind === 'stairs') {
-        const entrance = destination('stairs' + r, r, e.kind, e.name, site, approach(e));
+        const at=e.entrance.approach;
+        if(!accessible(...at))throw Error('Unreachable public dungeon approach '+e.entrance.site.id+' at '+at.join(','));
+        const entrance = destination('stairs' + r, r, e.kind, e.name, site, at);
         if (entrance && HuntCharts.enabled(r)) entrance.danger = HuntCharts.floorInfo(r, 0)?.caption;
       }
       if (e.kind === 'poi' && ['tower', 'shrine', 'well', 'graves'].includes(e.pk)
@@ -307,15 +320,17 @@
     }
     for (let r = 1; r <= 8; r++) for (const hunt of HuntCharts.camps(r)) {
       const arrival = townArrival(r);
+      const fixed=WorldAtlas.huntDestinations.get('hunt:'+r+':'+hunt.tpl);
+      const isSurveyed=t=>t.x===fixed?.center[0]&&t.y===fixed?.center[1];
       const territories = m.terr.filter(t => t.r === r && t.tpl === hunt.tpl && t.name && !t.lair)
-        .sort((a,b) => Math.hypot(a.x-arrival[0], a.y-arrival[1]) - Math.hypot(b.x-arrival[0], b.y-arrival[1]));
+        .sort((a,b) => Number(isSurveyed(b))-Number(isSurveyed(a)) || Math.hypot(a.x-arrival[0], a.y-arrival[1]) - Math.hypot(b.x-arrival[0], b.y-arrival[1]));
       for (const t of territories) {
         const [x,y] = [t.x,t.y], distance = Math.hypot(x-arrival[0],y-arrival[1]) || 1;
         const standOff = t.rad + 3;
         const edge = [Math.round(x+(arrival[0]-x)*standOff/distance), Math.round(y+(arrival[1]-y)*standOff/distance)];
-        const at = nearest(...edge, 8, (xx, yy) => Math.hypot(xx-x,yy-y) >= standOff &&
-          accessible(xx,yy) && m.reg[yy*m.w+xx]===r);
-        const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', t.name, [x,y], at);
+        const usable=(xx,yy)=>Math.hypot(xx-x,yy-y)>=standOff&&accessible(xx,yy)&&m.reg[yy*m.w+xx]===r;
+        const at=isSurveyed(t)&&usable(...fixed.approach)?fixed.approach:nearest(...edge,8,usable);
+        const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', isSurveyed(t)?fixed.name:t.name, [x,y], at);
         if (camp) {
           camp.hunt = { ...hunt, quarry:host.monName({tpl:t.tpl}), agg:!!t.agg, capacity:t.n, radius:t.rad };
           m.keep[at[1]*m.w+at[0]]=1;
@@ -326,11 +341,14 @@
     for(const camp of m.camps){
       const territories=m.terr.filter(t=>t.camp===camp.id);
       const species=[...new Set(territories.map(t=>t.species).filter(id=>id&&Dungeons.species[id]))];
-      const templates=[...new Set(territories.filter(t=>!t.species&&t.tpl).map(t=>t.tpl))];
+      const templates=[...new Map(territories.filter(t=>!t.species&&t.tpl).map(t=>{
+        const inst={tpl:t.tpl,lk:t.lk,lair:t.lair,c:t.c,lead:t.lead,elite:!!t.lead};
+        return [[t.lk||t.tpl,!!t.lead].join(':'),{inst,name:t.lk?host.lairName(t.lk):host.monName(inst)}];
+      })).values()];
       if(!species.length&&!templates.length)continue;
       const site=destination('hunt:'+camp.r+':'+camp.id,camp.r,'hunt',camp.name,[camp.x,camp.y],camp.entry);
       if(!site)continue;
-      site.hunt={campId:camp.id,species,templates:templates.map(tpl=>({tpl,name:host.monName({tpl})})),agg:true,role:'Mixed hunting ground',
+      site.hunt={campId:camp.id,species,templates,agg:true,role:'Mixed hunting ground',
         reason:'Start at the edge and draw one creature into open ground.'};
       m.keep[camp.entry[1]*m.w+camp.entry[0]]=1;
     }
@@ -416,13 +434,13 @@
     const berth = path.boarding && chart.named.get(chartFerryId(path.boarding.route, path.boarding.side));
     return { ...path, target: dest, nextName: berth ? berth.name : dest.name };
   }
-  function cartographyRoute(destId, position, discovery) {
+  function cartographyRoute(destId, position, discovery, {landOnly=false} = {}) {
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
     const chart = world.cartography, recorded = chart.named.get(destId);
     const dest = recorded?.kind === 'hunt' && !chartRouteOpen(world,...recorded.at)
       ? chartDiscovery(recorded,recorded.at) : recorded || (discovery?.kind==='personalboat' ? discovery.approach&&chartDiscovery(discovery,discovery.approach) : chartDiscovery(discovery));
     if (!dest) return null;
-    const plan = chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
+    const plan = chartPlan(dest, position || [P.x, P.y], landOnly?[]:chart.ferryLinks);
     return plan && recorded && recorded !== dest ? {...plan, adjusted:true} : plan;
   }
 
@@ -672,7 +690,11 @@
       if(inside && inside!==gallery.building)return doorway(inside,false);
       return inside===gallery.building?gallery.street:doorway(gallery.building,true);
     }
-    if(Number.isInteger(t.floor))return !direct && inside?doorway(inside,false):point(world.ents.find(e=>e.kind==='stairs'&&e.r===t.region));
+    if(t.kind==='stairs'||Number.isInteger(t.floor)){
+      const entry=world.surfaceEntrances.get(t.region);
+      if(!direct&&inside)return doorway(inside,false);
+      return direct?point(entry):entry?.entrance.approach;
+    }
     if(t.kind==='spot')return !direct && inside?doorway(inside,false):world.spots[t.id];
     const matches=e=>{
       if(t.region && e.r!==t.region && e!==GUIDE)return false;
@@ -898,8 +920,15 @@
     const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
     const image = mk(w*scale,h*scale), g = image.getContext('2d');
     const wash = mk(w,h), ground = wash.getContext('2d');
-    const colour = (i,t) => {
+    const northTone=[],northClimate={};
+    const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
+    const colour = (i,t,x,y) => {
       if (t===4) return m.b[i]===5?'#ac7057':m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
+      if(m.north&&NorthernBiomes.natural(m,i)){
+        const base=t===9?chartStone:m.fo[i]?chartWoods:chartGrass;
+        const tone=NorthernBiomes.tone(northTone,base,m.north.at(x,y,northClimate),m.fo[i],t===9);
+        return 'rgb('+Math.round(tone[0])+','+Math.round(tone[1])+','+Math.round(tone[2])+')';
+      }
       if (t===9) return '#a8a99a';
       if (t===5) return '#e2cfaa';
       if (m.fo[i]) return '#a8b394';
@@ -907,7 +936,7 @@
     };
     for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
       const i=y*m.w+x;
-      ground.fillStyle=colour(i,m.t[i]); ground.fillRect(x-left,y-top,1,1);
+      ground.fillStyle=colour(i,m.t[i],x,y); ground.fillRect(x-left,y-top,1,1);
     }
     g.scale(scale,scale); g.translate(-left,-top);
     g.drawImage(wash,left,top,w,h);

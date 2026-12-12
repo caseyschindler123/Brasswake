@@ -165,4 +165,4 @@ function graph(tree) {
   }
   return {impact};
 }
-module.exports = {sourceTree, graph, bindings, coreOwners, root};
+module.exports = {sourceTree, graph, imports, bindings, coreOwners, root};

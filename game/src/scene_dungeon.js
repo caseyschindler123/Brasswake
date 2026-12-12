@@ -55,6 +55,16 @@
   // walking alongside the facade must never take another floor transition.
   function crossDungeonDoor(fromX,fromY) {
     if(P.venueFloor || P.venueSteps)return false;
+    if(map.dungeonFloor&&(P.fx!==fromX||P.fy!==fromY))host.dungeonMotion?.();
+    if(map.surfaceEntrances){
+      for(const door of map.surfaceEntrances.values()){
+        const {x,y,entrance}=door;
+        if(!DungeonSurfaceEntrances.crossing(entrance.site,fromX-x,fromY-y,P.fx-x,P.fy-y,Movement.radius))continue;
+        host.crossDungeonDoor(door);
+        return true;
+      }
+      return false;
+    }
     if(map.layout?.diagonal){
       for(const door of map.ents.filter(e=>e.flight)){
         const offset=DungeonDiagonal.flightCrossing(door.flight,[fromX,fromY],[P.fx,P.fy]);
@@ -79,56 +89,240 @@
   }
 
   const SURFACE_ART = new Map();
-  const SURFACE_SILLS = [.45,.37,.50,.50,.50,.60,.51,.51];
 
   function dungeonSurfaceArt(r) {
     if (SURFACE_ART.has(r)) return SURFACE_ART.get(r);
-    const file = 'dun/entrances/'+r+'.webp', image = img(file);
-    if (!image.ok) return null;
-    const {naturalWidth:w, naturalHeight:h} = image.im;
-    const c = mk(w,h);
-    c.hr = 1;
-    c.sm = 1;
-    c.getContext('2d').drawImage(image.im,0,0);
-    const sprite = {c, ax:w*SURFACE_SILLS[r-1]/K, ay:(h-2)/K, source:image.im, surfaceFile:file};
+    const file='dun/entrances/'+r+'.webp', image=img(file);
+    if(!image.ok)return null;
+    const site=DungeonSurfaceEntrances.records[r-1];
+    const {naturalWidth:w,naturalHeight:h}=image.im;
+    const c=mk(w,h), g=c.getContext('2d');
+    c.hr=1;
+    c.sm=1;
+    g.drawImage(image.im,0,0);
+    if(r===7){
+      // Feather the loose snow at the edge. The blue shelf and rock retain
+      // their full opacity inside the traced formation.
+      const frame=g.getImageData(0,0,w,h);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=(y*w+x)*4, [red,green,blue]=frame.data.subarray(i,i+3);
+        if(red<145||blue-red>45)continue;
+        const edge=((x-230)/222)**2+((y-110)/112)**2;
+        const broken=.86+hash(x>>2,y>>2,71)*.23;
+        const keep=Math.max(.15,Math.min(1,(1.23-edge*broken)*2.75));
+        frame.data[i+3]*=keep;
+      }
+      g.putImageData(frame,0,0);
+    }
+    const sprite={c,ax:site.anchor[0]/K,ay:site.anchor[1]/K+1,source:image.im,surfaceFile:file};
     SURFACE_ART.set(r,sprite);
     return sprite;
   }
 
-  // A new solid tile may remove a shortcut, but cannot split any of the
-  // lanes that met there. Require a short local bypass in the actual map.
-  function entranceBypass(m,x,y,clearStep) {
-    const open = (a,b) => a>=0 && b>=0 && a<m.w && b<m.h &&
-      !m.solid[b*m.w+a] && m.t[b*m.w+a]!==4 &&
-      !m.occ.has(b*m.w+a);
-    const steps = [[0,1],[1,0],[-1,0],[0,-1]];
-    const neighbors = steps.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>open(a,b) && clearStep(x,y,a,b));
-    if (neighbors.length < 2) return true;
-    const queue = [neighbors[0]], seen = new Set([y*m.w+x,neighbors[0][1]*m.w+neighbors[0][0]]);
-    for (let i=0; i<queue.length; i++) {
-      const [a,b] = queue[i];
-      for (const [dx,dy] of steps) {
-        const u=a+dx, v=b+dy, key=v*m.w+u;
-        if (Math.abs(u-x)>4 || Math.abs(v-y)>4 || seen.has(key) || !open(u,v) || !clearStep(a,b,u,v)) continue;
-        seen.add(key);
-        queue.push([u,v]);
-      }
+  function surfaceEntranceClear(m,ax,ay,bx,by,radius) {
+    if(!m?.surfaceEntrances)return true;
+    for(const {x,y,entrance:{site}} of m.surfaceEntrances.values()){
+      const [[left,right],[back,front]]=site.bounds;
+      if(Math.min(ax,bx)>x+right+radius||Math.max(ax,bx)<x+left-radius||
+        Math.min(ay,by)>y+front+radius||Math.max(ay,by)<y+back-radius)continue;
+      if(!DungeonSurfaceEntrances.clear(site,ax-x,ay-y,bx-x,by-y,radius))return false;
     }
-    return neighbors.every(([a,b])=>seen.has(b*m.w+a));
+    return true;
   }
 
-  function expeditionEntrance(m,e,clearStep=()=>true) {
-    const {x,y,r}=e;
-    e.curatedEntrance = true;
-    for (let dy=-3; dy<=-1; dy++) for (let dx=-2; dx<=2; dx++) {
-      const a=x+dx, b=y+dy, cell=b*m.w+a, terrain=m.t[cell];
-      if (a<0 || b<0 || a>=m.w || b>=m.h || m.occ.has(cell) || m.landmarkCells?.has(cell)) continue;
-      if ([2,3,4,6].includes(terrain) || !entranceBypass(m,a,b,clearStep)) continue;
-      m.keep[cell]=1;
-      m.solid[cell]=1;
-      m.o[cell]=0;
+  function surfaceEntranceApproach(m, site, x, y, open) {
+    const start=[x,y+2], key=(x,y)=>y*m.w+x;
+    const first=key(...start), previous=new Map([[first,null]]), queue=[start];
+    for(let i=0;i<queue.length;i++){
+      const [a,b]=queue[i], cell=key(a,b);
+      if([2,3,6].includes(m.t[cell])){
+        const path=[];
+        for(let at=cell;at!==null;at=previous.get(at))path.push([at%m.w,Math.floor(at/m.w)]);
+        return path.reverse();
+      }
+      for(const [dx,dy] of chartSteps){
+        const nx=a+dx,ny=b+dy,next=key(nx,ny);
+        if(previous.has(next)||Math.abs(nx-x)+Math.abs(ny-y)>96||!open(nx,ny)||
+          nx===x&&ny<=y+1||
+          !landmarkStepClear(m,a,b,nx,ny)||
+          !DungeonSurfaceEntrances.clear(site,a-x,b-y,nx-x,ny-y,Movement.radius))continue;
+        previous.set(next,cell);
+        queue.push([nx,ny]);
+      }
     }
-    m.lights.push({x:x+.5,y:y+.45,r:38,c:r===6||r===7?3:2});
+    return null;
+  }
+
+  function fitSurfaceEntrances(m, add, lamp, rocks) {
+    m.surfaceEntrances=new Map();
+    const props=new Set(m.props.map(p=>p.y*m.w+p.x));
+    for(const [i,site] of DungeonSurfaceEntrances.records.entries()){
+      const r=i+1, key=(x,y)=>y*m.w+x, [preferredX,preferredY]=site.at;
+      const cliffs=site.id==='tanglewarren'?rocks.filter(rock=>
+        Math.abs(rock.left-preferredX)<88&&Math.abs(rock.bottom-preferredY)<88):[];
+      const open=(x,y)=>{
+        const cell=key(x,y);
+        return x>1&&y>1&&x<m.w-2&&y<m.h-2&&m.reg[cell]===r&&
+          [0,1,2,3,5,6].includes(m.t[cell])&&(!m.solid[cell]||m.o[cell]&&!m.keep[cell])&&
+          !m.occ.has(cell)&&!m.venueRoofs?.has(cell)&&!m.landmarkCells?.has(cell)&&
+          !m.doorApproaches?.has(cell)&&!props.has(cell);
+      };
+      function survey(x,y) {
+        if(m.camps.some(c=>Math.hypot(x-c.x,y-c.y)<c.radius+8))return null;
+        if(site.id==='tanglewarren'){
+          // These ranges draw upright in front of the projected ground.
+          // Keep their near silhouette away from the rooted doorway.
+          if(cliffs.some(rock=>{
+            const a=rock.left+rock.width/2-x-.5,b=rock.bottom-y-.5;
+            const height=rock.range?rock.art.h:rock.art.raisedHeight??rock.height;
+            return a+b>0&&(a+b)/2<height+2&&Math.abs(a-b)<rock.width*.44+2.5;
+          }))return null;
+        }
+        if(site.id==='sealed-stacks'){
+          if(Geography.inTown(x,y)!==8)return null;
+          // Survey the lower roof line as well as the physical lot. A
+          // foreground building can hide an otherwise dry civic approach.
+          for(let dx=-1;dx<=9;dx++)for(let dy=-1;dy<=9;dy++){
+            if(Math.abs(dx-dy)>4||dx+dy<2||dx+dy>10)continue;
+            const cell=key(x+dx,y+dy);
+            if(m.venueRoofs?.has(cell)||m.landmarkCells?.has(cell))return null;
+          }
+        }
+        const cells=[];
+        const [left,right]=site.bounds[0], [back,front]=site.bounds[1];
+        for(let dy=Math.floor(back)-1;dy<=Math.ceil(front)+1;dy++)for(let dx=Math.floor(left)-1;dx<=Math.ceil(right)+1;dx++){
+          // Include every tile touched by the solid base, even if its centre is clear.
+          if(DungeonSurfaceEntrances.clear(site,dx,dy,dx,dy,Math.SQRT1_2))continue;
+          const a=x+dx,b=y+dy,cell=key(a,b);
+          if(!open(a,b)||m.townPublic[cell]||![0,1,5].includes(m.t[cell]))return null;
+          cells.push([a,b]);
+        }
+        for(let dy=0;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){
+          const a=x+dx,b=y+dy;
+          if(!dy&&dx)continue;
+          if(!open(a,b)||m.t[key(a,b)]===6)return null;
+          cells.push([a,b]);
+        }
+        // Inspect the projection too. No existing doorway, roof or structure
+        // belongs under the preserved painting, including its upper edge.
+        for(let dy=Math.floor(back);dy<=Math.ceil(front);dy++)for(let dx=Math.ceil(left);dx<=Math.floor(right);dx++){
+          const cell=key(x+dx,y+dy);
+          if(m.venueRoofs?.has(cell)||m.landmarkCells?.has(cell)||props.has(cell))return null;
+        }
+        if(!DungeonSurfaceEntrances.clear(site,0,2,0,0,Movement.radius))return null;
+        const path=surfaceEntranceApproach(m,site,x,y,open);
+        return path&&{x,y,cells,path};
+      }
+      let lot;
+      for(let radius=0;radius<=(site.id==='sealed-stacks'?76:site.id==='tanglewarren'?42:24)&&!lot;radius++){
+        for(let dy=-radius;dy<=radius&&!lot;dy++){
+          const dx=radius-Math.abs(dy);
+          for(const shift of dx?[-dx,dx]:[0]){
+            lot=survey(preferredX+shift,preferredY+dy);
+            if(lot)break;
+          }
+        }
+      }
+      if(!lot)throw Error('No supported dry surface entrance and public approach for '+site.id+' near '+site.at.join(','));
+      const {x,y,cells,path}=lot, approach=path[0], landing=[x,y+1];
+      for(const [a,b] of [...cells,...path]){
+        const cell=key(a,b);
+        m.keep[cell]=1;
+        if(m.o[cell]){m.o[cell]=0;m.solid[cell]=0;m.fo[cell]=0;}
+      }
+      for(const [a,b] of [...path.slice(0,-1),landing,[x,y]]){
+        const cell=key(a,b);
+        if(m.t[cell]<2||m.t[cell]===5)m.t[cell]=site.paving;
+      }
+      if(site.id==='tanglewarren'){
+        // Continue the root crown into the dry bank. Feather this small
+        // peat collar into the surrounding sandy verge and leave roads alone.
+        for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){
+          const a=x+dx,b=y+dy,cell=key(a,b),radius=Math.hypot(dx,dy);
+          if(m.b[cell]!==9||m.t[cell]>1||m.venueRoofs?.has(cell)||props.has(cell)||
+            radius>6+hash(a,b,83)*2.5)continue;
+          m.b[cell]=4;
+          if(radius<3.8)m.t[cell]=1;
+        }
+      }
+      const fixture={x,y,surfaceCollision:site.base,surfaceEntranceCollision:true};
+      for(let b=y+Math.floor(site.bounds[1][0])-2;b<=y+Math.ceil(site.bounds[1][1])+2;b++){
+        for(let a=x+Math.floor(site.bounds[0][0])-2;a<=x+Math.ceil(site.bounds[0][1])+2;a++){
+          const cell=key(a,b);
+          if(!m.landmarkProximity.has(cell))m.landmarkProximity.set(cell,[]);
+          m.landmarkProximity.get(cell).push(fixture);
+        }
+      }
+      const portal=Dungeons.surface(r), entrance={site,approach,landing,path};
+      const e=add('stairs',x,y,r,{name:host.dungeonName(r),sub:portal?.label||'Dungeon',ok:'stairs',
+        portal,entrance,curatedEntrance:true});
+      m.surfaceEntrances.set(r,e);
+      m.spots['dun'+r]=landing;
+      m.lights.push({x:x+.5,y:y+.65,r:38,c:r===6||r===7?3:2});
+      if(r===8)for(const dx of [-2,2]){
+        if(open(x+dx,y+2)&&m.t[key(x+dx,y+2)]<2)lamp(x+dx,y+2,r);
+      }
+    }
+  }
+
+  function drawSurfaceEntranceGround(g, e, outline=false) {
+    const {site,path}=e.entrance;
+    const ground=(x,y)=>tallyView.project(x+.5,y+.5,regionalElevation(map,x,y));
+    const [x,y]=ground(e.x,e.y);
+    if(outline){
+      g.strokeStyle='#ff6a5c';g.fillStyle='#ff6a5c38';g.lineWidth=1;
+      g.beginPath();
+      for(const [i,[a,b]] of site.base.points.entries()){
+        const [px,py]=ground(e.x+a-.5,e.y+b-.5);
+        if(i)g.lineTo(px,py);else g.moveTo(px,py);
+      }
+      g.closePath();g.fill();g.stroke();
+      g.strokeStyle='#ffeb9c';g.beginPath();
+      g.moveTo(x+site.open[0]*T,y);g.lineTo(x+site.open[1]*T,y);g.stroke();
+      g.strokeStyle='#9fefb9';g.beginPath();
+      for(const [i,[a,b]] of path.entries()){
+        const [px,py]=ground(a,b);
+        if(i)g.lineTo(px,py);else g.moveTo(px,py);
+      }
+      g.stroke();
+      return;
+    }
+    const [left,right]=site.cover[0], width=(right-left)*T*.48;
+    g.save();
+    g.translate(x+(left+right)*T/2,y-5);
+    g.scale(width,T*1.28);
+    const shade=g.createRadialGradient(0,0,.2,0,0,1);
+    shade.addColorStop(0,site.fill+'aa');
+    shade.addColorStop(.5,site.fill+'74');
+    shade.addColorStop(1,site.fill+'00');
+    g.fillStyle=shade;
+    g.fillRect(-1,-1,2,2);
+    g.restore();
+    if(site.id==='sealed-stacks'||site.id==='bilge-vaults'){
+      // Continue the painted stair's dressed stone into the dry forecourt.
+      // Short staggered courses follow the measured grade at ground level.
+      const width=(site.open[1]-site.open[0])*T, front=site.id==='sealed-stacks'?27:17;
+      g.save();
+      g.translate(x,y+1);
+      g.beginPath();
+      g.moveTo(-width*.65,0);g.lineTo(width*.65,0);
+      g.lineTo(width*.88,front);g.lineTo(-width*.88,front);
+      g.closePath();g.clip();
+      const fade=g.createLinearGradient(0,0,0,front);
+      fade.addColorStop(0,site.fill+'e0');fade.addColorStop(.75,site.fill+'be');fade.addColorStop(1,site.fill+'00');
+      g.fillStyle=fade;g.fillRect(-width,0,width*2,front);
+      for(let row=0;row<front/3;row++){
+        g.globalAlpha=.35*(1-row*3/front);
+        g.strokeStyle='#302d27';g.lineWidth=.28;g.beginPath();
+        g.moveTo(-width,row*3);g.lineTo(width,row*3);
+        for(let stone=-5;stone<=5;stone++){
+          const at=stone*6+row%2*3;
+          g.moveTo(at,row*3);g.lineTo(at,(row+1)*3);
+        }
+        g.stroke();
+      }
+      g.restore();
+    }
   }
 
   function dungeonMob(k,requestTurns=false) {
@@ -220,6 +414,32 @@
     DUNGEON_STAIRS.set(key, sprite);
     return sprite;
   }
+  const returnPadSprites=new Map();
+  function dungeonReturnPad(r) {
+    if(returnPadSprites.has(r))return returnPadSprites.get(r);
+    const c=mk(50*K,32*K), g=c.getContext('2d'), theme=Dungeons.themes[r];
+    c.hr=1;
+    g.scale(K,K);
+    function ring(y,rx,ry){
+      g.beginPath();g.moveTo(25,y-ry);g.lineTo(25+rx,y);
+      g.lineTo(25,y+ry);g.lineTo(25-rx,y);g.closePath();
+    }
+    ring(18,22,11);g.fillStyle=theme.wall;g.fill();
+    ring(14,22,11);g.fillStyle=theme.bridge;g.fill();
+    g.strokeStyle=theme.floor;g.lineWidth=2;g.stroke();
+    ring(14,16,8);g.strokeStyle='#a1d7cb';g.lineWidth=1;g.stroke();
+    ring(14,5,3);g.fillStyle='#a1d7cb';g.fill();
+    const sprite={c,ax:25,ay:23};
+    returnPadSprites.set(r,sprite);
+    return sprite;
+  }
+  function repeatableCacheArt(m,e,time){
+    const status=DungeonProgress.cacheStatus(m.progress,e.repeatable,time);
+    const open=status.phase==='restocking', art=open?'chestopen':'chest';
+    if(e.ok!==art||!e.obj){e.ok=art;e.obj=spr(art,m.r);}
+    e.sub=open?'Restocking':e.difficulty?'Locked salvage':'Salvage';
+    if(open)m.cacheRestock=Math.min(m.cacheRestock,status.until);
+  }
   function genDungeon(r, options) {
     const opt = options && !Array.isArray(options) ? options : {}, f=opt.floor||0, layout=Dungeons.build(r,f), theme=layout.theme;
     const w=layout.w,h=layout.h,p=opt.progress||{seen:{},gates:{},claimed:{},kills:{}}, b=Object.assign({},BIO[r],{dw:theme.wall,df:theme.floor,g:theme.floor,G:theme.alternate,amb:.17,fx:r===5?'ember':r===7?'snow':'mote',liquid:r===5?'lava':'none'});
@@ -244,8 +464,9 @@
       }else{
         if(e.tutorial&&!opt.tutorial)continue;
         if(e.tutorial)e.kind='chest';
-        e.sub=e.kind==='dtravel'?(e.portal?.label||'Stairs'):e.kind==='dcache'?'Treasure':e.kind==='dlever'?'Open a shortcut':e.kind==='dsecret'?'Investigate':e.kind==='dlore'?'Read':e.kind==='dgate'?'Passage':e.kind==='ltable'?'Travel note':'Vault';
+        e.sub=e.kind==='dtravel'?(e.portal?.label||'Stairs'):e.kind==='dreturn'?'Return to town':e.kind==='dcache'?'Treasure':e.kind==='dlever'?'Open a shortcut':e.kind==='dsecret'?'Investigate':e.kind==='dlore'?'Read':e.kind==='dgate'?'Passage':e.kind==='ltable'?'Travel note':'Vault';
         e.ok=e.kind==='chest'||e.kind==='dcache'?(p.claimed[e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id]?'chestopen':'chest'):e.kind==='ltable'?(host.haveTable(r)?'pi_pedestal0':'pi_pedestal'):null;
+        if(e.kind==='dreturn')e.obj=dungeonReturnPad(r);
         if(e.kind==='dlever')e.obj=dungeonClueArt(e,'control');
         if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark');
         if(e.kind==='dlore')e.obj=dungeonArt('lore',r);
@@ -273,13 +494,14 @@
   function dungeonSpawn(m,source,tutorial) {
     const sp=Dungeons.species[source.species]||{},art=sp.rating?source.species:sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
     const profile=Dungeons.combatProfile(source);
-      const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.mastery?'Optional mastery hunt · Skill 118–120':source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':'',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper||source.mastery?2:4,wander:keeper||source.tutorial||source.mastery?0:1,t:2+Math.random()*4,agg:!keeper&&!source.mastery&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
+      const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.mastery?'Optional mastery hunt · Skill 118–120':source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':'',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.territoryRange??(source.lieutenant||keeper||source.mastery?2:4),wander:keeper||source.tutorial||source.mastery?0:1,t:2+Math.random()*4,agg:!keeper&&!source.mastery&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
     if(m.occ.has(e.y*m.w+e.x))return false;
     addEnt(m,e);return true;
   }
   function dungeonApply(m,p) {
     if(!m.dungeonFloor)return;
-    m.progress=p;
+    m.progress=p;m.cacheRestock=Infinity;
+    const time=Date.now();
     for(const e of m.ents){
       if(e.kind==='dgate'||e.kind==='dsecret'){
         const opened=!!p.gates[e.target||e.gate||e.id];
@@ -287,7 +509,8 @@
         e.hidden=opened;
         if(opened){const i=e.y*m.w+e.x;if(m.occ.get(i)===e)m.occ.delete(i);e.solid=0;e.sub='Open passage';}
       }
-      if(e.kind==='dcache'||e.kind==='chest'){const id=e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id;if(p.claimed[id]){e.ok='chestopen';e.obj=spr(e.ok,m.r);e.sub='Collected today';}}
+      if(e.repeatable)repeatableCacheArt(m,e,time);
+      else if(e.kind==='dcache'||e.kind==='chest'){const id=e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id;if(p.claimed[id]){e.ok='chestopen';e.obj=spr(e.ok,m.r);e.sub='Collected today';}}
       if(e.kind==='ltable'&&host.haveTable(m.r)){e.ok='pi_pedestal0';e.obj=spr(e.ok,m.r);}
     }
     dungeonReveal(m,m.entry[0],m.entry[1]);
@@ -313,9 +536,9 @@
       }
     }
     g.strokeStyle='#e7dac3';g.lineWidth=.24;g.stroke(walls);
-    for(const e of m.ents)if(!e.hidden&&m.discovered[e.y*m.w+e.x]&&['dtravel','chest','dcache','keeper','dlever','dsecret'].includes(e.kind)){
+    for(const e of m.ents)if(!e.hidden&&m.discovered[e.y*m.w+e.x]&&['dtravel','dreturn','chest','dcache','keeper','dlever','dsecret'].includes(e.kind)){
       const cx=e.x+.5,cy=e.y+.5;
-      g.fillStyle=e.kind==='dtravel'?'#88d3ed':e.kind==='keeper'?'#f38d75':'#e3b656';
+      g.fillStyle=e.kind==='dreturn'?'#9dd8cc':e.kind==='dtravel'?'#88d3ed':e.kind==='keeper'?'#f38d75':'#e3b656';
       g.beginPath();g.arc(cx,cy,1.1,0,2*Math.PI);g.fill();g.strokeStyle='#26333b';g.lineWidth=.24;g.stroke();
       if(e.kind==='dtravel'){
         g.beginPath();g.moveTo(cx-.58,cy+.48);g.lineTo(cx-.1,cy+.48);g.lineTo(cx-.1,cy);g.lineTo(cx+.35,cy);g.lineTo(cx+.35,cy-.48);g.lineTo(cx+.64,cy-.48);g.stroke();
@@ -334,6 +557,10 @@
     }
     if(!host.dungeonState)return;
     const p=host.dungeonState(),time=Date.now();if(!p)return;
+    if(time>=m.cacheRestock){
+      m.cacheRestock=Infinity;
+      for(const e of m.ents)if(e.repeatable)repeatableCacheArt(m,e,time);
+    }
     for(const e of m.spawnDefs){
       if(e.tutorial&&p.claimed.tutorialKey)continue;
       if(m.ents.some(x=>x.id===e.id&&!x.dead&&!x.dying)||!DungeonProgress.alive(p,e,time))continue;

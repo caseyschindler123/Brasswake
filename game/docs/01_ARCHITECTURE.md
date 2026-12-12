@@ -201,6 +201,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 **Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. The Central Lake release is planned to use a temporary tile pass for visible chunks awaiting detail. It reads the actual land, water depth and built shoreline and anchors water textures to the world. The detailed overworld chunks extend their final row and column by two backing pixels so the diagonal projection cannot expose the backdrop between adjacent chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms. [Town rendering plan](plans/2026-12-06-first-steps-town-rendering.md), [Terrain and actor follow-up](plans/2026-12-06-first-steps-town-performance-followup.md)
 
+**Planned northern environments.** A lazily evaluated four-tile mesh supplies the Aldermoot, Highwatch and Kell influences. Ground chunks share interpolated masks across their boundaries. Established trunks choose a stable regional appearance, and the world chart and minimap use the same field before applying their normal fog and survey layers. Weather samples the field at the player’s foot, within the existing particle limit. The field consumes presentation coordinates and leaves region ownership, water, terrain codes and collision authoritative.
+
 **Surface traveler routing.** A long surface traveler search checks whether the goal is enclosed before continuing A*. The reverse check uses current occupancy and directional movement rules. It falls back to A* when it finds the start or a ferry connection, or reaches its own small search limit.
 
 **Town window rendering.** Measured windows skip interior raster work when the entire projected opening is above or below the canvas. Partly visible openings still paint in the same frame and at the same depth.
@@ -344,6 +346,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired. [Dojo animation plan](plans/2026-12-06-first-steps-npc-animation.md)
 
 ## Decision log
+
+- 2026-12-12 (planned). Unify the walking view, chart color and weather through a cached northern terrain blend. Keep measured roads and shorelines outside the ground masks. [World expansion plan](plans/2026-12-11-world-hunting-and-settlements.md#5-environments-that-change-over-a-journey)
 
 - 2026-12-10. Include actual surface water and water beneath raised terrain in the estate restore check. Recover the existing estate and its contents through normal dry siting. Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 

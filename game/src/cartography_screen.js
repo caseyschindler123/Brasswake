@@ -175,7 +175,7 @@ const CartographyScreen = (() => {
     }
 
     function chartImage(r, cart, sites, { preview = 0, mode = 'map', ticket = 0, town = false } = {}) {
-      const center=r&&Geography.towns[r],reach=r===8?85:42;
+      const center=r&&Geography.towns[r],reach=r===8?85:r===4?72:42;
       const bounds = town&&center?[Math.max(0,center[0]-reach),Math.max(0,center[1]-reach),Math.min(C.width,center[0]+reach),Math.min(C.height,center[1]+reach)]:r&&scene.cartographyBounds(r)||[0,0,C.width,C.height];
       if(town&&center)for(const p of sites)if(p.r===r&&p.kind==='service'&&['casino','stable'].includes(p.type)){bounds[0]=Math.max(0,Math.min(bounds[0],p.x-7));bounds[1]=Math.max(0,Math.min(bounds[1],p.y-7));bounds[2]=Math.min(C.width,Math.max(bounds[2],p.x+8));bounds[3]=Math.min(C.height,Math.max(bounds[3],p.y+8));}
       const [x, y, x1, y1] = bounds;
@@ -362,7 +362,7 @@ const CartographyScreen = (() => {
       const camps = all.filter(site => site.hunt).map(site => ({ ...site,
         quarry: site.hunt.campId ? [
           ...(site.hunt.species||[]).map(species=>({name:Dungeons.species[species].name,...Dungeons.combatProfile({species})})),
-          ...(site.hunt.templates||[]).map(({tpl,name})=>({name,...Dungeons.combatProfile({inst:{tpl}})})),
+          ...(site.hunt.templates||[]).map(({inst,name})=>({name,...Dungeons.combatProfile({inst})})),
         ] : [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
         role:site.hunt.role }));
       const entrance = all.find(site => site.id === 'stairs'+r), floor = HuntCharts.floorInfo(r,0);

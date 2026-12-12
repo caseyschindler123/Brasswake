@@ -2,7 +2,7 @@
 const MODULES = ['playability', 'query-feedback', 'battle-risk', 'battle-boundaries',
   'skill-system', 'live-combat', 'backstab', 'npc-appearance', 'sound', 'dungeons', 'music', 'arming',
   'first-day', 'reid-lessons', 'level-progression', 'profession-curriculum', 'prologue', 'world-travel', 'world-buildings', 'cartography', 'joystick', 'landscape-ui',
-  'venues', 'worlds', 'living-world', 'offline', 'offline-restart', 'journeys', 'dev-mode','hosted-practice','equipment','mounts','settlements','deletion','appearance-materials','painted-release','housing-furnishings'];
+  'venues', 'worlds', 'living-world', 'offline', 'offline-restart', 'journeys', 'dev-mode','hosted-practice','equipment','mounts','settlements','deletion','appearance-materials','painted-release','housing-furnishings', 'world-expansion'];
 // Focused first-day runs omit long profession days; every full gate retains them.
 const ALL_SUITES = ['canary', 'smoke', 'scenes', ...MODULES];
 function normalizeSuites(suites) {

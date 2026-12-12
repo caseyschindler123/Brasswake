@@ -155,6 +155,29 @@
     }
     return m;
   }
+  function nurseryBedVisible(x,y,x0,y0,x1,y1){
+    return x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1;
+  }
+  function paintTallyportNursery(g,left,top,x0,y0,x1,y1){
+    const soil=img('estates/tilled-soil.webp'), watered=host.reidWatered?.();
+    for(const {at:[x,y],row} of TallyportPlan.nursery.beds){
+      if(!nurseryBedVisible(x,y,x0,y0,x1,y1))continue;
+      const px=x*T-left,py=y*T-top;
+      g.fillStyle='#866146';g.fillRect(px,py,T,T);
+      if(soil.ok)g.drawImage(soil.im,px+1.6,py+.8,T-3.2,T-1.6);
+      if(row===2){
+        g.fillStyle=watered?'#24170ab3':'#e7b97733';
+        g.fillRect(px+1.6,py+.8,T-3.2,T-1.6);
+      }
+    }
+  }
+  function tallyNurseryCrops(list,left,top,x0,y0,x1,y1){
+    for(const {at:[x,y],row} of TallyportPlan.nursery.beds){
+      if(!nurseryBedVisible(x,y,x0,y0,x1,y1))continue;
+      const image=FarmArt.render('oats',row===2?0:1);
+      if(image)householdCropLayers({x,y,kind:'farmplot',crop:'oats',obj:{c:image}},list,left,top);
+    }
+  }
   function rebuildTallyport(m){
     const slots=['bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable','house','cottage','house','cottage','warehouse','warehouse','shop'];
     const used=new Set();
@@ -202,6 +225,8 @@
     }
     // Scenery belonging to the prior rooms/streets must not keep a hidden collision cell.
     for(const {spec} of assignments)measuredCells(spec.x,spec.y,spec.w,spec.h,claim);
+    const garden=TallyportPlan.nursery;
+    for(const [x,y] of [...garden.fence,...garden.beds.map(bed=>bed.at)])claim(x,y);
     const oldProps=m.props;
     m.props=oldProps.filter(p=>!changed.has(p.y*m.w+p.x)||p.kind.startsWith('ship_')||p.kind.startsWith('dock_'));
     m.lights=m.lights.filter(l=>!changed.has(Math.floor(l.y)*m.w+Math.floor(l.x)));
@@ -227,6 +252,15 @@
       });
       const door=b.plan.doors[0],address=[b.x+door.outside.x,b.y+door.outside.y];
       b.room.door=door.x;b.street={at:address,joins:address.slice(),paving:3};
+      if(spec.id===14){
+        const [,gateX,gateY,gateWidth,gateHeight]=TallyportPlan.roads.find(([name])=>name==='Gate turn');
+        const west=b.x-1,north=b.y-1;
+        // The relocated lot lies just north of the town survey boundary.
+        measuredCells(west,north,gateX+gateWidth-west,gateY+gateHeight-north,(x,y)=>{
+          const i=y*m.w+x;
+          if(m.t[i]!==4)m.publicVenueDistrict.add(i);
+        });
+      }
       if(spec.id===3)m.spots.dojo1=address;
       if(spec.id===10)m.spots.cartographer1=address;
       if(b.stalls){
@@ -241,11 +275,26 @@
       measuredSiting(m,e,f.slice(1));delete e.venueId;
       if(e.kind==='bench')e.measuredFitting='workbench';
       if(e.kind==='board')e.waterfrontFixture=true;
+      if(e.kind==='farmnursery'){
+        e.teachingGarden=true;
+        e.ok='board';
+        e.sub='Teaching beds and nursery jobs';
+        m.teachingNursery=e;
+      }
     }
     const [sx,sy]=tile(313,933),[bx,by]=tile(321,934);
     m.props.push({kind:"stall",x:sx,y:sy,r:1,solid:0,measuredBox:[sx,sy,1,1]},
       {kind:"f1_bench",x:bx,y:by,r:1,solid:1,measuredBox:[bx,by,2,1]});
     for(let x=bx;x<=bx+1;x++)m.solid[by*m.w+x]=1;
+    for(const [x,y] of garden.fence){
+      measuredStamp(m,x,y,0);
+      m.solid[y*m.w+x]=1;
+      m.props.push({kind:'pi_fence',x,y,r:1,solid:1});
+    }
+    for(const {at:[x,y]} of garden.beds){
+      measuredStamp(m,x,y,0);
+      m.solid[y*m.w+x]=1;
+    }
     for(const {b,staff} of assignments)measuredStaff(m,b,staff,measuredProtected(m,b));
     const odalys=m.ents.find(e=>e.r===1&&e.kind==='npc'&&e.i===0);
     const dojo=assignments.find(({b})=>b.slot==='dojo')?.b;
@@ -284,8 +333,12 @@
         }
       }
     };
-    const nursery=fixtures.find(([name])=>name==='Town nursery').slice(1);
-    const reid=placeLessonActor(nursery,{kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'});
+    const [reidX,reidY]=garden.reid;
+    const reidDetails={kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'};
+    const reidIndex=reidY*m.w+reidX;
+    const reid=m.solid[reidIndex]||m.occ.has(reidIndex)
+      ?placeLessonActor(garden.reid,reidDetails)
+      :addEnt(m,{x:reidX,y:reidY,r:1,...reidDetails});
     if(reid){
       reid.lessonHome=[reid.x,reid.y];
       m.reidLessonActor=reid;

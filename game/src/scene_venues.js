@@ -136,6 +136,12 @@
       }
       return null;
     };
+    const moved=r===4&&lakefront.parcels[options.id];
+    if(moved){
+      const b=worldGrownBuilding(m,...moved.at,w,h,slot,r,options);
+      if(!b)throw Error('Obstructed public parcel '+options.id+' in region '+r);
+      return b;
+    }
     const b = search(65,58) || search(92,88,true) || search(124,121,true);
     if (b) return b;
     throw new Error('No ' + slot + ' parcel in ' + host.regionName(r));
@@ -160,7 +166,7 @@
     const b = m.blds.find(b=>b.r===r&&b.slot==='casino') ||
       venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     b.name=title;
-    b.serviceId = 'service:'+r+':casino:'+(cx+3)+':'+(cy-10);
+    b.serviceId = r===4?lakefront.parcels[b.plan.id].serviceId:'service:'+r+':casino:'+(cx+3)+':'+(cy-10);
     b.roofFamily = Interiors.civic[r].roof;
     venueStreet(m,b);
     venueFit(b,[['rtable',11.4,5.4],['bench',12.2,5.55],['strongbox',8.15,1.5],
@@ -358,10 +364,10 @@
       }
     }
     townRepairEntrances(m);
+    m.publicVenueDistrict = new Set();
     rebuildTallyport(m);
     m.venueRoofs = new Map();
     m.doorApproaches = new Set();
-    m.publicVenueDistrict = new Set();
     for (const b of m.blds) if (b.modular && b.enter) {
       for (const door of b.plan.doors) {
         for (const p of [door.outside,door,door.inside])for(let k=0;k<(door.span||1);k++){

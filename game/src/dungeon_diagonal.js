@@ -63,7 +63,51 @@ const DungeonDiagonal = (() => {
     }
   }
 
+  const floorId = (r,f) => 'r'+r+'f'+f;
+  const expansionPlan = (r,f) => plans.expansion?.[r+':'+f];
+  const revisionFor = r => [0,1,2,3].every(f=>expansionPlan(r,f)) ? revision+1 : revision;
+  const ledgeDepthFor = r => r===7?1.45:r===5?.98:r===6?.62:.52;
+
+  function districtFind(r,district) {
+    const find=district.find;
+    if(!find)return null;
+    return {id:'hunt-'+r+'-'+district.id,name:find.name,slot:'relic',
+      kind:'keepsake',rarity:'rare',region:r,tier:8,rate:find.rate};
+  }
+  const districtFinds=()=>Object.entries(plans.expansion||{}).flatMap(([key,plan])=>
+    plan.districts.filter(d=>d.find).map(d=>districtFind(Number(key.split(':')[0]),d)));
+  function measureExpansion(r,f,plan) {
+    const {w,h,purpose,districts,entries,detailSites}=plan;
+    const [_,height,drop]=plans[r-1][f];
+    const bay=2, tiles=new Uint8Array(w*h), glyphs=new Array(w*h).fill(' ');
+    const marks={}, cover=[];
+    function stamp(glyph,[x,y,width,height]) {
+      if(x<1||y<1||x+width>=w||y+height>=h)
+        throw Error('Dungeon shape outside its boundary '+floorId(r,f)+' '+glyph+' '+[x,y,width,height]);
+      for(let yy=y;yy<y+height;yy++)for(let xx=x;xx<x+width;xx++){
+        tiles[yy*w+xx]=terrain[glyph]??1;
+        glyphs[yy*w+xx]=glyph;
+      }
+      if(glyph==='X'||glyph==='K')cover.push({x,y,w:width,h:height,landmark:glyph==='K'});
+    }
+    for(const [glyph,shapes] of Object.entries(plan.shapes))
+      for(const shape of shapes)stamp(glyph,shape);
+    for(const [key,value] of Object.entries(plan.marks)){
+      marks[key]=Array.isArray(value[0])?value:[value];
+      for(const [x,y] of marks[key]){
+        if('ABgh'.includes(key))stamp(key,[x,y,bay,bay]);
+        else if(!dry(tiles[y*w+x]))throw Error('Dungeon stop off dry ground '+floorId(r,f)+' '+key+' '+[x,y]);
+      }
+    }
+    marks.K=cover.filter(c=>c.landmark).map(c=>[c.x,c.y]);
+    const fixtures=(marks.k||[]).map(([x,y])=>fixtureBase(r,x,y));
+    return {r,f,id:floorId(r,f),purpose,height,drop,thickness,ledgeDepth:ledgeDepthFor(r),
+      bay,w,h,tiles,glyphs,marks,cover,fixtures,districts,entries,detailSites};
+  }
+
   function measure(r,f) {
+    const expansion=expansionPlan(r,f);
+    if(expansion)return measureExpansion(r,f,expansion);
     const [purpose,height,drop,source] = plans[r-1][f];
     const bay=[4,5,6,7].includes(r)||r===3&&f>0?3:2;
     const rows = source.trimEnd().split('\n').slice(1).map(row=>row.slice(3));
@@ -78,10 +122,10 @@ const DungeonDiagonal = (() => {
       if(/[XK]/.test(glyph))cover.push({x,y,w:bay,h:bay,landmark:glyph==='K'});
       if(/[ABgvshclqKk1-9]/.test(glyph))(marks[glyph] ||= []).push([x,y]);
     }));
-    const ledgeDepth=r===7?1.45:r===5?.98:r===6?.62:.52;
+    const ledgeDepth=ledgeDepthFor(r);
     const center=(bay-1)/2;
     const fixtures=(marks.k||[]).map(([x,y])=>fixtureBase(r,x+center,y+center));
-    return {r,f,purpose,height,drop,thickness,ledgeDepth,bay,w,h,tiles,glyphs,marks,cover,rows,fixtures};
+    return {r,f,id:floorId(r,f),purpose,height,drop,thickness,ledgeDepth,bay,w,h,tiles,glyphs,marks,cover,rows,fixtures};
   }
 
   function stairs(m,which) {
@@ -194,7 +238,7 @@ const DungeonDiagonal = (() => {
       return open(-1,0)+open(m.bay,0)>=open(0,-1)+open(0,m.bay)?'vertical':'horizontal';
     };
     const goals={dgate:gate[0],dlever:marks.v[0],dsecret:marks.s[0],dcache:marks.c[0],dlore:marks.l[0],
-      keeper:marks.B[0],chest:marks.B[0],ltable:marks.B[0]};
+      keeper:marks.T?.[0]||marks.B[0],chest:marks.T?.[0]||marks.B[0],ltable:marks.N?.[0]||marks.T?.[0]||marks.B[0]};
     const taken = new Set(), index=([x,y])=>y*w+x, dryCells=[];
     const openingCells = new Set();
     for(const stair of [up,down].filter(Boolean)){
@@ -215,16 +259,22 @@ const DungeonDiagonal = (() => {
       if(!best)throw Error('No clear position '+r+'/'+f+' '+target);
       return best;
     };
-    const stations=Object.entries(marks).filter(([key])=>/^\d$/.test(key)).flatMap(([,points])=>points);
+    const stations=m.districts?.map(d=>d.anchor)||Object.entries(marks).filter(([key])=>/^\d$/.test(key)).flatMap(([,points])=>points);
     const last=marks.B[0], starter=r===1&&f===0;
     const huntingRooms=new Set(old.entities.filter(e=>e.huntPocket).map(e=>e.room));
-    const rooms=old.rooms.map(({id,name},i)=>{
-      const terminal=old.expedition?id==='B':id===old.route?.at(-1);
+    const terminalId=old.expedition?'B':old.route?.at(-1);
+    const catalogRooms=m.districts?old.rooms.filter(room=>['A','z',terminalId].includes(room.id)):old.rooms;
+    const rooms=catalogRooms.map(({id,name},i)=>{
+      const terminal=id===terminalId;
       const target=id==='A'?m.marks.A[0]:id==='z'?m.marks.c[0]:terminal?last:
         stations[Math.min(stations.length-1,Math.floor((i-1)*stations.length/Math.max(1,old.rooms.length-3)))]||stations[0];
       const [cx,cy]=nearest(id==='A'?entry:target);
       return {id,name,cx,cy,cells:[],hunt:huntingRooms.has(id)};
     });
+    for(const district of m.districts||[]){
+      const [cx,cy]=nearest(district.anchor);
+      rooms.push({id:district.id,name:district.name,cx,cy,cells:[],hunt:true});
+    }
     const centers=new Set();
     for(const room of rooms){
       const [cx,cy]=nearest([room.cx,room.cy],point=>!centers.has(index(point)));
@@ -258,7 +308,9 @@ const DungeonDiagonal = (() => {
       for(let i=1;i<n;i++)if(!at(m,Math.round(x+(xx-x)*i/n),Math.round(y+(yy-y)*i/n)))return 0;
       return radius*4;
     }
-    for(const source of old.entities){
+    const ordinary=old.entities.filter(e=>e.kind==='dmon'&&!e.tutorial&&!e.lieutenant&&!e.mastery);
+    const staged=old.entities.filter(e=>!m.districts||!ordinary.includes(e));
+    for(const source of staged){
       const e={...source}; let point;
       if(e.kind==='dtravel'){
         const stair=e.to<f?up:down;
@@ -275,6 +327,8 @@ const DungeonDiagonal = (() => {
       }
       else if(e.tutorial){
         point=nearest([entry[0]+1,entry[1]+1],p=>roomIndex[index(p)]===0);
+      }else if(e.lieutenant&&marks.L||e.mastery&&marks.M){
+        point=nearest(marks[e.mastery?'M':'L'][0]);
       }else if(e.kind==='dmon'){
         const room=rooms.find(R=>R.id===e.room);
         const center=room?[room.cx,room.cy]:stations[0];
@@ -299,15 +353,54 @@ const DungeonDiagonal = (() => {
       if(e.kind==='dcache'&&!e.tutorial)e.room='z';
       entities.push(e);
     }
+    if(m.districts){
+      const available=ordinary.slice();
+      for(const district of m.districts){
+        for(const [pack,members] of district.packs.entries()){
+          for(const [member,[species,x,y]] of members.entries()){
+            const existing=available.findIndex(e=>e.species===species);
+            const [prior]=existing<0?[]:available.splice(existing,1);
+            const id=prior?.id||m.id+'-hunt-'+district.id+'-'+(pack+1)+'-'+(member+1);
+            const point=[x,y], cell=index(point);
+            if(taken.has(cell)||openingCells.has(cell)||!dry(at(m,x,y))||!fixtureClear(m,x,y,x,y))
+              throw Error('Blocked dungeon spawn '+id+' '+point);
+            taken.add(cell);
+            entities.push({...prior,id,r,f,x,y,kind:'dmon',species,room:prior?.room||old.route?.[1]||'1',
+              huntDistrict:district.id,pack:pack+1,territoryRange:1,
+              ...(district.find?.species===species&&{districtFind:districtFind(r,district)})});
+          }
+        }
+      }
+      if(available.length)throw Error('Missing legacy dungeon encounters '+available.map(e=>e.id).join(', '));
+    }
+    if(m.entries){
+      const cache=entities.find(e=>e.kind==='dcache'&&!e.tutorial);
+      const features=[
+        [m.entries.cache,'salvage','dcache','Salvage chest',0],
+        [m.entries.locked,'locked-salvage','dcache','Locked salvage chest',(f+1)*20],
+        [m.entries.refuge,'return','dreturn','Town return pad',0],
+      ];
+      for(const [point,key,kind,name,difficulty] of features){
+        const [x,y]=point, cell=index(point), id=m.id+'-'+key;
+        if(kind==='dcache'&&cache.x===x&&cache.y===y&&!difficulty){
+          cache.repeatable=id;
+          continue;
+        }
+        if(taken.has(cell)||openingCells.has(cell)||!dry(at(m,x,y))||!fixtureClear(m,x,y,x,y))
+          throw Error('Blocked dungeon feature '+id+' '+point);
+        taken.add(cell);
+        entities.push({x,y,r,f,id,kind,name,difficulty,...(kind==='dcache'&&{repeatable:id})});
+      }
+    }
     const ledges=new Map();
     for(const [x,y] of dryCells)for(const [axis,[dx,dy]] of [[1,0],[0,1]].entries()){
       const edge=ledge(m,x,y,dx,dy);
       if(edge)ledges.set(index([x,y])*2+axis,edge);
     }
-    return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision,stairWalls,ledges,
+    return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision:revisionFor(r),stairWalls,ledges,
       opaque:Uint8Array.from(tiles,t=>+(t===0))};
   }
 
-  return {revision,measure,stairs,flightCrossing,sameFloorStep,arrival,flightClear,clearDisc,fixtureClear,clipLedge,rehouse};
+  return {revision,revisionFor,floorId,districtFinds,measure,stairs,flightCrossing,sameFloorStep,arrival,flightClear,clearDisc,fixtureClear,clipLedge,rehouse};
 })();
 if (typeof module !== 'undefined') module.exports = DungeonDiagonal;

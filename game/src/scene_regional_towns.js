@@ -8,7 +8,7 @@
     const reserved=new Set(m.props.map(o=>index(o.x,o.y)));
     for(let r=1;r<RegionalTownPlans.architects.length;r++){
       const [oldX,oldY,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
-      const [x,y]=Geography.fromTownSurvey(r,oldX,oldY);
+      const [x,y]=r===4?lakefront.parcels['architect-4'].at:Geography.fromTownSurvey(r,oldX,oldY);
       const actor=m.ents.find(e=>e.kind==='architect'&&e.r===r);
       if(!actor)throw Error('Missing architect in region '+r);
       const b={x,y,w,h,r,slot:'architect',townCore:true,by:(y+h)*T-1};
@@ -38,8 +38,9 @@
         m.venueRoofs.set(index(x+j%w,y+Math.floor(j/w)),b);
       m.keep[index(actor.x,actor.y)]=1;
       // Extend the existing public approach using the local walking surface.
-      for(const [sx,sy] of walk){
-        const [xx,yy]=Geography.fromTownSurvey(r,sx,sy);
+      const newWalk=r===4?[[x+w,y+offset],[x+w+1,y+offset],[x+w+2,y+offset],
+        [x+w+2,y+offset-1],[x+w+2,y+offset-2],[x+w+2,y+offset-3],[x+w+2,y+offset-4]]:null;
+      for(const [xx,yy] of newWalk||walk.map(([sx,sy])=>Geography.fromTownSurvey(r,sx,sy))){
         const i=index(xx,yy);
         if(m.solid[i]||m.t[i]===4)throw Error('Blocked architect approach '+r);
         if(m.t[i]<2||m.t[i]===5)m.t[i]=r===2?6:r===3||r===7?2:3;
@@ -49,6 +50,7 @@
 
     m.regionalGround=new Map();
     for(let r=2;r<RegionalTownPlans.regions.length;r++){
+      if(r===4)continue; // The old crossing has no town grading.
       const open=(x,y)=>{
         const i=index(x,y),t=m.t[i];
         return m.reg[i]===r&&t<8&&t!==4&&!m.solid[i]&&!parcels.has(i);
@@ -295,13 +297,15 @@
   function regionalWorldMini(m) {
     const image=mk(m.w,m.h),g=image.getContext('2d');
     const colours=m.pal.map(b=>[b.g,b.G,b.d,b.p,b.w,b.s,'#6b5238',b.df,'#3a3a40',b.mt].map(hex));
+    const northTone=[],northClimate={};
     const freshwater={shallow:hex('#4e8274'),mid:hex('#396d78'),deep:hex('#2d526a')};
     for(let y0=0;y0<m.h;y0+=64){
       const frame=g.createImageData(m.w,Math.min(64,m.h-y0)),pixels=frame.data;
       for(let off=0;off<pixels.length/4;off++){
         const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w),k=m.t[i],bio=m.b[i];
         const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
-        const c=fresh?freshwater[fresh.depth]:colours[bio][k];
+        const base=fresh?freshwater[fresh.depth]:colours[bio][k];
+        const c=m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),m.fo[i],k===9):base;
         const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(m.fo[i]?.62:.85):1;
         for(let cidx=0;cidx<3;cidx++)pixels[off*4+cidx]=Math.min(255,c[cidx]*gain);
         pixels[off*4+3]=255;

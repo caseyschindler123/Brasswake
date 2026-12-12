@@ -184,7 +184,7 @@ test('authored inland water keeps the coastal mask and gives each lake island a 
   Geography.forEachFreshwater((x,y,profile)=>{
     assert.equal(profile.salinity,profile.habitat==='estuary'?'brackish':'fresh');
     assert.ok(Geography.land(x,y),profile.name+' lies on its historical landmass');
-    if(Geography.inTown(x,y,1))tallyportWaters.add(profile.name);
+    if(Geography.inTown(x,y,1)===1)tallyportWaters.add(profile.name);
     const key=profile.habitat+':'+profile.depth;
     counts.set(key,(counts.get(key)||0)+1);
   });

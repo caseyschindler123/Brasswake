@@ -41,6 +41,14 @@ async function measuredTownAudit(frame) {
       if(!b||b.x!==spec.x||b.y!==spec.y||b.w!==spec.w||b.h!==spec.h){
         errors.push('Parcel mismatch: '+spec.name);continue;
       }
+      if(spec.id===14){
+        const [x,y]=b.street.at;
+        if(!world.publicVenueDistrict.has(y*world.w+x))errors.push('Chandler’s house lies outside Tallyport');
+        for(let y=b.y-1;y<=b.y+b.h;y++)for(let x=b.x-1;x<=b.x+b.w;x++){
+          if(world.t[y*world.w+x]===4||BoatRoutes.passable(world,x,y))
+            errors.push('Chandler’s house lacks dry clearance at '+[x,y]);
+        }
+      }
       for(const d of b.plan.doors)for(let k=0;k<d.span;k++){
         const dx=d.facing.x,dy=d.facing.y,x=d.x+k*dy,y=d.y+k*dx;
         const from=[b.x+x+dx,b.y+y+dy];

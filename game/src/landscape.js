@@ -13,8 +13,8 @@ const Landscape = (() => {
     const f=u*u*(3-2*u),g=v*v*(3-2*v);
     return (hash(a,b,s)*(1-f)+hash(a+1,b,s)*f)*(1-g)+(hash(a,b+1,s)*(1-f)+hash(a+1,b+1,s)*f)*g;
   }
-  function tree(x,y,r=1,biome=r) {
-    const grove=field(x/11,y/11,271),species=hash(x,y,272)<(r===4?.28:r===8?.55:.42)?1:0;
+  function tree(x,y,r=1,biome=r,appearance) {
+    const grove=field(x/11,y/11,271),species=appearance?.species??(hash(x,y,272)<(r===4?.28:r===8?.55:.42)?1:0);
     const age=hash(x,y,273),stage=age<.13?0:age<.37?1:age<.91?2:3;
     const fallbackKey='tree'+(species*4+stage),variant=hash(x,y,289);
     const key=r===6&&species===0&&stage>=2&&variant<.58
@@ -23,12 +23,15 @@ const Landscape = (() => {
     return {x,y,r,species,stage,key,fallbackKey,
       scale:(.9+hash(x,y,274)*.2)*(r===6?.87:1),width:.91+hash(x,y,275)*.18,
       flip:hash(x,y,276)<.5,phase:hash(x,y,277)*Math.PI*2,
-      grove,biome};
+      grove,biome,...(appearance?.snowless&&{snowless:true})};
   }
   const family=(region,biome)=>biome>=1&&biome<=8?biome:biome===9?3:biome===10?7:region||1;
   function build(m) {
     const chunks=new Map(),trees=new Map(),trails=[],orchards=[],stats={trees:0,details:0,ground:0,gardens:0,regions:Array(9).fill(0)};
-    const buildingCells=new Set();
+    const buildingCells=new Set(), climate={};
+    const northern=m.north&&(typeof NorthernBiomes==='undefined'?require('./northern_biomes'):NorthernBiomes);
+    const paintFamily=(x,y,reg,biome)=>northern?.northern(reg)
+      ? northern.foliage(x,y,reg,biome,m.north.at(x,y,climate)) : null;
     for(const b of m.blds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)buildingCells.add(y*m.w+x);
     const add=o=>{const key=Math.floor(o.x/CHUNK)+','+Math.floor(o.y/CHUNK),a=chunks.get(key)||[];
       if(a.length>=MAX_CHUNK)return false;a.push(o);chunks.set(key,a);stats.details++;stats.regions[o.r]++;if(o.ground)stats.ground++;if(o.tended)stats.gardens++;return true;};
@@ -40,8 +43,14 @@ const Landscape = (() => {
         &&!(m.props||[]).some(p=>Math.hypot(p.x-x,p.y-y)<1.1)
         &&!(m.fields||[]).some(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h);};
     for(let y=2;y<m.h-2;y++)for(let x=2;x<m.w-2;x++){
-      const i=y*m.w+x,b=m.b[i],r=family(m.reg[i],b);
-      if(!buildingCells.has(i)&&m.o[i]>0&&m.o[i]<4){const t=tree(x,y,r,b);trees.set(i,t);stats.trees++;}
+      const i=y*m.w+x,b=m.b[i],reg=m.reg[i],existingTree=m.o[i]>0&&m.o[i]<4;
+      if(!existingTree&&!free(x,y))continue;
+      const base=family(reg,b);
+      if(existingTree&&!buildingCells.has(i)){
+        const appearance=paintFamily(x,y,reg,b);
+        const t=tree(x,y,appearance?.region??base,b,appearance);
+        trees.set(i,t);stats.trees++;
+      }
       if(!free(x,y))continue;
       const wet=[-m.w,m.w,-1,1].some(d=>m.t[i+d]===4),forest=field(x/11,y/11,271),u=hash(x,y,281);
       let nearTree=false;
@@ -49,6 +58,8 @@ const Landscape = (() => {
         const v=m.o[(y+dy)*m.w+x+dx];if(v>0&&v<4){nearTree=true;break;}}
       const threshold=wet?.34:nearTree?(forest>.48?.42:.2):forest>.62?.16:.028;
       if(u>threshold)continue;
+      const appearance=paintFamily(x,y,reg,b);
+      const r=appearance?.snowless?8:appearance?.region??base;
       const a=hash(x,y,282),ground=nearTree&&a<.43;
       let slot=ground?(a<.29?4:5):wet?(b===2||r===2?2:3):nearTree?(a<.57?2:a<.72?0:a<.87?1:a<.95?6:7):(a<.4?3:a<.7?0:1);
       if(r===8&&slot===0)slot=1; // Clipped box belongs to tended gardens.
@@ -98,7 +109,7 @@ const Landscape = (() => {
       for(const row of selected){const points=[];
         for(const [i,t]of row){
           const stage=hash(t.x,t.y,291)<.15?1:hash(t.x,t.y,292)<.13?3:2;
-          Object.assign(t,{r:4,species:1,stage,key:'tree'+(4+stage),scale:.76+hash(t.x,t.y,293)*.12,orchard:orchard.id});
+          Object.assign(t,{r:4,species:1,stage,key:'tree'+(4+stage),scale:.76+hash(t.x,t.y,293)*.12,orchard:orchard.id,snowless:false});
           points.push([t.x,t.y]);orchardRoots.push([t.x,t.y]);
         }orchard.rows.push(points);
       }orchards.push(orchard);
@@ -134,6 +145,6 @@ const Landscape = (() => {
     }
     return coverage===1?.16:1-.84*coverage*coverage*(3-2*coverage);
   }
-  return {families,CHUNK,MAX_CHUNK,hash,family,tree,build,visible,wind,alpha};
+  return {families,CHUNK,MAX_CHUNK,hash,field,family,tree,build,visible,wind,alpha};
 })();
 if(typeof module!=='undefined')module.exports=Landscape;

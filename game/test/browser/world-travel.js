@@ -298,19 +298,19 @@ test('legacy errand sites and lairs retain their IDs and walkable approaches', a
   });
   expect(report.actual).toEqual(report.expected);
   expect(report.actual.home).toHaveLength(56);
-  expect(report.actual.lair).toHaveLength(16);
+  expect(report.actual.lair).toHaveLength(13);
   expect(report.unreachable).toEqual([]);
   expect(report.crossBorderLairs).toEqual([]);
   expect(report.leaders).toEqual(report.expected.lair);
   expect(errors).toEqual([]);
 });
 
-test('all 24 wilderness camps have distinct grounds and reachable encounter pockets',async({page})=>{
+test('all 14 wilderness camps have distinct grounds and reachable encounter pockets',async({page})=>{
   const errors=observeErrors(page),frame=await world(page);
   const result=await frame.evaluate(()=>{
     const m=Scene.debug().world, index=(x,y)=>y*m.w+x;
     const regionalCounts=Array(8).fill(0), artIds=new Set(), campErrors=[];
-    const leaderTiers={L1b:3,L2a:4,L4a:6,L5a:8,L6b:8};
+    const leaderTiers={L1a:2,L2a:4,L4a:6,L5a:8,L6b:8};
     for(const camp of m.camps){
       regionalCounts[camp.r-1]++;
       artIds.add(camp.signature.kind);
@@ -326,7 +326,7 @@ test('all 24 wilderness camps have distinct grounds and reachable encounter pock
     }
     return {regionalCounts, landmarks:artIds.size, campErrors};
   });
-  expect(result).toEqual({regionalCounts:Array(8).fill(3),landmarks:24,campErrors:[]});
+  expect(result).toEqual({regionalCounts:[2,2,2,1,2,2,2,1],landmarks:14,campErrors:[]});
   expect(errors).toEqual([]);
 });
 
@@ -359,7 +359,8 @@ test('the Cove and Roost support mixed hunting routes and grounded dragon forms'
     expect(camp.allDry&&camp.exact).toBe(true);
     expect(camp.leader).toEqual([campId==='L1a'?'l05':'l14']);
     expect(camp.roster).toEqual(wanted.slice().sort());
-    expect(camp.advice).toEqual(camp.roster);
+    const advertised=campId==='L5a'?[...wanted,'slag-ram','kiln-sentinel','foundry-juggernaut']:wanted;
+    expect(camp.advice).toEqual(advertised.slice().sort());
     expect(camp.waypoint).toEqual(camp.entry);
     if(campId==='L5a'){
       expect(camp.adults.map(e=>e.groupSize).sort()).toEqual([1,1,3,3,3]);

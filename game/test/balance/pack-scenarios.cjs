@@ -93,7 +93,7 @@ function scenario(template, fitted = false) {
     assert(e && ['dmon', 'keeper'].includes(e.kind) && !e.tutorial && !e.deepBoss);
     const sp = Dungeons.species[e.species];
     const [x, y] = position || [e.x, e.y];
-    const range = e.lieutenant || e.kind === 'keeper' ? 2 : 4;
+    const range = e.territoryRange ?? (e.lieutenant || e.kind === 'keeper' ? 2 : 4);
     assert(Math.hypot(x - e.x, y - e.y) <= range, 'Prepared patrol lies beyond its authored roam range');
     assert(!terrain.solid[y * terrain.w + x] && !terrain.occupied.has(y * terrain.w + x));
     if (fitted) assert(terrain.clearStep(x, y, x, y), 'The authored patrol footprint must clear fitted fixtures');
@@ -134,6 +134,7 @@ function scenario(template, fitted = false) {
     }
     return { player: point, retreatPath };
   }
+  if (fitted) assert(LiveCombat.clearLine(...player, primary.x, primary.y, opaque), 'Primary must be visible from the fitted pull point');
   const contact = approach(player), ranged = template.rangedPlayer && approach(template.rangedPlayer);
   if (ranged) assert(LiveCombat.clearLine(...ranged.player, primary.x, primary.y, opaque), 'Ranged start needs a clear shot');
   return { key: template.key, r, f, dungeon: layout.dungeon, location: layout.name,
@@ -142,7 +143,7 @@ function scenario(template, fitted = false) {
 
 const scenarios = templates.map(template => scenario(template));
 const fittedCamp = scenario({
-  key: 'fitted-brackwater-camp', r: 2, primary: 'r2f0-B-1', add: 'r2f0-I-1', player: [10, 3]
+  key: 'fitted-brackwater-camp', r: 2, primary: 'r2f0-C-1', add: 'r2f0-B-2', player: [13, 19]
 }, true);
 const reactionSeconds = { fight: Infinity, retreat: 2.75, 'late-retreat': 18 };
 const querySeconds = 20;

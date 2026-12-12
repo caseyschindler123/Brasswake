@@ -810,7 +810,7 @@
 
   function diagonalDetailSites(m) {
     const wet=m.r===4;
-    const landmarks=diagonalSilhouetteSites[m.r]?.[m.f]||[];
+    const landmarks=m.layout.detailSites??diagonalSilhouetteSites[m.r]?.[m.f]??[];
     return landmarks.flatMap(([x,y,column,height])=>{
       const quadrants=rockQuadrants.map(([u,v])=>m.dt[(y+Math.min(v,0))*m.w+x+Math.min(u,0)]);
       const bed=wet?2:0, open=wet?tile=>tile===1||tile===4:tile=>tile===1;

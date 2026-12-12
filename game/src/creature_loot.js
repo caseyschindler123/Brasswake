@@ -10,7 +10,7 @@ const CreatureLoot = (() => {
   assign('game', 'b403 a2 a3 a6 a7 a09 a17 a28 a35 l13 l14 l21 l22 l24 d21 d71 k4');
   assign('none', 'b202 b203 b204 b302 a29 a30 a31 l09 l10 l11 d41 d42');
   assign('carrier','wreck-diver drowned-bailiff oathbound-knight marrow-stalker funeral-bellringer rivet-thrower crucible-tender prism-weaver brass-bailiff iron-librarian deep1 deep3 deep5 seal1-1 seal1-2 seal2-2 seal3-0 seal3-2 seal5-0 seal5-1 seal6-1 seal7-1 seal8-0 seal8-1 seal8-2');
-  assign('material','bell-wraith wreck-siren drowned-colossus spore-shepherd iron-ram walking-furnace echo-hunter geode-wyrm whiteout-stalker glacier-seer redactor charter-wraith borrowers-wraith deep2 deep6 seal2-1 seal6-0');
+  assign('material','deep-seam-shade bell-wraith wreck-siren drowned-colossus spore-shepherd iron-ram walking-furnace echo-hunter geode-wyrm whiteout-stalker glacier-seer redactor charter-wraith borrowers-wraith deep2 deep6 seal2-1 seal6-0');
   assign('hide','cairn-hound ossuary-giant mire-crocodile bellows-drake root-dragon shelf-stalker rime-mammoth deep7 seal7-0');
   assign('meat','snow-rat cinder-mouse anchor-crab flood-eel');
   assign('none','root-strangler tomb-beetle burrow-bat blind-burrower silk-hunter hollowback iron-mantis cave-moth quartz-beetle chime-bat bookworm paper-moth deep4 weir-hydra keelbreaker seal4-0 seal4-2');
@@ -77,6 +77,7 @@ const CreatureLoot = (() => {
     const local = dungeonFinds.slice((region - 1) * 4, region * 4);
     const deep = enemy.deepBoss || enemy.mastery;
     const table = deep ? local.slice(1) : !enemy.storyKeeper && !enemy.lieutenant ? local.slice(0,1) : [];
+    if(!deep&&table.length&&enemy.districtFind)table.push(enemy.districtFind);
     return table.filter(find => random() < 1 / find.rate);
   }
   return { profiles: Object.freeze(profiles), identity, profile, carries, filter, hostileRoll, dungeonFinds, huntFinds };

@@ -13,8 +13,10 @@
     const buildings=Object.fromEntries(Object.entries(district.buildings).map(([id,spec])=>{
       const [x,y]=point([spec.x,spec.y]);
       const before=point((r===2&&brackwaterFootings[id])||[spec.beforeX??spec.x,spec.y]);
-      return [id,{...spec,x,y,before}];
+      const moved=r===4&&lakefront.parcels[id];
+      return [id,moved?{...spec,x:moved.at[0],y:moved.at[1],before:moved.at}:{...spec,x,y,before}];
     }));
+    if(r===4)return {...district,buildings,street:[],main:[],wet:[],heights:[],grades:[],zones:[],clear:[],joins:[]};
     return {...district,buildings,
       street:district.street.map(cell),main:district.main.map(cell),wet:district.wet.map(cell),
       heights:district.heights.map(([i,z])=>[cell(i),z]),

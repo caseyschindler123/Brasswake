@@ -1,6 +1,7 @@
 /* A task ID identifies one opportunity. Steps and destinations are derived on read. */
 const TaskTracking = (() => {
   function selected(rows, id) {
+    if(id===false)return null;
     return rows.find(row => row.taskId === id && row.status !== 'complete') ||
       rows.find(row => row.status === 'active') || rows.find(row => row.status === 'available') || null;
   }

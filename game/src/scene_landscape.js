@@ -13,17 +13,38 @@
     const art={c,ax:100/K,ay:172/K};
     LANDSCAPE_IMAGES.set(key,art);return art;
   }
-  function landscapePiece(r,key) {
+
+  function snowlessConifer(source) {
+    const out=mk(source.width,source.height), g=out.getContext('2d',{willReadFrequently:true});
+    g.drawImage(source,0,0);
+    const frame=g.getImageData(0,0,source.width,source.height), data=frame.data;
+    for(let i=0;i<data.length;i+=4){
+      if(!data[i+3])continue;
+      const r=data[i],v=data[i+1],b=data[i+2], lo=Math.min(r,v,b),hi=Math.max(r,v,b);
+      const strength=Math.max(0,Math.min(1,(lo-83)/63))*Math.max(0,1-(hi-lo)/50);
+      if(!strength)continue;
+      // Brown bark and green needles keep their original paint. The pale,
+      // nearly neutral snow changes to shaded needle tones at the same alpha.
+      const luma=.25*r+.6*v+.15*b;
+      data[i]=r+(32+luma*.26-r)*strength;
+      data[i+1]=v+(39+luma*.33-v)*strength;
+      data[i+2]=b+(27+luma*.21-b)*strength;
+    }
+    g.putImageData(frame,0,0);
+    return out;
+  }
+  function landscapePiece(r,key,snowless=false) {
     if(r===6&&key.startsWith('tree-'))return catalogSceneryPiece(key);
     if(typeof LandscapeArt==='undefined')return null;
     const name=LandscapeArt.files[r-1],rc=LandscapeArt.at[r]&&LandscapeArt.at[r][key];
     if(!name||!rc)return null;if(!IMG[name])img(name);if(!have(name))return null;
-    const id=r+'/'+key;if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
-    const c=cut(name,...rc),anchor=LandscapeArt.anchors&&LandscapeArt.anchors[r][key];
+    const id=r+'/'+key+(snowless?'/bare':'');if(LANDSCAPE_IMAGES.has(id))return LANDSCAPE_IMAGES.get(id);
+    const original=cut(name,...rc),c=snowless&&r===7&&/^tree[0-7]$/.test(key)?snowlessConifer(original):original,
+      anchor=LandscapeArt.anchors&&LandscapeArt.anchors[r][key];
     const s={c,ax:anchor?anchor[0]/K:lw(c)/2,ay:anchor?anchor[1]/K:lh(c)-1};LANDSCAPE_IMAGES.set(id,s);return s;
   }
   function landscapeEntry(o,foot,actors,now) {
-    const s=landscapePiece(o.r,o.key)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey):null);
+    const s=landscapePiece(o.r,o.key,o.snowless)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey,o.snowless):null);
     if(!s)return null;
     const scale=o.scale||1,w=lw(s.c)*scale*(o.width||1),h=lh(s.c)*scale;
     const originX=o.flip?w-s.ax*scale*(o.width||1):s.ax*scale*(o.width||1),originY=s.ay*scale;
@@ -126,6 +147,43 @@
       const x=o.x*T+8-w/2-ox0,y=o.y*T+15-h-oy0;
       g.save();g.globalAlpha=o.slot===4?.7:.87;
       if(o.flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(s.c,0,0,w,h);}else g.drawImage(s.c,x,y,w,h);g.restore();
+    }
+  }
+
+  // Rasterize the climate masks at their authored resolution and composite
+  // onto one reused opaque texture layer. The two-tile stencil overlap
+  // supplies the very same neighboring samples to either chunk.
+  const northernGroundNames=['forest','cave','rock','snow','frozen'];
+  let northernGroundRaster;
+  function northernGround(g,X0,Y0,labels,side) {
+    if(!labels)return;
+    const pixels=CS*TS, x=X0*TS, y=Y0*TS;
+    if(!northernGroundRaster){
+      const mask=mk(side,side).getContext('2d');
+      const layer=mk(pixels,pixels).getContext('2d');
+      northernGroundRaster={mask,layer,coverage:mask.createImageData(side,side)};
+    }
+    const {mask,layer,coverage}=northernGroundRaster;
+    const pad=2*TS, extent=side*TS/GM;
+    for(let j=0;j<labels.length;j++){
+      const field=labels[j];
+      if(!field.some(Boolean))continue;
+      for(let i=0;i<field.length;i++)coverage.data[i*4+3]=field[i];
+      mask.putImageData(coverage,0,0);
+      layer.save();
+      layer.translate(-x,-y);
+      layer.fillStyle=gpat(northernGroundNames[j]);
+      layer.fillRect(x,y,pixels,pixels);
+      const tint=j===0?'#243b2438':j===1?GTINT[6].w:j===2?'#263b402c':null;
+      if(tint){layer.fillStyle=tint;layer.fillRect(x,y,pixels,pixels);}
+      layer.restore();
+      layer.save();
+      layer.globalCompositeOperation='destination-in';
+      layer.imageSmoothingEnabled=true;
+      layer.imageSmoothingQuality='low';
+      layer.drawImage(mask.canvas,-pad,-pad,extent,extent);
+      layer.restore();
+      g.drawImage(layer.canvas,x,y);
     }
   }
   function canopyOverHero(im,x,y,plant,flip,shear,focus){

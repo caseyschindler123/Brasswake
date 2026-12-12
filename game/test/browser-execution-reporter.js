@@ -18,7 +18,7 @@ class BrowserExecutionReporter {
   }
 
   onTestEnd(test, result) {
-    this.write({ type: 'test', id: test.id, status: result.status, retry: result.retry });
+    this.write({ type: 'test', id: test.id, status: result.status, retry: result.retry, durationMs: result.duration });
   }
 
   onError() {

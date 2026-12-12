@@ -53,20 +53,20 @@ const HuntCharts = (() => {
   const regionalAdvice = [
     '',
     'The Split Weir and the shore near Rat Rocks are good first hunts. Draw one creature at a time.',
-    'Try Marsh Goblins or Fen Toads at Bog-Iron Wash before hunting Reedback Leeches. The nearby dungeon offers a route past the marsh guards.',
-    'The Crooked Dovecote is a safe hunt. Try the Bandit Fort or Hill Raiders before taking on the Barrow Soldiers. Save the Pallbearer for a return trip.',
-    'Start at the Lantern Ferry or the dungeon entrance. The Marauder War Camp is farther out. Bring healing and an escape route for the River Kraken.',
-    'Work from the Cracked Kiln’s Beetles and Spiders up to Slag Rams and Sentinels. Try Wyvern Cliffs before the Dragon Roost. Return for the Red Dragon with better gear and supplies.',
-    'Begin with Cave Ghouls and Violet Shades at the Bell Sink. A Deep Shade and Barrow Golem wait farther in. Leave room to pull them separately.',
-    'The Weather Spire offers an outdoor circuit close to town. Clear a retreat before facing the Frost Warden. Plan a return trip for the Sphinx and the White Hart.',
-    'Try the Paper Mill or the nearby dungeon. Rotate Ink Oozes, Paper Wraiths, Tome Golems and Redactors. Return for the Borrower’s Wraith after raising your mastery.',
+    'Try Marsh Goblins or Fen Toads at the reed huts before hunting Reedback Leeches at the pools. The nearby dungeon offers a route past the marsh guards.',
+    'Start with Gremlins or Slugs. Try the Hill Raiders’ scout tents before the Bandit Fort or the Barrow Soldiers. Save the Pallbearer for a return trip.',
+    'Start with the River Wights or the dungeon entrance. The Marauder War Camp is farther out. Bring healing and an escape route for the River Kraken.',
+    'Work from Beetles and Spiders up to Slag Rams and Sentinels at the Dragon Roost’s kiln shelf. Try Wyvern Cliffs before the Dragon Roost. Return for the Red Dragon with better gear and supplies.',
+    'Begin with Cave Ghouls or Violet Shades in the countryside. A Deep Shade and Barrow Golem wait farther in. Leave room to pull them separately.',
+    'The Winter Den’s outer tracks offer a route between wolf packs. Clear a retreat before facing the Frost Warden. Plan a return trip for the Sphinx and the White Hart.',
+    'Try the Brass Barracks or the nearby dungeon. Ink Hounds and archive crews patrol the Barracks’ records wing. Return for the Borrower’s Wraith after raising your mastery.',
   ];
   function advice(r, p, sites=[]) {
     if(r!==1 || !p?.level)return regionalAdvice[r] || '';
     if(!coveReady(p)||!sites.some(site=>site.hunt?.campId==='L1a')){
       return regionalAdvice[1]+' Spend points in your combat skill and carry healing before trying Smugglers’ Cove.';
     }
-    return 'Try a single Sentry at the edge of Smugglers’ Cove. The Hookmen and the Admiral deeper in the camp are return challenges.';
+    return 'Try a single Sentry at the edge of Smugglers’ Cove. The Hookmen and captain deeper in the camp are return challenges.';
   }
   const labels = (low, high = low) => `Combat Circle ${numerals[low]}${low === high ? '' : '–' + numerals[high]}`;
   const floorName = f => `Floor ${numerals[f + 1]}`;
@@ -165,11 +165,14 @@ const HuntCharts = (() => {
       };
       const sorted=candidates.sort((a,b)=>score(b)-score(a));
       const cove=r===1&&coveReady(p)?sites.find(site=>site.hunt?.campId==='L1a'):null;
-      const wash=r===2?sites.find(site=>site.hunt?.campId==='H2'):null;
+      const reeds=r===2?sites.find(site=>site.hunt?.campId==='L2a'):null;
       const edge=cove?.quarry.filter(q=>q.id==='cove-sentry');
-      const choices=sorted.filter(site=>site.hunt&&site!==cove&&site!==wash).slice(0,cove||wash||r>2?2:3);
+      const choices=sorted.filter(site=>site.hunt&&site!==cove&&site!==reeds).slice(0,cove||reeds||r>2?2:3);
       if(cove)choices.unshift({...cove,role:'Cove entrance',quarry:edge.length?edge:cove.quarry});
-      if(wash)choices.unshift(wash);
+      if(reeds){
+        const edge=reeds.quarry.filter(q=>['b201','b205'].includes(q.id));
+        choices.unshift({...reeds,role:'Reed huts',quarry:edge.length?edge:reeds.quarry});
+      }
       const entrance=sites.find(site=>site.kind==='stairs');
       return entrance?[...choices,entrance]:choices;
     }

@@ -3,16 +3,40 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { executionReceipt, verifyExecution } = require('./browser-execution');
+const { assignmentDigest, digest, executionReceipt, timingIdentity, verifyExecution } = require('./browser-execution');
 const { PROFILES } = require('./scope-policy');
 const { ALL_SUITES, suitesFromEnvironment } = require('./ui-suites');
 const timings = require('./browser-shard-timings.json');
 
 function timedPartition(cases, project, count, history = timings) {
-  const profile = history.profiles.indexOf(project);
-  if (profile === -1) return undefined;
-  const weighted = cases.map(test => ({ ...test, seconds: history.medianSecondsByFile[test.file]?.[profile] }));
-  if (weighted.some(test => !Number.isFinite(test.seconds) || test.seconds <= 0)) return undefined;
+  assert(PROFILES.includes(project), 'Unsupported timing profile: ' + project);
+  assert(history && typeof history === 'object' && !Array.isArray(history), 'Browser scheduling history must be an object.');
+  assert(Number.isInteger(count) && count > 0 &&
+    cases.every(test => test && typeof test.id === 'string' && test.id && typeof test.file === 'string' && test.file) &&
+    new Set(cases.map(test => test.id)).size === cases.length, 'Invalid scheduling inventory or shard count.');
+  const positive = value => Number.isFinite(value) && value > 0;
+  const profile = Array.isArray(history.profiles) ? history.profiles.indexOf(project) : -1;
+  const measurements = history.observationsByProfile?.[project];
+  const source = timingIdentity(history.caseSource);
+  const sourceRuns = Array.isArray(history.sourceRuns) ? history.sourceRuns.map(String).filter(run => /^[1-9]\d*$/.test(run)) : [];
+  const fileMedians = history.medianSecondsByFile || {};
+  // Use an upper-quartile estimate for unknown suites, and 60 seconds when a
+  // supported profile has no history. The historical data is advisory.
+  const medians = Object.values(fileMedians).map(values => values?.[profile]).filter(positive).sort((a, b) => a - b);
+  const profileEstimate = medians[Math.floor((medians.length - 1) * .75)];
+  const weighted = cases.map(test => {
+    const measuredMs = measurements?.[test.id];
+    const fileEstimate = fileMedians[test.file]?.[profile];
+    // The migration cases are registered by the first-day suite.
+    const suite = test.suite ?? (test.file === 'first-day-migration.js' ? 'first-day' : path.basename(test.file, '.js'));
+    const suiteEstimate = history.suiteSecondsByProfile?.[project]?.[suite];
+    if (source && positive(measuredMs) && measuredMs / 1000 > 0)
+      return { ...test, seconds: measuredMs / 1000, kind: 'case', sourceRuns: [source.run], source };
+    if (positive(fileEstimate)) return { ...test, seconds: fileEstimate, kind: 'file', sourceRuns };
+    if (positive(suiteEstimate)) return { ...test, seconds: suiteEstimate, kind: 'suite', sourceRuns };
+    if (positive(profileEstimate)) return { ...test, seconds: profileEstimate, kind: 'profile', sourceRuns };
+    return { ...test, seconds: 60, kind: 'default', sourceRuns: [] };
+  });
   weighted.sort((a, b) => b.seconds - a.seconds || (a.id < b.id ? -1 : 1));
   // Playwright filters collection by file before loading the imports registered
   // through ui.spec.js. Each manifest must select a case from that entry file.
@@ -26,7 +50,20 @@ function timedPartition(cases, project, count, history = timings) {
     next.cases.push(test);
     next.load += test.seconds;
   }
+  assert(shards.every(shard => Number.isFinite(shard.load)), 'Browser estimated shard load overflowed.');
   return shards;
+}
+
+function schedulingReceipts(partition, project, history = timings) {
+  const weights = partition.map(shard => shard.cases.map(({ id, seconds, kind, sourceRuns, source }) =>
+    ({ id, seconds, kind, sourceRuns, ...(source ? { source } : {}) })).sort((a, b) => a.id < b.id ? -1 : 1));
+  const inventorySha256 = digest(weights.flat().map(test => test.id).sort());
+  const timingSha256 = digest(history);
+  const assignmentSha256 = assignmentDigest(project, timingSha256, weights);
+  return weights.map(assigned => ({
+    mode: 'timed', inventorySha256, timingSha256, assignmentSha256,
+    modeledSeconds: assigned.reduce((total, weight) => total + weight.seconds, 0), weights: assigned,
+  }));
 }
 
 function playwright(args, capture = false, env = {}) {
@@ -38,8 +75,8 @@ function playwright(args, capture = false, env = {}) {
   return result;
 }
 
-function discover(args, project) {
-  const result = playwright([...args, '--list', '--reporter=json'], true);
+function discover(args, project, env) {
+  const result = playwright([...args, '--list', '--reporter=json'], true, env);
   if (result.status !== 0) throw Error('Playwright discovery failed for ' + project + '.');
   const report = JSON.parse(result.stdout);
   assert.deepEqual(report.errors, []);
@@ -47,7 +84,7 @@ function discover(args, project) {
   function visit(suite, titles) {
     for (const spec of suite.specs || []) {
       assert.deepEqual(spec.tests.map(test => test.projectName), [project]);
-      cases.push({ id: spec.id, file: spec.file,
+      cases.push({ id: spec.id, file: spec.file, title: spec.title,
         description: [spec.file, ...titles, spec.title].join(' › ') });
     }
     for (const child of suite.suites || []) visit(child, [...titles, child.title]);
@@ -105,16 +142,20 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   const useTimings = shard.endsWith('/4') && !process.env.BW_UI_SESSION_PROFILE &&
     suitesFromEnvironment().length === ALL_SUITES.length;
   const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
-  const execute = (argv, matched) => receiptPath ? runWithReceipt(argv, receiptPath, {
+  const execute = (argv, matched, schedule) => receiptPath ? runWithReceipt(argv, receiptPath, {
     project, shard, expected: ids(matched.cases), ...(first ? { inventory: ids(full.cases) } : {}),
+    schedule, timing: timingIdentity({ run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
+      source: process.env.GITHUB_SHA }),
   }) : playwright(argv).status ?? 1;
 
-  // Keep the existing split for focused plans, session filters, and any full
-  // inventory lacking empirical timings. Every runner for a profile sees the same inputs.
+  // Focused plans and session filters retain their existing native split.
   const partition = useTimings ? timedPartition(full.cases, project, 4) : undefined;
   if (!partition) {
     const matched = listOnly || receiptPath ? (shard === '1/1' && full ? full : discover(native, project)) : undefined;
-    return listOnly ? print(matched.report) : execute(native, matched);
+    if (listOnly) return print(matched.report);
+    const reason = useTimings ? 'insufficient entry-file cases for timed manifests' : 'focused or session plan';
+    console.log('Native browser shard %s %s: %s.', project, shard, reason);
+    return execute(native, matched, { mode: 'native', reason });
   }
 
   const selected = partition[Number(shard[0]) - 1];
@@ -131,7 +172,11 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
     if (listOnly) return print(matched.report);
     console.log('Timed browser shard %s %s: %d cases, %d modeled seconds.',
       project, shard, selected.cases.length, selected.load);
-    return execute(selectedArgs, matched);
+    const schedule = schedulingReceipts(partition, project)[Number(shard[0]) - 1];
+    const measured = schedule.weights.filter(test => test.kind === 'case').length;
+    console.log('Browser schedule %s: %d measured, %d estimated cases.', schedule.assignmentSha256,
+      measured, schedule.weights.length - measured);
+    return execute(selectedArgs, matched, schedule);
   } finally {
     fs.rmSync(manifest, { force: true });
     fs.rmdirSync(directory);
@@ -139,4 +184,4 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
 }
 
 if (require.main === module) process.exitCode = runShard(process.argv.slice(2));
-module.exports = { timedPartition };
+module.exports = { discover, schedulingReceipts, timedPartition };

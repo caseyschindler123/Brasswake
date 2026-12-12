@@ -1,0 +1,285 @@
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+const { sourceTree, imports } = require('./impact-graph');
+
+const browser = 'game/test/browser/';
+const runtimePath = /^game\/src\/[^/]+\.(?:js|html|css)$/;
+const fixturePath = /^game\/test\/browser\/[\w.-]+\.js$/;
+const sha = /^[a-f0-9]{40}$/;
+
+// These case fragments identify the existing player journeys used to exercise
+// shared behavior. The release selector still owns full verification.
+const journeys = [
+  {
+    name: 'Merchant stock and sale',
+    source: /^(game|inventory_presentation|style)\./,
+    change: /\b(?:merchantProduct|merchantRows|shopreview|shopbuycommit|saleChoices|sellcommon|sellpick|merchant-product)\b/i,
+    cases: [
+      ['equipment', 'market gear inspection returns to stock'],
+      ['world-travel', 'Grand Market specialists sell'],
+      ['learning-boundaries', 'selling requires a nearby vendor'],
+    ],
+  },
+  {
+    name: 'Bank and storage',
+    source: /^(game|inventory_presentation|style)\./,
+    change: /\b(?:bankSheet|currentBank|bankMoney|transferBankGold|bankgold|bankmode|bdep|bwd)\b/,
+    cases: [
+      ['learning-boundaries', 'guided Deposit all keeps the bank open'],
+      ['playability', 'loot can be banked'],
+    ],
+  },
+  {
+    name: 'Equipment report and bag',
+    source: /^(game|equipment_screen|equipment_view|inventory_presentation|style|shell)\./,
+    change: /\b(?:GearScreen|gear-detail|bag-worn|data-gear-slot|insFee|gearWeight|itemWeight|paperdoll)\b/i,
+    cases: [
+      ['equipment', 'equipment details compare the worn build'],
+      ['equipment', 'item weights appear before equipping'],
+      ['riverboat-fishing', 'rod occupies the normal weapon slot'],
+    ],
+  },
+  {
+    name: 'Full-screen SQL editor and Ledger',
+    hosted: ['arrival'],
+    source: /^(game|sql_presentation|learning_history|style|shell)\./,
+    change: /\b(?:sandbox-header|sandbox-actions|sandboxatlas|sandboxTables|sqlCatalogRows|conedit|sandboxhelp)\b/i,
+    cases: [
+      ['ui.spec', 'a player can create, query, navigate, export, import, and reload'],
+      ['landscape-ui', 'exploration menus fit the action rail'],
+    ],
+  },
+  {
+    name: 'Map and objective tracking',
+    hosted: ['arrival', 'battle'],
+    source: /^(game|cartography(?:_screen)?|scene_cartography|task_tracking|navigation|style|shell)\./,
+    change: /\b(?:tracked-task|cmapregion|cmap-region|trackedObjectives|renderTrackedHud|guideArrow|cmaptravel)\b/,
+    cases: [
+      ['cartography', 'personal map puts Town, Region and World'],
+      ['cartography', 'Ledger selection updates the play objective'],
+      ['world-travel', 'regional town travel and a home pad save arrivals'],
+    ],
+  },
+  {
+    name: 'Automatic first-day conversations',
+    hosted: ['arrival'],
+    source: /^(game|first_day|prologue|scene_b)\./,
+    change: /\b(?:presentGuideConversation|guidePresentation|guideAcknowledgment|firstDayTalk|firstDayApproach|legacytraining|firstdayadvance)\b/,
+    cases: [
+      ['first-day-migration', 'a previously issued weapon in the bank'],
+      ['journeys', 'without skipping · thief'],
+      ['first-day', 'guided starter guardian stays within'],
+      ['reid-lessons', 'a fresh arrival can gather Reid’s wild oats'],
+      ['living-world', 'the active guide stays tappable when a town resident overlaps her'],
+    ],
+  },
+  {
+    name: 'World nameplates and contact selection',
+    source: /^(game|scene_b|style)\./,
+    change: /\b(?:showNpcLabel|labelTargets|chooseTaskContact|npc-nameplates?|combat-nameplates?)\b/,
+    cases: [
+      ['living-world', 'the active guide body stays tappable beside a sign'],
+      ['living-world', 'the active guide stays tappable when a town resident overlaps her'],
+      ['npc-appearance', 'nearby NPC nameplates expire'],
+      ['landscape-ui', 'creature nameplates stay selectable'],
+    ],
+  },
+  {
+    name: 'Fishing hook and bite feedback',
+    hosted: ['audio'],
+    source: /^(game|fishing_cast|fishing_view|audio)\./,
+    change: /\b(?:SWEEP|HOOK(?:_WINDOW)?|fishBite|fishCatch|fishEmpty|castWorldVisible)\b/,
+    cases: [
+      ['riverboat-fishing', 'an anchored hull can fish ordinary water'],
+      ['first-day', 'guided fishing keeps every cast'],
+      ['sound', 'timed fishing stays quiet', 'fishing outcomes and walked room crossings'],
+    ],
+  },
+  {
+    name: 'Tilling and planting',
+    source: /^(game|farm|farm_field|farm_screen|scene_estates)\./,
+    change: /\b(?:FarmField\.hasTool|estateplot|Select.+seed|Farm\.sow|claimPlot|plantMode)\b/,
+    cases: [
+      ['farm', 'fund an owned house, harvest oats'],
+      ['world-buildings', 'an estate blueprint builds once'],
+    ],
+  },
+  {
+    name: 'Character development',
+    source: /^(game|development_presentation|style)\./,
+    change: /\b(?:pointDraftControls|point-budget|firstPointInvested|stagepoints|progressdetail|skilltab)\b/,
+    cases: [
+      ['level-progression', 'first earned level guides point investment'],
+      ['skill-system', 'invest points, fish for XP'],
+    ],
+  },
+  {
+    name: 'Profession outcomes and SQL',
+    source: /^(game|profession_work|profession_learning)\./,
+    change: /\b(?:runSharedForge|drawForgeOutcome|ProfessionWork\.resolve)\b/,
+    cases: [['profession-curriculum', 'a correct workbench query can fail the craft']],
+  },
+  {
+    name: 'Live card room and separate SQL practice',
+    source: /^(game|casino|practice_scenarios)\./,
+    change: /\b(?:commitBlackjack|Blackjack|Card counting practice|Roulette)\b/,
+    cases: [
+      ['playability', 'blackjack grades the count query without reading the shoe'],
+      ['settlements', 'a street sign identifies its games'],
+    ],
+  },
+  {
+    name: 'Rival conversation and combat actions',
+    hosted: ['battle'],
+    source: /^(game|combat_controller|scene_combat|style)\./,
+    change: /\b(?:rivalprizes|fprize|speech-theft|activePursuit|Steal from)\b/,
+    cases: [['playability', 'combat errors remain readable']],
+  },
+];
+
+function git(cwd, args) {
+  return execFileSync('git', args, {
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
+  });
+}
+function grep(cwd, ...args) {
+  try {
+    return git(cwd, ['grep', '--no-color', ...args]);
+  } catch (error) {
+    if (error.status === 1 && !String(error.stderr).trim()) return '';
+    throw error;
+  }
+}
+
+function changedLines(patch) {
+  const boundaries = new Map();
+  let file;
+  for (const line of patch.split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      file = /^diff --git a\/(game\/src\/[\w.-]+) b\//.exec(line)?.[1];
+      if (file) boundaries.set(file, []);
+    } else if (file && /^(?:[+-](?![+-])|@@)/.test(line)) {
+      boundaries.get(file).push(line);
+    }
+  }
+  return boundaries;
+}
+
+function actions(cwd, revision) {
+  const output = grep(cwd, '-E', '-o', '-e', "data-a=[\"'][A-Za-z][A-Za-z0-9-]*[\"']", revision, '--', 'game/src');
+  const source = new Map();
+  for (const [, file, action] of output.matchAll(/^[^:]+:(game\/src\/[^:\n]+):data-a=["']([a-z][\w-]*)["']/gim)) {
+    if (!source.has(file)) source.set(file, new Set());
+    source.get(file).add(action);
+  }
+  return source;
+}
+
+function selectorConsumers(cwd, revision, removed) {
+  if (!removed.size) return [];
+  const output = grep(cwd, '-n', '-F', '-e', '[data-a', revision, '--', browser);
+  const grouped = new Map();
+  for (const line of output.split('\n')) {
+    const match = /^[a-f0-9]+:(game\/test\/browser\/[\w.-]+\.js):\d+:(.*)$/.exec(line);
+    if (!match) continue;
+    const [, file, source] = match;
+    const controls = [...source.matchAll(/\[data-a\s*=\s*["']?([a-z][\w-]*)/gi)]
+      .map(item => item[1]).filter(action => removed.has(action));
+    if (!controls.length) continue;
+    const existing = grouped.get(file) || new Set();
+    controls.forEach(action => existing.add(action));
+    grouped.set(file, existing);
+  }
+  return [...grouped].map(([file, controls]) => ({ file, controls: [...controls].sort() }));
+}
+
+function browserReferences(cwd, revision) {
+  const tree = sourceTree(revision, cwd);
+  const testFiles = new Set();
+  const callers = new Map();
+  const unresolved = [];
+  for (const [file, source] of tree.code) {
+    if (!fixturePath.test(file)) continue;
+    if (/\b(?:test|journey)(?:\.(?:only|skip|fixme))?\s*\(\s*['"\x60]/.test(source)) testFiles.add(file);
+    try {
+      for (const target of imports(file, source, tree.paths)) {
+        if (!fixturePath.test(target)) continue;
+        if (!callers.has(target)) callers.set(target, new Set());
+        callers.get(target).add(file);
+      }
+    } catch (error) {
+      // The scope selector retains the full gate on unresolved registrations.
+      unresolved.push({ file, reason: error.message });
+    }
+  }
+  return { testFiles, callers, unresolved };
+}
+
+function coveringFiles(file, references, files) {
+  const affected = new Set([file]);
+  const testFiles = new Set();
+  for (const name of affected) {
+    for (const { testFiles: roots, callers } of references) {
+      if (roots.has(name) && files.has(name)) testFiles.add(name);
+      for (const caller of callers.get(name) || []) affected.add(caller);
+    }
+  }
+  return [...testFiles].sort();
+}
+
+const liveSpec = browser + 'live.spec.js';
+const hostedByFixture = new Map([
+  [browser + 'intro-helper.js', ['arrival']],
+  [browser + 'battle-release.js', ['battle']],
+  [browser + 'audio-release.js', ['audio']],
+  [browser + 'offline-flow.js', ['offline']],
+]);
+const allHosted = ['arrival', 'audio', 'battle', 'offline'];
+
+function auditRange(base, revision, cwd = process.cwd()) {
+  if (![base, revision].every(value => sha.test(value || ''))) throw Error('The journey audit requires exact Git commit SHAs.');
+  cwd = git(cwd, ['rev-parse', '--show-toplevel']).trim();
+  const revisionFiles = git(cwd, ['ls-tree', '-r', '--name-only', revision, '--', browser]).split('\n');
+  const files = new Set(revisionFiles.filter(file => fixturePath.test(file)));
+  const changed = git(cwd, ['diff', '--name-only', '--no-renames', '-z', base, revision, '--']).split('\0').filter(Boolean);
+  const runtime = changed.filter(file => runtimePath.test(file));
+  const hosted = new Set();
+  const candidateActions = runtime.length ? actions(cwd, revision) : new Map();
+  const baseActions = runtime.length ? actions(cwd, base) : new Map();
+  const removed = new Set(runtime.flatMap(file => [...baseActions.get(file) || []]
+    .filter(action => !candidateActions.get(file)?.has(action))));
+  const priorControls = selectorConsumers(cwd, base, removed);
+  const changedFixtures = changed.filter(file => fixturePath.test(file));
+  const references = (priorControls.length || changedFixtures.length)
+    ? [browserReferences(cwd, base), browserReferences(cwd, revision)] : [];
+  const reviewFixture = file => {
+    const covering = coveringFiles(file, references, files);
+    const suites = hostedByFixture.get(file) || (covering.includes(liveSpec) ? allHosted : []);
+    suites.forEach(suite => hosted.add(suite));
+    // A test body can be exercised directly. For a helper, use a caller with cases.
+    const native = covering.filter(item => item !== liveSpec);
+    return native;
+  };
+  const controls = priorControls.map(item => ({ ...item, casesIn: reviewFixture(item.file) }));
+  const fixtures = changedFixtures.map(file => ({ file, casesIn: reviewFixture(file) }));
+  const changes = runtime.length
+    ? changedLines(git(cwd, ['diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', base, revision, '--', ...runtime]))
+    : new Map();
+  const assigned = new Set();
+  const families = [];
+  for (const family of journeys) {
+    const source = runtime.filter(file => family.source.test(path.posix.basename(file))
+      && (changes.get(file) || []).some(line => family.change.test(line)));
+    if (!source.length) continue;
+    source.forEach(file => assigned.add(file));
+    for (const suite of family.hosted || []) hosted.add(suite);
+    const cases = family.cases.map(([stem, ...titles]) => ({ file: browser + stem + '.js', titles }));
+    families.push({ name: family.name, source, cases });
+  }
+  const hostedSuites = hosted.size ? ['smoke', ...[...hosted].sort()] : [];
+  const unresolvedFixtures = references.at(-1)?.unresolved ?? [];
+  return { base, revision, families, controls, fixtures, hostedSuites, unresolvedFixtures,
+    unclassifiedRuntime: runtime.filter(file => !assigned.has(file)) };
+}
+
+module.exports = { auditRange };

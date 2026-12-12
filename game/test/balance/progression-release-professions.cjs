@@ -25,19 +25,9 @@ function professions(config) {
   const byRegion = {};
   const Equipment = isHybrid ? require('../../src/equipment_rules') : null;
   if (isHybrid) for (const [site, camp] of Object.entries(Camps.sites)) {
-    if (config.hybridPath !== 'nearby' && !site.startsWith('H')) continue;
     const region = Number(site[1]);
     const targets = byRegion[region] ??= [];
-    for (const [group, [species, count, , , leader]] of camp.groups.entries()) {
-      if (leader) continue;
-      const choices = ['camp:' + site + ':' + species, 'lair:' + site + ':' + species];
-      if (site.startsWith('H')) choices.push(species);
-      const entry = Catalog.opponents().find(item => choices.includes(item.id));
-      if (!entry) continue;
-      for (let slot = 0; slot < count; slot++) targets.push({
-        ...Catalog.entity(entry.id), id: [site, group, slot].join(':'), site
-      });
-    }
+    targets.push(...Catalog.ordinaryCampSlots(site, camp).slots);
   }
   const practiceQuota = 2;
   const cottageGold = cottage.price + Farm.tillPrice * plotCount;

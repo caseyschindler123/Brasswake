@@ -8,11 +8,16 @@ test('the Sunken Sluice valve stops feet at its plinth and leaves an open should
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
-  await frame.evaluate(()=>{
+  const plinth=await frame.evaluate(()=>{
     __bw.DP.exit();__bw.DP.enter(2);__bw.DP.floor(1);
     for(const e of Scene.ents())if(['mon','keeper','guard'].includes(e.kind))
       Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
-    Scene.hop(28,8);
+    const {map,P}=Scene.debug(),{points}=map.layout.fixtures[0];
+    const [left,back]=points[0],[right,front]=points[2];
+    const x=(left+right)/2,y=front+1.4;
+    Scene.hop(Math.round(x),Math.round(y));
+    [P.fx,P.fy]=[x,y];
+    return {right,front,back};
   });
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
   const touch=browserName==='chromium'&&info.project.use.hasTouch?
@@ -34,7 +39,7 @@ test('the Sunken Sluice valve stops feet at its plinth and leaves an open should
     }
   }
   const contact=await steer(0,-1,async()=>{
-    await frame.waitForFunction(()=>Scene.dungeonFoot()[1]<6.74);
+    await frame.waitForFunction(front=>Scene.dungeonFoot()[1]<front+.22,plinth.front);
     return await frame.evaluate(()=>new Promise(resolve=>{
       let previous,stable=0;
       function sample(){
@@ -47,10 +52,12 @@ test('the Sunken Sluice valve stops feet at its plinth and leaves an open should
       requestAnimationFrame(sample);
     }));
   });
-  expect(contact[1]).toBeGreaterThanOrEqual(6.68-.001);
-  await steer(1,0,()=>frame.waitForFunction(()=>Scene.dungeonFoot()[0]>=28.88));
-  await steer(0,-1,()=>frame.waitForFunction(()=>Scene.dungeonFoot()[1]<=6.04));
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([29,6]);
+  expect(contact[1]).toBeGreaterThanOrEqual(plinth.front+.16-.001);
+  await steer(1,0,()=>frame.waitForFunction(right=>Scene.dungeonFoot()[0]>=right+.65,plinth.right));
+  await steer(0,-1,()=>frame.waitForFunction(back=>Scene.dungeonFoot()[1]<=back-.28,plinth.back));
+  const shoulder=await frame.evaluate(()=>Scene.dungeonFoot());
+  expect(shoulder[0]).toBeGreaterThan(plinth.right+.55);
+  expect(shoulder[1]).toBeLessThan(plinth.back-.25);
 });
 
 test.describe('Barrows release rehearsal', () => {
@@ -69,15 +76,21 @@ test('Mirror Wells stair caption and its tap area clear the actual controls',asy
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
-  await f.evaluate(()=>{
+  const approach=await f.evaluate(()=>{
     __bw.DP.exit();__bw.DP.enter(6);__bw.DP.floor(2);
     const {map}=Scene.debug();
     for(const e of map.ents)if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
-    Scene.hop(39,24);
+    const {center,inward}=map.layout.down;
+    const [start,...steps]=[6,5,4,3].map(depth=>center.map((v,i)=>Math.round(v+depth*inward[i])));
+    const clear=[start,...steps].every(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    Scene.hop(...start);
+    return {steps,clear};
   });
+  expect(approach.clear).toBe(true);
   await f.waitForFunction(()=>Scene.debug().viewSettled);
-  await drivePath(f,[[39,23],[39,22],[39,21]],false);
-  expect(await f.evaluate(()=>Scene.pos())).toEqual([39,21]);
+  await drivePath(f,approach.steps,false);
+  expect(await f.evaluate(()=>({floor:__bw.DG.f,position:Scene.pos()})))
+    .toEqual({floor:2,position:approach.steps.at(-1)});
   for(const view of [{width:844,height:390},{width:660,height:350},{width:390,height:720}]){
     await page.setViewportSize(view);
     await f.waitForFunction(()=>{
@@ -102,17 +115,19 @@ test('dungeon area status keeps nearby nameplates clear and selectable',async({p
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
-  await frame.evaluate(()=>{
+  const weaverId=await frame.evaluate(()=>{
     __bw.DP.exit();__bw.DP.enter(6);__bw.DP.floor(3);
     const {map}=Scene.debug();
     for(const e of map.ents)if(['mon','guard','keeper'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
-    const room=map.layout.rooms.filter(room=>room.id!=='A').sort((a,b)=>b.cells.length-a.cells.length)[0];
-    const at=room.cells.filter(i=>!map.solid[i]&&!map.occ.has(i)).map(i=>[i%map.w,Math.floor(i/map.w)])
-      .sort((a,b)=>Math.hypot(a[0]-room.cx,a[1]-room.cy)-Math.hypot(b[0]-room.cx,b[1]-room.cy))[0];
+    const weaver=map.ents.find(e=>e.kind==='mon'&&e.species==='prism-weaver'&&e.huntDistrict==='survey-cleft');
+    const at=[[-2,0],[0,2],[-1,-1]].map(([dx,dy])=>[weaver.x+dx,weaver.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!at)throw Error('Survey Cleft has no clear nearby view of the Prism Weaver');
     Scene.hop(...at);
+    return weaver.id;
   });
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
-  const plate=frame.getByRole('button',{name:/Prism Weaver, Circle/}).first();
+  const plate=frame.getByRole('button',{name:/Prism Weaver, Circle/}).and(frame.locator('[data-creature-id="'+weaverId+'"]'));
   for(const [width,height,shot] of [[844,390,'dungeon-area-status-landscape'],[660,350],[390,720,'dungeon-area-status-portrait']]){
     await page.setViewportSize({width,height});
     await expect(plate).toBeVisible();

@@ -51,6 +51,28 @@ test('every current surface, lair and dungeon species has an explicit loot profi
     assert.ok(Object.hasOwn(Loot.profiles, id), 'Missing loot profile for ' + id);
   }
 });
+test('Dark Seam shades retain their material profile and roll the Veilstone on repeat defeats',()=>{
+  const floor=Dungeons.build(6,3);
+  const shades=floor.entities.filter(e=>e.species==='deep-seam-shade'&&e.huntDistrict==='dark-seam');
+  assert.ok(shades.length>=3);
+  const Progress=require('../src/dungeon_progress');
+  const p=Progress.ensure({},6,'2026-12-12');
+  for(const shade of shades){
+    const e={...shade,inst:{dungeon:1,art:'b603'}};
+    assert.deepEqual(Loot.filter(rich(),e),Loot.filter(rich(),enemy('b603')));
+    assert.equal(Loot.profile(e),'material');
+    const find=e.districtFind;
+    assert.equal(find.name,'Dark Seam Veilstone');
+    for(const now of [1000,1000+Progress.RESPAWN]){
+      assert.ok(Progress.defeat(p,e,now));
+      const draws=[1,1/find.rate-Number.EPSILON];
+      assert.deepEqual(Loot.huntFinds(e,()=>draws.shift()),[find]);
+      assert.deepEqual(Loot.huntFinds(e,()=>1/find.rate),[]);
+    }
+  }
+  assert.equal(Loot.profile(enemy('b603')),'material');
+});
+
 test('animals never gain carried rewards, including gilded wolves and lair leaders', () => {
   for (const [id, kind] of Object.entries(Loot.profiles)) {
     if (!['meat', 'hide', 'game', 'none'].includes(kind)) continue;

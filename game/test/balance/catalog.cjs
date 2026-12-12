@@ -48,14 +48,18 @@ function collectOpponents() {
     for (const [id] of lair.mob) inhabitant(id, false);
     inhabitant(lair.lead, true);
   }
-  const grounds = [...Content.LAIRS, ...WildernessCamps.huntingGrounds];
-  for(const {id:camp,r} of grounds){
-    const species=new Set(WildernessCamps.sites[camp].groups.map(([id])=>id));
+  for(const [camp,ground] of Object.entries(WildernessCamps.sites)){
+    const r=Number(camp[1]);
+    const species=new Set(ground.districts.flatMap(([, , , , packs])=>packs.map(([id])=>id)));
     for(const id of species){
       const spec=Dungeons.species[id];
-      if(!spec?.rating)continue;
-      add('camp:'+camp+':'+id,'lair',{kind:'mon',species:id,name:spec.name,r,
-        inst:{art:id,tpl:spec.tpl,nm:spec.name,c:spec.circle}});
+      if (spec?.rating) {
+        add('camp:'+camp+':'+id,'lair',{kind:'mon',species:id,name:spec.name,r,
+          inst:{art:id,tpl:spec.tpl,nm:spec.name,c:spec.circle}});
+      } else if (Content.LAIRMON[id] && !variants.has('lair:'+camp+':'+id)) {
+        const name = Content.LAIRMON[id], tpl = Content.BOUNTIES.find(target => target.r === r).id;
+        add('camp:'+camp+':'+id,'lair',{kind:'mon',name,r,inst:{tpl,nm:name,lk:id,lair:camp,c:r}});
+      }
     }
   }
 
@@ -91,6 +95,31 @@ function entity(id) {
   opponents();
   if (!variants.has(id)) throw Error('Unknown encounter: ' + id);
   return structuredClone(variants.get(id));
+}
+
+// Expand the current authored pack rows for progression models that track each
+// spawn separately. Live placement and encounter geometry are measured elsewhere.
+function ordinaryCampSlots(site, camp) {
+  const slots = [], missing = [];
+  opponents();
+  let group = 0;
+  for (const [, , , , packs] of camp.districts) {
+    for (const [species, count, repeat = 1, leader] of packs) {
+      const candidates = ['camp:' + site + ':' + species, 'lair:' + site + ':' + species, species];
+      const id = candidates.find(candidate => variants.has(candidate));
+      for (let copy = 0; copy < repeat; copy++, group++) {
+        if (leader) continue;
+        if (!id) {
+          missing.push({site, species, slots: count});
+          continue;
+        }
+        for (let slot = 0; slot < count; slot++) {
+          slots.push({...entity(id), id: [site, group, slot].join(':'), site});
+        }
+      }
+    }
+  }
+  return {slots, missing};
 }
 
 function weapons() { return require('./engine.cjs').weaponVariants(); }
@@ -187,4 +216,4 @@ function cutoffProbes() {
   return rows;
 }
 
-module.exports = {opponents, entity, weapons, techniques, gearKits, createCharacter, equipCharacter, cutoffProbes};
+module.exports = {opponents, entity, ordinaryCampSlots, weapons, techniques, gearKits, createCharacter, equipCharacter, cutoffProbes};

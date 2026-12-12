@@ -24,7 +24,7 @@ const Content = (() => {
     { id: 1, name: 'Tallyport', sub: 'The harbor town', teaches: 'SELECT, ORDER BY, LIMIT, DISTINCT', skills: ["select","sort"], npc: 'Odalys Brine', role: 'Circle Master', x: 78, y: 84, blurb: 'Odalys teaches the First Circle. Hesper runs the dojo and Wex keeps the harbor.', circle: CIRCLE[1] },
     { id: 2, name: 'Brackwater', sub: 'The marsh', teaches: 'WHERE, AND/OR, IN, BETWEEN, LIKE, NULL', skills: ["filter"], npc: 'Ilse Fenn', role: 'Circle Master', x: 212, y: 168, blurb: 'Boardwalks connect the houses at high water. Ilse teaches the Second Circle and Pell runs the dojo.', circle: CIRCLE[2] },
     { id: 3, name: 'Haverly', sub: 'The golden hills', teaches: 'COUNT, SUM, AVG, GROUP BY, HAVING', skills: ["agg","group"], npc: 'Maud Tallow', role: 'Circle Master', x: 96, y: 262, blurb: 'Sheep graze above the lane to the chapel. Maud teaches the Third Circle and Sela runs the dojo.', circle: CIRCLE[3] },
-    { id: 4, name: 'Four Fords', sub: 'River and farmland', teaches: 'JOIN, LEFT JOIN, anti-joins, self-joins', skills: ["join","outer"], npc: 'Tobin Ash', role: 'Circle Master', x: 226, y: 352, blurb: 'Carters stop here to change horses or cross the river. Tobin teaches the Fourth Circle and Gus runs the dojo.', circle: CIRCLE[4] },
+    { id: 4, name: 'Four Fords', sub: 'Fishing town at the lake outlet', teaches: 'JOIN, LEFT JOIN, anti-joins, self-joins', skills: ["join","outer"], npc: 'Tobin Ash', role: 'Circle Master', x: 226, y: 352, blurb: 'Fishers bring their catch to the west market. Tobin teaches the Fourth Circle at the guildhall and Gus runs the dojo.', circle: CIRCLE[4] },
     { id: 5, name: 'Cinderwick', sub: 'The volcanic forge', teaches: 'CASE, COALESCE, text, dates, safe division', skills: ["expr","date"], npc: 'Brannoch Reeve', role: 'Circle Master', x: 88, y: 446, blurb: 'The smiths work beside the old cooling channels. Brannoch teaches the Fifth Circle and Ness runs the dojo.', circle: CIRCLE[5] },
     { id: 6, name: 'Kell', sub: 'The crystal caverns', teaches: 'Subqueries, EXISTS, derived tables, CTEs', skills: ["sub","cte"], npc: 'Nym Sable', role: 'Circle Master', x: 218, y: 538, blurb: 'The houses were cut from the rock around the Crystal Vaults. Nym teaches the Sixth Circle and Aurel runs the dojo.', circle: CIRCLE[6] },
     { id: 7, name: 'Highwatch', sub: 'The snowy mountain', teaches: 'OVER, PARTITION BY, RANK, LAG, running totals', skills: ["window"], npc: 'Maren Holt', role: 'Circle Master', x: 102, y: 632, blurb: 'The tower watch shelters below the exposed ridge. Maren teaches the Seventh Circle and Signe runs the dojo.', circle: CIRCLE[7] },
@@ -411,26 +411,23 @@ const Content = (() => {
     wait: ['"Come back when you’ve finished. I’ll have your pay ready."', '"I’m still here if you need to check what we agreed."'],
   };
   const LOST = ['my grandfather’s ring', 'a silver thimble', 'my good knife', 'a brass compass', 'my mother’s locket', 'the key to my strongbox'];
-  // ---------- lairs: themed creatures and a leader one Circle harder, two in every region ----------
+  // ---------- retained lair names and combat identities ----------
   // look keys l01-l16 are the lair creatures' pictures (F16-F19); until they are drawn, a stand-in is used
   const LAIRMON = { l01: 'Marauder', l02: 'Marauder Archer', l03: 'Marauder Warchief', l04: 'Smuggler', l05: 'Smuggler Captain', l06: 'Bandit Crossbowman', l07: 'Bandit Chief', l08: 'Bog Witch', l09: 'Giant Leech', l10: 'Giant Spider', l11: 'Spider Broodmother', l12: 'Frost Giant', l13: 'Wyvern', l14: 'Red Dragon', l15: 'Lich', l16: 'Skeleton Archer', l17: 'Goblin Miner', l18: 'Goblin Slinger', l19: 'Rock Troll', l20: 'Troll Warchief', l21: 'Winter Wolf', l22: 'Snow Lynx', l23: 'Yeti', l24: 'Great White Wolf', l25: 'Animated Armor', l26: 'Brass Crossbow Automaton', l27: 'Marble Sentinel', l28: 'Brass Marshal', l29: 'Ink Hound', l30: 'Cloaked Archivist', l31: 'Archivist Guard', l32: 'Chief Archivist', k1: 'The Drowned Knight', k2: 'The Reed Guardian', k3: 'The Barrow King', k4: 'The Tunnel Wyrm', k5: 'The Slag Golem', k6: 'The Crystal Sentinel', k7: 'The Frost Warden', k8: 'The Clockwork Archivist' };
   const LAIRS = [
     { id: 'L1a', r: 1, name: "Smugglers' Cove", mob: [['l04', 4], ['l06', 1]], lead: 'l05', props: ['crates', 'rowboat', 'hull', 'fire'], hab: 'shore' },
-    { id: 'L1b', r: 1, name: "Wreckers' Beach", mob: [['l04', 3]], lead: 'l07', props: ['hull', 'crates', 'bones'], hab: 'shore' },
     { id: 'L2a', r: 2, name: "The Bog Witch's Circle", mob: [['l09', 3]], lead: 'l08', props: ['cauldron', 'stones', 'cage'], hab: 'any' },
     { id: 'L2b', r: 2, name: 'The Leech Pools', mob: [['l09', 5]], lead: 'l09', props: ['bones', 'stones'], hab: 'any' },
     { id: 'L3a', r: 3, name: 'The Bandit Fort', mob: [['l06', 3], ['l01', 1]], lead: 'l07', props: ['palisade', 'palisade', 'lookout', 'fire', 'rack'], hab: 'any' },
     { id: 'L3b', r: 3, name: 'Hill Raiders', mob: [['l01', 2], ['l02', 2]], lead: 'l03', props: ['ltent', 'lbanner', 'fire'], hab: 'any' },
     { id: 'L4a', r: 4, name: 'The Marauder War Camp', mob: [['l01', 4], ['l02', 3]], lead: 'l03', props: ['ltent', 'ltent', 'lbanner', 'fire', 'rack', 'cage', 'palisade'], hab: 'any' },
-    { id: 'L4b', r: 4, name: "Raiders' Ford", mob: [['l01', 2], ['l06', 2]], lead: 'l07', props: ['ltent', 'fire', 'cage'], hab: 'any' },
     { id: 'L5a', r: 5, name: 'The Dragon Roost', mob: [['l13', 3]], lead: 'l14', props: ['eggs', 'hoard', 'bones', 'bones'], hab: 'rock', boss: 1 },
     { id: 'L5b', r: 5, name: 'Wyvern Cliffs', mob: [['l13', 4]], lead: 'l13', props: ['eggs', 'bones'], hab: 'rock' },
     { id: 'L6a', r: 6, name: 'The Spider Nest', mob: [['l10', 5]], lead: 'l11', props: ['webs', 'webs', 'cocoon', 'cocoon', 'bones'], hab: 'any' },
     { id: 'L6b', r: 6, name: 'The Troll Hollow', mob: [['l17', 3], ['l18', 2], ['l19', 1]], lead: 'l20', props: ['stones', 'fire', 'bones', 'rack'], hab: 'any' },
     { id: 'L7a', r: 7, name: 'The Frost Giant Camp', mob: [['l12', 2], ['l02', 2]], lead: 'l12', props: ['gianthut', 'ice', 'ice', 'fire'], hab: 'any' },
     { id: 'L7b', r: 7, name: 'The Winter Den', mob: [['l21', 3], ['l22', 2], ['l23', 1]], lead: 'l24', props: ['ice', 'bones', 'stones'], hab: 'any' },
-    { id: 'L8a', r: 8, name: 'The Brass Barracks', mob: [['l25', 3], ['l26', 2], ['l27', 1]], lead: 'l28', props: ['wallbroken', 'wallbroken', 'rack', 'lbanner'], hab: 'any' },
-    { id: 'L8b', r: 8, name: 'The Archive Wardens', mob: [['l29', 2], ['l30', 2], ['l31', 2]], lead: 'l32', props: ['wallbroken', 'altar', 'cage'], hab: 'any' }];
+    { id: 'L8a', r: 8, name: 'The Brass Barracks', mob: [['l25', 3], ['l26', 2], ['l27', 1]], lead: 'l28', props: ['wallbroken', 'wallbroken', 'rack', 'lbanner'], hab: 'any' }];
   // houses a player can buy from any banker: [name, width, depth in tiles, base price, chest slots]. Art order is material * 10 + shape.
   const HOUSES = [['Cottage', 3, 2, 5000, 10], ['Porch cottage', 3, 3, 8000, 12], ['Two-storey house', 3, 3, 12000, 16], ['L-shaped house', 4, 3, 16000, 18], ['Longhouse', 5, 2, 20000, 20], ['Round tower', 2, 2, 23000, 14], ['Tower house', 4, 3, 27000, 24], ['Workshop', 4, 3, 30000, 24], ['Keep', 4, 4, 56000, 32], ['Manor', 6, 4, 80000, 40]];
   const HMAT = [['Stone', 1.5], ['Timber', 1.25], ['Log', 1]];

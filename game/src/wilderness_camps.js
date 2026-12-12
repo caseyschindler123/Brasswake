@@ -1,86 +1,158 @@
-/* The landmark anchor is the visible ground contact. Group homes are offsets from that point. */
+/* Eightfold surface references in each camp's approved survey envelope.
+ * District rows carry a name, a preferred tile, a built form and encounter packs.
+ * Pack rows are [species, count, repeat, leader circle]. Ordinary packs have at most four animals.
+ */
 const WildernessCamps = (() => {
   const sites = {
-    H1: {name:"The Split Weir", terrain:"water", width:6, base:[[-2,2,-2],[-3,-3,-1],[3,3,-1]], groups:[
-      ["b103",2,-5,3],["b103",1,5,2],["b102",2,4,-4]]},
-    L1a: {terrain:"water", width:8, base:[[-3,3,0],[-3,3,-1],[-3,3,-2]],
-      radius:16, exits:[[-12,7],[12,7]], props:[
-      ["crates",-5,1],["rowboat",-4,7],["fire",5,-3],
-      ["rowboat",-11,10],["crates",9,2],["hull",10,-4],["rack",-9,-5]], groups:[
-      ["l04",2,-4,7],["l04",2,5,3],["l06",1,6,-5],["l05",1,-8,-9,2],
-      ["cove-sentry",2,-11,2],["cove-sentry",1,10,7],["wreck-hook",2,11,-6]]},
-    L1b: {terrain:"water", width:4, base:[[-1,1,0],[-1,1,-1]], props:[
-      ["hull",-3,6],["crates",-1,7],["bones",3,-2]], groups:[
-      ["l04",2,-5,6],["l04",1,3,5],["l07",1,2,-7,3],["wreck-hook",1,7,1]]},
-    H2: {name:"The Bog-Iron Wash", terrain:"water", width:6, base:[[-2,2,0],[-2,1,-1]], groups:[
-      ["b201",2,-4,4],["b201",1,3,2],["b205",2,6,-4],["reedback-leech",2,-5,-4]]},
-    L2a: {terrain:"water", width:6, base:[[-2,2,0],[-2,2,-1],[-2,2,-2]], props:[
-      ["cauldron",4,-6],["cage",5,4],["stones",-4,1]], groups:[
-      ["l09",1,-6,5],["l09",1,2,7],["l09",1,6,4],["l08",1,4,-7,4]]},
-    L2b: {terrain:"water", width:7, base:[[-3,3,0],[-2,3,-1]], props:[
-      ["stones",-5,3],["bones",4,-2]], groups:[
-      ["l09",2,-6,3],["l09",2,4,6],["l09",1,6,-3],["l09",1,0,-6,3]]},
-    H3: {name:"The Crooked Dovecote", terrain:"ridge", width:5, base:[[-2,2,0],[-1,1,-1]], groups:[
-      ["b301",2,-4,3],["b301",1,3,4],["b303",2,4,-5]]},
-    L3a: {terrain:"ridge", width:9, base:[[-4,4,0],[-4,4,-1],[-3,3,-2]], props:[
-      ["palisade",-6,-2],["palisade",6,-2],["fire",-2,-5],["rack",-5,-6]], groups:[
-      ["l06",1,-7,2],["l06",1,6,1],["l06",1,5,-5],["l01",1,0,4],["l07",1,-2,-7,4]]},
-    L3b: {terrain:"ridge", width:7, base:[[-3,3,0],[-2,2,-1],[-2,2,-2]], props:[
-      ["lbanner",4,0],["fire",-2,-4],["rack",5,5]], groups:[
-      ["l01",2,-4,5],["l02",1,-5,-3],["l02",1,6,-4],["l03",1,2,-7,4]]},
-    H4: {name:"The Lantern Ferry", terrain:"water", width:7, base:[[-3,3,0],[-2,3,-1]], groups:[
-      ["b404",2,-5,4],["b404",1,3,5],["b402",2,5,-4]]},
-    L4a: {terrain:"field", width:8, base:[[-3,3,0],[-3,3,-1],[-2,2,-2]], props:[
-      ["ltent",-5,1],["lbanner",4,0],["cage",5,-5],["fire",-5,5]], groups:[
-      ["l01",2,-5,5],["l01",2,5,6],["l02",2,6,0],["l02",1,-6,-4],["l03",1,0,-7,6],
-      ["hedge-stalker",2,-8,2]]},
-    L4b: {terrain:"water", width:6, base:[[-2,2,0],[-2,2,-1]], props:[
-      ["cage",4,-2],["fire",-4,2],["crates",-4,-4]], groups:[
-      ["l01",2,-3,5],["l06",1,-6,-2],["l06",1,5,0],["l07",1,1,-7,5]]},
-    H5: {name:"The Cracked Kiln", terrain:"ridge", width:5, base:[[-2,2,0],[-2,2,-1],[-1,1,-2]], groups:[
-      ["b504",2,-4,4],["b504",1,-4,-3],["b503",2,4,3],["b501",1,4,-4],
-      ["slag-ram",2,-8,0],["kiln-sentinel",2,6,7],["foundry-juggernaut",2,6,-8]]},
-    L5a: {terrain:"ridge", width:10, base:[[-3,3,0],[-4,4,-1],[-4,4,-2]],
-      radius:17, exits:[[-13,6],[12,13]], props:[
-      ["eggs",5,4],["bones",-5,3],["hoard",4,-8],
-      ["eggs",10,7],["bones",-10,-4],["bones",9,-5],["stones",-11,7]], groups:[
-      ["l13",1,-6,6],["l13",1,4,7],["l13",1,7,1],["l14",1,2,-12,8],
-      ["cinder-drake",2,-11,1],["cinder-drake",1,10,9],
-      ["ashwing-wyvern",2,-7,-7],["ashwing-dragon",1,11,-9],["ashwing-dragon",1,12,2]]},
-    L5b: {terrain:"ridge", width:6, base:[[-2,2,0],[-1,2,-1]], props:[
-      ["eggs",4,-6],["bones",-4,1]], groups:[
-      ["l13",2,-5,5],["l13",1,6,3],["l13",1,-5,-4],["l13",1,3,-7,6],
-      ["cinder-drake",1,-7,0],["ashwing-wyvern",1,7,-2]]},
-    H6: {name:"The Bell Sink", terrain:"ridge", width:5, base:[[-2,2,0],[-1,1,-1]], groups:[
-      ["b601",1,-4,3],["b602",2,4,-3],["b603",1,5,3],["b604",1,7,2]]},
-    L6a: {terrain:"ridge", width:9, base:[[-4,-3,0],[3,4,0],[-4,-3,-1],[3,4,-1]], props:[
-      ["cocoon",-5,-3],["webs",5,-2],["bones",1,5]], groups:[
-      ["l10",2,-6,2],["l10",2,6,3],["l10",1,-4,6],["l11",1,0,-7,7]]},
-    L6b: {terrain:"ridge", width:8, base:[[-3,3,0],[-3,3,-1]], props:[
-      ["stones",-5,1],["rack",5,-1],["fire",6,3]], groups:[
-      ["l17",2,-5,5],["l17",1,-5,0],["l18",2,6,2],["l19",1,4,-4],["l20",1,-1,-7,8]]},
-    H7: {name:"The Fallen Weather Spire", terrain:"ridge", width:7, base:[[-3,3,0],[-3,2,-1]], groups:[
-      ["b701",2,-5,4],["b701",1,-5,-3],["b703",2,4,-4]]},
-    L7a: {terrain:"ridge", width:8, base:[[-3,3,0],[-3,3,-1],[-3,3,-2]], props:[
-      ["ltent",-5,5],["fire",5,1],["ice",-5,-4]], groups:[
-      ["l02",2,-6,6],["l12",1,5,4],["l12",1,-5,-2],["l12",1,3,-7,8]]},
-    L7b: {terrain:"ridge", width:8, base:[[-3,3,0],[-3,3,-1],[-2,2,-2]], props:[
-      ["bones",-4,4],["ice",5,-2]], groups:[
-      ["l21",2,-5,6],["l21",1,2,7],["l22",2,6,0],["l23",1,-5,-6],["l24",1,3,-7,8]]},
-    H8: {name:"The Spoiled Paper Mill", terrain:"water", width:7, base:[[-3,3,0],[-3,3,-1],[-2,2,-2]], groups:[
-      ["b801",2,-4,5],["b801",1,3,5],["b802",2,5,0],["b804",1,4,-5]]},
-    L8a: {terrain:"field", width:9, base:[[-4,4,0],[-4,4,-1],[-3,3,-2]], props:[
-      ["wallbroken",-6,-2],["rack",5,0],["lbanner",-4,3]], groups:[
-      ["l25",2,-5,5],["l25",1,5,6],["l26",1,6,-3],["l26",1,-6,-3],["l27",1,5,1],["l28",1,0,-7,8],
-      ["charter-enforcer",2,-8,1]]},
-    L8b: {terrain:"field", width:8, base:[[-3,3,0],[-3,3,-1],[-3,3,-2]], props:[
-      ["cage",-5,4],["altar",4,-6],["wallbroken",-5,-1]], groups:[
-      ["l29",2,-4,6],["l31",2,5,3],["l30",1,-5,-4],["l30",1,5,-4],["l32",1,1,-8,8],
-      ["vault-tome-golem",2,-7,1]]},
+    H1: {name:'The Split Weir', width:6, base:[[-2,2,-2],[-3,-3,-1],[3,3,-1]], landmark:4,
+      entry:[918,1960], exits:[[933,1921],[990,1960]], caches:[0,2,4], water:'riverboat',
+      districts:[
+        ['Net sheds',928,1944,'nets',[['b103',3],['b101',3],['b102',3]]],
+        ['Mudflat',913,1932,'shore',[['b103',3],['b102',3]]],
+        ['Sluice yard',957,1937,'works',[['b103',3],['b102',3]]],
+        ['Lower bank',981,1946,'nets',[['b103',3],['b102',3]]],
+        ['Warden’s mill',976,1928,'mill',[['b103',3],['b102',3],['b101',3]]],
+      ]},
+    L1a: {name:"Smugglers' Cove", width:8, base:[[-3,3,0],[-3,3,-1],[-3,3,-2]], landmark:6,
+      entry:[1204,2298], exits:[[1200,2245],[1249,2224]], caches:[0,1,3,5,6], water:'coastal-skiff',
+      districts:[
+        ['Beach market',1203,2276,'market',[['cove-sentry',3,2],['l04',2,2]]],
+        ['Wreck strand',1205,2253,'wreck',[['wreck-hook',3,2],['l04',2,2]]],
+        ['Forest trail',1218,2238,'pickets',[['cove-sentry',3,2],['l04',2,2]]],
+        ['Lower storehouses',1232,2290,'warehouse',[['l04',3,2],['l06',2,2]]],
+        ['Customs yard',1251,2261,'gate',[['l06',3,2],['l04',2],['l06',3]]],
+        ['Wreckers’ anchorage',1263,2243,'wreck',[['wreck-hook',3,2],['l07',3]]],
+        ['Captain’s quay',1267,2274,'warehouse',[['l04',3,2],['l06',3],['l05',1,1,2]]],
+      ]},
+    L2a: {name:"The Bog Witch's Circle", width:6, base:[[-2,2,0],[-2,2,-1],[-2,2,-2]], landmark:4,
+      entry:[1518,2580], exits:[[1461,2579],[1519,2519]], caches:[0,2,4],
+      districts:[
+        ['Reed huts',1508,2568,'reeds',[['b201',3,2],['b205',2]]],
+        ['Fen margin',1520,2541,'reeds',[['b205',3],['l09',2]]],
+        ['Charm posts',1471,2541,'charms',[['l09',3,2]]],
+        ['Root clearing',1472,2517,'roots',[['l09',3],['b205',3]]],
+        ['Witch’s altar',1451,2504,'altar',[['l09',3,2],['l08',1,1,4]]],
+      ]},
+    L2b: {name:'The Leech Pools', width:7, base:[[-3,3,0],[-2,3,-1]], landmark:3,
+      entry:[1575,2906], exits:[[1590,2840],[1504,2915]], caches:[0,2,3],
+      districts:[
+        ['Reed blinds',1579,2856,'reeds',[['b201',3],['l09',3]]],
+        ['Feeding pools',1559,2874,'shore',[['b205',3],['l09',3]]],
+        ['Spawning pool',1542,2889,'roots',[['reedback-leech',3,2],['l09',3]]],
+        ['Brood bank',1473,2846,'bones',[['reedback-leech',3],['l09',3],['l09',1,1,3]]],
+      ]},
+    L3a: {name:'The Bandit Fort', width:9, base:[[-4,4,0],[-4,4,-1],[-3,3,-2]], landmark:5,
+      entry:[1273,2124], exits:[[1302,2119],[1306,2034]], caches:[0,2,4,5],
+      districts:[
+        ['Livestock pens',1239,2105,'pens',[['l01',3,2],['l06',2]]],
+        ['Gatehouse',1262,2092,'gate',[['l06',3,2]]],
+        ['Market square',1236,2073,'market',[['l01',3,2],['l06',2]]],
+        ['Smithy',1300,2087,'works',[['l06',3,2]]],
+        ['Barracks',1300,2068,'warehouse',[['l01',3,2],['l06',2]]],
+        ['Command hall',1290,2054,'hall',[['l06',3,2],['l07',1,1,4]]],
+      ]},
+    L3b: {name:'Hill Raiders', width:7, base:[[-3,3,0],[-2,2,-1],[-2,2,-2]], landmark:3,
+      entry:[1669,1660], exits:[[1680,1616],[1760,1658]], caches:[1,3],
+      districts:[
+        ['Scout tents',1684,1646,'pickets',[['b303',3],['l01',3]]],
+        ['Saddle camp',1700,1623,'pens',[['l01',3],['l02',3]]],
+        ['Trophy yard',1720,1639,'bones',[['l01',3],['l02',3,2]]],
+        ['Chief’s lodge',1753,1630,'hall',[['l02',3,2],['l03',1,1,4]]],
+      ]},
+    L4a: {name:'The Marauder War Camp', width:8, base:[[-3,3,0],[-3,3,-1],[-2,2,-2]], landmark:6,
+      entry:[686,1514], exits:[[712,1584],[822,1478],[810,1576]], caches:[1,3,5,6],
+      districts:[
+        ['Forest pickets',721,1501,'pickets',[['hedge-stalker',3],['l01',3]]],
+        ['Mess tents',704,1533,'hearth',[['l01',3,2]]],
+        ['South drill yard',750,1561,'gate',[['l02',3,2],['l01',2]]],
+        ['East drill yard',789,1550,'pens',[['l06',3],['l01',3]]],
+        ['Rear trail',780,1481,'roots',[['l02',3],['hedge-stalker',3]]],
+        ['Officers’ quarter',824,1531,'warehouse',[['l06',3,2]]],
+        ['War council',804,1513,'hall',[['l02',3,2],['l03',1,1,6]]],
+      ]},
+    L5a: {name:'The Dragon Roost', width:10, base:[[-3,3,0],[-4,4,-1],[-4,4,-2]], landmark:6,
+      entry:[301,1762], exits:[[305,1690],[376,1801],[441,1718]], caches:[1,3,5,6],
+      districts:[
+        ['Drake nests',308,1732,'eggs',[['cinder-drake',3,2]]],
+        ['Kiln shelf',328,1689,'works',[['slag-ram',3],['kiln-sentinel',3]]],
+        ['Western rim',354,1714,'rocks',[['ashwing-wyvern',2,2],['l13',2]]],
+        ['Molting ground',382,1775,'bones',[['cinder-drake',3],['ashwing-dragon',1]]],
+        ['Wyvern shelves',423,1758,'eggs',[['ashwing-wyvern',3,2],['l13',3]]],
+        ['Basalt gates',441,1726,'gate',[['foundry-juggernaut',2],['ashwing-dragon',1],['l13',3]]],
+        ['Dragon’s lair',410,1692,'hoard',[['ashwing-dragon',3],['l14',1,1,8]]],
+      ]},
+    L5b: {name:'Wyvern Cliffs', width:6, base:[[-2,2,0],[-1,2,-1]], landmark:3,
+      entry:[219,1570], exits:[[218,1459],[245,1566]], caches:[1,3],
+      districts:[
+        ['Coast lookout',205,1478,'rocks',[['cinder-drake',3],['l13',3]]],
+        ['Hatchery',193,1518,'eggs',[['l13',3],['ashwing-wyvern',2]]],
+        ['South ledge',211,1546,'bones',[['l13',3],['cinder-drake',3]]],
+        ['Matriarch’s nest',231,1551,'hoard',[['l13',3,2],['l13',1,1,6]]],
+      ]},
+    L6a: {name:'The Spider Nest', width:9, base:[[-4,-3,0],[3,4,0],[-4,-3,-1],[3,4,-1]], landmark:4,
+      entry:[1593,1385], exits:[[1569,1366],[1694,1376]], caches:[1,3,4],
+      districts:[
+        ['Silk line',1607,1371,'webs',[['l10',3,2]]],
+        ['Pool trail',1627,1356,'roots',[['l10',3],['b601',3]]],
+        ['Cocoon grove',1650,1343,'webs',[['l10',3,2]]],
+        ['Quiet hollow',1664,1359,'bones',[['l10',3],['b602',3]]],
+        ['Brood nest',1666,1320,'webs',[['l10',3,2],['l11',1,1,7]]],
+      ]},
+    L6b: {name:'The Troll Hollow', width:8, base:[[-3,3,0],[-3,3,-1]], landmark:3,
+      entry:[1379,1098], exits:[[1352,1121],[1295,1030]], caches:[0,2,3],
+      districts:[
+        ['Bone piles',1369,1083,'bones',[['l17',3,2]]],
+        ['Rock pocket',1348,1064,'rocks',[['l17',3],['l18',3]]],
+        ['Cook fires',1330,1085,'hearth',[['l18',3,2],['l19',2]]],
+        ['Troll hall',1290,1048,'hall',[['l19',3,2],['l20',1,1,8]]],
+      ]},
+    L7a: {name:'The Frost Giant Camp', width:8, base:[[-3,3,0],[-3,3,-1],[-3,3,-2]], landmark:5,
+      entry:[1344,351], exits:[[1329,382],[1208,301],[1340,270]], caches:[0,2,4,5],
+      districts:[
+        ['Sled yard',1329,327,'ice',[['l02',3,2]]],
+        ['Frozen pool',1335,300,'ice',[['b703',3],['l12',2]]],
+        ['Hearths',1259,350,'hearth',[['l12',2,2],['l02',3]]],
+        ['Northern hearth',1232,312,'hearth',[['l12',3,2]]],
+        ['Supply compound',1310,278,'warehouse',[['l02',3,2],['l12',2]]],
+        ['Giant hall',1268,285,'hall',[['l12',3,2],['l12',1,1,8]]],
+      ]},
+    L7b: {name:'The Winter Den', width:8, base:[[-3,3,0],[-3,3,-1],[-2,2,-2]], landmark:3,
+      entry:[1771,503], exits:[[1758,440],[1846,489]], caches:[1,3],
+      districts:[
+        ['Tracks',1772,462,'ice',[['l21',3,2]]],
+        ['Feeding ground',1804,484,'bones',[['l22',3,2],['l21',2]]],
+        ['Outer shelter',1814,512,'rocks',[['l23',2],['l21',3]]],
+        ['Pack den',1822,457,'ice',[['l21',3,2],['l24',1,1,8]]],
+      ]},
+    L8a: {name:'The Brass Barracks', width:9, base:[[-4,4,0],[-4,4,-1],[-3,3,-2]], landmark:6,
+      entry:[929,550], exits:[[1018,538],[923,468],[1014,451]], caches:[1,3,5,6],
+      districts:[
+        ['Gatehouse',934,540,'gate',[['l25',3,2]]],
+        ['Parade ground',960,497,'pens',[['l25',3],['l26',3]]],
+        ['Armory',968,522,'warehouse',[['l26',3,2],['charter-enforcer',2]]],
+        ['Records entrance',1010,511,'charms',[['l29',3],['l31',3]]],
+        ['Records wing',1002,487,'archive',[['l30',3],['l32',2],['vault-tome-golem',2]]],
+        ['West patrol',917,487,'roots',[['l27',3],['l25',3]]],
+        ['Officers’ hall',992,476,'hall',[['l27',3],['charter-enforcer',3],['l28',1,1,8]]],
+      ]},
   };
-  const huntingGrounds = Object.entries(sites).filter(([id])=>id[0]==="H")
-    .map(([id, site])=>({id, name:site.name, r:Number(id[1])}));
-  return {sites, huntingGrounds};
+  // Each district uses a fitted occupied parcel and fixtures from the accepted packs.
+  const forms = {
+    nets:{props:['nets','fishbarrel','rack'],lot:[5,4,'shed']},
+    shore:{props:['rowboat','fishbarrel','traps']}, reeds:{props:['reeds','cauldron','stones'],lot:[4,4,'shed']},
+    market:{props:['stall','crates','rack','cart'],lot:[6,4,'shed']},
+    works:{props:['woodpile','crates','rack'],lot:[6,5,'work']},
+    mill:{props:['board','crate','fire'],lot:[7,6,'warehouse']},
+    wreck:{props:['hull','bones','crates','rowboat']}, warehouse:{props:['crates','crate','cart'],lot:[8,5,'warehouse']},
+    gate:{props:['palisade','lbanner','palisade','lookout']}, pickets:{props:['ltent','fire','lbanner','palisade']},
+    pens:{props:['fence','rack','trough','cage']}, hall:{props:['lbanner','rack','fire'],lot:[8,6,'hall']},
+    roots:{props:['hollow','stones','bones']}, charms:{props:['stones','cauldron','banner']},
+    altar:{props:['altar','cauldron','cage','bones']}, hearth:{props:['fire','ltent','woodpile','rack']},
+    eggs:{props:['eggs','bones','stones']}, bones:{props:['bones','cairn','rack']},
+    rocks:{props:['cairn','stones','wallbroken']}, hoard:{props:['hoard','bones','eggs','stones']},
+    webs:{props:['webs','cocoon','bones','hollow']}, ice:{props:['ice','bones','gianthut']},
+    archive:{props:['cage','altar','rack'],lot:[8,6,'warehouse']},
+  };
+  return {sites,forms};
 })();
-
-if (typeof module !== "undefined") module.exports = WildernessCamps;
+if(typeof module!=='undefined')module.exports=WildernessCamps;

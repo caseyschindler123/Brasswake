@@ -67,7 +67,7 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     });
     await action(frame,'cmaphunt','#sheet').click();
     await expect(frame.locator('#sheet h2')).toHaveText('Where can I hunt?');
-    const mixed=r===1?['hunt:1:H1']:['hunt:2:H2'];
+    const mixed=r===1?['hunt:1:H1']:['hunt:2:L2a'];
     await expect(frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${mixed[0]}"]`)).toBeVisible();
     if(r===1)await expect(frame.locator('#sheet [data-a=cmaphuntwaypoint][data-id="hunt:1:L1a"]')).toHaveCount(0);
     await expect(frame.locator('#sheet')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
@@ -800,25 +800,36 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
-  const lever=await frame.evaluate(()=>{
+  const arrival=await frame.evaluate(()=>{
     __bw.DP.exit();
     __bw.DP.enter(8);
     __bw.DP.floor(2);
     const m=Scene.dungeonChart();
     for(const e of m.ents)if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
     m.discovered.fill(1);
-    Scene.hop(...m.layout.up.landing.map(Math.round));
-    return m.ents.find(e=>e.kind==='dlever').id;
+    const start=m.layout.up.landing.map(Math.round);
+    Scene.hop(...start);
+    return {start,lever:m.ents.find(e=>e.kind==='dlever').id};
   });
   await openTab(frame,'map');
   const chart=frame.locator('.dungeon-map');
-  await chart.locator('[data-a=cmapmark][data-id="'+lever+'"]').click();
+  await chart.locator('[data-a=cmapmark][data-id="'+arrival.lever+'"]').click();
   await chart.getByRole('button',{name:'Set waypoint'}).click();
   await frame.getByRole('button',{name:'Return to dungeon'}).click();
-  const next=await frame.evaluate(()=>Scene.dungeonChartGuide());
-  expect(next).toMatchObject({id:lever,at:[3,5]});
-  await drivePath(frame,[next.at],false);
-  expect(await frame.evaluate(()=>({floor:__bw.DG.f,position:Scene.pos()}))).toEqual({floor:2,position:[3,5]});
+  const route=await frame.evaluate(()=>{
+    const floor=Scene.dungeonChart(), step=Scene.dungeonChartGuide();
+    if(!step?.at)return {step};
+    const start=Scene.pos();
+    const goal=floor.chartRoute.path.at(-1);
+    const lever=floor.ents.find(e=>e.id===step.id);
+    return {step,start,adjacent:Math.max(...step.at.map((v,i)=>Math.abs(v-start[i])))===1,
+      sameFloor:DungeonDiagonal.sameFloorStep(floor.layout.flights,start,step.at),
+      reachesLever:Math.abs(goal[0]-lever.x)+Math.abs(goal[1]-lever.y)===1};
+  });
+  expect(route).toMatchObject({step:{id:arrival.lever,at:[expect.any(Number),expect.any(Number)]},
+    start:arrival.start,adjacent:true,sameFloor:true,reachesLever:true});
+  await drivePath(frame,[route.step.at],false);
+  expect(await frame.evaluate(()=>({floor:__bw.DG.f,position:Scene.pos()}))).toEqual({floor:2,position:route.step.at});
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
@@ -1576,7 +1587,7 @@ test('cartography · Ledger selection updates the play objective without changin
       const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       return {target:hit ? (hit.id || hit.className || hit.tagName) : null, button:hit?.closest('button')?.id || null};
     });
-    await expect.poll(centerHit).toMatchObject({button:null});
+    await expect.poll(centerHit).toMatchObject({button:'tracked-task'});
     hitTargets[width+'x'+height]=await centerHit();
     await expect.poll(()=>f.locator('#nav [data-t="bag"]').evaluate(e=>{
       const r=e.getBoundingClientRect();
@@ -1588,6 +1599,15 @@ test('cartography · Ledger selection updates the play objective without changin
     if(i+1<sizes.length)await press(f.locator('#view .pclose'));
   }
   await info.attach('tracked-objective-center-hits',{body:JSON.stringify(hitTargets),contentType:'application/json'});
+  await press(f.locator('#view .pclose'));
+  await press(hud);
+  const trackedRow=f.locator('#view [data-task-id="'+id+'"]');
+  await expect(trackedRow).toContainText(action);
+  await expect(trackedRow).toBeFocused();
+  await press(trackedRow.getByRole('button',{name:'Untrack',exact:true}));
+  await expect(trackedRow.getByRole('button',{name:'Track',exact:true})).toBeVisible();
+  expect(await f.evaluate(()=>({tracked:__bw.S.trackedTask,waypoint:JSON.stringify(__bw.S.cartography?.waypoint)})))
+    .toEqual({tracked:false,waypoint:original});
   const ranks=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Ranked bouts'})});
   await press(ranks.locator('summary'));
   await press(ranks.locator('[data-a=tracktask][data-id="dojo-return"]'));

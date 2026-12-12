@@ -19,7 +19,7 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
   const expected = [
     [300,922,10,6],[313,923,7,5],[332,922,13,7],[300,935,12,9],[313,936,14,7],
     [325,951,7,7],[333,938,6,4],[340,936,6,5],[314,911,7,5],[322,910,8,7],
-    [314,901,12,8],[300,909,5,4],[307,909,5,4],[335,910,5,4],[341,910,5,4],
+    [314,901,12,8],[300,909,5,4],[307,909,5,4],[338,903,5,4],[341,910,5,4],
     [300,953,13,9],[320,970,12,9],[284,989,11,8]
   ];
   assert.deepEqual(town.buildings.map(b=>[b.x,b.y,b.w,b.h]),expected.map(([x,y,w,h])=>[...tile(x,y),w,h]));
@@ -32,6 +32,10 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
       assert.equal(geography.inlandWater(x,y),false,b.name+" intersects the river");
       occupied.add(key(x,y));
     }
+  }
+  for(const [x,y] of tiles(...tile(335,910),5,4)){
+    assert.equal(geography.inlandWater(x,y),false,'former Chandler lot stays dry at '+key(x,y));
+    assert.ok(!occupied.has(key(x,y)),'former Chandler lot has no building at '+key(x,y));
   }
   for (const [,x,y,w,h] of town.roads) for (const [col,row] of tiles(x,y,w,h)) streets.add(key(col,row));
   for (const {path} of town.spurs) for (const point of path) streets.add(key(...point));

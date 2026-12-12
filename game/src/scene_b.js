@@ -1,6 +1,8 @@
 
   /* ===== mainland and island regions, ground painted in chunks as you walk ===== */
   const [WW, WH] = Geography.size, CS = 8, TOWN = Geography.towns;
+  let visualNorth=null;
+  const climateSample={};
   let world = null, curReg = 1, curB = 1, curT = null, tcheck = 0, inset = 0, locked = false, ambNow = 0, anims = [], floats = [], slashes = [], shots = [], bars = [];
   let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null, lessonFrame=null;
   let miniCanvas, miniContext;
@@ -1205,7 +1207,9 @@
     if(!c.town)for(const site of map.camps||[]){
       if(site.r!==c.region&&!site.extent)continue;
       const dx=Math.abs(P.fx-site.x),dy=Math.abs(P.fy-site.y),distance=Math.hypot(dx,dy);
-      const within=site.extent?dx<=site.extent[0]/2&&dy<=site.extent[1]/2:
+      const within=site.bounds?P.x>=site.bounds[0]&&P.x<=site.bounds[2]&&P.y>=site.bounds[1]&&P.y<=site.bounds[3]&&
+        site.pockets.some(p=>Math.hypot(P.fx-p.at[0],P.fy-p.at[1])<27||p.groups.some(g=>Math.hypot(P.fx-g.at[0],P.fy-g.at[1])<12)):
+        site.extent?dx<=site.extent[0]/2&&dy<=site.extent[1]/2:
         site.exits.length?Math.max(dx,dy)<=site.radius:distance<10;
       if(within&&distance<nearest){camp=site;nearest=distance;}
     }
@@ -1299,7 +1303,7 @@
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = pastureHorse(e) ? null : monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
-    if(e.kind==='farmplant'||e.kind==='farmnursery'||e.kind==='farmplot'&&e.crop){
+    if(e.kind==='farmplant'||(e.kind==='farmnursery'&&!e.teachingGarden)||e.kind==='farmplot'&&e.crop){
       const nursery=e.kind==='farmnursery';
       const c=FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
       e.obj=c?{c,ax:FarmArt.anchor[0],ay:FarmArt.anchor[1]}:null;
@@ -1588,175 +1592,289 @@
     return visible;
   }
 
-  function expandedCampPlan(id,base) {
-    const survey=WorldAtlas.camps.find(row=>row[0]===id);
-    if(!survey)return base;
-    const [,at,w,h,count,roadTiles]=survey;
-    if(!count)return {...base,at};
-    const halfWidth=Math.floor(w/2),halfDepth=Math.floor(h/2);
-    const groups=base.groups.map(([tpl,n,dx,dy,c])=>[tpl,n,dx,dy,c]);
-    const stock=base.groups.filter(g=>!g[4]);
-    let remaining=count-groups.reduce((sum,group)=>sum+group[1],0);
-    for(let i=0;remaining>0;i++){
-      const angle=i*Math.PI/4,outer=i<8?1:.66,n=Math.min(remaining,3);
-      const x=Math.round((halfWidth-11)*outer*Math.cos(angle));
-      const y=Math.round((halfDepth-11)*outer*Math.sin(angle));
-      groups.push([stock[i%stock.length][0],n,x,y]);
-      remaining-=n;
+  function smugglersFlagship(m,reachable) {
+    const decks=m.campDeck=new Set(),cell=(x,y)=>y*m.w+x;
+    const left=1281,right=1295,top=2270,bottom=2277;
+    const gangways=[[1271,2280],[1274,2271]];
+    const ferryLanes=m.ferries.flatMap(f=>f.path.slice(1).map(([x,y],i)=>[...f.path[i],x,y]));
+    const clearSea=(x,y)=>{
+      const i=cell(x,y);
+      if(m.t[i]!==4||m.b[i]!==0||m.keep[i]||m.occ.has(i))return false;
+      return !ferryLanes.some(([ax,ay,bx,by])=>{
+        const dx=bx-ax,dy=by-ay,p=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1);
+        const t=clamp(p,0,1);
+        return Math.hypot(x-ax-dx*t,y-ay-dy*t)<2;
+      });
+    };
+    const footprint=[];
+    for(let y=top;y<=bottom;y++){
+      const inset=y===top||y===bottom?2:y===top+1||y===bottom-1?1:0;
+      for(let x=left+inset;x<=right-inset;x++){
+        if(!clearSea(x,y))throw Error('Flagship hull overlaps occupied water at '+x+','+y);
+        footprint.push([x,y]);
+      }
     }
-    return {...base,at,groups,extent:[w,h],roadTiles,
-      exits:[[-halfWidth+4,6],[halfWidth-4,6],[0,halfDepth-4]]};
+    // Both timber runs retain independent landings around the stern.
+    const planks=[];
+    const approaches=[];
+    for(const [shore,y] of gangways){
+      let land=shore;
+      for(;land>=shore-7;land--){
+        const i=cell(land,y);
+        if(reachable[i]&&m.reg[i]===1&&chartRouteOpen(m,land,y)&&m.t[i]!==4)break;
+      }
+      if(land<shore-7)throw Error('No dry flagship gangway landing at row '+y);
+      for(let x=land+1;x<=left+3;x++){
+        if(!clearSea(x,y)&&!footprint.some(p=>p[0]===x&&p[1]===y))
+          throw Error('Obstructed flagship gangway at '+x+','+y);
+        planks.push([x,y]);
+      }
+      if(y>bottom)for(let row=bottom;row<=y;row++){
+        if(!clearSea(left+3,row)&&!footprint.some(p=>p[0]===left+3&&p[1]===row))
+          throw Error('No clear turn into the flagship deck');
+        planks.push([left+3,row]);
+      }
+      approaches.push([land,y]);
+    }
+    for(const [x,y] of [...footprint,...planks]){
+      worldStamp(m,x,y,x,y,1,6,2);
+      decks.add(cell(x,y));
+    }
+    // The moored vessel's rails sit against the painted timber hull and leave
+    // both stern gangways and the central fighting deck open.
+    for(const [x,y] of [[1285,2270],[1291,2270],[1293,2277],[1289,2277],[1283,2271]]){
+      m.props.push({x,y,r:1,kind:'pi_crates',solid:1});
+      m.solid[cell(x,y)]=1;
+    }
+    const visibleShip={x:1288,y:2273,r:1,kind:'ship_cog',solid:0,sc:.8,playableDeck:true};
+    const source=HARBOUR_VESSELS.ship_cog;
+    visibleShip.berth={x:left+.2,y:(top+bottom)/2+.5,spec:{...source,
+      length:right-left+.6,beam:6.6,deck:.12},water:false,gangway:null};
+    const {x,y,spec}=visibleShip.berth, mastRow=Math.floor(y);
+    for(const [fraction] of spec.masts)m.solid[cell(Math.floor(x+fraction*spec.length),mastRow)]=1;
+    const hatch=[x+spec.length*.43+.05,y-spec.beam*.16+.05,
+      spec.length*.082-.1,spec.beam*.32-.1];
+    for(const [sx,sy] of footprint)if(sx+.5>=hatch[0]&&sx+.5<hatch[0]+hatch[2]&&
+      sy+.5>=hatch[1]&&sy+.5<hatch[1]+hatch[3])m.solid[cell(sx,sy)]=1;
+    m.props.push(visibleShip);
+    return {approaches,footprint,deckCenter:[1290,2274],cache:[1284,2274]};
   }
 
-  function placeWildernessCamps(m, reachable) {
-    const index=(x,y)=>y*m.w+x, existing=m.terr.filter(t=>t.lair), originalSites=m.lairs.slice();
-    const occupied=new Set(m.props.map(p=>index(p.x,p.y)));
-    const camps=[...host.lairs(),...WildernessCamps.huntingGrounds];
-    const segments=WorldAtlas.roads.flatMap(([, ,points])=>points.slice(1).map(([bx,by],i)=>{
-      const [x,y]=points[i],dx=bx-x,dy=by-y;
-      return [x,y,dx,dy,dx*dx+dy*dy];
-    }));
-    function roadDistance(x,y){
-      let best=Infinity;
-      for(const [ax,ay,dx,dy,n] of segments){
-        const u=x-ax,v=y-ay;
-        const t=n?Math.max(0,Math.min(1,(u*dx+v*dy)/n)):0;
-        const loss=(u-t*dx)**2+(v-t*dy)**2;
-        if(loss<best)best=loss;
-      }
-      return Math.sqrt(best);
-    }
-    m.terr=m.terr.filter(t=>!t.lair);
+  function placeWildernessCamps(m,reachable) {
+    const cell=(x,y)=>y*m.w+x;
+    const road=t=>[2,3,6,7,8].includes(t);
+    const occupied=new Set(m.props.filter(p=>p.solid).map(p=>cell(p.x,p.y)));
+    const sites=WorldAtlas.relocate.camps;
+    const flagship=smugglersFlagship(m,reachable);
+    m.campSpawnCells=new Set();
     m.camps=[];
-    const road=t=>t===2||t===3||t===6||t===7||t===8;
-    const open=(x,y,r)=>{
-      if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;
-      const i=index(x,y);
-      return m.reg[i]===r&&Geography.landmass(x,y)===(r===2||r===5?r:1)&&
-        reachable[i]&&!m.solid[i]&&!m.keep[i]&&!road(m.t[i])&&!m.occ.has(i);
-    };
-    const around=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
-    for(const camp of camps){
-      const {id,r,name}=camp,plan=expandedCampPlan(id,WildernessCamps.sites[id]);
-      const radius=plan.radius||11;
-      const [halfWidth,halfDepth]=plan.extent?.map(n=>Math.floor(n/2))||[radius,radius];
-      const old=originalSites.find(site=>site.id===id);
-      const [tx,ty]=TOWN[r], candidates=[];
-      const publicPoints=m.sites.filter(site=>site.id!==id&&site.r===r&&site.kind!=='roam');
-      const nearWater=(x,y)=>[3,6,9,12].reduce((sum,d)=>sum+around.filter(([dx,dy])=>{
-        const i=index(x+dx*d,y+dy*d);
-        return plan.terrain==='water'?m.t[i]===4:m.t[i]===9;
-      }).length,0);
-      const pitch=(x,y)=>{
-        if(!open(x,y,r)||Geography.inTown(x,y,12))return;
-        if(plan.roadTiles&&roadDistance(x,y)<plan.roadTiles*.7)return;
-        if(publicPoints.some(s=>Math.hypot(s.x-x,s.y-y)<
-          (s.kind==='lair'?23:s.kind==='home'&&plan.radius?radius+6:13)))return;
-        if(m.camps.some(s=>Math.hypot(s.x-x,s.y-y)<23))return;
-        const roadNear=[3,6,9,12].find(d=>around.some(([dx,dy])=>road(m.t[index(x+dx*d,y+dy*d)])));
-        if(roadNear&&roadNear<9)return;
-        const locality=plan.at?Math.hypot(x-plan.at[0],y-plan.at[1]):old?Math.hypot(x-old.x,y-old.y):Math.abs(Math.hypot(x-tx,y-ty)-43);
-        const terrain=plan.terrain==='field'?0:nearWater(x,y);
-        candidates.push({x,y,score:locality*.20-terrain*1.8-(roadNear&&!old?4:0)});
+    m.lairs=[];
+    for(const [id,plan] of Object.entries(WildernessCamps.sites)){
+      const name=plan.name, r=Number(id[1]);
+      const {proposed:[surveyX,surveyY],span:extent}=sites[id];
+      const [w,h]=extent,left=surveyX-Math.floor(w/2),top=surveyY-Math.floor(h/2);
+      const right=left+w-1,bottom=top+h-1;
+      const bounds=[left,top,right,bottom];
+      const inside=(x,y,pad=0)=>x>=left+pad&&x<=right-pad&&y>=top+pad&&y<=bottom-pad;
+      const local=([x,y])=>[x-left,y-top];
+      const absolute=([x,y])=>[x+left,y+top];
+      const dry=(x,y)=>inside(x,y)&&(reachable[cell(x,y)]||m.campDeck.has(cell(x,y)))&&
+        chartRouteOpen(m,x,y)&&!m.venueRoofs?.has(cell(x,y));
+      const lot=(x,y)=>{
+        const i=cell(x,y);
+        return dry(x,y)&&m.reg[i]===r&&!m.keep[i]&&!road(m.t[i])&&!m.occ.has(i)&&!occupied.has(i)&&
+          !Geography.inTown(x,y,8)&&!Geography.inlandWater(x,y);
       };
-      const [cx,cy]=plan.at||(old?[old.x,old.y]:[tx,ty]);
-      pitch(cx,cy);
-      const centres=old&&plan.at?[[cx,cy],[old.x,old.y]]:[[cx,cy]];
-      const limit=old?100:110;
-      for(const [ox,oy] of centres){
-        for(let y=Math.max(14,oy-limit);y<Math.min(m.h-14,oy+limit);y+=3){
-          for(let x=Math.max(14,ox-limit);x<Math.min(m.w-14,ox+limit);x+=3)pitch(x,y);
-        }
+      const nav=Navigation.create(w,h,(x,y)=>dry(x+left,y+top),
+        (x,y,nx,ny)=>landmarkStepClear(m,x+left,y+top,nx+left,ny+top));
+      const route=(a,b)=>nav.route(local(a),local(b))?.path.map(absolute);
+      const closest=(p,check,range=20)=>shorelineRing(m,p,(x,y)=>inside(x,y)&&check(x,y),range);
+      const entry=closest(plan.entry,(x,y)=>dry(x,y)&&m.reg[cell(x,y)]===r&&!m.occ.has(cell(x,y)));
+      if(!entry)throw Error('No dry approach to '+id);
+      const exits=[];
+      const bypasses=[];
+      for(const wanted of plan.exits){
+        let path;
+        const exit=closest(wanted,(x,y)=>{
+          if(!dry(x,y)||m.reg[cell(x,y)]!==r||m.occ.has(cell(x,y))||
+            [entry,...exits].some(p=>Math.hypot(x-p[0],y-p[1])<13))return false;
+          path=route(entry,[x,y]);
+          return Boolean(path);
+        },27);
+        if(!exit)throw Error('No independent exit at '+id+' near '+wanted.join(','));
+        exits.push(exit);
+        bypasses.push(path);
       }
-      candidates.sort((a,b)=>a.score-b.score);
-      let selected;
-      for(const at of candidates){
-        const {x,y}=at;
-        const base=plan.base.flatMap(([left,right,dy])=>Array.from({length:right-left+1},(_,j)=>[x+left+j,y+dy]));
-        const entry=[x,y+9];
-        let exits=(plan.exits||[]).map(([dx,dy])=>[x+dx,y+dy]);
-        if(!open(...entry,r)||base.some(([bx,by])=>!open(bx,by,r)||occupied.has(index(bx,by))))continue;
-        const blocked=new Set(base.map(([bx,by])=>index(bx,by)));
-        const local=new Set([index(...entry)]), queue=[entry];
-        for(const [sx,sy] of queue)for(const [dx,dy] of D4){
-          const nx=sx+dx,ny=sy+dy,i=index(nx,ny);
-          if(Math.abs(nx-x)>halfWidth||Math.abs(ny-y)>halfDepth||local.has(i)||blocked.has(i)||!open(nx,ny,r))continue;
-          local.add(i);queue.push([nx,ny]);
-        }
-        if(plan.extent){
-          exits=exits.map(([ex,ey])=>shorelineRing(m,[ex,ey],(xx,yy)=>local.has(index(xx,yy)),6));
-          if(exits.some(e=>!e)||new Set(exits.map(e=>index(...e))).size!==exits.length)continue;
-        }else if(exits.some(([ex,ey])=>!local.has(index(ex,ey))))continue;
-        const used=new Set();
-        const groups=plan.groups.map(([tpl,n,dx,dy,c])=>{
-          const homes=queue.filter(([px,py])=>Math.hypot(px-x-dx,py-y-dy)<=(plan.extent?7:3))
-            .sort((a,b)=>Math.hypot(a[0]-x-dx,a[1]-y-dy)-Math.hypot(b[0]-x-dx,b[1]-y-dy));
-          for(const [sx,sy] of homes){
-            if(used.has(index(sx,sy)))continue;
-            const spots=queue.filter(([px,py])=>Math.hypot(px-sx,py-sy)<=2&&!used.has(index(px,py))&&
-              exits.every(([ex,ey])=>Math.abs(px-ex)+Math.abs(py-ey)>1));
-            if(spots.length<n+1)continue;
-            for(const [px,py] of spots)used.add(index(px,py));
-            return {tpl,n,x:sx,y:sy,c,spots,lead:!!c};
+      const bypass=new Set(bypasses.flat().map(p=>cell(...p)));
+      function distanceFromBypass(x,y,clearance){
+        for(let dy=-clearance;dy<=clearance;dy++)for(let dx=-clearance;dx<=clearance;dx++)
+          if(dx*dx+dy*dy<=clearance**2&&bypass.has(cell(x+dx,y+dy)))return false;
+        return true;
+      }
+      const structures=[];
+      const fixtures=[];
+      const pockets=[];
+      const caches=[];
+      const groups=[];
+      const spawnCells=m.campSpawnCells;
+      const spacing=(x,y)=>groups.every(g=>Math.hypot(g.x-x,g.y-y)>=12.5);
+      function mark(prop){
+        m.props.push(prop);
+        const i=cell(prop.x,prop.y);
+        occupied.add(i);
+        if(prop.solid){m.solid[i]=1;m.keep[i]=1;}
+      }
+      function signatureAt([x,y]){
+        const base=plan.base.flatMap(([a,b,dy])=>Array.from({length:b-a+1},(_,i)=>[x+a+i,y+dy]));
+        for(const [sx,sy] of base){m.solid[cell(sx,sy)]=m.keep[cell(sx,sy)]=1;}
+        const signature={x,y,r,kind:'camp_'+id,sc:plan.width*T*K/WildernessArt[id][0],solid:1};
+        m.props.push(signature);
+        occupied.add(cell(x,y));
+        return {signature,base};
+      }
+      const preferred=plan.districts[plan.landmark].slice(1,3);
+      const signaturePoint=closest(preferred,(x,y)=>distanceFromBypass(x,y,5)&&
+        plan.base.every(([a,b,dy])=>Array.from({length:b-a+1},(_,i)=>lot(x+a+i,y+dy)).every(Boolean)),32);
+      if(!signaturePoint)throw Error('No landmark footing for '+id);
+      const {signature,base}=signatureAt(signaturePoint);
+      function putLot(label,style,origin){
+        const area=WildernessCamps.forms[style].lot;
+        if(!area)return;
+        const [bw,bh,slot]=area;
+        const buildable=(x,y)=>{
+          if(!inside(x,y)||!distanceFromBypass(x,y,1)||Geography.inlandWater(x,y))return false;
+          const i=cell(x,y);
+          const tile=m.t[i];
+          return m.reg[i]===r&&(tile<2||tile===5)&&!m.keep[i]&&!m.occ.has(i)&&
+            !spawnCells.has(i)&&!occupied.has(i)&&(!m.solid[i]||m.o[i]>0);
+        };
+        const at=closest([origin[0]-Math.floor(bw/2),origin[1]-Math.floor(bh/2)],(x,y)=>{
+          for(let yy=y-1;yy<=y+bh;yy++)for(let xx=x-1;xx<=x+bw;xx++){
+            if(!buildable(xx,yy))return false;
           }
-          return null;
-        });
-        if(groups.some(group=>!group))continue;
-        selected={...at,base,entry,exits,groups,local};
-        break;
+          return dry(x+Math.floor(bw/2),y+bh);
+        },15);
+        if(!at)return;
+        const [x,y]=at;
+        const building={x,y,w:bw,h:bh,r,slot,by:(y+bh)*T-1,camp:id};
+        worldBuilding(m,building,{id:'camp-'+id+'-'+pockets.length,closed:true,name:label,doors:[]});
+        m.blds.push(building);
+        structures.push({id:building.plan.id,label,at,span:[bw,bh]});
       }
-      if(!selected)throw new Error("No safe wilderness site for "+name);
-      const {x,y,groups,base,entry,exits,local}=selected;
-      const site=m.sites.find(s=>s.id===id) || {id,r,name,kind:'lair'};
-      if(!m.sites.includes(site)){m.sites.push(site);m.lairs.push(site);}
-      Object.assign(site,{x:entry[0],y:entry[1],ground:!old});
-      if(old)Object.assign(old,site);
-      const signature={x,y,r,kind:'camp_'+id,sc:plan.width*T*K/WildernessArt[id][0],solid:1};
-      m.props.push(signature);
-      for(const [px,py] of base){
-        const i=index(px,py);
-        m.solid[i]=m.keep[i]=1;
-        occupied.add(i);
+      function putFixtures(style,origin){
+        const layout=[[-2,-1],[2,-2],[-3,3],[3,3]];
+        for(const [i,kind] of WildernessCamps.forms[style].props.entries()){
+          const [x,y]=origin,[dx,dy]=layout[i],at=closest([x+dx,y+dy],(xx,yy)=>
+            lot(xx,yy)&&distanceFromBypass(xx,yy,1),8);
+          if(!at)continue;
+          const prop={x:at[0],y:at[1],kind:kind==='stall'||kind==='crate'?kind:'pi_'+kind,r,solid:0};
+          mark(prop);
+          fixtures.push({kind,at});
+          if(kind==='fire')m.lights.push({x:at[0]+.5,y:at[1],r:44,c:2,fl:1});
+        }
       }
-      const lamps=m.lights;
-      for(const [art,dx,dy] of plan.props||[]){
-        const px=x+dx,py=y+dy,i=index(px,py);
-        if(!local.has(i)||occupied.has(i))continue;
-        occupied.add(i);
-        m.props.push({x:px,y:py,kind:'pi_'+art,r,solid:0});
-        if(art==='fire')lamps.push({x:px+.5,y:py,r:48,c:2,fl:1});
+      for(const [i,[label,px,py,style,packs]] of plan.districts.entries()){
+        const origin=closest([px,py],(x,y)=>lot(x,y)&&distanceFromBypass(x,y,4)&&
+          pockets.every(p=>Math.hypot(p.at[0]-x,p.at[1]-y)>=10),31);
+        if(!origin)throw Error('No dry '+label+' at '+id);
+        putLot(label,style,origin);
+        putFixtures(style,origin);
+        const [ox,oy]=origin, district={label,at:origin,intended:[px,py],style,groups:[]};
+        let packIndex=0;
+        for(const [tpl,n,repeats=1,leaderCircle] of packs)for(let k=0;k<repeats;k++){
+          const angle=(i*2+packIndex++)*2.39996;
+          const target=[Math.round(ox+Math.cos(angle)*7),Math.round(oy+Math.sin(angle)*7)];
+          let spawn=[];
+          const onShip=id==='L1a'&&tpl==='l05';
+          const interior=(x,y)=>dry(x,y)&&m.campDeck.has(cell(x,y))&&!m.occ.has(cell(x,y));
+          const home=closest(onShip?flagship.deckCenter:target,(x,y)=>{
+            if(onShip){
+              spawn=[[x,y],...D4.map(([dx,dy])=>[x+dx,y+dy])].filter(p=>interior(...p));
+              return interior(x,y)&&spawn.length>=n+1&&Boolean(route(entry,[x,y]));
+            }
+            if(!lot(x,y)||!spacing(x,y)||!distanceFromBypass(x,y,10)||
+              Math.hypot(x-ox,y-oy)>34||!D4.some(([dx,dy])=>lot(x+dx,y+dy)))return false;
+            spawn=[[x,y],...D4.map(([dx,dy])=>[x+dx,y+dy])]
+              .filter(p=>lot(...p)&&!spawnCells.has(cell(...p)));
+            return spawn.length>=n+1&&Boolean(route(entry,[x,y]));
+          },33);
+          if(!home)throw Error('No separated '+tpl+' pack in '+id+' '+label);
+          for(const p of spawn)spawnCells.add(cell(...p));
+          const group={tpl,n,x:home[0],y:home[1],spots:spawn,c:leaderCircle,lead:!!leaderCircle,pocket:label};
+          groups.push(group);
+          district.groups.push({tpl,n,at:home,leader:group.lead});
+        }
+        pockets.push(district);
+        if(plan.caches.includes(i)){
+          const aboard=id==='L1a'&&i===plan.landmark;
+          const spot=closest(aboard?flagship.cache:[ox+3,oy+3],(x,y)=>{
+            const usable=aboard?dry(x,y)&&m.campDeck.has(cell(x,y))&&!m.occ.has(cell(x,y)):lot(x,y);
+            if(!usable||!distanceFromBypass(x,y,3)||spawnCells.has(cell(x,y)))return false;
+            return D4.some(([dx,dy])=>dry(x+dx,y+dy)&&!spawnCells.has(cell(x+dx,y+dy))&&
+              route(entry,[x+dx,y+dy]));
+          },13);
+          if(!spot)throw Error('No reachable cache in '+id+' '+label);
+          const cid='camp:'+id+':'+i;
+          addEnt(m,{kind:'cache',x:spot[0],y:spot[1],r,name:'An old chest',sub:'Open',cid,
+            camp:id,ok:host.cacheOpen(cid)?'chestopen':'chest'});
+          caches.push({id:cid,at:spot,district:label});
+        }
       }
       const slots=new Map();
       for(const group of groups){
-        const {tpl,c,lead,n}=group;
-        const spec=Dungeons.species[tpl];
-        const slotOffset=slots.get(tpl)||0;
-        slots.set(tpl,slotOffset+n);
-        if(spec?.rating){
-          m.terr.push({...group,r,c:spec.circle,tpl:spec.tpl,species:spec.id,camp:id,lair:old?id:undefined,
-            agg:1,rad:2,stray:1,name,slotOffset,lifeOrigin:[id,0]});
-          continue;
-        }
-        const prior=existing.find(t=>t.lair===id&&t.lk===tpl&&!!t.lead===lead);
-        if(old&&!prior)throw new Error('Missing original spawn for '+id+' '+tpl);
-        const tplCircle=lead?c:r, available=host.tpls(tplCircle);
-        const encounter=old?available[(x+y+slots.size)%available.length]:tpl;
-        m.terr.push({...group,r,c:tplCircle,tpl:encounter,lk:old?tpl:undefined,lair:old?id:undefined,camp:id,
-          agg:old?1:host.hunts(tpl),rad:2,stray:1,name:old?undefined:name,
-          lifeOrigin:prior?[prior.x,prior.y]:null,slotOffset:lead?0:slotOffset});
-        if(!old){
-          let remaining=n;
-          const sources=m.terr.filter(t=>t.r===r&&t.tpl===tpl&&!t.camp&&!t.lair&&!t.starterGulls&&t.n)
-            .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-          for(const t of sources){
-            const count=Math.min(remaining,t.n);
-            t.n-=count;
-            remaining-=count;
-            if(!remaining)break;
-          }
-        }
+        const {tpl,n,lead,c}=group,registered=Dungeons.species[tpl];
+        const spec=registered?.rating?registered:null;
+        const key=tpl+':'+Number(lead),slotOffset=slots.get(key)||0;
+        slots.set(key,slotOffset+n);
+        const circle=c??r, legacy=/^l\d/.test(tpl);
+        const available=legacy?host.tpls(circle):null;
+        const encounter=spec?.tpl||(legacy?available[(group.x+group.y)%available.length]:tpl);
+        m.terr.push({...group,r,c:spec?.circle??circle,tpl:encounter,lk:legacy?tpl:undefined,species:spec?.id,
+          camp:id,lair:id==='H1'?undefined:id,agg:legacy||Boolean(spec)||host.hunts(tpl),rad:2,stray:1,name,
+          lifeOrigin:[id,0],slotOffset});
       }
-      m.camps.push({id,r,name,x,y,entry,exits,radius,extent:plan.extent,roadDistance:plan.extent?Math.round(roadDistance(x,y)):undefined,base,groups,signature});
+      for(const path of bypasses)for(const [step,[x,y]] of path.entries()){
+        const i=cell(x,y);
+        if(m.solid[i]||m.keep[i]||m.t[i]===4||road(m.t[i]))continue;
+        const boardwalk=id==='L2a'&&step>=path.length-12;
+        m.t[i]=boardwalk?6:2;
+        m.surface[i]=boardwalk?2:0;
+        m.keep[i]=1;
+        m.o[i]=0;
+      }
+      const site={id,r,name,kind:'lair',x:entry[0],y:entry[1],ground:id==='H1'};
+      m.sites.push(site);
+      if(id!=='H1')m.lairs.push(site);
+      m.camps.push({id,r,name,x:surveyX,y:surveyY,entry,exits,bypasses,bounds,extent,radius:Math.floor(Math.min(w,h)/2),
+        base,signature,pockets,structures,fixtures,loot:caches,groups,water:plan.water,
+        ...(id==='L1a'?{flagship}:{})});
+    }
+  }
+
+  function registerCampLandings(m){
+    const hulls={'H1':[977,1949],'L1a':[1270,2284]};
+    for(const camp of m.camps.filter(c=>c.water)){
+      const near=hulls[camp.id];
+      let proof;
+      shorelineRing(m,near,(x,y)=>{
+        const i=y*m.w+x;
+        if(m.reg[i]!==camp.r||m.t[i]!==4||!BoatRoutes.passable(m,x,y,camp.water))return false;
+        if(camp.id==='H1'&&Geography.freshwaterAt(x,y)?.bodyId!=='central-lake')return false;
+        if(camp.id==='L1a'&&m.b[i]!==0)return false;
+        for(const land of BoatRoutes.landings(m,x,y)){
+          const j=land[1]*m.w+land[0];
+          if(m.campDeck.has(j)||!m.forageReach[j]||m.occ.has(j)||
+            !BoatRoutes.suitableLanding(m,{id:1,hull:camp.water,x,y,land},[],land))continue;
+          proof={water:[x,y],land,hull:camp.water};
+          return true;
+        }
+        return false;
+      },42);
+      if(!proof)throw Error('No usable water approach to '+camp.id);
+      camp.waterAccess=proof;
+      m.keep[proof.land[1]*m.w+proof.land[0]]=1;
+      const name=camp.id==='H1'?'Split Weir landing':'Smugglers’ quay';
+      m.waterLandmarks.push({id:'camp-water:'+camp.id,kind:'waterside',name,x:proof.land[0],y:proof.land[1],r:camp.r});
     }
   }
 
@@ -1816,10 +1934,10 @@
       for (let y = cy - 21; y <= cy + 14; y++) for (let x = cx - 26; x <= cx + 26; x++) if (inb(x, y)) { const i = ix(x, y); if (m.t[i] === 4 && m.b[i] !== 0) m.t[i] = 0; if (m.b[i] > 8) m.b[i] = r; }
       const town = townPlans[r];
       townPublicGround(m, r, rect);
-      const next = r < 8 ? TOWN[r + 1] : [cx, cy - 60];
+      const next = r < 8 ? Geography.regionAnchors[r + 1] : [cx, cy - 60];
       const horizontal = Math.abs(next[0] - cx) > Math.abs(next[1] - cy);
-      const ex = cx + (horizontal ? Math.sign(next[0] - cx) * 31 : 6);
-      const ey = cy + (horizontal ? -6 : Math.sign(next[1] - cy) * 25);
+      const ex = r===4?1097:cx+(horizontal?Math.sign(next[0]-cx)*31:6);
+      const ey = r===4?1647:cy+(horizontal?-6:Math.sign(next[1]-cy)*25);
       // The Examiner and both sides of the fighting court need outdoor ground.
       rect(ex - 3, ey - 3, ex + 3, ey + 3, 3, 0);
       for(let y=ey-3;y<=ey+3;y++)for(let x=ex-3;x<=ex+3;x++)m.townPublic[ix(x,y)]=r;
@@ -1847,19 +1965,25 @@
       };
       const bld = (x, y, w, h, slot, sign, options) => {
         const address=Geography.toTownSurvey(r,x,y);
-        const legacyId='building-'+r+'-'+address.join('-');
+        const moved=r===4&&Object.entries(lakefront.parcels).find(([,parcel])=>parcel.at[0]===x&&parcel.at[1]===y);
+        const legacyId=moved?.[0]||'building-'+r+'-'+address.join('-');
         const service=['guild','tavern','work','shop','healer'].includes(slot);
-        const serviceId=service?'service:'+r+':'+slot+':'+address.join(':'):null;
+        const serviceId=moved?.[1]?.serviceId || (service?'service:'+r+':'+slot+':'+address.join(':'):null);
         const parts=options||{id:legacyId};
         const leavesFrontsClear=(x,y)=>{
           const candidate={x,y,w,h,slot,r,by:(y+h)*T-1};
           candidate.plan=worldBuildingPlan(candidate,parts);
           return townBuildingFits(candidate,m.blds);
         };
-        if(!options&&(!hasApproach(x,y,w,h)||!leavesFrontsClear(x,y))){
+        if(!options&&!moved&&(!hasApproach(x,y,w,h)||!leavesFrontsClear(x,y))){
           const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesFrontsClear);if(!parcel)return;[x,y]=parcel;
         }
-        if(!dryBuildingParcel(m,x,y,w,h,!!options))return;
+        if(!dryBuildingParcel(m,x,y,w,h,!!options||!!moved)){
+          if(moved)throw Error('Wet lakefront parcel '+legacyId);
+          return;
+        }
+        if(moved&&(overlapsBuilding(x,y,w,h,0)||!leavesFrontsClear(x,y)))
+          throw Error('Obstructed lakefront parcel '+legacyId);
         if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
         worldBuilding(m,ob,parts);
@@ -1881,8 +2005,8 @@
           if(m.townPublic[i]||m.t[i]===4||m.t[i]===6||m.solid[i])continue;
           rect(x,y,x,y,2,0);
         }
-        if(slot==='dojo')b.serviceId='service:'+r+':dojo:'+Geography.toTownSurvey(r,cx+11,cy-19).join(':');
-        if(slot==='bank')b.serviceId='service:'+r+':bank:'+Geography.toTownSurvey(r,cx+10,cy+3).join(':');
+        if(slot==='dojo'&&r!==4)b.serviceId='service:'+r+':dojo:'+Geography.toTownSurvey(r,cx+11,cy-19).join(':');
+        if(slot==='bank'&&r!==4)b.serviceId='service:'+r+':bank:'+Geography.toTownSurvey(r,cx+10,cy+3).join(':');
         if(slot==='dojo'){
           const {outside}=b.plan.doors[0], door=[b.x+outside.x,b.y+outside.y];
           E('dojo',...door,{name:'Dojo',sub:'Walk through the doorway',venueId:b.plan.id,solid:0});
@@ -1902,7 +2026,8 @@
       town.homes.forEach((at,i)=>bld(...townPoint(r,at),5,4,i%2?'cottage':'house'));
       for (const [dx, dy] of [[-8, -5], [8, -5], [-8, 6], [8, 6], [-15, -1], [15, -1], [-21, 2], [21, 2], [-1, -13], [2, 13], [-12, 12], [12, 12]]) lamp(cx + dx, cy + dy, r);
       if (r === 1) for (const [x, y] of [[cx - 24, cy - 1], [cx - 25, cy + 5], [cx - 26, cy + 5]]) if (m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)]) put(x, y, 'crate', r);
-      const folk = host.folk(r), FP = [[cx - 6, cy - 5], [cx + 6, cy - 5], [cx + 13, cy - 1]];
+      const folk = host.folk(r), FP = r===4?[[1085,1607],[1084,1689],[1087,1689]]:
+        [[cx - 6, cy - 5], [cx + 6, cy - 5], [cx + 13, cy - 1]];
       folk.forEach((f, i) => { const ak = AD && AD.chars.folk[r][i]; E('npc', FP[i][0], FP[i][1], { i, name: f[0], sub: f[1], ak, pt: portOf(r, i), spr: folkSprite(ak, f[0]) }); });
       const inRm = (slot, dx, dy) => { const o = m.blds.find(b => b.r === r && b.slot === slot && b.enter); return o ? [o.x + o.room.keep[0], o.y + o.room.keep[1]] : [dx, dy]; }, tp = inRm('tavern', cx - 13, cy - 1);
       E('tavern', tp[0], tp[1], { name: 'Tavern keeper', sub: host.tavern(r), ak: XA.tavern, pt: 'G09_1', spr: folkSprite(XA.tavern, 'tav' + r, { apron: '#8a7a5a' }) });
@@ -1936,7 +2061,9 @@
           spr:folkSprite(ak,'architect'+r,{top:'#794f3b',apron:'#aa9572'})});
       }
       { const ck = (AD && AD.chars.croup && AD.chars.croup[r]) || (pool.length ? pool[(r * 7 + 1) % pool.length] : null), cp = m.solid[ix(cx + 8, cy - 4)] || m.occ.has(ix(cx + 8, cy - 4)) ? [cx + 7, cy - 4] : [cx + 8, cy - 4]; E('casino', cp[0], cp[1], { name: 'Croupier', sub: 'The card room', ak: ck, pt: AD && AD.casino ? 'G' + (r <= 4 ? 12 : 13) + '_' + ((r - 1) % 4 + 1) : undefined, spr: folkSprite(ck, 'croup' + r, { top: '#5a2a6a', hat: '#2a1a30' }) }); }
-      const rk = AD && AD.chars.rival[r]; E('rival', cx + 2, cy + 2, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: [cx + 2, cy + 2], range: 5, t: 2 });
+      const rk = AD && AD.chars.rival[r];
+      const rivalAt=r===4?[1099,1668]:[cx+2,cy+2];
+      E('rival', ...rivalAt, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: rivalAt, range: 5, t: 2 });
       let placed = 0; for (let k = 0; k < 60 && placed < 8; k++) { const x = cx - 22 + (q() * 45 | 0), y = cy - 16 + (q() * 28 | 0), i = ix(x, y), tt = m.t[i]; if ((tt !== 2 && tt !== 3) || m.solid[i] || m.occ.has(i)) continue; const ak = pool.length ? pool[(r * 7 + placed * 3 + 1) % pool.length] : null, nm = names(r)[placed % 12]; E('folk', x, y, { name: nm, sub: 'Townsfolk', ak, wk: 'K' + String(host.folkIdx(nm) + 1).padStart(2, '0'), spr: folkSprite(ak, nm + r), wander: 2, t: q() * 3 }); placed++; }
       road([ex, ey + 3], townArrival(r)); for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
       E('boss', ex, ey, { name: host.bossName(r), sub: 'Examiner', spr: bossSprite(r), big: 1 }); m.spots['boss' + r] = [ex, ey];
@@ -1944,11 +2071,22 @@
     worldGrowCapital(m, EE, put, lamp);
     m.roadParcels=new Set();
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)m.roadParcels.add(ix(x,y));
+    const reservedLakefrontLots=[...Object.values(lakefront.protectedLots),
+      ...Object.values(lakefront.parcels).map(p=>[...p.at,...p.span])];
+    for(const [x,y,w,h] of reservedLakefrontLots)
+      for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)m.roadParcels.add(ix(xx,yy));
     for(const [a,b2,waypoints] of LEGS){
       const points=[townPoint(a,townPlans[a].gates[b2]),...waypoints.filter(p=>!Geography.inTown(p[0],p[1],9)),townPoint(b2,townPlans[b2].gates[a])];
       for(let j=1;j<points.length;j++)if(!road(points[j-1],points[j]))
         throw Error("No regional road between "+a+" and "+b2+" at "+points[j].join(","));
     }
+    worldLakefrontWalks(m,rect,put,lamp);
+    const weirBypass=[[939,1920],[920,1920],[920,1960],[963,1960],[963,1950]];
+    for(let i=1;i<weirBypass.length;i++)if(!road(weirBypass[i-1],weirBypass[i]))
+      throw Error('No public bypass on the west bank of Split Weir');
+    const branch=lakefront.westRoad;
+    for(let i=1;i<branch.length;i++)if(!road(branch[i-1],branch[i]))
+      throw Error('No west woodland approach from Four Fords');
     yield 0.32;
     worldHarbourDecor(m, put, EE, road);
     delete m.roadParcels;
@@ -1971,17 +2109,41 @@
     const probe = (x, y) => { const c = { sea: 0, water: 0, rock: 0, forest: 0, road: 0 }; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { if (!inb(x + dx, y + dy)) continue; const i = ix(x + dx, y + dy), tt = m.t[i]; if (tt === 4) c[m.b[i] === 0 ? 'sea' : 'water']++; else if (tt === 9) c.rock++; else if (tt === 2) c.road++; if (m.fo[i]) c.forest++; } return c; };
     const fit = { coast: c => c.sea * 3, water: c => c.water * 3 + c.sea, rock: c => c.rock * 3, forest: c => c.forest * 2 - c.road, road: c => Math.min(c.road, 6) * 3 - c.rock, open: c => 20 - c.forest * 2 - c.rock * 3 - c.water * 3 - c.sea * 3 - c.road };
     const WORD = { coast: ['Strand', 'Rocks', 'Shallows'], water: ['Mere', 'Pools', 'Fen'], rock: ['Crags', 'Heights', 'Scree'], forest: ['Wood', 'Thicket', 'Grove'], road: ['Reach', 'Mile', 'Crossing'], open: ['Downs', 'Field', 'Flats'] };
+    const surveyedHomeCells=new Set();
+    for(const [id,[x,y]] of WorldAtlas.ruralDestinations){
+      if(!id.startsWith('h'))continue;
+      for(let yy=y-4;yy<=y+5;yy++)for(let xx=x-3;xx<=x+9;xx++)
+        surveyedHomeCells.add(ix(xx,yy));
+    }
     const free = (x, y) => !Geography.inTown(x, y, 4) && inb(x, y) && x > 12 && y > 12 && x < WW - 13 && y < WH - 13 && m.t[ix(x, y)] < 2 && !Geography.inlandWater(x,y) && !m.keep[ix(x, y)] && !m.solid[ix(x, y)] && m.seen[ix(x, y)];
     for (let r = 1; r <= 8; r++) {
       const [cx, cy] = TOWN[r], taken = [], used = {}, far = (x, y, d) => taken.every(p => Math.hypot(p[0] - x, p[1] - y) >= d);
       const find = (score, dmin, dmax, gap0) => { for (const gap of [gap0, gap0 * .55, 6]) { let best = null, bs = -1e9; for (let k = 0; k < 400; k++) { const a = q() * 6.283, d = dmin + q() * (dmax - dmin), x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || !far(x, y, gap)) continue; const s = score(probe(x, y)) + q() * 2; if (s > bs) { bs = s; best = [x, y]; } } if (best) { taken.push(best); return best; } } return null; };
-      const dp = shorelineRing(m,WorldAtlas.expedition[r-1],(x,y)=>free(x,y)&&m.reg[ix(x,y)]===r,24)||
-        find(c=>c.rock*2-c.road,50,90,24)||[cx+14,cy+15]; rect(dp[0] - 2, dp[1] - 2, dp[0] + 2, dp[1] + 2, 2); road([dp[0], dp[1] + 2], [cx + (dp[0] > cx ? 22 : -22), cy + (dp[1] > cy ? 10 : 0)]);
-      const portal=Dungeons.surface(r);
-      EE('stairs', dp[0], dp[1] - 1, r, { name: host.dungeonName(r), sub: portal?.label||'Dungeon', ok: 'stairs', portal }); m.lights.push({ x: dp[0] + .5, y: dp[1], r: 30, c: 2 }); m.spots['dun' + r] = [dp[0], dp[1] + 1];
+      // Keep this survey in the site-spacing sequence. The actual entrance is
+      // fitted after houses, waterfronts and the public roads are settled.
+      if(!shorelineRing(m,WorldAtlas.expedition[r-1],(x,y)=>free(x,y)&&m.reg[ix(x,y)]===r,24))
+        find(c=>c.rock*2-c.road,50,90,24);
       const pp = find(c => 10 - c.road * 2, 60, 120, 30) || [cx - 14, cy + 15]; EE('page', pp[0], pp[1], r, { name: 'A weathered signpost', sub: 'Journal page', ok: 'sign' }); m.lights.push({ x: pp[0] + .5, y: pp[1], r: 26, c: 3 }); m.spots['page' + r] = pp;
-      for (let pass = 0; pass < 2; pass++) for (const tpl of host.tpls(r)) { const h = host.habitat(tpl), c = find(fit[h], 38, 132, 30); if (!c) continue; const w = WORD[h][(used[h] = (used[h] || 0) + 1) % 3]; m.terr.push({ r, tpl, x: c[0], y: c[1], n: 5, rad: 11, hab: h, agg: host.hunts(tpl), name: host.monName({ tpl }).split(' ').pop() + ' ' + w }); }
-      for (let k = 0; k < 5; k++) { const c = find(co => 8 - co.road * 3 + co.forest, 60, 132, 26); if (!c) continue; EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
+      for (let pass = 0; pass < 2; pass++) for (const tpl of host.tpls(r)) { const h = host.habitat(tpl);
+        const fixed=pass===0&&r!==4&&tpl!=='b102'&&WorldAtlas.huntDestinations.get('hunt:'+r+':'+tpl)?.center;
+        const fixedCell=fixed&&ix(...fixed);
+        if(fixed&&m.o[fixedCell]&&!m.keep[fixedCell]&&m.t[fixedCell]<2&&
+          !Geography.inlandWater(...fixed)){
+          m.o[fixedCell]=0;m.solid[fixedCell]=0;
+        }
+        const legal=fixed&&m.reg[fixedCell]===r&&m.t[fixedCell]<2&&!m.keep[fixedCell]&&
+          !m.solid[fixedCell]&&!m.occ.has(fixedCell)&&
+          !Geography.inlandWater(...fixed);
+        const generated=legal&&free(...fixed)?null:find(fit[h],38,132,30);
+        const c=legal?fixed:generated;
+        if(c===fixed&&!generated)taken.push(c); if (!c) continue; const w = WORD[h][(used[h] = (used[h] || 0) + 1) % 3]; m.terr.push({ r, tpl, x: c[0], y: c[1], n: 5, rad: 11, hab: h, agg: host.hunts(tpl), name: host.monName({ tpl }).split(' ').pop() + ' ' + w }); }
+      for (let k = 0; k < 5; k++) {
+        const suggested=find(co=>8-co.road*3+co.forest,60,132,26);
+        if(!suggested)continue;
+        const c=surveyedHomeCells.has(ix(...suggested))?shorelineRing(m,suggested,
+          (x,y)=>free(x,y)&&m.reg[ix(x,y)]===r&&!surveyedHomeCells.has(ix(x,y))&&!m.occ.has(ix(x,y)),14):suggested;
+        if(!c)continue;
+        EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
     }
     for (let r = 1; r <= 8; r++) { const [cx, cy] = TOWN[r], spots = []; for (let k = 0, tries = 0; k < 14 && tries < 4000; tries++) { const a = q() * 6.283, d = 30 + q() * 110, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 16) || m.terr.some(t => t.r === r && Math.hypot(t.x - x, t.y - y) < 14)) continue; spots.push([x, y]); const b = m.b[ix(x, y)], pc = probe(x, y), cls = pc.sea + pc.water > 3 ? (pc.sea > pc.water ? 'coast' : 'water') : pc.rock > 4 ? 'rock' : pc.forest > 9 ? 'forest' : 'open', wl = k % 2 ? host.wild(r, cls) : [], tpl = wl.length ? wl[(x + y + k) % wl.length] : b === 10 ? 'a8' : b === 11 || pc.rock > 4 ? 'a6' : b === 9 ? 'a4' : pc.forest > 9 ? (k % 2 ? 'a2' : 'a3') : ['a1', 'a5', 'a7', 'a4'][k % 4]; m.terr.push({ r, tpl, x, y, n: 3, rad: 6 }); k++; } }
     m.terr.push({ r: 1, tpl: 'b102', starterGulls:true, x: T1[0] + 8, y: T1[1] + 17, n: 3, rad: 6, hab: 'open', name: 'The Green' });
@@ -2002,8 +2164,22 @@
       const clearAt = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x < 14 || y < 14 || x > WW - 15 || y > WH - 15) return false; const i = ix(x, y); if (!openT(i) || Geography.inlandWater(x,y) || m.keep[i] || m.occ.has(i) || (m.solid[i] ? !m.o[i] : !m.seen[i])) return false; } return true; };   // trees may be cleared; open ground must be reachable
       const claim = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = ix(x, y); m.keep[i] = 1; if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } } };
       const placed = [];
+      const surveyedLot=(id,r,dx,dy,w,h)=>{
+        const at=WorldAtlas.ruralDestinations.get(id);
+        if(!at)return null;
+        const [x,y]=[at[0]-dx,at[1]-dy];
+        if(m.reg[ix(x,y)]!==r)return null;
+        if(!clearAt(x-1,y-1,w+2,h+2)){
+          // Incidental stones or shrubs in the setback do not move a
+          // surveyed parcel with an otherwise clear occupied footprint.
+          if(!clearAt(x,y,w,h))return null;
+        }
+        const lot=[x,y];
+        placed.push(lot);
+        return lot;
+      };
       const spot = (r, w, h, dmin, dmax, gap, want, required = false, accept = null) => {
-        const [cx, cy] = TOWN[r]; let best = null, bs = -1e9;
+        const [cx, cy] = Geography.regionAnchors[r]; let best = null, bs = -1e9;
         const fits = (x, y, separation) => inb(x, y) && m.reg[ix(x, y)] === r
           && clearAt(x - 1, y - 1, w + 2, h + 2)
           && !placed.some(p => Math.hypot(p[0] - x, p[1] - y) < separation);
@@ -2035,10 +2211,11 @@
       const YARD = { farmer: [['pi_wheat', 0], ['pi_cabbage', 0], ['pi_wheat', 0], ['pi_hay', 1], ['pi_trough', 1]], shepherd: [['pi_hay', 1], ['pi_trough', 1], ['pi_fence', 1], ['pi_fence', 1]], miller: [['pi_wheat', 0], ['pi_wheat', 0], ['pi_cart', 1], ['pi_hay', 1]], fisher: [['pi_nets', 1], ['pi_fishbarrel', 1], ['pi_traps', 1]], hunter: [['pi_hides', 1], ['pi_woodpile', 1]], trapper: [['pi_hides', 1], ['pi_hides', 1], ['pi_woodpile', 1]], hermit: [['pi_cairn', 1], ['pi_cabbage', 0]], herbalist: [['pi_cabbage', 0], ['pi_cabbage', 0], ['pi_beehives', 1]], beekeeper: [['pi_beehives', 1], ['pi_beehives', 1], ['pi_cabbage', 0]], woodcutter: [['pi_woodpile', 1], ['pi_woodpile', 1], ['pi_cart', 1]], miner: [['pi_cart', 1], ['crate', 1], ['pi_woodpile', 1]] };
       const YPOS = [[6, 5], [7, 5], [8, 5], [9, 3], [6, 3], [8, 3]];
       for (let r = 1; r <= 8; r++) {
-        const tp = host.tpls(r), [cx, cy] = TOWN[r];
+        const tp = host.tpls(r), [cx, cy] = Geography.regionAnchors[r];
         host.homeRoles(r).forEach((role, k) => {   // seven homesteads: a house, its owner at the door, a yard, and the animals about the place
           const R = host.settler(role), want = role === 'fisher' ? c => c.water * 2 + c.sea * 2 - c.rock : role === 'miner' ? c => c.rock * 2 - c.water : role === 'woodcutter' || role === 'hunter' || role === 'hermit' ? c => c.forest - c.water : c => 12 - c.forest - c.rock * 2 - c.water * 2 - c.sea * 2;
-          const p = spot(r, 11, 8, 34, 136, 28, want, true); if (!p) return; const x = p[0], y = p[1], b = m.b[ix(x + 2, y + 2)], slot = b === 9 ? 'adobe' : b === 10 ? 'lodge' : r === 2 && role !== 'miller' ? 'stilt' : R.slot, hid = 'h' + r + '-' + k, nm = host.settlerName(hid, role);
+          const protectedLot=lakefront.protectedLots['h'+r+'-'+k];
+          const p = protectedLot?.slice(0,2) || surveyedLot('h'+r+'-'+k,r,2,3,11,8) || spot(r, 11, 8, 34, 136, 28, want, true); if (!p) return; const x = p[0], y = p[1], b = m.b[ix(x + 2, y + 2)], slot = b === 9 ? 'adobe' : b === 10 ? 'lodge' : r === 2 && role !== 'miller' ? 'stilt' : R.slot, hid = 'h' + r + '-' + k, nm = host.settlerName(hid, role);
           claim(x, y, 11, 8); house(x + 1, y, 4, 3, slot, r); if (role === 'farmer') house(x + 6, y, 4, 3, 'barn', r); else if (role === 'shepherd') house(x + 6, y, 4, 3, 'stable', r);
           const ak = CF[role === 'fisher' && k % 2 ? 'fisher2' : role] || (pool.length ? pool[(r * 11 + k * 7 + 3) % pool.length] : null); EE('home', x + 2, y + 3, r, { name: nm, sub: R.n, hid, role, ak, pt: FACE[role], spr: folkSprite(ak, nm) });
           (YARD[role] || []).forEach((q2, j) => prop(x + YPOS[j][0], y + YPOS[j][1], q2[0], r, q2[1]));
@@ -2049,27 +2226,35 @@
         // places to find: eight small ones, and a tower, a shrine and a ruin
         const {kinds,seed}=host.landmarkSurvey(r);
         sd=seed;
-        kinds.forEach((pk, k) => { const p = spot(r, 3, 3, 28, 140, 20, pk === 'hollow' ? c => c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + k; claim(p[0], p[1], 3, 3); EE('poi', p[0] + 1, p[1] + 1, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_' + pk }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1, y: p[1] + 1, r }); });
-        [['tower', 3, 4], ['shrine', 3, 3], ['ruin', 4, 3]].forEach(([pk, w, h], k) => { const p = spot(r, w + 2, h + 2, 40, 138, 26, pk === 'tower' ? c => c.rock - c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + pk; claim(p[0], p[1], w + 2, h + 2); house(p[0] + 1, p[1], w, h, pk, r); EE('poi', p[0] + 1 + (w >> 1), p[1] + h, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_sign' }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1 + (w >> 1), y: p[1] + h, r }); });
+        kinds.forEach((pk, k) => { const protectedLot=lakefront.protectedLots['p'+r+'-'+k];
+          const p = protectedLot?.slice(0,2) || surveyedLot('p'+r+'-'+k,r,1,1,3,3) || spot(r, 3, 3, 28, 140, 20, pk === 'hollow' ? c => c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + k; claim(p[0], p[1], 3, 3); EE('poi', p[0] + 1, p[1] + 1, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_' + pk }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1, y: p[1] + 1, r }); });
+        [['tower', 3, 4], ['shrine', 3, 3], ['ruin', 4, 3]].forEach(([pk, w, h], k) => { const p = surveyedLot('p'+r+'-'+pk,r,1+(w>>1),h,w+2,h+2) || spot(r, w + 2, h + 2, 40, 138, 26, pk === 'tower' ? c => c.rock - c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + pk; claim(p[0], p[1], w + 2, h + 2); house(p[0] + 1, p[1], w, h, pk, r); EE('poi', p[0] + 1 + (w >> 1), p[1] + h, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_sign' }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1 + (w >> 1), y: p[1] + h, r }); });
         // fishing water: a patch of shallows with reachable ground beside it
-        let fs = 0; for (let k = 0; k < 1400 && fs < 9; k++) { const a = g() * 6.283, d = 18 + g() * 124, x0 = Math.round(cx + Math.cos(a) * d), y0 = Math.round(cy + Math.sin(a) * d * .9), dv = D4[gi(4)]; if (!inb(x0, y0) || m.reg[ix(x0, y0)] !== r || m.t[ix(x0, y0)] === 4 || m.solid[ix(x0, y0)] || !m.seen[ix(x0, y0)]) continue;
+        let fs=0;
+        for(;fs<9;fs++){
+          const fid='f'+r+'-'+fs, destination=WorldAtlas.fishingDestinations.get(fid);
+          if(!destination)break;
+          const [x,y]=destination.water;
+          if(m.occ.has(ix(x,y)))break;
+          EE('fish',x,y,r,{name:'Fishing water',sub:'Fish',fid});
+          m.sites.push({id:fid,kind:'fish',name:'Fishing water',x,y,r});
+        }
+        for (let k = 0; k < 1400 && fs < 9; k++) { const a = g() * 6.283, d = 18 + g() * 124, x0 = Math.round(cx + Math.cos(a) * d), y0 = Math.round(cy + Math.sin(a) * d * .9), dv = D4[gi(4)]; if (!inb(x0, y0) || m.reg[ix(x0, y0)] !== r || m.t[ix(x0, y0)] === 4 || m.solid[ix(x0, y0)] || !m.seen[ix(x0, y0)]) continue;
           let x = x0, y = y0, hit = false; for (let s2 = 0; s2 < 9; s2++) { const nx = x + dv[0], ny = y + dv[1]; if (!inb(nx, ny) || nx < 3 || ny < 3 || nx > WW - 4 || ny > WH - 4) break; if (m.t[ix(nx, ny)] === 4) { hit = !m.solid[ix(x, y)] && m.seen[ix(x, y)] && !m.occ.has(ix(nx, ny)); x = nx; y = ny; break; } if (m.solid[ix(nx, ny)]) break; x = nx; y = ny; }
           if (!hit || m.sites.some(s2 => s2.kind === 'fish' && Math.hypot(s2.x - x, s2.y - y) < 16)) continue; const fid = 'f' + r + '-' + fs; EE('fish', x, y, r, { name: 'Fishing water', sub: 'Fish', fid }); m.sites.push({ id: fid, kind: 'fish', name: 'Fishing water', x, y, r }); fs++; }
         // people on foot away from the roads
         host.roamRoles(r).forEach((role, k) => { for (let tries = 0; tries < 200; tries++) { const a = g() * 6.283, d = 24 + g() * 110, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.occ.has(ix(x, y)) || m.reg[ix(x, y)] !== r) continue; const hid = 'w' + r + '-' + k, nm = host.settlerName(hid, role), ak = CF[role] || (pool.length ? pool[(r * 5 + k * 13 + 1) % pool.length] : null);
-          EE('home', x, y, r, { name: nm, sub: host.settler(role).n, hid, role, ak, pt: FACE[role], hop: CF[role] ? 1 : 0, wk: CF[role] ? null : 'K' + String(((r * 3 + k * 5) % 12) + 1).padStart(2, '0'), spr: folkSprite(ak, nm), wander: 1, home: [x, y], range: 12, t: g() * 3 }); m.sites.push({ id: hid, kind: 'roam', role, name: nm, x, y, r }); break; } });   // a drawn tinker looks like a tinker; without a walk sheet of his own he bobs along
+          const fixed=WorldAtlas.ruralDestinations.get(hid);
+          const f=fixed&&ix(...fixed);
+          const preservesHome=fixed&&!m.occ.has(f)&&m.reg[f]===r&&m.t[f]<2&&!m.keep[f]&&
+            !Geography.inlandWater(...fixed)&&(!m.solid[f]||m.o[f]);
+          if(preservesHome&&m.o[f]){m.o[f]=0;m.solid[f]=0;}
+          const [hx,hy]=preservesHome?fixed:[x,y];
+          EE('home', hx, hy, r, { name: nm, sub: host.settler(role).n, hid, role, ak, pt: FACE[role], hop: CF[role] ? 1 : 0, wk: CF[role] ? null : 'K' + String(((r * 3 + k * 5) % 12) + 1).padStart(2, '0'), spr: folkSprite(ak, nm), wander: 1, home: [hx, hy], range: 12, t: g() * 3 }); m.sites.push({ id: hid, kind: 'roam', role, name: nm, x:hx, y:hy, r }); break; } });   // a drawn tinker looks like a tinker; without a walk sheet of his own he bobs along
         // lone creatures off their grounds, and more wild animals
         for (let k = 0, tries = 0; k < 26 && tries < 3000; tries++) { const a = g() * 6.283, d = 26 + g() * 116, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || m.sites.some(s2 => Math.hypot(s2.x - x, s2.y - y) < 9)) continue; const tpl = tp[gi(tp.length)]; m.terr.push({ r, tpl, x, y, n: 1, rad: 5, hab: host.habitat(tpl), agg: host.hunts(tpl), stray: 1 }); k++; }
         for (let k = 0, tries = 0; k < 10 && tries < 2000; tries++) { const a = g() * 6.283, d = 26 + g() * 116, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r) continue; const b = m.b[ix(x, y)], pc = probe(x, y), tpl = b === 10 ? 'a8' : b === 11 || pc.rock > 4 ? 'a6' : b === 9 ? 'a4' : pc.forest > 9 ? (k % 2 ? 'a2' : 'a3') : ['a1', 'a5', 'a7', 'a4', 'a2'][k % 5]; m.terr.push({ r, tpl, x, y, n: 3 + gi(2), rad: 7, stray: 1 }); k++; }
       }
-      // lairs: themed creatures with a leader, two per region, out where you have to go looking for them
-      m.lairs = []; for (const L of host.lairs()) {
-        const inRegion = (x, y) => m.reg[ix(x + 4, y + 3)] === L.r;
-        const at = spot(L.r, 9, 7, 45, 150, 30, null, true, inRegion); if (!at) continue; const [x, y] = at, c = Math.min(8, L.r), lc = Math.min(8, L.r + 1);
-        for (let yy = y; yy < y + 7; yy++) for (let xx = x; xx < x + 9; xx++) { const i = ix(xx, yy); if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } } const cx2 = x + 4, cy2 = y + 3; m.lairs.push({ id: L.id, r: L.r, name: L.name, x: cx2, y: cy2 }); m.sites.push({ id: L.id, kind: 'lair', name: L.name, x: cx2, y: cy2, r: L.r });
-        const tp = host.tpls(c), tl = host.tpls(lc); for (const [lk, nn] of L.mob) m.terr.push({ r: L.r, tpl: tp[gi(tp.length)], x: cx2, y: cy2, n: nn, rad: 4, hab: 'any', agg: 1, lair: L.id, lk, c });
-        m.terr.push({ r: L.r, tpl: tl[gi(tl.length)], x: cx2, y: cy2 - 1, n: 1, rad: 2, hab: 'any', agg: 1, lair: L.id, lk: L.lead, c: L.boss ? 8 : lc, lead: 1 });
-        L.props.forEach(()=>g()); }
     }
     cartographyShops(m);
     venueSetup(m);
@@ -2176,7 +2361,6 @@
     // Keep scenery and settlement placement stable, then release the low
     // shrub bases before computing the final travel and discovery routes.
     for(let i=0;i<n;i++)if(m.o[i]===6)m.solid[i]=0;
-    for (const e of m.ents) if (e.kind === 'stairs') expeditionEntrance(m,e,(x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny));
     const reachable = chartReachable(m);
     fitNamedFishingWaters(m,reachable);
     yield 0.6;
@@ -2210,6 +2394,7 @@
       m.rockAudit={...counts,rangeCells,...fittedRock};
     }
     yield 0.72;
+    fitSurfaceEntrances(m,EE,lamp,visibleRocks);
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
     placeFieldBooksellers(m,fittedReachable);
@@ -2235,8 +2420,10 @@
     yield 0.9;
     m.riverNavigation=RiverSurface.navigation(m,WorldAtlas,Geography.freshwaterAt);
     BoatRoutes.prepare(m,m.roadScratch.queue);
+    registerCampLandings(m);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
+    m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     m.mini=regionalWorldMini(m);
     cartographySetup(m,fittedReachable);
     delete m.roadScratch;
@@ -2326,7 +2513,7 @@
     const range=t.camp?2:(t.rad||7)+2;
     const patrol=human?(x,y)=>D4.some(([dx,dy])=>{
       const nx=x+dx,ny=y+dy,i=ny*m.w+nx;
-      return chartDry(m,nx,ny)&&!m.keep[i]&&!m.doorApproaches?.has(i)&&
+      return chartDry(m,nx,ny)&&(!m.keep[i]||t.camp&&m.campDeck?.has(i))&&!m.doorApproaches?.has(i)&&
         Math.hypot(nx-t.x,ny-t.y)<=range&&landmarkStepClear(m,x,y,nx,ny);
     }):null;
     let p;
@@ -2341,7 +2528,8 @@
           D4.some(([dx,dy])=>m.forageReach[(y+dy)*m.w+x+dx] && landmarkStepClear(m,x,y,x+dx,y+dy));
       };
       p=freeNear(m,t,t.rad,usable)||forageSearch([t.x,t.y],32,usable);
-    }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,patrol);
+    }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,(x,y)=>
+      !m.campSpawnCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
     const inst=host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
@@ -2509,12 +2697,31 @@
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
+    let northern=null;
+    const climate={};
     // the kind of ground is read a little off true, so edges wander; which country it belongs to is read much further off, so one land runs into the next in long tongues instead of along a line
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const wx = (X0 - 2) * GM + px, wy = (Y0 - 2) * GM + py, A = GM * .22, B = GM * .1, C = GM * 2.8;   // edges wander at most about half a tile from where the ground is blocked
       const dx = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 11) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 12) - .5) * 2 * B, dy = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 13) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 14) - .5) * 2 * B;
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
       const ground=m.gk[i]===6?7:m.gk[i];
-      const palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
+      let palette=ground===7?m.b[i]:(m.b[j]===12?m.b[i]:m.b[j]||m.b[i]);
+
+      if(m.north&&ground<5&&NorthernBiomes.natural(m,i)){
+        const profile=m.north.at((wx+.5)/GM,(wy+.5)/GM,climate);
+        const {highwatch:h,kell:k,evergreen:e,snow:d}=profile;
+        const pureHigh=h>=.999&&d>=.999&&(palette===7||palette===10);
+        const pureKell=k>=.999&&palette===6;
+        if(!pureHigh&&!pureKell&&(h+k>.001||e>.14)){
+          const j=py*S+px;
+          northern??=northernGroundNames.map(()=>new Uint8ClampedArray(S*S));
+          palette=h+k>.02?8:palette;
+          northern[0][j]=255*e*.76;
+          northern[1][j]=255*Math.min(1,k/Math.max(.01,1-d));
+          northern[2][j]=255*Math.min(1,h*1.1)*(1-d);
+          northern[ground===1||ground>=3?4:3][j]=255*d;
+        }
+      }
+
       const c = gclass(m, palette, ground), o = Math.round(GCL[c].rank * 2) * 64 + c; raw[py * S + px] = o; if (!seen[o]) { seen[o] = 1; cls.push(o); } }
     const hard = {}; for (let y = Y0; y < Y0 + CS; y++) for (let x = X0; x < X0 + CS; x++) { if (x >= W || y >= H) continue; const i=y*W+x,c=m.gc[i]; if (GCL[c].hard) hard[c] = 1;
       const surface=m.surface?.[i];
@@ -2528,6 +2735,7 @@
       return name==='lava'?pat(colOf(m.pal[5],4),4,84):gpat(name);
     };
     for(const o of cls)if(!fillOf(o))return false;
+    if(northern?.some((mask,i)=>mask.some(Boolean)&&!gpat(northernGroundNames[i])))return false;
     for(const c in hard)if(!gpat(GCL[c].name))return false;
     const shoreline=GCL[cls[0]&63].rank===0&&TerrainEdges.shoreIntersects(m,X0,Y0,CS);
     const freshShore=shoreline&&cls.some(o=>GCL[o&63].name==='lakeWater');
@@ -2605,6 +2813,7 @@
         layer.fillRect(x0,y0,full,full);
       });
     }
+    northernGround(g,X0,Y0,northern,S);
     // broad light and shade, so a repeating texture never reads as a repeat
     for (let ly = Math.floor((Y0 - 6) / 6); ly <= Math.floor((Y0 + CS + 6) / 6); ly++) for (let lx = Math.floor((X0 - 6) / 6); lx <= Math.floor((X0 + CS + 6) / 6); lx++) { const h1 = hash(lx, ly, 61), px = (lx * 6 + hash(lx, ly, 62) * 6) * TS, py = (ly * 6 + hash(lx, ly, 63) * 6) * TS, r = (3 + hash(lx, ly, 64) * 2.6) * TS, a = .05 + hash(lx, ly, 65) * .06, gr = g.createRadialGradient(px, py, 0, px, py, r);
       gr.addColorStop(0, h1 < .5 ? `rgba(16,28,12,${a})` : `rgba(255,248,206,${a})`); gr.addColorStop(1, h1 < .5 ? 'rgba(16,28,12,0)' : 'rgba(255,248,206,0)'); g.fillStyle = gr; g.fillRect(x0, y0, full, full); }
@@ -2626,10 +2835,16 @@
   function paintMissingWorldGround(m, g, cX, cY, ox, oy, paints) {
     const x0 = cX * CS, y0 = cY * CS;
     const x1 = Math.min(x0 + CS, m.w), y1 = Math.min(y0 + CS, m.h);
+    const northClimate={}, northTone=[];
     const fillAt = i => {
       const t = m.t[i], biome = m.b[i], palette = m.pal[biome], surface = m.surface?.[i];
       if (surface >= 1 && surface <= 3) {
         return paints[surface] ??= gpat(WORLD_SURFACE[surface]) || colOf(palette, 6);
+      }
+      if(m.north&&NorthernBiomes.natural(m,i)){
+        const base=paints['n'+t]??=hex(colOf(m.pal[8],t));
+        const c=NorthernBiomes.tone(northTone,base,m.north.at(i%m.w,Math.floor(i/m.w),northClimate),m.fo?.[i],t===9);
+        return 'rgb('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+')';
       }
       if (!WaterDepth.surfaceWater(m, i)) return paints[biome * 16 + t + 16] ??= colOf(palette, t);
       if (palette.liquid === 'lava') return paints[biome * 16 + 20] ??= colOf(palette, 4);
@@ -2738,8 +2953,8 @@
     }
     return c;
   }
-  function trim() {
-    while (map.chunks.size > 70) {
+  function trim(limit = 70) {
+    while (map.chunks.size > limit) {
       const [key, canvas] = map.chunks.entries().next().value;
       map.chunks.delete(key);
       canvas.width = canvas.height = 0;
@@ -2895,7 +3110,7 @@
   }
 
   function interactionDistance(e) {
-    if (!visibleTarget(e) || e.empty) return Infinity;
+    if (!visibleTarget(e) || e.empty || e.entrance&&(P.fx-e.fx+P.fy-e.fy)<0) return Infinity;
     if(map===world&&!P.venueFloor&&!regionalContact(P,e,map))return Infinity;
     const clearContact=map===world?buildingContactClear:map.layout?.diagonal?
       (x,y,nx,ny)=>DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny,.015):null;
@@ -2924,6 +3139,11 @@
   function hitObject(e,x,y) {
     if(tallyView&&e.rendered?.polygon)
       return tallyPointInFace(x-Math.round(cam.x*K)/K,y-Math.round(cam.y*K)/K,e.rendered.polygon);
+    if(e.entrance){
+      const sprite=e.obj, painted=e.rendered;
+      return !!sprite&&!!painted&&DungeonSurfaceEntrances.tap(e.entrance.site,
+        (x-painted.left-sprite.ax)/T,(y-painted.top-sprite.ay+1)/T);
+    }
     const sprite=e.obj;
     if(!sprite?.c)return false;
     const scale=e.objectScale||1;
@@ -3002,6 +3222,7 @@
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
       const painted=hitObject(e,Math.round(cam.x*K)/K+px/zoom,Math.round(cam.y*K)/K+py/zoom);
+      if(e.entrance&&!painted)continue;
       if (!painted && (Math.abs((e.pool?.x??e.fx)-wx)>4 || Math.abs((e.pool?.y??e.fy)-wy)>4))continue;
       let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
         : Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
@@ -3024,7 +3245,7 @@
   function interactNear(e) {
     if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
-    if (interactionDistance(e) === Infinity) { host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
+    if (interactionDistance(e) === Infinity) { if(e.entrance)return;host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
     if(host.beforeInteract)host.beforeInteract(e);
     clearSceneControls();
     P.dg = null;
@@ -3069,7 +3290,9 @@
     const axes = Math.abs(dx) >= Math.abs(dy) ? [[x,0],[0,y]] : [[0,y],[x,0]];
     return x && y ? [[x,y],...axes] : axes;
   }
-  function clearSight(ax,ay,bx,by) {return LiveCombat.clearLine(ax,ay,bx,by,combatOpaque);}
+  function clearSight(ax,ay,bx,by) {
+    return surfaceEntranceClear(map,ax,ay,bx,by,.015)&&LiveCombat.clearLine(ax,ay,bx,by,combatOpaque);
+  }
   const CHASE_SECONDS=20,CHASE_LEAD=1.3,CHASE_LEASH=8,HIDE_OBSERVATION=6.5;
   const hostile = e => ['mon','rival','boss','guard','keeper'].includes(e.kind);
   const behind = e => !!(e&&P)&&Backstab.rear(P.fx-e.fx,P.fy-e.fy,e.npcLook?npcPose(e).direction:(FACING_D8[e.dir]??0));
@@ -3181,12 +3404,23 @@
     near = contextTarget();
     if(map.dungeonFloor && (map.respawnCheck=(map.respawnCheck||0)-dt)<=0){map.respawnCheck=1;dungeonRespawn(map);}
     advanceRespawns(dt);
-    const pi = P.y * map.w + P.x, r = map.dungeon ? map.r : (map.reg[pi] || curReg), nb = map.dungeon ? map.r : (map.b[pi] || curB); if (nb !== curB) { if (map.pal[nb].fx !== map.pal[curB].fx) parts = []; curB = nb; need(map.pal[nb].ar || r); }
+    const pi = P.y * map.w + P.x, r = map.dungeon ? map.r : (map.reg[pi] || curReg), nb = map.dungeon ? map.r : (map.b[pi] || curB); visualNorth=map===world&&world.north&&NorthernBiomes.northern(r)?world.north.at(P.fx,P.fy,climateSample):null;
+    if (nb !== curB) { if (!visualNorth&&map.pal[nb].fx !== map.pal[curB].fx) parts = []; curB = nb; need(map.pal[nb].ar || r); }
     if (r !== curReg) { curReg=r;need(r);const place=locationFacts();banner={a:place?place.name:host.regionName(r),b:place&&place.town?host.regionSub(r):'Countryside near '+host.regionName(r),t:3.2};host.entered(r); }
     if (!map.dungeon && (tcheck -= dt) <= 0) { tcheck = .5; let in_ = null; for (const t of map.terr) if (Math.abs(t.x - P.x) < 14 && Math.hypot(t.x - P.x, t.y - P.y) < (t.rad || 7) + 2) { in_ = t; break; } if (in_ !== curT) { curT = in_; if (in_ && in_.name && !banner) banner = { a: in_.name, b: host.monName({ tpl: in_.tpl }) + ' ground', t: 3.2 }; } }
-    const bio = map.pal[curB], fx = bio.fx; ambNow += (bio.amb - ambNow) * Math.min(1, dt * 1.5);
-    if (fx && parts.length < (fx === 'rain' ? 70 : 34)) parts.push({ x: Math.random() * vw, y: fx === 'ember' ? vh : (fx === 'mote' ? Math.random() * vh : -4), l: 1, s: Math.random() });
-    for (const p of parts) { if (fx === 'rain') { p.y += 260 * dt; p.x -= 40 * dt; } else if (fx === 'snow') { p.y += (18 + p.s * 16) * dt; p.x += Math.sin(p.y / 14 + p.s * 9) * 12 * dt; } else if (fx === 'ember') { p.y -= (20 + p.s * 26) * dt; p.x += Math.sin(p.y / 9 + p.s * 9) * 14 * dt; p.l -= dt * .35; } else { p.x += Math.sin(clock * 300 + p.s * 40) * 5 * dt; p.y -= 4 * dt; p.l -= dt * .2; } }
+    const bio = map.pal[curB], fx = bio.fx;
+    const northern=visualNorth?NorthernBiomes.weather(visualNorth):null;
+    ambNow += ((northern?.ambient??bio.amb) - ambNow) * Math.min(1, dt * 1.5);
+    const amount=northern?northern.snow+northern.mote:1;
+    const spawn=northern?(amount&&Math.random()*amount<northern.snow?'snow':'mote'):fx;
+    const limit=northern?Math.round(34*Math.min(1,amount)):fx==='rain'?70:34;
+    if (spawn && parts.length < limit) parts.push({fx:spawn,x: Math.random() * vw, y: spawn === 'ember' ? vh : (spawn === 'mote' ? Math.random() * vh : -4), l: 1, s: Math.random() });
+    for (const p of parts) {
+      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= 40 * dt; }
+      else if (p.fx === 'snow') { p.y += (18 + p.s * 16) * dt; p.x += Math.sin(p.y / 14 + p.s * 9) * 12 * dt; }
+      else if (p.fx === 'ember') { p.y -= (20 + p.s * 26) * dt; p.x += Math.sin(p.y / 9 + p.s * 9) * 14 * dt; p.l -= dt * .35; }
+      else { p.x += Math.sin(clock * 300 + p.s * 40) * 5 * dt; p.y -= 4 * dt; p.l -= dt * .2; }
+    }
     parts = parts.filter(p => p.y < vh + 6 && p.y > -8 && p.x > -8 && p.l > 0);
     stepAmbientWildlife(dt);
   }
@@ -3796,7 +4030,7 @@
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) {
       const key = cY * 1000 + cX;
       let ch = map.chunks.get(key);
-      if (ch && map === world) { map.chunks.delete(key); map.chunks.set(key,ch); }
+      if (ch && (map === world || map.layout?.diagonal)) { map.chunks.delete(key); map.chunks.set(key,ch); }
       if (!ch) {
         if (budget-- <= 0) {
           if (map === world) paintMissingWorldGround(map, g, cX, cY, ox0, oy0, missingGroundPaints ||= {});
@@ -3806,6 +4040,7 @@
           }
           continue;
         }
+        if (map.layout?.diagonal) trim(DIAGONAL_GROUND_CHUNKS - 1);
         ch = paintChunk(map, cX, cY);
         map.chunks.set(key, ch);
       } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) {
@@ -3844,7 +4079,13 @@
     });
     const rdt = Math.min(.1, (now - (roomT || now)) / 1000); roomT = now;
     landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
+    const surfaceEntrances=[...(map.surfaceEntrances?.values()||[])].filter(e=>
+      e.x>=x0-6&&e.x<=x1+6&&e.y>=y0-2&&e.y<=y1+6);
+    if(tallyView)g.restore();
+    for(const e of surfaceEntrances)drawSurfaceEntranceGround(g,e);
+    if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if(diagonalHouseholds)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
+    if(diagonalHouseholds&&map.teachingNursery)paintTallyportNursery(g,ox0,oy0,x0,y0,x1,y1);
     for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
@@ -3933,6 +4174,7 @@
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     if(diagonalHouseholds)householdYardLayers(list,map,x0,y0,x1,y1);
+    if(diagonalHouseholds&&map.teachingNursery)tallyNurseryCrops(list,ox0,oy0,x0,y0,x1,y1);
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(map.ship)shipLayers(list);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
@@ -4067,6 +4309,10 @@
         tallyWaterfrontFixture(list,'board',e.x,e.y,e);continue;
       }
       if(host.lessonActorHidden?.(e))continue;
+      if(diagonalHouseholds&&e.teachingGarden){
+        tallyWaterfrontFixture(list,'board',e.x,e.y,e);
+        continue;
+      }
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       if(diagonalHouseholds&&e.obj?.c&&(e.kind==='farmnursery'||e.kind==='farmplot'&&e.crop)){
         householdCropLayers(e,list,ox0,oy0);continue;
@@ -4138,8 +4384,15 @@
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if (SHOWB) { g.fillStyle = 'rgba(255,30,30,.32)'; for (let y = Math.max(0, y0 - 1); y <= Math.min(map.h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(map.w - 1, x1 + 1); x++) if (map.solid[y * map.w + x]) g.fillRect(x * T - ox0, y * T - oy0, T, T); }   // the blocked-ground switch
     if(tallyView)g.restore();
+    if(SHOWB)for(const e of surfaceEntrances)drawSurfaceEntranceGround(g,e,true);
     if(GHOST&&diagonalHouseholds)householdPreview(g,GHOST);
-    const bio = map.pal[curB], fx = bio.fx; for (const p of parts) { g.fillStyle = fx === 'rain' ? 'rgba(170,200,210,.4)' : fx === 'snow' ? 'rgba(255,255,255,.85)' : fx === 'ember' ? `rgba(255,${120 + p.s * 80 | 0},40,${p.l})` : `rgba(200,190,230,${p.l * .5})`; g.fillRect(p.x | 0, p.y | 0, 1, fx === 'rain' ? 4 : 1); }
+    const bio = map.pal[curB];
+    const northern=visualNorth?NorthernBiomes.weather(visualNorth):null;
+    for (const p of parts) {
+      const fx=p.fx, strength=northern?northern[fx]??1:1;
+      g.fillStyle = fx === 'rain' ? 'rgba(170,200,210,.4)' : fx === 'snow' ? `rgba(255,255,255,${.85*strength})` : fx === 'ember' ? `rgba(255,${120 + p.s * 80 | 0},40,${p.l})` : `rgba(200,190,230,${p.l*.5*strength})`;
+      g.fillRect(p.x | 0, p.y | 0, 1, fx === 'rain' ? 4 : 1);
+    }
     const night = map === world ? Math.max(0, Math.cos((clock - .78) * 6.283) - .1) * .2 : 0, amb = Math.min(.86, Math.max(night, ambNow)), dusk = Math.max(0, 1 - Math.abs(clock - .58) * 9) * .08, lava = bio.liquid === 'lava';
     if (dusk > .01) { g.fillStyle = `rgba(210,110,50,${dusk})`; g.fillRect(0, 0, vw, vh); }
     if (amb > .03) { const L = lightCv, lg = L.getContext('2d'); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, vw, vh); lg.fillStyle = map.dungeon ? `rgba(4,4,8,${amb})` : lava ? `rgba(24,6,4,${amb})` : `rgba(6,10,26,${amb})`; lg.fillRect(0, 0, vw, vh); lg.globalCompositeOperation = 'destination-out';
@@ -4970,7 +5223,7 @@
     P={x,y,fx:x,fy:y,dir:'f',path:[],walk:0,wd:0,spr:heroArt()};
   }
   let SHOWB = false;
-  function go(m, x, y, resumeBoat=null) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; place(x, y, !!resumeBoat); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y, resumeBoat=null) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r, restorePilot=false) {
     if (!world) world = genWorld();
     const fleet=restorePilot?boatFleet():[];
@@ -4992,6 +5245,16 @@
   }
   function dungeonReturn(r,back){
     if(!world)world=genWorld();
+    const entry=world.surfaceEntrances.get(r);
+    if(entry){
+      const [x,y]=entry.entrance.landing;
+      for(const [a,b] of [[x,y],[x-1,y],[x+1,y],entry.entrance.approach]){
+        const cell=b*WW+a;
+        if(!world.solid[cell]&&world.t[cell]!==4&&!world.occ.has(cell)&&
+          landmarkStepClear(world,a,b,a,b))return [a,b];
+      }
+      return entry.entrance.approach;
+    }
     const land=world.spots['dun'+r];
     const cell=back?.[1]*WW+back?.[0], occupant=world.occ.get(cell);
     const usable=Array.isArray(back)&&back.length===2&&back.every(Number.isInteger)
@@ -5234,16 +5497,18 @@
       e.lessonPlayerAtPier=false;
       return;
     }
-    const escorting=host.reidEscorting?.();
-    const goal=escorting && !(atPier && distance<=7) ? [P.x,P.y] : atPier?pier:e.lessonHome;
+    const watering=host.reidWaterLesson?.()&&world.teachingNursery;
+    const escorting=host.reidEscorting?.()&&!watering;
+    const goal=watering?TallyportPlan.nursery.stand:escorting && !(atPier && distance<=7) ? [P.x,P.y] : atPier?pier:e.lessonHome;
     e.atLessonPier=!!atPier && Math.hypot(e.fx-pier[0],e.fy-pier[1])<=3;
-    e.sub=atPier?'Fishing lesson':escorting?'Walking with you':'Town nursery';
+    e.sub=watering?'Teaching beds':atPier?'Fishing lesson':escorting?'Walking with you':'Town nursery';
     if(e.busy)return;
     if(e.tx==null){
-      if(Math.abs(e.x-goal[0])+Math.abs(e.y-goal[1])<=2)return;
+      const reach=watering?0:2;
+      if(Math.abs(e.x-goal[0])+Math.abs(e.y-goal[1])<=reach)return;
       if((e.lessonRepath=(e.lessonRepath||0)-dt)>0)return;
       e.lessonRepath=.4;
-      const [next]=Companion.route([e.x,e.y],goal,(x,y)=>!blocked(x,y,e));
+      const [next]=Companion.route([e.x,e.y],goal,(x,y)=>!blocked(x,y,e),4096,reach);
       if(!next)return;
       const [x,y]=next;
       faceActor(e,x-e.x,y-e.y);
@@ -5596,9 +5861,11 @@
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
-    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, taskDestination, taskHeading, validateFieldClaim,
+    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, interactionDistance, taskDestination, taskHeading, validateFieldClaim,
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
+      ...(new URLSearchParams(location.search).has('visual_test')&&{environmentLight:phase=>{if(phase>=0&&phase<1)clock=phase;return {phase:clock,ambient:ambNow,particles:parts.length};}}),
+      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
     fishingStill, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},

@@ -2281,8 +2281,10 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
   max-width:calc(100% - 100px - env(safe-area-inset-right,0px));min-height:36px;
   padding:4px 10px;border:1px solid #a8874e;border-radius:5px;background:#1b211f;color:#fff4d6;
   display:flex;align-items:center;gap:.5rem;
-  font:600 14px/1.15 'Alegreya Sans',sans-serif;text-align:left;pointer-events:none;
+  font:600 14px/1.15 'Alegreya Sans',sans-serif;text-align:left;cursor:pointer;
 }
+#tracked-task:focus-visible {outline:2px solid #fff4d6;outline-offset:2px}
+.task-group li:focus {outline:2px solid #60734c;outline-offset:2px;border-radius:3px}
 .tracked-action {min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tracked-progress {flex:none;border-inline-start:1px solid #a8874e;padding-inline-start:.5rem}
 @media (orientation:landscape) {#tracked-task {max-width:min(42vw, calc(100% - 100px - var(--rail-width,150px)))}}
@@ -2531,4 +2533,58 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   }
   #view.sandbox-workspace .battle-query-reference .kbar { flex-direction:row; }
   #view.sandbox-workspace .battle-query-reference .kbar .k { width:44px; }
+}
+
+/* Keep the question control available while long instructions scroll. */
+.query-instructions {min-height:0;overflow:auto;overscroll-behavior:contain}
+.query-instructions > summary {
+  position:sticky;top:0;z-index:1;
+  display:flex;align-items:center;gap:.55em;min-height:32px;padding:3px 8px;
+  color:#fff3d0;background:#372418;font-weight:700;cursor:pointer;list-style:none;
+}
+.query-instructions > summary::-webkit-details-marker {display:none}
+.query-instructions > summary::before {
+  content:"";width:.42em;height:.42em;flex:none;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.query-instructions[open] > summary::before {transform:rotate(225deg)}
+.query-instructions > summary:focus-visible {outline:2px solid #ffdc92;outline-offset:-2px}
+.query-instructions-content {padding:4px 8px}
+#fight.st-prompt.battle-workspace > .battle-question:has(> .query-instructions),
+#enc.battle-workspace > .battle-question:has(.query-instructions) {
+  display:flex;flex-direction:column;min-height:0;max-height:clamp(114px,30dvh,198px);
+}
+#fight.st-prompt.battle-workspace > .battle-question > .query-instructions {flex-shrink:1}
+#enc.battle-workspace .battle-question:has(.query-instructions) > .q-body {
+  display:flex;flex-direction:column;min-height:0;padding:0;
+}
+#enc.battle-workspace .q-body > .query-instructions {flex-shrink:1}
+#enc.action-query.battle-workspace .query-instructions :is(.tip,.needs > span) {display:revert}
+#enc.battle-workspace .q-body:has(.query-instructions) > #q-out:not(:empty) {overflow:auto;min-height:36px}
+#enc.battle-workspace .battle-question:has(.query-instructions) > .q-head {flex:none}
+#fight.live-query.st-prompt .battle-question:has(> .query-instructions) {padding-inline-end:46px}
+#app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace > .battle-question:has(.query-instructions) {
+  max-height:clamp(90px,37dvh,146px);
+}
+
+@media (orientation:landscape) {
+  /* Reserve one SQL line, the Run controls and their gap before sizing the scrollable question. */
+  #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace:not([hidden]):has(> .battle-question .query-instructions) {
+    grid-template-rows:minmax(0,auto) minmax(64px,1fr);
+  }
+  #app.native-keyboard #fight.st-prompt.battle-workspace > .battle-question:has(> .query-instructions) {
+    padding-block:2px;
+  }
+  #app.native-keyboard:not(.practice-running) #enc.battle-workspace > .battle-question:has(.query-instructions) {
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+    column-gap:6px;
+  }
+  #app.native-keyboard:not(.practice-running) #enc.battle-workspace .battle-question:has(.query-instructions) > .q-head {
+    align-self:start;
+  }
+  #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace .query-instructions-content {
+    padding-block:0;
+  }
 }

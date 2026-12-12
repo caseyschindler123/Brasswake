@@ -4,9 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const Dungeons = require('../src/dungeons.js');
+const Movement = require('../src/movement.js');
+const LandmarkFootprints = require('../src/landmark_footprints.js');
 const {hash} = require('../src/landscape.js');
 
 const scene = fs.readFileSync(path.join(__dirname, '../src/scene_dungeon.js'), 'utf8');
+const surfaceSource = fs.readFileSync(path.join(__dirname, '../src/dungeon_surface_entrances.js'), 'utf8');
+const DungeonSurfaceEntrances = vm.runInNewContext(surfaceSource+'\nDungeonSurfaceEntrances',{LandmarkFootprints});
+const surfaceTestRecords = DungeonSurfaceEntrances.records.map((site,i)=>({
+  ...site,at:[i%4*32+16,Math.floor(i/4)*32+16]
+}));
 
 test('each rendered ascent reaches the opening in its actual backing wall',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
@@ -126,9 +133,13 @@ test('submerged landmark and the Barrows descent keep their registered contacts'
   assert.ok(ice.diagonalIslands.has(y*ice.w+x));
   assert.ok([...ice.diagonalIslands.keys()].every(i=>ice.dt[i]===0));
   const barrows=floor(3,0);
-  for(const x of [18,19,20]){
-    assert.ok(barrows.diagonalPlinthRims.has(16*(barrows.w+1)+x));
-    assert.ok(!barrows.diagonalPlinthRims.has(14*(barrows.w+1)+x));
+  const {inward,opening}=barrows.layout.down;
+  const [left,top,w,h]=opening,[dx,dy]=inward;
+  const rearX=left+(dx<0?w:0),rearY=top+(dy<0?h:0);
+  for(let offset=0;offset<=2;offset++){
+    const col=rearX+(dy?offset:0),row=rearY+(dx?offset:0);
+    assert.ok(barrows.diagonalPlinthRims.has(row*(barrows.w+1)+col));
+    assert.ok(!barrows.diagonalPlinthRims.has((row+dy*h)*(barrows.w+1)+col+dx*w));
   }
 });
 
@@ -275,6 +286,8 @@ function harness() {
       fill() {},
       strokeRect() {},
       stroke() {},
+      getImageData() { return {data:new Uint8ClampedArray(width*height*4).fill(225)}; },
+      putImageData() {},
       drawImage(source, ...args) { draws.push({source, args, clip, rotation}); }
     };
     return {width, height, draws, gradients, getContext: () => g};
@@ -284,9 +297,12 @@ function harness() {
     lw: c => c.width / 3, lh: c => c.height / 3,
     architecturePiece: (r, name) => art.get(r + ':' + name),
     img: name => images.has(name) ? {ok: true, im: images.get(name)} : {ok: false},
-    host: {}, Dungeons
+    host: {dungeonName:r=>Dungeons.get(r).name}, Dungeons, Movement, hash,
+    DungeonSurfaceEntrances:{...DungeonSurfaceEntrances,records:surfaceTestRecords},
+    Geography:{inTown:()=>8}, chartSteps:[[0,1],[1,0],[-1,0],[0,-1]],
+    landmarkStepClear:()=>true
   });
-  const api = vm.runInContext(scene + '\n({dungeonPaint,dungeonDress,dungeonTravelArt,dungeonRespawn,dungeonTorchSites,expeditionEntrance})', context);
+  const api = vm.runInContext(scene + '\n({dungeonPaint,dungeonDress,dungeonTravelArt,dungeonRespawn,dungeonTorchSites,fitSurfaceEntrances,surfaceEntranceClear})', context);
   return {art, images, canvas, ...api};
 }
 
@@ -302,6 +318,19 @@ test('only crossing the aperture triggers travel, including the edge of a diagon
   door.kind='dtravel';door.support={};
   assert.equal(move(10,8.9,10,8.68),true,'the accessible lip of a supported ascent');
   assert.deepEqual(arrivals,[door,door]);
+});
+
+test('only an inward movement through the measured exterior sill enters a dungeon',()=>{
+  const P={},arrivals=[],door={kind:'stairs',x:10,y:10,entrance:{site:DungeonSurfaceEntrances.records[0]}};
+  const map={surfaceEntrances:new Map([[1,door]])};
+  const cross=vm.runInNewContext(scene+'\ncrossDungeonDoor',
+    {P,map,DungeonSurfaceEntrances,Movement,host:{crossDungeonDoor:e=>arrivals.push(e)}});
+  const move=(x,y,nx,ny)=>{P.fx=nx;P.fy=ny;return cross(x,y);};
+  assert.equal(move(10,10,10,10),false,'a stationary spawn at the sill');
+  assert.equal(move(9.9,9.9,10.1,10.1),false,'walking out through the mouth');
+  assert.equal(move(12,9.5,11.1,8.8),false,'crossing the same projected line outside the jambs');
+  assert.equal(move(10.43,10.23,9.93,9.9),true,'a diagonal inward crossing reaches the opening');
+  assert.deepEqual(arrivals,[door]);
 });
 
 test('painted stairs select an adult-scale ascent or descent in Bilge and legacy layouts', () => {
@@ -356,13 +385,16 @@ test('painted surface entrances remain separate from the measured interior fligh
     const file = 'dun/entrances/' + r + '.webp';
     const outer = {kind: 'stairs', r, curatedEntrance: true};
     assert.equal(h.dungeonTravelArt(outer), null, 'wait for the outdoor entrance');
-    const bitmap = h.canvas(360, 240);
-    bitmap.naturalWidth = 360;
-    bitmap.naturalHeight = 240;
+    const {size:[width,height],anchor:[x,y]}=DungeonSurfaceEntrances.records[r-1];
+    const bitmap = h.canvas(width, height);
+    bitmap.naturalWidth = width;
+    bitmap.naturalHeight = height;
     h.images.set(file, bitmap);
     const sprite = h.dungeonTravelArt(outer);
     assert.equal(sprite.source, bitmap);
     assert.equal(sprite.surfaceFile, file);
+    assert.equal(sprite.ax,x/3);
+    assert.equal(sprite.ay,y/3+1);
     assert.equal(h.dungeonTravelArt(outer), sprite);
     const exit = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
     assert.ok(exit.flight);
@@ -370,26 +402,50 @@ test('painted surface entrances remain separate from the measured interior fligh
   }
 });
 
+function surfaceTestMap() {
+  const w=128,h=64,size=w*h,bytes=()=>new Uint8Array(size);
+  const m={w,h,t:bytes(),b:bytes(),reg:bytes(),solid:bytes(),keep:bytes(),o:bytes(),fo:bytes(),townPublic:bytes(),
+    props:[],lights:[],camps:[],spots:{},occ:new Map(),landmarkCells:new Map(),landmarkProximity:new Map()};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;
+    m.reg[i]=1+Math.floor(y/32)*4+Math.floor(x/32);
+    if(y%32===24)m.t[i]=2;
+  }
+  return m;
+}
+
+function fitTestEntrances(h,m){
+  h.fitSurfaceEntrances(m,(kind,x,y,r,details)=>{
+    const entity={kind,x,y,r,...details};
+    m.occ.set(y*m.w+x,entity);
+    return entity;
+  },()=>{},[]);
+}
+
 test('a solid regional structure backs each portal while its doorway, water and occupied features stay clear',()=>{
-  const h=harness();
-  for(let r=2;r<=8;r++){
-    const w=19,x=9,y=9,at=(dx,dy)=>(y+dy)*w+x+dx;
-    const m={w,h:w,t:new Uint8Array(w*w),solid:new Uint8Array(w*w),keep:new Uint8Array(w*w),
-      o:new Uint8Array(w*w).fill(9),props:[],lights:[],occ:new Map(),landmarkCells:new Set()};
-    const water=at(-1,-3),occupied=at(-1,-2),landmark=at(1,-3);
+  const h=harness(),m=surfaceTestMap(),original=[];
+  for(const {at:[x,y]} of surfaceTestRecords){
+    const water=y*m.w+x,occupied=water-m.w,landmark=occupied+1;
     m.t[water]=4;m.solid[water]=1;
     m.occ.set(occupied,{kind:'folk'});m.t[occupied]=2;m.o[occupied]=6;m.keep[occupied]=1;
-    m.landmarkCells.add(landmark);m.t[landmark]=3;m.solid[landmark]=1;m.o[landmark]=2;
-    const cell=i=>[m.t[i],m.o[i],m.solid[i],m.keep[i]];
-    const protectedCells=[water,occupied,landmark],before=protectedCells.map(cell);
-    h.expeditionEntrance(m,{x,y,r});
-    assert.ok(m.solid.filter(Boolean).length>3);
-    for(let dy=-3;dy<=-1;dy++)assert.equal(m.solid[at(0,dy)],1);
-    assert.deepEqual(protectedCells.map(cell),before,'protected tiles retain terrain, scenery, collision and reservation');
-    for(let dy=0;dy<=2;dy++)for(let dx=-1;dx<=1;dx++)assert.equal(m.solid[at(dx,dy)],0);
-    assert.equal(m.props.length,0,'the entrance is drawn as a single entity');
-    assert.equal(m.lights.length,1);
+    m.landmarkCells.set(landmark,{kind:'bank'});m.t[landmark]=3;m.solid[landmark]=1;m.o[landmark]=2;
+    original.push(water,occupied,landmark);
   }
+  const contents=cell=>[m.t[cell],m.o[cell],m.solid[cell],m.keep[cell],m.occ.get(cell)];
+  const before=original.map(contents);
+  fitTestEntrances(h,m);
+  assert.deepEqual(original.map(contents),before,'protected tiles retain terrain, scenery, collision and reservation');
+  assert.equal(m.surfaceEntrances.size,8);
+  for(const [r,door] of m.surfaceEntrances){
+    const {x,y,entrance:{approach,landing}}=door;
+    assert.equal(m.t[y*m.w+x]===4,false,'a wet initial anchor must be rejected');
+    assert.equal(h.surfaceEntranceClear(m,...approach,x,y,Movement.radius),true,'the approach and sill stay clear');
+    assert.equal(h.surfaceEntranceClear(m,x,y,x-2,y-2,Movement.radius),false,'the construction backs the sill');
+    assert.equal(m.solid[landing[1]*m.w+landing[0]],0,'outside landing is dry and open');
+    assert.deepEqual(m.spots['dun'+r],landing);
+  }
+  assert.equal(m.props.length,0,'each entrance fitting is drawn as one entity');
+  assert.equal(m.lights.length,8);
 });
 
 
@@ -527,11 +583,19 @@ test('late painted wall art replaces fallback dungeon chunks once both pieces lo
 });
 
 test('a dungeon entrance preserves a narrow through lane and a marked road',()=>{
-  const h=harness(), w=19, x=9, y=9;
-  const m={w,h:w,t:new Uint8Array(w*w),solid:new Uint8Array(w*w).fill(1),
-    keep:new Uint8Array(w*w),o:new Uint8Array(w*w),lights:[],occ:new Map()};
-  for(let a=2;a<17;a++)m.solid[(y-2)*w+a]=0;
-  m.t[(y-2)*w+x-1]=2;
-  h.expeditionEntrance(m,{x,y,r:1});
-  for(let a=2;a<17;a++)assert.equal(m.solid[(y-2)*w+a],0);
+  const h=harness(),m=surfaceTestMap();
+  const [x,y]=surfaceTestRecords[0].at,lane=y-2;
+  for(let a=x-7;a<=x+7;a++){
+    m.solid[(lane-1)*m.w+a]=1;
+    m.solid[(lane+1)*m.w+a]=1;
+    m.t[lane*m.w+a]=2;
+    m.townPublic[lane*m.w+a]=1;
+  }
+  fitTestEntrances(h,m);
+  assert.equal(h.surfaceEntranceClear(m,x-7,lane,x+7,lane,Movement.radius),true,
+    'the measured body never cuts across the marked through lane');
+  for(let a=x-7;a<=x+7;a++){
+    assert.equal(m.solid[lane*m.w+a],0);
+    assert.equal(m.t[lane*m.w+a],2);
+  }
 });

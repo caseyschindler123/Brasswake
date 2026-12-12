@@ -644,7 +644,9 @@
     for(let start=first;start<end;start+=8){
       const pixels=Math.min(8,width-start),offset=(left+start+pixels/2)/T;
       const along=clamp(offset,0,s.length),u=clamp(offset+harbourHalfBeam(s,along),0,s.length);
-      const depth=site.x+site.y+u+harbourHalfBeam(s,u);
+      // The Cove's deck is a played surface. Its hull composite supplies
+      // the floor under hero, crew and objects standing on the deck.
+      const depth=site.x+site.y+(o.playableDeck?-s.beam/2-1:u+harbourHalfBeam(s,u));
       list.push([depth,null,g=>g.drawImage(hull,start*K,0,pixels*K,height*K,
         origin[0]+left+start,origin[1]+top,pixels,height)]);
     }

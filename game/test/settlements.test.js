@@ -6,27 +6,63 @@ const Buildings = require('../src/buildings');
 const Interiors = require('../src/interiors');
 const ServicePlaces = require('../src/service_places');
 const TerrainEdges = require('../src/terrain_edges');
+const WorldAtlas = require('../src/world_atlas');
 const Geography = require('../src/geography');
+const Navigation = require('../src/navigation');
 
 const neighbors = [[0,-1],[1,0],[0,1],[-1,0]];
 
 test('town plans reserve civic parcels and put every bank door and regional gate on public ground', () => {
   const source = fs.readFileSync(require.resolve('../src/scene_towns'), 'utf8');
-  const plans = vm.runInNewContext(source + '\ntownPlans');
+  const {townPlans:plans,townPoint,townPublicGround} = vm.runInNewContext(
+    source + '\n({townPlans,townPoint,townPublicGround})',{WorldAtlas,Geography,TOWN:WorldAtlas.towns});
+  const lakefront = WorldAtlas.lakefront;
+  const [left,top,right,bottom]=lakefront.bounds;
+  const {size:[w]}=WorldAtlas;
+  const footing=[...Object.values(lakefront.protectedLots),...Object.values(lakefront.parcels).map(p=>[...p.at,...p.span])];
+  const ground={w,townPublic:Object.create(null)};
+  townPublicGround(ground,4,()=>{});
+  const isPublic=(x,y)=>ground.townPublic[y*w+x]===4;
+  const dry=(x,y)=>Geography.land(x,y)&&!Geography.inlandWater(x,y)&&
+    !footing.some(([px,py,pw,ph])=>x>=px&&x<px+pw&&y>=py&&y<py+ph);
+  const local=Navigation.create(right-left+1,bottom-top+1,(x,y)=>dry(left+x,top+y));
+  function fitsPublicApproach(at,forecourt){
+    const [x,y]=at;
+    if(!dry(x,y))return false;
+    for(let dy=forecourt?0:-24;dy<=(forecourt?4:24);dy++){
+      for(let dx=-24;dx<=24;dx++){
+        const px=x+dx,py=y+dy;
+        if(forecourt&&(px<forecourt[0]||px>=forecourt[0]+forecourt[1]))continue;
+        if(!isPublic(px,py))continue;
+        const route=local.route([x-left,y-top],[px-left,py-top],[],forecourt?60:2400);
+        if(route&&(!forecourt||route.path.every(([u,v])=>u+left>=forecourt[0]&&u+left<forecourt[0]+forecourt[1]&&v+top>=y&&v+top<=y+4)))return true;
+      }
+    }
+    return false;
+  }
   const onPublic = (plan, x, y) => [...plan.courts, ...plan.lanes].some(([left,top,right,bottom]) =>
     x >= left && x <= right && y >= top && y <= bottom);
   for (let r = 1; r <= 8; r++) {
     const plan = plans[r];
     assert.ok(onPublic(plan,...plan.arrival), 'arrival ' + r);
     for (const [slot,[x,y]] of Object.entries(plan.lots)) {
-      const {w,h} = slot === 'civic' ? Interiors.civic[r] : Interiors.landmarkPlan(slot,r);
+      const {w,h,diagram} = slot === 'civic' ? Interiors.civic[r] : Interiors.landmarkPlan(slot,r);
       for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)
         assert.ok(!onPublic(plan,x+dx,y+dy), 'street inside ' + slot + ' in region ' + r);
-      if (slot !== 'civic') assert.ok(onPublic(plan,x+(w>>1),y+h), slot + ' door in region ' + r);
+      if(slot==='civic')continue;
+      const label=slot+' door in region '+r;
+      if(r!==4)assert.ok(onPublic(plan,x+(w>>1),y+h),label);
+      else {
+        const {outside}=Buildings.compile({id:slot+'-4',w,h,diagram,doors:['south']}).doors[0];
+        const [frontX]=townPoint(r,[x,y]);
+        const approach=townPoint(r,[x+outside.x,y+outside.y]);
+        assert.ok(fitsPublicApproach(approach,[frontX,w]),label+' connects through its dry forecourt');
+      }
     }
   }
   for (const [a,b] of Geography.roadLinks) for (const [r,other] of [[a,b],[b,a]])
-    assert.ok(onPublic(plans[r], ...plans[r].gates[other]), 'land approach ' + r + ' to ' + other);
+    assert.ok(r===4?fitsPublicApproach(townPoint(r,plans[r].gates[other])):onPublic(plans[r],...plans[r].gates[other]),
+      'land approach '+r+' to '+other);
 });
 
 test('every regional casino frontage has three distinct stations with reachable dealer and patron approaches', () => {

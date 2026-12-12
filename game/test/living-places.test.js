@@ -8,6 +8,7 @@ const Dungeons=require('../src/dungeons.js');
 const BuildingCache=require('../src/building_cache.js');
 const LandmarkFootprints=require('../src/landmark_footprints.js');
 const Movement=require('../src/movement.js');
+const WorldAtlas=require('../src/world_atlas.js');
 const Geography=require('../src/geography.js');
 const RegionalWalks=require('../src/regional_walks.js');
 
@@ -19,7 +20,7 @@ function harness(){
       {get(target,key){if(key in target)return target[key];return (...args)=>ops.push([key,...args]);},set(target,key,value){target[key]=value;return true;}});
     c.getContext=()=>g;canvases.push(c);return c;
   }
-  const context={T:16,K:3,TS:48,CS:16,Buildings,Dungeons,BuildingCache,LandmarkFootprints,Movement,Geography,RegionalWalks,Map,Set,Uint8Array,Math,
+  const context={T:16,K:3,TS:48,CS:16,Buildings,Dungeons,BuildingCache,LandmarkFootprints,Movement,Geography,WorldAtlas,RegionalWalks,Map,Set,Uint8Array,Math,
     mk:canvas,document:{createElement:()=>canvas(0,0)},Path2D:class{moveTo(){}lineTo(){}closePath(){}},
     Interiors:{timber:Array(9).fill('#796047'),trim:Array(9).fill('#826f62')},
     performance:{now:()=>1000},cam:{x:0,y:0},vw:200,vh:220,map:null,world:null,P:{x:0,y:0,fx:0,fy:0},
@@ -37,7 +38,7 @@ function harness(){
   };
   vm.createContext(context);
   for(const file of ['building_view.js','scene_dungeon.js','scene_dungeon_diagonal.js','scene_venues.js',
-    'scene_world.js','scene_regional_grade.js','scene_living.js'])
+    'scene_world.js','scene_towns.js','scene_regional_grade.js','scene_living.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),context,{filename:file});
   context.worldView=()=>({wallHeight:40,roofLift:()=>0});
   vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressDiagonalDungeon,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);

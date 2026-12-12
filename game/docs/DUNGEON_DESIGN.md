@@ -23,16 +23,22 @@ Use the Tallyport 2:1 ground projection and 1.50 m tile module. At the 64 × 32 
 
 Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings. Keep unseen destinations off the minimap and route guides on discovered, walkable ground.
 
-| Surface entrance | World doorway cell | Ordinary return | Surveyed approach |
+### Measured surface entrances (planned)
+
+The [entrance register](../src/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
+
+The world builder surveys support, frontage and connections after roads, bridges and fixed buildings have been fitted. It keeps the standing area and the short approach available for movement. Bilge uses a dry dockside abutment. Ice Halls sits clear of the bridge and feathers into surrounding frost. The Stacks opens on an Aldermoot street away from the old quay. Tanglewarren takes a separate route from the west road. The table records the measured results with Four Fords and the fourteen camps in the same generated world.
+
+| Surface entrance | Doorway sill | Ordinary return | Public approach |
 | --- | --- | --- | --- |
-| Bilge Vaults | (311, 988) | (311, 989) | (311, 990) |
-| Sunken Sluice | (692, 991) | (692, 992) | (692, 993) |
-| Old Barrows | (637, 715) | (637, 716) | (637, 717) |
-| Tanglewarren | (352, 626) | (352, 627) | (352, 628) |
-| Slagdeep | (108, 578) | (108, 579) | (108, 580) |
-| Crystal Vaults | (685, 440) | (685, 441) | (685, 442) |
-| Ice Halls | (609, 109) | (609, 110) | (609, 111) |
-| Sealed Stacks | (242, 214) | (242, 215) | (242, 216) |
+| Bilge Vaults | (967, 2177) | (967, 2178) | (967, 2179) |
+| Sunken Sluice | (1692, 2670) | (1692, 2671) | (1692, 2672) |
+| Old Barrows | (1467, 1864) | (1467, 1865) | (1467, 1866) |
+| Tanglewarren | (1031, 1656) | (1031, 1657) | (1031, 1658) |
+| Slagdeep | (336, 1357) | (336, 1358) | (336, 1359) |
+| Crystal Vaults | (1604, 1108) | (1604, 1109) | (1604, 1110) |
+| Ice Halls | (1512, 385) | (1512, 386) | (1512, 387) |
+| Sealed Stacks | (886, 675) | (886, 676) | (886, 677) |
 
 Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and vary the joins and texture samples along long faces. Sample fractured stone in broader irregular faces. Vary stairs, deck approaches and retaining walls with room purpose, material and elevation. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
 
@@ -58,7 +64,21 @@ An older in-progress character resumes at the safe entry on the same floor. Regi
 
 The [Building Access collision work](plans/2026-12-07-interior-collision.md) plans small swept footprints at the painted bases of substantial secondary fittings. Ground roots, loose rope and the ice apron remain passable. Dungeon terrain cells continue to represent the original surveyed floors.
 
+## Planned world expansion floors
+
+The [world expansion plan](plans/2026-12-11-world-hunting-and-settlements.md) covers one release. All 32 expanded floors are in the local candidate. The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keepers, seals, final vaults, tutorial encounters and clues retain their progression identities. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
+
+Author expanded plans after the base [floor register](../src/dungeon_diagonal_plans.js) and before the [compiler](../src/dungeon_diagonal.js). A regional owner can keep its four entries in one source file and register them under region and zero-based floor keys such as `2:0`. Use the dimensions and landmarks in the approved plan. Draw the real dry route, optional passages, banks and solid cover in tile coordinates. Shape ranges use origin, width and height. Later ranges can cut water, lay timber over it or mask a sightline. Leave a wall margin around the floor.
+
+- Mark both flights on 2 × 2 bays with space for both reciprocal landings and a safe clear step inward. Mark the keeper or boss court and seal bearer separately from the doorway. Use the existing clue, gates, lore, cache and record keys.
+- Give each hunting district a stable ID with an authored anchor, a clear retreat, spaced packs and a second way out where required. Enter each spawn’s species and tile. Include every species shown in that floor’s earlier encounter catalog so existing progression and the region’s expected difficulty are exercisable. Reserve special and story actors for their existing roles.
+- Put the free and locked salvage chest on separate branches. Reuse an ordinary cache where reaching it fits the new floor. Keep secret caches when their existing clue depends on the cache being behind a closed gate. Leave the return pad in a refuge away from aggro. Its confirmation names the closest public town by dry route from the exterior entrance. The short return channel breaks on movement, combat or damage.
+- Use the reachability and reciprocal flight checks, then drive the real entrances and stairs. Compare projected sheets and normal phone and desktop captures. Keep the allocated ground cache to 35 chunks while traversing floors that contain more than 35 chunks.
+
 ## Decision log
+
+- 2026-12-12 — The unshipped expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
+- 2026-12-12 (planned) — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the [all-eight browser case](../test/browser/world-expansion-entrances.js).
 
 - 2026-12-07 — Register solid portions of the eight regional fixture cuts with the same placement anchor used by the renderer. Player movement, creature paths and saved-position checks use the resulting base. Keep the Bilge shortcut coil under the existing gate rules.
 

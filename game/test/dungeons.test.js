@@ -20,7 +20,8 @@ const passable = tile => tile === Dungeons.FLOOR || tile === Dungeons.BRIDGE;
 
 test('the twenty family variants all spawn with their explicit ordinary training ratings',()=>{
   const camps=require('../src/wilderness_camps').sites;
-  const surfaces=Object.entries(camps).flatMap(([camp,plan])=>plan.groups.map(([id])=>[Number(camp[1]),id]));
+  const surfaces=Object.entries(camps).flatMap(([camp,plan])=>
+    plan.districts.flatMap(([, , , , packs])=>packs.map(([id])=>[Number(camp[1]),id])));
   const dungeon=Array.from({length:8},(_,i)=>i+1).flatMap(r=>Dungeons.get(r).floors.flatMap(({f})=>
     Dungeons.build(r,f).entities.filter(e=>e.huntPocket).map(e=>[r,e.species])));
   const rated={1:[35,39,44],2:[39,45],3:[52,59],4:[59,65],5:[73,76,77,79,82,85,86,90],8:[98,99,100]};
@@ -89,7 +90,7 @@ function approach(m, result, entity) {
 }
 
 test('dungeon scenery preserves the measured mouths, reward approaches and a bypass around each solid base',()=>{
-  let solid=0,cover=0,mouths=0;
+  let solid=0,cover=0,mouths=0,registeredFixtures=0;
   for(const {r,f} of floors){
     const m=Dungeons.build(r,f),label=r+'/'+(f+1);
     const clear=(x,y,nx,ny)=>Diagonal.fixtureClear(m,x,y,nx,ny);
@@ -113,6 +114,8 @@ test('dungeon scenery preserves the measured mouths, reward approaches and a byp
       for(const e of stops)if(Number.isFinite(approach(m,before,e)))
         assert.ok(Number.isFinite(approach(m,after,e)),label+' '+e.id+' with gates '+opened);
     }
+    registeredFixtures+=m.marks.k?.length??0;
+    assert.equal(m.fixtures.length,m.marks.k?.length??0,label+' compiled fixture count');
     for(const fixture of m.fixtures){
       if(!fixture.points){
         cover++;
@@ -144,7 +147,9 @@ test('dungeon scenery preserves the measured mouths, reward approaches and a byp
       assert.ok(axes.some(bypass),key+' bypass');
     }
   }
-  assert.deepEqual({solid,cover,mouths},{solid:22,cover:4,mouths:56});
+  assert.equal(solid+cover,registeredFixtures);
+  assert.ok(solid>=22&&cover>=4);
+  assert.equal(mouths,56);
 });
 
 test('all 32 measured floors have distinct, connected terrain and preserve the revision 5 entity catalog',()=>{
@@ -153,7 +158,7 @@ test('all 32 measured floors have distinct, connected terrain and preserve the r
   for(const {r,f,w,h} of floors){
     const m=Dungeons.build(r,f),old=Dungeons.previousBuild(r,f),label=r+'/'+f;
     assert.equal(m.w,w);assert.equal(m.h,h);assert.ok(m.diagonal&&m.purpose&&m.height>=2.4,label);
-    assert.ok(Math.ceil(w/8)*Math.ceil(h/8)<=35,label+' scenery cache budget');
+    if(!m.districts)assert.ok(Math.ceil(w/8)*Math.ceil(h/8)<=35,label+' scenery cache budget');
     assert.equal(m.dungeon,Content.DUNGEONS[r-1].name,label);
     assert.equal(m.theme,Dungeons.themes[r],label);
     assert.ok(!names.has(m.name),label);names.add(m.name);dimensions.add(w+'x'+h);
@@ -163,10 +168,19 @@ test('all 32 measured floors have distinct, connected terrain and preserve the r
     const reachable=distances(m);
     assert.equal(reachable.size,m.tiles.filter(passable).length,label);
     for(const room of m.rooms)assert.ok(reachable.has(id(m,room.cx,room.cy)),room.name);
-    assert.equal(new Set(m.rooms.map(room=>room.name)).size,m.rooms.length);
+    assert.equal(new Set(m.rooms.map(room=>room.id)).size,m.rooms.length);
+    if(!m.districts)assert.equal(new Set(m.rooms.map(room=>room.name)).size,m.rooms.length);
     const omit=new Set(['x','y','arrival','cells','gateAxis','support','side','flight','destinationFlight']);
     const identities=models=>models.map(e=>Object.fromEntries(Object.entries(e).filter(([k])=>!omit.has(k))));
-    assert.deepEqual(identities(m.entities),identities(old.entities),label);
+    if(m.districts){
+      const byId=new Map(m.entities.map(e=>[e.id,e]));
+      for(const legacy of old.entities){
+        const current=byId.get(legacy.id);
+        assert.ok(current,legacy.id);
+        for(const field of ['kind','species','tutorial','lieutenant','deepBoss','storyKeeper','to','target','record'])
+          assert.equal(current[field],legacy[field],legacy.id+' '+field);
+      }
+    }else assert.deepEqual(identities(m.entities),identities(old.entities),label);
     const occupied=new Set([id(m,...m.entry)]);
     for(const e of m.entities){
       const cell=entityId(m,e);
@@ -275,7 +289,7 @@ test('encounter territories resolve to real bounties and native art with exactly
   const native = vm.runInNewContext(`${source}\nArtData.mobs.at`);
   const dungeonAtlas=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/artdungeon.js'),'utf8')+'\nDungeonArt.mobs');
   const bounties = new Map(Content.BOUNTIES.map(bounty => [bounty.id, bounty.r]));
-  const used = new Set();
+  const used = new Set(), earlier = new Set(), authoredAdditions = new Set();
   for (const { r, f } of floors) {
     const m = Dungeons.build(r, f), label = `${r}/${f}`;
     const dungeon=Dungeons.get(r), roster=dungeon.floorRosters[f];
@@ -284,13 +298,18 @@ test('encounter territories resolve to real bounties and native art with exactly
     const original=ordinary.filter(e=>!e.huntPocket);
     const pockets=ordinary.filter(e=>e.huntPocket);
     const final = !Dungeons.floor(r, f + 1);
-    assert.equal(new Set(original.map(e=>e.species)).size,3,label);
-    assert.ok(original.length >= 24 && original.length <= 32, label);
-    if(m.authored)assert.ok(new Set(original.map(e => e.room)).size >= 12, label);
+    for(const e of Dungeons.previousBuild(r,f).entities)
+      if(['dmon','keeper'].includes(e.kind)&&!e.mastery&&!e.tutorial)earlier.add(e.species);
+    const districtSpecies=m.districts?.flatMap(d=>d.packs.flat().map(([species])=>species))??[];
+    for(const species of districtSpecies)authoredAdditions.add(species);
+    if(!m.districts)assert.equal(new Set(original.map(e=>e.species)).size,3,label);
+    assert.ok(original.length >= 24 && (m.districts||original.length <= 32), label);
+    if(m.districts)assert.equal(new Set(original.filter(e=>e.huntDistrict).map(e=>e.huntDistrict)).size,m.districts.length,label);
+    else if(m.authored)assert.ok(new Set(original.map(e => e.room)).size >= 12, label);
     else assert.deepEqual([...new Set(original.map(e=>e.room))].sort(),m.expedition.stations.map((_,i)=>String(i+1)),label);
     assert.equal(roster.length,3+pockets.length,label);
     for(const e of pockets)assert.ok(e.id.endsWith('-hunt-'+e.species)&&!Dungeons.combatProfile(e).special,e.id);
-    assert.deepEqual([...new Set(ordinary.map(e=>e.species))].sort(),[...roster].sort());
+    assert.deepEqual(new Set(ordinary.map(e=>e.species)),new Set([...roster,...districtSpecies]),label);
     assert.ok(new Set(ordinary.map(e=>Dungeons.combatProfile(e).diff)).size>=2,label+' has varied threat');
     if(final)assert.ok(ordinary.every(e=>Dungeons.combatProfile(e).circle===8),label);
     assert.equal(monsters.length - ordinary.length, final||f===dungeon.storyFloor ? 0 : 1, label);
@@ -309,7 +328,8 @@ test('encounter territories resolve to real bounties and native art with exactly
     const tutorial = m.entities.filter(e => e.tutorial);
     assert.deepEqual(tutorial.map(e => e.kind), r === 1 && f === 0 ? ['dmon', 'dcache'] : [], label);
   }
-  assert.equal(used.size,8*4*3+17+15+11);
+  assert.equal(earlier.size,8*4*3+17+15+11);
+  assert.deepEqual(used,new Set([...earlier,...authoredAdditions]));
 });
 
 test('late entrances announce actual higher combat danger and preserve native SQL',()=>{
@@ -374,10 +394,14 @@ test('Bilge keeps all ore, ropewalk and court encounters away from the guided la
 });
 
 test('descent aprons keep the foundry and cistern stair approaches visible',()=>{
-  for(const [r,f,x,y,edge] of [[5,0,45,6,2],[7,1,46,27,0]]){
-    const m=Dungeons.build(r,f),cell=y*m.w+x;
-    assert.equal(m.tiles[cell],Dungeons.WALL,'the parapet remains a physical wall');
-    assert.equal(m.stairWalls.get(cell*4+edge),'rim','foreground face is an architectural cut');
+  for(const [r,f] of [[5,0],[7,1]]){
+    const m=Dungeons.build(r,f),[x,y,width,height]=m.down.opening;
+    assert.deepEqual(m.down.inward,[0,-1]);
+    for(let column=x;column<x+width;column++){
+      const cell=id(m,column,y+height);
+      assert.equal(m.tiles[cell],Dungeons.WALL,'the parapet remains a physical wall');
+      assert.equal(m.stairWalls.get(cell*4),'rim','foreground face is an architectural cut');
+    }
   }
 });
 
@@ -393,8 +417,8 @@ test('lost scrolls have a separate approach from the next floor opening',()=>{
 
 test('the Archive landing route stays on its floor before approaching the staff gate',()=>{
   const m=Dungeons.build(8,2),lever=m.entities.find(e=>e.kind==='dlever');
-  const start=m.up.landing.map(Math.round), back=[3,3], goal=[lever.x-1,lever.y];
-  assert.deepEqual(start,[3,4]);
+  const start=m.up.landing.map(Math.round),goal=[lever.x-1,lever.y];
+  const back=start.map((value,i)=>value-m.up.inward[i]);
   assert.ok(passable(m.tiles[id(m,...back)]),'the staircase is still physically accessible');
   assert.ok(Diagonal.flightClear(m.up,start,back),'ordinary input may return up the stair');
   assert.equal(Diagonal.sameFloorStep(m.flights,start,back),false,'the map cannot route through the ascent');
@@ -403,6 +427,9 @@ test('the Archive landing route stays on its floor before approaching the staff 
     (x,y,nx,ny)=>m.flights.every(flight=>Diagonal.flightClear(flight,[x,y],[nx,ny]))&&
       Diagonal.sameFloorStep(m.flights,[x,y],[nx,ny]));
   const route=local.route(start,goal);
-  assert.deepEqual(route.path[1],[3,5]);
+  assert.deepEqual(route.path[0],start);
+  assert.ok(route.path.length>1);
+  assert.notDeepEqual(route.path[1],back);
+  assert.ok(route.path.slice(1).every((point,i)=>Diagonal.sameFloorStep(m.flights,route.path[i],point)));
   assert.deepEqual(route.path.at(-1),goal);
 });

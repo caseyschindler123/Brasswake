@@ -78,6 +78,7 @@ test('companion takes a walkable detour, stops short, and bounds failed searches
   assert.ok(path.some(p=>p[1]>=5));
   let prev=[1,1];for(const p of path){assert.ok(free(...p));assert.equal(Math.abs(p[0]-prev[0])+Math.abs(p[1]-prev[1]),1);prev=p;}
   assert.equal(Math.abs(prev[0]-7)+Math.abs(prev[1]-1),2);
+  assert.deepEqual(Companion.route([1,1],[7,1],free,4096,0).at(-1),[7,1]);
   assert.deepEqual(Companion.route([1,1],[7,1],()=>false),[]);
   assert.deepEqual(Companion.route([1,1],[100,100],()=>true,5),[]);
 });

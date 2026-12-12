@@ -274,7 +274,7 @@ const TallyportPlan = ((geography) => {
             ["Chart desk", 3, 0, 2, 1]
           ]),
       ]),
-    parcel(14, "Chandler’s house", 334, 910, 5, 4, [335,909],
+    parcel(14, "Chandler’s house", 338, 903, 5, 4, [335,909],
       [["S",3,1,"Home"]], [
         level("Ground", 2.4,
           [
@@ -377,7 +377,7 @@ const TallyportPlan = ((geography) => {
     ["Market stall", 313, 933],
     ["Farmers’ market", 314, 935],
     ["Field bookseller", 310, 934],
-    ["Town nursery", 316, 934],
+    ["Town nursery", 317, 930],
     ["Architect", 319, 934],
     ["Drill board", 324, 932],
     ["Trials clerk", 324, 933],
@@ -419,7 +419,7 @@ const TallyportPlan = ((geography) => {
     ["Harbour Stables / Keeper", [[326,907],[326,909]]],
     ["Netmaker’s house / Home", [[301,913],[299,913]]],
     ["Pilot’s cottage / Home", [[312,911]]],
-    ["Chandler’s house / Home", [[337,914],[337,918]]],
+    ["Chandler’s house / Home", [[341,907],[346,907]]],
     ["Ferryman’s cottage / Home", [[346,912]]],
     ["Marigold Stores / Cargo", [[306,962]]],
     ["Marigold Stores / Cargo (second leaf)", [[307,962]]],
@@ -576,7 +576,7 @@ const TallyportPlan = ((geography) => {
   }
 
   const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
-  const shifts=new Map([[3,3],[5,-2],[10,-1],[14,1]]);
+  const shifts=new Map([[3,3],[5,-2],[10,-1]]);
   const moved=buildings.map(b=>{
     const [dx,dy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
     const [x,y]=tile(b.x+dx,b.y+dy);
@@ -584,6 +584,12 @@ const TallyportPlan = ((geography) => {
       at:tile(d.at[0]+dx,d.at[1]+dy),out:tile(d.out[0]+dx,d.out[1]+dy),
     }))};
   });
+  const nursery={
+    beds:[316,319].flatMap(x=>[0,1,2].map(row=>({at:tile(x,930+row),row:row+1}))),
+    fence:[315,320].flatMap(x=>[930,931,932,933].map(y=>tile(x,y))),
+    reid:tile(317,934),
+    stand:tile(318,932),
+  };
   const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);
   const feature=([name,x,y])=>[name,...tile(x,y)];
   const walk=spurs.map(({name,corners,path})=>{
@@ -591,7 +597,7 @@ const TallyportPlan = ((geography) => {
     const dx=shifts.get(b?.id)||0,move=([x,y])=>tile(x+dx,y);
     return {name,corners:corners.map(move),path:path.map(move)};
   });
-  return {buildings:moved,roads:streets,fixtures:fixtures.map(feature),anchors:anchors.map(feature),
+  return {buildings:moved,roads:streets,nursery,fixtures:fixtures.map(feature),anchors:anchors.map(feature),
     spurs:walk,migrateSlot,layoutRevision,core:[...tile(294,909),53,36],tileMetres,slabMetres:.25};
 })(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;
