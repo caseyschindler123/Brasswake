@@ -41,7 +41,14 @@ test('all eight exterior approaches and entrances work in both directions',async
     expect(site.task).toEqual(site.approach);
     expect(site.blockerAtFormerStacks).toBe(false);
     await inSurfacePosition(frame,site.path.at(-1),r);
-    await drivePath(frame,site.path.slice(0,-1).reverse());
+    const approachSteps=site.path.slice(0,-1).reverse();
+    if(site.name==='ice-halls'){
+      // Take the staggered bends at a walk so each pulse settles before the next turn.
+      for(const step of approachSteps){
+        await drivePath(frame,[step],false);
+        expect(await frame.evaluate(()=>Scene.pos()),'Ice Halls approach step').toEqual(step);
+      }
+    }else await drivePath(frame,approachSteps);
     expect(await frame.evaluate(()=>Scene.pos()),site.name+' public approach').toEqual(site.approach);
     await drivePath(frame,[site.landing],false);
     expect(await frame.evaluate(()=>Scene.pos()),site.name+' return landing').toEqual(site.landing);

@@ -87,7 +87,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
       __bw.DP.enter(1);
       __bw.DP.floor(Dungeons.get(1).storyFloor);
     }
-    const map = Scene.debug().map;
+    const { map, movementClear } = Scene.debug();
     for (const actor of map.ents) {
       actor.wander = 0;
       actor.agg = 0;
@@ -114,8 +114,11 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
     };
     for (let y = y0; y < y1; y++) for (let x = x0; x + length <= x1; x++) {
       if (!Array.from({ length }, (_, i) => clear(x + i, y)).every(Boolean)) continue;
-      if (map.layout?.diagonal && !Array.from({length:length-1},(_,i)=>
-        DungeonDiagonal.sameFloorStep(map.layout.flights,[x+i,y],[x+i+1,y])).every(Boolean)) continue;
+      // Dry tiles can still meet the side of a measured stair opening.
+      if (map.layout?.diagonal && !Array.from({length:length-1},(_,i)=>{
+        const at=[x+i,y], next=[x+i+1,y];
+        return movementClear(...at,...next) && DungeonDiagonal.sameFloorStep(map.layout.flights,at,next);
+      }).every(Boolean)) continue;
       if (kind !== 'keeper' && map.ents.some(e => e !== target && ['mon', 'boss', 'guard', 'keeper', 'rival'].includes(e.kind) &&
         Math.hypot(e.x - (x + 2), e.y - y) < 6.5)) continue;
       if (map.ents.some(e => e !== target && !e.hidden &&

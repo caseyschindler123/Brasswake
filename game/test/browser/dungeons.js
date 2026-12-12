@@ -170,16 +170,15 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
   for(let r=1;r<=8;r++){
     const door=await f.evaluate(r=>{
       const {world}=Scene.debug(),e=world.ents.find(e=>e.r===r&&e.kind==='stairs');
-      Scene.hop(e.x,e.y+1);
-      return {x:e.x,y:e.y,r};
+      Scene.hop(...e.entrance.landing);
+      return {x:e.x,y:e.y,r,landing:e.entrance.landing,approach:e.entrance.approach};
     },r);
     await f.waitForFunction(r=>{
       const {map}=Scene.debug();
       return !map.pending&&!!Scene.find(e=>e.kind==='stairs'&&e.r===r)?.obj?.surfaceFile;
     },r,{timeout:15000});
-    const fields=await f.evaluate(({x,y,r})=>{
-      const {map}=Scene.debug(),inside=[x,y-2],approach=[x,y+1];
-      const restored=Scene.safePosition(inside,r),returned=Scene.dungeonReturn(r,inside);
+    const fields=await f.evaluate(({x,y,r,landing,approach})=>{
+      const {map,movementClear}=Scene.debug(),returned=Scene.dungeonReturn(r,landing);
       const navigable=at=>!map.solid[at[1]*map.w+at[0]]&&map.t[at[1]*map.w+at[0]]!==4&&
         !!map.cartography.navigator.route(at,approach,[])?.path;
       const roadTiles = [];
@@ -197,10 +196,10 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
           throw Error('Region '+r+' entrance is missing its water-side contact');
       }
       return {bypass,
-        approach:[0,1,2].every(dy=>!map.solid[(y+dy)*map.w+x]&&map.t[(y+dy)*map.w+x]!==4),
-        safeRestore:navigable(restored),safeReturn:navigable(returned)};
+        approach:movementClear(...approach,...landing)&&movementClear(...landing,x,y),
+        safeReturn:navigable(returned)};
     },door);
-    expect(fields,'region '+r+' body, sill and older saved anchors').toEqual({bypass:true,approach:true,safeRestore:true,safeReturn:true});
+    expect(fields,'region '+r+' public approach, sill and return').toEqual({bypass:true,approach:true,safeReturn:true});
     await assertPortalArt(f,'stairs',r,'down');
     // Wait for the transient location banner to leave the doorway.
     await f.waitForTimeout(4000);
@@ -213,7 +212,11 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
     await crossDoor(f,r,{fixture:true});
     const exit=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to===-1).id);
     await crossDoor(f,exit,{fixture:true});
-    expect(await f.evaluate(()=>Scene.pos())).toEqual([door.x,door.y+1]);
+    const surface=await f.evaluate(r=>{
+      const saved=__bw.S.pos;
+      return {at:Scene.pos(),saved,restored:Scene.safePosition(saved,r)};
+    },r);
+    expect(surface).toEqual({at:door.landing,saved:door.landing,restored:door.landing});
   }
   expect(errors).toEqual([]);
 });
@@ -308,7 +311,7 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         Scene.hop(...at);
         return {r,f,closed,opened,mismatches,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
       },{r,f});
-      expect(result).toEqual({r,f,closed:true,opened:true,mismatches:[],revision:6,cover:expect.any(Number)});
+      expect(result).toEqual({r,f,closed:true,opened:true,mismatches:[],revision:7,cover:expect.any(Number)});
       if(r!==7||f!==2)expect(result.cover).toBeGreaterThan(0);
       if(f===count-1){await frame.waitForFunction(()=>!Scene.debug().map.pending);await frame.waitForTimeout(600);await screenshot(page,info,'spatial-dungeon-'+r);}
     }
@@ -400,13 +403,16 @@ test('dungeon drop fascias preserve nearer top planes at the Bucket Winch and eq
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=224;
     const g=canvas.getContext('2d',{willReadFrequently:true}), errors=[];
-    const orientations=[0,0], bucket=[0,0];
+    const orientations=[0,0];
+    // The two axis-0 ledges with a nearer walking plane border the span and shore.
+    const winchSpanCorners=[[63,56],[39,68]];
+    const bucket=winchSpanCorners.map(()=>({hidden:0,exposed:0}));
     let faces=0, exposed=0, hidden=0;
     for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
       const m=Dungeons.build(r,f);
       for(const [id,edge] of m.ledges){
         const [a,b]=edge.face,axis=id%2;
-        const corner=r===7&&f===1&&axis===0?[[18,14],[24,17]].findIndex(([x,y])=>x===a[0]&&y===a[1]):-1;
+        const corner=r===7&&f===1&&axis===0?winchSpanCorners.findIndex(([x,y])=>x===a[0]&&y===a[1]):-1;
         faces++;
         for(const zoom of [.7,1,2.2]){
           const scale=32*zoom,zScale=1/Math.sqrt(1.5),origin=80;
@@ -432,8 +438,13 @@ test('dungeon drop fascias preserve nearer top planes at the Bucket Winch and eq
             const tx=Math.floor(x),ty=Math.floor(y),j=ty*m.w+tx;
             const top=tx>=0&&ty>=0&&tx<m.w&&ty<m.h&&([1,4].includes(m.tiles[j])||m.glyphs[j]==='K');
             const alpha=data[((sy-topRow)*width+sx-left)*4+3];
-            if(top){hidden++;orientations[axis]++;if(corner>=0)bucket[corner]++;}
-            else exposed++;
+            if(top){
+              hidden++;orientations[axis]++;
+              if(corner>=0)bucket[corner].hidden++;
+            }else{
+              exposed++;
+              if(corner>=0)bucket[corner].exposed++;
+            }
             if((top?alpha!==0:alpha<240)&&errors.length<16)errors.push({r,f,id,zoom,tx,ty,top,alpha});
           }
         }
@@ -445,24 +456,29 @@ test('dungeon drop fascias preserve nearer top planes at the Bucket Winch and eq
   expect(audit.faces).toBeGreaterThan(500);
   expect(audit.exposed).toBeGreaterThan(audit.hidden);
   expect(audit.orientations.every(n=>n>0)).toBe(true);
-  expect(audit.bucket.every(n=>n>0)).toBe(true);
+  for(const {hidden,exposed} of audit.bucket){
+    expect(hidden).toBeGreaterThan(0);
+    expect(exposed).toBeGreaterThan(0);
+  }
 });
 
-test('an old-layout expedition restores at its same-floor landing and keeps earned progress and live loot',async({page})=>{
+test('an expedition restores its same-floor position, earned progress and live loot',async({page})=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   const seed=await frame.evaluate(()=>{
     __bw.DP.floor(1);const m=Scene.debug().map,p=__bw.DP.current();
-    m.discovered.fill(1);p.claimed.vault=true;p.seals[0]=true;p.keeper=true;p.gates['r1f1-gate']=true;p.lore['r1f1-lore']=true;
+    m.discovered.fill(1);p.claimed.vault=true;p.seals[0]=true;p.keeper=p.storyKeeper=true;p.gates['r1f1-gate']=true;p.lore['r1f1-lore']=true;
     __bw.S.gold=123;__bw.S.bank.gold=345;__bw.save();
     const raw=JSON.parse(localStorage.getItem('brasswake.acct.v10')),world=raw.worlds[raw.world],slot=world.slots[world.cur],layout=Dungeons.build(1,1);
-    const point=layout.rooms.find(r=>r.id==='J').cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p));
+    const point=layout.rooms.find(r=>r.id==='bonded-quay').cells
+      .map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(point=>DungeonProgress.validPosition(layout,point,p));
     const enemy=layout.entities.find(e=>e.kind==='dmon'&&!e.tutorial);
-    slot.dungeon={...slot.dungeon,layout:2,x:point[0],y:point[1]};slot.dungeons[1].layout=2;
+    slot.dungeon={...slot.dungeon,x:point[0],y:point[1]};
     slot.dungeons[2]={v:1,layout:Dungeons.revision(2),day:slot.dungeons[1].day,seen:{0:'b1:_B'},gates:{},lore:{},kills:{},seals:{},claimed:{}};
-    slot.dungeons[1].kills[enemy.id]=Date.now();slot.dungeons[1].bodies={[enemy.id]:{x:1,y:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
-    return {raw,enemy:enemy.id,at:layout.entry,entry:layout.entry,size:layout.w*layout.h};
+    slot.dungeons[1].kills[enemy.id]=Date.now();
+    slot.dungeons[1].bodies={[enemy.id]:{x:enemy.x,y:enemy.y,floor:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
+    return {raw,enemy:enemy.id,at:point,bodyAt:[enemy.x,enemy.y],size:layout.w*layout.h};
   });
   await page.addInitScript(raw=>localStorage.setItem('brasswake.acct.v10',JSON.stringify(raw)),seed.raw);
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -470,11 +486,11 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
   const restored=await page.evaluate(id=>{
     const p=__bw.DP.current(),body=Scene.find(e=>e.id===id&&e.kind==='corpse');
     return {layout:__bw.S.dungeon.layout,f:__bw.DG.f,at:Scene.pos(),gold:__bw.S.gold,bank:__bw.S.bank.gold,
-      gate:p.gates['r1f1-gate'],note:p.lore['r1f1-lore'],seal:p.seals[0],claimed:p.claimed.vault,keeper:p.keeper,
+      gate:p.gates['r1f1-gate'],note:p.lore['r1f1-lore'],seal:p.seals[0],claimed:p.claimed.vault,keeper:p.storyKeeper,
       other:__bw.DP.progress(2).seen[0],seen:Scene.debug().map.discovered.reduce((n,v)=>n+v,0),body:body&&{at:[body.x,body.y],gold:body.loot.gold}};
   },seed.enemy);
-  expect(restored).toMatchObject({layout:6,f:1,at:seed.entry,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,other:'b1:_B',body:{at:seed.at,gold:19}});
-  expect(restored.seen).toBeGreaterThan(0);expect(restored.seen).toBeLessThan(seed.size/2);
+  expect(restored).toEqual({layout:7,f:1,at:seed.at,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,
+    other:'b1:_B',seen:seed.size,body:{at:seed.bodyAt,gold:19}});
 });
 test('the same dungeon life preserves useful HP through reload and a partial corpse claim',async({page},info)=>{
   test.setTimeout(90000);
@@ -825,10 +841,10 @@ for(let r=1;r<=8;r++){
     }
     const count=await f.evaluate(r=>Dungeons.get(r).floors.length,r);
     await assertTexture(f);
-    const practiceIds=[];
+    const practiceIds=[],salvageDeadlines=[];
     for(let floor=0;floor<count;floor++){
       expect(await f.evaluate(()=>__bw.DG.f)).toBe(floor);
-      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,record:e.record,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
+      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,name:e.name,repeatable:e.repeatable,record:e.record,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
       const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
       await assertPortalArt(f,up,r,'up');
       if(floor===0)await capturePortal(f,page,info,'dungeon-'+r+'-entrance');
@@ -861,12 +877,37 @@ for(let r=1;r<=8;r++){
           lore:__bw.DP.current().lore[id]}),record.id)).toEqual({gold:station.gold,queries:station.queries,lore:true});
         practiceIds.push(record.id);
       }
-      const cache=entities.find(e=>e.kind==='dcache');await interact(f,cache.id,stats);
-      for(let attempt=0;attempt<10&&await f.locator('[data-a=lockwork]').first().isVisible();attempt++){
-        await f.locator('[data-a=lockwork][data-kind=lock]').click();await f.locator('#sql').fill(await f.evaluate(()=>__bw.Q.task.sql));await f.locator('#kb [data-fn=run]').click();stats.queries++;await f.locator('[data-a=qleave]').last().click();
-        if(!await f.locator('#sheet').isVisible())await interact(f,cache.id,stats);
+      const cache=entities.find(e=>e.kind==='dcache'&&e.id===`r${r}f${floor}-cache`);
+      const sheet=f.locator('#sheet');
+      const supplies=()=>f.evaluate(r=>({gold:__bw.S.gold,mats:__bw.S.mats[r]||0,now:Date.now()}),r);
+      let before;
+      await interact(f,cache.id,stats,false,async()=>{before=await supplies();});
+      if(cache.repeatable){
+        await expect(sheet.locator('h2')).toHaveText(cache.name);
+        await expect(sheet).toContainText('Restocks in 30 min.');
+        const after=await supplies();
+        expect(after.mats-before.mats).toBe(1);
+        expect(after.gold-before.gold).toBeGreaterThanOrEqual(r+5*(floor+1));
+        await expect(sheet.locator('.reward-gold strong')).toHaveText(`+${after.gold-before.gold} gold`);
+        const state=await f.evaluate(key=>__bw.DP.current().caches[key],cache.repeatable);
+        expect(state.restock).toBeGreaterThanOrEqual(before.now+30*60*1000);
+        expect(state.restock).toBeLessThanOrEqual(after.now+30*60*1000);
+        salvageDeadlines.push([cache.repeatable,state.restock]);
+      }else{
+        const lock=sheet.locator('[data-a=lockwork][data-kind=lock]');
+        await expect(lock).toBeVisible();
+        for(let attempt=0;attempt<10&&await lock.isVisible();attempt++){
+          await lock.click();
+          await f.locator('#sql').fill(await f.evaluate(()=>__bw.Q.task.sql));
+          await f.locator('#kb [data-fn=run]').click();stats.queries++;
+          await f.locator('[data-a=qleave]').last().click();
+          if(!await sheet.isVisible())await interact(f,cache.id,stats,false,async()=>{before=await supplies();});
+        }
+        await expect(sheet.locator('h2')).toHaveText('A hidden cache');
+        expect((await supplies()).mats-before.mats).toBe(2);
+        expect(await f.evaluate(id=>__bw.DP.current().claimed[id],cache.id)).toBe(true);
       }
-      await expect(f.locator('#sheet')).toContainText('A hidden cache');await closeSheet(f);
+      await closeSheet(f);
       if(floor===0){await f.locator('#minimap').click();await expect(f.locator('.dungeon-map img')).toBeVisible();await expect(f.locator('#coach')).toBeHidden();await screenshot(page,info,'dungeon-'+r+'-map');await f.locator('[data-a=tab][data-t=world]').filter({hasText:'Return to dungeon'}).click();}
       await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1));
       const objective=entities.find(e=>e.lieutenant||e.storyKeeper||e.deepBoss);
@@ -936,6 +977,10 @@ for(let r=1;r<=8;r++){
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(count-1);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
     expect(await f.evaluate(ids=>ids.every(id=>__bw.DP.current().lore[id]===true),practiceIds)).toBe(true);
+    expect(await f.evaluate(deadlines=>{
+      const {caches}=__bw.DP.current(),now=Date.now();
+      return deadlines.every(([id,until])=>until<=now||caches?.[id]?.restock===until);
+    },salvageDeadlines)).toBe(true);
     expect(await f.evaluate(indices=>indices.every(i=>Scene.debug().map.discovered[i]===1),mapped)).toBe(true);
     if(r===8)expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
     markStage('saved floor, vault and discoveries restored');

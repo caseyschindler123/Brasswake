@@ -368,6 +368,8 @@ async function assertTexture(f) {
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
   if(await f.evaluate(({target,r})=>!!Scene.find(e=>e.id===target&&e.r===r)?.flight,args)){
+    // Crossing or positioning can finish before the first frame paints this flight.
+    await f.waitForFunction(({target,r})=>!!Scene.find(e=>e.id===target&&e.r===r)?.rendered,args,{timeout:5000});
     const facts=await f.evaluate(async({target,r})=>{
       const {map}=Scene.debug(),e=Scene.find(e=>e.id===target), {flight}=e;
       const wall=new Image();wall.src='art/dun/diagonal/'+r+'-wall.webp';await wall.decode();

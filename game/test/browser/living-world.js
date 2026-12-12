@@ -150,7 +150,16 @@ test('living world · entering a business records its matching map symbol across
 });
 test('living world · enhanced dungeon depth remains readable at phone and desktop sizes',async({page},info)=>{
   const errors=observeErrors(page),f=await scene(page,'dungeon');await f.evaluate(()=>Scene.debug().draw());await screenshot(page,info,'living-dungeon-depth');
-  expect(await f.evaluate(()=>Scene.debug().map.layout.rooms.length)).toBeGreaterThan(10);
+  const shape=await f.evaluate(()=>{
+    const {map:{w,h,layout,solid,dt}}=Scene.debug(),banks=new Set();
+    for(const [edge,{face}] of layout.ledges){
+      const axis=edge%2, walkway=(edge-axis)/2, water=walkway+(axis===0?1:w);
+      const [top,bottom]=[face[0],face[3]].map(point=>Scene.projectGround(...point));
+      if(!solid[walkway]&&dt[water]===Dungeons.WATER&&bottom[1]-top[1]>=6)banks.add(axis);
+    }
+    return {size:[w,h],banks:[...banks].sort()};
+  });
+  expect(shape).toEqual({size:[94,66],banks:[0,1]});
   for(let r=2;r<=8;r++){
     await f.evaluate(r=>Scene.enterDungeon(r,{floor:0,progress:{seen:{},gates:{},claimed:{},kills:{}}}),r);
     await f.waitForTimeout(700);await f.evaluate(()=>Scene.debug().draw());
