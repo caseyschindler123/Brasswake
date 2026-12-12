@@ -466,7 +466,7 @@ async function capturePortal(f, page, info, name) {
   await f.waitForTimeout(525);
   await screenshot(page,info,name);
 }
-async function walk(f, goal, stats, adjacent=true, recovering=false) {
+async function walk(f, goal, stats, adjacent=true, recovering=false, preserveDialogue) {
   if(stats.fixture&&typeof goal==='string'){
     await f.evaluate(id=>{
       const {map:m}=Scene.debug(),e=m.ents.find(e=>e.id===id);if(!e)return;
@@ -480,6 +480,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
     if(stats.stopWhenGuideEnds&&await f.evaluate(()=>__bw.S.gd>=15))return;
     if(stats.solveVisibleFight)await dismiss(f);
     if(await f.locator('#say').isVisible()){
+      if(await preserveDialogue?.())return;
       if(stats.onConversation)await stats.onConversation();
       await closeSheet(f);
     }

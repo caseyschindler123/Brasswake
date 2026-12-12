@@ -1,6 +1,6 @@
 const {expect}=require('@playwright/test');
 const {screenshot}=require('./flow');
-const {drivePath}=require('./movement');
+const {walk}=require('./dungeon-helper');
 const {speech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
 
 const acknowledge='#say [data-a=firstdayadvance]';
@@ -22,43 +22,17 @@ async function expectGulls(page,count){
   if(count===3)expect(state.action).toMatch(/talk to Tamsin/i);
 }
 
-async function checkReidFollows(page,stats){
-  const route=await page.evaluate(()=>{
-    const {map:m,P,movementClear,movementTile}=Scene.debug(),reid=Scene.find(e=>e.lessonRole==='reid');
-    const start=[P.x,P.y],from=[reid.fx,reid.fy],queue=[start];
-    const previous=new Map([[P.y*m.w+P.x,null]]);
-    for(let i=0;i<queue.length;i++){
-      const [x,y]=queue[i];
-      if(Math.hypot(x-start[0],y-start[1])>=5 && Math.hypot(x-from[0],y-from[1])>=5){
-        const path=[];
-        for(let cell=y*m.w+x;previous.get(cell)!==null;cell=previous.get(cell))
-          path.push([cell%m.w,Math.floor(cell/m.w)]);
-        return {to:[x,y],from,start,path:path.reverse()};
-      }
-      for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
-        const X=x+dx,Y=y+dy,cell=Y*m.w+X;
-        if(X<0||Y<0||X>=m.w||Y>=m.h||Math.abs(X-start[0])>8||Math.abs(Y-start[1])>8||
-          previous.has(cell)||m.venueRoofs?.has(cell)||movementTile(X,Y)||!movementClear(x,y,X,Y))continue;
-        previous.set(cell,y*m.w+x);queue.push([X,Y]);
-      }
-    }
-    throw Error('No clear walking lane near Reid');
-  });
-  // Keep the fixture route on native collision rules, including occupied cells
-  // that the player's joystick can pass.
-  await drivePath(page,route.path,false);
-  const reached=await page.evaluate(()=>{
-    const {P}=Scene.debug();
-    return {cell:Scene.pos(),feet:[P.fx,P.fy]};
-  });
-  expect(reached.cell,'Player reaches the outbound endpoint').toEqual(route.to);
-  expect(Math.max(...reached.feet.map((axis,index)=>Math.abs(axis-route.to[index]))),
-    'Player reaches the centre of the outbound endpoint').toBeLessThanOrEqual(.12);
-  stats.steps+=Math.abs(reached.cell[0]-route.start[0])+Math.abs(reached.cell[1]-route.start[1]);
-  await expect.poll(()=>page.evaluate(({from,to})=>{
+async function followReidToNursery(page,stats,{reidStart,stand}){
+  expect(reidStart,'Reid begins away from the teaching beds').not.toEqual(stand);
+  const reidFeet=()=>page.evaluate(()=>{
     const reid=Scene.find(e=>e.lessonRole==='reid');
-    return Math.hypot(reid.fx-from[0],reid.fy-from[1])>1 && Math.hypot(reid.fx-to[0],reid.fy-to[1])<3;
-  },{from:route.from,to:route.to})).toBe(true);
+    return [reid.fx,reid.fy];
+  });
+  await expect.poll(reidFeet,{message:'Reid starts leading toward the teaching beds'}).not.toEqual(reidStart);
+  await walk(page,stand,stats,true);
+  const player=await page.evaluate(()=>Scene.pos());
+  expect(Math.abs(player[0]-stand[0])+Math.abs(player[1]-stand[1]),'Player walks beside the teaching beds').toBe(1);
+  await expect.poll(reidFeet,{message:'Reid reaches his place beside the teaching beds'}).toEqual(stand);
 }
 
 async function finishNewGuidedDay(page,info,stats,study){
@@ -159,9 +133,13 @@ async function finishNewGuidedDay(page,info,stats,study){
 
   await visit(page,'reidactor',stats,{lessonRole:'reid'});
   await expect(page.locator('#say .say-name')).toContainText('Reid');
+  const nurseryRoute=await page.evaluate(()=>{
+    const reid=Scene.find(e=>e.lessonRole==='reid');
+    return {reidStart:[reid.fx,reid.fy],stand:TallyportPlan.nursery.stand};
+  });
   await speech(page,'#say [data-a=reidlesson][data-id=water]');
   await speech(page);
-  await checkReidFollows(page,stats);
+  await followReidToNursery(page,stats,nurseryRoute);
   await visit(page,'farmnursery',stats,{r:1});
   await page.getByRole('button',{name:'Water row 2'}).click();
   await expect(page.locator('#enc #sql')).toBeVisible();

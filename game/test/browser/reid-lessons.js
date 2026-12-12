@@ -157,6 +157,50 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     if(info.project.use.hasTouch)await context.tap();
     else await context.click();
   }
+  async function contactOats(pos,gate){
+    const stats={fixture:false,steps:0,fullSurfaceJourney:true};
+    const retreat=await f.evaluate(({pos:[x,y],gate})=>{
+      const {map,movementClear,movementTile}=Scene.debug();
+      return [[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dy])=>[x+2*dx,y+2*dy])
+        .filter(([a,b])=>!movementTile(a,b)&&!map.occ.has(b*map.w+a)&&
+          movementClear(a,b,(a+x)/2,(b+y)/2))
+        .sort((a,b)=>Math.hypot(a[0]-gate[0],a[1]-gate[1])-Math.hypot(b[0]-gate[0],b[1]-gate[1]))[0]||gate;
+    },{pos,gate});
+    const blocker=()=>f.evaluate(([x,y])=>{
+      const {map}=Scene.debug(), occupant=map.occ.get(y*map.w+x);
+      return occupant?.kind==='mon'&&occupant.wander?occupant.name:null;
+    },pos);
+    // Wildlife on the crop occupies the interaction endpoint. It may stop
+    // wandering while the player stands next to it, so make room for it first.
+    for(let attempt=0;attempt<3;attempt++){
+      if(await blocker()){
+        await walk(f,retreat,stats,false);
+        await expect.poll(blocker,{message:'Wildlife leaves the Oats patch'}).toBeNull();
+      }
+      await walk(f,pos,stats,false);
+      await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
+      if(!await blocker())break;
+    }
+    expect(await blocker(),'Oats are clear of roaming wildlife').toBeNull();
+    expect(await f.evaluate(()=>Scene.pos())).toEqual(pos);
+    // The caption addresses Oats even if another plant owns the nearest contact.
+    const caption=await f.waitForFunction(()=>{
+      const target=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
+      if(!target||!Scene.farmReach(target)||__bw.HOST.inputBlocked())return false;
+      const label=Scene.debug().labels.find(entry=>entry.e===target&&!entry.plate);
+      if(!label)return false;
+      const stage=document.querySelector('#stage'), box=stage.getBoundingClientRect();
+      const point={x:label.x,y:label.y-4};
+      const hit=document.elementFromPoint(box.left+point.x,box.top+point.y);
+      const onCanvas=hit?.matches('canvas')&&stage.contains(hit);
+      const onContact=hit?.closest('#world-contact')?.getAttribute('aria-label')===target.name;
+      return (onCanvas||onContact)&&point;
+    });
+    const point=await caption.jsonValue();await caption.dispose();
+    const stage=f.locator('#stage');
+    if(info.project.use.hasTouch)await stage.tap({position:point});
+    else await stage.click({position:point});
+  }
   async function submit(){
     await expect(f.locator('#enc #sql')).toBeVisible();
     const sql=await f.evaluate(()=> (__bw.Q||__bw.FI).task.sql);
@@ -203,7 +247,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await walk(f,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true},false);
   await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(surveyed.gate);
   await screenshot(page,info,'haverly-gate');
-  await contact('farmplant',{farmKey:'1:reid-oats'},true);
+  await contactOats(surveyed.oats,surveyed.gate);
   await expect(f.locator('#enc #sql')).toBeVisible();
   const instructions=f.locator('#enc .query-instructions');
   const promptToggle=instructions.locator(':scope > summary');
@@ -257,6 +301,13 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#sheet')).toContainText('Row 2 · Oats · Damp after watering');
   await expect(f.getByRole('button',{name:'Water row 2'})).toHaveCount(0);
   await screenshot(page,info,'teaching-bed-review');
+  await dismiss();
+  // Reid stops within two tiles of his usual post after the Water lesson.
+  await f.waitForFunction(()=>{
+    const reid=Scene.debug().world.reidLessonActor;
+    const [x,y]=reid.lessonHome;
+    return reid.tx==null&&Math.abs(reid.fx-x)+Math.abs(reid.fy-y)<=2;
+  });
   await contact('reidactor');
   await select('fishing');
   const before=await getState();

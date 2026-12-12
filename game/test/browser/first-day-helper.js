@@ -35,15 +35,17 @@ async function prepareFishingRod(f) {
   });
 }
 
-async function speech(f, action) {
+async function speech(f, action, preserveDialogue) {
   if(action)await expect(f.locator('#say')).toBeVisible();
   for(let i=0;i<12;i++){
+    if(await preserveDialogue?.())return;
     if(action&&await f.locator(action).isVisible()){await f.locator(action).click();return;}
     const bye=f.locator('#say [data-a=closesheet]');
     if(!action&&await bye.isVisible()){await bye.click();return;}
     if(!await f.locator('#say-text').isVisible()){if(action)throw Error('Dialogue closed before '+action);return;}
     await f.locator('#say-text').click();
   }
+  if(await preserveDialogue?.())return;
   throw Error('Dialogue did not expose '+action);
 }
 async function advanceToPassage(f, words) {
@@ -212,16 +214,21 @@ async function visit(f,kind,stats,extra={}){
     return;
   }
   let adjacent=true;
+  const speaker=f.locator('#say:not([hidden]) .say-name b');
+  const guideSpeaking=()=>kind==='guide'&&speaker.filter({hasText:/^Tamsin$/}).isVisible();
+  const preserveGuide=kind==='guide'?guideSpeaking:undefined;
   for(let attempt=0;attempt<12;attempt++){
-  if(kind==='guide' && await f.locator('#say:not([hidden]) [data-a=firstdayadvance]').count())return;
+  if(await guideSpeaking())return;
   if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
-  await speech(f);
+  // Tamsin may open a lesson while the player is approaching, before its
+  // reply has rendered. Leave that passage for the caller to acknowledge.
+  await speech(f,undefined,preserveGuide);
+  if(await guideSpeaking())return;
   const e=await f.evaluate(({kind,extra})=>{const {template,species,...fields}=extra,p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&(!template||e.inst?.tpl===template)&&(!species||CreatureLoot.identity(e)===species)&&Object.entries(fields).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
     // Follow the actual roaming creature, rather than its now-stale cell.
     // This fixture identity changes no position, movement or combat rules.
     if(['mon','guard'].includes(kind)&&!a[0].id)a[0].id='firstday-approach-'+Scene.ents().indexOf(a[0]);
     return {id:a[0].id,at:[a[0].x,a[0].y],name:a[0].name};},{kind,extra});
-  const speaker=f.locator('#say:not([hidden]) .say-name b');
   if(kind==='master'){
     // The master shares the practice floor with pupils and Odalys. Approach
     // from the clear side that gives the master the most space to speak.
@@ -243,11 +250,14 @@ async function visit(f,kind,stats,extra={}){
     await expect(speaker).toHaveText(e.name);
     return;
   }
-  const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
-  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,adjacent);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
+  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,adjacent,false,preserveGuide);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
   if(await guideSpeaking())return;
   if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
-  await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
+  await speech(f,undefined,preserveGuide);
+  if(await guideSpeaking())return;
+  await f.waitForTimeout(500);
+  await speech(f,undefined,preserveGuide);
+  if(await guideSpeaking())return;
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
   if(kind==='guide'||kind==='stallkeep'){
     if(!await tapPerson(f,e,kind)){

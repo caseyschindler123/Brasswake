@@ -13,7 +13,9 @@
 
   function stopManualStep() {
     if (!P) return;
+    const wasTraveling=P.moving||P.path.length;
     Movement.stop(P);
+    if(wasTraveling)host.movementSettled?.();
   }
 
   function joystickVisual(x, y, mode) {
