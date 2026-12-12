@@ -438,7 +438,7 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
   await journal.click();
   await expect(sheet(page).locator('.journal-next h3')).toHaveText('Challenge Hesper Coyle at the Tallyport dojo');
-  await sheet(page).getByRole('button',{name:'Choose a task'}).click();
+  await sheet(page).getByRole('button',{name:'View tasks'}).click();
   await page.locator('#view summary').filter({hasText:'Trials'}).click();
   await page.locator('#view [data-a="tracktask"][data-id="sponsor.varrick"]').click();
   await journal.click();

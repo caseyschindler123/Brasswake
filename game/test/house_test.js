@@ -1,5 +1,29 @@
 const H = require('../src/casino.js'), assert = require('assert');
 let s = 424242; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; H.seed(rnd);
+// One uniformly sampled zero and 36 numbered pockets. The posted odds all
+// have the conventional one-unit expected loss over all 37 possible results.
+for (const bet of H.rouletteOptions) {
+  let net = 0;
+  for (let pocket = 0; pocket < 37; pocket++) {
+    H.seed(() => (pocket + .5) / 37);
+    const result = H.rouletteSpin(bet.id, 2, 2, 100);
+    assert.equal(result.pocket, pocket);
+    net += result.net;
+    if (pocket === 0) assert.equal(result.hit, bet.id === 'number:0');
+  }
+  assert.equal(net, -2, bet.id);
+}
+assert.equal(H.rouletteColor(0), 'green');
+assert.equal(H.rouletteColor(11), 'black');
+assert.equal(H.rouletteColor(12), 'red');
+H.seed(() => assert.fail('An invalid wager consumed a spin'));
+assert.equal(H.rouletteSpin('black', -1, 1, 100), null);
+assert.equal(H.rouletteSpin('black', 3, 1, 100), null);
+assert.equal(H.rouletteSpin('black', 5, 1, 4), null);
+assert.equal(H.rouletteSpin('number:37', 1, 1, 100), null);
+assert.equal(H.rouletteSpin('number:0', 2, 2, Number.MAX_SAFE_INTEGER), null);
+console.log('roulette: verified payouts on all 37 pockets for each supported wager and invalid wager rejection');
+H.seed(rnd);
 // wheel: betting at random loses about 5%; betting the favoured pockets wins; the flaw shows in the history
 let fair = 0, edge = 0, seenHot = 0, n = 0;
 for (let r = 1; r <= 8; r++) for (let d = 0; d < 40; d++) { const F = H.flaw(r, 'day' + d), k = F.hot.length; assert(k >= 4 && k <= 9, 'hot size ' + k); n++;

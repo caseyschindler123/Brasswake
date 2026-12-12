@@ -112,6 +112,7 @@ async function leaveJob(page) {
   await expect(leave).toBeEnabled();
   await leave.click();
   await expect(encounter(page)).toBeHidden();
+  if(await book(page).locator('.sql-catalog-circle').first().isVisible())await dismissSheet(page);
 }
 
 async function submit(page, sql) {
@@ -153,7 +154,8 @@ async function openBoard(page, kind = 'farmnursery') {
 }
 
 async function offer(page, profession, concept, mode = 'ordinary') {
-  await book(page).locator('[data-a=curriculum][data-id="' + profession + '"]').click();
+  const context=book(page).getByLabel('Practice context');
+  if(await context.isVisible())await context.selectOption(profession);
   const option = jobButton(page, concept, profession, mode);
   const detail = option.locator('xpath=ancestor::details[1]');
   if (await detail.count() && !(await detail.evaluate(element => element.open))) await detail.locator('summary').click();
@@ -188,7 +190,7 @@ test('profession curriculum · Tallyport customer counter offers all trades with
   expect(contact.walkedSteps).toBeGreaterThan(0);
   const evidence = [];
   for (const profession of Object.keys(coverage.professionSkills)) {
-    await expect(book(page).locator('[data-a=curriculum][data-id="' + profession + '"]')).toBeVisible();
+    await expect(book(page).getByLabel('Practice context').locator('option[value="' + profession + '"]')).toHaveCount(1);
     const task = await offer(page, profession, 'transaction');
     expect(task, profession).toMatchObject({mode: 'ordinary', profession, concept: 'transaction', circle: 8,
       kind: 'dml', route: 'customer-service', owner: uids[0], world: 0});
@@ -304,7 +306,6 @@ test('profession curriculum · a correct workbench query can fail the craft and 
     completedActivity: 'craft'});
 
   const desk = await openBoard(page, 'bench');
-  await book(page).locator('[data-a=curriculum][data-id=smith]').click();
   await book(page).locator('[data-a=curriculumredeem]').click();
   expect(await assignment(page)).toBeNull();
   const practiced = await history(page, 'outer');
@@ -359,7 +360,8 @@ test('profession curriculum · effective mana or stamina recovery fulfills an Ar
 
   async function submitJob() {
     await openBoard(page);
-    await book(page).locator('[data-a=curriculum][data-id=arcane]').click();
+    const context=book(page).getByLabel('Practice context');
+    if(await context.isVisible())await context.selectOption('arcane');
     const handIn = book(page).getByRole('button', {name: 'Submit physical work', exact: true});
     await handIn.click();
     await expect(handIn).toHaveCount(0);
@@ -499,7 +501,7 @@ test('profession curriculum · the Ledger preserves method, assistance and trans
   await openBoard(page);
   const repair = await offer(page, 'farming', 'outer');
   await submit(page, 'SELECT FROM');
-  await expect(encounter(page).locator('#q-out .verdict')).toBeVisible();
+  await expect(encounter(page).locator('#q-out .sql-outcome.error')).toHaveText('SQL error');
   const beforeHint = await history(page, 'outer');
   const rejected = beforeHint.recent.at(-1);
   expect(rejected).toMatchObject({actor: uids[0], verdict: 'error', assisted: false, retry: false});

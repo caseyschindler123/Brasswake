@@ -447,6 +447,32 @@ test('invalid effect decodes back off, retry safely and keep immediate fallback 
   assert.equal(f.Sound.status().effects.serial, serial + 1);
 });
 
+test('fishing keeps its published sample identifiers without requesting or playing audio', async () => {
+  const f = fixture();
+  await f.complete();
+  await f.drainEffects();
+  f.Sound.sfx('hit');
+  assert.equal(f.Sound.status().effects.lastSample, 's_hit');
+  const status = f.Sound.status(), calls = f.fxCalls.length;
+  const buffers = f.sources.length, oscillators = f.effectNodes.length, music = f.calls.length;
+  assert.equal(f.Sound.sampleFor('fishCast'), 's_fish_cast');
+  assert.equal(f.Sound.sampleFor('fishCatch'), 's_fish_catch');
+  assert.equal(f.Sound.sampleFor('fishEmpty'), 's_fish_empty');
+  for (const cue of ['fishCast', 'fishBite', 'fishHook', 'fishReel', 'fishCatch', 'fishEmpty']) {
+    f.ctx.currentTime += 8;
+    f.Sound.sfx(cue);
+    await f.settle();
+    assert.deepEqual(f.Sound.status(), status, cue);
+    assert.equal(f.fxCalls.length, calls, cue);
+    assert.equal(f.sources.length, buffers, cue);
+    assert.equal(f.effectNodes.length, oscillators, cue);
+    assert.equal(f.calls.length, music, cue);
+  }
+  f.Sound.sfx('click');
+  assert.equal(f.Sound.status().effects.lastSample, 's_click');
+  assert.equal(f.Sound.status().effects.serial, status.effects.serial + 1);
+});
+
 test('effect inventory, load concurrency, LRU memory and rapid voice counts stay bounded', async () => {
   const f = fixture(); await f.complete(); await f.drainEffects();
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music/effects.json')));

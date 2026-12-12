@@ -1001,7 +1001,7 @@
       fitted.paperGrip=grip;
       fitted.sockets={...fitted.sockets,[grip.side]:{...fitted.sockets[grip.side],p:grip.p}};
     }
-    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx,a.build,handFit?handFit.side+'-fitted':grip?.side].join('|');let image=PAINTED_DOLLS.get(key);
+    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx,a.build,handFit?handFit.side+'-fitted':grip?.side,fitted.carryPose?.platePaper].join('|');let image=PAINTED_DOLLS.get(key);
     if(!image){
       image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
@@ -1020,6 +1020,7 @@
         if(rest)bodyCtx.putImageData(rest,handSide,160);
       }
       const fingers=handFit?PaperHand.apply(base,handAtlas.im,handFit):null;
+      if(fitted.carryPose?.platePaper)CharacterPoses.erasePlateOrbRest(base.getContext('2d'),fitted.carryPose);
       q.drawImage(base,0,0);
       if(layers.some(layer=>layer.fullCape))PaintedCape.drawMantle(q,fittedCapeTexture(a,true),pd,0,true);
       base.width=base.height=0;
@@ -2833,7 +2834,10 @@
 
   function placeNpcLabels(drawn, visibleActors, ox0, oy0, status) {
     if (!drawn.size) return;
-    const placed=[], width=ov.width/dpr, height=ov.height/dpr;
+    const placed=labelTargets.filter(t=>t.plate).map(t=>({
+      left:t.x-t.width/2,right:t.x+t.width/2,top:t.y-13,bottom:t.y+13
+    }));
+    const width=ov.width/dpr, height=ov.height/dpr;
     // Keep mobile hit slop around each painted actor free of other talk buttons.
     // A passing resident's label can otherwise steal a tap on the banker.
     const bodyClearance=10, bodies=[];
@@ -2844,34 +2848,50 @@
       if (x>=0 && x<=width && y>=0 && y<=height) bodies.push({e,x,y});
     }
     // Place the lesson speaker first, then give nearby speakers priority.
-    const speakers=[...drawn].sort((a,b)=>Number(b.kind==='odalys')-Number(a.kind==='odalys')||
+    const speakers=[...drawn].sort((a,b)=>Number(b===near)-Number(a===near)||Number(b.kind==='odalys')-Number(a.kind==='odalys')||
       Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
     for(const speaker of speakers){
-      const {label,x,y,width:w,height:h}=npcLabels.get(speaker);
+      const plate=npcLabels.get(speaker);
+      const {label,x,y,width:w,height:h}=plate;
       const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
-      const overlaps=(l,t,r)=>l<r.right+2&&l+w>r.left-2&&t<r.bottom+2&&t+h>r.top-2;
-      let left=center-w/2,top=bottom-h,found=false,fallback=null;
-      for(const row of [0,-1,-2,-3,1,2]){
-        const t=top+row*(h+3);
-        if(t<4||t+h>height-4)continue;
-        for(const shift of [0,-w*.55,w*.55,-w,w]){
-          const l=clamp(center+shift-w/2,4,width-w-4);
-          if(status&&overlaps(l,t,status)||placed.some(r=>overlaps(l,t,r)))continue;
-          fallback ||= [l,t];
-          if(bodies.some(({e,x,y})=>e!==speaker&&x>=l-bodyClearance&&x<=l+w+bodyClearance&&
-            y>=t-bodyClearance&&y<=t+h+bodyClearance))continue;
-          left=l;top=t;found=true;break;
-        }
-        if(found)break;
-      }
-      if(!found&&fallback)[left,top]=fallback;
-      const covered=status&&overlaps(left,top,status);
-      label.style.visibility=covered?'hidden':'';
-      if(covered)continue;
+      const leftAt=column=>clamp(center+column*w-w/2,4,width-w-4);
+      const topAt=row=>bottom-h+row*(h+3);
+      const position=Effects.labelSlot([0,-1,-2,-3,1,2],[0,-.55,.55,-1,1],plate.placement,(row,column,gap)=>{
+        const l=leftAt(column),t=topAt(row);
+        const overlaps=r=>l<r.right+gap&&l+w>r.left-gap&&t<r.bottom+gap&&t+h>r.top-gap;
+        return t>=4&&t+h<=height-4&&(!status||!overlaps(status))&&!placed.some(overlaps)&&
+          !bodies.some(({e,x,y})=>e!==speaker&&x>=l-bodyClearance&&x<=l+w+bodyClearance&&
+            y>=t-bodyClearance&&y<=t+h+bodyClearance);
+      });
+      label.style.visibility=position?'':'hidden';
+      if(!position)continue;
+      plate.placement=position;
+      const left=leftAt(position.column),top=topAt(position.row);
       placed.push({left,top,right:left+w,bottom:top+h});
       label.style.left=Math.round(left+w/2)+'px';
       label.style.top=Math.round(top+h)+'px';
     }
+  }
+
+  function drawTaskBearing(ctx, heading, scale, cameraX, cameraY) {
+    if (!heading) return;
+    const [sx,sy] = heading;
+    const [x,y] = tallyEffectPoint(P.fx,P.fy,12,cameraX,cameraY);
+    ctx.save();
+    ctx.translate(x*scale + sx*42*dpr, y*scale + sy*42*dpr);
+    ctx.rotate(Math.atan2(sy,sx));
+    ctx.beginPath();
+    ctx.moveTo(12*dpr,0);
+    ctx.lineTo(-8*dpr,-7*dpr);
+    ctx.lineTo(-4*dpr,0);
+    ctx.lineTo(-8*dpr,7*dpr);
+    ctx.closePath();
+    ctx.strokeStyle='rgba(20,12,4,.9)';
+    ctx.lineWidth=3*dpr;
+    ctx.stroke();
+    ctx.fillStyle='#f2c94c';
+    ctx.fill();
+    ctx.restore();
   }
 
   function interactionDistance(e) {
@@ -2976,6 +2996,8 @@
       return interactNear(body);
     }
     if(tapVenueStair(px,py))return;
+    if(tapFieldAnimal(px,py))return;
+    if(tapFieldPlot(wx,wy,body))return;
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
@@ -3829,6 +3851,7 @@
     if(tallyView)g.restore();
     const fishingTargets=localFishingTargets(now).filter(target=>!cast?.patch||String(cast.patch.cell)!==String(target.patchCell)), fishingFocused=fishingInput(fishingTargets);
     const rangeOrigin=map===world&&host.fishingEnabled?.()&&!GHOST&&sceneFishingOrigin();
+    drawFieldPlots(g);
     if(rangeOrigin){
       const distant=distantFishingTargets(now,[x0,y0,x1,y1],rangeOrigin);
       fishingRangeLayer(g,ox0,oy0);
@@ -4241,16 +4264,17 @@
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
     // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
-    { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
+    if (!locked && host.taskTarget) drawTaskBearing(o, taskHeading(host.taskTarget()), z, ox0, oy0);
+    else { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
       o.save(); if (inside) { o.translate(gx, gy); o.rotate(Math.PI / 2); } else { const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(gy - cy, gx - cx), k = Math.min((W2 / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H2 / 2 - m) / Math.abs(Math.sin(a) || 1e-6)); o.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); o.rotate(a); }
       const L = 22 * dpr; o.beginPath(); o.moveTo(L * .55, 0); o.lineTo(-L * .45, -L * .42); o.lineTo(-L * .2, 0); o.lineTo(-L * .45, L * .42); o.closePath(); o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(20,12,4,.9)'; o.stroke(); o.fillStyle = '#f2c94c'; o.fill(); o.restore(); } }
     if (!frame) cartographyDrawGuide(o,now);
-    floats = floats.filter(f => now - f.born < 1000);
+    floats = floats.filter(f => now - f.born < (f.duration || 1) * 1000);
     o.font = `700 ${17 * dpr}px 'Alegreya Sans', sans-serif`;
     for (const f of floats) {
-      const e = f.e === 'me' ? P : f.e, age = Math.max(f.t, (now - f.born) / 1000);
+      const e = f.e === 'me' ? P : f.e, age = Math.max(f.t, (now - f.born) / 1000) / (f.duration || 1);
       const lessonImpact = frame?.roles && frame.actors.includes(e);
-      const [x,y]=tallyEffectPoint(e.fx,e.fy,lessonImpact?10:26,ox0,oy0);
+      const [x,y]=tallyEffectPoint(e.fx,e.fy,f.xp ? 48 : lessonImpact ? 10 : 26,ox0,oy0);
       const sx=x*z+(lessonImpact?0:f.dx)*dpr,sy=y*z-age*(lessonImpact?15:34)*dpr;
       o.globalAlpha = Math.min(1, (1 - age) * 2.2); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
       o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
@@ -4310,8 +4334,8 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     const dungeonStatus=drawDungeonAreaStatus(o);
-    placeNpcLabels(drawnNpcs,visibleActors,ox0,oy0,dungeonStatus);
     renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus);
+    placeNpcLabels(drawnNpcs,visibleActors,ox0,oy0,dungeonStatus);
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;
@@ -4897,9 +4921,16 @@
       }
       placeAtPointer(e);
     });
-    el.addEventListener('pointermove', e=>{if(e.pointerId===placementPointer&&GHOST)placeAtPointer(e);});
+    el.addEventListener('pointermove', e=>{
+      if(e.pointerId===placementPointer&&GHOST){placeAtPointer(e);return;}
+      if(e.pointerType==='touch'||(e.target!==ov&&e.target!==cv)){fieldPlotHover=null;return;}
+      const rect=wrap.getBoundingClientRect();
+      fieldPlotHover=[e.clientX-rect.left,e.clientY-rect.top];
+    });
+    el.addEventListener('pointerleave',()=>{fieldPlotHover=null;});
     for(const event of ['pointerup','pointercancel','lostpointercapture'])
       el.addEventListener(event,e=>{
+        if(event==='pointercancel')fieldPlotHover=null;
         if(worldPress?.id===e.pointerId){
           const press=worldPress;worldPress=null;
           if(event==='pointerup' && !GHOST?.kind && shortPress(press,e) && (e.target===ov||e.target===cv))placeAtPointer(e);
@@ -5424,7 +5455,7 @@
     emit('spellHit',style);
   }
   function advanceEffects(dt) {
-    for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < 1);
+    for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < (f.duration || 1));
     for (const s of slashes) s.t += dt; slashes = slashes.filter(s => s.t < (s.d || .2));
     for (const s of shots) s.t += dt;
     shots = shots.filter(s => {
@@ -5454,6 +5485,15 @@
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
   }
   const FX = {
+    killXP(amount) {
+      if (!P || !Number.isSafeInteger(amount) || amount <= 0) return;
+      const now = performance.now();
+      const visible = floats.find(f => f.xp && now - f.born < f.duration * 1000);
+      const award = visible || {e:'me',xp:0,duration:2,dx:0,col:'#ffe9a0'};
+      award.xp += amount;
+      Object.assign(award,{txt:'+'+award.xp+' XP',born:now,t:0});
+      if (!visible) floats.push(award);
+    },
     fall() {
       if(!P || P.falling)return;
       const sprites=heroArt();
@@ -5556,7 +5596,7 @@
     piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
-    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, taskDestination,
+    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, taskDestination, taskHeading, validateFieldClaim,
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
     fishingStill, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,

@@ -528,7 +528,8 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
 
   const hud=page.locator('#tracked-task');
   async function track(id, action){
-    await hud.click();
+    await page.getByRole('button',{name:'Journal',exact:true}).click();
+    await page.getByRole('button',{name:'View tasks',exact:true}).click();
     const choice=page.locator('#view [data-a=tracktask][data-id="'+id+'"]');
     const group=choice.locator('xpath=ancestor::details');
     if(await group.getAttribute('open')===null)await group.locator('summary').click();
@@ -536,8 +537,8 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     await expect(hud).toHaveAttribute('aria-label',action);
     expect(await page.evaluate(()=>__bw.S.trackedTask)).toBe(id);
   }
-  const gullsAction='Open tasks. Defeat three Harbor Gulls · 0/3';
-  const oatsAction='Open tasks. Forage for wild oats';
+  const gullsAction='Current task. Defeat three Harbor Gulls · 0/3';
+  const oatsAction='Current task. Forage for wild oats';
   const oatsReply='#say [data-a=reidlesson][data-id=oats]';
   const close=page.getByRole('button',{name:'Close conversation'});
   stats.onConversation=async()=>{

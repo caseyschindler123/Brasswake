@@ -15,6 +15,94 @@
   function estatePlotOrigin(home) {
     return home.blueprint?[home.x,home.y]:[home.x+home.w+2,home.y+home.h+2];
   }
+  function fieldPlotMode() {
+    if (map!==world || !P || P.venueFloor || P.venueSteps || P.boatId || GHOST ||
+        !interactionAvailable() || !host.farmTool?.('hoe')) return null;
+    return host.fieldPlotMode?.() || null;
+  }
+  function fieldPlotTarget(x,y,mode=fieldPlotMode(),existing=null) {
+    if (!mode || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return null;
+    const cell = existing || {kind:'farmplot',x,y,fx:x,fy:y};
+    if (!Number.isFinite(interactionDistance(cell))) return null;
+    if (existing) {
+      const intent=host.fieldPlotIntent?.(existing);
+      return intent==='till' || intent==='plant' ? {x,y,entity:existing,intent} : null;
+    }
+    const home=mode.home && world.blds.find(building=>building.home?.id===mode.home.id)?.home;
+    if (!home) return null;
+    const quote=estateFits({kind:'plot',home,x,y});
+    if (quote.why || !Number.isSafeInteger(mode.gold) || mode.gold<quote.price) return null;
+    const [ox,oy]=estatePlotOrigin(home);
+    return {x,y,hid:home.id,cell:Estates.cell(x-ox,y-oy),intent:'claim',price:quote.price};
+  }
+  function fieldPlotTargets(mode) {
+    if (!mode) return [];
+    const {reach}=InteractionRules;
+    const existing=new Map();
+    for(const e of world.ents){
+      if(e.kind==='farmplot'&&Math.abs(e.x-P.fx)<=reach&&Math.abs(e.y-P.fy)<=reach)
+        existing.set(Estates.cell(e.x,e.y),e);
+    }
+    const targets=[];
+    for(let y=Math.ceil(P.fy-reach);y<=P.fy+reach;y++){
+      for(let x=Math.ceil(P.fx-reach);x<=P.fx+reach;x++){
+        const target=fieldPlotTarget(x,y,mode,existing.get(Estates.cell(x,y)));
+        if (target) targets.push(target);
+      }
+    }
+    return targets;
+  }
+  let fieldPlotHover=null;
+  function drawFieldPlots(g) {
+    const targets=fieldPlotTargets(fieldPlotMode());
+    if(!targets.length)return;
+    const hover=fieldPlotHover && tallyGroundTap(...fieldPlotHover).map(Math.floor);
+    const elevated=(x,y)=>sceneGroundPoint(x,y,tallyView?regionalElevation(map,x-.5,y-.5):0);
+    g.save();
+    g.lineWidth=Math.max(.8,1.2/zoom);
+    for(const {x,y} of targets){
+      const active=hover?.[0]===x&&hover[1]===y;
+      g.beginPath();
+      const corners=[[x+.09,y+.09],[x+.91,y+.09],[x+.91,y+.91],[x+.09,y+.91]];
+      g.moveTo(...elevated(...corners[0]));
+      for(const corner of corners.slice(1))g.lineTo(...elevated(...corner));
+      g.closePath();
+      g.fillStyle=active?'#ecc88f80':'#6da25d33';
+      g.strokeStyle=active?'#ffe7ad':'#b0db8e';
+      g.fill();g.stroke();
+    }
+    g.restore();
+  }
+  function tapFieldPlot(wx,wy,body) {
+    const mode=fieldPlotMode();
+    if (!mode || body) return false;
+    const x=Math.floor(wx),y=Math.floor(wy);
+    const tile=world.ents.find(e=>e.kind==='farmplot'&&e.x===x&&e.y===y);
+    const target=fieldPlotTarget(x,y,mode,tile);
+    if(target?.entity){interactNear(target.entity);return true;}
+    if(target){clearSceneControls();P.dg=null;host.workFieldPlot?.(target);return true;}
+    // A failed tap on bare ground while placing a plot must not fall
+    // through to a nearby actor through the ordinary contact-radius search.
+    return !!mode.home && !tile;
+  }
+  function validateFieldClaim(x,y) {
+    const target=fieldPlotTarget(x,y);
+    return target?.intent==='claim' ? target : null;
+  }
+  function tapFieldAnimal(px,py) {
+    if(!host.farmTool?.('crook'))return false;
+    const x=cam.x+px/zoom,y=cam.y+py/zoom;
+    let target=null, front=-Infinity;
+    for(const e of sceneEntities()){
+      if((e.kind!=='farmwild'&&!combatEntity(e))||!visibleTarget(e)||!e.rendered)continue;
+      const r=e.rendered, left=r.leftX??r.left, right=r.rightX??r.right, bottom=r.bottomY??r.bottom;
+      if(![left,right,r.topY,bottom].every(Number.isFinite)||bottom<front||x<left||x>right||y<r.topY||y>bottom)continue;
+      target=e;front=bottom;
+    }
+    if(target?.kind!=='farmwild'||!Number.isFinite(interactionDistance(target)))return false;
+    interactNear(target);
+    return true;
+  }
   function estateFits(g,restoring=false) {
     if(!world||map!==world&&!restoring)return {why:'inside'};
     const m=world,{kind,x,y,home,blueprint}=g;

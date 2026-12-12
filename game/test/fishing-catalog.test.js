@@ -366,13 +366,10 @@ test('losing one equipped lure is durable; never re-equips a spare premium lure 
   assert.ok(Records.buy(loaded,0,'float-standard',1));
   assert.ok(Records.buy(loaded,0,'float-standard',1));
   assert.ok(!Records.buy(loaded,0,'float-standard',4));
-  assert.ok(Records.setLayer(loaded,0,'deep'));
-  assert.equal(Records.layer(reload(loaded),0),'deep');
   assert.ok(Records.equip(loaded,0,'float-standard'));
   assert.equal(Records.layer(reload(loaded),0),'auto');
   assert.equal(Records.setLayer(loaded,0,'deep'),false);
-  assert.ok(Records.setLayer(loaded,0,'surface'));
-  assert.equal(Records.layer(reload(loaded),0),'surface');
+  assert.equal(Records.setLayer(loaded,0,'surface'),false);
   assert.ok(Records.lose(loaded,0,'float-standard'));
   assert.equal(Records.rigCount(loaded,0,'float-standard'),1);
   assert.equal(Records.equipped(loaded,0),null);
@@ -381,6 +378,25 @@ test('losing one equipped lure is durable; never re-equips a spare premium lure 
   assert.ok(!Records.loan(loaded,0,'heavy-basic'));
   assert.ok(Records.claimRig(loaded,0,'island-jig','island-wreck'));
   assert.ok(!Records.claimRig(reload(loaded),0,'island-jig','island-wreck'));
+});
+
+test('legacy depth preferences clear across owned worlds while catch records, gear and deep habitats survive',()=>{
+  const actor=fresh('c-layer',500);
+  assert.ok(addFish(actor,'sand-goby'));
+  assert.ok(addFish(actor,'grayling',[.6,.3,.9],{world:1}));
+  assert.ok(Records.buy(actor,0,'strip-standard',1));
+  assert.ok(Records.equip(actor,0,'strip-standard'));
+  actor.fishingRecords.worlds['0'].layer='surface';
+  actor.fishingRecords.worlds['1'].layer='deep';
+  const restored=reload(actor), before0=Records.report(restored,0,'caught'), before1=Records.report(restored,1,'caught');
+  assert.equal(Records.layer(restored,0),'auto');
+  assert.ok(Records.migrateLayers(restored));
+  assert.equal(Records.migrateLayers(restored),false);
+  assert.deepEqual(Records.report(restored,0,'caught'),before0);
+  assert.deepEqual(Records.report(restored,1,'caught'),before1);
+  assert.equal(Records.equipped(restored,0),'strip-standard');
+  assert.ok(Catalog.eligible(context('canyon',{skill:100,tackle:'strip-standard',time:.75,
+    layer:Records.layer(restored,0)})).some(row=>row.id===id('north-atlantic-swordfish')));
 });
 
 test('regional Collector tickets stamp one quote per day at the site of landing', () => {

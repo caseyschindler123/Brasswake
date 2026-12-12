@@ -177,7 +177,15 @@ const Cartography = ((geography) => {
     });
   }
 
+  function projection([x,y,x1,y1],[a,b,c,d]) {
+    const w=x1-x, h=y1-y;
+    const left=Math.min(0,a*w)+Math.min(0,c*h), top=Math.min(0,b*w)+Math.min(0,d*h);
+    const width=Math.abs(a)*w+Math.abs(c)*h, height=Math.abs(b)*w+Math.abs(d)*h;
+    const point=(px,py)=>[a*(px-x)+c*(py-y)-left,b*(px-x)+d*(py-y)-top];
+    return {w,h,left,top,width,height,point};
+  }
+
   return { VERSION, width, height, cellSize, radius, create, createMask, decode, encode, reveal, exploredAt,
-    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel, directoryRows };
+    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel, directoryRows, projection };
 })(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined') module.exports = Cartography;

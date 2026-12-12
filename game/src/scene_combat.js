@@ -24,30 +24,27 @@
         }
       }
     }
-    const overlaps=(x,y,w,h,left,top,right,bottom)=>x+w/2>left-3&&x-w/2<right+3&&y+h/2>top-3&&y-h/2<bottom+3;
-    plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.d-b.d);
+    const overlaps=(x,y,w,h,left,top,right,bottom,gap)=>x+w/2>left-gap&&x-w/2<right+gap&&y+h/2>top-gap&&y-h/2<bottom+gap;
+    plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(!!b.e.engaged)-Number(!!a.e.engaged)||a.d-b.d);
     for(const plate of plates){
-      // The target panel and nearby actors can occupy the entire column over a creature.
-      // Try a nearby column before dropping an otherwise selectable name.
-      let position, fallback;
-      for(const shift of [0,-.55,.55,-1,1]){
-        const x=clamp(plate.x+shift*plate.width,8+plate.width/2,width-8-plate.width/2);
-        for(const offset of [0,-30,30,-60,60,-90,90]){
-          const y=plate.y+offset;
-          if(y<16||y>height-16||
-              chrome.some(r=>overlaps(x+stage.left,y+stage.top,plate.width,26,r.left,r.top,r.right,r.bottom))||
-              reserved.some(rect=>overlaps(x,y,plate.width,26,...rect))||
-              placed.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13)))continue;
-          fallback??={x,y};
-          if(!adventurers.some(rect=>overlaps(x,y,plate.width,26,...rect))){position={x,y};break;}
-        }
-        if(position)break;
-      }
-      position??=fallback;
-      if(!position)continue;
-      const {x,y}=position;
       const {e}=plate;
       let button=combatPlates.get(e);
+      const columns=[0,-.55,.55,-1,1], rows=[0,-30,30,-60,60,-90,90];
+      const left=8+plate.width/2, right=width-8-plate.width/2;
+      const fit=(row,column,gap,bodies)=>{
+        const x=clamp(plate.x+column*plate.width,left,right), y=plate.y+row;
+        const blocked=(...rect)=>overlaps(x,y,plate.width,26,...rect,gap);
+        return y>=16&&y<=height-16&&
+          !chrome.some(r=>blocked(r.left-stage.left,r.top-stage.top,r.right-stage.left,r.bottom-stage.top))&&
+          !reserved.some(rect=>blocked(...rect))&&!bodies.some(rect=>blocked(...rect))&&
+          !placed.some(p=>blocked(p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13));
+      };
+      const position=Effects.labelSlot(rows,columns,button?.placement,
+        (row,column,gap)=>fit(row,column,gap,adventurers)) ||
+        ((plate.selected || e.engaged) && Effects.labelSlot(rows,columns,button?.placement,
+          (row,column,gap)=>fit(row,column,gap,[])));
+      if (!position) continue;
+      const x=clamp(plate.x+position.column*plate.width,left,right), y=plate.y+position.row;
       if(!button){
         button=document.createElement('button');button.type='button';button.className='creature-plate';
         const badge=document.createElement('span');badge.className='creature-circle';
@@ -60,6 +57,7 @@
         });
         combatPlateLayer.append(button);combatPlates.set(e,button);
       }
+      button.placement=position;
       const [badge,name]=button.children;
       if(name.textContent!==plate.text)name.textContent=plate.text;
       const numeral=plate.number||'';

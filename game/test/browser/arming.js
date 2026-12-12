@@ -78,7 +78,12 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
         try{options.afterPrimary(g);}finally{fingerRect=null;}
       }});
     };
-    let cradled=false, authoredFingers=false, beforeFingers;
+    let cradled=false, authoredFingers=false, beforeFingers, plateOrb=false;
+    const carry=CharacterPoses.drawCarry;
+    CharacterPoses.drawCarry=(ctx,pose,frame)=>{
+      plateOrb=pose.platePaper&&ctx===g;
+      try{return carry(ctx,pose,frame);}finally{plateOrb=false;}
+    };
     const draw = g.drawImage.bind(g);
     // Replay just the weapon draw on a larger canvas. Its real opaque pixels
     // expose clipping and show which original fingers cover the grip.
@@ -90,14 +95,17 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
         fingerImage.drawImage(im,...rect);
         fingerImage.resetTransform();
       }
-      if(im.src?.endsWith('/character-poses/carry-paper.webp')){
+      if(plateOrb||im.src?.endsWith('/character-poses/carry-paper.webp')){
         cradled=true;
         // Replay the orb and its painted support fingers at the real shoulder transform.
         // Exclude the source painting's torso, head and other arm.
         const tr=g.getTransform();
         q.save();
         q.setTransform(tr.a,tr.b,tr.c,tr.d,tr.e+32,tr.f+32);
-        q.beginPath();q.rect(.66,.30,.28,.13);q.clip();
+        q.beginPath();
+        if(plateOrb) q.rect(...(rect[2]===94?[57,59,34,33]:[47,64,31,29]));
+        else q.rect(.66,.30,.28,.13);
+        q.clip();
         q.drawImage(im,...rect);
         q.restore();
       }
@@ -200,6 +208,7 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
       }
     }
     PaintedGear.drawPaper=paintGear;
+    CharacterPoses.drawCarry=carry;
     bare.remove();
     return { failures, sheets: plates.map(plate => plate.toDataURL()) };
   }, { weapons, makeSheets: info.project.name === 'phone-chromium', styleIndex });

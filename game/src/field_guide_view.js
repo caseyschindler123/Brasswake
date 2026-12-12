@@ -1,8 +1,10 @@
 const FieldGuideView = (() => {
   function status(page) {
-    const label=page.status==='confirmed'?'Personally confirmed · '+page.total:
+    return '<p class="field-status">'+statusLabel(page)+'</p>';
+  }
+  function statusLabel(page) {
+    return page.status==='confirmed'?'Personally confirmed · '+page.total:
       page.status==='reported'?'Reported · awaiting your confirmation':'No personal record';
-    return '<p class="field-status">'+label+'</p>';
   }
   function plate(id,entry,image,esc,thumbnail=false) {
     if(!image)return '';
@@ -27,6 +29,31 @@ const FieldGuideView = (() => {
       '<p class="cap2">Known range · '+regions.map(r=>esc(region(r))).join(', ')+'</p>'+legend+
       (page.historical?'<p class="cap2">'+page.historical+' earlier catches with unknown locations</p>':'')+earlier+areas+'</div>';
   }
-  return {status,plate,history};
+  const activity = { plants:'Plant sightings', creatures:'Creature sightings', fishing:'Fish landed' };
+  function progress(book, page) {
+    if (!Object.hasOwn(activity,book) || !Number.isSafeInteger(page?.total) || page.total<0) return '';
+    const report=page.status==='reported'?' · Reported locally':'';
+    return '<span class="field-progress">'+activity[book]+' · '+page.total+report+'</span>';
+  }
+  function detail({book,page,portrait,facts,actions='',host,regions}) {
+    const entries=[...facts];
+    if(page.status==='confirmed'||page.status==='reported'){
+      entries.push(['Record',statusLabel(page),'field-status']);
+    }
+    if(Object.hasOwn(activity,book)&&Number.isSafeInteger(page.total)&&page.total>=0){
+      entries.push([activity[book],page.total]);
+    }
+    const rows=entries.filter(([,value])=>value!==undefined&&value!==null&&value!=='').map(([label,value,className])=>
+      '<div><dt>'+host.esc(label)+'</dt><dd'+(className?' class="'+className+'"':'')+'>'+host.esc(String(value))+'</dd></div>').join('');
+    return '<div class="field-plate-section">'+portrait+
+      '<div class="field-plate-facts"><dl class="field-fact-list">'+rows+'</dl>'+actions+'</div></div>'+
+      history(page,host,regions);
+  }
+  function row({name,portrait,book,page,skill,location,bestWeight,esc}) {
+    const facts=[skill,location,bestWeight===undefined?'':bestWeight].filter(Boolean).map(esc);
+    return portrait+'<span><span class="creature-book-id"><strong>'+esc(name)+'</strong></span>'+
+      '<small>'+facts.join(' · ')+'</small>'+progress(book,page)+'</span>';
+  }
+  return {status,plate,history,progress,detail,row};
 })();
 if(typeof module!=='undefined')module.exports=FieldGuideView;

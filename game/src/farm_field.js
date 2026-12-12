@@ -6,6 +6,12 @@ const FarmField = (() => {
   const {crops,animals}=Farm;
   const ecology=typeof OutdoorEcology==='undefined'?require('./outdoor_ecology'):OutdoorEcology;
   const visibleLimit=3;
+  const tools=Object.freeze({
+    hoe:Object.freeze({id:'farm-hoe',name:'Hoe',slot:'weapon',rarity:'common',fieldTool:'hoe',stats:Object.freeze({})}),
+    crook:Object.freeze({id:'taming-crook',name:'Shepherd’s crook',slot:'weapon',rarity:'common',fieldTool:'crook',stats:Object.freeze({})}),
+  });
+  const hasTool=(actor,id)=>Object.hasOwn(tools,id) && actor?.eq?.weapon===tools[id].id &&
+    !!actor.inv?.some(item=>item.id===tools[id].id && item.fieldTool===id);
   const gradeTuning=[
     {full:34,usable:18,miss:16},
     {full:30,usable:15,miss:20},
@@ -145,7 +151,7 @@ const FarmField = (() => {
     if((s.sk.taming||0)<a.gate)return 'Animal Taming '+a.gate+' is required.';
     if(key!==food)return 'This creature only accepts '+Farm.foodInfo(food).name.toLowerCase()+'.';
     if(!attempt&&!Farm.stallFree(f))return 'Add or free a stall before offering food.';
-    if(!attempt&&!Farm.foodCount(s,food))return 'Bring the required food first.';
+    if(!attempt&&!Farm.foodCount(s,food))return 'Bring '+Farm.foodInfo(food).name.toLowerCase()+'.';
     const step=attempt?.step||0, epoch=sight.epoch||0;
     return {op:'offer',page,key,life:sight.life,epoch,step,rev:attempt?.rev||0,circle:a.circle,
       variant:sight.life+epoch+step,label:'Tame '+a.name,plate};
@@ -194,6 +200,56 @@ const FarmField = (() => {
         label:unpaid?'Unpaid teaching bed practice':'Profession practice'};
     }
     return null;
+  }
+  function harvestBatch(f,s,page) {
+    const groups=new Map();
+    let excluded=0;
+    const tiles=f.parcels[page.entity.hid]?.tiles || {};
+    for(const [key,tile] of Object.entries(tiles)){
+      if(!tile.crop||!Farm.ripe(tile.crop))continue;
+      const req=taskRequest(f,s,'harvest',{...page,view:'plot',key});
+      if(!req||typeof req==='string'){excluded++;continue;}
+      if(!groups.has(req.circle))groups.set(req.circle,{page,op:'harvestBatch',circle:req.circle,variant:req.variant,
+        risk:'This answer applies to each plot in the group. Failed attempts lose the crop and may cause poison damage.',plots:[],
+        label:'Harvest ready crops'});
+      groups.get(req.circle).plots.push({key,life:req.life});
+    }
+    return {groups:[...groups.values()].sort((a,b)=>a.circle-b.circle),excluded};
+  }
+
+  // Called inside the same farm transaction as the shared SQL grade, XP
+  // attribution and save. Each plot keeps its own receipt and reward draw.
+  function resolveBatch(f,s,group,quality,rollFor,gain) {
+    const results=[], seen=new Set();
+    let skipped=0;
+    for(const {key,life} of group.plots){
+      if(seen.has(key)){skipped++;continue;}
+      seen.add(key);
+      const page={...group.page,key,view:'plot'};
+      const req=taskRequest(f,s,'harvest',page);
+      if(!req||typeof req==='string'||req.circle!==group.circle||req.life!==life){skipped++;continue;}
+      const roll=rollFor(req);
+      const result=resolve(f,s,req,quality,roll,gain);
+      if(result)results.push({req,result});
+      else skipped++;
+    }
+    return {results,skipped};
+  }
+
+  function workPlot(f,s,home,cell,sowing,skill) {
+    const tile=f.parcels[home]?.tiles[cell];
+    if(!hasTool(s,'hoe')||!tile||tile.crop)return false;
+    if(sowing)return Farm.sow(f,tile,s.farmGoods||{},sowing,skill);
+    if(tile.soil!=='rough'&&tile.soil!=='clear')return false;
+    tile.soil='tilled';
+    return true;
+  }
+  function claimPlot(f,s,target) {
+    if(!hasTool(s,'hoe')||target?.intent!=='claim'||target.price!==Farm.tillPrice||
+        typeof target.hid!=='string'||!target.hid||Object.hasOwn(Object.prototype,target.hid)||
+        typeof target.cell!=='string'||!/^-?\d+,-?\d+$/.test(target.cell)||
+        !target.cell.split(',').map(Number).every(Number.isSafeInteger)||!Number.isSafeInteger(f?.gold))return false;
+    return Farm.claimTile(f,target.hid,target.cell);
   }
   function resolve(f,s,req,quality,roll,gain) {
     const live=taskRequest(f,s,req.op,req.page,req.key);
@@ -266,6 +322,7 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
+  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit,
+    tools,hasTool,harvestBatch,resolveBatch,workPlot,claimPlot};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

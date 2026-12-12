@@ -3,6 +3,12 @@ const FarmScreen = (() => {
   const {crops,animals,seed,sample}=Farm;
   const {books,price:bookPrice,dockCat}=FieldJournal;
   const skills={farming:'Farming',harvesting:'Foraging',taming:'Animal Taming'};
+  const numerals=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  const circle=c=>numerals[c]||c;
+  const cropUses={oats:'Food, baker orders, market, pony feed',clover:'Marsh hart offering',
+    carrot:'Food and hill ram offering',pear:'Cinder courser offering',barley:'Food and snow elk offering',
+    silverthorn:'Protect a piece of equipment',duskflower:'Dye a garment violet',
+    glassbell:'Reveal nearby tracks or feed a glasshorn'};
   const name=key=>OutdoorEcology.item(key)?.name||(key.startsWith('seed:')?crops[key.slice(5)].name+' seed':crops[key.slice(5)].sample);
   const bagName=key=>key==='seed:oats'?'Oat Seeds':key.startsWith('seed:')?name(key)+'s':name(key);
   function bagIcon(key) {
@@ -10,10 +16,11 @@ const FarmScreen = (() => {
     return OutdoorEcology.item(key)?.category==='fish'?'fish':'herbbundle';
   }
   function create(host) {
-    let page, serial=0, guidePage=0, listScroll=0, creatureScroll=0, parentCreature=null, lastCreature=null;
+    let page, serial=0, guidePage=0, listScroll=0, creatureScroll=0, parentCreature=null, lastCreature=null, planting=null;
     const {esc,sheet,toast,weightMeta}=host;
     const f=host.farm, s=host.character;
     const button=(label,op,key='',off=false)=>`<button class="btn sm" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}>${esc(label)}</button>`;
+    const guideBack=()=>MenuFrame.back('Back',`data-a="farmcmd" data-token="${serial}" data-op="return"`);
     const list=rows=>rows.length?`<ul class="goods farm-goods">${rows.map(row=>`<li>${row}</li>`).join('')}</ul>`:'<p>Nothing here yet.</p>';
     const count=key=>s().farmGoods?.[key]||0;
     const quantity=()=>Number(document.querySelector('#farm-quantity')?.value);
@@ -24,8 +31,8 @@ const FarmScreen = (() => {
       const guide=['books','fieldreports','creatures','creature','plants','plant','fishing','fishpage'].includes(view);
       const creatureBook=view==='creatures'||view==='creature'||parentCreature&&view==='plant';
       const household=view==='books'||(!guide&&view!=='bag');
-      const controls=`<div class="row end menu-actions">${back}${button('Done','close')}</div>`;
-      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}"><header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>${guide?controls:''}${body}${guide?'':controls}</section>`);
+      const frame=guide&&view!=='books'?{layout:'field-guide',title,back}:undefined;
+      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body}</section>`,frame);
     }
     const wallet=()=>`<details><summary>Household funds</summary><p>Carried ${s().gold} · Personal bank ${s().bank.gold}</p>${input('gold','Gold')}<div class="row">${button('Deposit cash','cashin')}${button('Deposit from bank','bankin')}${button('Withdraw to bag','cashout')}${button('Withdraw to bank','bankout')}</div></details>`;
     function open(view,entity,key) {
@@ -61,6 +68,23 @@ const FarmScreen = (() => {
       return heading(bagName(key),`<p>${total} in bag · ${weightMeta({store:'farmGoods',key},total)}</p>${actions}`);
     }
     const offerings=(actor,food)=>[food,...Object.keys(actor.farmGoods||{}).filter(key=>key.startsWith('crop:')&&key!==food)];
+    function plotWork(entity, actor=s(), world=host.world()) {
+      if(entity?.kind!=='farmplot'||!FarmField.hasTool(actor,'hoe')||!host.reach(entity))return null;
+      const hid=entity.homeId||entity.hid, cell=entity.cell;
+      if(!hid||host.estate?.(entity)?.id!==hid)return null;
+      const farm=f(), tile=farm.parcels[hid]?.tiles[cell];
+      if(!tile||tile.id!==entity.tileId||tile.crop)return null;
+      // Rough and clear entries already belong to a paid parcel. New claims
+      // receive their separate terrain quote in the scene before settlement.
+      if(tile.soil==='rough'||tile.soil==='clear')return {intent:'till',hid,cell};
+      if(tile.soil!=='tilled'||planting?.owner!==actor||planting.world!==world)return null;
+      const id=planting.id, stock=actor.farmGoods?.[seed(id)], crop=crops[id];
+      if(!crop||!Number.isSafeInteger(stock)||stock<1||!(host.skill('farming')>=crop.gate)||
+        !Number.isSafeInteger(farm.gold)||farm.gold<1)return null;
+      return {intent:'plant',hid,cell,seed:id};
+    }
+    const plotIntent=entity=>plotWork(entity)?.intent||null;
+
     function contact(view,entity,key) {
       if(!host.reach(entity))return;
       if(entity.homeId)entity.hid=entity.homeId;
@@ -69,10 +93,25 @@ const FarmScreen = (() => {
       if(view==='plot'){
         const crop=farm.parcels[entity.hid]?.tiles[key]?.crop;
         if(crop&&Farm.ripe(crop))return host.query('harvest',target);
+        const work=key===entity.cell&&plotWork(entity,actor,target.world);
+        if(work){
+          const worked=host.commit(()=>{
+            if(s()!==actor||host.world()!==target.world)return 'The active farm has changed.';
+            const live=plotWork(entity,actor,target.world);
+            return live?.intent===work.intent&&live.hid===work.hid&&live.cell===work.cell&&live.seed===work.seed&&
+              FarmField.workPlot(f(),actor,live.hid,live.cell,live.seed,host.skill('farming'))||
+              'Check the plot, seed and farm wallet.';
+          });
+          return worked===true?host.refreshField?.():toast(worked);
+        }
       }
       if(view==='tame' && host.closeEnough(entity)){
         const state=FarmField.tameState(farm,actor,target);
-        if(state&&!state.attempt){
+        if(state&&FarmField.hasTool(actor,'crook')){
+          const request=FarmField.taskRequest(farm,actor,'offer',target,state.food);
+          if(typeof request==='string')return toast(request);
+          if(request)return host.query('offer',target,state.food);
+        } else if(state&&!state.attempt){
           const available=offerings(actor,state.food).filter(food=>Farm.foodCount(actor,food)>0);
           const request=available.length===1&&available[0]===state.food&&FarmField.taskRequest(farm,actor,'offer',target,state.food);
           if(request&&typeof request!=='string')return host.query('offer',target,state.food);
@@ -88,8 +127,7 @@ const FarmScreen = (() => {
     }
     function guideList() {
       const {entries,current,pages}=TamingCatalog.index(animals,guidePage);
-      const rows=entries.map(([id,a])=>`<button type="button" class="creature-book-row" aria-label="${esc(a.name)}" aria-describedby="creature-entry-${id}"${lastCreature===id?' aria-current="true"':''} data-a="farmcmd" data-token="${serial}" data-op="entry" data-key="${id}">${portrait(a)}
-        <span><span class="creature-book-id"><strong>${esc(a.name)}</strong><b>Taming ${a.gate}</b></span><small id="creature-entry-${id}">${TamingView.rarity(a)}<span class="vh"> · Taming ${a.gate}</span></small></span></button>`).join('');
+      const rows=entries.map(([id,a])=>`<button type="button" class="creature-book-row" aria-label="${esc(a.name)}"${lastCreature===id?' aria-current="true"':''} data-a="farmcmd" data-token="${serial}" data-op="entry" data-key="${id}">${guideRow('creatures',id,a,portrait(a),TamingView.rarity(a))}</button>`).join('');
       const arrow=(label,glyph,target)=>`<button type="button" class="btn sm" aria-label="${label}" data-a="farmcmd" data-op="guidepage" data-token="${serial}" data-key="${target}"${target<0||target>=pages?' disabled':''}>${glyph}</button>`;
       const navigation=pages===1?'':`<nav class="creature-book-pages" aria-label="Creature guide pages">${arrow('Previous page','‹',current-1)}<span>Page ${current+1} of ${pages}</span>${arrow('Next page','›',current+1)}</nav>`;
       heading('Field Guide to Creatures',`<div class="creature-book-index">${rows}</div>`+navigation);
@@ -100,7 +138,13 @@ const FarmScreen = (() => {
       if(view==='home'){
         const parcel=farm.parcels[entity.hid],h=host.estate?.(entity);
         const land=h?`<div class="row"><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground · ${Farm.tillPrice} gold</button></div>`:'';
-        heading('Household farm',wallet()+land+
+        const harvest=host.harvestBatch&&FarmField.harvestBatch(farm,s(),page);
+        const batches=harvest?.groups.map(group=>{
+          const label=harvest.groups.length>1?'Harvest Circle '+group.circle+' crops':'Harvest ready crops';
+          return button(label+' · '+group.plots.length,'harvestBatch',String(group.circle));
+        }).join('')||'';
+        const blocked=harvest?.excluded?'<p>'+harvest.excluded+' ready plots need more Foraging skill or bag room.</p>':'';
+        heading('Household farm',wallet()+land+batches+blocked+
           `<div class="farm-plot-grid">${Object.entries(parcel?.tiles||{}).map(([cell,t])=>button(`Plot ${cell} · ${cropStatus(t)}`,'plot',cell)).join('')}</div>`+
           `<div class="row">${button('Farm chest','chest')}${button('Farmhands','workers')}${button('Farm stable','stable')}</div>`);
       } else if(view==='plot'){
@@ -108,17 +152,35 @@ const FarmScreen = (() => {
         let actions=p?(Farm.ripe(p)?risk(c)+button('Harvest','harvest','',host.skill('harvesting')<c.gate)
           : due&&p.elapsed>=due.at?button(due.kind,'tend')+(host.skill('farming')>=30?button('Tend adjoining plots','row'):''):'')
           : t.soil==='rough'?button('Clear plot','clear'):t.soil==='clear'?button('Till','till'):
-          Object.entries(crops).filter(([id])=>count(seed(id))).map(([id,c])=>button('Sow '+c.name+' · 1 gold','sow',id,host.skill('farming')<c.gate)).join('')||'<p>Buy seed at the town market or gather it in the wild.</p>';
+          Object.entries(crops).filter(([id])=>count(seed(id))).map(([id,c])=>FarmField.hasTool(s(),'hoe')
+            ? button('Select '+c.name+' seed · 1 gold per plot','chooseSeed',id,host.skill('farming')<c.gate)
+            : button('Sow '+c.name+' · 1 gold','sow',id,host.skill('farming')<c.gate)).join('')||'<p>Buy seed at the town market or gather it in the wild.</p>';
         const parcel=farm.parcels[entity.hid];
         const neighbors=Object.keys(parcel.tiles).filter(cell=>cell!==key&&distance(cell,key)===1);
         if(host.skill('farming')>=60)actions+=neighbors.map(cell=>button('Irrigate with '+cell+' · 40 gold','furrow',cell)).join('');
-        heading('Plot '+key,`${p?cropPortrait(p):''}<p>${esc(cropStatus(t))}</p>${c?`<p>Foraging ${c.gate} · SQL Circle ${c.circle}</p>`:''}<div class="row">${actions}</div>${button('Farm','home')}`);
+        heading('Plot '+key,`${p?cropPortrait(p):''}<p>${esc(cropStatus(t))}</p>${c?`<p>Foraging ${c.gate} · SQL Circle ${c.circle}</p>`:''}<div class="row">${actions}</div>${button('Back to farm','home')}`);
       } else if(view==='chest'){
-        const chest=farm.chests[entity.hid]||{};
-        heading('Farm chest',input('quantity','Units')+list(holderKeys(s().farmGoods,chest).map(k=>`${esc(name(k))} · bag ${count(k)} · chest ${chest[k]||0} ${button('Store','store',k,!count(k))}${button('Take','take',k,!chest[k])}`))+button('Farm','home'));
+        const chest=farm.chests[entity.hid]||{}, fromBag=page.chestSource==='bag';
+        const source=fromBag?s().farmGoods:chest, action=fromBag?'Store':'Take', command=fromBag?'store':'take';
+        const row=k=>({name:bagName(k),quantity:source[k],
+          iconHTML:host.fieldIcon?.(bagIcon(k))||'',detailsHTML:weightMeta({store:'farmGoods',key:k},source[k]),
+          actionLabel:action,command:{action:'farmcmd',data:{token:serial,key:k,
+            op:source[k]===1?command:'chestpick',units:source[k]===1?'one':undefined}}});
+        const selectors=['chest','bag'].map(id=>`<button data-a="farmcmd" data-token="${serial}" data-op="chestsource"
+          data-key="${id}" aria-pressed="${fromBag===(id==='bag')}">${id==='bag'?'Bag':'Chest'}</button>`).join('');
+        const eligible=holderKeys(source).filter(k=>Farm.good(k)&&source[k]>0);
+        if(eligible.includes(key)){
+          const choice=InventoryPresentation.quantityChooser({id:'farm-quantity',max:source[key],
+            actionLabel:action,command:{action:'farmcmd',data:{token:serial,op:command,key}}});
+          sheet(`${weightMeta({store:'farmGoods',key},source[key])}${choice}${button('Back','chestsource',fromBag?'bag':'chest')}`,
+            {layout:'inventory',title:bagName(key)});
+        }else sheet(`<div class="compact-tabs" role="group" aria-label="Farm storage source">${selectors}</div>
+          <div class="storage-grid">${InventoryPresentation.slotGrid(eligible.map(row),{
+            label:fromBag?'Bag goods':'Farm chest goods',emptyText:fromBag?'No goods to store.':'Chest empty.'})}</div>
+          ${button('Back to farm','home')}`,{layout:'inventory',title:'Farm chest'});
       } else if(view==='workers'){
         heading('Farmhands',`<p>A hand tends two assigned plots for 12 gold per workday.</p>`+button('Hire · 12 gold','hire','',farm.gold<12)+list(Object.entries(farm.workers).map(([id,w])=>`<h3>Farmhand ${id}</h3><p>${w.paid>farm.time?`Paid for ${Math.ceil((w.paid-farm.time)/1000)} more seconds`:'Off duty. You can tend these plots yourself.'}</p>
-          <div class="row">${Object.entries(farm.parcels[entity.hid]?.tiles||{}).map(([cell,t])=>button((w.tiles.includes(t.id)?'Unassign ':'Assign ')+cell,'assign',JSON.stringify([id,t.id]))).join('')}${w.paid<=farm.time?button('Pay new shift · 12 gold','pay',id):''}${button('Dismiss','dismiss',id)}</div>`))+button('Farm','home'));
+          <div class="row">${Object.entries(farm.parcels[entity.hid]?.tiles||{}).map(([cell,t])=>button((w.tiles.includes(t.id)?'Unassign ':'Assign ')+cell,'assign',JSON.stringify([id,t.id]))).join('')}${w.paid<=farm.time?button('Pay new shift · 12 gold','pay',id):''}${button('Dismiss','dismiss',id)}</div>`))+button('Back to farm','home'));
       } else if(view==='market'){
         const stand=farm.stands[entity.r], paid=stand?.paid>farm.time;
         const lease=paid?`Paid for ${Math.ceil((stand.paid-farm.time)/1000)} more seconds`:'Stand closed. You can recover unsold stock.';
@@ -141,7 +203,7 @@ const FarmScreen = (() => {
           (entity.stallId?'':build)+
           list(assignments.map(([id,a])=>`${portrait(animals[a.species])}<b>${esc(a.name)}</b> · ${esc(animals[a.species].name)}
             <div class="row">${animals[a.species].speed||a.rider?button(a.rider?'Return to stall':'Ride','ride',id):'<span>Farm companion</span>'}${animals[a.species].cargo?button('Cargo','cargo',id):''}${button('Release','releaseAsk',id)}${button('Name','nameAsk',id)}
-            ${a.rider?'':Farm.freeStalls(farm).map(stall=>button('Move to '+stall.replace('-',' '),'restall',id+':'+stall)).join('')}</div>`))+button('Farm','home'));
+            ${a.rider?'':Farm.freeStalls(farm).map(stall=>button('Move to '+stall.replace('-',' '),'restall',id+':'+stall)).join('')}</div>`))+button('Back to farm','home'));
       } else if(view==='release'||view==='rename'||view==='cargo'){
         const a=farm.stable.animals[key];if(!a)return open('stable',entity);
         if(view==='release')heading('Release '+a.name,`<p>This frees the stall.</p>`+button('Release '+a.name,'release',key)+button('Cancel','stable'));
@@ -174,45 +236,56 @@ const FarmScreen = (() => {
         const waters=host.guideWaters(entity.r);
         heading(host.region(entity.r)+' field reports',FieldJournal.hints(entity.r).map(h=>{
           const clue=host.hint(h,entity,waters);
-          return clue?'<p>'+esc(h.entry.name+' · '+clue)+'</p>'+button('Record '+h.entry.name,'fieldreport',h.id):'';
+          return clue?`<div class="field-report"><div class="creature-book-row">${guideRow(h.book,h.id,h.entry,host.guidePortrait(h.book,h.id,h.entry,true),clue)}</div>${button('Record '+h.entry.name,'fieldreport',h.id)}</div>`:'';
         }).join(''));
       } else if(view==='fishing'){
-        heading(books.fishing,list(FieldJournal.entries('fishing').map(([id,c])=>button(c.name,'entry',id))));
+        heading(books.fishing,fieldIndex('fishing'));
       } else if(view==='fishpage'){
         const c=FieldJournal.species('fishing',key), best=host.fishBest(key);
-        heading(c.name,guideDetail('fishing',key,c,c.regions,'<p>'+esc(Farm.rarities[c.rarity]+' · '+c.habitat)+'</p>'+
-          (best?'<p>Personal best · '+esc(best)+'</p>':'')+
-          '<p>'+esc('Minimum skill · Fishing '+c.gate)+'</p>'), button('Back','return'));
+        heading(c.name,guideDetail('fishing',key,c,c.regions,[
+          ['Rarity',Farm.rarities[c.rarity]], ['Habitat',c.habitat], ['SQL Circle',circle(c.sqlCircle)],
+          ['Required Fishing',c.gate], ['Personal best',best||null]
+        ]),guideBack());
       } else if(view==='plants'||view==='creatures'){
         if(view==='creatures')return guideList();
-        heading('Herbalist’s Atlas',`<div class="farm-guide-grid">${FieldJournal.entries('plants').map(([id,c])=>`<div>${host.guidePortrait('plants',id,c,true)}${button(c.name,'entry',id)}</div>`).join('')}</div>`);
+        heading('Herbalist’s Atlas',fieldIndex('plants'));
       } else if(view==='plant'||view==='creature'){
         const plant=view==='plant', c=FieldJournal.species(plant?'plants':'creatures',key), food=plant?null:Farm.foodInfo(Farm.foodKey(c));
         const cropId=key.replace(/^plant\./,'');
-        if(plant&&!Object.hasOwn(crops,cropId)){
-          heading(c.name,guideDetail('plants',key,c,c.regions,
-            '<p>'+esc(Farm.rarities[c.rarity]+' · '+c.habitat)+'</p>'), button('Back','return'));
-          return;
-        }
-        const carrier=plant?c.carrier:food.carrier;
-        const source=carrier?'Seed carrier '+host.carrier(carrier):plant||food.crop?'Seed sold at town markets':food.source;
+        const crop=plant&&crops[cropId];
         const regions=plant?c.regions:[c.region];
-        heading(c.name,guideDetail(plant?'plants':'creatures',key,c,regions,`<ul>
-          <li>${plant?Farm.rarities[c.band]:TamingView.rarity(c)}</li>
-          <li>${c.habitat}</li><li>SQL Circle ${c.circle} · ${plant?'Foraging':'Animal Taming'} ${c.gate}</li>
-          <li>${plant?'Yields seed and '+esc(c.sample.toLowerCase()):'Food '+esc(food.name.toLowerCase())}</li>
-          <li>${esc(source)}</li>
-          ${plant?`<li>${{oats:'Food, baker orders, market, pony feed',clover:'Marsh hart offering',carrot:'Food and hill ram offering',pear:'Cinder courser offering',barley:'Food and snow elk offering',silverthorn:'Protect a piece of equipment',duskflower:'Dye a garment violet',glassbell:'Reveal nearby tracks or feed a glasshorn'}[cropId]}</li>`:''}
-          ${plant?`<li>Water after sowing. ${c===crops.clover?'Water and weed at halfway.':'Weed at halfway.'} ${c.gate>=45?'Water again at three quarters.':''}</li>`:`<li>${farm.discoveries[key]?'Tamed in this household':'Wild animal'}</li>`}</ul>`)+
-          (plant?risk(c):food.crop?button(farm.books.plants?'Open food entry':'Food entry · Herbalist’s Atlas','food',food.crop):''), button('Back','return'));
+        const facts=[['Rarity',plant?Farm.rarities[crop?.band??c.rarity]:TamingView.rarity(c)], ['Habitat',c.habitat],
+          ['SQL Circle',circle(c.circle)], [plant?'Required Foraging':'Required Animal Taming',c.gate]];
+        if(plant){
+          facts.push(['Uses',crop?cropUses[cropId]:c.use]);
+          if(crop){
+            const care=Farm.chores(crop).map(({at,kind})=>kind+(at?' at '+(at/Farm.minute)+' min':' at sowing'));
+            facts.push(['Yield','Seed and '+crop.sample.toLowerCase()],['Grow time',crop.time+' min'],['Care',care.join(' · ')]);
+          }
+          if(c.poison)facts.push(['Harvest risk',(c.poison[0]*100)+'% chance of '+c.poison[1]+' poison damage after failure. Can be fatal.']);
+        } else {
+          facts.push(['Preferred food',food.name], ['Classification','Wild animal']);
+          if(farm.discoveries[key])facts.push(['Household record','Tamed']);
+        }
+        const foodEntry=food?.crop?button(farm.books.plants?'Open food entry':'Food entry · Herbalist’s Atlas','food',food.crop):'';
+        heading(c.name,guideDetail(plant?'plants':'creatures',key,c,regions,facts,foodEntry),guideBack());
       } else if(view==='bag'){
         bagItem(key);
       }
     }
-    function guideDetail(book,id,entry,regions,facts) {
-      const record=FieldJournal.page(s(),book,id);
-      return FieldGuideView.status(record)+'<div class="field-plate-intro">'+host.guidePortrait(book,id,entry)+
-        '<div>'+facts+'</div></div>'+FieldGuideView.history(record,host,regions);
+    function guideDetail(book,id,entry,regions,facts,actions) {
+      return FieldGuideView.detail({book,page:FieldJournal.page(s(),book,id),
+        portrait:host.guidePortrait(book,id,entry),facts,actions,host,regions});
+    }
+    function guideRow(book,id,entry,portrait,location){
+      const skill={plants:'Foraging',creatures:'Taming',fishing:'Fishing'}[book];
+      return FieldGuideView.row({book,name:entry.name,portrait,page:FieldJournal.page(s(),book,id),
+        skill:Number.isFinite(entry.gate)?skill+' '+entry.gate:'',location,
+        bestWeight:book==='fishing'?host.fishBest(id):undefined,esc});
+    }
+    function fieldIndex(book){
+      return '<div class="creature-book-index">'+FieldJournal.entries(book).map(([id,entry])=>
+        `<button type="button" class="creature-book-row" aria-label="${esc(entry.name)}" data-a="farmcmd" data-token="${serial}" data-op="entry" data-key="${esc(id)}">${guideRow(book,id,entry,host.guidePortrait(book,id,entry,true),entry.habitat)}</button>`).join('')+'</div>';
     }
     const portrait=c=>host.portrait(c);
     function cropPortrait(crop){
@@ -244,8 +317,28 @@ const FarmScreen = (() => {
     }
     function act(d) {
       if(!page||+d.token!==serial||page.owner!==s()||page.world!==host.world()||!host.reach(page.entity))return;
-      const {op,key}=d, {view,entity,key:currentKey}=page, n=/^(cash|bank)(in|out)$/.test(op)?Number(document.querySelector('#farm-gold')?.value):quantity(), p=price();
+      const {op,key}=d, {view,entity,key:currentKey}=page;
+      const n= /^(cash|bank)(in|out)$/.test(op)?Number(document.querySelector('#farm-gold')?.value):
+        view==='chest'&&d.units==='one'?1:quantity(),p=price();
       if(op==='close')return host.close();
+      if(op==='chooseSeed'&&view==='plot'&&FarmField.hasTool(s(),'hoe')&&count(seed(key))&&crops[key]&&host.skill('farming')>=crops[key].gate){
+        planting={id:key,owner:s(),world:host.world()};
+        host.close();
+        return toast('Tap a tilled plot to plant '+crops[key].name.toLowerCase()+'.');
+      }
+      if(op==='harvestBatch'&&view==='home'){
+        const group=FarmField.harvestBatch(f(),s(),page).groups.find(group=>group.circle===Number(key));
+        if(group)return host.harvestBatch?.(group);
+        return;
+      }
+      if(op==='chestsource'&&view==='chest'&&['bag','chest'].includes(key)){
+        page.chestSource=key;page.key=undefined;return draw();
+      }
+      if(op==='chestpick'&&view==='chest'){
+        const source=page.chestSource==='bag'?s().farmGoods:f().chests[entity.hid];
+        if(holderKeys(source).includes(key)&&Farm.good(key)&&source[key]>1){page.key=key;draw();}
+        return;
+      }
       if(view==='bag'&&!bagCount(page.key))return host.close();
       if(op==='tameEnd'&&view==='tame'&&host.closeEnough(entity))return open('tameEnd',entity);
       if(op==='tameInspect'&&view==='tameEnd')return open('tame',entity);
@@ -312,6 +405,7 @@ const FarmScreen = (() => {
         if(op==='buybook')return book(key,entity);
         if(op==='release'||op==='name')return open('stable',entity);
         if(op==='ride'||op==='endTame')return host.close();
+        if(view==='chest')page.key=undefined;
         if(view==='bag')host.refreshBag();
         draw();
       }
@@ -355,6 +449,7 @@ const FarmScreen = (() => {
       }
       if(view==='chest'){
         const chest=farm.chests[entity.hid] ||= {};
+        if(!Farm.good(key)||OutdoorEcology.bound(key)||(page.chestSource==='bag'?op!=='store':op!=='take'))return fail;
         return (op==='store'?Farm.transfer(bag,chest,key,n):op==='take'&&Farm.transfer(chest,bag,key,n,host.bagLimit))||fail;
       }
       if(view==='market'){
@@ -410,7 +505,7 @@ const FarmScreen = (() => {
       if(view==='bag')return host.use(op,key);
       return fail;
     }
-    return {open,contact,book,act,draw,name,bagStacks,openBagItem,clear:()=>{page=null;parentCreature=null;serial++;}};
+    return {open,contact,book,act,draw,name,bagStacks,openBagItem,plotIntent,clear:()=>{page=null;parentCreature=planting=null;serial++;}};
   }
   return {create};
 })();

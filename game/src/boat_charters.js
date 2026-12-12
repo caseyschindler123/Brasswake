@@ -2,27 +2,36 @@
 const BoatCharters = (() => {
   const boats = typeof PersonalBoats === 'undefined' ? require('./personal_boats') : PersonalBoats;
   const limit = 4;
+  const fee = 15;
   const whole = value => Number.isSafeInteger(value) && value >= 0;
   const token = value => typeof value === 'string' && /^[a-z0-9][a-z0-9:_.-]{0,159}$/i.test(value);
   const home = boats.docks[0];
 
-  function contract(actor, world) {
+  function legacyContract(actor, world) {
     const record = actor?.boats?.starterCharters?.[world];
     return record?.owner === actor?.uid && record?.world === world && record?.version === 1 ? record : null;
   }
 
-  const offer = (actor, world, dock) => !!actor?.uid && whole(world) && dock?.id === home.id && !contract(actor, world);
+  function contract(actor, world) {
+    const record = actor?.boats?.flatCharters?.[world];
+    return record?.owner === actor?.uid && record?.world === world && record?.version === 2
+      ? record : legacyContract(actor, world);
+  }
+
+  const offer = (actor, world, dock) => !!actor?.uid && whole(world) && dock?.id === home.id &&
+    (contract(actor, world)?.returned ?? true);
 
   function start(actor, world, dock, berth) {
-    if (!offer(actor, world, dock)) return null;
+    if (!offer(actor, world, dock) || !whole(actor.gold) || actor.gold < fee) return null;
     const fleet = boats.launch(actor, world, dock, berth, boats.hull);
     if (!fleet) return null;
     const boat = fleet.fleet.at(-1);
     const id = 'starter-charter:' + boat.id;
     boat.charterId = id;
-    const record = {version:1,id,owner:actor.uid,world,boatId:boat.id,dockId:dock.id,berth:[...berth],
-      reservations:[],sales:[],remainder:0,returned:false};
-    actor.boats = {...fleet,starterCharters:{...fleet.starterCharters,[world]:record}};
+    const record = {version:2,id,owner:actor.uid,world,boatId:boat.id,dockId:dock.id,berth:[...berth],
+      reservations:[],fee,returned:false};
+    actor.boats = {...fleet,flatCharters:{...fleet.flatCharters,[world]:record}};
+    actor.gold -= fee;
     return boat;
   }
 
@@ -38,9 +47,13 @@ const BoatCharters = (() => {
   }
 
   function origin(actor, world, boatId, castId) {
-    const record = contract(actor, world);
+    const record = legacyContract(actor, world);
     return record && record.boatId === boatId && record.reservations.includes(castId)
       ? {charterId:record.id,castId} : null;
+  }
+
+  function reserved(actor, world, boatId, castId) {
+    return !!active(actor, world, boatId)?.reservations.includes(castId);
   }
 
   function reserveCast(actor, world, boatId, castId) {
@@ -79,7 +92,7 @@ const BoatCharters = (() => {
   function quoteSale(actor, world, source, grossGold) {
     if (!whole(grossGold)) return null;
     if (!source) return {gross:grossGold,share:0,net:grossGold,revision:0};
-    const record = contract(actor,world);
+    const record = legacyContract(actor,world);
     if (!record || record.id !== source.charterId || !record.reservations.includes(source.castId) ||
         !whole(record.remainder) || record.remainder >= 4) return null;
     const quarters = grossGold % 4 + record.remainder;
@@ -91,7 +104,7 @@ const BoatCharters = (() => {
     const quote = quoteSale(actor,world,source,grossGold);
     if (!quote || quote.revision !== quotedRevision) return null;
     if (!source) return quote;
-    const record = contract(actor,world);
+    const record = legacyContract(actor,world);
     if (!token(saleId) || record.sales.includes(saleId)) return null;
     record.remainder = (grossGold % 4 + record.remainder) % 4;
     record.sales.push(saleId);
@@ -99,7 +112,7 @@ const BoatCharters = (() => {
   }
 
   function batchQuote(actor, world, lines) {
-    const record = contract(actor,world);
+    const record = legacyContract(actor,world);
     let gross = 0, share = 0, quarters = record?.remainder || 0;
     for (const line of lines) {
       if (!quoteSale(actor,world,line.source,line.gold) || !whole(gross+line.gold)) return null;
@@ -114,11 +127,11 @@ const BoatCharters = (() => {
   }
 
   function scrollLots(actor, world, key) {
-    return contract(actor,world)?.scrolls?.[key] || [];
+    return legacyContract(actor,world)?.scrolls?.[key] || [];
   }
   function receiveScroll(actor, world, key, source, id) {
-    const record = contract(actor,world);
-    if (!quoteSale(actor,world,source,0) || !token(key) || !token(id)) return false;
+    const record = legacyContract(actor,world);
+    if (!record || !source || !quoteSale(actor,world,source,0) || !token(key) || !token(id)) return false;
     const lots = record.scrolls ||= {};
     (lots[key] ||= []).push({source,id});
     return true;
@@ -138,7 +151,7 @@ const BoatCharters = (() => {
     return true;
   }
 
-  return Object.freeze({limit,contract,offer,start,active,remaining,origin,reserveCast,finish,returnSlip,quoteSale,settleSale,batchQuote,
+  return Object.freeze({limit,fee,contract,offer,start,active,remaining,origin,reserved,reserveCast,finish,returnSlip,quoteSale,settleSale,batchQuote,
     scrollLots,receiveScroll,useScroll,moveScroll});
 })();
 

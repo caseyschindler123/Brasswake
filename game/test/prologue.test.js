@@ -35,3 +35,15 @@ test('every walkable deck cell and the arrival gangplank are connected around th
     assert.equal(seen.has('16,18'),arrival);
   }
 });
+
+test('the automatic deck greeting waits for and survives three actual movements',()=>{
+  let actor={...P.fresh(),phase:'walk',named:true};
+  actor=P.moved(actor,[6,18]);
+  actor=P.moved(actor,[7,18]);
+  assert.equal(P.canStartDeckTalk(actor),false);
+  assert.equal(P.advance(actor,'spoke').phase,'walk');
+  actor=P.moved(actor,[8,18]);
+  const restored=JSON.parse(JSON.stringify(actor));
+  assert.equal(P.canStartDeckTalk(restored),true);
+  assert.equal(P.advance(restored,'spoke').phase,'decktalk');
+});

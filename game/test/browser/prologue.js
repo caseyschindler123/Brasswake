@@ -2,7 +2,7 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {nameAboard,shipApproach,walkAshore,waitForCharacterEntry,waitForSavedCharacter}=require('./intro-helper');
+const {nameAboard,shipApproach,walkAshore,deckSteps,waitForCharacterEntry,waitForSavedCharacter}=require('./intro-helper');
 
 for(const permanent of [false,true]){
   test(`creation · artwork ${permanent?'falls back if the detailed portrait is unavailable':'recovers after one interrupted download'}`,async({page})=>{
@@ -109,7 +109,7 @@ for(const skip of [true,false]){
   });
 }
 
-test('an old dock checkpoint goes directly to the dojo introduction and route compass',async({page},info)=>{
+test('an old dock checkpoint goes directly to the dojo introduction and direct bearing',async({page},info)=>{
   await page.setViewportSize({width:844,height:390});
   const account=fixtureAccount();
   account.main=account.cur=0;
@@ -126,21 +126,22 @@ test('an old dock checkpoint goes directly to the dojo introduction and route co
   await waitForSavedCharacter(page);
   await expect(page.locator('#say')).toContainText('Odalys Brine');
   expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
-  expect(await page.evaluate(()=>__bw.HOST.dojoGuide())).toBeNull();
+  expect(await page.evaluate(()=>__bw.HOST.taskTarget())).toBeNull();
   await page.getByRole('button',{name:'Close conversation'}).click();
-  await expect.poll(()=>page.evaluate(()=>Scene.debug().map.cartography.compass?.id)).toBe('guide-dojo');
-  const route=await page.evaluate(()=>({step:__bw.HOST.dojoGuide(),dojo:Scene.spots().dojo1,
-    saved:__bw.S.cartography.waypoint}));
-  expect(route.step).toMatchObject({name:'Dojo',distance:expect.any(Number),tutorial:true});
-  expect(route.step.distance).toBeGreaterThan(12);
-  expect(route.step.at).not.toEqual(route.dojo);
-  expect(route.saved).toBeNull();
+  const guide=await page.evaluate(()=>{
+    const target=__bw.HOST.taskTarget(), [x,y]=Scene.pos(), dojo=Scene.spots().dojo1;
+    return {target,heading:Scene.taskHeading(target),expected:Scene.projectHeading(dojo[0]-x,dojo[1]-y),
+      saved:__bw.S.cartography.waypoint};
+  });
+  expect(guide.target).toMatchObject({kind:'spot',id:'dojo1'});
+  expect(guide.heading).toEqual(guide.expected);
+  expect(guide.saved).toBeNull();
   await screenshot(page,info,'landscape-dojo-compass');
   await page.setViewportSize({width:390,height:720});
   await expect(page.getByRole('button',{name:'Open map'})).toBeVisible();
   await screenshot(page,info,'portrait-dojo-compass');
   await page.getByRole('button',{name:'Journal'}).click();
-  expect(await page.evaluate(()=>__bw.HOST.dojoGuide())).toBeNull();
+  expect(await page.evaluate(()=>__bw.HOST.taskTarget())).toBeNull();
 });
 
 test('creation · class and name lead to appearance, and the saved character opens from a full-screen transition',async({page},info)=>{
@@ -413,8 +414,10 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);
   }
   await reopen('recognition');await expect(page.locator('#onboard')).toContainText('lockpicker');await expect(page.locator('#onboard')).toContainText('Mara');
-  await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();await page.waitForTimeout(4000);
-  await shipApproach(page,'shipPerson');const deck=await page.evaluate(()=>Scene.pos());await reopen('walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);
+  await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();
+  await deckSteps(page,1);const deck=await page.evaluate(()=>Scene.pos());
+  expect(await page.evaluate(()=>__bw.S.prologue.steps)).toBe(1);
+  await reopen('walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);
   await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Supporting',"crafter");await page.locator('[data-a=begin]').click();
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>Scene.inShip())).toBe(false);expect(await page.evaluate(()=>__bw.S.pos===null||__bw.S.pos[0]>18)).toBe(true);
@@ -423,7 +426,10 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();
-  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page,info);
+  await deckSteps(page,3);
+  await expect(page.locator('#onboard')).toHaveAttribute('data-phase','decktalk');
+  expect(await page.evaluate(()=>__bw.S.prologue.steps)).toBe(3);
+  await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page,info);
   await waitForSavedCharacter(page);
   await expect(page.locator('#onboard')).toBeHidden();await expect.poll(()=>page.evaluate(()=>({done:__bw.S.prologue.phase,gd:__bw.S.gd,ship:Scene.inShip()}))).toEqual({done:'done',gd:3,ship:false});await screenshot(page,info,'resumed-arrival-ashore');expect(errors).toEqual([]);
 });

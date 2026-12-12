@@ -61,17 +61,34 @@ function fixture(kind='bite', draw=.32) {
   return {actor,world,now,targets,tile,data};
 }
 
-test('one sweep peaks at 500 ms and has a strict 1,000 ms timeout',()=>{
+test('new casts peak at 750 ms and expire at 1,500 ms',()=>{
   assert.equal(cast.WAIT,5000);
-  assert.equal(cast.SWEEP,1000);
-  assert.equal(cast.hookChance(40,0,500),.86);
-  assert.equal(cast.hookChance(40,15,500),.71);
-  assert.ok(Math.abs(cast.hookChance(40,0,250)-.33949)<.001);
-  assert.equal(cast.hookChance(40,0,250),cast.hookChance(40,0,750));
+  assert.equal(cast.SWEEP,1500);
+  assert.equal(cast.hookChance(40,0,750),.86);
+  assert.equal(cast.hookChance(40,15,750),.71);
+  assert.ok(Math.abs(cast.hookChance(40,0,375)-.33949)<.001);
+  assert.equal(cast.hookChance(40,0,375),cast.hookChance(40,0,1125));
   assert.ok(cast.hookChance(40,0,0)>.02);
-  assert.ok(cast.hookChance(40,0,999)>.02);
-  assert.equal(cast.hookChance(40,0,1000),0);
+  assert.ok(cast.hookChance(40,0,1499)>.02);
+  assert.equal(cast.hookChance(40,0,1500),0);
   assert.equal(cast.hookChance(40,0,-1),0);
+});
+
+test('new and restored casts use their own deadline and probability curve',()=>{
+  for(const [recorded, window] of [[1500,1500],[1000,1000],[undefined,3000]]){
+    for(const beforeExpiry of [true,false]){
+      const {actor,world,now,data}=fixture('bite',0);
+      const first=cast.reserve(actor,0,data,now,world);
+      first.hookWindow=recorded;
+      const restored=JSON.parse(JSON.stringify(actor));
+      const at=now+cast.WAIT;
+      const bite=cast.activate(restored,0,first.id,at);
+      assert.equal(bite.deadline,at+window);
+      const elapsed=window-Number(beforeExpiry);
+      assert.equal(cast.resolve(restored,0,first.id,{elapsed,now:at+elapsed}).status,
+        beforeExpiry?'hooked':'escaped');
+    }
+  }
 });
 
 test('a reserved local footprint belongs to the shared world across actors, adjacent cells and reload',()=>{
@@ -100,7 +117,7 @@ test('the waiting bite survives a reload and activates once for its owner',()=>{
   const restored=JSON.parse(JSON.stringify(actor));
   assert.equal(cast.activate(restored,1,first.id,now+5000),null);
   const bite=cast.activate(restored,0,first.id,now+100_000);
-  assert.equal(bite.deadline,now+101_000);
+  assert.equal(bite.deadline,now+101_500);
   assert.equal(cast.activate(restored,0,first.id,now+100_001),null);
   const hooked=cast.resolve(restored,0,first.id,{elapsed:500,now:now+100_500});
   assert.equal(hooked.status,'hooked');
@@ -115,7 +132,7 @@ test('the waiting bite survives a reload and activates once for its owner',()=>{
 });
 
 test('reload, stale input and unattended bites lose exactly one reserve',()=>{
-  for(const answer of [{reload:true,elapsed:500},{elapsed:1000},{elapsed:500,clock:1000}]){
+  for(const answer of [{reload:true,elapsed:500},{elapsed:1500},{elapsed:750,clock:1500}]){
     const {actor,world,now,data,tile}=fixture('bite',0);
     const first=cast.reserve(actor,0,data,now,world);
     cast.activate(actor,0,first.id,now+5000);

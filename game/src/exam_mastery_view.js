@@ -25,7 +25,7 @@ const ExamMasteryView = (() => {
         host.sheet(heading+'<div class="exam-choices">'+round.order.map((n,i)=>button('examanswer',String.fromCharCode(65+i)+'. '+q.choices[n],`data-serial="${round.serial}" data-choice="${n}"`)).join('')+'</div>');
         return;
       }
-      host.sheet(heading+`<h3>${result.right?'Correct':'Review this answer'}</h3>${result.right?'':'<p>Your choice · '+esc(q.choices[result.index])+'</p>'}<p><b>${esc(q.choices[q.correct])}</b></p><p>${esc(q.why)}</p><p>${source(q)}</p><p class="cap2">Area mastery ${(result.prior/10).toFixed(1)} → ${(result.after/10).toFixed(1)}${result.right?' · +'+result.gold+' gold':''}${result.prize?' · '+esc(result.prize):''}</p>${button('exammenu','Choose next area',`data-exam="${q.exam}"`)}`);
+      host.sheet(heading+`<h3>${host.resultMark?host.resultMark(result.right):result.right?'Correct':'Review this answer'}</h3>${result.right?'':'<p>Your choice · '+esc(q.choices[result.index])+'</p>'}<p><b>${esc(q.choices[q.correct])}</b></p><p>${esc(q.why)}</p><p>${source(q)}</p><p class="cap2">Area mastery ${(result.prior/10).toFixed(1)} → ${(result.after/10).toFixed(1)}${result.right?' · +'+result.gold+' gold':''}${result.prize?' · '+esc(result.prize):''}</p>${button('exammenu','Choose next area',`data-exam="${q.exam}"`)}`);
     }
     async function transact(operation){
       if(active)return;

@@ -23,15 +23,28 @@ const EquipmentScreen = (() => {
     const skillName = id => host.skillName ? host.skillName(id) : host.defs[id].n;
     const accuracy = (skill, difficulty) => host.accuracy ? host.accuracy(skill, difficulty) :
       Math.round(Math.max(35, Math.min(95, 50 + 2 * (skill - difficulty))));
+    const equipSymbol = '<span class="equipment-symbol" aria-hidden="true">◇</span>';
+    function comparisonTable(rows) {
+      const signed=(amount,format)=>{
+        const value=format(Math.abs(amount));
+        return value===format(0)?value:(amount>0?'+':'−')+value;
+      };
+      return '<table class="gear-comparison"><thead><tr><th scope="col">Measure</th><th scope="col">Current</th>'+
+        '<th scope="col">Proposed</th><th scope="col">Change</th></tr></thead><tbody>'+
+        rows.map(([label,before,after,format])=>`<tr><th scope="row">${esc(label)}</th><td>${format(before)}</td>
+          <td>${format(after)}</td><td>${signed(Math.round((after-before)*1000)/1000,format)}</td></tr>`).join('')+
+        '</tbody></table>';
+    }
+    const percent=n=>n+'%';
+    const number=n=>n.toFixed(1);
 
-    function summary(item) {
+    function summary(item, {weight=host.weight}={}) {
       const required = host.requirement(item);
       const equipped = host.state().eq[item.slot] === item.id;
       const identity = [
         [item.rarity, item.slot].filter(Boolean).join(' '),
         item.w && skillName(item.w),
         required > 1 && `Equip at level ${required}`,
-        equipped && 'Equipped',
         item.unique && 'Named rare',
         item.unique || item.bless ? 'Blessed' : item.ins && 'Insured',
       ].filter(Boolean);
@@ -39,9 +52,9 @@ const EquipmentScreen = (() => {
       const quality = G.QUALITY[item.equipment?.quality] || G.QUALITY.standard;
       const finish = material ? `<small>Material: ${esc(material.name)} · Craftsmanship: ${esc(quality.name)}</small>` : '';
       const stats = Object.entries(item.stats || {}).map(([key, amount]) => stat(key, amount));
-      return `<small class="gear-facts">${identity.map(esc).join(' · ')}</small>` +
+      return `<small class="gear-facts">${identity.map(esc).join(' · ')}${equipped?' · '+equipSymbol+' Equipped':''}</small>` +
         (stats.length ? `<span class="stats gear-stats">${stats.map(value => `<span>${esc(value)}</span>`).join('')}</span>` : '') +
-        host.weight(item) + finish;
+        weight(item) + finish;
     }
 
     function gearBreakdown(item) {
@@ -66,11 +79,10 @@ const EquipmentScreen = (() => {
       const def = bonus('def'), warding = bonus('warding');
       const nextDef = def - (worn?.stats?.def || 0) + (item.stats?.def || 0);
       const nextWarding = warding - (worn?.stats?.warding || 0) + (item.stats?.warding || 0);
-      const row = (label, before, after) => `<span>${label}</span><span>${before}% → ${after}%</span>`;
-      return `<section class="sec" data-equipment-mitigation><h3>Equipment mitigation</h3><p class="cap2">Worn gear → inspected gear</p><div class="kv">${
-        row('Physical damage', G.mitigation(def), G.mitigation(nextDef)) +
-        row('Magical damage', G.mitigation(def, warding, true), G.mitigation(nextDef, nextWarding, true))
-      }</div><p class="cap2">Equipment can reduce incoming damage by up to ${G.MAX_ARMOR}%.</p></section>`;
+      return `<section class="sec" data-equipment-mitigation><h3>Equipment mitigation</h3>${comparisonTable([
+        ['Physical damage',G.mitigation(def),G.mitigation(nextDef),percent],
+        ['Magical damage',G.mitigation(def,warding,true),G.mitigation(nextDef,nextWarding,true),percent]
+      ])}<p class="cap2">Equipment can reduce incoming damage by up to ${G.MAX_ARMOR}%.</p></section>`;
     }
 
     function weaponComparison(item) {
@@ -95,20 +107,19 @@ const EquipmentScreen = (() => {
         result.dps=result.expectedDamage/result.seconds;return result;
       };
       const before = getAttack(worn, currentSkill), next = getAttack(item, item.w);
-      const row = (label, a, b) => `<span>${label}</span><span>${a} → ${b}</span>`;
-      const number = n => n.toFixed(1);
       const delta = next.dps - before.dps;
       const amount = Math.abs(delta);
       const change = amount < .00001 ? 'Same damage per second · 0.0 DPS change' : before.dps === 0 ?
         `▲ +${number(amount)} DPS from zero` :
         `${delta > 0 ? '▲' : '▼'} ${number(amount / before.dps * 100)}% ${delta > 0 ? 'more' : 'less'} damage per second · ${delta > 0 ? '+' : '−'}${number(amount)} DPS`;
       return `<section class="sec" data-equipment-comparison><h3>Combat comparison</h3>` +
-        `<p class="cap2">Worn weapon → inspected weapon<br>${esc(page.name)} · Circle ${circle} foe · ${esc(skillName(currentSkill))} → ${esc(skillName(item.w))}</p>` +
+        `<p class="cap2">${esc(page.name)} · Circle ${circle} foe · ${esc(skillName(currentSkill))} → ${esc(skillName(item.w))}</p>` +
         `<p data-equipment-strength><b>${change}</b></p>` +
-        `<div class="kv">${row('Expected damage per query', number(before.expectedDamage), number(next.expectedDamage))}` +
-        `${row('Combat DPS', number(before.dps), number(next.dps))}${row('Chance per strike', `${number(before.accuracy)}%`, `${number(next.accuracy)}%`)}` +
-        `${row('Strikes per query', before.swings, next.swings)}</div>` +
-        '<p class="cap2">This assumes stationary basic attacks, correct SQL without hints, and active recovery time against an ordinary, unarmoured foe. SQL pauses the world.</p></section>';
+        comparisonTable([
+          ['Expected damage per query',before.expectedDamage,next.expectedDamage,number],
+          ['Combat DPS',before.dps,next.dps,number],['Chance per strike',before.accuracy,next.accuracy,n=>number(n)+'%'],
+          ['Strikes per query',before.swings,next.swings,String]
+        ])+'</section>';
     }
 
     function details(item, {owned = true} = {}) {
@@ -126,8 +137,10 @@ const EquipmentScreen = (() => {
       'max-level': 'This enchantment is already level V.',
       'stale-quote': 'Choose the enchantment again. Your equipment has changed.',
     }[quote.reason] || 'This item cannot take that enchantment.');
-    const materials = quote => Object.entries(quote.components).map(([key, cost]) =>
-      `${cost} ${esc(key === 'sigil' ? (cost === 1 ? 'sigil' : 'sigils') : host.materialName(key))}`).join(' · ');
+    const materials = (quote,owner) => Object.entries(quote.components).map(([key,cost])=>{
+      const have=owner.mats?.[key]||0, name=key==='sigil'?(cost===1?'sigil':'sigils'):host.materialName(key);
+      return `<span class="component ${have>=cost?'available':'short'}">${cost} ${esc(name)} <small>(${have} held)</small></span>`;
+    }).join('');
     const purse = state => ({ circle: host.circle(), gold: state.gold, mats: state.mats });
 
     function openEnchant(id) {
@@ -138,8 +151,10 @@ const EquipmentScreen = (() => {
       if (id && (!item || !G.availableEnchantments(item).length)) { host.toast('Choose a weapon or a piece of armour from your bag.'); return false; }
       if (!item) {
         const choices = owner.inv.filter(piece => G.availableEnchantments(piece).length);
-        host.sheet(`<p class="eyebrow">Workbench</p><h2>Enchant equipment</h2><p class="cap2">Choose a piece from your bag. Enchanting always succeeds when you pay the full cost.</p>` +
-          (choices.length ? `<ul class="goods">${choices.map(piece => `<li class="good">${host.itemIcon ? host.itemIcon(piece) : host.icon(piece.ic)}<div><b>${esc(piece.name)}</b>${summary(piece)}</div><button class="btn sm" data-a="enchitem" data-id="${esc(piece.id)}" aria-label="Enchant ${esc(piece.name)}">Choose</button></li>`).join('')}</ul>` : '<p>You have no weapons or armour to enchant.</p>'));
+        host.sheet(InventoryPresentation.compactList(choices.map(piece=>({name:piece.name,
+          iconHTML:host.itemIcon?host.itemIcon(piece):host.icon(piece.ic),detailsHTML:summary(piece),
+          command:{action:'enchitem',data:{id:piece.id}},actionLabel:'Enchant'})),
+          {label:'Enchantable items',emptyText:'No weapons or armour to enchant.'}),{layout:'activity',title:'Enchant equipment'});
         return true;
       }
       const serial = ++quoteSerial;
@@ -154,11 +169,14 @@ const EquipmentScreen = (() => {
         const replaces = quote.replacing ? ` Replaces ${effectName(old.id, old.level)}.` : '';
         const increase = old && !quote.replacing ? `${esc(stat(definition.stat, definition.values[old.level - 1]))} → ` : '';
         const name = effectName(effect, quote.level);
-        return `${row}<div><b>${name}</b><small>${increase}${esc(stat(definition.stat, value))}. ${definition.detail}${replaces}</small>` +
-          `<small>${quote.gold} gold · ${materials(quote)}</small>${quote.ok ? '' : `<small>${reason(quote)}</small>`}</div>` +
+        return `${row}<div><b>${name}</b><small>${increase}${esc(stat(definition.stat,value))}.${replaces}</small>` +
+          `<div class="enchant-requirements"><span class="component ${owner.gold>=quote.gold?'available':'short'}">${quote.gold} gold</span>${materials(quote,owner)}</div>`+
+          `<details><summary>Effect</summary><p>${definition.detail}</p></details>${quote.ok?'':`<small>${reason(quote)}</small>`}</div>` +
           `<button class="btn sm" style="min-height:44px" data-a="enchantapply" data-id="${esc(item.id)}" data-effect="${effect}" data-level="${quote.level}" data-quote="${serial}" aria-label="${quote.replacing ? 'Replace with' : 'Apply'} ${name}"${quote.ok ? '' : ' disabled'}>${quote.replacing ? 'Replace' : 'Apply'}</button></li>`;
       });
-      host.sheet(`<p class="eyebrow">Workbench</p><h2>Enchant equipment</h2><p>${esc(item.name)}</p><p class="cap2">You have ${owner.gold} gold.</p><ul class="goods">${rows.join('')}</ul><div class="row end"><button class="btn quiet" data-a="enchantmenu">Choose another item</button></div>`);
+      host.sheet(`<p class="cap2">You have ${owner.gold} gold.</p><ul class="goods">${rows.join('')}</ul>
+        <button class="btn quiet" data-a="enchantmenu">Back to equipment</button>`,
+        {layout:'activity',title:item.name});
       return true;
     }
 
@@ -187,7 +205,7 @@ const EquipmentScreen = (() => {
       return true;
     }
 
-    return Object.freeze({ summary, details, openEnchant, enchant });
+    return Object.freeze({ summary, details, openEnchant, enchant, equipSymbol });
   }
 
   return Object.freeze({ create });

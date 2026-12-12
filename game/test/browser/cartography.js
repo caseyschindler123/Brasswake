@@ -585,10 +585,14 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await expect.poll(besidePin).toBeLessThanOrEqual(8);
   await expect(card.getByRole('button',{name:'Set waypoint',exact:true})).toBeInViewport({ratio:1});
   await card.getByRole('button',{name:'Set waypoint',exact:true}).click();
-  await expect(card.getByRole('button',{name:'Waypoint set'})).toBeDisabled();
+  const waypoint=card.getByRole('button',{name:'Clear waypoint',exact:true});
+  await expect(waypoint).toHaveAttribute('aria-pressed','true');
   await expect(dojo).toHaveClass(/waypoint/);
   expect(await frame.evaluate(()=>__bw.S.cartography.waypoint?.id)).toBe(id);
   await screenshot(page,info,'map-zoom-and-waypoint');
+  await waypoint.click();
+  await expect(card.getByRole('button',{name:'Set waypoint',exact:true})).toHaveAttribute('aria-pressed','false');
+  expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toBeNull();
   await chart.getByRole('button',{name:'Done',exact:true}).click();
   const search=frame.getByRole('searchbox',{name:'Search destinations'}), sort=frame.getByLabel('Sort destinations');
   const rows=frame.locator('.cmap-directory li:not([hidden])');
@@ -1140,7 +1144,7 @@ test('cartography · buying a map charges once and only permits local regional t
   await frame.evaluate(() => __bw.ACT.cmaptravel({ id: 'stairs2' }));
   expect(await position(frame)).toEqual(original);
 
-  await frame.locator('[data-a=cmapregion][data-r="1"]').click();
+  await frame.locator('#view [data-cmap-region]').selectOption('1');
   const arrival = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'stairs1').at);
   await frame.locator('#view [data-a=cmaptravel][data-id=stairs1]').click();
   await expect.poll(() => position(frame)).toEqual(arrival);
@@ -1236,7 +1240,7 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   await screenshot(page, info, 'cartography-atlas-installed');
   await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
   await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
-  await frame.locator('#sheet .cmap-regions [data-a=cmapregion][data-r="8"]').click();
+  await frame.locator('#sheet [data-cmap-region]').selectOption('8');
   const travel = frame.locator('#sheet [data-a=cmapatlastravel][data-id=town8]');
   const atlasTicket = await travel.evaluate(button => ({ ...button.dataset }));
   const standing = await position(frame);
@@ -1283,7 +1287,7 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   });
   expect(await position(frame)).toEqual(setup.approach[0]);
   await openTab(frame, 'map');
-  await frame.locator('[data-a=cmapregion][data-r="2"]').click();
+  await frame.locator('#view [data-cmap-region]').selectOption('2');
   await frame.locator('#view [data-a=cmapwaypoint][data-id=town2]').click();
   await openTab(frame, 'world');
   expect(await frame.evaluate(() => __bw.CMap.guide().boarding)).toEqual(setup.crossing);
@@ -1520,7 +1524,7 @@ test('cartography · a purchased and installed Grand Atlas restores through a sa
   await enterAtlasCottage(frame, home);
   await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
   await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
-  await frame.locator('#sheet .cmap-regions [data-a=cmapregion][data-r="8"]').click();
+  await frame.locator('#sheet [data-cmap-region]').selectOption('8');
   const travel = frame.locator('#sheet [data-a=cmapatlastravel][data-id=town8]');
   await travel.click();
   const target = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'town8').at);
@@ -1542,7 +1546,8 @@ test('cartography · Ledger selection updates the play objective without changin
   await dismissCoach(f);
   const hud=f.locator('#tracked-task');
   const original=await f.evaluate(()=>JSON.stringify(__bw.S.cartography?.waypoint));
-  await press(hud);
+  async function openTasks(){await press(f.getByRole('button',{name:'Journal',exact:true}));await press(f.getByRole('button',{name:'View tasks',exact:true}));}
+  await openTasks();
   const group=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Town work'})});
   await expect(f.locator('#view')).not.toContainText(require('../../src/town_quests').forTown(8).title);
   await press(group.locator('summary'));
@@ -1550,7 +1555,7 @@ test('cartography · Ledger selection updates the play objective without changin
   const id=await button.getAttribute('data-id');
   const action=await button.locator('..').locator('b').innerText();
   await press(button);
-  await expect(hud).toHaveAccessibleName('Open tasks. '+action+' · 0/3');
+  await expect(hud).toHaveAccessibleName('Current task. '+action+' · 0/3');
   await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
   expect(await f.evaluate(()=>__bw.S.trackedTask)).toBe(id);
   expect(await f.evaluate(()=>__bw.A.slots[1].trackedTask)).toBeUndefined();
@@ -1560,7 +1565,7 @@ test('cartography · Ledger selection updates the play objective without changin
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#title [data-a=playslot][data-i="0"]').click();
   await waitForSavedCharacter(page);
-  await expect(hud).toHaveAccessibleName('Open tasks. '+action+' · 0/3');
+  await expect(hud).toHaveAccessibleName('Current task. '+action+' · 0/3');
   await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
   const sizes=phone?[[390,720],[844,390],[720,320]]:[[1280,800]];
   const hitTargets={};
@@ -1571,14 +1576,14 @@ test('cartography · Ledger selection updates the play objective without changin
       const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       return {target:hit ? (hit.id || hit.className || hit.tagName) : null, button:hit?.closest('button')?.id || null};
     });
-    await expect.poll(centerHit).toMatchObject({button:'tracked-task'});
+    await expect.poll(centerHit).toMatchObject({button:null});
     hitTargets[width+'x'+height]=await centerHit();
     await expect.poll(()=>f.locator('#nav [data-t="bag"]').evaluate(e=>{
       const r=e.getBoundingClientRect();
       return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     })).toBe(true);
     await screenshot(page,info,'tracked-world-'+width+'x'+height);
-    await press(hud);
+    await openTasks();
     await expect(f.locator('.task-group[open]').first()).toContainText(action);
     if(i+1<sizes.length)await press(f.locator('#view .pclose'));
   }
@@ -1646,7 +1651,10 @@ test('cartography · first-day count and pending speaker follow the same saved t
   }
   await expect(hud).toContainText('Talk to Tamsin');
   await expect(hud).toContainText('✓ 3/3');
-  await press(hud);
+  await expect(f.locator('#say')).toBeVisible();
+  await press(f.getByRole('button',{name:'Close conversation'}));
+  await press(f.getByRole('button',{name:'Journal',exact:true}));
+  await press(f.getByRole('button',{name:'View tasks',exact:true}));
   const selected=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Tracking'})});
   await expect(selected).toContainText('Harbor Gulls · ✓ 3/3');
   expect(await f.evaluate(()=>__bw.HOST.mark(Scene.guideEnt()||Scene.find(e=>e.lessonRole==='tamsin'))?.[0])).toBe('…');

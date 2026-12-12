@@ -137,8 +137,9 @@ const BoatCargo = (() => {
     const source=origin.kind===originKinds.pack?fromPack(actor,world,ref,cargoId,count)
       :rewardSource(actor,world,boatId,ref,cargoId,count,origin);
     if(!source||boat.charterId&&origin.kind===originKinds.pack)return {ok:false,reason:'source'};
-    const charter=source.charter||charters().origin(actor,world,boatId,origin.castId||origin.receiptId);
-    if(boat.charterId&&!charter)return {ok:false,reason:'source'};
+    const operation=origin.castId||origin.receiptId;
+    const charter=source.charter||charters().origin(actor,world,boatId,operation);
+    if(boat.charterId&&!charter&&!charters().reserved(actor,world,boatId,operation))return {ok:false,reason:'source'};
     if(source.ref?.store==='inv'){
       const itemId=source.ref.value?.id;
       if(!token(itemId)||itemId!==cargoId||boats.boats(actor,world).some(b=>

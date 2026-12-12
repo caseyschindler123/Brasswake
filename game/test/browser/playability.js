@@ -202,15 +202,20 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     if (__bw.S.dyes?.[id]) throw Error('Roll granted a vial before pickup');
     return id;
   });
-  await expect(f.locator('#sheet')).toContainText('Your account');
+  await expect(f.locator('#sheet')).toContainText('Tallyport bank');
   expect(dye).toBeTruthy();
   const money = await f.evaluate(() => __bw.S.gold + __bw.S.bank.gold);
-  await f.locator('[data-a=bdep]').click();
+  await f.locator('[data-a=bankgold][data-id=deposit]').click();
+  await f.locator('[data-a=bdep][data-n=all]').click();
   expect(await f.evaluate(() => __bw.S.bank.gold)).toBe(money);
+  await f.locator('[data-a=bankgold][data-id=withdraw]').click();
   await f.locator('[data-a=bwd][data-n=all]').click();
   expect(await f.evaluate(() => __bw.S.gold)).toBe(money);
+  await f.locator('[data-a=bankmode][data-id=bag]').click();
   const store = f.locator('[data-a=bstore]').first(), id = await store.getAttribute('data-id');
-  await store.click(); await f.locator('[data-a=btake][data-id="' + id + '"]').click();
+  await store.click();
+  await f.locator('[data-a=bankmode][data-id=bank]').click();
+  await f.locator('[data-a=btake][data-id="' + id + '"]').click();
   expect(await f.evaluate(id => __bw.S.inv.filter(it => it.id === id).length, id)).toBe(1);
   const persisted=await f.evaluate(id=>{
     if(!__bw.save())throw Error('Could not save the loot and bank checkpoint');

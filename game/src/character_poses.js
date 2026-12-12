@@ -23,6 +23,17 @@ const CharacterPoses = (() => {
   }
   const family = a => PaintedTwoBody.outfit(a);
   const seatX = [.50,.35,.22,.38,.50];
+  // Plate frontal fit. Source points are local to the atlas tile, and the
+  // resting-arm mask and palm target are native 300 × 450 paper-doll pixels.
+  const plateOrbPaper = [
+    {source:[61,75], target:[185,188], scale:[1.99,2.13],
+      erase:[[193,154],[186,166],[188,179],[192,191],[194,210],[194,224],[191,264],[222,264],[222,175],[219,154]],
+      clip:[[58,58],[73,58],[78,65],[78,92],[52,93],[49,89],[47,80],[49,72],[55,65]]},
+    {source:[69,70], target:[185,177], scale:[1.86,2.05],
+      erase:[[196,147],[190,163],[191,174],[196,185],[198,199],[197,218],[198,264],[229,264],[229,171],[224,147]],
+      clip:[[69,56],[85,55],[94,63],[94,90],[63,91],[60,86],[57,82],[57,73],[62,64]]},
+  ];
+  const plateOrbFinishes = new Map();
 
   function rider(g,figure,position,x,y,foreground) {
     const a=figure.riderAppearance, identity=figure.riderIdentity;
@@ -72,15 +83,68 @@ const CharacterPoses = (() => {
     const id=a.gear?.shield;
     if(id!=='off-orb' || !['idle','walk','run'].includes(state))return null;
     const outfit=family(a),man=Number(a.combo<=5);
-    if(paper && !['tunic','leather'].includes(outfit))return null;
+    const platePaper=paper&&outfit==='plate'&&!['w25','w26'].includes(a.gear.weapon);
+    if(paper && !platePaper && !['tunic','leather'].includes(outfit))return null;
     if(!paper && !['tunic','plate','knight'].includes(outfit))return null;
-    const name=paper?'carry-paper':outfit==='tunic'?'carry-turn':'carry-plate';
-    const turn=headings[direction],i=paper?man*4+(outfit==='leather'?2:0):(2+man)*5+turn;
-    return {name,man,direction,image:source(name),rect:CharacterPoseRects[name][i],turn,paper};
+    const name=paper&&!platePaper?'carry-paper':outfit==='tunic'?'carry-turn':'carry-plate';
+    const turn=paper?0:headings[direction];
+    const i=paper&&!platePaper?man*4+(outfit==='leather'?2:0):(2+man)*5+turn;
+    return {name,man,direction,image:source(name),rect:CharacterPoseRects[name][i],turn,paper,platePaper,
+      ...(platePaper?{appearance:a}:{})};
+  }
+  function polygon(ctx,points) {
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));
+    ctx.closePath();
+  }
+  function erasePlateOrbRest(ctx,pose) {
+    ctx.save();
+    polygon(ctx,plateOrbPaper[pose.man].erase);
+    ctx.globalCompositeOperation='destination-out';
+    ctx.fill();
+    ctx.restore();
+  }
+  function plateOrbPart(ctx,pose,u,v) {
+    const {appearance:a,rect,image}=pose;
+    if(!a.armorMaterial&&!a.handMaterial&&!a.metal)return {image,rect};
+    const key=[pose.man,a.armorMaterial?.id,a.handMaterial?.id,a.metal].join('|');
+    if(plateOrbFinishes.has(key))return plateOrbFinishes.get(key);
+    const [, ,w,h]=rect, canvas=ctx.canvas.ownerDocument.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const g=canvas.getContext('2d',{willReadFrequently:true});
+    g.drawImage(image,...rect,0,0,w,h);
+    const pixels=g.getImageData(0,0,w,h), mask=new Uint8ClampedArray(pixels.data.length);
+    const radius=pose.man?10.9:10.3;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      if(!pixels.data[i+3]||Math.hypot(x+.5-u,y+.5-v)<radius)continue;
+      const id=y>v+6&&Math.abs(x-u)<13?8:3;
+      mask[i]=mask[i+2]=24*id;mask[i+3]=255;
+    }
+    PaintedCharacterView.tintPixels(pixels.data,mask,a,false);
+    g.putImageData(pixels,0,0);
+    const part={image:canvas,rect:[0,0,w,h]};
+    if(plateOrbFinishes.size>=12)plateOrbFinishes.delete(plateOrbFinishes.keys().next().value);
+    plateOrbFinishes.set(key,part);
+    return part;
+  }
+  function drawPlateOrbPaper(ctx,pose,frame) {
+    const {source:[u,v],target:[x,y],scale:[sx,sy],clip}=plateOrbPaper[pose.man];
+    const bodyScale=frame.bodyScale||1;
+    const {image,rect}=plateOrbPart(ctx,pose,u,v);
+    ctx.save();
+    ctx.translate(150+(x-150)*bodyScale,y);
+    ctx.scale(sx*bodyScale,sy);
+    ctx.translate(-u,-v);
+    polygon(ctx,clip);
+    ctx.clip();
+    ctx.drawImage(image,...rect,0,0,rect[2],rect[3]);
+    ctx.restore();
   }
   function drawCarry(ctx,pose,frame) {
     const {rect,image,paper,turn}=pose;
     if(!image)return;
+    if(pose.platePaper)return drawPlateOrbPaper(ctx,pose,frame);
     const [top,cx,headWidth]=frame.head, palm=frame.sockets.leftPalm.p;
     const s=paper?frame.height:headWidth/.118, shoulderY=top+s*.18;
     const armSide=paper?1:[1,1,-1,-1,-1,-1,1,1][pose.direction];
@@ -115,5 +179,5 @@ const CharacterPoses = (() => {
     ctx.beginPath();points.forEach(([u,v],i)=>ctx[i?'lineTo':'moveTo'](partSide<0?1-u:u,v));ctx.closePath();ctx.clip();
     ctx.drawImage(image,...rect,0,0,1,1);ctx.restore();
   }
-  return {whenReady,rider,carryPose,drawCarry};
+  return {whenReady,rider,carryPose,drawCarry,erasePlateOrbRest};
 })();

@@ -6,6 +6,22 @@ const [worldWidth,worldHeight]=Geography.size;
 const Hunts = require('../src/hunt_charts');
 const Dungeons = require('../src/dungeons');
 
+test('the same surveyed tile center aligns on north-up and diagonal chart imagery',()=>{
+  const [x,y]=Geography.towns[1], bounds=[x-6,y-4,x+6,y+4];
+  const north=Cartography.projection(bounds,[1,0,0,1]);
+  assert.deepEqual([north.width,north.height],[12,8]);
+  assert.deepEqual(north.point(x+.5,y+.5),[6.5,4.5]);
+  const q=Math.SQRT1_2;
+  const diagonal=Cartography.projection(bounds,[q,q,-q,q]);
+  const marker=diagonal.point(x+.5,y+.5).map((value,i)=>100*value/[diagonal.width,diagonal.height][i]);
+  assert.ok(Math.abs(marker[0]-50)<1e-10);
+  assert.ok(Math.abs(marker[1]-55)<1e-10);
+  for(const [px,py] of [[x-6,y-4],[x+6,y-4],[x-6,y+4],[x+6,y+4]]) {
+    const [sx,sy]=diagonal.point(px,py);
+    assert.ok(sx>=-1e-10 && sy>=-1e-10 && sx<=diagonal.width+1e-10 && sy<=diagonal.height+1e-10);
+  }
+});
+
 const town = { id: 'town-1', kind: 'town', r: 1, x: 320, y: 930 };
 const filledState = () => {
   const state = Cartography.create();

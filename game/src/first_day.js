@@ -66,17 +66,36 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     const stage = actor.firstDay?.stage;
     return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
   }
-  function pending(actor,guideStep) {
-    if(!actor || actor.gd<0 || actor.gd>=15)return false;
-    if(!actor.firstDay || actor.firstDay.stage==='dojo')return !!guideStep && (guideStep.say!==undefined ? !!guideStep.say : guideStep.id!=='chest') && !actor.seen?.['guide.read.'+actor.gd];
+  function conversation(actor, guideStep) {
+    if (!actor?.path) return null;
+    const day = actor.firstDay;
+    const line = (id, action) => ({id, action});
+    if (actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
+      return line('legacy-farewell', 'legacyFarewell');
+    }
+    if (actor.gd < 0 || actor.gd >= 15) return null;
+    if (!day || day.stage === 'dojo') {
+      if (!guideStep || !(guideStep.say ?? guideStep.id !== 'chest') ||
+          actor.seen?.['guide.read.' + actor.gd]) return null;
+      return line('legacy-' + guideStep.id, 'legacy');
+    }
     switch (step(actor)) {
-      case 'hunt': return !actor.firstDay.directions || !!actor.firstDay.approachOffered && !actor.firstDay.approach;
-      case 'reward': case 'introduction': case 'farewell': return true;
-      case 'equip': return !actor.inv?.some(it=>it.id===actor.gk);
-      case 'sell': return !actor.firstDay.saleDirections || !actor.inv?.some(it=>it.id===actor.firstDay.oldWeapon);
-      default: return false;
+      case 'hunt':
+        if (day.approachOffered && !day.approach) return line('gull-approach', 'approach');
+        return day.directions ? null : line('gull-hunt', 'hunt');
+      case 'reward': return line('gull-reward', 'reward');
+      case 'equip':
+        if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
+        return day.equipDirections ? null : line('equip-gift', 'equip');
+      case 'sell':
+        if (!actor.inv?.some(it => it.id === day.oldWeapon)) return line('old-weapon-unavailable', 'missing');
+        return day.saleDirections ? null : line('sell-old-weapon', 'sell');
+      case 'introduction': return line('reid-introduction', 'introduction');
+      case 'farewell': return line('vault-invitation-farewell', 'farewell');
+      default: return null;
     }
   }
+  const pending = (actor, guideStep) => !!conversation(actor, guideStep);
   function trackedObjectives(actor,context={}) {
     if(!actor?.path)return {tasks:[],tamsinPending:false};
     const tasks=[], day=actor.firstDay, stage=step(actor);
@@ -131,6 +150,6 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep)};
   }
-  return { begin, gull, victory, reidActivity, step, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

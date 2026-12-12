@@ -432,6 +432,9 @@ const Sound = (() => {
   const fxBuffers = new Map(), fxLoads = new Map(), fxQueue = [], fxRetry = {}, fxVoices = new Set(), synthVoices = new Set();
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
+  const SILENT_FISHING = new Set(['fishCast', 'fishBite', 'fishHook', 'fishReel', 'fishEmpty', 'fishCatch']);
+  const PACKED_EFFECT_NAMES = { craftFail: 's_craft_fail',
+    fishCast: 's_fish_cast', fishCatch: 's_fish_catch', fishEmpty: 's_fish_empty' };
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
   const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
@@ -448,7 +451,8 @@ const Sound = (() => {
     if (name === 'creature') return detail === 'bow' || detail === 'swing' ? 's_' + detail : 's_creature_' + (detail || 'beast');
     if (name === 'ambient') return 's_ambient_' + detail;
     if (['correct', 'close', 'partial', 'wrong'].includes(name)) return 's_grade_' + name;
-    return { craftFail: 's_craft_fail', fishCast: 's_fish_cast', fishCatch: 's_fish_catch', fishEmpty: 's_fish_empty' }[name] || 's_' + name;
+    // Packed catalog identifiers remain stable even for silent events.
+    return Object.hasOwn(PACKED_EFFECT_NAMES, name) ? PACKED_EFFECT_NAMES[name] : 's_' + name;
   }
   const sampleDuration = id => SAMPLES[id] || (MUSIC[id] && MUSIC[id].loop === false ? MUSIC[id].b : 0);
   function trimEffects() {
@@ -595,9 +599,6 @@ const Sound = (() => {
     smith: () => { const t = ctx.currentTime, k = vary(); [0, .15, .32].forEach(dt => { tone('triangle', 1050 * k, 720 * k, t + dt, .002, .13, .13); noise(t + dt, .04, .12, 'highpass', 2400, 1600); }); },
     alchemy: () => { const t = ctx.currentTime; [0, .08, .2, .32].forEach(dt => tone('sine', 180 * vary(), 600 * vary(), t + dt, .006, .08, .13)); },
     craftFail: () => { noise(ctx.currentTime, .19, .17, 'lowpass', 1400, 250); tone('triangle', 260, 120, ctx.currentTime, .004, .17, .12); },
-    fishCast: () => { SFX.swing(); noise(ctx.currentTime + .16, .2, .17, 'bandpass', 1100, 400, .7); },
-    fishCatch: () => { const t = ctx.currentTime; [0, .1, .23].forEach(dt => noise(t + dt, .12, .2, 'bandpass', 700 * vary(), 2300, .6)); },
-    fishEmpty: () => noise(ctx.currentTime, .15, .09, 'bandpass', 900, 350, .6),
     door: () => { const t = ctx.currentTime; tone('triangle', 170 * vary(), 95, t, .012, .16, .08); noise(t + .13, .05, .12, 'lowpass', 900, 200); },
     step: surface => { const t = ctx.currentTime, hard = surface === 'stone', wood = surface === 'wood', level = stepGain(surface); noise(t, .035, .04 * level, hard ? 'highpass' : 'lowpass', hard ? 1800 : wood ? 1300 : 650, hard ? 900 : 250); if (hard || wood) tone('sine', wood ? 190 : 120, 65, t, .002, .03, .04 * level); },
     ambient: place => {
@@ -615,6 +616,7 @@ const Sound = (() => {
   };
   const recent = {};
   function sfx(name, detail) {
+    if (SILENT_FISHING.has(name)) return;
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
     const effect = name === 'hoof' ? 'step' : name;

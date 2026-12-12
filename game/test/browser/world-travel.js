@@ -730,11 +730,13 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   await press(holdButton);
   const hold=page.locator('#sheet');
   await expect(hold.getByRole('heading',{name:'Skiff 1 hold'})).toBeVisible();
-  await press(hold.getByRole('button',{name:'Load from pack'}));
-  await hold.getByLabel('Quantity of Gold coins').fill('6250');
-  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Load',exact:true}));
+  await press(hold.getByRole('group',{name:'Cargo source'}).getByRole('button',{name:'Bag',exact:true}));
+  const loadGold=hold.getByRole('button',{name:/^Load Gold coins/});
+  await press(loadGold);
+  await hold.getByLabel('Quantity').fill('6250');
+  await press(hold.getByRole('button',{name:'Load',exact:true}));
   await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
-  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Load',exact:true}));
+  await press(loadGold);
   await expect(page.getByText('There is not enough room by weight.',{exact:true})).toBeVisible();
   await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
   const savedFacts=()=>page.evaluate(()=>{
@@ -769,7 +771,8 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
     await press(page.locator('#view .bag-items').getByRole('button',{name:'Fishing Waters',exact:true}));
     await press(hold.getByRole('button',{name:'Read guide',exact:true}));
     await press(hold.getByRole('button',{name:'Sand Goby',exact:true}));
-    await expect(hold.getByText('Personal best · '+tiny,{exact:true})).toBeVisible();
+    const personalBest=hold.locator('.field-fact-list > div').filter({has:page.getByText('Personal best',{exact:true})});
+    await expect(personalBest.locator('dd')).toHaveText(tiny);
     await closeSheet();
     await closeView();
   };
@@ -800,7 +803,9 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   await press(holdButton);
   await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
   expect(await savedFacts()).toEqual(unchanged);
-  await press(hold.getByRole('listitem').filter({hasText:'Gold coins'}).getByRole('button',{name:'Unload',exact:true}));
+  await press(hold.getByRole('button',{name:/^Unload Gold coins/}));
+  await expect(hold.getByLabel('Quantity')).toHaveValue('1');
+  await press(hold.getByRole('button',{name:'Unload',exact:true}));
   await expect(hold).toContainText('0.28 oz free');
   await screenshot(page,info,'tallyport-skiff-hold');
   await press(hold.getByRole('button',{name:'Close',exact:true}));
@@ -815,7 +820,7 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   expect(await page.evaluate(()=>[Scene.piloting(),Scene.pos()])).toEqual([1,afloat]);
   await press(page.getByRole('button',{name:'Hold',exact:true}));
   await expect(hold).toContainText('0.28 oz free');
-  await expect(hold.getByRole('button',{name:'Unload',exact:true})).toHaveCount(0);
+  await expect(hold.getByRole('button',{name:/^Unload/})).toHaveCount(0);
   await press(hold.getByRole('button',{name:'Close',exact:true}));
   await page.locator('#minimap').click();
   await dismissCoach(page);

@@ -11,6 +11,114 @@ function oatPlot(f,home='home'){
   return t;
 }
 
+test('field tools require the actual equipped item and planting preserves soil, cost and seeds',()=>{
+  const f=Farm.create();
+  f.gold=102;
+  assert(Farm.claimTile(f,'home','0,0'));
+  const tile=f.parcels.home.tiles['0,0'];
+  tile.soil='rough';
+  const actor={eq:{weapon:'farm-hoe'},inv:[],farmGoods:{'seed:oats':1}};
+  assert.equal(Field.workPlot(f,actor,'home','0,0',null,0),false);
+  assert.equal(tile.soil,'rough');
+  actor.inv.push(Field.tools.hoe);
+  assert.equal(Field.workPlot(f,actor,'other','0,0',null,0),false);
+  assert(Field.workPlot(f,actor,'home','0,0',null,0));
+  assert.equal(f.gold,2);
+  assert(Field.workPlot(f,actor,'home','0,0','oats',0));
+  assert.equal(f.gold,1);
+  assert.equal(actor.farmGoods['seed:oats'],undefined);
+  assert.equal(Field.workPlot(f,actor,'home','0,0','oats',0),false);
+  assert.equal(f.gold,1);
+  actor.eq.weapon='taming-crook';
+  actor.inv.push(Field.tools.crook);
+  assert.equal(Field.hasTool(actor,'crook'),true);
+  assert.equal(Field.hasTool(actor,'hoe'),false);
+});
+
+test('first field till charges the farm once; already purchased rough and clear tiles keep their payment',()=>{
+  const f=Farm.create(), actor={gold:500,eq:{weapon:'farm-hoe'},inv:[Field.tools.hoe]};
+  const claim={intent:'claim',price:Farm.tillPrice,hid:'home',cell:'0,0'};
+  f.gold=99;
+  assert.equal(Field.claimPlot(f,actor,claim),false);
+  assert.equal(f.gold,99);
+  assert.deepEqual(f.parcels,{});
+  f.gold=205;
+  assert.equal(Field.claimPlot(f,actor,{...claim,price:0}),false);
+  assert.equal(Field.claimPlot(f,actor,{...claim,hid:'__proto__'}),false);
+  assert.equal(Field.claimPlot(f,actor,{...claim,cell:'9007199254740992,1'}),false);
+  assert.equal(Field.claimPlot(f,{...actor,eq:{}},claim),false);
+  assert(Field.claimPlot(f,actor,claim));
+  assert.equal(f.gold,105);
+  assert.equal(actor.gold,500);
+  assert.equal(Field.claimPlot(f,actor,claim),false);
+  assert.equal(f.gold,105);
+  const tiles=f.parcels.home.tiles;
+  assert.equal(tiles['0,0'].soil,'tilled');
+  for(const [index,soil] of ['rough','clear'].entries()){
+    const cell=index+1+',0';
+    tiles[cell]={id:Farm.tileId('home',cell),soil,crop:null};
+    assert(Field.workPlot(f,actor,'home',cell,null,0));
+    assert.equal(tiles[cell].soil,'tilled');
+    assert.equal(Field.workPlot(f,actor,'home',cell,null,0),false);
+  }
+  assert.equal(f.gold,105);
+});
+
+test('one SQL grade settles only ready compatible crops and keeps their receipts and capacity checks',()=>{
+  const f=Farm.create();
+  f.gold=301;
+  const first=oatPlot(f);
+  assert(Farm.claimTile(f,'home','1,0'));
+  assert(Farm.claimTile(f,'home','2,0'));
+  assert(Farm.claimTile(f,'home','3,0'));
+  f.gold=10;
+  const second=f.parcels.home.tiles['1,0'], other=f.parcels.home.tiles['2,0'], immature=f.parcels.home.tiles['3,0'];
+  assert(Farm.sow(f,second,{'seed:oats':1},'oats',0));
+  const [id,crop]=Object.entries(Farm.crops).find(([,crop])=>crop.circle!==Farm.crops.oats.circle);
+  assert(Farm.sow(f,other,{[Farm.seed(id)]:1},id,crop.gate));
+  assert(Farm.sow(f,immature,{'seed:oats':1},'oats',0));
+  const actor={sk:{harvesting:crop.gate},farmGoods:{}};
+  const page={view:'home',entity:{hid:'home'}};
+  const ready=Farm.crops.oats.time*Farm.minute;
+  first.crop.elapsed=second.crop.elapsed=ready;
+  other.crop.elapsed=crop.time*Farm.minute;
+  const {groups,excluded}=Field.harvestBatch(f,actor,page);
+  assert.equal(excluded,0);
+  assert.equal(groups.length,2);
+  const group=groups.find(group=>group.circle===Farm.crops.oats.circle);
+  assert.deepEqual(group.plots.map(req=>req.key),['0,0','1,0']);
+  assert.notEqual(group.plots[0].life,group.plots[1].life);
+  let draws=0;
+  const once=Field.resolveBatch(f,actor,group,1,()=>{draws++;return .9;},()=>{});
+  assert.equal(draws,2);
+  assert.equal(once.results.length,2);
+  assert.equal(once.skipped,0);
+  assert.equal(actor.farmGoods['crop:oats'],6);
+  assert.deepEqual(Field.resolveBatch(f,actor,group,1,()=>assert.fail('A replay drew loot'),()=>{}),{results:[],skipped:2});
+  assert(other.crop);
+  assert(immature.crop);
+});
+
+test('a harvest batch reports missing skill and skips a plot if an earlier yield fills the bag',()=>{
+  const f=Farm.create();
+  f.gold=102;
+  const first=oatPlot(f);
+  assert(Farm.claimTile(f,'home','1,0'));
+  const second=f.parcels.home.tiles['1,0'];
+  assert(Farm.sow(f,second,{'seed:oats':1},'oats',0));
+  const actor={sk:{harvesting:0},farmGoods:{'crop:oats':95}};
+  const page={view:'home',entity:{hid:'home'}};
+  const ready=Farm.crops.oats.time*Farm.minute;
+  first.crop.elapsed=second.crop.elapsed=ready;
+  const [group]=Field.harvestBatch(f,actor,page).groups;
+  const result=Field.resolveBatch(f,actor,group,1,()=>.9,()=>{});
+  assert.equal(result.results.length,1);
+  assert.equal(result.skipped,1);
+  assert.equal(Farm.size(actor.farmGoods),99);
+  assert(second.crop);
+  assert.deepEqual(Field.harvestBatch(f,actor,page),{groups:[],excluded:1});
+});
+
 test('one farm payment tills a new square and duplicate or unaffordable quotes cannot debit',()=>{
   const f=Farm.create();f.gold=99;
   assert.equal(Farm.claimTile(f,'south','0,0'),false);

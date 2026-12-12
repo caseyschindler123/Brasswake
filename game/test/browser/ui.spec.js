@@ -9,6 +9,8 @@ if (selected.has('cartography')) test('cartography · in-world backup restore re
   await require('./cartography').verifyInWorldBackup(page);
 });
 for (const name of MODULES) if (selected.has(name)) require('./' + name);
+if (selected.has('profession-curriculum')) require('./shared-sql-progression');
+if (selected.has('first-day')) require('./shared-field-gameplay');
 
 if(selected.has('canary'))test('release canary: boot, real SQL and device persistence',async({page})=>{
   // Allow both existing 45-second entry windows and the actions between them.

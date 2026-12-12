@@ -289,7 +289,7 @@ const IlvaText = {
     }
   ],
   "hints": {
-    "letter": "Odalys has something for you after your first lesson.\" (kept)",
+    "letter": "Odalys has something for you after your first lesson.",
     "archive": "Ilva Thorne said she'd be at the old archive in Aldermoot this season.",
     "trials": "Ilva will meet you at the harbour tower after the Trials.",
     "work": "Ilva isn't back in Tallyport yet. She's taking the long way round. Spend some time in the towns.",

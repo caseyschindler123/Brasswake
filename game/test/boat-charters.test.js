@@ -10,6 +10,14 @@ const Catalog = require('../src/fishing_catalog');
 const dock = Boats.docks[0], berth = [240,949,240,950];
 const create = (uid='angler') => ({uid,gold:30,inv:[],eq:{},scr:{}});
 const reload = actor => JSON.parse(JSON.stringify(actor));
+function restoreLegacyCharter(actor, world=0) {
+  const fleet = Boats.launch(actor,world,dock,berth,Boats.hull);
+  const boat = fleet.fleet.at(-1);
+  const id = boat.charterId = 'starter-charter:' + boat.id;
+  actor.boats = {...fleet,starterCharters:{[world]:{version:1,id,owner:actor.uid,world,
+    boatId:boat.id,dockId:dock.id,berth:[...berth],reservations:[],sales:[],remainder:0,returned:false}}};
+  return boat;
+}
 
 test('only new purchases require the approved carried-gold amounts',()=>{
   assert.deepEqual(Object.fromEntries(Boats.classes.map(boat=>[boat.id,boat.price])),{
@@ -29,13 +37,17 @@ test('only new purchases require the approved carried-gold amounts',()=>{
   assert.equal(Charters.start(actor,0,dock,berth),null,'The occupied berth leaves the offer available');
   const rented=Charters.start(actor,0,dock,[241,949,241,950]);
   assert.equal(rented.id,2);
-  assert.equal(actor.gold,30);
+  assert.equal(actor.gold,15);
+  assert.equal(Charters.start(actor,0,dock,[242,949,242,950]),null,'An active trip cannot be charged twice');
+  assert.equal(actor.gold,15);
   assert(Charters.finish(actor,0,rented.id));
   const saved=reload(actor);
   assert.deepEqual(saved.boats.fleet,[boat]);
   assert.equal(saved.boats.serial,2);
   assert.equal(Charters.start(saved,0,dock,berth),null);
-  assert.equal(Charters.start(saved,1,dock,berth).id,3);
+  assert.equal(Charters.start(saved,0,dock,[241,949,241,950]).id,3);
+  assert.equal(saved.gold,0);
+  assert.equal(Charters.start(saved,1,dock,berth),null,'An otherwise available trip still requires the fee');
   assert(Charters.start(create('another'),0,dock,berth));
 });
 
@@ -61,7 +73,7 @@ test('timed and salvage entries spend a single four-attempt budget across reload
 
 test('a tagged sale after return splits only ordinary proceeds and never credits the same catch twice',()=>{
   const actor=create();
-  const boat=Charters.start(actor,0,dock,berth);
+  const boat=restoreLegacyCharter(actor);
   const token=Charters.reserveCast(actor,0,boat.id,'angler:cast:1').origin;
   actor.fishingRecords={v:1,owner:actor.uid,worlds:{0:{stock:{
     'catch-1':{catchId:'catch-1',id:'fish-grayling',massMg:972000,quote:135,ordinaryGross:101,
@@ -83,7 +95,7 @@ test('a tagged sale after return splits only ordinary proceeds and never credits
 });
 
 test('a charter sale uses the Fisheries amount locked to the paid cast',()=>{
-  const actor=create(), boat=Charters.start(actor,0,dock,berth), now=1_000_000;
+  const actor=create(), boat=restoreLegacyCharter(actor), now=1_000_000;
   const species='fish-old-whiskers', massMg=Catalog.massMg(species,'worm-standard',[.995,.1,.9]);
   const paid=Cast.reserve(actor,0,{
     target:{x:971,y:1791},
@@ -119,7 +131,7 @@ test('a charter sale uses the Fisheries amount locked to the paid cast',()=>{
 
 test('full hold and pending results preserve the original saleable salvage through charter expiry',()=>{
   const actor=create();
-  const boat=Charters.start(actor,0,dock,berth);
+  const boat=restoreLegacyCharter(actor);
   const claim={kind:'named-salvage',receiptId:'salvage:angler:1',sourceId:'pier',boatId:boat.id};
   const ref={store:'fishingFinds',key:'pearl-oyster',quote:42};
   const item={id:'oyster',name:'Pearl oyster',ref,count:1};
@@ -141,7 +153,7 @@ test('full hold and pending results preserve the original saleable salvage throu
 });
 
 test('one recovered scroll stays a distinct sale lot through another hold and inscribing an ordinary scroll',()=>{
-  const actor=create(), rented=Charters.start(actor,0,dock,berth);
+  const actor=create(), rented=restoreLegacyCharter(actor);
   const castId='salvage:angler:scroll';
   assert(Charters.reserveCast(actor,0,rented.id,castId).ok);
   const first=Cargo.admitExact(actor,0,rented.id,{ref:{store:'scr',key:'c1'},cargoId:'salvage-scroll',count:1,
@@ -162,4 +174,35 @@ test('one recovered scroll stays a distinct sale lot through another hold and in
   assert.deepEqual(cargo.charter,lot.source);
   assert(transfer(2,moved.revision,cargo.id,'hold','pack').ok);
   assert.deepEqual(Charters.scrollLots(reload(actor),0,'c1'),[lot]);
+});
+
+test('new trips charge a fixed fee and preserve the unpaid balance on a previous share trip',()=>{
+  const actor=create(), old=restoreLegacyCharter(actor);
+  assert.equal(Charters.start(actor,0,dock,berth),null);
+  assert.equal(actor.gold,30);
+  const oldOrigin=Charters.reserveCast(actor,0,old.id,'old:1').origin;
+  assert(Charters.finish(actor,0,old.id));
+  const current=Charters.start(actor,0,dock,berth);
+  const saved=reload(actor);
+  assert.equal(saved.gold,15);
+  assert.equal(Charters.contract(saved,0).fee,15);
+  assert.equal(Charters.settleSale(saved,0,oldOrigin,'legacy:lot',42,0).net,32);
+  assert.equal(Charters.settleSale(saved,0,oldOrigin,'legacy:lot',42,1),null);
+
+  const origin={kind:'named-salvage',receiptId:'salvage:flat:1',sourceId:'pier',boatId:current.id};
+  const ref={store:'fishingFinds',key:'pearl-oyster',quote:42};
+  const request={ref,count:1,cargoId:'flat-oyster',origin,revision:0};
+  assert.equal(Cargo.admitExact(saved,0,current.id,request).ok,false);
+  assert.deepEqual(Charters.reserveCast(saved,0,current.id,origin.receiptId),{ok:true,origin:null});
+  const adm=Cargo.admitExact(saved,0,current.id,request);
+  assert.equal(adm.ok,true);
+  const sale={boatId:current.id,revision:adm.revision,from:'hold',to:'market',
+    selection:{id:adm.entryId,count:1},saleRevision:0};
+  assert.equal(Cargo.applyTransfer(saved,0,sale).gold,42);
+  assert.equal(Cargo.applyTransfer(saved,0,sale).ok,false);
+  assert.equal(saved.gold,57);
+  assert(Charters.finish(saved,0,current.id));
+  const subsequent=Charters.start(saved,0,dock,berth);
+  assert.equal(subsequent.id,current.id+1);
+  assert.equal(saved.gold,42);
 });

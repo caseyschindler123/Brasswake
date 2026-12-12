@@ -157,6 +157,17 @@ test('reported and confirmed pages use the identical accessible species plate',(
   assert.match(FieldGuideView.status({status:'confirmed',total:2}),/Personally confirmed · 2/);
 });
 
+test('compact guide facts display existing activity counts including zero',()=>{
+  const reported={status:'reported',total:0};
+  assert.match(FieldGuideView.progress('plants',reported),/Plant sightings · 0 · Reported locally/);
+  assert.match(FieldGuideView.progress('creatures',{total:2}),/Creature sightings · 2/);
+  assert.match(FieldGuideView.progress('fishing',{total:3,historical:2}),/Fish landed · 3/);
+  assert.equal(FieldGuideView.progress('plants',{}),'');
+  const markup=FieldGuideView.row({name:'<River carp>',portrait:'<img>',book:'fishing',page:{total:0},
+    skill:'Fishing 20',location:'Still water',bestWeight:'2.4 lb',esc:value=>value.replaceAll('<','&lt;').replaceAll('>','&gt;')});
+  assert.match(markup,/<img>.*&lt;River carp&gt;.*Fishing 20 · Still water · 2.4 lb.*Fish landed · 0/);
+});
+
 test('every town has a distinct set of catalog-backed leads',()=>{
   for(let region=1;region<=8;region++){
     const hints=FieldJournal.hints(region);

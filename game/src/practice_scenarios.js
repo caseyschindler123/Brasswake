@@ -594,9 +594,7 @@ const PracticeScenarios = (() => {
         }
         contact(ctx,e=>e.kind==='casino'&&e.r===actor.region&&(!e.station||e.station==='poker'),'casino host');
         if(game==='poker')return act('pksit',{r:1,n:20*Poker.ROOM[0].bb});
-        if(game==='blackjack'){act('bjopen',{r:1});return act('bjcount');}
-        act('whopen',{r:1});
-        if(game==='bet')return act('whmode',{m:'bet'});
+        return act('casinoexercise',{id:game});
     }
   }
 

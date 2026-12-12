@@ -222,3 +222,13 @@ test('moving a physical atlas restores the previous house, fits a tiny tower and
   assert.equal(world.occ.size, 0);
   assert.equal(api.inside(homes.at(-1)), false);
 });
+
+test('tracked task bearings use the real destination in either camera orientation',()=>{
+  const {bearing}=require('../src/navigation');
+  const target=[7,9], outdoor=[1,9], building=[8,5];
+  assert.deepEqual(bearing(outdoor,target,(x,y)=>[x,y]),[6,0]);
+  assert.deepEqual(bearing(building,target,(x,y)=>[-y,x]),[-4,-1]);
+  assert.deepEqual(bearing(outdoor,[8,10],(x,y)=>[-y,x]),[-1,7]);
+  assert.equal(bearing(target,target,()=>assert.fail('arrival should hide the arrow')),null);
+  assert.equal(bearing(outdoor,null,()=>assert.fail('missing target should hide the arrow')),null);
+});

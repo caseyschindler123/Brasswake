@@ -81,5 +81,12 @@ const Effects = (() => {
     if (s.rare) { g.fillStyle = s.light; for (let i = 0; i < 3; i++) g.fillRect(-8 - i * 4, Math.sin(u * 10 + i * 2) * 9, 1.5, 1.5); }
     g.restore();
   }
-  return { spell, creature, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
+  function labelSlot(rows, columns, prior, fits) {
+    if (prior && fits(prior.row,prior.column,2)) return prior;
+    for (const row of rows) for (const column of columns) {
+      if (fits(row,column,6)) return {row,column};
+    }
+    return null;
+  }
+  return { labelSlot, spell, creature, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
 })();

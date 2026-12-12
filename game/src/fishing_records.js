@@ -62,6 +62,10 @@ const FishingRecords = (() => {
     const legacy = state(actor) ? null : oldCounts(actor);
     return catalog.species.map(row => page(actor,world,row.id,legacy));
   }
+  function report(actor, world, filter='all') {
+    return journal(actor,world).filter(row=>filter==='all' || (filter==='caught'?row.landed>0:catalog.get(row.id).salinities.includes(filter)))
+      .sort((a,b)=>b.landed-a.landed || catalog.get(a.id).name.localeCompare(catalog.get(b.id).name));
+  }
   const nextSequence = (actor, world) => amount(getWorld(actor,world)?.sequence) + 1;
   function landingSite(event) {
     return {
@@ -315,16 +319,21 @@ const FishingRecords = (() => {
     local.equipped = id;
     return true;
   }
-  function layer(actor, world) {
-    const saved = getWorld(actor,world)?.layer;
-    return catalog.tackle(equipped(actor,world))?.layers.includes(saved) ? saved : 'auto';
+  const layer = () => 'auto';
+  function migrateLayers(actor) {
+    let changed=false;
+    for (const local of Object.values(state(actor)?.worlds || {})) {
+      if (local && typeof local==='object' && Object.hasOwn(local,'layer')) {
+        delete local.layer;
+        changed=true;
+      }
+    }
+    return changed;
   }
   function setLayer(actor, world, value) {
-    const rig = catalog.tackle(equipped(actor,world));
-    if (!rig || (value !== 'auto' && !rig.layers.includes(value))) return false;
-    const local = writable(actor,world);
-    if (value === 'auto') delete local.layer;
-    else local.layer = value;
+    if (value !== 'auto' || !equipped(actor,world)) return false;
+    const local=getWorld(actor,world);
+    if (local) delete local.layer;
     return true;
   }
   function buy(actor, world, id, region) {
@@ -376,8 +385,8 @@ const FishingRecords = (() => {
     return true;
   }
 
-  return Object.freeze({page,journal,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,contents,eat,meal,
-    legacyStock,sellLegacy,rigCount,equipped,equip,layer,setLayer,buy,lose,retie,loan,canClaimRig,claimRig,
+  return Object.freeze({page,journal,report,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,contents,eat,meal,
+    legacyStock,sellLegacy,rigCount,equipped,equip,layer,migrateLayers,setLayer,buy,lose,retie,loan,canClaimRig,claimRig,
     collectorAvailable,collectorOffer,collectorRate});
 })();
 if (typeof module !== 'undefined') module.exports = FishingRecords;

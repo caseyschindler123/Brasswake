@@ -42,13 +42,14 @@ const Prologue = (() => {
     return p;
   }
   const active = p => !!p && p.v === 1 && p.phase !== 'done';
+  const canStartDeckTalk = p => p?.phase === 'walk' && p.steps >= 3;
   function advance(value, action, input) {
     const p = normalize(value); if (!p) return null;
     const next = route[p.phase] && route[p.phase][action]; if (!next) return p;
     if (action === 'named') { if (!cleanName(input)) return p; p.named = true; }
     // A single homeland for new arrivals; established legacy origins stay intact.
     if (action === 'home' && input && !origin(input)) return p;
-    if (action === 'spoke' && p.steps < 3) return p;
+    if (action === 'spoke' && !canStartDeckTalk(p)) return p;
     if (toolFor[p.phase] && !p.tools.includes(toolFor[p.phase])) return p;
     p.phase = next;
     return p;
@@ -96,6 +97,6 @@ const Prologue = (() => {
     };
     return beats[p.phase] || null;
   }
-  return { phases, origins, origin, fresh, normalize, active, advance, moved, skip, viewed, toolsAvailable, toolFor, home, cleanName, recognition, beat, hull, deck, plank, atExit, entry, gangplank, masts, width, height };
+  return { phases, origins, origin, fresh, normalize, active, advance, canStartDeckTalk, moved, skip, viewed, toolsAvailable, toolFor, home, cleanName, recognition, beat, hull, deck, plank, atExit, entry, gangplank, masts, width, height };
 })();
 if (typeof module !== 'undefined') module.exports = Prologue;

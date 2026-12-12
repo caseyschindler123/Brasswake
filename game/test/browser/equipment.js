@@ -73,18 +73,36 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await expect(sheet.locator('.loot')).toContainText('Craftsmanship');
   await expect(sheet.locator('.loot')).toContainText('Material');
   await breakdown.locator('summary').click();
-  await expect(breakdown).toContainText(`+${fixture.weapon.stats.dmg}% weapon damage`);
+  await expect(sheet.locator('.loot .stats')).toContainText(`+${fixture.weapon.stats.dmg}% weapon damage`);
+  await expect(breakdown).toContainText('Base');
+  await expect(breakdown).toContainText('Slaying');
   await screenshot(page, info, 'equipment-breakdown');
   const comparison = sheet.locator('[data-equipment-comparison]');
-  await expect(comparison).toContainText(/Expected damage per query\s*\d+\.\d → \d+\.\d/);
-  await expect(comparison).toContainText(/Combat DPS\s*\d+\.\d → \d+\.\d/);
-  await expect(comparison).toContainText('stationary basic attacks, correct SQL without hints, and active recovery time');
-  await expect(comparison).toContainText('SQL pauses the world.');
+  await expect(comparison.getByRole('columnheader')).toHaveText(['Measure','Current','Proposed','Change']);
+  for(const measure of ['Expected damage per query','Combat DPS']){
+    const values=comparison.getByRole('row',{name:new RegExp(measure)}).getByRole('cell');
+    await expect(values).toHaveCount(3);
+    await expect(values.nth(0)).toHaveText(/^\d+\.\d$/);
+    await expect(values.nth(1)).toHaveText(/^\d+\.\d$/);
+    await expect(values.nth(2)).toHaveText(/^[+−]?\d+\.\d$/);
+  }
+  const actions = sheet.locator('.gear-report-actions');
+  const equip = actions.getByRole('button',{name:'Equip',exact:true});
+  const insure = actions.getByRole('button',{name:/^Insure \d+ gold$/});
+  const insuranceHelp = actions.getByRole('button',{name:'How insurance works'});
+  await expect(sheet.locator('.loot').getByRole('button',{name:'Equip'})).toHaveCount(0);
+  await expect(insure.locator('.coin')).toBeVisible();
+  await expect(insuranceHelp).toBeVisible();
+  expect(Math.abs((await equip.boundingBox()).y-(await insuranceHelp.boundingBox()).y)).toBeLessThan(2);
+  await insuranceHelp.click();
+  await expect(sheet.getByRole('heading',{name:'Equipment insurance'})).toBeVisible();
+  await expect(sheet).toContainText('from your bank each time you fall');
+  await sheet.locator('.menu-frame-header').getByRole('button',{name:'Back to item'}).click();
+  await expect(equip).toBeVisible();
   const strength = comparison.locator('[data-equipment-strength]');
   await expect(strength).toContainText(/(?:\d+\.\d% (?:more|less)|Same) damage per second · (?:[+−])?\d+\.\d DPS/);
   await expect(sheet.locator('.loot .stats')).toContainText(`+${fixture.weapon.stats.slaying}% damage to undead`);
   await expect(comparison.getByRole('button')).toHaveCount(0);
-  await expect(comparison).toContainText('ordinary, unarmoured foe');
   await comparison.evaluate(section => section.scrollIntoView({ block: 'start' }));
   await screenshot(page, info, 'equipment-comparison');
   await sheet.getByRole('button', { name: 'Close' }).click();
@@ -95,7 +113,7 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await screenshot(page, info, 'equipment-embers');
   await sheet.getByRole('button', { name: 'Close' }).click();
   await selectItem(fixture.armor.id);
-  await expect(sheet.locator('[data-equipment-mitigation]')).toContainText(/Physical damage\s*\d+% → \d+%/);
+  await expect(sheet.locator('[data-equipment-mitigation]').getByRole('row',{name:/Physical damage/}).getByRole('cell')).toHaveCount(3);
   await expect(sheet.locator('[data-equipment-mitigation]')).toContainText('60%');
   await sheet.getByRole('button', { name: 'Close' }).click();
 
@@ -331,7 +349,7 @@ test('item weights appear before equipping, buying, storing and taking loot', as
   const close = () => sheet.getByRole('button',{name:'Close',exact:true}).click();
   await bag();
   const capacity=page.locator('#view .bag-heading .cap2');
-  const caption='Gear, trophies & advancement · '+fixture.slotCount+' / 60';
+  const caption=fixture.slotCount+' of 60 gear slots';
   await expect(capacity).toHaveText(caption);
   await screenshot(page,info,'bag-capacity-caption');
   await page.locator('#view [data-a=item][data-id="'+fixture.weapon.id+'"]').click();
@@ -388,13 +406,14 @@ test('item weights appear before equipping, buying, storing and taking loot', as
     __bw.HOST.interact(Scene.remains(x,y,loot,300,'Item weight loot'));
     return item;
   });
-  const inspectDrop = sheet.getByRole('button',{name:'Inspect '+drop.name,exact:true});
+  const inspectDrop = sheet.getByRole('button',{name:drop.name,exact:true});
   await inspectDrop.click();
   await expect(sheet.locator('.loot b')).toHaveText(drop.name);
   expect(await page.evaluate(id => __bw.S.inv.some(it => it.id===id),drop.id)).toBe(false);
   await sheet.getByRole('button',{name:'Back to loot'}).click();
   await expect(inspectDrop).toBeFocused();
-  await sheet.getByRole('button',{name:drop.name,exact:true}).click();
+  await inspectDrop.click();
+  await sheet.getByRole('button',{name:'Take item',exact:true}).click();
   expect(await page.evaluate(id => __bw.S.inv.filter(it => it.id===id).length,drop.id)).toBe(1);
   const dye = sheet.getByRole('button',{name:'Ember glow dye',exact:true});
   await expect(sheet.getByRole('button',{name:'Gold',exact:true}).locator('[data-item-weight]')).toHaveText('48 g');
@@ -412,10 +431,342 @@ test('item weights appear before equipping, buying, storing and taking loot', as
     else __bw.setCE({kind:'bank',name:'Banker',r:1});
   });
   if (!await sheet.locator('[data-a=btake]').count()) await page.evaluate(()=>__bw.ACT.bankopen());
-  const row = sheet.locator('li.good').filter({hasText:'Wooden Shield'});
+  const row = sheet.getByRole('button',{name:'Take Wooden Shield'});
   await expect(row.locator('[data-item-weight]')).toHaveText('Weight 2.486 kg');
   await screenshot(page,info,'item-weight-bank');
-  await row.getByRole('button',{name:'Take',exact:true}).click();
+  await row.click();
   expect(await page.evaluate(()=>__bw.S.inv.some(it=>it.id==='bank-legacy-shield'))).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('shared menus preview: gear drops, allocation draft and SQL table return', async ({page}, info) => {
+  await open(page);
+  const boots=await page.evaluate(()=>{
+    __bw.S.progression.xp=CharacterLevels.table[5].totalXp;
+    __bw.render();
+    return Dev.grant({slot:'feet',equip:true});
+  });
+  const mobile=info.project.use.isMobile;
+  if(mobile)await page.setViewportSize({width:390,height:720});
+  const press=locator=>mobile?locator.tap():locator.click();
+  await press(page.locator('#nav [data-t=bag]'));
+  const worn=page.locator('[data-gear-slot=feet]');
+  const drop=page.locator('.bag-inventory');
+  const bagOwnsBoots=()=>page.evaluate(id=>__bw.S.inv.filter(item=>item.id===id).length,boots.id);
+  const visibleDoll=()=>page.locator('#doll').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let top=canvas.height,bottom=0;
+    for(let i=3;i<pixels.length;i+=4)if(pixels[i]>80){
+      const y=Math.floor((i-3)/4/canvas.width);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const box=canvas.getBoundingClientRect();
+    return {width:box.width,height:box.height,visibleHeight:Math.max(0,bottom-top+1)*box.height/canvas.height};
+  });
+  await expect(worn).toHaveAttribute('data-id',boots.id);
+  await expect(worn.locator('.ico')).toHaveCount(1);
+  await expect(page.locator('.bag-paperdoll .cell.empty :is(.ico, img, svg)')).toHaveCount(0);
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  await expect.poll(async()=>(await visibleDoll()).visibleHeight).toBeGreaterThan(125);
+  expect((await visibleDoll()).width).toBeGreaterThanOrEqual(150);
+  await screenshot(page,info,'shared-gear-'+(mobile?'portrait':'desktop'));
+  if(mobile)await page.setViewportSize({width:720,height:390});
+  await expect(worn).toBeVisible();
+  if(mobile)expect((await visibleDoll()).width).toBeGreaterThanOrEqual(140);
+  await expect.poll(async()=>(await visibleDoll()).visibleHeight).toBeGreaterThan(110);
+  const destinations=await page.locator('[data-gear-slot]').evaluateAll(buttons=>{
+    const viewport=document.querySelector('#view').getBoundingClientRect();
+    return buttons.every(button=>{
+      const box=button.getBoundingClientRect();
+      return box.top>=viewport.top-1&&box.bottom<=viewport.bottom+1;
+    });
+  });
+  expect(destinations).toBe(true);
+  const box=await worn.boundingBox();
+  const inventory=await drop.locator('.bag-heading').boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(inventory.x+inventory.width/2,inventory.y+inventory.height/2,{steps:12});
+  await expect(drop).toHaveClass(/gear-drop-slot/);
+  await page.mouse.up();
+  await expect(worn).not.toHaveAttribute('data-id',boots.id);
+  await expect(worn).toHaveAccessibleName('Feet: Empty');
+  await expect(page.locator('.bag-paperdoll .cell.empty :is(.ico, img, svg)')).toHaveCount(0);
+  expect(await bagOwnsBoots()).toBe(1);
+  await expect(page.locator('.gear-drag-preview')).toHaveCount(0);
+  if(mobile)await screenshot(page,info,'shared-gear-landscape');
+  await press(page.locator('#view .pclose'));
+
+  if(mobile)await page.setViewportSize({width:390,height:720});
+  await press(page.locator('#hud [data-a=progression]'));
+  const sheet=page.locator('#sheet');
+  const row=sheet.locator('[data-point-row=swords]');
+  const plus=row.locator('[data-step="1"]');
+  const minus=row.locator('[data-step="-1"]');
+  const rank=()=>page.evaluate(()=>__bw.S.sk.swords||0);
+  const before=await rank();
+  const budgets=await page.evaluate(()=>CharacterLevels.view(__bw.S));
+  const budget=sheet.locator('[data-point-budget]');
+  const skillPoints=count=>new RegExp('^'+count+' unspent skill points?$');
+  await expect(budget).toHaveText(skillPoints(budgets.skill.unspent));
+  await press(sheet.getByRole('button',{name:'Attributes',exact:true}));
+  await expect(budget).toHaveText(budgets.stat.unspent+' unspent attribute points');
+  await press(sheet.getByRole('button',{name:'Skills',exact:true}));
+  await press(plus);
+  await expect(row).toContainText('→');
+  await expect(budget).toHaveText(skillPoints(budgets.skill.unspent-1));
+  expect(await rank()).toBe(before);
+  await screenshot(page,info,'shared-allocation-draft');
+  await press(minus);
+  await expect(sheet.locator('[data-a=applypointdraft]')).toHaveCount(0);
+  await press(plus);
+  await press(sheet.locator('[data-a=resetpointdraft]'));
+  await expect(sheet.locator('[data-a=applypointdraft]')).toHaveCount(0);
+  await expect(budget).toHaveText(skillPoints(budgets.skill.unspent));
+  await press(plus);
+  await press(sheet.locator('[data-a=applypointdraft]'));
+  expect(await rank()).toBe(before);
+  await press(sheet.locator('[data-a=confirmprogress]'));
+  expect(await rank()).toBe(before+1);
+  await expect(budget).toHaveText(skillPoints(budgets.skill.unspent-1));
+  if(mobile){
+    await page.setViewportSize({width:720,height:390});
+    await expect(budget).toBeInViewport();
+    await screenshot(page,info,'shared-allocation-landscape');
+  }
+  await press(sheet.locator('.sheet-x'));
+  if(mobile)await page.setViewportSize({width:390,height:720});
+
+  await press(page.locator('#nav [data-t=ledger]'));
+  await press(page.locator('[data-a=lsub][data-s=sandbox]'));
+  await press(page.getByRole('button',{name:'Write SQL'}));
+  const toolbar=page.locator('#view .sandbox-header');
+  expect(await toolbar.evaluate(el=>[...el.querySelectorAll('button')].every(button=>{
+    const outer=el.getBoundingClientRect(), box=button.getBoundingClientRect();
+    return box.left>=outer.left&&box.right<=outer.right+1&&box.width>=44;
+  }))).toBe(true);
+  const browse=toolbar.getByRole('button',{name:'Browse tables'});
+  expect(await browse.evaluate(button=>{
+    const range=document.createRange();
+    range.selectNodeContents(button);
+    const text=range.getBoundingClientRect(), box=button.getBoundingClientRect();
+    return text.left>=box.left+2&&text.right<=box.right-2;
+  })).toBe(true);
+  const firstKey=page.locator('#view .battle-query-keys [data-k=q]');
+  expect(await firstKey.evaluate(key=>{
+    const box=key.getBoundingClientRect();
+    return key.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+  })).toBe(true);
+  const sql=page.locator('#view #sql');
+  await sql.fill('SELECT 42 AS proof;');
+  await sql.evaluate(node=>node.setSelectionRange(7,9));
+  await press(page.getByRole('button',{name:'Browse tables'}));
+  await expect(sheet.getByRole('heading',{name:'Tables of the Great Ledger'})).toBeVisible();
+  await press(sheet.getByRole('button',{name:'customers',exact:true}));
+  const preview=sheet.locator('table');
+  await expect(preview.locator('tbody tr').first()).toBeVisible();
+  const rows=await preview.innerText();
+  await press(sheet.getByRole('button',{name:'Back to query'}));
+  await press(page.getByRole('button',{name:'Browse tables'}));
+  await press(sheet.getByRole('button',{name:'customers',exact:true}));
+  await expect(preview).toHaveText(rows,{useInnerText:true});
+  await press(sheet.getByRole('button',{name:'Back to query'}));
+  await expect(sql).toHaveValue('SELECT 42 AS proof;');
+  expect(await sql.evaluate(node=>[node.selectionStart,node.selectionEnd])).toEqual([7,9]);
+  await press(page.locator('[data-a=conrun]'));
+  await expect(page.locator('#con-out td')).toHaveText('42');
+  await screenshot(page,info,'shared-sandbox-result');
+  if(mobile){
+    await page.setViewportSize({width:720,height:390});
+    await expect(sql).toHaveValue('SELECT 42 AS proof;');
+    const reset=page.getByRole('button',{name:'Reset copy'});
+    const close=page.locator('#view .pclose');
+    await expect(reset).toBeVisible();
+    const resetBox=await reset.boundingBox(), closeBox=await close.boundingBox();
+    expect(resetBox.x+resetBox.width).toBeLessThanOrEqual(closeBox.x);
+    const visibleResult=await page.locator('#con-out td').evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    });
+    expect(visibleResult).toBe(true);
+    await screenshot(page,info,'shared-sandbox-landscape');
+    await press(reset);
+    await expect(page.locator('#con-out')).toContainText('The sandbox has a copy');
+  }
+});
+
+test('shared menus preview: merchant review commits a purchase and sale once',async({page},info)=>{
+  await open(page);
+  await page.evaluate(()=>{
+    const vendor=Scene.find(entity=>entity.kind==='peddler'&&entity.r===1);
+    const {map,movementClear}=Scene.debug();
+    const approach=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[vendor.x+dx,vendor.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,vendor.x,vendor.y));
+    if(!approach)throw Error('No clear Wayfarer approach');
+    Dev.teleport({region:1,x:approach[0],y:approach[1]});
+    Dev.resources({gold:0});
+    Dev.grant({slot:'hands',equip:false});
+    __bw.HOST.interact(vendor);
+  });
+  const sheet=page.locator('#sheet');
+  const mobile=info.project.use.isMobile;
+  const press=locator=>mobile?locator.tap():locator.click();
+  const product=sheet.locator('[data-a=merchantinspect][data-id=buymeat]');
+  const buy=sheet.locator('[data-a=merchantpurchase]');
+  const snapshot=()=>page.evaluate(()=>({gold:__bw.S.gold,meat:__bw.S.meat,bag:__bw.S.inv.map(item=>item.id)}));
+  if(mobile)await page.setViewportSize({width:390,height:720});
+  await expect(sheet.getByRole('heading',{name:'Wayfarer'})).toBeVisible();
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  await screenshot(page,info,'shared-merchant-menu');
+  await press(product);
+  await expect(buy).toBeDisabled();
+  await screenshot(page,info,'shared-merchant-disabled');
+  await press(sheet.getByRole('button',{name:'Back to shop'}));
+  await expect(product).toBeFocused();
+  await page.evaluate(()=>Dev.resources({gold:30}));
+  const before=await snapshot();
+  if(mobile)await page.setViewportSize({width:720,height:390});
+  await press(product);
+  await expect(buy).toBeEnabled();
+  await screenshot(page,info,'shared-merchant-purchase');
+  await press(buy);
+  await page.evaluate(()=>__bw.ACT.merchantpurchase());
+  expect(await snapshot()).toEqual({...before,gold:27,meat:(before.meat||0)+1});
+  await press(sheet.getByRole('button',{name:'Sell',exact:true}));
+  const offer=sheet.locator('[data-a=sellpick]').first();
+  await expect(offer).toBeVisible();
+  const id=await offer.getAttribute('data-id');
+  await press(offer);
+  const sale=sheet.getByRole('button',{name:/^Sell for /});
+  const proceeds=Number((await sale.textContent()).match(/\d+/)[0]);
+  await press(sale);
+  await page.evaluate(()=>__bw.ACT.sellconfirm());
+  await expect.poll(snapshot).toEqual({gold:27+proceeds,meat:(before.meat||0)+1,bag:before.bag.filter(item=>item!==id)});
+});
+
+test('shared menus preview: item-rich vendor uses the expanded catalog and explicit purchase',async({page},info)=>{
+  await open(page);
+  const item=await page.evaluate(()=>{
+    const vendor=Scene.find(entity=>entity.kind==='stallkeep'&&entity.r===1);
+    const {map,movementClear}=Scene.debug();
+    const approach=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[vendor.x+dx,vendor.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,vendor.x,vendor.y));
+    if(!approach)throw Error('No clear stall approach');
+    Dev.teleport({region:1,x:approach[0],y:approach[1]});
+    Dev.resources({gold:500});
+    const stock=['weapon','shield','head','armor','hands','feet','cloak','ring'].map(slot=>
+      __bw.makeItem('uncommon',1,slot,slot==='weapon'?'swords':undefined,{source:'shop'}));
+    __bw.S.stall={r:1,n:0,stock};
+    __bw.HOST.interact(vendor);
+    return stock[0];
+  });
+  const sheet=page.locator('#sheet'), rows=sheet.locator('.merchant-products li');
+  const product=rows.getByRole('button',{name:new RegExp(item.name)});
+  const mobile=info.project.use.isMobile;
+  const press=locator=>mobile?locator.tap():locator.click();
+  const size=()=>sheet.locator('.sheet-card').boundingBox();
+  const hasArt=()=>rows.locator('.ico').count();
+  if(mobile)await page.setViewportSize({width:390,height:720});
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  await expect(rows).toHaveCount(8);
+  expect(await hasArt()).toBe(8);
+  if(mobile)expect((await size()).height).toBeGreaterThanOrEqual(520);
+  await screenshot(page,info,'rich-merchant-'+(mobile?'portrait':'desktop'));
+  if(mobile){
+    await page.setViewportSize({width:720,height:390});
+    const [overlay,dialog]=await Promise.all([sheet.boundingBox(),size()]);
+    expect(dialog.height/overlay.height).toBeGreaterThanOrEqual(.84);
+    expect(dialog.y).toBeGreaterThanOrEqual(overlay.y);
+    const first=await rows.nth(0).boundingBox(),second=await rows.nth(1).boundingBox();
+    expect(first.y).toBe(second.y);
+    expect(first.x).toBeLessThan(second.x);
+    await screenshot(page,info,'rich-merchant-landscape');
+  }
+  await press(product);
+  await expect(sheet.getByRole('heading',{name:item.name})).toBeVisible();
+  const confirm=sheet.getByRole('button',{name:/^Buy for /});
+  await expect(confirm).toBeEnabled();
+  const amount=Number((await confirm.innerText()).match(/\d+/)[0]);
+  await press(confirm);
+  await page.evaluate(()=>__bw.ACT.shopbuycommit());
+  const bought=await page.evaluate(id=>({gold:__bw.S.gold,items:__bw.S.inv.filter(it=>it.id===id).length}),item.id);
+  expect(bought).toEqual({gold:500-amount,items:1});
+});
+
+test('worn equipment glyphs and labels stay centered across phone orientations',async({page},info)=>{
+  await open(page);
+  await page.evaluate(()=>{
+    Dev.grant({slot:'weapon',weapon:'swords',equip:true});
+    for(const slot of ['shield','hands','feet'])Dev.grant({slot,equip:true});
+  });
+  const mobile=info.project.use.isMobile;
+  if(mobile)await page.setViewportSize({width:390,height:720});
+  await page.locator('#nav [data-t=bag]').click();
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  async function alignment(label){
+    const measurements=await page.locator('.bag-paperdoll [data-gear-slot]').evaluateAll(buttons=>buttons.map(button=>{
+      const glyph=button.querySelector('.ico'), label=button.querySelector('em');
+      const bounds=button.getBoundingClientRect(), y=label.getBoundingClientRect(), g=glyph?.getBoundingClientRect();
+      const cx=bounds.left+bounds.width/2,cy=bounds.top+bounds.height/2;
+      return {slot:button.dataset.gearSlot,width:bounds.width,height:bounds.height,
+        normalBorder:getComputedStyle(button).borderStyle,normalOutline:getComputedStyle(button).outlineStyle,
+        xOffset:g?g.left+g.width/2-cx:y.left+y.width/2-cx,
+        yOffset:g?g.top+g.height/2-(bounds.top+y.top)/2:y.top+y.height/2-cy,
+        glyph:!!glyph};
+    }));
+    expect(measurements).toHaveLength(10);
+    for(const item of measurements){
+      expect(item.width).toBeGreaterThanOrEqual(44);
+      expect(item.height).toBeGreaterThanOrEqual(44);
+      expect(item.normalBorder).toBe('solid');
+      expect(item.normalOutline).not.toMatch(/dash|dot/);
+      expect(Math.abs(item.xOffset)).toBeLessThan(2);
+      expect(Math.abs(item.yOffset)).toBeLessThan(3);
+    }
+    expect(measurements.filter(x=>x.glyph).map(x=>x.slot)).toEqual(['weapon','shield','hands','feet']);
+    await info.attach('alignment-'+label,{body:JSON.stringify(measurements),contentType:'application/json'});
+    await screenshot(page,info,'worn-alignment-'+label);
+  }
+  await alignment(mobile?'portrait':'desktop');
+  if(mobile){await page.setViewportSize({width:720,height:390});await alignment('landscape');}
+});
+
+test('Sandbox Help, comma and Q have independent pointer targets in short and tall layouts',async({page})=>{
+  await open(page);
+  const center=async control=>{
+    await expect(control).toBeVisible();
+    const coordinates=await control.evaluate(button=>{
+      const {x,y,width,height}=button.getBoundingClientRect();
+      const cx=x+width/2,cy=y+height/2;
+      return {cx,cy,exposed:button.contains(document.elementFromPoint(cx,cy))};
+    });
+    expect(coordinates.exposed).toBe(true);
+    await page.mouse.click(coordinates.cx,coordinates.cy);
+  };
+  const view=page.locator('#view'), editor=view.locator('#sql');
+  for(const viewport of [{width:720,height:390},{width:390,height:720}]){
+    await page.setViewportSize(viewport);
+    await page.locator('#nav [data-t=ledger]').click();
+    if(!await editor.isVisible()){
+      await view.getByRole('button',{name:'Sandbox',exact:true}).click();
+      await view.getByRole('button',{name:'Write SQL'}).click();
+    }
+    await editor.fill('');
+    await center(view.locator('[data-k=q]'));
+    await center(view.getByRole('button',{name:'Comma',exact:true}));
+    await expect(editor).toHaveValue('q, ');
+    await center(view.getByRole('button',{name:'Help',exact:true}));
+    const help=page.locator('#sheet');
+    await expect(help.getByRole('heading',{name:'Sandbox help'})).toBeVisible();
+    await expect(help).toContainText('practice copy of the Ledger');
+    await center(help.getByRole('button',{name:'Close',exact:true}));
+    await expect(editor).toHaveValue('q, ');
+    await editor.fill('SELECT 42 AS answer;');
+    await center(view.getByRole('button',{name:'Run',exact:true}));
+    await expect(view.locator('#con-out td')).toHaveText('42');
+    await center(view.getByRole('button',{name:'Reset copy',exact:true}));
+    await expect(view.locator('#con-out')).toContainText('The sandbox has a copy');
+    await center(view.getByRole('button',{name:'Close',exact:true}));
+    await expect(view).toBeHidden();
+  }
 });

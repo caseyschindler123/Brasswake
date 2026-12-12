@@ -10,7 +10,7 @@ const {installEstateSiteFixture}=require('./estate-site-fixture');
 const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
 const state=page=>page.evaluate(()=>structuredClone(__bw.A.worlds[__bw.A.world].farm));
-const menu=page=>click(page,'Done');
+const menu=page=>open(page).locator('.sheet-x').click();
 async function startTameQuery(page,food){
   const encounter=page.locator('#enc'), editor=encounter.locator('#sql');
   const offer=open(page).getByRole('button',{name:'Offer '+food,exact:true});
@@ -209,7 +209,7 @@ test('farm · phone keyboard keeps household funds available through rotation',a
   const before=await state(page);
   await open(page).getByRole('button',{name:'Deposit cash',exact:true}).tap();
   expect((await state(page)).gold).toBe(before.gold+23);
-  await open(page).getByRole('button',{name:'Done',exact:true}).tap();
+  await open(page).locator('.sheet-x').tap();
   await expect(open(page)).toBeHidden();
 });
 
@@ -347,7 +347,7 @@ test('bag · carried field goods appear once and update after use',async({page},
   };
   await openBag();
   const gearCapacity=bag.locator('.bag-heading .cap2');
-  await expect(gearCapacity).toHaveText('Gear, trophies & advancement · 1 / 60');
+  await expect(gearCapacity).toHaveText('1 of 60 gear slots');
   await expect(bag.getByRole('button',{name:'Farm goods',exact:true})).toHaveCount(0);
   await expect(bag.getByRole('button',{name:'Dock Cat · free',exact:true})).toHaveCount(0);
   await expect(bag.locator(`button.cell[data-a=item][data-id="${weapon}"]`)).toBeVisible();
@@ -372,10 +372,14 @@ test('bag · carried field goods appear once and update after use',async({page},
   const plant = open(page).getByRole('button',{name:'Wavy Cap',exact:true});
   await expect(plant).toBeVisible();
   await press(plant);
-  const guideActions = open(page).locator('.menu-actions');
-  const back = guideActions.getByRole('button',{name:'Back',exact:true});
-  await expect(guideActions.getByRole('button',{name:'Done',exact:true})).toBeVisible();
-  expect(await back.evaluate(control => control.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  const guideHeader = open(page).locator('.menu-frame-header');
+  const back = guideHeader.getByRole('button',{name:'Back',exact:true});
+  await expect(open(page).locator('.sheet-x')).toBeVisible();
+  const backBox=await back.boundingBox(), titleBox=await guideHeader.getByRole('heading',{name:'Wavy Cap'}).boundingBox();
+  expect(backBox.height).toBeGreaterThanOrEqual(44);
+  expect(backBox.x+backBox.width).toBeLessThan(titleBox.x);
+  expect(titleBox.y).toBeGreaterThanOrEqual(backBox.y);
+  expect(titleBox.y+titleBox.height).toBeLessThanOrEqual(backBox.y+backBox.height);
   await press(back);
   await expect(plant).toBeFocused();
   await menu(page);
@@ -387,7 +391,7 @@ test('bag · carried field goods appear once and update after use',async({page},
   await openBag();
   await expect(seeds).toHaveCount(1);
   await expect(seeds).toHaveAccessibleName('Oat Seeds, 13');
-  await expect(gearCapacity).toHaveText('Gear, trophies & advancement · 1 / 60');
+  await expect(gearCapacity).toHaveText('1 of 60 gear slots');
   await press(items.getByRole('button',{name:'Three-spined Stickleback, 1'}));
   await click(page,'Set bait');
   expect(await page.evaluate(()=>__bw.S.ecologyBait)).toBe('fish-three-spined-stickleback');

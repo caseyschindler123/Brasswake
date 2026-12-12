@@ -143,6 +143,11 @@ const Navigation = (() => {
     }
     return { route };
   }
-  return { create };
+  function bearing(from, to, project) {
+    if (![from,to].every(point => point?.length === 2 && point.every(Number.isFinite))) return null;
+    const dx=to[0]-from[0],dy=to[1]-from[1];
+    return Math.hypot(dx,dy)<.05 ? null : project(dx,dy);
+  }
+  return { create, bearing };
 })();
 if (typeof module !== 'undefined') module.exports = Navigation;

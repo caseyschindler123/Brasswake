@@ -42,6 +42,17 @@ test('creature families cover animals, constructs, ranged and magical enemies', 
   for (const [name, family] of Object.entries({ 'Gull': 'bird', 'Winter Wolf': 'beast', 'Rat': 'small', 'Giant Spider': 'insect', 'Giant Leech': 'wet', 'Red Dragon': 'dragon', 'Lich': 'spirit', 'Slag Golem': 'stone', 'Brass Crossbow Automaton': 'bow', 'Marauder': 'swing' })) assert.equal(effects.creature(name), family);
 });
 
+test('fishing cues are silent while ordinary feedback is audible', () => {
+  const {sound,nodes,scheduled}=harness();
+  const before=nodes.length;
+  const automation=scheduled.length;
+  for (const cue of ['fishCast','fishBite','fishHook','fishReel','fishEmpty','fishCatch']) sound.sfx(cue);
+  assert.equal(nodes.length,before);
+  assert.equal(scheduled.length,automation);
+  sound.sfx('swing');
+  assert.ok(nodes.length>before);
+});
+
 test('cold footstep fallback is also quiet and follows the same material hierarchy',()=>{
   const h=harness(),levels=[];
   for(const surface of ['grass','sand','snow','earth','wood','stone']){
@@ -50,4 +61,15 @@ test('cold footstep fallback is also quiet and follows the same material hierarc
   }
   const expected=[.0012,.00336,.00432,.0048,.00864,.012];
   levels.forEach((level,i)=>assert.ok(Math.abs(level-expected[i])<.00001));
+});
+
+test('a valid actor label position stays stable while new positions need extra clearance',()=>{
+  const {effects}=harness();
+  const prior={row:-1,column:0};
+  let room=3;
+  const fits=(row,column,gap)=>row===-1 ? room>=gap : row===0;
+  assert.equal(effects.labelSlot([0,-1],[0],prior,fits),prior);
+  room=1;
+  assert.equal(effects.labelSlot([0,-1],[0],prior,fits).row,0);
+  assert.equal(effects.labelSlot([0,-1],[0],prior,()=>false),null);
 });

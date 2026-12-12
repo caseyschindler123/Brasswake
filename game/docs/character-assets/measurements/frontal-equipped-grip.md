@@ -70,3 +70,16 @@ The everyday arm is removed inside its registered outline. Garment, skin and met
 ## Verification
 
 Check both bodies at native size and with enlarged elbow and palm crops, all outfits, both hand sides, skin tones, builds, dyed sleeves, gloves, gauntlets, a shield and long hair. Equip, swap, unequip and reload through the Bag. Check for a second glove below the raised arm against a bare-glove control and inspect consecutive visible blade pixels alongside long hair. Record release or review evidence against the precise source revision.
+
+## Plate Glass Orb
+
+The proposed frontal plate fit puts the Glass Orb and its supporting gauntlet in one painted left-hand cradle. It reuses the front plate tiles from the published carry atlas, [packed pose index](../../../src/artcharacterposes.js), and the native frontal plate base. The new [registration](../../../src/character_poses.js) replaces the original hanging forearm within the body layer. Horizontal scale follows the body build about x=150. Armor and glove finishes apply to their parts of the crop, while the glass keeps its source color. The existing painted fingers cover the glass, and the primary weapon retains its own hand. If the primary item uses the left-hand bow grip, the doll keeps that grip and the prior orb fallback.
+
+| Body | Source rectangle in atlas pixels | Ball target in 300 × 450 doll pixels at standard build |
+| --- | --- | --- |
+| Man | (2, 404, 94, 130) | (185, 177) |
+| Woman | (2, 270, 78, 130) | (185, 188) |
+
+The source is `game/art/character-poses/carry-plate.webp` at `40f3b76d`, SHA-256 `653e75793da5c92de2b2d42209452f67f1eba904c32cbd645c6b0ba5dc51ab67`. The existing tunic and leather cradle and the independent world-carry registrations retain their own proofs.
+
+The local Chromium comparison reused the archived guided-release runtime and substituted the candidate pose and frontal compositor. Both bodies were inspected in the Bag across 390 × 720, 844 × 390 and 1280 × 800. In the paired 300 × 450 man fixture with plate, cloak and right-hand sword, all 5,572 changed pixels fell within x=162–236 and y=146–258. That proof covers the new arm and orb overlap. The integrated runtime, other finishes and exact review revision remain pending. Robe, Mail and Knight’s Plate retain their earlier resting-palm placement and need separate worn fits.

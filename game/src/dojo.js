@@ -91,6 +91,53 @@ const Dojo = (() => {
   const travellerResult = (index, playerWon) => playerWon && index === 0
     ? TRAVELLER_LINES[0].slice(1).join(' ')
     : !playerWon && index === 2 ? TRAVELLER_LINES[2].at(-1) : '';
-  return { MASTERS, RIVAL, TRAVEL, STUDENTS, STUDENT_GREETING, ODALYS, TOWN, FILL, PRIZES, SAY, NOTES, sorrelLine, rankOffer, rankLoss, archiveKey, travellerLine, travellerResult };
+
+  const bracketFee = r => Number.isInteger(r) && r >= 1 && r <= TOWN.length ? r === 1 ? 25 : 15 * r : null;
+  const bracketActive = b => !!b && !b.out && b.round < 4;
+  function enterBracket(actor, r, random = Math.random) {
+    const fee = bracketFee(r);
+    if (!fee || !Number.isSafeInteger(actor?.gold) || actor.gold < fee || bracketActive(actor.djb)) return null;
+    const students = STUDENTS(r), trav = (r + 1) % TRAVEL.length, fill = FILL.slice();
+    for (let i = fill.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [fill[i], fill[j]] = [fill[j], fill[i]];
+    }
+    const seats = [
+      {n:actor.name || 'You', me:1}, {n:students[0].name}, {n:TRAVEL[trav].name}, {n:fill[0]},
+      {n:students[1].name}, ...fill.slice(1,4).map(n => ({n})), {n:RIVAL.name},
+      ...fill.slice(4,11).map(n => ({n})),
+    ];
+    const favored = new Set([2,4,8]), wins = [];
+    let alive = seats.map((_, index) => index);
+    for (let round = 0; round < 4; round++) {
+      const next = [], matches = [];
+      for (let i = 0; i < alive.length; i += 2) {
+        const a = alive[i], b = alive[i + 1], player = a === 0 || b === 0;
+        const winner = player ? 0 : [a,b].find(seed => favored.has(seed)) ?? (random() < .5 ? a : b);
+        matches.push([a,b,player ? null : winner]);
+        next.push(winner);
+      }
+      wins.push(matches);
+      alive = next;
+    }
+    actor.djb = {r,seats,trav,round:0,out:0,wins};
+    actor.gold -= fee;
+    return actor.djb;
+  }
+
+  // Saved brackets already contain simulated opponents. Reveal only bouts
+  // reached by the player, and reconstruct the player's saved results.
+  function bracketView(bracket) {
+    return bracket.wins.map((matches, round) => matches.map(([a,b,simulated]) => {
+      if (round > bracket.round) return {a:null,b:null,winner:null,state:'waiting'};
+      const player = a === 0 || b === 0;
+      const state = player && round < bracket.round ? 'won' : player && bracket.out ? 'lost' :
+        player ? 'next' : round < bracket.round || bracket.out ? 'settled' : 'waiting';
+      const winner = state === 'won' ? 0 : state === 'lost' ? (a || b) : state === 'settled' ? simulated : null;
+      return {a,b,winner,state};
+    }));
+  }
+  return { MASTERS, RIVAL, TRAVEL, STUDENTS, STUDENT_GREETING, ODALYS, TOWN, FILL, PRIZES, SAY, NOTES,
+    sorrelLine, rankOffer, rankLoss, archiveKey, travellerLine, travellerResult, bracketFee, bracketActive, enterBracket, bracketView };
 })();
 if (typeof module !== 'undefined') module.exports = Dojo;

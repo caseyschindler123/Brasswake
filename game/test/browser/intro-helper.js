@@ -96,64 +96,29 @@ async function walkAshore(page, info) {
     }else await page.mouse.up();
   }
 }
-async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true,visibleOnly=false,railApproachOffset={}}={}){
-  const holdInput=async({key,stickMove},{duration,label,leave=false})=>{
-    const axis={ArrowUp:[0,-1],ArrowDown:[0,1]};
-    const logical=stickMove||{dx:axis[key][0],dy:axis[key][1],run:false};
-    const [dx,dy]=await page.evaluate(({dx,dy})=>Scene.projectHeading(dx,dy),logical);
-    stickMove={dx,dy,run:logical.run};
-    const mouse=page.mouse;
-    try{
-      if(stickMove){
-        const stick=page.locator('.movement-joystick'),box=await stick.boundingBox();
-        if(!box)throw Error('Movement joystick is not visible');
-        await expect(stick).toHaveAttribute('aria-disabled','false');
-        await stick.evaluate(n=>n.addEventListener('pointerdown',e=>n.dataset.arrivalPointer=String(e.pointerId),{once:true}));
-        const x=box.x+box.width/2,y=box.y+box.height/2;
-        const radius=Math.min(box.width,box.height)/2;
-        const distance=radius*(stickMove.run ? .84 : .54)/Math.hypot(stickMove.dx,stickMove.dy);
-        await mouse.move(x,y);await mouse.down();await mouse.move(x+stickMove.dx*distance,y+stickMove.dy*distance);
-        await expect(stick).toHaveAttribute('data-mode',stickMove.run?'run':'walk');
-      }else await page.keyboard.down(key);
-      // Duration holds provide broad clearance or run up to a solid rail.
-      // Count rendered time because the game caps movement at 50 ms per frame.
-      // For a target, release on the first frame with its visible control.
-      return await page.evaluate(({key,joystick,duration,label,leave})=>new Promise(resolve=>{
-        const deadline=performance.now()+8000;
-        let last,elapsed=0;
-        const tick=now=>{
-          let reached;
-          if(duration!=null){
-            if(last!==undefined)elapsed+=Math.min(50,Math.max(0,now-last));
-            last=now;reached=elapsed>=duration;
-          }else{
-            const n=document.querySelector('#world-contact'),matches=!n.hidden&&n.getClientRects().length>0&&n.textContent===label;
-            reached=matches!==leave;
-          }
-          if(reached||(duration==null&&now>=deadline)){
-            if(joystick){const stick=document.querySelector('.movement-joystick');stick.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+stick.dataset.arrivalPointer}));}
-            else window.dispatchEvent(new KeyboardEvent('keyup',{key}));
-            resolve(reached);return;
-          }
-          requestAnimationFrame(tick);
-        };requestAnimationFrame(tick);
-      }),{key,joystick:!!stickMove,duration,label,leave});
-    }finally{if(stickMove)await mouse.up();else await page.keyboard.up(key);}
-  };
-  // Express the open-loop deck legs in tiles so a gait change preserves the
-  // same clearance. The input still stops on the visible interaction label.
-  const speeds=visibleOnly?await page.evaluate(()=>({walk:ActorRig.speed(false),run:ActorRig.speed(true)})):null;
-  const pulse=(key,tiles)=>holdInput({key},{duration:1000*tiles/speeds.walk});
-  const offsetRailApproach=tiles=>tiles?pulse(tiles<0?'ArrowUp':'ArrowDown',Math.abs(tiles)):undefined;
-  const runToEastRail=tiles=>holdInput({stickMove:{dx:1,dy:0,run:true}},{duration:1000*tiles/speeds.run});
-  const walkUntil=async(input,label,leave=false)=>{
-    if(await holdInput(input,{label,leave}))return;
-    const ctx=page.locator('#world-contact');
-    // Zero is an unlimited assertion wait. Keep a failed contact bounded.
-    await expect(ctx).toBeVisible({timeout:1});
-    if(leave)await expect(ctx).not.toHaveText(label,{timeout:1});
-    else await expect(ctx).toHaveText(label,{timeout:1});
-  };
+async function deckSteps(page, steps) {
+  const joystick=page.locator('.movement-joystick');
+  await expect(joystick).toHaveAttribute('aria-disabled','false');
+  const box=await joystick.boundingBox();
+  const heading=await page.evaluate(()=>Scene.projectHeading(0,1));
+  const x=box.x+box.width/2,y=box.y+box.height/2,radius=Math.min(box.width,box.height)/2;
+  await joystick.evaluate(node=>node.addEventListener('pointerdown',event=>{
+    node.dataset.arrivalPointer=event.pointerId;
+  },{once:true}));
+  try{
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+heading[0]*radius*.54,y+heading[1]*radius*.54);
+    await page.waitForFunction(steps=>{
+      const p=__bw.S.prologue;
+      if(p.steps<steps&&p.phase==='walk')return false;
+      const stick=document.querySelector('.movement-joystick');
+      stick.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+stick.dataset.arrivalPointer}));
+      return true;
+    },steps);
+  }finally{await page.mouse.up();}
+}
+async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true}={}){
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toContainText('Hold on');
   if(screenshot){
@@ -173,18 +138,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   if(screenshot)await screenshot(page,info,'bound-for-tallyport');
   await page.locator('[data-a=boatnext]').click();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
-  await page.waitForTimeout(4000); // Let Tamsin walk clear of the rescued player.
-  // The deckhand's visible interaction boundary anchors a detour above the
-  // mast. Cross the full blocked row before turning toward Tamsin.
-  if(visibleOnly){
-    await walkUntil({key:'ArrowDown'},'Deckhand');await walkUntil({key:'ArrowUp'},'Deckhand',true);
-    await pulse('ArrowUp',2.15);
-    await offsetRailApproach(railApproachOffset.tamsin);
-    // Cross above the mast to the closed east rail, then turn southwest
-    // toward Tamsin's visible Talk control from the far side of the mast.
-    await runToEastRail(8.6);
-    await walkUntil({stickMove:{dx:-1,dy:1,run:true}},'Tamsin');
-  }else await shipApproach(page,'shipPerson');await expect(page.locator('#world-contact')).toHaveText('Tamsin');if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
+  await deckSteps(page,3);
   await expect(page.locator('#onboard')).toContainText('How are you feeling?');
   await expect(page.locator('#onboard')).not.toContainText('SQL');
   await page.getByRole('button',{name:'Better. Thank you for pulling me out.'}).click();
@@ -331,4 +285,4 @@ async function prepareOpeningDojo(frame, lessonComplete) {
   },lessonComplete);
 }
 
-module.exports={prepareOpeningDojo,nameAboard,skipArrival,waitForCharacterEntry,waitForSavedCharacter:waitForCharacterEntry,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};
+module.exports={prepareOpeningDojo,nameAboard,skipArrival,waitForCharacterEntry,waitForSavedCharacter:waitForCharacterEntry,shipApproach,walkAshore,deckSteps,fullArrival,returnToCharacters,orientAboard,settleTitle,cargoReply};

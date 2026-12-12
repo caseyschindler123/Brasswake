@@ -2,6 +2,38 @@
 
 [Register and conventions](README.md) · [Frontal equipped arm, grip and fittings](measurements/frontal-equipped-grip.md)
 
+## Hoe
+
+```json
+{
+ "id": "gear/farm-hoe",
+ "group": "gear",
+ "title": "Hoe",
+ "spec": {"runtimeId": "farm-hoe", "slot": "weapon", "attachment": "right", "actions": "Held stance and working the soil"},
+ "requires": ["Inventory icon", "Frontal equipped fit", "Directional held fit", "Soil contact motion"],
+ "fits": [],
+ "sources": [],
+ "review": [],
+ "gap": "Planned art. No matching packed icon, fitted prop, tool contact measure or approved visual revision."
+}
+```
+
+## Shepherd’s crook
+
+```json
+{
+ "id": "gear/taming-crook",
+ "group": "gear",
+ "title": "Shepherd’s crook",
+ "spec": {"runtimeId": "taming-crook", "slot": "weapon", "attachment": "right", "actions": "Held stance while offering food"},
+ "requires": ["Inventory icon", "Frontal equipped fit", "Directional held fit"],
+ "fits": [],
+ "sources": [],
+ "review": [],
+ "gap": "Planned art. No matching packed icon, fitted prop, grip measure or approved visual revision."
+}
+```
+
 ## Watchman’s Arming Sword
 
 [grip-arming](measurements/grip-arming.md)
@@ -1960,6 +1992,8 @@
 
 ## Glass Orb
 
+[Frontal plate cradle](measurements/frontal-equipped-grip.md#plate-glass-orb)
+
 ```json
 {
  "id": "gear/off-orb",
@@ -1986,7 +2020,9 @@
   "Worn views and applicable motions",
   "Dye and material boundaries"
  ],
- "fits": [],
+ "fits": [
+  "measurements/frontal-equipped-grip.md"
+ ],
  "sources": [
   "gear",
   "packedGear"
@@ -1997,7 +2033,7 @@
    "revision": "d6925c284bdeeed9"
   }
  ],
- "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
+ "gap": "The new frontal Plate composition awaits review. Individual worn fits across the other outfits and action views remain open."
 }
 ```
 

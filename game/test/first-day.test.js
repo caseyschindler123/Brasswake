@@ -5,7 +5,7 @@ const Companion = require('../src/companion');
 const World = require('../src/world');
 globalThis.World = World;
 const Engine = require('../src/engine');
-const init = require('../node_modules/sql.js/dist/sql-asm');
+const init = require('sql.js/dist/sql-asm.js');
 
 test('the first lesson accepts the current table and earlier drafts, and rejects writes', async () => {
   Engine.init(await init(), World);
@@ -21,6 +21,53 @@ test('the first lesson accepts the current table and earlier drafts, and rejects
   for (const t of FirstDay.tasks) assert.equal(t.practice ? FirstDay.grade(db,t,t.sql,Engine).ok : Engine.grade(t,t.sql).ok,true);
   db.close();
 });
+test('automatic conversations follow saved prerequisites and retire at the next step', () => {
+  globalThis.ReidLessons=require('../src/reid_lessons');
+  const player={path:'warrior',gd:3,seen:{},gk:'gift',inv:[{id:'old'},{id:'gift'}],
+    firstDay:{stage:'dojo',oldWeapon:'old'}};
+  const copy=() => JSON.parse(JSON.stringify(player));
+  const ready=(guideStep) => FirstDay.conversation(copy(),guideStep)?.id ?? null;
+  assert.equal(ready({id:'odalys',say:true}),'legacy-odalys');
+  player.seen['guide.read.3']=1;
+  assert.equal(ready({id:'odalys',say:true}),null);
+  player.firstDay.stage='hunt';
+  player.gd=4;
+  assert.equal(ready(),'gull-hunt');
+  player.firstDay.directions=true;
+  assert.equal(ready(),null);
+  player.firstDay.approachOffered=true;
+  assert.equal(ready(),'gull-approach');
+  player.firstDay.approach=true;
+  assert.equal(ready(),null);
+  player.firstDay.stage='reward';
+  assert.equal(ready(),'gull-reward');
+  player.firstDay.stage='equip';
+  assert.equal(ready(),'equip-gift');
+  player.firstDay.equipDirections=true;
+  assert.equal(ready(),null);
+  player.inv.pop();
+  assert.equal(ready(),'gift-unavailable');
+  player.firstDay.stage='sell';
+  assert.equal(ready(),'sell-old-weapon');
+  player.firstDay.saleDirections=true;
+  assert.equal(ready(),null);
+  player.inv.pop();
+  assert.equal(ready(),'old-weapon-unavailable');
+  player.firstDay.stage='introduction';
+  assert.equal(ready(),'reid-introduction');
+  player.firstDay.stage='activity';
+  assert.equal(ready(),null);
+  player.reidLessons={v:1,water:true};
+  assert.equal(ready(),'vault-invitation-farewell');
+  player.firstDay.stage='done';
+  player.gd=15;
+  assert.equal(ready(),null);
+  player.seen['guide.farewell.pending']=1;
+  assert.equal(ready(),'legacy-farewell');
+  delete player.seen['guide.farewell.pending'];
+  assert.equal(ready(),null);
+});
+
 test('authored dialogue retains SQL punctuation and full thoughts', () => {
   assert.deepEqual(FirstDay.dialogue('Use 100.0. Read the result.\n\nThen try it.'), ['Use 100.0. Read the result.','Then try it.']);
   assert.deepEqual(FirstDay.dialogue(['First thought.','Second thought.']), ['First thought.','Second thought.']);

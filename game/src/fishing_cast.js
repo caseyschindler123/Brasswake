@@ -1,7 +1,7 @@
 /* Fixed-duration cast state and deterministic, bounded water patches. */
 const FishingCast = (() => {
 
-  const WAIT = 5000, SWEEP = 1000, LEGACY_SWEEP = 3000, REEL = 1500, RESULT = 2400, PITCH = 2;
+  const WAIT = 5000, SWEEP = 1500, LEGACY_SWEEP = 3000, REEL = 1500, RESULT = 2400, PITCH = 2;
   const SMALL = Object.freeze({size:8, active:54_000, cycle:72_000});
   const BLOCK_PHASE_SPREAD = 36_000;
   const OCEAN = Object.freeze({size:16, active:432_000, cycle:504_000});

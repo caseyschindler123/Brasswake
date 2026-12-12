@@ -6,6 +6,7 @@ const {dismiss,liveFight}=require('./dungeon-helper');
 const {observeErrors,screenshot}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Levels=require('../../src/character_levels');
+const Progression=require('../../src/progression');
 const Rewards=require('../../src/advancement_rewards');
 
 const sheet=page=>page.locator('#sheet');
@@ -71,6 +72,9 @@ async function openManual(page){
   await expect(sheet(page).getByRole('heading',{name:'Character development'})).toBeVisible();
 }
 async function preview(page,id,count){
+  const tab=['str','dex','int'].includes(id)?'stats':'skills';
+  const mode=sheet(page).locator('[data-a=pointmode][data-id="'+tab+'"]');
+  if(await mode.isVisible()&&await mode.getAttribute('aria-pressed')!=='true')await mode.click();
   await sheet(page).locator('[data-a=progressdetail][data-id="'+id+'"]').click();
   await sheet(page).locator('#progress-count').fill(String(count));
   await control(page,'progressadjust').click();
@@ -511,6 +515,7 @@ test('level progression · a purchased scroll transfers through the household an
   await enter(page);
 
   await selectCharge(page,'creation');
+  await sheet(page).getByRole('button',{name:'Attributes',exact:true}).click();
   await sheet(page).locator('[data-a=progressdetail][data-id=str]').click();
   await control(page,'progressadjust').click();
   await expect(page.locator('#toast')).toContainText('different mode');
@@ -549,6 +554,7 @@ test('level progression · a purchased scroll transfers through the household an
   expect(partial.progression.retraining[id]).toEqual({ownerId:partial.uid,mode:'skills',remaining:7});
   expect(partial.ranks.swords).toBe(37);
   await selectCharge(page,id);
+  await sheet(page).getByRole('button',{name:'Attributes',exact:true}).click();
   await sheet(page).locator('[data-a=progressdetail][data-id=int]').click();
   await control(page,'progressadjust').click();
   await expect(page.locator('#toast')).toContainText('different mode');
@@ -589,6 +595,30 @@ async function openHouse(page,id){
   await expect(sheet(page).getByRole('heading',{name:'Shared home',exact:true})).toBeVisible();
 }
 
+test('level progression · item previews show exact tome allowances and why a draught is disabled',async({page},info)=>{
+  const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  const tome=Rewards.item('combined',{id:'preview-tome'});
+  world.slots[0]=fixtureCharacter({name:'Tome Preview',inv:[tome],tonics:2});
+  world.slots[0].hp=Progression.maxHp(world.slots[0]);
+  await start(page,account);
+  await enter(page);
+  await itemSheet(page,tome.id);
+  await expect(sheet(page).locator('.tome-allowance dd')).toHaveText(['70','80','700']);
+  await expect(control(page,'advancementuse')).toBeEnabled();
+  expect(await level(page)).toMatchObject({skill:{entitlement:70}});
+  await cover(page,info,'tome-and-draught-allowance');
+  await close(page);
+  const {hp,maxHp}=await actual(page);
+  expect(hp).toBe(maxHp);
+  await page.locator('#view [data-a=supply][data-k=tonic]').click();
+  await expect(sheet(page).locator('.supply-detail .ico b')).toHaveText('2');
+  await expect(sheet(page).getByRole('button',{name:'Drink'})).toBeDisabled();
+  await expect(sheet(page).locator('#supply-reason')).toHaveText('Health is full.');
+  expect(await page.evaluate(()=>__bw.S.tonics)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
 test('level progression · a legitimate level 50 character unlocks ordered tomes without spending rejected items',async({page},info)=>{
   test.setTimeout(200000);
   const errors=observeErrors(page);
@@ -615,10 +645,12 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   const cap60=await purchase(page,'level',2);
   const cap55=await purchase(page,'level');
   const power105=await purchase(page,'mastery',1,'swords');
-  await readItem(page,cap60);
-  await expect(page.locator('#toast')).toContainText('next cap tome in order');
-  await readItem(page,power105);
-  await expect(page.locator('#toast')).toContainText('Raise your character level cap');
+  await itemSheet(page,cap60);
+  await expect(control(page,'advancementuse')).toBeDisabled();
+  await expect(sheet(page)).toContainText('Read the next level-cap tome in order');
+  await itemSheet(page,power105);
+  await expect(control(page,'advancementuse')).toBeDisabled();
+  await expect(sheet(page)).toContainText('Raise your character level cap');
   expect((await actual(page)).inv.map(i=>i.id)).toEqual(expect.arrayContaining([combined[0],cap60,cap55,power105]));
 
   await readItem(page,cap55);
@@ -627,8 +659,9 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   await readItem(page,power105);
   expect(await level(page)).toMatchObject({level:50,skill:{caps:{swords:100},scrollCaps:{swords:105}}});
   expect((await actual(page)).inv.some(item=>item.id===power105)).toBe(false);
-  await readItem(page,cap60);
-  await expect(page.locator('#toast')).toContainText('Reach your current cap first');
+  await itemSheet(page,cap60);
+  await expect(control(page,'advancementuse')).toBeDisabled();
+  await expect(sheet(page)).toContainText('Reach your current level cap first');
   for(const id of combined.slice(0,beforeOvertaking)) {
     await readItem(page,id);
     expect((await actual(page)).inv.some(item=>item.id===id)).toBe(false);

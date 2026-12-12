@@ -622,35 +622,41 @@
       distance: remaining, boarding, target: route.target, adjusted:route.adjusted, arrived: remaining === 0 && !boarding };
   }
 
-  function taskDestination(t) {
+  function taskDestination(t, direct = false) {
     if(!map || !world || !P || !t || t.kind==='menu')return null;
-    const point=e=>e?[e.x,e.y]:null;
+    if(direct && t.kind==='point'){
+      const space=map.ship?'ship':map.dungeonFloor?'dungeon':map.estateRoom?'estate':'world';
+      return t.space===space && (space!=='dungeon' || t.region===map.r && t.floor===map.f) ? t.at : null;
+    }
+    const point=e=>e?(direct?[e.fx ?? e.x,e.fy ?? e.y]:[e.x,e.y]):null;
     const find=predicate=>{
       let best=null,distance=Infinity;
       for(const e of sceneEntities()){
-        if(e.dead||e.dying||!predicate(e))continue;
+        if(e.dead||e.dying!=null||direct&&e.hidden||!predicate(e))continue;
         const d=Math.hypot(e.x-P.x,e.y-P.y);
         if(d<distance){distance=d;best=e;}
       }
       return best;
     };
     if(map.ship)return t.kind==='ship'?(t.id==='gangplank'?Prologue.gangplank:point(find(e=>e.shipPerson===t.id))):null;
-    if(map.estateRoom)return point(find(e=>e.kind==='estateinterior'&&e.action==='leave'));
+    if(map.estateRoom && !direct)return point(find(e=>e.kind==='estateinterior'&&e.action==='leave'));
     if(map.dungeonFloor){
       const here=map.f;
       const next=t.region===map.r && Number.isInteger(t.floor)?t.floor:-1;
+      if(direct && next!==here)return null;
       const entity=next!==here?find(e=>(e.kind==='dtravel'||e.kind==='exit')&&
         (e.to===here+Math.sign(next-here)||here===0&&next<0&&e.kind==='exit')):
         find(e=>t.kind==='seal'?e.lieutenant:t.kind==='keeper'?e.deepBoss:t.kind==='storyKeeper'?e.storyKeeper:e.kind===t.kind);
       if(!entity || entity.hidden)return null;
+      if(direct)return point(entity);
       if(Math.hypot(entity.x-P.x,entity.y-P.y)<4 && Number.isFinite(interactionDistance(entity)))return point(entity);
       const path=dungeonGuidePath(map,{entity},true);
       return path?.[1] || (path?.length?point(entity):null);
     }
-    if(map!==world)return null;
+    if(map!==world && !map.estateRoom)return null;
     const gallery=t.kind==='gallery'?world.venues.get('casino-8'):null;
     if(gallery && P.venueFloor===gallery)return point(find(e=>e.kind==='capitalpoker'&&!e.table));
-    if(P.venueFloor)return P.venueFloor.landing;
+    if(P.venueFloor && !direct)return P.venueFloor.landing;
     const from=world.landmarkCells?.get(P.y*world.w+P.x);
     const inside=from?.plan?.doors?.length && buildingContainsPlayer(from)?from:null;
     function doorway(b,entering){
@@ -659,12 +665,16 @@
       return entering && Math.hypot(P.fx-x,P.fy-y)<1.4?[b.x+door.inside.x,b.y+door.inside.y]:[x,y];
     }
     if(gallery){
+      if(direct){
+        const room=venueRoom(gallery);
+        return point(room.ents.find(e=>e.kind==='capitalpoker'&&!e.table));
+      }
       if(inside && inside!==gallery.building)return doorway(inside,false);
       return inside===gallery.building?gallery.street:doorway(gallery.building,true);
     }
-    if(Number.isInteger(t.floor))return inside?doorway(inside,false):point(find(e=>e.kind==='stairs'&&e.r===t.region));
-    if(t.kind==='spot')return inside?doorway(inside,false):world.spots[t.id];
-    const actor=find(e=>{
+    if(Number.isInteger(t.floor))return !direct && inside?doorway(inside,false):point(world.ents.find(e=>e.kind==='stairs'&&e.r===t.region));
+    if(t.kind==='spot')return !direct && inside?doorway(inside,false):world.spots[t.id];
+    const matches=e=>{
       if(t.region && e.r!==t.region && e!==GUIDE)return false;
       if(t.kind==='sighting')return e.kind==='farmwild' && e.species===t.species;
       if(t.kind==='inspection')return host.taskInspection(e)===t.id;
@@ -677,7 +687,23 @@
       if(t.kind==='lessonBench')return e.lessonBench;
       return e.kind===t.kind && (t.i==null||e.i===t.i) && (!t.tpl||e.inst?.tpl===t.tpl) &&
         (!t.pid||e.pid===t.pid) && (!t.hid||e.hid===t.hid) && (!t.farmKey||e.farmKey===t.farmKey);
-    });
+    };
+    const actor=map.estateRoom ? null : find(matches);
+    if (direct && map.estateRoom) {
+      const local = find(e=>e.kind!=='estateinterior' && matches(e));
+      if(local) return {local:point(local)};
+    }
+    if(direct){
+      if(actor) return actor.castAt || point(actor);
+      const origin=map.estateRoom?.home || P;
+      let closest=null, distance=Infinity;
+      for(const e of world.ents){
+        if(e.hidden||e.dead||e.dying!=null||!matches(e))continue;
+        const next=Math.hypot(e.x-origin.x,e.y-origin.y);
+        if(next<distance){closest=e;distance=next;}
+      }
+      return closest?.castAt || point(closest) || (t.kind==='sighting'?t.pos:null);
+    }
     const dojoTarget=['master','odalys','bracket','rnote','dojo','dummy'].includes(t.role||t.id||t.kind);
     const building=actor?.venueId?world.blds.find(b=>b.plan?.id===actor.venueId):
       dojoTarget?world.blds.find(b=>b.r===t.region && b.slot==='dojo'):null;
@@ -685,6 +711,18 @@
     if(building?.plan?.doors?.length && !buildingContainsPlayer(building))return doorway(building,true);
     if(!actor && dojoTarget)return world.spots['dojo'+t.region];
     return actor?.castAt || point(actor) || (t.kind==='sighting'?t.pos:null);
+  }
+
+  function taskHeading(target) {
+    const destination = taskDestination(target, true);
+    const to = destination?.local || destination;
+    if (!to) return null;
+    const estate = !destination.local && target.kind!=='point' && map.estateRoom?.home;
+    const building = map===world && (P.venueFloor?.building ||
+      world.landmarkCells?.get(P.y*world.w+P.x) || world.estates?.building.get(P.y*world.w+P.x));
+    const origin = estate || (building && (P.venueFloor || buildingContainsPlayer(building)) ? building : null);
+    if (!estate && Math.hypot(P.fx-to[0],P.fy-to[1])<.65) return null;
+    return Navigation.bearing(origin ? [origin.x,origin.y] : [P.fx,P.fy],to,projectHeading);
   }
 
   const dungeonChart = () => map?.dungeonFloor ? map : null;

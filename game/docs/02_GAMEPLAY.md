@@ -293,7 +293,8 @@ Creation offers three cuts per body, including Shaggy for men and Low braid for 
 The coordinated equipment, horse, town-interaction, appearance and deletion release is live at `f8dc391`. [Release evidence](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) · [Closed plan](plans/2026-11-25-equipment-mounts-and-lived-in-towns.md)
 
 - **Slots:** weapon, shield, head, armor, hands, feet, cloak, ring, charm, relic.
-- **Gear and repeated menu actions.** Gear shows its slot, applicable combat skill and level requirement, bonuses, weight and equipped state in a shared format. Inspect shop gear to compare it with the worn build before buying, including when short on gold. Field guide entries put Back and Done together and return focus to the selected entry.
+- **Gear and repeated menu actions.** Gear shows its slot, applicable combat skill and level requirement, bonuses, weight and equipped state in a shared format. Inspect shop gear to compare it with the worn build before buying, including when short on gold. The Field Guide returns focus to the selected entry when you go back.
+- **Planned menu update.** Owned equipment keeps Equip and Insure beneath the stats. The Insure button shows the fee per fall and its adjacent help explains bank payment. Field Guide entries and other framed detail menus put a compact back arrow beside the title when they can return to a parent. The close button dismisses the menu. The SQL Sandbox keeps Browse tables in the toolbar.
 
 - **Rarity** weights common 60 / uncommon 26 / rare 10 / epic 3.3 / legendary 0.7, with the top three scaling up with luck. Newly generated Masterwork equipment or equipment made of Circle VIII materials displays at Rare or higher. The initial roll still sets the physical base.
 - **Weapons:** the base damage bonus is [6, 12, 20, 30, 42] by base rarity + 2 × tier + 0–3. Material, craftsmanship and enchantment contributions are stored independently. A weapon only improves its associated combat skill. Twenty weapon shapes remain across four combat skills. A higher displayed rarity earned through magic does not recalculate the physical base.
@@ -510,7 +511,40 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 
 In the guided route, Tamsin introduces Reid Wagner at Tallyport’s nursery after the weapon sale. Earlier visits and later repeat lessons are available. Choose any of his four lessons, pause, or return for a short review. Inspect the real Dock Cat by the quay to open its free illustrated guide entry. Follow East Road through the Haverly gate to forage for wild oats on the verge. Keep the seed for planting and sell the gathered bundles to the baker if you choose. Equip Tamsin’s starter rod in the Bag’s Weapon slot through the normal gear controls and cast from the pier. An earlier resolved pier cast counts with the rod equipped. At the nursery, water the row due for care without buying land. It stays damp when you reopen the sheet. Once both paid Farming jobs are used, the nursery lets you finish the lesson as unpaid practice. At the Harbour Workshop, read ingredient and quantity from `workshop_recipe` using the supplied pattern and five Salt Crystal. A failed Alchemy roll leaves fresh supplies for another attempt. The first successful brew adds one bottle to the Bag. [Lesson plan](plans/2026-12-08-reid-lessons.md)
 
+
+## Planned automatic first-day conversations
+
+The existing prologue phase and first-day facts identify eligible conversations. A conversation stays pending across a save or interrupted presentation until its reply or completion is committed. Deliver after the prerequisite at the first controllable moment for the owning character. Reconcile after landing, scene restore, returning to the world, closing an activity and visibility recovery. Defer while a scene transition, lesson, menu, pursuit, battle, defeat or dialogue owns input. Closing an interrupted line, changing character or leaving the page does not acknowledge it. On skip or committed stage change, discard obsolete dialogue. Manual talk can repeat available guidance without paying a second reward.
+
+| Conversation | Prerequisite and delivery | Acknowledgement |
+| --- | --- | --- |
+| Rescue, identity, home, recognition and voyage | Saved ship phase. The introductory panel opens at that phase. | Existing reply advances only from its matching phase. |
+| Deck greeting | Three recorded movement steps on deck. Tamsin starts the talk when the scene is ready. | Existing `spoke` advance, followed by the saved feeling reply and rest action. |
+| Chart, bag, skills and Ledger | Present the line for the saved phase. Opening the corresponding tool enables Continue. | Existing tool receipt plus Continue. |
+| Cargo and arrival | Cargo opens its existing lesson. The accepted cargo acknowledgement exposes the gangplank. | Correct cargo receipt and existing acknowledgement, then actual landing. |
+| Odalys and the gull hunt | Arrival unlocks the dojo introduction. The completed dummy practice unlocks the hunt; the existing gull approach condition unlocks the targeting tip. | Acknowledge the introduction and both gull instructions with their matching responses. |
+| Gull reward and equipment | Three distinct qualifying gull lives unlock the gift. Issuing it unlocks the Bag instruction or the existing unavailable-gift recovery. | The existing gift ID guards the award. Equip the exact gift or use the recovery response when it is absent. |
+| Stallkeeper and Reid introduction | Equipping the gift unlocks the sale instruction. If the old weapon is missing, present the bank or lost-item recovery. The settled sale or explicit recovery unlocks Reid’s introduction. | Continue the instruction, settle the exact item sale, or accept recovery. Acknowledge the introduction before starting the activity. |
+| Vault invitation, dojo return and farewell | Any one of Reid’s four qualifying activities unlocks the combined invitation, recommendation to train and goodbye. | Accept the farewell to grant one Hint Key and discover the actual vault entrance. The independent dojo return objective stays available. |
+| Earlier saves on the numbered guide | Retain authored walk, run, dock, dojo, fight, loot, equipment, sale, training, bank, tower, fishing, vault and road gates. A completed road approach can leave a pending farewell even though the numbered guide is complete. | Record completion of the matching line with its existing progression action. Record the terminal Hint Key and farewell eligibility together, then clear only the pending line on acknowledgement. Previously completed saves stay complete. |
+
+**11 December 2026, planned.** Use saved prerequisites and stable dialogue identities for automatic delivery. Keep guide progress, rewards and legacy checkpoint recovery on their existing records.
+
+## Planned shared menus and field changes
+
+New fishing casts use a silent 1,500 ms hook sweep. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage.
+
+A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
+
+The Tallyport skiff-charter candidate charges 15 gold on each successful launch and includes four casts. Return the chartered skiff and empty its hold before booking another trip. Previous charter catches retain their agreed share on sale. The first-town tournament candidate charges 25 gold and displays which matches are ready, completed or still undecided.
+
+The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
+
 ## Decision log
+
+- 2026-12-11. The shared details layout puts parent navigation beside the title and reserves the action row for item or transaction controls. Insurance shows its fee with the shared gold coin and offers a short explanation on request. See the [shared menus and gameplay plan](plans/2026-12-11-shared-menus-and-gameplay.md).
+
+- 2026-12-11. Planned for the [shared menus and field changes](plans/2026-12-11-shared-menus-and-gameplay.md). Trial a 15-gold four-cast charter alongside the 25-gold Tallyport tournament entry. Keep old charter sales on their original agreement. Resolve new fishing layers from water and rig, and settle compatible ready crops with one SQL grade and individual crop receipts.
 
 - 2026-12-10. Use shared gear captions and the worn-to-inspected comparison across Bag and shop entry points. Keep the price button on the shop row. Standardize repeated sheet actions and restore Field Book list focus on return. Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
