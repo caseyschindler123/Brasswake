@@ -167,11 +167,23 @@ test('first-day receipts · an earned third gull remains ready after reload and 
   const errors=observeErrors(page);
   const spare={...oldWeapon,id:'other-blade',name:'Spare Iron Sword'};
   const state={version:1,stage:'hunt',gulls:2,oldWeapon:oldWeapon.id,dojoReturn:true,directions:true,approach:true};
-  const reload=await install(page,[legacySlot(4,{pos:[995,2127],stats:{kills:2},firstDay:state,inv:[oldWeapon,spare]})]);
+  // This save is from immediately after two shore kills, while both lives are still respawning.
+  const shoreLifePrefix='wild:1:994:2129::b102:0:';
+  const respawnAt=Date.now()+240000;
+  const combatLives=Object.fromEntries([0,1].map(slot=>[shoreLifePrefix+slot,{generation:0,guidedGull:true,respawnAt}]));
+  const lastLife=shoreLifePrefix+2;
+  const reload=await install(page,[legacySlot(4,{
+    pos:[995,2127],stats:{kills:2},firstDay:state,combatLives,inv:[oldWeapon,spare],
+  })]);
   await enter(page);
+  expect(await guidedState(page)).toMatchObject({stage:'hunt',gulls:2,pending:false});
+  const gulls=await page.evaluate(()=>Scene.ents().filter(e=>e.terr?.starterGulls&&FirstDay.gull(e)).map(e=>e.lifeKey));
+  expect(gulls).toEqual([lastLife]);
   const stats={fixture:false,steps:0,queries:0,solveVisibleFight:beginnerFight};
-  const targetId=await visit(page,'mon',stats,{r:1,species:'b102'});
+  const targetId=await visit(page,'mon',stats,{r:1,species:'b102',lifeKey:lastLife});
   await beginnerFight(page,stats,{targetId,preserveDialogue:true});
+  expect(await page.evaluate(life=>__bw.S.combatLives[life],lastLife)).toMatchObject({generation:0,guidedGull:true});
+  await expect(page.locator('#say [data-a=firstdayadvance][data-step=reward]')).toBeVisible();
   const pending={stage:'reward',gulls:3,oldWeapon:oldWeapon.id,sold:false,pending:true};
   expect(await guidedState(page)).toEqual(pending);
   expect((await kit(page)).gift).toBe(null);
