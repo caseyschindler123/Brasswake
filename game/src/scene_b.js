@@ -2005,6 +2005,10 @@
           if(m.townPublic[i]||m.t[i]===4||m.t[i]===6||m.solid[i])continue;
           rect(x,y,x,y,2,0);
         }
+        if(r===4){
+          const {outside}=b.plan.doors[0], i=ix(b.x+outside.x,b.y+outside.y);
+          if(!m.solid[i]&&m.t[i]!==4)m.townPublic[i]=r;
+        }
         if(slot==='dojo'&&r!==4)b.serviceId='service:'+r+':dojo:'+Geography.toTownSurvey(r,cx+11,cy-19).join(':');
         if(slot==='bank'&&r!==4)b.serviceId='service:'+r+':bank:'+Geography.toTownSurvey(r,cx+10,cy+3).join(':');
         if(slot==='dojo'){

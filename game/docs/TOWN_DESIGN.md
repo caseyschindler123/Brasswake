@@ -191,7 +191,7 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 The lakefront reconstruction is planned for the world expansion. The [surface register](../src/world_atlas.js) records the town marker (1107,1622), public arrival (1102,1665) and historical region origin (1030,1740). It lists the service foundations, retained identifiers, former approaches, protected homestead, standing stones and western woodland access. Furniture, doors, staff roles and upstairs destinations stay attached to their venues.
 
-The western market and guild use a bank walk to the fishing piers. The lake boatyard uses the existing Central Lake ramp on the east bank. The south bank contains the inn, civic hall, bank and training services. The four raised lakefront crossings and both Split Weir spans share the measured bridge rules. Walking approaches meet dry ground. Riverboats use the existing Central Lake and Tallyport River identities. The Cinderwick ferry retains its two public terminals.
+The western market and guild use a bank walk to the fishing piers. The lake boatyard uses the existing Central Lake ramp on the east bank. The south bank contains the inn, civic hall, bank and training services. The bank, card room and dojo each meet the public street at their surveyed exterior threshold. The four raised lakefront crossings and both Split Weir spans share the measured bridge rules. Walking approaches meet dry ground. Riverboats use the existing Central Lake and Tallyport River identities. The Cinderwick ferry retains its two public terminals.
 
 ## Outdoor camps in the world expansion
 

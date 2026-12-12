@@ -953,7 +953,9 @@ test('cartography · eight real shops have reachable keepers and road signs read
       const route=start&&Scene.cartographyRoute(site.id,start);
       return !!route?.adjusted&&route.target.r===site.r&&dry(...route.target.at);
     };
-    const hunt=sites.find(d=>d.id==='hunt:5:H5'),[hx,hy]=hunt.at,key=hy*m.w+hx;
+    const hunt=sites.find(d=>d.id==='hunt:5:L5a');
+    if(!hunt)throw Error('Missing Dragon Roost hunt destination');
+    const [hx,hy]=hunt.at,key=hy*m.w+hx;
     const previous=m.occ.get(key),animal=m.ents.find(e=>e.kind==='mon'&&e.wander);
     const keeper=m.ents.find(e=>e.kind==='cartographer'&&!e.wander);
     if(!animal||!keeper)throw Error('Missing mobile animal or staffed map shop in the live world');
@@ -1073,6 +1075,7 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   const advertisedWaters = [
     'boat-dock:1',
     'water:meadow-pond', 'water:tallyport-river', 'water:tallyport-estuary',
+    'camp-water:H1', 'camp-water:L1a',
     'pier-skerry', 'west-tallyport-shelf',
     'western-warm-current', 'western-outer-bank', 'western-weed-line', 'western-warm-shelf', 'western-canyon',
   ];

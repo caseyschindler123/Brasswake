@@ -84,6 +84,17 @@ test('Four Fords preserves NPC routes schedules and services',async({page})=>{
         .map(([dx,dy])=>[actor.x+dx,actor.y+dy]).filter(p=>!world.solid[cell(p)]&&world.forageReach[cell(p)]);
       if(!approach.length)failures.push({name,id,reason:'no reachable standing point'});
     }
+    // Every public service in the relocation register keeps its own approach.
+    const chart=world.cartography, town=chart.named.get('town4').at;
+    for(const [id,{serviceId}] of Object.entries(WorldAtlas.lakefront.parcels)){
+      if(!serviceId)continue;
+      const marker=chart.named.get(serviceId), b=marker?.building, outside=marker?.door?.outside;
+      if(b?.plan.id!==id||!outside){failures.push({id,serviceId,reason:'wrong service parcel'});continue;}
+      const at=[b.x+outside.x,b.y+outside.y], i=cell(at);
+      if(marker.at.join()!==at.join()||world.solid[i]||world.t[i]===4||!chart.navigator.route(town,at,[],12000))
+        failures.push({id,serviceId,at,reason:'unreachable service approach'});
+      if(b.townLandmark&&world.townPublic[i]!==4)failures.push({id,serviceId,at,reason:'missing public threshold'});
+    }
     const duty=world.ents.filter(e=>e.r===4&&e.regionalDuty);
     const homes=duty.filter(e=>e.regionalDuty.home.every(Number.isFinite)&&
       e.regionalDuty.b.plan.id===e.venueId);

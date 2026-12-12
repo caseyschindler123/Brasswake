@@ -113,7 +113,11 @@ test('fixed river bridge stairs meet a dry road on each bank',async({page})=>{
       return {name,banks};
     });
   });
-  expect(spans).toHaveLength(8);
+  const fixedCrossings=[
+    'North street bridge','Harbour bridge','3-6','4-8','4-6','6-7','6-8','four-fords-cinderwick/4',
+    'Lake Gate span','Market span','Guild span','West Road span','Upper Split Weir','Lower Split Weir',
+  ];
+  expect(spans.map(span=>span.name).sort()).toEqual(fixedCrossings.sort());
   for(const {name,banks} of spans)expect(banks,name).toEqual([true,true]);
 });
 
@@ -130,7 +134,9 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       ...m.ents.filter(e=>e.castAt).map(e=>at(e.castAt))]);
     let blockedReserve=0,lostRoutes=0;
     for(let i=0;i<m.solid.length;i++){
-      if(!before.solid[i]&&after.solid[i]
+      // A measured entrance can reopen ground after the rock audit snapshot.
+      const blockedInFinalWorld=m.solid[i]||(before.seen[i]&&!m.forageReach[i]);
+      if(!before.solid[i]&&after.solid[i]&&blockedInFinalWorld
         &&(m.keep[i]||m.townPublic[i]||reserved.has(i)||[2,3,6,7,8].includes(m.t[i])))blockedReserve++;
       if(before.seen[i]&&!after.solid[i]&&!after.seen[i])lostRoutes++;
     }

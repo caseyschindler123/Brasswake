@@ -1028,6 +1028,10 @@
     for(const [a,b] of WorldAtlas.roads){
       ensureRoad(nearbyRoad(townArrival(a)),nearbyRoad(townArrival(b)),a+'–'+b);
     }
+    for(const b of m.blds.filter(b=>b.r===4&&b.townLandmark)){
+      const {outside}=b.plan.doors[0];
+      ensureRoad(townArrival(4),[b.x+outside.x,b.y+outside.y],'Four Fords '+b.townLandmark);
+    }
     for(const ferry of m.ferries)for(const side of [ferry.from,ferry.to]){
       const approaches=chartSteps.map(([dx,dy])=>[side.at[0]+dx,side.at[1]+dy]).filter(p=>outside(...p));
       const terminal=approaches.find(p=>street(...p))||approaches[0];

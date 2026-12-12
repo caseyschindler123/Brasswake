@@ -114,9 +114,10 @@ test('settlements · all eight towns connect three independent dealers and an ac
             occupies:m.occ.get(e.y*m.w+e.x)===e};
         });
         const [cx,cy]=Scene.towns()[r];
+        const knownCasino=r===4?WorldAtlas.lakefront.parcels['casino-4'].serviceId:`service:${r}:casino:${cx+3}:${cy-10}`;
         result.push({r,type,street:!!navigator.route(town,entry,[],16384),
           joins:!!b.street.joins, roles:facts, seats:m.ents.filter(e=>e.venueId===b.plan.id&&e.venueSeated).length,
-          doors:b.plan.doors.length,w:b.w,h:b.h,legacyId:type==='casino'&&service.id===`service:${r}:casino:${cx+3}:${cy-10}`});
+          doors:b.plan.doors.length,w:b.w,h:b.h,preservedId:type==='casino'&&service.id===knownCasino});
       }
     }
     return result;
@@ -134,7 +135,7 @@ test('settlements · all eight towns connect three independent dealers and an ac
       if(routeOffsets)nativeApproaches.push({r:f.r,routeOffsets,...role});
       else expect(role.reachable,label+' is reachable from the door').toBe(true);
     }
-    if(f.type==='casino')expect(f).toMatchObject({seats:5,w:f.r===8?28:14,h:f.r===8?15:7,legacyId:true});
+    if(f.type==='casino')expect(f).toMatchObject({seats:5,w:f.r===8?28:14,h:f.r===8?15:7,preservedId:true});
   }
   for(const role of nativeApproaches)await reachCardRoomDealer(frame,role);
   expect(errors).toEqual([]);

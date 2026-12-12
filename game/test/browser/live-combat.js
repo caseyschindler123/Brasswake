@@ -143,10 +143,18 @@ test('Tallyport creature wind-up leaves the measured ground free of targeting ov
   const errors=observeErrors(page);
   await open(page);
   const stage=await page.evaluate(()=>{
-    const [,x,y]=TallyportPlan.roads.find(road=>road[0]==='Town square');
-    const at=[x+11,y+4];
-    const {world,movementTile}=Scene.debug(),i=at[0]+at[1]*world.w;
-    const onDrySquare=world.t[i]===3&&world.townPublic[i]&&!movementTile(...at);
+    const [,x,y,w,h]=TallyportPlan.roads.find(road=>road[0]==='Town square');
+    const {world,movementTile}=Scene.debug();
+    const dry=(x,y)=>{
+      const i=y*world.w+x;
+      return world.t[i]===3&&world.townPublic[i]===1&&!movementTile(x,y);
+    };
+    const tiles=[];
+    for(let row=y;row<y+h;row++)for(let col=x;col<x+w;col++)if(dry(col,row))tiles.push([col,row]);
+    const distance=([a,b])=>Math.hypot(a-(x+11),b-(y+4));
+    const at=tiles.sort((a,b)=>distance(a)-distance(b))[0];
+    if(!at)throw Error('No available paved ground in the measured Town square');
+    const onDrySquare=dry(...at);
     Scene.hop(...at);
     return {at,onDrySquare};
   });

@@ -930,16 +930,23 @@ test('world and owned-house architecture retain regional materials, paint choice
         recoloured:first!==b.c.toDataURL(),dimensions:a.c.width===b.c.width&&a.c.height===b.c.height,
         unchanged:JSON.stringify({...home,wall:'#e0c9ab',roof:'#95533a'})===saved});
     }
+    const {movementClear,movementTile}=Scene.debug();
+    const dry=at=>Movement.clear(...at,(x,y)=>movementTile(x,y)||world.t[y*world.w+x]===4);
+    const padPath=points=>points.every((at,i)=>dry(at)&&(!i||movementClear(...points[i-1],...at)));
     const portalPads=world.ents.filter(e=>e.kind==='stairs').map(e=>{
-      const cell=(dx,dy)=>(e.y+dy)*world.w+e.x+dx;
-      const solid=(dx,dy)=>world.solid[cell(dx,dy)];
-      // A backing row must retain support without closing a protected public lane.
-      const backed=[-2,-3].every(dy=>[-1,0,1].some(dx=>solid(dx,dy)===1)&&
-        [-1,0,1].every(dx=>solid(dx,dy)===1||(world.t[cell(dx,dy)]===3&&world.keep[cell(dx,dy)]===1)));
-      const dry = (dx,dy) => !solid(dx,dy) && world.t[(e.y+dy)*world.w+e.x+dx]!==4;
-      return {r:e.r,clear:[-1,0,1].every(dx=>[0,1].every(dy=>dry(dx,dy))),
-        backed,
-        apron:[-1,0,1].every(dx=>dry(dx,-1))};
+      const {site,landing,path}=e.entrance, sill=[e.x,e.y];
+      const rear=site.base.points.slice(site.front.length);
+      // Sweep the authored rear edge from outside the footprint.
+      // The live controller must reject each sweep even when the coarse tile is open.
+      const sweeps=rear.slice(1).flatMap((point,i)=>{
+        const edge=point.map((coord,j)=>(coord+rear[i][j])/2-.5);
+        const from=edge.map(n=>n-.45),to=edge.map(n=>n+.45);
+        if(LandmarkFootprints.footInside(site.base,...from)||!LandmarkFootprints.footInside(site.base,...to))return [];
+        const worldPoint=([x,y])=>[x+e.x,y+e.y];
+        return [[worldPoint(from),worldPoint(to)]];
+      });
+      const backed=sweeps.filter(([from])=>dry(from)).length>=2&&sweeps.every(([from,to])=>!movementClear(...from,...to));
+      return {r:e.r,clear:padPath([landing,sill]),backed,apron:padPath([landing,...path.slice(0,3)])};
     });
     Scene.debug().draw();
     return {scenery:scenery.length,missing,homes,collision:world.solid.every((v,i)=>v===before[i]),portalPads};
@@ -1205,11 +1212,22 @@ test('surface roads join the mainland towns and connect each island town to its 
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) walkable += mainland[index(x, y)];
       return { name: d.name, walkable };
     });
+    const cove=m.camps.find(c=>c.id==='L1a')?.flagship;
+    const coveCog=m.props.find(p=>p.playableDeck&&p.kind==='ship_cog');
+    const coveDeck=cove&&coveCog&&{
+      dry: m.campDeck.has(index(coveCog.x,coveCog.y))&&passable(index(...cove.deckCenter))&&
+        cove.footprint.every(p=>m.t[index(...p)]===6),
+      ocean: cove.footprint.every(p=>!Geography.land(...p)&&!Geography.inlandWater(...p)),
+      gangways: cove.approaches.map(p=>!!m.cartography.navigator.route(p,cove.deckCenter,[],12000)),
+    };
+    const fittedCove=p=>p===coveCog&&coveDeck?.dry&&coveDeck.ocean&&
+      coveDeck.gangways.length===2&&coveDeck.gangways.every(Boolean);
     const ships = m.props.filter(p => p.r === 1 && p.kind.startsWith('ship_')).map(p => ({ kind: p.kind,
-      water: m.t[index(p.x, p.y)] === 4 || neighbours.some(([dx, dy]) => m.t[index(p.x + dx, p.y + dy)] === 4),
+      water: !!fittedCove(p)||m.t[index(p.x, p.y)] === 4 || neighbours.some(([dx, dy]) => m.t[index(p.x + dx, p.y + dy)] === 4),
       atlas: WorldArt.at[p.kind]?.f,
     }));
     const dryShips = m.props.filter(p => p.kind.startsWith('ship_')).filter(p => {
+      if(p.playableDeck)return !fittedCove(p);
       if(p.r===8&&p.berth?.measured)return !p.berth.water;
       const half = WorldArt.at[p.kind].r[2] / 3 * (p.sc || 1) / 16 / 2;
       for (let x = Math.floor(p.x + .5 - half); x < Math.ceil(p.x + .5 + half); x++)
@@ -1232,9 +1250,11 @@ test('surface roads join the mainland towns and connect each island town to its 
     }
     const dungeonEntries = m.ents.filter(e => e.kind === 'stairs').map(e => {
       const adjacent = neighbours.map(([dx, dy]) => index(e.x + dx, e.y + dy));
-      const roads = adjacent.filter(i => m.t[i] === 2);
+      const path=e.entrance?.path||[], street=path.at(-1);
+      const connected=path.every((at,k)=>passable(index(...at))&&reachFor(e.r)[index(...at)]&&
+        (!k||m.cartography.navigator.route(path[k-1],at,[],6)?.distance===1));
       return { r: e.r, open: adjacent.some(i => reachFor(e.r)[i] && passable(i) && !m.occ.has(i)),
-        clearRoads: roads.length > 0 && roads.every(passable),
+        clearRoads: connected&&!!street&&Boolean(onStreet(index(...street))),
       };
     });
     const examiners = m.ents.filter(e => e.kind === 'boss').map(e => ({
@@ -1249,7 +1269,7 @@ test('surface roads join the mainland towns and connect each island town to its 
       BoatRoutes.shoreCastClear(m,...fish.castAt,fish.x,fish.y);
     const [cx0, cy0, cx1, cy1] = Geography.city(8);
     const capitalFleet=m.props.filter(p=>p.aldermootVessel).map(p=>({name:p.name,water:p.berth.water}));
-    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, capitalFleet, serviceEntries, dungeonEntries,
+    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, coveDeck, capitalFleet, serviceEntries, dungeonEntries,
       examiners, guidedFishing,
       capital: m.blds.filter(b => b.x >= cx0 && b.y >= cy0 && b.x + b.w - 1 <= cx1 && b.y + b.h - 1 <= cy1).length,
       specialists: services.map(e => ({ name: e.name,
@@ -1284,6 +1304,7 @@ test('surface roads join the mainland towns and connect each island town to its 
   for (const specialist of facts.specialists) expect(specialist.reachable, specialist.name).toBe(true);
   expect(facts.ships.map(p => p.kind)).toEqual(expect.arrayContaining(['ship_three', 'ship_cog', 'ship_ferry']));
   expect(facts.marigold).toBe(true);
+  expect(facts.coveDeck).toEqual({dry:true,ocean:true,gangways:[true,true]});
   expect(facts.dryShips).toEqual([]);
   expect(facts.capitalFleet).toHaveLength(9);
   expect(facts.capitalFleet.filter(vessel=>!vessel.water)).toEqual([]);
@@ -1598,7 +1619,23 @@ test('Tallyport harbor cargo blocks the player and leaves room to walk around', 
     await screenshot(page, info, kind + '-cargo-contact');
 
     await holdProjectedMovement(frame, [1, 0], { target: obstacle[0] + 1.35, check: x => Scene.debug().P.fx > x });
-    await holdProjectedMovement(frame, [0, -1], { target: obstacle[1] - .25, check: y => Scene.debug().P.fy < y });
+    await frame.waitForFunction(()=>!Scene.traveling()&&!Scene.debug().P.manual);
+    const bypass=await frame.evaluate(y=>{
+      const {P,world,movementTile,movementClear}=Scene.debug();
+      const from=[P.fx,P.fy], goal=[from[0],y-.45];
+      const blocked=(x,y)=>movementTile(x,y)||world.t[y*world.w+x]===4;
+      const steps=Math.ceil((from[1]-goal[1])/.06);
+      let prior=from;
+      for(let i=1;i<=steps;i++){
+        const at=[from[0],from[1]+(goal[1]-from[1])*i/steps];
+        if(!Movement.clear(...at,blocked,...prior)||!movementClear(...prior,...at))return {goal,clear:false,from};
+        prior=at;
+      }
+      return {goal,clear:true,from};
+    },obstacle[1]);
+    expect(bypass.clear,kind+' has dry north clearance from the released feet').toBe(true);
+    await drivePath(frame,[bypass.goal],false);
+    expect(await frame.evaluate(()=>Scene.debug().P.fy),kind+' clears the cargo by native movement').toBeLessThan(obstacle[1]-.25);
 
     const recovered = await frame.evaluate(at => {
       const landing = Scene.safePosition(at, 1);
