@@ -96,7 +96,7 @@ async function walkAshore(page, info) {
     }else await page.mouse.up();
   }
 }
-async function deckSteps(page, steps) {
+async function deckSteps(page, steps, {visibleOnly=false}={}) {
   const joystick=page.locator('.movement-joystick');
   await expect(joystick).toHaveAttribute('aria-disabled','false');
   const box=await joystick.boundingBox();
@@ -109,16 +109,18 @@ async function deckSteps(page, steps) {
     await page.mouse.move(x,y);
     await page.mouse.down();
     await page.mouse.move(x+heading[0]*radius*.54,y+heading[1]*radius*.54);
-    await page.waitForFunction(steps=>{
-      const p=__bw.S.prologue;
-      if(p.steps<steps&&p.phase==='walk')return false;
+    await page.waitForFunction(({steps,visibleOnly})=>{
+      const account=visibleOnly?JSON.parse(localStorage.getItem(ProgressionSnapshots.DEVICE_KEY)||'null'):null;
+      const world=account?.worlds[account.world];
+      const prologue=visibleOnly?world?.slots[world.cur]?.prologue:window.__bw.S.prologue;
+      if(!prologue||prologue.steps<steps&&prologue.phase==='walk')return false;
       const stick=document.querySelector('.movement-joystick');
       stick.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+stick.dataset.arrivalPointer}));
       return true;
-    },steps);
+    },{steps,visibleOnly});
   }finally{await page.mouse.up();}
 }
-async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true}={}){
+async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true,visibleOnly=false}={}){
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toContainText('Hold on');
   if(screenshot){
@@ -138,7 +140,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   if(screenshot)await screenshot(page,info,'bound-for-tallyport');
   await page.locator('[data-a=boatnext]').click();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
-  await deckSteps(page,3);
+  await deckSteps(page,3,{visibleOnly});
   await expect(page.locator('#onboard')).toContainText('How are you feeling?');
   await expect(page.locator('#onboard')).not.toContainText('SQL');
   await page.getByRole('button',{name:'Better. Thank you for pulling me out.'}).click();

@@ -267,11 +267,15 @@ async function learnSorting(page, info) {
   await page.locator('#nav [data-t=ledger]').click();
   await dismissTravelTalk(page);
   await page.getByRole('button', { name: 'Lessons', exact: true }).click();
-  await expect(page.locator('#view').getByRole('heading', { name: 'Your SQL concepts', exact: true })).toBeVisible();
-  const note = page.locator('#view .sql-concept', { hasText: 'Sorting rows' });
-  await note.locator('summary').click();
-  await expect(note).toContainText('Use ORDER BY when the order of the rows matters.');
-  await expect(note.getByRole('button', { name: 'Practice this SQL concept safely' })).toBeVisible();
+  const ledger = page.locator('#view');
+  await expect(ledger.getByRole('heading', { name: 'SQL concepts', exact: true })).toBeVisible();
+  const concept = page.getByRole('button', { name: 'Sorting rows', exact: true });
+  const row = ledger.getByRole('listitem').filter({ has: concept });
+  await expect(row.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Sorting rows', exact: true }).click();
+  const history = page.getByRole('dialog', { name: 'Sorting rows', exact: true });
+  await expect(history.getByRole('heading', { name: 'Submission history', exact: true })).toBeVisible();
+  await expect(history.getByRole('listitem').filter({ hasText: 'Sorting rows demonstrated' }).first()).toBeVisible();
 }
 
 if (selected.has('audio')) test('the published generated soundtrack and effects obey independent persistent controls', async ({ page }, info) => {

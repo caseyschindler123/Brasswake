@@ -155,19 +155,18 @@ async function rivalConversationRelease(page,info) {
   expect(box.x+box.width).toBeLessThanOrEqual(action.x);
   const passage=panel.locator('#say-text');
   await passage.tap();
-  const prizes=panel.getByRole('button',{name:'Inspect prizes'});
-  await expect(prizes).toBeInViewport({ratio:1});
-  await prizes.tap();
-  await expect(page.locator('#sheet')).toContainText(/Carries \d+ gold/);
-  const item=await page.locator('#sheet .loot b').first().innerText();
-  await page.getByRole('button',{name:'Back to conversation'}).tap();
-  await expect(panel.locator('.say-name')).toContainText(name);
-  await passage.tap();
+  await expect(panel.getByRole('button',{name:'Duel',exact:true})).toBeInViewport({ratio:1});
+  await expect(panel).toContainText(/Win \d+ gold/);
   await screenshot(page,info,'published-rival-reading-panel-and-steal');
   await expect(steal).toHaveAccessibleName('Steal from '+name);
   await steal.tap();
   await expect(panel).toBeHidden();
-  await expect(page.locator('#fight [data-a=fprize][data-id=prize]')).toContainText(item);
-  await expect(page.locator('#fight #sql')).toBeVisible();
+  const theft=page.locator('#fight');
+  await expect(theft.getByRole('button',{name:'Purse · easier',exact:true})).toBeVisible();
+  const prize=theft.locator('[data-a=fprize][data-id=prize]');
+  await expect(prize).toHaveText(/^.+ · −15 effective skill$/);
+  await prize.tap();
+  await expect(theft.getByText('Selected prize',{exact:true})).toBeVisible();
+  await expect(theft.locator('#sql')).toBeVisible();
 }
 module.exports = { battleRelease, barrowsRelease, rivalConversationRelease };

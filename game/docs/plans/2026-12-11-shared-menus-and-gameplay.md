@@ -11,6 +11,8 @@ Planning baseline `af128f2a0bd07492fbf3b2c88d8eebbdaeab8770` on main. The origin
 
 All four profession paths completed the full guided day in local phone Chromium. The thief also learned and practiced the five regional SQL concepts and verified that each shows Ready in the Ledger. The mage test waits for Tamsin's automatic approach prompt before attacking. The estate and farm journeys equip the existing hoe and use the ordinary ground interactions. The desktop riverboat checks verify the full 1.5-second hook window. The directed checks use emulated screen sizes and installed desktop browser engines.
 
+The production-shell dry run found two more obsolete acceptance steps. The arrival journey now follows the saved deck progress and checks the successful sorting submission in the Ledger. The rival journey checks the current duel offer and selects the named item using the actual Steal controls. Both repaired browser cases passed against the same locally served game package. The approved public run still needs to verify the hosted package and offline download.
+
 **11 December 2026 · First local milestones assembled.** The writable staging copies keep development moving without repetitive desktop permission prompts. The canonical interface, learning and field milestones are at f19e36f7, 20339dc7 and 40f3b76d. Local assembly is at 8f1708ae. All three commit diffs passed whitespace checks.
 
 - Interface preview · six focused cases passed on phone Chromium, phone WebKit and desktop Chromium. Seven existing phone equipment and canary checks passed. Actual screenshots at 390×720, 720×390 and 1280×800 revealed landscape clipping and dense headers. Revision in progress.
