@@ -2567,6 +2567,16 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   max-height:clamp(90px,37dvh,146px);
 }
 
+@media (orientation:portrait) and (max-width:520px) and (min-height:500px) {
+  /* The stacked editor needs separate space for SQL, reference buttons and the action row. */
+  #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace:not([hidden]):has(> .battle-question .query-instructions) {
+    grid-template-rows:minmax(0,auto) minmax(118px,1fr);
+  }
+  #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace:has(> .battle-question .query-instructions) > .battle-query-editor {
+    grid-template-rows:minmax(38px,1fr) minmax(32px,1fr) auto;
+  }
+}
+
 @media (orientation:landscape) {
   /* Reserve one SQL line, the Run controls and their gap before sizing the scrollable question. */
   #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace:not([hidden]):has(> .battle-question .query-instructions) {

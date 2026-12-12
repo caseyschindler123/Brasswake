@@ -316,7 +316,7 @@ const WorldAtlas = (() => {
     ['hunt:3:b301',1395,1855,1395,1869,"Gremlin Field"], ['hunt:3:b302',1507,1923,1493,1923,"Slug Flats"], ['hunt:3:b304',1363,1967,1371,1955,"Wisp Scree"], ['hunt:4:b401',1007,1710,1013,1723,"Bandit Reach"], ['hunt:4:b403',1127,1755,1113,1752,"Wolf Grove"],
     ['hunt:4:b404',1069,1719,1056,1725,"Ghost Fen"], ['hunt:5:b501',281,1261,293,1274,"Golem Crags"], ['hunt:5:b504',278,1350,294,1341,"Spider Scree"], ['hunt:5:b503',400,1265,387,1272,"Beetle Flats"], ['hunt:6:b603',1540,1137,1534,1124,"Shade Thicket"],
     ['hunt:6:b602',1632,1084,1618,1090,"Shade Fen"], ['hunt:6:b604',1585,1096,1571,1096,"Golem Flats"], ['hunt:7:b701',1599,430,1585,430,"Harpy Heights"], ['hunt:7:b704',1567,535,1564,521,"Ghost Thicket"], ['hunt:7:b703',1579,456,1568,447,"Gargoyle Scree"],
-    ['hunt:8:b803',877,663,885,675,"Sprite Thicket"], ['hunt:8:b802',927,820,926,806,"Wraith Mile"], ['hunt:8:b804',895,808,901,795,"Golem Flats"],
+    ['hunt:8:b803',877,663,884,679,"Sprite Thicket"], ['hunt:8:b802',927,820,926,806,"Wraith Mile"], ['hunt:8:b804',895,808,901,795,"Golem Flats"],
   ].map(([id,x,y,u,v,name])=>[id,{center:[x,y],approach:[u,v],name}]));
   const relocate = {
     revision:1, space:'eightfold-surface',

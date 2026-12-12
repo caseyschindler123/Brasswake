@@ -893,21 +893,25 @@ test('regional adventurer and hero cannot share a monster target',async({page})=
 test('the active guide body stays tappable beside a sign after her name expires',async({page},info)=>{
   const errors=observeErrors(page);
   await require('./dev-helper').open(page);
-  await page.evaluate(()=>{
-    // Seed only the interaction checkpoint that exposed the collision; this
-    // fixture does not claim to earn the guided journey or its combat receipts.
-    Dev.teleport({region:1,x:985,y:2114});
+  const signAt=await page.evaluate(()=>{
+    // Face the sign from the east side, away from Reid's teaching garden.
+    const {world}=Scene.debug();
+    const sign=world.ents.find(e=>e.kind==='roadsign'&&e.r===1&&e.name==='Architect directions');
+    if(!sign)throw Error('Missing Tallyport Architect directions sign');
+    const x=sign.x+1,y=sign.y,i=y*world.w+x;
+    if(world.solid[i]||world.t[i]===4||world.occ.has(i))throw Error('Blocked east approach to the directions sign');
+    Dev.teleport({region:1,x,y});
     __bw.S.gd=4;__bw.S.tut=3;
     __bw.S.firstDay={version:1,stage:'meet',gulls:3};
+    return [sign.x,sign.y];
   });
-  // Let entry finish before starting the guide's real five-second nameplate
-  // lifetime, so a slow scene fade cannot consume it before it is observed.
+  // Start the real five-second nameplate lifetime after the entry fade.
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  await page.evaluate(()=>{
-    const guide=Scene.guidePut(986,2114);
+  await page.evaluate(([x,y])=>{
+    const guide=Scene.guidePut(x,y);
     if(!guide)throw Error('Missing Tamsin beside the directions sign');
-    Scene.hallMove(guide,986,2114);
-  });
+    Scene.hallMove(guide,x,y);
+  },signAt);
   await page.waitForFunction(()=>Scene.guideEnt()?.rendered);
   const plate=page.locator('#npc-nameplates').getByRole('button',{name:'Tamsin',exact:true});
   await expect(plate).toBeVisible();
