@@ -626,7 +626,8 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     try {
       await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
       await expect(details).toHaveAttribute('open','');
-      const controls=[details.locator(':scope > summary'),field.locator('.q-head .q-x'),editor,
+      const toggle=details.locator(':scope > summary');
+      const controls=[toggle,field.locator('.q-head .q-x'),editor,
         ...['Commands','Tables','Help'].map(name=>field.getByRole('button',{name,exact:true})),run];
       const visibleHeight=locator=>locator.evaluate(el=>{
         const r=el.getBoundingClientRect(),v=visualViewport;
@@ -640,6 +641,10 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
       });
       const heights=await Promise.all(controls.map(visibleHeight));
       expect(Math.min(...heights),'Instructions, Leave, editor, Commands, Tables, Help and Run: '+heights).toBeGreaterThanOrEqual(24);
+      await toggle.tap();
+      await expect(details).not.toHaveAttribute('open','');
+      await toggle.tap();
+      await expect(details).toHaveAttribute('open','');
       expect(await details.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
       await expect(details.locator('.needs')).toContainText('rows in any order');
       await expect(editor).toBeFocused();

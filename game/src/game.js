@@ -1204,10 +1204,10 @@
   document.addEventListener('pointerup', e => { if (!LT) return; const it = LT.it; LT = null; it.classList.add('dn'); setTimeout(() => it.classList.remove('dn'), 120); kbPress(it); }, true);
   document.addEventListener('pointercancel', () => { LT = null; }, true);
   document.addEventListener('pointerdown', e => {
-    // Keep reference and example taps from dismissing the phone keyboard before
+    // Keep instructions, reference and example taps from dismissing the phone keyboard before
     // the click is delivered. Leave table text selectable.
     if (e.pointerType === 'touch' && KB.sys && document.activeElement?.id === 'sql' &&
-        e.target.closest?.('.battle-query-reference :is(button,summary), .practice-sql button')) e.preventDefault();
+        e.target.closest?.('.query-instructions > summary, .battle-query-reference :is(button,summary), .practice-sql button')) e.preventDefault();
   }, true);
   document.addEventListener('pointerdown', e => { const kb = e.target.closest && e.target.closest('#kb'); if (!kb || e.target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a], .practice-sql')) return; e.preventDefault(); if (e.target.closest('#klist')) return; const t0 = performance.now(), dt = t0 - (tapT || t0);
     const [k, why] = kbPick(kb, e.clientX, e.clientY, e.target); if (S && S.klog) kbLog(k, why, dt); if (!k || k.disabled) return; tapT = t0; if (k.closest('.row') && !k.dataset.fn) kbLetterT = t0; k.classList.add('dn'); setTimeout(() => k.classList.remove('dn'), 110); kbPress(k); if (k.dataset.fn === 'del') { clearTimeout(kbRep); const again = () => { const b = $('#kb [data-fn="del"]'); if (!b) return; kbPress(b); kbRep = setTimeout(again, 70); }; kbRep = setTimeout(again, 380); } });
