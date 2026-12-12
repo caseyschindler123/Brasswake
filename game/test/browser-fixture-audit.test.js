@@ -99,3 +99,51 @@ test('reaches native cases through a shared helper and keeps the hosted acceptan
   assert.deepEqual(fixtureOnly.controls, []);
   assert.deepEqual(fixtureOnly.fixtures, [{ file: browser + "step.js", casesIn: [browser + "smoke.js"] }]);
 });
+
+test('shared SQL controls, public topology and measured entrances require their unchanged consumers', t => {
+  const { commit, root } = repository(t);
+  const expected = [
+    ['Shared battle and practice SQL workspace', ['game/src/style.css'], [
+      ['hosted-practice', 'hosted practice shares a readable SQL workspace across phone rotation'],
+      ['landscape-ui', 'battle symbol shortcuts sit beside the centered keyboard and toggle symbols'],
+    ]],
+    ['Public roads and ferry approaches', ['game/src/world_atlas.js'], [
+      ['world-buildings', 'surface roads join the mainland towns and connect each island town to its ferry piers'],
+      ['world-travel', 'all four ferry routes sail both ways for free and chart their actual sea lanes'],
+    ]],
+    ['Measured surface dungeon entrances', ['game/src/dungeon_surface_entrances.js'], [
+      ['dungeons', 'dungeon exteriors have full landforms or buildings and usable centered doorways in all eight regions'],
+    ]],
+  ];
+  const browser = 'game/test/browser/';
+  const unchangedCases = Object.fromEntries(expected.flatMap(([, , cases]) => cases.map(([stem, title]) =>
+    [browser + stem + '.js', 'test(' + JSON.stringify(title) + ', () => {});'])));
+  const base = commit({
+    ...unchangedCases,
+    'game/src/style.css': '.battle-query-symbols { gap: 4px; }',
+    'game/src/world_atlas.js': 'const countryBridges = [[10, 20]];',
+    'game/src/dungeon_surface_entrances.js': 'const DungeonSurfaceEntrances = [{\n  sill: [50, 90],\n}];',
+  });
+  const revision = commit({
+    'game/src/style.css': '.battle-query-symbols { gap: 7px; }',
+    'game/src/world_atlas.js': 'const countryBridges = [[12, 20]];',
+    'game/src/dungeon_surface_entrances.js': 'const DungeonSurfaceEntrances = [{\n  sill: [62, 93],\n}];',
+  });
+  const audit = auditRange(base, revision, root);
+  assert.deepEqual(audit.families, expected.map(([name, source, cases]) => ({
+    name, source, cases: cases.map(([stem, title]) => ({ file: browser + stem + '.js', titles: [title] })),
+  })));
+  assert.deepEqual(audit.fixtures, []);
+  assert.deepEqual(audit.controls, []);
+  assert.deepEqual(audit.unclassifiedRuntime, []);
+  const adjacent = commit({
+    'game/src/style.css': '.notice { font-size: 15px; }\n.battle-query-symbols { gap: 7px; }',
+    'game/src/world_atlas.js': 'const sceneryTint = 2;\nconst countryBridges = [[12, 20]];',
+    'game/src/dungeon_surface_entrances.js': 'const roofTint = false;\nconst DungeonSurfaceEntrances = [{\n  sill: [62, 93],\n}];',
+  });
+  const unrelated = auditRange(revision, adjacent, root);
+  assert.deepEqual(unrelated.families, []);
+  assert.deepEqual(unrelated.unclassifiedRuntime, [
+    'game/src/dungeon_surface_entrances.js', 'game/src/style.css', 'game/src/world_atlas.js',
+  ]);
+});

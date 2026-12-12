@@ -50,6 +50,32 @@ const journeys = [
     ],
   },
   {
+    name: 'Shared battle and practice SQL workspace',
+    source: /^(game\.js|style\.css)$/,
+    change: /\b(?:mountQueryWorkspace|kbHTML|kbDraw|queryInstructions|battle-workspace|battle-query-(?:controls|editor|keys|reference|run|submit|symbols)|query-instructions|practice-sql|native-keyboard)\b/,
+    cases: [
+      ['hosted-practice', 'hosted practice shares a readable SQL workspace across phone rotation'],
+      ['landscape-ui', 'battle symbol shortcuts sit beside the centered keyboard and toggle symbols'],
+    ],
+  },
+  {
+    name: 'Public roads and ferry approaches',
+    source: /^(geography|scene_b|scene_towns|scene_world|world_atlas)\.js$/,
+    change: /\b(?:roadLinks|worldRoad|townArrival|townBridges|countryBridges|lakefront|splitWeirCrossings)\b|\b(?:const\s+ferries|(?:atlas|WorldAtlas|Geography)\.ferries)\b/,
+    cases: [
+      ['world-buildings', 'surface roads join the mainland towns and connect each island town to its ferry piers'],
+      ['world-travel', 'all four ferry routes sail both ways for free and chart their actual sea lanes'],
+    ],
+  },
+  {
+    name: 'Measured surface dungeon entrances',
+    source: /^(dungeon_surface_entrances|scene_b|scene_dungeon|world_atlas)\.js$/,
+    change: /\b(?:DungeonSurfaceEntrances|fitSurfaceEntrances|surfaceEntranceApproach|crossDungeonDoor|surfaceEntrances|dungeonReturn|dungeon:[1-8])\b|\bsill\s*:/,
+    cases: [
+      ['dungeons', 'dungeon exteriors have full landforms or buildings and usable centered doorways in all eight regions'],
+    ],
+  },
+  {
     name: 'Map and objective tracking',
     hosted: ['arrival', 'battle'],
     source: /^(game|cartography(?:_screen)?|scene_cartography|task_tracking|navigation|style|shell)\./,
