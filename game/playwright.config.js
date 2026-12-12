@@ -4,6 +4,8 @@ const live = process.env.BW_LIVE === '1';
 const selectedSuites = require('./test/ui-suites').suitesFromEnvironment();
 const port = process.env.BW_TEST_PORT || (process.env.GITHUB_ACTIONS === 'true' ? '8781' : '0');
 const localURL = port === '0' ? undefined : 'http://localhost:' + port;
+const trace = !process.env.CI && !process.env.GITHUB_ACTIONS && process.env.BW_UI_TRACE === 'off'
+  ? 'off' : 'retain-on-failure';
 const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
   isMobile: true, hasTouch: true };
 const sceneProfiles=process.env.BW_SCENE_PROFILES?JSON.parse(process.env.BW_SCENE_PROFILES):require('./test/scope-policy').PROFILES;
@@ -28,7 +30,7 @@ module.exports = defineConfig({
     ...(live ? { baseURL:process.env.BW_BASE_URL } : localURL ? { baseURL:localURL } : {}),
     actionTimeout: 15000,
     navigationTimeout: 45000,
-    trace: 'retain-on-failure',
+    trace,
     screenshot: 'only-on-failure',
   },
   projects: live ? [{ name: 'live-phone-chromium', use: { browserName: 'chromium', ...phone } }] : [
