@@ -12,15 +12,40 @@ async function inSurfacePosition(frame, at, r) {
 }
 
 async function tapRoof(frame, region, touch) {
-  const point=await frame.evaluate(r=>{
-    const e=Scene.debug().world.surfaceEntrances.get(r), {zoom}=Scene.debug();
-    const rect=document.querySelector('#stage').getBoundingClientRect();
-    const [x,y]=Scene.projectGround(e.x+.5,e.y+.5);
-    return {x:rect.left+x,y:rect.top+y-(e.obj.ay-6)*zoom};
-  },region);
+  const point=await frame.evaluate(({r,touch})=>{
+    const {world,zoom,labels}=Scene.debug(), e=world.surfaceEntrances.get(r);
+    const {anchor:[ax,ay],sill:[leftJamb,rightJamb]}=e.entrance.site;
+    const {c}=e.obj, {width,height}=c, {left,right}=e.rendered;
+    const scale=zoom*(right-left)/width;
+    const [sillX,sillY]=Scene.projectGround(e.x+.5,e.y+.5);
+    const stage=document.querySelector('#stage'), rect=stage.getBoundingClientRect();
+    const {data}=c.getContext('2d').getImageData(0,0,width,height);
+    // The visible entrance name is itself tappable. Find solid paint on an
+    // upper shoulder away from the jambs, label bands and nearby HUD controls.
+    const margin=4;
+    const canvasFootprint=touch?[-18,0,18]:[0];
+    for(let sy=12;sy<height*.6;sy+=6)for(let sx=12;sx<width-12;sx+=6){
+      if(sx>=leftJamb-12&&sx<=rightJamb+12)continue;
+      const opaque=[-4,0,4].every(dy=>[-4,0,4].every(dx=>data[((sy+dy)*width+sx+dx)*4+3]>=224));
+      if(!opaque)continue;
+      const x=sillX+(sx-ax)*scale, y=sillY+(sy-ay)*scale;
+      const onLabel=labels.some(t=>!t.plate&&Math.abs(x-t.x)<=t.width/2+margin&&
+        y>=(t.band?.top??t.y-12)-margin&&y<=(t.band?.bottom??t.y+3)+margin);
+      if(onLabel)continue;
+      const unobstructed=canvasFootprint.every(dy=>canvasFootprint.every(dx=>{
+        const hit=document.elementFromPoint(rect.left+x+dx,rect.top+y+dy);
+        return hit instanceof HTMLCanvasElement&&hit.parentElement===stage;
+      }));
+      if(unobstructed)
+        return {x:rect.left+x,y:rect.top+y};
+    }
+    return null;
+  },{r:region,touch});
+  expect(point,'painted exterior clear of the stair name and opening').not.toBeNull();
   if(touch)await frame.page().touchscreen.tap(point.x,point.y);
   else await frame.page().mouse.click(point.x,point.y);
   expect(await frame.evaluate(()=>Scene.inDungeon())).toBe(false);
+  await expect(frame.getByRole('group',{name:'Movement joystick'})).toBeVisible();
 }
 
 test('all eight exterior approaches and entrances work in both directions',async({page},info)=>{
