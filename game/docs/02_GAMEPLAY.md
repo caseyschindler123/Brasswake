@@ -528,15 +528,15 @@ The existing prologue phase and first-day facts identify eligible conversations.
 | Vault invitation, dojo return and farewell | Any one of Reid’s four qualifying activities unlocks the combined invitation, recommendation to train and goodbye. | Accept the farewell to grant one Hint Key and discover the actual vault entrance. The independent dojo return objective stays available. |
 | Earlier saves on the numbered guide | Retain authored walk, run, dock, dojo, fight, loot, equipment, sale, training, bank, tower, fishing, vault and road gates. A completed road approach can leave a pending farewell even though the numbered guide is complete. | Record completion of the matching line with its existing progression action. Record the terminal Hint Key and farewell eligibility together, then clear only the pending line on acknowledgement. Previously completed saves stay complete. |
 
-**11 December 2026, planned.** Use saved prerequisites and stable dialogue identities for automatic delivery. Keep guide progress, rewards and legacy checkpoint recovery on their existing records.
+**Released 12 December 2026 UTC.** Saved prerequisites and stable dialogue identities govern automatic delivery. Guide progress, rewards and legacy checkpoint recovery use their existing records. [Verified release](RELEASE_HISTORY.md#shared-menus-sql-learning-and-field-play)
 
-## Planned shared menus and field changes
+## Shared menus and field changes
 
 New fishing casts use a silent 1,500 ms hook sweep. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage.
 
 A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
 
-The Tallyport skiff-charter candidate charges 15 gold on each successful launch and includes four casts. Return the chartered skiff and empty its hold before booking another trip. Previous charter catches retain their agreed share on sale. The first-town tournament candidate charges 25 gold and displays which matches are ready, completed or still undecided.
+The Tallyport skiff charter charges 15 gold on each successful launch and includes four casts. Return the chartered skiff and empty its hold before booking another trip. Previous charter catches retain their agreed share on sale. The first-town tournament charges 25 gold and displays which matches are ready, completed or still undecided.
 
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
@@ -544,7 +544,7 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 - 2026-12-11. The shared details layout puts parent navigation beside the title and reserves the action row for item or transaction controls. Insurance shows its fee with the shared gold coin and offers a short explanation on request. See the [shared menus and gameplay plan](plans/2026-12-11-shared-menus-and-gameplay.md).
 
-- 2026-12-11. Planned for the [shared menus and field changes](plans/2026-12-11-shared-menus-and-gameplay.md). Trial a 15-gold four-cast charter alongside the 25-gold Tallyport tournament entry. Keep old charter sales on their original agreement. Resolve new fishing layers from water and rig, and settle compatible ready crops with one SQL grade and individual crop receipts.
+- 2026-12-11. Set a 15-gold four-cast charter and the 25-gold Tallyport tournament entry. [Verified release](RELEASE_HISTORY.md#shared-menus-sql-learning-and-field-play) Keep old charter sales on their original agreement. Resolve new fishing layers from water and rig, and settle compatible ready crops with one SQL grade and individual crop receipts.
 
 - 2026-12-10. Use shared gear captions and the worn-to-inspected comparison across Bag and shop entry points. Keep the price button on the shop row. Standardize repeated sheet actions and restore Field Book list focus on return. Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
