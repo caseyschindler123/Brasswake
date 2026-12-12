@@ -64,7 +64,7 @@ async function finishNewGuidedDay(page,info,stats,study){
           movementClear(x,y,nx,ny) && movementClear(nx,ny,x,y);
       });
       const approach=direction ? [x+direction[0],y+direction[1]] : null;
-      return {life:e.lifeKey,home:e.home,approach,reachable:!!m.forageReach[y*m.w+x] && !!approach};
+      return {life:e.lifeKey,generation:e.lifeGeneration,home:e.home,approach,reachable:!!m.forageReach[y*m.w+x] && !!approach};
     });
   });
   expect(shore).toHaveLength(3);
@@ -78,16 +78,43 @@ async function finishNewGuidedDay(page,info,stats,study){
     await expect(instructions).toContainText(/tap.*gull.*name/i);
     await expect(instructions).toContainText(/close/i);
     await expect(page.locator('#fight')).toBeHidden();
+    await expectGulls(page,0);
     await screenshot(page,info,'harbor-gull-approach');
     await speech(page,acknowledge);
   };
-  for(let count=1;count<=3;count++){
-    const id=await visit(page,'mon',stats,{r:1,species:'b102'});
+  const originalSolver=stats.solveVisibleFight;
+  const shoreLives=new Map(shore.map(({life,generation})=>[life,generation]));
+  const defeated=new Set();
+  const fightOnShore=async(f,s,targetId)=>{
+    const target=await f.evaluate(id=>{
+      const enemy=id ? Scene.find(e=>e.id===id) : __bw.F?.ent||Scene.find(e=>e.id===__bw.Combat.snapshot().target?.id);
+      return enemy&&{id:enemy.id,life:enemy.lifeKey,generation:enemy.lifeGeneration,gull:FirstDay.gull(enemy)};
+    },targetId||null);
+    if(!targetId&&!target?.gull)return originalSolver(f,s);
+    expect(target?.gull,'the selected opponent is an eligible Harbor Gull').toBe(true);
+    expect(shoreLives.has(target.life),'the selected gull is one of the three original shore lives').toBe(true);
+    expect(target.generation,'the original gull has not respawned').toBe(shoreLives.get(target.life));
+    expect(defeated.has(target.life),'each original shore life is defeated once').toBe(false);
     if(stats.onConversation)await stats.onConversation();
-    expect(await page.evaluate(()=>__bw.S.firstDay.approach)).toBe(true);
+    expect(await f.evaluate(()=>__bw.S.firstDay.approach)).toBe(true);
     delete stats.onConversation;
-    await beginnerFight(page,stats,{targetId:id,preserveDialogue:true});
-    await expectGulls(page,count);
+    await beginnerFight(f,s,{targetId:target.id,preserveDialogue:true});
+    const receipt=await f.evaluate(life=>__bw.S.combatLives[life],target.life);
+    expect(receipt).toMatchObject({generation:target.generation,guidedGull:true});
+    defeated.add(target.life);
+    await expectGulls(f,defeated.size);
+  };
+  // Walking to a gull can force a real fight with a different gull blocking the route.
+  // Check credit after either victory before continuing to the next opponent.
+  stats.solveVisibleFight=fightOnShore;
+  try {
+    while(defeated.size<shoreLives.size){
+      const id=await visit(page,'mon',stats,{r:1,species:'b102'});
+      await fightOnShore(page,stats,id);
+    }
+  } finally {
+    stats.solveVisibleFight=originalSolver;
+    delete stats.onConversation;
   }
   const oldWeapon=await page.evaluate(()=>__bw.S.firstDay.oldWeapon);
   expect(oldWeapon).toBeTruthy();
