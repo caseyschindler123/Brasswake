@@ -4,7 +4,7 @@ const live = process.env.BW_LIVE === '1';
 const selectedSuites = require('./test/ui-suites').suitesFromEnvironment();
 const port = process.env.BW_TEST_PORT || (process.env.GITHUB_ACTIONS === 'true' ? '8781' : '0');
 const localURL = port === '0' ? undefined : 'http://localhost:' + port;
-const trace = !process.env.CI && !process.env.GITHUB_ACTIONS && process.env.BW_UI_TRACE === 'off'
+const trace = !process.env.CI && !process.env.GITHUB_ACTIONS && process.env.BRASSWAKE_LOCAL_BROWSER_TRACE === 'off'
   ? 'off' : 'retain-on-failure';
 const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
   isMobile: true, hasTouch: true };
