@@ -75,6 +75,8 @@ test('all eight dungeon builders expose shootable lanes beside opaque cover',()=
         assert.equal(attacks.select(e,Dungeons.combatProfile(e),Live.profile(e)),null);
     }
   }
-  assert.equal(Object.keys(Camps.sites).length,24);
+  assert.deepEqual(Object.keys(Camps.sites).sort(),[
+    'H1','L1a','L2a','L2b','L3a','L3b','L4a','L5a','L5b','L6a','L6b','L7a','L7b','L8a',
+  ]);
   assert.equal(Content.REGIONS.length,8);
 });

@@ -60,7 +60,7 @@ const bindings = {
   effects:['Effects','audio game scene_b'],
   audio:['Sound','game'],
   npc_appearance:['NpcAppearance','game scene_b scene_regional_diagonal scene_regional_interiors scene_tallyport_architecture scene_venues'],
-  landscape:['Landscape','scene_b scene_landscape'],
+  landscape:['Landscape','northern_biomes scene_b scene_landscape'],
   building_view:['BuildingView','scene_living scene_venues scene_world'],
   building_cache:['BuildingCache','scene_world'],
   terrain_edges:['TerrainEdges','scene_b scene_regional_grade scene_tallyport_harbour'],
@@ -73,7 +73,7 @@ const bindings = {
 // Relative runtime imports for these scoped producers are reviewed alongside
 // their global bindings. New integrations need an explicit coverage decision.
 const runtimeImports = {
-  capital_poker:['poker'], practice_answers:['query_feedback'],
+  capital_poker:['poker'], practice_answers:['query_feedback'], landscape:['northern_biomes'],
   npc_appearance:['character_profiles','painted_character_view'], fishing_schools:['geography','personal_boats'],
 };
 

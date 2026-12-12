@@ -75,7 +75,7 @@ test('all affected fixture registrations follow CommonJS edges, including second
 });
 test('high-risk, names with partial matches, unknown tests, and release machinery run all nightly coverage',()=>{
   for (const file of ['game/src/game.js','game/src/character_worlds.js','game/src/world_expansion_save.js',
-    'game/src/other_poker.js','game/test/browser/movement.js','game/test/browser/new-game.js',
+    'game/src/northern_biomes.js','game/src/other_poker.js','game/test/browser/movement.js','game/test/browser/new-game.js',
     'game/test/impact-plan.js','game/package.json','.github/workflows/pages.yml','arttools/new_packer.js','game/build.js'])
     full(plan('game/art/cartography/props.webp',file));
 });
