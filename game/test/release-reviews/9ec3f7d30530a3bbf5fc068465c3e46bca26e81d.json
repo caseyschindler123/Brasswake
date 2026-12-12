@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "review": {
+    "parent": "0f62936dc1073da4bcb4a74c09fe123874e42692",
+    "successor": "9ec3f7d30530a3bbf5fc068465c3e46bca26e81d",
+    "file": "game/test/browser/living-world.js",
+    "title": "the active guide stays tappable when a town resident overlaps her",
+    "beforeSha256": "acd1c391a21a50210f796e627328375336b167168c66aa9d3ef119175971a7c5",
+    "afterSha256": "1292eb5ad7222e1ed7aa77015f32e1d30dc1cfbb97aad9345fd92ad03759069a",
+    "reviewer": "Codex independent field-play review",
+    "reference": "https://github.com/caseyschindler123/Brasswake/actions/runs/48934308854/job/150504089390",
+    "rationale": "The legacy fishing invitation can interrupt world input. Deliberately closing it in the game retains the active guide and the same overlap. The original tap still opens the multiple-contact chooser, selects Tamsin and verifies her conversation. Without that tap the chooser must remain closed.",
+    "assertionsPreserved": true,
+    "timeoutsAndSkipsPreserved": true,
+    "effectsConfinedToTest": true,
+    "negative": {
+      "source": "68744a81e95de046b7031509f7c0be6b06390296",
+      "profile": "phone-webkit",
+      "caseId": "6cacfa4b79c1be8f210f-26f5b55bde5641e77194",
+      "caseIds": [
+        "6cacfa4b79c1be8f210f-26f5b55bde5641e77194"
+      ],
+      "beforeAction": "await page.mouse.click(click.x,click.y);",
+      "noOpAction": "await page.title();",
+      "afterSha256": "07ceb7775ebb984eff6320bbcedd874a910d0b0be1cb5a33b6d69dc013e1c1c3",
+      "witness": "name: 'Talk to whom?', exact: true"
+    }
+  },
+  "negativeRun": {
+    "id": "48941590835",
+    "attempt": "1"
+  }
+}
