@@ -100,6 +100,25 @@ const journeys = [
     ],
   },
   {
+    name: 'Guided gull victories, Tamsin and saved receipts',
+    source: /^(first_day|game|scene_b|scene_world)\.js$/,
+    change: /\b(?:FirstDay\.(?:gull|victory)|guidedGull|starterGulls|firstDayApproach)\b/,
+    fixture: 'guided-gulls.js',
+    cases: [
+      ...['warrior','thief','mage','crafter'].map(path => ['journeys',
+        'a new player meets Tamsin, learns SQL and completes the guided day without skipping · ' + path]),
+      ['first-day-migration', 'first-day receipts · an earned third gull remains ready after reload and only a confirmed old-weapon sale advances'],
+    ],
+  },
+  {
+    name: 'Tallyport parcels and paid legacy deed placement',
+    source: /^(game|scene_b|scene_estates|scene_tallyport_layout|scene_world|tallyport_plan)\.js$/,
+    change: /\b(?:function\s+homeFits|Scene\.homeFits|houseGround|estateReserveFoundation|gradeTownParcel|TallyportPlan\.buildings|placedeed|placego)\b|^[-+]\s*parcel\(/,
+    cases: [
+      ['world-buildings', 'a paid legacy deed places one home with no second debit and survives reload'],
+    ],
+  },
+  {
     name: 'World nameplates and contact selection',
     source: /^(game|scene_b|style)\./,
     change: /\b(?:showNpcLabel|labelTargets|chooseTaskContact|npc-nameplates?|combat-nameplates?)\b/,
@@ -296,6 +315,7 @@ function auditRange(base, revision, cwd = process.cwd()) {
   for (const family of journeys) {
     const source = runtime.filter(file => family.source.test(path.posix.basename(file))
       && (changes.get(file) || []).some(line => family.change.test(line)));
+    if (family.fixture && changedFixtures.includes(browser + family.fixture)) source.push(browser + family.fixture);
     if (!source.length) continue;
     source.forEach(file => assigned.add(file));
     for (const suite of family.hosted || []) hosted.add(suite);

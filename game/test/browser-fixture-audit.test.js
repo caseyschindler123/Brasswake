@@ -147,3 +147,57 @@ test('shared SQL controls, public topology and measured entrances require their 
     'game/src/dungeon_surface_entrances.js', 'game/src/style.css', 'game/src/world_atlas.js',
   ]);
 });
+
+test('the guided gull helper requires fresh journeys and the reload receipt, and parcel edits require the paid deed', t => {
+  const { commit, root } = repository(t);
+  const browser = 'game/test/browser/';
+  const paths = ['warrior','thief','mage','crafter'];
+  const journeyTitles = paths.map(path => 'a new player meets Tamsin, learns SQL and completes the guided day without skipping · ' + path);
+  const savedReceipt = 'first-day receipts · an earned third gull remains ready after reload and only a confirmed old-weapon sale advances';
+  const deed = 'a paid legacy deed places one home with no second debit and survives reload';
+  const base = commit({
+    [browser + 'guided-gulls.js']: 'module.exports = { expectedPerVictory: true };',
+    [browser + 'journeys.js']: "const helper = require('./guided-gulls');\n" +
+      journeyTitles.map(title => 'test(' + JSON.stringify(title) + ', () => helper());').join('\n'),
+    [browser + 'first-day-migration.js']: 'test(' + JSON.stringify(savedReceipt) + ', () => {});',
+    [browser + 'world-buildings.js']: 'test(' + JSON.stringify(deed) + ', () => {});',
+    'game/src/game.js': 'const victory = () => FirstDay.victory(actor, enemy, body);',
+    'game/src/tallyport_plan.js': "const buildings = [\n  parcel(14, 'Chandler', 334, 910, 5, 4),\n];",
+  });
+  const revision = commit({
+    [browser + 'guided-gulls.js']: 'module.exports = { expectedPerVictory: false };',
+    'game/src/game.js': 'const victory = () => FirstDay.victory(actor, enemy, life);',
+    'game/src/tallyport_plan.js': "const buildings = [\n  parcel(14, 'Chandler', 338, 903, 5, 4),\n];",
+  });
+  const audit = auditRange(base, revision, root);
+  assert.deepEqual(audit.families, [
+    { name: 'Guided gull victories, Tamsin and saved receipts', source: ['game/src/game.js', browser + 'guided-gulls.js'],
+      cases: [
+        ...journeyTitles.map(title => ({ file: browser + 'journeys.js', titles: [title] })),
+        { file: browser + 'first-day-migration.js', titles: [savedReceipt] },
+      ] },
+    { name: 'Tallyport parcels and paid legacy deed placement', source: ['game/src/tallyport_plan.js'],
+      cases: [{ file: browser + 'world-buildings.js', titles: [deed] }] },
+  ]);
+  assert.deepEqual(audit.fixtures, [{ file: browser + 'guided-gulls.js', casesIn: [browser + 'journeys.js'] }]);
+
+  const helperOnly = commit({
+    [browser + 'guided-gulls.js']: 'module.exports = { expectedPerVictory: true };',
+  });
+  assert.deepEqual(auditRange(revision, helperOnly, root).families, [{
+    ...audit.families[0], source: [browser + 'guided-gulls.js'],
+  }]);
+  const cosmetic = commit({
+    'game/src/game.js': 'const bannerHue = 32;',
+    'game/src/tallyport_plan.js': 'const roofTint = 24;',
+  });
+  // Remove genuine symbols in one revision so the next unrelated edit has
+  // neither a removed nor an added consumer boundary.
+  const adjacent = commit({
+    'game/src/game.js': 'const bannerHue = 37;',
+    'game/src/tallyport_plan.js': 'const roofTint = 31;',
+  });
+  const unrelated = auditRange(cosmetic, adjacent, root);
+  assert.deepEqual(unrelated.families, []);
+  assert.deepEqual(unrelated.unclassifiedRuntime, ['game/src/game.js', 'game/src/tallyport_plan.js']);
+});
