@@ -1601,6 +1601,22 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
     linear-gradient(currentColor,currentColor) center 68% / 100% 1px no-repeat;
 }
 :is(#fight,#enc,#view).battle-workspace .battle-query-reference :is(.klist,.query-reference) { flex:1; min-height:0; height:auto; }
+@media (orientation:landscape) and (min-width:521px) and (max-height:420px) {
+  #fight.st-prompt.battle-workspace:not(.lesson-spar) .battle-query-reference {
+    grid-template-columns:108px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  #fight.st-prompt.battle-workspace:not(.lesson-spar) .battle-query-reference .kbar {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-content:start;
+  }
+  #fight.st-prompt.battle-workspace:not(.lesson-spar) .battle-query-reference .kbar .k {
+    min-width:0;
+    height:32px;
+    padding:0;
+  }
+}
 .native-keyboard .battle-query-reference {
   grid-template-columns:112px minmax(0,1fr);
 }
@@ -2596,5 +2612,45 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   }
   #app.native-keyboard :is(#fight.st-prompt,#enc).battle-workspace .query-instructions-content {
     padding-block:0;
+  }
+}
+
+/* On short Practice screens, the disclosure and its text share one row. */
+@media (orientation:landscape) and (max-height:420px), (orientation:portrait) and (max-width:520px) {
+  #app.practice-running.native-keyboard #enc.battle-workspace .query-instructions[open] {
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+    overflow:hidden;
+  }
+  #app.practice-running.native-keyboard #enc.battle-workspace .query-instructions::details-content {
+    min-height:0;
+    overflow:auto;
+  }
+  #app.practice-running.native-keyboard #enc.battle-workspace .query-instructions > summary {
+    position:static;
+    align-self:start;
+    min-height:24px;
+  }
+  #app.practice-running.native-keyboard #enc.battle-workspace .query-instructions-content {
+    padding-block:0;
+  }
+}
+@media (orientation:portrait) and (max-width:520px) and (min-height:500px) {
+  #app.practice-running.native-keyboard #enc.battle-workspace:not([hidden]):has(> .battle-question .query-instructions) {
+    grid-template-rows:minmax(0,auto) minmax(150px,1fr);
+  }
+  #app.practice-running.native-keyboard #enc.battle-workspace .battle-question:has(.query-instructions) > .q-head {
+    border-bottom-width:1px;
+  }
+  #app.practice-running.native-keyboard #enc.battle-workspace .battle-question:has(.query-instructions) .q-x {
+    padding-block:0;
+  }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #app.practice-running:not(.native-keyboard) #enc.battle-workspace > .battle-question:has(.query-instructions) {
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
   }
 }

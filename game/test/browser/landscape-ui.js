@@ -458,13 +458,16 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await press(page.locator('#combat-bar [data-id=recover]'));
   const fight=page.locator('#fight'),sql=fight.locator('#sql');
   const rail=fight.getByRole('group',{name:'SQL symbols'}),keys=fight.locator('.battle-query-keys');
-  await expect(fight.locator('#klist [data-ins=SELECT]')).toBeVisible();
+  const select=fight.locator('#klist [data-ins=SELECT]');
+  await expect(select).toBeVisible();
   await expect(fight.locator('#klist .li.sy,#klist [data-fn=lsym],#klist [data-ins="="]')).toHaveCount(0);
   await expect(rail.getByRole('button')).toHaveText([',','*',"'",'Symbols']);
   const position=await keys.boundingBox(), side=await rail.boundingBox();
   expect(side.x+side.width).toBeLessThan(position.x);
   expect(Math.abs(position.x+position.width/2-370)).toBeLessThan(2);
   expect(Math.abs(side.y+side.height-position.y-position.height)).toBeLessThan(2);
+  await press(select);
+  await expect(sql).toHaveValue(/^SELECT\s*$/);
   await sql.fill('SELECT name');await sql.evaluate(input=>input.setSelectionRange(input.value.length,input.value.length));
   await press(rail.getByRole('button',{name:'Comma',exact:true}));
   await press(rail.getByRole('button',{name:'Single quote',exact:true}));

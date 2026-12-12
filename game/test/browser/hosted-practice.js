@@ -274,6 +274,8 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   const tables=page.getByRole('button',{name:'Tables',exact:true});
   const exit=page.getByRole('button',{name:'Exit to title'});
   const question=page.locator('#enc .battle-question');
+  const instructions=question.locator('.query-instructions');
+  const disclosure=instructions.locator('summary');
   const prompt=question.locator('.ask');
   const visibleHeight=locator=>locator.evaluate(el=>{
     const rect=el.getBoundingClientRect(),viewport=window.visualViewport;
@@ -285,6 +287,10 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
     }
     return Math.max(0,Math.round(bottom-top));
   });
+  const firstKey=page.locator('#enc .battle-query-keys [data-k=q]');
+  await editor.fill('');
+  await press(firstKey);
+  await expect(editor).toHaveValue('q');
   await press(fill);
   await expect(editor).toHaveValue(/SELECT /);
   const draft=await editor.inputValue();
@@ -337,6 +343,13 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
       expect.soft(await visibleHeight(prompt),`Prompt text with phone keyboard at ${width}×${height}`).toBeGreaterThanOrEqual(16);
       await info.attach(`native-workspace-${width}x${height}`,{body:JSON.stringify({heights,prompt:await visibleHeight(prompt)}),contentType:'application/json'});
       await screenshot(page,info,`practice-native-${width}x${height}`);
+      await press(disclosure);
+      await expect(instructions).toHaveJSProperty('open',false);
+      await expect(prompt).toBeHidden();
+      await press(disclosure);
+      await expect(instructions).toHaveJSProperty('open',true);
+      await expect(editor).toBeFocused();
+      expect(await editor.evaluate(el=>el.selectionStart)).toBe(caret);
       await press(page.getByRole('button',{name:'Help',exact:true}));
       await expect(editor).toBeFocused();
       await expect(editor).toHaveValue(nativeDraft);
