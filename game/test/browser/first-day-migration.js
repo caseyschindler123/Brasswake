@@ -86,7 +86,7 @@ test('first-day migration · a previously issued weapon in the bank remains a si
   await reload();await enter(page);
   expect(await kit(page)).toEqual(original);
   expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual([gift.id]);
-  await talkToGuide(page,{fixture:false,steps:0,queries:0});
+  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
   await speech(page,'#say [data-a=legacytraining]');
   expect(await kit(page)).toEqual({...original,gd:8});
   expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual([gift.id]);
@@ -186,9 +186,11 @@ test('first-day receipts · an earned third gull remains ready after reload and 
   expect(received.ids.filter(id=>id===received.gift)).toHaveLength(1);
   await reload();await enter(page);
   expect(await kit(page)).toEqual(received);
+  expect((await guidedState(page)).pending).toBe(true);
+  await expect(page.getByRole('button',{name:'Open my bag',exact:true})).toBeVisible();
+  await speech(page,'#say [data-a=firstdayadvance][data-step=equip]');
   expect((await guidedState(page)).pending).toBe(false);
 
-  await page.getByRole('button',{name:'Bag',exact:true}).click();
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=item][data-id="'+received.gift+'"]').click();

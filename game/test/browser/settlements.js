@@ -83,7 +83,7 @@ async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
     await expect(frame.locator('#sheet [data-a=pkrules]')).toBeVisible();
     await frame.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
   }else{
-    await expect(frame.locator('#enc')).toContainText('The Count');
+    await expect(frame.locator('#enc')).toContainText(key==='blackjack'?'Blackjack':'Roulette');
     const coach=frame.locator('[data-a=coachok]');
     if(await coach.isVisible())await coach.click();
     await frame.locator('#enc [data-a=houseleave]').click();
@@ -172,7 +172,7 @@ cardRoomTest('settlements · a street sign identifies its games and a player wal
   await frame.waitForFunction(()=>Scene.debug().world.blds.some(b=>b.r===1&&b.slot==='casino'&&b.inside&&b.fa===0));
   await screenshot(page,info,'settlement-card-room-interior');
   const stick = frame.getByRole('group', { name: 'Movement joystick' });
-  for (const [station,name] of [['poker',"Brasswake Hold'em"],['blackjack','The Count'],['wheel','The Crooked Wheel']]) {
+  for (const [station,name] of [['poker',"Brasswake Hold'em"],['blackjack','Blackjack'],['wheel','Roulette']]) {
     // The sheet or encounter can close before the next scene frame
     // re-enables the thumb control.
     await expect(stick).toHaveAttribute('aria-disabled', 'false');
@@ -203,6 +203,7 @@ cardRoomTest('settlements · a street sign identifies its games and a player wal
     } else {
       const encounter=frame.locator('#enc');
       await expect(encounter).toContainText(name);
+      await expect(encounter.locator('#sql')).toHaveCount(0);
       const coach=frame.locator('[data-a=coachok]');
       if(await coach.isVisible()){await coach.click();await expect(coach).toBeHidden();}
       await encounter.locator('[data-a=houseleave]').click();

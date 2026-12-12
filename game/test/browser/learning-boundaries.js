@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot } = require('./flow');
-const { speech } = require('./first-day-helper');
+const { advanceToPassage, speech } = require('./first-day-helper');
 const { drivePath } = require('./movement');
 
 const nav = (page, tab) => page.locator(tab==='world'?'#view .pclose':'#nav [data-t="' + tab + '"]');
@@ -78,6 +78,8 @@ test('first-day boundaries · guided Deposit all keeps the bank open and advance
     throw Error('The banker has no clear prepared approach');
   });
   const context = page.locator('#world-contact');
+  await expect(page.locator('#say')).toContainText('Let’s stop at the bank');
+  await speech(page);
   await expect(context).toContainText(prepared.name);
   await context.click();
   // The normal town interaction introduces Deposit all through the banker.
@@ -86,14 +88,18 @@ test('first-day boundaries · guided Deposit all keeps the bank open and advance
   if (await coach.isVisible()) await coach.click();
   const deposit = sheet(page).getByRole('button', { name: 'Deposit all', exact: true });
   await expect(deposit).toBeEnabled();
-  await expect(sheet(page)).toContainText('On you 73 · in the bank 11');
+  await expect(sheet(page).getByRole('button',{name:/Purse.*73/})).toBeEnabled();
+  await expect(sheet(page).getByRole('button',{name:/Bank.*11/})).toBeEnabled();
   await deposit.click();
-  await expect(sheet(page)).toContainText('On you 0 · in the bank 84');
+  await expect(sheet(page).getByRole('button',{name:/Purse.*0/})).toBeDisabled();
+  await expect(sheet(page).getByRole('button',{name:/Bank.*84/})).toBeEnabled();
   // The old handler closed this sheet 700ms after Deposit all.
   await page.waitForTimeout(950);
   await expect(sheet(page)).toBeVisible();
-  await expect(deposit).toBeDisabled();
-  await expect(sheet(page).getByRole('button', { name: 'Take 50', exact: true })).toBeEnabled();
+  await expect(deposit).toHaveCount(0);
+  await sheet(page).getByRole('button',{name:/Bank.*84/}).click();
+  await expect(sheet(page).getByRole('heading',{name:'Withdraw gold',exact:true})).toBeVisible();
+  await expect(sheet(page).getByRole('spinbutton',{name:'Gold'})).toHaveAttribute('max','84');
   await expect(page.locator('#say')).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
   await expect(page.locator('#view')).toBeHidden();
@@ -162,12 +168,12 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await page.locator('#world-contact').click();
   const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await sheet(page).locator('[data-a=sellcommon]').click();
-  await expect(sheet(page)).toContainText('Choose goods to sell');
+  await expect(sheet(page).getByRole('list',{name:'Goods to sell'})).toBeVisible();
   await expect(sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.worn.id+'"]')).toHaveCount(0);
   const armorSelector = `[data-a=sellpick][data-id="${fixtures.armor.id}"]`;
   const armorChoice = sheet(page).locator(armorSelector);
-  await expect(armorChoice).toHaveText(fixtures.armorGold+' gold');
-  await expect(sheet(page).locator('li.good').filter({has:page.locator(armorSelector)}).locator('b')).toHaveText(fixtures.armor.name);
+  await expect(armorChoice).toHaveAccessibleName(fixtures.armor.name+', '+fixtures.armorGold+' gold');
+  await expect(armorChoice.locator('b')).toHaveText(fixtures.armor.name);
   await armorChoice.click();
   const reviewedItems = sheet(page).locator('ul.tale > li');
   await expect(reviewedItems).toHaveCount(1);
@@ -303,7 +309,7 @@ async function enterOdalysDojo(page) {
 }
 
 async function shopIcons(page) {
-  const icons = sheet(page).locator('li.good > .ico');
+  const icons = sheet(page).locator('li.good > .ico, .merchant-product > .ico');
   await expect(icons.first()).toBeVisible();
   return icons.evaluateAll(async icons => Promise.all(icons.map(async icon => {
     const css = getComputedStyle(icon), match = css.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/);
@@ -342,7 +348,7 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
   // presentation once its art is ready. Pages below retain atlas coverage.
   await page.waitForFunction(() => !!Scene.equipmentIcon(__bw.S.stall.stock[0]), null, { timeout: 5000 });
   await openVendor(page, 'stallkeep');
-  await expect(sheet(page).locator('[data-a="buy"]')).toHaveCount(2);
+  await expect(sheet(page).getByRole('list',{name:'Goods for sale'}).getByRole('button')).toHaveCount(2);
   const stallIcons = await shopIcons(page);
   await expect(page.locator('#toast [role="status"]')).toHaveCount(0, { timeout: 5000 });
   await screenshot(page, info, 'stall-material-and-atlas-icons');
@@ -391,9 +397,8 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await sheet(page).locator('summary').filter({hasText:'Ilva’s story'}).click();
   await expect(sheet(page)).toContainText('separate from your Technique Book');
   await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
-  await openVendor(page,'guide');
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
-  await page.locator('#say-text').click();
+  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await advanceToPassage(page,'Odalys said');
   await expect(page.locator('#say-text')).toContainText('Odalys said she’d teach you a few moves if you went back.');
   await expect(page.locator('#say-text')).toContainText('It’s free');
   await screenshot(page,info,'tamsin-sends-you-back-to-odalys');
@@ -434,6 +439,8 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   }
   expect(await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}))).toEqual(before);
   await page.locator('#enc .q-head [data-a=qleave]').click();
+  await expect(page.locator('#say')).toContainText('Let’s stop at the bank');
+  await speech(page);
   await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
   await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
   await journal.click();

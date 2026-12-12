@@ -232,7 +232,7 @@ async function workbenchRoll(page, draw) {
     const previous = Math.random;
     window.proofWorkbenchRoll = {count: 0, clear: () => { Math.random = previous; }};
     Math.random = () => {
-      if (!window.proofWorkbenchRoll.count && /\b(?:craftRoll|finishSkillWork)\b/.test(new Error().stack || '')) {
+      if (!window.proofWorkbenchRoll.count && /\bdrawForgeOutcome\b/.test(new Error().stack || '')) {
         window.proofWorkbenchRoll.count++;
         Math.random = previous;
         return draw;

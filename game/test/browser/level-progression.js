@@ -347,17 +347,18 @@ for(const reducedMotion of ['no-preference','reduce']){
     await expect(badge).toHaveClass(/first-level-cue/);
     expect(await badge.evaluate(el=>el===window.firstLevelBadge)).toBe(true);
     await openManual(page);
-    await expect(sheet(page)).toContainText('Choose a skill or attribute, enter the points to spend, then choose Invest and Confirm.');
+    const firstPoints='Add points, then choose Apply to review your changes.';
+    await expect(sheet(page)).toContainText(firstPoints);
     await expect(badge).not.toHaveClass(/first-level-cue/);
     expect(await page.evaluate(()=>window.firstLevelStarts)).toBe(reducedMotion==='reduce'?0:1);
     await expect(page.locator('#toast')).toBeEmpty();
     await screenshot(page,info,'first-level-development-'+profile+'-'+reducedMotion);
     await preview(page,'swords',1);
     await sheet(page).getByRole('button',{name:'Cancel',exact:true}).click();
-    await expect(sheet(page)).toContainText('choose Invest and Confirm');
+    await expect(sheet(page)).toContainText(firstPoints);
     await close(page);
     await openManual(page);
-    await expect(sheet(page)).toContainText('choose Invest and Confirm');
+    await expect(sheet(page)).toContainText(firstPoints);
     await preview(page,'swords',1);
     expect(await level(page)).toMatchObject({skill:{spent:70,unspent:8}});
     expect((await actual(page)).ranks.swords).toBe(40);
@@ -365,7 +366,7 @@ for(const reducedMotion of ['no-preference','reduce']){
     await control(page,'confirmprogress').click();
     expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
     expect((await actual(page)).ranks.swords).toBe(41);
-    await expect(sheet(page)).not.toContainText('choose Invest and Confirm');
+    await expect(sheet(page)).not.toContainText(firstPoints);
     expect((await readSave(page)).worlds[0].slots[0].seen).toMatchObject({firstLevelCue:'shown',firstPointInvested:true});
     await page.reload();
     await enter(page);
@@ -374,7 +375,7 @@ for(const reducedMotion of ['no-preference','reduce']){
     expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
     expect((await actual(page)).ranks.swords).toBe(41);
     await openManual(page);
-    await expect(sheet(page)).not.toContainText('choose Invest and Confirm');
+    await expect(sheet(page)).not.toContainText(firstPoints);
     expect(errors).toEqual([]);
   });
 }

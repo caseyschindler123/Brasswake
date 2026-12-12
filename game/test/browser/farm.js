@@ -141,13 +141,33 @@ async function pickInstallation(page,kind){
   return {...placement,button:page.locator('#placebar [data-a=placego]')};
 }
 
+async function equipTestHoe(page){
+  await page.evaluate(()=>{
+    const hoe=FarmField.tools.hoe;
+    __bw.S.inv.push({...hoe});
+    __bw.S.eq.weapon=hoe.id;
+    __bw.render();
+  });
+}
+
 async function grow(page,tile,seed='Oats',minutes=12){
   const plot=open(page).getByRole('button',{name:new RegExp('^Plot '+tile+' ·')});
   await home(page);
   await plot.click();
   if(await open(page).getByRole('button',{name:'Clear plot',exact:true}).isVisible())await click(page,'Clear plot');
   if(await open(page).getByRole('button',{name:'Till',exact:true}).isVisible())await click(page,'Till');
-  await click(page,'Sow '+seed+' · 1 gold');
+  await click(page,'Select '+seed+' seed · 1 gold per plot');
+  await page.evaluate(tile=>{
+    const target=Scene.find(e=>e.kind==='farmplot'&&e.homeId==='farm-test-home'&&e.cell===tile);
+    if(!target)throw Error('Missing tilled plot '+tile);
+    Scene.hop(target.x,target.y);
+  },tile);
+  const target=page.locator('#world-contact');
+  await expect(target).toBeVisible();
+  await target.click();
+  await expect.poll(async()=>(await state(page)).parcels['farm-test-home'].tiles[tile].crop?.id).toBeTruthy();
+  await home(page);
+  await plot.click();
   await click(page,'Water');await menu(page);
   await advance(page,minutes*30000);
   await home(page);await plot.click();
@@ -217,6 +237,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   test.setTimeout(process.env.BW_FARM_REALTIME==='1'?20*60000:150000);
   const errors=observeErrors(page);
   await boot(page);
+  await equipTestHoe(page);
   expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
   await home(page);await deposit(page,99);
   await click(page,'Till ground · 100 gold');
@@ -456,7 +477,9 @@ test('field guides · free cat report becomes a personal sighting',async({page},
 test('farm · open both guides, grow a field seed, tame and release the marsh hart',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);
-  await boot(page,{skills:{farming:15,harvesting:15,taming:30}});await home(page);await deposit(page,620);
+  await boot(page,{skills:{farming:15,harvesting:15,taming:30}});
+  await equipTestHoe(page);
+  await home(page);await deposit(page,620);
   await click(page,'Till ground · 100 gold');
   const plot=await pickInstallation(page,'plot');
   await plot.button.click();

@@ -169,7 +169,7 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await screenshot(page, info, 'skill-controls');
   await closeDetail(f);
   await expect(progressDetail(f, 'fishing').locator('span').last()).toHaveText('20');
-  await f.locator('[data-a=skilltab][data-id=stats]').click();
+  await f.locator('[data-a=skilltab][data-id=attributes]').click();
   await expect(f.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
   await investPoint(f, 'dex', 'Invest 1 in Dexterity');
   await closeDetail(f);
@@ -237,7 +237,7 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await waitForSavedCharacter(page);
   await tab(page, 'hero');
   await expect(progressDetail(page, 'fishing').locator('span').last()).toHaveText('20');
-  await page.locator('[data-a=skilltab][data-id=stats]').click();
+  await page.locator('[data-a=skilltab][data-id=attributes]').click();
   await expect(progressDetail(page, 'dex').locator('span').last()).toHaveText('40');
   expect(await experience(page)).toBe(earnedXP);
 

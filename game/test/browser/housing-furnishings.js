@@ -198,6 +198,7 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await openOutside();
   await page.locator('#sheet details').filter({hasText:'Put something in'}).locator('summary').click();
   await row(sword.name).getByRole('button',{name:'Store'}).click();
+  await page.locator('#sheet .home-abandon summary').click();
   await page.locator('[data-a=abandonhouse]').click();
   await page.locator('[data-a=abandonhouse][data-confirm=yes]').click();
   expect(await page.evaluate(()=>__bw.S.homes.length)).toBe(0);

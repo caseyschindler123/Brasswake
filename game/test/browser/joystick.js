@@ -288,7 +288,7 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   await tapCanvas(frame, tap, touch);
   const bank = frame.locator('#sheet');
   await expect(bank).toBeVisible();
-  await expect(bank).toContainText('Your account');
+  await expect(bank.getByRole('heading',{name:'Tallyport bank'})).toBeVisible();
   // Canvas interaction suppresses click-through to overlays for 450 ms.
   await frame.waitForTimeout(470);
   const coach = frame.locator('[data-a=coachok]');

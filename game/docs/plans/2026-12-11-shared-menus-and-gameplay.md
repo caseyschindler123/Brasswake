@@ -7,12 +7,16 @@ Planning baseline `af128f2a0bd07492fbf3b2c88d8eebbdaeab8770` on main. The origin
 
 **Final template direction.** Casey completed personal review and delegated the remaining visual review and release preparation. The seven template families have real portrait and landscape captures. The final controls put Equip, Insure with the current fee, and insurance help below the item stats. The shared coin has a brighter metallic finish. Browse tables has its own fitting toolbar control. Animal, plant, fish and other framed detail pages use a left back arrow beside the title when a parent exists. Complete exact-source browser, full release and hosted game verification before recording publication.
 
+**12 December 2026 · Full review repair.** The portrait weapon report keeps Equip, Insure and the common question-mark help control in one row at 320 and 390 pixels. The same row holds Take off, Stop insuring and Help for worn insured gear. The first full run passed package and core. Browser checks exposed existing journeys that still relied on the former shop, bank, farm, map, character and Sandbox interactions or expected manual Tamsin prompts. One WebKit job failed during runner dependency installation. The replacement exercises those real interactions locally before verification. The saved banked starter gift now offers the existing route to Odalys in the automatic conversation. Release verification and hosted acceptance remain open. [First full review](https://github.com/caseyschindler123/Brasswake/actions/runs/48918839514)
+
+All four profession paths completed the full guided day in local phone Chromium. The thief also learned and practiced the five regional SQL concepts and verified that each shows Ready in the Ledger. The mage test waits for Tamsin's automatic approach prompt before attacking. The estate and farm journeys equip the existing hoe and use the ordinary ground interactions. The desktop riverboat checks verify the full 1.5-second hook window. The directed checks use emulated screen sizes and installed desktop browser engines.
+
 **11 December 2026 · First local milestones assembled.** The writable staging copies keep development moving without repetitive desktop permission prompts. The canonical interface, learning and field milestones are at f19e36f7, 20339dc7 and 40f3b76d. Local assembly is at 8f1708ae. All three commit diffs passed whitespace checks.
 
 - Interface preview · six focused cases passed on phone Chromium, phone WebKit and desktop Chromium. Seven existing phone equipment and canary checks passed. Actual screenshots at 390×720, 720×390 and 1280×800 revealed landscape clipping and dense headers. Revision in progress.
 - Learning · shared modules and runtime order verified. The focused fixture proves learning transfer and separated outcomes. The new gameplay case awaits runtime integration. No complete profession or menu sign-off yet.
 - Field · fishing window, prior saves and first-day state rules passed targeted unit checks. World gating, automatic conversation delivery, bearing and label motion require assembled interaction proof. The skiff draft trials a 15-gold starter fare after the 100-gold proposal failed first-day affordability.
-- Subsequent menu conversions, release candidate assembly, complete gallery capture and official release verification remain open. This is a local implementation record for planned changes.
+
 ## Decisions and risk
 
 - **11 December, Casey** — Learn each SQL concept once across professions. Profession skill controls available work and odds of success. A correct answer can still produce a failed craft. The two results must be visible and recorded independently.
@@ -37,7 +41,7 @@ Use three fresh isolated codex/ checkouts for A, B and C at one verified startin
 2. **Examples and rules · pending.** A demonstrates merchant, bag, skill allocation and SQL editor at phone sizes. B proves one mastery record across two jobs. C proves the intro, straight bearing, aggro and fishing timing. High reviews the shared patterns and risky flows before mass conversion. Fix issues at their source.
 3. **Complete conversion · pending.** D applies the accepted patterns. A, B and C finish behavior and integrate in small tested commits. Keep the existing actions available while moving their entry points. Record intentional retirements and replacement destinations.
 4. **Integration and review · pending.** Run full selected checks, inspect the gallery and motion evidence, repair and retest. Return one consolidated review to Casey. No early personal checkpoint assumed.
-5. **Release · unselected, unshipped.** Preserve unrelated queue entries and release ownership. Stop at local evidence and registration pending selection. Publication needs separate explicit approval for the exact verified candidate and archive.
+5. **Release · selected, verification in progress.** Casey selected the gameplay project and delegated final visual review. Preserve unrelated queue entries and release ownership. Publication requires the verified candidate, run, attempt and archive approval.
 
 ## Original gameplay requests
 

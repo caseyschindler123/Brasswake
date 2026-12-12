@@ -262,6 +262,7 @@ async function prepareOpeningDojo(frame, lessonComplete) {
     // The visual preview skipped the guide. Restore the opening dojo checkpoint.
     FirstDay.begin(actor).stage='dojo';
     actor.gd=3;
+    actor.seen['guide.read.3']=1;
     actor.tut=lessonComplete?1:0;
     actor.hints--;
     actor.inv=actor.inv.filter(item=>item.id!==actor.gk);

@@ -6,6 +6,9 @@ module.exports = ({surface}) => {
   test('household windows show moving residents on the actual furnished floor',async({page},info)=>{
     test.setTimeout(125000);
     const phone=info.project.name.startsWith('phone');
+    // The desktop frame checks all three floors together. Keep enough height
+    // for the top windows when the exploration HUD is present.
+    if(!phone)await page.setViewportSize({width:1280,height:1050});
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
       const blueprint=Estates.plan('8-manor'),{world,movementTile,movementClear}=Scene.debug();
@@ -42,9 +45,10 @@ module.exports = ({surface}) => {
     });
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.observer);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
-    const empty=await frame.evaluate(()=>{
+    const empty=await frame.evaluate(look=>{
+      Scene.FX.viewport({},look);
       Scene.debug().draw();return Scene.debug().householdWindows();
-    });
+    },site.look);
     if(info.project.name==='desktop-chromium')expect(new Set(empty.samples.map(s=>s.floor))).toEqual(new Set([0,1,2]));
     expect(new Set(empty.samples.map(s=>s.side))).toEqual(new Set(['east','south']));
     expect(empty.samples.every(s=>s.actors===0&&s.furnishings>0)).toBe(true);
@@ -52,12 +56,12 @@ module.exports = ({surface}) => {
     expect(empty.bytes).toBeLessThanOrEqual(3*1024*1024);
     // Keep the live renderer from continuously redrawing while WebKit
     // composites each proof, including the two distinct motion frames.
-    const capture=async name=>{
-      await frame.evaluate(()=>{Scene.pause();Scene.debug().draw();});
+    const capture=async(name,focus=null)=>{
+      await frame.evaluate(focus=>{Scene.pause();if(focus)Scene.FX.viewport({},focus);Scene.debug().draw();},focus);
       try{await screenshot(page,info,name);}
       finally{await frame.evaluate(()=>Scene.resume());}
     };
-    await capture('empty-windows-both-faces');
+    await capture('empty-windows-both-faces',site.look);
     const closeup=async(bounds,label)=>{
       const png=await frame.evaluate(bounds=>{
         const {zoom}=Scene.debug(),cv=document.querySelector('#stage canvas.game'),stage=document.querySelector('#stage');
@@ -178,6 +182,9 @@ module.exports = ({surface}) => {
     await capture('same-room-exterior');
     const drift=await frame.evaluate(({x,y,w,h,look})=>{
       const {world,P,draw}=Scene.debug(), b=world.blds.find(o=>o.home?.id==='window-house'),d=b.plan.doors[0];
+      // Saving and layout refreshes can reset the fixture's manual focus.
+      // Compare both measurements under an explicitly set camera focus.
+      Scene.FX.viewport({},look);
       draw();
       const exterior=[(P.fx+look.fx)/2,(P.fy+look.fy)/2], before=Scene.projectGround(x+w,y+h);
       P.x=P.fx=x+d.inside.x;P.y=P.fy=y+d.inside.y;

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
+const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
@@ -194,7 +194,18 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(f.locator('#view button.cell[data-a=farmfieldleaf]')).toHaveAttribute('aria-label','Harbour Seal · field page');
   await expect(f.locator('#view button.cell[data-a=farmbooks][data-k=creatures]')).toHaveCount(0);
   await screenshot(page,info,'rare-field-page');
-  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.setCE(Scene.find(e => e.kind === 'banker' && e.r === 1)); __bw.ACT.bankopen(); });
+  await f.evaluate(() => {
+    __bw.ACT.closesheet();
+    __bw.ACT.tab({t:'world'});
+    const banker=Scene.find(e=>e.kind==='banker'&&e.r===1);
+    const {map,movementClear}=Scene.debug();
+    const at=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[banker.x+dx,banker.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,banker.x,banker.y));
+    if(!at)throw Error('No clear tile beside the banker');
+    Scene.hop(...at);
+    __bw.setCE(banker);
+    __bw.ACT.bankopen();
+  });
   await coach(f);
   // A rolled dye stays with the loot source until the player takes it.
   const dye=await f.evaluate(()=>{
@@ -301,6 +312,7 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
     delete s.firstDay;
     s.gd=12;
     s.tut=2;
+    s.seen['guide.read.12']=1;
     s.sk.swords=100;
     Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
     if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');
@@ -310,6 +322,8 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
     const e = Scene.find(e => e.kind === 'stairs' && e.r === 1); Scene.warp(e.x, e.y + 1); __bw.setCE(e); __bw.START.dungeon();
   });
   await f.waitForTimeout(900);
+  await expect(f.locator('#say')).toContainText('Beat the cellar rat');
+  await speech(f);
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
   expect(await f.evaluate(() => __bw.DG.done)).toBe(false);
   expect(await f.evaluate(() => __bw.DG.left)).toBe(1);
@@ -362,19 +376,24 @@ test('blackjack grades the count query without reading the shoe or changing the 
   await coach(f);
   const bet=f.getByRole('button',{name:'Bet 2',exact:true});
   const count=f.getByRole('button',{name:'Count shown cards',exact:true});
-  const read=f.locator('[data-bj-observed]');
-  const wallet=()=>f.evaluate(()=>__bw.S.gold);
+  const read=f.locator('#enc .hs-res tbody td');
+  const savedHand=()=>f.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.blackjack}));
   await bet.click();
   await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(1);
   await expect(count).toHaveCount(0);
   await expect(f.locator('#enc #sql')).toHaveCount(0);
   await f.getByRole('button',{name:'Stand',exact:true}).click();
   await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(0);
-  expect(await wallet()).toBe(498);
-  await count.click();
+  await expect(count).toHaveCount(0);
+  await expect(f.locator('#enc #sql')).toHaveCount(0);
+  const before=await savedHand();
+  expect(before.gold).toBe(498);
+  await f.getByRole('button',{name:'‹ Leave',exact:true}).click();
+  await f.evaluate(()=>__bw.ACT.casinoexercise({id:'blackjack'}));
+  await expect(f.locator('#enc')).toContainText('Card counting practice');
+  await expect(bet).toHaveCount(0);
   await expect(f.locator('#enc .fi-ask')).toContainText('sample cards');
   await expect(f.locator('#enc .fi-ask')).toBeInViewport();
-  await expect(f.getByRole('button',{name:'‹ Back',exact:true})).toBeVisible();
   await expect(f.getByRole('region',{name:'Tables and columns'})).toContainText('card_notes');
   await f.getByRole('button',{name:'Commands',exact:true}).click();
   await expect(f.locator('#kb [data-ins="SUM("]').first()).toBeVisible();
@@ -389,27 +408,27 @@ test('blackjack grades the count query without reading the shoe or changing the 
   await expect(f.locator('#enc [role=alert]')).toContainText(/no such table/i);
   await run(f,'SELECT 2');
   await expect(f.locator('#enc [role=alert]')).toContainText('second sample');
-  expect(await wallet()).toBe(498);
-  await run(f,'SELECT COUNT(CASE WHEN points BETWEEN 2 AND 6 THEN 1 END) - COUNT(CASE WHEN points >= 10 THEN 1 END) FROM card_notes');
-  await expect(read).toContainText('Running count -3');
-  await expect(read).toContainText('6 cards shown');
-  await f.getByRole('button',{name:'Use my count query again',exact:true}).click();
-  await expect(read).toContainText('Running count -3');
-  expect(await wallet()).toBe(498);
-  await bet.click();
-  await expect(read).toHaveCount(0);
-  const goldBeforeReload=await wallet();
+  expect(await savedHand()).toEqual(before);
+  await run(f,'SELECT COUNT(CASE WHEN points BETWEEN 2 AND 6 THEN 1 END) - COUNT(CASE WHEN points >= 10 THEN 1 END) AS running_count FROM card_notes');
+  await expect(f.locator('#enc .fi-ask')).toContainText('Correct query');
+  await expect(read).toHaveText('2');
+  expect(await savedHand()).toEqual(before);
+  await f.getByRole('button',{name:'‹ Leave',exact:true}).click();
+  const beforeReopen=errors.length;
   await page.goto('/index.html?visual_test=1');
+  // Replacing the old iframe also cancels its optional town music request.
+  const navigationErrors=errors.splice(beforeReopen);
+  errors.push(...navigationErrors.filter(error=>!/^http:\/\/localhost:\d+\/art\/mu\/m_tallyport\.mp3: (?:net::ERR_ABORTED|Cancelled)$/.test(error)));
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();
-  await expect.poll(()=>page.evaluate(()=>__bw.S.gold)).toBe(goldBeforeReload);
+  await expect.poll(()=>page.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.blackjack}))).toEqual(before);
   await page.waitForFunction(()=>document.querySelector('#title').hidden, null, {timeout:45000});
   await page.evaluate(()=>__bw.SH.casino({kind:'casino',r:1,name:'Card room'}));
   await page.getByRole('button',{name:'Deal',exact:true}).click();
   await coach(page);
-  await expect(page.locator('#enc .pk-seat')).toHaveCount(0);
-  await expect(page.locator('[data-bj-observed]')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Count shown cards',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Bet 2',exact:true})).toBeVisible();
+  await expect(page.locator('#enc #sql')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Count shown cards',exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -65,13 +65,19 @@ async function finishNewGuidedDay(page,info,stats,study){
   await expect(page.locator('#enc')).toContainText('Hesper Coyle');
   await expect(page.locator('#enc')).toContainText(/first bout.*open/i);
   await page.locator('[data-a=qleave]').last().click();
-  await speech(page);
+  const speaker=page.locator('#say:not([hidden]) .say-name');
+  await expect(speaker).toBeVisible();
+  if((await speaker.textContent()).includes('Tamsin')){
+    await expect(page.locator('#say')).toContainText(/gulls/i);
+    await speech(page,acknowledge);
+  }else await speech(page);
   if(study)await earnedDojoReadiness(page,info,stats);
   await visit(page,'hallexit',stats);
-  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
-  await talkToTamsin(page,stats);
-  await expect(page.locator('#say')).toContainText(/gulls/i);
-  await speech(page,acknowledge);
+  if(!await page.evaluate(()=>__bw.S.firstDay.directions)){
+    await expect(speaker).toContainText('Tamsin');
+    await expect(page.locator('#say')).toContainText(/gulls/i);
+    await speech(page,acknowledge);
+  }
   await expect.poll(()=>page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
   await expectGulls(page,0);
   const shore=await page.evaluate(()=>{
@@ -92,6 +98,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   expect(shore.every(gull=>gull.life && gull.reachable), JSON.stringify(shore)).toBe(true);
   stats.onConversation=async()=>{
     if(await page.evaluate(()=>__bw.S.firstDay.approach))return;
+    await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
     await advanceToPassage(page,'Attack');
     const instructions=page.locator('#say-text');
     await expect(instructions).toContainText(/tap.*gull.*name/i);
@@ -102,6 +109,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   };
   for(let count=1;count<=3;count++){
     const id=await visit(page,'mon',stats,{r:1,species:'b102'});
+    if(stats.onConversation)await stats.onConversation();
     expect(await page.evaluate(()=>__bw.S.firstDay.approach)).toBe(true);
     delete stats.onConversation;
     await beginnerFight(page,stats,{targetId:id,preserveDialogue:true});
@@ -115,8 +123,8 @@ async function finishNewGuidedDay(page,info,stats,study){
   const gift=await page.evaluate(()=>__bw.S.gk);
   expect(gift).toBeTruthy();
   expect(gift).not.toBe(oldWeapon);
-  await speech(page);
-  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Open my bag'})).toBeVisible();
+  await speech(page,acknowledge);
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=item][data-id="'+gift+'"]').click();
@@ -125,10 +133,8 @@ async function finishNewGuidedDay(page,info,stats,study){
   await talkToTamsin(page,stats);
   await expect(page.locator('#say')).toContainText(/sell|stallkeeper/i);
   await speech(page,acknowledge);
-  await page.locator('#nav [data-t=hero]').click();
-  if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=skilltab][data-id=stats]').click();
-  await expect(page.getByRole('heading',{name:'New arrival',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect(page.locator('#character-settings').getByText('New arrival',{exact:true})).toBeVisible();
   await page.locator('#nav [data-t=bag]').click();
   if(await coach.isVisible())await coach.click();
   await expect(page.locator('#doll')).toBeVisible();
@@ -137,9 +143,10 @@ async function finishNewGuidedDay(page,info,stats,study){
   await page.locator('#view .pclose').click();
 
   await visit(page,'stallkeep',stats,{r:1});
-  await page.locator('#sheet [data-a=sellcommon]').click();
-  await expect(page.locator('#sheet')).toContainText('Choose goods to sell');
-  await expect(page.locator('#sheet')).toContainText('Tap the price');
+  const saleTab=page.locator('#sheet').getByRole('button',{name:'Sell',exact:true});
+  await saleTab.click();
+  await expect(saleTab).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#sheet [data-a=sellpick][data-id="'+gift+'"]')).toHaveCount(0);
   await expect(page.locator('#coach')).toBeHidden();
   await page.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon+'"]').click();
   await expect(page.locator('#sheet')).toContainText('Review this sale');
@@ -162,7 +169,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   await expect(page.locator('#enc')).toContainText('Row 2 watered');
   await page.locator('#enc [data-a=qleave]').first().click();
   expect(await page.evaluate(()=>ReidLessons.completed(__bw.S,'water'))).toBe(true);
-  await talkToTamsin(page,stats);
+  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
   await advanceToPassage(page,'Bilge Vaults');
   await advanceToPassage(page,'Drowned Knight');
   await advanceToPassage(page,'Admiral of the Wrecks');

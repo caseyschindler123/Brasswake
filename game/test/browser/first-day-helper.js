@@ -315,9 +315,14 @@ async function roadFarewell(f,stats){
 }
 async function earnedDojoReadiness(f,info,stats){
   const practise=async id=>{
-    await f.locator(`#sheet [data-a=learnconcept][data-id="${id}"]`).click();
-    await expect(f.locator('#enc [data-lesson-example]')).toBeVisible();
-    await f.locator('[data-a=qturn]').click();
+    const concept=f.locator(`#sheet [data-a=learnconcept][data-id="${id}"]`);
+    const opensExample=await concept.textContent()==='Learn';
+    await concept.click();
+    if(opensExample){
+      await expect(f.locator('#enc [data-lesson-example]')).toBeVisible();
+      await f.locator('[data-a=qturn]').click();
+    }
+    await expect(f.locator('#enc #sql')).toBeVisible();
     for(let attempt=0;attempt<8;attempt++){
       // Known correct fixture SQL is submitted through the ordinary editor;
       // no learning, reward or readiness flags are injected into the journey.
@@ -333,7 +338,12 @@ async function earnedDojoReadiness(f,info,stats){
   for(const id of ['arithmetic','alias']){await visit(f,'master',stats);await speech(f,'#say [data-a=learninghub]');await practise(id);}
   expect(await f.evaluate(()=>Learning.regionConcepts(1).every(id=>Learning.ready(__bw.A.learning,id)))).toBe(true);
   await f.locator('#nav [data-t=ledger]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await f.locator('[data-a=lsub][data-s=grimoire]').click();await expect(f.locator('#view')).toContainText('5 of 5 regional SQL concepts ready');
+  await f.locator('[data-a=lsub][data-s=grimoire]').click();
+  const titles=await f.evaluate(()=>Learning.regionConcepts(1).map(id=>Learning.CONCEPTS.find(c=>c.id===id).title));
+  for(const title of titles){
+    const row=f.locator('#view .sql-concept-list li').filter({has:f.getByRole('button',{name:title,exact:true})});
+    await expect(row.getByText('Ready',{exact:true})).toBeVisible();
+  }
   await screenshot(f,info,'earned-dojo-readiness-and-review');await f.locator('#view .pclose').click();
 }
 async function finishLegacyGuide(f,info,stats,fish){

@@ -212,12 +212,24 @@ test('magic remains readable during an actual fight', async ({ page }, info) => 
   await screenshot(page, info, 'fireball-impact');
 });
 
-test('crafting and fishing outcomes and walked room crossings have contextual sounds', async ({ page }, info) => {
+test('crafting and room crossings sound while timed fishing stays quiet', async ({ page }, info) => {
   test.setTimeout(120000);
+  const fishingSamples=[];
+  page.on('request',request=>{
+    const asset=new URL(request.url()).pathname;
+    if(/\/art\/fx\/s_fish_/.test(asset))fishingSamples.push(asset);
+  });
   const f = await fixture(page);
   const crafts = await f.evaluate(() => {
     const random = Math.random, crafts = [];
     __bw.S.pages.c1 = 1; __bw.S.mats[1] = 200; __bw.S.sk.smith = __bw.S.sk.alchemy = 80;
+    const bench=Scene.find(entity=>entity.kind==='bench'&&entity.r===1);
+    const {map,movementClear}=Scene.debug();
+    const at=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[bench.x+dx,bench.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,bench.x,bench.y));
+    if(!at)throw Error('No clear tile beside the workbench');
+    Scene.hop(...at);
+    __bw.setCE(bench);
     try {
       for (const [id, roll] of [['uncommon', .01], ['tonic', .01], ['tonic', .999]]) {
         __bw.ACT.craft({ id }); document.querySelector('#sql').value = __bw.Q.task.sql;
@@ -276,6 +288,7 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
   expect(crafts[0]).toContain('smith'); expect(crafts[1]).toContain('alchemy'); expect(crafts[2]).toContain('craftFail');
   for (const fish of fishing) expect(fish.cast).toContain('fishCast');
   expect(fishing[0].outcome).toContain('fishCatch'); expect(fishing[1].outcome).toContain('fishEmpty');
+  expect(fishingSamples).toEqual([]);
   await f.waitForFunction(() => !Scene.debug().map.pending);
   const start = await f.evaluate(id => {
     Scene.debug().draw();

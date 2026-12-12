@@ -898,7 +898,7 @@ test('the active guide body stays tappable beside a sign after her name expires'
     // fixture does not claim to earn the guided journey or its combat receipts.
     Dev.teleport({region:1,x:985,y:2114});
     __bw.S.gd=4;__bw.S.tut=3;
-    __bw.S.firstDay={version:1,stage:'farewell',gulls:3};
+    __bw.S.firstDay={version:1,stage:'meet',gulls:3};
   });
   // Let entry finish before starting the guide's real five-second nameplate
   // lifetime, so a slow scene fade cannot consume it before it is observed.

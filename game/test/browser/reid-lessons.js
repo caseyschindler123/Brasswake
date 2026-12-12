@@ -264,7 +264,10 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     delete __bw.S.firstDay;
     __bw.S.gd=11; // Tamsin’s historical pier step, independent of Reid’s lesson.
     __bw.S.tut=2;
+    __bw.save();
   });
+  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await speech(f);
   await f.waitForFunction(()=>Scene.debug().viewSettled);
   const pierWindow=await f.evaluate(()=>{
     const pier=Scene.find(e=>e.fid==='f1-pier');
@@ -462,7 +465,7 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   await expect(page.getByRole('img',{name:'Earlier world map'})).toBeVisible();
   await expect(page.locator('#sheet .field-map').nth(1).locator('.field-heat')).toHaveText('1');
   await screenshot(page,info,'older-field-guide-heat');
-  await page.locator('#sheet').getByRole('button',{name:'Done',exact:true}).click();
+  await page.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
   const closeBag=page.locator('#view .pclose');
   if(await closeBag.isVisible())await closeBag.click();
   const material=await page.evaluate(()=>{
@@ -517,14 +520,15 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await query(page,'SELECT name FROM specimens');
   await expect(page.locator('#enc')).toContainText('Your first ability');
   await page.locator('#enc [data-a=qleave]').last().click();
-  await visit(page,'hallexit',stats);
   const expectedStep=await page.evaluate(()=>__bw.S.gd);
   expect(expectedStep).toBe(4);
-  // Let the post-dojo guide prompt open before starting another walk.
-  await expect(page.locator('#say')).toBeVisible();
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  const speaker=page.locator('#say:not([hidden]) .say-name');
+  await expect(speaker).toBeVisible();
+  if(!(await speaker.textContent()).includes('Tamsin'))await speech(page);
+  await expect(speaker).toContainText('Tamsin');
   await speech(page,'#say [data-a=firstdayadvance][data-step=hunt]');
   expect(await page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
+  await visit(page,'hallexit',stats);
 
   const hud=page.locator('#tracked-task');
   async function track(id, action){

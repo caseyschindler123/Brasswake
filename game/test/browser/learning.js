@@ -91,7 +91,8 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
     if (region === 1) {
       await page.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'master')));
       await speech(page, '#say [data-a="learninghub"]');
-      await expect(sheet(page)).toContainText('free and untimed');
+      await expect(sheet(page)).toContainText('0 of 5 regional SQL concepts ready');
+      await sheet(page).getByText('Specialist practice',{exact:true}).click();
       await expect(action(page, 'learnspecialist', '#sheet')).toHaveCount(3);
       await action(page, 'learnspecialist', '#sheet').nth(2).click();
       await expect(sheet(page).getByRole('heading', { level: 2, name: 'Removing duplicates', exact: true })).toBeVisible();

@@ -24,12 +24,19 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
     if(!__bw.save())throw Error('Could not save the prepared arrival checkpoint');
   });
   await settleWorld();
+  // This explicit reload can cancel optional artwork requested by the old document.
+  // Keep request errors before and after reload and any other error during reload.
+  const beforeReload=errors.length;
   await page.reload();
+  const navigationErrors=errors.splice(beforeReload);
+  errors.push(...navigationErrors.filter(error=>!/^http:\/\/localhost:\d+\/art\/.+: (?:net::ERR_ABORTED|Cancelled)$/.test(error)));
   await page.locator('[data-a=playslot]').first().click();
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
+  await settleWorld();
   await walkAshore(page,info);
   await waitForCharacterEntry(page);
+  await settleWorld();
 
   const say=page.locator('#say [data-a=saydismiss]');
   if(await say.isVisible())await say.click();

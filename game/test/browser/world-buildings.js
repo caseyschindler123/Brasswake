@@ -266,7 +266,13 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
       Scene.warp(e.x,e.y+1);__bw.setCE(e);__bw.SH.myhome(e);
     },id);
   }
-  await frame.evaluate(()=>{__bw.A.worlds[0].farm.gold=2500;__bw.save();});
+  await frame.evaluate(()=>{
+    __bw.A.worlds[0].farm.gold=2500;
+    const hoe=FarmField.tools.hoe;
+    __bw.S.inv.push({...hoe});
+    __bw.S.eq.weapon=hoe.id;
+    __bw.save();
+  });
   await atHome();
   await expect(frame.locator('[data-a=estateexpand]')).toHaveCount(0);
   for(const [index,action] of ['estatestall','estatestall','estateplot'].entries()){

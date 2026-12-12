@@ -161,7 +161,7 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   const land=page.getByRole('button',{name:'Land fish',exact:true});
   await expect(land).toBeVisible();
   const hooked=(await read()).cast;
-  expect(hooked.deadline-hooked.activatedAt).toBe(1000);
+  expect(hooked.deadline-hooked.activatedAt).toBe(1500);
   expect(hooked).toMatchObject({id,phase:'sql',target:paid.cast.target,patch:paid.cast.patch,
     context:paid.cast.context,candidate:paid.cast.candidate});
   await screenshot(page,info,drifting?'riverboat-drifting-seam-sql':'riverboat-anchored-ordinary-sql');
@@ -199,7 +199,7 @@ test('rod occupies the normal weapon slot and unequips to fallback combat',async
   await expect(slot).toHaveAttribute('data-id','starter-rod');
   expect(await basic()).toBe('basic.swords');
   await slot.click();
-  await expect(gear.locator('[data-item-weight]')).toContainText(await page.evaluate(()=>ItemMass.formatMg(520000)));
+  await expect(gear.locator('[data-item-weight]')).toHaveText('Weight 1.1 lb');
   await screenshot(page,info,'rod-in-weapon-slot');
   await gear.getByRole('button',{name:'Take off',exact:true}).click();
   await expect(slot).toHaveAttribute('data-a','bagslot');

@@ -510,7 +510,7 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     }
     await screenshot(page,info,'personal-map-'+name.toLowerCase());
   }
-  await frame.locator('#view .cmap-regions [data-r="2"]').click();
+  await frame.locator('#view select[data-cmap-region]').selectOption('2');
   await expect(map.getByRole('img',{name:'Brackwater regional chart'})).toBeVisible();
   await expect.poll(()=>frame.locator('#view').evaluate(node=>node.scrollTop)).toBe(0);
   if(info.project.use.hasTouch) {
@@ -1612,7 +1612,7 @@ test('cartography · Ledger selection updates the play objective without changin
     return s.trackedTask;
   })).toBe('dojo-return');
   await expect(hud).toContainText('1/8');
-  await press(hud);
+  await openTasks();
   await expect(f.locator('.task-group[open]').first()).toContainText('Challenge the master');
   const sponsors=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Trials'})});
   await press(sponsors.locator('summary'));
@@ -1669,6 +1669,9 @@ test('cartography · first-day count and pending speaker follow the same saved t
   await expect(reward).toBeVisible();
   await press(reward);
   await expect(hud).toContainText('Equip the weapon');
+  const equip=f.getByRole('button',{name:'Open my bag',exact:true});
+  await expect(equip).toBeVisible();
+  await press(equip);
   expect(await f.evaluate(()=>__bw.HOST.mark(Scene.guideEnt()))).toBeNull();
 });
 

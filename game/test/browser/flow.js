@@ -56,7 +56,9 @@ async function playerFlow(page, info) {
   await expect(page.locator('#con-out')).toContainText('release_check');
   await expect(page.locator('#con-out td').first()).toHaveText('42');
   await screenshot(page, info, 'sql-result');
-  await page.locator('[data-a=lsub][data-s=grimoire]').click();
+  await page.locator('#view .sandbox-header').getByRole('button',{name:'Close'}).click();
+  await page.locator('#nav [data-t=ledger]').click();
+  await expect(page.locator('#view [data-s=grimoire]')).toHaveAttribute('aria-pressed','true');
   await page.locator('[data-a=reviewintro]').click();
   await expect(page.locator('#sheet table.res').first()).toContainText('Aster');
   await expect(page.locator('#sheet')).toContainText('SELECT chooses columns');
@@ -100,7 +102,7 @@ async function playerFlow(page, info) {
   await expect(sheet).toContainText('Invest 2 in Alchemy');
   await sheet.locator('[data-a=confirmprogress]').click();
   await sheet.locator('.sheet-x').click();
-  await page.locator('[data-a=skilltab][data-id=stats]').click();
+  await page.locator('[data-a=skilltab][data-id=attributes]').click();
   await expect(page.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
   await page.locator('[data-a=charactersettings]').click();
   await page.locator('#view [data-a=backup]').click();

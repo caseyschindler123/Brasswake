@@ -427,7 +427,7 @@ test('all four ferry routes sail both ways for free and chart their actual sea l
   await frame.locator('[data-a=cmapview][data-mode=world]').click();
   await expect(frame.locator('.ferry-routes polyline[stroke-dasharray]')).toHaveCount(4);
   await frame.locator('[data-a=cmapview][data-mode=region]').click();
-  await frame.locator('[data-a=cmapregion][data-r="8"]').first().click();
+  await frame.locator('select[data-cmap-region]').selectOption('8');
   await expect(frame.locator('#view')).toContainText('Ferry destinations');
   await expect(frame.locator('#view')).toContainText('Free crossing');
   await screenshot(page, info, 'world-map-ferries');
@@ -451,7 +451,7 @@ test('regional town travel and a home pad save arrivals immediately and reject r
     __bw.save();
   });
   await openMap(frame);
-  await frame.locator('[data-a=cmapregion][data-r="2"]').first().click();
+  await frame.locator('select[data-cmap-region]').selectOption('2');
   await expect(frame.locator('[data-a=cmaptravel]')).toHaveCount(0);
   const beforeRemote = await frame.evaluate(() => Scene.pos());
   await frame.evaluate(() => __bw.ACT.travel({r:2}));
@@ -633,10 +633,17 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   await open(2);
   await dismissCoach(frame);
   await expect(frame.locator('#sheet h2')).toHaveText('Fletcher');
-  await expect(frame.locator('#sheet .goods')).toContainText('Archery');
-  await expect(frame.locator('#sheet [data-a=buygear]')).toHaveCount(2);
-  const inspect = frame.locator('#sheet [data-a=inspectgear]').first();
-  const price = await frame.locator('#sheet [data-a=buygear]').first().textContent();
+  const stock = frame.locator('#sheet').getByRole('list',{name:'Goods for sale'});
+  const goods = stock.getByRole('button');
+  const stocked = await frame.evaluate(()=>__bw.S.cs['specialist:2'].items.map(({id,name,w})=>({id,name,w})));
+  expect(stocked.map(item=>item.w)).toEqual(['archery','archery']);
+  await expect(goods).toHaveCount(2);
+  await expect(goods.nth(1).locator('b')).toHaveText(stocked[1].name);
+  const inspect = goods.first();
+  await expect(inspect.locator('b')).toHaveText(stocked[0].name);
+  const receipt = await inspect.getAttribute('aria-label');
+  expect(receipt).toMatch(/, \d+ gold$/);
+  const price = Number(receipt.match(/(\d+) gold$/)[1]);
   const press = control => info.project.use.hasTouch ? control.tap() : control.click();
   await press(inspect);
   await expect(frame.locator('#sheet [data-equipment-comparison]')).toBeVisible();
@@ -644,21 +651,22 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   await press(frame.getByRole('button',{name:'Back to shop'}));
   await expect(inspect).toBeFocused();
   expect(await frame.evaluate(() => __bw.S.gold)).toBe(1000);
-  await frame.locator('#sheet [data-a=buygear]').first().click();
-  expect(await frame.evaluate(() => ({ gold: __bw.S.gold, skill: __bw.S.inv.at(-1).w })))
-    .toEqual({ gold: 1000 - parseInt(price, 10), skill: 'archery' });
-  await expect(frame.locator('#sheet [data-a=buygear]')).toHaveCount(1);
+  await press(inspect);
+  await press(frame.locator('#sheet [data-a=shopbuycommit]'));
+  expect(await frame.evaluate(() => ({ gold: __bw.S.gold, id: __bw.S.inv.at(-1).id })))
+    .toEqual({ gold: 1000 - price, id: stocked[0].id });
+  await expect(goods).toHaveCount(1);
 
   await open(5);
   await dismissCoach(frame);
-  await expect(frame.locator('#sheet .goods')).toContainText('Dark bread');
-  await expect(frame.locator('#sheet .goods')).toContainText('Meat pie');
-  await expect(frame.locator('#sheet [data-a=buygear]')).toHaveCount(0);
+  await expect(stock).toContainText('Dark bread');
+  await expect(stock).toContainText('Meat pie');
+  await expect(goods).toHaveCount(2);
   await open(9);
   await dismissCoach(frame);
   await expect(frame.locator('#sheet h2')).toHaveText('Stonemason');
   await expect(frame.locator('#sheet [data-a=deeds]')).toHaveCount(0);
-  await expect(frame.locator('#sheet [data-a=buymat]')).toHaveCount(1);
+  await expect(goods).toHaveCount(1);
   await screenshot(page, info, 'capital-stonemason');
   expect(errors).toEqual([]);
 });

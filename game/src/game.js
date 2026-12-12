@@ -762,7 +762,9 @@
   };
   let COACH = null; const unCoach = (...ids) => { const el = $('#coach'); if (el && !el.hidden && (!ids.length || ids.includes(COACH))) el.hidden = true; };
   function coach(id) { if (!HELP[id] || !S || (S.seen && S.seen[id])) return; COACH = id; S.seen = S.seen || {}; S.seen[id] = 1; save(); const el = $('#coach'); if (!el) return; el.innerHTML = `<p>${esc(HELP[id])}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; }
-  const qm = id => HELP[id] ? `<button class="qm" data-a="why" data-id="${id}" aria-label="What is this?">?</button>` : '';
+  const helpButton = (action, id, label = 'What is this?') =>
+    `<button type="button" class="qm" data-a="${action}" data-id="${esc(id)}" aria-label="${esc(label)}">?</button>`;
+  const qm = id => HELP[id] ? helpButton('why', id) : '';
   /* ---------- a body opens like a container: the things on it as pictures. Tap one to take it; Take all takes the lot. What is left stays on the body. ---------- */
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), ic: 'coin', nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
@@ -4420,10 +4422,16 @@
     else if(next.action!=='legacy')firstDayTalk(e);
     else {
       CE=e;
-      dlg(e,step.say,step.id==='fish'?[...reidRodOptions(),{t:'Skip it',a:'gnext'},bye]:[bye]);
+      if(!offerLegacyStoredGift(e))dlg(e,step.say,step.id==='fish'?[...reidRodOptions(),{t:'Skip it',a:'gnext'},bye]:[bye]);
       SB.guideAcknowledgment={actor:S,step:S.gd};
     }
     SB.automaticGuide=guidePresentation;
+  }
+  function offerLegacyStoredGift(e) {
+    if(gid()!=='bag'||!S.gk||itemById(S.gk))return false;
+    dlg(e,'“If you put the weapon away, you can fetch it and try it on. Otherwise, let’s go back to Odalys for some free training.”',
+      [{t:'Go back to Odalys',a:'legacytraining'},bye]);
+    return true;
   }
   function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
   function gEnter(boot) { if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (S.firstDay && S.firstDay.stage!=='dojo') { HOST._k=null;fitPanel();return; } if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} HOST._k = null;fitPanel(); }
@@ -7405,8 +7413,7 @@
     architect:architectSheet,
     banker(e) { if (gid() === 'bank' && !S.gbk) { S.gbk = 1; return dlg(e, '"If you fall out there, you’ll have ten minutes to recover whatever you dropped. I can look after your gold and any gear you leave with me. Open the bank and choose Deposit all to put your gold away."', [{ t: 'Open the bank', a: 'bankopen' }, bye]); } bankSheet(e); },
     guide(e) { if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
-      if(gid()==='bag' && S.gk && !itemById(S.gk))return dlg(e,'“If you put the weapon away, you can fetch it and try it on. Otherwise, let’s go back to Odalys for some free training.”',
-        [{t:'Go back to Odalys',a:'legacytraining'},bye]);
+      if(offerLegacyStoredGift(e))return;
       dlg(e, (g && g.say) || '"Keep going. I’m right here."', [...(g?.id==='fish'||ReidLessons.state(S).active==='fishing'?reidRodOptions():[]), g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
     lookout(e) { CE = e; if (gid() === 'tower') { gDone('tower'); return dlg({name:'The view from the harbor tower'}, ['The town spreads out below you, with the road running inland past the fields.','Tamsin says, “That road goes to Brackwater, and then on to the other towns. I’ve only been as far as Haverly.”'], [{ t: 'Open the Map', a: 'tab', d: { t: 'map' } }, bye]); } sheet(`<p class="eyebrow">Tallyport · the harbor</p><h2>Harbor tower</h2><p class="story">From the top you can see the coast and where the road turns north.</p>${ilvaTowerOption()}<div class="row end"><button class="btn quiet" data-a="closesheet">Climb down</button><button class="btn solid" data-a="tab" data-t="map">Open the Map</button></div>`); },
     myhome(e) { homeSheet(homeById(e.hid)); },
@@ -8232,18 +8239,20 @@
     const worn=S.eq[item.slot]===item.id;
     if(!worn&&item.slot==='armor'&&ReidLessons.hasEquippedRod(S))Scene.prepareFishingAppearance(appNow(item.id));
     const swap=worn&&tab==='bag'&&bagGear().some(piece=>piece.slot===item.slot&&piece.id!==item.id);
-    const equip=worn?`<button class="btn sm" data-a="unequip" data-s="${item.slot}" data-id="${esc(item.id)}">Take off</button>`+
-      (swap?`<button class="btn sm solid" data-a="bagslot" data-k="${item.slot}">Swap</button>`:''):
+    const equip=worn?`<button class="btn sm" data-a="unequip" data-s="${item.slot}" data-id="${esc(item.id)}">Take off</button>`:
       `<button class="btn sm solid" data-a="equip" data-id="${esc(item.id)}">${GearScreen.equipSymbol} ${item.slot==='weapon'?'Equip':'Wear'}</button>`;
     const fishing=item.fishingTool?'<button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle and catch records</button>':'';
-    const protection=item.unique||item.bless||item.fishingTool?'':`
-      ${S.blessd?`<button class="btn sm quiet" data-a="bless" data-id="${esc(item.id)}">Bless</button>`:''}
-      <div class="gear-protection">
+    const canInsure=!item.unique&&!item.bless&&!item.fishingTool;
+    const protection=canInsure?`<div class="gear-protection">
         <button class="btn sm quiet" data-a="insure" data-id="${esc(item.id)}">${item.ins?'Stop insuring':`Insure <span>${coin(insFee(item))}<span class="vh"> gold</span></span>`}</button>
-        <button class="btn sm quiet" data-a="insurancehelp" data-id="${esc(item.id)}" aria-label="How insurance works">?</button>
-      </div>`;
+        ${helpButton('insurancehelp',item.id,'How insurance works')}
+      </div>`:'';
+    const secondary=(swap?`<button class="btn sm solid" data-a="bagslot" data-k="${item.slot}">Swap</button>`:'')+
+      (canInsure&&S.blessd?`<button class="btn sm quiet" data-a="bless" data-id="${esc(item.id)}">Bless</button>`:'');
     const weight=piece=>menuWeight(gearMassRef(piece),1,true);
-    sheet(`${lootHTML(item,{weight,showName:false})}<div class="gear-report-actions">${equip}${protection}</div>${fishing}${GearScreen.details(item)}`,
+    sheet(`${lootHTML(item,{weight,showName:false})}<div class="gear-report-actions">
+      <div class="gear-use-actions">${equip}${protection}</div>${secondary}
+      </div>${fishing}${GearScreen.details(item)}`,
       {layout:'report',title:item.name});
   }
   function bagStack(name, icon, count, action, key) {

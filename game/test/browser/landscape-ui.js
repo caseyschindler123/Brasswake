@@ -42,7 +42,9 @@ test('exploration menus fit the action rail and the Ledger preserves a reading s
   const sql=view.locator('#sql');
   await sql.fill('SELECT 17 AS result');await view.getByRole('button',{name:'Run',exact:true}).click();
   await sql.evaluate(input=>input.setSelectionRange(7,9));
-  await view.getByRole('button',{name:'Hide editor'}).click();
+  await view.locator('.sandbox-header').getByRole('button',{name:'Close'}).click();
+  await nav.getByRole('button',{name:'Ledger'}).click();
+  await sandbox.click();
   await expect(view.locator('#sql,#kb')).toHaveCount(0);
   await expect(view.locator('#con-out td')).toHaveText('17');
   await view.getByRole('button',{name:'Tables',exact:true}).click();
@@ -50,7 +52,8 @@ test('exploration menus fit the action rail and the Ledger preserves a reading s
   await sandbox.click();await write.click();await expect(sql).toHaveValue('SELECT 17 AS result');
   expect(await sql.evaluate(i=>[i.selectionStart,i.selectionEnd])).toEqual([7,9]);
   await expect(view.locator('#con-out td')).toHaveText('17');
-  await view.locator('.pclose').click();await expect(page.locator('#sql,#kb')).toHaveCount(0);
+  await view.locator('.sandbox-header').getByRole('button',{name:'Close'}).click();
+  await expect(page.locator('#sql,#kb')).toHaveCount(0);
   await nav.getByRole('button',{name:'Ledger'}).click();
   await expect(view.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
 });

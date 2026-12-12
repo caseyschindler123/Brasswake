@@ -77,6 +77,10 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   // Prepared edge state tests all cast choices separately from the earned guided days above.
   await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+  await expect(f.getByRole('button',{name:'Take the starter rod'})).toBeVisible();
+  await speech(f,'#say [data-a=reidissue]');
+  await expect.poll(()=>f.evaluate(()=>ReidLessons.ownsRod(__bw.S))).toBe(true);
+  await speech(f);
   for(let i=0;i<3;i++){
     await prepareFishingRod(f);
     await openPierFishing(f);
@@ -334,8 +338,10 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   });
   await visit(f,'stallkeep',stats,{r:1});
   await expect(f.locator('#coach')).toBeHidden();
-  await f.locator('#sheet [data-a=sellcommon]').click();
-  await expect(f.locator('#sheet')).toContainText('Tap the price');
+  const saleTab=f.locator('#sheet').getByRole('button',{name:'Sell',exact:true});
+  await saleTab.click();
+  await expect(saleTab).toHaveAttribute('aria-pressed','true');
+  await expect(f.locator('#sheet [data-a=sellpick][data-id="'+gear.current+'"]')).toHaveCount(0);
   await screenshot(page,info,'guided-sale-price');
   await f.locator('#sheet [data-a=sellpick][data-id="'+gear.old+'"]').click();
   await expect(f.locator('#sheet')).toContainText('Review this sale');
@@ -386,7 +392,10 @@ test('guided starter guardian stays within the taught SELECT forms',async({page}
   await f.evaluate(()=>{
     __bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=12;__bw.S.tut=2;
     __bw.S.knownEntrances={...__bw.S.knownEntrances,1:true};
+    __bw.save();
   });
+  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await speech(f);
   await crossDoor(f,1,stats);
   stats.fixture=false;
   await visit(f,'guard',stats,{tutorial:true});

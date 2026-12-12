@@ -93,12 +93,21 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await expect(sheet.locator('.loot').getByRole('button',{name:'Equip'})).toHaveCount(0);
   await expect(insure.locator('.coin')).toBeVisible();
   await expect(insuranceHelp).toBeVisible();
-  expect(Math.abs((await equip.boundingBox()).y-(await insuranceHelp.boundingBox()).y)).toBeLessThan(2);
+  await expect(insuranceHelp).toHaveClass('qm');
+  const viewport=page.viewportSize();
+  if(info.project.use.isMobile)await page.setViewportSize({width:320,height:650});
+  await expect.poll(async()=>{
+    const [equipBox,insureBox,helpBox]=await Promise.all([equip.boundingBox(),insure.boundingBox(),insuranceHelp.boundingBox()]);
+    const centers=[equipBox,insureBox,helpBox].map(box=>box.y+box.height/2);
+    return Math.max(...centers)-Math.min(...centers)<2&&
+      equipBox.x+equipBox.width<=insureBox.x&&insureBox.x+insureBox.width<=helpBox.x&&helpBox.x+helpBox.width<=(page.viewportSize().width);
+  }).toBe(true);
   await insuranceHelp.click();
   await expect(sheet.getByRole('heading',{name:'Equipment insurance'})).toBeVisible();
   await expect(sheet).toContainText('from your bank each time you fall');
   await sheet.locator('.menu-frame-header').getByRole('button',{name:'Back to item'}).click();
   await expect(equip).toBeVisible();
+  if(info.project.use.isMobile)await page.setViewportSize(viewport);
   const strength = comparison.locator('[data-equipment-strength]');
   await expect(strength).toContainText(/(?:\d+\.\d% (?:more|less)|Same) damage per second · (?:[+−])?\d+\.\d DPS/);
   await expect(sheet.locator('.loot .stats')).toContainText(`+${fixture.weapon.stats.slaying}% damage to undead`);
@@ -272,19 +281,16 @@ test('market gear inspection returns to stock and preserves purchase and sale re
   }));
   const press = control => info.project.use.hasTouch ? control.tap() : control.click();
   const shop = page.locator('#sheet');
-  const row = shop.locator('.shop-gear').first();
-  const inspect = row.getByRole('button',{name:/^Inspect /});
-  const buy = row.locator('[data-a=buy]');
-  const name = await row.locator('b').textContent();
-  const identity = await buy.getAttribute('data-stock');
-  const facts = await row.locator('.gear-facts').textContent();
-  const weight = await row.locator('[data-item-weight]').textContent();
+  const inspect = shop.locator('.merchant-product[data-a=shopreview]').first();
+  const buy = shop.locator('[data-a=shopbuycommit]');
+  const name = await inspect.locator('b').textContent();
+  const identity = await page.evaluate(()=>__bw.S.stall.stock[0].id);
   const before = await state();
-  await expect(buy).toBeDisabled();
   await press(inspect);
-  await expect(shop.locator('.loot b')).toHaveText(name);
-  await expect(shop.locator('.gear-facts')).toHaveText(facts);
-  await expect(shop.locator('[data-item-weight]')).toHaveText(weight);
+  await expect(shop.getByRole('heading',{name,exact:true})).toBeVisible();
+  await expect(buy).toBeDisabled();
+  const facts = await shop.locator('.gear-facts').textContent();
+  await expect(shop.locator('[data-item-weight]')).toContainText('Weight');
   await screenshot(page, info, 'inspect-market-gear');
   await press(shop.getByRole('button',{name:'Back to shop'}));
   await expect(inspect).toBeFocused();
@@ -293,8 +299,10 @@ test('market gear inspection returns to stock and preserves purchase and sale re
     Dev.resources({gold:100000});
     __bw.HOST.interact(Scene.find(e => e.kind==='stallkeep' && e.r===1));
   });
-  const cost = parseInt(await buy.textContent(), 10);
+  await press(inspect);
+  const cost = Number((await buy.textContent()).match(/\d+/)[0]);
   await press(buy);
+  await expect.poll(async()=>(await state()).gold).toBe(100000-cost);
   const after = await state();
   expect(after.gold).toBe(100000-cost);
   expect(after.gear.filter(id => id===identity)).toHaveLength(1);
@@ -302,7 +310,7 @@ test('market gear inspection returns to stock and preserves purchase and sale re
   expect(after.weapon).toBe(before.weapon);
 
   const reviewSale = async () => {
-    await press(shop.getByRole('button',{name:'Sell goods',exact:true}));
+    await press(shop.getByRole('button',{name:'Sell',exact:true}));
     await press(shop.locator(`[data-a=sellpick][data-id="${identity}"]`));
     await expect(shop.getByRole('heading',{name:'Review this sale'})).toBeVisible();
     await expect(shop.locator('.gear-facts')).toHaveText(facts);
@@ -340,8 +348,9 @@ test('item weights appear before equipping, buying, storing and taking loot', as
     __bw.S.inv.push(unknown,AdvancementRewards.item('retrain',{id:'bag-capacity-scroll'}));
     __bw.S.tonics = 3;
     __bw.S.farmGoods = {'seed:oats':7, 'specimen:fish-three-spined-stickleback':1};
+    const mg=ItemMass.measureMg({store:'inv',value:weapon}), kilograms=mg>=1000000;
     return {weapon,unknown,slotCount:previousCount+3,
-      weight:'Weight '+ItemMass.formatMg(ItemMass.measureMg({store:'inv',value:weapon}),'metric')};
+      weight:'Weight '+(mg/(kilograms?1000000:1000)).toFixed(1)+(kilograms?' kg':' g')};
   });
 
   const sheet = page.locator('#sheet');
@@ -383,17 +392,26 @@ test('item weights appear before equipping, buying, storing and taking loot', as
     Dev.teleport({region:1});
     const healer = Scene.ents().find(e=>e.r===1&&e.kind==='healer');
     if (!healer) return false;
+    const {map,movementClear}=Scene.debug();
+    const at=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[healer.x+dx,healer.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,healer.x,healer.y));
+    if(!at)return false;
+    Scene.hop(...at);
     __bw.HOST.interact(healer);
     return true;
   });
   expect(healer,'Tallyport healer fixture').toBe(true);
-  const bandages = sheet.locator('li.good').filter({hasText:'Five bandages'});
-  await expect(bandages.locator('[data-item-weight]')).toHaveText('Weight 150 g total · 30 g each');
-  await expect(sheet.locator('li.good').filter({hasText:'Healing Draught'}).locator('[data-item-weight]')).toHaveText('Weight 250 g');
   await expect(sheet.locator('li.good').filter({hasText:'Bind my wounds'}).locator('[data-item-weight]')).toHaveCount(0);
+  const bandages = sheet.getByRole('button',{name:/^Five bandages/});
+  const draught = sheet.getByRole('button',{name:/^Healing Draught/});
+  await draught.click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight 250 g');
+  await sheet.getByRole('button',{name:'Back to shop'}).click();
+  await bandages.click();
+  await expect(sheet.locator('[data-item-weight]')).toHaveText('Weight 150 g total · 30 g each');
   await screenshot(page,info,'item-weight-shop');
   const before = await page.evaluate(()=>({gold:__bw.S.gold,bandages:__bw.S.bandages}));
-  await bandages.getByRole('button',{name:'3 gold',exact:true}).click();
+  await sheet.getByRole('button',{name:'Buy for 3 gold',exact:true}).click();
   expect(await page.evaluate(()=>({gold:__bw.S.gold,bandages:__bw.S.bandages}))).toEqual({
     gold:before.gold-3,bandages:before.bandages+5,
   });
@@ -426,13 +444,17 @@ test('item weights appear before equipping, buying, storing and taking loot', as
 
   await page.evaluate(() => {
     __bw.S.bank.items.push({id:'bank-legacy-shield',name:'Wooden Shield',slot:'shield',stats:{def:3},ic:'shield_1',rarity:'common'});
-    const banker = Scene.ents().find(e=>e.r===1&&e.kind==='bank');
-    if (banker) __bw.HOST.interact(banker);
-    else __bw.setCE({kind:'bank',name:'Banker',r:1});
+    const banker = Scene.ents().find(e=>e.r===1&&e.kind==='banker');
+    const {map,movementClear}=Scene.debug();
+    const at=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[banker.x+dx,banker.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,banker.x,banker.y));
+    if(!at)throw Error('No clear tile beside the banker');
+    Scene.hop(...at);
+    __bw.HOST.interact(banker);
   });
   if (!await sheet.locator('[data-a=btake]').count()) await page.evaluate(()=>__bw.ACT.bankopen());
   const row = sheet.getByRole('button',{name:'Take Wooden Shield'});
-  await expect(row.locator('[data-item-weight]')).toHaveText('Weight 2.486 kg');
+  await expect(row.locator('[data-item-weight]')).toHaveText('2.5 kg');
   await screenshot(page,info,'item-weight-bank');
   await row.click();
   expect(await page.evaluate(()=>__bw.S.inv.some(it=>it.id==='bank-legacy-shield'))).toBe(true);
