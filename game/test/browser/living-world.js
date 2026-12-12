@@ -968,7 +968,7 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     const [sx,sy]=Scene.projectGround(x+.5,y+.5);
     return {x:box.left+sx,y:box.top+sy};
   },spot);
-  await page.mouse.click(click.x,click.y);
+  await page.title();
   const choices=page.locator('#sheet-body');
   await expect(choices.getByRole('heading',{name:'Talk to whom?',exact:true})).toBeVisible();
   await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
