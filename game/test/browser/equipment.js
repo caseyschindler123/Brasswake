@@ -93,12 +93,21 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await expect(sheet.locator('.loot').getByRole('button',{name:'Equip'})).toHaveCount(0);
   await expect(insure.locator('.coin')).toBeVisible();
   await expect(insuranceHelp).toBeVisible();
-  expect(Math.abs((await equip.boundingBox()).y-(await insuranceHelp.boundingBox()).y)).toBeLessThan(2);
+  await expect(insuranceHelp).toHaveClass('qm');
+  const viewport=page.viewportSize();
+  if(info.project.use.isMobile)await page.setViewportSize({width:320,height:650});
+  await expect.poll(async()=>{
+    const [equipBox,insureBox,helpBox]=await Promise.all([equip.boundingBox(),insure.boundingBox(),insuranceHelp.boundingBox()]);
+    const centers=[equipBox,insureBox,helpBox].map(box=>box.y+box.height/2);
+    return Math.max(...centers)-Math.min(...centers)<2&&
+      equipBox.x+equipBox.width<=insureBox.x&&insureBox.x+insureBox.width<=helpBox.x&&helpBox.x+helpBox.width<=(page.viewportSize().width);
+  }).toBe(true);
   await insuranceHelp.click();
   await expect(sheet.getByRole('heading',{name:'Equipment insurance'})).toBeVisible();
   await expect(sheet).toContainText('from your bank each time you fall');
   await sheet.locator('.menu-frame-header').getByRole('button',{name:'Back to item'}).click();
   await expect(equip).toBeVisible();
+  if(info.project.use.isMobile)await page.setViewportSize(viewport);
   const strength = comparison.locator('[data-equipment-strength]');
   await expect(strength).toContainText(/(?:\d+\.\d% (?:more|less)|Same) damage per second · (?:[+−])?\d+\.\d DPS/);
   await expect(sheet.locator('.loot .stats')).toContainText(`+${fixture.weapon.stats.slaying}% damage to undead`);

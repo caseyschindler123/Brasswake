@@ -2402,8 +2402,18 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .gear-report-actions { display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
 .gear-report-actions .btn { min-height:44px;white-space:nowrap;padding:0 7px;font-size:13px; }
 .equipment-symbol { display:inline-block;margin-inline-end:2px;font-weight:800; }
-.gear-protection { display:flex;gap:4px;align-items:center; }
-.gear-protection .btn[data-a=insurancehelp] { min-width:44px; }
+.gear-use-actions,.gear-protection { display:flex;align-items:center;gap:4px;min-width:0; }
+.gear-use-actions { max-width:100%; }
+.gear-use-actions .btn { min-width:0;white-space:normal; }
+.gear-protection .btn > span { white-space:nowrap; }
+.gear-protection .qm { position:relative;margin-inline:7px; }
+.gear-protection .qm::after { content:"";position:absolute;inset:-9px; }
+@media (orientation:portrait) {
+  .gear-use-actions { flex-basis:100%; }
+}
+@media (max-width:359px) and (orientation:portrait) {
+  body.ui .gear-use-actions .btn,.gear-use-actions .btn { padding-inline:4px; }
+}
 .enchant-requirements { display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;margin-block:4px; }
 .enchant-requirements .component { border:1px solid #9d7f55;border-radius:3px;padding:2px 5px;font-size:13px; }
 .enchant-requirements .short { border-color:#a44138;color:#812e25; }

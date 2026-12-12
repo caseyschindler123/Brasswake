@@ -762,7 +762,9 @@
   };
   let COACH = null; const unCoach = (...ids) => { const el = $('#coach'); if (el && !el.hidden && (!ids.length || ids.includes(COACH))) el.hidden = true; };
   function coach(id) { if (!HELP[id] || !S || (S.seen && S.seen[id])) return; COACH = id; S.seen = S.seen || {}; S.seen[id] = 1; save(); const el = $('#coach'); if (!el) return; el.innerHTML = `<p>${esc(HELP[id])}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; }
-  const qm = id => HELP[id] ? `<button class="qm" data-a="why" data-id="${id}" aria-label="What is this?">?</button>` : '';
+  const helpButton = (action, id, label = 'What is this?') =>
+    `<button type="button" class="qm" data-a="${action}" data-id="${esc(id)}" aria-label="${esc(label)}">?</button>`;
+  const qm = id => HELP[id] ? helpButton('why', id) : '';
   /* ---------- a body opens like a container: the things on it as pictures. Tap one to take it; Take all takes the lot. What is left stays on the body. ---------- */
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), ic: 'coin', nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
@@ -8232,18 +8234,20 @@
     const worn=S.eq[item.slot]===item.id;
     if(!worn&&item.slot==='armor'&&ReidLessons.hasEquippedRod(S))Scene.prepareFishingAppearance(appNow(item.id));
     const swap=worn&&tab==='bag'&&bagGear().some(piece=>piece.slot===item.slot&&piece.id!==item.id);
-    const equip=worn?`<button class="btn sm" data-a="unequip" data-s="${item.slot}" data-id="${esc(item.id)}">Take off</button>`+
-      (swap?`<button class="btn sm solid" data-a="bagslot" data-k="${item.slot}">Swap</button>`:''):
+    const equip=worn?`<button class="btn sm" data-a="unequip" data-s="${item.slot}" data-id="${esc(item.id)}">Take off</button>`:
       `<button class="btn sm solid" data-a="equip" data-id="${esc(item.id)}">${GearScreen.equipSymbol} ${item.slot==='weapon'?'Equip':'Wear'}</button>`;
     const fishing=item.fishingTool?'<button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle and catch records</button>':'';
-    const protection=item.unique||item.bless||item.fishingTool?'':`
-      ${S.blessd?`<button class="btn sm quiet" data-a="bless" data-id="${esc(item.id)}">Bless</button>`:''}
-      <div class="gear-protection">
+    const canInsure=!item.unique&&!item.bless&&!item.fishingTool;
+    const protection=canInsure?`<div class="gear-protection">
         <button class="btn sm quiet" data-a="insure" data-id="${esc(item.id)}">${item.ins?'Stop insuring':`Insure <span>${coin(insFee(item))}<span class="vh"> gold</span></span>`}</button>
-        <button class="btn sm quiet" data-a="insurancehelp" data-id="${esc(item.id)}" aria-label="How insurance works">?</button>
-      </div>`;
+        ${helpButton('insurancehelp',item.id,'How insurance works')}
+      </div>`:'';
+    const secondary=(swap?`<button class="btn sm solid" data-a="bagslot" data-k="${item.slot}">Swap</button>`:'')+
+      (canInsure&&S.blessd?`<button class="btn sm quiet" data-a="bless" data-id="${esc(item.id)}">Bless</button>`:'');
     const weight=piece=>menuWeight(gearMassRef(piece),1,true);
-    sheet(`${lootHTML(item,{weight,showName:false})}<div class="gear-report-actions">${equip}${protection}</div>${fishing}${GearScreen.details(item)}`,
+    sheet(`${lootHTML(item,{weight,showName:false})}<div class="gear-report-actions">
+      <div class="gear-use-actions">${equip}${protection}</div>${secondary}
+      </div>${fishing}${GearScreen.details(item)}`,
       {layout:'report',title:item.name});
   }
   function bagStack(name, icon, count, action, key) {
