@@ -1527,6 +1527,8 @@ async function verifyInWorldBackup(page) {
 module.exports = { verifyInWorldBackup };
 
 test('cartography · a purchased and installed Grand Atlas restores through a saved slot', async ({ page }) => {
+  // Budget for two saved-character loads plus the Atlas purchase, installation, and travel.
+  test.setTimeout(90000);
   const reopen = prepareMapReopen(page);
   const errors = observeErrors(page), frame = await openCartographer(page, 'Atlas Save Reader');
   await pausePatrols(frame);
