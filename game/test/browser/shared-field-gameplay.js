@@ -45,7 +45,7 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
   const settings=panel.getByRole('heading',{name:'Character settings',exact:true});
   await expect(settings).toBeVisible();
   const stage=await page.evaluate(()=>{
-    const {map}=Scene.debug();
+    const {map,movementClear}=Scene.debug();
     const open=(x,y)=>x>1&&y>1&&x<map.w-1&&y<map.h-1&&
       map.reg[y*map.w+x]===1&&map.seen[y*map.w+x]&&!map.solid[y*map.w+x]&&
       map.t[y*map.w+x]!==4&&!map.occ.has(y*map.w+x)&&!Geography.inTown(x,y);
@@ -54,7 +54,12 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
       if(e.kind!=='mon'||!e.agg||!e.wander||e.r!==1||e.dead||e.hidden||e.inst?.elite||
          e.npcHunter||Geography.inTown(e.x,e.y))continue;
       for(const [dx,dy] of directions){
-        if(![1,2,3,4].every(n=>open(e.x+dx*n,e.y+dy*n)))continue;
+        // Open cells can still be separated by a measured wall or footprint edge.
+        const clear=[1,2,3,4].every(n=>{
+          const x=e.x+dx*n,y=e.y+dy*n;
+          return open(x,y)&&movementClear(x-dx,y-dy,x,y);
+        });
+        if(!clear)continue;
         const at=[e.x+dx*4,e.y+dy*4];
         Scene.warp(...at);
         if(Scene.pos().join()!==at.join()||!Scene.sight(e))continue;

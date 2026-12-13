@@ -539,6 +539,10 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
 
 test('cartography · zoomed markers set waypoints and the destination directory filters and sorts', async ({page}, info) => {
   const frame=await adventure(page), errors=observeErrors(page);
+  // The art fixture can load on Reid beside the nursery. Walk onto Quay Street before charting the route.
+  const street=await frame.evaluate(()=>Geography.fromTownSurvey(1,321,931));
+  await drivePath(frame,[street],false);
+  await expect.poll(()=>position(frame)).toEqual(street);
   const id=await frame.evaluate(()=>{
     __bw.S.cartography.maps[1]=true;
     const dojo=Scene.cartographyCatalogue().find(site=>site.r===1&&site.type==='dojo');
@@ -1291,6 +1295,10 @@ test('cartography · the Grand Atlas is a single installed household feature gat
 
 test('cartography · a waypoint leads to a real ferry and completes after the island foot leg', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await adventure(page);
+  // Start charting from Quay Street after leaving the nursery contact tile.
+  const street = await frame.evaluate(() => Geography.fromTownSurvey(1,321,931));
+  await drivePath(frame,[street],false);
+  await expect.poll(() => position(frame)).toEqual(street);
   const setup = await frame.evaluate(() => {
     __bw.S.cartography.maps[2] = true;
     const route = Scene.cartographyRoute('town2');

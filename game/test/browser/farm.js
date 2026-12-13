@@ -67,8 +67,8 @@ async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmG
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
   });
 }
-async function approach(page,kind,region,species,touch=false,{activate=true,farmKey}={}){
-  const dest=await page.evaluate(({kind,region,species,farmKey})=>{
+async function approach(page,kind,region,species,touch=false,{activate=true,farmKey,atThreshold=false}={}){
+  const dest=await page.evaluate(({kind,region,species,farmKey,atThreshold})=>{
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&
       (!species||e.species===species||e.crop===species)&&(!farmKey||e.farmKey===farmKey));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
@@ -76,17 +76,17 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
     // Start on the walkable plant tile so nearby wildlife cannot outrank it for contact.
     if(kind==='farmplant')offsets.unshift([0,0]);
     else offsets.push([0,0]);
-    const candidates=offsets.map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
+    const candidates=(atThreshold?[[0,0]]:offsets).map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
       const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
     });
     const to=candidates.find(([x,y])=>{
       // A dry neighbor can still be across a wall or shoreline.
       Scene.hop(x,y);
-      return !['farmmarket','farmplant'].includes(kind)||Scene.farmReach(e);
+      return !(atThreshold||['farmmarket','farmplant'].includes(kind))||Scene.farmReach(e);
     });
     if(!to)throw Error('No approach to '+kind);
     return {at:[e.x,e.y],name:e.name};
-  },{kind,region,species,farmKey});
+  },{kind,region,species,farmKey,atThreshold});
   await page.waitForFunction(()=>!Scene.debug().map.pending);
   // Address the real visible contact when several fixtures share a market square.
   const contact=page.locator('#world-contact');
@@ -95,8 +95,8 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
   if(touch)await contact.tap();
   else await contact.click();
 }
-async function home(page){
-  await approach(page,'myhome',1);
+async function home(page,options){
+  await approach(page,'myhome',1,undefined,false,options);
   await click(page,'Household farm');
 }
 async function deposit(page,amount){
@@ -716,7 +716,8 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
 test('farm · clock pauses in sheets and a lethal harvest survives a failed save and reload',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);
-  await boot(page,{level:44,skills:{harvesting:95}});await home(page);await deposit(page,20);
+  // Use the cottage threshold so a nearby roaming contact cannot take the visit.
+  await boot(page,{level:44,skills:{harvesting:95}});await home(page,{atThreshold:true});await deposit(page,20);
   const paused=(await state(page)).time;
   await page.waitForTimeout(750);
   expect((await state(page)).time).toBe(paused);
@@ -732,7 +733,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     __bw.S.deeds=[{blueprint:'1-cottage',uid:'protected-a'},{blueprint:'1-cottage',uid:'protected-b'}];
     __bw.save();
   });
-  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  await home(page,{atThreshold:true});await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
   await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
   await screenshot(page,info,'lethal-harvest-risk');
   await page.evaluate(()=>{

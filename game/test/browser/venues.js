@@ -445,14 +445,16 @@ test('venues · civic layouts have real open space and preserve existing roads a
 test('venues · the joystick opens a real door, reveals the infirmary and triggers one cue each way', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
   const door = await frame.evaluate(() => {
-    const { world } = Scene.debug(), clinic = world.blds.find(b => b.r === 2 && b.slot === 'healer');
+    const { world, movementTile, movementClear } = Scene.debug();
+    const clinic = world.blds.find(b => b.r === 2 && b.slot === 'healer');
     const index = clinic.plan.doors.findIndex(d => d.side === 'south'), d = clinic.plan.doors[index];
     const at = p => [clinic.x + p.x, clinic.y + p.y];
     const outside = at(d.outside), threshold = at(d), inside = at(d.inside), far = [outside[0], outside[1] + 1];
-    for (const [x, y] of [far, outside, threshold, inside]) {
-      const i = y * world.w + x;
-      if (world.solid[i] || world.occ.has(i) || world.t[i] === 4) throw Error('Blocked clinic doorway fixture');
-    }
+    const path = [far, outside, threshold, inside];
+    // The street occupancy grid also contains residents the joystick can pass.
+    if (path.some(([x,y],i) => world.t[y*world.w+x] === 4 || movementTile(x,y) ||
+        !movementClear(...(path[i-1] ?? path[i]),x,y)))
+      throw Error('Blocked clinic doorway fixture');
     return { index, id: clinic.plan.id, far, outside, threshold, inside };
   });
   await stage(frame, door.far);

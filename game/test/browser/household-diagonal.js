@@ -56,15 +56,22 @@ module.exports = ({surface}) => {
     expect(empty.bytes).toBeLessThanOrEqual(3*1024*1024);
     // Keep the live renderer from continuously redrawing while WebKit
     // composites each proof, including the two distinct motion frames.
-    const capture=async(name,focus=null)=>{
-      await frame.evaluate(focus=>{Scene.pause();if(focus)Scene.FX.viewport({},focus);Scene.debug().draw();},focus);
+    const capture=async(name,focus=null,edges={})=>{
+      await frame.evaluate(({focus,edges})=>{Scene.pause();if(focus)Scene.FX.viewport(edges,focus);Scene.debug().draw();},{focus,edges});
       try{await screenshot(page,info,name);}
       finally{await frame.evaluate(()=>Scene.resume());}
     };
     await capture('empty-windows-both-faces',site.look);
-    const closeup=async(bounds,label)=>{
-      const png=await frame.evaluate(bounds=>{
-        const {zoom}=Scene.debug(),cv=document.querySelector('#stage canvas.game'),stage=document.querySelector('#stage');
+    const closeup=async({bounds,floor},side,view,label)=>{
+      const png=await frame.evaluate(({bounds,floor,side,view})=>{
+        // A HUD layout frame can reset the manual proof camera between calls.
+        // Draw and read the original aperture under the same camera in one turn.
+        Scene.FX.viewport(view.edges,view.focus);
+        const {draw,zoom,householdWindows}=Scene.debug();
+        draw();
+        if(!householdWindows().samples.some(s=>s.side===side&&s.floor===floor&&s.actors>0&&
+          s.bounds.every((value,i)=>Math.abs(value-bounds[i])<.01)))throw Error('Resident missing from the selected window aperture');
+        const cv=document.querySelector('#stage canvas.game'),stage=document.querySelector('#stage');
         const k=cv.width/Math.ceil(stage.clientWidth/zoom);
         const [l,t,r,b]=bounds;
         const thumb=document.createElement('canvas');
@@ -72,21 +79,19 @@ module.exports = ({surface}) => {
         const g=thumb.getContext('2d');g.imageSmoothingEnabled=false;
         g.drawImage(cv,(l-6)*k,(t-6)*k,(r-l+12)*k,(b-t+12)*k,0,0,thumb.width,thumb.height);
         return thumb.toDataURL('image/png').split(',')[1];
-      },bounds);
+      },{bounds,floor,side,view});
       require('node:fs').writeFileSync(info.outputPath(label+'.png'),Buffer.from(png,'base64'));
       return require('node:crypto').createHash('sha256').update(png).digest('hex');
     };
     for(const side of ['east','south']){
-      if(phone){
-        await frame.evaluate(({side,x,y,w,h})=>{
-          const {P,draw}=Scene.debug();
-          const fx=x+w*(side==='east'?.96:.62),fy=y+h*(side==='south'?.96:.53);
-          P.fx=side==='east'?x+w+.6:fx;P.fy=side==='south'?y+h+.6:fy;
-          Scene.FX.viewport({top:66},{fx:2*fx-P.fx,fy:2*fy-P.fy});
-          draw();
-        },{side,...site});
-      }
-      const motion=await frame.evaluate(({side,site:{x,y,w,h},phone})=>{
+      const view=phone?await frame.evaluate(({side,x,y,w,h})=>{
+        const {P}=Scene.debug();
+        const fx=x+w*(side==='east'?.96:.62),fy=y+h*(side==='south'?.96:.53);
+        P.fx=side==='east'?x+w+.6:fx;P.fy=side==='south'?y+h+.6:fy;
+        return {edges:{top:66},focus:{fx:2*fx-P.fx,fy:2*fy-P.fy}};
+      },{side,...site}):{edges:{},focus:site.look};
+      const motion=await frame.evaluate(({side,site:{x,y,w,h},phone,view})=>{
+        Scene.FX.viewport(view.edges,view.focus);
         const {world,draw,zoom}=Scene.debug(),template=world.ents.find(e=>e.npcLook&&!e.hidden);
         const stage=document.querySelector('#stage');
         const shown=s=>s.bounds[0]>8&&s.bounds[1]>8&&s.bounds[2]<stage.clientWidth/zoom-8&&s.bounds[3]<stage.clientHeight/zoom-8;
@@ -110,7 +115,8 @@ module.exports = ({surface}) => {
           if(!opening)return null;
           Object.assign(actor,{fx:next[0],fy:next[1]});
           draw();
-          if(!Scene.debug().householdWindows().samples.some(s=>s.floor===floor&&s.side===side&&s.actors&&shown(s)))return null;
+          if(!Scene.debug().householdWindows().samples.some(s=>s.floor===floor&&s.side===side&&s.actors&&shown(s)&&
+            s.bounds.every((value,i)=>Math.abs(value-opening.bounds[i])<.01)))return null;
           Object.assign(actor,{fx:ax,fy:ay});
           draw();
           return {from:[ax,ay],next,bounds:opening.bounds,floor,blocked:!Scene.debug().householdWindowReach(actor)};
@@ -129,10 +135,10 @@ module.exports = ({surface}) => {
           }
         }
         throw Error('No visible walkable route for '+side);
-      },{side,site,phone});
+      },{side,site,phone,view});
       expect(motion.blocked).toBe(true);
-      await capture(side+'-resident-start');
-      const first=await closeup(motion.bounds,side+'-window-start-detail');
+      await capture(side+'-resident-start',view.focus,view.edges);
+      const first=await closeup(motion,side,view,side+'-window-start-detail');
       await frame.evaluate(async ({from,next})=>{
         const {world,draw}=Scene.debug(),actor=world.ents.find(e=>e.id==='window-resident');
         actor.tx=next[0];actor.ty=next[1];
@@ -150,8 +156,8 @@ module.exports = ({surface}) => {
         actor.tx=actor.ty=null;
       },motion);
       expect(await frame.evaluate(side=>Scene.debug().householdWindows().samples.some(s=>s.side===side&&s.actors>0),side)).toBe(true);
-      await capture(side+'-resident-after-420ms');
-      expect(await closeup(motion.bounds,side+'-window-after-420ms-detail')).not.toBe(first);
+      await capture(side+'-resident-after-420ms',view.focus,view.edges);
+      expect(await closeup(motion,side,view,side+'-window-after-420ms-detail')).not.toBe(first);
     }
     if(phone)await frame.evaluate(({x,y,w,h,look})=>{
       const {P,draw}=Scene.debug();

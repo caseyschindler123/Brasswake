@@ -118,7 +118,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
     if(await close.isVisible())await close.click();
   };
-  async function contact(kind, fields={}, walking=false){
+  async function contact(kind, fields={}, walking=false, {nameplate=false}={}){
     await dismiss();
     if(walking){
       const at=await f.evaluate(({kind,fields})=>{
@@ -151,8 +151,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
       }
       throw Error('No reachable approach for '+kind+' at '+e.x+','+e.y);
     },{kind,fields});
-    const context=f.locator('#world-contact');
+    const context=nameplate?f.locator('#npc-nameplates').getByRole('button',{name:target,exact:true}):f.locator('#world-contact');
     await f.waitForFunction(()=>!Scene.traveling());
+    if(nameplate)await f.waitForFunction(()=>Scene.debug().viewSettled);
     await expect(context).toHaveAccessibleName(target);
     if(info.project.use.hasTouch)await context.tap();
     else await context.click();
@@ -308,7 +309,8 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const [x,y]=reid.lessonHome;
     return reid.tx==null&&Math.abs(reid.fx-x)+Math.abs(reid.fy-y)<=2;
   });
-  await contact('reidactor');
+  // A passing resident can become the nearest contact after the return.
+  await contact('reidactor',{},false,{nameplate:true});
   await select('fishing');
   const before=await getState();
   const originalWeapon=await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon);

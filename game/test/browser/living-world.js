@@ -903,12 +903,13 @@ test('the active guide body stays tappable beside a sign after her name expires'
   const errors=observeErrors(page);
   await require('./dev-helper').open(page);
   const signAt=await page.evaluate(()=>{
-    // Face the sign from the east side, away from Reid's teaching garden.
-    const {world}=Scene.debug();
+    // Face the sign from its clear north side, away from the nursery traffic.
+    const {world,movementTile,movementClear}=Scene.debug();
     const sign=world.ents.find(e=>e.kind==='roadsign'&&e.r===1&&e.name==='Architect directions');
     if(!sign)throw Error('Missing Tallyport Architect directions sign');
-    const x=sign.x+1,y=sign.y,i=y*world.w+x;
-    if(world.solid[i]||world.t[i]===4||world.occ.has(i))throw Error('Blocked east approach to the directions sign');
+    const x=sign.x,y=sign.y-1,i=y*world.w+x;
+    if(world.t[i]===4||movementTile(x,y)||!movementClear(x,y,x,y))
+      throw Error('Blocked north approach to the directions sign');
     Dev.teleport({region:1,x,y});
     __bw.S.gd=4;__bw.S.tut=3;
     __bw.S.firstDay={version:1,stage:'meet',gulls:3};

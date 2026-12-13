@@ -35,6 +35,39 @@ async function followReidToNursery(page,stats,{reidStart,stand}){
   await expect.poll(reidFeet,{message:'Reid reaches his place beside the teaching beds'}).toEqual(stand);
 }
 
+async function openTeachingBeds(page,info,stats){
+  const nursery=await page.evaluate(()=>{
+    const {movementTile,movementClear}=Scene.debug();
+    const e=Scene.find(e=>e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
+    if(!e)throw Error('Missing Tallyport teaching nursery');
+    const street=[e.x,e.y-1];
+    if(movementTile(...street)||!movementClear(...street,e.x,e.y))
+      throw Error('No clear Quay Street approach to the teaching nursery');
+    return street;
+  });
+  await walk(page,nursery,stats,false);
+  // Tamsin or a passerby can own the nearest-contact button. Use the
+  // nursery's painted caption, checking that no later caption covers it.
+  const caption=await page.waitForFunction(()=>{
+    const {labels,interactionDistance}=Scene.debug();
+    const target=labels.find(({e,plate})=>!plate&&e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
+    if(!target||!Number.isFinite(interactionDistance(target.e)))return false;
+    const y=target.y-4;
+    for(const x of [target.x,target.x-target.width/3,target.x+target.width/3]){
+      const hit=labels.findLast(t=>!t.plate&&Math.abs(x-t.x)<=t.width/2&&
+        y>=(t.band?.top??t.y-12)&&y<=(t.band?.bottom??t.y+3));
+      if(hit===target)return {x,y};
+    }
+    return false;
+  });
+  const point=await caption.jsonValue();
+  await caption.dispose();
+  const stage=page.locator('#stage');
+  if(info.project.use.hasTouch)await stage.tap({position:point});
+  else await stage.click({position:point});
+  await expect(page.getByRole('heading',{name:'Teaching bed care sheet',exact:true})).toBeVisible();
+}
+
 async function finishNewGuidedDay(page,info,stats,study){
   await expect(page.locator('#enc')).toContainText('Hesper Coyle');
   await expect(page.locator('#enc')).toContainText(/first bout.*open/i);
@@ -167,7 +200,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   await speech(page,'#say [data-a=reidlesson][data-id=water]');
   await speech(page);
   await followReidToNursery(page,stats,nurseryRoute);
-  await visit(page,'farmnursery',stats,{r:1});
+  await openTeachingBeds(page,info,stats);
   await page.getByRole('button',{name:'Water row 2'}).click();
   await expect(page.locator('#enc #sql')).toBeVisible();
   await query(page,await page.evaluate(()=>__bw.Q.task.sql));
