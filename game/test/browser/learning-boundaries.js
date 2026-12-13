@@ -3,7 +3,7 @@ const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot } = require('./flow');
 const { advanceToPassage, speech } = require('./first-day-helper');
 const { drivePath } = require('./movement');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
 
 const nav = (page, tab) => page.locator(tab==='world'?'#view .pclose':'#nav [data-t="' + tab + '"]');
 const sheet = page => page.locator('#sheet');
@@ -483,24 +483,35 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
     e.combat.hp=e.combat.max=50;
     e.combat.cooldown=100;
   });
+  const attack=page.locator('#combat-bar [data-id="basic.swords"]');
+  await expect(attack).toHaveAttribute('aria-disabled','false');
+  await openRequiredBasic(page,attack);
+  const before=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}));
   const submit=async()=>{
-    await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
-    await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    const before=await page.evaluate(()=>[__bw.S.sk.swords,__bw.S.progression.xp]);
     await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
-    await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
-    try{await page.locator('#kb [data-fn=run]').click();await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);}finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;});}
-    const after=await page.evaluate(()=>[__bw.S.sk.swords,__bw.S.progression.xp,__bw.F.over]);
-    expect(after[0]).toBe(before[0]);
-    if(after[2]) expect(after[1]).toBeGreaterThan(before[1]); else expect(after[1]).toBe(before[1]);
+    await page.locator('#kb [data-fn=run]').click();
+    await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);
   };
-  await submit();
-  await screenshot(page,info,'battle-exchange-xp-pending');
-  if(await page.locator('#sheet .sheet-x').isVisible())await page.locator('#sheet .sheet-x').click();
-  await submit();
-  expect(await page.evaluate(()=>__bw.F.over)).toBeTruthy();
+  await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
+  try{
+    await submit();
+    expect(await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.F.over})))
+      .toEqual({...before,won:false});
+    await screenshot(page,info,'battle-exchange-xp-pending');
+    if(await page.locator('#sheet .sheet-x').isVisible())await page.locator('#sheet .sheet-x').click();
+    for(let turns=0;turns<6;turns++){
+      if(!await waitForRequiredBasic(page,attack,{allowVictory:true}))break;
+      await submit();
+    }
+  }finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;delete window.gainTestRandom;});}
+  await expect(page.locator('#fight [data-a=floot]')).toBeVisible();
+  const won=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.F.over}));
+  expect(won).toMatchObject({skill:before.skill,kills:before.kills+1,won:true});
+  expect(won.xp).toBeGreaterThan(before.xp);
   await screenshot(page,info,'battle-victory-xp');
+  await page.locator('#fight [data-a=fdone]').click();
+  expect(await page.evaluate(()=>({xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}))).toEqual({xp:won.xp,kills:won.kills});
 });
 
 

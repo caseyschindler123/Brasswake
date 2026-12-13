@@ -1,11 +1,16 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
 
 async function dismiss(f) { const b = f.locator('[data-a=coachok]'); if (await b.isVisible()) await b.click(); }
 async function choosePage(f, { needsMultiRowLimit = false, newConcept = false } = {}) {
-  await f.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready,null,{timeout:15000});
-  await openRequiredBasic(f,f.locator('#combat-bar [data-id="basic.swords"]'));
+  const attack=f.locator('#combat-bar [data-id="basic.swords"]');
+  if(await f.evaluate(()=>__bw.Combat.snapshot().sequence.repeating)){
+    await waitForRequiredBasic(f,attack);
+  }else{
+    await expect(attack).toHaveAttribute('aria-disabled','false',{timeout:15000});
+    await openRequiredBasic(f,attack);
+  }
   await dismiss(f);
   expect(await f.evaluate(()=>__bw.F.kc)).toBe(1);
   // Prepare an actual seeded curriculum question at the relevant boundary.
@@ -84,8 +89,12 @@ async function finish(f) {
   // above this helper keep their original query and result coverage.
   await f.evaluate(() => { window.__feedbackFinishRandom = Math.random; Math.random = () => .01; });
   try {
-    for (let i = 0; i < 8 && !await f.evaluate(() => __bw.F.over); i++) {
-      await next(f); await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
+    const exit=f.locator('#sheet .sheet-x');
+    if(await exit.isVisible())await exit.click();
+    const attack=f.locator('#combat-bar [data-id="basic.swords"]');
+    for (let i = 0; i < 8; i++) {
+      if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))break;
+      await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
     }
     expect(await f.evaluate(() => __bw.F.over)).toBe(true);
     expect(await f.evaluate(() => __bw.S.hp)).toBeGreaterThan(0);

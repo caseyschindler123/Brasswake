@@ -264,6 +264,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
     phase: Scene.find(e => e.id === id)?.combat?.phase,
     result: __bw.F?.st,
   }), encounter.id)).toEqual({outdoors: true, phase: 'chase', result: 'after'});
+  await page.locator('#combat-result [data-a=combatdetails]').click({trial:true});
   await toggleHorse(page, 'Mount horse');
   await expect(page.locator('#toast')).toContainText('You can mount outdoors after leaving danger.');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });

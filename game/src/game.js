@@ -2449,7 +2449,7 @@
     if(grade?.err){question.forgeRoll=priorRoll;question.syntaxError=true;}
     if(!commits){$('#q-out').innerHTML=sharedSqlResult(grade,null);return showOut();}
     if(question.workDecision?.consumesArm)clearWorkSql();
-    Sound.sfx(crafted?'smith':'craftFail');
+    Sound.sfx(crafted?(csk==='alchemy'?'alchemy':'smith'):'craftFail');
     if(xp>0)showExperience(levelBefore,progressionView(),xp,'profession');
     const spent='Used '+work.costs.material+' '+MATS[r]+(work.costs.sigil?' · '+work.costs.sigil+' Brass Sigil':'');
     question.result=(grade?sharedSqlResult(grade,{...work,label:crafted?'Craft succeeded':'Craft failed'},spent):

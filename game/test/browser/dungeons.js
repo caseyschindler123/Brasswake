@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
-const {openRequiredBasic,dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 test('the Sunken Sluice valve stops feet at its plinth and leaves an open shoulder',async({page,browserName},info)=>{
@@ -513,9 +513,12 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     throw Error('No reachable Circle I scavenger');
   });
   let promptCaptured=false;
-  const commit=async()=>{
+  const commit=async(continuing=false)=>{
     await dismiss(f);
-    await openRequiredBasic(f,f.locator('#combat-bar [data-id="basic.swords"]'));
+    const attack=f.locator('#combat-bar [data-id="basic.swords"]');
+    if(continuing){
+      if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))return false;
+    }else await openRequiredBasic(f,attack);
     await expect(f.locator('#fight #sql')).toBeVisible();
     await dismiss(f);
     await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
@@ -526,6 +529,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await f.evaluate(()=>{window.trainingRandom=Math.random;Math.random=()=>.01;});
     try{await f.locator('#fight #kb [data-fn=run]').click();}
     finally{await f.evaluate(()=>Math.random=window.trainingRandom);}
+    return true;
   };
   await commit();
   const wounded=await f.evaluate(id=>{
@@ -552,16 +556,37 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     const life=__bw.S.combatLives['d:'+id];
     return {used:life.used,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp};
   },id)).toEqual({used:wounded.used,skill:wounded.skill,xp:wounded.xp});
-  for(let attempts=0;attempts<10;attempts++){
-    const status=await f.evaluate(id=>{
-      if(__bw.F?.over)return true;
-      if(__bw.F?.live)__bw.Combat.cancel();
-      __bw.Combat.selectTarget(Scene.find(e=>e.id===id));
-      return false;
-    },id);
-    if(status)break;
-    await f.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
-    await commit();
+  const finishRolls=await f.evaluateHandle(id=>{
+    const encounter=Scene.find(e=>e.id===id);
+    if(!encounter||!__bw.Combat.selectTarget(encounter))throw Error('The wounded dungeon life is not available');
+    // Reload restores neighboring spawns. Reapply the same isolated trial as before the reload.
+    for(const creature of Scene.ents()){creature.agg=0;creature.wander=0;}
+    const host=__bw.HOST,{combatTick,combatHit}=host;
+    let responses=0;
+    const withRoll=(roll,fn,args)=>{
+      const original=Math.random;Math.random=roll;
+      try{return fn(...args);}
+      finally{Math.random=original;}
+    };
+    // Use the same damage and loot roll for graded and repeated strikes.
+    host.combatTick=(...args)=>withRoll(()=>.01,combatTick,args);
+    // Keep real incoming attacks and damage, with a fixed hit rate for the wound fixture.
+    host.combatHit=(...args)=>{
+      if(args[0]?.id!==id)return combatHit(...args);
+      const hit=responses++%3===0;
+      let rolls=0;
+      return withRoll(()=>rolls++===0&&!hit ? .99 : .01,combatHit,args);
+    };
+    return ()=>Object.assign(host,{combatTick,combatHit});
+  },id);
+  try{
+    for(let attempts=0;attempts<10;attempts++){
+      if(!await commit(attempts>0))break;
+      if(await f.evaluate(()=>!!__bw.F?.over))break;
+    }
+  }finally{
+    await finishRolls.evaluate(restore=>restore());
+    await finishRolls.dispose();
   }
   const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
   expect(victory).toMatchObject({skill:8,used:wounded.maximum,body:id});

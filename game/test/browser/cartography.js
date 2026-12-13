@@ -836,6 +836,36 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
   expect(await frame.evaluate(()=>({floor:__bw.DG.f,position:Scene.pos()}))).toEqual({floor:2,position:route.step.at});
 });
 
+test('cartography · stepping into a surface tile charts it before the next footstep', async ({page}) => {
+  const frame=await openCartographer(page, 'Quarterdeck Cartographer');
+  await pausePatrols(frame);
+  const witness=await frame.evaluate(()=>{
+    const {world,movementTile,movementClear}=Scene.debug();
+    const mask=__bw.CMap.visual().mask, [cx,cy]=Scene.pos();
+    for(let y=cy-4;y<=cy+4;y++)for(let x=cx-4;x<=cx+4;x++){
+      if(movementTile(x,y)||!movementClear(x,y,x,y)||world.t[y*world.w+x]===4)continue;
+      for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
+        const tx=x+dx,ty=y+dy;
+        if(movementTile(tx,ty)||!movementClear(x,y,tx,ty)||world.t[ty*world.w+tx]===4)continue;
+        const from=mask.slice();
+        Cartography.reveal(from,x,y);
+        const expected=from.slice();
+        if(Cartography.reveal(expected,tx,ty))return {start:[x,y],end:[tx,ty],stop:[x+.58*dx,y+.58*dy],
+          before:Cartography.encode(from),after:Cartography.encode(expected)};
+      }
+    }
+    throw Error('No clear surface tile expands the chart within one short step');
+  });
+  await frame.evaluate(start=>Scene.hop(...start),witness.start);
+  await expect.poll(()=>position(frame)).toEqual(witness.start);
+  await expectWalkedFog(frame,witness.before);
+  const count=await frame.evaluate(()=>__bw.S.mv||0);
+  await drivePath(frame,[witness.stop],false);
+  expect(await position(frame)).toEqual(witness.end);
+  expect(await frame.evaluate(()=>__bw.S.mv||0)).toBe(count);
+  await expectWalkedFog(frame,witness.after);
+});
+
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
   const reopen = prepareMapReopen(page);
   const waypoint = {id:'stairs1'};

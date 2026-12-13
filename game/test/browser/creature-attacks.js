@@ -9,7 +9,7 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
   const errors=observeErrors(page);
   await page.goto('/__dev/game?visual_test=1');
   await page.waitForFunction(()=>window.Dev,{},{timeout:45000});
-  const fixture=await page.evaluate(()=>{
+  const prepare=(specimen=null)=>page.evaluate(specimen=>{
     const {world}=Scene.debug();
     const tile=(x,y)=>y*world.w+x;
     const free=(x,y)=>!world.solid[tile(x,y)]&&!world.occ.has(tile(x,y));
@@ -17,6 +17,8 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
     const offsets=[[1,0],[-1,0],[0,1],[0,-1]];
     for(const e of world.ents)if(e.kind==='mon')e.agg=e.wander=0;
     for(const e of dragons)for(const [dx,dy] of offsets){
+      const profile=Dungeons.combatProfile(e).combat?.key;
+      if(!profile||specimen&&(specimen.profile!==profile||specimen.heading[0]!==dx||specimen.heading[1]!==dy))continue;
       const start=[e.x+dx*5,e.y+dy*5];
       const exit=[start[0]-dy,start[1]+dx];
       if(!Array.from({length:5},(_,i)=>free(e.x+dx*(i+1),e.y+dy*(i+1))).every(Boolean)||!free(...exit))continue;
@@ -33,11 +35,11 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
         try{Math.random=()=>.01;return hit(source,combat,flight);}
         finally{Math.random=random;}
       };
-      return {id:e.id,start,exit};
+      return {id:e.id,profile,heading:[dx,dy],start,exit};
     }
     throw Error('No clear approach and sidestep at the Dragon Roost');
-  });
-  async function start(){
+  },specimen);
+  async function start(fixture){
     await page.evaluate(({id,start})=>{
       Dev.teleport({region:5,x:start[0],y:start[1]});
     },fixture);
@@ -52,7 +54,8 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
     },fixture);
     await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.combat?.windup>.7,fixture.id);
   }
-  await start();
+  const fixture=await prepare();
+  await start(fixture);
   await expect(page.locator('#combat-target')).toContainText('Ashwing Dragon');
   await expect(page.locator('#combat-target')).not.toContainText(/fire gathers|breath|step out|break sight|strike incoming/i);
   const paintedWarning=await page.evaluate(()=>{
@@ -79,11 +82,19 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
   expect(await page.evaluate(()=>window.creatureHits[0].age)).toBeGreaterThan(.45);
   expect(await page.evaluate(()=>window.creatureHits.length)).toBe(1);
 
-  await page.evaluate(()=>Dev.resources({hp:__bw.maxHp()}));
-  await start();
-  await drivePath(page,[fixture.exit],true);
-  await page.waitForFunction(id=>Scene.debug().map.creatureFlights?.some(f=>f.source.id===id),fixture.id);
-  await page.waitForFunction(id=>!Scene.debug().map.creatureFlights?.some(f=>f.source.id===id),fixture.id);
+  // Standing can be lethal against this challenge creature. Start the dodge
+  // with matching creature stats and geometry without altering the defeat state.
+  await page.evaluate(()=>Dev.reset(1));
+  const sidestep=await prepare(fixture);
+  expect(sidestep.profile).toBe(fixture.profile);
+  expect(sidestep.heading).toEqual(fixture.heading);
+  await start(sidestep);
+  await Promise.all([
+    drivePath(page,[sidestep.exit],true),
+    page.waitForFunction(id=>Scene.debug().map.creatureFlights?.some(f=>f.source.id===id),sidestep.id),
+  ]);
+  expect(await page.evaluate(()=>Scene.pos())).toEqual(sidestep.exit);
+  await page.waitForFunction(id=>!Scene.debug().map.creatureFlights?.some(f=>f.source.id===id),sidestep.id);
   expect(await page.evaluate(()=>window.creatureHits.length)).toBe(0);
   expect(errors).toEqual([]);
 });

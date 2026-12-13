@@ -104,12 +104,20 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return false;
   return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
+async function waitForRequiredBasic(f, button, {allowVictory=false}={}) {
+  const prompt=f.locator('#fight #sql:visible');
+  const required=f.locator('#combat-bar .combat-sql-state:visible').and(f.getByText('SQL required',{exact:true}));
+  const victory=f.locator('#fight [data-a=floot]:visible');
+  const expected=prompt.or(required);
+  await expect(allowVictory?expected.or(victory):expected).toBeVisible({timeout:15000});
+  if(allowVictory&&await victory.isVisible())return false;
+  if(await required.isVisible())await button.click();
+  await expect(prompt).toBeVisible();
+  return true;
+}
 async function openRequiredBasic(f, button) {
   await button.click();
-  const prompt=f.locator('#fight #sql');
-  const required=f.getByText('SQL required',{exact:true}).and(f.locator('#combat-bar .combat-sql-state'));
-  await expect(prompt.or(required)).toBeVisible();
-  if(await required.isVisible())await button.click();
+  await waitForRequiredBasic(f,button);
 }
 
 async function restoreAfterCombat(f,stats){
@@ -203,6 +211,7 @@ async function liveFight(f,stats,answer,limit=60,options){
             await button.click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});
           }catch(error){
             if(error.name!=='TimeoutError')throw error;
+            if(await f.evaluate(()=>!!__bw.F?.over)){choice={over:true};break;}
             // An impact can change the action or redraw the bar while WebKit
             // resolves the native click. Check whether it already took effect.
             const accepted=await f.evaluate(({action,target,approach})=>{
@@ -215,10 +224,17 @@ async function liveFight(f,stats,answer,limit=60,options){
               continue;
             }
           }
+          // An automatic victory is also instant and supersedes healing.
+          const afterClick=await f.evaluate(()=>({over:!!__bw.F?.over,instant:!!__bw.F?.instant,action:__bw.F?.actionId}));
+          if(afterClick.over){choice={over:true};break;}
           // Supplies settle immediately. Mend goes through its authored SQL below.
-          if(await f.evaluate(()=>!!__bw.F?.instant)){
-            await f.getByRole('button',{name:'Dismiss healing result'}).click();
+          if(afterClick.instant&&afterClick.action===choice.action){
             if(choice.action==='supply')stats.supplies=(stats.supplies||0)+1;
+            try{await f.getByRole('button',{name:'Dismiss healing result'}).click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});}
+            catch(error){
+              if(error.name!=='TimeoutError'||!await f.evaluate(()=>!!__bw.F?.over))throw error;
+              choice={over:true};break;
+            }
             // Before the next offensive or recovery action, take at most one heal.
             // Otherwise enemy damage can keep the character healing indefinitely.
             healed=true;
@@ -672,4 +688,4 @@ async function engage(f,id,stats,recovering=false){
 }
 
 
-module.exports={openRequiredBasic,dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};
+module.exports={openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};

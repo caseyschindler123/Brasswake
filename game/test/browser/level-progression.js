@@ -99,16 +99,28 @@ async function visitDojo(page,region=1){
   const master=await page.evaluate(()=>{
     const e=Scene.find(e=>e.kind==='master'&&!e.hidden);
     if(!e)throw Error('No master in the current dojo');
-    const {map}=Scene.debug();
-    const at=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
-      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
-    if(!at)throw Error('No clear path to dojo master');
-    Scene.hop(...at);
-    return {name:e.name,at:[e.x,e.y]};
+    const {map,movementClear,interactionDistance}=Scene.debug();
+    const approaches=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
+      .filter(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,e.x,e.y));
+    const others=Scene.ents().filter(actor=>actor!==e&&actor.kind!=='dojo'&&actor.kind!=='fish');
+    let fallback;
+    for(const at of approaches){
+      Scene.hop(...at);
+      const distance=interactionDistance(e);
+      if(!Number.isFinite(distance))continue;
+      if(!others.some(actor=>interactionDistance(actor)<=distance))return {name:e.name,at:[e.x,e.y],contact:true};
+      fallback??=at;
+    }
+    if(!fallback)throw Error('No reachable stance beside dojo master');
+    Scene.hop(...fallback);
+    return {name:e.name,at:[e.x,e.y],contact:false};
   });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
   const contact=page.locator('#world-contact');
-  if(await contact.getAttribute('aria-label')===master.name)await contact.click();
-  else await clickWorld(page,master.at,'master');
+  if(master.contact||await contact.getAttribute('aria-label')===master.name){
+    await expect(contact).toHaveAttribute('aria-label',master.name);
+    await contact.click();
+  }else await clickWorld(page,master.at,'master');
   await expect(page.locator('#say')).toContainText(master.name);
 }
 async function openVendor(page,region=1){
@@ -433,8 +445,14 @@ async function earnAndEquipSignature(page,info,signature){
   await page.locator('#view [data-a=techniquefilter][data-id="'+signature.discipline+'"]').click();
   const entry=page.locator('#view [data-technique="'+signature.id+'"]');
   await entry.locator('summary').click();
-  await expect(entry).toContainText('50/50');
-  await entry.locator('[data-a=combatequip]').click();
+  const training=await page.evaluate(({id,discipline})=>({
+    invested:__bw.S.sk[discipline],required:Techniques.get(id).requirement,
+  }),signature);
+  expect(training).toEqual({invested:50,required:45});
+  await expect(entry).toContainText(training.invested+'/'+training.required);
+  const equip=entry.locator('[data-a=combatequip]');
+  await expect(equip).toBeEnabled();
+  await equip.click();
   expect((await learned(page)).equipped[0]).toBe(signature.id);
   await cover(page,info,signature.id.split('.')[1]+'-equipped');
   await worldView(page);

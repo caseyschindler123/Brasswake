@@ -256,7 +256,15 @@ const CombatController = (() => {
       sync();const view=descriptor(id);if(!view?.ready){h.message(view?.reason||'That action is unavailable.');return false;}
       const e=id==='steal'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
       if(id==='hide'){if(h.fight()?.live)h.retire();return !!h.hide();}
-      if(id==='steal'){if(assistance.hint||assistance.shown||assistance.fixed){h.message('Finish this prepared action before switching to theft.');return false;}return !!h.steal(e);}
+      if(id==='steal'){
+        const unresolved=Object.values(state().combatDecisions?.pending||{});
+        const assisted=help=>help?.hint||help?.shown||help?.fixed;
+        if(assisted(assistance)||unresolved.some(opportunity=>assisted(opportunity.assistance))){
+          h.message('Finish this prepared action before switching to theft.');
+          return false;
+        }
+        return !!h.steal(e);
+      }
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
       const action=buildAction(view,e);

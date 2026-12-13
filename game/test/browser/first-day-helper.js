@@ -126,8 +126,8 @@ async function person(f,kind,stats){
 async function query(f,sql){await f.locator('#sql').fill(sql);await f.locator('#kb [data-fn=run]').click();await f.waitForTimeout(500);}
 
 async function tapPerson(f,person,kind) {
-  const guide=kind==='guide';
-  const opened=guide?f.locator('#say:not([hidden]) .say-name b').and(f.getByText(person.name,{exact:true}))
+  const guide=kind==='guide',reid=kind==='reidactor';
+  const opened=guide||reid?f.locator('#say:not([hidden]) .say-name b').and(f.getByText(person.name,{exact:true}))
     :f.locator('#sheet [data-a=sellcommon]');
   if(await opened.isVisible())return true;
   if(guide) {
@@ -155,6 +155,17 @@ async function tapPerson(f,person,kind) {
         clicked=true;
       } catch(error) {
         if(error.name!=='TimeoutError')throw error;
+      }
+    }
+    if(reid&&!clicked){
+      const contact=f.locator('#world-contact').and(f.getByRole('button',{name:person.name,exact:true}));
+      if(await contact.isVisible()){
+        try{
+          await contact.click({timeout:1500});
+          clicked=true;
+        }catch(error){
+          if(error.name!=='TimeoutError')throw error;
+        }
       }
     }
     if(!clicked) {
@@ -196,7 +207,7 @@ async function tapPerson(f,person,kind) {
         if(reapproach)return false;
       }
     }
-    if(guide)await expect(opened).toHaveText(person.name);
+    if(guide||reid)await expect(opened).toHaveText(person.name);
     else await expect(opened).toBeVisible();
     return true;
   } finally {
@@ -259,7 +270,7 @@ async function visit(f,kind,stats,extra={}){
   await speech(f,undefined,preserveGuide);
   if(await guideSpeaking())return;
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
-  if(kind==='guide'||kind==='stallkeep'){
+  if(kind==='guide'||kind==='stallkeep'||kind==='reidactor'){
     if(!await tapPerson(f,e,kind)){
       // A blocked guide step can leave her feet beyond the adjacent grid cell.
       adjacent=false;

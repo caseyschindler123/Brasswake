@@ -232,8 +232,16 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
     __bw.setCE(bench);
     try {
       for (const [id, roll] of [['uncommon', .01], ['tonic', .01], ['tonic', .999]]) {
+        const hero=__bw.S;
+        const before={items:hero.inv.length,draughts:hero.tonics,material:hero.mats[1]};
         __bw.ACT.craft({ id }); document.querySelector('#sql').value = __bw.Q.task.sql;
-        Math.random = () => roll; __sounds.length = 0; __bw.ACT.run(); crafts.push(__sounds.map(x => x.name)); Math.random = random; __bw.ACT.qleave();
+        Math.random = () => roll; __sounds.length = 0; __bw.ACT.run();
+        crafts.push({
+          cues:__sounds.map(x=>x.name).filter(name=>['smith','alchemy','craftFail'].includes(name)),
+          settled:__bw.Q.step==='result',items:hero.inv.length-before.items,
+          draughts:hero.tonics-before.draughts,material:before.material-hero.mats[1],
+        });
+        Math.random = random; __bw.ACT.qleave();
       }
       return crafts;
     } finally { Math.random = random; }
@@ -285,7 +293,11 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
     }
     throw new Error('No unoccupied wood-floored tavern entrance');
   });
-  expect(crafts[0]).toContain('smith'); expect(crafts[1]).toContain('alchemy'); expect(crafts[2]).toContain('craftFail');
+  expect(crafts).toEqual([
+    {cues:['smith'],settled:true,items:1,draughts:0,material:6},
+    {cues:['alchemy'],settled:true,items:0,draughts:2,material:5},
+    {cues:['craftFail'],settled:true,items:0,draughts:0,material:3},
+  ]);
   for (const fish of fishing) expect(fish.cast).toContain('fishCast');
   expect(fishing[0].outcome).toContain('fishCatch'); expect(fishing[1].outcome).toContain('fishEmpty');
   expect(fishingSamples).toEqual([]);

@@ -216,3 +216,140 @@ test('rod occupies the normal weapon slot and unequips to fallback combat',async
   expect(await page.evaluate(()=>__bw.S.inv.find(item=>item.id==='retained-bow')?.stats.precision)).toBe(7);
   expect(errors).toEqual([]);
 });
+
+
+test('shore fishing hints stay visible through a blocked range crossing and the ring follows running feet',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const account=fixtureAccount(),world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=fixtureCharacter({uid:'shore-hint-reader',name:'Shore Hint Reader',pos:[320,933],
+    fishingRod:{id:'starter-rod',equipped:true}},{level:5,skills:{fishing:20}});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Shore Hint Reader/}).click();
+  await waitForSavedCharacter(page);
+  const route=await page.evaluate(()=>{
+    const {world:m}=Scene.debug(), {S,A}=__bw;
+    const pier=Scene.sites().find(s=>s.id==='f1-pier'), [cx,cy]=pier.castAt, points=[];
+    let waterCount=0,openLanes=0,activeTargets=0;
+    const profile=(x,y)=>BoatRoutes.waterProfile(m,x,y);
+    const dry=(x,y)=>m.t[y*m.w+x]!==4&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)&&m.surface?.[y*m.w+x]!==6;
+    const next=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    for(let y=cy-60;y<=cy+60;y++)for(let x=cx-60;x<=cx+60;x++){
+      if(!BoatRoutes.castWater(m,x,y))continue;
+      const water=profile(x,y);
+      if(!water?.patchReachable||!FishingCatalog.eligible({profile:{...water,waterHabitat:water.habitat},
+        access:'shore',skill:20,tackle:'plain',layer:'auto',time:0,method:'hook'}).length)continue;
+      waterCount++;
+      const target={x,y};
+      for(let sy=y-6;sy<=y+6;sy++)for(let sx=x-6;sx<=x+6;sx++){
+        const distance=Math.hypot(sx-x,sy-y);
+        if(distance<=5||distance>6.5||!dry(sx,sy))continue;
+        if(!BoatRoutes.inspectCastOpportunity(m,{x:sx,y:sy},target))continue;
+        openLanes++;
+        for(const [dx,dy] of next){
+          const end=[sx+dx,sy+dy];
+          if(!dry(...end)||dx&&dy&&(!dry(sx+dx,sy)||!dry(sx,sy+dy))||!BoatRoutes.withinCastRange(...end,x,y)||
+            BoatRoutes.fishableWater(m,{x:end[0],y:end[1]},target))continue;
+          points.push({start:[sx,sy],end,target,candidate:{...water,x,y}});
+        }
+      }
+    }
+    const now=Date.now();
+    for(let offset=0;offset<144000;offset+=3000){
+      const at=now+offset;
+      const patches=FishingCast.patches(S,A.world,points.map(p=>p.candidate),profile,at,A.worlds[A.world]);
+      activeTargets+=patches.length;
+      for(const distant of patches){
+        if(distant.patchExpires<at+25000)continue;
+        const witness=points.find(p=>p.target.x===distant.x&&p.target.y===distant.y);
+        const [sx,sy]=witness.start, candidates=[];
+        for(let y=sy-5;y<=sy+5;y++)for(let x=sx-5;x<=sx+5;x++){
+          const water=BoatRoutes.fishableWater(m,{x:sx,y:sy},{x,y});
+          if(water)candidates.push({...water,x,y});
+        }
+        const close=FishingCast.patches(S,A.world,candidates,profile,at,A.worlds[A.world])
+          .find(water=>water.patchExpires>at+25000);
+        if(!close)continue;
+        return {at,start:witness.start,end:witness.end,distant:{x:distant.x,y:distant.y,id:distant.patchId,
+          cell:distant.patchCell,expires:distant.patchExpires},close:{x:close.x,y:close.y}};
+      }
+    }
+    throw Error('No active Tallyport shoreline witness: '+JSON.stringify({waterCount,openLanes,points:points.length,activeTargets}));
+  });
+  await page.clock.setSystemTime(route.at);
+  await page.evaluate(({start,distant,close})=>{
+    Scene.hop(...start);
+    const originalPatch=FishingView.patchField, originalStroke=CanvasRenderingContext2D.prototype.stroke;
+    const stage=document.querySelector('#stage'), canvas=stage.querySelector('canvas.game');
+    const trace=window.shoreFishingTrace={distant:null,near:null,ring:[],paintedAt:0};
+    FishingView.patchField=function(g,tiles,...args){
+      const observed=tiles.find(({x,y})=>x===distant.x&&y===distant.y);
+      if(observed)trace.distant={at:Scene.pos(),t:performance.now(),time:Date.now(),id:observed.patchId};
+      if(tiles.some(({x,y})=>x===close.x&&y===close.y))trace.near=performance.now();
+      return originalPatch.call(this,g,tiles,...args);
+    };
+    CanvasRenderingContext2D.prototype.stroke=function(...args){
+      if(this.canvas===canvas&&this.strokeStyle==='rgba(179, 234, 167, 0.68)'){
+        trace.paintedAt=Date.now();
+        const {P,zoom}=Scene.debug(),r=this.getTransform();
+        const expected=Scene.projectWater(P.fx+.5,P.fy+.5);
+        const painted=[r.e/r.a*zoom,r.f/r.d*zoom];
+        const at=[P.fx,P.fy],tile=[P.x,P.y];
+        trace.ring.push({at,tile,painted,delta:Math.hypot(painted[0]-expected[0],painted[1]-expected[1]),run:P.run,moving:P.moving});
+        if(trace.ring.length>600)trace.ring.shift();
+      }
+      return originalStroke.apply(this,args);
+    };
+  },route);
+  await page.waitForFunction(({distant,close})=>Scene.debug().viewSettled&&
+    Scene.fishingAttemptAt(distant.x,distant.y)?.outOfRange&&Scene.fishingPatchAt(close.x,close.y)&&
+    window.shoreFishingTrace.distant?.id===distant.id&&Number.isFinite(window.shoreFishingTrace.near),route);
+  await screenshot(page,info,'rod-near-and-distant-patches-before-run');
+  const castState=()=>page.evaluate(()=>({cast:FishingCast.get(__bw.S,__bw.A.world),
+    debit:__bw.S.fishd,spent:__bw.A.worlds[__bw.A.world].fishingWater}));
+  const before=await castState();
+  await require('./movement').drivePath(page,[route.end],true);
+  await expect.poll(()=>page.evaluate(()=>Scene.pos())).toEqual(route.end);
+  const state=await page.evaluate(({distant,end})=>{
+    const t=window.shoreFishingTrace;
+    return {ring:t.ring.filter(r=>r.run&&r.moving&&Math.hypot(r.at[0]-r.tile[0],r.at[1]-r.tile[1])>.04),
+      liveHint:t.distant?.at.every((value,i)=>value===end[i])&&performance.now()-t.distant.t<150,
+      activeUntil:distant.expires-Date.now(),reachable:!!Scene.fishingPatchAt(distant.x,distant.y)};
+  },route);
+  await screenshot(page,info,'rod-hint-after-shore-run');
+  const maxDrift=Math.max(...state.ring.map(row=>row.delta));
+  expect(state.activeUntil).toBeGreaterThan(0);
+  expect(state.reachable).toBe(false);
+  expect(await castState()).toEqual(before);
+  expect(state.ring.length).toBeGreaterThan(2);
+  expect.soft(maxDrift,'Range stroke follows fractional world position').toBeLessThan(1);
+  expect.soft(state.liveHint,'The active display hint survives even though the new stance cannot cast through land').toBe(true);
+  const spentAt=await page.evaluate(({cell,expires})=>{
+    // Simulate the shared record arriving from another household fisher.
+    const world=__bw.A.worlds[__bw.A.world];
+    world.fishingWater={...world.fishingWater,[cell.join(',')]:expires};
+    return Date.now();
+  },route.distant);
+  const painted=()=>page.evaluate(()=>window.shoreFishingTrace.paintedAt);
+  await expect.poll(painted).toBeGreaterThan(spentAt);
+  const afterSpend=await page.evaluate(()=>window.shoreFishingTrace.distant);
+  expect(afterSpend.time).toBeLessThanOrEqual(spentAt);
+  expect(await painted()).toBeLessThan(route.distant.expires);
+  await page.evaluate(record=>{__bw.A.worlds[__bw.A.world].fishingWater=record;},before.spent);
+  await expect.poll(()=>page.evaluate(()=>window.shoreFishingTrace.distant.time)).toBeGreaterThan(spentAt);
+
+  await page.clock.setSystemTime(route.distant.expires+10);
+  await expect.poll(painted).toBeGreaterThan(route.distant.expires);
+  const afterExpiry=await page.evaluate(()=>window.shoreFishingTrace.distant);
+  expect(afterExpiry.id===route.distant.id&&afterExpiry.time>=route.distant.expires).toBe(false);
+  const evidence=info.outputPath('shore-run-fishing-frames.json');
+  require('node:fs').writeFileSync(evidence,JSON.stringify({route,state,maxDrift,spentAt,afterSpend,afterExpiry},null,2));
+  await info.attach('shore-run-fishing-frames',{path:evidence,contentType:'application/json'});
+  expect(errors).toEqual([]);
+});

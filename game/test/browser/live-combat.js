@@ -347,14 +347,42 @@ test('live combat: ordinary shore creatures use one table even when using a rare
 });
 test('live combat: real spell effects use opponent-relative SQL and current skill gates',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
-  await page.evaluate(()=>{Dev.skills({magery:100});Dev.grant({weapon:'magery'});Techniques.teach(__bw.S,1);__bw.Combat.equip('magery.frost-dart',0);const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('magery.frost-dart');});
+  const id=await page.evaluate(()=>{
+    Dev.skills({magery:100});Dev.grant({weapon:'magery'});Techniques.teach(__bw.S,1);
+    __bw.Combat.equip('magery.frost-dart',0);
+    const [id]=Dev.spawn({monster:'b104'});
+    const e=Scene.find(e=>e.id===id);
+    __bw.Combat.selectTarget(e);
+    __bw.Combat.begin('magery.frost-dart');
+    return id;
+  });
   expect(await page.evaluate(()=>__bw.F.kc)).toBe(2);
   const mana=await page.evaluate(()=>__bw.S.mana),sql=await page.evaluate(()=>__bw.F.task.sql);
-  await run(page,sql);
-  const outcome=await page.evaluate(()=>({mana:__bw.S.mana,target:__bw.Combat.snapshot().target,phase:__bw.F.st}));
-  expect(outcome.mana).toBe(mana-6);expect(outcome.phase).toBe('after');expect(outcome.target.hp).toBeLessThan(outcome.target.max);
-  await page.evaluate(()=>{__bw.Combat.cancel();__bw.S.sk.magery=49;});
-  expect(await page.evaluate(()=>__bw.S.techniques.equipped[0])).toBe('magery.frost-dart');expect(await page.evaluate(()=>__bw.Combat.descriptor('magery.frost-dart').eligible)).toBe(false);
+  await page.evaluate(()=>{window.frostTestRoll=Math.random;Math.random=()=>.01;});
+  try{await run(page,sql);}finally{
+    await page.evaluate(()=>{Math.random=window.frostTestRoll;delete window.frostTestRoll;});
+  }
+  const outcome=await page.evaluate(id=>{
+    const {hp,max,slow,slowTime}=Scene.find(e=>e.id===id).combat;
+    return {mana:__bw.S.mana,phase:__bw.F.st,hp,max,slow,slowTime};
+  },id);
+  expect(outcome.mana).toBe(mana-6);expect(outcome.phase).toBe('after');expect(outcome.hp).toBeLessThan(outcome.max);
+  expect(outcome.slow).toBeGreaterThan(0);expect(outcome.slowTime).toBeGreaterThan(0);
+  const gates=await page.evaluate(id=>{
+    __bw.Combat.cancel();
+    __bw.Combat.selectTarget(Scene.find(e=>e.id===id));
+    const spell='magery.frost-dart';
+    const at=skill=>{
+      __bw.S.sk.magery=skill;
+      const {eligible,reason}=__bw.Combat.descriptor(spell);
+      return {eligible,reason};
+    };
+    return {below:at(44),atGate:at(45),slot:__bw.S.techniques.equipped[0]};
+  },id);
+  expect(gates.below).toEqual({eligible:false,reason:'Requires 45 Magery.'});
+  expect(gates.atGate.eligible).toBe(true);
+  expect(gates.slot).toBe('magery.frost-dart');
+  await ready(page,'magery.frost-dart');
   await screenshot(page,info,'live-combat-technique');expect(errors).toEqual([]);
 });
 

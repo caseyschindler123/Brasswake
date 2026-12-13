@@ -56,6 +56,8 @@ frame.onload = async () => {
         sc.warp(e.x+1,e.y); e.unseen=true; bw.HOST.interact(e);
         bw.S.seen.fight=1;bw.S.seen.fprompt=1;
         if(!bw.Combat.begin('basic.magery'))throw Error('Visual fight action unavailable');
+        if(bw.Combat.snapshot().sequence.pending&&!bw.Combat.toggleSQL())throw Error('Required visual fight question unavailable');
+        await until(()=>!d.querySelector('#fight')?.hidden&&d.querySelector('#fight #sql'), 'fight question');
       }
       if (scene==='dungeon') {
         bw.S.hp=60;

@@ -3332,7 +3332,10 @@
     if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
-      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,undefined,playerMovementClear,playerMovementSlide,moveOnStairs);
+      const chartTile=map===world?(x,y)=>{
+        if(!P.venueFloor&&!P.venueSteps&&!estateInteriorState())host.revealSurface?.(x,y);
+      }:undefined;
+      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,chartTile,playerMovementClear,playerMovementSlide,moveOnStairs);
       if(P===actor){if(crossDungeonDoor(fromX,fromY))return;P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use
@@ -3652,28 +3655,33 @@
       const time=Date.now();
       return cache.targets.filter(water=>water.patchExpires>time&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
     }
-    const reachable=[];
+    const reachable=[], lanes=new Set();
     const origin=typeof sceneFishingOrigin==='function' ? sceneFishingOrigin() : undefined;
     if (origin===null) return [];
     for(const [dx,dy] of fishingShoreOffsets){
       const water=fishingGeometry(P.x+dx,P.y+dy,origin);
-      if (water) reachable.push(water);
+      if (water) {
+        reachable.push(water);
+        lanes.add(water.y*world.w+water.x);
+      }
     }
     const targets=host.fishingPatches?.(reachable,fishingWaterProfile) || [];
     targets.sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y) || a.y-b.y || a.x-b.x);
-    fishingTargetsCache={player:P,x:P.x,y:P.y,boat:P.boatId,spent,until:now+180,targets};
+    fishingTargetsCache={player:P,x:P.x,y:P.y,boat:P.boatId,spent,until:now+180,targets,lanes};
     return targets;
   }
 
   function distantFishingTargets(now, bounds, origin) {
     const spent=host.fishingWaterRecord?.();
-    if(fishingDisplayCache?.map!==map||fishingDisplayCache.player!==P||fishingDisplayCache.boat!==P.boatId||fishingDisplayCache.spent!==spent){
-      fishingDisplayCache={map,player:P,boat:P.boatId,spent,blocks:new Map()};
+    if(fishingDisplayCache?.map!==map||fishingDisplayCache.player!==P||fishingDisplayCache.boat!==P.boatId){
+      fishingDisplayCache={map,player:P,boat:P.boatId,blocks:new Map()};
     }
     const {blocks}=fishingDisplayCache, size=16;
     const [minX,minY,maxX,maxY]=bounds;
     const [left,top,right,bottom]=bounds.map(value=>Math.floor(Math.max(0,value)/size)*size);
     const visible=new Set(), targets=[], time=Date.now();
+    const local=fishingTargetsCache;
+    const lanes=local?.player===P&&local.x===P.x&&local.y===P.y&&local.boat===P.boatId?local.lanes:null;
     let scanned=false;
     for(let y=top;y<=bottom;y+=size)for(let x=left;x<=right;x+=size){
       const key=y*world.w+x;
@@ -3694,10 +3702,11 @@
           const water=profile(tx,ty);
           if(water?.patchReachable)candidates.push({...water,x:tx,y:ty});
         }
-        const resolve=water=>{
-          const target=sceneFishableWater(water,origin,true);
-          return target&&{...water,...target};
-        };
+        // A painted shoal belongs to the water, even if the current shore
+        // bends away from it. Exact cast lanes are resolved by the input path.
+        const resolve=water=>({...water,waterHabitat:water.habitat,
+          access:origin.boatId?'boat':'shore',boatId:origin.boatId,
+          waterTile:[water.x,water.y],stance:[origin.x,origin.y]});
         block={profiles,until:now+1800,targets:host.fishingPatches?.(candidates,profile,resolve)||[]};
         blocks.set(key,block);
         scanned=true;
@@ -3706,7 +3715,7 @@
       for(const target of block.targets){
         const {x,y,patchExpires}=target;
         if(x<minX-1||x>maxX+1||y<minY-1||y>maxY+1)continue;
-        if(patchExpires>time&&!BoatRoutes.withinCastRange(P.x,P.y,x,y)&&
+        if(patchExpires>time&&!(spent?.[target.patchCell.join(',')]>time)&&!lanes?.has(y*world.w+x)&&
           (!P.boatId||!skiffCoversCast(x,y)))targets.push(target);
       }
     }
@@ -3893,15 +3902,25 @@
     return shoreArc.heading||facing;
   }
 
-  let rangeStroke;
-  function fishingRangeLayer(g, left, top) {
-    const [dx,dy]=fishingRangeHeading();
-    const cx=P.x+.5,cy=P.y+.5;
+  let rangeStroke, rangeHeading;
+  function fishingRangeLayer(g, left, top, now) {
+    const [east,south]=fishingRangeHeading();
+    const bearing=Math.atan2(south,east), cx=P.fx+.5, cy=P.fy+.5;
+    let angle=bearing;
+    const previous=rangeHeading;
+    if(previous?.map===map&&previous.actor===P&&previous.boat===P.boatId&&
+        Math.hypot(cx-previous.cx,cy-previous.cy)<2&&now-previous.at<250){
+      const turn=bearing-previous.angle;
+      const change=Math.atan2(Math.sin(turn),Math.cos(turn));
+      if(Math.abs(change)>.005)angle=previous.angle+change*(1-Math.exp(-(now-previous.at)/85));
+    }
+    rangeHeading={map,actor:P,boat:P.boatId,cx,cy,at:now,angle};
+    const dx=Math.cos(angle),dy=Math.sin(angle);
     const center=fishingWaterPoint(cx,cy,left,top);
-    const key=[P.x,P.y,dx,dy,tallyView?.a,tallyView?.b,tallyView?.c,tallyView?.d].join();
+    const key=[cx,cy,angle,tallyView?.a,tallyView?.b,tallyView?.c,tallyView?.d].join();
     if(rangeStroke?.map!==map||rangeStroke.key!==key){
       const path=new Path2D();
-      const radius=BoatRoutes.SHORE_CAST_RANGE/(Math.hypot(dx,dy)||1);
+      const radius=BoatRoutes.SHORE_CAST_RANGE;
       let pen=false;
       for(const [u,v] of castArc){
         const x=cx+radius*(dx*u-dy*v),y=cy+radius*(dy*u+dx*v);
@@ -4100,7 +4119,7 @@
     drawFieldPlots(g);
     if(rangeOrigin){
       const distant=distantFishingTargets(now,[x0,y0,x1,y1],rangeOrigin);
-      fishingRangeLayer(g,ox0,oy0);
+      fishingRangeLayer(g,ox0,oy0,now);
       fishingPatchLayers(g,[...fishingTargets,...distant.filter(target=>!cast?.patch||
         String(cast.patch.cell)!==String(target.patchCell))],fishingFocused,ox0,oy0);
     }

@@ -294,6 +294,76 @@ test('a fresh required check pauses repetitions without opening an editor or red
   assert.equal(x.c.snapshot().sequence.pips,4);
 });
 
+test('a disclosed mastery answer prevents switching to theft after closing or reloading the question',()=>{
+  const x=setup();masteryFixture(x,100,4);
+  let thefts=0,notice='';
+  x.host.steal=()=>{thefts++;return true;};
+  x.host.message=text=>{notice=text;};
+  assert.equal(x.c.begin('steal'),true);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.c.toggleSQL(),true);
+  x.f.shown=1;
+  assert.equal(x.c.cancel(),true);
+  for(const reload of [false,true]){
+    if(reload){x.replace();x.c.selectTarget(x.e);}
+    assert.equal(x.c.descriptor('steal').ready,true);
+    assert.equal(x.c.begin('steal'),false);
+    assert.match(notice,/before switching to theft/);
+    assert.equal(thefts,1);
+    assert.equal(x.f,null);
+  }
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.f.shown,1);
+  x.f.queryPower=.35;x.c.resolve(x.f,{ok:true,quality:.35});
+  x.c.cancel();x.c.stopRepeating();x.c.tick(10,false);
+  assert.equal(x.c.begin('steal'),true);
+  assert.equal(thefts,2);
+});
+
+test('an assisted basic can settle on another creature after retreat and the original life ends',()=>{
+  const x=setup();masteryFixture(x,80,4);
+  const receipts=[];
+  x.host.mastery.actionRoll=receipt=>{receipts.push(receipt);return .6;};
+  const second={...x.e,id:'second',combat:undefined};
+  x.host.entities=()=>[x.e,second];
+  x.host.steal=()=>true;
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  const original=x.f.task.sql;
+  x.f.fixed=1;assert.equal(x.c.cancel(),true);
+  x.e.combat.phase='return';x.c.tick(1,false);
+  assert.equal(x.c.snapshot().sequence.repeating,false);
+  x.e.dead=true;
+  x.s.combatDecisions=JSON.parse(JSON.stringify(x.s.combatDecisions));
+  x.replace();assert.equal(x.c.selectTarget(second),true);
+  assert.equal(x.c.begin('steal'),false);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.notEqual(x.f.task.sql,original);
+  assert.equal(x.f.fixed,1);
+  assert.equal(receipts.length,2);
+  assert.equal(receipts[0],receipts[1]);
+  x.f.queryPower=0;x.c.resolve(x.f,{ok:false,quality:0});x.c.cancel();x.c.stopRepeating();x.c.tick(10,false);
+  assert.equal(x.c.begin('steal'),true);
+});
+
+test('assisted Recover blocks theft until the Recover commitment even after another action and resting',()=>{
+  const x=setup();masteryFixture(x,100,4);
+  x.host.steal=()=>true;
+  x.s.mana=95;
+  assert.equal(x.c.begin('recover'),true);
+  x.f.hint=1;assert.equal(x.c.cancel(),true);
+  x.s.mana=100;
+  assert.equal(x.c.descriptor('recover').ready,false);
+  assert.equal(x.c.begin('steal'),false);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});x.c.cancel();x.c.stopRepeating();x.c.tick(10,false);
+  assert.equal(x.c.begin('steal'),false);
+  assert.equal(x.c.begin('recover'),true);
+  assert.equal(x.f.hint,1);
+  x.f.queryPower=.6;x.c.resolve(x.f,{ok:true,quality:.6});x.c.cancel();x.c.tick(10,false);
+  assert.equal(x.c.begin('steal'),true);
+});
+
 test('automatic basics use active time and five commitments without learning or opening an editor',()=>{
   const x=setup(),m=masteryFixture(x,0,20);
   assert.equal(x.c.begin('basic.magery'),true);

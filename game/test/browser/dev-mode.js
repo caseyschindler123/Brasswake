@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 test('developer commands prepare real gear, skills, monsters and reset without leaking storage',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__health');await page.evaluate(()=>localStorage.setItem('player-sentinel','keep'));
@@ -64,21 +64,28 @@ test('natural wildlife and hostile rewards survive real victories and collection
       const orders=__bw.A.worlds[__bw.A.world].advancementOrders;
       return {readyAt:orders?.nextReceipt?.combat||0,work:orders?.work?.combat||0};
     });
-    for(let n=0;n<20&&!await page.evaluate(()=>__bw.F?.over);n++){
-      await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
-      await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
-      const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-      await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
-      await page.evaluate(roll=>{
-        window.lootRoll=Math.random;
-        // Keep the reward draws low while giving each generated item a distinct ID.
-        Math.random=()=>{
-          window.lootDraw=(window.lootDraw||0)+1;
-          return roll+window.lootDraw/100000000;
-        };
-      },lootRoll);
-      try{await page.locator('#kb [data-fn=run]').click();await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);}finally{await page.evaluate(()=>{Math.random=window.lootRoll;});}
-    }
+    const attack=page.locator('#combat-bar [data-id="basic.swords"]');
+    await expect(attack).toHaveAttribute('aria-disabled','false');
+    await openRequiredBasic(page,attack);
+    await page.evaluate(roll=>{
+      window.lootRoll=Math.random;
+      // Use the same low reward rolls for graded and automatic victory.
+      // Distinct draws still give generated items distinct IDs.
+      Math.random=()=>{
+        window.lootDraw=(window.lootDraw||0)+1;
+        return roll+window.lootDraw/100000000;
+      };
+    },lootRoll);
+    try{
+      for(let n=0;n<20;n++){
+        if(n>0&&!await waitForRequiredBasic(page,attack,{allowVictory:true}))break;
+        const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+        await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
+        await page.locator('#kb [data-fn=run]').click();
+        await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+        if(await page.evaluate(()=>!!__bw.F?.over))break;
+      }
+    }finally{await page.evaluate(()=>{Math.random=window.lootRoll;delete window.lootRoll;});}
     expect(await page.evaluate(()=>!!__bw.F.body)).toBe(true);
     const before=await inventory();
     const {loot,tier,elite,readyAt}=await page.evaluate(()=>({loot:__bw.F.body.loot,tier:__bw.F.r,

@@ -4,7 +4,7 @@ const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Farm=require('../../src/farm');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
 
 async function game(page) {
   await page.goto('/__visual?scene=tallyport');
@@ -41,9 +41,15 @@ async function correctAttack(frame) {
 }
 async function winFight(frame) {
   for (let i = 0; i < 6; i++) {
-    await basicAttack(frame);
+    const state=await frame.evaluate(()=>({over:!!__bw.F?.over,repeating:__bw.Combat.snapshot().sequence.repeating}));
+    if(state.over)return;
+    if(state.repeating){
+      const attack=frame.locator('#combat-bar [data-id="basic.swords"]');
+      if(!await waitForRequiredBasic(frame,attack,{allowVictory:true}))return;
+      await coach(frame);
+    }else await basicAttack(frame);
     await correctAttack(frame);
-    if (await frame.evaluate(() => !!__bw.F.over)) return;
+    if (await frame.evaluate(() => !!__bw.F?.over)) return;
   }
   throw new Error('Fight did not end after six correct queries');
 }
@@ -174,7 +180,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(runBox.y + runBox.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'combat-error-layout');
   await correctAttack(f);
-  if (!await f.evaluate(() => !!__bw.F.over)) await winFight(f);
+  if (!await f.evaluate(() => !!__bw.F?.over)) await winFight(f);
   await expect(f.locator('[data-a=floot]')).toBeVisible();
   await f.locator('[data-a=floot]').click(); await coach(f);
   await expect(f.getByRole('button',{name:'Sealed field page',exact:true})).toBeVisible();

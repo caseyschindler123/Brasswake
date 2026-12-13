@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { screenshot } = require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 async function dismissCoach(frame) { const b = frame.locator('[data-a=coachok]'); if (await b.isVisible()) await b.click(); }
 
 async function fixture(page) {
@@ -108,7 +109,7 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     await f.evaluate(() => __bw.ACT.closesheet());
     await f.waitForFunction(() => Sound.playing() === 'm_brackwater', null, { timeout: 20000 });
     const beginMusicFight = async boss => {
-      const state = await f.evaluate(boss => {
+      const actionId = await f.evaluate(boss => {
         __bw.ACT.closesheet(); __bw.ACT.tab({ t: 'world' });
         const { map } = Scene.debug(), e = Scene.find(e => e.kind === (boss ? 'boss' : 'mon') && e.r === 2 && !e.dead && !e.dying);
         if (!e) throw Error('Missing music combat target');
@@ -122,11 +123,13 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
         }
         else __bw.HOST.interact(e);
         const action = __bw.Combat.snapshot().actions.find(a => a.id.startsWith('basic.') && a.ready);
-        if (!action || !__bw.Combat.begin(action.id)) throw Error('Music fixture did not begin a ready live action');
-        return { live: __bw.F.live, action: __bw.F.actionId, boss: !!__bw.F.boss };
+        if (!action) throw Error('Music fixture did not find a ready live action');
+        return action.id;
       }, boss);
-      expect(state).toMatchObject({ live: true, boss });
-      expect(state.action).toMatch(/^basic\./);
+      expect(actionId).toMatch(/^basic\./);
+      await openRequiredBasic(f,f.locator(`#combat-bar [data-id="${actionId}"]`));
+      const state=await f.evaluate(()=>({live:__bw.F.live,action:__bw.F.actionId,boss:!!__bw.F.boss}));
+      expect(state).toEqual({live:true,action:actionId,boss});
     };
     await beginMusicFight(false);
     await f.waitForFunction(()=>{

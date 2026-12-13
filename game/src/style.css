@@ -1516,7 +1516,9 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   #app:not(.prologue) #combat-bar .action-art { height:18px; }
   #app:not(.prologue) #combat-bar .action-art .ico { transform:scale(.48); }
   #app.short-rail :is(#combat-context,#combat-result) { right:calc(240px + env(safe-area-inset-right,0px)); }
-  #app.tight-rail #combat-context { bottom:calc(60px + env(safe-area-inset-bottom,0px)); }
+  #app.tight-rail { --combat-bottom:calc(60px + env(safe-area-inset-bottom,0px)); }
+  #app.tight-rail :is(#combat-context,#combat-result) { bottom:var(--combat-bottom); }
+  #app.tight-rail:has(#combat-result:not([hidden])) #combat-context { bottom:calc(var(--combat-bottom) + var(--combat-result-height,44px) + 8px); }
 }
 @media (min-width:560px) and (orientation:landscape) and (max-height:350px) {
   #app:not(.prologue) #combat-bar .action-art { height:14px; }

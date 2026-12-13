@@ -1,7 +1,8 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors}=require('./flow');
-const {fixture,submit,next,action}=require('./battle-risk');
-async function begin(f,id){await next(f);await f.evaluate(id=>{if(!__bw.Combat.begin(id))throw Error(__bw.Combat.descriptor(id)?.reason||id);},id);await expect(f.locator('#fight #sql')).toBeVisible();}
+const {fixture,submit,next,action,begin:openAction}=require('./battle-risk');
+const {openRequiredBasic}=require('./dungeon-helper');
+async function begin(f,id){expect(await next(f)).toBe(true);await openAction(f,id);}
 async function withEnemyRolls(f,rolls,execute){
   await f.evaluate(rolls=>{const saved={swing:Scene.FX.swing,random:Math.random,swings:0};window.battleBoundaryRolls=saved;Scene.FX.swing=function(from,to,...rest){const result=saved.swing.call(this,from,to,...rest);if(to==='me'){const roll=rolls[saved.swings++];Math.random=()=>roll??.99;}return result;};},rolls);
   try{await execute();return await f.evaluate(()=>battleBoundaryRolls.swings);}finally{await f.evaluate(()=>{Scene.FX.swing=battleBoundaryRolls.swing;Math.random=battleBoundaryRolls.random;delete window.battleBoundaryRolls;});}
@@ -21,8 +22,34 @@ test('battle boundaries · a learned interruption delays a live attack at capped
 // Study's removed universal preparation becomes an equipped, consumed exposure.
 test('battle boundaries · exposure increases actual next-attack damage and is consumed',async({page})=>{
   const f=await fixture(page);await f.evaluate(()=>{const s=__bw.S;s.sk.swords=100;s.progression.xp=CharacterLevels.table[49].totalXp;Progression.normalize(s);Techniques.teach(s,2);__bw.Combat.equip('swords.guard-break',0);battleRiskTarget.combat.hp=battleRiskTarget.combat.max=10000;});
-  let hp=await f.evaluate(()=>battleRiskTarget.combat.hp);await begin(f,'basic.swords');await submit(f);const ordinary=hp-await f.evaluate(()=>battleRiskTarget.combat.hp);expect(ordinary).toBeGreaterThan(0);
-  await begin(f,'swords.guard-break');await submit(f);expect(await f.evaluate(()=>battleRiskTarget.combat.exposed)).toBeGreaterThan(0);await next(f);hp=await f.evaluate(()=>battleRiskTarget.combat.hp);await begin(f,'basic.swords');await submit(f);expect(hp-await f.evaluate(()=>battleRiskTarget.combat.hp)).toBeGreaterThan(ordinary);expect(await f.evaluate(()=>battleRiskTarget.combat.exposed)).toBe(0);
+  const hp=await f.evaluate(()=>battleRiskTarget.combat.hp);
+  await begin(f,'basic.swords');await submit(f);
+  const ordinary=hp-await f.evaluate(()=>battleRiskTarget.combat.hp);
+  expect(ordinary).toBeGreaterThan(0);
+  await f.getByRole('button',{name:'Stop repeating attacks'}).click();
+  expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence.repeating)).toBe(false);
+  await begin(f,'swords.guard-break');await submit(f);
+  expect(await next(f)).toBe(true);
+  const attack=f.locator('#combat-bar [data-id="basic.swords"]');
+  await expect(attack).toHaveAttribute('aria-disabled','false');
+  const before=await f.evaluate(()=>{
+    const {exposed,hp}=battleRiskTarget.combat;
+    window.battleBoundaryAttackRandom=Math.random;Math.random=()=>.01;
+    return {exposed,hp,pips:__bw.Combat.snapshot().sequence.pips};
+  });
+  try{
+    if(before.pips>0)await attack.click();
+    else{
+      await openRequiredBasic(f,attack);
+      await submit(f);
+    }
+  }
+  finally{await f.evaluate(()=>{Math.random=window.battleBoundaryAttackRandom;delete window.battleBoundaryAttackRandom;});}
+  expect(before.exposed).toBeGreaterThan(0);
+  const after=await f.evaluate(()=>({hp:battleRiskTarget.combat.hp,exposed:battleRiskTarget.combat.exposed,pips:__bw.Combat.snapshot().sequence.pips}));
+  expect(after.exposed).toBe(0);
+  if(before.pips>0)expect(after.pips).toBe(before.pips-1);
+  expect(before.hp-after.hp).toBeGreaterThan(ordinary);
 });
 test('battle boundaries · a clean lift keeps a neutral foe and theft and duels own their prompts',async({page})=>{
   const errors=observeErrors(page),f=await fixture(page,'thief',false,false,'b104');const before=await f.evaluate(()=>{battleRiskTarget.unseen=true;return {hp:__bw.S.hp,steals:__bw.S.stats.steals,kills:__bw.S.stats.kills};});await begin(f,'steal');expect(await f.evaluate(()=>__bw.F.act)).toBe('steal');await submit(f);await expect(f.locator('#fight')).toContainText('Clean lift');await action(f,'fdone').click();
@@ -33,8 +60,13 @@ test('battle boundaries · cancelling a rare spell grants no protection and cons
   const errors=observeErrors(page),f=await fixture(page,'mage');await f.evaluate(()=>{const s=__bw.S;s.sk.magery=95;s.progression.xp=CharacterLevels.table[41].totalXp;Progression.normalize(s);Techniques.learn(s,'magery.unwrite');__bw.Combat.equip('magery.unwrite',0);s.mana=0;s.prepared=1;Scene.combatEngage(battleRiskTarget);});await begin(f,'magery.unwrite');expect(await f.evaluate(()=>__bw.F.kc)).toBe(3);
   const paused=await f.evaluate(()=>({mana:__bw.S.mana,prepared:__bw.S.prepared,hp:__bw.S.hp,immune:battleRiskTarget.combat.controlImmune,windup:battleRiskTarget.combat.windup,cooldown:battleRiskTarget.combat.cooldown,clock:Scene.tacticalTime()}));await f.waitForTimeout(300);expect(await f.evaluate(()=>({mana:__bw.S.mana,prepared:__bw.S.prepared,hp:__bw.S.hp,immune:battleRiskTarget.combat.controlImmune,windup:battleRiskTarget.combat.windup,cooldown:battleRiskTarget.combat.cooldown,clock:Scene.tacticalTime()}))).toEqual(paused);
   expect(await f.evaluate(()=>{__bw.Combat.cancel();return {mana:__bw.S.mana,prepared:__bw.S.prepared,hp:__bw.S.hp,immune:battleRiskTarget.combat.controlImmune,active:__bw.Combat.active()};})).toEqual({mana:paused.mana,prepared:paused.prepared,hp:paused.hp,immune:0,active:true});const swings=await withEnemyRolls(f,[.01],()=>f.waitForFunction(hp=>__bw.S.hp<hp,paused.hp));
-  // One unmitigated low-roll Circle I hit is 6 base + 2 for its Circle.
-  expect(swings).toBe(1);expect(paused.hp-await f.evaluate(()=>__bw.S.hp)).toBe(8);expect(errors).toEqual([]);
+  // The unprotected low roll is the Wharf Rat's fixed damage floor.
+  const hit=await f.evaluate(()=>{
+    const {key,low,magic}=battleRiskTarget.combat.config.opponent.combat;
+    return {profile:key,low,magic,hp:__bw.S.hp};
+  });
+  expect(hit).toEqual({profile:'b101@1',low:10,magic:false,hp:paused.hp-10});
+  expect(swings).toBe(1);expect(errors).toEqual([]);
 });
 test('battle boundaries · Siphon drains once on a live hit and never on a miss',async({page})=>{
   const errors=observeErrors(page),f=await fixture(page,'mage');const hp=await f.evaluate(()=>{Scene.pause();const e=battleRiskTarget;e.combat.config.drole='caster';e.combat.profile=LiveCombat.profile({role:'caster',name:e.name,circle:1});__bw.S.mana=18;Scene.combatEngage(e);e.combat.round=1;e.combat.cooldown=0;e.combat.windup=.01;return __bw.S.hp;});

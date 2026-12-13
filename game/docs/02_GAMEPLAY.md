@@ -97,7 +97,7 @@ Surface wildlife, farm animals and dungeon creatures can move and face all eight
 
 Regional surveys and local waypoints govern travel. The [release history](RELEASE_HISTORY.md#cartography-travel-controls-and-towns) records the original cartography rollout.
 
-- Walking reveals a permanent 14-tile radius on the initially black world map and minimap. Exploration is per character, stored in compact four-tile cells. Bought surveys show muted geography; personally explored ground has full colour. Legacy recorded towns/discoveries remain known without inventing historical walked paths.
+- Walking reveals a permanent 14-tile radius on the initially black world map and minimap. Planned correction: manual surface travel charts each entered tile, including when you stop just across the boundary. Exploration is per character, stored in compact four-tile cells. Bought surveys show muted geography; personally explored ground has full colour. Legacy recorded towns/discoveries remain known without inventing historical walked paths.
 - Eight physical cartographers offer free local chart consultation, hunting recommendations based on active discipline and SQL readiness, and public destination waypoints. Regional maps cost 600, 900, 1200, 1500, 1800, 2100, 2400 and 2700 gold. A map grants repeat travel to public surface destinations while that character is in its region. Ferries stay free. Secret sites and dungeon interiors remain discoveries.
 - The waypoint compass stays beside its distance label. It turns toward the next stretch of traversable ground and directs sea crossings through a ferryman. Passing residents do not interrupt the route. If a fixed obstacle blocks a hunting waypoint approach, the route looks for another walkable spot near its registered stand-off point. A temporarily unavailable path keeps its destination visible while routing retries. Physical road, ferry and capital district signs name the routes they serve.
 - The Grand Atlas costs 30,000 gold and is sold only in Aldermoot after that character owns all eight regional maps. It is one shared household furnishing, installed through a house panel. Global destination travel requires interacting with it inside the installed house and owning all eight maps on the using character. It is never usable as a portable map-menu shortcut.
@@ -568,6 +568,9 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 ## Decision log
 
+- 2026-12-13 (planned). Surface exploration records the tiles actually entered during manual movement. Footstep and resource events still follow distance travelled.
+- 2026-12-13 (planned). Active fishing hints stay tied to their water as the player moves along a bank or past an obstructed cast approach. The water-only range outline follows continuous movement and turns smoothly. Casts still check the exact stance, lane, five-tile reach and available patch.
+
 - 2026-12-13. Planned fixed ordinary combat profiles for surface and dungeon placements, preserving separate practice and reward fields and authored trials. Diagonal rock paintings share the surveyed ground edge used to establish the surrounding walking routes.
 - 2026-12-13 (planned). Household mastery uses the tested Circle, a rolling 20-answer accuracy window, lifetime volume and varied concept evidence. Automatic work retains normal constraints. Voluntary work boosts apply once to the documented component. [SQL mastery plan](plans/2026-12-12-sql-mastery-and-boost.md)
 
@@ -919,7 +922,7 @@ Dated decisions and proposals are historical records. Refer to the current secti
 
 ## Rod equipment and casting range
 
-Equip the starter fishing rod in the Bag’s Weapon slot. The actor carries it through ordinary interiors. Outdoors, with the rod equipped, a pale green arc shows the five-tile casting boundary on water. Active green patches remain visible beyond that boundary. An attempt on a distant patch reports “Out of casting range.” New hooks sweep in one second, with the normal five-second wait and 1,500 ms landed reel.
+Equip the starter fishing rod in the Bag’s Weapon slot. The actor carries it through ordinary interiors. Outdoors, with the rod equipped, a pale green arc shows the five-tile casting boundary on water. Active green patches remain visible beyond that boundary. An attempt on a distant patch reports “Out of casting range.” In the planned follow-up, the arc follows continuous movement and active hints stay on their water through player turns and shoreline bends. Casting still requires a clear lane and an available portion. New hooks sweep in one second, with the normal five-second wait and 1,500 ms landed reel.
 
 ## Fishing schools and trophy catches
 

@@ -72,9 +72,14 @@ async function submit(f, sql) {
       (__bw.F.round !== before.round || __bw.F.fixed !== before.fixed || __bw.F.st === 'after'), saved);
   } finally { await f.evaluate(() => { Math.random = window.battleRiskSubmitRandom; delete window.battleRiskSubmitRandom; }); }
 }
-async function next(f) {
+async function next(f,{followRepeats=false}={}) {
   await f.evaluate(() => { if (__bw.F?.live && !__bw.F.over) __bw.Combat.cancel(); });
-  await f.waitForFunction(() => __bw.Combat.snapshot().recovery.ready);
+  const state=await f.waitForFunction(followRepeats=>{
+    if(__bw.F?.over)return 'terminal';
+    const {recovery,sequence}=__bw.Combat.snapshot();
+    return recovery.ready&&(!followRepeats||!sequence.repeating||sequence.pending)?'ready':false;
+  },followRepeats);
+  return await state.jsonValue()==='ready';
 }
 async function begin(f, id) {
   const result = await f.evaluate(id => {
@@ -95,8 +100,10 @@ async function trackEnemyBlows(f, damageRoll = .01) {
   await f.evaluate(damageRoll => {
     const swing = Scene.FX.swing;
     window.battleRiskBlows = [];
+    window.battleRiskAttacks = 0;
     Scene.FX.swing = function(from, to, ...rest) {
       const result = swing.call(this, from, to, ...rest);
+      if(from==='me'&&to===window.battleRiskTarget)window.battleRiskAttacks++;
       if (from === window.battleRiskTarget && to === 'me') {
         const random = Math.random;
         const hp = __bw.S.hp, clock = Scene.tacticalTime();
@@ -144,15 +151,14 @@ for (const path of ['warrior', 'mage', 'thief', 'crafter']) test(`battle risk ·
   expect(await f.evaluate(() => __bw.S.hp)).toBe(before.hp);
   await enemyBlow(f, 1);
   expect(await f.evaluate(() => __bw.S.hp)).toBeLessThan(before.hp);
-  let rounds = 1, previousHP;
-  while (!await f.evaluate(() => __bw.F.over) && rounds < 9) {
-    await next(f);
+  let previousHP=await f.evaluate(()=>__bw.S.hp);
+  for(let rounds=1;rounds<9;rounds++){
+    if(!await next(f,{followRepeats:true}))break;
     await begin(f);
-    previousHP = await f.evaluate(() => __bw.S.hp);
+    previousHP=await f.evaluate(()=>__bw.S.hp);
     await submit(f);
-    rounds++;
   }
-  expect(rounds).toBeGreaterThan(1);
+  expect(await f.evaluate(()=>battleRiskAttacks)).toBeGreaterThan(1);
   expect(await f.evaluate(() => __bw.F.foe.hp)).toBeLessThanOrEqual(0);
   expect(await f.evaluate(() => __bw.S.hp)).toBeLessThanOrEqual(previousHP);
   expect(await f.evaluate(() => __bw.S.sk.healing || 0)).toBe(before.healing);

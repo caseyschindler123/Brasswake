@@ -3,7 +3,7 @@ const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
 const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
 const { waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot } = require('./flow');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
 const combat = (f, id) => action(f, 'combatbegin', `[data-id="${id}"]`);
@@ -770,9 +770,25 @@ for(const prize of [false,true]) {
 
     if(!prize) {
       const loot = action(f, 'floot');
-      for (let turns = 0; turns < 6 && !await loot.isVisible(); turns++) {
-        await beginCombat(f, 'basic.swords');
-        await submit(f, 'F');
+      const automaticRoll=await f.evaluateHandle(()=>{
+        const host=__bw.HOST,{combatTick}=host;
+        // Use the submit fixture's roll if a repeated player strike lands the kill.
+        host.combatTick=(...args)=>{
+          const random=Math.random;Math.random=()=>0;
+          try{return combatTick(...args);}
+          finally{Math.random=random;}
+        };
+        return ()=>{host.combatTick=combatTick;};
+      });
+      try{
+        for (let turns = 0; turns < 6 && !await loot.isVisible(); turns++) {
+          if(turns===0)await beginCombat(f,'basic.swords');
+          else if(!await waitForRequiredBasic(f,combat(f,'basic.swords'),{allowVictory:true}))break;
+          await submit(f,'F');
+        }
+      }finally{
+        await automaticRoll.evaluate(restore=>restore());
+        await automaticRoll.dispose();
       }
       await expect(loot).toBeVisible();
       const corpse=await f.evaluate(()=>{

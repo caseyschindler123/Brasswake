@@ -45,11 +45,11 @@ async function showAnswer(frame) {
   await action(frame, 'fshowconfirm').click();
 }
 
-async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing = 40, clearReentry = false, armored = false } = {}) {
+async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing = 40, clearReentry = false, armored = false, species } = {}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-  const lane = await frame.evaluate(({ kind, region, elite, fencing, clearReentry, armored }) => {
+  const lane = await frame.evaluate(({ kind, region, elite, fencing, clearReentry, armored, species }) => {
     Sound.setMu(false);
     window.__bwFast = true;
     const s = __bw.S, blade = __bw.makeItem('common', 1, 'weapon', 'fencing');
@@ -97,7 +97,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
       actor.tx = actor.ty = null;actor.combat=undefined;
     }
     const target = Scene.find(e => e.kind === kind && e.r === region &&
-      (kind !== 'mon' || e.inst.tpl[0] === 'b' && !e.inst.lair));
+      (kind !== 'mon' || e.inst.tpl[0] === 'b' && !e.inst.lair && (!species || e.inst.tpl === species)));
     if (!target) throw Error('Missing ' + kind);
     if (kind === 'mon') target.inst.elite = elite;
     const bounds = kind === 'keeper' ? {x:1,y:1,w:map.w-2,h:map.h-2} : null;
@@ -133,7 +133,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
       return { x, y, length };
     }
     throw Error('No open pursuit lane for ' + kind);
-  }, { kind, region, elite, fencing, clearReentry, armored });
+  }, { kind, region, elite, fencing, clearReentry, armored, species });
   await dismiss(frame);
   return { frame, lane };
 }
@@ -250,9 +250,12 @@ async function noHints(frame){await action(frame,'queryhelp').click();await expe
 
 
 test('Backstab · real concealed rear walk at Stealth 10 unlocks two Fencing thrusts',async({page},info)=>{
-  const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3});
+  const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3,species:'b301'});
   await hideAndApproach(frame,lane);await engage(frame);await waitAttack(frame);await beginBackstab(frame);const initial=await combatState(frame);expect(initial.sk.stealth).toBe(10);expect(await frame.evaluate(()=>Object.keys(__bw.S.pages).some(id=>/^a[1-8]r?$/.test(id)))).toBe(false);await finishAction(frame);
-  const result=await combatState(frame),hits=await frame.evaluate(()=>__bw.F.strikes);expect(hits).toEqual([21,21]);expect(initial.foe-result.foe).toBe(hits.reduce((a,b)=>a+b,0));expect(result.hidden).toBe(false);expect(result.round).toBe(1);expect(result.sk).toEqual(initial.sk);expect(result.attr).toEqual(initial.attr);expect(result.xp).toBe(initial.xp);
+  const result=await combatState(frame);
+  const strike=await frame.evaluate(()=>({profile:__bw.F.opponent.combat.key,armor:__bw.F.opponent.combat.armor,hits:__bw.F.strikes}));
+  expect(strike).toEqual({profile:'elite:b301@3',armor:17,hits:[17,17]});
+  const {hits}=strike;expect(initial.foe-result.foe).toBe(hits.reduce((a,b)=>a+b,0));expect(result.hidden).toBe(false);expect(result.round).toBe(1);expect(result.sk).toEqual(initial.sk);expect(result.attr).toEqual(initial.attr);expect(result.xp).toBe(initial.xp);
   expect(result.stamina).toBeCloseTo(initial.stamina-8+(result.clock-initial.clock)/1000*LiveStaminaRate,1);await screenshot(page,info,'backstab-live-thrusts');await frame.evaluate(()=>__bw.Combat.cancel());expect(await frame.evaluate(()=>__bw.Combat.descriptor('backstab').eligible)).toBe(false);expect(errors).toEqual([]);
 });
 const LiveStaminaRate=3;
