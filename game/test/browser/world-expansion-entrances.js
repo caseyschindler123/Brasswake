@@ -49,7 +49,8 @@ async function tapRoof(frame, region, touch) {
 }
 
 test('all eight exterior approaches and entrances work in both directions',async({page},info)=>{
-  test.setTimeout(270000);
+  // The full native trip took up to 278 seconds on the protected runners.
+  test.setTimeout(360000);
   const frame=await openTallyport(page,{readyForInput:true});
   const landscape=info.project.name.startsWith('phone');
   for(let r=1;r<=8;r++)await test.step('region '+r,async()=>{
