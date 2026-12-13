@@ -909,5 +909,68 @@ test('the painted range north of Tallyport follows the grade beside its walking 
   await screenshot(page,info,'north-tallyport-range');
   await frame.evaluate(()=>Scene.showBlocked(true));
   await screenshot(page,info,'north-tallyport-range-collision');
+  await frame.evaluate(()=>Scene.showBlocked(false));
+
+  const highwatch = [
+    {boulder:[1557,418],start:[1559,418],edge:[1558,418],face:[1557,418],heading:[-1,0],legacy:true},
+    {boulder:[1590,445],start:[1591,447],edge:[1591,446],face:[1591,445],heading:[0,-1],legacy:false},
+  ];
+  for(const site of highwatch){
+    const geometry=await frame.evaluate(site=>{
+      const {world:m}=Scene.debug(), [x,y]=site.boulder;
+      const o=m.props.find(p=>p.kind==='sc_boulders'&&p.x===x&&p.y===y&&p.r===7);
+      if(!o)throw Error('Missing Highwatch boulder at '+site.boulder);
+      Scene.load(site.start,7);
+      const {movementTile}=Scene.debug();
+      const tiles=[];
+      for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++){
+        if(m.solid[j*m.w+i])tiles.push([i,j]);
+      }
+      return {base:o.rockBase??null,tiles,block:movementTile(...site.face),
+        open:!movementTile(...site.start)&&!movementTile(...site.edge)};
+    },site);
+    expect(geometry).toEqual({base:site.legacy?null:446,
+      tiles:site.legacy?[[1557,418]]:[[1590,444],[1591,444],[1589,445],[1590,445],[1591,445]],
+      block:true,open:true});
+    await focusMovement(frame);
+    await drivePath(frame,[site.edge],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.edge);
+    await holdWorldHeading(page,frame,site.heading,()=>page.waitForTimeout(600));
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.edge);
+    const paint=()=>frame.evaluate(site=>{
+      const {draw,TS,zoom,spr,landscape}=Scene.debug(), [x,y]=site.boulder, backing=TS/16;
+      const variant=(x+Math.round(y/3))%4, size=[.94,.89,.96,1][variant];
+      const catalog=landscape.images.get('rock'+variant)?.c, terrain=spr('sc_boulders',7)?.c;
+      if(!terrain)return null;
+      const base=site.legacy?y+.5:y+1;
+      const width=terrain.width/backing;
+      const projected=(x,y)=>Scene.projectGround(x,y).map(n=>n/zoom);
+      const expected=site.legacy?[projected(x+.5,base)]:
+        [projected(x+.5-width/32,base),projected(x+.5+width/32,base)];
+      const proto=CanvasRenderingContext2D.prototype, realDraw=proto.drawImage, calls=[];
+      try{
+        proto.drawImage=function(image,...args){
+          if(args.length===4&&(site.legacy?image===catalog:image===terrain)){
+            const tr=this.getTransform(),[px,py,w,h]=args;
+            const points=site.legacy?[[px+100/backing*size,py+172/backing*size]]:
+              [[px,py+h],[px+w,py+h]];
+            const actual=points.map(([x,y])=>{
+              const p=tr.transformPoint({x,y});return [p.x/backing,p.y/backing];
+            });
+            calls.push({actual,shear:tr.b/tr.a});
+          }
+          return realDraw.call(this,image,...args);
+        };
+        draw();
+      }finally{proto.drawImage=realDraw;}
+      const error=call=>Math.max(...call.actual.map(([x,y],i)=>Math.hypot(x-expected[i][0],y-expected[i][1])));
+      const matches=calls.filter(call=>Math.abs(call.shear-(site.legacy?0:.5))<.01);
+      return matches.length?Math.min(...matches.map(error)):null;
+    },site);
+    const tolerance=site.legacy?1.5:.25;
+    await expect.poll(async()=>await paint()??Infinity,{timeout:6000,
+      message:site.legacy?'Highwatch lane boulder uses its local one-tile catalog painting':'Highwatch terrain boulder follows the full measured solid footprint'}).toBeLessThan(tolerance);
+    await screenshot(page,info,site.legacy?'highwatch-lane-boulder':'highwatch-terrain-boulder');
+  }
   expect(errors).toEqual([]);
 });
