@@ -2,9 +2,10 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { makeCharacter } = require('./engine.cjs');
+const { makeCharacter, runBattle } = require('./engine.cjs');
 const { scenarios, fittedCamp, reactionSeconds, runPull } = require('./pack-scenarios.cjs');
 const Dungeons = require('../../src/dungeons.js');
+const SqlMastery = require('../../src/sql_mastery.js');
 const { Levels, Rewards, invest, restore } = require('./progression-release-support.cjs');
 
 const brackwater = scenarios.find(route => route.key === 'brackwater-keeper');
@@ -140,4 +141,26 @@ test('a fitted Gatehouse pair settles each defeat once and keeps the escape XP f
   assert.equal(escaped.state.progression.xp, original.state.progression.xp + xpFor(primary));
   assert.deepEqual(killStream(escaped), {through: 1, pending: []});
   assert.deepEqual(character, original);
+});
+
+test('a fresh mastered combatant gets the native repeat cue on the first automatic attack', () => {
+  const state = makeCharacter({discipline: 'swords', skill: 40, kit: 'bare'});
+  const ledger = SqlMastery.fresh();
+  for (const circle of ledger.circles) {
+    circle.attempts = 100;
+    circle.recent = Array(20).fill(1);
+    circle.masteredAt = 1783926000000;
+  }
+  const world = {sqlMastery: SqlMastery.normalize(ledger)};
+  assert.equal(state.combatSequenceCue, undefined);
+  assert(world.sqlMastery.circles.every(circle => circle.masteredAt !== null));
+  const result = runBattle({
+    state, world, entity: camp.primary, useMastery: true, trace: true, seed: 1729, remainingSeconds: .05,
+  });
+  assert.equal(result.queries, 0);
+  assert.equal(result.state.combatSequenceCue, true);
+  const opening = result.events.filter(event => ['sequence-cue', 'automatic-action'].includes(event.type));
+  assert.deepEqual(opening.map(({type}) => type), ['sequence-cue', 'automatic-action']);
+  assert.equal(opening[0].visible, true);
+  assert.equal(opening[1].action, 'basic.swords');
 });

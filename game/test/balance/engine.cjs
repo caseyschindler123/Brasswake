@@ -21,6 +21,7 @@ const ActorRig = runtime('actor_rig');
 const InteractionRules = runtime('interaction_rules');
 const EquipmentRules = runtime('equipment_rules');
 const QueryFeedback = runtime('query_feedback');
+const SqlMastery = runtime('sql_mastery');
 const Content = runtime('quests');
 const DungeonProgress = runtime('dungeon_progress');
 const DungeonDiagonal = runtime('dungeon_diagonal');
@@ -49,8 +50,9 @@ const controller = new Function('LiveCombat','Techniques','BattleRules',
 const createRuntime = new Function('lib','S','rnd','io',[
   '"use strict";',
   'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,FirstDay,CreatureLoot,Dungeons,IlvaStory,Dojo,PracticeBank,PracticeBoot,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
-  'const {BOSSES,UNIQUES,CIRCLE,REGIONS}=Content; const tName=r=>REGIONS[r-1].name; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
+  'const {BOSSES,UNIQUES,CIRCLE,REGIONS}=Content; const tName=r=>REGIONS[r-1].name; let F=null,DG=null,CE=io.entity,rankedBout=null,combatSequenceCue=null; const ready=true,Q=null,DU=null;',
   'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
+  'const SqlMastery=io.mastery;',
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
   'const A={world:0,worlds:[io.world||{}]}, farmState=()=>({time:io.farmTime?.()||0}), sceneUp=false, sceneOwner=null;',
   'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
@@ -58,7 +60,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   'const gOn=no;',
   'const Sneaking={reveal:noop},CONCEAL={};',
   'const activePursuit=()=>!!io.entity, isMain=()=>io.isMain!==false;',
-  // The study supplies seeded SQL grades and observes combat, without a household learning ledger.
+  // Replays supply seeded grade results. A replay may opt in to a fixed household mastery ledger.
   'const esc=String,gainLine=noop,spoilsHTML=noop,barsF=noop,drawF=noop,tick=noop,drawFightRepair=noop,recordAttempt=noop,recordLearning=noop,trainSql=noop,curriculumPractical=noop;',
   'const farmSeedDrop=noop, grant=o=>{if(o.gold||o.items?.length)io.drop(o);return o;};',
   'const livePaused=no, retireLiveFight=()=>{F=null;}, openF=f=>{F=f;}, CombatController=io.factory;',
@@ -87,7 +89,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('function ilvaWork(actor, region)','function curriculumPractical'),
   g('function startRankedBout()','// the two students in the ring'),
   'return {Combat, encounter:liveEncounter, get fight(){return F;}, open:openF, retire:retireLiveFight,',
-  '  submit:runLiveSQL, win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
+  '  get sequenceCueVisible(){return combatSequenceCue?.owner===S;}, submit:runLiveSQL, win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
 ].join('\n'));
 
 // Use the browser's release, awareness, path pacing, push, lunge and bleed.
@@ -277,7 +279,7 @@ function runBattle(config) {
   const world=structuredClone(config.world||{});
   const creditCombat=!!config.world&&s.progression?.era===1;
   const farmTime=()=>Math.round(((config.foregroundStartSeconds??config.elapsedStartSeconds??0)+activeSeconds)*1000);
-  const io={entity:e,elapsed,world,farmTime,isMain:config.isMain,result:null,drop:o=>{dropped=o;},
+  const io={entity:e,elapsed,world,farmTime,isMain:config.isMain,mastery:config.useMastery?SqlMastery:undefined,result:null,drop:o=>{dropped=o;},
     dungeon:{interrupt(){},current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
       victory:dungeon?(target=>DungeonProgress.defeat(dungeon(),target,1+Math.round(elapsed()*1000))):yes},
     scene:{FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
@@ -285,6 +287,12 @@ function runBattle(config) {
     factory:{create:host=>controller.create({...host,entities,facts:arena.facts,
       paused:no,pausedForLoadout:no,resume:noop,changed:noop,retire:()=>api.retire(),task:circle=>({r:circle,sql:'SELECT 1'}),
       open:f=>api.open(f),targetReason:()=>'',lungeClear:arena.lunge,engage:arena.engage,reveal:noop,push:arena.push,
+      theftUnlocked:no,offersTheft:no,
+      sequenceCue:()=>{
+        host.sequenceCue();
+        record('sequence-cue',{visible:api.sequenceCueVisible});
+      },
+      automaticResult:action=>record('automatic-action',{action:action.actionId}),
       enemyDamage:(...args)=>{
         swings++;
         const before=s.hp,amount=host.enemyDamage(...args),loss=before-s.hp;
@@ -305,7 +313,7 @@ function runBattle(config) {
       defeat:(...args)=>{
         if(ranked)host.defeat(...args);
         status=ranked?'loss':'death';reason=ranked?'lost ranked bout':'lethal damage';
-      },victory:()=>finishVictory(api.fight.ent),effectVictory:finishVictory})}};
+      },victory:(_result,_gains,action)=>finishVictory((action||api.fight).ent),effectVictory:finishVictory})}};
   api=createRuntime(dependencies,s,randomStream(seed^0xca572ad),io);
   if(config.requireBossAccess&&e.kind==='boss')assert.equal(api.bossAccess(e),null);
   let encounter=api.encounter(e);
@@ -428,13 +436,15 @@ function runBattle(config) {
     const shouldHeal=readyHeal();
     if(shouldHeal||activeSeconds+1e-7>=nextCheck){
       const id=chooseAction(shouldHeal), view=combat.descriptor(id);
-      if(view.ready&&(retreatAt===null||id==='supply'||id==='magery.healing')){
+      const sequence=io.mastery&&id===basic.id?combat.snapshot().sequence:null;
+      const controlsBasic=!sequence?.repeating||sequence.pending;
+      if(controlsBasic&&view.ready&&(retreatAt===null||id==='supply'||id==='magery.healing')){
         const before=s.hp,beforeMana=s.mana;
         assert(combat.begin(id),'Ready action failed '+id);
         if(id===technique)lastTechnique=activeSeconds;
         actionCounts[id]=(actionCounts[id]||0)+1;
-        if(api.fight.st==='prompt'){if(!answer(id))break;}
-        else if(!api.fight.instant)throw Error('Unexpected action state '+id);
+        if(api.fight?.st==='prompt'){if(!answer(id))break;}
+        else if(!api.fight?.instant&&!io.mastery)throw Error('Unexpected action state '+id);
         if(id==='supply'||view.effect==='heal'){
           const restored=s.hp-before;
           if(restored>0){heals++;hpRestored+=restored;record('heal',{action:id,restored});}
