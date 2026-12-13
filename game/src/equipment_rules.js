@@ -316,9 +316,9 @@ const EquipmentRules = (() => {
 
   function attack({ weapon, skillId, skill = 0, damageBonus = 0, accuracy = 0, range = [0, 0], swings = 0,
     pageCircle = 1, targetCircle = 1, queryPower = 1, attributeFactor = 1, physicalFactor = 1,
-    studyFactor = 1, ambushFactor = 1, target = {}, responseSlots = 2 } = {}) {
+    studyFactor = 1, ambushFactor = 1, target = {}, responseSlots = 2, accuracyLimits = [2,95] } = {}) {
     const stats = weapon && weapon.w === skillId ? weapon.stats || {} : {};
-    const chance = clamp(finite(accuracy) + finite(stats.precision), 2, 95);
+    const chance = clamp(finite(accuracy) + finite(stats.precision), ...accuracyLimits);
     const power = Math.max(0, finite(queryPower));
     const fire = finite(stats.embers) * Math.max(0, finite(target.fireFactor, 1));
     const slaying = target.slaying ? finite(stats.slaying) : 0;
@@ -327,7 +327,9 @@ const EquipmentRules = (() => {
     const circlePower = 1 + .12 * (page - 1);
     const circlePenalty = clamp(1 - .2 * (circle(targetCircle) - page), .4, 1);
     const multiplier = circlePower * circlePenalty * equipment * attributeFactor * physicalFactor * studyFactor * ambushFactor * power;
-    const damage = baseRoll => power > 0 ? Math.max(1, Math.round((baseRoll + skill / (skillId === 'fencing' ? 16 : 8)) * multiplier)) : 0;
+    const boostedDamage = (baseRoll, bonusFactor) => power > 0
+      ? Math.max(1, Math.round((baseRoll + skill / (skillId === 'fencing' ? 16 : 8)) * multiplier * bonusFactor)) : 0;
+    const damage = baseRoll => boostedDamage(baseRoll,1);
     const low = Math.ceil(finite(range[0]));
     const high = Math.max(low, Math.floor(finite(range[1], low)));
     let totalOnHit = 0;
@@ -336,7 +338,7 @@ const EquipmentRules = (() => {
     const expectedDamage = totalOnHit / (high - low + 1) * chance / 100 * strikeCount;
     const steps = strikeCount + Math.max(1, Math.floor(finite(responseSlots)));
     const seconds = (EXCHANGE_START_MS + EXCHANGE_STEP_MS * steps) / 1000;
-    return { accuracy: chance, multiplier, swings: strikeCount, expectedDamage, dps: expectedDamage / seconds, seconds, damage };
+    return { accuracy: chance, multiplier, swings: strikeCount, expectedDamage, dps: expectedDamage / seconds, seconds, damage, boostedDamage };
   }
 
   return Object.freeze({

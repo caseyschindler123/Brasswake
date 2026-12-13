@@ -4,6 +4,7 @@ const CharacterWorlds = (() => {
   const version = 10, count = 3, slots = 5;
   const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'learningHistory', 'atlas', 'wv', 'landmarkSurvey', 'adventurers'];
   const learning = typeof Learning !== 'undefined' ? Learning : typeof require === 'function' ? require('./learning') : null;
+  const sqlMastery = typeof SqlMastery !== 'undefined' ? SqlMastery : require('./sql_mastery');
   const farmRules = typeof Farm !== 'undefined' ? Farm : require('./farm');
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const content = typeof Content !== 'undefined' ? Content : require('./quests');
@@ -38,7 +39,7 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
+  const freshWorld = () => ({era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
   const supports = value => [6,7,8,9,version].includes(value);
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
@@ -52,6 +53,7 @@ const CharacterWorlds = (() => {
     // any ordinary character/world state or changing the account envelope.
     const records = [source.learning,...world.slots.map(s=>s&&s.learningSnapshot)].filter(record);
     if(records.length){records.sort((a,b)=>(b.rev||0)-(a.rev||0));world.learning=learning?learning.normalize(records[0]):clone(records[0]);}
+    world.sqlMastery = sqlMastery.normalize(source.sqlMastery);
     if (source.learningHistory) {
       const history = typeof LearningHistory !== 'undefined' ? LearningHistory : require('./learning_history');
       world.learningHistory = history.normalize(clone(source.learningHistory));

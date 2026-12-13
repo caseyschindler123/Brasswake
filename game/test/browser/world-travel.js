@@ -845,3 +845,69 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   expect(await page.evaluate(()=>__bw.S.cartography.waypoint.id)).toBe('personal-boat:2');
   await screenshot(page,info,'two-personal-boat-markers');
 });
+
+test('the painted range north of Tallyport follows the grade beside its walking route',async({page},info)=>{
+  const errors=observeErrors(page),frame=await world(page,true);
+  await dismissCoach(frame);
+  const foothold=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug(), [tx,ty]=Scene.towns()[1];
+    const ranges=m.ranges.filter(range=>range.y<ty&&Math.hypot(range.x+range.w/2-tx,range.y-ty)<110);
+    ranges.sort((a,b)=>b.y-a.y);
+    const index=(x,y)=>y*m.w+x;
+    const open=(x,y)=>m.forageReach[index(x,y)]&&!m.solid[index(x,y)]&&!m.occ.has(index(x,y));
+    const points=[];
+    for(const {x,y,w,h} of ranges){
+      for(let j=Math.floor(y-h);j<y;j++)for(let i=x;i<x+w;i++){
+        if(!m.rockAudit.rangeCells.has(index(i,j))||!m.solid[index(i,j)])continue;
+        if(!open(i,j+1)||!open(i,j+2)||!open(i+1,j+1)||!open(i+1,j+2))continue;
+        points.push({site:[i,j],edge:[i,j+1],start:[i,j+2],lateral:[i+1,j+1],range:ranges.find(r=>r.x===x&&r.y===y)});
+      }
+    }
+    points.sort((a,b)=>Math.hypot(a.site[0]-tx,a.site[1]-ty)-Math.hypot(b.site[0]-tx,b.site[1]-ty));
+    const point=points[0];
+    if(!point)throw Error('Missing north Tallyport range with a two-cell walking approach');
+    for(const entity of m.ents)if(entity.inst){entity.agg=0;entity.alert=0;}
+    Scene.load(point.start,m.reg[index(...point.start)]);
+    return point;
+  });
+  await focusMovement(frame);
+  await expect(frame.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
+  await drivePath(frame,[foothold.edge],false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(foothold.edge);
+  await holdWorldHeading(page,frame,[0,-1],()=>page.waitForTimeout(600));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(foothold.edge);
+  await drivePath(frame,[foothold.lateral],false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(foothold.lateral);
+  const alignment=await frame.evaluate(range=>{
+    const scene=Scene.debug(), {zoom,TS}=scene, backing=TS/16;
+    const asset='/mt/U'+String(range.k).padStart(2,'0')+'.webp';
+    const grade=scene.regionalElevation(range.x+range.w/2-.5,range.y-.5);
+    const expected=[range.x,range.x+range.w].map(x=>Scene.projectGround(x,range.y,grade).map(n=>n/zoom));
+    const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage, draws=[];
+    try{
+      proto.drawImage=function(image,...args){
+        if(image?.src?.endsWith(asset)&&args.length===4&&Math.abs(args[2]-range.w*16)<.01
+          &&Math.abs(args[3]-range.h*16)<.01){
+          const [x,y,w,h]=args,tr=this.getTransform();
+          const endpoints=[x,x+w].map(px=>{
+            const at=tr.transformPoint({x:px,y:y+h});
+            return [at.x/backing,at.y/backing];
+          });
+          endpoints.sort((a,b)=>a[0]-b[0]);
+          draws.push(endpoints);
+        }
+        return draw.call(this,image,...args);
+      };
+      scene.draw();
+    }finally{proto.drawImage=draw;}
+    const error=points=>Math.max(...points.map((at,i)=>Math.hypot(at[0]-expected[i][0],at[1]-expected[i][1])));
+    draws.sort((a,b)=>error(a)-error(b));
+    return {expected,rendered:draws[0],error:draws.length?error(draws[0]):null};
+  },foothold.range);
+  expect(alignment.rendered,JSON.stringify(alignment)).toBeDefined();
+  expect(alignment.error,JSON.stringify(alignment)).toBeLessThan(.25);
+  await screenshot(page,info,'north-tallyport-range');
+  await frame.evaluate(()=>Scene.showBlocked(true));
+  await screenshot(page,info,'north-tallyport-range-collision');
+  expect(errors).toEqual([]);
+});

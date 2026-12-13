@@ -1,6 +1,6 @@
 const {test, expect} = require('@playwright/test');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
-const {observeErrors} = require('./flow');
+const {observeErrors, waitForWorldRequests} = require('./flow');
 const {clickWorld, speech} = require('./first-day-helper');
 const {waitForSavedCharacter} = require('./intro-helper');
 const {walk} = require('./dungeon-helper');
@@ -204,5 +204,231 @@ test('profession curriculum · shared sorting carries from a farming lesson into
   await enterSlot(page, 0);
   expect(await snapshot(page)).toEqual(failed);
   await expect(query(page)).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('shared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload', async ({page}, info) => {
+  test.setTimeout(180000);
+  const errors=observeErrors(page), settleWorldRequests=waitForWorldRequests(page);
+  const desktop=info.project.name==='desktop-chromium';
+  if(!desktop)await page.setViewportSize({width:390,height:720});
+  const account=saveFixture();
+  account.worlds[1].main=account.worlds[1].cur=0;
+  account.worlds[1].slots[0]=fixtureCharacter({name:'Other Mara',uid:'mara-other',seen:{ledger:1,hero:1}});
+  await page.addInitScript(({account,key})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },{account,key:saveKey});
+  await page.goto('/index.html?visual_test=1');
+  await enterSlot(page,0);
+
+  async function openMastery(){
+    await page.locator('#nav [data-t=ledger]').click();
+    await page.locator('#view [data-a=lsub][data-s=mastery]').click();
+  }
+  const overview=page.locator('#view .mastery-bars');
+  const row=circle=>page.locator('#view [data-a=masterycircle][data-circle="'+circle+'"]');
+  const inlinePractice=page.locator('#view [data-a=masterypractice][data-id=select]');
+  const counts=()=>page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world], state=world.sqlMastery;
+    return {attempts:state.circles[0].attempts,beginner:state.beginner,title:SqlMastery.title(world).current,
+      masteredAt:state.circles[0].masteredAt,xp:__bw.S.progression.xp,gold:__bw.S.gold};
+  });
+  const submit=async sql=>{
+    await query(page).locator('#sql').fill(sql);
+    await run(page).click();
+  };
+  const closePractice=async()=>{
+    await query(page).locator('[data-a=qleave]').last().click();
+    await expect(query(page)).toBeHidden();
+    await expect(inlinePractice).toBeFocused();
+  };
+  const workBefore=await counts();
+  await openMastery();
+  await expect(overview.locator('li')).toHaveCount(9);
+  if(!desktop)expect(await page.locator('#view .ledger-tabs button').evaluateAll(tabs=>new Set(tabs.map(tab=>tab.getBoundingClientRect().top)).size)).toBe(2);
+  await expect(row(0)).toHaveAccessibleName(/Unattempted/);
+  await row(0).click();
+  await expect(page.locator('#view h2')).toHaveText('Circle 0 · Read columns');
+  await inlinePractice.click();
+  await expect(query(page)).toContainText('Independent practice');
+  await expect(query(page).locator('[data-lesson-example]')).toHaveCount(0);
+  const repair=await page.evaluate(()=>__bw.Q.task.sql);
+  await submit('SELEC FROM');
+  await expect(query(page)).toContainText('That query did not run');
+  await submit(repair);
+  await expect(query(page)).toContainText('This answer is practice only');
+  await closePractice();
+  expect((await counts()).attempts).toBe(0);
+
+  for(let i=0;i<10;i++){
+    await inlinePractice.click();
+    await submit(await page.evaluate(()=>__bw.Q.task.sql));
+    await expect(query(page)).toContainText('Attempt counted toward mastery');
+    await closePractice();
+  }
+  const mastered=await counts();
+  expect(mastered).toMatchObject({attempts:10,title:'Apprentice',xp:workBefore.xp,gold:workBefore.gold});
+  expect(mastered.beginner.named).toHaveLength(2);
+  expect(mastered.beginner.all).toHaveLength(2);
+  expect(mastered.masteredAt).toBeGreaterThan(0);
+  await page.locator('#view [data-a=masterychart]').click();
+  await expect(page.locator('#view canvas.mastery-trace')).toBeVisible();
+  await page.locator('#view .mastery-cell.mastery-current').click();
+  await expect(page.locator('#view .mastery-cell-detail')).toContainText('+20% bonus');
+  await page.locator('#view .mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
+  await page.screenshot({path:info.outputPath('mastery-grid-'+info.project.name+'.png')});
+  await page.locator('#view [data-a=masteryback]').click();
+  await expect(row(0)).toBeFocused();
+  await expect(row(0)).toHaveAccessibleName(/100% automatic, Mastered/);
+  await page.locator('#view .mastery-panel h2').evaluate(heading=>heading.scrollIntoView({block:'center'}));
+  await page.screenshot({path:info.outputPath('mastery-overview-'+info.project.name+'.png')});
+  if(!desktop){
+    await page.setViewportSize({width:720,height:390});
+    await row(0).click();
+    await expect(page.locator('#view canvas.mastery-trace')).toBeVisible();
+    await page.locator('#view .mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
+    await page.screenshot({path:info.outputPath('mastery-grid-landscape-'+info.project.name+'.png')});
+  }
+
+  await settleWorldRequests();
+  await page.reload();
+  await enterSlot(page,1);
+  const support=await counts();
+  expect(support).toMatchObject({attempts:10,title:'Apprentice',masteredAt:mastered.masteredAt});
+  expect(await page.evaluate(()=>__bw.A.worlds[0].slots.every(slot=>!slot?.sqlMastery))).toBe(true);
+  await settleWorldRequests();
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=worldpick][data-i="1"]').click();
+  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await waitForSavedCharacter(page);
+  expect(await counts()).toMatchObject({attempts:0,title:'Untrained',masteredAt:null});
+  await settleWorldRequests();
+  expect(errors).toEqual([]);
+});
+
+
+test('profession curriculum · mastered work reuses a canceled question and settles a one-use boost once', async ({page}, info) => {
+  test.setTimeout(180000);
+  const checks=observeErrors(page);
+  const account=saveFixture(), world=account.worlds[0];
+  world.sqlMastery.circles[1]={attempts:25,recent:Array(20).fill(1),masteredAt:1700000000000,samples:[[25,20,20,1]]};
+  account.worlds[0].slots[0].mats={1:30};
+  await page.addInitScript(({account,key})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },{account,key:saveKey});
+  await page.goto('/index.html?visual_test=1');
+  await enterSlot(page,0);
+  async function forge(){
+    await visitContact(page,'bench');
+    return sheet(page).locator('[data-a=craft][data-id=uncommon]');
+  }
+  async function deterministicallyPass(){
+    await page.evaluate(()=>{
+      const native = Math.random;
+      Math.random = ()=>/\bdrawForgeOutcome\b/.test(new Error().stack||'')?0:native();
+    });
+  }
+  const tally=()=>page.evaluate(()=>{
+    const char=__bw.S;
+    return {materials:char.mats[1],count:__bw.A.worlds[0].sqlMastery.circles[1].attempts,
+      questions:char.stats.q,gear:char.inv.length};
+  });
+  const before=await tally();
+  let craft=await forge();
+  await deterministicallyPass();
+  await craft.click();
+  await expect(query(page)).toContainText('Craft succeeded');
+  await expect(query(page).locator('#sql')).toHaveCount(0);
+  expect(await tally()).toMatchObject({materials:before.materials-6,count:25,questions:before.questions,gear:before.gear+1});
+  await finishQuery(page);
+
+  craft=await forge();
+  const switcher=sheet(page).locator('[data-a=sqlwork]').first();
+  await switcher.click();
+  await expect(switcher).toHaveAttribute('aria-pressed','true');
+  await expect(craft).toHaveAttribute('data-sql-bonus','20');
+  if(info.project.name!=='desktop-chromium')await page.setViewportSize({width:390,height:720});
+  await page.screenshot({path:info.outputPath('sql-work-armed-'+info.project.name+'.png')});
+  await craft.click();
+  await expect(query(page)).toContainText('Optional SQL boost');
+  const decision=()=>page.evaluate(()=>({receipt:__bw.Q.workDecision.receipt,solution:__bw.Q.task.sql}));
+  const first=await decision();
+  await query(page).locator('.q-head [data-a=qleave]').click();
+  await expect(query(page)).toBeHidden();
+  craft=await forge();
+  await expect(craft).toHaveAttribute('data-sql-bonus','20');
+  await craft.click();
+  expect(await decision()).toEqual(first);
+  await query(page).locator('#sql').fill(first.solution);
+  await run(page).click();
+  await expect(query(page)).toContainText('Craft succeeded');
+  await expect(query(page)).toContainText('SQL boost');
+  expect(await tally()).toMatchObject({materials:before.materials-12,count:26,questions:before.questions+1,gear:before.gear+2});
+  await finishQuery(page);
+  craft=await forge();
+  await expect(craft).not.toHaveAttribute('data-sql-bonus','20');
+  expect(checks).toEqual([]);
+});
+
+
+test('profession curriculum · automatic alchemy, carpentry and inscription leave SQL learning unchanged', async ({page})=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  const account=saveFixture();
+  account.worlds[0].sqlMastery.circles[1]={attempts:25,recent:Array(20).fill(1),masteredAt:1700000000000,samples:[[25,20,20,1]]};
+  account.worlds[0].slots[0].mats={1:60};
+  await page.addInitScript(({account,key})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },{account,key:saveKey});
+  await page.goto('/index.html?visual_test=1');
+  await enterSlot(page,0);
+  await page.evaluate(()=>{
+    const native=Math.random;
+    Math.random=()=>/\b(drawForgeOutcome|runSkillCraft)\b/.test(new Error().stack||'')?0:native();
+  });
+  const snapshot=()=>page.evaluate(()=>{
+    const {S,A,Q}=__bw,world=A.worlds[A.world];
+    return {learning:world.learning||null,history:world.learningHistory||null,commands:world.cmds,
+      attempts:SqlMastery.summary(world,1).attempts,queries:S.stats.q,correct:S.stats.ok,
+      materials:S.mats[1],tonics:S.tonics,furniture:S.furniture?.chest||0,prepared:S.prepared||0,
+      automatic:Q?.workDecision?.reason==='automatic'};
+  });
+  const automaticCraft=async(selector,cost,property,tab)=>{
+    await visitContact(page,'bench');
+    if(tab)await sheet(page).locator('[data-a=benchsection][data-id='+tab+']').click();
+    const before=await snapshot();
+    await sheet(page).locator(selector).click();
+    await expect(query(page)).toContainText('Craft succeeded');
+    await expect(query(page).locator('#sql')).toHaveCount(0);
+    const after=await snapshot();
+    expect(after[property]).toBeGreaterThan(before[property]);
+    expect(after).toEqual({...before,[property]:after[property],materials:before.materials-cost,automatic:true});
+    await finishQuery(page);
+  };
+  await automaticCraft('[data-a=craft][data-id=tonic]',5,'tonics','alchemy');
+  await automaticCraft('[data-a=profession][data-id=chest]',6,'furniture');
+  await automaticCraft('[data-a=profession][data-id=spellscroll]',3,'prepared');
+
+  await visitContact(page,'bench');
+  await sheet(page).locator('[data-a=benchsection][data-id=alchemy]').click();
+  const before=await snapshot();
+  await sheet(page).locator('[data-a=sqlwork]').first().click();
+  await sheet(page).locator('[data-a=craft][data-id=tonic]').click();
+  await expect(query(page)).toContainText('Optional SQL boost');
+  await expect(query(page).locator('#sql')).toBeVisible();
+  const answer=await page.evaluate(()=>({sql:__bw.Q.task.sql,teaching:__bw.Q.task.newTeaching}));
+  expect(answer.teaching).toBe(true);
+  await query(page).locator('#sql').fill(answer.sql);
+  await run(page).click();
+  await expect(query(page)).toContainText('Craft succeeded');
+  const after=await snapshot();
+  expect(after.learning).not.toEqual(before.learning);
+  expect(after.history.history.at(-1)).toMatchObject({assisted:true,verdict:'correct',rpg:'success'});
+  expect(after).toMatchObject({queries:before.queries+1,correct:before.correct+1,attempts:before.attempts,
+    materials:before.materials-5,automatic:false});
   expect(errors).toEqual([]);
 });

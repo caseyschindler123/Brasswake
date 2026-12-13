@@ -19,7 +19,10 @@ const FarmScreen = (() => {
     let page, serial=0, guidePage=0, listScroll=0, creatureScroll=0, parentCreature=null, lastCreature=null, planting=null;
     const {esc,sheet,toast,weightMeta}=host;
     const f=host.farm, s=host.character;
-    const button=(label,op,key='',off=false)=>`<button class="btn sm" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}>${esc(label)}</button>`;
+    const button=(label,op,key='',off=false)=>{
+      const work=!off&&host.workState?.(op,page,key);
+      return `<button class="btn sm${work?.armed?' sql-boost-ready':''}" data-a="farmcmd" data-token="${serial}" data-op="${op}" data-key="${esc(key)}"${off?' disabled':''}${work?' data-work-eligible="true"':''}${work?.armed?' data-sql-bonus="'+work.bonus+'" aria-label="'+esc(label)+' · SQL boost +'+work.bonus+'% '+work.effect+'"':''}>${esc(label)}</button>`;
+    };
     const guideBack=()=>MenuFrame.back('Back',`data-a="farmcmd" data-token="${serial}" data-op="return"`);
     const list=rows=>rows.length?`<ul class="goods farm-goods">${rows.map(row=>`<li>${row}</li>`).join('')}</ul>`:'<p>Nothing here yet.</p>';
     const count=key=>s().farmGoods?.[key]||0;
@@ -32,7 +35,7 @@ const FarmScreen = (() => {
       const creatureBook=view==='creatures'||view==='creature'||parentCreature&&view==='plant';
       const household=view==='books'||(!guide&&view!=='bag');
       const frame=guide&&view!=='books'?{layout:'field-guide',title,back}:undefined;
-      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body}</section>`,frame);
+      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body.includes('data-work-eligible')?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${host.workArmed()}">SQL</button>`:''}${body}</section>`,frame);
     }
     const wallet=()=>`<details><summary>Household funds</summary><p>Carried ${s().gold} · Personal bank ${s().bank.gold}</p>${input('gold','Gold')}<div class="row">${button('Deposit cash','cashin')}${button('Deposit from bank','bankin')}${button('Withdraw to bag','cashout')}${button('Withdraw to bank','bankout')}</div></details>`;
     function open(view,entity,key) {
@@ -321,6 +324,7 @@ const FarmScreen = (() => {
       const n= /^(cash|bank)(in|out)$/.test(op)?Number(document.querySelector('#farm-gold')?.value):
         view==='chest'&&d.units==='one'?1:quantity(),p=price();
       if(op==='close')return host.close();
+      if(op==='workToggle'){host.toggleWork?.();return draw();}
       if(op==='chooseSeed'&&view==='plot'&&FarmField.hasTool(s(),'hoe')&&count(seed(key))&&crops[key]&&host.skill('farming')>=crops[key].gate){
         planting={id:key,owner:s(),world:host.world()};
         host.close();

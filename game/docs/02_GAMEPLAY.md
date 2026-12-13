@@ -184,9 +184,13 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 
 Hostile creatures brace, cast or draw back before an attack and recover after the release. Physical shots and travelling spells use the same world sightlines as the player. Moving creatures use distance-driven gaits and turn across eight bearings. Passive wildlife can flee, and tamed or stabled animals keep their household behavior. Shots can lead a player who is moving steadily. Moving out of the attack’s path or reaching solid cover can prevent the hit. The active world clock advances the flight and impact, including bursts, breath, lines and aimed marks. Pausing for SQL, menus, loading or a backgrounded tab pauses these clocks. An Ashwing Dragon fires across open ground and breathes a cone nearby. Seers, witches, archers and mechanical throwers use distinct attacks where they fit the encounter. Consult the [world creature combat plan](plans/2026-12-04-world-creature-combat.md) for regional coverage.
 
+**Planned creature balance.** Ordinary hostile encounters use fixed, placement-specific combat profiles. Physical rank, health, mana, damage, defense and recovery are independent of SQL Circle, training and reward danger. Take a clear escape route before crossing into a stronger pocket. Physical armor, warding, positioning and active healing counter different threats. Casters with a finite mana pool pause to recover before resuming. Authored encounter requirements, objectives and trial phases keep their existing rules.
+
 Defeating a qualifying opponent settles XP once for that life, using the encounter’s danger. Each qualifying defeat in a multi-enemy fight is counted separately. Collecting a corpse, escaping or retrying the same settlement cannot award that kill again. [XP and advancement evidence](plans/2026-12-07-character-progression-and-sql-curriculum.md)
 
 **Live combat.** Movement and enemy attack timing run between actions. Opening an action’s SQL prompt pauses the whole world. Query entry, menus, background and loading advance no combat clocks. A committed wrong answer spends costs and recovery; the first execution error retains its free repair. Returning to the same prepared action restores its question and draft. Switching actions draws from the applicable Circle and accounts for questions already presented. Target toggling cannot erase that budget. No full enemy retaliation is automatically attached to a query. Existing death penalties and unlimited SQL thinking time remain.
+
+The planned mastery release gives ordinary basic attacks a sequence of up to five pips. A required query pauses combat until the player chooses to answer it. A successful eligible answer can boost the remaining sequence and mark the affected ready buttons with a gold edge, bonus number and sheen. The compact SQL control arms an optional check. Stop ends repetition, and healing has its own recovery. Authored drills, ranked bouts and the guided opening keep their own rules.
 
 Query power and battle comparisons shipped as `9853ea2`, independently verified on 2026-11-24 UTC. The closed [SQL battle feedback plan](plans/2026-11-24-sql-battle-feedback.md) and [release history](RELEASE_HISTORY.md#sql-answer-power-and-battle-comparisons) preserve verification and UX observations.
 
@@ -398,6 +402,21 @@ Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks fo
 
 **Historical migration.** The [December 3 estate release](plans/2026-12-03-estates-farming-and-hunt-progression.md) records the one-time removal of pre-estate lots, cultivation, stalls, obsolete deeds and unfinished taming offers. Portable goods, household gold, guides and separate riding horses carried forward.
 
+
+### Household SQL mastery (planned)
+
+The [SQL mastery release plan](plans/2026-12-12-sql-mastery-and-boost.md) defines the Circles 0–VIII matrix and its concept gate. The Ledger tracks independent first answers for the whole household. Its title follows consecutively mastered Circles starting at 0. Character levels and profession skills still control job access, resources, practice gain and the baseline result. Read mastery and practice a specific concept from Ledger → Mastery after the opening lessons.
+
+| Assessed activity | Ordinary benefit and cap |
+|---|---|
+| Standard Blacksmithing, Alchemy, Carpentry and Inscription | One multiplication of the native success percentage, up to the existing 95% cap. Recipes still make the ordinary quantity and roll the ordinary quality. Issued work, independent assessment and Hint Key production retain their authored rules. |
+| Common crops and low-risk foraging | One bounded roll on ordinary samples only, with the bag limit applied. Seeds and rare, poisonous and introductory specimens retain their normal rules. A household batch still uses one assessment and settles each eligible plot separately. |
+| Common taming | One bounded boost to the turn’s ordinary trust gain. Food, reservations, patience and maximum trust use the native encounter. |
+| Ordinary timed fishing | One multiplication of the landing chance, up to 95%. Reserve the catch before the decision, and leave timing, bite odds, species, size and catch handling to the existing cast. A catch gained only from the landing boost cannot add collector bonus or a reserved extra find. |
+| Paid nursery and ordinary Recover | One automatic decision if ready. No multiplied component. |
+
+A canceled editor preserves its pending draw. An unsuccessful purely optional question settles once using the native ordinary baseline and no boost. A successful required or optional first answer can apply its prior bonus. Render work buttons and the one-use switch only where the ready action can benefit. Record SQL and physical settlement separately through the existing save authority.
+
 ## 11. Dojos
 
 The [planned story update](plans/2026-12-08-still-hand-and-dojo-progression.md) makes the eight existing ranked dojo bouts the main route. Hesper offers to sponsor the main character after the first ranked win. An early visitor to Varrick can accept through him instead. The eight towns each offer a separate optional practical quest. The public release described below predates these changes.
@@ -548,6 +567,9 @@ The Tallyport skiff charter charges 15 gold on each successful launch and includ
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
 ## Decision log
+
+- 2026-12-13. Planned fixed ordinary combat profiles for surface and dungeon placements, preserving separate practice and reward fields and authored trials. Diagonal rock paintings share the surveyed ground edge used to establish the surrounding walking routes.
+- 2026-12-13 (planned). Household mastery uses the tested Circle, a rolling 20-answer accuracy window, lifetime volume and varied concept evidence. Automatic work retains normal constraints. Voluntary work boosts apply once to the documented component. [SQL mastery plan](plans/2026-12-12-sql-mastery-and-boost.md)
 
 - 2026-12-11. The shared details layout puts parent navigation beside the title and reserves the action row for item or transaction controls. Insurance shows its fee with the shared gold coin and offers a short explanation on request. See the [shared menus and gameplay plan](plans/2026-12-11-shared-menus-and-gameplay.md).
 

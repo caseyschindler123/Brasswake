@@ -114,12 +114,20 @@ function ordinaryCampSlots(site, camp) {
           continue;
         }
         for (let slot = 0; slot < count; slot++) {
-          slots.push({...entity(id), id: [site, group, slot].join(':'), site});
+          slots.push({...entity(id),id:[site,group,slot].join(':'),site});
         }
       }
     }
   }
   return {slots, missing};
+}
+
+// Attach the live standing-camp identity before selecting calibrated quarry.
+function liveCampOpponent(slot) {
+  const species=slot.species||slot.inst.lk||slot.inst.art||slot.inst.tpl;
+  const registered=Dungeons.species[species];
+  return {...slot,inst:{...slot.inst,c:registered?.rating?registered.circle:slot.r,
+    lair:slot.site==='H1'?undefined:slot.site,lk:/^l\d/.test(species)?species:undefined,lead:false,elite:false}};
 }
 
 function weapons() { return require('./engine.cjs').weaponVariants(); }
@@ -216,4 +224,4 @@ function cutoffProbes() {
   return rows;
 }
 
-module.exports = {opponents, entity, ordinaryCampSlots, weapons, techniques, gearKits, createCharacter, equipCharacter, cutoffProbes};
+module.exports = {opponents, entity, ordinaryCampSlots, liveCampOpponent, weapons, techniques, gearKits, createCharacter, equipCharacter, cutoffProbes};

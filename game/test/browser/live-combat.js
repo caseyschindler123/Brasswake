@@ -1,6 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
@@ -101,7 +102,7 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
   await expect(page.locator('#combat-target')).toContainText('Cinder Drake');
   await expect(page.locator('#combat-target')).not.toContainText(/step out|draws a breath/i);
   await screenshot(page,info,'drake-breath');
-  await page.locator('#combat-bar [data-id="basic.swords"]').click();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
   await expect(page.locator('#fight #sql')).toBeVisible();
   expect(await page.evaluate(()=>__bw.F.definition.target)).toBe('enemy');
   const stats={queries:0};
@@ -218,7 +219,7 @@ test('one press runs into melee range and manual movement cancels an approach',a
   await expect(page.locator('#sql')).toBeHidden();
   await page.evaluate(lane=>Scene.hop(...lane),setup.lane);
   await creature.click();
-  await attack.click();
+  await openRequiredBasic(page,attack);
   await expect(page.locator('#fight #sql')).toBeVisible();
   const facts=await page.evaluate(id=>{
     const enemy=Scene.find(e=>e.id===id),contact=Scene.combatFacts(enemy);
@@ -269,7 +270,7 @@ test('Spark can find a clear firing position and leaves an unreachable target al
     for(let j=-1;j<=1;j++)for(let i=3;i<=5;i++)m.solid[(y+j)*m.w+x+i]=0;
     for(let j=-1;j<=1;j++)m.solid[(y+j)*m.w+x+2]=1;
   },setup.lane);
-  await spark.click();
+  await openRequiredBasic(page,spark);
   await expect(page.locator('#fight #sql')).toBeVisible();
   const result=await page.evaluate(()=>{
     const facts=Scene.combatFacts(__bw.F.ent);
@@ -283,7 +284,7 @@ test('Spark can find a clear firing position and leaves an unreachable target al
 
 test('live combat: SQL freezes pursuit and retains draft, assistance and costs across cancellation',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
-  const before=await page.evaluate(()=>{Dev.skills({magery:80});Dev.grant({weapon:'magery'});const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');return {mana:__bw.S.mana,hp:__bw.S.hp,task:__bw.F.task.sql,position:[e.fx,e.fy]};});
+  const before=await page.evaluate(()=>{Dev.skills({magery:80});Dev.grant({weapon:'magery'});const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();return {mana:__bw.S.mana,hp:__bw.S.hp,task:__bw.F.task.sql,position:[e.fx,e.fy]};});
   await expect(page.locator('#fight #sql')).toBeVisible();
   await page.locator('#fight #sql').fill('SELECT draft');await page.evaluate(()=>{__bw.F.hint=1;__bw.F.fixed=1;__bw.F.editorState={selectionStart:4};});
   await page.waitForTimeout(1100);
@@ -324,7 +325,10 @@ test('live combat: ordinary shore creatures use one table even when using a rare
     if(tpl==='b103')await expect(button.locator('.action-meta')).toHaveText('Circle 0 SQL');
     // Choose a named-column seed for the gull and a wildcard seed for the crab.
     await page.evaluate(seed=>{window.shoreRoll=Math.random;Math.random=()=>(seed-.5)/2147483647;},tpl==='b102'?1:4);
-    try{await button.click();}finally{await page.evaluate(()=>{Math.random=window.shoreRoll;});}
+    try{
+      if(tpl==='b102')await openRequiredBasic(page,button);
+      else await button.click();
+    }finally{await page.evaluate(()=>{Math.random=window.shoreRoll;});}
     const task=await page.evaluate(()=>({circle:__bw.F.kc,sql:__bw.F.task.sql,ask:__bw.F.task.ask}));
     expect(task.circle).toBe(0);
     expect(task.sql).toMatch(tpl==='b102'?/^SELECT [a-z_]+ FROM [a-z_]+$/i:/^SELECT \* FROM [a-z_]+$/i);
@@ -482,7 +486,7 @@ test('live combat: native movement pauses melee recovery without erasing progres
   expect(lane).toBeTruthy();
   await page.evaluate(({rat})=>{
     const [id]=Dev.spawn({monster:'b101'}),e=Scene.find(e=>e.id===id);
-    Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');
+    Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();
   },lane);
   await run(page,'SELECT 999 AS wrong');await page.evaluate(()=>__bw.Combat.cancel());
   const keys=await page.evaluate(({dx,dy})=>{
@@ -575,7 +579,7 @@ test('live combat: real dungeon walls block targeting and enemy awareness',async
   expect(await page.evaluate(()=>Scene.find(e=>e.id===window.testWallEnemy).combat.awareness)).toBe(0);expect(errors).toEqual([]);
 });
 
-test('a bag draught taken in safety offers its bonus and keeps the prepared bandage',async({page})=>{
+test('a bag draught taken in safety settles immediately and keeps the prepared bandage',async({page})=>{
   const errors=observeErrors(page);await open(page);
   const before=await page.evaluate(()=>{
     Dev.resources({hp:20});__bw.S.tonics=2;__bw.Combat.setSupply('bandage');
@@ -583,35 +587,39 @@ test('a bag draught taken in safety offers its bonus and keeps the prepared band
   });
   await page.locator('[data-a=supply][data-k=tonic]').click();
   await page.locator('#sheet [data-a=tonic]').click();
-  await expect(page.getByRole('button',{name:'Boost with SQL?'})).toBeVisible();
+  await expect(page.locator('#fight #sql')).toBeHidden();
+  await expect(page.locator('#combat-result')).toContainText('Restored 30 health.');
   expect(await page.evaluate(()=>[__bw.S.hp,__bw.S.tonics,__bw.S.techniques.supply])).toEqual([before+30,1,'bandage']);
   await page.getByRole('button',{name:'Dismiss healing result'}).click();
   await expect(page.locator('#combat-result')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
-test('live combat: bag draught respects prepared supplies, shared recovery and SQL commitment',async({page})=>{
+test('live combat: a prepared bag draught settles once during weapon recovery',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  await page.evaluate(()=>{Dev.grant({weapon:'magery'});Dev.resources({hp:40});__bw.Combat.setSupply('draught');const[id]=Dev.spawn({monster:'b104'});__bw.Combat.selectTarget(Scene.find(e=>e.id===id));__bw.Combat.begin('basic.magery');});
+  await page.evaluate(()=>{
+    Dev.grant({weapon:'magery'});Dev.resources({hp:30});__bw.Combat.setSupply('draught');
+    const [id]=Dev.spawn({monster:'b104'});__bw.Combat.selectTarget(Scene.find(e=>e.id===id));
+  });
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));
   await run(page,'SELECT 999 AS wrong');
-  const before=await page.evaluate(()=>{const data={hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics};__bw.ACT.tonic();return data;});
-  expect(await page.evaluate(()=>({hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics}))).toEqual(before);
-  await ready(page,'supply');await page.evaluate(()=>__bw.ACT.tonic());expect(await page.evaluate(()=>__bw.F.definition.effect)).toBe('draught');
-  await expect(page.locator('#fight')).toBeHidden();
-  const bonus=await page.evaluate(()=>__bw.F.boost);
-  await page.getByRole('button',{name:'Boost with SQL?'}).click();
-  await run(page,await page.evaluate(()=>__bw.F.task.sql));
-  expect(await page.evaluate(()=>__bw.S.tonics)).toBe(before.tonics-1);
-  expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana);
-  // An engaged enemy can land hits while waiting for recovery or after the result.
-  // The committed action reports the actual amount applied to health.
-  expect(await page.evaluate(()=>__bw.F.pline)).toBe('Restored 30 health, plus '+bonus+' from SQL.');
+  const commitment=await page.evaluate(()=>{
+    const before=__bw.Combat.snapshot(),tonics=__bw.S.tonics;
+    __bw.ACT.tonic();__bw.ACT.tonic();
+    const after=__bw.Combat.snapshot();
+    return {before:before.recovery,after:after.recovery,healing:after.healingRecovery.remaining,
+      spent:tonics-__bw.S.tonics,mana:after.resources.mana-before.resources.mana,note:__bw.F.pline};
+  });
+  expect(commitment.before.remaining).toBeGreaterThan(0);
+  expect(commitment.after).toEqual(commitment.before);
+  expect(commitment).toMatchObject({healing:5,spent:1,mana:0,note:'Restored 30 health.'});
+  await expect(page.locator('#fight #sql')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 test('live combat: a real victory creates loot and leaves no corpse aggression',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  const gold=await page.evaluate(()=>{Dev.skills({magery:100,eval:100});Dev.attributes({int:100});Dev.resources({mana:100});Dev.grant({weapon:'magery',rarity:'epic',tier:8});const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);if(!CreatureLoot.carries(e))throw Error('Victory fixture must carry earned loot');__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');window.testRandom=Math.random;Math.random=()=>.01;return __bw.S.gold;});
+  const gold=await page.evaluate(()=>{Dev.skills({magery:100,eval:100});Dev.attributes({int:100});Dev.resources({mana:100});Dev.grant({weapon:'magery',rarity:'epic',tier:8});const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);if(!CreatureLoot.carries(e))throw Error('Victory fixture must carry earned loot');__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();window.testRandom=Math.random;Math.random=()=>.01;return __bw.S.gold;});
   await run(page,await page.evaluate(()=>__bw.F.task.sql));
   expect(await page.evaluate(()=>__bw.F.over)).toBe(true);expect(await page.evaluate(()=>__bw.S.stats.kills)).toBe(1);expect(await page.evaluate(()=>__bw.Combat.active())).toBe(false);
   await page.evaluate(()=>Math.random=window.testRandom);await page.locator('[data-a=floot]').click();await page.locator('[data-a=lootall]').click();expect(await page.evaluate(()=>__bw.S.gold)).toBeGreaterThan(gold);expect(errors).toEqual([]);
@@ -1107,3 +1115,247 @@ for(const [id,kind] of [['d11','dungeon'],['a29','flier']]) {
 module.exports={open,ready,run};
 
 require('./creature-attacks');
+
+
+if(process.env.BW_RECORD_COMBAT==='1')test.use({video:'on'});
+test.describe('native SQL boost playback',()=>{
+  test('a ready attack sweeps gold, pauses through SQL and cooling, and keeps its static reduced-motion cue',async({page},info)=>{
+    test.setTimeout(120000);
+    const mobile=info.project.name.startsWith('phone');
+    if(mobile)await page.setViewportSize({width:390,height:720});
+    const errors=observeErrors(page);
+    await open(page);
+    const setup=await page.evaluate(()=>{
+      Dev.grant({weapon:'magery'});
+      Dev.resources({mana:Progression.maxMana(__bw.S)});
+      const [id]=Dev.spawn({monster:'b104'}),target=Scene.find(e=>e.id===id);
+      __bw.Combat.selectTarget(target);
+      const combat=__bw.Combat.enemy(target);
+      combat.hp=combat.max=300;
+      target.agg=0;target.wander=0;combat.cooldown=100;
+      return {id,circle:__bw.Combat.descriptor('basic.magery').sqlCircle,at:Scene.pos()};
+    });
+    const attack=page.locator('#combat-bar [data-id="basic.magery"]');
+    const sql=page.locator('#combat-bar .combat-sql-control');
+    const field=page.locator('#fight #sql');
+    const press=button=>mobile?button.tap():button.click();
+    const capture=async name=>{
+      const path=info.outputPath(name+'.jpg');
+      await page.screenshot({path,animations:'allow',type:'jpeg',quality:88});
+      await info.attach(name,{path,contentType:'image/jpeg'});
+    };
+    const armSeed=()=>page.evaluate(circle=>{
+      const world=__bw.A.worlds[__bw.A.world];
+      world.sqlMastery=SqlMastery.fresh();
+      Learning.introduce(__bw.A.learning||(__bw.A.learning=Learning.fresh()),Learning.CONCEPTS.map(item=>item.id));
+      Object.assign(world.sqlMastery.circles[circle],{attempts:30,recent:Array(20).fill(1),masteredAt:Date.now()});
+      __bw.render();
+    },setup.circle);
+    if(mobile){
+      const nav=page.locator('#nav [data-a=charactersettings]');
+      const geometry=await nav.evaluate(node=>{
+        const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+4;
+        return {top:r.top,target:node.contains(document.elementFromPoint(x,y))};
+      });
+      expect(geometry.top).toBeGreaterThanOrEqual(4);
+      expect(geometry.target).toBe(true);
+      const map=page.getByRole('button',{name:'Open map'});
+      await expect(map).toBeInViewport({ratio:1});
+      expect(await map.evaluate(node=>{
+        const rect=node.getBoundingClientRect(),target=document.querySelector('#combat-target').getBoundingClientRect();
+        return target.left>=rect.right&&node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+      })).toBe(true);
+    }
+    await capture('resting');
+    await press(attack);
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    const firstCue=page.locator('#combat-bar .combat-first-cue');
+    await expect(firstCue).toHaveText('Attack repeats. Tap Attack or SQL when a check is due.');
+    await expect(firstCue).toBeInViewport({ratio:1});
+    expect(await firstCue.evaluate(node=>{
+      const rect=node.getBoundingClientRect(),control=node.parentElement.querySelector('button').getBoundingClientRect();
+      return getComputedStyle(node).pointerEvents==='none'&&(rect.bottom<=control.top||rect.right<=control.left);
+    })).toBe(true);
+    await capture('first-fight-cue');
+    expect(await page.evaluate(()=>{
+      const account=ProgressionSnapshots.accountFrom(JSON.parse(localStorage.getItem(ProgressionSnapshots.DEVICE_KEY)));
+      return account?.worlds[__bw.A.world].slots.find(slot=>slot?.uid===__bw.S.uid)?.combatSequenceCue;
+    })).toBe(true);
+    await expect(field).toBeHidden();
+    const stop=page.locator('#combat-bar .combat-stop');
+    await press(stop);
+    await expect(stop).toBeHidden();
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    await press(sql);
+    await expect(field).toBeVisible();
+    await field.fill('SELECT draft');
+    await press(page.locator('#fight [data-a=combatback]'));
+    await press(sql);
+    await expect(field).toHaveValue('SELECT draft');
+    await press(page.locator('#fight [data-a=combatback]'));
+    await expect(firstCue).toBeHidden({timeout:6500});
+    const priorActor=await page.evaluateHandle(()=>__bw.S);
+    await press(page.locator('[data-a=charactersettings]'));
+    await press(page.locator('#view [data-a=export]'));
+    const code=await page.locator('#savebox').inputValue();
+    await press(page.locator('#sheet .sheet-x'));
+    await press(page.locator('#view [data-a=import]'));
+    await page.locator('#savebox').fill(code);
+    await press(page.locator('#sheet [data-a=doimport]'));
+    await require('./intro-helper').waitForSavedCharacter(page);
+    expect(await page.evaluate(old=>__bw.S!==old&&__bw.S.combatSequenceCue===true,priorActor)).toBe(true);
+    await priorActor.dispose();
+    const closeView=page.locator('#view .pclose');
+    if(await closeView.isVisible())await press(closeView);
+    await page.evaluate(()=>{
+      const [id]=Dev.spawn({monster:'b104'}),target=Scene.find(e=>e.id===id);
+      __bw.Combat.selectTarget(target);
+    });
+    await press(attack);
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    await expect(firstCue).toBeHidden();
+    await page.evaluate(()=>{
+      // Keep the verified reloaded actor. Only the next fixture's pending
+      // decision should start fresh before it seeds household mastery.
+      __bw.Combat.resetBout();
+      delete __bw.S.combatDecisions;
+      Dev.grant({weapon:'magery'});Dev.resources({mana:Progression.maxMana(__bw.S)});
+      const [id]=Dev.spawn({monster:'b104'}),e=Scene.find(e=>e.id===id);
+      __bw.Combat.selectTarget(e);
+      const combat=__bw.Combat.enemy(e);
+      combat.hp=combat.max=400;e.agg=0;e.wander=0;combat.cooldown=100;
+    });
+    await armSeed();
+    const before=await page.evaluate(()=>({at:Scene.pos(),mana:__bw.S.mana}));
+    await press(sql);
+    await expect(sql).toHaveAttribute('aria-pressed','true');
+    await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    const movement=await attack.evaluate(async button=>{
+      const read=()=>({name:getComputedStyle(button,'::before').animationName,
+        x:parseFloat(getComputedStyle(button,'::before').backgroundPositionX)});
+      const values=[read()];
+      for(let i=0;i<20;i++){
+        await new Promise(resolve=>setTimeout(resolve,70));
+        values.push(read());
+      }
+      return {name:values[0].name,range:Math.max(...values.map(v=>v.x))-Math.min(...values.map(v=>v.x))};
+    });
+    expect(movement.name).toBe('sql-gold-sheen');
+    expect(movement.range).toBeGreaterThan(15);
+    await capture('gold-active');
+    await press(sql);
+    await expect(sql).toHaveAttribute('aria-pressed','false');
+    await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    expect(await page.evaluate(()=>({at:Scene.pos(),mana:__bw.S.mana}))).toEqual(before);
+    await press(sql);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    expect(await attack.evaluate(button=>getComputedStyle(button,'::before').animationName)).toBe('none');
+    expect(await attack.evaluate(button=>getComputedStyle(button,'::after').content.replace(/["\s]/g,''))).toBe('+20%');
+    await capture('reduced-motion');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    if(mobile){
+      for(const width of [720,844]){
+        await page.setViewportSize({width,height:390});
+        await expect(sql).toBeInViewport({ratio:1});
+        await expect(attack).toHaveAttribute('data-sql-bonus','20');
+        await expect.poll(()=>sql.evaluate(node=>{
+          const r=node.getBoundingClientRect();
+          const center=[r.x+r.width/2,r.y+r.height/2];
+          const nav=document.querySelector('#nav .nav-destinations').getBoundingClientRect();
+          return node.contains(document.elementFromPoint(...center))&&
+            (r.right<=nav.left||nav.right<=r.left||r.bottom<=nav.top||nav.bottom<=r.top);
+        })).toBe(true);
+        await capture('gold-'+width+'x390');
+      }
+      await page.setViewportSize({width:390,height:720});
+    }
+    await press(attack);
+    await expect(field).toBeVisible();
+    await expect(page.locator('#f-odds')).toContainText('Optional boost');
+    // Stop the fixture after the first real swing so capture latency cannot
+    // consume all five pips. The native Stop button was verified above.
+    await page.evaluate(()=>{
+      const swing=Scene.FX.swing;
+      Scene.FX.swing=function(actor,...args){
+        const result=swing.call(this,actor,...args);
+        if(actor==='me'){
+          Scene.FX.swing=swing;
+          queueMicrotask(()=>__bw.Combat.stopRepeating());
+        }
+        return result;
+      };
+    });
+    await run(page,await page.evaluate(()=>__bw.F.task.sql));
+    await expect.poll(()=>page.evaluate(()=>{
+      const {pips,bonusPercent,repeating}=__bw.Combat.snapshot().sequence;
+      return {pips,bonusPercent,repeating};
+    })).toEqual({pips:4,bonusPercent:20,repeating:false});
+    await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    await capture('gold-cooling');
+    await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    await capture('gold-ready-again');
+    await press(sql);
+    await expect(field).toBeVisible();
+    await run(page,'SELECT 999 AS wrong');
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('5 attacks until boost');
+    await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    await capture('failed-refresh-keeps-gold');
+    await press(attack);
+    await expect.poll(()=>page.evaluate(()=>__bw.Combat.snapshot().sequence.bonusPercent),{timeout:15000}).toBe(0);
+    await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    await capture('gold-expired');
+    expect(errors).toEqual([]);
+  });
+});
+
+
+test('native Circle 0 mastery prompt prioritizes the outstanding projection and preserves guided selection',async({page})=>{
+  test.setTimeout(90000);
+  await open(page);
+  const setup=()=>page.evaluate(()=>{
+    Dev.grant({weapon:'magery'});
+    Dev.resources({mana:Progression.maxMana(__bw.S)});
+    const [id]=Dev.spawn({monster:'b102'}), target=Scene.find(e=>e.id===id);
+    target.agg=0;target.wander=0;
+    __bw.Combat.selectTarget(target);
+    const enemy=__bw.Combat.enemy(target);
+    enemy.hp=enemy.max=300;enemy.cooldown=100;
+    const world=__bw.A.worlds[__bw.A.world];
+    world.learning ||= Learning.fresh();
+    world.learning.ready.select=true;
+    world.learning.introduced.select=true;
+    world.sqlMastery=SqlMastery.fresh();
+    Object.assign(world.sqlMastery.circles[0],{attempts:10,recent:Array(10).fill(1)});
+    world.sqlMastery.beginner={named:['stations','courses'],all:['weights']};
+    const owner=(__bw.A.world+':'+__bw.S.uid).replace(/[^A-Za-z0-9_.:@-]/g,'_').slice(0,40);
+    let serial=1;
+    while(SqlMastery.actionRoll('combat:'+owner+':basic:'+serial)>=0.2)serial++;
+    __bw.S.combatDecisions={serial:serial-1,pending:{}};
+    return {id,circle:__bw.Combat.descriptor('basic.magery').sqlCircle};
+  });
+  const attack=page.locator('#combat-bar [data-id="basic.magery"]');
+  const control=page.locator('#combat-bar .combat-sql-control');
+  expect((await setup()).circle).toBe(0);
+  await attack.click();
+  await expect(page.locator('.combat-sql-state')).toHaveText('SQL required');
+  await control.click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  expect(await page.evaluate(()=>({circle:__bw.F.task.r,form:Learning.projectionForm(__bw.F.task.sql)}))).toEqual({circle:0,form:'all'});
+
+  await page.locator('#fight [data-a=combatback]').click();
+  await page.evaluate(()=>Dev.reset(1));
+  const guided=await setup();
+  await page.evaluate(id=>{
+    Scene.find(e=>e.id===id).tutorial=true;
+    const original=Learning.next;
+    Learning.next=(state,options)=>{
+      window.guidedSqlOptions={exactCircle:options.exactCircle??false,beginnerCreature:options.beginnerCreature??false,
+        preferred:(options.priorityConcepts||[]).length};
+      return original(state,options);
+    };
+  },guided.id);
+  await attack.click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  expect(await page.evaluate(()=>window.guidedSqlOptions)).toEqual({exactCircle:false,beginnerCreature:true,preferred:0});
+});

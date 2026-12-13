@@ -110,6 +110,19 @@ test('replay earns every level through 70 using actual XP and sequential cap tom
   assert.deepEqual(capped.delta.progression.xpReceipts['kill:hunt'], {through: 70, pending: []});
 });
 
+test('eligible kills receive the early XP floor before bonuses and only once', () => {
+  for (const [level, danger, floor] of [
+    [1, 7, 0], [1, 8, 8], [3, 19, 8], [3, 20, 12],
+    [4, 19, 0], [4, 20, 12], [9, 31, 12], [9, 32, 18], [9, 90, 18], [10, 32, 0]
+  ]) {
+    const actor = at(level);
+    const command = kill(1, danger);
+    const result = accepted(C.apply(actor, command));
+    assert.equal(result.receipt.baseXp, Math.max(Rewards.killXP(danger), floor), level + '/' + danger);
+    assert.equal(C.apply({...actor, ...result.delta}, command).code, 'duplicate-event');
+  }
+});
+
 test('crossing several levels reports individually and in aggregate while preserving investments', () => {
   const character = freeze(hero());
   const {delta, receipt} = accepted(C.apply(character, kill(1, dangerFor(400))));

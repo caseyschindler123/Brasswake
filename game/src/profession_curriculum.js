@@ -412,7 +412,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     const writingNote = writing ? ' This exercise writes to a disposable copy.' : '';
     return {
       curriculum: true, id, presentationId: id, kind: writing ? 'dml' : 'read', r: concept.circle || 1,
-      circle: concept.circle || 1, conceptId, targetConceptIds: [conceptId],
+      circle: concept.circle || 1, masteryCircle: concept.circle, conceptId, targetConceptIds: [conceptId],
       family: conceptId, title: concept.title, ask: `${opener} ${objective.ask}${writingNote}`,
       objective: {id: `${profession}.${conceptId}.${variant.id}`, text: objective.ask, deliverable: objective.ret, work: binding.fieldWork},
       ret: objective.ret, tip: methodRequired ? concept.body : '', sql: objective.sql, order: objective.order || null,

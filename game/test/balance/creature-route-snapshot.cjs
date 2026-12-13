@@ -15,7 +15,7 @@ async function snapshot() {
     await page.goto(new URL('/__dev/game?visual_test=1',base).href);
     await page.waitForFunction(()=>window.Dev,null,{timeout:45000});
     const traits=await page.evaluate(()=>{
-      const stamp=(e,ox,oy)=>({...Object.fromEntries(['id','kind','name','r','species','role','floor','storyKeeper','lieutenant','mastery','deepBoss','solid','agg','tutorial'].map(k=>[k,e[k]])),
+      const stamp=(e,ox,oy)=>({...Object.fromEntries(['id','kind','name','r','species','role','floor','room','lifeKey','storyKeeper','lieutenant','mastery','deepBoss','solid','agg','tutorial'].map(k=>[k,e[k]])),
         x:e.x-ox,y:e.y-oy,home:(e.home||[e.x,e.y]).map((p,i)=>p-(i?oy:ox)),
         inst:e.inst,terr:e.terr?{camp:e.terr.camp}:null});
       window.captureCreatureRoute=(map,{id,r,center,entry,forward,kind,f,origin,size})=>{
@@ -48,13 +48,16 @@ async function snapshot() {
         }
         return btoa(bits);
       }
-      const {world}=Scene.debug(),camps=world.camps.map(c=>({
-        id:c.id,r:c.r,center:c.entry,entry:c.entry,kind:c.id.startsWith('L')?'lair':'hunt'
-      }));
+      const {world}=Scene.debug(),camps=world.camps.map(c=>{
+        const left=Math.max(0,c.x-c.radius-8),top=Math.max(0,c.y-c.radius-8);
+        const right=Math.min(world.w,c.x+c.radius+9),bottom=Math.min(world.h,c.y+c.radius+9);
+        return {id:c.id,r:c.r,center:[c.x,c.y],entry:c.entry,kind:c.id.startsWith('L')?'lair':'hunt',
+          origin:[left,top],size:[right-left,bottom-top]};
+      });
       const roads=[];
       for(let r=1;r<=8;r++){
         const lair=camps.find(c=>c.r===r&&c.kind==='lair');
-        const [cx,cy]=lair.center;
+        const [cx,cy]=lair.entry;
         let best,score=Infinity;
         for(let y=Math.max(2,cy-110);y<=Math.min(world.h-3,cy+110);y++)
           for(let x=Math.max(2,cx-110);x<=Math.min(world.w-3,cx+110);x++){
@@ -89,13 +92,14 @@ async function snapshot() {
       return scenes;
     });
     assert.equal(traits.filter(c=>c.kind==='road').length,8);
-    assert.equal(traits.filter(c=>c.kind==='lair').length,16);
-    assert.equal(traits.filter(c=>c.kind==='hunt').length,8);
+    assert.equal(traits.filter(c=>c.kind==='lair').length,13);
+    assert.equal(traits.filter(c=>c.kind==='hunt').length,1);
+    assert.equal(new Set(traits.map(c=>c.id)).size,traits.length);
     assert.equal(dungeon.length,32);
     const releaseResponse=await page.request.get(new URL('/release.json',base).href);
     const release=releaseResponse.ok()?await releaseResponse.json():null;
     fs.writeFileSync(output,JSON.stringify({base,release,scenes:[...traits,...dungeon]},null,1)+'\n');
-    console.log('Captured 8 roads, 16 lairs, 8 hunting grounds and 32 live dungeon floors');
+    console.log('Captured 8 roads, 14 camps and 32 live dungeon floors');
   }finally{await browser.close();}
 }
 snapshot().catch(error=>{console.error(error);process.exitCode=1;});

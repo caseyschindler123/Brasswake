@@ -94,7 +94,7 @@ async function barrowsRelease(page, info, { hosted = true } = {}) {
   expect(before).toBe(12);
   await page.locator('#combat-bar [data-id=supply]').tap();
   await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
-  await expect(page.getByRole('button', {name:'Boost with SQL?'})).toBeVisible();
+  await expect(page.locator('#combat-result')).toContainText('Restored');
   await screenshot(page, info, 'published-barrow-mouth-and-base-heal');
   const stick = page.getByRole('group', {name:'Movement joystick'});
   for (const inside of [true, false]) {

@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { speech } = require('./first-day-helper');
 const { waitForSavedCharacter } = require('./intro-helper');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 const action = (f, a, attrs = '') => f.locator(`[data-a="${a}"]${attrs}`);
 async function fixture(page, path = 'warrior', forced = false, blockedFirst = false, template = 'b101') {
@@ -78,7 +79,9 @@ async function next(f) {
 async function begin(f, id) {
   const result = await f.evaluate(id => {
     id ||= __bw.Combat.snapshot().actions.find(a => a.id.startsWith('basic.'))?.id;
-    return { began: __bw.Combat.begin(id), id, reason: __bw.Combat.descriptor(id)?.reason };
+    const began=__bw.Combat.begin(id);
+    if(began&&id.startsWith('basic.')&&__bw.Combat.snapshot().sequence.pending&&__bw.F?.st!=='prompt')__bw.Combat.toggleSQL();
+    return {began,id,reason:__bw.Combat.descriptor(id)?.reason};
   }, id);
   expect(result.began, `Begin ${result.id}: ${result.reason}`).toBe(true);
   await expect(f.locator('#fight #sql')).toBeVisible();
@@ -169,17 +172,14 @@ test('battle risk · finite bandages and draughts allow a response without free 
   await f.locator('#combat-bar [data-id=supply]').click();
   await expect(f.locator('#fight')).toBeHidden();
   expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(25);
-  await screenshot(page,info,'bandage-optional-sql');
-  await f.getByRole('button',{name:'Boost with SQL?'}).click();
-  const before = await f.evaluate(() => ({ stamina: __bw.S.stamina, clock: Scene.tacticalTime() }));
-  await submit(f);
+  await screenshot(page,info,'bandage-independent-recovery');
+  await expect(f.locator('#fight #sql')).toBeHidden();
   const bandage = await f.evaluate(() => ({
     supplies: __bw.S.bandages, mana: __bw.S.mana, stamina: __bw.S.stamina,
-    clock: Scene.tacticalTime(), max: Progression.maxStamina(__bw.S), phase: __bw.F.st, quality: __bw.F.queryPower
+    healing:__bw.Combat.snapshot().healingRecovery.total, weapon:__bw.Combat.snapshot().recovery.total,
+    phase: __bw.F.st
   }));
-  expect(bandage).toMatchObject({ supplies: 0, mana: 5, phase: 'after', quality: 1 });
-  expect(bandage.stamina).toBeCloseTo(Math.min(bandage.max, before.stamina +
-    (bandage.clock - before.clock) / 1000 * 3), 3);
+  expect(bandage).toMatchObject({supplies:0,mana:5,phase:'after',healing:5,weapon:0});
   await expect(f.locator('#combat-result')).toContainText('Restored');
   expect((await enemyBlow(f, 1)).damage).toBeGreaterThan(0);
   await next(f);
@@ -190,6 +190,7 @@ test('battle risk · finite bandages and draughts allow a response without free 
   await f.evaluate(() => Scene.warp(...Scene.towns()[1]));
   // The combat bar can go inactive while the creature is still returning home.
   await f.waitForFunction(() => !__bw.Combat.active() && !Scene.combatFacts(battleRiskTarget).returning);
+  await f.waitForFunction(()=>__bw.Combat.snapshot().healingRecovery.ready);
   expect(await f.evaluate(() => __bw.Combat.setSupply('draught'))).toBe(true);
   expect(await f.evaluate(() => {
     Scene.warp(...battleRiskAt);
@@ -198,14 +199,13 @@ test('battle risk · finite bandages and draughts allow a response without free 
   const start = await f.evaluate(() => ({hp:__bw.S.hp,blows:battleRiskBlows.length}));
   await f.locator('#combat-bar [data-id=supply]').click();
   await expect(f.locator('#combat-result')).toContainText('Restored 30 health.');
-  await f.getByRole('button',{name:'Boost with SQL?'}).click();
-  await submit(f);
+  await expect(f.locator('#fight #sql')).toBeHidden();
   const end = await f.evaluate(start => ({
     hp:__bw.S.hp, damage:battleRiskBlows.slice(start.blows).reduce((n,b)=>n+b.damage,0),
-    mana:__bw.S.mana, tonics:__bw.S.tonics, power:__bw.F.queryPower, blows:battleRiskBlows.length
+    mana:__bw.S.mana, tonics:__bw.S.tonics, blows:battleRiskBlows.length
   }),start);
-  expect(end).toMatchObject({mana:5,tonics:0,power:1});
-  expect(end.hp + end.damage - start.hp).toBe(38);
+  expect(end).toMatchObject({mana:5,tonics:0});
+  expect(end.hp + end.damage - start.hp).toBe(30);
   expect((await enemyBlow(f,end.blows+1)).damage).toBeGreaterThan(0);
   expect(await f.evaluate(()=>__bw.S.hp)).toBeLessThan(end.hp);
   await screenshot(page, info, 'battle-risk-draught-response');
@@ -305,7 +305,7 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   const strike = action(f, 'combatbegin', '[data-id="basic.swords"]');
   await expect(strike).toBeEnabled();
   await screenshot(page, info, 'battle-risk-actions');
-  await strike.click();
+  await openRequiredBasic(f,strike);
   await expect(f.locator('#fight #sql')).toBeVisible();
   expect(await f.evaluate(() => __bw.F.actionId)).toBe('basic.swords');
   await expect(f.locator('#hud')).toContainText('80 / 80');

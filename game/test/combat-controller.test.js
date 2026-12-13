@@ -131,20 +131,29 @@ test('cancel restores the same action draft and assistance while a different act
   x.host.weapon=()=>({w:'magery'});assert.equal(x.c.begin('basic.magery'),true);
   assert.equal(x.f.task,original);assert.equal(x.f.drafts[original.sql],'SELECT draft');assert.equal(x.f.editorState.selectionStart,4);assert.equal(x.tasks(),2);
 });
-test('heals charge once on tap and only a correct optional boost restores the bonus',()=>{
-  for(const [id,base] of [['supply',10],['magery.healing',48]]){
-    for(const ok of [true,false]){
-      const x=setup();x.s.hp=10;
-      Techniques.teach(x.s,2);x.c.equip('magery.healing',0);
-      const cost=x.c.descriptor(id).mana;
-      x.c.begin('basic.magery');const first=x.f.task.sql;x.c.cancel();
-      assert.equal(x.c.begin(id),true);assert.equal(x.f.st,'after');
-      assert.equal(x.s.hp,10+base);assert.equal(x.s.bandages,id==='supply'?2:3);assert.equal(x.s.mana,100-cost);
-      assert.equal(x.c.boostHeal(),true);assert.notEqual(x.f.task.sql,first);assert.equal(x.c.boostHeal(),false);
-      x.f.queryPower=ok?1:0;x.c.resolve(x.f,{ok,quality:ok?1:0});
-      assert.equal(x.s.hp,10+base+(ok?Math.round(.25*base):0));assert.equal(x.s.mana,100-cost);
-      assert.equal(x.s.bandages,id==='supply'?2:3);assert.equal(x.c.boostHeal(),false);
-    }
+test('supplies settle once, Mend requires its own authored SQL, and weapon recovery is independent',()=>{
+  for(const ok of [true,false]){
+    const x=setup();x.s.hp=10;
+    Techniques.learn(x.s,'magery.healing');
+    assert.equal(x.c.equip('magery.healing',0).ok,true);
+    assert.equal(x.c.begin('basic.magery'),true);
+    x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+    const weaponDue=x.c.snapshot().recovery.remaining;
+    assert.equal(x.c.begin('supply'),true);assert.equal(x.f.st,'after');
+    assert.equal(x.s.hp,20);assert.equal(x.s.bandages,2);assert.equal(x.s.mana,97);
+    assert.equal(x.c.snapshot().recovery.remaining,weaponDue);
+    assert.equal(x.c.begin('supply'),false);
+    assert.equal(x.c.begin('magery.healing'),false);
+    x.c.tick(4.9,true);
+    assert.equal(x.c.descriptor('magery.healing').ready,false);
+    x.c.tick(.1,true);
+    assert.equal(x.c.begin('magery.healing'),true);assert.equal(x.f.st,'prompt');
+    assert.equal(x.f.task.r,9);assert.equal(x.s.hp,20);assert.equal(x.s.mana,97);
+    x.c.tick(30,false);
+    assert.equal(x.s.stamina,100);assert.equal(x.c.snapshot().healingRecovery.ready,true);
+    x.f.queryPower=ok?1:0;x.c.resolve(x.f,{ok,quality:ok?1:0});
+    assert.equal(x.s.hp,20+(ok?48:0));assert.equal(x.s.mana,85);
+    assert.equal(x.s.bandages,2);assert.equal(x.c.snapshot().healingRecovery.remaining,5);
   }
 });
 test('wrong committed spells spend resources and recovery; movement never bypasses shared physical recovery',()=>{
@@ -248,4 +257,115 @@ test('Recover reports only effective post-query gains and displays clean amounts
     assert.deepEqual(gains,row.gains);
     assert.equal(x.f.pline,row.note);
   }
+});
+
+function masteryFixture(x, required, bonus) {
+  const state={required,bonus,draws:0,roll:.6,attacks:[]};
+  x.host.mastery={
+    summary:()=>({requiredPercent:state.required,bonusPercent:state.bonus}),
+    policy:(contract,summary,{armed,roll})=>{
+      const pct=summary.requiredPercent;
+      const mandatory=!contract.voluntaryOnly&&(pct===100||pct>0&&roll()*100<pct);
+      const voluntary=armed&&!mandatory&&summary.bonusPercent>0;
+      return {...contract,required:mandatory,prompt:mandatory||voluntary,
+        reason:mandatory?'required':voluntary?'voluntary':'automatic',bonusPercent:summary.bonusPercent};
+    },
+    actionRoll:()=>{state.draws++;return state.roll;}
+  };
+  x.host.attack=(d,e,q,f)=>{state.attacks.push({bonus:f.damageBonusPct,origin:f.origin});return {damage:2};};
+  return state;
+}
+
+test('a fresh required check pauses repetitions without opening an editor or redrawing on cancel and load',()=>{
+  const x=setup(),m=masteryFixture(x,80,4);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.tasks(),0);
+  assert.equal(x.c.snapshot().sequence.pending,true);assert.equal(m.draws,1);assert.equal(x.s.mana,100);
+  x.c.tick(2,false);assert.equal(x.tasks(),0);
+  assert.equal(x.c.toggleSQL(),true);const receipt=x.f.decision.receipt,original=x.f.task.sql;
+  x.setDraft('SELECT draft');
+  x.c.cancel();assert.equal(x.c.snapshot().sequence.pending,true);
+  x.replace();x.c.selectTarget(x.e);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.f.decision.receipt,receipt);assert.equal(x.f.task.sql,original);
+  assert.equal(x.f.drafts[original],'SELECT draft');
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.s.mana,97);assert.equal(m.draws,1);
+  assert.deepEqual(m.attacks,[{bonus:4,origin:undefined}]);
+  assert.equal(x.c.snapshot().sequence.pips,4);
+});
+
+test('automatic basics use active time and five commitments without learning or opening an editor',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  const due=x.c.snapshot().recovery.remaining;
+  x.host.paused=()=>true;x.c.tick(40,false);
+  assert.equal(x.c.snapshot().recovery.remaining,due);
+  x.host.paused=()=>false;
+  for(let i=0;i<4;i++)x.c.tick(10,false);
+  assert.equal(x.s.mana,85);assert.equal(x.c.snapshot().sequence.pips,0);
+  assert.equal(x.e.combat.queries,0);assert.equal(x.tasks(),0);assert.equal(m.draws,0);
+  assert.deepEqual(m.attacks,Array(5).fill({bonus:0,origin:'automatic'}));
+  x.c.stopRepeating();x.c.tick(10,false);assert.equal(x.s.mana,85);
+});
+
+test('an optional success replaces the remaining bar and a failure preserves gold during the five-attack lock',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  x.c.begin('basic.magery');x.c.tick(10,false);
+  const due=x.c.snapshot().recovery.remaining;
+  assert.equal(x.c.snapshot().sequence.pips,3);
+  assert.equal(x.c.toggleSQL(),true);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.c.snapshot().recovery.remaining,due);assert.equal(x.c.snapshot().sequence.pips,5);
+  assert.equal(x.s.mana,94);assert.equal(x.c.toggleSQL(),false);
+  for(let i=0;i<3;i++)x.c.tick(10,false);
+  assert.equal(x.c.snapshot().sequence.pips,2);assert.equal(x.c.toggleSQL(),true);
+  x.f.queryPower=0;x.c.resolve(x.f,{ok:false,quality:0});
+  assert.deepEqual([x.c.snapshot().sequence.pips,x.c.snapshot().sequence.retry],[2,5]);
+  assert.equal(x.c.toggleSQL(),false);
+  x.c.tick(10,false);x.c.tick(10,false);
+  assert.equal(m.attacks.slice(2).filter(a=>a.bonus===20).length,5);
+  m.required=100;m.bonus=12;x.c.tick(10,false);
+  assert.equal(x.c.snapshot().sequence.pending,true);assert.equal(x.c.toggleSQL(),true);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.deepEqual([x.c.snapshot().sequence.pips,x.c.snapshot().sequence.retry],[4,2]);
+  assert.equal(m.attacks.at(-1).bonus,12);assert.equal(m.draws,0);
+});
+
+test('a voluntary armed opening merges with a mandatory check and never applies to Mend',()=>{
+  const x=setup(),m=masteryFixture(x,100,10);
+  x.s.hp=10;Techniques.learn(x.s,'magery.healing');x.c.equip('magery.healing',0);
+  assert.equal(x.c.toggleSQL(),true);assert.equal(x.c.snapshot().sequence.armed,true);
+  assert.equal(x.c.begin('magery.healing'),true);assert.equal(x.f.decision,undefined);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.s.hp,58);assert.equal(x.c.snapshot().sequence.armed,true);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.decision.required,true);
+  assert.equal(x.tasks(),2);assert.equal(m.draws,0);
+  x.f.queryPower=0;x.c.resolve(x.f,{ok:false,quality:0});
+  assert.equal(x.c.snapshot().sequence.pips,0);assert.equal(x.c.snapshot().sequence.armed,false);
+});
+
+test('a voluntary opening resumes the loop after settling the bar',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.f.decision.reason,'voluntary');
+  assert.equal(x.c.snapshot().sequence.pending,false);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.deepEqual([x.c.snapshot().sequence.armed,x.c.snapshot().sequence.pips],[false,5]);
+  x.c.tick(.1,false);
+  assert.deepEqual([x.c.snapshot().sequence.pending,x.c.snapshot().sequence.pips],[false,4]);
+  assert.deepEqual(m.attacks,[{bonus:20,origin:'automatic'}]);
+});
+
+test('an authored overflow Circle and a teaching presentation never generate a bank of attacks',()=>{
+  const expert=setup(),m=masteryFixture(expert,0,20);
+  expert.e.inst={c:9};
+  assert.equal(expert.c.begin('basic.magery'),true);assert.equal(expert.f.task.r,9);
+  assert.equal(expert.f.decision,undefined);assert.equal(m.draws,0);
+  const student=setup();masteryFixture(student,100,8);
+  assert.equal(student.c.begin('basic.magery'),true);assert.equal(student.c.toggleSQL(),true);
+  student.f.task.newTeaching=true;student.f.queryPower=1;
+  student.c.resolve(student.f,{ok:true,quality:1});
+  assert.equal(student.c.snapshot().sequence.pips,0);
 });

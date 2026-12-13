@@ -80,3 +80,107 @@ test('all eight dungeon builders expose shootable lanes beside opaque cover',()=
   ]);
   assert.equal(Content.REGIONS.length,8);
 });
+
+test('Circle IV pilot separates physical rank, SQL, training and reward danger',()=>{
+  const pilot=[
+    ['b401',65,131,0,53,71,24,3,3.45,1.65,.60,4.05],
+    ['b402',66,110,0,46,62,12,40,3.80,2.45,.53,3.00],
+    ['b403',67,101,0,39,53,8,0,5,.80,.36,2.18],
+    ['b404',65,74,18,57,77,4,19,2.05,2.20,1.04,4.10],
+  ];
+  for(const [id,...expected] of pilot){
+    const encounter=Dungeons.combatProfile({kind:'mon',r:4,inst:{tpl:id}});
+    const p=encounter.combat;
+    assert.deepEqual([p.rank,p.hp,p.mana,p.low,p.high,p.armor,p.ward,p.speed,p.notice,p.windup,p.interval],expected,id);
+    assert.equal(encounter.sql,4);
+    assert.notEqual(encounter.diff,p.rank);
+    assert.notEqual(encounter.trainingDifficulty,p.rank);
+    assert.ok(Dungeons.combatProfile({kind:'mon',r:4,inst:{tpl:id,elite:true}}).combat.hp>p.hp);
+    assert.equal(Dungeons.combatProfile({kind:'guard',r:4,inst:{tpl:id},tutorial:true}).combat,null);
+  }
+  assert.equal(Dungeons.combatProfile({kind:'mon',r:4,inst:{tpl:'b401'}}).diff,44);
+  assert.equal(Dungeons.combatProfile({kind:'mon',r:1,inst:{tpl:'b102'}}).combat,null);
+  assert.equal(Dungeons.combatProfile({kind:'mon',r:8,species:'borrowers-wraith',mastery:true}).combat,null);
+});
+
+test('rank accuracy interpolates exact anchors and mitigation separates armor from ward',()=>{
+  const {rankAccuracy,rankMitigation}=require('../src/battle_rules');
+  assert.deepEqual([-20,0,8,15,20,30,35].map(gap=>rankAccuracy(40,40+gap,4)),[95,75,50,25,15,5,0]);
+  assert.equal(rankAccuracy(65,69,4),62.5);
+  assert.equal(rankAccuracy(40,80,4),0);
+  assert.equal(rankAccuracy(40,80,1,-15),35);
+  assert.equal(rankAccuracy(80,40,1,20),100);
+  assert.equal(rankMitigation(80,80),.5);
+  assert.equal(rankMitigation(80,28,true),.5);
+  assert.equal(rankMitigation(300,0),.6);
+});
+
+test('ranked enemy initial tell waits for range and cast recovery is finite',()=>{
+  const ranked=Dungeons.combatProfile({kind:'mon',r:4,inst:{tpl:'b404'}}).combat;
+  const profile={...Live.profile(),ranked,magic:true,windup:ranked.windup,recovery:ranked.interval-ranked.windup};
+  const state=Live.enemy(profile);
+  const normal={magic:true}, powerful={magic:true,power:1.1};
+  assert.equal(state.mana,18);
+  assert.equal(Live.enemyManaCost(normal,profile),3);
+  assert.equal(Live.enemyManaCost(powerful,profile),10);
+  assert.equal(Live.enemyManaCost({magic:false},profile),0);
+  Live.engage(state);
+  assert.equal(Live.advanceEnemy(state,2,{canAttack:false},profile),false);
+  assert.equal(state.cooldown,.35);
+  assert.equal(Live.advanceEnemy(state,.35,{canAttack:true},profile),false);
+  assert.equal(state.windup,1.04);
+  assert.equal(Live.advanceEnemy(state,1.04,{canAttack:true,paused:true},profile),false);
+  assert.equal(state.windup,1.04);
+  assert.equal(Live.advanceEnemy(state,1.04,{canAttack:true},profile),true);
+  assert.ok(Math.abs(state.cooldown-3.06)<1e-12);
+  state.mana=1;
+  assert.equal(Live.recoverEnemyMana(state,1,profile,3,false),false);
+  assert.equal(Live.recoverEnemyMana(state,1,profile,3,true),true);
+  assert.equal(state.manaRecovery,3);
+  assert.equal(Live.recoverEnemyMana(state,2.5,profile,3,false),true);
+  assert.equal(state.mana,1);
+  assert.equal(Live.recoverEnemyMana(state,.5,profile,3,false),true);
+  assert.equal(state.mana,11);
+  assert.equal(Live.recoverEnemyMana(state,.05,profile,3,true),false);
+});
+
+test('all ordinary expanded dungeon slots have fixed stats and sustainable cast costs',()=>{
+  for(let region=1;region<=8;region++)for(let floor=0;floor<4;floor++){
+    const seen=new Set();
+    for(const source of Dungeons.build(region,floor).entities){
+      if(!['dmon','keeper'].includes(source.kind))continue;
+      assert.ok(!seen.has(source.id),'Duplicate expanded encounter '+source.id);
+      seen.add(source.id);
+      const e={...source,r:region,floor,inst:{dungeon:1,elite:!!source.lieutenant}};
+      const opponent=Dungeons.combatProfile(e),p=opponent.combat;
+      if(e.tutorial||e.storyKeeper||e.deepBoss||e.lieutenant||e.mastery||!opponent.hostile){
+        assert.equal(p,null,source.id);
+        continue;
+      }
+      assert.ok(p,source.id);
+      assert.ok(p.interval>p.windup&&p.low<=p.high,source.id);
+      assert.equal(opponent.circle,opponent.sql,source.id);
+      const old=Live.profile({role:opponent.role,name:e.name,circle:opponent.circle});
+      const attack=attacks.select(e,opponent,old);
+      if(attack?.magic??p.magic){
+        const cost=attack?.power>1?10:3;
+        assert.ok(p.mana>=cost,'Insufficient authored mana for '+source.id+' '+p.key);
+        assert.equal(Live.enemyManaCost(attack,{...old,ranked:p,magic:p.magic}),cost);
+      }
+    }
+  }
+});
+
+test('the Red Dragon can spend mana on both native attacks',()=>{
+  const e={kind:'mon',name:'Red Dragon',r:5,inst:{lk:'l14',lair:'L5a',elite:true,lead:true}};
+  const opponent=Dungeons.combatProfile(e);
+  const ranked=opponent.combat;
+  const profile={...Live.profile({role:opponent.role,name:e.name}),ranked,magic:ranked.magic};
+  const far=attacks.select(e,opponent,profile);
+  const near=attacks.choose(far,1);
+  assert.equal(ranked.mana,23);
+  assert.equal(far.style,'fire');
+  assert.equal(near.type,'cone');
+  assert.equal(Live.enemyManaCost(far,profile),10);
+  assert.equal(Live.enemyManaCost(near,profile),3);
+});

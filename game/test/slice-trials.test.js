@@ -84,3 +84,12 @@ test('a ranked bout resource snapshot restores supplies without writing gold or 
   assert.deepEqual({...state, ...before}, {...state, hp:23, mana:5, prepared:2, bandages:3, tonics:1});
   assert.deepEqual(Object.keys(before).sort(), ['bandages','hp','mana','prepared','stamina','tonics']);
 });
+
+test('a ranked resource snapshot retains an active field healing timer when one exists', () => {
+  const healingRecovery={remaining:2,total:5,discipline:'support'};
+  const state={hp:23,mana:5,stamina:14,prepared:2,bandages:3,tonics:1,healingRecovery};
+  const before=Trials.boutResources(state);
+  state.healingRecovery={remaining:5,total:5,discipline:'support'};
+  Object.assign(state,before);
+  assert.deepEqual(state.healingRecovery,healingRecovery);
+});

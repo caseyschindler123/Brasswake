@@ -5,8 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const Content = require('../src/quests.js');
 
-const source = ['landmark_footprints.js','dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
-  'dungeon_expeditions.js', 'dungeon_diagonal_plans.js', 'dungeon_diagonal.js', 'slice_trials.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
+const source = ['slice_trials.js', 'landmark_footprints.js','dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
+  'dungeon_expeditions.js', 'dungeon_diagonal_plans.js', 'dungeon_diagonal.js', 'creature_combat_profiles.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
   .map(name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8')).join('\n');
 const { Dungeons, DungeonProgress, DungeonPlay } = vm.runInNewContext(`${source}\n({ Dungeons, DungeonProgress, DungeonPlay })`, {setTimeout,clearTimeout});
 const bounties = new Map(Content.BOUNTIES.map(b => [b.id, b.r]));
@@ -366,4 +366,11 @@ test('the optional starter cellar uses its own entrance after the guide departs'
   h.game.enter(1,false);
   assert.equal(h.calls.enter.at(-1).tutorial,false);
   assert.equal(h.calls.guideStart,0);
+});
+
+test('the browser-style dungeon loader resolves fixed creature profiles', () => {
+  const wolf = Dungeons.combatProfile({ kind: 'mon', r: 4, floor: 0, species: 'b403', inst: { dungeon: 1 } });
+  assert.equal(wolf.combat.key, 'dungeon:4:b403@4');
+  assert.equal(wolf.combat.rank, 67);
+  assert.equal(wolf.sql, 4);
 });

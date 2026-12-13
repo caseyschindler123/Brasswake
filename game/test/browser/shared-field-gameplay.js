@@ -2,6 +2,7 @@ const {test,expect}=require('@playwright/test');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {nameAboard,waitForCharacterEntry,walkAshore}=require('./intro-helper');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 test('shared field · a pre-lesson hostile pursues when the player closes Settings',async({page},info)=>{
   test.setTimeout(105000);
@@ -140,7 +141,7 @@ test('shared field · a tapped creature keeps its label and kill XP remains draw
   },sameNode);
   await sameNode.dispose();
   expect(stable).toBe(true);
-  await page.locator('#combat-bar [data-id="basic.swords"]').click();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
   const query=page.locator('#fight #sql');
   await expect(query).toBeVisible();
   const expected=await page.evaluate(()=>{

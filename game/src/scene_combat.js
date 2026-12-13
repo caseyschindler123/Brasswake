@@ -252,7 +252,12 @@
         }
         const waiting=!oldWindup&&canAttack&&attack?.stagger&&s.cooldown<=dt&&otherSignatureAttack(e);
         const resolve=oldWindup&&(launches||attack?.type==='cone')?s.phase==='chase':canAttack&&!waiting;
-        if(LiveCombat.advanceEnemy(s,dt,{canAttack:resolve},p)){
+        const manaCost=LiveCombat.enemyManaCost(attack,p);
+        const wasRecovering=s.manaRecovery>0;
+        const resting=LiveCombat.recoverEnemyMana(s,dt,p,manaCost,!oldWindup&&resolve&&s.cooldown<=dt);
+        if(resting&&!wasRecovering)host.combatMessage?.(e.name+' pauses to recover mana.');
+        if(LiveCombat.advanceEnemy(s,dt,{canAttack:resolve&&!resting},p)){
+          if(manaCost)s.mana-=manaCost;
           s.striking=.34;
           s.artReleased=true;
           const origin=[e.fx,e.fy], target=[P.fx,P.fy];
@@ -272,7 +277,7 @@
         }
         if(!oldWindup&&s.windup){
           s.chargedAttack=attack;
-          s.windupTotal=s.windup=attack?.windup??s.windup;
+          s.windupTotal=s.windup=p.ranked?.windup??attack?.windup??s.windup;
           s.aim=LiveCombat.attacks.aim(attack,[e.fx,e.fy],targetPosition,lead);
         }
         if(map!==scene||host.combatRunning?.()===false)break;
@@ -306,6 +311,10 @@
       const s=combatState(e);if(!s||(!e.agg&&!s.awareness&&s.hp===s.max))continue;
       o.fillStyle='#101b24';o.fillRect(x-w/2-1,y-1,w+2,h*3+3);
       o.fillStyle='#b54646';o.fillRect(x-w/2,y,w*Math.max(0,s.hp/s.max),h);
-      o.fillStyle=s.phase==='chase'?'#ed844f':'#d7b15b';o.fillRect(x-w/2,y+h*2,w*s.awareness/100,h);
+      if(s.manaRecovery>0){
+        o.fillStyle='#9bd9f2';o.fillRect(x-w/2,y+h*2,w*(1-s.manaRecovery/3),h);
+      }else{
+        o.fillStyle=s.phase==='chase'?'#ed844f':'#d7b15b';o.fillRect(x-w/2,y+h*2,w*s.awareness/100,h);
+      }
     }
   }

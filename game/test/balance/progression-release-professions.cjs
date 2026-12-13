@@ -13,6 +13,7 @@ const plotCount = 4;
 const yardOrder = ['0,0', '0,1', '1,0', '1,1'];
 const time = {road: 120, plot: 15, patch: 20, buyer: 45, nursery: 20, toQuarry: 35, corpseRecovery: 180};
 const trackedLevels = [2, 5, 10, 25, 40, 50, 55, 60, 65, 70];
+const huntLevels = [1, 5, 10, 15, 21, 28, 34, 40];
 const baseWallet = 30;
 
 function professions(config) {
@@ -27,7 +28,7 @@ function professions(config) {
   if (isHybrid) for (const [site, camp] of Object.entries(Camps.sites)) {
     const region = Number(site[1]);
     const targets = byRegion[region] ??= [];
-    targets.push(...Catalog.ordinaryCampSlots(site, camp).slots);
+    targets.push(...Catalog.ordinaryCampSlots(site,camp).slots.map(Catalog.liveCampOpponent));
   }
   const practiceQuota = 2;
   const cottageGold = cottage.price + Farm.tillPrice * plotCount;
@@ -54,7 +55,7 @@ function professions(config) {
     assert(Farm.rent(farm, market));
     const householdStorage = {};
     if (financed && config.seedReserve) for (const [id] of crops) Farm.change(householdStorage, Farm.seed(id), config.seedReserve);
-    const log = {nativeLots: 0, successfulLots: 0, wildPatches: 0, successfulPatches: 0, nurseryAttempts: 0, nurserySuccesses: 0,
+    const log = {initialCombatPurse:isHybrid?actor.gold:undefined, firstHunt:null, nativeLots: 0, successfulLots: 0, wildPatches: 0, successfulPatches: 0, nurseryAttempts: 0, nurserySuccesses: 0,
       harvestSpoil: 0, seedsBought: 0, seedTrips: 0, marketUnits: 0, bakerUnits: 0, groveOrdinaryKills: 0, combatStarts: 0,
       combatDeaths: 0, cropRPGXP: 0, fieldRPGXP: 0, nurseryRPGXP: 0, combatRPGXP: 0,
       ordersStarted: 0, ordersDelivered: 0, ordersPaidGold: 0, ordersReviewed: 0, ordersGoodsConsumed: 0,
@@ -447,46 +448,58 @@ function professions(config) {
         }
       }
     }
+    function availableQuarry(region, arrival) {
+      const level=Levels.view(actor).level;
+      const tier=huntLevels.findLastIndex(minimum=>level>=minimum)+1;
+      if(region>tier)return [];
+      const rank=actor.sk.swords||0;
+      const kit=Object.values(actor.eq).map(id=>actor.inv.find(item=>item.id===id));
+      const armor=kit.reduce((total,item)=>total+(item?.stats?.def||0),0);
+      const ward=kit.reduce((total,item)=>total+(item?.stats?.warding||0),0);
+      const maxHit=Progression.maxHp(actor)*.5;
+      return (byRegion[region]||[]).filter(entity=>(retireAt.get(entity.id)?.until||0)<=arrival)
+        .map(entity=>{
+          const profile=Dungeons.combatProfile(entity), combat=profile.combat;
+          if(!profile.hostile||!combat||combat.danger!=='routine'||profile.dangerCircle>tier||combat.rank>rank+8)return null;
+          const hit=combat.high*(1-Equipment.mitigation(armor,ward,combat.magic)/100);
+          if(hit>maxHit)return null;
+          const risk=Math.max(0,combat.rank-rank+4);
+          return {entity,combat,score:Rewards.killXP(profile.diff)/(1+risk*risk/100)};
+        }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    }
     function combatRegion(budget) {
-      const rank = actor.sk.swords || 0;
-      const regions = Object.keys(byRegion).map(Number);
-      const remote = Math.max(1, Math.min(regions.length, Math.floor(rank / 12)));
-      if (config.hybridPath !== 'nearby') return byRegion[remote]?.length ? remote : 1;
-      const options = regions.map(region => {
-        const outbound = Math.abs(actor.region - region) * time.road;
-        const returnHome = Math.abs(region - 1) * time.road;
-        const available = Math.max(0, budget - outbound - returnHome);
-        const suitable = byRegion[region].filter(entity => (retireAt.get(entity.id)?.until || 0) <= clocks.foreground + outbound)
-          .map(entity => Dungeons.combatProfile(entity)).filter(profile => profile.hostile);
-        const yieldFactor = Math.max(0, ...suitable.map(profile => {
-          const risk = Math.max(0, profile.diff - rank + 4);
-          return Rewards.killXP(profile.diff) / (1 + risk * risk / 100);
-        }));
-        return {region, score: available * yieldFactor};
+      const options = Object.keys(byRegion).map(Number).flatMap(region => {
+        const outbound=Math.abs(actor.region-region)*time.road;
+        const returnHome=config.hybridPath==='nearby'?Math.abs(region-1)*time.road:0;
+        const remaining=budget-outbound-returnHome-time.toQuarry-config.querySeconds;
+        if(remaining<=0)return [];
+        const best=availableQuarry(region,clocks.foreground+outbound)[0];
+        return best?[{region,score:remaining*best.score}]:[];
       });
-      return options.sort((a, b) => b.score - a.score)[0]?.region || 1;
+      return options.sort((a,b)=>b.score-a.score)[0]?.region;
     }
     function huntWindow(budget) {
       const finish = wall() + budget;
       const region = combatRegion(budget);
+      if(!region){advance(budget,'combat');return;}
       road(region, 'combat');
       buyHybridGear();
       const returnTime = config.hybridPath === 'nearby' ? Math.abs(region - 1) * time.road : 0;
       const huntEnd = finish - returnTime;
       while (wall() < huntEnd) {
         const now = clocks.foreground;
-        const targets = (byRegion[region] || []).filter(e => (retireAt.get(e.id)?.until || 0) <= now);
-        if (!targets.length || huntEnd - wall() <= time.toQuarry + config.querySeconds) {
+        const quarry=availableQuarry(region,now)[0];
+        if (!quarry || huntEnd - wall() <= time.toQuarry + config.querySeconds) {
           if (huntEnd > wall()) advance(huntEnd - wall(), 'combat');
           break;
         }
-        const rank = actor.sk.swords || 0;
-        targets.sort((a, b) => Math.abs(Dungeons.combatProfile(a).diff - rank + 8) - Math.abs(Dungeons.combatProfile(b).diff - rank + 8));
-        const target = targets[0];
+        const {entity:target,combat}=quarry;
         advance(time.toQuarry, 'combat', 'quarry-walk');
         const remembered = retireAt.get(target.id);
         const lifeGeneration = remembered?.generation || 0;
         const before = actor.progression.xp;
+        const first=!log.firstHunt?{level:Levels.view(actor).level,skill:actor.sk.swords,region,site:target.site,
+          profile:combat.key,rank:combat.rank,bandages:actor.bandages,purse:actor.gold}:null;
         const result = Engine.runBattle({
           entity: {...target, lifeKey: 'hybrid:' + target.id, lifeGeneration}, state: actor, seed: Math.floor(combatRandom() * 0xffffffff),
           start: 'normal', tactics: 'stand', heal: 'bandage', wrongRate: config.wrongRate, querySeconds: config.querySeconds,
@@ -494,6 +507,7 @@ function professions(config) {
         });
         world = result.world;
         actor = result.state;
+        if(first)log.firstHunt={...first,outcome:result.status,xp:actor.progression.xp-before};
         log.combatStarts++;
         advance(result.activeSeconds, 'combat', 'fight');
         advance(result.sqlSeconds, 'combat', 'sql');

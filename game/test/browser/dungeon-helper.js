@@ -38,7 +38,10 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   if(__bw.F?.over)return {over:true};
   if(__bw.F?.live&&__bw.F.st==='prompt'&&!__bw.F.busy)return {prompt:true};
   if(__bw.F?.busy||view.worldPaused)return false;
-  if(!view.recovery.ready){
+  const healNow=view.loadout.find(a=>a?.id==='magery.healing'&&a.ready&&view.resources.mana>=a.mana+view.actions[0].mana)||
+    view.actions.find(a=>a.id==='supply'&&a.ready);
+  const healDuringRecovery=!healed&&healNow&&view.resources.hp<view.resources.maxHp*(beginner ? .60 : .70);
+  if(!view.recovery.ready&&!healDuringRecovery){
     if(beginner||!canEvade||view.resources.hp>=view.resources.maxHp*.58)return false;
     const {map,P,movementClear}=Scene.debug();
     const threats=Scene.ents().filter(e=>e.combat?.phase==='chase'&&Math.hypot(P.fx-e.fx,P.fy-e.fy)<=4);
@@ -57,12 +60,11 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
     return plate?{select:targetId}:false;
   }
   if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
-  // Enemy hits can change resources while recovery advances. Choose from
-  // the current descriptors only after the shared recovery has completed.
+  // Enemy hits can change resources while either recovery clock advances.
   const {hp,maxHp,mana,stamina}=view.resources,attack=view.actions[0];
   const supplies=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
   const mend=view.loadout.find(a=>a?.id==='magery.healing');
-  const healing=!beginner&&mend?.eligible&&mana>=mend.mana+attack.mana&&hp<=maxHp-38?mend:supplies;
+  const healing=!beginner&&mend?.ready&&mana>=mend.mana+attack.mana&&hp<=maxHp-38?mend:supplies;
   const hurt=!healed&&(beginner?hp<=maxHp-30:hp<maxHp*.7);
   const low=mana<(mend?Math.max(attack.mana,mend.mana):attack.mana)||stamina<(attack.stamina||0);
   const ward=view.loadout.find(a=>a?.id==='magery.ward');
@@ -94,7 +96,7 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
       if(step)return {step};
     }
   }
-  const choice=hurt&&healing.eligible?healing:surrounded?ward:(low||!beginner&&!strike.eligible)&&recover.eligible?recover:strike;
+  const choice=healDuringRecovery&&healNow|| (hurt&&healing.ready?healing:surrounded?ward:(low||!beginner&&!strike.eligible)&&recover.eligible?recover:strike);
   if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -102,6 +104,14 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return false;
   return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
+async function openRequiredBasic(f, button) {
+  await button.click();
+  const prompt=f.locator('#fight #sql');
+  const required=f.getByText('SQL required',{exact:true}).and(f.locator('#combat-bar .combat-sql-state'));
+  await expect(prompt.or(required)).toBeVisible();
+  if(await required.isVisible())await button.click();
+}
+
 async function restoreAfterCombat(f,stats){
   for(const id of ['recover','magery.healing']){
     const needsAction=await f.evaluate(id=>{
@@ -127,18 +137,15 @@ async function restoreAfterCombat(f,stats){
       return;
     }
     if(!await f.evaluate(id=>__bw.F?.actionId===id,id))continue;
-    if(id==='recover'){
-      const sql=f.locator('#fight #sql');
-      await sql.fill(await f.evaluate(()=>__bw.F.task.sql));
-      await f.locator('#fight #kb [data-fn=run]').click();
-      stats.queries++;
-      await f.waitForFunction(()=>__bw.F?.st==='after'&&!__bw.F.busy);
-      await f.locator('#combat-result [data-a=combatdetails]').click();
-      await closeSheet(f);
-    }else{
-      await f.getByRole('button',{name:'Dismiss healing result'}).click();
-      stats.mends=(stats.mends||0)+1;
-    }
+    const sql=f.locator('#fight #sql');
+    if(!await sql.isVisible())continue;
+    await sql.fill(await f.evaluate(()=>__bw.F.task.sql));
+    await f.locator('#fight #kb [data-fn=run]').click();
+    stats.queries++;
+    await f.waitForFunction(()=>__bw.F?.st==='after'&&!__bw.F.busy);
+    if(id==='magery.healing')stats.mends=(stats.mends||0)+1;
+    await f.locator('#combat-result [data-a=combatdetails]').click();
+    await closeSheet(f);
   }
 }
 
@@ -208,11 +215,9 @@ async function liveFight(f,stats,answer,limit=60,options){
               continue;
             }
           }
-          // The base heal commits immediately. Decline the optional SQL boost
-          // and let the ordinary recovery timer govern the next decision.
+          // Supplies settle immediately. Mend goes through its authored SQL below.
           if(await f.evaluate(()=>!!__bw.F?.instant)){
             await f.getByRole('button',{name:'Dismiss healing result'}).click();
-            if(choice.action==='magery.healing')stats.mends=(stats.mends||0)+1;
             if(choice.action==='supply')stats.supplies=(stats.supplies||0)+1;
             // Before the next offensive or recovery action, take at most one heal.
             // Otherwise enemy damage can keep the character healing indefinitely.
@@ -221,6 +226,10 @@ async function liveFight(f,stats,answer,limit=60,options){
           }
           if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',
             choice.target.id,{timeout:Math.max(1,deadline-Date.now())});
+          if(choice.action.startsWith('basic.')&&await f.evaluate(()=>__bw.F?.st!=='prompt'&&__bw.Combat.snapshot().sequence.pending)){
+            await expect(f.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required',{timeout:Math.max(1,deadline-Date.now())});
+            await button.click({timeout:Math.max(1,deadline-Date.now())});
+          }
           prepared=await f.evaluate(()=>!!__bw.F?.live&&__bw.F.st==='prompt');
           if(prepared)break;
         }
@@ -241,7 +250,8 @@ async function liveFight(f,stats,answer,limit=60,options){
       if(await f.evaluate(()=>!!__bw.F?.over))break;
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
-    const {committed,ward}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,ward:__bw.F.actionId==='magery.ward'}));
+    const {committed,ward,mend}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,
+      ward:__bw.F.actionId==='magery.ward',mend:__bw.F.actionId==='magery.healing'}));
     if(committed){
       if(targetId)expect(committed,'the offensive SQL targets the selected opponent').toBe(targetId);
       committedTargets.add(committed);
@@ -249,6 +259,7 @@ async function liveFight(f,stats,answer,limit=60,options){
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.F?.st==='after'&&!__bw.F.busy);
+    if(mend)stats.mends=(stats.mends||0)+1;
     if(ward){
       wardUntil=await f.evaluate(()=>Scene.tacticalTime()+4900);
       stats.wards=(stats.wards||0)+1;
@@ -661,4 +672,4 @@ async function engage(f,id,stats,recovering=false){
 }
 
 
-module.exports={dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};
+module.exports={openRequiredBasic,dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};

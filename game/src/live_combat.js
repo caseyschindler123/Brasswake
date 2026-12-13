@@ -21,6 +21,23 @@ const LiveCombat = (() => {
   function recoveryView(state) {
     return { ...state, ready: !(state.remaining > .00001), fraction: state.total > 0 ? clamp(1 - state.remaining / state.total, 0, 1) : 1 };
   }
+  const BASIC_COMMITMENTS = 5;
+  const HEALING_RECOVERY = 5;
+  const basicSequence = () => ({ circle: null, pips: 0, bonusPercent: 0, retry: 0 });
+  function bindSequence(sequence, circle) {
+    if (sequence.circle === circle) return;
+    Object.assign(sequence, { circle, pips: 0, bonusPercent: 0 });
+  }
+  function fillSequence(sequence, bonusPercent = 0) {
+    sequence.pips = BASIC_COMMITMENTS;
+    sequence.bonusPercent = bonusPercent;
+  }
+  function commitBasic(sequence) {
+    const bonusPercent = sequence.pips > 0 ? sequence.bonusPercent : 0;
+    if (sequence.retry > 0) sequence.retry--;
+    if (sequence.pips > 0 && --sequence.pips === 0) sequence.bonusPercent = 0;
+    return bonusPercent;
+  }
   function sqlCircle(e, regionalTier) {
     const inst = e.inst;
     if (inst?.c != null) return inst.c;
@@ -39,8 +56,30 @@ const LiveCombat = (() => {
       noticeRange: RULES.noticeRange, leash: boss ? 18 : RULES.leash,
       circle: clamp(number(circle, 1), 1, 8) };
   }
-  const enemy = () => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: .35,
-    windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, round: 0 });
+  const enemy = profile => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: .35,
+    windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, round: 0,
+    mana: profile?.ranked?.mana ?? null, manaRecovery: 0 });
+
+  function enemyManaCost(attack,profile){
+    const maxMana=profile.ranked?.mana;
+    if (!maxMana || !(attack?.magic ?? profile.magic)) return 0;
+    const cost=attack?.power > 1 ? 10 : 3;
+    return maxMana>=cost?cost:0;
+  }
+
+  function recoverEnemyMana(state,dt,profile,cost,ready){
+    if (state.manaRecovery > 0) {
+      state.manaRecovery=Math.max(0,state.manaRecovery-dt);
+      if(!state.manaRecovery){
+        const max=profile.ranked.mana;
+        state.mana=Math.min(max,state.mana+Math.max(10,Math.floor(.4*max)));
+      }
+      return true;
+    }
+    if (!ready || !cost || state.mana >= cost) return false;
+    state.manaRecovery=3;
+    return true;
+  }
   function engage(state) { if (state.phase === 'return') return false; state.phase = 'chase'; state.awareness = 100; state.lost = 0; return true; }
   function awareness(state, dt, facts, p = profile()) {
     if (facts.paused || !(dt > 0)) return state;
@@ -54,7 +93,7 @@ const LiveCombat = (() => {
     }
     const detects = facts.visible && facts.detectable !== false && facts.distance <= p.noticeRange;
     if (state.phase !== 'chase') {
-      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / (facts.distance<=RULES.closeNoticeRange?RULES.closeNoticeSeconds:(p.attack?.notice??RULES.noticeSeconds)) : -RULES.suspicionDecay) * dt, 0, 100);
+      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / (facts.distance<=RULES.closeNoticeRange?RULES.closeNoticeSeconds:(p.notice??p.attack?.notice??RULES.noticeSeconds)) : -RULES.suspicionDecay) * dt, 0, 100);
       state.phase = state.awareness >= 100 ? 'chase' : state.awareness > 0 ? 'alert' : 'idle';
     } else if (facts.visible && facts.detectable !== false && facts.distance <= RULES.trackRange) {
       state.lost = 0; state.awareness = 100;
@@ -77,6 +116,7 @@ const LiveCombat = (() => {
       state.windup = Math.max(0, state.windup - dt);
       if (!state.windup) { state.cooldown = p.recovery; state.round++; return !!canAttack; }
     } else {
+      if (p.ranked && state.round === 0 && !canAttack) return false;
       state.cooldown = Math.max(0, number(state.cooldown) - dt);
       if (state.cooldown <= 0 && canAttack) state.windup = p.windup;
     }
@@ -148,6 +188,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { attacks, RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { attacks, RULES, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

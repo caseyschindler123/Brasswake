@@ -27,7 +27,13 @@ test('the seeded native campaign observes all gates and the first useful techniq
   const council = run.regions[7];
   assert(council.eligible.seconds >= council.arrival.seconds);
   assert(council.preparedRematch);
-  assert.equal(run.signature.used.level, 5);
+  // The level-5 milestone belonged to the former skill-50 threshold.
+  // This seeded native route first allocates up to 46 at level 2.
+  assert.equal(run.signature.minRank, 45);
+  assert.deepEqual([run.signature.eligible.level, run.signature.eligible.skill], [2, 46]);
+  assert.deepEqual([run.signature.equipped.level, run.signature.equipped.skill], [2, 46]);
+  assert.deepEqual([run.signature.used.level, run.signature.used.skill], [2, 46]);
+  assert(run.signature.used.damage > 0);
   assert(run.signature.used.seconds >= run.signature.equipped.seconds);
   assert(run.signature.equipped.seconds >= run.signature.learned.seconds);
   assert.equal(run.milestones[50].xp, 93000);
@@ -49,6 +55,11 @@ test('finite founder and financed routes consume native work, and the hybrid als
   assert(scenarios.hybrid.log.groveOrdinaryKills > 0);
   assert(scenarios.hybrid.log.combatRPGXP > 0);
   assert(scenarios.hybrid.log.cropRPGXP > 0);
+  assert.equal(scenarios.hybrid.log.initialCombatPurse,0);
+  assert.deepEqual(scenarios.hybrid.log.firstHunt,{
+    level:2,skill:44,region:1,site:'H1',profile:'b101@1',rank:8,bandages:4,purse:0,outcome:'win',xp:8
+  });
+  assert.equal(scenarios.hybrid.log.combatDeaths,0);
   for (const run of Object.values(scenarios)) {
     assert.equal(run.final.xp, run.log.cropRPGXP + run.log.fieldRPGXP + run.log.nurseryRPGXP + run.log.combatRPGXP);
   }

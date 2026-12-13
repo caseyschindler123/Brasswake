@@ -167,6 +167,18 @@ const Learning = (() => {
       .map(t => /^[a-z_]/i.test(t) ? t.toUpperCase() : t);
   }
   const isIdentifier = name => !!name && /^[A-Z_"`\[]/.test(name);
+  function projectionForm(sql) {
+    const parts = tokens(sql), from = parts.indexOf('FROM');
+    if (parts[0] !== 'SELECT' || from < 2) return null;
+    let fields = [[]];
+    for (const part of parts.slice(1, from)) {
+      if (part === ',') fields.push([]);
+      else fields.at(-1).push(part);
+    }
+    fields = fields.map(field => field.length === 3 && field[1] === '.' && isIdentifier(field[0]) ? field.slice(2) : field);
+    if (fields.length === 1 && fields[0].length === 1 && fields[0][0] === '*') return 'all';
+    return fields.every(field => field.length === 1 && isIdentifier(field[0])) ? 'named' : null;
+  }
   const identifier = name => /^(["`\[])/.test(name) ? name.slice(1, -1).toUpperCase() : name;
   const columnBoundary = new Set(['FROM', 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'ON', 'USING', 'UNION', 'EXCEPT', 'INTERSECT', 'SET', 'VALUES', 'RETURNING', 'WINDOW', 'INDEXED', 'NOT', 'SELECT', 'ASC', 'DESC', 'END', 'COLLATE']);
   function inspect(sql) {
@@ -790,10 +802,10 @@ const Learning = (() => {
     if (circle === 0 || specialistId === 'intro') return authored.filter(t => t.r === 0);
     return authored.filter(t => (!specialistId || t.specialist === specialistId) && (t.r === circle || (!specialistId && circle === 1 && t.r === 0)));
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [] } = {}) {
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, exactCircle = false, presented = [], projectionForm: requestedProjection = null, priorityConcepts = [] } = {}) {
     // One in four creature questions asks for every column; both forms name a single table.
     const projection = seed % 4 === 0 ? /^SELECT \* FROM [a-z_]+$/i : /^SELECT [a-z_]+ FROM [a-z_]+$/i;
-    let tasks = pool(circle, specialist).filter(t => (!exactCircle || t.r === circle) && (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
+    let tasks = pool(circle, specialist).filter(t => (!exactCircle || t.r === circle) && (!requestedProjection || requestedProjection === projectionForm(t.sql)) && (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
     if (!tasks.length) return null;
     const oldest = Math.min(...tasks.map(t=>presented.lastIndexOf(t.sql)));
     tasks = tasks.filter(t=>presented.lastIndexOf(t.sql)===oldest);
@@ -804,6 +816,8 @@ const Learning = (() => {
       const leastRecent = Math.min(...tasks.map(t => history.findLastIndex(x => x.key === t.fingerprint)));
       available = tasks.filter(t => history.findLastIndex(x => x.key === t.fingerprint) === leastRecent);
     }
+    const weak = available.filter(task => task.concepts.some(id => priorityConcepts.includes(id)));
+    if (weak.length) available = weak;
     const novelty = t => history.reduce((penalty, entry) => penalty + (entry.family === t.family ? 1 : 0) +
       (entry.variant === t.variant ? 4 : 0) + (entry.data === dataKey(t.datasets) ? 2 : 0), 0);
     const ranked = available.map(task => ({ task, score: novelty(task), tie: hash(`${task.fingerprint}:${seed}`) }));
@@ -811,6 +825,6 @@ const Learning = (() => {
     return ranked[0].task;
   }
 
-  return { CONCEPTS, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
+  return { CONCEPTS, projectionForm, specialists, regionConcepts, fresh, normalize, introduce, conceptsFor, annotate, record, ready, missing, pool, next };
 })();
 if (typeof module !== 'undefined') module.exports = Learning;

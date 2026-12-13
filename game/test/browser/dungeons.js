@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
-const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
+const {openRequiredBasic,dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 test('the Sunken Sluice valve stops feet at its plinth and leaves an open shoulder',async({page,browserName},info)=>{
@@ -515,7 +515,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   let promptCaptured=false;
   const commit=async()=>{
     await dismiss(f);
-    await f.locator('#combat-bar [data-id="basic.swords"]').click();
+    await openRequiredBasic(f,f.locator('#combat-bar [data-id="basic.swords"]'));
     await expect(f.locator('#fight #sql')).toBeVisible();
     await dismiss(f);
     await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
@@ -830,13 +830,13 @@ for(let r=1;r<=8;r++){
       if(r===3&&stats.fixture){
         await f.evaluate(()=>{__bw.S.hp=__bw.maxHp()-40;});
         await f.locator('#combat-bar [data-id=supply]').click();
-        await expect(f.getByRole('button',{name:'Boost with SQL?'})).toBeVisible();
+        await expect(f.locator('#combat-result')).toContainText('Restored');
       }
     });
     await f.waitForFunction(()=>Scene.debug().map.dungeonFloor);
     markStage('entered from the surface');
     if(r===3&&stats.fixture){
-      await expect(f.getByRole('button',{name:'Boost with SQL?'})).toBeHidden();
+      await expect(f.locator('#combat-result')).toBeHidden();
       expect(await f.evaluate(()=>__bw.F)).toBeNull();
     }
     const count=await f.evaluate(r=>Dungeons.get(r).floors.length,r);

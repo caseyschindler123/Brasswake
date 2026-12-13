@@ -3,6 +3,7 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { open: openDev } = require('./dev-helper');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 const named = (page, action) => page.locator(`[data-a="${action}"]`);
 const heroAction = (page, action) => page.locator(`#view [data-a="${action}"]`);
@@ -253,7 +254,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await page.locator(`#combat-nameplates [data-creature-id="${encounter.id}"]`).click();
   await expect(page.locator('#combat-bar')).toBeVisible();
   await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toBeEnabled();
-  await page.locator('#combat-bar [data-id="basic.magery"]').click();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));
   await expect(page.locator('#fight #sql')).toBeVisible();
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
   await page.locator('#fight #sql').fill('SELECT 0 AS unrelated_mounts_check');

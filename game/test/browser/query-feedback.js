@@ -1,10 +1,11 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 async function dismiss(f) { const b = f.locator('[data-a=coachok]'); if (await b.isVisible()) await b.click(); }
 async function choosePage(f, { needsMultiRowLimit = false, newConcept = false } = {}) {
   await f.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready,null,{timeout:15000});
-  await f.locator('#combat-bar [data-id="basic.swords"]').click();
+  await openRequiredBasic(f,f.locator('#combat-bar [data-id="basic.swords"]'));
   await dismiss(f);
   expect(await f.evaluate(()=>__bw.F.kc)).toBe(1);
   // Prepare an actual seeded curriculum question at the relevant boundary.
@@ -348,7 +349,7 @@ test('query feedback · a shown attack cannot switch into theft before committin
   await f.locator('#combat-bar [data-id=steal]').click();
   await expect(f.locator('#toast')).toContainText('before switching to theft');
   expect(await f.evaluate(()=>__bw.F)).toBeNull();
-  await f.locator('#combat-bar [data-id="basic.swords"]').click();
+  await openRequiredBasic(f,f.locator('#combat-bar [data-id="basic.swords"]'));
   expect(await f.evaluate(()=>({act:__bw.F.act,stage:__bw.F.st,pocketsEmpty:__bw.F.ent.pocketsEmpty}))).toEqual({act:'fight',stage:'prompt',pocketsEmpty:false});
   const loss=await ambient.evaluate(({loss,restore})=>{restore();return loss;});
   await ambient.dispose();

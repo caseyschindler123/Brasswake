@@ -828,6 +828,7 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   const xp=async()=>((await readSave(page)).worlds[0].slots.slice(0,4).map(actor=>actor.progression.xp));
   let saved=(await readSave(page)).worlds[0];
   expect(saved.farm.parcels[house].tiles['0,0'].crop.carer).toBe('crop-carer');
+  expect(saved.learningHistory?.history.some(row=>row.sql===first.sql)??false).toBe(false);
   expect(await xp()).toEqual([beforeFirstLevel,beforeFirstLevel,Levels.table[49].totalXp,0]);
   expect(saved.slots[0].seen?.firstLevelCue).toBeUndefined();
 
@@ -837,11 +838,9 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   saved=(await readSave(page)).worlds[0];
   expect(saved.farm.parcels[house].tiles['0,0'].crop).toBeNull();
   const transcript=saved.learningHistory.history.filter(row=>row.sql===first.sql);
-  expect(transcript.length).toBeGreaterThan(0);
-  expect(new Set(transcript.map(row=>row.id.split(':')[1])).size).toBe(1);
-  for(const row of transcript)expect(row).toMatchObject({
-    actor:'crop-harvester',profession:'farming',activity:'crop',verdict:'correct',rpg:'success',retry:false,alreadyApplied:false
-  });
+  expect(transcript).toHaveLength(1);
+  expect(transcript[0]).toMatchObject({actor:'crop-harvester',profession:'farming',activity:'crop',
+    verdict:'correct',rpg:'success',attempt:1,retry:false,appliedTargets:[],presentation:expect.any(String)});
   const afterCarer=await xp();
   expect(afterCarer[0]).toBeGreaterThan(beforeFirstLevel);
   expect(afterCarer.slice(1)).toEqual([beforeFirstLevel,Levels.table[49].totalXp,0]);
@@ -870,6 +869,7 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   expect(await xp()).toEqual(afterDeleted);
   saved=(await readSave(page)).worlds[0];
   expect(saved.farm.parcels[house].tiles['2,0'].crop).toBeNull();
+  expect(saved.learningHistory.history.filter(row=>row.presentation===transcript[0].presentation)).toEqual(transcript);
   await expect(development(page)).not.toHaveClass(/first-level-cue/);
   expect(saved.slots[0].seen.firstLevelCue).toBe('pending');
   expect(saved.slots[1].seen.firstLevelCue).toBe('shown');

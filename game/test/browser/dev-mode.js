@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 test('developer commands prepare real gear, skills, monsters and reset without leaking storage',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__health');await page.evaluate(()=>localStorage.setItem('player-sentinel','keep'));
@@ -9,7 +10,7 @@ test('developer commands prepare real gear, skills, monsters and reset without l
   expect(result.state.hero.sk.swords).toBe(60);expect(result.state.hero.gold).toBe(1234);expect(result.state.hero.eq.weapon).toBe(result.item.id);expect(result.ids).toHaveLength(2);
   await screenshot(page,info,'developer-arena');
   await page.evaluate(()=>Dev.battle(Dev.snapshot().spawned[0].id));await expect(page.locator('#combat-bar')).toBeVisible();
-  await page.locator('#combat-bar [data-id="basic.swords"]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await page.locator('#sql').fill('SELECT -987654321 AS unrelated_result');await page.locator('#kb [data-fn=run]').click();await page.locator('#combat-result [data-a=combatdetails]').click();await expect(page.locator('.query-power')).toContainText('0% power');
   const reset=await page.evaluate(()=>Dev.reset(1));expect(reset.hero.gold).toBe(initial.hero.gold);expect(reset.spawned).toEqual([]);expect(reset.fight).toBeNull();
   await page.goto('/__health');expect(await page.evaluate(()=>localStorage.getItem('player-sentinel'))).toBe('keep');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');expect(errors).toEqual([]);
@@ -65,7 +66,7 @@ test('natural wildlife and hostile rewards survive real victories and collection
     });
     for(let n=0;n<20&&!await page.evaluate(()=>__bw.F?.over);n++){
       await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
-      await page.locator('#combat-bar [data-id="basic.swords"]').click();
+      await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
       const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
       await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
       await page.evaluate(roll=>{

@@ -73,6 +73,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('function professionOutcome','function ordersBoard'),
   g('const SLOTS =','function give(it)'),
   g('function stall()','function tick()'),
+  g('const guidedCombat=','function livePaused('),
   g('function combatLife(e)','function surfaceLife'),
   g('function monsterSpoils(f','function retireLiveFight'),
   g('const SPECIAL = [','const spec ='),
@@ -357,13 +358,16 @@ function runBattle(config) {
     const quality=config.gradeProfiles?.[grade]?.quality??{correct:1,close:.6,partial:.4,wrong:0}[grade];
     if(!submit({ok:grade==='correct',grade,quality,used:[]}))return false;
     commits++;if(grade==='wrong')wrong++;
-    record('action',{action,grade,distance:round(LiveCombat.distance(player,e)),
+    const damage=(api.fight?.strikes||[]).reduce((total,amount)=>total+amount,0);
+    record('action',{action,grade,damage,distance:round(LiveCombat.distance(player,e)),
       ...(api.fight?.guardFeedback?{guardFeedback:true}:{}),...(pull?{foeId:e.id}:{})});
     return true;
   }
-  function chooseAction() {
-    const hpFraction=s.hp/Progression.maxHp(s), healAction=heal==='spell'?'magery.healing':'supply';
-    if(heal!=='none'&&hpFraction<=healThreshold&&combat.descriptor(healAction).ready)return healAction;
+  const healAction=heal==='spell'?'magery.healing':'supply';
+  const readyHeal=()=>heal!=='none'&&s.hp/Progression.maxHp(s)<=healThreshold&&combat.descriptor(healAction).ready;
+  function chooseAction(shouldHeal) {
+    const hpFraction=s.hp/Progression.maxHp(s);
+    if(shouldHeal)return healAction;
     if(requested && (requested.effect==='heal'?hpFraction<=healThreshold:
         requested.target==='enemy'||activeSeconds-lastTechnique>=5) && combat.descriptor(technique).ready)return technique;
     if(discipline==='magery'&&s.mana<EquipmentRules.castCost(basic.mana,api.bonus('focus'))&&!s.prepared
@@ -421,20 +425,23 @@ function runBattle(config) {
         e=next;es=combat.enemy(e);encounter=es.config;
       }
     }
-    if(activeSeconds+1e-7>=nextCheck){
-      const id=chooseAction(), view=combat.descriptor(id);
+    const shouldHeal=readyHeal();
+    if(shouldHeal||activeSeconds+1e-7>=nextCheck){
+      const id=chooseAction(shouldHeal), view=combat.descriptor(id);
       if(view.ready&&(retreatAt===null||id==='supply'||id==='magery.healing')){
         const before=s.hp,beforeMana=s.mana;
         assert(combat.begin(id),'Ready action failed '+id);
         if(id===technique)lastTechnique=activeSeconds;
         actionCounts[id]=(actionCounts[id]||0)+1;
         if(api.fight.st==='prompt'){if(!answer(id))break;}
-        else if(api.fight.instant){heals++;hpRestored+=s.hp-before;record('heal',{action:id,restored:s.hp-before});}
-        else throw Error('Unexpected action state '+id);
+        else if(!api.fight.instant)throw Error('Unexpected action state '+id);
+        if(id==='supply'||view.effect==='heal'){
+          const restored=s.hp-before;
+          if(restored>0){heals++;hpRestored+=restored;record('heal',{action:id,restored});}
+        }
         manaSpent+=Math.max(0,beforeMana-s.mana);
         if(defeated)break;
-        const recovery=LiveCombat.recovery(view.recovery,view.discipline,s.attr.dex);
-        nextCheck=activeSeconds+recovery.remaining;
+        nextCheck=activeSeconds+combat.descriptor(basic.id).remaining;
       }else if(view.remaining>0)nextCheck=activeSeconds+view.remaining;
     }
     const dt=Math.min(.05,remainingSeconds-activeSeconds-sqlSeconds);

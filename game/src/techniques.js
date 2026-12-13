@@ -1,6 +1,6 @@
 /* Learned combat techniques and the per-character loadout. Range is in tiles, recovery in seconds. */
 const Techniques = (() => {
-  const requirements = [50, 60, 70, 80, 90, 92, 95, 98, 100];
+  const requirements = [45, 60, 70, 80, 90, 92, 95, 98, 100];
   const dojos = [1, 2, 3, 4, 5, 6, 7, 8, 8];
   const disciplines = ['swords', 'fencing', 'archery', 'magery'];
   const weapons = { swords: 'a sword', fencing: 'a fencing weapon', archery: 'a bow' };

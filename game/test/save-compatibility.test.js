@@ -38,7 +38,7 @@ function runtime(storage, revision=v9Release) {
   if (modern) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
   if (v10||revision===v9Release) dependencies.unshift('regional_walks','regional_save');
   if(v10){
-    dependencies.unshift('practice_boot','outdoor_ecology', 'reid_lessons', 'ilva_story');
+    dependencies.unshift('practice_boot','outdoor_ecology', 'reid_lessons', 'ilva_story', 'sql_mastery');
     dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
     dependencies.splice(dependencies.indexOf('geography'),1);
     dependencies.unshift('world_atlas','geography');

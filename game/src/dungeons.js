@@ -3,6 +3,7 @@ const Dungeons = (() => {
   const Expeditions = typeof DungeonExpeditions !== 'undefined' ? DungeonExpeditions : require('./dungeon_expeditions.js');
   const Diagonal = typeof DungeonDiagonal !== 'undefined' ? DungeonDiagonal : require('./dungeon_diagonal.js');
   const Trials = typeof SliceTrials !== 'undefined' ? SliceTrials : require('./slice_trials.js');
+  const CombatProfiles = typeof CreatureCombatProfiles !== 'undefined' ? CreatureCombatProfiles : require('./creature_combat_profiles.js');
   const WALL = 0, FLOOR = 1, WATER = 2, HAZARD = 3, BRIDGE = 4;
   const W = 124, H = 109;
 
@@ -275,7 +276,9 @@ const Dungeons = (() => {
     const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
     const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
     const trainingDifficulty=trial?.opposed??(harmless?4:Math.min(100,baseDiff));
-    return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
+    const authored = examiner||keeper||enemy?.mastery||enemy?.deepBoss||enemy?.lieutenant||enemy?.tutorial||enemy?.rankedOpponent;
+    const combat = authored||trial||harmless ? null : CombatProfiles.get(enemy,id,region,floor,dangerCircle);
+    return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,combat,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
       trainingDifficulty,tutorial:!!enemy?.tutorial,
       tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
   }

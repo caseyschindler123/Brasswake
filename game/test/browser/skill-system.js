@@ -3,13 +3,15 @@ const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
 const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
 const { waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot } = require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
 const combat = (f, id) => action(f, 'combatbegin', `[data-id="${id}"]`);
 
 async function beginCombat(f, id) {
   await expect(combat(f, id)).toBeEnabled({ timeout: 10000 });
-  await combat(f, id).click();
+  if(id.startsWith('basic.'))await openRequiredBasic(f,combat(f,id));
+  else await combat(f,id).click();
   await coach(f);
   await expect(f.locator('#fight #sql')).toBeVisible();
 }
@@ -293,40 +295,23 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
     hp: __bw.S.hp, mana: __bw.S.mana, bandages: __bw.S.bandages, stamina: __bw.S.stamina,
   }));
   const bandageAmount=()=>f.evaluate(()=>Progression.bandage(__bw.S));
-  const boost=f.getByRole('button',{name:'Boost with SQL?'});
   const initial=await vitals(),firstBase=await bandageAmount();
   await bandage.click();
   await coach(f);
-  await expect(f.locator('#fight')).toBeHidden();
-  await expect(boost).toBeVisible();
-  expect(await vitals()).toEqual({...initial,hp:initial.hp+firstBase,bandages:1});
-  await boost.click();
-  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Boost Bandage');
-  await expect(f.locator('#f-odds')).toHaveText('1 Circle SQL · Paused');
-  await action(f, 'queryhelp').click();
-  await expect(action(f, 'fhint')).toHaveText('Hint');
-  await action(f, 'queryhelp').click();
-  await screenshot(page, info, 'bandage-boost-prompt');
-  const healed = await submit(f, 'F', { roll: .02 });
-  expect(healed.stamina).toBe(initial.stamina);
-  const bonus=Math.round(firstBase*.25);
-  await expect(f.locator('#combat-result')).toContainText('plus '+bonus+' from SQL');
+  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(f.locator('#combat-result')).toContainText('Restored '+firstBase+' health.');
   const bandaged=await vitals();
-  expect(bandaged.hp).toBe(initial.hp+firstBase+bonus);
+  expect(bandaged).toEqual({...initial,hp:initial.hp+firstBase,bandages:1});
   expect(await allocations(f)).toEqual(assigned);
   expect(await experience(f)).toBe(beforeXP);
-  expect(bandaged).toMatchObject({mana:initial.mana,bandages:1});
+  await expect(bandage).toBeDisabled();
+  await screenshot(page, info, 'bandage-independent-recovery');
   await expect(bandage).toBeEnabled();
   const secondBase=await bandageAmount();
   await bandage.click();
-  await expect(boost).toBeVisible();
-  const secondHeal=await vitals();
-  expect(secondHeal).toEqual({...bandaged,hp:bandaged.hp+secondBase,bandages:0});
-  await boost.click();
-  const wrongBandage=await submit(f, 'F', { sql:wrongSQL,roll:.99 });
-  expect(wrongBandage.stamina).toBe(secondHeal.stamina);
-  await expect(f.locator('#combat-result')).toContainText('No bonus healing.');
-  expect(await vitals()).toEqual(secondHeal);
+  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(f.locator('#combat-result')).toContainText('Restored '+secondBase+' health.');
+  expect(await vitals()).toEqual({...bandaged,hp:bandaged.hp+secondBase,bandages:0});
   await expect(bandage).toBeDisabled();
 
   const cut = 'swords.cross-cut';

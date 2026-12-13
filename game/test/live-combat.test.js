@@ -72,3 +72,24 @@ test('creature pursuit and return take all eight bearings on open ground and sea
   assert.equal(LiveCombat.heading(1,.01),'s');
   assert.equal(LiveCombat.heading(0,0,'ul'),'ul');
 });
+
+test('a sequence charges one pip and one retry per committed basic while preserving a gold refill', () => {
+  const bar = LiveCombat.basicSequence();
+  LiveCombat.bindSequence(bar, 0);
+  LiveCombat.fillSequence(bar);
+  assert.equal(LiveCombat.commitBasic(bar), 0);
+  assert.equal(LiveCombat.commitBasic(bar), 0);
+  assert.equal(bar.pips, 3);
+  LiveCombat.fillSequence(bar, 20);
+  assert.equal(bar.pips, 5);
+  for (let swing = 0; swing < 3; swing++) assert.equal(LiveCombat.commitBasic(bar), 20);
+  bar.retry = LiveCombat.BASIC_COMMITMENTS;
+  for (let swing = 0; swing < 2; swing++) assert.equal(LiveCombat.commitBasic(bar), 20);
+  assert.deepEqual(bar, {circle: 0, pips: 0, bonusPercent: 0, retry: 3});
+  LiveCombat.fillSequence(bar, 16);
+  assert.equal(LiveCombat.commitBasic(bar), 16);
+  LiveCombat.bindSequence(bar, 0);
+  assert.deepEqual(bar, {circle: 0, pips: 4, bonusPercent: 16, retry: 2});
+  LiveCombat.bindSequence(bar, 1);
+  assert.deepEqual(bar, {circle: 1, pips: 0, bonusPercent: 0, retry: 2});
+});

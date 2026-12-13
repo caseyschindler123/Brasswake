@@ -47,6 +47,11 @@ const SliceTrials = (() => {
     return trials && Object.hasOwn(trials, kind) ? trials[kind] : null;
   }
 
+  function recommendedSkill(region, trial) {
+    if(!trial)return null;
+    return trial.opposed - (region===2?0:region>=6?4:2);
+  }
+
   function rankAvailable(state, region) {
     return region === 1 || (region >= 2 && region <= 8 &&
       !!(state.dj?.[region]?.ranked || state.dj?.[region - 1]?.ranked));
@@ -96,9 +101,11 @@ const SliceTrials = (() => {
   }
 
   function boutResources(state) {
-    return Object.fromEntries(resourceKeys.map(key => [key, state[key]]));
+    const snapshot=Object.fromEntries(resourceKeys.map(key=>[key,state[key]]));
+    if(Object.hasOwn(state,'healingRecovery'))snapshot.healingRecovery=state.healingRecovery;
+    return snapshot;
   }
 
-  return Object.freeze({ profile, rankAvailable, sponsored, sponsor, councilRequirement, guardHolds, deepNovice, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
+  return Object.freeze({ profile, recommendedSkill, rankAvailable, sponsored, sponsor, councilRequirement, guardHolds, deepNovice, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SliceTrials;

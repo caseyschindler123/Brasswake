@@ -8,7 +8,7 @@ test('defines four full disciplines and eight dojo lessons without another maste
   for (const discipline of ['swords', 'fencing', 'archery', 'magery']) {
     const defs = Techniques.catalog.filter(def => def.discipline === discipline);
     const ordinary = defs.filter(def => !def.rare);
-    assert.deepEqual(ordinary.map(def => def.requirement), [50, 60, 70, 80, 90, 92, 95, 98, 100]);
+    assert.deepEqual(ordinary.map(def => def.requirement), [45, 60, 70, 80, 90, 92, 95, 98, 100]);
     assert.deepEqual(ordinary.map(def => def.source.dojo), [1, 2, 3, 4, 5, 6, 7, 8, 8]);
     assert.ok(ordinary.every(def => def.sqlOffset === 1 && def.source.type === 'dojo'));
     const rare = defs.filter(def => def.rare);
@@ -72,11 +72,13 @@ test('keeps equipped order across serialization and skill changes and rejects in
   assert.match(Techniques.equip(original, spell, 1).reason, /already equipped/);
   original.techniques.supply = 'draught';
   const s = JSON.parse(JSON.stringify(original));
-  s.sk.magery = 49.9;
+  s.sk.magery = 44.9;
   Techniques.normalize(s);
   assert.deepEqual(s.techniques.equipped, [spell, null, null, sword]);
   assert.equal(s.techniques.supply, 'draught');
-  assert.match(Techniques.eligibility(s, spell).reason, /Requires 50 Magery/);
+  assert.match(Techniques.eligibility(s, spell).reason, /Requires 45 Magery/);
+  s.sk.magery = 45;
+  assert.equal(Techniques.eligibility(s, spell).ok, true);
   assert.equal(s.techniques.learned[spell], true);
   assert.equal(Techniques.equip(s, null, 3, { combat: true }).ok, false);
   assert.equal(Techniques.equip(s, null, 3).ok, true);
@@ -121,4 +123,16 @@ test('checks action resources at use and accepts a discounted cast without requi
   assert.equal(Techniques.eligibility(s, 'basic.magery', { use: true }).ok, true);
   assert.match(Techniques.eligibility(s, sword, { use: true, weapon: 'swords' }).reason, /7 stamina/);
   assert.match(Techniques.eligibility(s, 'magery.unwrite').reason, /Learn/);
+});
+
+test('the first taught technique can be equipped at 45 and refuses a warrior at 44', () => {
+  const warrior={sk:{swords:44}};
+  const context={weapon:'swords'};
+  const move='swords.cross-cut';
+  Techniques.teach(warrior,1);
+  assert.match(Techniques.equip(warrior,move,0,context).reason,/Requires 45 Swords/);
+  assert.equal(warrior.techniques.equipped[0],null);
+  warrior.sk.swords=45;
+  assert.equal(Techniques.equip(warrior,move,0,context).ok,true);
+  assert.equal(warrior.techniques.equipped[0],move);
 });

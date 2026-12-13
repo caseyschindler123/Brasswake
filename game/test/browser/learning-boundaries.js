@@ -3,6 +3,7 @@ const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot } = require('./flow');
 const { advanceToPassage, speech } = require('./first-day-helper');
 const { drivePath } = require('./movement');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 const nav = (page, tab) => page.locator(tab==='world'?'#view .pclose':'#nav [data-t="' + tab + '"]');
 const sheet = page => page.locator('#sheet');
@@ -484,7 +485,7 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   });
   const submit=async()=>{
     await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
-    await page.locator('#combat-bar [data-id="basic.swords"]').click();
+    await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     const before=await page.evaluate(()=>[__bw.S.sk.swords,__bw.S.progression.xp]);
     await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
@@ -500,4 +501,39 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   await submit();
   expect(await page.evaluate(()=>__bw.F.over)).toBeTruthy();
   await screenshot(page,info,'battle-victory-xp');
+});
+
+
+test('first-day boundaries · a stale standalone Recover cannot change resources or SQL receipts', async ({page})=>{
+  await openDev(page);
+  await page.evaluate(()=>{
+    Dev.skills({meditation:12});
+    Dev.resources({mana:Progression.maxMana(__bw.S)-10,stamina:Progression.maxStamina(__bw.S)-15});
+    Scene.pause();
+    __bw.ACT.outrecover();
+  });
+  const editor=page.locator('#enc #sql');
+  await expect(editor).toBeVisible();
+  const snapshot=()=>page.evaluate(()=>{
+    const {A,S,Q}=__bw,world=A.worlds[A.world];
+    return {step:Q.step,mana:S.mana,stamina:S.stamina,meditation:S.sk.meditation,stats:S.stats,
+      worldLearning:world.learning,history:world.learningHistory,mastery:world.sqlMastery,decision:S.sqlWork};
+  });
+  const before=await snapshot();
+  await editor.fill(await page.evaluate(()=>__bw.Q.task.sql));
+  const written=await page.evaluate(()=>{
+    const key='brasswake.acct.v10', data=JSON.parse(localStorage.getItem(key));
+    data.rev+=1;
+    const encoded=JSON.stringify(data);
+    localStorage.setItem(key,encoded);
+    return encoded;
+  });
+  await page.locator('#kb [data-fn=run]').click();
+  expect(await snapshot()).toEqual(before);
+  await expect(page.locator('#toast')).toContainText('newer save');
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBe(written);
+  await page.locator('#enc .q-head [data-a=qleave]').click();
+  await page.evaluate(()=>__bw.ACT.outrecover());
+  await expect(editor).toBeHidden();
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBe(written);
 });

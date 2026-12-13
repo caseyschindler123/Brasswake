@@ -31,7 +31,7 @@ const compact = {
   'quick-world': ['interiors', 'building-cache', 'home-restoration', 'movement', 'tallyport-architecture'],
   'quick-combat': ['combat-controller', 'battle-rules'],
   'quick-inventory': ['item-mass', 'equipment-rules', 'equipment-view', 'progression', 'character-levels', 'advancement-rewards', 'advancement-orders'],
-  'quick-sql': ['learning', 'advanced-sql', 'learning-history', 'profession-curriculum', 'practice-answers'],
+  'quick-sql': ['learning', 'sql-mastery', 'advanced-sql', 'learning-history', 'profession-curriculum', 'practice-answers'],
   'quick-audio': ['effects', 'music'],
   'quick-saves': ['save-compatibility', 'progression-reset', 'progression-snapshots'],
 };

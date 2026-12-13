@@ -28,7 +28,7 @@ node game/test/balance/creature-earned.cjs <checkpoint-dir> work/creature-earned
 
 The snapshot records the local build receipt, physical obstruction and opacity,
 spawn IDs and positions, and stair or objective approaches for every floor.
-It also captures eight surface roads, 16 lairs and eight hunting grounds.
+It also captures eight surface roads and all 14 retained camps. The runner can replay archived 24-camp snapshots with their original source.
 Keep a copy of the input alongside the results so the same paths can be
 replayed after a rules change. Recapture when terrain or spawn placements change. The [study record](../../docs/plans/2026-12-04-world-creature-combat.md) identifies the earlier mixed-build snapshot and the seeds used for the published comparison.
 

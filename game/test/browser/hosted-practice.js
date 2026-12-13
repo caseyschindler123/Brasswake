@@ -1,5 +1,6 @@
 const {test, expect} = require('@playwright/test');
 const {screenshot} = require('./flow');
+const {openRequiredBasic}=require('./dungeon-helper');
 const {createHash} = require('node:crypto');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
 
@@ -424,7 +425,7 @@ test('hosted practice switches from an open contract to live combat through Acti
   await settleEffects(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await expect(bar.locator('[data-practice-label]')).toHaveText('Live combat',{timeout:45000});
-  await page.locator('#combat-bar [data-id="basic.swords"]').click();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
   await expect(page.locator('#fight #sql')).toBeVisible();
   const second=(await tempAccount(page)).worlds[0].slots[0];
   expect(second.uid).not.toBe(first.uid);

@@ -14,7 +14,10 @@ const trials=Number(count),seed=Number(first),jobs=Number(workers);
 assert(input&&output&&Number.isSafeInteger(trials)&&trials>0&&Number.isSafeInteger(seed)&&Number.isSafeInteger(jobs)&&jobs>=1&&jobs<=8,
   'Usage: node creature-routes.cjs <snapshot.json> <results.json> [trials] [first-seed] [workers]');
 const source=fs.readFileSync(input),{scenes,release}=JSON.parse(source);
-assert.equal(scenes.length,64);
+assert.ok([54,64].includes(scenes.length),'Expected the current 14-camp or archived 24-camp snapshot');
+assert.equal(scenes.filter(scene=>scene.kind==='road').length,8);
+assert.equal(scenes.filter(scene=>scene.kind==='dungeon').length,32);
+assert.equal(new Set(scenes.map(scene=>scene.id)).size,scenes.length);
 const point=e=>[e.x,e.y],near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const quant=(values,p)=>values.length?values.toSorted((a,b)=>a-b)[Math.floor((values.length-1)*p)]:null;

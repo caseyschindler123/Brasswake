@@ -128,11 +128,22 @@ test('the standalone modules concatenate in runtime order without CommonJS', () 
   const directory = join(__dirname, '..', 'src');
   const names = ['progression', 'advancement_rewards', 'character_levels', 'battle_rules', 'world',
     'practice_bank_data', 'practice_bank', 'town_dialogue', 'quests', 'engine', 'learning_drills',
-    'learning', 'profession_curriculum', 'learning_history', 'profession_learning', 'profession_work',
+    'learning', 'sql_mastery', 'profession_curriculum', 'learning_history', 'profession_learning', 'profession_work',
     'development_presentation', 'sql_presentation'];
   const script = names.map(name => readFileSync(join(directory, name + '.js'), 'utf8')).join('\n');
-  const ran = runInNewContext(script + '\n' +
-    '[ProfessionLearning.catalog({}).length, ProfessionWork.standardForgeMinimum, ' +
-    'DevelopmentPresentation.tabs.length, SqlPresentation.result({ok:true}).sql.label]');
-  assert.deepEqual(Array.from(ran), [9, 8, 4, 'Correct query']);
+  const ran = runInNewContext(script + `
+    const world = {sqlMastery: SqlMastery.fresh()};
+    const scope = {worldId: 0, actorId: 'standalone-smith'};
+    const task = ProfessionLearning.buildTask({profession: 'smith', conceptId: 'sort', seed: 7});
+    const grade = ProfessionLearning.grade(task, task.sql, {SQL});
+    const receipt = ProfessionLearning.recordSubmission(world, {
+      scope, identity: {...scope, presentationId: 'standalone-work', attempt: 1, sequence: 1},
+      task, grade, sql: task.sql, at: 1700000000000
+    });
+    const mastery = SqlMastery.summary(world, 1);
+    [ProfessionLearning.catalog({}).length, ProfessionWork.standardForgeMinimum,
+      DevelopmentPresentation.tabs.length, SqlPresentation.result({ok:true}).sql.label,
+      typeof require, typeof module, grade.ok, receipt.masteryRecorded, mastery.attempts, mastery.recentCorrect];
+  `, {SQL});
+  assert.deepEqual(Array.from(ran), [9, 8, 4, 'Correct query', 'undefined', 'undefined', true, true, 1, 1]);
 });

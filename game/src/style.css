@@ -2380,6 +2380,56 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 #view .ledger-header h1::after { display:none; }
 #view .ledger-tabs { margin-block:2px;gap:2px; }
 #view .ledger-tabs button { min-height:44px;padding:0 2px;font-size:13px;letter-spacing:normal; }
+
+/* Ledger mastery uses a single household seal and the same bands in rows and cells. */
+#view .mastery-panel { margin-block: 13px; }
+.mastery-panel h2 { margin-block: 12px 8px; font-size:clamp(19px,5.2vw,25px); }
+.mastery-panel h3 { margin-block: 16px 6px; }
+.mastery-seal { display: grid; grid-template-columns: 30px 1fr; gap: 0 8px; align-items: center; text-align: left; }
+.mastery-seal span:first-child { grid-row: span 2; color: #dec282; text-align: center; }
+.mastery-seal span:last-child, .mastery-topic small { display: block; color:#f2e5ce; font:500 12px/1.1 var(--body); }
+.mastery-titles, .mastery-bars { list-style: none; padding: 0; }
+.mastery-titles li { display: grid; gap: 2px; padding: 8px; border-bottom: 1px solid var(--rule); }
+.mastery-titles [aria-current=true] { border-inline-start: 2px solid #deb96f; }
+.mastery-bars { display: grid; gap: 6px; }
+.mastery-unstarted { --mastery-color: #485658; }
+.mastery-crimson { --mastery-color: #753945; }
+.mastery-orange { --mastery-color: #87472a; }
+.mastery-amber { --mastery-color: #755725; }
+.mastery-emerald { --mastery-color: #23604e; }
+.mastery-sapphire { --mastery-color: #2d4f82; }
+.mastery-royal { --mastery-color: #57366f; }
+.mastery-bar { width: 100%; min-height: 44px; display: grid; grid-template-columns: 36px 1fr auto; align-items: center; text-align: left; gap: 6px;
+  color: #fff8e9; background: linear-gradient(90deg, var(--mastery-color) var(--mastery-fill), #172b32 var(--mastery-fill));
+  border: 1px solid var(--mastery-color); border-inline-start-width:4px; border-radius:5px;
+  padding:4px 10px; font:700 15px/1.08 var(--body); }
+.mastery-bar:focus-visible{ outline:2px solid #2d1a08; outline-offset:2px; }
+.mastery-bar.mastery-unstarted { background: #303e42; }
+.mastery-bar.mastery-royal, .mastery-cell.mastery-royal { border-color: #bd9551; }
+.mastery-num, .mastery-bar strong, .mastery-grid { font-variant-numeric: tabular-nums; }
+.mastery-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin-block: 12px; }
+.mastery-stats div { padding: 6px 9px; background: var(--ink2); }
+.mastery-stats dt { color: var(--dim); font-size: 13px; }
+.mastery-stats dd { margin: 3px 0 0; }
+.mastery-grid-wrap { position: relative; }
+.mastery-grid { width: 100%; border-spacing: 2px; table-layout: fixed; }
+.mastery-grid caption { text-align: start; color: var(--dim); margin-block: 5px; }
+.mastery-grid th { font-size: clamp(9px, 2.7vw, 12px); font-weight: 500; }
+.mastery-cell { width: 100%; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: 3px;
+  position: relative; color: #fff5de; background: var(--mastery-color); font: 600 clamp(10px, 3vw, 14px)/1 var(--mono); }
+.mastery-cell.mastery-current { outline: 2px solid #eac18b; outline-offset: -3px; }
+.mastery-current span { display: block; color: #ffc58a; font-size: 10px; }
+.mastery-cell:focus-visible { outline: 2px solid #fff3d7; outline-offset: -2px; }
+.mastery-grid-path .mastery-cell { background: color-mix(in srgb, var(--mastery-color), #14232c 58%); }
+.mastery-trace { position: absolute; pointer-events: none; z-index: 1; }
+.mastery-cell-detail { padding: 8px; background: var(--ink2); }
+#sheet button.work-sql-toggle { display:inline-grid; place-items:center; width:48px; min-height:44px; padding:0; margin-block:5px; }
+#sheet button.work-sql-toggle[aria-pressed=true] { box-shadow:inset 0 0 0 2px #e0b955; color:#fff0b3; }
+#sheet :is(.bench-recipes,.farm-sheet) button.sql-boost-ready, #sheet [data-a=profession].sql-boost-ready { padding-inline-end:2.5em; }
+@media (orientation: portrait) {
+  #view .ledger-tabs { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+
 #view:has(> .task-directory) { gap:5px; }
 .task-directory { display:grid;gap:4px;align-items:start; }
 #view .task-group { margin:0; }
@@ -2653,4 +2703,64 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
     grid-template-columns:max-content minmax(0,1fr);
     grid-template-rows:minmax(0,1fr);
   }
+}
+
+
+/* Compact field SQL controls and shared ready-action treatment. */
+.combat-sql-tools { position:absolute; inset:auto auto calc(100% + 2px) 0; display:flex; align-items:center; gap:4px; pointer-events:none; }
+.combat-sql-tools button { min-height:44px; pointer-events:auto; touch-action:manipulation; }
+.combat-sql-control { width:48px; padding:6px 0; }
+.combat-sql-control span, .combat-stop { display:grid; place-items:center; color:#fcecc0; background:#30241b; border:1px solid #a98448; border-radius:5px; font-size:13px; }
+.combat-sql-control span { height:32px; font-weight:700; }
+.combat-sql-control[aria-pressed=true] span { color:#fff3a3; border-color:#f4c64d; box-shadow:inset 0 2px 4px #0008; }
+.combat-sql-control[aria-disabled=true] { opacity:.66; }
+.combat-stop { min-width:44px; }
+.combat-sql-state:not(:empty), .combat-first-cue { padding:3px 5px; border-radius:4px; color:#fff4bb; background:#292016; font:600 12px/1.15 var(--body); }
+.combat-first-cue {
+  position:absolute; inset:auto 0 calc(100% + 2px); width:max-content; max-width:min(240px,100%);
+  border:1px solid #a98448; pointer-events:none;
+}
+.combat-sql-tools button:focus-visible { outline:2px solid #ffdf8f; outline-offset:2px; }
+.attack-pips { display:flex; gap:2px; align-items:center; justify-content:center; z-index:1; pointer-events:none; }
+.attack-pips i { width:5px; height:5px; border-radius:50%; border:1px solid #91adba; background:#262825; }
+.attack-pips .filled { background:#82c9f5; }
+.attack-pips.gold .filled { background:#fbd565; border-color:#fff0ac; border-radius:1px; transform:rotate(45deg); }
+:where(.sql-boost-ready) { position:relative; }
+.sql-boost-ready[data-sql-bonus] { border-color:#f7c44d; box-shadow:inset 0 0 0 1px #ffde7199; }
+.sql-boost-ready[data-sql-bonus]::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(118deg,transparent 42%,#ffd56733 46%,#ffe99b9c 50%,#ffd56722 54%,transparent 58%);
+  background-size:290% 100%; background-repeat:no-repeat;
+  animation:sql-gold-sheen 2600ms linear var(--sql-sheen-delay,0ms) infinite;
+}
+.sql-boost-ready[data-sql-bonus]::after {
+  content:'+' attr(data-sql-bonus) '%'; position:absolute; z-index:2; top:1px; right:1px; pointer-events:none;
+  padding:1px 2px; border-radius:3px; background:#1f1a13; color:#ffde72; font:700 10px/1 var(--body);
+}
+.combat-action.sql-boost-ready :is(.action-label,.action-meta) { z-index:1; text-shadow:0 1px 2px #1f1a13,0 0 2px #1f1a13; }
+.sql-boost-result { color:#68470e; }
+@keyframes sql-gold-sheen {
+  0% { background-position:100% 0; }
+  44%,100% { background-position:0% 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sql-boost-ready[data-sql-bonus]::before { animation:none; background:none; }
+}
+@media (min-width:560px) and (orientation:landscape) {
+  #combat-bar .combat-sql-tools { inset:calc(100% + 1px) auto auto 0; }
+  #app.sql-beside-rail #combat-bar .combat-sql-tools { inset:auto calc(100% + 5px) 0 auto; }
+  .combat-first-cue { inset:auto calc(100% + 5px) calc(50% + 12px) auto; max-width:min(224px,32vw); }
+  .combat-sql-state:not(:empty) {
+    position:absolute; top:50%; right:calc(100% + 5px); transform:translateY(-50%); width:max-content; max-width:132px;
+  }
+}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:520px) {
+  #app #top #nav { position:relative; top:4px; }
+  #app:has(#minimap:not([hidden])) :is(#combat-target,#toast) { left:84px; }
+  #app:has(#minimap:not([hidden])) #combat-target { max-width:calc(100% - 94px); }
+  #app:has(#combat-bar:not([hidden]) .combat-sql-tools:not([hidden])) #combat-result {
+    left:108px; bottom:calc(var(--nav-height,84px) + var(--combat-bar-height,90px) + 61px);
+  }
+  .combat-sql-tools { left:calc(102px + env(safe-area-inset-left,0px)); right:0; }
+  #app:has(#combat-result:not([hidden])) .combat-first-cue { bottom:calc(100% + 44px); }
 }

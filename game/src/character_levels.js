@@ -228,7 +228,7 @@ const CharacterLevels = (() => {
     return rewards.outcomeBoost({rawLearn: learn, studyActive: study, restedActive: rested});
   }
 
-  function xpAmount(operation) {
+  function xpAmount(operation, level) {
     const {source} = operation;
     const breakdown = eligibleBonus(operation.bonuses);
     if (!breakdown) return refusal('invalid-bonuses');
@@ -240,7 +240,10 @@ const CharacterLevels = (() => {
     let baseXp;
     if (source === 'kill') {
       if (!Number.isFinite(operation.danger) || operation.danger < 0) return refusal('invalid-danger');
-      baseXp = rewards.killXP(operation.danger);
+      const danger = operation.danger;
+      const earlyFloor = level <= 3 ? danger >= 20 ? 12 : danger >= 8 ? 8 : 0
+        : level <= 9 ? danger >= 32 ? 18 : danger >= 20 ? 12 : 0 : 0;
+      baseXp = Math.max(rewards.killXP(danger), earlyFloor);
     } else if (source === 'profession') {
       const family = operation.activity === 'harvest' ? 'field' : operation.activity;
       if (typeof family !== 'string' || !integer(operation.tier, 1, 8)) return refusal('invalid-profession-outcome');
@@ -278,7 +281,7 @@ const CharacterLevels = (() => {
       if (event.ok === false) return event;
       return {receipt: {type: operation.type, actorId: character.uid, ...event}};
     }
-    const award = xpAmount(operation);
+    const award = xpAmount(operation, before.level);
     if (award.ok === false) return award;
     let event;
     if (operation.source === 'story') {

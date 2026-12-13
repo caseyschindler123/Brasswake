@@ -61,7 +61,7 @@ async function explain(page, specialist) {
 async function tryQuestion(page, task) {
   await action(page, 'qturn', '#enc').click();
   await expect(lesson(page).locator('.ask')).toHaveText(task.ask);
-  await expect(lesson(page)).toContainText('Free, untimed dojo practice');
+  await expect(lesson(page).locator('.practice-safety')).toHaveText('Dojo practice · no resources or RPG rewards');
 }
 
 async function answer(page, sql) {
@@ -117,6 +117,8 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await answer(page, task.sql);
       await expect(lesson(page)).toContainText('That worked');
       await expect(lesson(page)).toContainText('You 1 · specialist 0');
+      await expect(lesson(page)).toContainText('there is no time limit.');
+      await expect(lesson(page)).toContainText('RPG skills were unchanged.');
       const state = await page.evaluate(() => ({
         kind: __bw.Q.kind, score: __bw.Q.practiceScore, fight: !!__bw.F, tournament: !!__bw.DU
       }));

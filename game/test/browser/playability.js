@@ -4,6 +4,7 @@ const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Farm=require('../../src/farm');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 async function game(page) {
   await page.goto('/__visual?scene=tallyport');
@@ -23,7 +24,7 @@ async function basicAttack(frame) {
   await coach(frame);
   const attack = frame.locator('#combat-bar [data-id="basic.swords"]');
   await expect(attack).toBeEnabled({ timeout: 15000 });
-  await attack.click();
+  await openRequiredBasic(frame,attack);
   await coach(frame);
 }
 async function correctAttack(frame) {

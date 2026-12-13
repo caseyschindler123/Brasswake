@@ -4,6 +4,7 @@ const ProfessionLearning = (() => {
   const history = typeof LearningHistory === 'undefined' ? require('./learning_history') : LearningHistory;
   const curriculum = typeof ProfessionCurriculum === 'undefined' ? require('./profession_curriculum') : ProfessionCurriculum;
 
+  const mastery = typeof SqlMastery === 'undefined' ? require('./sql_mastery') : SqlMastery;
   const conceptsById = new Map(learning.CONCEPTS.map(concept => [concept.id, concept]));
   const verdictOf = grade => grade?.err ? 'error' : grade?.ok ? 'correct' :
     ['close', 'partial'].includes(grade?.grade) ? 'partial' : 'wrong';
@@ -92,7 +93,7 @@ const ProfessionLearning = (() => {
   function recordSubmission(world, {
     scope, identity, task, grade: result, sql, at, actorName, profession, activity,
     role = task?.role || 'ordinary', assisted = false, teach = false, awaitsRpg = false,
-    priorApplications = []
+    priorApplications = [], masteryCircle = task?.r, masteryExcluded = false
   } = {}) {
     if (!world || !sameScope(scope, identity) || typeof task?.sql !== 'string' || !result) {
       return {accepted: false, code: 'invalid-submission'};
@@ -117,9 +118,12 @@ const ProfessionLearning = (() => {
     });
     if (!accepted.accepted) return accepted;
     world.learningHistory = journal;
+    const qualifies = !masteryExcluded && role === 'ordinary' && attempt === 1 && verdict !== 'error' && !assistedRun;
+    const masteryRecorded = qualifies && mastery.recordAccepted(world, {task, sql, circle: masteryCircle, at, correct: result.ok === true});
     const state = world.learning ||= learning.fresh();
     const newlyReady = role === 'ordinary' && attempt === 1 && verdict !== 'error' ?
       learning.record(state, task, {ok: result.ok, assisted: assistedRun, sql, focus: targets, demonstrated}) : [];
+    const mastered = qualifies && mastery.award(world, masteryCircle, at);
     const introduced = teach && role === 'guided' ? learning.introduce(state, demonstrated) : [];
     for (const id of introduced) {
       if (history.concept(journal, id).totals.learned > 0) continue;
@@ -130,7 +134,7 @@ const ProfessionLearning = (() => {
       });
     }
     return {
-      ...accepted, verdict, demonstrated, newlyReady, introduced,
+      ...accepted, verdict, demonstrated, newlyReady, introduced, masteryRecorded, mastered, masteryCircle,
       applied: result.ok && role === 'ordinary' && !assistedRun ? demonstrated.filter(id => !appliedTargets.includes(id)) : []
     };
   }

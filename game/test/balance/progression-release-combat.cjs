@@ -85,7 +85,8 @@ function campaigns(config) {
     const missing = [];
     for (const [site, spec] of Object.entries(Camps.sites)) {
       if (Number(site[1]) !== r) continue;
-      const {slots: entities, missing: unavailable} = Catalog.ordinaryCampSlots(site, spec);
+      const {slots, missing: unavailable}=Catalog.ordinaryCampSlots(site,spec);
+      const entities=slots.map(Catalog.liveCampOpponent);
       missing.push(...unavailable);
       if (entities.length) pools.push({kind: 'surface', site, entities});
     }
@@ -119,6 +120,7 @@ function campaigns(config) {
     const gearRng = random(seed ^ 0xf12a8);
     const clock = {fight: 0, sql: 0, travel: 0, recovery: 0, respawnWait: 0, instruction: 0};
     const cooled = new Map();
+    const estimatedKillXP = new Map();
     const records = [];
     const milestones = {};
     const signature = {id: firstMove.id, minRank: firstMove.requirement, exchangesToWin: exchanges, questions: 0, losses: 0};
@@ -312,7 +314,7 @@ function campaigns(config) {
         actor.boost = oldState.boost;
       }
       if (watched) {
-        const use = result.events?.find(event => event.action === firstMove.id && event.grade === 'correct');
+        const use = result.events?.find(event => event.action === firstMove.id && event.grade === 'correct' && event.damage > 0);
         const firstAttempt = result.events?.find(event => event.action === firstMove.id);
         if (firstAttempt) signature.attempted ??= {
           seconds: round(start + firstAttempt.activeSeconds + firstAttempt.sqlSeconds),
@@ -320,6 +322,7 @@ function campaigns(config) {
         };
         if (use) signature.used = {
           seconds: round(start + use.activeSeconds + use.sqlSeconds), level: Levels.view(oldState).level,
+          skill: oldState.sk[build], damage: use.damage,
           target: target.name, battleStatus: result.status, modeledQuery: 'correct'
         };
       }
@@ -353,19 +356,29 @@ function campaigns(config) {
       const calendar = elapsed(clock);
       return DungeonProgress.alive(DungeonProgress.ensure(actor, target.r, 'day-' + Math.floor(calendar / 86400)), target, 1 + Math.round(calendar * 1000));
     }
+    function killEstimate(level,danger) {
+      const key=level+':'+danger;
+      if(!estimatedKillXP.has(key)){
+        const quote=Levels.apply(actor,{type:'award-xp',source:'kill',danger,stream:'campaign-estimate',sequence:1});
+        assert(quote.ok,'An ordinary hunt should be eligible for an XP estimate');
+        estimatedKillXP.set(key,quote.receipt.baseXp);
+      }
+      return estimatedKillXP.get(key);
+    }
     function hunt(area, setbacks, turns) {
-      const rank = actor.sk[build];
-      const retreat = config.policy === 'coached' ? 9 : 4;
-      const candidates = area.pools.flatMap(pool => pool.entities.filter(target => available(pool, target)).map(target => {
-        const profile = Dungeons.combatProfile(target);
-        const gap = profile.trainingDifficulty - rank;
-        const base = Rewards.killXP(profile.diff);
-        const advantage = Math.abs(gap - retreat);
-        const prior = setbacks.get(target.name) || 0;
-        const chance = (1 / (1 + advantage / 12)) / (1 + Math.max(0, gap - 12) / 10) / (1 + prior);
-        const score = chance * Math.sqrt(base);
-        return {target, pool, score};
-      })).sort((left, right) => right.score - left.score);
+      const rank=actor.sk[build],level=Levels.view(actor).level,maxHp=Progression.maxHp(actor);
+      const candidates=area.pools.flatMap(pool=>pool.entities.filter(target=>available(pool,target)).map(target=>{
+        const profile=Dungeons.combatProfile(target),combat=profile.combat;
+        const skillGap=Math.max(0,(combat?.rank??profile.trainingDifficulty)-rank);
+        const pressure=(combat?.high??9)/maxHp,body=(combat?.hp??55)/maxHp;
+        const identity=combat?.key||target.id,prior=setbacks.get(identity)||0;
+        const xp=killEstimate(level,profile.diff);
+        // Favor repeatable earned rewards within current danger. Keep exposed
+        // health, floor travel and experienced setbacks in the route choice.
+        const score=xp**.85/(1+skillGap**2/50)/(1+pressure**2*10)/(1+.45*body)/
+          (1+prior*prior)/(1+(pool.floor||0)*.25);
+        return {target,pool,identity,score};
+      })).sort((left,right)=>right.score-left.score);
       if (!candidates.length) {
         travel(30, 'respawnWait');
         return;
@@ -376,7 +389,7 @@ function campaigns(config) {
         travel(pool.kind === 'dungeon' ? time.dungeon + time.floor * pool.floor : time.hunt);
         hunt.previous = pool.site;
       }
-      for (const {target} of candidates.filter(row => row.pool === pool).slice(0, 8)) {
+      for (const {target,identity} of candidates.filter(row=>row.pool===pool).slice(0,8)) {
         travel(time.target);
         if (!available(pool, target)) continue;
         const result = fight(target, 'hunt');
@@ -385,7 +398,7 @@ function campaigns(config) {
         record.starts++;
         if (result.status === 'win') record.wins++;
         if (result.status !== 'win') {
-          setbacks.set(target.name, 1 + (setbacks.get(target.name) || 0));
+          setbacks.set(identity,1+(setbacks.get(identity)||0));
           hunt.previous = null;
           break;
         }
@@ -402,10 +415,12 @@ function campaigns(config) {
       const setbacks = new Map();
       const qualified = () => Engine.itemRuntime(actor, 0).bossAccess(area.examiner) === null;
       const coached = config.policy === 'coached';
+      const dojoSkill=Trials.recommendedSkill(area.r,Trials.profile(area.r,'dojo'));
+      const keeperSkill=Trials.recommendedSkill(area.r,Trials.profile(area.r,'keeper'));
       if (area.r === 1) instructor();
       for (let turn = 0; turn <= config.outings; turn++) {
         if (qualified()) row.eligible ??= stamp();
-        const dojoReady = !coached || actor.sk[build] >= Trials.profile(area.r, 'dojo').opposed - 6;
+        const dojoReady=!coached||actor.sk[build]>=dojoSkill;
         if (!actor.dj?.[area.r]?.ranked && dojoReady) {
           row.dojoAttempts++;
           travel(time.dojo);
@@ -417,7 +432,7 @@ function campaigns(config) {
           hunt.previous = null;
         }
         if (qualified()) row.eligible ??= stamp();
-        if (coached && !row.keeperWin && actor.sk[build] >= Trials.profile(area.r, 'keeper').opposed - 6) {
+        if(coached&&!row.keeperWin&&actor.sk[build]>=keeperSkill){
           row.keeperAttempts++;
           travel(time.trial);
           if (fight(area.keeper, 'keeper').status === 'win') row.keeperWin = stamp();
@@ -481,7 +496,7 @@ function campaigns(config) {
       comparison: compareFormula(config.arm), modeledClockSeconds: time,
       notes: [
         'Combat, gear prices, defeat and XP settlement execute the current game callbacks. SQL grades are seeded.',
-        'Single-target field movement and time between destinations are modeled. Only catalogued authored surface slots and real dungeon slots are scheduled.',
+        'Single-target field movement and travel time are modeled. Hunts use live camp and dungeon identities, then weigh actual base XP, combat rank, hit pressure, health, floor travel and observed losses.',
         'Town supply costs follow the prior campaign scheduler. The starting checkpoint is after the 25-gold introduction and uncommon weapon.',
         'The first teaching bout uses the runtime score threshold and technique grant/equip rules with modeled grades and travel. A prepared Council rematch uses a disposable, replenished copy. Browser interaction and SQL teaching content are separate.',
         'Only tangible advancement loot from native qualified victories and priced dojo purchases unlock caps. The endgame models optional Council rematches and regular hunts; profession income is measured separately.'

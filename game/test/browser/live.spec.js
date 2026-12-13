@@ -253,14 +253,15 @@ async function learnSorting(page, info) {
   await expect(exercise.locator('table.res').first()).toBeVisible();
   await screenshot(page, info, 'published-dojo-sorting-lesson');
   await exercise.getByRole('button', { name: 'Try it', exact: true }).click();
-  await expect(exercise).toContainText('Free, untimed dojo practice');
+  await expect(exercise.locator('.practice-safety')).toHaveText('Dojo practice · no resources or RPG rewards');
   const question = (await exercise.locator('.ask').innerText()).trim();
   const answer = sortingAnswers.find(([pattern]) => pattern.test(question));
   expect(answer, 'Recognize the sorting task from its visible wording: ' + question).toBeDefined();
   await page.locator('#sql').fill(answer[1]);
   await page.locator('#kb [data-fn=run]').tap();
   await expect(exercise.getByRole('heading', { name: 'That worked', exact: true })).toBeVisible();
-  await expect(exercise).toContainText('No health, supplies, gold or equipment were spent.');
+  await expect(exercise).toContainText('First to three scored exchanges; there is no time limit.');
+  await expect(exercise).toContainText('No health, supplies, gold or equipment were spent. RPG skills were unchanged.');
   await screenshot(page, info, 'published-dojo-sorting-result');
   await exercise.locator('.q-head [data-a=qleave]').click();
   await expect(exercise).toBeHidden();

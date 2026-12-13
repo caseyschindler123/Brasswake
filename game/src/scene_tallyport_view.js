@@ -261,6 +261,15 @@
     for(const layer of list){
       if(!layer[1])continue;
       const width=lw(layer[1])*(layer[5]||1),x=layer[2]+width/2,y=layer[0];
+      if(layer.rockContact){
+        // The original painting's lower edge runs along the world x axis.
+        // Register its centre at the surveyed base and shear the edge with
+        // that axis. The painting still stands vertically above the grade.
+        const [rockX,rockY]=layer.rockContact;
+        const grade=regionalElevation(map,rockX-.5,rockY-.5);
+        tallyLayer(layer,rockX,rockY,rockX*T,rockY*T,grade,1);
+        continue;
+      }
       const ground=layer.tallyAnchor||[x/T,y/T];
       tallyLayer(layer,ground[0],ground[1],ground[0]*T,layer.tallyFoot??ground[1]*T,0,1);
     }

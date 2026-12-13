@@ -251,9 +251,15 @@ const FarmField = (() => {
         !target.cell.split(',').map(Number).every(Number.isSafeInteger)||!Number.isSafeInteger(f?.gold))return false;
     return Farm.claimTile(f,target.hid,target.cell);
   }
-  function resolve(f,s,req,quality,roll,gain) {
+  function workComponent(f,req) {
+    if(req.op==='offer')return animals[req.page.entity.species]?.rarity===0?'yield':null;
+    if(req.op!=='harvest')return null;
+    const crop=crops[subject(f,req.page)?.id];
+    return crop&&crop.band<2&&!crop.poison?'yield':null;
+  }
+  function resolve(f,s,req,quality,roll,gain,boost) {
     const live=taskRequest(f,s,req.op,req.page,req.key);
-    if(req.op==='offer')return sameTame(live,req)?resolveTame(f,s,req,quality,gain):null;
+    if(req.op==='offer')return sameTame(live,req)?resolveTame(f,s,req,quality,gain,boost):null;
     if(!live||typeof live==='string'||live.life!==req.life||live.step!==req.step||live.variant!==req.variant||live.unpaid!==req.unpaid)return null;
     if(req.op==='harvest'){
       const bag=s.farmGoods ||= {};
@@ -267,7 +273,8 @@ const FarmField = (() => {
           progress:{activity:'field',tier:specimen.circle,lot:plant.life,specimen:specimen.id,samples:1}};
       }
       const c=crops[plant.id],result=Farm.harvest(plant.id,quality,roll);
-      const {seeds,samples,hit}=result;
+      const {seeds,hit}=result;
+      const samples=seeds&&boost&&workComponent(f,req)?boost(result.samples,Math.max(result.samples,100-Farm.size(bag)-seeds)):result.samples;
       if(plant.tile)plant.tile.crop=null;
       else f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+6*Farm.minute};
       if(seeds){
@@ -275,7 +282,7 @@ const FarmField = (() => {
         Farm.change(bag,Farm.sample(plant.id),samples);
         gain(s,'harvesting',c.gate,quality);
       }
-      return {message:seeds?`You gathered ${seeds} seed and ${samples} ${c.sample.toLowerCase()}${samples===1?'':'s'}.`:
+      return {extra:samples-result.samples,message:seeds?`You gathered ${seeds} seed and ${samples} ${c.sample.toLowerCase()}${samples===1?'':'s'}.`:
         'The plant is lost.'+(hit?` Poison deals ${hit} damage.`:''),hit,progress:seeds?{activity:plant.tile?'crop':'field',tier:c.circle||req.circle,carer:plant.carer||null,lot:plant.life,specimen:plant.id,samples}:null};
     }
     if(req.op==='job'){
@@ -287,7 +294,7 @@ const FarmField = (() => {
     }
     return null;
   }
-  function resolveTame(f,s,req,quality,gain) {
+  function resolveTame(f,s,req,quality,gain,boost) {
     const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
     const tuning=gradeTuning[species==='hart'?1:a.rarity];
     if(!sight.attempt){
@@ -299,9 +306,13 @@ const FarmField = (() => {
     const attempt=sight.attempt;
     attempt.plate=req.plate;
     attempt.step++;attempt.rev++;
+    let extra=0;
     if(quality>=.7){
       gain(s,'taming',a.gate,quality);
-      attempt.tamed=Math.min(100,attempt.tamed+(quality===1?tuning.full:tuning.usable));
+      const strength=quality===1?tuning.full:tuning.usable, current=attempt.tamed;
+      const improved=boost&&workComponent(f,req)?boost(strength,100-current):strength;
+      attempt.tamed=Math.min(100,current+improved);
+      extra=attempt.tamed-Math.min(100,current+strength);
     }
     attempt.patience=Math.max(0,attempt.patience-(quality>=.7?5:tuning.miss));
     const bars={tamed:attempt.tamed,patience:attempt.patience,plate:attempt.plate};
@@ -309,20 +320,20 @@ const FarmField = (() => {
       f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null,...(attempt.stall?{stall:attempt.stall}:{})};
       f.discoveries[species]=true;
       retire(f,species);
-      return {message:a.name+' is tamed and has a place in your stable.',tamed:true,bars,progress:{activity:'tame',tier:a.circle||req.circle,lot:sight.life,animal:sight.life,specimen:species}};
+      return {extra,message:a.name+' is tamed and has a place in your stable.',tamed:true,bars,progress:{activity:'tame',tier:a.circle||req.circle,lot:sight.life,animal:sight.life,specimen:species}};
     }
     const next=tameRequest(f,s,req.page,req.key);
     if(!attempt.patience){
       abandon(f,s,next);
       return {message:'The animal spooked. The stall is free. Try again after two active minutes.',spooked:true,bars};
     }
-    return {message:quality>=.7?'The animal is growing calmer around you.':'The animal is startled. Your taming progress holds.',next,bars};
+    return {extra,message:quality>=.7?'The animal is growing calmer around you.':'The animal is startled. Your taming progress holds.',next,bars};
   }
   function retire(f,species) {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit,
+  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
     tools,hasTool,harvestBatch,resolveBatch,workPlot,claimPlot};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

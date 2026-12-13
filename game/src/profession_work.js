@@ -40,18 +40,21 @@ const ProfessionWork = (() => {
 
   // Resolve using a freshly validated quote inside the activity's receipt
   // transaction. Graded jobs retain their native commitment and odds rules.
-  function resolve(job, grade, roll) {
+  function resolve(job, grade, roll, {origin, bonusPercent=0} = {}) {
+    const automatic=origin==='automatic';
     if (!job?.eligible) return {result: 'blocked', code: job?.code || 'invalid-job', costs: {}};
-    if (!grade || grade.err || (!grade.ok && (job.commitment !== 'graded' || job.mode === 'deterministic' ||
-        !['close', 'partial', 'wrong'].includes(grade.grade)))) return {result: 'pending', costs: {}};
+    if (!automatic && (!grade || grade.err || (!grade.ok && (job.commitment !== 'graded' || job.mode === 'deterministic' ||
+        !['close', 'partial', 'wrong'].includes(grade.grade))))) return {result: 'pending', costs: {}};
     if (job.mode === 'rolled' && (!Number.isFinite(roll) || roll < 0 || roll >= 1)) {
       return {result: 'blocked', code: 'invalid-roll', costs: {}};
     }
-    const chance = grade.ok ? job.correctChance : battle.gradedOdds(job.skill, job.difficulty, grade.grade, grade.share).p;
+    const baseChance = automatic || grade.ok ? job.correctChance : battle.gradedOdds(job.skill, job.difficulty, grade.grade, grade.share).p;
+    const chance = grade?.ok&&job.mode==='rolled' ? Math.min(95,baseChance*(1+Math.min(20,Math.max(0,bonusPercent))/100)) : baseChance;
     const success = job.mode === 'deterministic' || roll * 100 < chance;
     return {
       result: success ? 'success' : 'failure',
       chance,
+      ...(bonusPercent ? {baseChance} : {}),
       costs: {...(success ? job.successCosts : job.failureCosts)}
     };
   }

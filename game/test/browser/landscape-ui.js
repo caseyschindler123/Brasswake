@@ -2,6 +2,7 @@ const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+const {openRequiredBasic}=require('./dungeon-helper');
 
 async function openDev(page){
   await page.goto('/__dev/game?visual_test=1');
@@ -790,7 +791,7 @@ test('the full-screen query covers the world and preserves actor positions on ro
     for(const id of ids){Dev.battle(id);if(__bw.Combat.snapshot().actions.some(a=>a.id==='basic.magery'&&a.ready))return;}
     throw Error('No prepared creature has a clear casting approach.');
   });
-  await page.locator('#combat-bar [data-id="basic.magery"]').click();await expect(page.locator('#sql')).toBeVisible();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));await expect(page.locator('#sql')).toBeVisible();
   const actors=()=>page.evaluate(()=>{const d=Scene.debug(),e=__bw.F.ent;return [[d.P.fx,d.P.fy],[e.fx??e.x,e.fy??e.y]];});
   const initial=await actors();
   for(const size of [{width:844,height:390},{width:812,height:375},{width:740,height:320}]){

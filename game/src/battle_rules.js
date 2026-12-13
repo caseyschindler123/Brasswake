@@ -38,6 +38,24 @@ const BattleRules = (() => {
     return clamp(Math.round(50 + (diff - skillValue(skill)) * .65 + adjustment), 35, 85);
   }
 
+  const rankCurve = [[-20,95],[0,75],[8,50],[15,25],[20,15],[30,5],[35,0]];
+
+  function rankAccuracy(attacker, defender, danger, modifier = 0) {
+    const gap = clamp(skillValue(defender) - skillValue(attacker), -20, 35);
+    const end = rankCurve.findIndex(([boundary]) => gap <= boundary);
+    let chance = rankCurve[0][1];
+    if (end > 0) {
+      const [left, high] = rankCurve[end - 1], [right, low] = rankCurve[end];
+      chance = high + (low - high) * (gap - left) / (right - left);
+    }
+    return clamp(Math.max(danger === 1 ? 50 : 0, chance) + modifier, 0, 100);
+  }
+
+  function rankMitigation(armor, ward, magic = false) {
+    const value = Math.max(0, finite(armor)) * (magic ? .65 : 1) + (magic ? Math.max(0, finite(ward)) : 0);
+    return Math.min(.6, value / (80 + value));
+  }
+
   const ward = inscription => clamp(.5 + skillValue(inscription) * .002, .5, .7);
 
   function guard({ shield = false, parrying = 0, tactics = 0 } = {}) {
@@ -97,6 +115,6 @@ const BattleRules = (() => {
     return {base, p:Math.round(percent)};
   }
 
-  return Object.freeze({ WEAPONS, health, maneuver, enemyHit, ward, guard, study, intent, gradedOdds });
+  return Object.freeze({ WEAPONS, health, maneuver, enemyHit, rankAccuracy, rankMitigation, ward, guard, study, intent, gradedOdds });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BattleRules;
