@@ -43,28 +43,43 @@ async function openTeachingBeds(page,info,stats){
     const street=[e.x,e.y-1];
     if(movementTile(...street)||!movementClear(...street,e.x,e.y))
       throw Error('No clear Quay Street approach to the teaching nursery');
-    return street;
+    return {street,name:e.name};
   });
-  await walk(page,nursery,stats,false);
-  // Tamsin or a passerby can own the nearest-contact button. Use the
-  // nursery's painted caption, checking that no later caption covers it.
-  const caption=await page.waitForFunction(()=>{
-    const {labels,interactionDistance}=Scene.debug();
-    const target=labels.find(({e,plate})=>!plate&&e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
-    if(!target||!Number.isFinite(interactionDistance(target.e)))return false;
-    const y=target.y-4;
-    for(const x of [target.x,target.x-target.width/3,target.x+target.width/3]){
-      const hit=labels.findLast(t=>!t.plate&&Math.abs(x-t.x)<=t.width/2&&
-        y>=(t.band?.top??t.y-12)&&y<=(t.band?.bottom??t.y+3));
-      if(hit===target)return {x,y};
-    }
-    return false;
-  });
-  const point=await caption.jsonValue();
-  await caption.dispose();
-  const stage=page.locator('#stage');
-  if(info.project.use.hasTouch)await stage.tap({position:point});
-  else await stage.click({position:point});
+  await walk(page,nursery.street,stats,false);
+  const touch=Boolean(info.project.use.hasTouch);
+  let point;
+  await expect.poll(async()=>{
+    point=await page.evaluate(({name,touch})=>{
+      const contact=document.querySelector('#world-contact');
+      if(!contact.hidden&&contact.getAttribute('aria-label')===name){
+        const rect=contact.getBoundingClientRect();
+        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        if(contact.contains(document.elementFromPoint(x,y)))return {x,y};
+      }
+      const {labels,interactionDistance}=Scene.debug();
+      const target=labels.find(({e,plate})=>!plate&&e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
+      if(!target||!Number.isFinite(interactionDistance(target.e)))return null;
+      const stage=document.querySelector('#stage'),rect=stage.getBoundingClientRect();
+      const y=target.y-4;
+      const clearance=touch?[-18,0,18]:[0];
+      for(const fraction of [0,-.24,.24,-.42,.42]){
+        const x=target.x+target.width*fraction;
+        const hit=labels.findLast(t=>!t.plate&&Math.abs(x-t.x)<=t.width/2&&
+          y>=(t.band?.top??t.y-12)&&y<=(t.band?.bottom??t.y+3));
+        if(hit!==target)continue;
+        const unobstructed=clearance.every(dy=>clearance.every(dx=>{
+          const element=document.elementFromPoint(rect.left+x+dx,rect.top+y+dy);
+          return element instanceof HTMLCanvasElement&&element.parentElement===stage;
+        }));
+        if(unobstructed)return {x:rect.left+x,y:rect.top+y};
+      }
+      return null;
+    },{name:nursery.name,touch});
+    return Boolean(point);
+  },{message:'The named nursery contact or an unobstructed painted caption is reachable'}).toBe(true);
+  // Send the native input at the checked viewport point before a guide moves.
+  if(touch)await page.touchscreen.tap(point.x,point.y);
+  else await page.mouse.click(point.x,point.y);
   await expect(page.getByRole('heading',{name:'Teaching bed care sheet',exact:true})).toBeVisible();
 }
 
