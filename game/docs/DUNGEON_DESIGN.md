@@ -23,7 +23,7 @@ Use the Tallyport 2:1 ground projection and 1.50 m tile module. At the 64 × 32 
 
 Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings. Keep unseen destinations off the minimap and route guides on discovered, walkable ground.
 
-### Measured surface entrances (planned)
+### Measured surface entrances
 
 The [entrance register](../src/dungeon_surface_entrances.js) traces the painted ground contacts in packed pixels and projects them back into world tiles. The open sill shares these measurements. An inward crossing through it enters floor one. The context control works from the approach side and reaches only the open mouth. The chart pin marks the doorway, while route guidance and adventurers use the public approach. Returning places the character outside the activation strip on the measured landing or an adjacent dry position if occupied.
 
@@ -64,9 +64,9 @@ An older in-progress character resumes at the safe entry on the same floor. Regi
 
 The [Building Access collision work](plans/2026-12-07-interior-collision.md) plans small swept footprints at the painted bases of substantial secondary fittings. Ground roots, loose rope and the ice apron remain passable. Dungeon terrain cells continue to represent the original surveyed floors.
 
-## Planned world expansion floors
+## Expanded floors and deep hunts
 
-The [world expansion plan](plans/2026-12-11-world-hunting-and-settlements.md) covers one release. All 32 expanded floors are in the local candidate. The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keepers, seals, final vaults, tutorial encounters and clues retain their progression identities. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
+The [world expansion plan](plans/2026-12-11-world-hunting-and-settlements.md) covers one release. The published world has 32 expanded floors. The compiled layouts contain 64 repeatable salvage chests and 32 one-way town return pads. Keepers, seals, final vaults, tutorial encounters and clues retain their progression identities. Separate deep districts offer rare finds such as the Leviathan’s Copper Tag in the Trench, the Dark Seam Veilstone in the Crystal Vaults and the Blind Press Die in the Old Archive. These rolls are independent of keeper and vault claims.
 
 Author expanded plans after the base [floor register](../src/dungeon_diagonal_plans.js) and before the [compiler](../src/dungeon_diagonal.js). A regional owner can keep its four entries in one source file and register them under region and zero-based floor keys such as `2:0`. Use the dimensions and landmarks in the approved plan. Draw the real dry route, optional passages, banks and solid cover in tile coordinates. Shape ranges use origin, width and height. Later ranges can cut water, lay timber over it or mask a sightline. Leave a wall margin around the floor.
 
@@ -77,8 +77,8 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 
 ## Decision log
 
-- 2026-12-12 — The unshipped expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
-- 2026-12-12 (planned) — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the [all-eight browser case](../test/browser/world-expansion-entrances.js).
+- 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
+- 2026-12-12 — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the [all-eight browser case](../test/browser/world-expansion-entrances.js).
 
 - 2026-12-07 — Register solid portions of the eight regional fixture cuts with the same placement anchor used by the renderer. Player movement, creature paths and saved-position checks use the resulting base. Keep the Bilge shortcut coil under the existing gate rules.
 

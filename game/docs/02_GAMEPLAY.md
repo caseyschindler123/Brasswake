@@ -512,14 +512,14 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 In the guided route, Tamsin introduces Reid Wagner at Tallyport’s nursery after the weapon sale. Earlier visits and later repeat lessons are available. Choose any of his four lessons, pause, or return for a short review. Inspect the real Dock Cat by the quay to open its free illustrated guide entry. Follow East Road through the Haverly gate to forage for wild oats on the verge. Keep the seed for planting and sell the gathered bundles to the baker if you choose. Equip Tamsin’s starter rod in the Bag’s Weapon slot through the normal gear controls and cast from the pier. An earlier resolved pier cast counts with the rod equipped. At the nursery, water the row due for care without buying land. It stays damp when you reopen the sheet. Once both paid Farming jobs are used, the nursery lets you finish the lesson as unpaid practice. At the Harbour Workshop, read ingredient and quantity from `workshop_recipe` using the supplied pattern and five Salt Crystal. A failed Alchemy roll leaves fresh supplies for another attempt. The first successful brew adds one bottle to the Bag. [Lesson plan](plans/2026-12-08-reid-lessons.md)
 
 
-## Planned world expansion play changes
+## World expansion play changes
 
-- Battle and field queries open with the full instructions expanded. The chevron toggles those instructions while keeping the SQL draft, selection and Run control available.
+- Battle, field and Practice queries open with the full instructions expanded. The chevron toggles those instructions while keeping the SQL draft, selection and Run control available.
 - The tracked task at the top of the playfield opens its exact Ledger row. Untrack clears the task from the playfield and leaves it available in the Ledger. A separately placed map waypoint continues to work.
 - Reid leads the player to the fenced teaching garden for the Water lesson. Use the garden beds for the same farming action taught in the lesson. Chandler’s house occupies a dry parcel with a street approach.
-- 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion. [Local plan and verification](plans/2026-12-11-world-hunting-and-settlements.md)
+- 2026-12-12. Casey requested the query, Ledger and garden changes during the world expansion. [Expansion plan and verification](plans/2026-12-11-world-hunting-and-settlements.md)
 
-## Planned automatic first-day conversations
+## Automatic first-day conversations
 
 The existing prologue phase and first-day facts identify eligible conversations. A conversation stays pending across a save or interrupted presentation until its reply or completion is committed. Deliver after the prerequisite at the first controllable moment for the owning character. Reconcile after landing, scene restore, returning to the world, closing an activity and visibility recovery. Defer while a scene transition, lesson, menu, pursuit, battle, defeat or dialogue owns input. Closing an interrupted line, changing character or leaving the page does not acknowledge it. On skip or committed stage change, discard obsolete dialogue. Manual talk can repeat available guidance without paying a second reward.
 
@@ -529,7 +529,7 @@ The existing prologue phase and first-day facts identify eligible conversations.
 | Deck greeting | Three recorded movement steps on deck. Tamsin starts the talk when the scene is ready. | Existing `spoke` advance, followed by the saved feeling reply and rest action. |
 | Chart, bag, skills and Ledger | Present the line for the saved phase. Opening the corresponding tool enables Continue. | Existing tool receipt plus Continue. |
 | Cargo and arrival | Cargo opens its existing lesson. The accepted cargo acknowledgement exposes the gangplank. | Correct cargo receipt and existing acknowledgement, then actual landing. |
-| Odalys and the gull hunt | Arrival unlocks the dojo introduction. The completed dummy practice unlocks the hunt; the existing gull approach condition unlocks the targeting tip. | Acknowledge the introduction and both gull instructions with their matching responses. |
+| Odalys and the gull hunt | Arrival unlocks the dojo introduction. The completed dummy practice unlocks the hunt; approaching a gull unlocks the targeting tip. When the player releases manual movement, Tamsin can open the pending tip at the first controllable moment. | Acknowledge the introduction and both gull instructions with their matching responses. |
 | Gull reward and equipment | Three distinct qualifying gull lives unlock the gift. Issuing it unlocks the Bag instruction or the existing unavailable-gift recovery. | The existing gift ID guards the award. Equip the exact gift or use the recovery response when it is absent. |
 | Stallkeeper and Reid introduction | Equipping the gift unlocks the sale instruction. If the old weapon is missing, present the bank or lost-item recovery. The settled sale or explicit recovery unlocks Reid’s introduction. | Continue the instruction, settle the exact item sale, or accept recovery. Acknowledge the introduction before starting the activity. |
 | Vault invitation, dojo return and farewell | Any one of Reid’s four qualifying activities unlocks the combined invitation, recommendation to train and goodbye. | Accept the farewell to grant one Hint Key and discover the actual vault entrance. The independent dojo return objective stays available. |

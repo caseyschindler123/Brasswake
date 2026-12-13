@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## World hunting and settlements
+
+**Published and verified.** Publication date 2026-12-13 UTC. The public marker reported `607eee041e0ce737c9fc8abf8f392aaf4132e7b1` and the independently retrieved HTML matched at `2026-12-13T14:46:31.763Z`. Published archive SHA-256 `35bad7dbe192a642f6ca034988398b8cfb1400679a4aa8f883cea8e6fda50262`. Public HTML SHA-256 `b0fde9f80f5047d0a502f6cde5d7d13884278cace6168370d154abf1ac3c7fb5`. [Publication run](https://github.com/caseyschindler123/Brasswake/actions/runs/49123299231/attempts/1)
+
+- Eight dungeons now have 32 distinct floors, 64 repeatable salvage chests and 32 optional town return pads. Deep districts support repeatable hunts and rare finds. All eight entrances have measured approaches, sills and landings.
+- Fourteen active camps replace the earlier 24-site layout. Smugglers’ Cove has a playable ship with two gangways. Four Fords moved to the southern lake outlet, with public approaches to its bank, card room and dojo. Northern regions blend their visual terrain and weather across the Aldermoot, Highwatch and Kell routes.
+- Query instructions expand and collapse while keeping the draft and controls available. Tapping the playfield task opens its Ledger entry, and Untrack leaves the task available. Reid leads to a physical teaching garden beside Quay Street with the public lane kept clear. Tamsin’s first gull instructions open after movement settles. Chandler’s house occupies a dry parcel.
+
+Full final verification passed 1515 browser cases with 24 registered skips. Local evidence includes the complete selected core and the revised native tutorial, dwelling and entrance checks on all three profiles. Eight standard hosted checks and five additional public expansion probes passed after deployment. [Final verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49108634546/attempts/1) · [Project plan and earlier runs](plans/2026-12-11-world-hunting-and-settlements.md)
+
+On a 390×720 emulated phone the one-hour Split Weir trip collected loot from 31 kills, with zero deaths and 25 repeat acquisitions. Two target selections used a fallback. Frame gaps in that run could not be attributed to the game, automation or the shared host. The paired town repeat had no one-second frame gaps. Physical-phone performance remains unmeasured.
+
 ## Shared menus, SQL learning and field play
 
 **Published and verified.** Publication date 2026-12-12 UTC. The public marker identified source `9ec3f7d30530a3bbf5fc068465c3e46bca26e81d`, and the independently retrieved HTML matched at `2026-12-12T07:36:48.787Z`. Published archive SHA-256 `e1d2b52dd93d7071f2b4f2445857be90ceef61a65f5bf6d850e8dcd6506d74d0`. Public HTML SHA-256 `dc06f86748af3852f17f5baac8bfaa963a8069dc645c6677712e3a640bf8d216`. All eight hosted checks passed, including the full download, cold offline reopen and save-file restore. [Publication run](https://github.com/caseyschindler123/Brasswake/actions/runs/48947410011)

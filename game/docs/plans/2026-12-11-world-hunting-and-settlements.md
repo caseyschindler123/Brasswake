@@ -1,6 +1,6 @@
 # Brasswake world redesign | Places worth returning to
 
-**Implementation brief · 11 December 2026 · Complex · Authorized as the next project · Unshipped**
+**Completed release · 2026-12-13 UTC · Complex**
 
 **Start condition.** Casey has authorized one coordinated expansion after the Next gameplay coordinator finishes its current deployment, confirms hosted behavior and completes all associated documentation. Record that closure and its exact source first. Do not mix work into the current batch or interrupt its owner. Survey baseline `af128f2a0bd07492fbf3b2c88d8eebbdaeab8770` is historical. Recheck the current verified source and reconcile this plan with intervening changes at kickoff.
 
@@ -304,7 +304,7 @@ The consequential risk is keeping generated player routes, public arrivals and s
 
 ### Local implementation record · 12 December 2026 UTC
 
-All eight dungeon networks are integrated in the local candidate. They have 32 distinct authored floors, 24 reciprocal internal links, 64 repeatable salvage chests and 32 optional town return pads. Reviewed floor sheets and native movement receipts cover each region. The final cross-profile browser checks use the measured entrances and live thresholds. [Dungeon design](../DUNGEON_DESIGN.md)
+The published expansion includes all eight dungeon networks. They have 32 distinct authored floors, 24 reciprocal internal links, 64 repeatable salvage chests and 32 optional town return pads. Reviewed floor sheets and native movement receipts cover each region. The final cross-profile browser checks use the measured entrances and live thresholds. [Dungeon design](../DUNGEON_DESIGN.md)
 
 Four Fords uses the southern lake outlet and historic region ownership. The measured outdoor cohort includes 14 active camps, 516 positions, 46 optional caches and ten retirements or mergers. The Cove has two approaches to its playable flagship deck. Both named ferry terminals and fishing references were compared against the generated baseline. [Town design](../TOWN_DESIGN.md)
 
@@ -316,4 +316,31 @@ Short native tests separately exercised SQL and movement in the Net Sheds and a 
 
 The northern renderer reuses its ground composition raster. Repeated settled Highwatch–Kell measurements were 18.1 ms p95 against 18.5 ms on the baseline. Forced-cold repeats were 72.0 and 54.1 ms against 71.1 and 54.0 ms. The same visual walks and native map checks are part of candidate verification.
 
-The four follow-up controls are integrated. A local pre-CI audit retained its first failures and reconciled the combat, settlement, progression, Ledger hit-test and stair fixtures with the actual sources. Exact release verification, hosted checks and publication evidence are recorded after the subsequent gates pass.
+The four follow-up controls shipped with the expansion. The replacement also keeps Practice prompts and controls usable in both phone orientations, connects the three Four Fords civic thresholds to the public street, and presents Tamsin’s pending first gull tip when manual movement settles.
+
+
+### Verification and publication · 2026-12-13 UTC
+
+The first full run completed 1,539 registered executions across 12 shards. It exposed 86 failed executions across 31 cases and retained 24 registered skips. The project preserved those results and fixed the core assertions, shared browser fixtures and affected gameplay. The replacement passed every selected local core group and 25 combined native checks. The exact fixture audit recorded 513 registered cases per profile. [First full review](https://github.com/caseyschindler123/Brasswake/actions/runs/48973710467)
+
+The second full run recorded four failed executions across three browser cases. A route-clearing victory could earn a Harbor Gull credit before the test’s explicit fight. The revised check verifies each original encounter and its Ledger credit. The saved third-gull case now starts with the two prior life receipts and verifies the automatic reward before reload. The paid-deed fixture searches all sides of Tallyport for a legal plot. The local audit requires the affected fresh professions, saved receipt and paid placement cases. [Second full review](https://github.com/caseyschindler123/Brasswake/actions/runs/48990345190)
+
+The third full run recorded 1,514 browser passes, 24 registered skips and one entrance fixture failure. Its original roof coordinate activated the visible Sunken Sluice label on WebKit. The repaired test uses opaque facade paint clear of labels and HUD controls, checks that movement remains available, and completes all eight native round trips. The new fixture preserved the previous playable package bytes. [Third full review](https://github.com/caseyschindler123/Brasswake/actions/runs/49018222131)
+
+The next two Chromium attempts completed every native entrance assertion slightly beyond the previous overall test deadline. The case now allows six minutes for the full eight-site route. Every individual movement, interaction and return check remains in force. [Fourth full review and retry](https://github.com/caseyschindler123/Brasswake/actions/runs/49031729961)
+
+The fifth full review caught a separate test race. Closing a query prompt resumed nearby monsters, and a real hit changed player health during a theft-blocking check. The revised check keeps the refusal and full selected exchange assertions and accounts for only the observed HP and mana losses from unrelated enemies during the open-world interval. Deliberate theft, foe-state and unobserved damage regressions still fail. The complete affected suite passed locally on all three profiles. [Fifth full review](https://github.com/caseyschindler123/Brasswake/actions/runs/49052393799)
+
+The first approved package reached Pages and passed all five independent expansion checks. Two official hosted checks failed. The nursery fence blocked the Quay Street center lane on the route to the dojo. The saved-slot keyboard action opened the world, while its browser automation timed out waiting for the action to finish. The correction moves the nursery clear of the public road, retains Reid’s physical lesson and the original dojo route, and checks keyboard entry directly against the existing world readiness and save assertions. The original failed results are retained. [Initial publication and hosted checks](https://github.com/caseyschindler123/Brasswake/actions/runs/49079183863/attempts/1)
+
+The first review of that correction recorded 1,499 browser passes, 16 failures across 10 cases and 24 registered skips. The fixture update retained the corrected playable package. It verified real movement edges, chose the intended visible contacts among moving residents, and sampled the same window before and after a resident moved. Both previously failing fresh journeys reached Reid’s lesson and completed Tamsin’s farewell using native controls. [First review of the Quay Street correction](https://github.com/caseyschindler123/Brasswake/actions/runs/49083541252/attempts/1)
+
+The next full review recorded 1,512 browser passes, three failures and 24 skips. In two fresh journeys, Tamsin’s nameplate intercepted the input meant for the nursery. The revised journeys use the nursery’s reachable site and named native action. The Grand Atlas test completed all its checks shortly after its original overall deadline. Only that scenario received a larger overall budget. The native purchase, travel and saved-world checks remain in force. [Subsequent contact and Atlas review](https://github.com/caseyschindler123/Brasswake/actions/runs/49095781164/attempts/1)
+
+Final source `607eee041e0ce737c9fc8abf8f392aaf4132e7b1` passed full verification with 1515 native passes and 24 registered skips. The run verified the archive SHA-256 `35bad7dbe192a642f6ca034988398b8cfb1400679a4aa8f883cea8e6fda50262`. [Final verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49108634546/attempts/1)
+
+The public game reported the expected source and served HTML SHA-256 `b0fde9f80f5047d0a502f6cde5d7d13884278cace6168370d154abf1ac3c7fb5`, independently checked at `2026-12-13T14:46:31.763Z`. All eight standard hosted checks and five public expansion probes passed. Coverage includes offline reopening, both map scales, Four Fords service and NPC routes, the Cinderwick ferry and a native dungeon entrance round trip. [Publication run](https://github.com/caseyschindler123/Brasswake/actions/runs/49123299231/attempts/1)
+
+On a 390×720 emulated phone the one-hour Split Weir trip collected loot from 31 kills, with zero deaths and 25 repeat acquisitions. Two target selections used a fallback. Frame gaps in that run could not be attributed to the game, automation or the shared host. The paired town repeat had no one-second frame gaps. Physical-phone performance remains unmeasured.
+
+The legacy migration work was excluded at Casey’s direction. [Verified release history](../RELEASE_HISTORY.md#world-hunting-and-settlements)

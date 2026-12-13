@@ -155,7 +155,7 @@ The [living-landscape plan](plans/2026-11-25-living-landscape.md) is released an
 
 Kell keeps its pale birch and older mushroom art alongside two additional giant mushroom silhouettes, an olive shelfcap and a russet inkcap. Mature mushroom variants are selected from stable ground coordinates and share the same planted foot and terrain behavior. Highwatch uses four painted street-rock silhouettes with independent shape and scale variation at registered positions. The [catalog scenery source record](reference/town-catalog-scenery-sources.md) contains the prompts, anchors and atlas recipe.
 
-**Planned northern transitions.** Aldermoot retains its autumn canopy and adds unsnowed pine and spruce toward the wooded outskirts and Brass Barracks. The warm cuts reuse the planted feet and alpha of the painted Highwatch conifers, with neutral frost highlights mapped to shaded needle colors. Between the three northern regions, variegated soil and rock give way to frost, and pale birch precedes the mature Kell mushrooms. Roads and wet margins keep their existing surface art.
+**Northern transitions.** Aldermoot retains its autumn canopy and adds unsnowed pine and spruce toward the wooded outskirts and Brass Barracks. The warm cuts reuse the planted feet and alpha of the painted Highwatch conifers, with neutral frost highlights mapped to shaded needle colors. Between the three northern regions, variegated soil and rock give way to frost, and pale birch precedes the mature Kell mushrooms. Roads and wet margins keep their existing surface art.
 
 ### Cartography (2026-11-23)
 
@@ -351,7 +351,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-12 (planned). Reuse measured conifer art with warm needle colors and vary the northern ground materials, foliage, snowfall and chart wash by stable world position. [World expansion plan](plans/2026-12-11-world-hunting-and-settlements.md#5-environments-that-change-over-a-journey)
+- 2026-12-12. Reuse measured conifer art with warm needle colors and vary the northern ground materials, foliage, snowfall and chart wash by stable world position. [World expansion plan](plans/2026-12-11-world-hunting-and-settlements.md#5-environments-that-change-over-a-journey)
 
 - 2026-12-09. Fit the final painted rock silhouettes clear of river banks, road approaches and bridge decks. Keep exposed ground open where a removed painting supplied the only collision. [Expanded world mountain clearance](plans/2026-12-08-eightfold-world.md#december-9-mountain-clearance)
 
