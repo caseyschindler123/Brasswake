@@ -134,10 +134,17 @@ async function playerFlow(page, info) {
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('[data-a="playslot"]')).toContainText('Release Tester');
+  const play = page.locator('[data-a="playslot"]');
+  await expect(play).toContainText('Release Tester');
   await page.locator('[data-a=worldpick][aria-pressed=true]').click();
   await expect(page.locator('#picker-load [role=status]')).toBeEmpty();
-  await page.locator('[data-a="playslot"]').press('Enter');
+  await expect(play).toBeVisible();
+  await expect(play).toBeEnabled();
+  await play.focus();
+  await expect(play).toBeFocused();
+  // The slot starts an in-page scene load. Observe entry through the existing
+  // readiness check rather than waiting for browser navigation after Enter.
+  await play.press('Enter', { noWaitAfter: true });
   await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText('Release Tester');
   await page.locator('#hud [data-a=progression]').click();

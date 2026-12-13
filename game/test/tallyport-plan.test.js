@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const town = require('../src/tallyport_plan');
 const geography = require('../src/geography');
+const regional = require('../src/regional_town_plans');
 const geometry = require('../src/landmark_footprints');
 const measured = require('../src/measured_floor');
 const steps = [[1,0],[0,1],[-1,0],[0,-1]];
@@ -57,6 +58,32 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
   for (const [x,y] of [[994,2121],[995,2121],[980,2134],[981,2134]]) {
     assert.equal(geography.inlandWater(x,y),false,`grounded riverfront apron at ${x},${y}`);
   }
+});
+
+test('the teaching nursery keeps Quay Street and registered entrances open', () => {
+  const {nursery}=town;
+  const [,shopX,shopY]=town.fixtures.find(([name])=>name==='Town nursery');
+  const garden=[...nursery.fence,...nursery.beds.map(({at})=>at),[shopX,shopY],nursery.reid,nursery.stand];
+  assert.equal(new Set(garden.map(([x,y])=>key(x,y))).size,garden.length);
+  assert.deepEqual(nursery.beds.map(({row})=>row),[1,2,3,1,2,3]);
+  const streets=new Set(town.roads.filter(([name])=>name!=='Town square').flatMap(([,x,y,w,h])=>[...tiles(x,y,w,h)].map(([x,y])=>key(x,y))));
+  const footpaths=new Set(town.spurs.flatMap(({path})=>path.map(([x,y])=>key(x,y))));
+  const [ax,ay,aw,ah,,,architectWalk]=regional.architects[1];
+  const [architectX,architectY]=geography.fromTownSurvey(1,ax,ay);
+  const architectArea=new Set([...tiles(architectX,architectY,aw,ah),
+    ...architectWalk.map(([x,y])=>geography.fromTownSurvey(1,x,y))].map(([x,y])=>key(x,y)));
+  const otherFixtures=new Set(town.fixtures.filter(([name])=>name!=='Town nursery').map(([,x,y])=>key(x,y)));
+  for(const [x,y] of garden){
+    const point=key(x,y);
+    assert.ok(!streets.has(point)&&!footpaths.has(point),'Nursery blocks a street or approach at '+point);
+    assert.ok(!otherFixtures.has(point),'Nursery overlaps another town fixture at '+point);
+    assert.ok(!architectArea.has(point),'Nursery overlaps the architect parcel or approach at '+point);
+    assert.ok(!town.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h),'Nursery enters a building at '+point);
+    assert.equal(geography.inlandWater(x,y),false,'Nursery stays on dry ground at '+point);
+  }
+  const [,streetX,streetY,streetWidth,streetDepth]=town.roads.find(([name])=>name==='Quay Street');
+  assert.equal(shopY,streetY+streetDepth,'The nursery shop sits immediately off Quay Street');
+  assert.ok(shopX>=streetX&&shopX<streetX+streetWidth,'Quay Street gives the nursery a public approach');
 });
 
 test('the floor register preserves usable room shapes, uniquely adjacent openings and fitted dimensions', () => {

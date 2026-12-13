@@ -372,13 +372,15 @@ const TallyportPlan = ((geography) => {
     ["Warehouse turning apron", 323, 979, 11, 2, "lane"],
     ["Horse yard", 316, 909, 5, 2, "lane"]
   ];
+  // The nursery occupies the square immediately south of Quay Street.
+  const nurseryOrigin = [315,932];
   const fixtures = [
     ["Harbor tower", 293, 929],
     ["Market stall", 313, 933],
     ["Farmers’ market", 314, 935],
     ["Field bookseller", 310, 934],
-    ["Town nursery", 317, 930],
-    ["Architect", 319, 934],
+    ["Town nursery", nurseryOrigin[0]+2, nurseryOrigin[1]],
+    ["Architect", 320, 928],
     ["Drill board", 324, 932],
     ["Trials clerk", 324, 933],
     ["Workbench", 337, 935],
@@ -584,11 +586,12 @@ const TallyportPlan = ((geography) => {
       at:tile(d.at[0]+dx,d.at[1]+dy),out:tile(d.out[0]+dx,d.out[1]+dy),
     }))};
   });
+  const nurseryTile=(dx,dy)=>tile(nurseryOrigin[0]+dx,nurseryOrigin[1]+dy);
   const nursery={
-    beds:[316,319].flatMap(x=>[0,1,2].map(row=>({at:tile(x,930+row),row:row+1}))),
-    fence:[315,320].flatMap(x=>[930,931,932,933].map(y=>tile(x,y))),
-    reid:tile(317,934),
-    stand:tile(318,932),
+    beds:[1,4].flatMap(x=>[0,1,2].map(row=>({at:nurseryTile(x,row),row:row+1}))),
+    fence:[0,5].flatMap(x=>[0,1,2,3].map(y=>nurseryTile(x,y))),
+    reid:nurseryTile(6,0),
+    stand:nurseryTile(3,2),
   };
   const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);
   const feature=([name,x,y])=>[name,...tile(x,y)];
