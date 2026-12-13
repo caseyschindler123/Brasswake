@@ -329,6 +329,20 @@ test('query feedback · a shown attack cannot switch into theft before committin
   await f.locator('#kb [data-a=fshow]').click();
   await f.locator('[data-a=fshowconfirm]').click();
   const before=await resources(f);expect(before.shown).toBe(1);
+  // Back resumes the world. Attribute only real hits from other creatures while the prompt is closed.
+  const ambient = await f.evaluateHandle(()=>{
+    const host=__bw.HOST, combatHit=host.combatHit, target=__bw.F.ent;
+    const loss={hp:0,mana:0};
+    host.combatHit=(enemy,...args)=>{
+      if(__bw.F||enemy===target)return combatHit(enemy,...args);
+      const {hp,mana}=__bw.S;
+      const result=combatHit(enemy,...args);
+      loss.hp+=hp-__bw.S.hp;
+      loss.mana+=mana-__bw.S.mana;
+      return result;
+    };
+    return {loss,restore:()=>{host.combatHit=combatHit;}};
+  });
   await f.locator('[data-a=combatback]').click();
   await expect(f.locator('#combat-bar [data-id=steal]')).toBeVisible();
   await f.locator('#combat-bar [data-id=steal]').click();
@@ -336,7 +350,9 @@ test('query feedback · a shown attack cannot switch into theft before committin
   expect(await f.evaluate(()=>__bw.F)).toBeNull();
   await f.locator('#combat-bar [data-id="basic.swords"]').click();
   expect(await f.evaluate(()=>({act:__bw.F.act,stage:__bw.F.st,pocketsEmpty:__bw.F.ent.pocketsEmpty}))).toEqual({act:'fight',stage:'prompt',pocketsEmpty:false});
-  expect(await resources(f)).toEqual(before);
+  const loss=await ambient.evaluate(({loss,restore})=>{restore();return loss;});
+  await ambient.dispose();
+  expect(await resources(f)).toEqual({...before,hp:before.hp-loss.hp,mana:before.mana-loss.mana});
   expect(errors).toEqual([]);
 });
 
