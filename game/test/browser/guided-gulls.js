@@ -1,6 +1,7 @@
 const {expect}=require('@playwright/test');
 const {screenshot}=require('./flow');
 const {walk}=require('./dungeon-helper');
+const {drivePath}=require('./movement');
 const {speech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
 
 const acknowledge='#say [data-a=firstdayadvance]';
@@ -37,50 +38,41 @@ async function followReidToNursery(page,stats,{reidStart,stand}){
 
 async function openTeachingBeds(page,info,stats){
   const nursery=await page.evaluate(()=>{
-    const {movementTile,movementClear}=Scene.debug();
+    const {world,movementTile,movementClear}=Scene.debug();
     const e=Scene.find(e=>e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
     if(!e)throw Error('Missing Tallyport teaching nursery');
-    const street=[e.x,e.y-1];
-    if(movementTile(...street)||!movementClear(...street,e.x,e.y))
+    const stand=[e.x,e.y],street=[e.x,e.y-1];
+    if([street,stand].some(([x,y])=>world.t[y*world.w+x]===4||movementTile(x,y))||
+      !movementClear(...street,...stand)||!movementClear(...stand,...street))
       throw Error('No clear Quay Street approach to the teaching nursery');
-    return {street,name:e.name};
+    return {street,stand,name:e.name};
   });
   await walk(page,nursery.street,stats,false);
-  const touch=Boolean(info.project.use.hasTouch);
-  let point;
-  await expect.poll(async()=>{
-    point=await page.evaluate(({name,touch})=>{
-      const contact=document.querySelector('#world-contact');
-      if(!contact.hidden&&contact.getAttribute('aria-label')===name){
-        const rect=contact.getBoundingClientRect();
-        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-        if(contact.contains(document.elementFromPoint(x,y)))return {x,y};
-      }
-      const {labels,interactionDistance}=Scene.debug();
-      const target=labels.find(({e,plate})=>!plate&&e.kind==='farmnursery'&&e.r===1&&e.teachingGarden);
-      if(!target||!Number.isFinite(interactionDistance(target.e)))return null;
-      const stage=document.querySelector('#stage'),rect=stage.getBoundingClientRect();
-      const y=target.y-4;
-      const clearance=touch?[-18,0,18]:[0];
-      for(const fraction of [0,-.24,.24,-.42,.42]){
-        const x=target.x+target.width*fraction;
-        const hit=labels.findLast(t=>!t.plate&&Math.abs(x-t.x)<=t.width/2&&
-          y>=(t.band?.top??t.y-12)&&y<=(t.band?.bottom??t.y+3));
-        if(hit!==target)continue;
-        const unobstructed=clearance.every(dy=>clearance.every(dx=>{
-          const element=document.elementFromPoint(rect.left+x+dx,rect.top+y+dy);
-          return element instanceof HTMLCanvasElement&&element.parentElement===stage;
-        }));
-        if(unobstructed)return {x:rect.left+x,y:rect.top+y};
-      }
-      return null;
-    },{name:nursery.name,touch});
-    return Boolean(point);
-  },{message:'The named nursery contact or an unobstructed painted caption is reachable'}).toBe(true);
-  // Send the native input at the checked viewport point before a guide moves.
-  if(touch)await page.touchscreen.tap(point.x,point.y);
-  else await page.mouse.click(point.x,point.y);
-  await expect(page.getByRole('heading',{name:'Teaching bed care sheet',exact:true})).toBeVisible();
+  const step=async at=>{
+    await drivePath(page,[at],false);
+    await expect.poll(()=>page.evaluate(()=>Scene.pos())).toEqual(at);
+    stats.steps++;
+  };
+  const teaching=page.getByRole('heading',{name:'Teaching bed care sheet',exact:true});
+  const say=page.locator('#say:not([hidden])');
+  const contact=page.locator('#world-contact').and(page.getByRole('button',{name:nursery.name,exact:true}));
+  const activate=button=>info.project.use.hasTouch?button.tap():button.click();
+  for(let attempt=0;attempt<2;attempt++){
+    // Stand at the nursery so a passerby has to reach the same tile to compete
+    // for the contextual control. Let native locator actionability resolve it.
+    await step(nursery.stand);
+    await activate(contact);
+    if(attempt)break;
+    await expect(teaching.or(say)).toBeVisible();
+    if(await teaching.isVisible())return;
+    // The first contact can still bring up the active guide's activity reminder.
+    await expect(say.locator('.say-name b')).toHaveText('Tamsin');
+    await expect(say.locator('#say-text')).toHaveText('“Pick something you’d like to try with Reid. Come and tell me how it went.”');
+    await activate(say.getByRole('button',{name:'Goodbye',exact:true}));
+    await expect(say).toBeHidden();
+    await step(nursery.street);
+  }
+  await expect(teaching).toBeVisible();
 }
 
 async function finishNewGuidedDay(page,info,stats,study){
