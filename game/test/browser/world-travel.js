@@ -920,6 +920,12 @@ test('the painted range north of Tallyport follows the grade beside its walking 
       const {world:m}=Scene.debug(), [x,y]=site.boulder;
       const o=m.props.find(p=>p.kind==='sc_boulders'&&p.x===x&&p.y===y&&p.r===7);
       if(!o)throw Error('Missing Highwatch boulder at '+site.boulder);
+      // A wild gathering node can randomly occupy this fixed walking approach.
+      // Keep the terrain and all other blockers in the live movement check.
+      for(const [a,b] of [site.start,site.edge]){
+        const node=m.occ.get(b*m.w+a);
+        if(node?.kind==='node'&&node.terr)Scene.kill(node);
+      }
       Scene.load(site.start,7);
       const {movementTile}=Scene.debug();
       const tiles=[];
