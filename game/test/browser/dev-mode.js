@@ -140,3 +140,15 @@ test('natural wildlife and hostile rewards survive real victories and collection
   }
   expect(errors).toEqual([]);
 });
+
+// Nonpublishing diagnostic only. This file change will never enter the release.
+test('workflow rehearsal retains a successful browser outcome', async ({page}) => {
+  await page.setContent('<main>Ready for review</main>');
+  await expect(page.getByRole('main')).toHaveText('Ready for review');
+});
+test('workflow rehearsal replays one controlled failure', async ({page}, info) => {
+  await page.setContent('<main>Ready for review</main>');
+  await expect(page.getByRole('main')).toHaveText('Ready for review');
+  if (info.project.name === 'desktop-chromium')
+    expect(process.env.GITHUB_RUN_ATTEMPT, 'Intentional first-attempt diagnostic failure').not.toBe('1');
+});
