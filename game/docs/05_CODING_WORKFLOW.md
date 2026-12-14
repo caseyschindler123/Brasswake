@@ -81,6 +81,18 @@ The installed `git bw-release` alias runs the repository’s installed queue too
 
 Before dispatching final verification, derive the impact selection from the exact verified live SHA to the clean candidate SHA. Review the selected systems, core groups and browser consumers. For changed world data or controls, search the registered tests for removed IDs, labels, coordinates and fixed expectations tied to the old behavior. Check added dependencies in the impact graph, including consumers whose fixture files did not change. A corrected expectation needs a passing replay of the behavior and the original failure or a failing control where practical.
 
+For shared gameplay, controls or browser helpers, run the existing impact preflight on the verified live revision and the exact candidate. The expansion option adds the expansion-specific contracts when those are in scope. Retain the report alongside the local case plan.
+
+```powershell
+node game/test/world-expansion-preflight.js --base $live --head $candidate
+```
+
+Review the reported changed controls and reverse fixture dependencies against actual Playwright registrations. Look up dynamic actions and assembled game markup the static report cannot resolve. When a shared helper changes, audit the behavior its callers rely on even if those files are untouched. Match each prior failure to the original profile, file and exact case title or ID. Compare the number of recognized failures with the complete job summary. Fall back to the actual report and registered ID when a log parser cannot identify an entry such as a visual scene.
+
+A representative check must run on its selected profile. When a mobile-only case is listed in the desktop discovery, use an applicable desktop case for the same behavior and retain the protected suite's registered skip. Keep positive controls and a meaningful failure witness. For a named interaction, exercise the actor-bound control and verify the intended response. Keep nearest-contact coverage in cases that test that behavior. For automatic actions, ensure a scoped deterministic seed covers the actual settlement, including a final hit or payout that occurs after the query closes.
+
+When a correction changes only a test fixture, compare the exact game tree and built artifacts before retaining evidence. Verify the reused case IDs, explain their unaffected paths and replay the edited scenarios and shared consumers. Record newly executed and retained evidence separately. The normal exact protected verification still runs at its selected tier.
+
 Use the actual registered cases when reviewing shared journey helpers. Run each affected new-character profession in every registered browser profile when the helper handles native input. When a settlement or placement rule changes, include affected construction flows and confirm that their fixtures still find a reachable legal plot on the current map.
 
 For changed terrain, doors or contact positions, use the game’s movement checks to validate the actual fixture approach. Replay direct consumers with the current moving residents and guide active. A test for a specific contact should use its visible native control. A test of nearest-contact behavior should keep using the contextual control. When a canvas control is near a DOM label, check the actual input target and include a replay with the overlapping label present. When a test compares rendered pixels, record the same visible subject and camera framing in each sample after HUD layout settles.
@@ -201,6 +213,8 @@ Before delegating, give the worker a concrete deliverable, owned files, relevant
 Start with the failing case, its actual trace and a reproducible explanation. When the same commit hit a confirmed runner problem, rerun the failed jobs in their original run. When a test needs a source change, verify its complete owning suite and check its meaningful failure condition. A reviewed one-test repair can use the protected comparison procedure after installation. Its report identifies the exact prior case results reused and the fresh results on the repaired revision. A change to production code or shared test infrastructure goes back through the impact selector. The decision, command and current rollout status are in the [repair evidence plan](plans/2026-12-10-test-only-repair-evidence.md).
 
 ## Decision log
+
+- 2026-12-13. Derive local browser replay from the candidate diff and actual case registrations. Account for complete prior failures and transitive fixture consumers, run applicable scenarios for each profile, and verify unchanged game bytes before retaining earlier evidence.
 
 - 2026-12-13. Before final dispatch, run every exact selected core group and verify the package before reusing it. Review changed data and control consumers against the actual registry. The fixture audit now recognizes shared battle and Practice SQL controls, public roads and ferries, and measured dungeon entrances. [Verification and release evidence](RELEASE_HISTORY.md#world-hunting-and-settlements)
 

@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## SQL mastery, combat and world balance
+
+**Published and verified on 2026-12-14 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) reported source `11409ee012691af4bbd0a6afd30f60499fb79e1e`. Independent checks at `2026-12-14T10:50:15.314Z` matched the public marker, HTML, offline manifest, service worker and game bundle. The verified archive SHA-256 was `1ff501285aa8b4eea9f4a6db3e687d40bc788aaa925a034e1239c6d5d1d8eebe`. The public HTML SHA-256 was `7aabe3312e25a57f2f54e56ae1dbc876a514046442c6423851e2cf0e0a875e83`.
+
+- SQL learning and the Ledger are shared across a household. Profession skills determine what work is available and its chance of success. Tamsin’s introduction and beginner practice remain separate from assessed mastery.
+- Combat uses five-attack sequences, independent healing and a gold highlight on boosted ready actions with a reduced-motion alternative. Individual creature stats and the progression audit cover 3,752 placements and exceptions.
+- The portrait controls leave more room at the top. All eight regions were surveyed for mountain alignment. Fishing highlights now follow current casting eligibility and move smoothly with the player.
+
+[Full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49223274061/attempts/3) passed 1,125 core checks and 1,542 browser cases with 24 authorized skips. [Publication and live checks](https://github.com/caseyschindler123/Brasswake/actions/runs/49268335393/attempts/1) passed 8 hosted cases. [Implementation, earlier results and balance audit](plans/2026-12-12-sql-mastery-and-boost.md)
+
+The portrait review used emulation. Physical iPhone testing and full-length human balance sessions remain unverified. No character wipe or special migration shipped. Interior minimap tracking and the remaining riverfront building question were deferred.
+
 ## World hunting and settlements
 
 **Published and verified.** Publication date 2026-12-13 UTC. The public marker reported `607eee041e0ce737c9fc8abf8f392aaf4132e7b1` and the independently retrieved HTML matched at `2026-12-13T14:46:31.763Z`. Published archive SHA-256 `35bad7dbe192a642f6ca034988398b8cfb1400679a4aa8f883cea8e6fda50262`. Public HTML SHA-256 `b0fde9f80f5047d0a502f6cde5d7d13884278cace6168370d154abf1ac3c7fb5`. [Publication run](https://github.com/caseyschindler123/Brasswake/actions/runs/49123299231/attempts/1)
