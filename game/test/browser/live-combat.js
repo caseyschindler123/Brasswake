@@ -657,7 +657,10 @@ test('live combat: live enemy damage retains death recovery and corpse belonging
   const errors=observeErrors(page);await open(page);
   await page.evaluate(()=>{const wild=Scene.ents().find(e=>e.kind==='mon'&&e.r===1&&!Geography.inTown(e.x,e.y)),at=Scene.safePosition([wild.x,wild.y+2],1);Dev.teleport({region:1,x:at[0],y:at[1]});for(const e of Scene.ents())if(e.kind==='mon')e.agg=0;Dev.resources({hp:1});const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);Scene.combatEngage(e);e.combat.cooldown=0;window.testRandom=Math.random;Math.random=()=>.01;});
   await page.waitForFunction(()=>__bw.F?.kick===true,null,{timeout:15000});
-  expect(await page.evaluate(()=>!!__bw.S.remains)).toBe(true);expect(await page.evaluate(()=>__bw.S.remains.loot.gold)).toBeGreaterThan(0);
+  const coins=await page.evaluate(()=>__bw.S.remains.profession.entries.filter(entry=>entry.ref.store==='gold'));
+  expect(coins).toHaveLength(1);
+  expect(coins[0].count).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(0);
   await page.evaluate(()=>Math.random=window.testRandom);await page.locator('[data-a=fdone]').click();expect(await page.evaluate(()=>__bw.S.hp)).toBe(await page.evaluate(()=>__bw.maxHp()));expect(await page.evaluate(()=>__bw.S.deathPending)).toBeNull();expect(errors).toEqual([]);
 });
 

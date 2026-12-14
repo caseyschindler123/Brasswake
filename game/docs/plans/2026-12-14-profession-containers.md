@@ -1,6 +1,6 @@
 # Five profession containers
 
-14 December 2026 · Complex · In development, unshipped
+14 December 2026 · Complex · Under verification, unshipped
 
 ## Outcome
 
@@ -10,7 +10,7 @@ The preceding gameplay deployment, hosted tests, documentation and separate brow
 
 ## Decisions and boundaries
 
-- Five permanent, dedicated slots below the worn gear and above ordinary Bag items. Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case and Artisan’s Toolbox occupy no regular gear slots. Unowned silhouettes explain how to acquire each container. Every profession has three visibly distinct tiers. Buying an upgrade transfers its contents and current selection, then replaces the old container.
+- Five permanent, dedicated slots below spare equipment and above ordinary Bag items. In landscape, keep spare equipment beside the paper doll for dragging. Tackle Box, Field Satchel, Tamer’s Kit, Alchemist’s Case and Artisan’s Toolbox occupy no regular gear slots. Unowned silhouettes explain how to acquire each container. Every profession has three visibly distinct tiers. Buying an upgrade transfers its contents and current selection, then replaces the old container.
 - Each container, its tier, owned profession books and bound pages are blessed. Carried supplies, loose pages and selected tools fall on the player’s lootable corpse. Permanent knowledge, guide discoveries, learned recipes, records and skill survive. The ordinary protected introduction and the death rules for unrelated equipment continue to apply.
 - Reid gives the first box free when the player chooses fishing. He teaches actual use. No 100-gold charge. A pole includes its reel, line and bobber. A player can change the pole, lure or optional bait independently. No separate reel, line or bobber inventory. The bobber is permanent and cannot be lost.
 - Field covers both farming and foraging. Keep caught fish in the Tackle Box ashore, outside ordinary Bag slots, with separate cargo capacity aboard. Keep world plots, workers, stables, ownership, boat cargo, household funds, existing SQL teaching and profession requirements. Preserve ordinary access to vendors and lessons. No new hunting, cartography, inscription or thieving system, dungeon minimap, riverside construction, character reset or unrelated balance work. Existing-character conversion is outside the goal. Never erase an existing save to make a new flow work.
@@ -192,4 +192,6 @@ The previous coordinator closed gameplay and workflow verification. The branch p
 
 Local review on 14 December covered 145 focused rules tests, the integrated core groups, a fresh warrior’s full guided day, early foraging, the original three quay gulls, saved hunt and sale, the interrupted pier bite at zero skill and depleted quota, the actual vault entrance, local vendors, the guide map, Dock Cat practice and rare reunions. Phone Chromium and WebKit both passed the quay sequence and resumed bite. Inspected phone and desktop captures, including deletion, the vertical SQL controls and existing speaker portraits. No physical phone or native iOS keyboard was available.
 
-Fixed an inland target after the quay move, a hidden hook instruction and a short-screen SQL rail. The vault entrance test now starts on its actual landing. The teaching-bed journey reads Reid’s instructions and closes his expanded replies with the visible close control. Full candidate verification, exact publication approval, hosted checks and documentation closure remain pending.
+Fixed an inland target after the quay move, a hidden hook instruction and a short-screen SQL rail. The vault entrance test now starts on its actual landing. The teaching-bed journey reads Reid’s instructions and closes his expanded replies with the visible close control. All 12 class and browser combinations completed the first day on the original candidate. The local release rehearsal passed eight cases. [Full verification of the first candidate](https://github.com/caseyschindler123/Brasswake/actions/runs/49317002687/attempts/1) passed scope, package and core but failed browser checks.
+
+The correction keeps spare equipment within dragging distance of the paper doll, grants a starter Field Satchel on opening a household farm and restores recovered worn gear only to an empty former slot. The browser checks now follow actual body placement, stored gold, the equipped starter pole and both sizes of expanded stall catalogs. The focused tests passed 146 cases including an occupied-slot and duplicate-claim check. Reviewed the corrected Bag at 390×720, phone landscape and desktop. The change affects runtime behavior and multiple suites, so it requires another full verification. Exact publication approval, hosted checks and documentation closure remain pending.

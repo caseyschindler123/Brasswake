@@ -687,11 +687,14 @@ test('shared menus preview: item-rich vendor uses the expanded catalog and expli
   const mobile=info.project.use.isMobile;
   const press=locator=>mobile?locator.tap():locator.click();
   const size=()=>sheet.locator('.sheet-card').boundingBox();
-  const hasArt=()=>rows.locator('.ico').count();
+  const icons=rows.locator('.merchant-product > .ico');
   if(mobile)await page.setViewportSize({width:390,height:720});
   await expect(page.locator('#toast > div')).toHaveCount(0);
-  await expect(rows).toHaveCount(8);
-  expect(await hasArt()).toBe(8);
+  // Eight equipment icons and two tool icons, plus two workshop kit images.
+  await expect(rows).toHaveCount(12);
+  await expect(icons).toHaveCount(10);
+  await expect(rows.locator('.merchant-product > img[src^="art/workshop/"]')).toHaveCount(2);
+  for (let i=0;i<8;i++) await expect(rows.nth(i).locator('.ico')).toHaveCount(1);
   if(mobile)expect((await size()).height).toBeGreaterThanOrEqual(520);
   await screenshot(page,info,'rich-merchant-'+(mobile?'portrait':'desktop'));
   if(mobile){

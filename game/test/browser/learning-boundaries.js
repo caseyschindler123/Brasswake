@@ -349,7 +349,17 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
   // presentation once its art is ready. Pages below retain atlas coverage.
   await page.waitForFunction(() => !!Scene.equipmentIcon(__bw.S.stall.stock[0]), null, { timeout: 5000 });
   await openVendor(page, 'stallkeep');
-  await expect(sheet(page).getByRole('list',{name:'Goods for sale'}).getByRole('button')).toHaveCount(2);
+  const goods = sheet(page).getByRole('list', { name: 'Goods for sale' }).getByRole('button');
+  // Two seeded pieces of gear, then the case, mortar, toolbox and hammer.
+  await expect(goods).toHaveCount(6);
+  await expect(goods.nth(3)).toContainText('Brewing mortar');
+  await expect(goods.nth(5)).toContainText('Trade hammer');
+  for (const [row, kit] of [[2, 'alchemy'], [4, 'crafting']]) {
+    const art = goods.nth(row).locator('img');
+    await expect(art).toHaveAttribute('src', 'art/workshop/' + kit + '-2.png');
+    await expect(art).toBeVisible();
+    await art.evaluate(image => image.decode());
+  }
   const stallIcons = await shopIcons(page);
   await expect(page.locator('#toast [role="status"]')).toHaveCount(0, { timeout: 5000 });
   await screenshot(page, info, 'stall-material-and-atlas-icons');
@@ -367,7 +377,9 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
   expect.soft(pageIcons).toEqual(Array.from({ length: pageIcons.length }, () => ({ source: 'atlas', painted: true })));
   expect(stallIcons).toEqual([
     { source: 'material', painted: true },
-    { source: 'material', painted: true }
+    { source: 'material', painted: true },
+    { source: 'atlas', painted: true },
+    { source: 'atlas', painted: true }
   ]);
   expect(errors).toEqual([]);
 });

@@ -9498,14 +9498,12 @@
       ${dollHTML()}
       <div class="doll worn-secondary">${['hands','feet','cloak'].map(worn).join('')}</div>
       <div class="doll worn-accessories">${['ring','charm','relic'].map(worn).join('')}</div>
-      </div></section><div class="bag-inventory profession-bag-summary">
+      </div></section><div class="bag-inventory">
       <section class="place bag-heading"><div><h1 tabindex="-1" data-profession-focus>Bag</h1><p class="cap2">${S.inv.length} of 60 gear slots</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
       ${recovery?'<div class="row"><button class="btn sm" data-a="householdrecovery">Household recovery</button></div>':''}
       ${atlas?.home?`<p class="cap2" data-atlas-custody>${atlasName} · Installed at ${esc(atlas.home.name)}</p>`:''}
-      </div>
-      ${ProfessionKitView.renderBagSlots(professionBagSlots())}
-      <div class="bag-inventory profession-bag-goods">
       ${group('Spare equipment',gear)}
+      ${ProfessionKitView.renderBagSlots(professionBagSlots())}
       ${group('Furnishings',furnishings)}
       ${group('Other items',[
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
@@ -10778,7 +10776,7 @@
     furnishcommit: commitFurnishing,
     furnishpack: d=>packFurnishing(d.id,d.confirm==='yes'),
     farmcmd:d=>farmScreen.act(d),
-    farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
+    farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id)&&ensureFieldKit(CE,'field'))farmScreen.open('home',CE);},
     farmgood:d=>{if(tab==='bag')farmScreen.openBagItem(d.k);},
     professionkit:d=>{if(tab==='bag')openProfessionKit(d.k);},
     professiontab:d=>changeProfessionRoute('tab',d.id),
@@ -11893,7 +11891,7 @@
     else if(!PracticeBoot.active)void cloudInit();
   }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,requirement:equipmentRequirement,weight:item=>weightMeta(gearMassRef(item)),save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
-  if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
+  if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, surfaceBodies, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
   // speech and story use curly quotes; SQL, code and table data keep straight ones
   const cq = t => t.replace(/"/g, (m, i) => (i === 0 || /[\s(\[\u2014\u2013-]/.test(t[i - 1])) ? '\u201c' : '\u201d'), RAW = 'pre,code,textarea,input,script,style,td,th,.qbox,.code,.sqlhl,[data-raw]';
   function curl(n) { if (n.nodeType === 3) { if (n.data.indexOf('"') < 0) return; const p = n.parentElement; if (!p || p.closest(RAW)) return; const v = cq(n.data); if (v !== n.data) n.data = v; } else if (n.nodeType === 1 && !n.matches(RAW)) for (const c of n.childNodes) curl(c); }

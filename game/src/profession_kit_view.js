@@ -1,7 +1,7 @@
 const ProfessionKitView = (() => {
   const kits = Object.freeze({
     fishing: {name: 'Tackle Box', hint: 'Ask Reid about fishing at the Tallyport nursery.', book: ['fishing', 'Fishing Waters', 'fishing-waters']},
-    field: {name: 'Field Satchel', hint: 'Start a field lesson or speak to a farm supplier.', book: ['plants', 'Herbalist’s Atlas', 'herbalists-atlas']},
+    field: {name: 'Field Satchel', hint: 'Start a field lesson, open your farm or visit a farm supplier.', book: ['plants', 'Herbalist’s Atlas', 'herbalists-atlas']},
     taming: {name: 'Tamer’s Kit', hint: 'Ask Reid about the Dock Cat or speak to a stablekeeper.', book: ['creatures', 'Field Guide to Creatures', 'field-guide-to-creatures']},
     alchemy: {name: 'Alchemist’s Case', hint: 'Visit an alchemy workshop.'},
     crafting: {name: 'Artisan’s Toolbox', hint: 'Visit a crafting workshop.'}

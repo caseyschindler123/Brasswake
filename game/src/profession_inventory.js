@@ -315,6 +315,12 @@ const ProfessionInventory = (() => {
     const taken = Math.min(count ?? entry.count,room(c,entry.ref,entry.item));
     if (!taken) return fail('capacity');
     moveCount(c,entry.ref,taken,entry.item);
+    if (entry.ref.store === 'inv') {
+      const gear = c.actor.inv.find(item => item.id === entry.ref.id);
+      const slot = gear.was;
+      delete gear.was;
+      if (slot && slot === gear.slot && !(c.actor.eq ||= {})[slot]) c.actor.eq[slot] = gear.id;
+    }
     entry.count -= taken;
     if (!entry.count) remains.entries.splice(remains.entries.indexOf(entry),1);
     bump(c);

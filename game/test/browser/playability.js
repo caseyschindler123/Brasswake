@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
+const {openPierFishing,prepareFishingKit,speech}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
@@ -344,7 +344,9 @@ test('death protects insured and blessed gear and dropped equipment can be recov
     armor.ins = 1; ring.bless = 1;
     __bw.S.inv = [sword, armor, ring]; __bw.S.eq = { weapon: sword.id, armor: armor.id, ring: ring.id };
     __bw.S.gold = 77; __bw.S.bank.gold = 500;
-    const fee = __bw.insFee(armor); __bw.dropBody();
+    const fee = __bw.insFee(armor);
+    if (!__bw.dropBody()) throw Error('Could not transfer belongings to the body');
+    __bw.surfaceBodies();
     __bw.HOST.interact(Scene.find(e => e.mine));
     return { sword: sword.id, armor: armor.id, ring: ring.id, fee };
   });
@@ -374,15 +376,7 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   });
   expect(rejected).toEqual({opened:false,spent:false});
   await expect(f.locator('#enc')).toBeHidden();
-  await prepareFishingRod(f);
-  await f.evaluate(()=>{
-    const context={actor:__bw.S,worldId:__bw.A.world};
-    const {view,quote,apply,select}=ProfessionInventory;
-    if(!view(context.actor,context.worldId,'fishing').tier&&
-      !apply(context,quote(context,{kind:'grant',kitId:'fishing'})).ok)throw Error('Could not prepare the starter Tackle Box');
-    if(!select(context,'fishing','pole',{store:'tools',id:'starter-pole'}).ok||
-      !select(context,'fishing','lure',{store:'supplies',id:'plain'}).ok)throw Error('Could not equip the starter tackle');
-  });
+  await prepareFishingKit(f,{equip:true});
   await coach(f);
   await openPierFishing(f);
   await f.locator('[data-a=cast]').first().click();

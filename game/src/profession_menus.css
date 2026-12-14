@@ -2,7 +2,7 @@
 .profession-slots {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: .45rem;
   margin-block: .55rem;
 }
@@ -74,14 +74,9 @@
   .profession-kit { padding-inline: .5rem; }
   .profession-book img { width: 4.5rem; }
 }
-.profession-bag .bag-worn { position: static; }
-.profession-bag-goods { grid-column: 1 / -1; }
 .profession-header { display: flex; align-items: center; gap: .5rem; padding-inline-end: 3rem; }
 .profession-header h2 { overflow-wrap: anywhere; }
 .merchant-product .profession-book-image { width: 2rem; height: auto; flex: none; }
-@media (max-width: 559px) {
-  .profession-bag-summary { grid-row: 1; }
-}
 
 .profession-setup {
   display: grid;

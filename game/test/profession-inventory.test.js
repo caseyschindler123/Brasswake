@@ -13,6 +13,28 @@ const model = (c,id='fishing') => Inventory.view(c.actor,c.worldId,id);
 const stock = (c,items) => c.actor.fishingRecords = {v:1,owner:c.actor.uid,
   worlds:{0:{sequence:8,stock:Object.fromEntries(items.map(item=>[item.catchId,item]))}}};
 
+test('corpse recovery restores worn gear to a vacant slot and leaves replacement gear equipped', () => {
+  for (const replacement of [false,true]) {
+    const c = setup();
+    const sword = {id:'lost',slot:'weapon',was:'weapon'};
+    const spare = {id:'spare',slot:'feet'};
+    const body = c.actor.remains = {until:100,loot:{items:[sword,spare]}};
+    const dropped = Inventory.dropCarried(c,body);
+    if (replacement) {
+      c.actor.inv.push({id:'new',slot:'weapon'});
+      c.actor.eq = {weapon:'new'};
+    }
+    for (const entry of [...dropped.entries].reverse()) {
+      const claim = {body,bodyId:dropped.id,entryId:entry.id};
+      assert.equal(Inventory.recover(c,claim).ok,true);
+      assert.equal(Inventory.recover(c,claim).ok,false);
+    }
+    assert.deepEqual(c.actor.eq,{weapon:replacement?'new':'lost'});
+    assert.deepEqual(c.actor.inv.filter(item => item.id === sword.id),[{id:'lost',slot:'weapon'}]);
+    assert.equal(c.actor.inv.filter(item => item.id === spare.id).length,1);
+  }
+});
+
 test('views are read-only and starter kits and tier purchases settle once', () => {
   const c = setup();
   const before = structuredClone(c.actor);
