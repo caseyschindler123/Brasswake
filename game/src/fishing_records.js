@@ -91,7 +91,7 @@ const FishingRecords = (() => {
   }
   function recordEvent(actor, world, event, timed = null, intoHold = false) {
     const row = catalog.get(event?.id);
-    const dispositions = ['keep','release','none','collector'];
+    const dispositions = ['keep','pending','release','none','collector'];
     const existing = getWorld(actor,world);
     const mass = event?.massMg ?? null;
     const disposition = event?.disposition ?? 'keep';
@@ -124,16 +124,17 @@ const FishingRecords = (() => {
 
     let catchId = null, paid = 0;
     const consignment = estimate || collector;
-    if (disposition === 'keep') {
+    if (disposition === 'keep' || disposition === 'pending') {
       const used = intoHold ? 0 : Object.values(local.stock).filter(item => !item.boatId && item.consignment === consignment).length;
-      if (used < (consignment ? consignmentSpace : bagSpace)) {
+      if (disposition === 'pending' || used < (consignment ? consignmentSpace : bagSpace)) {
         catchId = 'catch-' + event.sequence;
-        if (collector) claimCollector(local,event.region,event.day);
+        if (collector && disposition==='keep') claimCollector(local,event.region,event.day);
         const locked = timed?.market?.version === 2 ? timed.market : null;
         const value = locked ? locked.ordinaryGross :
           timed ? catalog.firstSaleQuote(row.id,mass,timed.skill,timed.water) : catalog.saleQuote(row.id);
         local.stock[catchId] = {
           catchId,id:row.id,massMg:mass,consignment,collector:!!collector,
+          ...(disposition === 'pending' ? {pending:true,...(collector?{pendingCollectorDay:event.day}:{})} : {}),
           quote:collector ? Math.max(34 * event.region,value) : value,...landingSite(event),
           ...(locked ? {ordinaryGross:value} : {}),
           ...(timed ? {timed:{castId:timed.castId, skill:timed.skill, water:timed.water ?? null, site:timed.site ?? null,
@@ -161,7 +162,7 @@ const FishingRecords = (() => {
   function recordTimed(actor, world, castId, disposition = 'keep', intoHold = false) {
     const castRules = typeof FishingCast === 'undefined' ? require('./fishing_cast') : FishingCast;
     const receipt = castRules.landedReceipt(actor,world,castId);
-    if ((disposition !== 'keep' && disposition !== 'release') ||
+    if ((disposition !== 'keep' && disposition !== 'release' && disposition !== 'pending') ||
         !receipt || intoHold && receipt.destination?.access !== 'boat' ||
         receipt.sequence <= amount(getWorld(actor,world)?.lastLandedCast) ||
         !Number.isFinite(receipt.skill) || receipt.skill < 0) return null;
@@ -180,7 +181,7 @@ const FishingRecords = (() => {
   }
   function stockItem(actor, world, id, includeHold = false) {
     const item = typeof id === 'string' && /^catch-[1-9]\d*$/.test(id) ? getWorld(actor,world)?.stock?.[id] : null;
-    return item && (includeHold || !item.boatId) ? item : null;
+    return item && !item.pending && (includeHold || !item.boatId) ? item : null;
   }
   function price(item) {
     const row = catalog.get(item?.id);
@@ -208,7 +209,7 @@ const FishingRecords = (() => {
   const copyStock = item => ({
     ...item, quote:price(item), ...(item.timed ? {timed:{...item.timed}} : {}),
   });
-  const stock = (actor, world) => Object.values(getWorld(actor,world)?.stock || {}).filter(item=>!item.boatId).map(copyStock);
+  const stock = (actor, world) => Object.values(getWorld(actor,world)?.stock || {}).filter(item=>!item.boatId&&!item.pending).map(copyStock);
   function orderCatch(actor, world, catchId, castId, site, includeHold = false) {
     const item = stockItem(actor,world,catchId,includeHold);
     if (typeof castId !== 'string' || item?.timed?.castId !== castId || item?.timed?.site !== site ||
@@ -235,7 +236,36 @@ const FishingRecords = (() => {
   }
   function spend(actor, world, catchId) {
     const item = stockItem(actor,world,catchId);
-    return item && !item.consignment && contents(item.id) ? release(actor,world,catchId) : null;
+    return offering(actor,world,catchId) ? release(actor,world,catchId) : null;
+  }
+  function offering(actor, world, catchId) {
+    const item=stockItem(actor,world,catchId);
+    return item && !item.consignment && !item.charter && !item.packedFor &&
+      !catalog.get(item.id)?.denominator && contents(item.id) ? copyStock(item) : null;
+  }
+  const carriedCount = (actor,world) => stock(actor,world).length;
+  function pendingCatch(actor,world,castId) {
+    return Object.values(getWorld(actor,world)?.stock || {}).find(item=>item.pending && item.timed?.castId===castId);
+  }
+  function finishPendingCatch(actor,world,castId,{decision,capacity,replaceId,boatId}={}) {
+    const item=pendingCatch(actor,world,castId);
+    if(!item)return null;
+    const local=getWorld(actor,world);
+    if(decision==='release')delete local.stock[item.catchId];
+    else if(decision==='keep' && Number.isSafeInteger(boatId) && boatId>0)delete item.pending;
+    else if(decision==='keep' && whole(capacity) && capacity>0){
+      const replace=replaceId && stockItem(actor,world,replaceId);
+      if(replaceId && (!replace || replace.packedFor || replace.charter))return null;
+      if(carriedCount(actor,world)-Number(!!replace)>=capacity)return null;
+      if(replace)delete local.stock[replaceId];
+      delete item.pending;
+    }else return null;
+    if(decision==='keep' && item.pendingCollectorDay){
+      claimCollector(local,item.region,item.pendingCollectorDay);
+    }
+    delete item.pendingCollectorDay;
+    const {pending,...result}=copyStock(item);
+    return result;
   }
   function sell(actor, world, catchId, revision) {
     const item = stockItem(actor,world,catchId);
@@ -385,7 +415,7 @@ const FishingRecords = (() => {
     return true;
   }
 
-  return Object.freeze({page,journal,report,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,contents,eat,meal,
+  return Object.freeze({offering,carriedCount,pendingCatch,finishPendingCatch,page,journal,report,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,contents,eat,meal,
     legacyStock,sellLegacy,rigCount,equipped,equip,layer,migrateLayers,setLayer,buy,lose,retie,loan,canClaimRig,claimRig,
     collectorAvailable,collectorOffer,collectorRate});
 })();

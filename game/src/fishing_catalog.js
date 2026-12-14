@@ -1,5 +1,6 @@
 /* Authored catch profiles. The world assigns a water cell to one of these profiles. */
 const FishingCatalog = (() => {
+  const sites = typeof FishingHabitats === 'undefined' ? require('./fishing_habitats') : FishingHabitats;
   const habitatRows = [
     ['meadow-pond', 'fresh', 'shallow', 'silt', 'weeds', 'still'],
     ['reed-pond', 'fresh', 'shallow', 'silt', 'reeds', 'still'],
@@ -131,8 +132,17 @@ const FishingCatalog = (() => {
     ['atlantic-blue-marlin','Atlantic Blue Marlin','warm-current','sm',[18,38,85,210,360,520],'SW',17,70,'sport'],
     ['north-atlantic-swordfish','North Atlantic Swordfish','canyon','sd',[8,18,44,100,205,340],'FB',16,70,'sport','swordfish'],
     ['bellwater-tench','Bellwater Tench','lake-cove','b',[0.35,0.6,1.15,2.1,3.1,3.6],'GB',3,20,'legendary','twilight',100],
-    ['lamplight-char','Lamplight Char','cold-inflow lake-cold-drop','mbd',[0.3,0.55,1.2,2.8,4.9,6.2],'SP DJ',9,45,'legendary',null,150],
+    ['lamplight-char','Lamplight Char','cold-inflow lake-cold-drop north-lake','mbd',[0.3,0.55,1.2,2.8,4.9,6.2],'SP DJ',9,45,'legendary',null,150],
     ['starwake-sail','Starwake Sail','warm-current','sm',[4,10,19,32,44,52],'SW FB',16,70,'legendary','dusk',200],
+    ['needleback','Needleback','meadow-pond','sm',[.002,.004,.008,.013,.016,.020],'MI',5,20,'legendary',null,130],
+    ['silt-crown','Silt Crown','river-run','mb',[.3,.7,1.5,2.5,3.3,3.8],'WB GB',9,45,'legendary',null,150],
+    ['cinder-veil','Cinder Veil','spring-pond','mb',[.1,.4,1.2,2.8,5,6],'GB SP',7,30,'legendary','dusk',130],
+    ['lantern-thread','Lantern Thread','cave-pool','b',[.010,.020,.035,.075,.12,.18],'MI WB',11,45,'legendary',null,150],
+    ['north-glass','North Glass','north-lake','mb',[.2,.6,1.2,2.8,3.5,4.1],'DJ MJ',12,55,'legendary',null,175],
+    ['islet-ribbon','Islet Ribbon','sand-shore','sm',[.2,.6,1.1,2,3,4],'SP FE',8,35,'legendary','twilight',150],
+    ['frost-shelf-ray','Frost Shelf Ray','cold-shelf','bd',[5,12,25,45,58,68],'DJ FB',14,65,'legendary',null,190],
+    ['shingle-crown','Shingle Crown','salt-reef','mb',[.4,1,2.5,4,5,6.2],'CR MJ',12,50,'legendary',null,160],
+    ['reedfire-pike','Reedfire Pike','freshwater-pocket reed-pond','sm',[.5,1.2,3,6,9,12],'JK SW',9,30,'legendary',null,140],
   ];
   const ecology = typeof OutdoorEcology === 'undefined' ? require('./outdoor_ecology') : OutdoorEcology;
   const fishId = suffix => 'fish-' + suffix;
@@ -161,8 +171,9 @@ const FishingCatalog = (() => {
     }),
     ...newRows.map(([suffix, name, range, layer, kg, tackle, difficulty, gate, value, time, denominator]) =>
       makeRow(suffix, name, range, layer, kg.map(mass => Math.round(mass * 1000000)), tackle, difficulty, gate, value,
-        {use:value === 'legendary' ? 'Meal' : 'Fine fish', time, denominator, sqlCircle:bluewaterCircles[suffix],
-          regions:Object.freeze(suffix === 'bellwater-tench' ? [4] : suffix === 'lamplight-char' ? [4,6] : [1])})),
+        {use:denominator ? 'Meal' : 'Fine fish', time, denominator,
+          sqlCircle:bluewaterCircles[suffix] ?? legacyCircle(gate,difficulty),
+          regions:Object.freeze(sites.entry(suffix)?.regions || [1])})),
   ]);
   const availableCatchArt = new Set([
     'atlantic-blue-marlin', 'atlantic-sailfish', 'blackfin-tuna', 'common-dolphinfish',
@@ -180,6 +191,7 @@ const FishingCatalog = (() => {
     'snow-char', 'stream-dace', 'sun-carp', 'tench', 'the-footnote',
     'thinlip-mullet', 'three-spined-stickleback',
   ]);
+  const availableNewArt = new Set(newRows.filter(row=>row[10] && !availableCatchArt.has(row[0])).map(row=>row[0]));
   const byId = new Map(species.map(row => [row.id, row]));
   const oldNames = new Map(species.map(row => [row.name.toLowerCase().replaceAll('’', "'"), row]));
   function get(id) {
@@ -187,6 +199,7 @@ const FishingCatalog = (() => {
   }
   function catchImage(id) {
     const name = get(id)?.id.slice(5);
+    if (name && availableNewArt.has(name)) return 'art/fishing/legends/' + name + '.png';
     return availableCatchArt.has(name) ? 'art/fishing/' + name + '.png' : undefined;
   }
   const fromName = name => typeof name === 'string' ? oldNames.get(name.trim().toLowerCase().replaceAll('’', "'")) : undefined;
@@ -271,6 +284,7 @@ const FishingCatalog = (() => {
     if (layer && !depths.includes(layer)) return {reason:'depth'};
     return {
       profile, rig, layers:layer ? [layer] : depths, method:context.method ?? 'hook',
+      site:context.site,
       skill:skillValue(context.skill), time:context.time,
       reason:!rig || (layer && !rig.layers.includes(layer)) ? 'tackle' : null,
     };
@@ -278,7 +292,7 @@ const FishingCatalog = (() => {
   const gearMatches = (row, rig) => !!rig && (row.method === 'survey' ? rig.family === 'SR' :
     rig.family !== 'SR' && (!(row.specialist || row.denominator) || matches(row,rig)));
   function assess(row, water) {
-    if (!row.grounds.includes(water.profile.id)) return null;
+    if (!row.grounds.includes(water.profile.id) || (water.site && !sites.waterMatches(row.key,water.site))) return null;
     const layers = row.layers.filter(layer => water.layers.includes(layer));
     if (!layers.length) return null;
     const rigFit = row.method === water.method && gearMatches(row,water.rig);
@@ -295,9 +309,22 @@ const FishingCatalog = (() => {
     if (water.reason) return [];
     return species.filter(row => assess(row,water)?.reasons.length === 0);
   }
+  function entryFacts(id) {
+    const row=get(id);
+    if(!row)return [];
+    const area=sites.entry(row.key);
+    return [
+      ['Habitat',row.grounds.map(habitat=>habitat.replaceAll('-',' ')).join(' / ')],
+      ['Access',area?.access==='shore'?'Shore':area?.access==='boat' ||
+        row.grounds.every(id=>habitats[id].openWater)?'Boat':'Accessible bank or boat where available'],
+      ['Effective lures',requiredTackle(row,row.layers).join(', ')],
+      ['Fishing skill',row.gate],
+      ['Time',timeHints[row.time] || 'Any time'],
+    ];
+  }
   const timeHints = {
     dawn:'Dawn', dusk:'Dusk', twilight:'Dawn or dusk',
-    swordfish:'Surface at night, deep by day',
+    swordfish:'Active by day and at night with suitable tackle',
   };
   function requiredTackle(row, layers) {
     const rigs = tackles.filter(rig => gearMatches(row,rig) && layers.some(layer => rig.layers.includes(layer)) &&
@@ -378,8 +405,10 @@ const FishingCatalog = (() => {
     if (!drawValid(rolls?.species) || !drawValid(rolls?.legendary)) return null;
     const pool = eligible(context);
     const rig = selectedRig(context);
-    const legendary = pool.find(row => row.denominator);
-    if (legendary && rolls.legendary < 1 / legendary.denominator) return legendary;
+    let legendDraw = rolls.legendary;
+    for (const row of pool) {
+      if (row.denominator && (legendDraw -= 1 / row.denominator) < 0) return row;
+    }
     const ordinary = pool.filter(row => !row.denominator);
     const schoolFactor = schoolSelection(context,schoolKind(context.school));
     const weights = ordinary.map(row => (row.band === 2 ? 1 : row.band === 1 ? 3 : 7) *
@@ -491,7 +520,7 @@ const FishingCatalog = (() => {
       : ['river-pool','river-run','silt-outlet'].includes(habitat) ? 'flooded-river' : null;
     return cache ? tackles.find(rig => rig.cache === cache) : null;
   }
-  return Object.freeze({species, habitats, get, fromName, catchImage, tackles, tackle, lossChance, eligible, preview, candidate, schoolKind, schoolMass,
+  return Object.freeze({species, habitats, get, fromName, catchImage, entryFacts, tackles, tackle, lossChance, eligible, preview, candidate, schoolKind, schoolMass,
     biteChance, rewardTier, massMg, validMass, formatMass, saleQuote, firstSaleQuote, alongside, rareLureDrop});
 })();
 if (typeof module !== 'undefined') module.exports = FishingCatalog;

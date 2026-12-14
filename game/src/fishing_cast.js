@@ -244,11 +244,11 @@ const FishingCast = (() => {
     if (sharedWorld.fishingWater?.[cell] > now) return null;
 
     sharedWorld.fishingWater = Object.fromEntries(Object.entries(sharedWorld.fishingWater || {}).filter(([,expiry]) => expiry > now));
-    sharedWorld.fishingWater[cell] = Math.max(patch.expires, now + WAIT + SWEEP);
+    sharedWorld.fishingWater[cell] = Math.max(patch.expires, now + WAIT + SWEEP + (candidate.hookMs===120 ? 120 : 0));
     const sequence = book.sequence = Number.isSafeInteger(book.sequence) && book.sequence >= 0 ? book.sequence + 1 : 1;
     const {patchTiles,patchFootprint,...savedContext}=context||{};
     return book.active = { id:world + ':' + actor.uid + ':cast:' + sequence,
-      phase:'waiting', hookWindow:SWEEP, startedAt:now, readyAt:now + WAIT, target, patch, candidate, context:context&&savedContext, skill, difficulty, draw };
+      phase:'waiting', hookWindow:SWEEP + (candidate.hookMs===120 ? 120 : 0), startedAt:now, readyAt:now + WAIT, target, patch, candidate, context:context&&savedContext, skill, difficulty, draw };
   }
 
   function activate(actor, world, id, now) {
@@ -317,6 +317,7 @@ const FishingCast = (() => {
       const find = candidate.kind === 'bite' ? landingFind(candidate.find) : null;
       book.last.landing = {
         sequence:book.sequence, species:candidate.id, massMg:candidate.massMg, tackle:candidate.tackle,
+        pole:candidate.pole, bait:candidate.reservedBait,
         skill, region:context?.region, bodyId:context?.bodyId, site:context?.orderSite || context?.fid,
         water:context?.saleWater, day:candidate.day, collectorOffer:candidate.collectorOffer,
         ...(candidate.market?.version===2 && Number.isSafeInteger(candidate.market.ordinaryGross) &&
@@ -374,7 +375,8 @@ const FishingCast = (() => {
   function deferLanding(actor, world, castId, stage = 'catch', extra = null) {
     const receipt = landedReceipt(actor, world, castId);
     if (!receipt?.destination || (stage !== 'catch' && stage !== 'extra') ||
-        (stage === 'catch' && receipt.destination.access !== 'boat') || pendingLanding(actor, world)) return null;
+        (stage==='catch' && receipt.destination.access==='shore' && !Number.isSafeInteger(receipt.massMg)) ||
+        pendingLanding(actor, world)) return null;
     const last = read(actor, world).last;
     const choices = cargoChoices(last);
     if (choices[stage] !== undefined || (stage === 'extra' && choices.catch === 'released')) return null;

@@ -21,9 +21,9 @@ const addFish = (actor, suffix, draws = [0.4,0.5,0.7], data = {}) => {
   });
 };
 
-test('all legacy names, IDs and gates survive; all 66 have positive selection weight in their advertised profile', () => {
-  assert.equal(Catalog.species.length,66);
-  assert.equal(new Set(Catalog.species.map(row => row.id)).size,66);
+test('all legacy names, IDs and gates survive; all 75 have positive selection weight in their advertised profile', () => {
+  assert.equal(Catalog.species.length,75);
+  assert.equal(new Set(Catalog.species.map(row => row.id)).size,75);
   for (const previous of Ecology.fish) {
     assert.equal(Catalog.get(previous.id).name, previous.name);
     assert.equal(Catalog.get(previous.id).gate, previous.gate);
@@ -41,7 +41,11 @@ test('all legacy names, IDs and gates survive; all 66 have positive selection we
         const route = context(ground,{skill:row.gate,tackle:rig.id,method:row.method,time:0.75,layer});
         if (!Catalog.eligible(route).includes(row)) continue;
         let landed = false;
-        if (row.denominator) landed = Catalog.candidate(route,{species:0,legendary:0}) === row;
+        if (row.denominator) {
+          const legends=Catalog.eligible(route).filter(entry=>entry.denominator);
+          const earlier=legends.slice(0,legends.indexOf(row)).reduce((sum,entry)=>sum+1/entry.denominator,0);
+          landed = Catalog.candidate(route,{species:0,legendary:earlier+0.5/row.denominator}) === row;
+        }
         else {
           // More than enough intervals to exercise the smallest eligible rarity weight.
           for (let n = 0; n < 1024; n++) {
