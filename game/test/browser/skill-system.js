@@ -461,10 +461,10 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   expect(await experience(f)).toBe(craftedXP);
 
   await beginCombat(f, 'basic.magery');
-  await submit(f, 'F', { roll: .02 });
-  const cast = await f.evaluate(() => ({ mana: __bw.S.mana, foe: __bw.F.foe.hp }));
+  const cast = await submit(f, 'F', { roll: .02 });
+  // Check the committed cost before a live caster can siphon mana again.
   expect(cast.mana).toBe(costs.mana - costs.spark);
-  expect(cast.foe).toBeLessThan(1200);
+  expect(await f.evaluate(() => __bw.F.foe.hp)).toBeLessThan(1200);
   expect(await allocations(f)).toEqual(assigned);
   expect(await experience(f)).toBe(craftedXP);
   expect(errors).toEqual([]);

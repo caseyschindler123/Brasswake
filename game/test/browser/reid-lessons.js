@@ -1,9 +1,53 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {advanceToPassage,speech,query}=require('./first-day-helper');
+const {advanceToPassage,speech,query,visit}=require('./first-day-helper');
 const {walk}=require('./dungeon-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 require('./riverboat-fishing');
+
+async function contactOats(f,info,pos,gate,stats){
+  const retreat=await f.evaluate(({pos:[x,y],gate})=>{
+    const {map,movementClear,movementTile}=Scene.debug();
+    return [[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dy])=>[x+2*dx,y+2*dy])
+      .filter(([a,b])=>!movementTile(a,b)&&!map.occ.has(b*map.w+a)&&
+        movementClear(a,b,(a+x)/2,(b+y)/2))
+      .sort((a,b)=>Math.hypot(a[0]-gate[0],a[1]-gate[1])-Math.hypot(b[0]-gate[0],b[1]-gate[1]))[0]||gate;
+  },{pos,gate});
+  const blocker=()=>f.evaluate(([x,y])=>{
+    const {map}=Scene.debug(), occupant=map.occ.get(y*map.w+x);
+    return occupant?.kind==='mon'&&occupant.wander?occupant.name:null;
+  },pos);
+  // Wildlife on the crop occupies the interaction endpoint. It may stop
+  // wandering while the player stands next to it, so make room for it first.
+  for(let attempt=0;attempt<3;attempt++){
+    if(await blocker()){
+      await walk(f,retreat,stats,false);
+      await expect.poll(blocker,{message:'Wildlife leaves the Oats patch'}).toBeNull();
+    }
+    await walk(f,pos,stats,false);
+    await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
+    if(!await blocker())break;
+  }
+  expect(await blocker(),'Oats are clear of roaming wildlife').toBeNull();
+  expect(await f.evaluate(()=>Scene.pos())).toEqual(pos);
+  // The caption addresses Oats even if another plant owns the nearest contact.
+  const caption=await f.waitForFunction(()=>{
+    const target=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
+    if(!target||!Scene.farmReach(target)||__bw.HOST.inputBlocked())return false;
+    const label=Scene.debug().labels.find(entry=>entry.e===target&&!entry.plate);
+    if(!label)return false;
+    const stage=document.querySelector('#stage'), box=stage.getBoundingClientRect();
+    const point={x:label.x,y:label.y-4};
+    const hit=document.elementFromPoint(box.left+point.x,box.top+point.y);
+    const onCanvas=hit?.matches('canvas')&&stage.contains(hit);
+    const onContact=hit?.closest('#world-contact')?.getAttribute('aria-label')===target.name;
+    return (onCanvas||onContact)&&point;
+  });
+  const point=await caption.jsonValue();await caption.dispose();
+  const stage=f.locator('#stage');
+  if(info.project.use.hasTouch)await stage.tap({position:point});
+  else await stage.click({position:point});
+}
 
 test('Reid reacts once when a saved pier landing finishes reeling',async({page},info)=>{
   test.setTimeout(220000);
@@ -118,8 +162,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
     if(await close.isVisible())await close.click();
   };
-  async function contact(kind, fields={}, walking=false, {nameplate=false}={}){
+  async function contact(kind, fields={}, walking=false){
     await dismiss();
+    if(kind==='reidactor')return visit(f,kind,{fixture:false,steps:0,fullSurfaceJourney:true},fields);
     if(walking){
       const at=await f.evaluate(({kind,fields})=>{
         const e=Scene.find(e=>e.kind===kind&&Object.entries(fields).every(([key,value])=>e[key]===value));
@@ -151,56 +196,11 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
       }
       throw Error('No reachable approach for '+kind+' at '+e.x+','+e.y);
     },{kind,fields});
-    const context=nameplate?f.locator('#npc-nameplates').getByRole('button',{name:target,exact:true}):f.locator('#world-contact');
+    const context=f.locator('#world-contact');
     await f.waitForFunction(()=>!Scene.traveling());
-    if(nameplate)await f.waitForFunction(()=>Scene.debug().viewSettled);
     await expect(context).toHaveAccessibleName(target);
     if(info.project.use.hasTouch)await context.tap();
     else await context.click();
-  }
-  async function contactOats(pos,gate){
-    const stats={fixture:false,steps:0,fullSurfaceJourney:true};
-    const retreat=await f.evaluate(({pos:[x,y],gate})=>{
-      const {map,movementClear,movementTile}=Scene.debug();
-      return [[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dy])=>[x+2*dx,y+2*dy])
-        .filter(([a,b])=>!movementTile(a,b)&&!map.occ.has(b*map.w+a)&&
-          movementClear(a,b,(a+x)/2,(b+y)/2))
-        .sort((a,b)=>Math.hypot(a[0]-gate[0],a[1]-gate[1])-Math.hypot(b[0]-gate[0],b[1]-gate[1]))[0]||gate;
-    },{pos,gate});
-    const blocker=()=>f.evaluate(([x,y])=>{
-      const {map}=Scene.debug(), occupant=map.occ.get(y*map.w+x);
-      return occupant?.kind==='mon'&&occupant.wander?occupant.name:null;
-    },pos);
-    // Wildlife on the crop occupies the interaction endpoint. It may stop
-    // wandering while the player stands next to it, so make room for it first.
-    for(let attempt=0;attempt<3;attempt++){
-      if(await blocker()){
-        await walk(f,retreat,stats,false);
-        await expect.poll(blocker,{message:'Wildlife leaves the Oats patch'}).toBeNull();
-      }
-      await walk(f,pos,stats,false);
-      await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
-      if(!await blocker())break;
-    }
-    expect(await blocker(),'Oats are clear of roaming wildlife').toBeNull();
-    expect(await f.evaluate(()=>Scene.pos())).toEqual(pos);
-    // The caption addresses Oats even if another plant owns the nearest contact.
-    const caption=await f.waitForFunction(()=>{
-      const target=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
-      if(!target||!Scene.farmReach(target)||__bw.HOST.inputBlocked())return false;
-      const label=Scene.debug().labels.find(entry=>entry.e===target&&!entry.plate);
-      if(!label)return false;
-      const stage=document.querySelector('#stage'), box=stage.getBoundingClientRect();
-      const point={x:label.x,y:label.y-4};
-      const hit=document.elementFromPoint(box.left+point.x,box.top+point.y);
-      const onCanvas=hit?.matches('canvas')&&stage.contains(hit);
-      const onContact=hit?.closest('#world-contact')?.getAttribute('aria-label')===target.name;
-      return (onCanvas||onContact)&&point;
-    });
-    const point=await caption.jsonValue();await caption.dispose();
-    const stage=f.locator('#stage');
-    if(info.project.use.hasTouch)await stage.tap({position:point});
-    else await stage.click({position:point});
   }
   async function submit(){
     await expect(f.locator('#enc #sql')).toBeVisible();
@@ -248,7 +248,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await walk(f,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true},false);
   await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(surveyed.gate);
   await screenshot(page,info,'haverly-gate');
-  await contactOats(surveyed.oats,surveyed.gate);
+  await contactOats(f,info,surveyed.oats,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true});
   await expect(f.locator('#enc #sql')).toBeVisible();
   const instructions=f.locator('#enc .query-instructions');
   const promptToggle=instructions.locator(':scope > summary');
@@ -310,7 +310,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     return reid.tx==null&&Math.abs(reid.fx-x)+Math.abs(reid.fy-y)<=2;
   });
   // A passing resident can become the nearest contact after the return.
-  await contact('reidactor',{},false,{nameplate:true});
+  await contact('reidactor');
   await select('fishing');
   const before=await getState();
   const originalWeapon=await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon);
@@ -516,7 +516,14 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
     const farm=__bw.A.worlds[__bw.A.world].farm;
     Farm.advance(farm,Farm.day-farm.time);Scene.farmRefresh();
     const acrossDay=!!Scene.find(e=>e.farmKey===empty);
-    Farm.advance(farm,deadline-farm.time);Scene.farmRefresh();
+    Farm.advance(farm,deadline-farm.time);
+    // Choose a regrowth roll for this deadline witness. A rare dormant roll
+    // legitimately keeps the patch empty for another six active minutes.
+    const random=Math.random;
+    try{
+      Math.random=()=>.5;
+      Scene.farmRefresh();
+    }finally{Math.random=random;}
     const patch=Scene.find(e=>e.farmKey===empty);
     return {acrossDay,site:patch?.pos,town:patch&&Scene.debug().forageInTown(...patch.pos)};
   },fixture);
@@ -556,7 +563,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const errors=observeErrors(page);
   const {chooseCreationAppearance}=require('./creation-helper');
   const {fullArrival}=require('./intro-helper');
-  const {person,visit,readFirstSql}=require('./first-day-helper');
+  const {person,readFirstSql}=require('./first-day-helper');
   const stats={fixture:false,steps:0,queries:0,fullSurfaceJourney:true};
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -659,7 +666,12 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await close.click();
   await track('lesson.oats',oatsAction);
   await expect.poll(()=>page.evaluate(()=>Scene.ents().filter(e=>e.farmEntity).map(e=>e.crop))).toEqual(['oats']);
-  await visit(page,'farmplant',stats,{farmKey:'1:reid-oats'});
+  const oats=await page.evaluate(()=>{
+    const plant=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
+    if(!plant)throw Error('Missing Reid’s live Oats patch');
+    return {pos:plant.pos,gate:Geography.fromTownSurvey(1,349,909)};
+  });
+  await contactOats(page,info,oats.pos,oats.gate,stats);
   await expect(page.locator('#enc #sql')).toBeVisible();
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
