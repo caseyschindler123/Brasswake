@@ -4,6 +4,12 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Exact browser retries
+
+**Verified and adopted on 2026-12-14 UTC.** Workflow revision `155edf812cd2734a6b60a681201a887ed50e02b6` passed [full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49271943508/attempts/2) with 1,126 core checks, 1,542 browser passes, 24 authorized skips and zero failures. The [retry](plans/2026-12-14-exact-browser-retries.md#release-status) ran one failed case and retained 129 passes in its group. The verified archive SHA-256 was `f2919429d20be676c8ff18fda16200ec777c006207a462616086cfd4edcab13d`.
+
+The release process confirmed identical live contents and skipped publication. At `2026-12-14T13:00:55.918Z` the marker, HTML, offline manifest, service worker and game bundle still matched [the gameplay release](#sql-mastery-combat-and-world-balance) at `11409ee012691af4bbd0a6afd30f60499fb79e1e`. Public HTML SHA-256 remained `7aabe3312e25a57f2f54e56ae1dbc876a514046442c6423851e2cf0e0a875e83`.
+
 ## SQL mastery, combat and world balance
 
 **Published and verified on 2026-12-14 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) reported source `11409ee012691af4bbd0a6afd30f60499fb79e1e`. Independent checks at `2026-12-14T10:50:15.314Z` matched the public marker, HTML, offline manifest, service worker and game bundle. The verified archive SHA-256 was `1ff501285aa8b4eea9f4a6db3e687d40bc788aaa925a034e1239c6d5d1d8eebe`. The public HTML SHA-256 was `7aabe3312e25a57f2f54e56ae1dbc876a514046442c6423851e2cf0e0a875e83`.
