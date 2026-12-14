@@ -675,10 +675,16 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await visit(page,'reidactor',stats);
   const pause=page.getByRole('button',{name:'Pause this lesson'});
   const more=page.getByRole('button',{name:'More replies'});
-  for(let attempts=0;attempts<12&&!await pause.isVisible();attempts++){
-    if(await more.isVisible()&&await more.isEnabled())await more.click();
-    else await page.locator('#say-text').click();
+  // The last typed character reveals all six desktop replies at once.
+  // Wait for that page before deciding whether to advance to another one.
+  const firstReply=page.locator('#say-opts button').first();
+  for(let i=0;i<12&&!await firstReply.isVisible();i++)await page.locator('#say-text').click();
+  await expect(firstReply).toBeVisible();
+  for(let i=0;i<12&&!await pause.isVisible();i++){
+    await expect(more).toBeEnabled();
+    await more.click();
   }
+  await expect(pause).toBeVisible();
   await pause.click();
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active)).toBeNull();
   await close.click();

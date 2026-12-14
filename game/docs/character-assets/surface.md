@@ -1,5 +1,7 @@
 # surface records
 
+**Traveling speakers · 14 December 2026 · planned.** NPC nameplates avoid interactive location labels as well as combat plates. The current art and poses are unchanged. Verified the Harbor Tower tap while Ada Vale passes behind the tower. Reviewed 390 × 720 speaker placement, both landscape phone profiles and the desktop tower capture on `game/src` tree `613049f992b98139473007a21320133bcec5e92b`. The phone checks use emulation.
+
 **Planned profession update · 14 December 2026.** The lesson retains the existing pole poses and angling animation. Inspected green water, the centered hook cue and resumed pier presentation at 390 × 720. The interface hides nearby nameplates during the hook cue. The character sheets remain unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.
 
 [Register and conventions](README.md)

@@ -3061,8 +3061,12 @@
 
   function placeNpcLabels(drawn, visibleActors, ox0, oy0, status) {
     if (!drawn.size) return;
-    const placed=labelTargets.filter(t=>t.plate).map(t=>({
-      left:t.x-t.width/2,right:t.x+t.width/2,top:t.y-13,bottom:t.y+13
+    // Talk buttons sit above the canvas. Reserve the full tap band of a
+    // fixture (including multiline captions) as well as combat plates.
+    const placed=labelTargets.map(t=>({
+      left:t.x-t.width/2,right:t.x+t.width/2,
+      top:t.plate?t.y-13:(t.band?.top??t.y-12),
+      bottom:t.plate?t.y+13:(t.band?.bottom??t.y+3)
     }));
     const width=ov.width/dpr, height=ov.height/dpr;
     // Keep mobile hit slop around each painted actor free of other talk buttons.

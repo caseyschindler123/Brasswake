@@ -1646,6 +1646,11 @@ test('Tallyport harbor cargo blocks the player and leaves room to walk around', 
   }
 
   await stage(frame, [survey.lookout[0], survey.lookout[1] + 1]);
+  // A passing fisher can project onto the Harbor tower's label from behind it.
+  await frame.evaluate(([x,y])=>{
+    const fisher=Scene.ents().find(e=>e.fieldId==='wanderer:1:fishing');
+    Object.assign(fisher,{x:x-1,y:y-1,fx:x-1,fy:y-1,tx:x-1,ty:y-1,wander:0,t:60});
+  },survey.lookout);
   // The label draws during arrival fade, before the world accepts interactions.
   await frame.waitForFunction(() => {
     const scene = Scene.debug();
@@ -1656,6 +1661,21 @@ test('Tallyport harbor cargo blocks the player and leaves room to walk around', 
     const {x, y} = Scene.debug().labels.find(({e}) => e.kind==='lookout');
     return {x, y:y-4};
   });
+  const fisher=frame.locator('.npc-nameplate[aria-label="Ada Vale"]');
+  await expect(fisher).toBeVisible();
+  // Hold the half-step that previously put her live talk button over the
+  // tower. Let the renderer place both targets before trying the tap.
+  await frame.evaluate(async()=>{
+    const fisher=Scene.ents().find(e=>e.fieldId==='wanderer:1:fishing');
+    fisher.fx-=.5;
+    fisher.fy-=.5;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+  });
+  const tower=await frame.locator('#stage').boundingBox();
+  const plate=await fisher.boundingBox();
+  const x=tower.x+label.x, y=tower.y+label.y;
+  await screenshot(page,info,'harbor-fisher-and-tower');
+  expect(x<plate.x||x>plate.x+plate.width||y<plate.y||y>plate.y+plate.height).toBe(true);
   await frame.locator('#stage').click({position:label});
   await expect(frame.getByRole('button', { name: 'Open the Map' })).toBeVisible();
 });

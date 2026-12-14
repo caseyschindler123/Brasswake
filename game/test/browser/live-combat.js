@@ -387,7 +387,11 @@ test('live combat: real spell effects use opponent-relative SQL and current skil
 });
 
 test('sprinting through a hostile pack exposes the moving hero to independent attacks',async({page})=>{
+  // Start both enemies and the runner on the same frame. Otherwise a slow
+  // browser can let a shooter aim before the joystick press arrives.
+  await page.clock.install();
   await open(page);
+  await page.clock.pauseAt(new Date(Date.now()+1000));
   const lane=await page.evaluate(()=>{
     const m=Scene.debug().map;
     const clear=(x,y)=>m.reg[y*m.w+x]===1&&m.seen[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)&&m.t[y*m.w+x]!==4&&!Geography.inTown(x,y,7);
@@ -414,7 +418,7 @@ test('sprinting through a hostile pack exposes the moving hero to independent at
       if(Scene.debug().P.manual&&Scene.debug().P.run&&before>__bw.S.hp)runningHits[e.id]=before-__bw.S.hp;
     };
     // Eliminate miss-roll variance after placing the pack. Movement, perception,
-    // pursuit, recovery, wind-ups, range checks and damage all run in real time.
+    // pursuit, recovery, wind-ups, range checks and damage run on native frames.
     Math.random=()=>.01;
     return {...lane,ids};
   });
@@ -425,8 +429,11 @@ test('sprinting through a hostile pack exposes the moving hero to independent at
   await page.mouse.move(stick.x+stick.width/2+sx*radius,stick.y+stick.height/2+sy*radius);
   await page.mouse.down();
   try{
+    // Advance the actual animation frames together, including both projectiles.
+    // At sprint speed 3.6 seconds covers the ten-tile course.
+    await page.clock.runFor(3600);
     await page.waitForFunction(lane=>Scene.debug().P.fx>=lane.x+10&&lane.ids.every(id=>runningHits[id]>0),lane,{timeout:10000});
-  }finally{await page.mouse.up();await page.evaluate(()=>restoreRunningFixture());}
+  }finally{await page.mouse.up();await page.evaluate(()=>restoreRunningFixture());await page.clock.resume();}
   const hits=await page.evaluate(()=>runningHits);
   expect(Object.values(hits).reduce((a,b)=>a+b,0)).toBeGreaterThanOrEqual(16);
 });

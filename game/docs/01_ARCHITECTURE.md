@@ -351,6 +351,7 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
+- 2026-12-14 (planned) · Reserve the tap areas of canvas labels when placing NPC conversation buttons. This keeps a passing traveler from intercepting taps on the Harbor Tower and other locations. Use the measured caption height when a label spans several lines.
 - 2026-12-14 (planned) · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
 - 2026-12-14 (planned) · Keep one physical item behind each profession reference, one save per committed transaction and a separate record of knowledge. Preserve the current save version and avoid generating coordinates from older area totals.
 
