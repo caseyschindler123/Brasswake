@@ -1,0 +1,81 @@
+/* Profession inventory uses the Bag's existing full-screen surface. */
+.profession-slots {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  gap: .45rem;
+  margin-block: .55rem;
+}
+.profession-slot, .profession-items button, .profession-book {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: .45rem;
+  border: 1px solid #8c693f;
+  border-radius: .35rem;
+  background: #f4e5c7;
+  color: #352116;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.profession-slot { flex-wrap: wrap; }
+.profession-slot[data-tier="0"] { background: #e7d7b9; border-style: dashed; }
+.profession-slot[data-tier="2"] { border: 2px solid #59746c; }
+.profession-slot[data-tier="3"] { border: 3px double #926323; }
+.profession-slot small, .profession-book small { display: block; }
+.profession-silhouette {
+  flex: 0 0 1.35rem;
+  height: 1.05rem;
+  border: 2px solid currentColor;
+  border-radius: .2rem .2rem .32rem .32rem;
+  background: linear-gradient(transparent 36%, currentColor 37% 46%, transparent 47%);
+}
+.profession-kit { width: min(52rem, 100%); margin-inline: auto; }
+.profession-group { margin-block: .75rem; }
+.profession-tabs, .profession-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-block: .6rem;
+}
+.profession-tabs button, .profession-action button, .profession-back { min-height: 44px; }
+.profession-tabs [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; font-weight: bold; }
+.profession-action small { display: block; }
+.profession-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: .4rem;
+  list-style: none;
+  margin: .35rem 0;
+  padding: 0;
+}
+.profession-items[data-mode="list"] { grid-template-columns: 1fr; }
+.profession-items button { width: 100%; flex-wrap: wrap; }
+.profession-book { max-width: 100%; }
+.profession-book img { width: clamp(3.5rem, 19vw, 7rem); height: auto; }
+.profession-comparison { width: 100%; border-collapse: collapse; margin-block: .5rem; }
+.profession-comparison th, .profession-comparison td {
+  padding: .35rem;
+  border-block-end: 1px solid #8c693f;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.profession-slot:focus-visible, .profession-items button:focus-visible, .profession-book:focus-visible,
+.profession-kit button:focus-visible, .profession-back:focus-visible {
+  outline: 3px solid #235866;
+  outline-offset: 1px;
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .profession-kit { padding-inline: .5rem; }
+  .profession-book img { width: 4.5rem; }
+}
+.profession-bag .bag-worn { position: static; }
+.profession-bag-goods { grid-column: 1 / -1; }
+.profession-header { display: flex; align-items: center; gap: .5rem; padding-inline-end: 3rem; }
+.profession-header h2 { overflow-wrap: anywhere; }
+.merchant-product .profession-book-image { width: 2rem; height: auto; flex: none; }
+@media (max-width: 559px) {
+  .profession-bag-summary { grid-row: 1; }
+}
