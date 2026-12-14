@@ -5,7 +5,7 @@ const {walk}=require('./dungeon-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 require('./riverboat-fishing');
 
-async function contactOats(f,info,pos,gate,stats){
+async function contactOats(f,info,pos,gate,stats,{avoidRouteCombat=false}={}){
   const retreat=await f.evaluate(({pos:[x,y],gate})=>{
     const {map,movementClear,movementTile}=Scene.debug();
     return [[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dy])=>[x+2*dx,y+2*dy])
@@ -21,32 +21,50 @@ async function contactOats(f,info,pos,gate,stats){
   // wandering while the player stands next to it, so make room for it first.
   for(let attempt=0;attempt<3;attempt++){
     if(await blocker()){
-      await walk(f,retreat,stats,false);
+      await walk(f,retreat,stats,false,avoidRouteCombat);
       await expect.poll(blocker,{message:'Wildlife leaves the Oats patch'}).toBeNull();
     }
-    await walk(f,pos,stats,false);
+    await walk(f,pos,stats,false,avoidRouteCombat);
     await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
     if(!await blocker())break;
   }
   expect(await blocker(),'Oats are clear of roaming wildlife').toBeNull();
   expect(await f.evaluate(()=>Scene.pos())).toEqual(pos);
-  // The caption addresses Oats even if another plant owns the nearest contact.
-  const caption=await f.waitForFunction(()=>{
+  const entry=await f.waitForFunction(()=>{
     const target=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
     if(!target||!Scene.farmReach(target)||__bw.HOST.inputBlocked())return false;
-    const label=Scene.debug().labels.find(entry=>entry.e===target&&!entry.plate);
+    const {interactionTarget,labels}=Scene.debug();
+    const contact=document.querySelector('#world-contact');
+    if(interactionTarget===target&&!contact.hidden&&!contact.disabled&&
+       contact.getAttribute('aria-label')===target.name){
+      const {left,top,width,height}=contact.getBoundingClientRect();
+      if(width&&height&&contact.contains(document.elementFromPoint(left+width/2,top+height/2)))
+        return {name:target.name};
+    }
+    // Another actor may own the nearest button. Leave room around a canvas tap
+    // so touch adjustment cannot redirect it to that actor's nameplate.
+    const label=labels.find(entry=>entry.e===target&&!entry.plate);
     if(!label)return false;
     const stage=document.querySelector('#stage'), box=stage.getBoundingClientRect();
-    const point={x:label.x,y:label.y-4};
-    const hit=document.elementFromPoint(box.left+point.x,box.top+point.y);
-    const onCanvas=hit?.matches('canvas')&&stage.contains(hit);
-    const onContact=hit?.closest('#world-contact')?.getAttribute('aria-label')===target.name;
-    return (onCanvas||onContact)&&point;
+    const plates=[...stage.querySelectorAll('.npc-nameplate,.combat-nameplate,#world-contact:not([hidden])')]
+      .map(button=>button.getBoundingClientRect()).filter(rect=>rect.width&&rect.height);
+    const inset=Math.min(8,label.width/4);
+    for(const dy of [0,-4,4])for(const dx of [0,inset,-inset]){
+      const point={x:label.x+dx,y:label.y-4+dy};
+      const x=box.left+point.x,y=box.top+point.y;
+      const hit=document.elementFromPoint(x,y);
+      if(hit?.matches('canvas')&&stage.contains(hit)&&
+         plates.every(rect=>x<rect.left-10||x>rect.right+10||y<rect.top-10||y>rect.bottom+10))
+        return {point};
+    }
+    return false;
   });
-  const point=await caption.jsonValue();await caption.dispose();
+  const {name,point}=await entry.jsonValue();await entry.dispose();
   const stage=f.locator('#stage');
-  if(info.project.use.hasTouch)await stage.tap({position:point});
-  else await stage.click({position:point});
+  const control=name?f.locator('#world-contact').and(f.getByRole('button',{name,exact:true})):stage;
+  const options=point?{position:point}:{};
+  if(info.project.use.hasTouch)await control.tap(options);
+  else await control.click(options);
 }
 
 test('Reid reacts once when a saved pier landing finishes reeling',async({page},info)=>{
@@ -671,7 +689,8 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     if(!plant)throw Error('Missing Reid’s live Oats patch');
     return {pos:plant.pos,gate:Geography.fromTownSurvey(1,349,909)};
   });
-  await contactOats(page,info,oats.pos,oats.gate,stats);
+  // Leave neutral wildlife alone on this pre-combat lesson route.
+  await contactOats(page,info,oats.pos,oats.gate,stats,{avoidRouteCombat:true});
   await expect(page.locator('#enc #sql')).toBeVisible();
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
