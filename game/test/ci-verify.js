@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyBrowserCoverage, verifyExecution } = require('./browser-execution');
+const { mergeBrowserRetry, verifyOriginalFailure } = require('./browser-retry');
 const { isAncestor, isSHA, publishedSource } = require('./deployment-baseline');
 const { finalCoverage } = require('./baseline-health');
 const { localManifest, trailer } = require('./release-verification');
@@ -187,13 +188,19 @@ function checkBuilt(context, selection, env = process.env) {
   assert.deepEqual(packageReceipt.package, actual);
   return actual;
 }
-function writeCheck(key, context, packageIdentity, result = 'passed', browser) {
-  writeJSON(path.join(output, 'result.json'), {
+function checkReceipt(key, context, packageIdentity, result = 'passed') {
+  return {
     schema:1, key, commit:context.source, run:context.run, attempt:context.attempt, result,
     planSha256:process.env.BW_PLAN_SHA256,
     packageSha256:packageIdentity ? sha256(JSON.stringify(packageIdentity)) : null,
     archiveSha256:packageIdentity ? process.env.BW_ARCHIVE_SHA256 : null,
+  };
+}
+function writeCheck(key, context, packageIdentity, result, browser, browserRetry) {
+  writeJSON(path.join(output, 'result.json'), {
+    ...checkReceipt(key, context, packageIdentity, result),
     ...(browser ? { browser } : {}),
+    ...(browserRetry ? { browserRetry } : {}),
   });
 }
 function verifyResults({ context, selection, scope, core, packageJob, browser, packageSha256, archiveSha256, planSha256, evidence, repair }) {
@@ -218,6 +225,14 @@ function verifyResults({ context, selection, scope, core, packageJob, browser, p
       receipt.result === 'passed' && receipt.planSha256 === planSha256 &&
       receipt.packageSha256 === (built ? packageSha256 : null) &&
       receipt.archiveSha256 === (built ? archiveSha256 : null), 'Mismatched evidence for ' + key);
+  }
+  for (const job of matrix) {
+    const check = evidence[job.key];
+    if (check.browserRetry) {
+      const { initial, replay } = check.browserRetry;
+      assert.deepEqual(check.browser, mergeBrowserRetry(initial, replay, check, job),
+        'Combined browser outcomes differ from the verified retry for ' + job.key + '.');
+    }
   }
   if (!request) verifyBrowserCoverage(matrix, evidence);
   return keys;
@@ -294,19 +309,36 @@ async function main(action, jobKey) {
     const identity = checkBuilt(context, selection);
     const plan = selection.plan;
     const receiptPath = path.join(output, 'browser-execution.json');
+    const replayPath = receiptPath + '.retry.json';
+    const initialPath = path.join(output, 'browser-initial', 'result.json');
+    const current = checkReceipt(job.key, context, identity);
     fs.rmSync(receiptPath, { force:true });
+    fs.rmSync(replayPath, { force:true });
+    let initial;
+    if (Number(context.attempt) > 1 && process.env.BW_BROWSER_INITIAL_VERIFIED === 'true' && fs.existsSync(initialPath)) {
+      try {
+        const original = getJSON(initialPath);
+        verifyOriginalFailure(original, current, job);
+        initial = original;
+      } catch (error) {
+        console.log('Original browser evidence is ineligible. Running the complete shard. %s', error.message);
+      }
+    }
     try {
       execute('test/browser-shard.js', [job.project, job.shard, '--receipt', receiptPath], {
         BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
         BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
+        BW_BROWSER_RETRY_INPUT:initial ? initialPath : '',
       });
-      const receipt = getJSON(receiptPath);
+      const retry = initial && fs.existsSync(replayPath) ? { initial, replay: getJSON(replayPath) } : undefined;
+      const receipt = retry ? mergeBrowserRetry(retry.initial, retry.replay, current, job) : getJSON(receiptPath);
       verifyExecution(receipt, job);
-      writeCheck(job.key, context, identity, 'passed', receipt);
+      writeCheck(job.key, context, identity, 'passed', receipt, retry);
     } catch (error) {
       try {
         const receipt = fs.existsSync(receiptPath) ? getJSON(receiptPath) : undefined;
-        writeCheck(job.key, context, identity, 'failed', receipt);
+        const retry = initial && fs.existsSync(replayPath) ? { initial, replay: getJSON(replayPath) } : undefined;
+        writeCheck(job.key, context, identity, 'failed', receipt, retry);
       } catch (receiptError) {
         console.error('Could not retain the browser execution receipt:', receiptError.message);
       }

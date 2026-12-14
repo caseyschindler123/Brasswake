@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { isDeepStrictEqual } = require('node:util');
 const { assignmentDigest, digest, executionReceipt, timingIdentity, verifyExecution } = require('./browser-execution');
 const { PROFILES } = require('./scope-policy');
 const { ALL_SUITES, suitesFromEnvironment } = require('./ui-suites');
@@ -127,6 +128,48 @@ function runWithReceipt(args, file, identity) {
   return 0;
 }
 
+function withTestList(descriptions, execute) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-shard-'));
+  const manifest = path.join(directory, 'tests.txt');
+  try {
+    fs.writeFileSync(manifest, descriptions.join('\n') + '\n');
+    return execute(manifest);
+  } finally {
+    fs.rmSync(manifest, { force: true });
+    fs.rmdirSync(directory);
+  }
+}
+
+function exactRetry(args, matched, identity, prior, receiptPath) {
+  if (!['expected', 'inventory', 'schedule'].every(field => isDeepStrictEqual(prior[field], identity[field]))) {
+    console.log('Original browser assignment differs. Running the complete shard.');
+    return undefined;
+  }
+  const failed = new Set(prior.failed);
+  const descriptions = matched.cases.filter(test => failed.has(test.id)).map(test => test.description);
+  // Keep the entry file discoverable when only imported cases are requested.
+  descriptions.push('ui.spec.js › ' + digest(descriptions));
+  return withTestList(descriptions, manifest => {
+    const retryArgs = [...args, '--test-list', manifest];
+    let ids;
+    try {
+      ids = discover(retryArgs, identity.project).cases.map(test => test.id).sort();
+    } catch (error) {
+      console.log('Exact browser replay discovery failed. Running the complete shard. %s', error.message);
+      return undefined;
+    }
+    if (!isDeepStrictEqual(ids, [...failed].sort())) {
+      console.log('Exact browser replay collected different tests. Running the complete shard.');
+      return undefined;
+    }
+    console.log('Replaying %d failed browser cases; preserving %d prior outcomes.', ids.length,
+      prior.passed.length + prior.skipped.length);
+    return runWithReceipt(retryArgs, receiptPath + '.retry.json', {
+      project: identity.project, shard: '1/1', expected: ids, inventory: ids, timing: identity.timing,
+    });
+  });
+}
+
 function runShard([project, shard, option, receiptPath, ...extra]) {
   if (!PROFILES.includes(project) || !/^(?:1\/1|[12]\/2|[1-4]\/4)$/.test(shard) ||
       ![undefined, '--list', '--receipt'].includes(option) ||
@@ -142,11 +185,17 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   const useTimings = shard.endsWith('/4') && !process.env.BW_UI_SESSION_PROFILE &&
     suitesFromEnvironment().length === ALL_SUITES.length;
   const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
-  const execute = (argv, matched, schedule) => receiptPath ? runWithReceipt(argv, receiptPath, {
-    project, shard, expected: ids(matched.cases), ...(first ? { inventory: ids(full.cases) } : {}),
-    schedule, timing: timingIdentity({ run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
-      source: process.env.GITHUB_SHA }),
-  }) : playwright(argv).status ?? 1;
+  const execute = (argv, matched, schedule) => {
+    if (!receiptPath) return playwright(argv).status ?? 1;
+    const identity = {
+      project, shard, expected: ids(matched.cases), ...(first ? { inventory: ids(full.cases) } : {}),
+      schedule, timing: timingIdentity({ run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
+        source: process.env.GITHUB_SHA }),
+    };
+    const original = process.env.BW_BROWSER_RETRY_INPUT;
+    const retry = original ? exactRetry(args, matched, identity, JSON.parse(fs.readFileSync(original, 'utf8')).browser, receiptPath) : undefined;
+    return retry ?? runWithReceipt(argv, receiptPath, identity);
+  };
 
   // Focused plans and session filters retain their existing native split.
   const partition = useTimings ? timedPartition(full.cases, project, 4) : undefined;
@@ -159,10 +208,7 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   }
 
   const selected = partition[Number(shard[0]) - 1];
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-shard-'));
-  const manifest = path.join(directory, 'tests.txt');
-  try {
-    fs.writeFileSync(manifest, selected.cases.map(test => test.description).join('\n') + '\n');
+  return withTestList(selected.cases.map(test => test.description), manifest => {
     const selectedArgs = [...args, '--test-list', manifest];
     const matched = discover(selectedArgs, project);
     if (JSON.stringify(ids(matched.cases)) !== JSON.stringify(ids(selected.cases))) {
@@ -177,10 +223,7 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
     console.log('Browser schedule %s: %d measured, %d estimated cases.', schedule.assignmentSha256,
       measured, schedule.weights.length - measured);
     return execute(selectedArgs, matched, schedule);
-  } finally {
-    fs.rmSync(manifest, { force: true });
-    fs.rmdirSync(directory);
-  }
+  });
 }
 
 if (require.main === module) process.exitCode = runShard(process.argv.slice(2));

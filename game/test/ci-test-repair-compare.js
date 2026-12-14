@@ -336,6 +336,8 @@ async function loadOfficial(doc, directory) {
   'Original package archive or metadata differs from official verification.');
   const reported = Object.fromEntries(['core', ...matrix().map(job => job.key)].map(key =>
     [key, json(path.join(directory,'bw-check-'+key,'result.json'))]));
+  assert(Object.values(reported).every(check => !check.browserRetry),
+    'A cross-revision fixture comparison requires unmixed attempt evidence.');
   return { selection, packageReceipt, planSha, reported };
 }
 

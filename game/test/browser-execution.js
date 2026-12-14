@@ -76,7 +76,7 @@ function executionReceipt({ project, shard, expected, inventory, schedule, timin
   };
 }
 
-function verifyExecution(receipt, { project, shard }) {
+function verifyExecution(receipt, { project, shard }, { completedFailure = false } = {}) {
   const name = project + ' ' + shard;
   assert(receipt?.schema === 1 && receipt.project === project && receipt.shard === shard &&
     PROFILES.includes(project) && uniqueIds(receipt.expected), 'Missing or invalid browser receipt for ' + name);
@@ -86,8 +86,9 @@ function verifyExecution(receipt, { project, shard }) {
     assert(uniqueIds(receipt[key]), 'Malformed ' + key + ' browser IDs for ' + name);
   const unapproved = receipt.skipped.filter(id => !approved[project].includes(id));
   assert(!unapproved.length, 'Browser skips require explicit approval in ' + name + ': ' + unapproved.join(', '));
-  assert(receipt.registered === true && receipt.status === 'passed' && receipt.errors === 0 &&
-    !receipt.failed.length && !receipt.missing.length && !receipt.unexpected.length &&
+  assert(receipt.registered === true && receipt.status === (completedFailure ? 'failed' : 'passed') &&
+    receipt.errors === 0 && Boolean(receipt.failed.length) === completedFailure &&
+    !receipt.missing.length && !receipt.unexpected.length &&
     !receipt.duplicates.length && !receipt.retried.length, 'Incomplete or unsuccessful browser execution for ' + name);
   if (receipt.timing !== undefined) {
     const { durationsMs } = receipt.timing;
@@ -97,7 +98,7 @@ function verifyExecution(receipt, { project, shard }) {
       'Browser timings must identify passed cases for ' + name);
   }
   verifySchedule(receipt, name);
-  const executed = [...receipt.passed, ...receipt.skipped];
+  const executed = [...receipt.passed, ...receipt.skipped, ...receipt.failed];
   assert(uniqueIds(executed) && equalIds(receipt.expected, executed), 'Executed IDs differ from the discovered shard for ' + name);
 }
 

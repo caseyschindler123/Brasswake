@@ -212,7 +212,11 @@ Before delegating, give the worker a concrete deliverable, owned files, relevant
 
 Start with the failing case, its actual trace and a reproducible explanation. When the same commit hit a confirmed runner problem, rerun the failed jobs in their original run. When a test needs a source change, verify its complete owning suite and check its meaningful failure condition. A reviewed one-test repair can use the protected comparison procedure after installation. Its report identifies the exact prior case results reused and the fresh results on the repaired revision. A change to production code or shared test infrastructure goes back through the impact selector. The decision, command and current rollout status are in the [repair evidence plan](plans/2026-12-10-test-only-repair-evidence.md).
 
+The planned same-build retry uses GitHub’s **Re-run failed jobs** action after diagnosis. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
+
 ## Decision log
+
+- 2026-12-14. Casey authorized exact-case retries on the same build to avoid rerunning successful cases after a diagnosed failure. Keep the complete registered case inventory and verify the original and replay results before approval. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 - 2026-12-13. Derive local browser replay from the candidate diff and actual case registrations. Account for complete prior failures and transitive fixture consumers, run applicable scenarios for each profile, and verify unchanged game bytes before retaining earlier evidence.
 

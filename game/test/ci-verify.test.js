@@ -8,6 +8,7 @@ const test = require('node:test');
 const yaml = require('yaml');
 const approvedSkips = require('./browser-approved-skips.json');
 const { executionReceipt, verifyExecution } = require('./browser-execution');
+const { mergeBrowserRetry } = require('./browser-retry');
 const { finalPublishedBase, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
 const { ALL_SUITES } = require('./ui-suites');
 const { PROFILES, SCENES } = require('./scope-policy');
@@ -60,7 +61,7 @@ test('verification workflow accepts read-only branch/PR events and grants no pub
   assert.equal(workflowContext({ ...run, GITHUB_REF:'refs/pull/12/merge', GITHUB_EVENT_NAME:'pull_request' }).purpose, 'diagnostic');
   for (const [name, job] of Object.entries(workflow.jobs)) {
     assert.equal(job.environment, undefined, name);
-    assert.deepEqual(job.permissions, ['scope','verified'].includes(name) ? { contents:'read', actions:'read' } : undefined, name);
+    assert.deepEqual(job.permissions, ['scope','browser','verified'].includes(name) ? { contents:'read', actions:'read' } : undefined, name);
     assert.equal(job['runs-on'], 'ubuntu-24.04');
     for (const step of job.steps) {
       assert(!/(?:deploy-pages|configure-pages|upload-pages-artifact)/.test(step.uses || ''));
@@ -75,7 +76,21 @@ test('verification workflow accepts read-only branch/PR events and grants no pub
   const browserSteps = workflow.jobs.browser.steps;
   assert.equal(browserSteps.find(step => step.with?.name?.startsWith('bw-check-')).if,
     "always() && !cancelled() && (steps.browser_execution.outcome == 'success' || steps.browser_execution.outcome == 'failure')");
-  assert.equal(browserSteps.find(step => step.with?.name?.startsWith('bw-browser-report-')).if, 'always()');
+  const browserReport = browserSteps.find(step => step.with?.name?.startsWith('bw-browser-report-'));
+  assert.equal(browserReport.if, 'always()');
+  assert(browserReport.with.name.includes('github.run_attempt'));
+  assert.equal(browserReport.with.overwrite, undefined);
+  const initialArtifacts = browserSteps.filter(step => step.with?.name?.startsWith('bw-browser-initial-'));
+  assert.equal(initialArtifacts.length, 2);
+  const [download, upload] = initialArtifacts;
+  assert.equal(download.if, 'github.run_attempt > 1');
+  assert.equal(download['continue-on-error'], true);
+  assert.equal(download.with['run-id'], '${{ github.run_id }}');
+  assert.equal(download.with['github-token'], '${{ github.token }}');
+  assert.equal(upload.if, "always() && !cancelled() && github.run_attempt == '1' && steps.browser_execution.outcome == 'failure'");
+  assert.equal(upload.with.overwrite, undefined);
+  assert.equal(browserSteps.find(step => step.id === 'browser_execution').env.BW_BROWSER_INITIAL_VERIFIED,
+    "${{ steps.initial_browser_receipt.outcome == 'success' }}");
   const evidenceSteps = workflow.jobs.verified.steps;
   assert(evidenceSteps.some(step => step.with?.name === 'bw-check-core' &&
     step.with.path.endsWith('/results/bw-check-core')));
@@ -111,6 +126,59 @@ test('aggregate fails closed for missing, skipped, wrong-run, wrong-attempt or w
   assert.throws(() => verifyResults({ ...state, evidence:{...state.evidence, extra:shard} }), /Missing or extra/);
   for (const change of [{attempt:'3'},{run:'76'},{commit:'b'.repeat(40)},{packageSha256:null},{archiveSha256:null},{result:'skipped'}])
     assert.throws(() => verifyResults({ ...state, evidence:{...other,[key]:{...shard,...change}} }), /Mismatched evidence/);
+});
+
+test('aggregate recomputes complete browser coverage from a same-package failed-case replay', () => {
+  const {state, keys} = aggregate();
+  const job = selectedMatrix(impact)[0];
+  const earlier = state.evidence[job.key];
+  const failed = earlier.browser.expected[0];
+  const passed = exactId('passes on the first attempt');
+  const scheduledSkip = approvedSkips[job.project][0];
+  const originalArgs = { ...job, expected: [failed, passed, scheduledSkip],
+    inventory: [...earlier.browser.inventory, passed, scheduledSkip],
+    timing: { run: earlier.run, attempt: earlier.attempt, source: earlier.commit } };
+  const originalBrowser = executionReceipt(originalArgs, [start(originalArgs), outcome(failed, 'failed'), outcome(passed),
+    outcome(scheduledSkip, 'skipped'), { type: 'end', status: 'failed' }]);
+  const initial = { ...earlier, browser: originalBrowser, result: 'failed' };
+  const current = { ...earlier, attempt: context.attempt };
+  const replayArgs = { project: job.project, shard: '1/1', expected: [failed], inventory: [failed],
+    timing: { run: current.run, attempt: current.attempt, source: current.commit } };
+  const replay = executionReceipt(replayArgs, [start(replayArgs), outcome(failed), end]);
+  const browser = mergeBrowserRetry(initial, replay, current, job);
+  const accepted = { ...current, browser, browserRetry: { initial, replay } };
+  const verify = (receipt = accepted) => verifyResults({ ...state, evidence: { ...state.evidence, [job.key]: receipt } });
+  assert.deepEqual(verify(), keys.sort());
+  assert.deepEqual(browser.passed, [failed, passed].sort());
+  assert.deepEqual(browser.skipped, [scheduledSkip]);
+  assert.deepEqual(initial.browser.failed, [failed]);
+
+  const invalid = [
+    check => { check.browserRetry.initial.commit = 'c'.repeat(40); },
+    check => { check.browserRetry.initial.run = '78'; },
+    check => { check.browserRetry.initial.attempt = '2'; },
+    check => { check.browserRetry.initial.archiveSha256 = digest('5'); },
+    check => { check.browserRetry.initial.planSha256 = digest('5'); },
+    check => { check.browserRetry.initial.browser.missing.push(passed); },
+    check => { check.browserRetry.initial.browser.duplicates.push(passed); },
+    check => { check.browserRetry.initial.browser.timing.attempt = '2'; },
+    check => { check.browserRetry.replay.timing.attempt = '1'; },
+    check => { check.browserRetry.replay.passed = []; check.browserRetry.replay.failed = [failed]; },
+    check => {
+      const actual = { ...replayArgs, expected: [passed], inventory: [passed] };
+      check.browserRetry.replay = executionReceipt(actual, [start(actual), outcome(passed), end]);
+    },
+    check => {
+      const actual = { ...replayArgs, expected: [scheduledSkip], inventory: [scheduledSkip] };
+      check.browserRetry.replay = executionReceipt(actual, [start(actual), outcome(scheduledSkip, 'skipped'), end]);
+    },
+    check => { check.browser.passed.pop(); },
+  ];
+  for (const edit of invalid) {
+    const changed = structuredClone(accepted);
+    edit(changed);
+    assert.throws(() => verify(changed));
+  }
 });
 
 test('a reviewed fixture repair uses a fresh core receipt and the exact authorized comparison', () => {

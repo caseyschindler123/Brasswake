@@ -189,6 +189,9 @@ jobs:
 
   browser:
     name: verify browser (${{ matrix.project }}, ${{ matrix.shard }})
+    permissions:
+      contents: read
+      actions: read
     needs: [scope, package]
     if: needs.scope.outputs.ui == 'true' && needs.package.result == 'success' && !startsWith(github.ref, 'refs/heads/codex/verify/repair/')
     runs-on: ubuntu-24.04
@@ -233,17 +236,35 @@ jobs:
       - run: npm ci
       - name: Install the locked browser and OS dependencies
         run: node node_modules/@playwright/test/cli.js install --with-deps "$BW_BROWSER_ENGINE"
+      - name: Retrieve the first attempt's failed browser receipt
+        id: initial_browser_receipt
+        if: github.run_attempt > 1
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bw-browser-initial-${{ matrix.key }}
+          path: work/branch-verification/browser-initial
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
       - name: Verify every selected browser case in this shard
         id: browser_execution
+        env:
+          BW_BROWSER_INITIAL_VERIFIED: ${{ steps.initial_browser_receipt.outcome == 'success' }}
         run: node test/ci-verify.js browser "$BW_VERIFY_JOB"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && !cancelled() && github.run_attempt == '1' && steps.browser_execution.outcome == 'failure'
+        with:
+          name: bw-browser-initial-${{ matrix.key }}
+          path: work/branch-verification/result.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: bw-browser-report-${{ matrix.key }}
+          name: bw-browser-report-${{ matrix.key }}-attempt-${{ github.run_attempt }}
           path: |
             game/playwright-report/
             game/test-results/
-          overwrite: true
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
