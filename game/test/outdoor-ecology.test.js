@@ -23,8 +23,11 @@ test('all species have a nonzero outcome in their assigned tables',()=>{
       }
     }
   }
-  assert.equal(Ecology.entries.length,112);
-  assert.equal(new Set(Ecology.entries.map(row=>row.id)).size,112);
+  for(const {region} of Object.values(Ecology.routes)){
+    for(const entry of Field.populate(Farm.create(),region,()=>null,()=>0,()=>{},()=>[5,5]))
+      if(Ecology.species(entry.crop)?.legend?.art)found.add(entry.crop);
+  }
+  assert.equal(new Set(Ecology.entries.map(row=>row.id)).size,Ecology.entries.length);
   assert.deepEqual(Ecology.fish.filter(row=>row.native).map(row=>row.name),FISH.flat());
   for(const crop of Ecology.entries.filter(row=>row.native&&row.category==='plant')){
     assert.equal(crop.gate,Farm.crops[crop.key].gate);
@@ -172,7 +175,7 @@ test('every world specimen and crop stage has its own painted atlas cell',async(
     assert.equal(height,96);
     unique.add(x+','+y);
   };
-  for(const row of Ecology.land)check(row.id);
+  for(const row of Ecology.land.filter(row=>!row.legend?.art))check(row.id);
   for(const id of Object.keys(Farm.crops)){
     for(const [expected,progress] of [0,.34,.67,1].entries()){
       const stage=art.stage({id,elapsed:Farm.crops[id].time*Farm.minute*progress});

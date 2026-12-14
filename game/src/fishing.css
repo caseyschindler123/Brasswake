@@ -87,7 +87,13 @@
 }
 
 .fishing-cast-panel.hooking { grid-template-rows: 15px 48px; padding-top: 19px; }
-.fishing-cast-panel.hooking .fishing-cast-message {
+.fishing-cast-panel.hooking.reid-lesson {
+  grid-template-rows: minmax(20px, auto) 15px 48px;
+  gap: 13px;
+  padding-top: 9px;
+}
+#stage:has(.fishing-cast-panel.reid-lesson:not([hidden])) #npc-nameplates { visibility: hidden; }
+.fishing-cast-panel.hooking:not(.reid-lesson) .fishing-cast-message {
   position: absolute;
   width: 1px;
   height: 1px;

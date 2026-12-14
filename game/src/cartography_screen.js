@@ -24,6 +24,7 @@ const CartographyScreen = (() => {
     const destination = id => catalogue().find(site => site.id === id);
     const publicDestination = id => publicCatalogue().find(site => site.id === id);
     const knownDestination = (id, cart) => {
+      if(id?.startsWith('field:')&&state().fieldWaypoint?.id===id)return state().fieldWaypoint;
       const site = destination(id);
       if (site && visible(site, cart)) return site;
       return recordedLandmarks(catalogue()).find(p => p.id === id);
@@ -212,6 +213,46 @@ const CartographyScreen = (() => {
       return zoomChart(image+paths+marks.join('')+here,width,height,mode,r ? 'cmap-region'+(town?' cmap-local':'') : '',ticket,compass);
     }
 
+    function fieldChart(shading,clusters){
+      const w=C.width,h=C.height;
+      const base=scene.cartographyMap(mask,current().maps,0,revision);
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      const g=canvas.getContext('2d');
+      g.drawImage(base,0,0,w,h);
+      // Show only the surveyed coastline under unexplored black cells. No roads,
+      // landmarks, biomes, resources or travel rights are added to the chart.
+      const imageData=g.getImageData(0,0,w,h),pixels=imageData.data;
+      for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
+        const land=Geography.land(x,y);
+        for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++){
+          const offset=((y+dy)*w+x+dx)*4;
+          if(pixels[offset]||pixels[offset+1]||pixels[offset+2])continue;
+          pixels[offset]=land?114:41;pixels[offset+1]=land?106:68;pixels[offset+2]=land?80:80;pixels[offset+3]=255;
+        }
+      }
+      g.putImageData(imageData,0,0);
+      const url=canvas.toDataURL();
+      const at=(x,y)=>'left:'+100*(x+.5)/w+'%;top:'+100*(y+.5)/h+'%';
+      const image='<img alt="Chart of Brasswake" src="'+url+'" draggable="false">';
+      const shade=shading?'<img class="field-range" alt="Known habitat" src="'+shading+'" draggable="false">':'';
+      const pins=clusters.map((rows,i)=>{
+        const {x,y}=rows[0].site,seen=rows.every(r=>r.kind==='seen');
+        return '<button type="button" class="field-pin '+(seen?'seen':'done')+'" data-a="fieldcluster" data-i="'+i+
+          '" style="'+at(x,y)+'" aria-label="Open '+rows.length+' personal records at '+Math.round(x)+', '+Math.round(y)+'">'+
+          (rows.length>1?rows.length:seen?'○':'◆')+'</button>';
+      }).join('');
+      const pos=surface()&&scene.pos();
+      const here=pos?'<i class="me" style="'+at(...pos)+'" title="You are here"></i>':'';
+      return zoomChart(image+shade+pins+here,w,h,'field','field-chart');
+    }
+    function centerField(frame,x,y) {
+      if(!frame||!Number.isFinite(x)||!Number.isFinite(y))return;
+      setZoom(frame,3);
+      const viewport=frame.querySelector('.cmap-viewport'),layer=frame.querySelector('.cmap-layer');
+      viewport.scrollLeft=layer.clientWidth*(x+.5)/C.width-viewport.clientWidth/2;
+      viewport.scrollTop=layer.clientHeight*(y+.5)/C.height-viewport.clientHeight/2;
+    }
     function zoomChart(content, w, h, mode, css = '', ticket = 0, compass = '') {
       return `<div class="wmap cmap-frame ${css}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}" data-mode="${mode}" data-ticket="${ticket}">
         <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>${compass}
@@ -491,8 +532,10 @@ const CartographyScreen = (() => {
       const mapY=(before.top+y-previousLayer.top)/previousLayer.height;
       frame.dataset.zoom = index;
       frame.style.setProperty('--cmap-scale', scale);
-      frame.classList.toggle('cmap-expanded', index > 0);
-      if (index > 0 && !frame.matches(':popover-open') && frame.showPopover) {
+      // Keep the field guide's layers, history and return control in reach while panning.
+      const expand=index>0&&frame.dataset.mode!=='field';
+      frame.classList.toggle('cmap-expanded', expand);
+      if (expand && !frame.matches(':popover-open') && frame.showPopover) {
         frame.setAttribute('popover','manual');
         frame.showPopover();
       } else if (!index && frame.hasAttribute('popover')) {
@@ -858,7 +901,7 @@ const CartographyScreen = (() => {
       return false;
     }
 
-    return { map, dungeon, zoomChart, bindInput, shop, chart, atlas, houseHTML, atlasCustody, ownedRegions,
+    return { map, dungeon, fieldChart, centerField, zoomChart, bindInput, shop, chart, atlas, houseHTML, atlasCustody, ownedRegions,
       selectOwnedRegion, snapshot, visual, moved, restore, guide, actions, charterHome };
   }
 

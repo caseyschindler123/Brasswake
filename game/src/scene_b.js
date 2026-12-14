@@ -936,7 +936,8 @@
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor;
     const px=bx-(image.originX==null?image.width/2:flip?image.width-image.originX:image.originX)/K*scale+(e.ox||0)+lean,py=by-(image.originY??image.height)/K*scale+1;
-    e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,topY:py+bounds.top*scale/K,
+    e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,headY:py+anchor[0]*scale/K,
+      topY:py+bounds.top*scale/K,
       leftX:px+(flip?image.width-bounds.right:bounds.left)*scale/K,
       rightX:px+(flip?image.width-bounds.left:bounds.right)*scale/K,bottomY:py+bounds.bottom*scale/K};
     if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
@@ -1305,7 +1306,8 @@
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
     if(e.kind==='farmplant'||(e.kind==='farmnursery'&&!e.teachingGarden)||e.kind==='farmplot'&&e.crop){
       const nursery=e.kind==='farmnursery';
-      const c=FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
+      const legend=OutdoorEcology.species(e.crop)?.legend?.art;
+      const c=legend?LandLegendArt.render(legend):FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
       e.obj=c?{c,ax:FarmArt.anchor[0],ay:FarmArt.anchor[1]}:null;
       e.objectScale=e.ecologyGround ? .25 : .29;
     }else if(e.kind==='farmwild'||e.kind==='fieldcat'||e.kind==='estateanimal')e.spr=pastureHorse(e)?null:monSprite(e.sprite,true);
@@ -2150,7 +2152,10 @@
         EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
     }
     for (let r = 1; r <= 8; r++) { const [cx, cy] = TOWN[r], spots = []; for (let k = 0, tries = 0; k < 14 && tries < 4000; tries++) { const a = q() * 6.283, d = 30 + q() * 110, x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 16) || m.terr.some(t => t.r === r && Math.hypot(t.x - x, t.y - y) < 14)) continue; spots.push([x, y]); const b = m.b[ix(x, y)], pc = probe(x, y), cls = pc.sea + pc.water > 3 ? (pc.sea > pc.water ? 'coast' : 'water') : pc.rock > 4 ? 'rock' : pc.forest > 9 ? 'forest' : 'open', wl = k % 2 ? host.wild(r, cls) : [], tpl = wl.length ? wl[(x + y + k) % wl.length] : b === 10 ? 'a8' : b === 11 || pc.rock > 4 ? 'a6' : b === 9 ? 'a4' : pc.forest > 9 ? (k % 2 ? 'a2' : 'a3') : ['a1', 'a5', 'a7', 'a4'][k % 4]; m.terr.push({ r, tpl, x, y, n: 3, rad: 6 }); k++; } }
-    m.terr.push({ r: 1, tpl: 'b102', starterGulls:true, x: T1[0] + 8, y: T1[1] + 17, n: 3, rad: 6, hab: 'open', name: 'The Green' });
+    const gullQuay=WorldAtlas.huntDestinations.get('hunt:1:b102');
+    // Existing saves identify these three lives by their original territory.
+    m.terr.push({r:1,tpl:'b102',starterGulls:true,x:gullQuay.center[0],y:gullQuay.center[1],
+      lifeOrigin:[994,2129],n:3,rad:2,hab:'open',name:gullQuay.name});
     // the road has people on it, and a fire at the middle of every long leg
     LEGS.slice(0, 7).forEach(([a, b2], lj) => [1 / 3, 2 / 3].forEach((fr, fi) => { const li = lj * 2 + fi, mx = Math.round(TOWN[a][0] + (TOWN[b2][0] - TOWN[a][0]) * fr), my = Math.round(TOWN[a][1] + (TOWN[b2][1] - TOWN[a][1]) * fr); let c = null; for (let d = 0; d < 40 && !c; d++) for (let k = 0; k < 16; k++) { const x = mx + Math.round(Math.cos(k * .39) * d), y = my + Math.round(Math.sin(k * .39) * d); if (inb(x, y) && m.t[ix(x, y)] === 2 && !m.solid[ix(x, y)]) { c = [x, y]; break; } } if (!c) return;
       const r = m.reg[ix(c[0], c[1])] || a; let s = null; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3]]) { const x = c[0] + dx, y = c[1] + dy; if (inb(x, y) && m.t[ix(x, y)] < 2 && !m.solid[ix(x, y)] && !m.occ.has(ix(x, y))) { s = [x, y]; break; } } if (!s) return;
@@ -2515,7 +2520,7 @@
   function spawnMon(m,t,slot,life=wildLife(t,slot)) {
     if(life.delay)return false;
     const human=NpcAppearance.isHuman({kind:'mon',species:t.species,tpl:t.tpl,inst:{lk:t.lk}});
-    const range=t.camp?2:(t.rad||7)+2;
+    const range=t.starterGulls||t.camp?2:(t.rad||7)+2;
     const patrol=human?(x,y)=>D4.some(([dx,dy])=>{
       const nx=x+dx,ny=y+dy,i=ny*m.w+nx;
       return chartDry(m,nx,ny)&&(!m.keep[i]||t.camp&&m.campDeck?.has(i))&&!m.doorApproaches?.has(i)&&
@@ -2523,16 +2528,18 @@
     }):null;
     let p;
     if(t.starterGulls){
-      // The rebuilt town can cover the original green. Use the final walking
-      // component and keep each slot accessible from an adjacent combat tile.
-      const usable=(x,y)=>{
-        const cell=y*m.w+x;
-        return m.forageReach[cell] && !m.keep[cell] && m.t[cell]<=1 && !m.solid[cell] &&
-          !m.occ.has(cell) && !m.doorApproaches?.has(cell) &&
-          (!P || map!==m || Math.hypot(x-P.x,y-P.y)>=5) &&
-          D4.some(([dx,dy])=>m.forageReach[(y+dy)*m.w+x+dx] && landmarkStepClear(m,x,y,x+dx,y+dy));
+      // Each life has its own part of the open quay. A blocked slot waits
+      // for its usual respawn retry instead of moving behind a building.
+      const [dx,dy]=[[-2,-1],[1,-2],[2,1]][slot];
+      const home=[t.x+dx,t.y+dy];
+      const dry=(x,y)=>{
+        const i=y*m.w+x;
+        return m.forageReach[i]&&!m.solid[i]&&m.t[i]!==4&&!m.doorApproaches?.has(i);
       };
-      p=freeNear(m,t,t.rad,usable)||forageSearch([t.x,t.y],32,usable);
+      const [x,y]=home,cell=y*m.w+x;
+      if(dry(x,y)&&!m.occ.has(cell)&&(!P||map!==m||Math.hypot(x-P.fx,y-P.fy)>=2)&&
+        D4.some(([dx,dy])=>dry(x+dx,y+dy)&&landmarkStepClear(m,x,y,x+dx,y+dy)&&
+          landmarkStepClear(m,x+dx,y+dy,x,y)))p=home;
     }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,(x,y)=>
       !m.campSpawnCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
@@ -3067,16 +3074,19 @@
       const x=(r.headX-ox0)*zoom, y=((r.topY+(r.bottomY??r.bottom))/2-oy0)*zoom;
       if (x>=0 && x<=width && y>=0 && y<=height) bodies.push({e,x,y});
     }
-    // Place the lesson speaker first, then give nearby speakers priority.
-    const speakers=[...drawn].sort((a,b)=>Number(b===near)-Number(a===near)||Number(b.kind==='odalys')-Number(a.kind==='odalys')||
+    // Reserve the teacher's head-aligned plate before other speakers.
+    const teacher=e=>e.kind==='odalys'&&e.r===1&&e.venueId;
+    const speakers=[...drawn].sort((a,b)=>Number(teacher(b))-Number(teacher(a))||Number(b===near)-Number(a===near)||
       Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
     for(const speaker of speakers){
       const plate=npcLabels.get(speaker);
       const {label,x,y,width:w,height:h}=plate;
+      const teaching=teacher(speaker);
       const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
       const leftAt=column=>clamp(center+column*w-w/2,4,width-w-4);
       const topAt=row=>bottom-h+row*(h+3);
-      const position=Effects.labelSlot([0,-1,-2,-3,1,2],[0,-.55,.55,-1,1],plate.placement,(row,column,gap)=>{
+      const position=Effects.labelSlot(teaching?[0,-.25,-.5,-.75,-1,-1.5,-2]:[0,-1,-2,-3,1,2],
+        teaching?[0]:[0,-.55,.55,-1,1],teaching?null:plate.placement,(row,column,gap)=>{
         const l=leftAt(column),t=topAt(row);
         const overlaps=r=>l<r.right+gap&&l+w>r.left-gap&&t<r.bottom+gap&&t+h>r.top-gap;
         return t>=4&&t+h<=height-4&&(!status||!overlaps(status))&&!placed.some(overlaps)&&
@@ -3384,14 +3394,15 @@
       if(e.returning&&e.tx==null&&!locked&&e.t<=0){const [ax,ay]=e.pursuitAnchor;if(e.x===ax&&e.y===ay)e.returning=false;else{const next=Backstab.returnStep([e.x,e.y],[ax,ay],(x,y)=>!blocked(x,y,e)&&!heroOverlaps(x,y),512,{diagonals:true,edgeClear:creatureEdgeClear});e.t=next ? .15 : 1;if(next){faceActor(e,next[0]-e.x,next[1]-e.y);sit(map,e,...next);e.tx=e.x;e.ty=e.y;}}}
       if (e.tx != null) { const dx = e.tx - e.fx, dy = e.ty - e.fy, dd = Math.hypot(dx, dy), npcRun = !(e.wander >= 2) && !!(e.hunt&&e.chase>0||!e.hunt&&e.run), sp = (e.wander >= 2 ? 1.4 : e.hunt && e.chase > 0 ? (FLY[e.inst && e.inst.tpl] ? 4.0 : SLOW[e.inst && e.inst.tpl] ? 1.9 : 3.6) : e.hunt ? 2.0 : e.run ? 2.4 : e.kind === 'mon' ? (FLY[e.inst.tpl] ? 1.6 : SLOW[e.inst.tpl] ? .5 : .9) : 1.1) * (npcRun?RUN_SCALE:WALK_SCALE) * dt; advanceGait(e,Math.min(sp,dd),npcRun); e.walk = (e.walk || 0) + dt * 7 * (npcRun?RUN_SCALE:WALK_SCALE); if (dd <= sp) { e.fx = e.tx; e.fy = e.ty; e.tx = null; } else { e.fx += dx / dd * sp; e.fy += dy / dd * sp; } }
       else if (e.wander && !e.returning && e.t <= 0 && d > 1.6) { if(livingNpcStep(e,dt))continue;
-        if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tile = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? ny * map.w + nx : -1; if (publicNpcGround(map,e,tile) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
+        if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tile = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? ny * map.w + nx : -1; if ((publicNpcGround(map,e,tile)||e.fieldId&&map===world&&
+          (wildSurfaceGround(map,e.r,nx,ny)||e.island&&Geography.lakeIslandAt(nx,ny)?.name===e.island)) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
           if (!e.goal) { const a = Math.random() * 6.283, rr = 2 + Math.random() * e.range * (fly ? .95 : .65); e.goal = [Math.round(e.home[0] + Math.cos(a) * rr), Math.round(e.home[1] + Math.sin(a) * rr)]; e.steps = 0; e.run = 0; }
           const gx = e.goal[0] - e.x, gy = e.goal[1] - e.y, rest = () => { e.goal = null; e.run = 0; e.t = fly ? .3 + Math.random() * 1.4 : SLOW[tp] ? 1.5 + Math.random() * 3 : .7 + Math.random() * 3.2; };
           if ((!gx && !gy) || e.steps > 16) rest();
           else { const opts = towardsSteps(gx,gy); let went = false; if (e.run) for (const v of ACTOR_STEPS) if (v[0] * (P.x - e.x) + v[1] * (P.y - e.y) <= 0) opts.push(v);   // bolting prey goes round whatever is in its way
-            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || map.doorApproaches?.has(ny * map.w + nx) || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
+            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || map.doorApproaches?.has(ny * map.w + nx) || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run && !e.terr?.starterGulls ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
             if (!went) rest(); } }
         else {
           e.t = 1.2 + Math.random() * 3.5;
@@ -3863,8 +3874,7 @@
 
   function fishingHabitatText(meal,water,distant) {
     if(meal?.id==='read-bottom'&&water){
-      const depth={shallow:'Shallow',mid:'Midwater',deep:'Deep'}[water.depth];
-      return [depth,water.substrate?.replaceAll('-',' ')].filter(Boolean).join(' · ');
+      return water.substrate?.replaceAll('-',' ') || '';
     }
     if(meal?.id==='find-offshore-school'&&distant.length){
       const spot=distant[0];
@@ -4482,7 +4492,9 @@
             if (!nearbyNpcs.has(e)) showNpcLabel(e, now);
           }
           if ((npcLabelTimes.get(e) || 0) > now) {
-            const y = tallyLabelY(sx, sy - (mark ? 16 : 5) * dpr, 110 * dpr, z);
+            const teaching=e.kind==='odalys'&&e.r===1&&e.venueId&&e.rendered;
+            const y=teaching ? ((e.rendered.headY??e.rendered.topY)-oy0)*z-(mark?17:6)*dpr :
+              tallyLabelY(sx,sy-(mark?16:5)*dpr,110*dpr,z);
             renderNpcLabel(e, sx/dpr, y/dpr, now);
             drawnNpcs.add(e);
           }
@@ -4564,11 +4576,19 @@
     o.font = `700 ${17 * dpr}px 'Alegreya Sans', sans-serif`;
     for (const f of floats) {
       const e = f.e === 'me' ? P : f.e, age = Math.max(f.t, (now - f.born) / 1000) / (f.duration || 1);
+      if(f.note&&floats.some(other=>other!==f&&other.e==='me'))continue;
       const lessonImpact = frame?.roles && frame.actors.includes(e);
       const [x,y]=tallyEffectPoint(e.fx,e.fy,f.xp ? 48 : lessonImpact ? 10 : 26,ox0,oy0);
       const sx=x*z+(lessonImpact?0:f.dx)*dpr,sy=y*z-age*(lessonImpact?15:34)*dpr;
       o.globalAlpha = Math.min(1, (1 - age) * 2.2); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
-      o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
+      if(f.note){
+        const width=Math.min(o.canvas.width-14*dpr,o.measureText(f.txt).width);
+        const cx=clamp(sx,width/2+6*dpr,o.canvas.width-width/2-6*dpr);
+        const cy=Math.max(21*dpr,(matchMedia('(prefers-reduced-motion: reduce)').matches?y*z:sy)-25*dpr);
+        o.strokeText(f.txt,cx,cy,width);o.fillStyle=f.col;o.fillText(f.txt,cx,cy,width);
+      }else{
+        o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
+      }
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     if (!locked && !map.ship && miniCanvas && !miniCanvas.parentElement.hidden) {
@@ -4656,23 +4676,25 @@
     if(hedge)return 'hedge';
     return r===6?'hollow':r===7?'snow':'ground';
   }
-  function wildTameSite(m,r,a,territories){
+  function wildTameSite(m,r,a,territories,random=Math.random){
     const [cx,cy]=TOWN[r];
     const anchors=territories.concat([{x:cx,y:cy,rad:34},{x:cx,y:cy,rad:60}]);
+    const strict=a.legend||a.rarity===3;
     const wet=a.pose==='water', wetBank=a.habitats.every(h=>h==='bank'||h==='shallows');
     const preferred=territories.filter(t=>t.tpl===a.sprite);
     for(let n=0;n<44;n++){
       const choices=n<12&&preferred.length?preferred:anchors;
-      const center=choices[Math.floor(Math.random()*choices.length)];
+      const center=choices[Math.floor(random()*choices.length)];
       const raw=freeNear(m,center,center.rad||9);
       if(!raw)continue;
       const [x,y]=raw, i=y*m.w+x;
       if(m.reg[i]!==r||m.ents.some(e=>(e.farmEntity||e.inst?.tpl===a.sprite||
         ['farmmarket','myhome','banker','stablekeep'].includes(e.kind))&&Math.hypot(e.x-x,e.y-y)<5))continue;
       const terrain=tameTerrain(m,x,y,r);
+      if(strict&&!wildSurfaceGround(m,r,x,y))continue;
       if(!wet){
         if(wetBank&&terrain!=='bank')continue;
-        if(n<22&&!a.habitats.includes(terrain))continue;
+        if((strict||n<22)&&!a.habitats.includes(terrain))continue;
         return {pos:raw,terrain};
       }
       for(const [dx,dy] of shoreSteps){
@@ -4680,6 +4702,16 @@
         if(m.t[k]===4&&m.pal[m.b[k]]?.liquid!=='lava'&&!m.occ.has(k)&&!m.doorApproaches?.has(k))
           return {pos:[u,v],terrain:'shallows',water:true};
       }
+    }
+    // A random land sample often misses every shore in a rocky region.
+    if(wet&&strict){
+      const pos=forageSearch([cx,cy],120,(x,y)=>{
+        const i=y*m.w+x;
+        return m.t[i]===4&&m.reg[i]===r&&m.pal[m.b[i]]?.liquid!=='lava'&&
+          !m.occ.has(i)&&!m.doorApproaches.has(i)&&shoreSteps.some(([dx,dy])=>
+            wildSurfaceGround(m,r,x+dx,y+dy)&&forageClear(m,x+dx,y+dy));
+      });
+      if(pos)return {pos,terrain:'shallows',water:true};
     }
     return null;
   }
@@ -4715,6 +4747,8 @@
   function cropGround(region,id,x,y) {
     const m=world;
     if(!wildSurfaceGround(m,region,x,y)||!forageClear(m,x,y))return false;
+    const legend=OutdoorEcology.landLegends['plant-'+id];
+    if(legend?.terrain==='snow')return tameTerrain(m,x,y,region)==='snow';
     if(!/banks|pool|reed/i.test(Farm.crops[id]?.habitat||''))return true;
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(m.t[(y+dy)*m.w+x+dx]===4)return true;
     return false;
@@ -4775,14 +4809,15 @@
     grounds.set(ground,site);
     return site;
   }
-  function ecologySite(region,key,previous,available) {
+  function ecologySite(region,key,previous,available,legend) {
     const [,ground]=key.split(':');
     const site=ecologyGround(ground,region);
     if(!site)return null;
     const {anchor,radius,access}=site;
     const suitable=(x,y)=>available(x,y)&&wildSurfaceGround(world,region,x,y,access)&&forageClear(world,x,y)&&
+      (!legend||tameTerrain(world,x,y,region)===legend.terrain)&&
       (ground!=='h'||Math.hypot(x-reidOatVerge[0],y-reidOatVerge[1])>2);
-    const movedGround=ground==='h'||ground==='a';
+    const movedGround=!!legend||ground==='h'||ground==='a';
     if(previous&&suitable(...previous)&&(!movedGround||
       Math.max(Math.abs(previous[0]-anchor[0]),Math.abs(previous[1]-anchor[1]))<=radius))return previous;
     const fresh=(x,y)=>{
@@ -4807,8 +4842,8 @@
         if(pos)return pos;
       }
     }
-    const ground=entry.grounds.find(code=>OutdoorEcology.routes[code]?.region===region);
-    return ground?ecologySite(region,'ecology:'+ground,null,()=>true):null;
+    const ground=entry.grounds?.find(code=>OutdoorEcology.routes[code]?.region===region);
+    return ground?ecologySite(region,'ecology:'+ground,null,()=>true,entry.legend?.art?entry.legend:null):null;
   }
   function ecologyLayoutAudit(){
     if(!world||typeof BoatRoutes==='undefined'||typeof PersonalBoats==='undefined')return null;
@@ -4869,7 +4904,19 @@
         row.grounds.map(ground=>patches[ground+':'+row.category]).filter(Boolean);
       return [row.id,sites];
     }));
-    return {patches,waters,boatWaters,namedWaters,boats,species};
+    const landLegends=Object.fromEntries(Object.entries(OutdoorEcology.landLegends).map(([id,legend])=>{
+      const r=OutdoorEcology.routes[legend.ground].region;
+      const pos=legend.native?plantGuideSite(r,OutdoorEcology.species(id),{x:TOWN[r][0],y:TOWN[r][1]}):
+        ecologySite(r,'ecology:'+legend.ground,null,()=>true,legend.art?legend:null);
+      return [id,{region:r,pos,habitat:legend.terrain,hint:legend.hint}];
+    }));
+    const legendaryCreatures=Object.fromEntries(['glasshorn','a30','marsh-boar','terrace-fox'].map(id=>{
+      const animal=Farm.animals[id],r=animal.region;
+      const sites=world.terr.filter(row=>row.r===r&&!row.camp&&!row.lair);
+      const spot=wildTameSite(world,r,animal,sites);
+      return [id,{region:r,spot,habitat:animal.habitat}];
+    }));
+    return {patches,waters,boatWaters,namedWaters,boats,species,landLegends,legendaryCreatures};
   }
   function farmRefresh(){
     if(map!==world||!map||!P||!host.farmField||!curReg)return;
@@ -4893,8 +4940,8 @@
       const pos=farmSite(r,id,prev,purpose,available(key),reuse);
       if(key)claim(key,pos);
       return pos;
-    }, (r,key,prev)=>{
-      const pos=ecologySite(r,key,prev,available(key));
+    }, (r,key,prev,legend)=>{
+      const pos=ecologySite(r,key,prev,available(key),legend);
       claim(key,pos);
       return pos;
     }).map(spec=>({...spec,r:region})));
@@ -4984,7 +5031,8 @@
       const ground=fid?OutdoorEcology.fishingGround(resolved,{...target,fid:named?fid:undefined}):null;
       const {waterHabitat,depth}=context||{};
       if(!ground&&!named&&!waterHabitat)return null;
-      return {...site,ground,named,access:resolved.access,region,waterHabitat,depth,stance:context.stance,
+      return {...site,tile:[target.x,target.y],ground,named,access:resolved.access,region,waterHabitat,depth,stance:context.stance,
+        bodyId:context.bodyId,groundId:context.groundId,openWater:context.openWater,waterTile:context.waterTile,
         boatRequired:!!FishingCatalog.habitats[waterHabitat]?.openWater};
     }
     const targets=world.ents.filter(e=>e.fid&&e.r===region&&e.castAt).map(e=>{
@@ -5278,6 +5326,7 @@
       const p=safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit);
       go(world,p[0],p[1]);
     }
+    syncFieldTravelers();
     trim();
     return boatsMoved;
   }
@@ -5523,10 +5572,195 @@
       else{e.fx+=dx/n*speed;e.fy+=dy/n*speed;}
     }
   }
+  // Share the normal public-path walk and interaction rules with other people.
+  // These travelers are non-blocking and never replace an adventurer or a vendor.
+  function syncFieldTravelers() {
+    if(!world||map!==world||!host.fieldTravel)return;
+    const state=host.fieldTravel();
+    if(!state)return;
+    const town=world.reidLessonActor;
+    if(town&&!!town.hidden!==state.departed){
+      const i=town.y*world.w+town.x;
+      if(state.departed&&world.occ.get(i)===town)world.occ.delete(i);
+      town.hidden=state.departed;
+      town.atLessonPier=false;
+      town.tx=null;
+      if(!town.hidden){
+        const [x,y]=forageSearch(town.lessonHome,6,(x,y)=>!world.occ.has(y*world.w+x)&&!world.solid[y*world.w+x])||town.lessonHome;
+        sit(world,town,x,y);town.fx=x;town.fy=y;
+      }
+    }
+    function place(person,origin,radius,remote=false){
+      const r=person.r;
+      const pos=forageSearch(origin,radius,(x,y)=>{
+        const i=y*world.w+x;
+        return world.reg[i]===r&&!world.solid[i]&&!world.occ.has(i)&&!world.doorApproaches.has(i)&&
+          (person.island?Geography.lakeIslandAt(x,y)?.name===person.island&&world.t[i]!==4:
+            world.forageReach[i]&&(publicNpcGround(world,person,i)||remote&&wildSurfaceGround(world,r,x,y)))&&
+          !world.ents.some(other=>other.fieldId&&Math.hypot(x-other.x,y-other.y)<6);
+      });
+      if(!pos)return null;
+      const [x,y]=pos;
+      return addEnt(world,{...person,x,y,kind:'folk',solid:0,wander:3,t:1,roam:[x-14,y-14,x+14,y+14]});
+    }
+    if(!world.fieldResidents){
+      world.fieldResidents=[];
+      for(let r=1;r<=8;r++){
+        const [cx,cy]=TOWN[r];
+        for(const [i,person] of FieldTravelers.residents(r).entries()){
+          const shore=world.ents.find(e=>e.r===r&&e.fid&&e.castAt)?.castAt;
+          const targets=[shore||[cx+30,cy],[cx-25,cy+19],[cx,cy-32]];
+          const e=place(person,targets[i],30,true)||place(person,TOWN[r],70,true);
+          if(e)world.fieldResidents.push(e);
+        }
+      }
+    }
+    if(world.fieldRoute===state.key)return;
+    world.fieldRoute=state.key;
+    if(world.travelingReid){
+      world.ents=world.ents.filter(e=>e!==world.travelingReid);
+      world.travelingReid=null;
+    }
+    if(!state.route||!state.departed)return;
+    const {region:r,index}=state.route;
+    const spots=world.terr.filter(t=>t.r===r&&!t.camp&&!t.lair&&Math.hypot(t.x-TOWN[r][0],t.y-TOWN[r][1])>55);
+    const islands=Geography.lakeIslands.filter(site=>site.region===r);
+    if(islands.length&&index%3===0){
+      const site=islands[index%islands.length];
+      spots.splice(index%(spots.length+1),0,{x:site.at[0],y:site.at[1],island:site.name});
+    }
+    for(let n=0;n<spots.length;n++){
+      const t=spots[(index+n)%spots.length];
+      const guest=place({fieldId:'reid',name:'Reid Wagner',sub:'Traveling naturalist',r,island:t.island},[t.x,t.y],15,true);
+      if(guest){guest.npcLook=town?.npcLook||guest.npcLook;world.travelingReid=guest;break;}
+    }
+  }
+
+  function fieldRange(book,id,entry,info){
+    if(!world||!info.regions.length)return '';
+    const m=world,canvas=mk(m.w,m.h),g=canvas.getContext('2d');
+    g.fillStyle='#ffbf32';g.globalAlpha=.48+.12*info.confidence;
+    let count=0;
+    for(const r of info.regions){
+      const sites=fieldSites(book,id,entry,r);
+      const narrowed=info.notes.filter(n=>n.region===r).length>1;
+      const targetSites=narrowed?sites.slice(0,1):sites.slice();
+      const covered=new Set();
+      for(const e of info.events)if(e.site.region===r&&e.site.space==='world'){
+        const group=Math.floor(e.site.x/10)+','+Math.floor(e.site.y/10);
+        if(covered.has(group))continue;
+        covered.add(group);
+        targetSites.push({at:[Math.round(e.site.x),Math.round(e.site.y)],access:e.access});
+      }
+      const cells=new Set();
+      for(const site of targetSites){
+        const [ax,ay]=site.at;
+        const ground=entry.grounds?.find(code=>OutdoorEcology.routes[code]?.region===r);
+        const plot=book==='plants'&&!entry.native&&ground&&ecologyGround(ground,r);
+        const radius=plot?plot.radius:info.confidence>=3?12:24;
+        const [cx,cy]=plot?plot.anchor:[ax,ay];
+        for(let y=cy-radius;y<=cy+radius;y++)for(let x=cx-radius;x<=cx+radius;x++){
+          const i=y*m.w+x;
+          if(cells.has(i)||x<3||y<3||x>=m.w-3||y>=m.h-3)continue;
+          let valid=false;
+          if(book==='fishing'){
+            if(m.t[i]!==4)continue;
+            const profile=BoatRoutes.waterProfile(m,x,y);
+            valid=profile?.region===r&&profile.patchReachable&&
+              (site.waterHabitat?profile.habitat===site.waterHabitat:entry.waterHabitats?.includes(profile.habitat));
+            if(valid&&FishingHabitats.entry(entry.key)){
+              const water=site.access==='boat'?BoatRoutes.fishableWater(m,{x:x+1,y,boatId:1,hull:'offshore-boat'},{x,y}):
+                {...profile,access:'shore',waterTile:[x,y]};
+              valid=FishingHabitats.waterMatches(entry.key,water)&&(water.access!=='shore'||profile.bank<=BoatRoutes.SHORE_CAST_RANGE);
+            }
+          }else if(book==='plants'){
+            valid=entry.native?cropGround(r,entry.key,x,y):!!plot&&wildSurfaceGround(m,r,x,y,plot.access)&&
+              (!entry.legend?.art||tameTerrain(m,x,y,r)===entry.legend.terrain);
+          }else{
+            valid=entry.pose==='water'?m.t[i]===4&&shoreSteps.some(([dx,dy])=>wildSurfaceGround(m,r,x+dx,y+dy)):
+              id==='a11'?m.forageReach[i]&&!m.solid[i]&&m.t[i]!==4:
+              wildSurfaceGround(m,r,x,y)&&entry.habitats?.includes(tameTerrain(m,x,y,r));
+          }
+          if(valid){cells.add(i);g.fillRect(x,y,1,1);count++;}
+        }
+      }
+    }
+    return count?canvas.toDataURL():'';
+  }
+  function legendWaters(entry,r){
+    const rule=FishingHabitats.entry(entry.key);
+    if(!rule||!rule.regions.includes(r))return [];
+    const cache=world.legendWaters??=new Map(),key=entry.key+':'+r;
+    if(cache.has(key))return cache.get(key);
+    const result=[],seen=new Set();
+    function accept(context,name){
+      if(!context||context.region!==r||!entry.waterHabitats.includes(context.waterHabitat)||
+         !FishingHabitats.waterMatches(entry.key,context)||
+         context.depth!=='deep'&&entry.layers.every(layer=>layer==='deep'))return;
+      const identity=context.bodyId+':'+context.waterHabitat;
+      if(seen.has(identity))return;
+      seen.add(identity);
+      const [x,y]=context.stance;
+      result.push({...context,id:context.groundId,at:context.waterTile,name,x,y});
+    }
+    if(rule.bodies){
+      if(!world.guideBanks){
+        const banks=world.guideBanks=new Map();
+        Geography.forEachFreshwater((x,y,water)=>{
+          if(!water||water.bank>BoatRoutes.SHORE_CAST_RANGE)return;
+          const k=water.region+':'+water.bodyId;
+          if(!banks.has(k))banks.set(k,[]);
+          banks.get(k).push({x,y,water});
+        });
+      }
+      for(const body of rule.bodies)for(const {x,y,water} of world.guideBanks.get(r+':'+body)||[]){
+        if(!entry.waterHabitats.includes(water.habitat)||seen.has(body+':'+water.habitat))continue;
+        for(const [dx,dy] of fishingShoreOffsets){
+          const u=x+dx,v=y+dy;
+          if(!world.forageReach[v*world.w+u])continue;
+          const context=BoatRoutes.fishableWater(world,{x:u,y:v},{x,y});
+          if(context){accept(context,water.name);break;}
+        }
+      }
+    }else{
+      const targets=rule.bounds?[{x:rule.bounds[0],y:rule.bounds[1],radius:rule.bounds[2],id:'Highwatch outer shelf'}]:
+        PersonalBoats.waters.filter(w=>rule.sites?.includes(w.id));
+      for(const t of targets){
+        forageSearch([t.x,t.y],t.radius,(x,y)=>{
+          const context=BoatRoutes.fishableWater(world,{x:x+1,y,hull:'offshore-boat',boatId:1},{x,y});
+          accept(context,t.id.replaceAll('-',' '));return result.length>0;
+        });
+      }
+    }
+    cache.set(key,result);return result;
+  }
+  function fieldSites(book,id,entry,r){
+    if(!world||!entry||!TOWN[r])return [];
+    if(book==='fishing'){
+      if(FishingHabitats.entry(entry.key))return legendWaters(entry,r);
+      return fishingGuideWaters(r).filter(w=>FieldJournal.fishingClue(entry,r,[w],w))
+        .map(w=>({...w,at:w.tile||[w.x,w.y]}));
+    }
+    if(book==='plants'){
+      const p=plantGuideSite(r,entry,{x:TOWN[r][0],y:TOWN[r][1]});
+      return p?[{at:p,x:p[0],y:p[1]}]:[];
+    }
+    const live=world.ents.filter(e=>(e.kind==='farmwild'||e.kind==='fieldcat')&&e.r===r&&e.species===id&&!e.dead);
+    if(live.length)return live.map(e=>({at:[e.x,e.y],x:e.x,y:e.y}));
+    if(entry.region!==r||!entry.habitats)return [];
+    const anchors=world.terr.filter(t=>t.r===r&&!t.camp&&!t.lair);
+    for(const t of anchors){
+      const p=forageSearch([t.x,t.y],t.rad||9,(x,y)=>wildSurfaceGround(world,r,x,y)&&
+        (entry.pose==='water'?shoreSteps.some(([dx,dy])=>world.t[(y+dy)*world.w+x+dx]===4):
+        entry.habitats.includes(tameTerrain(world,x,y,r))));
+      if(p)return [{at:p,x:p[0],y:p[1]}];
+    }
+    return [];
+  }
   function reidLessonStep(dt) {
     if(map!==world || locked || currentDojo() || P.venueFloor || P.venueSteps)return;
     const e=world.reidLessonActor, pier=world.spots.piercast||world.spots.pierfish;
-    if(!e || !pier)return;
+    if(!e || !pier||e.hidden)return;
     const distance=Math.hypot(P.fx-pier[0],P.fy-pier[1]);
     const atPier=host.reidAtPier?.();
     if(atPier && distance<=7)e.lessonPlayerAtPier=true;
@@ -5540,6 +5774,8 @@
     const goal=watering?TallyportPlan.nursery.stand:escorting && !(atPier && distance<=7) ? [P.x,P.y] : atPier?pier:e.lessonHome;
     e.atLessonPier=!!atPier && Math.hypot(e.fx-pier[0],e.fy-pier[1])<=3;
     e.sub=watering?'Teaching beds':atPier?'Fishing lesson':escorting?'Walking with you':'Town nursery';
+    if(distance>3 || !atPier)delete e.lessonHint;
+    if(!e.busy && atPier && distance<=2.3)host.reidPierPrompt?.(e);
     if(e.busy)return;
     if(e.tx==null){
       const reach=watering?0:2;
@@ -5553,8 +5789,9 @@
       e.tx=x;e.ty=y;
     }
     if(blocked(e.tx,e.ty,e)){e.tx=null;return;}
-    const dx=e.tx-e.fx,dy=e.ty-e.fy,length=Math.hypot(dx,dy), speed=3.2*WALK_SCALE*dt;
-    advanceGait(e,Math.min(length,speed),false);
+    const running=escorting&&Math.hypot(P.fx-e.fx,P.fy-e.fy)>4;
+    const dx=e.tx-e.fx,dy=e.ty-e.fy,length=Math.hypot(dx,dy),speed=(running?5.4*RUN_SCALE:3.2*WALK_SCALE)*dt;
+    advanceGait(e,Math.min(length,speed),running);
     if(length<=speed){
       sit(map,e,e.tx,e.ty);e.fx=e.x;e.fy=e.y;e.tx=null;e.lessonRepath=0;
     }else{e.fx+=dx/length*speed;e.fy+=dy/length*speed;}
@@ -5788,6 +6025,11 @@
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
   }
   const FX = {
+    fieldNotice(txt) {
+      if(!P||locked||floats.some(f=>f.e==='me'))return false;
+      floats.push({e:'me',note:true,duration:2,txt:'📖 '+txt,dx:0,col:'#ffdf87',born:performance.now(),t:0});
+      return true;
+    },
     killXP(amount) {
       if (!P || !Number.isSafeInteger(amount) || amount <= 0) return;
       const now = performance.now();
@@ -5876,7 +6118,7 @@
         return flow && BoatRoutes.castWater(world,tx,ty) ? flow : null;
       },sites);
   }
-  return { fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,

@@ -7,7 +7,7 @@ const FishingPanels = (() => {
   function gear(row,context) {
     const {ref,item,count}=row;
     const slot=slotFor(row);
-    const facts=slot==='pole'?FishingTackle.describe(ref.id):slot==='lure'?FishingCatalog.tackle(ref.id):null;
+    const facts=slot==='pole'?FishingTackle.describe(ref.id):slot==='lure'?FishingTackle.describeLure(FishingCatalog.tackle(ref.id)):null;
     const name=facts?.name || item?.name || context.baitName?.(ref) || ref.id;
     const src=context.gearImage?.(slot,ref.id);
     return {id:key(ref),name,count,iconHTML:image(src,name),description:facts?.details?.join(' · '),
@@ -34,7 +34,7 @@ const FishingPanels = (() => {
       return {id:'active-'+slot,label:slot[0].toUpperCase()+slot.slice(1),items:row?[gear(row,context)]:[],
         emptyText:slot==='bait'?'Optional':'Choose '+slot};
     });
-    return {id:kitId,tier:view.tier,hint:'Tamsin gives you a starter Tackle Box in Tallyport.',setup,
+    return {id:kitId,tier:view.tier,hint:'Reid gives you a starter Tackle Box at the Tallyport nursery.',setup,
       tabs:[{id:'setup',label:'Tackle'},{id:'catch',label:'Catch'}],
       groups:[
         {id:'poles',label:'Poles',tabId:'setup',items:choices.filter(row=>slotFor(row)==='pole').map(row=>gear(row,context)),

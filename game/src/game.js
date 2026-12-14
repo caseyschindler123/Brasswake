@@ -118,8 +118,8 @@
       WorldExpansionSave.migrateWorld(world);
       world.slots=world.slots.map(slot=>slot?migrate(slot):null);
     }
-    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
-  function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
+    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
+  function syncA() { if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   function save() {
     if (loadError) return false;
     if(staleDevice()){deviceSave.ok=false;drawSaveStatus();return false;}
@@ -601,7 +601,7 @@
     const rod=ReidLessons.rodItem(S);
     return rod?.id===id ? rod : itemById(id);
   };
-  const bagGear = () => S.inv.concat(ReidLessons.rodItem(S) || []);
+  const bagGear = () => S.professionInventory?.kits?.fishing?S.inv:S.inv.concat(ReidLessons.rodItem(S) || []);
   const rodCastLocksWeapon = slot => slot==='weapon' && ReidLessons.hasEquippedRod(S) && castRuntime?.blocking();
   const GIFTB = { gold: ['gold', 10], luck: ['luck', 10], xp: ['xp', 10], learn: ['learn', 15], def: ['def', 8] };
   const legacyGifts = {gold:'t1', luck:'t2', xp:'t3', learn:'t4', def:'t5', mend:'t6', run:'t7', eye:'t8', flee:'t9', body:'t10', hint:'t11', home:'t12'};
@@ -768,6 +768,18 @@
     `<button type="button" class="qm" data-a="${action}" data-id="${esc(id)}" aria-label="${esc(label)}">?</button>`;
   const qm = id => HELP[id] ? helpButton('why', id) : '';
   /* ---------- a body opens like a container: the things on it as pictures. Tap one to take it; Take all takes the lot. What is left stays on the body. ---------- */
+  const inventoryContext = () => ({actor:S,worldId:A.world,farm:farmState()});
+  const personalLoot = body => body.profession.entries.map(entry=>{
+    const {ref,item,count,id}=entry;
+    const names={gold:'Gold',tonics:'Healing Draught',meat:'Meat',hide:'Hide',bandages:'Bandages'};
+    const icons={gold:'coin',tonics:'draught',meat:'meat',hide:'hide',bandages:'bandage',fieldLeaves:'scroll'};
+    const name=item?.name||names[ref.store]||
+      (ref.store==='farmGoods'?farmScreen.name(ref.id):ref.store==='mats'?matName(ref.id):
+        ref.store==='food'?FOOD[ref.id]?.[0]:ref.store==='scr'?pageById(ref.id)?.name:
+        ref.store==='catch'?FishingCatalog.get(item?.id)?.name:ref.id)||ref.id;
+    return {k:ref.store==='inv'?'item':'personal',it:ref.store==='inv'?item:null,nm:name,
+      ic:item?.icon||item?.ic||icons[ref.store]||'herbs',n:count,entryId:id,ref,item};
+  });
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), ic: 'coin', nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
     for (const [id, count] of Object.entries(o.dyes || {})) {
@@ -783,14 +795,18 @@
       meat:{store:'meat'}, runes:{store:'runes'}, bless:{store:'blessd'}, gscr:{store:'gscr'},
     };
     const keyed = {mat:'mats', dye:'dyes', 'field-page':'fieldLeaves', farm:'farmGoods', food:'food', scroll:'scr'};
-    const ref = part.k === 'item' ? gearMassRef(part.it) :
+    const ref = part.k === 'personal' ?
+      (part.ref.store==='catch'?{kind:'catch',item:part.item}:{store:part.ref.store,key:part.ref.id}) :
+      part.k === 'item' ? gearMassRef(part.it) :
       part.k === 'pscr' ? {store:'pscr',value:part.x} :
       counted[part.k] || {store:keyed[part.k],key:part.t ?? part.id};
     const count = part.n ?? 1;
     const full = weightLabel(ref,count);
     return `<small data-item-weight title="${full}" aria-label="${full}">${weightLabel(ref,count,true)}</small>`;
   }
-  function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; if(gid()!=='loot')coach('loot'); lootDraw(); }
+  function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const body = e.mine && S.remains;
+    if (body?.profession && e.bodyId !== body.profession.id) return;
+    const L = body?.profession ? personalLoot(body) : lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, owner:S, worldId:A.world, bodyId:body?.profession?.id, nm: e.name.replace(', dead', '') }; if(gid()!=='loot')coach('loot'); lootDraw(); }
   function lootDraw() {
     if (!LB) return;
     const cells = LB.L.map((part, i) => {
@@ -804,13 +820,35 @@
     sheet(`<div class="lootbox">${InventoryPresentation.slotGrid(cells,{chest:true,label:'Loot'})}<div class="row end menu-actions"><button class="btn solid" data-a="lootall">Take all</button></div></div>`,
       {layout:'inventory',title:LB.nm});
   }
-  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+  function takePersonal(parts) {
+    if(!LB || LB.owner!==S || LB.worldId!==A.world || !(LB.e.decay>0) ||
+        S.remains?.profession?.id!==LB.bodyId)return null;
+    let taken=0, left=false;
+    const committed=farmCommit(()=>{
+      for(const p of parts){
+        const result=ProfessionInventory.recover(inventoryContext(),
+          {body:S.remains,bodyId:LB.bodyId,entryId:p.entryId});
+        if(result.ok){taken+=result.taken;left||=result.left>0;}
+        else left=true;
+      }
+      if(!taken)return left?'Make room to recover the belongings on your body.':false;
+      if(!S.remains.profession.entries.length)S.remains=null;
+      return true;
+    });
+    if(committed!==true){if(typeof committed==='string')toast(committed);return null;}
+    toast(left?'Recovered what fits. The rest remains on your body.':'Belongings recovered.');
+    if(S.remains){LB.L=personalLoot(S.remains);lootDraw();}
+    else {Scene.emptied(LB.e);LB=null;closeSheet();}
+    return {taken};
+  }
+  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; if(LB.bodyId)return takePersonal([p]); const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if(p.k==='field-page'){
       if(o.fieldPage!==p.id)return null;
       let collected;
       if(farmCommit(()=>{
-        collected=FieldJournal.collectLeaf(S,p.id);
+        collected=ProfessionInventory.receivePage(inventoryContext(),{code:p.id}).ok;
+        if(!collected)return false;
         delete o.fieldPage;
         return true;
       })!==true){o.fieldPage=p.id;return null;}
@@ -819,10 +857,13 @@
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{},fieldPage:collected};
     }
     if(p.k==='farm'){
-      const qty=o.farm?.[p.id], bag=S.farmGoods ||= {};
-      if(!qty||Farm.size(bag)+qty>100){if(!quiet)toast('Make room for the seed in your bag.');return null;}
+      const qty=o.farm?.[p.id];
+      if(!qty)return null;
       if(farmCommit(()=>{
-        Farm.change(S.farmGoods,p.id,qty);
+        const context=inventoryContext();
+        const intent={kind:'add',ref:{store:'farmGoods',id:p.id},count:qty};
+        const deposited=ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent));
+        if(!deposited.ok){if(!quiet)toast('Make room for the seed in your Field Satchel.');return false;}
         delete o.farm[p.id];
         const id=p.id.slice(5);
         if(p.id.startsWith('seed:')&&Farm.crops[id]?.band>=2)
@@ -844,9 +885,10 @@
     }
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
-  function lootDone() { if (!LB) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
+  function lootDone() { if (!LB || LB.bodyId) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
   function lootAll() {
     if(!LB)return;
+    if(LB.bodyId)return takePersonal(LB.L);
     const all={gold:0,mats:{},items:[],scrolls:[],food:{},dyes:{},sigils:0,meat:0,hide:0,runes:0};
     let fieldPages=0;
     LB.L.forEach((_,i)=>{
@@ -870,6 +912,7 @@
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html, frame) {
     closeSay();
+    if(!frame?.merchantSession)invalidateProfessionCommerce();
     const root=$('#sheet'), card=$('.sheet-card'), body=$('#sheet-body');
     root.classList.remove('road-directions-sheet');
     card.classList.toggle('menu-frame',!!frame);
@@ -885,7 +928,7 @@
     root.hidden = false;
     card.scrollTop = 0;
   }
-  const closeSheet = () => { pointDraft=null; merchantReview=null; LB=null; const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); fitPanel(); };
+  const closeSheet = () => { invalidateProfessionCommerce(); pointDraft=null; merchantReview=null; LB=null; const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); fitPanel(); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
   const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
@@ -1129,6 +1172,13 @@
     const symbolRail = !battle || KB.sys ? '' : `<div class="battle-query-symbols" role="group" aria-label="SQL symbols">${commonSymbols.map(([symbol,name])=>key(symbol,'',null,name)).join('')}<button type="button" class="k symbol-toggle" data-fn="sym">${KB.sym?'Letters':'Symbols'}</button></div>`;
     const practice = battle ? el.closest('.qp').querySelector('.practice-sql') : null;
     el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run"><div class="battle-query-submit">${run}${action}</div></div></div>` : bar + keys;
+    if (Q?.kind === 'cargo' && el.closest('#enc.cargo-lesson')) {
+      for (const group of el.querySelectorAll('.battle-query-reference,.battle-query-symbols,.battle-query-keys')) group.inert = true;
+      const run = el.querySelector('[data-fn=run]');
+      run.disabled = !Q.demoReady;
+      const target = el.querySelector(Q.cargoControl || '[data-fn=run]');
+      if (target) target.dataset.cargoFocus = '';
+    }
     if (practice) el.querySelector('.battle-query-run').append(practice);
     if (battle && KB.list === 'tables') el.querySelector('.battle-table-browser').scrollTop = schemaScroll;
   }
@@ -1243,19 +1293,24 @@
     if (input.top < top + margin) scroller.scrollTop += input.top - top - margin;
     else if (input.bottom > bottom - margin) scroller.scrollTop += input.bottom - bottom + margin;
   }
-  function fitCreationName(vv) {
+  function fitTitleEditor(vv) {
     const title = $('#title');
+    const deletion = title.classList.contains('world-delete-verify');
+    const fieldId = deletion ? 'delete-phrase' : 'cr-name';
+    const inset = deletion ? '--delete-keyboard-inset' : '--creation-keyboard-inset';
     const field = document.activeElement;
-    if (!phoneShell.matches || field?.id !== 'cr-name' || !vv || vv.height < field.offsetHeight) {
-      title.style.removeProperty('--creation-keyboard-inset');
+    if (!phoneShell.matches || field?.id !== fieldId || !vv || vv.height < field.offsetHeight) {
+      title.style.removeProperty(inset);
       return;
     }
     // The phone shell normally tracks the visual viewport. During rotation
     // it can fall back to layout height, leaving part of the panel covered.
     const visibleBottom = vv.offsetTop + vv.height;
     const covered = Math.max(0, $('#app').getBoundingClientRect().bottom - visibleBottom);
-    title.style.setProperty('--creation-keyboard-inset', covered + 'px');
-    revealNativeField(field, title, vv);
+    title.style.setProperty(inset, covered + 'px');
+    const group = deletion && field.closest('.delete-entry');
+    const visibleHeight = Math.min(title.clientHeight, vv.height);
+    revealNativeField(group && group.offsetHeight + 12 <= visibleHeight ? group : field, title, vv);
   }
   function vvFit() {
     const vv = window.visualViewport;
@@ -1297,7 +1352,7 @@
       app.style.setProperty('--sheet-keyboard-inset', covered + 'px');
       revealNativeField(field, sheetEditor, vv);
     }
-    fitCreationName(vv);
+    fitTitleEditor(vv);
     fitPanel();
     if (editingSql && keyboardVisible && field.closest('.battle-query-editor')) {
       // Resizing the workspace can clip the existing selection without scrolling the textarea.
@@ -2117,6 +2172,7 @@
     saveLessonDraft(input);
     if(Q.kind==='learning')return runLearning(sql);
     if(Q.kind==='curriculum')return runCurriculum(sql);
+    if(Q.reidBench)return runTeachingBrew(sql);
     if(Q.sharedForge||Q.kind==='craft'&&Q.workDecision)return runSharedForge(sql);
     if(Q.work==='craft'&&Q.workDecision)return runSkillCraft(sql);
     if(Q.kind==='dungeon-form')return runDungeonForm(sql);
@@ -2223,19 +2279,15 @@
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     function show(index) {
       if(Q!==lesson||!input.isConnected)return;
-      const step=deckQuerySteps[index], control=step?.control||'[data-fn=run]';
+      const step=deckQuerySteps[index];
+      lesson.cargoControl=step?.control||'[data-fn=run]';
+      lesson.demoReady=!step;
       KB.list=step?.view||'tables';
       kbDraw();
-      for(const group of el.querySelectorAll('.battle-query-reference,.battle-query-symbols,.battle-query-keys'))group.inert=true;
-      const run=el.querySelector('[data-fn=run]');
-      run.disabled=!!step;
-      const target=el.querySelector(control);
-      if(target)target.dataset.cargoFocus='';
-      cue.textContent=step?.label||'Tap Run.';
+      cue.textContent=step?.label||'There! Now tap Run.';
       input.value=deckQuerySteps.slice(0,index+1).map(item=>item.text).join('');
       hlSync();
       if(step)setTimeout(()=>show(index+1),FAST()?120:850);
-      else lesson.demoReady=true;
     }
     show(reduced?deckQuerySteps.length:0);
   }
@@ -2333,14 +2385,12 @@
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
-    if(Q.reidBench&&(Q.owner!==S||Q.world!==A.world||staleDevice()||!farmReach(Q.reidBench)||ReidLessons.state(S).active!=='tonic'))return closeQ();
     const t = Q.r, x = Q.recipe, pg = bestPage('craft'), o = odds(rv(Q.csk), Q.diff, res.grade, res.share), win = rnd() * 100 < o.p, gl = [], g0 = gain(Q.csk, Q.diff, { correct: 1, close: .6, partial: .4, wrong: 0 }[res.grade]); if (g0) gl.push(g0); let body;
     settleAttempt(Q,win?'success':'failure');
     Sound.sfx(win ? Q.csk === 'alchemy' ? 'alchemy' : 'smith' : 'craftFail');
-    if (win) { const exc = res.ok && rnd() * 100 < rv(Q.csk) + (pg && pg.rare ? 20 : 0), out = { items: [] }; let head; if (!Q.reidBench) S.mats[t] = have(t) - x.mats; if (x.sigils) S.mats.sigil = have('sigil') - x.sigils;
+    if (win) { const exc = res.ok && rnd() * 100 < rv(Q.csk) + (pg && pg.rare ? 20 : 0), out = { items: [] }; let head; S.mats[t] = have(t) - x.mats; if (x.sigils) S.mats.sigil = have('sigil') - x.sigils;
       if (x.id === 'scroll') { S.hints += exc ? 2 : 1; head = exc ? 'Two Hint Keys' : 'A Hint Key'; } else if (x.id === 'tonic') {
-        if(Q.reidBench)ReidLessons.record(S,{type:'tonic'});
-        const amount=exc&&!Q.reidBench?2:1;
+        const amount=exc?2:1;
         S.tonics+=amount;
         head=amount===2?'Two Healing Draughts':'A Healing Draught';
       }
@@ -2349,9 +2399,55 @@
       curriculumPractical(S,'craft',Q.csk,x.id);
       professionOutcome(S,x.id,Q.historyPresentation,null,out.items[0]?.id);
       body = `<h2 class="good">${head}</h2>${spoilsHTML(grant(out))}`; }
-    else if(Q.reidBench)body='<h2 class="bad">Ruined</h2><p>The workshop has fresh supplies. Return to the bench to try again.</p>';
     else { const lost = Math.ceil(x.mats / 2); S.mats[t] = Math.max(0, have(t) - lost); body = `<h2 class="bad">Ruined</h2><p>The piece is ruined. You lost ${lost} ${MATS[t]}.</p>`; }
     tick(); save(); renderHud(); Q.result = `<p class="eyebrow">Result</p><p class="rollline"><b class="g-${res.grade}">${GRADE_N[res.grade]}</b> query · ${o.p}% chance</p>${body}${gainsHTML(gl)}${res.ok ? '' : answerHTML(Q.task)}`; Q.step = 'result'; drawQ();
+  }
+  function runTeachingBrew(sql) {
+    const question=Q, {reidBench:bench,r,diff}=question;
+    if(question.owner!==S||question.world!==A.world||!workshopReady(bench)||
+        ReidLessons.state(S).active!=='tonic'||ReidLessons.completed(S,'tonic'))return closeQ();
+    const res=practiceGrade(question.task,sql);
+    const chance=odds(rv('alchemy'),diff,res.grade,res.share).p;
+    const won=!res.err&&(question.teachingRoll ??= rnd())*100<chance;
+    const attemptFields=['historyTask','historyPresentation','historyAttempt','historyScope','historyIdentity'];
+    const previous=Object.fromEntries(attemptFields.map(key=>[key,question[key]]));
+    let receipt, gained, xp=0;
+    const before=progressionView();
+    const saved=farmCommit(()=>{
+      receipt=recordAttempt(question,question.task,res,sql,{assisted:true,role:'guided',profession:'alchemy',
+        activity:'craft',awaitsRpg:true,masteryExcluded:true,deferNotice:true});
+      if(!receipt.accepted)return 'That submission was already recorded.';
+      S.stats.q++;
+      if(res.err)return true;
+      if(res.ok){
+        S.stats.ok++;
+        if(question.tries===0){S.streak++; S.best=Math.max(S.best,S.streak);}
+        if(question.hint<3)trainSql(res.used||[],r,sql);
+      }else S.streak=0;
+      if(!settleAttempt(question,won?'success':'failure'))return 'The brew result could not be recorded.';
+      gained=gain('alchemy',diff,queryQuality(res));
+      if(won){
+        if(!receiveWorkshopDraughts(1))return 'Make room for the Healing Draught and try again.';
+        if(!ReidLessons.record(S,{type:'tonic'}))return 'The workshop lesson could not be recorded.';
+        xp=experience(S,{source:'profession',activity:'craft',tier:r,opportunity:question,skill:'alchemy',notify:false});
+        curriculumPractical(S,'craft','alchemy','tonic');
+        professionOutcome(S,'tonic',question.historyPresentation);
+      }
+      tick();
+      return true;
+    });
+    if(saved!==true){Object.assign(question,previous);return toast(saved);}
+    notifySqlProgress(receipt);
+    if(res.err){question.syntaxError=true; $('#q-out').innerHTML=sharedSqlResult(res,null);return showOut();}
+    if(!res.ok)question.tries++;
+    Sound.sfx(won?'alchemy':'craftFail');
+    if(xp>0)showExperience(before,progressionView(),xp,'profession');
+    question.result='<p class="rollline">'+esc(GRADE_N[res.grade])+' query · '+chance+'% chance</p>'+
+      (won?'<h2 class="good">A Healing Draught</h2>':
+        '<h2 class="bad">Ruined</h2><p>The workshop has fresh supplies. Return to the bench to try again.</p>')+
+      gainsHTML(gained?[gained]:[])+(res.ok?'':answerHTML(question.task));
+    question.step='result';
+    drawQ();
   }
   function craftEquipment(question, grade, page, exceptional) {
     const {recipe,r,slot,material,archetype,diff,csk}=question;
@@ -2369,35 +2465,139 @@
   const sharedForgeRecipe=(recipe,tier)=>recipe.gear&&recipe.id==='uncommon'&&tier===1;
   const craftDifficulty=(recipe,tier)=>Math.min(100,diffOf(tier)+({rare:8,epic:16,legendary:24}[recipe.id]||0));
   const drawForgeOutcome=()=>rnd();
-  function standardCraftQuote(recipe,tier,page) {
+  function workshopContext(kitId,bench=CE) {
+    return {actor:S,worldId:A.world,farm:farmState(),kitId,inventory:ProfessionInventory,
+      atBench:workshopReady(bench),blocked:staleDevice()||!!F};
+  }
+  function workbenchStarterKits(bench) {
+    const context=workshopContext(null,bench);
+    if(!context.atBench||context.blocked||PracticeBoot.active)return;
+    const pending=['alchemy','crafting'].filter(kit=>!ProfessionInventory.view(S,A.world,kit).tier);
+    if(!pending.length)return;
+    const saved=farmCommit(()=>pending.every(kit=>WorkshopKits.acquire(context,kit))||'The workshop kits could not be issued.');
+    if(saved!==true)toast(saved);
+  }
+  const workshopTonicRef={store:'tonics',id:'tonics'};
+  function receiveWorkshopDraughts(count) {
+    const context=workshopContext('alchemy');
+    const quote=ProfessionInventory.quote(context,{kind:'add',ref:workshopTonicRef,count});
+    return quote.ok&&ProfessionInventory.apply(context,quote).ok;
+  }
+  function standardCraftQuote(recipe,tier,page,variant,bench=CE) {
+    const kit=WorkshopKits.kitFor(recipe), context=workshopContext(kit,bench);
+    const costs=WorkshopKits.costs(recipe,variant);
+    const stock=WorkshopKits.stock(context,tier);
     return ProfessionWork.quote({skill:rv(recipe.gear?'smith':'alchemy'),
       minimum:sharedForgeRecipe(recipe,tier)?ProfessionWork.standardForgeMinimum:0,
       difficulty:craftDifficulty(recipe,tier),commitment:'graded',
-      requirements:{pattern:!!page&&page.c>=tier,space:!recipe.gear||S.inv.length<60},
-      available:{material:have(tier),sigil:have('sigil')},
-      successCosts:{material:recipe.mats,sigil:recipe.sigils},failureCosts:{material:Math.ceil(recipe.mats/2)}});
+      requirements:{pattern:!!page&&page.c>=tier,space:!recipe.gear||S.inv.length<60,
+        draughtRoom:PracticeBoot.active||recipe.id!=='tonic'||ProfessionInventory.quote(context,{kind:'add',ref:workshopTonicRef,count:2}).ok,
+        tool:!kit||!!WorkshopKits.benchTool(context,kit)},
+      available:stock,successCosts:costs.success,failureCosts:costs.failure});
+  }
+  function workshopPanelContext(kitId) {
+    const context=workshopContext(kitId), circle=here();
+    return {...context,circle,icon:ico,materialName:MATS[circle],
+      recipes:kit=>kit==='alchemy'
+        ? [{recipe:RECIPES.find(row=>row.id==='tonic')},{recipe:RECIPES.find(row=>row.id==='tonic'),variant:WorkshopKits.alternate}]
+        : [...RECIPES.filter(row=>row.gear).map(recipe=>({recipe})),
+            ...SkillCrafting.recipes.filter(row=>row.skill==='carpentry').map(recipe=>({recipe}))],
+      recipeQuote:(recipe,variant)=>{
+        const stock=WorkshopKits.stock(context,circle);
+        const inputs=WorkshopKits.costs(recipe,variant);
+        const carpenter=recipe.skill==='carpentry';
+        const quote=carpenter?null:standardCraftQuote(recipe,circle,bestPage('craft'),variant);
+        const batches=WorkshopKits.batches(stock,inputs.success);
+        const reason=recipe.minR>circle?'Requires a Circle '+recipe.minR+' workbench.':
+          carpenter?(batches?null:'More '+MATS[circle]+' required.'):quote.eligible?null:craftQuoteReason(quote,circle);
+        const spoiled=Object.entries(inputs.failure).map(([key,n])=>n+' '+(key==='specimen'?'Bladderwrack':MATS[circle])).join(' · ');
+        const result=recipe.gear?recipe.makes:recipe.note||recipe.makes;
+        return {batches,reason,summary:result+' Spoiled work uses '+spoiled+'.'};
+      },
+      stockName:row=>row.item?.name||({tonics:'Healing Draught',farmGoods:'Bladderwrack'}[row.ref.store])||
+        (row.ref.id==='sigil'?'Brass Sigil':MATS[row.ref.id]),
+      drinkReason:S.hp>=maxHp()?'Your health is full.':null,
+      drink:()=>ACT.tonic(),
+      commit:change=>{const saved=farmCommit(change);if(saved!==true)toast(saved);return saved;},
+      start:(recipe,variant)=>{
+        if(!workshopReady(CE))return toast('Approach a workbench.');
+        if(recipe.gear){benchSection='equipment';return SH.bench();}
+        return recipe.skill==='carpentry'?ACT.profession({id:recipe.id}):ACT.craft({id:recipe.id,variant});
+      }
+    };
+  }
+  function workshopKitArt(kitId,tier) {
+    const src=WorkshopKits.art(kitId,tier);
+    return src?'<img width="44" height="44" alt="" src="'+src+'">':'';
+  }
+  function workshopSupplierStock(vendor) {
+    const entries=[];
+    for(const [kitId,kit] of Object.entries(WorkshopKits.kits)){
+      const current=()=>ProfessionInventory.view(S,A.world,kitId);
+      const opened=current(), tier=Math.max(2,opened.tier+1);
+      const offer=(intent,amount,comparison,reasonFor)=>{
+        const context=workshopContext(kitId,null);
+        const quote=ProfessionInventory.quote(context,intent);
+        const reason=reasonFor(quote);
+        return {amount,count:1,destination:kitId,comparison,reason,
+          available:!reason&&(quote.ok||quote.reason==='funds')};
+      };
+      const commit=(intent,tool)=>()=>{
+        if(!validShop()||CE!==vendor)return;
+        const saved=farmCommit(()=>{
+          const context=workshopContext(kitId,null);
+          const quote=ProfessionInventory.quote(context,intent);
+          return quote.ok&&ProfessionInventory.apply(context,quote).ok||'This item is unavailable.';
+        });
+        if(saved!==true){toast(saved);return;}
+        if(tool)return {equipId:tool.id,equipAction:'workshoppurchaseequip'};
+        toast(kit.name+' upgraded.');
+      };
+      if(tier<=3){
+        const amount=tier===2?150:750, intent={kind:'upgrade',kitId,tier};
+        const limits=tier===2?[2,8]:[4,12];
+        const name=(tier===2?'Journeyman’s ':'Master’s ')+kit.name;
+        entries.push({name,ic:kit.tool.icon,iconHTML:workshopKitArt(kitId,tier),
+          descriptionHTML:workshopKitArt(kitId,tier)+'<p>More room for tools and supplies.</p>',
+          offer:()=>offer(intent,amount,[{label:'Tool slots',current:current().limits.tools,candidate:limits[0]},
+            {label:'Supply stacks',current:current().limits.supplies,candidate:limits[1]}],
+            quote=>!current().tier?'Receive the starter kit at a workbench first.':
+              quote.reason==='tier'?'This upgrade is already owned or a prior tier is required.':undefined),
+          commit:commit(intent)});
+      }
+      const tool=WorkshopKits.starterTool(kitId);
+      const unitPrice=12, intent={kind:'buy',ref:{store:'tools',id:tool.id},item:tool,count:1,unitPrice};
+      entries.push({name:tool.name,ic:tool.icon,meta:'A carried replacement for your '+kit.name+'.',
+        offer:()=>offer(intent,unitPrice,[{label:'Tool',current:WorkshopKits.benchTool(workshopContext(kitId,null),kitId)?.name||'None equipped',
+          candidate:tool.name}],quote=>!current().tier?'Receive the starter kit at a workbench first.':
+            quote.reason==='capacity'?'Already carried or tool storage is full.':undefined),
+        commit:commit(intent,tool)});
+    }
+    return entries;
   }
   function craftQuoteReason(quote,tier) {
     if(quote.code==='skill')return 'Blacksmithing '+quote.minimum+' required.';
     if(quote.missing?.includes('pattern'))return 'Learn a Pattern Book page for this Circle.';
     if(quote.missing?.includes('space'))return 'Your bag is full.';
+    if(quote.missing?.includes('draughtRoom'))return 'Make room for the Healing Draughts.';
+    if(quote.missing?.includes('tool'))return 'Use a brewing or trade tool at the workbench.';
     return quote.shortages?.map(({id,required,available})=>
-      'Need '+(required-available)+' more '+(id==='material'?MATS[tier]:'Brass Sigil')).join(' · ')||'Work unavailable.';
+      'Need '+(required-available)+' more '+(id==='material'?MATS[tier]:id==='specimen'?'Bladderwrack':'Brass Sigil')).join(' · ')||'Work unavailable.';
   }
-  function craftRecipeRow(recipe,tier,page) {
-    const quote=standardCraftQuote(recipe,tier,page);
-    const title=recipe.id==='scroll'?'Hint Key':recipe.name;
+  function craftRecipeRow(recipe,tier,page,variant) {
+    const quote=standardCraftQuote(recipe,tier,page,variant);
+    const title=variant?'Healing Draught with Bladderwrack':recipe.id==='scroll'?'Hint Key':recipe.name;
     const circle=sharedForgeRecipe(recipe,tier)?1:page?.c,eligible=quote.eligible&&craftMasteryEligible(recipe)&&quote.correctChance<95;
     return `<li class="craft-recipe"><span class="nm${recipe.gear?' rar-'+recipe.id:''}">${esc(title)}${recipe.gear?' · '+benchSlot:''}</span>
-      <div class="row"><span class="meta grow">${recipe.mats} ${MATS[tier]}${recipe.sigils?' + '+recipe.sigils+' sigil':''}
+      <div class="row"><span class="meta grow">${variant?'4 '+MATS[tier]+' + 1 Bladderwrack':recipe.mats+' '+MATS[tier]}${recipe.sigils?' + '+recipe.sigils+' sigil':''}
       · ${quote.correctChance}% if correct${quote.minimum?' · Blacksmithing '+quote.minimum:''}
       ${quote.eligible?'':`<small>${esc(craftQuoteReason(quote,tier))}</small>`}</span>
-      <button class="btn sm${workSqlClass(circle,eligible)}" data-a="craft" data-id="${recipe.id}"${quote.eligible?'':' disabled'}${workSqlButton(circle,eligible,'Craft '+title)}>Craft</button></div></li>`;
+      <button class="btn sm${workSqlClass(circle,eligible)}" data-a="craft" data-id="${recipe.id}"${variant?' data-variant="'+variant+'"':''}${quote.eligible?'':' disabled'}${workSqlButton(circle,eligible,'Craft '+title)}>Craft</button></div></li>`;
   }
   function runSharedForge(sql) {
-    const question=Q, {recipe,r,csk,diff}=question;
-    if(question.owner!==S||question.world!==A.world||!farmReach(question.bench)||r!==here())return closeQ();
-    const page=bestPage('craft'), quote=standardCraftQuote(recipe,r,page);
+    const question=Q, {recipe,r,csk,diff,variant,bench}=question;
+    if(question.owner!==S||question.world!==A.world||!workshopReady(bench)||r!==here())return closeQ();
+    const page=bestPage('craft'), quote=standardCraftQuote(recipe,r,page,variant,bench);
     if(!quote.eligible)return toast('The workbench requirements have changed.');
     const grade=sql===null?null:ProfessionLearning.grade(question.task,sql,{SQL:curriculumSQL,gradeNative:Engine.grade});
     const origin=grade===null||!grade.err&&workGrade(question,grade)===automaticWork?'automatic':null;
@@ -2422,18 +2622,18 @@
       if(!commits)return true;
       if(receipt&&!ProfessionLearning.resolveRpg(activeLearningWorld(),{scope:receipt.scope,identity:receipt.identity,result:work.result}))return 'The forge could not record the result.';
       commitWorkSql(question.workDecision);
-      S.mats[r]=have(r)-work.costs.material;
-      if(work.costs.sigil)S.mats.sigil=have('sigil')-work.costs.sigil;
+      if(!WorkshopKits.consume(workshopContext(WorkshopKits.kitFor(recipe),bench),r,work.costs))
+        return 'The materials are no longer available.';
       const strength=origin==='automatic'?automaticWork:grade;
       gained=gain(csk,diff,queryQuality(strength));
       if(work.result==='success'){
-        const fine=(origin==='automatic'||grade.ok)&&rnd()*100<rv(csk)+(page.rare?20:0);
+        const fine=(origin==='automatic'||grade.ok)&&(question.workmanshipRoll ??= rnd())*100<rv(csk)+(page.rare?20:0);
         if(recipe.id==='tonic'){
           const count=fine?2:1;
-          S.tonics+=count;
+          if(!receiveWorkshopDraughts(count))return 'Make room for the Healing Draughts.';
           crafted={title:count===1?'A Healing Draught':'Two Healing Draughts'};
         }else{
-          crafted=craftEquipment(question,strength,page,fine);
+          crafted=(question.craftedGear ??= craftEquipment(question,strength,page,fine));
           give(crafted.item);
         }
         levelBefore=progressionView();
@@ -2451,7 +2651,8 @@
     if(question.workDecision?.consumesArm)clearWorkSql();
     Sound.sfx(crafted?(csk==='alchemy'?'alchemy':'smith'):'craftFail');
     if(xp>0)showExperience(levelBefore,progressionView(),xp,'profession');
-    const spent='Used '+work.costs.material+' '+MATS[r]+(work.costs.sigil?' · '+work.costs.sigil+' Brass Sigil':'');
+    const spent='Used '+work.costs.material+' '+MATS[r]+(work.costs.sigil?' · '+work.costs.sigil+' Brass Sigil':'')+
+      (work.costs.specimen?' · '+work.costs.specimen+' Bladderwrack':'');
     question.result=(grade?sharedSqlResult(grade,{...work,label:crafted?'Craft succeeded':'Craft failed'},spent):
       '<h2>'+(crafted?'Craft succeeded':'Craft failed')+'</h2><p>'+esc(spent)+'</p>')+
       (crafted?'<h3>'+esc(crafted.title)+'</h3>'+(crafted.item?lootHTML(crafted.item):''):'')+
@@ -2488,6 +2689,7 @@
     openQ({kind:'skillwork',roll:true,work,owner:S,world:A.world,bench,workDecision,options,csk:sid,r:t,diff,
       task:makeTask({tpl:tpl.id,seed:draw??seeded(tpl.id)},recipe?recipe.skill==='inscription'?'inscription':'carpentry':work==='recover'?'arcane':'rogue'),
       title:recipe?recipe.name:work==='hide'?'Find cover':work==='recover'?'Recover mana and stamina':work==='force'?'Force the optional lock':'Pick and disarm the lock'});
+    if(recipe&&!workDecision&&!PracticeBoot.active){closeQ();return toast('The work could not be prepared. Try again.');}
     if(workDecision&&!workDecision.prompt)return recipe?runSkillCraft(null):finishSkillWork(automaticWork);
   }
   function runSkillCraft(sql) {
@@ -2512,7 +2714,12 @@
       }
       question.craftRoll ??= rnd();
       ok=quality>0&&question.craftRoll*100<chance;
-      if(!SkillCrafting.finish(S,recipe.id,r,ok))return 'The materials are no longer available.';
+      if(recipe.skill==='carpentry'){
+        const context=workshopContext('crafting',bench), costs=WorkshopKits.costs(recipe);
+        if(!WorkshopKits.benchTool(context,'crafting')||!WorkshopKits.consume(context,r,ok?costs.success:costs.failure))
+          return 'The materials or tools are no longer available.';
+        if(ok)SkillCrafting.reward(S,recipe.id);
+      }else if(!SkillCrafting.finish(S,recipe.id,r,ok))return 'The materials are no longer available.';
       commitWorkSql(workDecision);
       if(receipt&&!ProfessionLearning.resolveRpg(activeLearningWorld(),{scope:receipt.scope,identity:receipt.identity,result:ok?'success':'failure'}))
         return 'The work result could not be recorded.';
@@ -2721,6 +2928,7 @@
     scope:()=>A.world+':'+S.uid,
     life:e=>e?[e.lifeKey||e.id,combatLife(e)?.generation||0].join(':'):'self',
     guided:guidedCombat,
+    guidedGull:e=>S.firstDay?.stage==='hunt'&&FirstDay.gull(e),
     sequenceCue:()=>{
       if(S.combatSequenceCue)return;
       S.combatSequenceCue=true;
@@ -2734,6 +2942,8 @@
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
     actionReason:(d,e)=>{
+      if(d.target==='enemy'&&S.firstDay?.stage==='hunt'&&!S.firstDay.directions&&FirstDay.gull(e))
+        return 'Talk to Tamsin before attacking.';
       if(!rankedBout)return '';
       if(d.target==='enemy'&&e!==rankedBout.master)return 'Finish the ranked bout first.';
       if(d.effect==='hide'||d.id==='steal')return 'Unavailable during a ranked bout.';
@@ -2768,6 +2978,10 @@
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
     task:(circle,e,cfg,presented)=>{
+      if(cfg.guidedGull){
+        const task=Learning.next(A.learning||Learning.fresh(),{circle,beginnerCreature:true,seed:rid(),presented});
+        return task&&{...task,learningPrepared:true};
+      }
       if(e?.tutorial && (gid()==='chest' || DG?.tutorial))return prepareLearning(Learning.next(learningState(),{circle:0,beginnerCreature:true,seed:rid(),presented}));
       if(e?.rankedOpponent)return circle>8?AdvancedSQL.next(circle,rid(),presented):Learning.next(learningState(),{circle,seed:rid(),presented});
       if(cfg.decision?.kind==='ordinary'&&!e?.deepBoss&&SqlMastery.validCircle(circle)){
@@ -2888,7 +3102,7 @@
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=$('#fight #sql')?.value||'';if(!sql.trim())return toast('Write a query first.');
     const res=Engine.grade(F.task,sql);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
-    if(!F.ent?.rankedOpponent)recordAttempt(F,F.task,res,sql,{
+    if(!F.ent?.rankedOpponent&&!F.guidedGull)recordAttempt(F,F.task,res,sql,{
       assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,profession:'combat',
       masteryCircle:F.kc,masteryReceipt:F.decision?.receipt,
       masteryExcluded:guidedCombat(F.ent)||!!F.boss||!!F.opponent?.trial||!!F.ent?.deepBoss||F.ent?.kind==='guard'
@@ -2896,8 +3110,8 @@
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;Combat.rememberQuestion();save();return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
     if(!F.ent?.rankedOpponent){
-      if(typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
-      if(result.ok){S.stats.ok++;S.streak++;if(!F.shown)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
+      if(!F.guidedGull&&typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
+      if(result.ok){S.stats.ok++;S.streak++;if(!F.shown&&!F.guidedGull)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
     }
     F.queryPower=F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
@@ -2995,6 +3209,7 @@
     return best;
   }
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
+    fieldPage:awardFieldPage,
     guideStart:()=>{S.gd++;save();gEnter();},guideChest:()=>{if(gid()==='chest')setTimeout(()=>gDone('chest'),50);else if(S.firstDay?.stage==='done')S.seen['intro.optionalCellar']=1;},
     record:e=>{
       const station = e.docket ? Dungeons.docket : Dungeons.recordFor(e.record);
@@ -3075,9 +3290,18 @@
       if (it.ins) { const f = insFee(it); if (S.bank && S.bank.gold >= f) { S.bank.gold -= f; D.fee += f; D.ins.push(it.name); keep.add(it.id); continue; } D.broke.push(it.name); }
       it.was = sl; delete S.eq[sl]; D.lost.push(it.name); }
     delete S.farmBless;
-    const items = S.inv.filter(it => !keep.has(it.id)), loot = { gold: S.gold, items, scrolls: Object.entries(S.scr || {}).flatMap(([id, n]) => Array(n).fill(id)), mats: {}, food: {} };
-    if (!loot.gold && !items.length && !loot.scrolls.length) return; S.gold = 0; S.inv = S.inv.filter(it => keep.has(it.id)); S.scr = {};
-    const indoor = Scene.inInterior() && Scene.venueState(); const at = DG && DG.back ? DG.back : indoor ? indoor.back : Scene.pos(); S.remains = { x: at[0], y: at[1], r: DG ? DG.r : Scene.region(), loot, until: Date.now() + BODY_MS }; if (!DG&&!deferBody) placeBody();
+    const loot={items:S.inv.filter(it=>!keep.has(it.id))};
+    const indoor=Scene.inInterior()&&Scene.venueState();
+    const at=DG&&DG.back?DG.back:indoor?indoor.back:Scene.pos();
+    const body={x:at[0],y:at[1],r:DG?DG.r:Scene.region(),loot,until:Date.now()+BODY_MS};
+    const context=inventoryContext();
+    // The fishing integration supplies an exact shore claim and clears the saved choice.
+    if(typeof pendingProfessionCatch==='function')context.pendingCatch=pendingProfessionCatch(context);
+    const dropped=ProfessionInventory.dropCarried(context,body);
+    if(!dropped.ok)return false;
+    S.inv=S.inv.filter(it=>keep.has(it.id));
+    if(dropped.entries.length)S.remains=body;
+    return true;
   }
   const deathNote = () => { const D = S.lastDeath; if (!D) return; S.lastDeath = null; if (D.ins.length) toast(`Insurance paid: ${D.fee} gold from the bank`); if (D.broke.length) toast(`Not enough in the bank to cover ${D.broke.join(', ')}`); if (D.lost.length) toast(`On your body: ${D.lost.join(', ')}`); };
   const insFee = it => Math.max(5, Math.round(price(it) * .2));
@@ -3086,23 +3310,35 @@
     if (!at) return;
     const moved = at[0] !== B.x || at[1] !== B.y;
     [B.x, B.y] = at;
-    Scene.remains(B.x, B.y, B.loot, left / 1000);
+    const entity=Scene.remains(B.x,B.y,B.loot,left/1000);
+    if(entity&&B.profession)entity.bodyId=B.profession.id;
     if (moved) save(); }
   function surfaceBodies() { if(!sceneUp)return;Scene.clearRemains();placeBody(); }
   function prepareDeath(deferBody=false) {
     DP.interrupt();
+    invalidateProfessionCommerce();
+    professionRoutes.clear();
     if(S.deathPending)return;
     resetTactics();
     if(DG)DP.snapshot();
     const rider=farmRider();if(rider)rider.rider=null;
     Scene.FX.fall();
-    dropBody(deferBody);
+    if(dropBody()===false)return false;
     const r=S.region,t=Scene.towns()[r],at=[t[0]-13,t[1]+10];
-    S.deathPending={r,at};S.pos=at;S.dungeon=null;DG=null;
+    S.deathPending={r,at};S.pos=at;S.dungeon=null;
+    return true;
   }
   function wakeFromDeath() {
-    prepareDeath();const d=S.deathPending;S.hp=maxHp();S.region=d.r;S.pos=d.at;S.deathPending=null;S.dungeon=null;DG=null;
-    Scene.load(S.pos,S.region);S.pos=Scene.pos();surfaceBodies();save();
+    const committed=farmCommit(()=>{
+      if(!S.deathPending&&prepareDeath()===false)return false;
+      const d=S.deathPending;
+      S.hp=maxHp();S.region=d.r;S.pos=d.at;S.deathPending=null;S.dungeon=null;S.interior=null;
+      return true;
+    },{death:true});
+    if(committed!==true){toast(committed||'Your return could not be saved. Try again.');return false;}
+    DG=null;
+    Scene.load(S.pos,S.region);S.pos=Scene.pos();surfaceBodies();
+    return true;
   }
   function discardEncounter() {
     clearRankedBout();
@@ -3115,10 +3351,11 @@
     $('#fight').hidden=true;$('#fight').innerHTML='';$('#enc').hidden=true;$('#enc').innerHTML='';$('#nav').hidden=false;$('#app').classList.remove('infight');Scene.FX.lock(false);Scene.FX.bars([]);Scene.FX.inset(0);
   }
   function closeF() {
+    if(F?.kick&&!wakeFromDeath())return;
     if(F?.live&&F.over&&F.kind==='boss'&&F.foe?.hp<=0&&F.ent?.combat){F.ent.combat.hp=F.ent.combat.max;F.ent.combat.phase='idle';F.ent.combat.awareness=0;F.ent.combatAuthorized=false;}
     if(F&&F.act==='fight'&&F.ent){if(F.engaged)F.ent.battleRound=F.round;if(!F.over&&!F.busy&&F.foe.hp>0){if(F.round>F.startRound)Backstab.remember(WOUNDS,F.ent,S,{kind:F.kind,hp:F.foe.hp,max:F.foe.max,round:F.round},Scene.tacticalTime());}else Backstab.forget(WOUNDS,F.ent);if(F.over||F.kick)Scene.endChase(F.ent);}
     unCoach('fight', 'fprompt', 'stealth'); const f = F; if (!f) return; F = null; $('#fight').hidden = true; $('#fight').innerHTML = ''; $('#nav').hidden = false; $('#app').classList.remove('infight'); Scene.FX.lock(false); Scene.FX.bars([]); Scene.FX.inset(0); if (f.ent) { Scene.FX.free(f.ent); f.ent.calm = 12; } closeSheet();
-    if (f.kick) { wakeFromDeath(); toast(S.remains ? 'You wake at the healer’s. Belongings from upper rooms wait at their stairs, and dungeon belongings at the entrance. Other belongings stay where you fell.' : 'You wake at the healer’s, patched up'); deathNote(); }
+    if (f.kick) { toast(S.remains ? 'You wake at the healer’s. Belongings from upper rooms wait at their stairs, and dungeon belongings at the entrance. Other belongings stay where you fell.' : 'You wake at the healer’s, patched up'); deathNote(); }
     if (f.kind==='adventurer'&&f.over&&f.ent?.adventurer?.pursuit) {
       Sneaking.reveal(CONCEAL);
       toast(f.title+' is coming after you.');
@@ -3195,7 +3432,7 @@
     $('#f-hint').innerHTML = F.hints.join(''); $('#f-odds').textContent = fOdds();if(KB.list==='help')kbDraw();fitPanel();
   }
   function fShow() {if(!F||F.st!=='prompt'||F.shown||F.noHint)return;stashFightDraft();sheet(`<h2>Show this answer?</h2><p>${F.utility?'This demonstration gives no useful support effect.':'This attack will have only 5% power.'} It grants no skill or attribute practice. The penalty lasts for this exchange, including if you change actions.</p><button class="btn solid" data-a="fshowconfirm">Show answer</button><button class="btn quiet" data-a="closesheet">Keep trying</button>`);}
-  function fShowConfirmed() { if (!F || F.st !== 'prompt' || F.act !== 'fight' || F.shown || F.noHint) return; F.shown = 1;if(F.live)Combat.rememberQuestion();recordLearning(F.task,{ok:false,assisted:true,first:false});save(); F.hints = [`<p class="fh"><b>${F.utility?'Type it in. It gives no useful effect and teaches no skill:':'Type it in. It has only 5% power and teaches no skill:'}</b> <code>${esc(F.task.sql)}</code></p>`];
+  function fShowConfirmed() { if (!F || F.st !== 'prompt' || F.act !== 'fight' || F.shown || F.noHint) return; F.shown = 1;if(F.live)Combat.rememberQuestion();if(!F.guidedGull)recordLearning(F.task,{ok:false,assisted:true,first:false});save(); F.hints = [`<p class="fh"><b>${F.utility?'Type it in. It gives no useful effect and teaches no skill:':'Type it in. It has only 5% power and teaches no skill:'}</b> <code>${esc(F.task.sql)}</code></p>`];
     $('#f-hint').innerHTML = F.hints.join(''); $('#f-odds').textContent = fOdds();if(KB.list==='help')kbDraw();fitPanel(); }
   function tablesSheet() {
     if (KB.task?.sandbox && $('#view #sql')) return ACT.sandboxatlas();
@@ -3364,6 +3601,7 @@
     if (k === 'monster' || k === 'dungeon') {
       const st=F.act==='steal',dn=k==='dungeon',life=combatLife(F.ent);
       if(st?F.ent.pocketsEmpty:dn&&!DP.victory(F.ent))return closeF();
+      if(!st&&dn)FirstDay.recordVaultSeal(S,DG,F.ent);
       if(st){S.stats.steals++;experience(S,{source:'profession',activity:'theft',tier:t,stream:'creature-theft',opportunity:life});}
       else{S.stats.kills++;experience(S,{source:'kill',danger,opportunity:life});}
       o=monsterSpoils(F,lk);
@@ -3412,8 +3650,13 @@
     else if (F.act === 'steal') { fine = Math.min(S.gold, 5 * t); S.gold -= fine; F.caughtStealing = true; F.ent.alert = 8; F.ent.unseen = false; head = 'Caught'; msg = `It caught you. You drop ${fine} gold. It comes after you.`; }
     else { S.stats.falls++; F.kick = true; head = 'You fall'; const worn = new Set(Object.values(S.eq || {})), n = S.inv.filter(it => !worn.has(it.id)).length + Object.keys(S.scr || {}).length; const bare = Object.values(S.eq || {}).map(itemById).filter(it => it && !it.unique && !it.bless && !it.ins).length; msg = S.gold || n || bare ? `Your gold, your bag${bare ? ' and any gear that is not blessed or insured' : ''} stay on your body. You have ten minutes to get back to it.` : 'You had nothing on you to lose.'; }
     if(F.kind==='boss'&&t===6)msg=TownDialogue.towns[5].boss.lost+' '+msg;
-    if(F.kick)prepareDeath();
-    tick(); save(); renderHud(); barsF();
+    if(F.kick){
+      const committed=farmCommit(()=>prepareDeath()!==false,{death:true});
+      if(committed===true){DG=null;surfaceBodies();}
+      msg=committed!==true?'Your belongings could not be saved. Try waking up again.':
+        S.remains?'Recover your belongings from your body within ten minutes.':'You have no belongings to recover.';
+    }
+    tick(); if(!F.kick)save(); renderHud(); barsF();
     F.after = `<h3 class="lost">${head}</h3><p>${esc(msg)}</p>${gainLine(gl)}<div class="row end"><button class="btn solid" data-a="fdone">${F.kick ? 'Wake up' : 'Continue'}</button></div>`; F.st = 'after'; drawF();
   }
   function flee() {
@@ -3599,7 +3842,8 @@
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
-    const toolsHidden=!sequence.eligible&&!sequence.repeating||!!speakingTheft;
+    const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided||!!speakingTheft;
+    sqlControl.hidden=sequence.guided;
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
     sqlControl.setAttribute('aria-disabled',String(!sequence.pending&&!sequence.armed&&(!sequence.canArm||sequence.retry>0)));
@@ -3741,6 +3985,7 @@
     renderHud(); renderNav(); document.querySelectorAll('#nav button').forEach(b => (b.dataset.t === tab || (b.dataset.a==='charactersettings' && tab==='settings')) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     const v = $('#view');
     cancelGearDrag();
+    if(tab!=='world')invalidateProfessionCommerce();
     if (!v.hidden && v.dataset.screen==='ledger') {
       const input=v.querySelector('#sql');
       if(input){con.sql=input.value;con.start=input.selectionStart;con.end=input.selectionEnd;con.top=input.scrollTop;con.left=input.scrollLeft;con.direction=input.selectionDirection;}
@@ -3757,7 +4002,7 @@
     const viewKey=tab+lsub+(sandbox?'Edit':'');
     const keep=tab==='ledger' ? con.scroll[viewKey] || 0 : v.dataset.tab===viewKey ? v.scrollTop : 0;
     v.dataset.screen=tab;
-    v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, settings: characterSettingsHTML, bag: vBag }[tab])(); v.dataset.tab = viewKey;
+    v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ profession: vProfessionKit, map: vMap, ledger: vLedger, hero: vHero, settings: characterSettingsHTML, bag: vBag }[tab])(); v.dataset.tab = viewKey;
     const view=$('#view');
     if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);
     if(tab==='bag')highlightTaskItem(view);
@@ -4022,7 +4267,15 @@
   }
   function deletionVerify(){
     DELETE=DeletionRules.advance(DELETE,A);if(!DELETE){title();return toast('The selection changed. Start deletion again.');}
-    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots"><h1>Final verification</h1><p class="tt-sub">Type <b>${esc(DELETE.phrase)}</b> exactly to confirm this deletion.</p><label for="delete-phrase">Confirmation</label><input id="delete-phrase" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="delete-status" role="status"></p><button class="tt-btn danger" data-a="deletecommit">Permanently delete ${DELETE.kind==='world'?'world':'character'}</button><button class="tt-btn quiet" data-a="totitle">Cancel</button></div>`);
+    const world = DELETE.kind === 'world';
+    const art = world ? '' : `<div class="tt-art"${tbg('J01')}></div>`;
+    const entry = '<label for="delete-phrase">Confirmation</label><input id="delete-phrase" type="text" aria-describedby="delete-status" autocomplete="off" autocapitalize="off" spellcheck="false"><p id="delete-status" role="status"></p>';
+    showTitle(`${art}<div class="tt-box tt-slots"><h1>Final verification</h1><p class="tt-sub">Type <b>${esc(DELETE.phrase)}</b> exactly to confirm this deletion.</p>${world ? '<div class="delete-entry">'+entry+'</div>' : entry}<button class="tt-btn danger" data-a="deletecommit">Permanently delete ${world?'world':'character'}</button><button class="tt-btn quiet" data-a="totitle">Cancel</button></div>`, world?'world-delete-verify':'');
+    if (world) {
+      const title = $('#title');
+      title.style.removeProperty('--delete-keyboard-inset');
+      title.scrollTop = 0;
+    }
   }
   function deletionCommit(){
     const ticket=DELETE,phrase=$('#delete-phrase')?.value;
@@ -4646,7 +4899,7 @@
     { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: '"Odalys said she’d teach you a few moves if you went back. It’s free, so you might as well."' },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"Let’s stop at the bank. You don’t want to carry all your gold around with you."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbour tower with me. You can see the whole coast from the top."' },
-    { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"I brought you a starter rod. Do you want to try casting off the pier before we go on?"' },
+    { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"Reid left you a Tackle Box with a pole and two lures. Want to try casting off the pier?"' },
     { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying), say: '“Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait.”' },
     { id: 'road', ob: 'Walk with Tamsin to the examiner’s ring on the road out', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
@@ -4655,15 +4908,15 @@
   const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
   let guidePresentation=null;
   const firstDayLines={
-    hunt:'“There are Harbor Gulls down by the water. Come with me and try what you learned on three of them.”',
-    approach:'“Tap the gull’s name to choose it. Get close enough to reach it, then tap Attack.”',
+    hunt:'“Tap a gull to select it, then tap Attack. One correct query without help gives you five basic attacks, including the first. Watch the dots under Attack. If a gull falls, select the next one and tap Attack to use any attacks you have left. Try it on three Harbor Gulls down by the water.”',
+    approach:'“There’s one. Move close enough to reach it, then tap Attack.”',
     reward:'“That makes three! I brought a spare weapon and some bread from the Marigold. Here, take them.”',
     equip:'“Open your Bag and equip the weapon I gave you. Keep the bread for when you need it.”',
     sell:'“The stallkeeper buys used gear. Take your old weapon to the stall, choose it and confirm the sale.”',
-    introduction:'“Let’s find Reid Wagner at the town nursery. He showed me how to look after the seed beds. I bet he’d show you, too.”',
+    introduction:'“Let’s find Reid Wagner at the town nursery. Ask him about fishing and he’ll give you your first pole.”',
     meet:'“Reid works at the town nursery. Let’s go say hello.”',
     activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
-    farewell:'“You’ve seen how Reid makes a living here. The Bilge Vaults are under the harbor. The Drowned Knight keeps watch down there, and the Admiral of the Wrecks holds the deepest vault. Get some training at the dojo before you go down there. I’d better get back to the Marigold.”'
+    farewell:'“The Bilge Vaults are under the harbor. Take the stairs down to Floor 1 and recover the first seal from the Drowned Knight. The Admiral of the Wrecks holds the deepest vault. The starter cellar and dojo are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
   };
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
@@ -4682,7 +4935,7 @@
   function firstDayTalk(e) {
     const day=S.firstDay, stage=FirstDay.step(S);
     let line=firstDayLines[stage], options;
-    if(stage==='hunt' && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
+    if(stage==='hunt' && day.directions && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
     else if(stage==='sell' && !itemById(day.oldWeapon)){
       const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
       line=stored?'“Your old weapon is in the bank. You can withdraw it and sell it at the stall, or keep it and come meet Reid.”':
@@ -4695,13 +4948,19 @@
       if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Choose your '+day.oldName+' at the stall, then confirm the sale.”';
       options=firstDayOptions(stage);
     }
-    else options=[...(ReidLessons.state(S).active==='fishing'?reidRodOptions():[]),{t:'Skip the rest of the guide',a:'gskip'},bye];
+    else options=[{t:'Skip the rest of the guide',a:'gskip'},bye];
     CE=e; dlg(e,line,options);
+  }
+  function claimReidBox() {
+    if(ProfessionInventory.view(S,A.world,'fishing').tier)return true;
+    const context=inventoryContext();
+    return ProfessionInventory.apply(context,ProfessionInventory.quote(context,{kind:'grant',kitId:'fishing'})).ok&&
+      ProfessionInventory.select(context,'fishing','lure',{store:'supplies',id:'plain'}).ok;
   }
   function firstDayAdvance(step) {
     const day=S.firstDay, stage=FirstDay.step(S);
     if(!gOn() || !day || staleDevice() || !SB || !(CE?.kind==='guide'||CE?.lessonRole==='tamsin'))return;
-    if(step==='approach' && stage==='hunt'){ day.directions=true;day.approach=true; }
+    if(step==='approach' && stage==='hunt' && day.directions && day.approachOffered){ day.approach=true; }
     else if(step==='storedGift' && stage==='equip' && !itemById(S.gk)){ day.stage=day.sold?'introduction':'sell';S.gd=7; }
     else if(step==='missing' && stage==='sell' && !itemById(day.oldWeapon))day.stage='introduction';
     else if(step!==stage)return;
@@ -4711,17 +4970,24 @@
     else if(step==='sell')day.saleDirections=true;
     else if(step==='introduction')day.stage='meet';
     else if(step==='farewell'){
-      day.stage='done';S.gd=GD.length;S.tut=3;S.gn=0;S.hints++;S.met['intro.tamsin']=1;
-      S.knownEntrances||={};S.knownEntrances[1]=true;
+      const progress=S.dungeons?.[1];
+      const committed=farmCommit(()=>{
+        if(!FirstDay.beginVaultIntro(S,progress?.day===dayKey()&&!!progress.seals?.[0]))return false;
+        S.gd=GD.length;S.tut=3;S.gn=0;S.hints++;S.met['intro.tamsin']=1;
+        (S.knownEntrances ||= {})[1]=true;
+        if(S.firstDay.vaultIntro==='pending'&&S.trackedTask!==false)S.trackedTask='first-day';
+        return true;
+      });
+      if(committed!==true)return toast(committed||'Tamsin’s farewell could not be saved.');
     }else return;
-    closeSay();save();render();
+    closeSay();if(step!=='farewell')save();render();
     if(step==='equip')ACT.tab({t:'bag'});
     if(step==='reward')toast('Weapon and bread received · Open your Bag');
     if(step==='farewell')toast('Tamsin returns to the Marigold. You received a Hint Key.');
   }
   function firstDayApproach() {
     const day=S.firstDay;
-    if(!day || day.stage!=='hunt' || day.approach || Q || F || SB || tab!=='world' || !$('#sheet').hidden || !$('#coach').hidden || Scene.inHall() || Scene.inDungeon() || S.region!==1)return false;
+    if(!day || day.stage!=='hunt' || !day.directions || day.approach || Q || F || SB || tab!=='world' || !$('#sheet').hidden || !$('#coach').hidden || Scene.inHall() || Scene.inDungeon() || S.region!==1)return false;
     const p=Scene.pos(), at=nearest(FirstDay.gull);
     if(!at || Math.hypot(at[0]-p[0],at[1]-p[1])>7)return false;
     if(day.approachOffered)return false;
@@ -4736,16 +5002,19 @@
       if(Prologue.canStartDeckTalk(S.prologue))boatAdvance('spoke');
       return;
     }
+    if(castRuntime?.blocking() || (ReidLessons.state(S).atPier && FishingCast.recentLanding(S,A.world,now())))return;
     const step=GD[S.gd], next=FirstDay.conversation(S,step);
     if(!next){guidePresentation=null;return;}
     if(guidePresentation?.actor===S&&guidePresentation.id===next.id)return;
+    if(!S.firstDay && step?.id==='fish' && !ProfessionInventory.view(S,A.world,'fishing').tier &&
+        farmCommit(claimReidBox)!==true)return;
     guidePresentation={actor:S,id:next.id};
     const e=tamsin();
     if(next.action==='legacyFarewell')showGuideFarewell(e);
     else if(next.action!=='legacy')firstDayTalk(e);
     else {
       CE=e;
-      if(!offerLegacyStoredGift(e))dlg(e,step.say,step.id==='fish'?[...reidRodOptions(),{t:'Skip it',a:'gnext'},bye]:[bye]);
+      if(!offerLegacyStoredGift(e))dlg(e,step.say,step.id==='fish'?[{t:'Skip it',a:'gnext'},bye]:[bye]);
       SB.guideAcknowledgment={actor:S,step:S.gd};
     }
     SB.automaticGuide=guidePresentation;
@@ -5234,6 +5503,7 @@
         id==='fishing'&&!ReidLessons.ownsRod(S)?{kind:'npc',role:'tamsin',region:1}:
         id==='fishing'?{kind:'spot',id:'piercast',region:1}:
         id==='water'?{kind:'farmnursery',region:1}:
+        id==='taming'?{kind:'npc',role:'dockcat',region:1}:
         id==='tonic'?{kind:'lessonBench',region:1}:
         reid.gathered?{kind:'farmmarket',region:1}:{kind:'farmplant',farmKey:FarmField.lessonOatsKey,region:1};
       const action=!active?'Meet Reid · '+title:id==='oats'&&reid.gathered?'Take wild oats to the farm market':title;
@@ -5372,7 +5642,7 @@
     if(trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.date===date &&
       trackedCache.boatPhase===boatPhase && trackedCache.floor===floor && trackedCache.region===regionId && trackedCache.id===S.trackedTask)return trackedCache;
     const guideStep=currentGuideStep();
-    const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep}) || {tasks:[],tamsinPending:false};
+    const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep,dungeon:DG}) || {tasks:[],tamsinPending:false};
     const rows=intro.tasks.map(row=>{
       const item=row.target?.itemId && itemById(row.target.itemId);
       if(row.taskId==='dojo-return')return {...row,group:'Ranked bouts',progress:{label:'Dojo ranks',
@@ -5418,7 +5688,8 @@
   }
   function trackedDirection() {
     if(!sceneUp||!S?.path||Q||F||DU||rankedBout||tab!=='world')return null;
-    const row=trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.region===S.region ? trackedCache.selected : trackedTasks().selected;
+    const row=trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.region===S.region &&
+      trackedCache.floor===DG?.f ? trackedCache.selected : trackedTasks().selected;
     if(!row?.target)return null;
     const now=performance.now(), at=Scene.pos();
     if(!at)return null;
@@ -5526,7 +5797,8 @@
   }
   function objective() {
     if (!S.path) return 'Choose your path';
-    if(gOn())return trackedTasks().rows.find(row=>row.taskId==='first-day')?.action || legacyObjective();
+    if(gOn()||S.firstDay?.vaultIntro==='pending')
+      return trackedTasks().rows.find(row=>row.taskId==='first-day')?.action || legacyObjective();
     if(DG){const p=DP.current(),missing=DungeonProgress.missing(p,Dungeons.get(DG.r).floors.length);return 'Floor '+(DG.f+1)+' · '+(p.claimed.vault?'Vault collected · explore or leave':missing.length?missing.length+' floor seals to recover':!p.deepBoss?'Find and defeat the vault boss':'Open the vault chest');}
     const circuit=[1,2,3,4,5,6,7,8], nextRank=circuit.find(r=>!S.dj?.[r]?.ranked);
     if(!isMain())return nextRank?`Win the ranked bout at the ${tName(nextRank)} dojo`:'You have earned all eight dojo ranks';
@@ -6054,15 +6326,35 @@
     const id=OutdoorEcology.quota(water,{},regional);
     return id?[id]:[];
   }
-  function eligibleFishingWater(water,sites=Scene.sites(),rig=FishingRecords.equipped(S,A.world)) {
+  function eligibleFishingWater(water,sites=Scene.sites(),rig=fishingSetup().lure) {
     return fishingQuotas(water,sites).some(id=>fishLeft(id)>0)&&FishingCatalog.eligible(localFishContext(water,rig)).length>0;
   }
+  function reidPierInstruction(){
+    if(!ReidLessons.ownsRod(S))return 'Lost your pole? Recover it from your body or buy another at the fish counter.';
+    if(!fishingPoleEquipped())return 'Open your Tackle Box, choose your pole and tap Equip pole. Then I’ll show you where to cast.';
+    if(!fishingSetup().lure)return 'Choose a lure in your Tackle Box and tap Equip lure.';
+    return 'Tap the green water to cast. When the fish bites, I’ll stop the marker for you!';
+  }
+  function reidPierSite(){
+    const progress=ReidLessons.state(S);
+    if(progress.active!=='fishing'||!progress.atPier||progress.fishing||Scene.piloting())return null;
+    const site=Scene.sites().find(s=>s.id==='f1-pier'), [x,y]=Scene.pos();
+    return site?.castAt&&Math.hypot(x-site.castAt[0],y-site.castAt[1])<=2.3?site:null;
+  }
   function visibleFishingPatches(candidates,profile,resolve) {
-    if(!S||!A||!ReidLessons.hasEquippedRod(S)||!supportsTimedFishing()||!castWorldVisible()||
+    if(!S||!A||!fishingPoleEquipped()||!supportsTimedFishing()||!castWorldVisible()||
       FishingCast.pendingLanding(S,A.world))return [];
+    // The lesson uses real reachable harbour tiles, independent of the shared daily catch.
+    const pier=reidPierSite();
+    if(pier){
+      if(resolve)return [];
+      return candidates.filter(w=>w.access==='shore'&&!w.outOfRange&&w.waterHabitat==='salt-harbor'&&
+        Math.abs(w.x-pier.x)<=1&&Math.abs(w.y-pier.y)<=1).map(w=>({...w,reidGuide:true,
+          patchId:'reid:'+pier.id,patchCell:[w.x-w.x%2,w.y-w.y%2],patchExpires:now()+30000,patchCapacity:1}));
+    }
     const patches=FishingCast.patches(S,A.world,candidates,profile,now(),A.worlds[A.world]);
     const sites=Scene.sites();
-    const rig=FishingRecords.equipped(S,A.world);
+    const rig=fishingSetup().lure;
     return patches.flatMap(water=>{
       const target=resolve ? resolve(water) : water;
       return target&&eligibleFishingWater(target,sites,rig) ? [target] : [];
@@ -6070,49 +6362,176 @@
   }
   // Every price and stock mutation is verified again against the current counter.
   function fishMarketReach() {
-    return CE && ['boatseller','farmmarket','stallkeep','shopkeep'].includes(CE.kind) && farmReach(CE);
+    const context=merchantContext();
+    return !!fishingCounter&&context.inReach&&context.actor===fishingCounter.actor&&
+      context.world===fishingCounter.world&&context.vendor===fishingCounter.vendor;
+  }
+  function openFishingCounter(section) {
+    const context=merchantContext();
+    if(!context.inReach||!['boatseller','farmmarket','stallkeep','shopkeep'].includes(context.vendor.kind))return;
+    const invite=fishingCounterInvitation;
+    if($('#sheet').hidden||!invite||invite.actor!==context.actor||invite.world!==context.world||invite.vendor!==context.vendor)return;
+    invalidateProfessionCommerce();
+    fishingCounter=context;
+    fishingLocker(section,true);
+  }
+  function fishingKitContext() {
+    const sharedRefs=Object.keys(S.farmGoods||{}).filter(id=>S.farmGoods[id]>0&&OutdoorEcology.item(id)?.baitTarget)
+      .map(id=>({store:'farmGoods',id}));
+    return {actor:S,worldId:A.world,farm:farmState(),kitId:'fishing',sharedRefs,formatWeight,previousWeapon:ProfessionInventory.previousWeapon(inventoryContext()),
+      baitName:ref=>OutdoorEcology.item(ref.id)?.name,
+      blocked:!!castingState() || !!FishingCast.pendingLanding(S,A.world),
+      catchActions:item=>{
+        const uses=[];
+        if(!item.packedFor&&!item.consignment&&FishingRecords.contents(item.id))
+          uses.push({id:'fishing-eat',label:'Eat fish',ref:item.catchId});
+        const order=A.worlds[A.world].advancementOrders?.active[S.uid];
+        if(watershedCatchEntry(order,item.catchId)){
+          uses.push({id:item.packedFor?'fishing-unpack':'fishing-pack',
+            label:item.packedFor?'Unpack fish':'Pack for Watershed',ref:item.catchId});
+        }
+        return uses;
+      }};
+  }
+  function fishingSetup() {
+    const context=fishingKitContext();
+    const {tier,selection}=ProfessionInventory.view(S,A.world,'fishing',context.sharedRefs);
+    if(!tier)return {pole:null,lure:FishingRecords.equipped(S,A.world)};
+    const pole=selection.pole&&ProfessionInventory.resolve(context,selection.pole);
+    const lure=selection.lure&&ProfessionInventory.resolve(context,selection.lure);
+    const bait=selection.bait&&ProfessionInventory.resolve(context,selection.bait);
+    return {pole:FishingTackle.get(pole?.ref.id),lure:lure?.ref.id||null,bait:bait?.ref};
+  }
+  function registerFishingKit() {
+    registerProfessionKit('fishing',{
+      getKitView:(id,context)=>FishingPanels.getKitView(id,{...context,...fishingKitContext(),
+        gearImage:FishingTackle.icon,bookOwned:FieldJournal.owned(context.farm,'fishing')}),
+      act:action=>fishingKitAction(action.id,action.ref),
+    });
+
+  }
+  function fishingPoleEquipped(){
+    if(!ReidLessons.hasEquippedRod(S))return false;
+    const view=ProfessionInventory.view(S,A.world,'fishing');
+    return !view.tier || !!fishingSetup().pole;
+  }
+  function fishingCatchCapacity(){
+    return ProfessionInventory.view(S,A.world,'fishing').limits?.catches || 10;
+  }
+  function fishingKitAction(op,ref){
+    return castTransaction(()=>{
+      const context=fishingKitContext();
+      if(context.blocked)return null;
+      if(op==='fishing-eat'){
+        const ate=FishingRecords.eat(S,A.world,ref,now());
+        if(!ate)return null;
+        if(ate.heal)heal(ate.heal);
+        AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,ref);
+        return true;
+      }
+      if(op==='fishing-pack'||op==='fishing-unpack'){
+        const order=A.worlds[A.world].advancementOrders?.active[S.uid];
+        const linked=watershedCatchEntry(order,ref);
+        if(!linked)return null;
+        return op==='fishing-pack' ? FishingRecords.packForOrder(S,A.world,ref,linked.id,linked.site,order.id) :
+          FishingRecords.unpackForOrder(S,A.world,ref,order.id);
+      }
+      if(op==='fishing-return-weapon'){
+        const weapon=ProfessionInventory.previousWeapon(context);
+        if(!weapon||S.eq.weapon!=='starter-rod'||weapon.slot!=='weapon')return null;
+        S.eq.weapon=weapon.id;
+        return ProfessionInventory.select(context,'fishing','pole',null).ok;
+      }
+      if(!FishingPanels.handleAction(context,op,ref))return null;
+      if(op==='fishing-select-pole'){
+        if(S.eq.weapon!=='starter-rod' && S.eq.weapon)ProfessionInventory.rememberWeapon(context,S.eq.weapon);
+        S.eq.weapon='starter-rod';
+      }
+      if(op==='fishing-release')AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,ref);
+      return true;
+    });
+  }
+  function pendingProfessionCatch(){
+    const pending=FishingCast.pendingLanding(S,A.world);
+    if(pending?.stage!=='catch'||pending.destination?.access!=='shore')return null;
+    const item=FishingRecords.pendingCatch(S,A.world,pending.castId);
+    if(!item)return null;
+    const {pending:unused,pendingCollectorDay,...payload}=item;
+    return {item:payload,clear:()=>!!FishingCast.resolvePendingLanding(S,A.world,pending.castId,'released','catch')};
+  }
+  function fishingGearStock(vendor) {
+    const product=(name,amount,intent,meta,compare,equip,replace)=>({
+      name,ic:'rod',meta,
+      offer:()=>{
+        const live=fishingKitContext();
+        const quote=ProfessionInventory.quote(live,intent(live));
+        const replacement=replace&&ProfessionInventory.resolve(live,replace);
+        const replacing=!!replacement&&quote.reason==='capacity';
+        return {amount,count:1,destination:replacing?'Tackle Box · '+(FishingTackle.get(replacement.ref.id)?.name || 'old pole')+' traded in':'Tackle Box',
+          available:quote.ok||quote.reason==='funds'||replacing,
+          reason:quote.ok||quote.reason==='funds'||replacing?null:quote.reason==='capacity'?'Your Tackle Box needs more room.':
+            quote.reason==='blocked'?'Finish your cast first.':'This offer is unavailable.',
+          comparison:compare?.()};
+      },
+      commit:()=>farmCommit(()=>{
+        if(!validShop() || CE!==vendor)return false;
+        const live=fishingKitContext();
+        if(replace){
+          // A reviewed trade-in is atomic with admission of the new pole.
+          const replaced=ProfessionInventory.resolve(live,replace);
+          if(!replaced||S.gold<amount ||
+              ProfessionInventory.quote(live,intent(live)).reason!=='capacity')return false;
+          const surrender=ProfessionInventory.quote(live,{kind:'consume',ref:replace,count:1});
+          if(!surrender.ok||!ProfessionInventory.apply(live,surrender).ok)return false;
+        }
+        const quote=ProfessionInventory.quote(live,intent(live));
+        return quote.ok&&ProfessionInventory.apply(live,quote).ok;
+      })===true ? (equip?{equipId:equip,equipAction:'fishequipbought'}:{ok:true}) : null,
+    });
+    const {tier,rows}=ProfessionInventory.view(S,A.world,'fishing');
+    const buy=(store,id,name,amount,meta,compare,replace)=>product(name,amount,()=>({
+      kind:'buy',ref:{store,id},item:{id,kitId:'fishing',group:store,name},count:1,unitPrice:amount
+    }),meta,compare,store+':'+id,replace);
+    const poleRows=FishingTackle.poles.filter((pole,index)=>index===0?
+      tier && !rows.some(row=>row.ref.store==='tools') : index<=vendor.r+1);
+    const goods=poleRows.map(pole=>buy('tools',pole.id,pole.name,pole.price,FishingTackle.describe(pole.id).details.join(' · '),
+      ()=>[{label:'Maximum weight',current:fishingSetup().pole?.pounds?fishingSetup().pole.pounds+' lb':'No pole',
+        candidate:pole.pounds+' lb'}]));
+    const ownedPoles=rows.filter(row=>row.ref.store==='tools');
+    const currentPole=ownedPoles.find(row=>row.ref.id===fishingSetup().pole?.id)||
+      (ownedPoles.length===1?ownedPoles[0]:null);
+    if(currentPole && ownedPoles.length===ProfessionInventory.view(S,A.world,'fishing').limits.tools){
+      for(const pole of poleRows.filter(row=>row.id!==currentPole.ref.id&&!ownedPoles.some(item=>item.ref.id===row.id))){
+        const old=FishingTackle.get(currentPole.ref.id);
+        if(!old)continue;
+        goods.push(buy('tools',pole.id,'Trade in '+old.name+' for '+pole.name,pole.price,
+          'The old pole goes to the merchant.',()=>[{label:'Maximum weight',current:old.pounds+' lb',
+            candidate:pole.pounds+' lb'}],currentPole.ref));
+      }
+    }
+    const lures=FishingCatalog.tackles.filter(row=>row.regions?.includes(vendor.r) ||
+      row.id==='plain'&&!rows.some(item=>item.ref.store==='supplies') || ['survey','heavy-basic'].includes(row.id));
+    for(const lure of lures){
+      const risk=id=>Math.round(FishingCatalog.lossChance(id,rv('fishing'))*1000)/10+'% per cast';
+      goods.push(buy('supplies',lure.id,lure.name,lure.price,'Lure loss '+risk(lure.id),
+        ()=>[{label:'Lure loss',current:fishingSetup().lure?risk(fishingSetup().lure):'No lure',candidate:risk(lure.id)}]));
+    }
+    if(tier===1||tier===2)goods.push(product(tier===1?'Angler’s Tackle Box':'Master Angler’s Tackle Box',
+      tier===1?750:5000,()=>({kind:'upgrade',kitId:'fishing',tier:tier+1}),
+      tier===1?'2 poles · 8 lure stacks · 30 catches':'4 poles · 15 lure stacks · 60 catches'));
+    return shopSheet(vendor,'Fishing supplies',goods,'',{title:'Fishing supplies',showEmpty:true});
   }
   function fishingLocker(section='catch', atMarket=false, filter='all') {
     if(!S || !A || atMarket && !fishMarketReach())return;
-    const rig=FishingRecords.equipped(S,A.world);
+    if(!atMarket && !FishingCast.pendingLanding(S,A.world))return openProfessionKit('fishing');
+    if(atMarket && section==='rigs')return fishingGearStock(CE);
     const button=(text,action,id='',disabled=false)=>'<button class="btn sm" data-a="'+action+'" data-id="'+esc(id)+'"'+
       (disabled?' disabled':'')+'>'+esc(text)+'</button>';
     const choose=(text,id)=>button(text,atMarket?'fishcounter':'fishlocker',id);
-    const nav='<div class="row">'+choose('Tackle','rigs')+choose('Catch','catch')+choose('Records','records')+'</div>';
+    const nav=atMarket?'<div class="row">'+choose('Tackle','rigs')+choose('Catch','catch')+'</div>':'';
     const pending=section==='catch' && FishingCast.pendingLanding(S,A.world);
     const choice=pending?pendingFishingCard(pending):'';
     let rows=[], filters='';
-    if(section==='rigs'){
-      const owned=FishingCatalog.tackles.filter(t=>FishingRecords.rigCount(S,A.world,t.id)>0);
-      const offer=t=>Math.round(1000*FishingCatalog.lossChance(t.id,rv('fishing')))/10+'% lure loss per cast';
-      const unitMass=t=>esc(formatWeight(ItemMass.measureMg({store:'rigs',key:t.id})));
-      rows=owned.map(t=>'<li><b>'+esc(t.name)+'</b> · '+unitMass(t)+' · '+offer(t)+' '+
-        button(t.id===rig?'Equipped':'Equip','fishrig',t.id,t.id===rig)+'</li>');
-      if(!rig)rows.unshift('<li>'+button('Tie a plain rig','fishretie')+'</li>');
-      if(atMarket){
-        rows.push(...FishingCatalog.tackles.filter(t=>t.regions?.includes(CE.r)).map(t=>
-          '<li>'+esc(t.name)+' · '+unitMass(t)+' · '+offer(t)+' '+
-          button('Buy · '+t.price+' gold','fishbuy',t.id,S.gold<t.price)+'</li>'));
-        for(const id of ['survey','heavy-basic'])if(!FishingRecords.rigCount(S,A.world,id))
-          rows.push('<li>'+button('Borrow '+FishingCatalog.tackle(id).name,'fishloan',id)+' · '+unitMass({id})+'</li>');
-      }
-    }else if(section==='records'){
-      const options=[['all','All'],['caught','Caught'],['fresh','Fresh'],['salt','Salt'],['brackish','Brackish']];
-      filters='<div class="row" aria-label="Filter fishing records">'+options.map(([value,label])=>
-        button(label,atMarket?'fishmarketfilter':'fishbookfilter',value,value===filter)).join('')+'</div>';
-      rows=FishingRecords.journal(S,A.world).filter(p=>filter==='all' ||
-        (filter==='caught'?p.landed>0:FishingCatalog.get(p.id).salinities.includes(filter)))
-        .sort((a,b)=>b.landed-a.landed || FishingCatalog.get(a.id).name.localeCompare(FishingCatalog.get(b.id).name)).map(p=>{
-        const row=FishingCatalog.get(p.id);
-        const best=p.best?(p.best.estimated?'≈ ':'')+formatFishWeight(row.id,p.best.mg):'—';
-        const rigs=FishingCatalog.tackles.filter(t=>row.families.includes(t.family) &&
-          (t.grade==='basic'||t.specialist)).map(t=>esc(t.name)).join(', ');
-        const grounds=row.grounds.map(id=>esc(id.replaceAll('-',' '))).join(', ');
-        return '<li><details><summary><b>'+esc(row.name)+'</b> · Caught '+p.landed+' · Best '+best+
-          '</summary><p>'+grounds+' · '+row.layers.map(esc).join(', ')+'</p><p>'+rigs+' · SQL Circle '+row.sqlCircle+'</p></details></li>';
-      });
-      if(!rows.length)rows.push('<li>No catches recorded.</li>');
-    }else{
       const order=A.worlds[A.world].advancementOrders?.active[S.uid];
       const boatId=Scene.piloting(), hold=boatId&&BoatCargo.view(S,A.world,boatId);
       if(hold){
@@ -6139,17 +6558,18 @@
         return '<li>'+esc(item.name)+' × '+item.n+' · '+esc(weightLabel(ref,item.n))+' '+
           button('Sell one · '+item.quote+' gold','fishlegacy',item.key)+'</li>';
       }));
-      if(!rows.length)rows.push('<li>No fish in your pack.</li>');
-    }
+    if(!rows.length)rows.push('<li>No fish in your Tackle Box.</li>');
     const meal=FishingRecords.meal(S,A.world,now());
     sheet('<h2>'+(atMarket?'Fish market':'Fishing')+'</h2>'+nav+
       (meal?'<p>'+esc(FishingCatalog.get(meal.species).name)+' · '+Math.ceil(meal.remaining/60000)+' min remaining</p>':'')+
-      choice+filters+'<ul class="tale">'+rows.join('')+'</ul>');
+      choice+filters+'<ul class="tale">'+rows.join('')+'</ul>',
+      atMarket?{layout:'merchant',title:CE.name,merchantSession:fishingCounter}:undefined);
     watchFishingReleaseChoices();
   }
   function pendingFishingItem(pending) {
     if(pending.stage==='extra' || pending.stage==='salvage')return pending.extra;
-    const item={catchId:'catch-'+FishingRecords.nextSequence(S,A.world),id:pending.species,massMg:pending.massMg};
+    const item=FishingRecords.pendingCatch(S,A.world,pending.castId)||
+      {catchId:'catch-'+FishingRecords.nextSequence(S,A.world),id:pending.species,massMg:pending.massMg};
     return {ref:{kind:'catch',item},count:1,name:FishingCatalog.get(item.id)?.name};
   }
   function pendingFishingCard(pending) {
@@ -6158,6 +6578,17 @@
     const mass=item?ItemMass.measureMg(item.ref,item.count):null;
     const canReach=boatId?fishingBoatReach(boatId):!PersonalBoats.active(S,A.world);
     const oversized=hold && mass!==null && !ItemMass.fitsMg(0,mass,hold.capacityGrams);
+    if(!boatId && pending.stage==='catch'){
+      const entries=FishingRecords.stock(S,A.world).filter(row=>!row.packedFor&&!row.charter);
+      const full=FishingRecords.carriedCount(S,A.world)>=fishingCatchCapacity();
+      const start='<button class="btn sm" data-a="fishcargochoice" data-stage="catch" data-id="'+esc(pending.castId)+'"';
+      return '<section><h3>'+esc(item.name)+'</h3><p>'+esc(formatWeight(mass))+'</p>'+
+        (full?'<p>Your Tackle Box is full. Choose a fish to release and replace.</p>'+entries.map(row=>
+          start+' data-decision="keep" data-replace="'+esc(row.catchId)+'">Replace '+esc(FishingCatalog.get(row.id)?.name)+
+          ' · '+esc(formatWeight(row.massMg))+'</button>').join(''):
+          start+' data-decision="keep">Keep fish</button>')+
+        start+' data-decision="release">Release new fish</button></section>';
+    }
     const available=mass!==null && canReach && (boatId?hold?.freeMg!==null && !!hold && !oversized:
       item.ref.store!=='inv'||S.inv.length<60);
     const beside=hold?esc(PersonalBoats.label(PersonalBoats.owned(S,A.world,boatId)))+' · '+
@@ -6194,7 +6625,7 @@
     fishingLocker();
     return true;
   }
-  async function resolveFishingLanding(castId, stage, revision, decision) {
+  async function resolveFishingLanding(castId, stage, revision, decision, replaceId) {
     if(decision!=='keep' && decision!=='release')return;
     const owner=S, world=A.world;
     const keep=decision==='keep';
@@ -6215,13 +6646,25 @@
         for(const id of releaseIds)AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,id);
       }
       if(keep && stage!=='catch' && !keepExtraLanding(pending,pending.extra))return null;
+      let alreadyRecorded=null;
+      if(stage==='catch' && FishingRecords.pendingCatch(S,A.world,castId)){
+        if(keep && !boatId && PersonalBoats.active(S,A.world))return null;
+        alreadyRecorded=FishingRecords.finishPendingCatch(S,A.world,castId,
+          {decision,capacity:fishingCatchCapacity(),replaceId,boatId});
+        if(!alreadyRecorded)return null;
+        if(keep && replaceId)AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,replaceId);
+        if(keep && boatId && !admitBoatFind(pending,
+          {ref:{kind:'catch',item:alreadyRecorded},count:1,id:alreadyRecorded.catchId},BoatCargo.originKinds.timedFish).ok)return null;
+      }
       const receipt=FishingCast.resolvePendingLanding(S,A.world,castId,keep?'kept':'released',stage);
       if(!receipt)return null;
       if(stage==='catch'){
         const {species,massMg,region,bodyId,site,fid,waterTile,skill,find,bonusRig,quality}=receipt;
         const ended={id:castId,status:'landed',skill,context:{region,bodyId,orderSite:site,fid,waterTile,school:receipt.school},
           candidate:{id:species,massMg,kind:'bite',find,bonusRig}};
-        message=rewardWorldLanding(ended,quality,keep?'keep':'release').text;
+        message=rewardWorldLanding(ended,quality,keep?'keep':'release',alreadyRecorded&&
+          {...FishingRecords.page(S,A.world,species),catchId:keep?alreadyRecorded.catchId:null,
+            disposition:decision,estimated:FishingCatalog.alongside(species,massMg)}).text;
       }else if(keep)message='Kept '+receipt.extra.name+'.';
       return receipt;
     }).catch(()=>null);
@@ -6245,12 +6688,13 @@
     const owner=S, world=A.world, seller=CE;
     const market=['buy','loan','sell','sellLegacy'].includes(action);
     const changesCatch=['pack','unpack','release','eat','sell','sellLegacy'].includes(action);
-    const openedAtMarket=market || !!$('#sheet [data-a=fishcounter]') && fishMarketReach();
+    const counter=fishingCounter;
+    const openedAtMarket=fishMarketReach();
     if(market && !fishMarketReach())return;
     if(castingState())return toast('Finish your cast first.');
     let result;
     const commit=()=>farmCommit(()=>{
-      if(owner!==S || world!==A.world || castingState() || market && (seller!==CE || !fishMarketReach()))return false;
+      if(owner!==S || world!==A.world || castingState() || market && (counter!==fishingCounter || seller!==CE || !fishMarketReach()))return false;
       if(changesCatch && BoatCargo.isHeldCatch(S,A.world,id))return false;
       const order=A.worlds[A.world].advancementOrders?.active[S.uid], linked=watershedCatchEntry(order,id);
       const item=changesCatch && FishingRecords.stock(S,A.world).find(row=>row.catchId===id);
@@ -6294,10 +6738,10 @@
     const boat=water.boatId && HOST.activeBoat();
     return boat && boat.id===water.boatId ? FishingSchools.at(water,boat) : null;
   }
-  function localFishContext(water, equipped=FishingRecords.equipped(S,A.world), school=fishingSchoolAt(water)) {
+  function localFishContext(water, equipped=fishingSetup().lure, school=fishingSchoolAt(water)) {
     const farmTime=A.worlds[A.world].farm?.time||0;
-    return {profile:water,access:water.access,skill:rv('fishing'),tackle:equipped,school,
-      layer:FishingRecords.layer(S,A.world),time:(farmTime%360000)/360000,
+    return {profile:water,site:water,access:water.access,skill:rv('fishing'),tackle:equipped,school,
+      time:(farmTime%360000)/360000,
       method:equipped==='survey'?'survey':'hook'};
   }
   let workWater=null;
@@ -6305,9 +6749,11 @@
     return row?.method==='hook'&&!row.denominator&&row.band<=1&&!(context.fid==='f1-pier'&&gid()==='fish');
   }
   function inspectFishingWater(target) {
-    if(!castWorldVisible() || !ReidLessons.hasEquippedRod(S) || castRuntime?.blocking())return;
+    if(!castWorldVisible() || !fishingPoleEquipped() || castRuntime?.blocking())return;
     const water=Scene.fishingInspectableAt(target.x,target.y);
     if(!water||water.boatId!==target.boatId)return;
+    if(water.reidGuide)return sheet('<div class="fishing-inspection"><h2>Fish this water</h2><p>Reid’s lesson · Harbor Sprat</p><p>'+
+      esc(reidPierInstruction())+'</p><button class="btn quiet" data-a="closesheet">Back to the pier</button></div>');
     const named=Scene.fishingPracticeNear(water);
     if(named)CE=named;
     const context=localFishContext(water);
@@ -6320,6 +6766,9 @@
     workWater=target;
     const fishingToggle=workSqlToggle(remaining>0&&preview.available.some(entry=>ordinaryLanding(FishingCatalog.get(entry.id),{fid:named?.fid})&&
       workSqlRate(entry.sqlCircle,odds(rv('fishing'),diffOf(Math.max(1,entry.sqlCircle)),'correct').p<95)));
+    const boatHold=water.boatId&&BoatCargo.view(S,A.world,water.boatId);
+    const space=boatHold?formatWeight(boatHold.freeMg)+' free aboard':
+      Math.max(0,fishingCatchCapacity()-FishingRecords.carriedCount(S,A.world))+' catch spaces free';
     const habitat=water.waterHabitat.replaceAll('-',' ');
     const name=habitat[0].toUpperCase()+habitat.slice(1);
     const rows=(entries,heading)=>entries.length?'<h3>'+heading+'</h3><ul class="tale">'+entries.map(row=>{
@@ -6329,12 +6778,12 @@
       return '<li'+(notes.length?' class="fishing-unavailable"':'')+'><b>'+esc(row.name)+'</b>'+
         (notes.length?'<span>'+esc(notes.join(' · '))+'</span>':'')+'</li>';
     }).join('')+'</ul>':'';
-    sheet('<div class="fishing-inspection"><h2>Fish this water</h2><p class="fishing-water-name">'+esc(name)+' · '+esc(water.salinity)+' · '+esc(water.depth==='mid'?'midwater':water.depth)+'</p>'+
+    sheet('<div class="fishing-inspection"><h2>Fish this water</h2><p class="fishing-water-name">'+esc(name)+' · '+esc(water.salinity)+' · '+(water.access==='boat'?'Boat':'Shore')+'</p>'+
       (remaining && context.school ? '<p>'+({seam:'River seam · Better odds for scarce and larger fish.',
         shelf:'Shelf school · Follow the shoal for shelf fish.',trophy:'Offshore trophy school · Better odds for large fish.'})[context.school.kind]+'</p>' : '')+
       (remaining?'<p>'+remaining+' '+(remaining===1?'cast':'casts')+' left in this patch</p>':
         !water.patchId?'<p>No active patch here.</p>':'<p>No casts are available here right now.</p>')+
-      fishingToggle+(named?'<button class="btn quiet" data-a="fishpractice" data-id="'+esc(named.fid)+'">SQL practice and salvage</button>':'')+
+      '<p>'+esc(space)+'</p><button class="btn quiet" data-a="fishingtackle">Tackle Box</button>'+fishingToggle+(named?'<button class="btn quiet" data-a="fishpractice" data-id="'+esc(named.fid)+'">SQL practice and salvage</button>':'')+
       (named&&hasInspection(named)?'<button class="btn quiet" data-a="orderinspect">Inspect for your order</button>':'')+
       rows(preview.available,remaining?'Catchable now':'Fish in this habitat')+rows(preview.locked,'Higher Fishing skill')+
       rows(preview.unavailable,'Other conditions')+
@@ -6343,12 +6792,26 @@
         'Try another patch or rig.')+'</p>':'')+'</div>');
   }
 
+  function reserveReidCast(water,setup){
+    const pier=reidPierSite();
+    if(!pier||water.access!=='shore'||!setup.pole||!setup.lure)return null;
+    const id='fish-harbor-sprat',skill=rv('fishing'),massMg=FishingCatalog.massMg(id,'plain',[.5,.5,.5]);
+    const candidate={kind:'bite',reidGuide:true,id,massMg,day:dayKey(),landingDraw:0,
+      pole:setup.pole.id,poleLimitMg:setup.pole.maxMg,tackle:setup.lure,rig:FishingCatalog.tackle(setup.lure).rig,
+      market:{version:2,ordinaryGross:FishingCatalog.firstSaleQuote(id,massMg,skill,'site',2)}};
+    const context={waterTile:water.waterTile,stance:water.stance,region:water.region,bodyId:water.bodyId,
+      access:'shore',fid:pier.id,orderSite:pier.id,saleWater:'site',salinity:water.salinity,depth:water.depth};
+    // Reserve a private portion. Neither the shared patch nor any bait is spent by this lesson.
+    return FishingCast.reserve(S,A.world,{target:{x:water.x,y:water.y},
+      patch:{id:water.patchId,cell:water.patchCell,expires:water.patchExpires},candidate,
+      context,skill,difficulty:0,draw:0},now(),{});
+  }
   function startWorldCast(target) {
     if(!supportsTimedFishing())return toast('Timed fishing is unavailable in this browser. Try the fishing lesson.');
-    if(!castWorldVisible() || !ReidLessons.hasEquippedRod(S) || castRuntime?.blocking())return;
+    if(!castWorldVisible() || !fishingPoleEquipped() || castRuntime?.blocking())return;
     if(openPendingFishingLanding())return;
-    const equipped=FishingRecords.equipped(S,A.world);
-    if(!equipped)return fishingLocker('rigs');
+    const setup=fishingSetup(), equipped=setup.lure;
+    if(!equipped)return openProfessionKit('fishing');
     const tappedWater=Scene.fishingAttemptAt(target.x,target.y);
     if(tappedWater?.outOfRange)return toast('Out of casting range');
     if(!tappedWater||target.patchId&&(tappedWater.patchId!==target.patchId||tappedWater.boatId!==target.boatId))return;
@@ -6359,7 +6822,9 @@
       ? {id:boat.id,hull:boat.hull,world:boat.world,x:boat.x,y:boat.y} : null;
     let unavailable=false,outOfRange=false,charterExpired=false;
     castTransaction(()=>{
-      if(!castWorldVisible() || !ReidLessons.hasEquippedRod(S) || FishingRecords.equipped(S,A.world)!==equipped)return null;
+      const current=fishingSetup();
+      if(!castWorldVisible() || !fishingPoleEquipped() || current.lure!==equipped ||
+          current.pole?.id!==setup.pole?.id || current.bait?.id!==setup.bait?.id)return null;
       if(tappedRiverboat){
         const active=HOST.activeBoat();
         if(active?.id!==tappedRiverboat.id||active.hull!==tappedRiverboat.hull||Scene.piloting()!==tappedRiverboat.id)return null;
@@ -6368,6 +6833,7 @@
       if(!water||water.patchId!==tappedWater.patchId||water.boatId!==tappedWater.boatId)return null;
       if(water.outOfRange){outOfRange=true;return null;}
       if(water.boatId && BoatCharters.remaining(S,A.world,water.boatId)===0){charterExpired=true;return null;}
+      if(water.reidGuide)return reserveReidCast(water,current);
       const quotas=fishingQuotas(water), fid=quotas.find(id=>fishLeft(id)>0);
       if(!fid)return null;
       const saleWater=quotas.length>1?'pooled':'site';
@@ -6375,14 +6841,16 @@
       const school=tappedRiverboat ? FishingSchools.at(water,tappedRiverboat) : fishingSchoolAt(water);
       const context=localFishContext(water,equipped,school);
       const {skill}=context, rig=FishingCatalog.tackle(equipped);
-      const bait=OutdoorEcology.species(S.ecologyBait);
+      const bait=setup.bait ? OutdoorEcology.item(setup.bait.id) : OutdoorEcology.species(S.ecologyBait);
       if(bait && S.farmGoods?.[OutdoorEcology.specimen(bait.id)])context.baitTarget=bait.baitTarget;
       if(!FishingCatalog.eligible(context).length){unavailable=true;return null;}
       const row=FishingCatalog.candidate(context,{species:rnd(),legendary:rnd()});
-      const lost=rnd()<FishingCatalog.lossChance(equipped,skill), survey=equipped==='survey';
-      const found=!!row && rnd()<FishingCatalog.biteChance(context);
+      const effects=FishingTackle.castEffects(setup.pole?.id,equipped);
+      const lost=rnd()<FishingCatalog.lossChance(equipped,skill)*effects.lossFactor, survey=equipped==='survey';
+      const found=!!row && rnd()<Math.min(.95,FishingCatalog.biteChance(context)+effects.biteBonus);
       const kind=lost?'break':found?(survey?'survey':'bite'):'quiet';
-      const candidate={kind,tackle:equipped,rig:rig.rig,reservedBait:context.baitTarget?bait.id:null};
+      const candidate={kind,tackle:equipped,rig:rig.rig,reservedBait:context.baitTarget?bait.id:null,
+        pole:setup.pole?.id,poleLimitMg:setup.pole?.maxMg,hookMs:effects.hookMs};
       if(row)Object.assign(candidate,{id:row.id,landingDraw:rnd(),day:dayKey(),
         collectorOffer:FishingRecords.collectorOffer(S,A.world,row.id,water.region,dayKey(),rnd()),
         massMg:FishingCatalog.massMg(row.id,equipped,[rnd(),rnd(),rnd()])});
@@ -6408,8 +6876,13 @@
       debit.n++;
       // Move the one bait unit into the pending cast so shared cargo and stalls cannot take it.
       // Settlement consumes the reserved unit together with the cast receipt.
-      if(candidate.reservedBait){Farm.change(S.farmGoods,OutdoorEcology.specimen(bait.id),-1);delete S.ecologyBait;}
-      if(fid==='f1-pier'&&water.access==='shore')ReidLessons.record(S,{type:'pier-cast',siteId:fid});
+      if(candidate.reservedBait){
+        if(setup.bait){
+          const inventory={...fishingKitContext(),blocked:false};
+          const quote=ProfessionInventory.quote(inventory,{kind:'consume',ref:setup.bait,count:1});
+          if(!quote.ok||!ProfessionInventory.apply(inventory,quote).ok)return null;
+        }else{Farm.change(S.farmGoods,OutdoorEcology.specimen(bait.id),-1);delete S.ecologyBait;}
+      }
       return cast;
     }).then(cast=>{
       if(outOfRange&&castWorldVisible())toast('Out of casting range');
@@ -6433,6 +6906,9 @@
     const sequence=(Number.isSafeInteger(S.ecologyFishingSequence)?S.ecologyFishingSequence:0)+1;
     const [x,y]=context.waterTile;
     FieldJournal.record(S,{kind:'landed',book:'fishing',id:row.id,source:context.fid,generation:sequence,
+      castId:receipt.castId,date:receipt.day,massMg:receipt.massMg,pole:receipt.pole,
+      lure:receipt.tackle,bait:receipt.bait,access:receipt.destination?.access,bodyId:receipt.bodyId,
+      personalBest:landing.best===receipt.massMg && (landing.previousBest===null || landing.previousBest<receipt.massMg),
       site:{space:'world',region:context.region,x,y}});
     S.ecologyFishingSequence=sequence;
     if(OutdoorEcology.species(row.id)?.band===2 && !S.ecologyRareFish)
@@ -6441,7 +6917,22 @@
   }
   function settleWorldCast(id,answer) {
     const ended=FishingCast.resolve(S,A.world,id,answer);
-    if(ended?.status==='break' && !FishingRecords.lose(S,A.world,ended.candidate.tackle))return null;
+    if(ended?.status==='break'){
+      if(ended.candidate.pole){
+        const context={...fishingKitContext(),blocked:false};
+        const ref={store:'supplies',id:ended.candidate.tackle};
+        const quote=ProfessionInventory.quote(context,{kind:'consume',ref,count:1});
+        if(!quote.ok||!ProfessionInventory.apply(context,quote).ok)return null;
+      }else if(!FishingRecords.lose(S,A.world,ended.candidate.tackle))return null;
+    }
+    if(ended?.guidedHook){
+      const landed=FishingCast.land(S,A.world,id,{landed:true,now:now(),quality:1});
+      if(!landed)return null;
+      const receipt=FishingCast.landedReceipt(S,A.world,id);
+      if(!ReidLessons.record(S,{type:'pier-landing',receipt}))return null;
+      const result=rewardWorldLanding(landed,1);
+      return FishingCast.rememberLanding(S,A.world,result)?result:null;
+    }
     if(ended?.status==='hooked'){
       const row=FishingCatalog.get(ended.candidate.id), circle=row.sqlCircle;
       const active=castingState();
@@ -6523,7 +7014,9 @@
       const base=power?odds(active.skill,diffOf(Math.max(1,session.c)),effectiveWorkGrade(power),power.share).p:0;
       const boost=independentlyBoosted(session,verdict);
       const chance=boost?SqlMastery.chance(base,boost,95):base;
-      const landed=!!power&&active.candidate.landingDraw*100<chance;
+      const overLimit=active.candidate.poleLimitMg!=null &&
+        !FishingTackle.withinLimit(active.candidate.poleLimitMg,active.candidate.massMg);
+      const landed=!!power&&!overLimit&&active.candidate.landingDraw*100<chance;
       const ordinaryWin=landed&&active.candidate.landingDraw*100<base;
       const collectorOpportunity=ordinaryWin&&FishingRecords.collectorAvailable(S,A.world,active.candidate.id,
         active.context.region,active.candidate.day);
@@ -6545,7 +7038,7 @@
         }
         return {...ended,text:'Fish released.'};
       }
-      const result=landed?rewardWorldLanding(ended,quality):{...ended,text:'The fish slipped away.'};
+      const result=landed?rewardWorldLanding(ended,quality):{...ended,text:overLimit?'The fish exceeded your pole’s weight limit.':'The fish slipped away.'};
       const label=verdict&&{correct:'Correct',close:'Close',partial:'Partly right',wrong:'Wrong'}[verdict.grade];
       result.text+=(label?' · '+label+' SQL':'')+' · '+formatOdds(chance)+'% landing chance'+
         (chance>base?' · SQL boost +'+formatOdds(chance-base)+' points':'');
@@ -6597,20 +7090,35 @@
     const boat=receipt.destination?.access==='boat';
     const named=receipt.stage==='salvage';
     if(found.kind==='rig'){
-      return FishingRecords.claimRig(S,A.world,found.ref.key,found.source,boat?
-        ref=>admitBoatFind(receipt,{...found,ref},named?BoatCargo.originKinds.namedSalvage:BoatCargo.originKinds.timedRig).ok:null);
+      const context={...fishingKitContext(),blocked:false};
+      const kit=ProfessionInventory.view(S,A.world,'fishing');
+      const admit=boat?ref=>admitBoatFind(receipt,{...found,ref},
+        named?BoatCargo.originKinds.namedSalvage:BoatCargo.originKinds.timedRig).ok:
+        kit.tier?()=>{const id=found.ref.key;
+          const quote=ProfessionInventory.quote(context,{kind:'add',ref:{store:'supplies',id},
+            item:{id,name:found.name,kitId:'fishing',group:'supplies'},count:1});
+          return quote.ok&&ProfessionInventory.apply(context,quote).ok;
+        }:null;
+      return FishingRecords.claimRig(S,A.world,found.ref.key,found.source,admit);
     }
     if(boat)return admitBoatFind(receipt,found,named?BoatCargo.originKinds.namedSalvage:BoatCargo.originKinds.timedFind).ok;
     return receipt.destination?.access==='shore' && admitShoreFind(found);
   }
-  function rewardWorldLanding(ended,quality,disposition='keep') {
+  function rewardWorldLanding(ended,quality,disposition='keep',recorded=null) {
     const row=FishingCatalog.get(ended.candidate.id), {context,candidate}=ended;
     const receipt=FishingCast.landedReceipt(S,A.world,ended.id);
-    if(disposition==='keep' && receipt.destination?.access==='boat'){
+    if(!recorded && disposition==='keep' && receipt.destination?.access==='shore' &&
+        FishingRecords.carriedCount(S,A.world)>=fishingCatchCapacity()){
+      settledLanding(row,context,receipt,'pending');
+      if(!FishingCast.deferLanding(S,A.world,ended.id))throw new Error('The tackle choice could not be saved');
+      return Object.assign(ended,{text:row.name+' · Catch waiting',weightMg:receipt.massMg});
+    }
+    if(!recorded && disposition==='keep' && receipt.destination?.access==='boat'){
       const {boatId}=receipt.destination;
       const {ref,count}=pendingFishingItem(receipt);
       const quote=BoatCargo.quoteLoad(S,A.world,boatId,ref,count);
       if(!quote.ok || !fishingBoatReach(boatId)){
+        settledLanding(row,context,receipt,'pending');
         const pending=FishingCast.deferLanding(S,A.world,ended.id);
         if(!pending)throw new Error('The fishing hold decision could not be saved');
         ended.text=row.name+' · Catch waiting';
@@ -6618,7 +7126,7 @@
         return ended;
       }
     }
-    const landing=settledLanding(row,context,receipt,disposition);
+    const landing=recorded || settledLanding(row,context,receipt,disposition);
     const badge=landing.badge?' · '+landing.badge:'';
     ended.text=row.name+badge+' · Caught '+landing.landed;
     ended.weightMg=candidate.massMg;
@@ -6655,7 +7163,7 @@
     return ended;
   }
   function fishContext(e){
-    if(!e||typeof ReidLessons==='undefined'||!ReidLessons.hasEquippedRod(S))return null;
+    if(!e||typeof ReidLessons==='undefined'||!fishingPoleEquipped())return null;
     const named=Scene.fishingPracticeSite(e.fid);
     const context=named&&OutdoorEcology.regionalWater(Scene.fishableWater(named),named,Scene.sites());
     if(!context)return null;
@@ -6704,6 +7212,7 @@
         items.push({id:castId+':rig',kind:'rig',name:rig.name,ref:{store:'rigs',key:rig.id},count:1,source:cache});
     }
     const held=[], waiting=[], itemsShown=[], scrollsShown=[];
+    if(itemIcon==='sunkchest'&&awardFieldPage(context.region))held.push('a sealed field page');
     for(const item of items){
       if(!keepExtraLanding(receipt,item)){waiting.push(item);continue;}
       if(item.ref.store==='inv')itemsShown.push(item.ref.value);
@@ -6760,8 +7269,6 @@
     else t='Practice complete. Look for a highlighted patch to hook a fish.';
     const salvage=index===-1&&['sunkchest','pearl','oldcoin','bottle'].includes(ic)?namedSalvageItems(context,attempt,ic,G):null;
     if(salvage)t+=salvage.text;
-    if(FI.e.targetFid==='f1-pier'&&context.access==='shore')
-      ReidLessons.record(S,{type:'pier-cast',siteId:FI.e.targetFid});
     const caught=ic && !['boot','weed','rustkey'].includes(ic);
     recordAttempt(FI,FI.task,res,sql,{profession:'fishing',rpg:caught?'success':'failure',masteryExcluded:true});
     if(caught)experience(S,{source:'profession',activity:'fish',tier:FI.c,opportunity:FI});
@@ -6976,7 +7483,19 @@
 
   let shopGearReview = null;
   let merchantReview = null;
-  let shopCatalog=null, shopQuote=null;
+  let shopCatalog=null, shopQuote=null, fishingCounter=null, fishingCounterInvitation=null;
+  const merchantOffers=ProfessionMerchantView.createOfferSession();
+  function invalidateProfessionCommerce() {
+    shopCatalog=null;
+    shopQuote=null;
+    fishingCounter=null;
+    fishingCounterInvitation=null;
+    merchantOffers.invalidate();
+  }
+  function merchantContext() {
+    return {actor:S,world:A?.world,vendor:CE,inReach:!!CE&&tab==='world'&&!F&&!Q&&!DU&&
+      !S.deathPending&&!staleDevice()&&farmReach(CE)};
+  }
   function peddlerGoods(vendor) {
     const cost=8*vendor.r, meal=3*vendor.r;
     return [
@@ -7066,20 +7585,21 @@
     return owned(p.id) ? { ...base, meta: book.name, pill: 'in your book' } :
       { ...base, meta: book.name + ' · ' + book.what, price: p.price + ' gold', a: 'buypage', massRef:{store:'scr',key:p.id}, d: { id: p.id }, off: S.gold < p.price };
   });
-  function shopSheet(e, line, goods, extra, {spoken=true,compactWeight=false}={}) { const firstSale = gid()==='sell' && e.kind==='stallkeep' && e.r===1;
+  function shopSheet(e, line, goods, extra, {spoken=true,compactWeight=false,title,showEmpty=false}={}) { const firstSale = gid()==='sell' && e.kind==='stallkeep' && e.r===1;
     if (firstSale) unCoach('trade');
     else if(e.kind!=='stablekeep'&&e.kind!=='stallkeep'&&!goods.some(g=>g.item))
       setTimeout(()=>coach(goods.some(g=>/page/i.test(g.a||''))?'shop':'trade'),0);
+    invalidateProfessionCommerce();
     CE = e;
     const products=goods.flatMap((g,index)=>{
-      const amount=Number(/^([0-9]+) gold$/.exec(g.price||'')?.[1]);
-      return Number.isSafeInteger(amount)&&/^buy/.test(g.a||'')&&!['buyhorse','buyhousegood'].includes(g.a)?
+      const amount=g.offer ? g.offer().amount : Number(/^([0-9]+) gold$/.exec(g.price||'')?.[1]);
+      return Number.isSafeInteger(amount)&&(g.offer||/^buy/.test(g.a||''))&&!['buyhorse','buyhousegood'].includes(g.a)?
         [{...g,amount,index}]:[];
     });
-    if(products.length||e.kind==='stallkeep'){
+    if(products.length||showEmpty||e.kind==='stallkeep'){
       const commercial=new Set(products.map(p=>p.index));
       const services=goods.filter((_,i)=>!commercial.has(i));
-      shopCatalog={e,line,products,services,extra,compactWeight,owner:S,world:A.world};
+      shopCatalog={e,line,products,services,extra,compactWeight,title,session:merchantOffers.open(merchantContext())};
       return drawMerchantProducts();
     }
     const opening = spoken
@@ -7088,38 +7608,54 @@
     sheet(`${opening}<ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`);
   }
   function validShop() {
-    return shopCatalog?.e===CE&&shopCatalog?.owner===S&&shopCatalog.world===A.world&&!staleDevice()&&
-      tab==='world'&&!F&&!Q&&!DU&&farmReach(CE);
+    return !!shopCatalog&&merchantOffers.valid(merchantContext(),shopCatalog.session);
+  }
+  function currentProductOffer(product) {
+    if(product.offer)return product.offer();
+    if(product.item){
+      const live=product.a==='buy'?S.stall?.stock[product.d.i]:S.cs?.[stockId(CE)]?.items[product.d.i];
+      return {amount:live?price(live):product.amount,count:1,destination:'bag',
+        available:live?.id===product.item.id&&S.inv.length<60,
+        reason:S.inv.length>=60?'Your bag is full.':undefined};
+    }
+    return {amount:product.amount,count:1,available:!product.off};
+  }
+  function productTerms(offer) {
+    return JSON.stringify([offer.amount,offer.count,offer.destination,offer.available,offer.reason]);
   }
   function drawMerchantProducts() {
     const {e,line,products,services,extra,compactWeight}=shopCatalog;
     shopQuote=null;
-    const rows=products.map(g=>({name:g.name,iconHTML:g.item?itemIcon(g.item):ico(g.ic),
+    const rows=products.map(g=>({name:g.name,iconHTML:g.iconHTML||(g.item?itemIcon(g.item):ico(g.ic)),
       detailsHTML:compactWeight&&(g.item||g.massRef)?menuWeight(g.item?gearMassRef(g.item):g.massRef,g.massCount):'',
-      price:merchantPrice(g.amount),command:{action:'shopreview',data:{i:g.index}}}));
+      price:merchantPrice(currentProductOffer(g).amount),command:{action:'shopreview',data:{i:g.index}}}));
     const canSell=!!saleVendor(e);
+    const purse=canSell?'':'<p class="cap2">Carried gold '+coin(S.gold)+'</p>';
     const help=line?'<details class="merchant-help"><summary aria-label="About this merchant">About</summary><p>'+esc(FirstDay.dialogue(line).join(' '))+'</p></details>':'';
     const withoutSell=canSell?(extra||'').replace(/<button[^>]+data-a="sellcommon"[^>]*>[^<]*<\/button>/,''):(extra||'');
-    sheet(`${merchantTabs('buy',canSell)}
-      ${InventoryPresentation.merchantRows(rows,{label:'Goods for sale',emptyText:'No goods in stock.'})}
+    sheet(`${merchantTabs('buy',canSell)}${purse}
+      ${ProfessionMerchantView.renderProductList(rows)}
       ${services.length?`<ul class="goods">${services.map(goodHTML).join('')}</ul>`:''}
       <div class="row">${withoutSell}<button class="btn quiet" data-a="chat">Chat</button>${help}</div>`,
-      {layout:'merchant',title:e.name});
+      {layout:'merchant',title:shopCatalog.title||e.name,merchantSession:shopCatalog.session});
   }
   function inspectMerchantProduct(index) {
     if(!validShop())return;
     const product=shopCatalog.products.find(item=>item.index===index);
     if(!product)return;
-    shopQuote={catalog:shopCatalog,index,scroll:$('.sheet-card').scrollTop};
-    const {item,ic,name,meta,amount}=product;
-    const off=product.off||S.gold<amount;
+    const live=currentProductOffer(product);
+    const offer=merchantOffers.review(merchantContext(),product,productTerms(live));
+    if(!offer)return;
+    shopQuote={catalog:shopCatalog,index,id:offer.id,scroll:$('.sheet-card').scrollTop};
+    const {item,ic,name,meta}=product;
+    const {amount}=live;
     const weight=shopCatalog.compactWeight?{weight:piece=>menuWeight(gearMassRef(piece))}:undefined;
     const description=item?lootHTML(item,weight)+GearScreen.details(item,{owned:false}):
       `<p class="merchant-detail">${ico(ic)}${esc(meta||name)}</p>${product.massRef?(shopCatalog.compactWeight?menuWeight:weightMeta)(product.massRef,product.massCount??1):''}`;
-    sheet(`${description}
-      ${S.gold<amount?'<p>You need more gold.</p>':off?'<p>This item is unavailable.</p>':''}
-      <div class="row"><button class="btn solid" data-a="shopbuycommit"${off?' disabled':''}>Buy for ${coin(amount)} gold</button></div>`,
-      {layout:'merchant',title:name,back:MenuFrame.back('Back to shop','data-a="shopback"')});
+    sheet(ProfessionMerchantView.renderProductDetail({
+      description:product.descriptionHTML||description,comparison:live.comparison,amount,gold:S.gold,
+      reason:live.reason,available:live.available,priceHTML:coin(amount),offerId:offer.id
+    }),{layout:'merchant',title:name,back:MenuFrame.back('Back to shop','data-a="shopback"'),merchantSession:shopCatalog.session});
     $('#sheet [data-a=shopback]').focus({preventScroll:true});
   }
   function restoreMerchantProducts() {
@@ -7129,14 +7665,31 @@
     $('.sheet-card').scrollTop=review.scroll;
     $(`#sheet [data-a=shopreview][data-i="${review.index}"]`)?.focus({preventScroll:true});
   }
-  function buyMerchantProduct() {
+  async function buyMerchantProduct({id} = {}) {
     const review=shopQuote;
+    if(!review||id!==review.id)return;
     shopQuote=null;
     if(!review||review.catalog!==shopCatalog||!validShop()||$('#sheet').hidden||!$('#sheet [data-a=shopbuycommit]'))return;
     const product=shopCatalog.products.find(item=>item.index===review.index);
-    if(!product||product.off||S.gold<product.amount)return drawMerchantProducts();
-    ACT[product.a]?.({...product.d});
-    if(shopCatalog===review.catalog&&!$('#sheet').hidden&&$('#sheet [data-a=shopbuycommit]'))drawMerchantProducts();
+    if(!product)return;
+    const live=currentProductOffer(product);
+    if(!merchantOffers.consume(merchantContext(),id,product,productTerms(live))||
+      ProfessionMerchantView.purchaseBlockers({price:live.amount,gold:S.gold,reason:live.reason,available:live.available}).length)
+      return drawMerchantProducts();
+    if(product.commit){
+      const receipt=await product.commit(live);
+      if(receipt?.equipId&&validShop()){
+        shopQuote=review;
+        const equippedAction=receipt.equipAction||'equip';
+        return sheet('<p>'+esc(product.name)+' purchased.</p><button class="btn" data-a="'+esc(equippedAction)+
+          '" data-id="'+esc(receipt.equipId)+'">Equip</button>',
+          {layout:'merchant',title:product.name,back:MenuFrame.back('Back to shop','data-a="shopback"'),merchantSession:shopCatalog.session});
+      }
+    }else ACT[product.a]?.({...product.d});
+    if(shopCatalog===review.catalog&&!$('#sheet').hidden&&$('#sheet [data-a=shopbuycommit]')){
+      shopQuote=review;
+      restoreMerchantProducts();
+    }
   }
   /* ---------- the bank: one account shared by every town's banker. Gold and up to 60 things kept there are safe when you die. ---------- */
   const BANK_SLOTS=60;
@@ -7366,7 +7919,7 @@
   function beginEstateGround(kind,id){
     const h=homeById(id);
     if(!h||CE?.hid!==id||!farmReach(CE))return;
-    if(kind==='plot'&&!FarmField.hasTool(S,'hoe'))return toast('Equip your Hoe from the Bag.');
+    if(kind==='plot'&&!FarmField.hasTool(S,'hoe',fieldContext()))return toast('Equip your Hoe from the Bag.');
     startEstatePreview(kind,{home:h});
   }
   function confirmEstatePlacement(g){
@@ -7424,7 +7977,7 @@
         const oy=record.blueprint?record.y:record.y+record.h+2;
         const fresh=Scene.estateFits(g);
         if(fresh.why||estateQuoteText(fresh)!==estateQuoteText(quote))return 'That plot has changed.';
-        if(!FarmField.claimPlot(farmState(),S,{intent:'claim',hid:record.id,cell:Estates.cell(x-ox,y-oy),price:quote.price}))
+        if(!FarmField.claimPlot(farmState(),S,{intent:'claim',hid:record.id,cell:Estates.cell(x-ox,y-oy),price:quote.price},fieldContext()))
           return 'Equip your Hoe and check the plot and farm wallet.';
         farmGain(S,'farming',0,.6);
       }
@@ -7707,7 +8260,7 @@
       '<button class="btn sm" data-a="farmhome" data-id="'+esc(h.id)+'">Household farm</button>',
       h.blueprint&&outside?'<button class="btn sm" data-a="estatestall" data-id="'+esc(h.id)+'">Place stall · 400 gold</button>':'',
       h.blueprint&&outside?'<button class="btn sm" data-a="estateplot" data-id="'+esc(h.id)+'"'+
-        (FarmField.hasTool(S,'hoe')?'':' disabled')+'>Till ground · '+Farm.tillPrice+' gold</button>':''
+        (FarmField.hasTool(S,'hoe',fieldContext())?'':' disabled')+'>Till ground · '+Farm.tillPrice+' gold</button>':''
     ];
     const group=(name,actions)=>'<section class="home-actions"><h3>'+name+'</h3><div class="row wrap">'+actions.join('')+'</div></section>';
     const storage='<section class="sec"><h2>Chest <small>'+h.chest.length+' / '+hCap(h)+'</small></h2>'+
@@ -7753,7 +8306,7 @@
   const SH = {
     boatseller:e=>openBoatShop(e.r),
     farmmarket:e=>farmScreen.open('market',e),
-    farmplot:e=>farmScreen.contact('plot',e,e.cell),
+    farmplot:e=>{if(ensureFieldKit(e,'field'))farmScreen.contact('plot',e,e.cell);},
     estatestall:e=>farmScreen.open('stable',e),
     estateanimal:e=>farmScreen.open('stable',e),
     estateinterior(e){
@@ -7766,13 +8319,13 @@
     },
     farmbookseller:e=>farmScreen.open('books',e),
     farmnursery(e) {
+      if(!ensureFieldKit(e,'field'))return;
       if(ReidLessons.state(S).active==='water'||ReidLessons.completed(S,'water'))return reidCareSheet(e);
       farmScreen.open('practice',e);
-      showFieldTools(e);
     },
-    farmplant:e=>farmScreen.contact('wild',e),
+    farmplant:e=>{if(ensureFieldKit(e,'field'))farmScreen.contact('wild',e);},
     fieldcat:reidCat,
-    farmwild:e=>farmScreen.contact('tame',e),
+    farmwild:e=>{if(ensureFieldKit(e,'taming'))farmScreen.contact('tame',e);},
     venuefolk(e){dlg(e,e.venueLine||'There is plenty of work to keep us busy here.',[bye]);},
     stablekeep(e){
       const breed=S.horse?.breed||'';
@@ -7789,7 +8342,7 @@
     banker(e) { if (gid() === 'bank' && !S.gbk) { S.gbk = 1; return dlg(e, '"If you fall out there, you’ll have ten minutes to recover whatever you dropped. I can look after your gold and any gear you leave with me. Open the bank and choose Deposit all to put your gold away."', [{ t: 'Open the bank', a: 'bankopen' }, bye]); } bankSheet(e); },
     guide(e) { if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
       if(offerLegacyStoredGift(e))return;
-      dlg(e, (g && g.say) || '"Keep going. I’m right here."', [...(g?.id==='fish'||ReidLessons.state(S).active==='fishing'?reidRodOptions():[]), g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
+      dlg(e, (g && g.say) || '"Keep going. I’m right here."', [ g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
     lookout(e) { CE = e; if (gid() === 'tower') { gDone('tower'); return dlg({name:'The view from the harbor tower'}, ['The town spreads out below you, with the road running inland past the fields.','Tamsin says, “That road goes to Brackwater, and then on to the other towns. I’ve only been as far as Haverly.”'], [{ t: 'Open the Map', a: 'tab', d: { t: 'map' } }, bye]); } sheet(`<p class="eyebrow">Tallyport · the harbor</p><h2>Harbor tower</h2><p class="story">From the top you can see the coast and where the road turns north.</p>${ilvaTowerOption()}<div class="row end"><button class="btn quiet" data-a="closesheet">Climb down</button><button class="btn solid" data-a="tab" data-t="map">Open the Map</button></div>`); },
     myhome(e) { homeSheet(homeById(e.hid)); },
     npc(e) {
@@ -7826,17 +8379,23 @@
     healer(e) { const t = e.r, cost = 3 * t, dc = 10 * t, well = S.hp >= maxHp(); shopSheet(e, TALK.heal[t % 3], [{ ic: 'salve', name: 'Bind my wounds', meta: well ? 'You are well' : 'Back to full health', price: cost + ' gold', a: 'rest', d: { c: cost }, off: well || S.gold < cost }, {ic:'bandage',name:'Five bandages',meta:'Each Bandage action uses one. Healing skill sets recovery.',price:(3*t)+' gold',a:'buybandages',massRef:{store:'bandages'},massCount:5,d:{c:3*t},off:S.gold<3*t}, { ic: 'draught', name: 'Healing Draught', meta: 'Restores 30 health, in or out of a fight', price: dc + ' gold', a: 'buytonic', massRef:{store:'tonics'}, d: { c: dc }, off: S.gold < dc }]); },
     board(e) { if (S.stats.ok < 4) return dlg(e, 'Nothing pinned for you yet.', [bye]); const R = rounds(); dlg(e, 'There are five drills each day, with extra practice for SQL concepts you haven’t used in a while. Finish all five to earn a chest.', R.tasks.map((x, i) => ({ t: makeTask(x).title, n: x.done ? 'Completed' : 'Circle '+CIRCLE[tplOf(x.tpl).r]+(tplSkills(x.tpl).some(rusty)?' · Rusty':''), a: 'start', d: { k: 'round', i }, off: x.done })).concat([bye])); },
     bench() {
+      workbenchStarterKits(CE);
       const tier=here(), page=bestPage('craft'), gear=benchSection==='equipment';
       const tabs='<div class="compact-tabs" role="group" aria-label="Workbench section">'+
         [['equipment','Equipment'],['alchemy','Alchemy']].map(([id,label])=>'<button data-a="benchsection" data-id="'+id+
         '" aria-pressed="'+(id===benchSection)+'">'+label+'</button>').join('')+'</div>';
       const slots=gear?'<div class="compact-tabs" role="group" aria-label="Equipment slot">'+
         craftSlots.map(slot=>'<button data-a="slot" data-s="'+slot+'" aria-pressed="'+(benchSlot===slot)+'">'+esc(bagSlotName(slot))+'</button>').join('')+'</div>':'';
-      const rows=RECIPES.filter(recipe=>!!recipe.gear===gear&&(!recipe.minR||tier>=recipe.minR)).map(recipe=>craftRecipeRow(recipe,tier,page)).join('');
+      const rows=RECIPES.filter(recipe=>!!recipe.gear===gear&&(!recipe.minR||tier>=recipe.minR)).map(recipe=>craftRecipeRow(recipe,tier,page)).join('')+
+        (gear?'':craftRecipeRow(RECIPES.find(recipe=>recipe.id==='tonic'),tier,page,WorkshopKits.alternate));
       const stock='<p class="bench-stock">'+esc(MATS[tier])+' '+have(tier)+' · Brass Sigils '+have('sigil')+'</p>';
       const help='<details><summary>Crafting help</summary><p>A spoiled piece uses half the materials. The Pattern Book sets the SQL Circle, and your skill sets the odds.</p></details>';
       const toggle=workSqlToggle(rows.includes('data-sql-bonus')||RECIPES.some(recipe=>!!recipe.gear===gear&&(!recipe.minR||recipe.minR<=tier)&&craftMasteryEligible(recipe)&&workSqlRate(sharedForgeRecipe(recipe,tier)?1:page?.c,standardCraftQuote(recipe,tier,page).eligible&&standardCraftQuote(recipe,tier,page).correctChance<95)));
-      sheet(tabs+slots+stock+toggle+'<ul class="inv bench-recipes">'+rows+'</ul>'+(gear?craftMaterialHTML():'')+
+      const kitId=gear?'crafting':'alchemy', kit=WorkshopKits.kits[kitId];
+      const tool=WorkshopKits.benchTool(workshopContext(kitId),kitId);
+      const setup=(tool?'<p>'+esc(tool.name)+(tool.loan?' · Workbench loan':'')+'</p>':'')+
+        '<button class="btn quiet" data-a="workshopkit" data-id="'+kitId+'">Open '+esc(kit.name)+'</button>';
+      sheet(tabs+setup+slots+stock+toggle+'<ul class="inv bench-recipes">'+rows+'</ul>'+(gear?craftMaterialHTML():'')+
         '<button class="btn quiet" data-a="enchantmenu">Enchant equipment</button>'+help+professionHTML(),{layout:'activity',title:'Workbench'});
     },
     capitalpoker(e) {
@@ -7882,7 +8441,7 @@
         '<button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle</button>');
     },
     shopkeep(e) { SH.stallkeep(e); },
-    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, price: price(it) + ' gold', a: 'buy', d: { i, stock: it.id }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
+    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], [...st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, price: price(it) + ' gold', a: 'buy', d: { i, stock: it.id }, off: S.gold < price(it) })),...workshopSupplierStock(e)], `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
     registrar(e) {
       const n = Object.keys(S.boss).length;
       const line = !isMain() ? `"${mainName()} is the one on the Trials roll. Seven regional Examiners award the first seven marks, and the council at Aldermoot awards the eighth at the Eighth Trial."` :
@@ -8157,7 +8716,16 @@
       const access=Scene.boatHoldAccess(quote.world,boatId);
       if(access?.mode!=='dock' || access.dockId!==quote.dockId ||
           selling && Scene.boatDock(access.region)?.id!==access.dockId)return null;
+      const moving=BoatCargo.planTransfer(S,quote.world,proposal);
+      if(!moving.ok){result=moving;return null;}
+      if(!loading&&!selling&&moving.ref.kind==='catch'){
+        const item=moving.ref.item;
+        const capacity=ProfessionInventory.capacity(inventoryContext(),{kitId:'fishing',group:'catches'},
+          {id:item.catchId,consignment:item.consignment,fromHold:true});
+        if(!capacity){result={ok:false,reason:'pack'};return null;}
+      }
       result=BoatCargo.applyTransfer(S,quote.world,proposal);
+      if(result.ok)ProfessionInventory.reconcile(inventoryContext());
       return result.ok?result:null;
     });
     if(quote.owner!==S||quote.world!==A.world)return;
@@ -8176,7 +8744,7 @@
     },1500);
   }
   const HOST = {
-    fieldOwner:()=>S,fieldObserved:event=>{if(fieldObserved(event).changed)save();},
+    fieldTravel,fieldOwner:()=>S,fieldObserved:event=>{if(fieldObserved(event).changed)save();},
     boatFleet:()=>PersonalBoats.boats(S,A.world),
     charterSlip:()=>BoatCharters.returnSlip(S,A.world),
     charterCasts:boatId=>BoatCharters.remaining(S,A.world,boatId),
@@ -8184,7 +8752,7 @@
     boatOccupy:id=>{if(S.boats)S.boats.active=id;if(id)Combat.selectContact(null);},
     boatSave:save,boatMoved:coastBoatMoved,boatMessage:toast,boatIntro:boatActive,
     boatWorld:()=>A.world,openBoatHold,
-    fishingRodEquipped:()=>ReidLessons.hasEquippedRod(S),
+    fishingRodEquipped:fishingPoleEquipped,
     fishingEnabled:()=>!!(S&&A&&sceneUp&&ReidLessons.hasEquippedRod(S)&&castWorldVisible()),
     fishingVisual:()=>{
       const visible=castRuntime?.visual();
@@ -8193,12 +8761,21 @@
       return cast?.phase==='sql'?FishingView.savedHook(cast,Date.now()-cast.hookedAt,
         matchMedia('(prefers-reduced-motion: reduce)').matches):null;
     },
-    reidEscorting:()=>gid()==='activity' && !!ReidLessons.state(S).active,
+    reidEscorting:()=>ReidLessons.state(S).active==='fishing'||gid()==='activity' && !!ReidLessons.state(S).active,
+    reidPierPrompt:e=>{
+      if(ReidLessons.state(S).active!=='fishing'||SB||tab!=='world'||HOST.inputBlocked()||
+         !castWorldVisible()||castRuntime?.blocking()||Scene.piloting())return;
+      const instruction=reidPierInstruction();
+      if(e.lessonHint===instruction)return;
+      e.lessonHint=instruction;
+      CE=e;
+      dlg(e,instruction,[...(!fishingPoleEquipped()||!fishingSetup().lure?[{t:'Open Tackle Box',a:'reidtackle'}]:[]),bye]);
+    },
     reidWaterLesson:()=>ReidLessons.state(S).active==='water',
     reidWatered:()=>ReidLessons.completed(S,'water'),
     reidAtPier:()=>ReidLessons.state(S).atPier===true,
     reidLeftPier:()=>{
-      if(!ReidLessons.state(S).atPier || staleDevice())return false;
+      if(!ReidLessons.state(S).atPier || ReidLessons.state(S).active==='fishing' || staleDevice())return false;
       ReidLessons.accompany(S,false);
       save();
       return true;
@@ -8215,7 +8792,7 @@
       if(!target.inspectOnly)return startWorldCast(target);
     },
     farmTick, farmField:farmFieldEntities, farmPatches:()=>A?.worlds[A.world].farm?.patches, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
-    farmTool:id=>FarmField.hasTool(S,id),fieldPlotMode,fieldPlotIntent:entity=>farmScreen.plotIntent?.(entity),workFieldPlot,
+    farmTool:id=>FarmField.hasTool(S,id,fieldContext()),fieldPlotMode,fieldPlotIntent:entity=>farmScreen.plotIntent?.(entity),workFieldPlot,
     estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
     combatUi:()=>renderCombatUI(),
@@ -8224,7 +8801,7 @@
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && firstDayApproach())return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -8338,13 +8915,16 @@
           S.dj?.[1]?.ranked?'“Someone said you beat Hesper at the dojo. Is that true? That’s amazing!”':
           Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(S,id))?'“Reid says you’ve been out with him. I hope he didn’t make you hold any frogs.”':
           '“Hey, it’s good to see you! How are you getting on?”';
-        return dlg(e,line,[...reidRodOptions(),bye]);
+        return dlg(e,line,[bye]);
       }
-      if(e.lessonRole==='reid'){ if(gid()==='meet')firstDaySet('activity',8); return reidMenu(e); }
+      if(e.fieldId)return talkTraveler(e);
+      if(e.lessonRole==='reid'){ if(ReidLessons.departed(S))return; if(gid()==='meet')firstDaySet('activity',8); return reidMenu(e); }
       (SH[e.kind] || (() => { }))(e); if(!$('#sheet').hidden){
       const body=$('#sheet-body');
-      if(['boatseller','farmmarket','stallkeep','shopkeep'].includes(e.kind))
-        body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="fishcounter" data-id="catch">Fish market</button>');
+      if(['boatseller','farmmarket','stallkeep','shopkeep'].includes(e.kind)){
+        fishingCounterInvitation=merchantContext();
+        body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="fishcounteroffer" data-id="catch">Fish market</button>');
+      }
       if(e.lessonBench&&ReidLessons.state(S).active==='tonic')
         body.insertAdjacentHTML('afterbegin','<button class="btn solid" data-a="reidbrew">Brew with the workshop’s supplies</button>');
       if(e.kind==='farmmarket'&&ReidLessons.state(S).active==='oats'&&ReidLessons.state(S).gathered)
@@ -8743,7 +9323,7 @@
     const swap=worn&&tab==='bag'&&bagGear().some(piece=>piece.slot===item.slot&&piece.id!==item.id);
     const equip=worn?`<button class="btn sm" data-a="unequip" data-s="${item.slot}" data-id="${esc(item.id)}">Take off</button>`:
       `<button class="btn sm solid" data-a="equip" data-id="${esc(item.id)}">${GearScreen.equipSymbol} ${item.slot==='weapon'?'Equip':'Wear'}</button>`;
-    const fishing=item.fishingTool?'<button class="btn quiet" data-a="fishlocker" data-id="rigs">Tackle and catch records</button>':'';
+    const fishing=item.fishingTool?'<button class="btn quiet" data-a="fishlocker" data-id="rigs" data-item="' + esc(item.id) + '">Tackle and catch records</button>':'';
     const canInsure=!item.unique&&!item.bless&&!item.fishingTool;
     const protection=canInsure?`<div class="gear-protection">
         <button class="btn sm quiet" data-a="insure" data-id="${esc(item.id)}">${item.ins?'Stop insuring':`Insure <span>${coin(insFee(item))}<span class="vh"> gold</span></span>`}</button>
@@ -8769,6 +9349,103 @@
   const fieldBookIcons={creatures:'book_arms',plants:'book_craft',fishing:'book_spell'};
   const fieldPageName=leaf=>leaf.read?leaf.entry.name+' · field page':'Sealed field page';
   const atlasName='Grand Atlas of Brasswake';
+  const professionRoutes=ProfessionMenuNavigation.create();
+  const professionAdapters=new Map();
+  registerFishingKit();
+  function registerProfessionKit(kitId, adapter) {
+    professionAdapters.set(kitId,adapter);
+  }
+  function professionContext(kitId) {
+    return {actor:S,worldId:A.world,farm:farmState(),kitId};
+  }
+  function professionBagSlots() {
+    return Object.keys(ProfessionKitView.kits).map(id=>{
+      const {tier}=ProfessionInventory.view(S,A.world,id);
+      const icons={fishing:'rod',field:'herbbundle',taming:'hide'};
+      const iconHTML=icons[id]?ico(icons[id]):workshopKitArt(id,tier||1);
+      return {id,tier,iconHTML};
+    });
+  }
+  function openProfessionKit(kitId, returnTo) {
+    if(!Object.hasOwn(ProfessionKitView.kits,kitId)||F||Q||DU||S.deathPending)return;
+    const previous=tab==='profession'?'world':tab;
+    const control=document.activeElement;
+    const view=ProfessionMenuNavigation.capture($('#view'),control);
+    if(previous==='bag')view.focusKey='kit-'+kitId;
+    professionRoutes.begin(S,A.world,{tab:previous,view,returnTo},kitId);
+    closeSheet();
+    tab='profession';
+    renderProfessionKit();
+  }
+  function vProfessionKit() {
+    const route=professionRoutes.current(S,A.world);
+    if(!route)return '';
+    const kit=ProfessionKitView.kits[route.kitId];
+    const context=professionContext(route.kitId);
+    const tier=ProfessionInventory.view(S,A.world,route.kitId).tier;
+    const model=tier?{...professionAdapters.get(route.kitId)?.getKitView(route.kitId,context)}:{};
+    if(model.setup&&!Array.isArray(model.setup))model.setup=[model.setup];
+    if(tier&&kit.book){
+      const pages=FieldJournal.leaves(S).filter(row=>!row.read&&row.book===kit.book[0]);
+      if(pages.length)model.groups=[...(model.groups||[]),{id:'pages',label:'Loose pages',items:pages.map(row=>({
+        id:'leaf-'+row.code,name:row.entry.name+' · Loose page',iconHTML:ico('scroll'),
+        description:'A page for '+FieldJournal.books[row.book]+'.',
+        actions:[{id:'bind-page',label:'Add to Book',ref:row.code,reason:FieldJournal.owned(context.farm,row.book)?'':'Find a bookseller for this title.'}]
+      }))}];
+    }
+    const book=tier&&kit.book && {
+      owned:FieldJournal.owned(context.farm,kit.book[0]),
+      freeEntryId:route.kitId==='taming'&&FieldJournal.canOpen(context.farm,S,'creatures',FieldJournal.dockCat)?FieldJournal.dockCat:undefined,
+      price:FieldJournal.price,
+      ...model.book
+    };
+    return '<div class="profession-kit profession-header"><button type="button" class="btn quiet profession-back" data-a="professionback">Back</button><h2>'+
+      esc(kit.name)+'</h2></div>'+ProfessionKitView.renderKit({...model,id:route.kitId,tier,book},route);
+  }
+  function renderProfessionKit(view) {
+    render();
+    ProfessionMenuNavigation.restore($('#view'),view);
+  }
+  function closeProfessionKit() {
+    const origin=professionRoutes.current(S,A.world)&&professionRoutes.origin();
+    professionRoutes.clear();
+    tab=origin?.tab||'world';
+    closeSheet();
+    render();
+    origin?.returnTo?.();
+    if(tab==='bag')ProfessionMenuNavigation.restore($('#view'),origin?.view);
+    else if(tab==='world' && $('#sheet').hidden)$('#nav [data-t="bag"]')?.focus({preventScroll:true});
+  }
+  function changeProfessionRoute(kind,id) {
+    const route=tab==='profession'&&professionRoutes.current(S,A.world);
+    if(!route)return;
+    if(kind==='tab'){
+      route.tabId=id;
+      route.itemId=undefined;
+      return renderProfessionKit({focusKey:'tab-'+id});
+    }
+    const view=ProfessionMenuNavigation.capture($('#view'),document.activeElement);
+    view.focusKey='item-'+id;
+    professionRoutes.push(S,A.world,{itemId:id},view);
+    renderProfessionKit();
+  }
+  async function runProfessionAction({op,ref,focusKey}) {
+    const route=tab==='profession'&&professionRoutes.current(S,A.world);
+    const dispatch=route&&professionAdapters.get(route.kitId)?.act;
+    if(!dispatch)return;
+    const actor=S,world=A.world,view=ProfessionMenuNavigation.capture($('#view'),document.activeElement);
+    view.focusKey=focusKey;
+    if(op==='bind-page'){
+      const result=farmCommit(()=>ProfessionInventory.bindPage(professionContext(route.kitId),route.kitId,{store:'fieldLeaves',id:ref}).ok);
+      if(result!==true)return toast(result||'This page cannot be added.');
+      toast('Page added to '+FieldJournal.books[FieldJournal.leaf(ref).book]+'.');
+      return ACT.professionback();
+    }
+    await dispatch({id:op,ref},professionContext(route.kitId));
+    if(tab==='profession'&&S===actor&&A.world===world&&professionRoutes.current(actor,world)===route)
+      renderProfessionKit(view);
+  }
+
   function vBag() {
     const order = it => -RAR.indexOf(it.rarity) * 100 - Object.values(it.stats).reduce((a, b) => a + b, 0);
     const spare = bagGear().filter(it => S.eq[it.slot] !== it.id).sort((a,b) => order(a)-order(b));
@@ -8810,28 +9487,29 @@
     const group = (name, contents) => contents.length
       ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
     const fieldGoods=farmScreen.bagStacks().map(({key,count,name,icon})=>bagStack(name,icon,count,'farmgood',key));
-    const fieldBooks=Object.entries(FieldJournal.books).filter(([id])=>FieldJournal.owned(farmState(),id))
-      .map(([id,label])=>bagStack(label,fieldBookIcons[id],null,'farmbooks',id));
-    const fieldPages=FieldJournal.leaves(S).map(leaf=>bagStack(fieldPageName(leaf),'scroll',null,'farmfieldleaf',leaf.code));
+    const fieldPages=FieldJournal.leaves(S).filter(leaf=>!leaf.read).map(leaf=>bagStack(fieldPageName(leaf),'scroll',null,'farmfieldleaf',leaf.code));
     const charts=CMap.ownedRegions().map(r=>bagStack(region(r).name+' map','map2',null,'bagregionalmap',r));
     const atlas=CMap.atlasCustody();
     if(atlas&&!atlas.home)charts.push(bagStack(atlasName,'map2',null,'baggrandatlas',''));
     const recovery=HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid));
     paintDoll();
-    return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll">
+    return `<div class="bag-layout profession-bag"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll">
       <div class="doll worn-primary">${['weapon','shield','head','armor'].map(worn).join('')}</div>
       ${dollHTML()}
       <div class="doll worn-secondary">${['hands','feet','cloak'].map(worn).join('')}</div>
       <div class="doll worn-accessories">${['ring','charm','relic'].map(worn).join('')}</div>
-      </div></section><div class="bag-inventory">
-      <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} of 60 gear slots</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
+      </div></section><div class="bag-inventory profession-bag-summary">
+      <section class="place bag-heading"><div><h1 tabindex="-1" data-profession-focus>Bag</h1><p class="cap2">${S.inv.length} of 60 gear slots</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
       ${recovery?'<div class="row"><button class="btn sm" data-a="householdrecovery">Household recovery</button></div>':''}
       ${atlas?.home?`<p class="cap2" data-atlas-custody>${atlasName} · Installed at ${esc(atlas.home.name)}</p>`:''}
+      </div>
+      ${ProfessionKitView.renderBagSlots(professionBagSlots())}
+      <div class="bag-inventory profession-bag-goods">
       ${group('Spare equipment',gear)}
       ${group('Furnishings',furnishings)}
       ${group('Other items',[
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
-        ...fieldGoods,...fieldBooks,...fieldPages,...charts,...materials,...dyes,...deeds,...trophies,...collections
+        ...fieldGoods,...fieldPages,...charts,...materials,...dyes,...deeds,...trophies,...collections
       ])}
       </div></div>`;
   }
@@ -8941,7 +9619,7 @@
   const farmState=()=>A.worlds[A.world].farm ||= Farm.create();
   const farmSkill=id=>S.sk[id]||0;
   function fieldPlotMode() {
-    if(!FarmField.hasTool(S,'hoe')||!sceneUp||sceneOwner!==S)return null;
+    if(!FarmField.hasTool(S,'hoe',fieldContext())||!sceneUp||sceneOwner!==S)return null;
     const [x,y]=Scene.pos();
     let home,nearest=Infinity;
     for(const candidate of S.homes){
@@ -8955,7 +9633,7 @@
     const result=farmCommit(()=>{
       const live=Scene.validateFieldClaim(target.x,target.y);
       if(!live||live.hid!==target.hid||live.cell!==target.cell||live.price!==target.price)return 'That plot has changed.';
-      if(!FarmField.claimPlot(farmState(),S,live))return 'Check the plot and farm wallet.';
+      if(!FarmField.claimPlot(farmState(),S,live,fieldContext()))return 'Check the plot and farm wallet.';
       farmGain(S,'farming',0,.6);
       return true;
     });
@@ -8971,16 +9649,8 @@
   }
   function takeFieldTool(id) {
     if(!Object.hasOwn(FarmField.tools,id)||CE?.kind!=='farmnursery'||!farmReach(CE))return;
-    const tool=FarmField.tools[id], receipt='farm.tool.'+id;
-    const result=farmCommit(()=>{
-      if(S.seen[receipt]||itemById(tool.id))return 'You have already received this tool.';
-      if(S.inv.length>=60)return 'Make room in your Bag.';
-      S.inv.push({...tool,stats:{},unique:true});
-      S.seen[receipt]=1;
-      return true;
-    });
-    if(result===true){SH.farmnursery(CE);toast(tool.name+' added to your Bag');}
-    else toast(result);
+    const kitId=id==='hoe'?'field':'taming';
+    if(ensureFieldKit(CE,kitId))openProfessionKit(kitId);
   }
   function fieldToolDetail(tool) {
     const worn=S.eq.weapon===tool.id;
@@ -8995,7 +9665,7 @@
     if(actor===S)gain(id,difficulty,quality);
     else Progression.gain(actor,id,difficulty,quality,{random:rnd,rest:(actor.rest||0)>now(),study:(actor.boost||0)>now()});
   }
-  function farmCommit(change) {
+  function farmCommit(change,{death=false}={}) {
     if(staleDevice())return 'Reload to use the newer save on this device.';
     const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)),
       oldSlots=world.slots.slice();
@@ -9026,10 +9696,15 @@
       for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
       Object.assign(S,actor);
     }
+    const dungeon=DG;
     let result;
     try{result=change();}catch(e){restore();throw e;}
     if(result!==true){restore();return result;}
-    if(!save()){restore();return 'The save could not be written. Try the same action again.';}
+    const owner=sceneOwner;
+    if(death||S.deathPending&&!actor.deathPending){DG=null;sceneOwner=null;}
+    let saved;
+    try{saved=save();}finally{DG=dungeon;sceneOwner=owner;}
+    if(!saved){restore();return 'The save could not be written. Try the same action again.';}
     renderHud();
     return true;
   }
@@ -9058,14 +9733,159 @@
       const src=Scene.farmPortrait(animal.sprite);
       return src?'<img class="'+(label?'field-plate':'farm-portrait')+'" src="'+esc(src)+'" alt="'+esc(label||'')+'">':'';
   };
+  const fieldNotices=[];
+  let noticeTimer=0;
+  function queueFieldNotice(text){
+    if(!text)return;
+    fieldNotices.push({actor:S,world:A.world,text});
+    if(!noticeTimer)noticeTimer=setTimeout(showFieldNotice,150);
+  }
+  function showFieldNotice(){
+    noticeTimer=0;
+    while(fieldNotices.length&&(fieldNotices[0].actor!==S||fieldNotices[0].world!==A?.world||!sceneUp))fieldNotices.shift();
+    if(!fieldNotices.length)return;
+    const {text}=fieldNotices[0];
+    if(!SB&&$('#sheet').hidden&&!Q&&!F&&!DU&&Scene.FX.fieldNotice(text)){
+      fieldNotices.shift();
+      const live=document.createElement('span');
+      live.setAttribute('role','status');
+      live.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+      document.body.append(live);live.textContent=text;setTimeout(()=>live.remove(),2500);
+    }
+    if(fieldNotices.length)noticeTimer=setTimeout(showFieldNotice,200);
+  }
+  function fieldTravel(){
+    if(!S||!A)return null;
+    const day=dayKey(),departed=ReidLessons.departed(S);
+    return {key:[S.uid,A.world,day,departed].join(':'),departed,route:departed&&FieldTravelers.route(S,day)};
+  }
+  function fieldClue(book,id,entry,r){
+    const sites=Scene.fieldSites(book,id,entry,r);
+    if(!sites.length)return null;
+    const site=sites[0],name=region(r).name;
+    const water=book==='fishing',habitat=water?(site.waterHabitat||entry.habitat||'').replaceAll('-',' '):entry.habitat;
+    const broad=name+' · '+habitat;
+    const local=water?(site.access==='boat'?'By boat near ':'From shore near ')+site.name:
+      'Look '+compass({x:Scene.towns()[r][0],y:Scene.towns()[r][1]},site)+' of '+name+' in '+habitat.toLowerCase()+'.';
+    const detail=book==='creatures'?'Bring '+Farm.foodInfo(Farm.foodKey(entry)).name.toLowerCase()+'.':
+      water?'Fishing '+entry.gate+' · SQL Circle '+entry.sqlCircle:entry.use||'Foraging '+entry.gate+' required.';
+    return {broad,local,detail,narrows:sites.length>1};
+  }
+  let currentTraveler=null;
+  function talkTraveler(e){
+    currentTraveler={actor:S,world:A.world,e,day:dayKey()};
+    if(e.fieldId==='reid')return askTraveler();
+    dlg(e,'I’ve been out on the trails around '+region(e.r).name+'. What would you like to know?',
+      [{t:e.ask,a:'fieldask'},bye]);
+  }
+  function askTraveler(){
+    const ticket=currentTraveler;
+    currentTraveler=null;
+    if(!ticket||ticket.actor!==S||ticket.e!==CE||ticket.world!==A.world||ticket.day!==dayKey()||!farmReach(CE)||staleDevice())return;
+    const e=CE,master=e.fieldId==='reid';
+    if(master&&!ReidLessons.departed(S))return;
+    let receipt;
+    const result=farmCommit(()=>{
+      receipt=FieldTravelers.meet(S,e,ticket.day,fieldClue);
+      return !!receipt;
+    });
+    if(!receipt)return dlg(e,master?'Look at you, all the way out here! Remember that cat down on the quay? She still knows me.':'No fresh tracks today. Best of luck out there.',[bye]);
+    if(result!==true)return toast(String(result));
+    const {hint,notice,page}=receipt;
+    queueFieldNotice(notice);
+    dlg(e,[(master?'Hey! Fancy meeting you here. I’ve been keeping an eye out for ':'I’ve got a lead on ')+hint.subject+'. '+hint.clue,
+      'Recorded in '+FieldJournal.books[hint.book]+'.'+(page?' Reid gave you a sealed field page.':'')],[bye]);
+  }
+  function leaveNursery(){
+    if(!CE||CE.lessonRole!=='reid'||!farmReach(CE)||!ReidLessons.graduated(S)||ReidLessons.departed(S))return;
+    const result=farmCommit(()=>ReidLessons.depart(S));
+    if(result!==true)return toast(String(result));
+    closeSheet();
+    Scene.syncFieldTravelers();
+    renderHud();
+  }
+  function awardFieldPage(r){
+    const code=FieldJournal.dropLeaf(S,r,rnd());
+    return !!code&&ProfessionInventory.receivePage(inventoryContext(),{code}).ok;
+  }
   function fieldObserved(event) {
     if(!S||!A||staleDevice()||(event.owner&&event.owner!==S)||
       (event.worldId!=null&&event.worldId!==A.world)||(event.characterUid!=null&&event.characterUid!==S.uid))return {changed:false,firstConfirmation:false};
     return FieldJournal.record(S,event);
   }
-  function openGuide(book,id,entity) {
-    return farmScreen.book(book,entity,id);
+  let kitReading=null, fieldMap=null;
+  function openKitGuide(kitId,book,id){
+    const route=tab==='profession'&&professionRoutes.current(S,A.world);
+    if(!route||route.kitId!==kitId||ProfessionKitView.kits[kitId].book?.[0]!==book||
+      !ProfessionInventory.view(S,A.world,kitId).tier||!FieldJournal.owned(farmState(),book,id)||
+      id&&(!FieldJournal.species(book,id)||FieldJournal.sealed(S,book,id)))return;
+    kitReading={actor:S,world:A.world,route,book,view:ProfessionMenuNavigation.capture($('#view'),document.activeElement)};
+    farmScreen.book(book,null,id);
   }
+  function reading(book){
+    return tab==='profession'&&kitReading?.actor===S&&kitReading.world===A.world&&kitReading.book===book&&
+      professionRoutes.current(S,A.world)===kitReading.route;
+  }
+  function returnKit(){
+    if(!kitReading||!reading(kitReading.book))return;
+    const {view}=kitReading;
+    kitReading=fieldMap=null;
+    farmScreen.clear();closeSheet();renderProfessionKit(view);
+  }
+  function showFieldMap(book,id,restore){
+    if(!reading(book)||!FieldJournal.owned(farmState(),book,id))return;
+    const info=FieldJournal.knowledge(S,book,id);
+    const entry=FieldJournal.species(book,id);
+    if(!entry||FieldJournal.sealed(S,book,id))return;
+    const groups=new Map();
+    for(const row of info.events){
+      if(row.site.space!=='world')continue;
+      const key=Math.floor(row.site.x/5)+','+Math.floor(row.site.y/5);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(row);
+    }
+    const clusters=[...groups.values()];
+    const mask=Scene.fieldRange(book,id,entry,info);
+    fieldMap={book,id,restore,clusters};
+    const back=MenuFrame.back('Back','data-a="fieldmapback"');
+    const controls='<div class="row field-layers"><button class="btn sm" data-a="fieldlayer" data-layer="range" aria-pressed="true">Gold · Known range</button>'+
+      '<button class="btn sm" data-a="fieldlayer" data-layer="pins" aria-pressed="true">Personal records</button></div>';
+    const legend='<p class="cap2">Blue · You　 Green ◆ · Catch, harvest or tame　 White ○ · Sighting</p>';
+    sheet('<section class="field-atlas">'+controls+CMap.fieldChart(mask,clusters)+legend+
+      (!mask?'<p>Gather a lead or make a discovery to chart a range.</p>':'')+
+      '<div id="field-events" tabindex="-1"></div></section>',{layout:'field-guide',title:entry.name,back});
+    const last=info.events.findLast(e=>e.site.space==='world')?.site;
+    const first=mask&&info.regions.length===1&&Scene.fieldSites(book,id,entry,info.regions[0])[0]?.at;
+    if(last||first)CMap.centerField($('#sheet .field-chart'),last?.x??first[0],last?.y??first[1]);
+    $('#sheet [data-a=fieldmapback]')?.focus({preventScroll:true});
+  }
+  function fieldCluster(index){
+    if(!fieldMap||!reading(fieldMap.book)||!$('#field-events'))return;
+    const rows=fieldMap.clusters[index];
+    if(!rows)return;
+    const html=rows.map((row,i)=>{
+      const {site,kind}=row;
+      const facts=[row.date,region(site.region).name,Math.round(site.x)+', '+Math.round(site.y),
+        {seen:'Seen',harvest:'Gathered × '+row.quantity,tame:'Tamed',landed:'Landed'}[kind],
+        row.massMg&&formatFishWeight(fieldMap.id,row.massMg),row.personalBest&&'Personal best',
+        row.pole,row.lure,row.bait,row.food,row.outcome].filter(Boolean);
+      return '<li>'+facts.map(v=>esc(String(v))).join(' · ')+' <button class="btn sm" data-a="fieldwaypoint" data-i="'+index+'" data-row="'+i+'">Set waypoint</button></li>';
+    }).join('');
+    const list=$('#field-events');
+    list.innerHTML='<h3>Personal records</h3><ol>'+html+'</ol>';list.focus();
+  }
+  function fieldWaypoint(d){
+    if(!fieldMap||!reading(fieldMap.book)||!$('#field-events'))return;
+    const event=fieldMap.clusters[d.i]?.[d.row];
+    if(!event)return;
+    const {site}=event,x=Math.round(site.x),y=Math.round(site.y);
+    const name=FieldJournal.species(fieldMap.book,fieldMap.id).name;
+    const target={id:'field:'+x+':'+y,x,y,r:site.region,name,kind:event.access==='boat'?'sailingsite':'field'};
+    if(!Scene.cartographyGuide(target.id,undefined,target))return toast('No known route from here. Try another approach.');
+    const result=farmCommit(()=>{S.fieldWaypoint=target;S.cartography.waypoint={id:target.id};return true;});
+    toast(result===true?'Waypoint set for '+name+'. The site may be empty.':String(result));
+  }
+
   if(typeof OutdoorEcology!=='undefined')FieldJournal.installEcology(OutdoorEcology);
   if(typeof FishingCatalog!=='undefined')FieldJournal.installFishing(FishingCatalog);
   function useSpecimen(op,key,row,bag){
@@ -9121,7 +9941,90 @@
     closeQ();
     toast('Fishing mastery unlocked at 105.');
   }
+  function openFieldBookStock(vendor, services) {
+    if(!vendor||!['farmmarket','farmbookseller'].includes(vendor.kind)||!farmReach(vendor)||vendor!==CE)return;
+    const goods=Object.entries(FieldJournal.books).filter(([bookId])=>!FieldJournal.owned(farmState(),bookId))
+      .map(([bookId,name])=>({
+        name,ic:fieldBookIcons[bookId],iconHTML:ProfessionKitView.bookImage(bookId),
+        offer:()=>({amount:FieldJournal.price,count:1,destination:'household',
+          available:!FieldJournal.owned(farmState(),bookId)}),
+        commit:()=>{
+          const result=farmCommit(()=>{
+            const context=professionContext();
+            context.farm=farmState();
+            const quote=ProfessionInventory.quote(context,{kind:'book',bookId});
+            if(!quote.ok)return quote.reason||false;
+            const change=ProfessionInventory.apply(context,quote);
+            return change.ok ? true : change.reason||false;
+          });
+          if(result===true){renderHud();toast(name+' added to your household.');}
+          else if(typeof result==='string')toast(result);
+          if(validShop())farmScreen.open('books',vendor);
+        }
+      }));
+    shopSheet(vendor,'',goods,services,{title:'Field books',showEmpty:true});
+  }
+  function fieldContext(kitId, offering) {
+    const inventory=ProfessionInventory, actor=S, worldId=A.world, farm=farmState();
+    const context={actor,worldId,farm,kitId,inventory,offering,
+      foodInfo:Farm.foodInfo,foodKeys:[...new Set(Object.values(Farm.animals).map(Farm.foodKey))],
+      goodInfo:id=>({name:OutdoorEcology.item(id)?.name||
+        (id.startsWith('seed:')?Farm.crops[id.slice(5)]?.name+' seed':Farm.crops[id.slice(5)]?.sample)||id}),
+      stock:FishingRecords.stock,catalog:FishingCatalog.get,
+      pendingCatchId:FishingCast.pendingLanding(actor,worldId)?.catchId,
+      hasTool:id=>{
+        const kit=id==='hoe'?'field':'taming';
+        const ref=inventory.view(actor,worldId,kit).selection?.tool;
+        return !!ref&&inventory.resolve({actor,worldId},ref)?.item?.fieldTool===id&&!F;
+      },
+      stable:{label:'Stable · '+Farm.freeStalls(farm).length+' available',animals:
+        Object.entries(farm.stable.animals).map(([id,item])=>({id,name:item.name,description:item.stall?'Stall '+item.stall:''}))},
+      practiceAvailable:!!fieldPracticeCat(),practice:()=>beginDockCat(fieldPracticeCat())};
+    context.hasOffering=(key,ref)=>FieldKits.foodRefs(context,key).some(row=>FieldKits.refKey(row.ref)===FieldKits.refKey(ref));
+    context.spendOffering=(key,ref)=>FieldKits.consume(context,key,ref);
+    context.addHarvest=goods=>FieldKits.addHarvest(context,goods);
+    return context;
+  }
+  // Register these functions with the shared kit dispatcher.
+  function fieldKitView(kitId) {
+    return FieldKits.getKitView(kitId,fieldContext(kitId));
+  }
+  function fieldKitAction(kitId,op,ref) {
+    if(op==='field-cat-practice')return FieldKits.action(kitId,fieldContext(kitId),op,ref);
+    return farmCommit(()=>FieldKits.action(kitId,fieldContext(kitId),op,ref)||'That tool is no longer available.');
+  }
+  function ensureFieldKit(e,kitId) {
+    if(!farmReach(e))return false;
+    if(ProfessionInventory.view(S,A.world,kitId).tier)return true;
+    const tool=FarmField.tools[kitId==='field'?'hoe':'crook'];
+    const result=farmCommit(()=>{
+      const context=fieldContext(kitId);
+      if(!FieldKits.grant(context,tool))return 'The starter equipment could not be saved.';
+      return ProfessionInventory.select(context,kitId,'tool',{store:'tools',id:tool.id}).ok;
+    });
+    if(result!==true)toast(result);
+    return result===true;
+  }
+  function fieldPracticeCat() {
+    const reid=ReidLessons.state(S);
+    if(!sceneUp||reid.active!=='taming'||!reid.cat)return null;
+    return Scene.ents().find(e=>e.kind==='fieldcat'&&farmReach(e)&&Scene.farmOfferReach(e)&&
+      DockCatPractice.request(S,A.world,{view:'tame',entity:e}));
+  }
+  function beginDockCat(e) {
+    if(!e||e!==fieldPracticeCat()||F||Q||DU||staleDevice())return false;
+    const req=DockCatPractice.request(S,A.world,{view:'tame',entity:e});
+    closeSheet();
+    openQ({kind:'farm',r:1,title:req.label,req,owner:S,world:A.world,noHint:true,step:'tame-ready'});
+    return true;
+  }
   const farmScreen=FarmScreen.create({
+    openFieldBookStock,
+    tool:id=>FarmField.hasTool(S,id,fieldContext()),
+    fieldContext:()=>fieldContext(),
+    offerings:key=>FieldKits.foodRefs(fieldContext('taming'),key),
+    reading,returnKit,showFieldMap,
+    freeCat:()=>ACT.fieldcatkit({entry:'a11'}),
     esc,sheet,toast,weightMeta,fieldIcon:ico,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
     refreshBag:()=>{if(tab==='bag')render();},
     estate:e=>homeById(e?.homeId||e?.hid),
@@ -9140,10 +10043,18 @@
       const best=FishingRecords.page(S,A.world,id)?.best;
       return best?(best.estimated?'≈ ':'')+formatFishWeight(id,best.mg):'';
     },
-    report(hint){
-      if(fieldObserved({kind:'report',...hint}).changed)save();
+    report(hint,entity,clue){
+      if(!entity||!farmReach(entity)||!['farmbookseller','farmmarket'].includes(entity.kind))return;
+      let text;
+      const result=farmCommit(()=>{
+        text=FieldTravelers.learn(S,{...hint,region:entity.r,speaker:entity.name,date:dayKey(),clue});
+        return !!text;
+      });
+      if(result===true)queueFieldNotice(text);
+      toast(result===true?'Recorded in '+FieldJournal.books[hint.book]+'.':result||'You already know this lead.');
     },
     hint({book,entry},origin,waters){
+      if(entry.legend?.hint)return entry.legend.hint;
       if(book==='creatures')return entry.habitat+'. Bring '+Farm.foodInfo(Farm.foodKey(entry)).name.toLowerCase()+'.';
       if(book==='plants'){
         if(origin.r===1&&entry.key==='oats')return 'Look along the verge beyond the Haverly gate.';
@@ -9166,6 +10077,8 @@
     guidePortrait(book,id,entry,thumbnail=false){
       const canonical=FieldJournal.speciesId(book,id);
       const art=typeof FieldGuideArt==='undefined'?null:FieldGuideArt.illustration(book,canonical);
+      const custom=book==='plants'&&entry.legend?.art&&LandLegendArt.render(entry.legend.art);
+      if(custom)return FieldGuideView.plate(canonical,entry,custom.toDataURL(),esc,thumbnail);
       const image=art?.image||(book==='fishing'&&FishingCatalog.catchImage(canonical));
       if(image)return FieldGuideView.plate(canonical,entry,image,esc,thumbnail);
       if(book==='creatures')return farmAnimalPortrait({...entry,sprite:art?.sprite||entry.sprite},
@@ -9204,6 +10117,13 @@
       return 'That sample cannot be used on this item.';
     },
   });
+  for(const kitId of ['field','taming']){
+    registerProfessionKit(kitId,{getKitView:fieldKitView,act:({id,ref})=>{
+      const result=fieldKitAction(kitId,id,ref);
+      if(typeof result==='string')toast(result);
+      return result;
+    }});
+  }
   function farmTask(req){
     if(req.op==='offer')return FarmTasks.taming(req.page.entity.species,req.circle,req.variant);
     const reidOats=req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
@@ -9217,14 +10137,14 @@
   function farmMasteryEligible(req){
     if(req.op==='offer'&&Farm.animals[req.page.entity.species]?.rarity>1)return false;
     if(req.op==='harvest'&&req.circle>5)return false;
-    return !req.unpaid&&!farmTutorial(req);
+    return !req.unpaid&&!req.practice&&!farmTutorial(req);
   }
   function prepareFarmWork(req,insideCommit=false){
     if(staleDevice()||!farmMasteryEligible(req))return null;
     return prepareWorkSql(req.circle,['farm',req.op,req.life,req.step,req.rev,req.variant].join(':'),
       FarmField.workComponent(farmState(),req),{insideCommit});
   }
-  function beginFarmQuery(op,page,key,teachingRow) {
+  function beginFarmQuery(op,page,key,teachingRow,offering) {
     if(F||Q||DU||!farmReach(page.entity))return;
     if(op==='masterystudy'){
       if(page.view!=='bag'||key!==masterySpecimen||!safeDevelopment()||!masteryEligible())
@@ -9233,11 +10153,14 @@
         req:{op:'masterystudy',page},owner:S,world:A.world,noHint:true});
     }
     if(op==='offer'&&!Scene.farmOfferReach(page.entity))return toast('Move closer before offering food.');
-    const req=FarmField.taskRequest(farmState(),S,op,page,key);
+    const context=fieldContext(undefined,offering);
+    const req=FarmField.taskRequest(farmState(),S,op,page,key,context);
+    if(req&&typeof req!=='string'&&offering)
+      req.offeringName=FieldKits.foodRefs(context,key).find(row=>FieldKits.refKey(row.ref)===FieldKits.refKey(offering))?.name;
     if(typeof req==='string')return toast(req);
     if(!req)return;
     const tame=op==='offer'&&FarmField.tameState(farmState(),S,page);
-    const canSoothe=tame?.attempt&&tame.patience<100&&Farm.foodCount(S,key)>0;
+    const canSoothe=Boolean(tame);
     const task=teachingRow?ReidLessons.careTask(Farm):canSoothe?undefined:farmTask(req);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
     openQ({kind:'farm',r:req.circle,title:req.label,task,req,teachingRow,owner:S,world:A.world,noHint:true,
@@ -9256,6 +10179,13 @@
   function creditFarmProgress(result,req,opportunity) {
     if(!result.progress)return;
     const {activity,tier,carer,specimen}=result.progress;
+    const entity=req.page.entity;
+    if(entity?.r && Number.isFinite(entity.x) && Number.isFinite(entity.y) && ['field','tame'].includes(activity)){
+      fieldObserved({kind:activity==='tame'?'tame':'harvest',success:true,book:activity==='tame'?'creatures':'plants',
+        id:specimen,source:'farm:'+(entity.farmKey||specimen),generation:entity.life??result.progress.lot,
+        site:{space:'world',region:entity.r,x:entity.x,y:entity.y},date:new Date().toISOString(),
+        quantity:result.progress.samples,food:result.progress.food||req.offeringName||req.key,outcome:activity==='tame'?'success':undefined});
+    }
     if(activity==='field'&&req.page.entity?.r===1)
       ReidLessons.record(S,{type:'wild-harvest',speciesId:specimen,samples:result.progress.samples});
     curriculumPractical(S,activity,activity==='crop'?'farming':activity==='field'?'harvesting':'taming',specimen);
@@ -9294,7 +10224,7 @@
     const before=progressionView();
     let batch,receipt,successes=0,damage=0;
     const committed=farmCommit(()=>{
-      batch=FarmField.resolveBatch(farmState(),S,group,quality,rollFor,farmGain);
+      batch=FarmField.resolveBatch(farmState(),S,group,quality,rollFor,farmGain,fieldContext('field'));
       if(!batch.results.length)return 'The selected crops are no longer eligible.';
       if(grade){
         receipt=sharedSubmission(question,sql,grade,'crop',true);
@@ -9311,7 +10241,7 @@
       if(!marked)return 'The harvest could not record its result.';
       if(damage){
         S.hp=Math.max(0,S.hp-damage);
-        if(!S.hp){S.stats.falls++;prepareDeath(true);}
+        if(!S.hp){S.stats.falls++;if(prepareDeath()===false)return false;}
       }
       return true;
     });
@@ -9324,7 +10254,7 @@
     question.result=(grade?sharedSqlResult(grade,{result:successes?'success':'failure',label:summary}):'<p>'+esc(summary)+'</p>')+
       '<ul class="tale plain">'+batch.results.map(({result})=>'<li>'+esc(result.message)+'</li>').join('')+'</ul>';
     if(S.deathPending){
-      surfaceBodies();
+      DG=null;surfaceBodies();
       question.result='<h2>Poison overcame you</h2>'+question.result;
       question.then=wakeFromDeath;
     }
@@ -9332,22 +10262,29 @@
     drawQ();Scene.refresh();
   }
   function drawTameScene(el) {
-    const req=Q.nextFarm||Q.req, state=FarmField.tameState(farmState(),S,req.page),animal=Farm.animals[req.page.entity.species];
+    const req=Q.nextFarm||Q.req, animal=Farm.animals[req.page.entity.species];
+    const state=req.practice?DockCatPractice.view(S,A.world,req.page,animal):FarmField.tameState(farmState(),S,req.page);
     const outcome=Q.tameOutcome;
     if(!state&&!outcome)return closeQ();
     const view=outcome&&!outcome.next?{animal,...outcome.bars}:state;
     el.innerHTML='<header class="q-head"><button class="q-x" data-a="farmleave">‹ Leave</button><div class="q-steps"><span class="on">Taming</span></div></header>'+
-      '<div class="taming-body">'+TamingView.scene({req,state:view,stock:Farm.foodCount(S,req.key),esc,
+      '<div class="taming-body">'+TamingView.scene({req,state:view,stock:req.practice?Number(DockCatPractice.canSoothe(state)):FieldKits.foodRefs(fieldContext('taming'),req.key).length,
+        offerings:req.practice?[]:FieldKits.foodRefs(fieldContext('taming'),req.key),esc,
         region:r=>region(r).name,portrait:farmAnimalPortrait,answer:Q.result||'',outcome})+'</div>';
     TamingView.fitGround(el);
   }
   function currentTame() {
     if(Q?.req?.op!=='offer'||Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity)||!Scene.farmOfferReach(Q.req.page.entity))return null;
-    const req=Q.nextFarm||Q.req, live=FarmField.taskRequest(farmState(),S,'offer',req.page,req.key);
+    if(Q.tameOutcome&&!Q.tameOutcome.next)return null;
+    const req=Q.nextFarm||Q.req;
+    if(req.practice)return fieldPracticeCat()===req.page.entity&&DockCatPractice.same(S,A.world,req)?req:null;
+    const live=FarmField.taskRequest(farmState(),S,'offer',req.page,req.key,fieldContext('taming',req.offering));
+    if(live&&typeof live!=='string')live.offeringName=req.offeringName;
     return live&&typeof live!=='string'&&TamingView.stamp(live)===TamingView.stamp(req)?live:null;
   }
   function leaveTame() {
     if(Q?.req?.op!=='offer')return;
+    if(Q.req.practice)return closeQ();
     const req=Q.nextFarm||Q.req, state=FarmField.tameState(farmState(),S,req.page);
     if(!state?.own)return closeQ();
     sheet(`<h2>Leave the encounter?</h2><p>Return to the world to resume later, or end the attempt. Ending keeps the food already spent, frees the stall and sends the animal away for two active minutes.</p>
@@ -9385,8 +10322,16 @@
       historyPresentation:Q.historyPresentation,historyApplied:Q.historyApplied?.slice()};
     let result;
     const committed=farmCommit(()=>{
-      result=FarmField.resolve(farmState(),S,Q.req,quality,Q.farmRoll,farmGain,boost);
-      if(!result)return 'This attempt has already changed.';
+      if(Q.req.practice){
+        result=DockCatPractice.resolve(S,A.world,Q.req,quality,FarmField.tameBars);
+        if(!result)return 'This practice has already changed.';
+        if(result.practice&&!ReidLessons.record(S,{type:'cat-training',species:'a11',success:true}))
+          return 'This taming lesson is no longer active.';
+      }else{
+        result=FarmField.resolve(farmState(),S,Q.req,quality,Q.farmRoll,farmGain,boost,
+          fieldContext(isTame?'taming':'field',Q.req.offering));
+      }
+      if(!result)return Q.req.op==='harvest'?'Check space in your Field Satchel and that the plant is still ready.':'This attempt has already changed.';
       if(teachingCrop&&(result.progress||result.practice)){
         if(!Farm.tend(teachingCrop,S.uid)||!ReidLessons.record(S,{type:'water',row:Q.teachingRow,care:teachingCrop.care}))
           return 'This teaching row has already changed.';
@@ -9395,14 +10340,14 @@
       commitWorkSql(Q.workDecision);
       creditFarmProgress(result,Q.req,Q);
       if(verdict){
-        const guided=Boolean(Q.teachingRow||Q.req.unpaid||farmTutorial(Q.req));
+        const guided=Boolean(Q.teachingRow||Q.req.unpaid||Q.req.practice||farmTutorial(Q.req));
         recordAttempt(Q,Q.task,verdict,sql,{assisted:guided||Q.hint>0||Q.shown,role:guided?'guided':'ordinary',
           profession,activity:action,rpg:result.progress||result.practice?'success':'failure',masteryReceipt:Q.workDecision?.receipt});
         if(verdict.ok&&!guided)trainSql(verdict.used||[],Q.r,sql);
       }
       if(result.hit){
         S.hp=Math.max(0,S.hp-result.hit);
-        if(!S.hp){S.stats.falls++;prepareDeath(true);}
+        if(!S.hp){S.stats.falls++;if(prepareDeath()===false)return false;}
       }
       return true;
     });
@@ -9412,7 +10357,7 @@
     }
     if(Q.workDecision?.consumesArm)clearWorkSql();
     if(result.xp>0&&result.xpOwner===S.uid&&result.before?.ok)showExperience(result.before,progressionView(),result.xp,'profession');
-    if(S.deathPending){surfaceBodies();Q.result=`<h2>Poison overcame you</h2><p>${esc(result.message)}</p>`;Q.then=wakeFromDeath;}
+    if(S.deathPending){DG=null;surfaceBodies();Q.result=`<h2>Poison overcame you</h2><p>${esc(result.message)}</p>`;Q.then=wakeFromDeath;}
     else {
       const heading=result.tamed?'Tamed':result.spooked?'Spooked':quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed';
       const sqlResult=verdict?(isTame?QueryFeedback.html(QueryFeedback.prepare(Q.task,sql,verdict,Engine,true),{power:quality}):
@@ -9491,7 +10436,7 @@
   function reidButton(label, action, attrs='') {
     return '<button class="btn" data-a="'+action+'" '+attrs+'>'+esc(label)+'</button>';
   }
-  const reidWelcome = 'Whenever you want, I can show you where the wild oats grow, how to fish off the pier, how to look after a seed bed, or how to brew a Healing Draught. Do them in any order you like, and if you want to stop halfway through, that’s totally fine.';
+  const reidWelcome = 'Whenever you want, I can show you where the wild oats grow, how to fish off the pier, how to look after a seed bed, how to brew a Healing Draught, or how to win the Dock Cat’s trust. Do them in any order you like, and if you want to stop halfway through, that’s totally fine.';
   const reidRepeat = [
     'Hey, there you are! What are we doing?',
     'Good timing. I’ve been talking to seedlings for an hour.',
@@ -9525,17 +10470,17 @@
       return dlg(e,['Hey! You’re new. I’m Reid.','Have you been to see Odalys at the dojo yet? Go and say hi to her first, and then come back. I’ll be right here. These little guys need me.'],[bye]);
     }
     const progress=ReidLessons.state(S);
+    if(ReidLessons.graduated(S)){
+      return dlg(e,['That’s all five! Wild oats, a fish off the pier, a watered bed, a draught and a friend on the quay.',
+        'I’m packing up for a long walk. If we cross paths out there, I’ll tell you what I’ve found.'],
+        [{t:'Safe travels, Reid.',a:'reidfarewell'}]);
+    }
     const options=Object.entries(ReidLessons.titles).map(([id,t])=>({
       t,n:ReidLessons.completed(S,id)?'Completed':progress.active===id?'In progress':'',a:'reidlesson',d:{id}
     }));
+    if(progress.active==='fishing')options.unshift({t:'Open Tackle Box',a:'reidtackle'});
     if(progress.active || progress.atPier)options.push({t:'Pause this lesson',a:'reidlesson'});
-    if(!line && e.atLessonPier && progress.atPier){
-      if(!ReidLessons.hasEquippedRod(S))line='Rod first! Grab one from the dock supplies. I’ll save our spot.';
-      else if(reidSeen('pier')){
-        line=['Time to rip some lip.','Cast out as far as you can and see who’s home. Sometimes nobody is, and that’s okay too.'];
-        replies=['lip','fish'];
-      }
-    }
+    if(!line && e.atLessonPier && progress.active==='fishing')line=reidPierInstruction();
     if(!line && reidSeen('welcome')){
       const returned=progress.seen?.early;
       line=[returned?'You came back! Did Odalys go easy on you?':'Hey! I’m Reid. Reid Wagner. I help out here at the nursery. Welcome to Tallyport!',
@@ -9543,7 +10488,7 @@
         progress.cat?'And I saw you saying hi to the cat on the quay. Good! You have your priorities right.':
           'Oh! Before anything else, have you met the cat down on the quay? Go and take a good look at her. She’s the best.',
         reidWelcome];
-      if(!progress.cat)objective='Tap the Dock Cat on the quay to open a free page about it in your field guide.';
+      if(!progress.cat)objective='Meet the Dock Cat on the quay. Find her free guide page inside your Tamer’s Kit.';
       replies=returned?['rough','fine','unsure','new','why']:['unsure','new','why'];
     }
     if(!line && progress.cat && reidSeen('cat')){
@@ -9551,8 +10496,7 @@
       replies=['catGood','catOnly'];
     }
     if(!line && !progress.atPier && ReidLessons.completed(S,'fishing') && progress.seen?.pier && reidSeen('fishing-report')){
-      line=[progress.caughtAtPier?'You caught a fish! That makes you a fisher now. Those are the rules.':
-        'You didn’t catch anything, but you stuck with it. Honestly, that’s the hardest part of fishing.',
+      line=['You caught a fish! That makes you a fisher now. Those are the rules.',
         'Keep the rod. There’s water all over this coast, and every town has different fish. Have fun!'];
     }
     const reports={
@@ -9563,11 +10507,6 @@
     if(!line){
       const report=Object.keys(reports).find(id=>ReidLessons.completed(S,id)&&!progress.seen?.[id+'-report']);
       if(report && reidSeen(report+'-report'))line=reports[report];
-    }
-    if(!line && Object.keys(ReidLessons.titles).every(id=>ReidLessons.completed(S,id)) && reidSeen('graduate')){
-      line=['That’s all four! Oats, fishing, watering and the draught. Look at you. You’ve got hobbies now!'];
-      if(!isMain())line.push('And bring your friends next time. There’s plenty of room.');
-      replies=['thanks','next'];
     }
     if(!line && S.farmGoods?.['specimen:fungus-liberty-cap'] && reidSeen('liberty-cap')){
       line=['Wait. Is that…? Dude. DUDE. You found a Liberty Cap! That is awesome.',
@@ -9583,15 +10522,17 @@
       [...options,...reidReplyOptions(replies),bye],objective?'<p class="small">'+esc(objective)+'</p>':'');
   }
   const reidDirections={
+    taming:{line:'Meet me by the cat on the quay. I’ve brought a little fish. Let her come to you, then try an offering.',
+      objective:'Choose the Dock Cat on the quay and earn her trust.'},
     oats:{
       line:['Wild oats grow all over the place just outside town. Look for the patches that are ready to pick. They’re golden and a bit droopy, and — oh! Oh, is that a chanterelle by the fence? Hang on. Nope. Poisonous. Don’t eat that one. Anyway. Oats. Golden and droopy.',
         'When you’ve got some, take them to the baker at the farmers’ market. She buys oat bundles. Keep the seed, though. You’ll want that for planting.'],
       objective:'Tap a ready wild oat patch to forage. Then visit the farmers’ market and show your oats to the baker.'
     },
-    fishing:{line:()=>['Oh, we’re FISHING?','Okay, okay. You’ll need a rod.',ReidLessons.ownsRod(S)?
-      'Oh, you’ve already got one! Equip it and meet me at the end of the pier.':
-      'You can pick up a starter rod from the dock supplies on the pier. Grab one and I’ll meet you at the end.'],
-      objective:'Take the starter rod, equip it, and cast from the end of the pier.'},
+    fishing:{line:gift=>!ReidLessons.ownsRod(S)?'Lost your pole? Recover it from your body or get another at the fish counter.':
+      [gift?'Oh, we’re FISHING? Here’s your free Tackle Box. I put a Split-cane Pole and two lures inside. The Hand-tied Rig is ready.':'All right, let’s go fishing!',
+       'Open your Tackle Box, choose a pole and tap Equip pole. I’ll run with you to the end of the pier.'],
+      objective:'Bag → Tackle Box → Poles. Equip a pole and a lure, then meet Reid at the end of the pier.'},
     water:{line:['We’ve got a seed bed here that’s just for learning, so don’t worry about messing anything up.',
       'Follow me into the garden. The care sheet at the end of the path tells you which row needs water.'],
       objective:'Open the care sheet at the nursery, then choose the row marked Water.'},
@@ -9600,16 +10541,20 @@
       objective:'Use the indoor bench at the Harbour Workshop and choose Brew with the workshop’s supplies.'}
   };
   function reidSelect(id) {
-    if(CE?.lessonRole!=='reid'||S.tut<1||!farmReach(CE)||staleDevice())return;
+    if(CE?.lessonRole!=='reid'||ReidLessons.departed(S)||S.tut<1||!farmReach(CE)||staleDevice())return;
     if(ReidLessons.completed(S,id))return reidReview(id);
-    ReidLessons.select(S,id);
-    ReidLessons.syncFishing(S);
-    ReidLessons.accompany(S,ReidLessons.state(S).active==='fishing');
-    save();
+    const gift=id==='fishing'&&!ProfessionInventory.view(S,A.world,'fishing').tier;
+    const committed=farmCommit(()=>{
+      if(gift&&!claimReidBox())return false;
+      ReidLessons.select(S,id);
+      ReidLessons.accompany(S,ReidLessons.state(S).active==='fishing');
+      return true;
+    });
+    if(committed!==true)return toast(committed||'The lesson could not be saved.');
+    delete CE.lessonHint;
     Scene.farmRefresh();
-    if(ReidLessons.completed(S,id))return reidMenu(CE,'Wait, you’ve already been fishing off the pier? Without me? No, that’s fine. That totally counts.');
     const directions=reidDirections[id];
-    if(directions)return reidMenu(CE,typeof directions.line==='function'?directions.line():directions.line,[],directions.objective);
+    if(directions)return reidMenu(CE,typeof directions.line==='function'?directions.line(gift):directions.line,[],directions.objective);
     reidMenu(CE,'Hey, there you are! What are we doing?');
   }
   function reidReview(id) {
@@ -9617,42 +10562,36 @@
       oats:'Seeds go in the ground and bundles go to the baker. That’s the whole secret.',
       fishing:'Grab your rod, find some water, and rip some lip!',
       water:'Row two got her water. You can go and check on her whenever you like.',
+      taming:'Give a nervous animal time. Offer its favourite food when it comes closer.',
       tonic:'You can brew more any time. Just bring your own supplies to the workshop.'
     };
-    reidMenu(CE,reviews[id],[],id==='fishing'?'Equip your rod from your Bag before you cast.':'');
+    reidMenu(CE,reviews[id],[],id==='fishing'?'Equip your pole in the Tackle Box before you cast.':'');
   }
   function reidTarget() {
     switch(ReidLessons.state(S).active){
       case 'oats':return nearest(e=>ReidLessons.state(S).gathered?e.kind==='farmmarket'&&e.r===1:e.kind==='farmplant'&&e.farmKey===FarmField.lessonOatsKey);
       case 'fishing':
-        if(!ReidLessons.ownsRod(S) && gOn())return nearest(e=>e.kind==='guide');
+        if(!ReidLessons.ownsRod(S))return nearest(e=>e.kind==='boatseller'&&e.r===1);
         return SP('piercast');
       case 'water':return nearest(e=>e.kind==='farmnursery'&&e.r===1);
+      case 'taming':return nearest(e=>e.lessonRole==='dockcat');
       case 'tonic':return nearest(e=>e.lessonBench);
       default:return null;
     }
   }
   function reidCat(e) {
-    if(!farmReach(e)||staleDevice())return;
+    if(!farmReach(e)||staleDevice()||!ensureFieldKit(e,'taming'))return;
     const id=FieldJournal.dockCat;
-    const observation=fieldObserved({owner:S,worldId:A.world,kind:'seen',book:'creatures',id,
-      source:'farm:dock-cat',generation:e.life,site:{space:'world',region:e.r,x:e.fx,y:e.fy}});
-    const lessonChanged=ReidLessons.record(S,{type:'cat'});
-    if(observation.changed||lessonChanged)save();
-    openGuide('creatures',id,e);
-  }
-  function reidRodOptions() {
-    if(!ReidLessons.ownsRod(S))return [{t:'Take the starter rod',a:'reidissue'}];
-    return ReidLessons.hasEquippedRod(S)?[]:[{t:'View the starter rod',a:'item',d:{id:ReidLessons.rodItem(S).id}}];
-  }
-  function reidIssueRod() {
-    const e=CE;
-    if(!e||e.kind!=='guide'&&e.lessonRole!=='tamsin'||!farmReach(e))return;
-    if(staleDevice())return;
-    if(ReidLessons.issueRod(S))save();
-    dlg(e,ReidLessons.state(S).active==='fishing'?
-      'Reid’s got you fishing, has he? Here you go. And if he starts shouting, that just means you caught something.':
-      'Here you go. Equip it before you cast.',[...reidRodOptions(),bye]);
+    const saved=farmCommit(()=>{
+      fieldObserved({owner:S,worldId:A.world,kind:'seen',book:'creatures',id,
+        source:'farm:dock-cat',generation:e.life,site:{space:'world',region:e.r,x:e.fx,y:e.fy}});
+      ReidLessons.record(S,{type:'cat'});
+      return true;
+    });
+    if(saved!==true)return toast(saved);
+    sheet('<h2>Dock Cat</h2><p>See its preferred food and learn how to approach it in your Tamer’s Kit.</p>'+
+      '<button class="btn solid" data-a="fieldcatkit" data-entry="a11">Look inside Tamer’s Kit</button>'+
+      (fieldPracticeCat()===e?'<button class="btn" data-a="fieldcatpractice">Practise with the Dock Cat</button>':''));
   }
   function reidOatsSheet() {
     if(CE?.kind!=='farmmarket'||CE.r!==1||!farmReach(CE)||!ReidLessons.state(S).gathered)return;
@@ -9687,13 +10626,39 @@
     beginFarmQuery('job',{view:'teaching',entity:CE},'farming:0',row);
   }
   function reidBrew() {
-    if(!ready||!CE?.lessonBench||!farmReach(CE)||ReidLessons.state(S).active!=='tonic')return;
+    if(!ready||!CE?.lessonBench||!workshopReady(CE)||ReidLessons.state(S).active!=='tonic'||
+        ReidLessons.completed(S,'tonic'))return;
+    workbenchStarterKits(CE);
+    if(!ProfessionInventory.quote(workshopContext('alchemy'),{kind:'add',ref:workshopTonicRef,count:1}).ok)
+      return toast('Make room for the Healing Draught.');
     const recipe=RECIPES.find(row=>row.id==='tonic');
     openQ({kind:'craft',roll:true,csk:'alchemy',recipe,r:1,diff:diffOf(1),task:ReidLessons.workshopTask(),
       owner:S,world:A.world,reidBench:CE,title:'Brew a Healing Draught'});
   }
 
+  document.addEventListener('input',e=>{
+    if(!e.target.matches('[data-guide-filter]'))return;
+    const query=e.target.value.toLowerCase().trim();
+    for(const row of $('#sheet').querySelectorAll('.creature-book-row'))row.hidden=!row.textContent.toLowerCase().includes(query);
+  });
+  for(const kitId of ['alchemy','crafting'])registerProfessionKit(kitId,{
+    getKitView:id=>WorkshopKitPanel.getKitView(id,workshopPanelContext(id)),
+    act:({id,ref},context)=>WorkshopKitPanel.action(workshopPanelContext(context.kitId),id,ref)
+  });
   const ACT = {
+    workshoppurchaseequip: ({id})=>{
+      if(!validShop()||!shopQuote||
+          !shopCatalog.products.some(row=>row.name===Object.values(WorkshopKits.kits).find(kit=>kit.tool.id===id)?.tool.name))return;
+      const kitId=Object.keys(WorkshopKits.kits).find(key=>WorkshopKits.kits[key].tool.id===id);
+      if(!kitId)return;
+      const context=workshopPanelContext(kitId);
+      if(WorkshopKitPanel.action(context,'workshop-equip','tools/'+id)===true)restoreMerchantProducts();
+    },
+    workshopkit: ({id})=>{
+      const bench=CE;
+      if(!WorkshopKits.kits[id]||!workshopReady(bench))return;
+      openProfessionKit(id,()=>{if(CE===bench&&workshopReady(bench))SH.bench();});
+    },
     practicemenu: () => {
       if(PracticeBoot.active)return;
       leavingForPractice = true;
@@ -9706,16 +10671,68 @@
     practiceexit: () => { if(PracticeBoot.active)location.replace(PracticeBoot.url()); },
     practicefill: (d, button) => { if(practiceRoute)void fillPracticeSql(d.grade,button); },
     fishbookfilter:d=>fishingLocker('records',false,d.id),fishmarketfilter:d=>fishingLocker('records',true,d.id),
-    fishlayer:d=>fishingAction('layer',d.id),fishpack:d=>fishingAction('pack',d.id),
+    fishcounteroffer:d=>openFishingCounter(d.id),
+    fishpack:d=>fishingAction('pack',d.id),
     fishcounter:d=>{if(fishMarketReach())fishingLocker(d.id,true);},fishlocker:d=>fishingLocker(d.id),
-    fishcargochoice:d=>resolveFishingLanding(d.id,d.stage,Number(d.revision),d.decision),
+    fishingtackle:()=>openProfessionKit('fishing'),
+    fishequipbought:d=>{
+      if(!validShop()||typeof d.id!=='string')return;
+      const [store]=d.id.split(':');
+      return fishingKitAction(store==='tools'?'fishing-select-pole':'fishing-select-lure',d.id).then(result=>{
+        if(result)toast('Equipped');
+        if(validShop())drawMerchantProducts();
+      });
+    },
+    fishcargochoice:d=>resolveFishingLanding(d.id,d.stage,Number(d.revision),d.decision,d.replace),
     fishrig:d=>fishingAction('equip',d.id),fishretie:()=>fishingAction('retie'),
     fishbuy:d=>fishingAction('buy',d.id),fishloan:d=>fishingAction('loan',d.id),
     fishsell:d=>fishingAction('sell',d.id,Number(d.revision)),fishlegacy:d=>fishingAction('sellLegacy',d.id),fishunpack:d=>fishingAction('unpack',d.id),
     fisheat:d=>fishingAction('eat',d.id),fishrelease:d=>fishingAction('release',d.id),
+    fieldsupplier(){
+      if(CE?.kind!=='farmmarket'||!farmReach(CE)||$('#sheet').hidden||!$('#sheet [data-a=fieldsupplier]'))return;
+      const vendor=CE;
+      const offers=[];
+      for(const [kitId,key] of [['field','hoe'],['taming','crook']]){
+        const name=ProfessionKitView.kits[kitId].name;
+        const {tier,rows}=ProfessionInventory.view(S,A.world,kitId);
+        const tool=FarmField.tools[key];
+        if(!tier)offers.push({name:'Starter '+name,ic:'sack',offer:()=>({amount:0,count:1,available:true}),
+          commit:()=>{if(validShop()&&ensureFieldKit(vendor,kitId))farmScreen.open('market',vendor);}});
+        const offer=(label,price,intent)=>offers.push({name:label,ic:'sack',
+          offer:()=>{const q=ProfessionInventory.quote(inventoryContext(),intent);
+            return {amount:price,count:1,available:q.ok||q.reason==='funds',destination:name};},
+          commit:()=>{
+            if(!validShop())return;
+            const result=farmCommit(()=>{
+              const c=inventoryContext(),q=ProfessionInventory.quote(c,intent);
+              return q.ok&&ProfessionInventory.apply(c,q).ok;
+            });
+            if(result===true)farmScreen.open('market',vendor);
+            else toast(result||'The offer changed.');
+          }});
+        if(tier&&tier<3)offer(name+' · Tier '+(tier+1),tier===1?150:750,{kind:'upgrade',kitId,tier:tier+1});
+        if(tier&&!rows.some(row=>row.ref.id===tool.id))offer(tool.name,12,{kind:'buy',unitPrice:12,count:1,
+          ref:{store:'tools',id:tool.id},item:{...tool,kitId,group:'tools'}});
+      }
+      shopSheet(vendor,'',offers,'',{title:'Field supplies',showEmpty:true});
+    },
+    fieldask:askTraveler,
+    fieldmapback(){if(fieldMap&&reading(fieldMap.book)){const {restore}=fieldMap;fieldMap=null;restore();}},
+    fieldlayer(d,button){
+      if(!fieldMap||!reading(fieldMap.book)||!['range','pins'].includes(d.layer))return;
+      const hidden=button.closest('.field-atlas').classList.toggle('hide-'+d.layer);
+      button.setAttribute('aria-pressed',String(!hidden));
+      if(hidden&&d.layer==='pins')$('#field-events').replaceChildren();
+    },
+    fieldcluster:d=>fieldCluster(+d.i),
+    fieldwaypoint:fieldWaypoint,
+    reidfarewell:leaveNursery,
     reidlesson:d=>reidSelect(d.id),
     reidreply:d=>{if(CE?.lessonRole==='reid'&&Object.hasOwn(reidReplies,d.id))reidMenu(CE,reidReplies[d.id][1]);},
-    reidissue:reidIssueRod,
+    reidtackle:()=>{
+      if(!SB||CE?.lessonRole!=='reid'||ReidLessons.state(S).active!=='fishing')return;
+      closeSay();openProfessionKit('fishing');
+    },
     reidwater:d=>reidWater(+d.row),
     reidpractice:()=>farmScreen.open('practice',CE),
     reidoats:reidOatsSheet,
@@ -9763,24 +10780,25 @@
     farmcmd:d=>farmScreen.act(d),
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
     farmgood:d=>{if(tab==='bag')farmScreen.openBagItem(d.k);},
-    farmbooks(d){
-      if(tab==='bag'&&FieldJournal.owned(farmState(),d.k))
-        bagDocument(FieldJournal.books[d.k],weightMeta({store:'books',key:d.k}),'farmreadbook','Read guide',d.k);
+    professionkit:d=>{if(tab==='bag')openProfessionKit(d.k);},
+    professiontab:d=>changeProfessionRoute('tab',d.id),
+    professionitem:d=>changeProfessionRoute('item',d.id),
+    professionaction:runProfessionAction,
+    professionback(){
+      if(tab!=='profession')return;
+      const frame=professionRoutes.back(S,A.world);
+      if(frame)renderProfessionKit(frame.view);
+      else closeProfessionKit();
     },
-    farmreadbook:d=>{if(tab==='bag'&&FieldJournal.owned(farmState(),d.k))openGuide(d.k);},
+    professionbook:d=>{
+      const route=tab==='profession'&&professionRoutes.current(S,A.world);
+      if(route && ProfessionKitView.kits[route.kitId].book?.[0]===d.id)
+        openKitGuide(route.kitId,d.id,d.entry);
+    },
     farmfieldleaf(d){
       const leaf=FieldJournal.leaves(S).find(row=>row.code===d.k);
-      if(tab==='bag'&&leaf)bagDocument(fieldPageName(leaf),'',
-        'farmreadleaf',leaf.read?'Read field page':'Read sealed field page',leaf.code);
-    },
-    farmreadleaf(d){
-      if(tab!=='bag')return;
-      const page=FieldJournal.leaves(S).find(row=>row.code===d.k);
-      if(!page)return;
-      if(!page.read&&farmCommit(()=>!!FieldJournal.readLeaf(S,page.code))!==true)
-        return toast('The field page could not be saved. Try reading it again.');
-      if(!page.read)render();
-      openGuide(page.book,page.id);
+      if(tab==='bag'&&leaf)bagDocument(fieldPageName(leaf),
+        '<p>Open the matching profession kit to add a loose page to its guide.</p>');
     },
     bagregionalmap(d){
       const r=+d.k;
@@ -9793,6 +10811,12 @@
       if(tab==='bag'&&atlas&&!atlas.home)
         bagDocument(atlasName,'<p>Unplaced household chart table. Install it from a house panel.</p>');
     },
+    fieldcatkit(d){
+      closeSheet();
+      if(!ProfessionInventory.view(S,A.world,'taming').tier)return toast('Visit the Dock Cat on the quay for your free kit.');
+      openProfessionKit('taming');
+    },
+    fieldcatpractice:()=>beginDockCat(fieldPracticeCat()),
     farmnext:d=>{
       const req=currentTame();
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
@@ -9805,15 +10829,23 @@
     farmsoothe:d=>{
       const req=currentTame();
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
-      const result=farmCommit(()=>FarmField.soothe(farmState(),S,req)||'No serving can be used right now.');
+      let offering;
+      if(!req.practice){
+        offering=FieldKits.foodRefs(fieldContext('taming'),req.key).find(row=>FieldKits.refKey(row.ref)===d.ref)?.ref;
+        if(!offering)return toast('Choose an available serving.');
+      }
+      const result=farmCommit(()=>(req.practice?DockCatPractice.soothe(S,A.world,req):
+        FarmField.soothe(farmState(),S,req,fieldContext('taming',offering)))||'No serving can be used right now.');
       if(result!==true)return toast(result);
-      Q.req=FarmField.taskRequest(farmState(),S,'offer',req.page,req.key);Q.nextFarm=null;Q.tameOutcome=null;
+      Q.req=req.practice?DockCatPractice.request(S,A.world,req.page):
+        FarmField.taskRequest(farmState(),S,'offer',req.page,req.key,fieldContext('taming'));
+      Q.nextFarm=null;Q.tameOutcome=null;
       Q.result='<p>Patience restored.</p>';Q.step='tame-ready';drawQ();
     },
     farmleave:leaveTame,
     farmend:d=>{
       const req=currentTame();
-      if(!req||d.stamp!==TamingView.stamp(req))return;
+      if(!req||req.practice||d.stamp!==TamingView.stamp(req))return;
       const result=farmCommit(()=>FarmField.abandon(farmState(),S,req)||'This attempt has already changed.');
       if(result!==true)return toast(result);
       closeQ();Scene.farmRefresh();toast('The animal retreated and the stall is free.');
@@ -9861,6 +10893,8 @@
       if(rankedBout || !NAV.some(t=>t[0]===d.t))return;
       retireCombatResult();
       if(F||Q||DU)return;
+      if(tab==='profession'&&d.t==='world')return closeProfessionKit();
+      if(tab==='profession')professionRoutes.clear();
       const previous=tab;
       if(PL&&d.t!=='world')ACT.placecancel();
       if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}
@@ -10126,7 +11160,7 @@
       if (part?.k !== 'item' || part.taken) return;
       LB.scroll=$('.sheet-card').scrollTop;
       const stuck=LB.e.kind!=='corpse'||!(LB.e.decay>0);
-      const needsRoom=S.inv.length>=60&&(part.it.huntFind||part.it.advancement);
+      const needsRoom=S.inv.length>=60&&(LB.bodyId||part.it.huntFind||part.it.advancement);
       const full=S.inv.length>=60;
       sheet(`${lootHTML(part.it)}${GearScreen.details(part.it, {owned:false})}
         ${stuck?'<p>This loot has expired.</p>':needsRoom?'<p>Make room in your bag to take this item.</p>':
@@ -10237,13 +11271,15 @@
     craft: d => {
       const recipe=RECIPES.find(row=>row.id===d.id), r=here(), page=bestPage('craft');
       if(!recipe||recipe.minR>r)return;
-      const workQuote=standardCraftQuote(recipe,r,page);
+      const variant=recipe.id==='tonic'&&d.variant===WorkshopKits.alternate?d.variant:undefined;
+      const workQuote=standardCraftQuote(recipe,r,page,variant);
       if(!workQuote.eligible)return toast(craftQuoteReason(workQuote,r));
       if(!ready)return toast(engineErr||'The Ledger is still opening');
       const csk=recipe.gear?'smith':'alchemy', sharedForge=sharedForgeRecipe(recipe,r), bench=CE;
       if(bench?.kind!=='bench'||!farmReach(bench)||staleDevice())return toast('Approach the workbench.');
       const workDecision=craftMasteryEligible(recipe)?prepareWorkSql(sharedForge?1:page.c,
-        ['craft',bench.id,recipe.id,benchSlot,benchMaterial,benchArchetype].join(':'),workQuote.correctChance<95?'chance':null):null;
+        ['craft',bench.id,variant||recipe.id,benchSlot,benchMaterial,benchArchetype].join(':'),workQuote.correctChance<95?'chance':null):null;
+      if(craftMasteryEligible(recipe)&&!workDecision&&!PracticeBoot.active)return toast('The work could not be prepared. Try again.');
       const draw=workDecision?workTaskSeed(workDecision):rid();
       const task=sharedForge?ProfessionLearning.buildTask({conceptId:'sort',profession:csk,presentation:'ordinary',
         datasetKey:'forge_batches',seed:draw}):null;
@@ -10253,7 +11289,7 @@
       const assessed=task?{...task,learningPrepared:true,schemaOnly:true}:makeTask({tpl:bounty.id,seed:workDecision?draw:seeded(bounty.id)},csk);
       openQ({kind:'craft',roll:true,csk,recipe,slot:benchSlot,material:benchMaterial,
         archetype:['armor','shield','head','hands','feet','cloak'].includes(benchSlot)?craftTemplate().name:null,
-        r,diff:workQuote.difficulty,workQuote,sharedForge,owner:S,world:A.world,bench,profession:csk,workDecision,
+        r,diff:workQuote.difficulty,workQuote,sharedForge,variant,owner:S,world:A.world,bench,profession:csk,workDecision,
         task:assessed,title:(recipe.id==='scroll'?'Hint Key':recipe.name)+(recipe.gear?' · '+benchSlot:'')});
       if(workDecision&&!workDecision.prompt)return runSharedForge(null);
     },
@@ -10282,11 +11318,6 @@
       if(progressionView()?.level<minLevel)return toast('Equip at level '+minLevel);
       S.eq[it.slot]=it.id;
       const guided=firstDayEquipped(it);
-      if(it.fishingTool){
-        const pending=ReidLessons.state(S).active==='fishing';
-        ReidLessons.syncFishing(S);
-        if(pending&&ReidLessons.completed(S,'fishing'))toast('Your earlier pier cast counts.');
-      }
       Progression.normalize(S);
       save();
       closeSheet();

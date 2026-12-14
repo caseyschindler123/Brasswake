@@ -1,6 +1,6 @@
 const {test, expect} = require('@playwright/test');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
-const {observeErrors, waitForWorldRequests} = require('./flow');
+const {observeErrors, screenshot, waitForWorldRequests} = require('./flow');
 const {clickWorld, speech} = require('./first-day-helper');
 const {waitForSavedCharacter} = require('./intro-helper');
 const {walk} = require('./dungeon-helper');
@@ -409,7 +409,7 @@ test('profession curriculum · automatic alchemy, carpentry and inscription leav
     expect(after).toEqual({...before,[property]:after[property],materials:before.materials-cost,automatic:true});
     await finishQuery(page);
   };
-  await automaticCraft('[data-a=craft][data-id=tonic]',5,'tonics','alchemy');
+  await automaticCraft('[data-a=craft][data-id=tonic]:not([data-variant])',5,'tonics','alchemy');
   await automaticCraft('[data-a=profession][data-id=chest]',6,'furniture');
   await automaticCraft('[data-a=profession][data-id=spellscroll]',3,'prepared');
 
@@ -417,7 +417,7 @@ test('profession curriculum · automatic alchemy, carpentry and inscription leav
   await sheet(page).locator('[data-a=benchsection][data-id=alchemy]').click();
   const before=await snapshot();
   await sheet(page).locator('[data-a=sqlwork]').first().click();
-  await sheet(page).locator('[data-a=craft][data-id=tonic]').click();
+  await sheet(page).locator('[data-a=craft][data-id=tonic]:not([data-variant])').click();
   await expect(query(page)).toContainText('Optional SQL boost');
   await expect(query(page).locator('#sql')).toBeVisible();
   const answer=await page.evaluate(()=>({sql:__bw.Q.task.sql,teaching:__bw.Q.task.newTeaching}));
@@ -430,5 +430,167 @@ test('profession curriculum · automatic alchemy, carpentry and inscription leav
   expect(after.history.history.at(-1)).toMatchObject({assisted:true,verdict:'correct',rpg:'success'});
   expect(after).toMatchObject({queries:before.queries+1,correct:before.correct+1,attempts:before.attempts,
     materials:before.materials-5,automatic:false});
+  expect(errors).toEqual([]);
+});
+
+
+test('workshop kits · open both starter kits, brew with a field ingredient and upgrade at the supplier', async ({page}, info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  const account=saveFixture();
+  Object.assign(account.worlds[0].slots[0],{
+    gold:312, mats:{1:20}, tonics:0, farmGoods:{'specimen:plant-bladderwrack':1}
+  });
+  await page.addInitScript(({account,key})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },{account,key:saveKey});
+  await page.goto('/index.html?visual_test=1');
+  await enterSlot(page,0);
+
+  const state=()=>page.evaluate(()=>{
+    const {S,A}=__bw;
+    const kit=id=>{
+      const view=ProfessionInventory.view(S,A.world,id);
+      return {tier:view.tier,tool:view.selection.tool?.id??null,
+        carried:view.rows.filter(row=>row.ref.store==='tools').map(row=>row.ref.id),
+        limits:[view.limits.tools,view.limits.supplies]};
+    };
+    const caseView=ProfessionInventory.view(S,A.world,'alchemy');
+    return {gold:S.gold,salt:S.mats[1],specimen:S.farmGoods?.[WorkshopKits.specimen]||0,
+      draughts:S.tonics,chests:S.furniture?.chest||0,
+      displayedDraughts:caseView.rows.filter(row=>row.ref.store==='tonics').map(row=>row.count),
+      alchemy:kit('alchemy'),crafting:kit('crafting')};
+  });
+  const panel=page.locator('#view');
+  const kitBack=panel.getByRole('button',{name:'Back',exact:true});
+  const close=sheet(page).getByRole('button',{name:'Close',exact:true});
+  const chooseKit=id=>panel.locator('[data-a=professionkit][data-k='+id+']');
+  const tab=id=>panel.locator('[data-a=professiontab][data-id='+id+']');
+  const row=id=>panel.locator('[data-a=professionitem][data-id="'+id+'"]');
+  const initial=await state();
+  expect(initial).toMatchObject({gold:312,salt:20,specimen:1,draughts:0,alchemy:{tier:0},crafting:{tier:0}});
+
+  await page.locator('#nav [data-t=bag]').click();
+  await expect(chooseKit('alchemy')).toContainText('Unowned');
+  await expect(chooseKit('crafting')).toContainText('Unowned');
+  await panel.getByRole('button',{name:'Close',exact:true}).click();
+  await visitContact(page,'bench');
+  const issued=await state();
+  expect(issued).toEqual({...initial,
+    alchemy:{tier:1,tool:'brewing-mortar',carried:['brewing-mortar'],limits:[1,4]},
+    crafting:{tier:1,tool:'trade-hammer',carried:['trade-hammer'],limits:[1,4]}});
+  await sheet(page).getByRole('button',{name:'Open Artisan’s Toolbox',exact:true}).click();
+  await expect(panel.getByRole('heading',{name:'Artisan’s Toolbox',exact:true})).toBeVisible();
+  await expect(row('active-trade-hammer')).toHaveText('Trade hammer');
+  await tab('recipes').click();
+  await row('chest').click();
+  await expect(panel).toContainText('6 Salt Crystal');
+  await expect(panel).toContainText('Crafted furnishings');
+  await screenshot(page,info,'workshop-toolbox-pattern');
+
+  async function submitWorkshop(draw){
+    await expect(query(page).locator('#sql')).toBeVisible();
+    await query(page).locator('#sql').fill(await page.evaluate(()=>__bw.Q.task.sql));
+    await page.evaluate(draw=>{
+      const native=Math.random;
+      window.restoreWorkshopDraw=()=>{Math.random=native;};
+      Math.random=()=>{
+        const stack=new Error().stack||'';
+        if(/\bdrawForgeOutcome\b/.test(stack))return draw;
+        if(/\brunSharedForge\b/.test(stack))return .999999;
+        if(/\brunSkillCraft\b/.test(stack))return draw;
+        return native();
+      };
+    },draw);
+    try {
+      await run(page).click();
+      await expect(query(page)).toContainText('Craft succeeded');
+    } finally {
+      await page.evaluate(()=>{window.restoreWorkshopDraw();delete window.restoreWorkshopDraw;});
+    }
+  }
+
+  await panel.getByRole('button',{name:'Start work',exact:true}).click();
+  await submitWorkshop(0);
+  expect(await state()).toEqual({...issued,salt:14,chests:1});
+  await finishQuery(page);
+  await kitBack.click();
+  await kitBack.click();
+  await expect(sheet(page).getByRole('button',{name:'Open Artisan’s Toolbox',exact:true})).toBeVisible();
+
+  await sheet(page).getByRole('button',{name:'Alchemy',exact:true}).click();
+  await sheet(page).getByRole('button',{name:'Open Alchemist’s Case',exact:true}).click();
+  await expect(panel.getByRole('heading',{name:'Alchemist’s Case',exact:true})).toBeVisible();
+  await expect(row('active-brewing-mortar')).toHaveText('Brewing mortar');
+  const specimen=row('farmGoods/specimen:plant-bladderwrack');
+  await expect(specimen).toContainText('Bladderwrack ×1');
+  await tab('recipes').click();
+  await row('tonic-bladderwrack').click();
+  await expect(panel).toContainText('4 Salt Crystal · 1 Bladderwrack');
+  await expect(panel).toContainText(/1 batch(?:es)? from your supplies/);
+  await screenshot(page,info,'workshop-bladderwrack-recipe');
+  await panel.getByRole('button',{name:'Start work',exact:true}).click();
+  await submitWorkshop(0);
+  const brewed={...issued,salt:10,chests:1,specimen:0,draughts:1,displayedDraughts:[1]};
+  expect(await state()).toEqual(brewed);
+  await finishQuery(page);
+  await kitBack.click();
+  await tab('stock').click();
+  await expect(specimen).toHaveCount(0);
+  await expect(row('tonics/tonics')).toContainText('Healing Draught ×1');
+  await kitBack.click();
+  await expect(close).toBeVisible();
+  await close.click();
+
+  // Simulate a missing carried tool only. Loan, offers, payment and equip all
+  // use the game's ordinary visible controls.
+  await page.evaluate(()=>{
+    const {S,A}=__bw;
+    const context={actor:S,worldId:A.world};
+    const ref=ProfessionInventory.view(S,A.world,'alchemy').selection.tool;
+    const quote=ProfessionInventory.quote(context,{kind:'consume',ref,count:1});
+    if(!ProfessionInventory.apply(context,quote).ok||!__bw.save())throw Error('Could not prepare a missing mortar');
+  });
+  const missing={...brewed.alchemy,tool:null,carried:[]};
+  await visitContact(page,'bench');
+  await sheet(page).getByRole('button',{name:'Alchemy',exact:true}).click();
+  await expect(sheet(page)).toContainText('Brewing mortar · Workbench loan');
+  expect(await state()).toEqual({...brewed,alchemy:missing});
+  await close.click();
+
+  const inspect=(name,price=150)=>sheet(page).getByRole('button',{name:name+', '+price+' gold',exact:true}).click();
+  const buy=sheet(page).locator('[data-a=shopbuycommit]');
+  for(const [label,kitId] of [['Alchemist’s Case','alchemy'],['Artisan’s Toolbox','crafting']]){
+    await visitContact(page,'stallkeep');
+    await inspect('Journeyman’s '+label);
+    const capacity=sheet(page).getByRole('row').filter({has:page.getByRole('rowheader',{name:'Supply stacks'})});
+    await expect(capacity.getByRole('cell')).toHaveText(['4','8']);
+    await expect(buy).toHaveAccessibleName(/Buy for 150 gold/);
+    const before=await state();
+    await buy.click();
+    await expect.poll(state).toEqual({...before,gold:before.gold-150,
+      [kitId]:{...before[kitId],tier:2,limits:[2,8]}});
+    await close.click();
+  }
+
+  await visitContact(page,'stallkeep');
+  await inspect('Brewing mortar',12);
+  const toolComparison=sheet(page).getByRole('row').filter({has:page.getByRole('rowheader',{name:'Tool',exact:true})});
+  await expect(toolComparison.getByRole('cell')).toHaveText(['None equipped','Brewing mortar']);
+  await expect(buy).toHaveAccessibleName(/Buy for 12 gold/);
+  await buy.click();
+  const equip=sheet(page).getByRole('button',{name:'Equip',exact:true});
+  await expect(equip).toBeVisible();
+  const purchased=await state();
+  expect(purchased).toMatchObject({gold:0,alchemy:{tier:2,tool:null,carried:['brewing-mortar']}});
+  await equip.click();
+  await expect.poll(state).toEqual({...purchased,alchemy:{...purchased.alchemy,tool:'brewing-mortar'}});
+  await close.click();
+
+  await page.locator('#nav [data-t=bag]').click();
+  await expect(chooseKit('alchemy')).toContainText('Tier 2');
+  await expect(chooseKit('crafting')).toContainText('Tier 2');
+  await screenshot(page,info,'workshop-upgraded-kits');
   expect(errors).toEqual([]);
 });

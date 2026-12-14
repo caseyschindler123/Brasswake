@@ -241,14 +241,24 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   expect(quay.away).toBeGreaterThan(5);
   await contact('fieldcat',{lessonRole:'dockcat'});
   await expect(f.locator('#sheet')).toContainText('Dock Cat');
+  await expect(f.getByRole('img',{name:'Dock Cat illustration'})).toHaveCount(0);
+  await expect(f.locator('#sheet')).toContainText('Tamer’s Kit');
+  await dismiss();
+  const press=button=>info.project.use.hasTouch?button.tap():button.click();
+  await press(f.getByRole('button',{name:'Bag',exact:true}));
+  await press(f.locator('#view [data-a=professionkit][data-k=taming]'));
+  await press(f.locator('#view [data-a=professionbook][data-id=creatures]'));
   await expect(f.getByRole('img',{name:'Dock Cat illustration'})).toBeVisible();
-  await expect(f.getByRole('img',{name:'Common range: Tallyport'})).toBeVisible();
   const guide=await f.evaluate(()=>typeof FieldJournal==='undefined'?null:{
     status:FieldJournal.page(__bw.S,'creatures','a11').status,
     purchased:!!__bw.A.worlds[__bw.A.world].farm.books.creatures
   });
   if(guide)expect(guide).toEqual({status:'confirmed',purchased:false});
   await screenshot(page,info,'dock-cat-free-entry');
+  await dismiss();
+  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
+  await expect(f.locator('#view [data-a=professionkit][data-k=taming]')).toBeVisible();
+  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
   await contact('reidactor');
   await select('oats');
   await expect(f.locator('#say')).toContainText('Wild oats grow');
@@ -333,11 +343,16 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const before=await getState();
   const originalWeapon=await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon);
   expect(originalWeapon).toBeDefined();
-  await contact('reidtamsin');
-  await speech(f,'#say [data-a=reidissue]');
-  await speech(f,'#say [data-a=item][data-id=starter-rod]');
-  await f.locator('#sheet [data-a=equip][data-id=starter-rod]').click();
-  expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+  await dismiss();
+  expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').selection.lure.id)).toBe('plain');
+  await press(f.getByRole('button',{name:'Bag',exact:true}));
+  await press(f.locator('#view [data-a=professionkit][data-k=fishing]'));
+  await f.locator('#view [data-a=professionitem][data-id="tools:starter-pole"]').click();
+  await f.locator('#view [data-a=professionaction][data-op=fishing-select-pole]').click();
+  await f.locator('#view [data-a=professionback]').first().click();
+  await f.locator('#view [data-a=professionback]').first().click();
+  await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
   const coach=f.locator('#coach').getByRole('button',{name:'Got it',exact:true});
   if(await coach.isVisible())await coach.click();
   await dismiss();
@@ -345,36 +360,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const pier=Scene.find(e=>e.fid==='f1-pier');
     if(!pier?.castAt)throw Error('The guided pier has no casting stance');
     Scene.hop(...pier.castAt);
-    delete __bw.S.firstDay;
-    __bw.S.gd=11; // Tamsin’s historical pier step, independent of Reid’s lesson.
-    __bw.S.tut=2;
     __bw.save();
   });
-  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Reid');
+  await expect(f.locator('#say-text')).toContainText('Tap the green water');
+  await screenshot(page,info,'reid-at-pier');
   await speech(f);
-  await f.waitForFunction(()=>Scene.debug().viewSettled);
-  const pierWindow=await f.evaluate(()=>{
-    const pier=Scene.find(e=>e.fid==='f1-pier');
-    const {world}=Scene.debug(),{S,A}=__bw;
-    const [px,py]=pier.castAt,reach=BoatRoutes.SHORE_CAST_RANGE;
-    const candidates=[];
-    for(let y=py-reach;y<=py+reach;y++)for(let x=px-reach;x<=px+reach;x++){
-      const water=Scene.fishableWater({x,y});
-      if(water?.access==='shore'&&water.waterHabitat==='salt-harbor'&&
-          water.stance?.every((at,i)=>at===pier.castAt[i]))candidates.push({...water,x,y});
-    }
-    if(!candidates.length)throw Error('The guided pier does not have reachable natural water.');
-    const start=Date.now();
-    // Leave time in the natural window to inspect the water, close it, and cast.
-    for(let offset=0;offset<8*72000;offset+=1000){
-      const at=start+offset;
-      const patches=FishingCast.patches(S,A.world,candidates,
-        (x,y)=>BoatRoutes.waterProfile(world,x,y),at,A.worlds[A.world]);
-      if(patches.some(patch=>patch.patchExpires>at+20000))return offset ? at : null;
-    }
-    throw Error('No natural fishing patch reached the guided pier in eight cycles.');
-  });
-  if(pierWindow)await page.clock.setSystemTime(pierWindow);
   expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n||0)).toBe(0);
   await f.waitForFunction(()=>{
     const pier=Scene.sites().find(e=>e.id==='f1-pier');
@@ -400,7 +391,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
       if(target)break;
     }
     if(!target)throw Error('No visible water input at the guided pier.');
-    // Keep this lesson concerned with the actual cast. A quiet draw lets the tutorial continue.
+    // An unlucky draw cannot override Reid's guaranteed first lesson.
     const request=navigator.locks.request.bind(navigator.locks);
     navigator.locks.request=(name,callback)=>{
       if(name!=='brasswake.timed-fishing-save')return request(name,callback);
@@ -418,20 +409,25 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await page.mouse.down();
   await expect(f.locator('#sheet')).toContainText('Fish this water');
   await page.mouse.up();
-  expect(await f.evaluate(()=>({gd:__bw.S.gd, casts:__bw.S.fishd['f1-pier']?.n||0,
-    credit:ReidLessons.state(__bw.S).fishing===true}))).toEqual({gd:11,casts:0,credit:false});
+  expect(await f.evaluate(()=>({casts:__bw.S.fishd['f1-pier']?.n||0,
+    credit:ReidLessons.state(__bw.S).fishing===true}))).toEqual({casts:0,credit:false});
   await dismiss();
   if(info.project.use.hasTouch)await page.touchscreen.tap(stage.x+at.x,stage.y+at.y);
   else await page.mouse.click(stage.x+at.x,stage.y+at.y);
+  const hook=f.getByRole('button',{name:'Set the hook',exact:true});
+  await expect(hook).toBeVisible();
+  await page.waitForTimeout(3100);
+  await screenshot(page,info,'reid-frozen-hook');
+  expect((await getState()).lesson.fishing).toBeFalsy();
+  await press(hook);
   await expect.poll(async()=>(await getState()).lesson.fishing).toBe(true);
-  expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n)).toBe(1);
+  expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n||0)).toBe(0);
+  expect(await f.evaluate(()=>FishingRecords.stock(__bw.S,__bw.A.world).map(item=>item.id))).toContain('fish-harbor-sprat');
   expect((await getState()).eq).toEqual({...before.eq,weapon:'starter-rod'});
   expect(await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon)).toEqual(originalWeapon);
   await screenshot(page,info,'pier-cast');
   await f.waitForFunction(()=>!FishingCast.get(__bw.S,__bw.A.world));
-  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);
-  await f.evaluate(()=>{__bw.S.gd=99;});
-  if(pierWindow)await page.clock.setSystemTime(Date.now());
+  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Reid');
   await dismiss();
   await f.getByRole('button',{name:'Bag',exact:true}).click();
   const combatWeaponItem='[data-id="'+originalWeapon.id+'"]';
@@ -444,6 +440,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await select('tonic');
   await contact('bench',{lessonBench:true});
   const stock=await getState();
+  const tools=await f.evaluate(()=>Object.fromEntries(['alchemy','crafting'].map(id=>{
+    const view=ProfessionInventory.view(__bw.S,__bw.A.world,id);
+    return [id,{tier:view.tier,tool:view.selection.tool?.id}];
+  })));
+  expect(tools).toEqual({alchemy:{tier:1,tool:'brewing-mortar'},crafting:{tier:1,tool:'trade-hammer'}});
+  await expect(f.getByRole('button',{name:'Open Artisan’s Toolbox'})).toBeVisible();
   for(let attempt=0;attempt<8;attempt++){
     await f.getByRole('button',{name:'Brew with the workshop’s supplies'}).click();
     await expect(f.locator('#enc .ask')).toContainText('shape and quantity columns from samples');
@@ -459,6 +461,8 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const done=await getState();
   expect(done.mats).toEqual(stock.mats);
   expect(done.tonics).toBe(stock.tonics+1);
+  expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'alchemy').rows
+    .filter(row=>row.ref.store==='tonics').map(row=>row.count))).toEqual([done.tonics]);
   expect(done.eq).toEqual(before.eq);
   expect(done.lesson).toMatchObject({cat:true,oats:true,fishing:true,water:{row:2,care:1},tonic:true});
   await screenshot(page,info,'first-healing-draught');
@@ -482,7 +486,7 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
       outside:first.filter(e=>e.kind==='farmplant').length,
       inside:first.filter(e=>forageInTown(e.x,e.y)).map(e=>e.name)};
   });
-  expect(first).toMatchObject({towns:Array(8).fill(true),found:56,missing:[],inside:[]});
+  expect(first).toMatchObject({towns:Array(8).fill(true),found:60,missing:[],inside:[]});
   expect(first.outside).toBeGreaterThan(0);
   for(const island of first.islands)expect(island).toHaveLength(2);
   for(let r=2;r<=8;r++){
@@ -509,6 +513,8 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
     S.fieldJournal={v:1,historical:{},leaves:{},sources:{['seen:farm:'+live]:life},
       pages:{'plants:fungus.oyster':{total:1,reports:[],cells:{'world:1:312:912':cell}}}};
     farm.books.plants=true;
+    const c={actor:S,worldId:A.world,farm,kitId:'field',inventory:ProfessionInventory};
+    if(!FieldKits.grant(c,FarmField.tools.hoe))throw Error('Missing starter Field Satchel');
     const historical={status:'confirmed',total:1,historical:0,reports:[],cells:[{...cell,space:'earlier-map'}]};
     if(!__bw.save())throw Error('Failed to write the v10 fixture');
     if(!localStorage.getItem('brasswake.acct.v10'))throw Error('Missing v10 device save');
@@ -547,16 +553,20 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   },fixture);
   expect(regrowth).toEqual({acrossDay:false,site:restored.empty.pos,town:false});
   await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
-  await page.getByRole('button',{name:'Herbalist’s Atlas',exact:true}).click();
-  await page.locator('#sheet').getByRole('button',{name:'Read guide',exact:true}).click();
+  await page.locator('#view [data-a=professionkit][data-k=field]').click();
+  await page.locator('#view [data-a=professionbook][data-id=plants]').click();
   await page.locator('#sheet').getByRole('button',{name:'Oyster',exact:true}).click();
   await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
-  await expect(page.locator('#sheet .field-map').first().locator('.field-heat')).toHaveCount(0);
+  await page.locator('#sheet').getByRole('button',{name:'View Map'}).click();
+  await expect(page.locator('#sheet .field-chart')).toBeVisible();
+  await expect(page.locator('#sheet .field-pin')).toHaveCount(0);
+  await page.locator('#sheet [data-a=fieldmapback]').click();
   await page.getByText('Earlier map sightings',{exact:true}).click();
   await expect(page.getByRole('img',{name:'Earlier world map'})).toBeVisible();
-  await expect(page.locator('#sheet .field-map').nth(1).locator('.field-heat')).toHaveText('1');
+  await expect(page.locator('#sheet .field-map').locator('.field-heat')).toHaveText('1');
   await screenshot(page,info,'older-field-guide-heat');
   await page.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('#view [data-a=professionback]').click();
   const closeBag=page.locator('#view .pclose');
   if(await closeBag.isVisible())await closeBag.click();
   const material=await page.evaluate(()=>{

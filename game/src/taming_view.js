@@ -67,12 +67,15 @@ const TamingView = (() => {
     profile.style.setProperty('--tame-shadow-width',contact.shadow+'%');
     profile.dataset.contact='fitted';
   }
-  function actions(req,state,stock,esc) {
-    const food=esc(Farm.foodInfo(req.key).name.toLowerCase()), version=stamp(req);
+  function actions(req,state,stock,esc,offerings) {
+    const version=stamp(req);
+    const soothe=(label,ref='')=>`<button class="btn" data-a="farmsoothe" data-stamp="${version}" data-ref="${esc(ref)}"${!state.attempt||state.patience===100||!stock?' disabled':''}><b>Soothe</b><small>${esc(label)}</small></button>`;
+    const soothing=req.practice?soothe('Reid’s practice serving'):
+      offerings?.length?offerings.map(row=>soothe('1 '+row.name,JSON.stringify(row.ref))).join(''):soothe('1 '+Farm.foodInfo(req.key).name);
     return `<div class="taming-actions"><button class="btn solid" data-a="farmnext" data-stamp="${version}"><b>Tame</b><small>Answer with SQL</small></button>
-      <button class="btn" data-a="farmsoothe" data-stamp="${version}"${!state.attempt||state.patience===100||!stock?' disabled':''}><b>Soothe</b><small>1 ${food} · ${stock} left in bag</small></button></div>`;
+      ${soothing}</div>`;
   }
-  function scene({req,state,stock,esc,region,portrait,answer,outcome}) {
+  function scene({req,state,stock,offerings,esc,region,portrait,answer,outcome}) {
     const a=state.animal, plate=TamingHabitats.plates[state.plate];
     const terminal=outcome&&!outcome.next;
     const pose=outcome?.spooked?'retreat':outcome?.startled?'startle':state.attempt||outcome?'idle':'approach';
@@ -81,7 +84,7 @@ const TamingView = (() => {
       <div class="taming-panel"><div class="taming-title"><h2>${esc(a.name)}</h2><b>Taming ${a.gate} · ${rarity(a)}</b></div>
       ${bars(state)}
       ${terminal?answer+'<button class="btn solid" data-a="qleave">Continue</button>':
-        actions(req,state,stock,esc)+(state.attempt?'':`<p class="taming-cost">Your first answer spends 1 ${esc(Farm.foodInfo(req.key).name.toLowerCase())} and reserves a stall.</p>`)+(answer||'')}
+        actions(req,state,stock,esc,offerings)+(state.attempt?'':req.practice?'<p class="taming-cost">Reid supplies the fish for this practice. Use Soothe when the cat is startled.</p>':`<p class="taming-cost">Your first answer spends 1 ${esc(Farm.foodInfo(req.key).name.toLowerCase())} and reserves a stall.</p>`)+(answer||'')}
       </div></div>`;
   }
   return {rarity,stamp,bars,art,scene,fitGround};

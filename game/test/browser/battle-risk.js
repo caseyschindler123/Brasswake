@@ -361,21 +361,38 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await f.evaluate(()=>{
     const {A,S}=__bw;
     const world=A.worlds[A.world];
-    (world.farm ||= Farm.create()).books.plants=true;
+    const farm=world.farm ||= Farm.create();
+    farm.books.plants=true;
+    const context={actor:S,worldId:A.world,farm};
+    const tool={...FarmField.tools.hoe,kitId:'field',group:'tools'};
+    const grant=ProfessionInventory.quote(context,{kind:'grant',kitId:'field',tool});
+    if(!ProfessionInventory.apply(context,grant).ok)throw Error('Could not prepare the Field Satchel');
+    // The rare entry and its bound page must survive an unprotected death.
+    const code='plants:fungus.wavy-cap';
+    if(!ProfessionInventory.receivePage(context,{code}).ok||
+        !ProfessionInventory.bindPage(context,'field',{store:'fieldLeaves',id:code}).ok)throw Error('Could not bind Wavy Cap');
     S.cartography={...S.cartography,v:1,maps:{1:true}};
     A.atlas={owned:true,homeId:null};
     S.gold=77;
     S.scr={a1:1};
     __bw.save();
   });
+  const weapon=await f.evaluate(()=>__bw.S.inv.find(item=>item.id===__bw.S.eq.weapon));
+  const fieldKit='[data-a=professionkit][data-k=field]';
+  const plantGuide='[data-a=professionbook][data-id=plants]';
   const expectOwnedItems=async(frame)=>{
     await frame.locator('#nav [data-t=bag]').click();
     const items=frame.locator('#view .bag-items');
-    await expect(items.getByRole('button',{name:'Herbalist’s Atlas',exact:true})).toHaveCount(1);
+    await expect(frame.locator('#view').getByRole('button',{name:/Herbalist’s Atlas/})).toHaveCount(0);
+    await expect(frame.locator(fieldKit)).toHaveAttribute('data-tier','1');
     await expect(items.getByRole('button',{name:'Tallyport map',exact:true})).toHaveCount(1);
     await expect(items.getByRole('button',{name:'Grand Atlas of Brasswake',exact:true})).toHaveCount(1);
     await expect(items.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
     await expect(items.getByRole('button',{name:'Brackwater map',exact:true})).toHaveCount(0);
+    await frame.locator(fieldKit).click();
+    await expect(frame.locator(plantGuide)).toHaveAccessibleName('Herbalist’s Atlas Read guide');
+    await frame.locator('[data-a=professionback]').click();
+    await expect(items).toBeVisible();
   };
   await expectOwnedItems(f);
   await f.locator('#view .pclose').click();
@@ -414,11 +431,20 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   expect(blows).toBeGreaterThan(1);
   await expect(f.locator('#f-after')).toContainText('You fall');
   expect(await f.evaluate(() => __bw.S.hp)).toBe(0);
-  expect(await f.evaluate(() => __bw.S.remains.loot.items.some(it => it.slot === 'weapon'))).toBe(true);
-  expect(await f.evaluate(()=>({
-    gold:__bw.S.gold, droppedGold:__bw.S.remains.loot.gold, droppedScrolls:__bw.S.remains.loot.scrolls,
-    bandages:__bw.S.bandages, tonics:__bw.S.tonics,
-  }))).toEqual({gold:0,droppedGold:77,droppedScrolls:['a1'],bandages:4,tonics:1});
+  const dropped=await f.evaluate(()=>{
+    const {S}=__bw;
+    const rows=S.remains.profession.entries;
+    const count=(store,id=store)=>rows.find(row=>row.ref.store===store&&row.ref.id===id)?.count;
+    return {
+      gold:S.gold,droppedGold:count('gold'),droppedScroll:count('scr','a1'),
+      bandages:S.bandages,droppedBandages:count('bandages'),tonics:S.tonics,droppedTonics:count('tonics'),
+      equipped:S.eq.weapon,weapon:rows.find(row=>row.ref.store==='inv'&&row.item.slot==='weapon')?.item,
+      tools:rows.filter(row=>row.ref.store==='tools').map(row=>row.ref.id),
+    };
+  });
+  expect(dropped).toMatchObject({gold:0,droppedGold:77,droppedScroll:1,bandages:0,droppedBandages:4,
+    tonics:0,droppedTonics:1,weapon,tools:['farm-hoe']});
+  expect(dropped.equipped).toBeUndefined();
   await screenshot(page, info, 'battle-risk-examiner-death');
   await action(f, 'fdone').click();
   expect(await f.evaluate(() => __bw.S.hp)).toBe(await f.evaluate(() => __bw.maxHp()));
@@ -429,11 +455,12 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await page.locator('#title [data-a=playslot]').first().click();
   await waitForSavedCharacter(page);
   await expectOwnedItems(page);
-  await page.getByRole('button',{name:'Herbalist’s Atlas',exact:true}).click();
-  await page.getByRole('button',{name:'Read guide',exact:true}).click();
+  await page.locator(fieldKit).click();
+  await page.locator(plantGuide).click();
   await expect(page.locator('#sheet').getByRole('button',{name:'Wavy Cap',exact:true})).toBeVisible();
   await screenshot(page,info,'read-owned-guide-after-death');
   await page.locator('#sheet .sheet-x').click();
+  await page.locator('[data-a=professionback]').click();
   await page.getByRole('button',{name:'Tallyport map',exact:true}).click();
   await page.getByRole('button',{name:'Read map',exact:true}).click();
   await expect(page.locator('#view .cmap-place')).toHaveText('Tallyport');

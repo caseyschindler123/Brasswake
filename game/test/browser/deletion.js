@@ -156,6 +156,68 @@ test('deletion · cancelling a world reset preserves it and final verification c
   expect(errors).toEqual([]);
 });
 
+test('deletion · World 1 keeps the confirmation field and status in view while typing and rotating', async ({ page }, info) => {
+  test.setTimeout(120000);
+  await existingRider(page);
+  await page.setViewportSize({width:390,height:720});
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await titleAction(page,'delworld').click();
+  await expect(titleAction(page,'deletecommit')).toHaveCount(0);
+  await titleAction(page,'deleteverify').click();
+  const field=page.getByLabel('Confirmation',{exact:true});
+  const status=page.locator('#delete-status');
+  await field.pressSequentially('DELETE');
+  await titleAction(page,'deletecommit').click();
+  await expect(status).toContainText('Nothing was deleted');
+  await field.click();
+  await field.press('End');
+  const editor=await field.elementHandle(), coarse=await page.evaluate(()=>matchMedia('(pointer:coarse)').matches);
+  let value='DELETE';
+  try {
+    for(const {width,height,visible,top,letters} of [
+      {width:390,height:720,visible:270,top:0,letters:' WOR'},
+      {width:720,height:390,visible:145,top:12,letters:'LD 1'},
+    ]){
+      await page.setViewportSize({width,height});
+      if(coarse)await page.evaluate(({visible,top})=>{
+        Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
+        Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:top});
+        visualViewport.dispatchEvent(new Event('resize'));
+      },{visible,top});
+      for(const letter of letters){
+        await page.keyboard.type(letter);
+        value+=letter;
+        await expect(field).toHaveValue(value);
+        expect(await editor.evaluate((el,caret)=>{
+          const status=document.querySelector('#delete-status');
+          const clip=document.querySelector('#title').getBoundingClientRect();
+          const vv=visualViewport;
+          return document.activeElement===el&&el.selectionStart===caret&&el.selectionEnd===caret&&
+            [el,status].every(node=>{
+              const box=node.getBoundingClientRect();
+              return box.top>=Math.max(clip.top,vv.offsetTop)-1&&
+                box.bottom<=Math.min(clip.bottom,vv.offsetTop+vv.height)+1;
+            })&&/^rgb\(/.test(getComputedStyle(el).backgroundColor);
+        },value.length)).toBe(true);
+      }
+      await expect(status).toContainText('Nothing was deleted');
+      await screenshot(page,info,'world-delete-typing-'+width);
+    }
+  } finally {
+    if(coarse)await page.evaluate(()=>{
+      delete visualViewport.height;
+      delete visualViewport.offsetTop;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await editor.dispose();
+  }
+  await expect(field).toHaveValue('DELETE WORLD 1');
+  await titleAction(page,'totitle').click();
+  await expect(titleAction(page,'playslot')).toContainText('Ada');
+  expect((await stored(page)).worlds[0].slots[0].name).toBe('Ada');
+});
+
 for (const unavailable of [false, true]) test(unavailable
   ? 'deletion · an unavailable older cloud write does not prevent the queued deletion'
   : 'deletion · the queued cloud deletion follows an older in-flight write', async ({ page }) => {

@@ -683,10 +683,19 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
   const {price:skiffPrice}=require('../../src/personal_boats');
+  const FishingRecords=require('../../src/fishing_records');
   const account=fixtureAccount(), world=account.worlds[0];
   world.cur=world.main=0;
   world.slots[0]=fixtureCharacter({name:'Skiff Tester',gold:6251+2*skiffPrice,pos:[240,950]});
   world.slots[1]=fixtureCharacter({name:'Shore Tester',gold:30,pos:[240,950]});
+  // Seed the old log before migration. Neither specimen has an exact landing site.
+  for(const [id,massMg] of [['fish-sand-goby',710],['fish-atlantic-blue-marlin',520000000]]){
+    const actor=world.slots[0], worldId=account.world;
+    const recorded=FishingRecords.record(actor,worldId,{
+      id,massMg,region:1,sequence:FishingRecords.nextSequence(actor,worldId),disposition:'keep',
+    });
+    if(!recorded?.catchId)throw Error('Cannot create the catch fixture for '+id);
+  }
   await page.addInitScript(value=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
   },account);
@@ -702,16 +711,13 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   await enter(0);
   await page.evaluate(()=>{
     const actor=__bw.S, account=__bw.A, world=account.world;
-    ReidLessons.issueRod(actor);
     const farm=account.worlds[world].farm ||= Farm.create();
     farm.books.fishing=true;
     actor.tonics=3;
-    for(const [id,massMg] of [['fish-sand-goby',710],['fish-atlantic-blue-marlin',520000000]]){
-      const recorded=FishingRecords.record(actor,world,{
-        id,massMg,region:1,sequence:FishingRecords.nextSequence(actor,world),disposition:'keep',
-      });
-      if(!recorded?.catchId)throw Error('Cannot create the catch fixture for '+id);
-    }
+    const context={actor,worldId:world};
+    if(!ProfessionInventory.view(actor,world,'fishing').tier&&
+      !ProfessionInventory.apply(context,ProfessionInventory.quote(context,{kind:'grant',kitId:'fishing'})).ok)
+      throw Error('Could not prepare the starter Tackle Box');
     __bw.save();
   });
   const survey=await page.evaluate(()=>{
@@ -768,32 +774,44 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   const openSettings=()=>press(page.getByRole('button',{name:'Settings',exact:true}));
   const option=label=>page.getByRole('button',{name:label,exact:true});
   const bag=()=>press(page.locator('#nav [data-t=bag]'));
-  const showFish=async(tiny,large,stack)=>{
+  const showFish=async(tiny,large,stockTiny,stockLarge,stack)=>{
+    const kit=page.locator('#view');
     await bag();
-    await press(page.locator('#view [data-a=supply][data-k=tonic]'));
+    await press(kit.locator('[data-a=supply][data-k=tonic]'));
     await expect(hold.locator('[data-item-weight]')).toHaveText(stack);
     await closeSheet();
-    await press(page.locator('#view [data-a=item][data-id=starter-rod]'));
-    await press(hold.getByRole('button',{name:'Tackle and catch records'}));
-    await press(hold.getByRole('button',{name:'Catch',exact:true}));
-    await expect(hold.getByRole('listitem').filter({hasText:'Sand Goby'})).toContainText(tiny);
-    await expect(hold.getByRole('listitem').filter({hasText:'Atlantic Blue Marlin'})).toContainText(large);
-    await press(hold.getByRole('button',{name:'Records',exact:true}));
-    await expect(hold.getByRole('listitem').filter({hasText:'Sand Goby'})).toContainText('Best '+tiny);
-    await expect(hold.getByRole('listitem').filter({hasText:'Atlantic Blue Marlin'})).toContainText('Best ≈ '+large);
-    await screenshot(page,info,'weight-fish-records-'+(tiny.includes('oz')?'pounds':'metric'));
+    await press(kit.locator('[data-a=professionkit][data-k=fishing]'));
+    await press(kit.getByRole('button',{name:'Catch',exact:true}));
+    for(const [name,weight] of [['Sand Goby',stockTiny],['Atlantic Blue Marlin',stockLarge]]){
+      await press(kit.locator('[data-a=professionitem]').filter({hasText:name}));
+      await expect(kit.locator('.profession-kit').last()).toContainText(weight);
+      await press(kit.getByRole('button',{name:'Back',exact:true}));
+    }
+    await expect(kit.locator('[data-a=fishsell],[data-a=fishloan],[data-a=shopbuycommit]')).toHaveCount(0);
+    const guide=kit.locator('[data-a=professionbook][data-id=fishing]');
+    await press(guide);
+    for(const [name,weight] of [['Sand Goby',tiny],['Atlantic Blue Marlin','≈ '+large]]){
+      await press(hold.getByRole('button',{name,exact:true}));
+      const personalBest=hold.locator('.field-fact-list > div').filter({has:page.getByText('Personal best',{exact:true})});
+      await expect(personalBest.locator('dd')).toHaveText(weight);
+      await expect(hold).toContainText('1 earlier catches with unknown locations');
+      const viewMap=hold.getByRole('button',{name:'View Map',exact:true});
+      await press(viewMap);
+      await expect(hold.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
+      await expect(hold.locator('[data-a=fieldcluster]')).toHaveCount(0);
+      await press(hold.getByRole('button',{name:'Back',exact:true}));
+      await expect(viewMap).toBeFocused();
+      if(name==='Atlantic Blue Marlin')
+        await screenshot(page,info,'weight-fish-records-'+(tiny.includes('oz')?'pounds':'metric'));
+      await press(hold.getByRole('button',{name:'Back',exact:true}));
+    }
     await closeSheet();
-    await press(page.locator('#view .bag-items').getByRole('button',{name:'Fishing Waters',exact:true}));
-    await press(hold.getByRole('button',{name:'Read guide',exact:true}));
-    await press(hold.getByRole('button',{name:'Sand Goby',exact:true}));
-    const personalBest=hold.locator('.field-fact-list > div').filter({has:page.getByText('Personal best',{exact:true})});
-    await expect(personalBest.locator('dd')).toHaveText(tiny);
-    await closeSheet();
+    await press(kit.locator('[data-a=professionback]'));
     await closeView();
   };
   await screenshot(page,info,'weight-hold-pounds');
   await closeSheet();
-  await showFish('0.025 oz','1146.4 lb','Weight 1.65 lb total · 8.82 oz each');
+  await showFish('0.025 oz','1146.4 lb','0.03 oz','1146.4 lb','Weight 1.65 lb total · 8.82 oz each');
   await openSettings();
   await expect(option('Pounds and ounces')).toHaveAttribute('aria-pressed','true');
   await press(option('Grams and kilograms'));
@@ -804,7 +822,7 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   await expect(hold).toContainText('50 kg / 50 kg · 0 g free');
   await screenshot(page,info,'weight-hold-metric');
   await closeSheet();
-  await showFish('0.71 g','520.0 kg','Weight 750 g total · 250 g each');
+  await showFish('0.71 g','520.0 kg','0.71 g','520 kg','Weight 750 g total · 250 g each');
   expect(await savedFacts()).toEqual(unchanged);
 
   await enter(0);

@@ -8,8 +8,8 @@ const FieldGuideView=require('../src/field_guide_view');
 const site={space:'world',region:1,x:200,y:800};
 const cat={book:'creatures',id:'a11',source:'farm:dock-cat',kind:'seen',generation:1,site};
 
-test('five carried gold buys a household book once and the cat entry is free',()=>{
-  const household=Farm.create(), actor={gold:4};
+test('100 carried gold buys a household book once and the cat entry is free',()=>{
+  const household=Farm.create(), actor={gold:99};
   assert.equal(FieldJournal.owned(household,'creatures','a11'),true);
   assert.equal(FieldJournal.owned(household,'creatures'),false);
   assert.equal(FieldJournal.buy(actor,household,'fishing'),false);
@@ -17,7 +17,16 @@ test('five carried gold buys a household book once and the cat entry is free',()
   assert.equal(FieldJournal.buy(actor,household,'fishing'),true);
   assert.equal(actor.gold,0);
   assert.equal(FieldJournal.buy(actor,household,'fishing'),false);
-  household.books.plants=true;
+  const other={gold:300};
+  assert.equal(FieldJournal.buy(other,household,'fishing'),false);
+  assert.equal(other.gold,300);
+  for(const title of ['plants','creatures']){
+    const poor={gold:99};
+    assert.equal(FieldJournal.buy(poor,household,title),false);
+    assert.equal(poor.gold,99);
+    assert.equal(FieldJournal.buy(other,household,title),true);
+  }
+  assert.equal(other.gold,100);
   assert.equal(FieldJournal.owned(household,'plants'),true);
 });
 
@@ -176,12 +185,12 @@ test('every town has a distinct set of catalog-backed leads',()=>{
   }
 });
 
-test('expanded fishing guide maps all 66 aliases and keeps only genuine locations after legacy normalization',()=>{
+test('expanded fishing guide maps all 75 aliases and keeps only genuine locations after legacy normalization',()=>{
   const ecology=require('../src/outdoor_ecology');
   const fishing=require('../src/fishing_catalog');
   FieldJournal.installEcology(ecology);
   FieldJournal.installFishing(fishing);
-  assert.equal(FieldJournal.entries('fishing').length,66);
+  assert.equal(FieldJournal.entries('fishing').length,75);
   for(const row of fishing.species) {
     const canonical=FieldJournal.speciesId('fishing',row.id);
     assert.equal(FieldJournal.fishId(row.name),canonical);
@@ -214,4 +223,77 @@ test('expanded fishing guide maps all 66 aliases and keeps only genuine location
   const reopened=JSON.parse(JSON.stringify(normalized));
   assert.equal(FieldJournal.page(reopened,'fishing','fish-atlantic-blue-marlin').total,1);
   assert.equal(FieldJournal.page(reopened,'fishing','fish.sand-goby').total,4);
+});
+
+test('saved reports, exact personal events and earlier area records stay distinct',()=>{
+  const actor={}, book='fishing', id='fish.harbor-sprat';
+  const event={book,id,kind:'report',source:'specialist:1',speaker:'Ada',region:1,clue:'Try the coast.'};
+  const read=()=>FieldJournal.knowledge(JSON.parse(JSON.stringify(actor)),book,id);
+  assert.equal(read().rank,'Undiscovered');
+  assert.ok(FieldJournal.record(actor,event).changed);
+  assert.equal(FieldJournal.record(actor,event).changed,false);
+  assert.equal(read().rank,'Reported');
+  assert.equal(read().notes[0].speaker,'Ada');
+  assert.deepEqual(read().regions,[1]);
+  assert.deepEqual(read().events,[]);
+  const landed={kind:'landed',book,id,site,source:'pier',pole:'Ash',lure:'Spinner',massMg:125000,date:'2026-12-14'};
+  for(let generation=1;generation<=3;generation++){
+    assert.ok(FieldJournal.record(actor,{...landed,generation}).changed);
+    assert.equal(read().rank,generation===3?'Well studied':'Discovered');
+  }
+  assert.equal(read().events.length,3);
+  assert.deepEqual(read().events[0].site,site);
+  assert.equal(read().events[1].lure,'Spinner');
+  assert.equal(read().events[2].massMg,125000);
+  assert.equal(FieldJournal.knowledge({fishlog:{'Harbor Sprat':5}},book,id).events.length,0);
+});
+
+test('harvest and tame detail never repeat sightings or count an unsuccessful attempt',()=>{
+  for(const [book,id,source,kind] of [['creatures','a11','farm:dock-cat','tame'],['plants','plant.oats','farm:1:reid-oats','harvest']]){
+    const a={},e={kind:'seen',book,id,source,site,generation:3};
+    assert.ok(FieldJournal.record(a,e).changed);
+    assert.equal(FieldJournal.record(a,{...e,kind}).changed,false);
+    const done={...e,kind,success:true,quantity:3,food:'Fish'};
+    assert.ok(FieldJournal.record(a,done).changed);
+    const copy=structuredClone(a);
+    assert.equal(FieldJournal.record(copy,done).changed,false);
+    const journal=FieldJournal.knowledge(copy,book,id);
+    assert.equal(journal.total,1);
+    assert.equal(journal.events.length,2);
+    assert.equal(kind==='tame'?journal.tamed:journal.gathered,kind==='tame'?1:3);
+  }
+});
+
+test('travelers give one independent account per day and do not fabricate encounters',()=>{
+  const travelers=require('../src/field_travelers');
+  FieldJournal.installEcology(require('../src/outdoor_ecology'));
+  FieldJournal.installFishing(require('../src/fishing_catalog'));
+  const actor={uid:'wayfarer'};
+  const residents=Array.from({length:8},(_,i)=>travelers.residents(i+1)).flat();
+  assert.equal(new Set(residents.map(e=>e.fieldId)).size,24);
+  const person=residents[0];
+  const site=(_,id)=>id==='fish.harbor-sprat'?{broad:'Tallyport harbor',local:'From the pier',detail:'Try a spinner',narrows:true}:null;
+  const news=[];
+  for(let i=1;i<=20;i++){
+    const date='2026-12-'+i, result=travelers.meet(actor,person,date,site);
+    if(!result)continue;
+    news.push(result.notice);
+    assert.equal(travelers.meet(structuredClone(actor),person,date,site),null);
+  }
+  assert.deepEqual(news.map(message=>message.split(' · ')[0]),['New lead','Range narrowed','Field note added']);
+  const info=FieldJournal.knowledge(actor,'fishing','fish.harbor-sprat');
+  assert.equal(info.total,0);
+  assert.deepEqual(info.events,[]);
+  assert.equal(info.confidence,3);
+  assert.equal(info.rank,'Reported');
+  const reid={fieldId:'reid',name:'Reid Wagner'};
+  const reunion=travelers.meet(actor,reid,'2026-12-21',()=>({broad:'Distant water'}));
+  const entry=FieldJournal.species(reunion.hint.book,reunion.hint.id);
+  assert.ok(entry.legend||entry.denominator||entry.legendary||entry.rarity===3);
+  assert.ok(!reunion.notice.includes(entry.name));
+  assert.equal(travelers.meet(structuredClone(actor),reid,'2026-12-21',site),null);
+  assert.equal(travelers.choose(actor,reid,'2026-12-22',()=>null),null);
+  const routes=Array.from({length:10000},(_,day)=>travelers.route(actor,day)).filter(Boolean);
+  assert.ok(routes.length>420&&routes.length<640);
+  assert.equal(new Set(routes.map(row=>row.region)).size,8);
 });

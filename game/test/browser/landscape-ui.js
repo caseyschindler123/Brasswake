@@ -398,6 +398,17 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
   const draft='/* keep my draft */ SELECT name FROM items;';await page.locator('#sql').fill(draft);
   await page.locator('#sql').evaluate(el=>el.setSelectionRange(27,31));
   const context=await page.evaluate(()=>({task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed}));
+  const tools=page.locator('#fight .battle-query-reference .kbar button');
+  async function expectToolColumn(){
+    await expect.poll(()=>tools.evaluateAll(buttons=>{
+      const boxes=buttons.map(button=>button.getBoundingClientRect());
+      const keys=document.querySelector('#fight .battle-query-controls').getBoundingClientRect();
+      return boxes.length===3 && boxes.every((box,index)=>
+        box.width>=32 && box.height>=32 && box.x===boxes[0].x && box.bottom<=keys.top && (!index || box.y>=boxes[index-1].bottom));
+    })).toBe(true);
+    for(const tool of await tools.all())await expect(tool).toBeInViewport({ratio:1});
+  }
+  await expectToolColumn();
   for(const [label,view] of [['Tables','tables'],['Commands','cmd'],['Help','help']]){
     const tool=page.locator('#kb .kbar').getByRole('button',{name:label,exact:true});
     await tool.click();await expect(page.locator('#kb')).toHaveAttribute('data-view',view);
@@ -421,6 +432,7 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
   }
   if(info.project.use.hasTouch){
     await page.setViewportSize({width:390,height:720});
+    await expectToolColumn();
     const sql = page.locator('#sql');
     await expect(sql).toBeInViewport({ratio:1});
     await expect(sql).toHaveValue(draft);
@@ -435,7 +447,7 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
     await screenshot(page,info,'portrait-sql-tables');
   }
   for(const size of [{width:812,height:375},{width:740,height:320},{width:844,height:390}]){
-    await page.setViewportSize(size);await expect(page.locator('#sql')).toHaveValue(draft);
+    await page.setViewportSize(size);await expectToolColumn();await expect(page.locator('#sql')).toHaveValue(draft);
     await expect(page.locator('#app')).not.toHaveAttribute('inert','');
     const run=await page.locator('.battle-query-run [data-fn=run]').boundingBox();
     expect(run.y+run.height).toBeLessThanOrEqual(size.height);

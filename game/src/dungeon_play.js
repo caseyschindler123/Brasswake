@@ -190,6 +190,7 @@ const DungeonPlay = (() => {
       let note=''; const u='u_w'+t;
       if ((vault || starter) && !s().codex[u]) { s().dpity[t]=(s().dpity[t]||0)+1; if(a.random()<.2*(1+lk/100)||s().dpity[t]>=5) {o.items.push(a.unique(u));s().dpity[t]=0;note='At the bottom of the chest: a named rare.';} }
       DungeonProgress.claim(p,id);
+      if(!starter&&a.fieldPage?.(t))note+=(note?' ':'')+'You found a sealed field page.';
       if(vault){
         s().dungeonTrophies ||= {};
         s().dungeonTrophies[t] ||= Dungeons.species[Dungeons.get(t).deepBoss].name;

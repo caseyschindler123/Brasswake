@@ -230,6 +230,8 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
     if(!at)throw Error('No clear tile beside the workbench');
     Scene.hop(...at);
     __bw.setCE(bench);
+    // Enter the real workbench service before exercising its sound actions.
+    __bw.SH.bench();
     try {
       for (const [id, roll] of [['uncommon', .01], ['tonic', .01], ['tonic', .999]]) {
         const hero=__bw.S;

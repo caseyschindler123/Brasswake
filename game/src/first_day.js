@@ -60,11 +60,23 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     return true;
   }
   function reidActivity(actor) {
-    return ['oats','fishing','water','tonic'].some(id=>ReidLessons.completed(actor,id));
+    return Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(actor,id));
   }
   function step(actor) {
     const stage = actor.firstDay?.stage;
     return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
+  }
+  function beginVaultIntro(actor, alreadySealed=false) {
+    if (step(actor) !== 'farewell') return false;
+    actor.firstDay.stage = 'done';
+    actor.firstDay.vaultIntro = alreadySealed ? 'complete' : 'pending';
+    return true;
+  }
+  function recordVaultSeal(actor, run, enemy) {
+    if (actor.firstDay?.vaultIntro !== 'pending' || run?.r !== 1 || run.f !== 0 ||
+        run.tutorial || enemy?.tutorial || !enemy?.lieutenant) return false;
+    actor.firstDay.vaultIntro = 'complete';
+    return true;
   }
   function conversation(actor, guideStep) {
     if (!actor?.path) return null;
@@ -81,8 +93,8 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     }
     switch (step(actor)) {
       case 'hunt':
-        if (day.approachOffered && !day.approach) return line('gull-approach', 'approach');
-        return day.directions ? null : line('gull-hunt', 'hunt');
+        if (!day.directions) return line('gull-hunt', 'hunt');
+        return day.approachOffered && !day.approach ? line('gull-approach', 'approach') : null;
       case 'reward': return line('gull-reward', 'reward');
       case 'equip':
         if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
@@ -115,7 +127,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       task(legacy.id,legacy.action,legacy.target||null);
     }
     switch(stage) {
-      case 'hunt': task(stage,'Defeat three Harbor Gulls',target('creature',{species:'b102',region:1}),progress);break;
+      case 'hunt': task(stage,'Defeat three Harbor Gulls',target('creature',{species:'b102',region:1,starterGulls:true}),progress);break;
       case 'reward': task(stage,'Talk to Tamsin',tamsin,progress);break;
       case 'equip': {
         const carried=actor.inv?.some(it=>it.id===actor.gk);
@@ -139,6 +151,14 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         break;
       }
     }
+    if(day?.vaultIntro === 'pending') {
+      const run=context.dungeon ?? actor.dungeon;
+      const inVault=run?.r===1 && !run.tutorial;
+      if(inVault)task('vault-seal','Recover the first seal in the Bilge Vaults',target('seal',{region:1,floor:0}));
+      else task('vault-entry','Enter the Bilge Vaults on Floor 1',target('stairs',{region:1}));
+    }else if(day?.vaultIntro === 'complete'){
+      tasks.push({taskId:'first-day',stepId:'vault-seal',action:'Recovered the first Bilge Vaults seal',status:'complete',target:null});
+    }
     if(day?.dojoReturn && actor.path) {
       let rank=1;
       while(rank<=8 && actor.dj?.[rank]?.ranked)rank++;
@@ -146,10 +166,10 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       const name=rank<=8 && known ? Dojo.MASTERS[rank-1].name : 'the master';
       if(rank<=8)tasks.push({taskId:'dojo-return',stepId:'rank-'+rank,
         action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' dojo',
-        status:'active',target:target('npc',{role:'master',region:rank})});
+        status:day.vaultIntro?'available':'active',target:target('npc',{role:'master',region:rank})});
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep)};
   }
-  return { begin, gull, victory, reidActivity, step, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, beginVaultIntro, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

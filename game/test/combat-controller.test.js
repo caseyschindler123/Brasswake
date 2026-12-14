@@ -439,3 +439,85 @@ test('an authored overflow Circle and a teaching presentation never generate a b
   student.c.resolve(student.f,{ok:true,quality:1});
   assert.equal(student.c.snapshot().sequence.pips,0);
 });
+
+
+test('guided gull SQL grants five total attacks at native cadence without a mastery decision',()=>{
+  const x=setup(),m=masteryFixture(x,20,20);
+  x.e.inst={tpl:'b102'};
+  x.host.guidedGull=e=>e===x.e;
+  x.host.guided=e=>e===x.e;
+  assert.equal(x.c.toggleSQL(),false);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.f.guidedGull,true);
+  assert.equal(x.f.decision,undefined);
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  assert.equal(x.c.snapshot().actions[0].pipCount,4);
+  const delay=x.c.snapshot().recovery.remaining;
+  x.c.tick(delay/2,false);assert.equal(m.attacks.length,1);
+  const facts=x.host.facts;
+  x.host.facts=e=>({...facts(e),lineOfFire:false});
+  x.c.tick(delay,false);assert.equal(m.attacks.length,1);
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  x.host.facts=facts;
+  for(let count=2;count<=5;count++){
+    x.c.tick(delay,false);
+    assert.equal(x.c.snapshot().sequence.pips,5-count);
+    assert.equal(m.attacks.length,count);
+  }
+  assert.equal(x.s.mana,85);
+  assert.equal(x.c.snapshot().sequence.repeating,false);
+  x.c.tick(delay,false);assert.equal(m.attacks.length,5);
+  assert.equal(x.tasks(),1);
+  assert.equal(x.s.combatDecisions,undefined);
+  assert.equal(m.draws,0);
+  assert.deepEqual(m.attacks.map(row=>row.origin),[undefined,'automatic','automatic','automatic','automatic']);
+  assert.ok(m.attacks.every(row=>!row.bonus));
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.tasks(),2);
+});
+
+test('remaining guided pips follow the next explicitly selected same-Circle gull, subject to resources',()=>{
+  const x=setup();
+  const next={id:'next',kind:'mon',r:1,inst:{tpl:'b102'}};
+  const otherCircle={id:'other',kind:'mon',r:1,inst:{tpl:'b102',c:1}};
+  x.e.inst={tpl:'b102'};
+  x.host.entities=()=>[x.e,next,otherCircle];
+  x.host.guidedGull=e=>e?.inst?.tpl==='b102';
+  x.host.attack=()=>({damage:2});
+  x.e.combat.hp=2;
+  x.host.victory=(_res,_gains,f)=>{f.ent.dead=true;x.host.retire();};
+  x.c.begin('basic.magery');
+  x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  x.c.tick(10,false);
+  assert.equal(next.combat,undefined);
+  x.c.selectTarget(next);
+  assert.equal(x.c.snapshot().actions[0].pipCount,4);
+  x.s.mana=0;
+  assert.equal(x.c.begin('basic.magery'),false);
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  x.s.mana=20;
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(next.combat.hp,198);
+  assert.equal(x.c.snapshot().sequence.pips,3);
+  x.c.stopRepeating();x.c.tick(10,false);
+  assert.equal(next.combat.hp,198);
+  x.c.selectTarget(otherCircle);
+  assert.equal(x.c.snapshot().actions[0].pipCount,0);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.tasks(),2);
+});
+
+test('guided wrong, hinted, shown, repaired and readiness-assisted answers do not grant a repeat',()=>{
+  for(const [help,ok] of [[{},false],[{hint:1},true],[{shown:1},true],[{fixed:1},true],
+    [{syntaxError:true},true],[{readinessHelp:true},true]]){
+    const x=setup();x.host.guidedGull=e=>e===x.e;
+    x.c.begin('basic.magery');
+    Object.assign(x.f,help,{queryPower:ok?1:0});
+    x.c.resolve(x.f,{ok,quality:ok?1:0});
+    assert.equal(x.c.snapshot().sequence.pips,0);
+    assert.equal(x.c.snapshot().sequence.repeating,false);
+    x.c.tick(10,false);
+    assert.equal(x.tasks(),1);
+  }
+});

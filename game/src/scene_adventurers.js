@@ -32,7 +32,7 @@
           !chartRouteOpen(world,x,y)||world.doorApproaches?.has(y*world.w+x));
         return at&&{at,e};
       };
-      const camps=world.terr.filter(t=>t.r===r&&t.name&&t.name!=='The Green'&&!t.lair&&!t.stray&&t.hab&&t.n>0);
+      const camps=world.terr.filter(t=>t.r===r&&t.name&&!t.starterGulls&&!t.lair&&!t.stray&&t.hab&&t.n>0);
       camps.sort((a,b)=>walkDistance(pointOf(a),square)-walkDistance(pointOf(b),square));
       const fields=camps.slice(0,8).flatMap(camp=>{
         const at=adventurerPoint(world,pointOf(camp),8,(x,y)=>!chartRouteOpen(world,x,y));

@@ -349,7 +349,14 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
+## Profession inventory art (planned)
+
+Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
+
 ## Decision log
+
+- 2026-12-14 (planned) · Enlarge existing dialogue portraits and keep the teacher’s plate above her rendered head. Use the existing run cycle for Reid. Preserve the vertical reference controls beside battle SQL text.
+- 2026-12-14 (planned) · Register the 70 new PNGs independently of the existing packed baselines and check the rendered covers, gear and merchant portraits at phone and desktop sizes.
 
 - 2026-12-12. Reuse measured conifer art with warm needle colors and vary the northern ground materials, foliage, snowfall and chart wash by stable world position. [World expansion plan](plans/2026-12-11-world-hunting-and-settlements.md#5-environments-that-change-over-a-journey)
 

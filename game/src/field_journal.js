@@ -2,7 +2,7 @@ const FieldJournal = (() => {
   const farm = typeof Farm !== 'undefined' ? Farm : require('./farm');
   const content = typeof Content !== 'undefined' ? Content : require('./quests');
   const books = Object.freeze({creatures:'Field Guide to Creatures', plants:'Herbalist’s Atlas', fishing:'Fishing Waters'});
-  const price = 5;
+  const price = 100;
   const dockCat = 'a11';
   const nativeFishIds=[
     'harbor-sprat','dock-perch','sea-bass','brass-scaled-wrasse',
@@ -68,7 +68,7 @@ const FieldJournal = (() => {
   const owned = (farmState,book,id) => Object.hasOwn(books,book) &&
     (!!farmState?.books?.[book] || book==='creatures' && id===dockCat);
   function buy(slot,farmState,book) {
-    if(!Object.hasOwn(books,book)||owned(farmState,book)||!(slot.gold>=price))return false;
+    if(!Object.hasOwn(books,book)||owned(farmState,book)||!Number.isSafeInteger(slot?.gold)||slot.gold<price)return false;
     slot.gold-=price;
     farmState.books[book]=true;
     return true;
@@ -85,6 +85,7 @@ const FieldJournal = (() => {
     if(typeof source!=='string'||!source.startsWith('farm:'))return false;
     const slot=source.slice(5);
     return slot==='dock-cat'||slot==='1:reid-oats'||Object.hasOwn(farm.animals,slot)||
+      /^ecology:[phclbivfkrqwdao]:legend:(fungus|plant)-[a-z-]+$/.test(slot)||
       /^[1-8]:[0-5]$/.test(slot)||/^ecology:[phclbivfkrqwdao]:(fungus|plant):[01]$/.test(slot);
   }
   function olderCatches(slot) {
@@ -94,6 +95,44 @@ const FieldJournal = (() => {
       if(id&&Number.isSafeInteger(total)&&total>0)historical[id]=Math.min(Number.MAX_SAFE_INTEGER,(historical[id]||0)+total);
     }
     return historical;
+  }
+  // Keep the old aggregate cells for legacy saves. Only dated, firsthand events
+  // carry a pin. Reports never enter these counters or the landing sequence.
+  const cleanText = value => typeof value==='string'?value.trim().slice(0,160):'';
+  function encounter(e) {
+    if(!e||!siteValid(e.site)||!['landed','seen','harvest','tame'].includes(e.kind)||
+        !key(e.source)||!whole(e.generation))return null;
+    const {space,region,x,y}=e.site;
+    const row={kind:e.kind,source:e.source,generation:e.generation,site:{space,region,x,y}};
+    for(const k of ['date','castId','pole','lure','bait','access','bodyId','food','outcome']){
+      const value=cleanText(e[k]);
+      if(value)row[k]=value;
+    }
+    for(const k of ['massMg','quantity'])if(positive(e[k]))row[k]=e[k];
+    if(e.personalBest===true)row.personalBest=true;
+    return row;
+  }
+  function note(e) {
+    if(!e||!key(e.source)||!positive(e.region)||e.region>8)return null;
+    return {source:e.source,region:e.region,speaker:cleanText(e.speaker),clue:cleanText(e.clue),date:cleanText(e.date)};
+  }
+  function knowledge(slot,book,id) {
+    id=speciesId(book,id);
+    const info=page(slot,book,id);
+    const saved=slot.fieldJournal?.pages?.[book+':'+id];
+    const events=saved?.events||[],notes=saved?.notes||[];
+    const regions=new Set([...notes.map(n=>n.region),...info.cells.filter(c=>c.space==='world').map(c=>c.region)]);
+    const firsthand=info.total-info.historical;
+    const rank=firsthand>=3?'Well studied':info.total?'Discovered':info.reports.length?'Reported':'Undiscovered';
+    return {...info,rank,events,notes,regions:[...regions],confidence:Math.min(3,firsthand+info.reports.length),
+      gathered:events.reduce((n,e)=>n+(e.kind==='harvest'?e.quantity||0:0),0),
+      tamed:events.filter(e=>e.kind==='tame').length};
+  }
+  function sealed(slot,book,id) {
+    const entry=species(book,id);
+    if(!entry||id===dockCat)return false;
+    const rare=entry.legend||entry.legendary||entry.denominator||(entry.band??entry.rarity)>=2;
+    return !!rare&&page(slot,book,id).status==='unrecorded';
   }
   function baseline(slot) {
     const raw=slot.fieldJournal;
@@ -121,7 +160,12 @@ const FieldJournal = (() => {
           cells[cellKey]={space,region:c.region,x:c.x,y:c.y,count:c.count};
         }
         const reports=Array.isArray(entry.reports)?[...new Set(entry.reports.filter(key))].slice(0,24):[];
-        journal.pages[book+':'+speciesId(book,id)]={reports,cells,total:whole(entry.total)?entry.total:0};
+        journal.pages[book+':'+speciesId(book,id)]={reports,cells,total:whole(entry.total)?entry.total:0,
+          notes:(Array.isArray(entry.notes)?entry.notes:[]).map(note).filter(n=>n&&reports.includes(n.source)).slice(0,24),
+          events:(Array.isArray(entry.events)?entry.events:[]).map(encounter).filter(Boolean).map(e=>{
+            if(oldSurface&&e.site.space==='world')e.site.space='earlier-map';
+            return e;
+          })};
       }
       // Older lists did not resolve all the landed name aliases. Recover their
       // totals independently of the journal's verified location cells.
@@ -136,7 +180,7 @@ const FieldJournal = (() => {
         if(!whole(generation))continue;
         if(source==='landed'||source.startsWith('landed:'))
           journal.sources.landed=Math.max(journal.sources.landed??-1,generation);
-        else if(source.startsWith('seen:')&&seenSource(source.slice(5)))journal.sources[source]=generation;
+        else if(source.startsWith('seen:')&&seenSource(source.slice(5))||/^(harvest|tame):/.test(source)&&key(source.split(':').slice(1).join(':')))journal.sources[source]=generation;
       }
     }
     normalized.add(journal);
@@ -155,21 +199,31 @@ const FieldJournal = (() => {
     const {kind,book,source,generation,site}=event;
     const id=speciesId(book,event.id);
     const unchanged={changed:false,firstConfirmation:false};
-    if(!species(book,id)||!key(source)||!['report',book==='fishing'?'landed':'seen'].includes(kind))return unchanged;
+    if(!species(book,id)||!key(source)||!['report',...(book==='fishing'?['landed']:['seen',book==='plants'?'harvest':'tame'])].includes(kind))return unchanged;
     const report=kind==='report';
+    if(kind==='harvest'&&!positive(event.quantity)||kind==='tame'&&event.success!==true)return unchanged;
     if(!report&&(!whole(generation)||!siteValid(site)||kind==='seen'&&!seenSource(source)))return unchanged;
     const code=book+':'+id;
     const journal=baseline(slot);
     // Fishing supplies one persisted sequence per character across all grounds.
-    const cursor=kind==='landed'?'landed':'seen:'+source;
+    const cursor=kind==='landed'?'landed':kind+':'+source;
     const previous=journal.pages[code];
     if(report&&(previous?.reports?.includes(source)||previous?.reports?.length>=24))return unchanged;
     if(!report&&generation<=(journal.sources[cursor]??-1))return unchanged;
     const firstConfirmation=!report&&!page(slot,book,id).total;
     const target=journal.pages[code] ||= {reports:[],cells:{},total:0};
-    if(report)target.reports.push(source);
-    else{
+    if(report){
+      target.reports.push(source);
+      const n=note(event);
+      if(n)(target.notes??=[]).push(n);
+    }else{
+      const eventRow=encounter(event);
+      if(!eventRow.date)eventRow.date=new Date().toISOString().slice(0,10);
+      (target.events??=[]).push(eventRow);
       journal.sources[cursor]=generation;
+      // A harvest or tame following the same sighting adds details, not another sighting.
+      if((kind==='harvest'||kind==='tame')&&journal.sources['seen:'+source]===generation)
+        return {changed:true,firstConfirmation};
       target.total++;
       const x=Math.floor(site.x/24)*24,y=Math.floor(site.y/24)*24;
       const cellKey=[site.space,site.region,x,y].join(':');
@@ -184,19 +238,24 @@ const FieldJournal = (() => {
     'creatures:a25','plants:plant.silverthorn','creatures:glasshorn','fishing:fish.the-footnote'
   ];
   function leaf(code) {
-    const region=rarePages.indexOf(code)+1;
-    if(!region)return null;
+    if(typeof code!=='string'||code.split(':').length!==2)return null;
+    const index=rarePages.indexOf(code);
     const [book,id]=code.split(':');
     const entry=species(book,id);
-    return entry?{code,region,book,id,entry}:null;
+    const region=index>=0?index+1:entry?.regions?.[0]||entry?.region;
+    return entry&&positive(region)&&region<=8&&(index>=0||entry.legendary||entry.denominator||(entry.band??entry.rarity)>=1)
+      ?{code,region,book,id,entry}:null;
   }
   function leaves(slot) {
     const saved=slot.fieldJournal?.v===1?baseline(slot).leaves:{};
     return Object.entries(saved).map(([code,read])=>({...leaf(code),read:!!read}));
   }
   function dropLeaf(slot,region,roll) {
-    const code=rarePages[region-1];
-    return whole(region)&&roll>=0&&roll<.03&&leaf(code)&&!leaves(slot).some(row=>row.code===code)?code:null;
+    if(!positive(region)||region>8||!(roll>=0&&roll<.03))return null;
+    const pool=Object.keys(books).flatMap(book=>entries(book).map(([id])=>book+':'+id))
+      .filter(code=>leaf(code)?.region===region&&code!==rarePages[region-1]);
+    const code=pool.length&&roll>0&&roll<.02?pool[Math.floor(roll*pool.length/.02)]:rarePages[region-1];
+    return leaf(code)&&!leaves(slot).some(row=>row.code===code)?code:null;
   }
   function collectLeaf(slot,code) {
     if(!leaf(code))return false;
@@ -211,7 +270,7 @@ const FieldJournal = (() => {
     const saved=baseline(slot).leaves;
     if(!Object.hasOwn(saved,code))return null;
     if(!saved[code]){
-      record(slot,{kind:'report',book:row.book,id:row.id,source:'field-page:'+row.region});
+      record(slot,{kind:'report',book:row.book,id:row.id,source:'field-page:'+row.region,region:row.region,speaker:'Bound page',clue:row.entry.habitat});
       saved[code]=1;
     }
     return row;
@@ -253,6 +312,6 @@ const FieldJournal = (() => {
     // Mid water selects rare fish even when fishing skill makes deep-channel treasure eligible.
     return {water,cast:content.CASTS[entry.gate?1:0].n,gate:entry.gate};
   }
-  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,owned,buy,baseline,page,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
+  return {books,price,dockCat,fishId,species,speciesId,entries,installEcology,installFishing,owned,buy,baseline,page,knowledge,sealed,record,hints,fishingClue,leaf,leaves,dropLeaf,collectLeaf,readLeaf,canOpen};
 })();
 if(typeof module!=='undefined')module.exports=FieldJournal;

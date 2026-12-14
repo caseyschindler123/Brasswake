@@ -296,7 +296,7 @@ test('the whole wildlife catalogue has guide pages, a compatible plate, obtainab
   const Catalog=require('../src/taming_catalog'),Habitat=require('../src/taming_habitats');
   const manifest=require('../../arttools/creature_manifest.json');
   const keys=new Set(manifest.map(a=>a.key)), entries=Object.entries(Farm.animals);
-  assert.equal(entries.length,36);
+  assert.equal(entries.length,38);
   assert.equal(Object.keys(Habitat.plates).length,24);
   assert.deepEqual(Array.from({length:8},(_,index)=>Object.values(Habitat.plates).filter(p=>p.region===index+1).length),Array(8).fill(3));
   for(const size of [1,6,7,12,36]){
@@ -341,7 +341,7 @@ test('scarcity guarantees survive capped populations and a temporarily obstructe
     }
     f=Farm.normalize(f);
   }
-  assert.equal(all.size,36);
+  assert.deepEqual([...all].sort(),Object.keys(Farm.animals).sort());
 });
 
 test('ten paid workdays reconcile crop production, stock, wages, rent and cash',()=>{

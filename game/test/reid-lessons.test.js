@@ -3,35 +3,26 @@ const assert = require('node:assert/strict');
 const Reid = require('../src/reid_lessons');
 const Farm = require('../src/farm');
 
-test('an old real pier cast credits only its owner and only once the rod is equipped', () => {
-  const returning = { fishd: { 'f1-pier': { day: 'old', n: 1 } }, eq: { weapon: 'sword' } };
-  const sibling = { fishd: { 'f1-other': { day: 'today', n: 4 } } };
-  for (const actor of [returning, sibling]) {
-    Reid.captureHistoricPier(actor);
-    Reid.select(actor, 'fishing');
-    assert.equal(Reid.issueRod(actor), true);
-    assert.equal(Reid.issueRod(actor), false);
-    Reid.syncFishing(actor);
-    assert.equal(Reid.completed(actor, 'fishing'), false);
-    (actor.eq ??= {}).weapon = 'starter-rod';
-    Reid.syncFishing(actor);
-  }
-  assert.equal(Reid.completed(returning, 'fishing'), true);
-  assert.equal(Reid.completed(sibling, 'fishing'), false);
-  assert.deepEqual(returning.eq, { weapon: 'starter-rod' });
-  assert.deepEqual(returning.fishd, { 'f1-pier': { day: 'old', n: 1 } });
-  // A different shore uses the pier's quota. Loading that count again cannot grant credit.
-  sibling.fishd['f1-pier']={ day:'today',n:1 };
-  const reopened=JSON.parse(JSON.stringify(sibling));
-  Reid.captureHistoricPier(reopened);
-  Reid.syncFishing(reopened);
-  assert.equal(Reid.completed(reopened,'fishing'),false);
-  assert.equal(Reid.record(reopened,{type:'pier-cast',siteId:'f1-other'}),false);
-  assert.equal(Reid.completed(reopened,'fishing'),false);
-  assert.equal(Reid.record(sibling, { type: 'pier-cast', siteId: 'f1-other' }), false);
-  assert.equal(Reid.record(sibling, { type: 'pier-cast', siteId: 'f1-pier' }), true);
-  assert.equal(Reid.record(sibling, { type: 'pier-cast', siteId: 'f1-pier' }), false);
-  assert.equal(Reid.completed(sibling, 'fishing'), true);
+test('only the owner’s successful guided pier landing completes fishing once',()=>{
+  const actor={uid:'ada',fishd:{'f1-pier':{day:'old',n:1}},eq:{weapon:'sword'},reidLessons:{v:1,cast:true}};
+  Reid.select(actor,'fishing');
+  Reid.captureHistoricPier(actor);
+  assert.equal(Reid.issueRod(actor),true);
+  assert.equal(Reid.issueRod(actor),false);
+  const receipt={castId:'0:ada:cast:1',sequence:1,species:'fish-harbor-sprat',fid:'f1-pier',
+    destination:{access:'shore',owner:'ada',world:0}};
+  const submit=(changes={})=>Reid.record(actor,{type:'pier-landing',receipt:{...receipt,...changes}});
+  assert.equal(submit(),false);
+  actor.eq.weapon='starter-rod';
+  assert.equal(Reid.record(actor,{type:'pier-cast',siteId:'f1-pier'}),false);
+  for(const invalid of [{fid:'f1-other'},{species:'fish-dock-perch'},{castId:'0:bob:cast:1'},
+    {destination:{...receipt.destination,access:'boat'}},{destination:{...receipt.destination,owner:'bob'}}])
+    assert.equal(submit(invalid),false);
+  assert.equal(Reid.completed(actor,'fishing'),false);
+  assert.equal(submit(),true);
+  assert.equal(submit(),false);
+  assert.equal(Reid.completed(structuredClone(actor),'fishing'),true);
+  assert.equal(Reid.state(actor).active,null);
 });
 
 test('settled lesson receipts survive save and review without repeated claims', () => {
@@ -131,6 +122,7 @@ test('a restored fishing lesson brings Reid to the pier and preserves a later de
   const actor={reidLessons:{v:1,active:'fishing',pierHistoryChecked:true}};
   Reid.captureHistoricPier(actor);
   assert.equal(Reid.state(actor).atPier,true);
+  Reid.select(actor,null);
   Reid.accompany(actor,false);
   Reid.captureHistoricPier(actor);
   assert.equal(Reid.state(actor).atPier,false);
@@ -188,4 +180,34 @@ test('legacy rod selection migrates once while the exact displaced weapon stays 
   assert.equal(actor.eq.weapon, sword.id);
   assert.equal(Reid.issueRod(actor), false);
   assert.equal(Reid.rodItem(actor).slot, 'weapon');
+});
+
+test('a sighting is separate from guided taming and only a saved graduate leaves town',()=>{
+  const actor={reidLessons:{v:1,oats:true,fishing:true,water:true,tonic:true}};
+  const train={type:'cat-training',species:'a11',success:true};
+  assert.equal(Reid.record(actor,train),false);
+  Reid.select(actor,'taming');
+  assert.equal(Reid.record(actor,train),false);
+  assert.equal(Reid.record(actor,{type:'cat'}),true);
+  assert.equal(Reid.depart(actor),false);
+  assert.equal(Reid.record(actor,{...train,success:false}),false);
+  assert.equal(Reid.record(actor,{...train,species:'a09'}),false);
+  assert.equal(Reid.record(actor,train),true);
+  assert.equal(Reid.record(actor,train),false);
+  assert.equal(Reid.graduated(actor),true);
+  assert.equal(Reid.departed(actor),false);
+  assert.equal(Reid.depart(actor),true);
+  assert.equal(Reid.depart(actor),false);
+  assert.equal(Reid.departed(JSON.parse(JSON.stringify(actor))),true);
+  assert.equal(Reid.departed({}),false);
+});
+
+test('loading a selected kit pole never migrates legacy equipment over it', () => {
+  const actor={eq:{weapon:'sword'},professionInventory:{kits:{fishing:{selection:{pole:{id:'oak'}}}},
+    tools:{oak:{count:1,item:{kitId:'fishing',name:'Oak pole'}}}}};
+  assert.equal(Reid.ownsRod(actor),true);
+  const copy=structuredClone(actor);
+  Reid.migrateRod(actor);
+  assert.deepEqual(actor,copy);
+  assert.equal(Reid.rodItem(actor).name,'Oak pole');
 });

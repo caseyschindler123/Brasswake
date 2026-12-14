@@ -738,11 +738,31 @@ test('level progression · a gated item and an intact scroll retain unique owner
   await returnToRoster(page);
   await enter(page);
 
-  await page.evaluate(()=>{
-    const w=__bw.A.worlds[0],home='death-house',f=w.farm||=Farm.create();
+  const kitContents=await page.evaluate(()=>{
+    const {A,S}=__bw;
+    const w=A.worlds[A.world],home='death-house',f=w.farm||=Farm.create();
+    const context={actor:S,worldId:A.world,farm:f};
+    const change=intent=>{
+      const quote=ProfessionInventory.quote(context,intent);
+      const result=ProfessionInventory.apply(context,quote);
+      if(!result.ok)throw Error('Could not prepare corpse fixture: '+intent.kind+' '+result.reason);
+    };
+    const tools={fishing:undefined,field:{...FarmField.tools.hoe,kitId:'field',group:'tools'},
+      taming:{...FarmField.tools.crook,kitId:'taming',group:'tools'},
+      alchemy:WorkshopKits.starterTool('alchemy'),crafting:WorkshopKits.starterTool('crafting')};
+    for(const [kitId,tool] of Object.entries(tools))change({kind:'grant',kitId,tool});
+    const pole={store:'tools',id:'starter-pole'};
+    if(!ProfessionInventory.select(context,'fishing','pole',pole).ok)throw Error('Could not select the fixture pole');
+    change({kind:'add',ref:{store:'farmGoods',id:'seed:oats'},count:80});
+    change({kind:'add',ref:{store:'tonics',id:'tonics'},count:2});
+    const fish={catchId:'catch-39',id:'channel-herring',massMg:301234,consignment:false};
+    change({kind:'add',ref:{store:'catch',id:fish.catchId},count:1,item:fish});
     f.parcels[home]={tiles:{'0,0':{id:Farm.tileId(home,'0,0'),soil:'tilled',
       crop:{id:'glassbell',life:Farm.nextId(f),elapsed:48*60000,care:3}}},furrows:[]};
-    __bw.save();
+    if(!__bw.save())throw Error('The mixed-kit corpse fixture could not be saved');
+    return {toolIds:Object.values(S.professionInventory.tools).map(row=>row.item.id).sort(),
+      lureIds:Object.keys(S.professionInventory.supplies).sort(),tonics:S.tonics,fish,
+      seedName:Farm.crops.oats.name+' seed'};
   });
   await openHouse(page,'death-house');
   await control(page,'farmhome').click();
@@ -754,11 +774,31 @@ test('level progression · a gated item and an intact scroll retain unique owner
   await expect(page.locator('#enc')).toContainText('Poison overcame you');
   const death=(await readSave(page)).worlds[0];
   expect(death.slots[0].inv.some(item=>item.id===scroll.id)).toBe(false);
-  expect(death.slots[0].remains.loot.items.filter(item=>item.id===scroll.id)).toHaveLength(1);
+  expect(death.slots[0].remains.profession.entries.filter(entry=>entry.ref.store==='inv'&&entry.item.id===scroll.id)).toHaveLength(1);
   expect(death.homes[0].chest.filter(item=>item.id===armor.id)).toHaveLength(1);
+  const dead=death.slots[0], rows=dead.remains.profession.entries;
+  expect(Object.values(dead.professionInventory.kits).map(kit=>kit.tier)).toEqual([1,1,1,1,1]);
+  expect(dead.professionInventory.kits.fishing.selection).toEqual({});
+  expect(Object.keys(dead.professionInventory.tools)).toHaveLength(0);
+  expect(Object.keys(dead.professionInventory.supplies)).toHaveLength(0);
+  expect(dead.farmGoods['seed:oats']).toBeUndefined();
+  expect(dead.tonics).toBe(0);
+  expect(dead.fishingRecords.worlds[0].stock[kitContents.fish.catchId]).toBeUndefined();
+  expect(rows.filter(row=>row.ref.store==='tools').map(row=>row.ref.id).sort()).toEqual(kitContents.toolIds);
+  expect(rows.filter(row=>row.ref.store==='supplies').map(row=>row.ref.id).sort()).toEqual(kitContents.lureIds);
+  expect(rows.find(row=>row.ref.store==='tonics').count).toBe(kitContents.tonics);
+  expect(rows.find(row=>row.ref.id==='seed:oats').count).toBe(80);
+  expect(rows.find(row=>row.ref.id===kitContents.fish.catchId).item).toEqual(kitContents.fish);
   await page.reload();
   await enter(page);
-  const remains=await page.evaluate(()=>{
+  await page.evaluate(()=>{
+    // Reserve 30 of the 100 field units after death so one take can only fit 70.
+    const {A,S}=__bw,context={actor:S,worldId:A.world};
+    const intent={kind:'add',ref:{store:'farmGoods',id:'seed:carrot'},count:30};
+    if(!ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent)).ok||!__bw.save())
+      throw Error('Could not reserve room in the recovered Field Satchel');
+  });
+  const approachRemains=()=>page.evaluate(()=>{
     const e=Scene.find(e=>e.kind==='corpse'&&e.mine);
     if(!e)throw Error('Missing restored personal corpse');
     const {map}=Scene.debug();
@@ -768,14 +808,59 @@ test('level progression · a gated item and an intact scroll retain unique owner
     Scene.hop(...at);
     return [e.x,e.y];
   });
-  await clickWorld(page,remains,'corpse');
+  await clickWorld(page,await approachRemains(),'corpse');
+  const seed=sheet(page).getByRole('button',{name:kitContents.seedName,exact:true});
+  await expect(seed).toBeVisible();
+  const beforeFailedTake=(await readSave(page)).worlds[0].slots[0];
+  await page.evaluate(()=>{
+    const setItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10')throw new DOMException('Fixture quota','QuotaExceededError');
+      return setItem.call(this,key,value);
+    };
+    window.restoreCorpseStorage=()=>{Storage.prototype.setItem=setItem;delete window.restoreCorpseStorage;};
+  });
+  try{
+    await seed.click();
+    await expect(page.locator('#toast')).toContainText('could not be written');
+  }finally{
+    await page.evaluate(()=>window.restoreCorpseStorage());
+  }
+  expect((await readSave(page)).worlds[0].slots[0]).toEqual(beforeFailedTake);
+  expect(await page.evaluate(()=>({seeds:__bw.S.farmGoods['seed:oats']??0,
+    dropped:__bw.S.remains.profession.entries.find(row=>row.ref.id==='seed:oats').count})))
+    .toEqual({seeds:0,dropped:80});
+
+  await seed.click();
+  await expect(page.locator('#toast')).toContainText('The rest remains on your body');
+  const partial=(await readSave(page)).worlds[0].slots[0];
+  expect(partial.farmGoods['seed:oats']).toBe(70);
+  expect(partial.remains.profession.entries.find(row=>row.ref.id==='seed:oats').count).toBe(10);
+  await page.reload();
+  await enter(page);
+  await page.evaluate(()=>{
+    const {A,S}=__bw,context={actor:S,worldId:A.world};
+    const intent={kind:'consume',ref:{store:'farmGoods',id:'seed:carrot'},count:30};
+    if(!ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent)).ok||!__bw.save())
+      throw Error('Could not free room for the remaining oat seeds');
+  });
+  await clickWorld(page,await approachRemains(),'corpse');
+  await expect(seed).toBeVisible();
   const take=page.locator('[data-a=lootall]');
   await expect(take).toBeVisible();
   await take.click();
   expect((await actual(page)).inv.filter(item=>item.id===scroll.id)).toHaveLength(1);
   const after=(await readSave(page)).worlds[0];
-  expect(after.slots[0].remains?.loot?.items?.filter(item=>item.id===scroll.id)??[]).toHaveLength(0);
+  expect(after.slots[0].remains?.profession?.entries.filter(entry=>entry.ref.store==='inv'&&entry.item.id===scroll.id)??[]).toHaveLength(0);
   expect(after.homes[0].chest.filter(item=>item.id===armor.id)).toHaveLength(1);
+  const recovered=after.slots[0];
+  expect(recovered.remains).toBeNull();
+  expect(recovered.farmGoods['seed:oats']).toBe(80);
+  expect(recovered.tonics).toBe(kitContents.tonics);
+  expect(Object.keys(recovered.professionInventory.tools).sort()).toEqual(kitContents.toolIds);
+  expect(Object.keys(recovered.professionInventory.supplies).sort()).toEqual(kitContents.lureIds);
+  expect(recovered.professionInventory.kits.fishing.selection).toEqual({});
+  expect(recovered.fishingRecords.worlds[0].stock[kitContents.fish.catchId]).toEqual(kitContents.fish);
   expect(errors).toEqual([]);
 });
 

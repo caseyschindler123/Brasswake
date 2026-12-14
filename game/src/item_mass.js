@@ -40,13 +40,13 @@ const ItemMass = (() => {
   const crop = {oats:250, clover:25, carrot:105, pear:195, barley:220, silverthorn:35, duskflower:14, glassbell:18};
   const specimens = {
     plant: {
-      ...crop, blackberry:55, 'sea-beet':100, 'rock-samphire':55, sorrel:28, 'wild-mint':25,
+      ...crop, tidemirror:36, 'lantern-sedge':95, blackberry:55, 'sea-beet':100, 'rock-samphire':55, sorrel:28, 'wild-mint':25,
       'sea-lettuce':65, dulse:45, bladderwrack:100, 'sea-kale':115, reedmace:215, 'bog-myrtle':36,
       'water-mint':25, bilberry:50, hazelnut:54, 'wild-garlic':26, flax:110, madder:85, weld:55,
       nettle:40, 'wood-sorrel':22, juniper:60, crowberry:50, woad:65, 'sea-aster':30,
     },
     fungus: {
-      oyster:105, 'shaggy-inkcap':120, chanterelle:48, hedgehog:65, 'lions-mane':345, 'hen-of-the-woods':510,
+      'amber-veils':42, cindershelf:210, oyster:105, 'shaggy-inkcap':120, chanterelle:48, hedgehog:65, 'lions-mane':345, 'hen-of-the-woods':510,
       'black-trumpet':28, morel:43, 'liberty-cap':2, 'wavy-cap':9, 'velvet-shank':62, 'wood-blewit':78,
       'turkey-tail':22, 'dryads-saddle':620, 'birch-polypore':420, 'artists-conk':770, 'saffron-milkcap':80,
       'penny-bun':190, 'cauliflower-fungus':580, 'scarlet-elfcup':24, 'fairy-ring-champignon':8,

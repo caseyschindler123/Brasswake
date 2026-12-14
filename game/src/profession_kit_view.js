@@ -1,6 +1,6 @@
 const ProfessionKitView = (() => {
   const kits = Object.freeze({
-    fishing: {name: 'Tackle Box', hint: 'Ask Tamsin at Tallyport.', book: ['fishing', 'Fishing Waters', 'fishing-waters']},
+    fishing: {name: 'Tackle Box', hint: 'Ask Reid about fishing at the Tallyport nursery.', book: ['fishing', 'Fishing Waters', 'fishing-waters']},
     field: {name: 'Field Satchel', hint: 'Start a field lesson or speak to a farm supplier.', book: ['plants', 'Herbalist’s Atlas', 'herbalists-atlas']},
     taming: {name: 'Tamer’s Kit', hint: 'Ask Reid about the Dock Cat or speak to a stablekeeper.', book: ['creatures', 'Field Guide to Creatures', 'field-guide-to-creatures']},
     alchemy: {name: 'Alchemist’s Case', hint: 'Visit an alchemy workshop.'},
@@ -77,7 +77,7 @@ const ProfessionKitView = (() => {
     return `<article class="profession-kit">
       <h3 tabindex="-1" data-profession-focus>${model.tier ? 'Tier ' + escape(model.tier) : 'Unowned'}</h3>
       ${model.tier ? '' : `<p>${escape(model.hint || kit.hint)}</p>`}
-      ${setup.map(group => groupHTML(group)).join('')}
+      <div class="profession-setup">${setup.map(group => groupHTML(group)).join('')}</div>
       ${actions.length ? `<div class="profession-actions">${actions.map(actionButton).join('')}</div>` : ''}
       ${buttons ? `<div class="profession-tabs" role="group" aria-label="Kit sections">${buttons}</div>` : ''}
       ${groups.filter(group => !group.tabId || group.tabId === selection).map(group => groupHTML(group)).join('')}

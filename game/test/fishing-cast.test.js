@@ -669,3 +669,89 @@ test('a paid cast saved before the shorter sweep retains its original deadline a
   assert.equal(bite.deadline,now+8000);
   assert.equal(cast.resolve(restored,0,bite.id,{elapsed:1500,now:now+6500}).status,'hooked');
 });
+
+test('Reid’s persisted pier bite waits for an explicit hook, then bypasses ordinary hook odds',()=>{
+  const {actor,now,data}=fixture('bite',.999999);
+  const candidate={...data.candidate,reidGuide:true,massMg:15_000};
+  const sharedWorld={};
+  assert.equal(cast.reserve(actor,0,{...data,candidate:{...candidate,kind:'quiet'}},now,sharedWorld),null);
+  const first=cast.reserve(actor,0,{...data,candidate,skill:0,difficulty:200},now,sharedWorld);
+  assert.equal(cast.activate(actor,0,first.id,first.readyAt-1),null);
+  const at=first.readyAt+60_000;
+  assert.equal(cast.activate(actor,0,first.id,at).phase,'bite');
+  const restored=JSON.parse(JSON.stringify(actor));
+  const resumedAt=at+3_600_000;
+  assert.equal(cast.get(restored,0).deadline,undefined);
+  assert.equal(cast.resolve(restored,0,first.id,{now:resumedAt,reload:true}),null);
+  assert.equal(cast.resolve(restored,0,first.id,{now:resumedAt}),null);
+  assert.equal(cast.get(restored,0).phase,'bite');
+  const hooked=cast.resolve(restored,0,first.id,{now:resumedAt,elapsed:0});
+  assert.equal(hooked.status,'hooked');
+  assert.equal(hooked.guidedHook,true);
+  assert.equal(hooked.elapsed,cast.SWEEP/2);
+  assert.equal(cast.land(restored,0,first.id,{landed:true,now:resumedAt}).status,'landed');
+  assert.equal(cast.land(restored,0,first.id,{landed:true,now:resumedAt}),null);
+});
+
+test('a restored guided cast shows a fixed perfect pointer and presents its saved landing once',async()=>{
+  let time=0,frame,state,landing;
+  let submissions=0,results=0,sqlOpens=0;
+  const node=()=>({textContent:'',style:{},dataset:{},handlers:{},classList:{toggle(){},remove(){},add(){}},
+    setAttribute(){},removeAttribute(){},addEventListener(type,listener){this.handlers[type]=listener;}});
+  const panel=node(), image=node(), message=node(), track=node(), button=node();
+  track.lastElementChild=node();
+  panel.children=[image,message,track,button];
+  const stage={append(element){element.parentNode=this;}};
+  const document={hidden:false,handlers:{},createElement:()=>panel,addEventListener(type,listener){this.handlers[type]=listener;}};
+  const window={addEventListener(){}};
+  const ui=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/fishing_view.js'),'utf8')+'\nFishingView;',{
+    requestAnimationFrame(fn){frame=fn;return 1;}, Date:{now:()=>start+time},
+    performance:{now:()=>time,timeOrigin:start},matchMedia:()=>({matches:false}),document,window,
+  });
+  state={id:'guided',phase:'bite',startedAt:start-7000,activatedAt:start-2000,candidate:{kind:'bite',reidGuide:true}};
+  const runtime=ui.create({
+    sweepFor:()=>1500,REEL:1500,RESULT:2400,state:()=>state,available:()=>true,root:()=>stage,
+    landing:()=>landing,activate:()=>assert.fail('A persisted bite must not activate again'),
+    settle:async(id,answer)=>{
+      assert.equal(id,'guided');
+      assert.equal(answer.elapsed,750);
+      assert.equal(answer.reload,false);
+      submissions++;
+      landing={id,status:'landed',endedAt:start+time};
+      state=null;
+      return landing;
+    },result:()=>results++,openSql:()=>sqlOpens++,
+  });
+  const advance=async at=>{
+    time=at;
+    const next=frame;
+    frame=null;
+    next(time);
+    await Promise.resolve();
+  };
+  runtime.wake();
+  await advance(0);
+  assert.equal(message.textContent,'Reid · Set the hook!');
+  assert.equal(button.textContent,'Set the hook');
+  assert.equal(track.lastElementChild.style.left,'50%');
+  assert.equal(panel.hidden,false);
+  document.hidden=true;
+  document.handlers.visibilitychange();
+  await advance(5000);
+  assert.equal(submissions,0);
+  assert.equal(panel.hidden,true);
+  document.hidden=false;
+  document.handlers.visibilitychange();
+  await advance(60_000);
+  assert.equal(track.lastElementChild.style.left,'50%');
+  button.handlers.pointerdown({button:0,timeStamp:time,preventDefault(){},stopPropagation(){}});
+  await advance(60_001);
+  assert.equal(submissions,1);
+  assert.equal(results,0);
+  await advance(61_000);
+  assert.equal(results,0);
+  await advance(61_501);
+  await advance(61_700);
+  assert.equal(results,1);
+  assert.equal(sqlOpens,0);
+});

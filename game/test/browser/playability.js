@@ -86,7 +86,7 @@ async function fieldPageCharacter(page) {
   const account = fixtureAccount(), world = account.worlds[0];
   world.cur = world.main = 0;
   world.slots[0] = fixtureCharacter({
-    name: 'Visual Tester', path: 'mage', look: 4, tabs: { bag: 1, hero: 1, map: 1, ledger: 1 },
+    name: 'Visual Tester', path: 'mage', look: 4, gold: 120, tabs: { bag: 1, hero: 1, map: 1, ledger: 1 },
   });
   world.farm = Farm.create();
   // Start before the next seal appearance so the fight cannot grant a coincidental sighting.
@@ -134,15 +134,37 @@ async function showHarbourSeal(page) {
   await expect.poll(() => harbourSealPage(page)).toMatchObject({
     status: 'confirmed', total: 1, cells: [{ space: 'world', ...site }],
   });
+  return page.evaluate(() => {
+    const events=FieldJournal.knowledge(__bw.S,'creatures','a09').events;
+    const sighting=events.find(event=>event.kind==='seen');
+    if(!sighting)throw Error('Missing the seal’s dated sighting');
+    return [Math.round(sighting.site.x),Math.round(sighting.site.y)];
+  });
 }
 
 test('combat errors remain readable, correct attacks win, and loot can be banked', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), f = page;
   await fieldPageCharacter(f);
+  const press=control=>info.project.use.hasTouch?control.tap():control.click();
+  const sheet=f.locator('#sheet'), bagView=f.locator('#view');
+  const closeSheet=()=>press(sheet.getByRole('button',{name:'Close',exact:true}));
+  const closeView=()=>press(bagView.locator('.pclose'));
+  const openBag=()=>press(f.locator('#nav [data-t=bag]'));
+  const openTamerKit=()=>press(bagView.locator('[data-a=professionkit][data-k=taming]'));
+  const selectHarbourSeal=async()=>{
+    await press(bagView.locator('[data-a=professionbook][data-id=creatures]'));
+    const seal=sheet.getByRole('button',{name:'Harbour Seal',exact:true});
+    const next=sheet.getByRole('button',{name:'Next page',exact:true});
+    while(!await seal.isVisible()&&await next.isVisible()&&await next.isEnabled())await press(next);
+    await press(seal);
+  };
   expect(await harbourSealPage(f)).toMatchObject({ status: 'unrecorded', total: 0, cells: [] });
   await f.evaluate(() => {
     const s=__bw.S;
+    const context={actor:s,worldId:__bw.A.world,kitId:'taming',inventory:ProfessionInventory};
+    if(!ProfessionInventory.view(s,context.worldId,'taming').tier&&!FieldKits.grant(context,FarmField.tools.crook))
+      throw Error('Could not prepare the starter Tamer’s Kit');
     s.sk.swords=100;
     Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
     if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');
@@ -190,16 +212,52 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     page:FieldJournal.page(__bw.S,'creatures','a09')}));
   expect(unread.leaves).toEqual([false]);
   expect(unread.page.status).toBe('unrecorded');
-  await f.locator('#nav [data-t=bag]').click();
-  await f.locator('#view .bag-items').getByRole('button',{name:'Sealed field page',exact:true}).click();
+  await openBag();
+  await press(bagView.getByRole('button',{name:'Sealed field page',exact:true}));
   expect(await harbourSealPage(f)).toMatchObject({status:'unrecorded',total:0,cells:[]});
-  await f.getByRole('button',{name:'Read sealed field page',exact:true}).click();
-  await expect(f.locator('#sheet')).toContainText('Harbour Seal');
-  await expect(f.locator('#sheet .field-status')).toHaveText('Reported · awaiting your confirmation');
-  await expect(f.locator('#sheet .field-heat')).toHaveCount(0);
+  await expect(sheet).toContainText('Open the matching profession kit');
+  await expect(sheet.locator('.field-status')).toHaveCount(0);
+  await closeSheet();
+  await expect(bagView.locator('[data-a=professionbook]')).toHaveCount(0);
+  await closeView();
+
+  const beforeBook=await f.evaluate(()=>{
+    const seller=Scene.find(e=>e.kind==='farmbookseller'&&e.r===1);
+    if(!seller)throw Error('Missing the Tallyport field bookseller');
+    const {map,movementClear}=Scene.debug();
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[seller.x+dx,seller.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,seller.x,seller.y));
+    if(!at)throw Error('No clear tile beside the field bookseller');
+    Scene.hop(...at);
+    __bw.HOST.interact(seller);
+    return __bw.S.gold;
+  });
+  const guideOffer=sheet.getByRole('button',{name:/^Field Guide to Creatures, 100 gold$/});
+  await expect(guideOffer).toBeVisible();
+  await press(guideOffer);
+  expect(await f.evaluate(()=>__bw.S.gold)).toBe(beforeBook);
+  await press(sheet.getByRole('button',{name:/^Buy for 100 gold$/}));
+  await expect.poll(()=>f.evaluate(()=>({gold:__bw.S.gold,
+    owned:FieldJournal.owned(__bw.A.worlds[__bw.A.world].farm,'creatures')})))
+    .toEqual({gold:beforeBook-100,owned:true});
+  await expect(guideOffer).toHaveCount(0);
+  await closeSheet();
+
+  await openBag();
+  await openTamerKit();
+  await press(bagView.getByRole('button',{name:'Harbour Seal · Loose page',exact:true}));
+  await press(bagView.getByRole('button',{name:'Add to Book',exact:true}));
+  await expect(bagView.getByRole('button',{name:'Harbour Seal · Loose page',exact:true})).toHaveCount(0);
+  expect(await f.evaluate(()=>FieldJournal.leaves(__bw.S).map(p=>p.read))).toEqual([true]);
+  await selectHarbourSeal();
+  await expect(sheet.locator('.field-status')).toHaveText('Reported · awaiting your confirmation');
   await expect(f.getByRole('img',{name:'Harbour Seal illustration'})).toBeVisible();
-  await expect(f.locator('#view button.cell[data-a=farmfieldleaf]')).toHaveAttribute('aria-label','Harbour Seal · field page');
-  await expect(f.locator('#view button.cell[data-a=farmbooks][data-k=creatures]')).toHaveCount(0);
+  const viewMap=sheet.getByRole('button',{name:'View Map',exact:true});
+  await press(viewMap);
+  await expect(sheet.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
+  await expect(sheet.locator('[data-a=fieldcluster]')).toHaveCount(0);
+  await press(sheet.getByRole('button',{name:'Back',exact:true}));
+  await expect(viewMap).toBeFocused();
   await screenshot(page,info,'rare-field-page');
   await f.evaluate(() => {
     __bw.ACT.closesheet();
@@ -223,6 +281,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(f.locator('#sheet')).toContainText('Tallyport bank');
   expect(dye).toBeTruthy();
   const money = await f.evaluate(() => __bw.S.gold + __bw.S.bank.gold);
+  expect(money).toBeGreaterThan(0);
   await f.locator('[data-a=bankgold][data-id=deposit]').click();
   await f.locator('[data-a=bdep][data-n=all]').click();
   expect(await f.evaluate(() => __bw.S.bank.gold)).toBe(money);
@@ -253,17 +312,28 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     return {name:s.name,gold:s.gold,bank:s.bank.gold,xp:s.progression.xp,swords:s.sk.swords,
       items:s.inv.filter(item=>item.id===id).length,fieldPage:FieldJournal.page(s,'creatures','a09')};
   },id)).toEqual(persisted);
-  await page.locator('#nav [data-t=bag]').click();
-  const sealPage=page.getByRole('button',{name:'Harbour Seal · field page',exact:true});
-  await expect(sealPage).toBeVisible();
-  await page.locator('#view .pclose').click();
-  await showHarbourSeal(page);
-  expect(await harbourSealPage(page)).toMatchObject({ reports: ['field-page:1'] });
-  await page.locator('#nav [data-t=bag]').click();
-  await sealPage.click();
-  await page.getByRole('button',{name:'Read field page',exact:true}).click();
-  await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
-  await expect(page.locator('#sheet .field-heat')).toHaveCount(1);
+  await openBag();
+  await expect(bagView.getByRole('button',{name:'Harbour Seal · field page',exact:true})).toHaveCount(0);
+  await openTamerKit();
+  await selectHarbourSeal();
+  await expect(sheet.locator('.field-status')).toHaveText('Reported · awaiting your confirmation');
+  await closeSheet();
+  await press(bagView.locator('[data-a=professionback]'));
+  await closeView();
+  const [x,y]=await showHarbourSeal(page);
+  expect(await harbourSealPage(page)).toMatchObject({reports:['field-page:1']});
+  await openBag();
+  await openTamerKit();
+  await selectHarbourSeal();
+  await expect(sheet.locator('.field-status')).toHaveText('Personally confirmed · 1');
+  await press(viewMap);
+  const sighting=sheet.locator('[data-a=fieldcluster].seen');
+  await expect(sighting).toHaveCount(1);
+  await expect(sighting).toHaveAccessibleName('Open 1 personal records at '+x+', '+y);
+  await press(sighting);
+  await expect(sheet.locator('#field-events')).toContainText(x+', '+y+' · Seen');
+  await press(sheet.getByRole('button',{name:'Back',exact:true}));
+  await expect(viewMap).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -305,6 +375,14 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   expect(rejected).toEqual({opened:false,spent:false});
   await expect(f.locator('#enc')).toBeHidden();
   await prepareFishingRod(f);
+  await f.evaluate(()=>{
+    const context={actor:__bw.S,worldId:__bw.A.world};
+    const {view,quote,apply,select}=ProfessionInventory;
+    if(!view(context.actor,context.worldId,'fishing').tier&&
+      !apply(context,quote(context,{kind:'grant',kitId:'fishing'})).ok)throw Error('Could not prepare the starter Tackle Box');
+    if(!select(context,'fishing','pole',{store:'tools',id:'starter-pole'}).ok||
+      !select(context,'fishing','lure',{store:'supplies',id:'plain'}).ok)throw Error('Could not equip the starter tackle');
+  });
   await coach(f);
   await openPierFishing(f);
   await f.locator('[data-a=cast]').first().click();

@@ -44,9 +44,16 @@ const FishingView = (() => {
       if (text !== message.textContent) message.textContent = text;
     }
 
-    function controls(active) {
+    function controls(active,guided=false) {
+      const label=guided?'Set the hook':'Set Hook';
+      if(button.textContent!==label){
+        button.textContent=label;
+        track.setAttribute('aria-label',guided?'Perfect hook position. Set the hook when ready.':
+          'Hook timing. Press when the pointer reaches the center diamond.');
+      }
       track.hidden = button.hidden = !active;
       panel.classList.toggle('hooking',active);
+      panel.classList.toggle('reid-lesson',active&&guided);
       track.dataset.active = String(active);
       button.setAttribute('aria-disabled', String(!active));
     }
@@ -72,6 +79,8 @@ const FishingView = (() => {
         if (!opened) {
           localWindow = null;
           nextRetry = performance.now() + 500;
+        } else if (cast.candidate.reidGuide === true) {
+          localWindow = null;
         } else if (!visible()) {
           answer = { id:cast.id, now:Math.max(at, wall()), reload:true };
         } else {
@@ -115,7 +124,8 @@ const FishingView = (() => {
         }
         answer = localWindow = null;
         if (ended.status === 'hooked') lastHook = { ...ended, phase:'hooked', shownAt:performance.now() };
-        else finish({ ...cast, ...ended });
+        else if (!(cast.candidate.reidGuide === true && ended.status==='landed'))
+          finish({ ...cast, ...ended });
       } catch {
         nextRetry = performance.now() + 500;
       } finally {
@@ -126,7 +136,8 @@ const FishingView = (() => {
 
     function presentation(time) {
       const cast = state();
-      const progress = cast?.phase === 'bite' && localWindow?.id === cast.id ? (time - localWindow.at) / sweepFor(cast) : 0;
+      const progress = cast?.phase !== 'bite' ? 0 : cast.candidate.reidGuide === true ? 0.5 :
+        localWindow?.id === cast.id ? (time - localWindow.at) / sweepFor(cast) : 0;
       const now=wall();
       if (cast?.phase === 'sql') {
         const age=lastHook?.id===cast.id ? time-lastHook.shownAt : now-cast.hookedAt;
@@ -143,7 +154,12 @@ const FishingView = (() => {
 
     function press(time) {
       const cast = state();
-      if (cast?.phase !== 'bite' || !visible() || busy || answer || localWindow?.id !== cast.id) return false;
+      if (cast?.phase !== 'bite' || !visible() || busy || answer) return false;
+      if (cast.candidate.reidGuide === true) {
+        pickAnswer(sweepFor(cast)/2,Math.max(cast.activatedAt,wall()));
+        return true;
+      }
+      if (localWindow?.id !== cast.id) return false;
       const elapsed = time - localWindow.at;
       const now = localWindow.wall + Math.floor(elapsed);
       if (elapsed >= 0) pickAnswer(elapsed, now);
@@ -153,6 +169,7 @@ const FishingView = (() => {
     function tick(time) {
       frame = 0;
       const cast = state(), shown = visible(), down = padDown();
+      const guided = cast?.candidate.reidGuide === true;
       if (answer && answer.id !== cast?.id) answer = null;
       if (localWindow && localWindow.id !== cast?.id) localWindow = null;
       if (lastResult && time - lastResult.shownAt > RESULT) lastResult = null;
@@ -181,8 +198,8 @@ const FishingView = (() => {
         controllerDown = down;
         return;
       } else if (cast.phase === 'bite') {
-        if (!localWindow || !shown) pickAnswer(undefined, wall(), true);
-        else if (time - localWindow.at >= sweepFor(cast)) pickAnswer(sweepFor(cast), localWindow.wall + sweepFor(cast));
+        if (!guided && (!localWindow || !shown)) pickAnswer(undefined, wall(), true);
+        else if (!guided && time - localWindow.at >= sweepFor(cast)) pickAnswer(sweepFor(cast), localWindow.wall + sweepFor(cast));
         else if (down && !controllerDown) press(time);
       } else if (wall() >= cast.readyAt && !busy && !answer && time >= nextRetry) {
         if (cast.candidate.kind === 'bite') {
@@ -192,16 +209,17 @@ const FishingView = (() => {
       controllerDown = down;
       if (cast && answer && !busy && time >= nextRetry) complete(cast);
 
-      const bite = cast?.phase === 'bite' && localWindow?.id === cast.id && !answer && !busy;
-      controls(bite);
+      const bite = cast?.phase === 'bite' && (guided || localWindow?.id === cast.id) && !answer && !busy;
+      controls(bite,guided);
       if (!shown || !bite && (cast || !feedback)) {
         panel.hidden = true;
         if (!cast && !feedback) mountedId = null;
       } else {
         mount(cast || feedback);
         if (bite) {
-          pointer.style.left = (Math.min(1, Math.max(0, (time - localWindow.at) / sweepFor(cast))) * 100) + '%';
-          show('A bite!');
+          pointer.style.left = guided ? '50%' :
+            (Math.min(1, Math.max(0, (time - localWindow.at) / sweepFor(cast))) * 100) + '%';
+          show(guided ? 'Reid · Set the hook!' : 'A bite!');
         } else {
           const catchResult = feedback;
           const detail = [catchResult.text || statusText[catchResult.status], resultWeight?.(catchResult),
@@ -238,8 +256,9 @@ const FishingView = (() => {
     }, true);
 
     function leave() {
-      if (state()?.phase === 'bite') pickAnswer(undefined, Math.max(state().activatedAt, wall()), true);
       const cast = state();
+      if (cast?.phase === 'bite' && cast.candidate.reidGuide !== true)
+        pickAnswer(undefined, Math.max(cast.activatedAt, wall()), true);
       if (cast && answer && !busy) complete(cast);
       wake();
     }

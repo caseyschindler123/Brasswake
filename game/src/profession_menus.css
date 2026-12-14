@@ -21,6 +21,9 @@
   overflow-wrap: anywhere;
 }
 .profession-slot { flex-wrap: wrap; }
+.profession-slot > span:last-of-type { flex: 1 1 4.75rem; }
+.profession-slot > small { flex: 1 0 100%; }
+.profession-slot[data-tier="0"] :is(img, .ico) { filter: sepia(85%); opacity: .65; }
 .profession-slot[data-tier="0"] { background: #e7d7b9; border-style: dashed; }
 .profession-slot[data-tier="2"] { border: 2px solid #59746c; }
 .profession-slot[data-tier="3"] { border: 3px double #926323; }
@@ -79,3 +82,24 @@
 @media (max-width: 559px) {
   .profession-bag-summary { grid-row: 1; }
 }
+
+.profession-setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,6.25rem),1fr));
+  gap: .4rem;
+}
+.profession-setup .profession-group {
+  background: #b5894a19;
+  border-block: 1px solid #b48b56;
+  padding: .35rem;
+  min-width: 0;
+}
+.profession-setup .profession-group :is(h3,p) { margin: 0; }
+.profession-setup .profession-items { grid-template-columns: 1fr; }
+.profession-setup .profession-items button { padding: .3rem; justify-content: center; }
+.profession-items button strong { flex: 1 1 4.75rem; }
+.profession-items button { min-height: max(44px,100%); }
+.field-atlas .field-layers { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
+.field-atlas .field-layers button { padding: .25rem; min-height: 44px; font-size: .86rem; }
+.field-atlas .field-layers button[aria-pressed=true][data-layer=range] { box-shadow: inset 0 -4px #e9b245; }
+.field-atlas .field-layers button[aria-pressed=true][data-layer=pins] { box-shadow: inset 0 -4px #92c38a; }

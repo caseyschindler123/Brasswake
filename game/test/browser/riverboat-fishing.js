@@ -4,13 +4,13 @@ const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {observeErrors,screenshot}=require('./flow');
 const {fishingPoint,pressTimedHook}=require('./fishing-fixture');
+const {prepareFishingKit,prepareFishingRod,equipStarterPole}=require('./first-day-helper');
 
 async function placeRiverboat(page, drifting) {
   const account=fixtureAccount(), world=account.worlds[0];
   world.cur=world.main=0;
   world.slots[0]=fixtureCharacter({
     uid:'river-cast-reader', name:'River Cast Reader', pos:[320,933],
-    fishingRod:{id:'starter-rod',equipped:true},
   }, {level:5,skills:{swords:40,fishing:20}});
   await page.addInitScript(account=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
@@ -19,6 +19,7 @@ async function placeRiverboat(page, drifting) {
   await page.goto('/index.html?visual_test=1');
   await page.getByRole('button',{name:/River Cast Reader/}).click();
   await waitForSavedCharacter(page);
+  await prepareFishingRod(page);
   const setup=await page.evaluate(drifting=>{
     const {S,A}=__bw, {world:m}=Scene.debug();
     const shared=A.worlds[A.world], now=Date.now();
@@ -55,7 +56,7 @@ async function placeRiverboat(page, drifting) {
           const school=FishingSchools.at(water,entered);
           return water.patchExpires>at+20000&&
             (drifting?school?.id==='kell-cold-bend':!school)&&
-            FishingCatalog.eligible({profile:water,access:'boat',skill:20,tackle:'plain',layer:'auto',school,time:.25,method:'hook'}).length;
+            FishingCatalog.eligible({profile:water,access:'boat',skill:20,tackle:'plain',site:water,school,time:.25,method:'hook'}).length;
         });
         if(!patch)continue;
         S.boats={serial:2,active:entered.id,fleet:[entered,other]};
@@ -112,6 +113,7 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   const read=()=>page.evaluate(({fid,cell})=>{
     const {S,A,HOST}=__bw, {P}=Scene.debug(), boat=HOST.activeBoat();
     return {cast:FishingCast.get(S,A.world),landing:S.fishingCast?.last,
+      weapon:S.eq.weapon,selection:ProfessionInventory.view(S,A.world,'fishing').selection,
       debit:S.fishd[fid]?.n||0,spent:A.worlds[A.world].fishingWater?.[cell.join(',')]||0,
       tile:Scene.pos(),pos:[P.fx,P.fy],anchored:boat?.anchored,hold:BoatCargo.view(S,A.world,1)?.entries,
       otherHold:BoatCargo.view(S,A.world,2)?.entries};
@@ -127,7 +129,8 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   const point=await fishingPoint(page,patch);
   await holdFishingLock(page);
   const before=await read();
-  expect(before).toMatchObject({anchored:true,debit:0,spent:0,hold:[],otherHold:[]});
+  expect(before).toMatchObject({anchored:true,debit:0,spent:0,hold:[],otherHold:[],weapon:'starter-rod',
+    selection:{pole:{id:'hickory-pole'},lure:{id:'plain'}}});
   if(drifting)await page.getByRole('button',{name:'Raise anchor',exact:true}).click();
   await nativeTap(point);
   await page.waitForFunction(()=>window.riverCastQueued,null,{timeout:5000});
@@ -145,7 +148,7 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   expect(id).toBe(world+':'+owner+':cast:1');
   expect(paid.cast).toMatchObject({patch:{id:patch.id,cell:patch.cell},target:{x:patch.x,y:patch.y},
     context:{boatId:1,access:'boat',fid,stance:patch.stance,waterTile:[patch.x,patch.y]},
-    candidate:{kind:'bite',market:{version:2}}});
+    candidate:{kind:'bite',pole:'hickory-pole',tackle:'plain',market:{version:2}}});
   expect(paid.cast.context.school??null).toEqual(school);
   expect(paid.cast.readyAt-paid.cast.startedAt).toBe(5000);
   expect(paid.debit).toBe(1);
@@ -170,7 +173,7 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   await expect.poll(async()=>(await read()).landing?.status).toBe('landed');
   const result=await read();
   expect(result).toMatchObject({debit:1,spent:paid.spent,otherHold:[],landing:{id,grade:'correct',
-    landing:{waterTile:[patch.x,patch.y],fid,destination:{access:'boat',owner,world,boatId:1}}}});
+    landing:{waterTile:[patch.x,patch.y],fid,pole:'hickory-pole',tackle:'plain',destination:{access:'boat',owner,world,boatId:1}}}});
   expect(result.landing.landing.school??null).toEqual(school);
   expect(result.hold.filter(entry=>entry.ref.kind==='catch')).toMatchObject([
     {count:1,ref:{item:{boatId:1,id:paid.cast.candidate.id,timed:{castId:id}}}},
@@ -209,8 +212,10 @@ test('rod occupies the normal weapon slot and unequips to fallback combat',async
   await gear.getByRole('button',{name:'Equip',exact:true}).click();
   await expect(slot).toHaveAttribute('data-id',bow.id);
   expect(await basic()).toBe('basic.archery');
-  await page.locator('#view [data-id=starter-rod]').click();
-  await gear.getByRole('button',{name:'Equip',exact:true}).click();
+  await prepareFishingKit(page);
+  // Refresh the Bag via its real close and open controls to expose the newly prepared kit.
+  await page.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
+  await equipStarterPole(page);
   await expect(slot).toHaveAttribute('data-id','starter-rod');
   expect(await basic()).toBe('basic.swords');
   expect(await page.evaluate(()=>__bw.S.inv.find(item=>item.id==='retained-bow')?.stats.precision)).toBe(7);
@@ -224,8 +229,7 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const account=fixtureAccount(),world=account.worlds[0];
   world.cur=world.main=0;
-  world.slots[0]=fixtureCharacter({uid:'shore-hint-reader',name:'Shore Hint Reader',pos:[320,933],
-    fishingRod:{id:'starter-rod',equipped:true}},{level:5,skills:{fishing:20}});
+  world.slots[0]=fixtureCharacter({uid:'shore-hint-reader',name:'Shore Hint Reader',pos:[320,933]}, {level:5,skills:{fishing:20}});
   await page.addInitScript(account=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
     localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
@@ -233,6 +237,7 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
   await page.goto('/index.html?visual_test=1');
   await page.getByRole('button',{name:/Shore Hint Reader/}).click();
   await waitForSavedCharacter(page);
+  await prepareFishingRod(page);
   const route=await page.evaluate(()=>{
     const {world:m}=Scene.debug(), {S,A}=__bw;
     const pier=Scene.sites().find(s=>s.id==='f1-pier'), [cx,cy]=pier.castAt, points=[];
@@ -244,7 +249,7 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
       if(!BoatRoutes.castWater(m,x,y))continue;
       const water=profile(x,y);
       if(!water?.patchReachable||!FishingCatalog.eligible({profile:{...water,waterHabitat:water.habitat},
-        access:'shore',skill:20,tackle:'plain',layer:'auto',time:0,method:'hook'}).length)continue;
+        site:{...water,access:'shore',waterTile:[x,y]},access:'shore',skill:20,tackle:'plain',time:0,method:'hook'}).length)continue;
       waterCount++;
       const target={x,y};
       for(let sy=y-6;sy<=y+6;sy++)for(let sx=x-6;sx<=x+6;sx++){

@@ -54,7 +54,7 @@ function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target
     const cell=y*world.w+x;
     return !forageInTown(x,y)&&world.forageReach[cell]&&[0,1,5].includes(world.t[cell])&&
       !world.forageParcels.has(cell)&&!world.doorApproaches.has(cell)&&!world.occ.has(cell)&&
-      !Object.values(A.worlds[A.world].farm?.patches||{}).some(({pos})=>pos[0]===x&&pos[1]===y);
+      !Object.values(A.worlds[A.world].farm?.patches||{}).some(({pos})=>pos?.[0]===x&&pos[1]===y);
   };
   const cast=active.sort((a,b)=>b.patchExpires-a.patchExpires).find(row=>
     row.patchExpires>Date.now()+15000&&(!requireAdjacentForage||canPlaceCompetitor(row))&&

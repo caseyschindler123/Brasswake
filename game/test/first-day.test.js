@@ -33,6 +33,9 @@ test('automatic conversations follow saved prerequisites and retire at the next 
   player.firstDay.stage='hunt';
   player.gd=4;
   assert.equal(ready(),'gull-hunt');
+  player.firstDay.approachOffered=true;
+  assert.equal(ready(),'gull-hunt');
+  player.firstDay.approachOffered=false;
   player.firstDay.directions=true;
   assert.equal(ready(),null);
   player.firstDay.approachOffered=true;
@@ -156,4 +159,36 @@ test('the old guide step and Tamsin dialogue receipt survive independent task se
   assert.equal(tasks().tamsinPending,false);
   actor.gd=15;
   assert.deepEqual(tasks(),{tasks:[],tamsinPending:false});
+});
+
+
+test('any one Reid completion hands off to the real Floor 1 seal, independently of ranked practice',()=>{
+  globalThis.ReidLessons=require('../src/reid_lessons');
+  globalThis.Dojo=require('../src/dojo');
+  globalThis.Content=require('../src/quests');
+  const actor={path:'warrior',gd:8,dj:{},firstDay:{stage:'activity',dojoReturn:true}};
+  assert.equal(FirstDay.beginVaultIntro(actor),false);
+  actor.reidLessons={v:1,water:{row:2,care:1}};
+  assert.equal(ReidLessons.graduated(actor),false);
+  assert.equal(FirstDay.step(actor),'farewell');
+  assert.equal(FirstDay.beginVaultIntro(actor),true);
+  assert.equal(FirstDay.beginVaultIntro(actor),false);
+  actor.gd=15;
+  const first=(dungeon)=>FirstDay.trackedObjectives(actor,{dungeon}).tasks[0];
+  assert.deepEqual(first().target,{kind:'stairs',region:1});
+  assert.deepEqual(first({r:1,f:0,tutorial:true}).target,{kind:'stairs',region:1});
+  assert.deepEqual(first({r:1,f:0,tutorial:false}).target,{kind:'seal',region:1,floor:0});
+  assert.equal(FirstDay.trackedObjectives(actor).tasks[1].status,'available');
+  for(const [run,enemy] of [
+    [{r:1,f:0,tutorial:true},{lieutenant:true}],
+    [{r:1,f:0},{tutorial:true,lieutenant:true}],
+    [{r:1,f:0},{lieutenant:false}],
+    [{r:1,f:1},{lieutenant:true}],
+    [{r:2,f:0},{lieutenant:true}]
+  ])assert.equal(FirstDay.recordVaultSeal(actor,run,enemy),false);
+  assert.equal(FirstDay.recordVaultSeal(actor,{r:1,f:0},{lieutenant:true}),true);
+  assert.equal(FirstDay.recordVaultSeal(actor,{r:1,f:0},{lieutenant:true}),false);
+  const restored=JSON.parse(JSON.stringify(actor));
+  assert.equal(FirstDay.trackedObjectives(restored).tasks[0].status,'complete');
+  assert.equal(FirstDay.conversation(restored),null);
 });

@@ -65,7 +65,7 @@ const BoatCargo = (() => {
   function fromPack(actor,world,ref,cargoId,count) {
     if(ref?.kind==='catch'){
       const item=catchItem(actor,world,cargoId);
-      return item&&!item.boatId&&!item.packedFor&&count===1?{ref:{kind:'catch',item},item}:null;
+      return item&&!item.boatId&&!item.pending&&!item.packedFor&&count===1?{ref:{kind:'catch',item},item}:null;
     }
     if(ref?.store==='inv'){
       const item=actor.inv?.find(item=>item.id===cargoId);
@@ -170,7 +170,7 @@ const BoatCargo = (() => {
     const result=[];
     for(const item of actor.inv||[])result.push({id:item.id,ref:{store:'inv',value:item},count:1});
     for(const item of Object.values(stock(actor,world)))
-      if(!item.boatId&&!item.packedFor)result.push({id:item.catchId,ref:{kind:'catch',item},count:1});
+      if(!item.boatId&&!item.pending&&!item.packedFor)result.push({id:item.catchId,ref:{kind:'catch',item},count:1});
     for(const store of ['farmGoods','food','mats','rigs','scr']){
       const source=store==='rigs'?localRecords(actor,world)?.gear:actor[store];
       for(const [key,count] of Object.entries(source||{})){
@@ -195,7 +195,12 @@ const BoatCargo = (() => {
     if(ref.kind==='catch'){
       const item=catchItem(actor,world,entry.id);
       if(!item||item.packedFor||count!==1)return null;
-      const used=Object.values(stock(actor,world)).filter(other=>!other.boatId&&
+      const kit=typeof ProfessionInventory!=='undefined'&&ProfessionInventory.view(actor,world,'fishing');
+      if(kit?.tier){
+        const count=Object.values(stock(actor,world)).filter(other=>!other.boatId&&!other.pending).length;
+        if(count>=kit.limits.catches)return null;
+      }
+      const used=Object.values(stock(actor,world)).filter(other=>!other.boatId&&!other.pending&&
         other.consignment===item.consignment).length;
       return used<(item.consignment?24:100)?()=>{delete item.boatId;}:null;
     }

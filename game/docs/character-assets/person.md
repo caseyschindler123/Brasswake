@@ -1,5 +1,7 @@
 # person records
 
+**Planned profession update · 14 December 2026.** Existing speaker paintings render at 56 px, or 46 px in compact layouts. Reviewed the Tamsin deck introduction on desktop and Reid’s free pole dialogue at 390 × 720. Odalys’s plate follows her painted head at the dojo in phone and desktop captures. The portraits and identity descriptors are unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.
+
 [Register and conventions](README.md)
 
 The 71 illustrated speaker files on the released branch match the [named portrait hash receipt](sources.md). Each measures 352 × 352 px. For a new comparison resolve the actor in its current scene using [NPC appearance](../../src/npc_appearance.js) and the [actual portrait consumer](../../src/game.js). All 71 registered profiles match the runtime descriptors for complexion, hairstyle, hair palette, cloth, hat, build and height at the December 4 audit. Student identities use their assigned dojo row and region.

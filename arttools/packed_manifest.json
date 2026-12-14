@@ -4411,6 +4411,474 @@
     ]
   },
   {
+    "path": "art/fishing/gear/ash-pole.png",
+    "size": 4667,
+    "sha256": "4385f6cf81dc6d10ce6bb9f2ba659b94b0f1241709612c220fdea9f827979267",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/baitfish-advanced.png",
+    "size": 4152,
+    "sha256": "a34802e33535e07bbfe2a598a9f63617be7316373156dc71ba825724b0160783",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/baitfish-standard.png",
+    "size": 4202,
+    "sha256": "19fea8dc2fe9439b3d5eec69ab979d29db3027ec4775967c54de1e54eb46c204",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/baitfish.png",
+    "size": 4161,
+    "sha256": "293da4771f01bf8894c6329ebf64fd8baa8bac67cd4210fd7043e9dd7a58d409",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/bluewater-pole.png",
+    "size": 4792,
+    "sha256": "6108012c8991eca5880bec2971976c46cce749d014ffb3cd220b5ac3012d9a47",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/brackish-advanced.png",
+    "size": 4390,
+    "sha256": "584d1b6580cb951ca3fc73553a6c1856da8be9588c7a7efbb0a16a4ff5e444f7",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/brackish-standard.png",
+    "size": 4329,
+    "sha256": "2ea1ef751da81c96722aa951d790205fb55ce3c395c0599cacea2d1715b10714",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/brackish.png",
+    "size": 4283,
+    "sha256": "76cc671697399ed7c0c147c616d8c76b8ed769debf3c20186d286f37604d9e91",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/feather-advanced.png",
+    "size": 4319,
+    "sha256": "a4bbdd51b95536a588242d9eaf7e4518c500ea49330397853cd1db0e90d355b7",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/feather-standard.png",
+    "size": 4333,
+    "sha256": "8c6d249718a902cc0d52c58518e181305064fc9856da3861d1be9e0edc0282a0",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/feather.png",
+    "size": 4368,
+    "sha256": "8eb66629e66af2284a4ddca1333036462fe1e5c7a25b1f571f9dceff1f953963",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/float-advanced.png",
+    "size": 3922,
+    "sha256": "29850f36dc05892cbc5e72abc9ebb42e3cd1966d0814776aa841e45ba5e176a0",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/float-standard.png",
+    "size": 3962,
+    "sha256": "088cbb10888593d7c2ba2276655c91b003ed42a2da8b90ca764ca14f06c89096",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/float.png",
+    "size": 3928,
+    "sha256": "a959dca0ce2ed7f11b900fedda3ddbec2aec9ef1ea1fb5fdaef3fc69e96074e1",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/flooded-jerkbait.png",
+    "size": 4092,
+    "sha256": "4b016eee9a574395586d5130317875bcae62fa6b179d74f491d895407ab28bd8",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/fly-advanced.png",
+    "size": 4416,
+    "sha256": "5a26e103ff566d6194e8693de6606a106ace714aa113bcbac841ff60c4b7559a",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/fly-standard.png",
+    "size": 4395,
+    "sha256": "5a7831e4c9e39fe6f9b0d7facddefc6b5d01c69f2a6dd13b6c244a5010643437",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/fly.png",
+    "size": 4340,
+    "sha256": "74bb2c79073b3cf46a6cfadb03329f1b77720275fc40efd19e9342941723fc46",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/grain-advanced.png",
+    "size": 2939,
+    "sha256": "4d93c6948a59a8edbc671e87476314ecfcf59d5b047dcd55b6ee755b27d76e4a",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/grain-standard.png",
+    "size": 2991,
+    "sha256": "4b9aa8a94fc88472e2b344eef9fbfc3eaf05374d25dd567561262ec7cb691a36",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/grain.png",
+    "size": 3014,
+    "sha256": "5ec9ae70d4cf5ba787f9f87a8a71a0befc81c44bba643ca23bc557a0359c8a37",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/heavy-advanced.png",
+    "size": 3910,
+    "sha256": "0a25d0cd2238ee2cdfa2d35a916b873d36ce978bab586663e2114a97b0a567e9",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/heavy.png",
+    "size": 4179,
+    "sha256": "1e4e5b970c1f04cdf9ab7b41777f7f21cdc750cbe7b35d2324c155221cf4479e",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/hickory-pole.png",
+    "size": 4725,
+    "sha256": "f38e21cc283313447f11c168b83888de292c7c35c29f064de7198764baa85f58",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/ironwood-pole.png",
+    "size": 4673,
+    "sha256": "147c1444e788411bc34127c3845ccc58486e8dfc9282da72e4ffd888661c4785",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/island-jig.png",
+    "size": 4137,
+    "sha256": "a0ad013757c8aafdaddf2222ac944983642dfaa5fd1e357e18d250357e70012f",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jerkbait-advanced.png",
+    "size": 4112,
+    "sha256": "bbf8e87ed7550a52450a6e4e9ce87becb9b2c6dd561e3d267f404891eb3c2600",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jerkbait-standard.png",
+    "size": 4039,
+    "sha256": "2d63400338a38709435b644c907027b8a8b2f520a4a6d4361dec981097a7fa5d",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jerkbait.png",
+    "size": 3983,
+    "sha256": "b5a54f6d5dfb67e7db435239af7a71e042c9b1b8b5b962f2486b3f3433d7f03e",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jig-advanced.png",
+    "size": 4180,
+    "sha256": "4cd9e6be3a2c50ac09e2738dd78d327b988e48a43aace242327de63c9789257d",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jig-standard.png",
+    "size": 4229,
+    "sha256": "4be0233895dfdc6dd013b29dac058699d700de62ff6d6d6e39739372776537f1",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/jig.png",
+    "size": 4195,
+    "sha256": "70400d586e5c56cf704bd634612a760ed43b266fbff21d7ed6d817a4fb423e90",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/plain.png",
+    "size": 4398,
+    "sha256": "094b3ff5a6137d64f21f05803334be97020806ef4f1ac430c5b87efbc37f661c",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/shelf-pole.png",
+    "size": 4716,
+    "sha256": "dddd31b345a15e11f111061ae18684705d8b61083332345d787426913b21393d",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/shell-advanced.png",
+    "size": 4355,
+    "sha256": "29d3aa1c522f236b0a70447735caff76f58be32b7ce6f26b02c19db3579e00e5",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/shell-standard.png",
+    "size": 4335,
+    "sha256": "d8dd24c99b0beb9dfc72e30f259ed55b8156ae872ae687e88aabd242eefe0f44",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/shell.png",
+    "size": 4352,
+    "sha256": "e6d311e4457f064eab5e0ab14e9bf98611fd6c9b79fe8af39784854cd5f719c0",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/spinner-advanced.png",
+    "size": 4346,
+    "sha256": "d960e9022077acd9443db1e7bbbda041b7eb03ba27d854839ab6adbb52cee187",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/spinner-standard.png",
+    "size": 4352,
+    "sha256": "c60eae3c504c067d871d7e4cccdf530fc0451b4269a20c1ad58eaaa73a5497e5",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/spinner.png",
+    "size": 4354,
+    "sha256": "de7ebcf05a2589121531a324454184468f4f3d3ddc7c2a9f44f1871dc39bc16b",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/starter-pole.png",
+    "size": 4727,
+    "sha256": "66bf37d629698de9f400a42c257443f6b82a14a3fc5bc636e3d1714f6be389ad",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/storm-pole.png",
+    "size": 4830,
+    "sha256": "41ca7cf0b61ea43fb92f2cf8627d4d2dd3235fb9268c2041db96396c7c6bce1b",
+    "dimensions": [
+      92,
+      92
+    ]
+  },
+  {
+    "path": "art/fishing/gear/strip-advanced.png",
+    "size": 3252,
+    "sha256": "a91bf89d4f4cf2e4f1ed72fa5cdb4affdf2feadfdf5db3a957ec3a0953210ebb",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/strip-standard.png",
+    "size": 3242,
+    "sha256": "d1f280defdb8efff868bc7d552bc28650649afb5ecdc7e648ff4382e1944f3de",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/strip.png",
+    "size": 3207,
+    "sha256": "a0a958a498ee5dd6f738a58cd8745bea3e01465f29242c21cc19e64c6bfb9e9c",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/survey.png",
+    "size": 3004,
+    "sha256": "9a03eba58a69b08f59095026ca0b6392a0b21abd6c13ed3fce1ac2a85802005d",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/vertical-advanced.png",
+    "size": 4083,
+    "sha256": "fe50e144095f7a0cb04c0d7421cd407289cd3c820ca43a2491b47690110f9b14",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/vertical-standard.png",
+    "size": 4136,
+    "sha256": "61c3ca697c1cca8842e44ccaf60e15c6714d28acaec76391414f1b35a90432dc",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/vertical.png",
+    "size": 4162,
+    "sha256": "982c062175f3d07614509dd10bf17cdb72e53ee93748af88f57fb2356927d07a",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/worm-advanced.png",
+    "size": 3178,
+    "sha256": "c6a7b62900b44c64550b624b661b25806f94be9077e100386d4d1af1e992c75d",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/worm-standard.png",
+    "size": 3173,
+    "sha256": "04c5eb2f66bc190bb8f6dfd18c1108a3ba1bdb28533bbb0a940db2b8b20b4e00",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
+    "path": "art/fishing/gear/worm.png",
+    "size": 3133,
+    "sha256": "edd722b6838853b2fd8a3fdea62a85b19a89bc3a396382bc7a2ba96ba408dfa3",
+    "dimensions": [
+      80,
+      80
+    ]
+  },
+  {
     "path": "art/fishing/ghost-eel.png",
     "size": 28248,
     "sha256": "0eadb260bffe218e07cd54bcf8128622d5d0d608be4b318b6967079aedf73ec1",
@@ -4525,6 +4993,87 @@
     "dimensions": [
       256,
       160
+    ]
+  },
+  {
+    "path": "art/fishing/legends/cinder-veil.png",
+    "size": 46087,
+    "sha256": "4e7429657064fbd24fdff377188e5f0ab2dd9d4faf2a4d120157bc733472cef7",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/frost-shelf-ray.png",
+    "size": 49620,
+    "sha256": "d7a8985a248d7f7bb71a750e3ace381deeb281d46de09cb15a6d9194a558f8e7",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/islet-ribbon.png",
+    "size": 34735,
+    "sha256": "21ad0cc0bc8e79c49ddae596c46a3d7ef96d5081fbc73317eb191f9757b0a64c",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/lantern-thread.png",
+    "size": 31680,
+    "sha256": "cea912d1de28e509059e04dd25d9fc87e152d3b1b2914db1ac2ee1e73019929a",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/needleback.png",
+    "size": 30989,
+    "sha256": "b1c94dbaa3045523c77e4199a7eecf656195d86e7cb2d8de898b66bdef94c160",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/north-glass.png",
+    "size": 38656,
+    "sha256": "b5a45e76688b6cd98f02964040fe904ea4be8c00049444221a71853db1d78661",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/reedfire-pike.png",
+    "size": 36452,
+    "sha256": "ef3a72160350f22248ba3ca3d2f3b8e80bb588ccb7c5c8b5aa84a2886db067fc",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/shingle-crown.png",
+    "size": 47850,
+    "sha256": "72933c96efb1a95496a1614fee94c636fdbdd05384814228c771f532d8c6e35f",
+    "dimensions": [
+      360,
+      195
+    ]
+  },
+  {
+    "path": "art/fishing/legends/silt-crown.png",
+    "size": 37067,
+    "sha256": "874d4ed0b9bc5aa641eccd5317a1e792fd2682c149e97ed480c1afb2e12d1057",
+    "dimensions": [
+      360,
+      195
     ]
   },
   {
@@ -19563,6 +20112,33 @@
     ]
   },
   {
+    "path": "art/profession-books/field-guide-to-creatures.png",
+    "size": 67302,
+    "sha256": "3eb6179998194f8c0104ffa24868477d68723ce0617558c45204041d671af272",
+    "dimensions": [
+      192,
+      240
+    ]
+  },
+  {
+    "path": "art/profession-books/fishing-waters.png",
+    "size": 77589,
+    "sha256": "25bf3aff2206da6fbf74662b89e69d96901d8df9587f93de47472852ffec254c",
+    "dimensions": [
+      192,
+      240
+    ]
+  },
+  {
+    "path": "art/profession-books/herbalists-atlas.png",
+    "size": 71773,
+    "sha256": "04d5b6df227acae77157e4db0fe234b67a27253d6f28dbf566138d300c5ba68b",
+    "dimensions": [
+      192,
+      240
+    ]
+  },
+  {
     "path": "art/roofs/aldermoot.webp",
     "size": 83724,
     "sha256": "ba09daa3dbf4046384bb7e4f42a9a783d158ef46990a49e5cfd4974ca19590ca",
@@ -20802,6 +21378,60 @@
     "dimensions": [
       416,
       264
+    ]
+  },
+  {
+    "path": "art/workshop/alchemy-1.png",
+    "size": 4531,
+    "sha256": "55ab58fdd32ad63c4670a3bf9c16e2e4f607fd90e5cf49180ac896197a8cacd1",
+    "dimensions": [
+      144,
+      128
+    ]
+  },
+  {
+    "path": "art/workshop/alchemy-2.png",
+    "size": 4767,
+    "sha256": "ad7a8bafe03504f2741fcadf38d6c51734e35aa4783eb0ac279af9b582b689ce",
+    "dimensions": [
+      144,
+      128
+    ]
+  },
+  {
+    "path": "art/workshop/alchemy-3.png",
+    "size": 4817,
+    "sha256": "1fed5e7e8b4176096bdac73a564a8ab6a42d1f401791a141fd39ad4892a4f46c",
+    "dimensions": [
+      144,
+      128
+    ]
+  },
+  {
+    "path": "art/workshop/crafting-1.png",
+    "size": 3486,
+    "sha256": "0af8c7783d408ae01599fb5919b234bb0ff2f90fe07834caf1161370c492ca4e",
+    "dimensions": [
+      144,
+      128
+    ]
+  },
+  {
+    "path": "art/workshop/crafting-2.png",
+    "size": 3734,
+    "sha256": "9e93ccf4f48ab0019ef6a7287b2ef72cbbbfe979522915178b06a4f8b7e5f5f9",
+    "dimensions": [
+      144,
+      128
+    ]
+  },
+  {
+    "path": "art/workshop/crafting-3.png",
+    "size": 4109,
+    "sha256": "51b24be3122369235f6481f952ca36986787066fc1a347d589b5c93bf99a5f71",
+    "dimensions": [
+      144,
+      128
     ]
   },
   {

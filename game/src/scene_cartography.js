@@ -329,7 +329,8 @@
         const standOff = t.rad + 3;
         const edge = [Math.round(x+(arrival[0]-x)*standOff/distance), Math.round(y+(arrival[1]-y)*standOff/distance)];
         const usable=(xx,yy)=>Math.hypot(xx-x,yy-y)>=standOff&&accessible(xx,yy)&&m.reg[yy*m.w+xx]===r;
-        const at=isSurveyed(t)&&usable(...fixed.approach)?fixed.approach:nearest(...edge,8,usable);
+        const published=isSurveyed(t)&&(t.starterGulls?accessible(...fixed.approach):usable(...fixed.approach));
+        const at=published?fixed.approach:nearest(...edge,8,usable);
         const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', isSurveyed(t)?fixed.name:t.name, [x,y], at);
         if (camp) {
           camp.hunt = { ...hunt, quarry:host.monName({tpl:t.tpl}), agg:!!t.agg, capacity:t.n, radius:t.rad };
@@ -710,7 +711,9 @@
       return e.kind===t.kind && (t.i==null||e.i===t.i) && (!t.tpl||e.inst?.tpl===t.tpl) &&
         (!t.pid||e.pid===t.pid) && (!t.hid||e.hid===t.hid) && (!t.farmKey||e.farmKey===t.farmKey);
     };
-    const actor=map.estateRoom ? null : find(matches);
+    // Guide the first hunt to the three visible quay birds before searching the wider region.
+    const quay=t.starterGulls&&find(e=>e.terr?.starterGulls&&matches(e));
+    const actor=map.estateRoom ? null : quay||find(matches);
     if (direct && map.estateRoom) {
       const local = find(e=>e.kind!=='estateinterior' && matches(e));
       if(local) return {local:point(local)};

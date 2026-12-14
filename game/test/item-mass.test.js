@@ -298,7 +298,7 @@ test('the real bundle makes ItemMass available before the game and after its dep
   assert.ok(compiled);
   const context = vm.createContext({});
   const dependencySources = ['advancement_rewards','progression','techniques','equipment_rules','taming_catalog',
-    'outdoor_ecology','fishing_catalog','farm','estates','world','practice_bank_data','practice_bank','town_dialogue','quests','field_journal','item_mass'];
+    'outdoor_ecology','fishing_habitats','fishing_catalog','farm','estates','world','practice_bank_data','practice_bank','town_dialogue','quests','field_journal','item_mass'];
   dependencySources.sort((a,b) => runtime.indexOf(source(a)) - runtime.indexOf(source(b)));
   for (const file of dependencySources) {
     const location = runtime.indexOf(source(file));

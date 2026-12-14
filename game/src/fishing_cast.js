@@ -237,7 +237,8 @@ const FishingCast = (() => {
     const {target, patch, candidate, context, skill, difficulty, draw} = data || {};
     if (!coord(target?.x) || !coord(target?.y) || !point(patch?.cell) || !patch.id ||
       !instant(patch.expires) || patch.expires <= now || patch.expires > now + rulesFor(context).active ||
-      !['bite','quiet','break','survey'].includes(candidate?.kind) || !Number.isFinite(draw) || draw < 0 || draw >= 1) return null;
+      !['bite','quiet','break','survey'].includes(candidate?.kind) ||
+      (candidate.reidGuide === true && candidate.kind !== 'bite') || !Number.isFinite(draw) || draw < 0 || draw >= 1) return null;
     const [cx,cy] = patch.cell;
     if (cx !== Math.floor(target.x / PITCH) * PITCH || cy !== Math.floor(target.y / PITCH) * PITCH) return null;
     const book = bookFor(actor, world), cell = key(cx,cy);
@@ -257,7 +258,7 @@ const FishingCast = (() => {
       !instant(now) || now < cast.readyAt) return null;
     cast.phase = 'bite';
     cast.activatedAt = now;
-    cast.deadline = now + sweepFor(cast);
+    if (cast.candidate.reidGuide !== true) cast.deadline = now + sweepFor(cast);
     return cast;
   }
 
@@ -269,6 +270,10 @@ const FishingCast = (() => {
     if (status === 'bite') {
       if (cast.phase !== 'bite') return null;
       const sweep = sweepFor(cast);
+      if (cast.candidate.reidGuide === true) {
+        if (reload || !Number.isFinite(elapsed) || elapsed < 0 || now < cast.activatedAt) return null;
+        return Object.assign(cast,{phase:'sql',status:'hooked',hookedAt:now,elapsed:sweep/2,guidedHook:true});
+      }
       if (reload || elapsed >= sweep || now >= cast.deadline) status = 'escaped';
       else if (!Number.isFinite(elapsed) || elapsed < 0 || now < cast.activatedAt) return null;
       else status = cast.draw < hookChance(cast.skill, cast.difficulty, elapsed, sweep) ? 'hooked' : 'escaped';

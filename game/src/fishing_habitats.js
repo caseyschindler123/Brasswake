@@ -2,7 +2,7 @@
 const FishingHabitats = (() => {
   const legends = {
     'bellwater-tench': {bodies:['central-lake'],regions:[4],hint:'Reedy coves around Central Lake at dawn or dusk.'},
-    'lamplight-char': {bodies:['central-lake','highwatch-north-lake'],regions:[3,4,6,7],hint:'Cold water in Central Lake and Highwatch’s North Lake.'},
+    'lamplight-char': {bodies:['central-lake','highwatch-north-lake'],regions:[6,7],hint:'Cold water in Central Lake and Highwatch’s North Lake.'},
     'starwake-sail': {sites:['western-warm-current'],access:'boat',regions:[1],hint:'The western current off Tallyport at dusk. Bring an offshore boat.'},
     'needleback': {bodies:['wild-pool:3'],access:'shore',regions:[6],hint:'A small, still wilderness pond in Kell.'},
     'silt-crown': {bodies:['aldermoot-river'],regions:[8],hint:'The slow edges of Aldermoot Run.'},

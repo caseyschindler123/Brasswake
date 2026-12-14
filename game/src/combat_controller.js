@@ -3,11 +3,11 @@ const CombatController = (() => {
   const claimReason=e=>e?.npcHunter?'An adventurer is already fighting this creature.':'';
   function create(h) {
     let owner=null,target=null,theftTarget=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
-    let healing=LiveCombat.recovery(),sequence=LiveCombat.basicSequence(),repeating=false,loopTarget=null,wasChasing=false,armed=false,pending=null;
+    let healing=LiveCombat.recovery(),sequence=LiveCombat.basicSequence(),repeating=false,loopTarget=null,wasChasing=false,armed=false,pending=null,guidedSequence=false;
     const basic = d => d.id.startsWith('basic.');
     function endSequence(){
       sequence=LiveCombat.basicSequence();
-      repeating=wasChasing=armed=false;
+      repeating=wasChasing=armed=guidedSequence=false;
       loopTarget=pending=null;
     }
     const presented=[];
@@ -67,6 +67,7 @@ const CombatController = (() => {
       if(claimReason(e)){if(!automatic)h.message(claimReason(e));return false;}
       if(automatic&&(loopTarget||validTarget(target)))return true;
       if(h.fight()?.live&&h.fight().st==='prompt')return false;
+      if(guidedSequence&&(!h.guidedGull?.(e)||targetCircle(e)!==sequence.circle))endSequence();
       if(!automatic&&loopTarget&&loopTarget!==e){
         repeating=false;pending=null;
         LiveCombat.bindSequence(sequence,targetCircle(e));
@@ -177,8 +178,11 @@ const CombatController = (() => {
       sync();if(!validTarget(target))target=referenceTarget();
       const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
       const attack=descriptor('basic.'+weapon()),bonusPercent=bonusFor(attack);
+      const guided=!!e&&attack.targetId===e.id&&!!h.guidedGull?.(e);
+      const carriedPips=guided&&guidedSequence&&attack.sqlCircle===sequence.circle;
       const actions=[{...attack,bonusPercent:bonusPercent,
-        sqlRequired:!!pending&&sameLoop(attack), repeating:repeating&&sameLoop(attack), pipCount:sameLoop(attack)?sequence.pips:0, pipBoost:sameLoop(attack)&&sequence.bonusPercent>0}];
+        sqlRequired:!!pending&&sameLoop(attack), repeating:repeating&&sameLoop(attack),
+        pipCount:sameLoop(attack)||carriedPips?sequence.pips:0, pipBoost:sameLoop(attack)&&sequence.bonusPercent>0}];
       actions.push(descriptor('recover'),descriptor('supply'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
       if(e&&!h.backstab(e))actions.push(descriptor('backstab'));
@@ -186,7 +190,7 @@ const CombatController = (() => {
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,
-        sequence:{...sequence,repeating,armed,pending:!!pending,eligible:masteryTarget(target),canArm:masteryTarget(target)&&
+        sequence:{...sequence,repeating,armed,guided,pending:!!pending,eligible:masteryTarget(target),canArm:masteryTarget(target)&&
           (masterySummary(attack.sqlCircle)?.bonusPercent||0)>0},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
         actions,loadout:s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?descriptor('hide'):id?descriptor(id):null),supply:s.techniques.supply,
         techniques:definitions.map(d=>({...descriptor(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}))};
@@ -203,6 +207,12 @@ const CombatController = (() => {
       action.queryPower=1;
       resolve(action,null);
       return true;
+    }
+    function guidedBasic(action) {
+      if(h.fight()?.live)h.retire();
+      if(sequence.pips>0)return automatic(action);
+      repeating=false;
+      return openQuestion(action);
     }
     function ordinaryBasic(action,{requested=false}={}){
       const e=action.ent;
@@ -231,6 +241,7 @@ const CombatController = (() => {
       sync();
       if(h.paused()||h.stale?.())return false;
       const view=descriptor('basic.'+weapon()),e=target;
+      if(h.guidedGull?.(e))return false;
       if(pending&&pending.ent===e&&view.ready&&sameLoop(view)){
         if(h.fight()?.live)h.retire();
         return openQuestion(pending);
@@ -268,7 +279,17 @@ const CombatController = (() => {
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
       const action=buildAction(view,e);
+      if(basic(view)&&h.guidedGull?.(e)){
+        if(!guidedSequence)endSequence();
+        guidedSequence=true;
+        target=loopTarget=e;
+        wasChasing=e.combat?.phase==='chase';
+        LiveCombat.bindSequence(sequence,action.kc);
+        repeating=true;
+        return guidedBasic({...action,guidedGull:true});
+      }
       if(basic(view)&&masteryTarget(e)){
+        if(guidedSequence)endSequence();
         if(target!==e)target=e;
         const first=!loopTarget;
         loopTarget=e;wasChasing=e.combat?.phase==='chase';
@@ -348,7 +369,10 @@ const CombatController = (() => {
       }
       if(!repeating||pending||!loopTarget||!LiveCombat.recoveryView(cooldown).ready||h.stale?.())return;
       const view=descriptor('basic.'+weapon());
-      if(view.ready&&sameLoop(view)&&masteryTarget(loopTarget))ordinaryBasic(buildAction(view,loopTarget));
+      if(!view.ready||!sameLoop(view))return;
+      if(guidedSequence&&sequence.pips>0&&h.guidedGull?.(loopTarget))
+        guidedBasic({...buildAction(view,loopTarget),guidedGull:true});
+      else if(!guidedSequence&&masteryTarget(loopTarget))ordinaryBasic(buildAction(view,loopTarget));
     }
     function resolve(f,res) {
       const s=state(),d=f.definition,e=f.ent;
@@ -368,7 +392,11 @@ const CombatController = (() => {
       const mana=h.manaCost(d.mana||0);
       if(s.stamina<(d.stamina||0)||s.mana<mana&&!(s.prepared>0&&d.discipline==='magery')){f.round--;f.st='prompt';h.message('The action is no longer affordable.');return;}
       f.committed=true;
-      if(basic(d)&&(auto||f.decision)){
+      if(f.guidedGull){
+        if(!auto&&independent)LiveCombat.fillSequence(sequence);
+        LiveCombat.commitBasic(sequence);
+        repeating=sequence.pips>0;
+      }else if(basic(d)&&(auto||f.decision)){
         if(!auto&&independent)LiveCombat.fillSequence(sequence,f.decision.bonusPercent);
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         pending=null;armed=false;
@@ -436,7 +464,16 @@ const CombatController = (() => {
       }
       h.settled(e);
       f.pline=note;f.chips='';f.busy=false;f.st='after';
-      if(es&&es.hp<=0){if(loopTarget===e)endSequence();return h.victory(res,gains,f);}
+      if(es&&es.hp<=0){
+        if(loopTarget===e){
+          if(guidedSequence&&h.guidedGull?.(e)&&sequence.pips>0){
+            // Keep earned attacks, but the player selects and starts the next gull.
+            loopTarget=null;
+            repeating=wasChasing=false;
+          }else endSequence();
+        }
+        return h.victory(res,gains,f);
+      }
       if(auto)h.automaticResult?.(f,note,gains);
       else h.finish(note,gains);
       h.save();h.changed();
@@ -487,7 +524,8 @@ const CombatController = (() => {
       if(!reason&&f.committed)reason='This action already settled.';
       if(!reason)reason=h.actionReason?.(d,f.ent)||'';
       if(!reason&&f.ent)reason=h.targetReason?.(f.ent)||'';
-      if(!reason&&f.ent&&f.decision&&d.target==='enemy'&&targetCircle(f.ent)!==f.kc)
+      if(!reason&&f.guidedGull&&!h.guidedGull?.(f.ent))reason='This gull is no longer part of the hunt.';
+      if(!reason&&f.ent&&(f.decision||f.guidedGull)&&d.target==='enemy'&&targetCircle(f.ent)!==f.kc)
         reason='The target’s Circle has changed.';
       if(!reason&&d.target==='enemy')reason=claimReason(f.ent);
       if(!reason&&d.target==='enemy'&&(!facts||f.ent.combat?.hp<=0))reason='The target is no longer available.';

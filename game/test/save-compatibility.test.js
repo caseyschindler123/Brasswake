@@ -56,6 +56,7 @@ function runtime(storage, revision=v9Release) {
     },
   };
   const context = vm.createContext({
+    ...(!revision?{ProfessionInventory:require('../src/profession_inventory')} : {}),
     ...(modern?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
     URL, location: {href:'https://example.test/Brasswake/index.html'},
     window: {localStorage},

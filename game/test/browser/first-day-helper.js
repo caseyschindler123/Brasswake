@@ -26,13 +26,56 @@ async function openPierFishing(f) {
   await f.locator('[data-a=fishpractice][data-id="f1-pier"]').click();
 }
 
+async function prepareFishingKit(f, {poleId='starter-pole', equip=false}={}) {
+  // Prepared encounters start with supplies. Tamsin's grant and UI equip are exercised in the guided journeys.
+  await f.evaluate(({poleId,equip})=>{
+    const {S:actor,A}=__bw, worldId=A.world;
+    const context={actor,worldId};
+    const mutate=intent=>{
+      const quote=ProfessionInventory.quote(context,intent);
+      if(!quote.ok)throw Error('Fishing fixture quote failed: '+quote.reason);
+      const result=ProfessionInventory.apply(context,quote);
+      if(!result.ok)throw Error('Fishing fixture setup failed: '+result.reason);
+    };
+    if(!ProfessionInventory.view(actor,worldId,'fishing').tier)mutate({kind:'grant',kitId:'fishing'});
+    const pole={store:'tools',id:poleId};
+    if(!ProfessionInventory.resolve(context,pole)){
+      const definition=FishingTackle.get(poleId);
+      if(!definition)throw Error('Unknown fixture pole: '+poleId);
+      const spare={store:'tools',id:'starter-pole'};
+      if(ProfessionInventory.resolve(context,spare))mutate({kind:'consume',ref:spare,count:1});
+      mutate({kind:'add',ref:pole,item:{id:poleId,name:definition.name,group:'tools',kitId:'fishing'},count:1});
+    }
+    if(!ProfessionInventory.select(context,'fishing','lure',{store:'supplies',id:'plain'}).ok)
+      throw Error('Could not select the fixture lure');
+    if(equip){
+      if(!ProfessionInventory.select(context,'fishing','pole',pole).ok)throw Error('Could not select the fixture pole');
+      (actor.eq ??= {}).weapon='starter-rod';
+    }
+  },{poleId,equip});
+}
+
 async function prepareFishingRod(f) {
-  // The focused interaction fixtures start after receiving Tamsin’s starter tool.
-  await f.evaluate(()=>{
-    const actor=__bw.S;
-    ReidLessons.issueRod(actor);
-    (actor.eq ??= {}).weapon = 'starter-rod';
-  });
+  // The stock and audio fixtures include fish that can exceed the starter pole's limit.
+  await prepareFishingKit(f,{poleId:'hickory-pole',equip:true});
+}
+
+async function equipStarterPole(f) {
+  const view=f.locator('#view');
+  if(!await view.isVisible()||await view.getAttribute('data-screen')!=='bag')await f.getByRole('button',{name:'Bag',exact:true}).click();
+  const kit=view.locator('[data-a=professionkit][data-k=fishing]');
+  await expect(kit).toHaveAttribute('data-tier','1');
+  await kit.click();
+  const poles=view.locator('.profession-group').filter({has:f.getByRole('heading',{name:'Poles',exact:true})});
+  await poles.locator('[data-a=professionitem][data-id="tools:starter-pole"]').click();
+  await view.locator('[data-a=professionaction][data-op=fishing-select-pole]').click();
+  await expect.poll(()=>f.evaluate(()=>{
+    const {S,A}=__bw, {selection}=ProfessionInventory.view(S,A.world,'fishing');
+    return {pole:selection.pole?.id,lure:selection.lure?.id,weapon:S.eq.weapon,equipped:ReidLessons.hasEquippedRod(S)};
+  })).toEqual({pole:'starter-pole',lure:'plain',weapon:'starter-rod',equipped:true});
+  await view.locator('[data-a=professionback]').first().click();
+  await view.locator('[data-a=professionback]').first().click();
+  await expect(view).toHaveAttribute('data-screen','bag');
 }
 
 async function speech(f, action, preserveDialogue) {
@@ -393,16 +436,9 @@ async function finishLegacyGuide(f,info,stats,fish){
     });
     await walk(f,pier.stance,stats,false);
     await speech(f);
-    if(!await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))){
-      await visit(f,'guide',stats);
-      if(!await f.evaluate(()=>ReidLessons.ownsRod(__bw.S))){
-        await speech(f,'#say [data-a=reidissue]');
-        await expect.poll(()=>f.evaluate(()=>ReidLessons.ownsRod(__bw.S))).toBe(true);
-      }
-      await speech(f,'#say [data-a=item][data-id=starter-rod]');
-      await f.locator('#sheet [data-a=equip][data-id=starter-rod]').click();
-      await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
-    }
+    expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').tier)).toBeGreaterThan(0);
+    await equipStarterPole(f);
+    await f.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
     await speech(f);
     await walk(f,pier.stance,stats,false);
     await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(pier.stance);
@@ -442,4 +478,4 @@ async function readFirstSql(page) {
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

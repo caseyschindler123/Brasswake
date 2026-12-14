@@ -239,7 +239,7 @@
     const r=e.rendered;
     if(r){
       for(const key of ['headX','leftX','rightX','left','right'])if(Number.isFinite(r[key]))r[key]=left+sx+(r[key]-oldX)*scale;
-      for(const key of ['topY','bottomY','bottom'])if(Number.isFinite(r[key]))r[key]=top+sy+(r[key]-oldY)*scale;
+      for(const key of ['headY','topY','bottomY','bottom'])if(Number.isFinite(r[key]))r[key]=top+sy+(r[key]-oldY)*scale;
     }
     if(e.obj?.c){
       const s=e.objectScale||1,w=lw(e.obj.c)*s,h=lh(e.obj.c)*s;

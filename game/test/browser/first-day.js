@@ -5,7 +5,7 @@ require('./learning');
 require('./learning-boundaries');
 require('./first-day-migration');
 const {screenshot,observeErrors}=require('./flow');
-const {openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
+const {openPierFishing,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
@@ -77,12 +77,12 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   // Prepared edge state tests all cast choices separately from the earned guided days above.
   await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await expect(f.getByRole('button',{name:'Take the starter rod'})).toBeVisible();
-  await speech(f,'#say [data-a=reidissue]');
-  await expect.poll(()=>f.evaluate(()=>ReidLessons.ownsRod(__bw.S))).toBe(true);
+  await expect(f.locator('#say')).toBeVisible();
   await speech(f);
+  expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').tier)).toBe(1);
+  await equipStarterPole(f);
+  await f.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
   for(let i=0;i<3;i++){
-    await prepareFishingRod(f);
     await openPierFishing(f);
     await expect(f.locator('#sheet')).not.toContainText('Try a harder query');
     const cast=f.locator(`[data-a=cast][data-i="${i}"]`);
@@ -273,7 +273,11 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   const next=label=>cargoReply(page,label);
   await open();
   await expect(page.locator('#say')).toContainText('rope slides right back off the cleat');
-  await expect(page.locator('#say .say-port')).toBeVisible();
+  const portrait=page.locator('#say .say-port');
+  await expect(portrait).toBeVisible();
+  await expect.poll(()=>portrait.evaluate(image=>({width:image.getBoundingClientRect().width,loaded:image.naturalWidth>0})))
+    .toEqual({width:layout==='landscape'?46:56,loaded:true});
+  await expect(page.getByRole('button',{name:'Close conversation'})).toBeInViewport({ratio:1});
   await screenshot(page,info,layout+'-deck-attempt');
   await next('I can’t do it. Why do I feel so weak?');
   await page.evaluate(()=>{
@@ -297,7 +301,9 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   expect(controls).toEqual(['SELECT','name','ret','FROM','specimens','run']);
   expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT name\n');
   await expect(run).toBeInViewport({ratio:1});
-  await expect(page.locator('#cargo-next')).toHaveText('Tap Run.');
+  await expect(page.locator('#cargo-next')).toHaveText('There! Now tap Run.');
+  await expect(run).toHaveAttribute('data-cargo-focus','');
+  expect(await run.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).outlineStyle])).toEqual(['none','solid']);
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await run.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).outlineStyle])).toEqual(['none','solid']);
   await screenshot(page,info,layout+'-deck-editor');

@@ -29,6 +29,16 @@ const FieldGuideView = (() => {
       '<p class="cap2">Known range · '+regions.map(r=>esc(region(r))).join(', ')+'</p>'+legend+
       (page.historical?'<p class="cap2">'+page.historical+' earlier catches with unknown locations</p>':'')+earlier+areas+'</div>';
   }
+  function personalHistory(page,host) {
+    const older=page.cells.filter(c=>c.space==='earlier-map');
+    const text=page.cells.map(c=>'<li>'+host.esc(host.region(c.region))+' · '+
+      (c.space==='world'?'map':c.space==='earlier-map'?'earlier map':'offshore')+' '+c.x+', '+c.y+' · '+c.count+'</li>').join('');
+    const old=older.length&&host.earlierRange?'<details><summary>Earlier map sightings</summary><div class="field-map">'+
+      host.earlierRange([...new Set(older.map(c=>c.region))])+'<div class="field-map-marks">'+older.map(c=>
+        '<span class="field-heat" style="left:'+((c.x+12)/768*100)+'%;top:'+((c.y+12)/1152*100)+'%">'+c.count+'</span>').join('')+'</div></div></details>':'';
+    return (page.historical?'<p>'+page.historical+' earlier catches with unknown locations</p>':'')+old+
+      (text?'<details><summary>Recorded locations · approximate areas</summary><ul>'+text+'</ul></details>':'');
+  }
   const activity = { plants:'Plant sightings', creatures:'Creature sightings', fishing:'Fish landed' };
   function progress(book, page) {
     if (!Object.hasOwn(activity,book) || !Number.isSafeInteger(page?.total) || page.total<0) return '';
@@ -47,7 +57,7 @@ const FieldGuideView = (() => {
       '<div><dt>'+host.esc(label)+'</dt><dd'+(className?' class="'+className+'"':'')+'>'+host.esc(String(value))+'</dd></div>').join('');
     return '<div class="field-plate-section">'+portrait+
       '<div class="field-plate-facts"><dl class="field-fact-list">'+rows+'</dl>'+actions+'</div></div>'+
-      history(page,host,regions);
+      (page.rank?personalHistory(page,host):history(page,host,regions));
   }
   function row({name,portrait,book,page,skill,location,bestWeight,esc}) {
     const facts=[skill,location,bestWeight===undefined?'':bestWeight].filter(Boolean).map(esc);

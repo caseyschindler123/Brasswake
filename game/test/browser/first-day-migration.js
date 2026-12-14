@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,waitForWorldRequests}=require('./flow');
-const {advanceToPassage,beginnerFight,speech,visit}=require('./first-day-helper');
+const {advanceToPassage,beginnerFight,clickWorld,speech,visit}=require('./first-day-helper');
 const {waitForSavedCharacter}=require('./intro-helper');
 
 const oldWeapon={id:'old-blade',slot:'weapon',w:'swords',name:'Iron Sword',ic:'w_swords_0',rarity:'common',tier:1,stats:{dmg:5}};
@@ -62,6 +62,9 @@ test('first-day migration · a saved first fight starts the gull hunt and a reti
   }));
   const before={gd:4,gulls:0,stage:'hunt',weapon:oldWeapon.id,bread:1,gift:null};
   await expect.poll(hunt).toEqual(before);
+  await expect(page.locator('#say')).toBeVisible();
+  await advanceToPassage(page,'Tap a gull to select it, then tap Attack.');
+  await expect(page.locator('#say-text')).toContainText('Tap a gull to select it, then tap Attack.');
   await reload();await enter(page);
   expect(await hunt()).toEqual(before);
   await reload();await enter(page,1);
@@ -250,5 +253,65 @@ test('first-day receipts · stored and lost old weapons each have a continuation
     expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual(i?[]:[oldWeapon.id]);
     expect(await page.evaluate(()=>__bw.S.gold)).toBe(55);
   }
+  expect(errors).toEqual([]);
+});
+
+
+test('first-day · one Reid lesson leads to the real Bilge Vaults Floor 1 seal',async({page})=>{
+  test.setTimeout(100000);
+  const errors=observeErrors(page);
+  await install(page,[legacySlot(8,{
+    firstDay:{version:1,stage:'activity',dojoReturn:true,gulls:3},
+    reidLessons:{v:1,water:{row:2,care:1}},trackedTask:'dojo-return',hints:0
+  })]);
+  await enter(page);
+  const tracked=page.locator('#tracked-task');
+  await expect(page.locator('#say')).toBeVisible();
+  await advanceToPassage(page,'Drowned Knight');
+  await speech(page,'#say [data-a=firstdayadvance][data-step=farewell]');
+  await expect(tracked).toContainText('Enter the Bilge Vaults on Floor 1');
+  expect(await page.evaluate(()=>{
+    const {S}=__bw;
+    return {hints:S.hints,known:S.knownEntrances[1],tracked:S.trackedTask,
+      reidDeparted:ReidLessons.departed(S),ranked:!!S.dj?.[1]?.ranked};
+  })).toEqual({hints:1,known:true,tracked:'first-day',reidDeparted:false,ranked:false});
+
+  // Start at the entrance's authored landing. The contact and descent
+  // are real player actions. The optional cellar is exercised separately.
+  const entrance=await page.evaluate(()=>{
+    const door=Scene.find(e=>e.kind==='stairs'&&e.r===1);
+    if(!door?.entrance?.landing)throw Error('Missing real Bilge entrance');
+    Scene.hop(...door.entrance.landing);
+    return {name:door.name,at:[door.x,door.y]};
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const contact=page.locator('#world-contact').and(page.getByRole('button',{name:entrance.name,exact:true}));
+  if(await contact.isVisible())await contact.click();
+  else await clickWorld(page,entrance.at,'stairs');
+  await expect(page.locator('#say')).toBeVisible();
+  for(let i=0;i<8&&!await page.locator('#say [data-a=start][data-starter]').isVisible();i++)
+    await page.locator('#say-text').click();
+  await expect(page.locator('#say').getByRole('button',{name:'Practice in the starter cellar'})).toBeVisible();
+  await speech(page,'#say [data-a=start][data-k=dungeon]:not([data-starter]):not([data-floor])');
+  await expect(tracked).toContainText('Recover the first seal in the Bilge Vaults');
+  const below=await page.evaluate(()=>({
+    floor:__bw.DG.f,region:__bw.DG.r,tutorial:__bw.DG.tutorial,seal:!!__bw.DP.current().seals[0],
+    lieutenant:Scene.find(e=>e.lieutenant&&!e.tutorial)?.name
+  }));
+  expect(below).toEqual({floor:0,region:1,tutorial:false,seal:false,lieutenant:'The Drowned Knight'});
+  expect(errors).toEqual([]);
+});
+
+test('first-day · the quay objective chains five basic attacks without scoring mastery',async({page},info)=>{
+  test.setTimeout(240000);
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await install(page,[legacySlot(4,{
+    pos:[960,2114],tut:2,
+    firstDay:{version:1,stage:'hunt',gulls:0,oldWeapon:oldWeapon.id,directions:true}
+  })]);
+  await enter(page);
+  const stats={fixture:false,steps:0,queries:0,solveVisibleFight:beginnerFight,fullSurfaceJourney:true};
+  await require('./guided-gulls').huntQuayGulls(page,info,stats);
   expect(errors).toEqual([]);
 });

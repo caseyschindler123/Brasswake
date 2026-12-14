@@ -134,3 +134,14 @@ test('every new pole, lure grade and new legendary entry has its own tracked ras
   assert.equal(new Set(paths).size,paths.length);
   for(const path of paths)assert.deepEqual(readFileSync(join(__dirname,'..',path)).subarray(0,8),png,path);
 });
+
+test('named magic applies only to equipped gear and keeps the ordinary cast defaults',()=>{
+  assert.deepEqual(Tackle.castEffects('starter-pole','plain'),{hookMs:0,lossFactor:1,biteBonus:0});
+  assert.deepEqual(Tackle.castEffects('storm-pole','island-jig'),{hookMs:120,lossFactor:1,biteBonus:0.04});
+  assert.deepEqual(Tackle.castEffects('bluewater-pole','flooded-jerkbait'),
+    {hookMs:0,lossFactor:0.8*0.85,biteBonus:0});
+  assert.match(Tackle.describe('storm-pole').details.join(' '),/Stormglass/);
+  assert.match(Tackle.describe('bluewater-pole').details.join(' '),/Tidebound/);
+  assert.match(Tackle.describeLure(Catalog.tackle('island-jig')).details[0],/Lanternflash.*4 percentage points/);
+  assert.match(Tackle.describeLure(Catalog.tackle('flooded-jerkbait')).details[0],/Floodmark.*15%/);
+});

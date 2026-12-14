@@ -97,6 +97,9 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
     }
   }
   const choice=healDuringRecovery&&healNow|| (hurt&&healing.ready?healing:surrounded?ward:(low||!beginner&&!strike.eligible)&&recover.eligible?recover:strike);
+  // An active guided basic loop owns the next in-range attack. Observe it
+  // through to the next required query or victory without clicking early.
+  if(choice===attack&&view.sequence.guided&&attack.repeating&&attack.pipCount>0&&attack.ready)return false;
   if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -207,6 +210,12 @@ async function liveFight(f,stats,answer,limit=60,options){
           },choice.action);
           attempts.push({elapsed:15000-(deadline-Date.now()),action:choice.action,enabled,ready});
           if(!enabled||!ready)continue;
+          const carried=options?.afterCarriedAttack&&choice.action.startsWith('basic.')&&await f.evaluate(()=>{
+            const {actions,sequence,target}=__bw.Combat.snapshot();
+            return sequence.guided&&actions[0].pipCount>0&&{
+              pips:actions[0].pipCount,queries:__bw.S.stats.q,target:target?.id
+            };
+          });
           try{
             await button.click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});
           }catch(error){
@@ -223,6 +232,14 @@ async function liveFight(f,stats,answer,limit=60,options){
               if(Date.now()>=deadline)throw error;
               continue;
             }
+          }
+          if(carried){
+            if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',
+              carried.target,{timeout:Math.max(1,deadline-Date.now())});
+            const after=await f.evaluate(()=>({
+              pips:__bw.Combat.snapshot().sequence.pips,queries:__bw.S.stats.q
+            }));
+            if(after.pips<carried.pips)await options.afterCarriedAttack(carried,after);
           }
           // An automatic victory is also instant and supersedes healing.
           const afterClick=await f.evaluate(()=>({over:!!__bw.F?.over,instant:!!__bw.F?.instant,action:__bw.F?.actionId}));
@@ -273,8 +290,10 @@ async function liveFight(f,stats,answer,limit=60,options){
       committedTargets.add(committed);
     }
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
+    await options?.beforeQuery?.(f);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.F?.st==='after'&&!__bw.F.busy);
+    await options?.afterQuery?.(f);
     if(mend)stats.mends=(stats.mends||0)+1;
     if(ward){
       wardUntil=await f.evaluate(()=>Scene.tacticalTime()+4900);

@@ -1,5 +1,7 @@
 # surface records
 
+**Planned profession update · 14 December 2026.** The lesson retains the existing pole poses and angling animation. Inspected green water, the centered hook cue and resumed pier presentation at 390 × 720. The interface hides nearby nameplates during the hook cue. The character sheets remain unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.
+
 [Register and conventions](README.md)
 
 ## Paper doll

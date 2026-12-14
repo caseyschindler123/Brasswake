@@ -133,12 +133,12 @@ const OutdoorEcology = (() => {
   ];
   const landLegends = Object.freeze({
     'plant-duskflower': {ground:'b', terrain:'bank', hint:'Look for shaded banks outside Brackwater.', native:true},
-    'plant-glassbell': {ground:'w', terrain:'rock', hint:'Search the ledges below the Highwatch snowline.', native:true},
+    'plant-glassbell': {ground:'w', terrain:'snow', hint:'Search the snowy slopes outside Highwatch.', native:true},
     'plant-tidemirror': {ground:'c', terrain:'bank', hint:'Land on Pier Skerry and look above the wrack line.', art:'tidemirror'},
     'plant-lantern-sedge': {ground:'b', terrain:'bank', hint:'Look along the sheltered marsh banks outside Brackwater.', art:'lantern-sedge'},
-    'fungus-artists-conk': {ground:'q', terrain:'hedge', hint:'Look in the wooded ground by the sheltered lake.'},
-    'fungus-black-trumpet': {ground:'w', terrain:'hedge', hint:'Look beneath cover near the Highwatch lake.'},
-    'fungus-amber-veils': {ground:'i', terrain:'hedge', hint:'Land at Reed Cove and search the wooded side.', art:'amber-veils'},
+    'fungus-artists-conk': {ground:'q', terrain:'hollow', hint:'Search the damp ground by the sheltered lake.'},
+    'fungus-black-trumpet': {ground:'w', terrain:'snow', hint:'Search the cold ground near the Highwatch lake.'},
+    'fungus-amber-veils': {ground:'i', terrain:'bank', hint:'Land at Reed Cove and search the banks.', art:'amber-veils'},
     'fungus-cindershelf': {ground:'k', terrain:'rock', hint:'Search stony ground above the Cinderwick cooling channel.', art:'cindershelf'},
   });
   rows.push(
