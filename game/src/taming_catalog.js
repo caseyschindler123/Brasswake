@@ -49,6 +49,15 @@ const TamingCatalog = (() => {
       const [chance,guarantee]=scarcity[rarity];
       return [sprite,{sprite,name,region:index+1,gate:bands[band],circle:band+1,rarity,food,habitat,habitats,pose,profileSize,chance,guarantee}];
     })));
+  Object.assign(animals, {
+    'marsh-boar': {name:'Marsh boar',sprite:'a3',region:2,gate:85,circle:7,rarity:3,
+      food:'clover',habitat:'Reeded banks beyond Brackwater',habitats:['bank'],pose:'ground',
+      profileSize:35,chance:.08,guarantee:14,legend:true},
+    'terrace-fox': {name:'Terrace fox',sprite:'a4',region:5,gate:95,circle:8,rarity:3,
+      food:'food:meat',habitat:'Dry scree above Cinderwick',habitats:['rock'],pose:'ground',
+      profileSize:26,chance:.08,guarantee:14,legend:true},
+  });
+  animals.a30={...animals.a30,legend:true};
   function index(animals,page=0) {
     const entries=Object.entries(animals).sort(([id,a],[other,b])=>a.gate-b.gate||
       a.name.localeCompare(b.name,'en')||id.localeCompare(other,'en'));

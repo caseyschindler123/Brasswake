@@ -58,6 +58,7 @@ const Farm = (() => {
     }
     return {v:1,owner:value.owner,step,rev:Math.max(step,whole(value.rev)),tamed:Math.min(99,bar(value.tamed)),
       patience:Math.max(1,bar(value.patience)),plate:typeof value.plate==='string'?value.plate:null,
+      ...(typeof value.offeringName==='string'?{offeringName:value.offeringName.slice(0,100)}:{}),
       ...(typeof value.stall==='string'?{stall:value.stall}:{})};
   }
   const seed = id => 'seed:'+id, sample = id => 'crop:'+id;
@@ -121,7 +122,13 @@ const Farm = (() => {
       s.day=Number.isSafeInteger(s.day)?s.day:-1;
       s.listings=Object.fromEntries(Object.entries(record(s.listings)?s.listings:{}).filter(([k,l])=>good(k)&&!ecology.bound(k)&&record(l)).map(([k,l])=>[k,{price:whole(l.price),stock:whole(l.stock),sold:whole(l.sold),gross:whole(l.gross),progress:Number.isFinite(l.progress)?Math.max(0,Math.min(1,l.progress)):0}]));
     }
-    for(const [k,patch] of Object.entries(out.patches))if(!record(patch)||!validPosition(patch.pos)||patch.id&&!Object.hasOwn(crops,patch.id)&&!ecology.species(patch.id))delete out.patches[k];
+    for(const [k,patch] of Object.entries(out.patches)){
+      const match=/^ecology:([a-z]):legend:([a-z-]+)$/.exec(k);
+      const dormant=match&&ecology.landLegends[match[2]]?.ground===match[1]&&
+        !patch?.id&&Number.isSafeInteger(patch?.at)&&patch.at>=0;
+      if(!record(patch)||!dormant&&!validPosition(patch.pos)||
+          patch.id&&!Object.hasOwn(crops,patch.id)&&!ecology.species(patch.id))delete out.patches[k];
+    }
     for(const [id,a] of Object.entries(out.sightings)){
       if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos)||!whole(a.life)){delete out.sightings[id];continue;}
       a.epoch=whole(a.epoch);

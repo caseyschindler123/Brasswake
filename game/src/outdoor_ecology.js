@@ -131,6 +131,22 @@ const OutdoorEcology = (() => {
     ["plant", "woad", "Woad", "a,f", "R", "Dye"],
     ["plant", "sea-aster", "Sea aster", "i,r", "U", "Trade"],
   ];
+  const landLegends = Object.freeze({
+    'plant-duskflower': {ground:'b', terrain:'bank', hint:'Look for shaded banks outside Brackwater.', native:true},
+    'plant-glassbell': {ground:'w', terrain:'rock', hint:'Search the ledges below the Highwatch snowline.', native:true},
+    'plant-tidemirror': {ground:'c', terrain:'bank', hint:'Land on Pier Skerry and look above the wrack line.', art:'tidemirror'},
+    'plant-lantern-sedge': {ground:'b', terrain:'bank', hint:'Look along the sheltered marsh banks outside Brackwater.', art:'lantern-sedge'},
+    'fungus-artists-conk': {ground:'q', terrain:'hedge', hint:'Look in the wooded ground by the sheltered lake.'},
+    'fungus-black-trumpet': {ground:'w', terrain:'hedge', hint:'Look beneath cover near the Highwatch lake.'},
+    'fungus-amber-veils': {ground:'i', terrain:'hedge', hint:'Land at Reed Cove and search the wooded side.', art:'amber-veils'},
+    'fungus-cindershelf': {ground:'k', terrain:'rock', hint:'Search stony ground above the Cinderwick cooling channel.', art:'cindershelf'},
+  });
+  rows.push(
+    ['plant','tidemirror','Tidemirror','c','X','Trade'],
+    ['plant','lantern-sedge','Lantern sedge','b','X','Trade'],
+    ['fungus','amber-veils','Amber veils','i','X','Trade'],
+    ['fungus','cindershelf','Cindershelf','k','X','Trade'],
+  );
   const rank = {C:0,U:1,R:2,X:3};
   const cropGates={oats:0,clover:15,carrot:30,pear:45,barley:60,silverthorn:75,duskflower:85,glassbell:95};
   const baitTargets={
@@ -144,7 +160,7 @@ const OutdoorEcology = (() => {
     const grounds = Object.freeze(sources.split(','));
     const regions = Object.freeze([...new Set(grounds.map(source => routes[source].region))]);
     return [id, Object.freeze({ id, key, name, category, grounds, regions, native, use,
-      band:rank[rarity], gate:category==='fish'?[0,20,45][rank[rarity]]:
+      legend:landLegends[id], band:rank[rarity], gate:category==='fish'?[0,20,45][rank[rarity]]:
         native?cropGates[key]:[0,15,45,85][rank[rarity]], baitTarget:baitTargets[id], circle:[1,2,4,7][rank[rarity]],
       habitat:grounds.map(source => routes[source].habitat).join(' / '), art:id })];
   }));
@@ -212,7 +228,7 @@ const OutdoorEcology = (() => {
   function patchSpecies(ground, category, slot, first, roll, draw) {
     const start = first && starters[ground]?.[(category === 'fungus' ? 0 : 2) + slot];
     if (start) return species(start);
-    const pool = land.filter(row => row.category === category && row.grounds.includes(ground));
+    const pool = land.filter(row => row.category === category && row.grounds.includes(ground) && row.band<3);
     if(slot===0&&(ground==='h'||ground==='c'))return choose(pool.filter(row=>row.band===0),draw)||null;
     if (roll >= .99) return null;
     if (ground === 'a' && category === 'fungus' && roll >= .98) return species('fungus-wavy-cap');
@@ -230,7 +246,7 @@ const OutdoorEcology = (() => {
     return true;
   }
 
-  return { routes, claimFieldXP, regionalWater, entries, species, forRegion, land:Object.freeze(land), fish:Object.freeze(fish),
+  return { routes, landLegends, claimFieldXP, regionalWater, entries, species, forRegion, land:Object.freeze(land), fish:Object.freeze(fish),
     specimen, item, bound, fishingIndex, catchForGrade, patchSpecies, fishingGround, quota };
 })();
 if (typeof module !== 'undefined') module.exports = OutdoorEcology;
