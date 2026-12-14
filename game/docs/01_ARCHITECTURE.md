@@ -211,7 +211,7 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 ## State and saves
 
-**Planned profession inventory.** The [profession project](plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
+**Profession inventory.** The [profession project](plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
 
 Household guide entitlements live in the world farm. `FieldJournal` stores character notes, encounters, older area totals and page state. `FieldTravelers` selects local reports and rare reunions using a character and day key. Scene habitat checks and the cartography view supply the range and personal layers without granting exploration. `ReidLessons` owns lesson completion and departure. The kit navigation session is transient and checked against the current actor and world on return.
 
@@ -351,9 +351,9 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
-- 2026-12-14 (planned) · Reserve the tap areas of canvas labels when placing NPC conversation buttons. This keeps a passing traveler from intercepting taps on the Harbor Tower and other locations. Use the measured caption height when a label spans several lines.
-- 2026-12-14 (planned) · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
-- 2026-12-14 (planned) · Keep one physical item behind each profession reference, one save per committed transaction and a separate record of knowledge. Preserve the current save version and avoid generating coordinates from older area totals.
+- 2026-12-14 · Reserve the tap areas of canvas labels when placing NPC conversation buttons. This keeps a passing traveler from intercepting taps on the Harbor Tower and other locations. Use the measured caption height when a label spans several lines.
+- 2026-12-14 · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
+- 2026-12-14 · Keep one physical item behind each profession reference, one save per committed transaction and a separate record of knowledge. Preserve the current save version and avoid generating coordinates from older area totals.
 
 - 2026-12-13 (planned) · Introduced versioned world-owned SQL mastery for fresh activity. One accepted first submission contributes to one Circle before concept evidence fans out. Bounded accuracy, chart points and permanently earned dates stay on the world. Work snapshots freeze their own temporary decision while retaining the task’s individual profession gates. [SQL mastery plan](plans/2026-12-12-sql-mastery-and-boost.md)
 

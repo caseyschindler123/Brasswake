@@ -4,6 +4,27 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Profession containers and the guided first day
+
+**Published and verified on 2026-12-14 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`11b94455f421f98c19bc3208c118d46dc243b785`](https://github.com/caseyschindler123/Brasswake/commit/11b94455f421f98c19bc3208c118d46dc243b785). Casey approved this exact [verified package](https://github.com/caseyschindler123/Brasswake/actions/runs/49376159618/attempts/1) before [publication and hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49396511725/attempts/1). The [build plan](plans/2026-12-14-profession-containers.md#release-evidence) records the earlier attempts and corrections.
+
+- The Bag opens five profession containers. Their tiers, books and bound pages survive death. Recover dropped tools and goods from the body. A household pays 100 gold per guide. Reports reveal habitat ranges and personal encounters add separate map markers.
+- The introduction keeps the deletion field visible, explains Run, enlarges portraits and aligns Odalys’s name. Tamsin teaches targeting on the open quay. A correct independent query supplies five basic attacks including the first. Gull practice stays outside household mastery.
+- Reid gives the first fishing kit and waits at the center of the hook meter. The first catch is a Harbor Sprat. One lesson opens the Bilge Vaults invitation. Finishing all five and saying goodbye lets Reid leave town.
+
+All 16 verification jobs passed with 1,569 browser passes and 24 scheduled skips. Local checks included 1,167 core tests, eight release rehearsals and a byte comparison of all 4,647 archive files. The eight hosted cases passed for audio, offline cold reopen and restore, battle SQL, rival dialogue and Steal, Barrows healing and doors, the Tallyport rescue and dojo, portrait creation and draft recovery, and the exact working release.
+
+Additional hosted checks used disposable 390×720 Chromium saves at separate checkpoints. They covered Reid’s gift, equipping, a zero-skill pier catch across reload, the Floor 1 objective, guide purchase, page binding, a saved lead with a range and no invented pin, Dock Cat practice, farewell and departure across reload, five-kit corpse recovery and shared workshop stock. Rare reunions used controlled local fixtures. Phone testing used emulation. The physical iPhone keyboard remains unverified.
+
+Independent public checks at `2026-12-14T21:27:37.2523263Z` matched the marker, HTML including the game bundle, offline manifest and service worker to the verified build.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Approved archive | `c2e6e9eddbf26192449fff3c4fb0b3b601f6fffbc4a18aad87fc6389b5d109f5` |
+| Public HTML | `42e3a485b73dc6da52192e80cec6f3bb1a5e98c5aa74ade52e7202d14bfc7188` |
+| Offline manifest | `40b661de88b6b26fe3653cc810a6445af01a40d524596a8448b20fc0f1f8e14f` |
+| Service worker | `233da6486e8af8f727b4a8a69005db73f323ba332c69bf15e8cac43949009cd1` |
+
 ## Exact browser retries
 
 **Verified and adopted on 2026-12-14 UTC.** Workflow revision `155edf812cd2734a6b60a681201a887ed50e02b6` passed [full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49271943508/attempts/2) with 1,126 core checks, 1,542 browser passes, 24 authorized skips and zero failures. The [retry](plans/2026-12-14-exact-browser-retries.md#release-status) ran one failed case and retained 129 passes in its group. The verified archive SHA-256 was `f2919429d20be676c8ff18fda16200ec777c006207a462616086cfd4edcab13d`.
