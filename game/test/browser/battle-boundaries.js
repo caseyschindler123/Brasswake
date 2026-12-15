@@ -28,6 +28,8 @@ test('battle boundaries · exposure increases actual next-attack damage and is c
   expect(ordinary).toBeGreaterThan(0);
   const active=f.locator('#combat-bar [data-id="basic.swords"]');
   await expect(active).toHaveAttribute('aria-pressed','true');
+  // The changing countdown must leave the button in charge of the entire press.
+  await expect(active.locator('.action-meta')).toHaveCSS('pointer-events','none');
   await active.click();
   await expect(active).toHaveAttribute('aria-pressed','false');
   expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence.repeating)).toBe(false);

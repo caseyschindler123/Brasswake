@@ -1178,6 +1178,8 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 .action-slot { position:absolute; top:2px; left:4px; font:600 10px var(--mono); color:#f4dda6; }
 .combat-action .action-art .ico { position:absolute; left:calc(50% - 22px); top:calc(50% - 22px); width:44px; height:44px; margin:0; transform:scale(.68); }
 .action-label { font:600 11.5px/1.1 var(--body); text-align:center; overflow-wrap:anywhere; }
+/* WebKit can drop a click if the countdown text changes under a held pointer. */
+.combat-action .action-meta { pointer-events:none; }
 .action-meta { font:400 10px/1.1 var(--body); min-height:11px; color:#d9c594; }
 .action-recovery { position:absolute; left:4px; right:4px; bottom:3px; height:3px; background:#161810; }
 .action-recovery i { display:block; height:100%; background:#b8cf87; }

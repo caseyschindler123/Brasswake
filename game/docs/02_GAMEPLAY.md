@@ -192,7 +192,7 @@ Defeating a qualifying opponent settles XP once for that life, using the encount
 
 **[Attack and SQL Boost](plans/2026-12-14-phone-hud-and-boost.md).** Tap Attack or Spark again while pressed to stop automatic attacks, even during recovery. Remaining attacks stay available in the same encounter. A required check raises the button. Tap it or the blue SQL control to answer. SQL Boost arms the next eligible opening before combat and offers a question directly in active combat. A moving gold sheen previews affected actions. Steady gold and filled diamonds show earned damage during and after weapon recovery. Eligible work actions also show the prospective bonus. Reduced motion keeps the number and border.
 
-Ordinary basic attacks use sequences of up to five pips. A required query stops repeat attacks and signals when to open the SQL editor. A successful eligible answer can boost the remaining sequence. The gold edge and bonus number persist during recovery. Healing has its own recovery. Authored drills, ranked bouts and the guided opening keep their own rules.
+Ordinary basic attacks use sequences of up to five pips. A required query stops repeat attacks and signals when to open the SQL editor. A successful eligible answer can boost the remaining sequence. The gold edge and bonus number persist during recovery. The planned input fix keeps the Attack button responsive when the countdown changes during a press. Healing has its own recovery. Authored drills, ranked bouts and the guided opening keep their own rules.
 
 Query power and battle comparisons shipped as `9853ea2`, independently verified on 2026-11-24 UTC. The closed [SQL battle feedback plan](plans/2026-11-24-sql-battle-feedback.md) and [release history](RELEASE_HISTORY.md#sql-answer-power-and-battle-comparisons) preserve verification and UX observations.
 
@@ -579,6 +579,8 @@ The Tallyport skiff charter charges 15 gold on each successful launch and includ
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
 ## Decision log
+
+- 2026-12-15. Let combat buttons receive presses over their changing countdown text. WebKit could otherwise miss the release and leave Attack repeating.
 
 - 2026-12-15. Planned interactive business lessons, teacher directions and shortcut-first SQL controls. Keep prior household achievements. Open ordinary creature loot at the right edge without changing the camera or starting victory music. Put compact profession containers below other Bag items and identify an equipped fishing pole in its detail view.
 
