@@ -1,0 +1,189 @@
+# Universal UI and navigation implementation plan
+
+15 December 2026 · Complex · Proposed · Awaiting Casey’s review choices and Go
+
+**Outcome.** Players learn one way to find an activity, compare options, act and return. The same controls and navigation rules work throughout Brasswake. One implementation, reviewed in stages, ships as one verified game package. The first proof is selling oats on a crowded phone. The last proof covers every reachable menu, including failure and return paths.
+
+**Why complex.** Closing a sheet can currently retire a fight or clear pending state. A redraw can lose an NPC service. A stale merchant selection can change household money or inventory. Those risks require coordinated changes to navigation, transaction boundaries and the tests that protect them.
+
+## Scope and authority
+
+- This document authorizes no implementation. The coordinator keeps the project separate from the active Dojo, SQL, loot, profession bags, dungeon and policy release. Its existing owner retains all review, fixes, selection and publication.
+- Planning snapshot — verified main `c7f5649dfe5e5f2d39e5828a0e4c6cc2fa5a824d`. The published game recorded for that snapshot is `9694b4bc0a2e253d472bac545d95402792191b78`. The other project’s `e0bf522f8cb73d995edb7fd5089d6e501363fdee` is a pending reference only. Recheck these identities at kickoff. Never import that candidate into this project.
+- Keep save compatibility, ownership, prices, rewards, progression calculations, timers, quests, dialogue meaning, control schemes and offline play. Deliberate behavior changes are explicit quantities, eligible multi-item transactions, clearer routes and predictable return behavior. Any change to game rules discovered along the way needs a separate decision.
+- Before Go, record Casey’s personal review points and release selection separately. Suggested reviews are the five working reference screens and the integrated gallery. Default to waiting for Casey to select commits. Final publication always requires explicit approval of the verified candidate.
+- Present the final brief, assignments, acceptance gates and choices together. Go authorizes the listed builder chats and isolated checkouts. Automatic selection, if chosen, covers verification of the reviewed project and necessary fixes only. Follow coordinator policy `eeb73c0eb38790bb26322100bf4bda940441ed67` and the matching installed skill. Use Astra 6.3 (`gpt-6.3-astra`) for all planning and review. Use Sol 6.2 (`gpt-6.2-sol`) for approved coding and fixes unless Casey explicitly changes that choice. Verify each assignment and switch. No silent fallback.
+
+## Player-facing contract
+
+### Where things live
+
+| Destination | Primary content | Entry and return rule |
+| --- | --- | --- |
+| Bag | Items, Equipment, Kits | Preserve source container, category, scroll and focused instance. A Field Satchel opened from Bag goes back to Bag. |
+| Character | Skills, Attributes, Techniques, Stats and development | Proposed replacement label for the Skills hub. Deep links choose the appropriate section. Equipment actions use the same item details as Bag. |
+| Journal | Active, Completed, Story, Discoveries | Owns tasks. Route HUD task shortcuts, quest links and View tasks here. Back from a task restores its actual caller. |
+| Ledger | **Progress** by default, Lessons, Sandbox including Tables reference, Exams | Owns SQL mastery. A practice link selects its lesson or query. Returning restores the initiating progress card and any draft. |
+| Map | Map, waypoints, destination details | Minimap expands here. Back collapses details before leaving the map. Preserve pan, zoom and selected marker. |
+| Settings | Preferences, controls, accessibility, audio, saves and account actions | Keep session and destructive save actions separate from everyday options. Return to the invoking screen. |
+
+Keep HUD entry points discoverable with the same label and icon as their destinations. Show contextual actions only where relevant. Put the most likely quest or service first at an NPC. Group secondary services under consistent verbs such as Buy, Sell, Services, Learn, Practice, Jobs and Talk. Use direct entry for a sole obvious service. Avoid extra category screens and empty tabs. Provide a reason for a relevant locked action.
+
+**Ledger acceptance.** Opening Ledger immediately answers “What is my household’s SQL mastery, what improves next, and how do I practice?” Show the current rank and title, the 0–VIII progression with introductory work clearly grouped, next requirement, benefit and one practice action. Derive each value from the existing rules. Distinguish lesson completion, automatic SQL rate, exam readiness, accuracy and boosts. Include new, mid-rank, locked, eligible and capped fixtures. Preserve the mounted editor, draft, selection, result position and chart state across keyboard resize and return. Verify that opening a task never resets Ledger to Lessons.
+
+### The same controls on every page
+
+| Element | Standard at normal text size |
+| --- | --- |
+| Header | One 44 CSS px row. Back at the leading edge when a parent exists, one concise title, optional Help and one Close at the trailing edge where leaving is allowed. Title 19 px, 17 px on narrow layouts. No stacked subtitle or decorative second band. |
+| Tabs | 44 px targets, equal widths in a group, one row where possible. Move overflow to an accessible section picker with the current section visible. |
+| Actions | Primary 48–52 px high using one shared size per group. Secondary at least 44 px. Equal height **and** width for sibling buttons, independent of label length. Use equal grid tracks, never intrinsic button widths. |
+| Lists | 52 px standard rows or 44 px compact rows. Use 12–16 px outer padding and 6–8 px gaps as space allows. Align icon, short name, count, price and selection. Put explanations in details. |
+| Appearance | Parchment, restrained wood and brass trim, oak primary action, burgundy and gold selection with a check or text cue. Distinct destructive action with confirmation. No reliance on color or icon alone. |
+
+Use a shared density rule based on usable height, including landscape safe areas and the software keyboard. Keep orientation changes in the same interaction. Use two columns where reading order and width allow. Scroll the content region, keep critical totals and actions reachable, and reserve space so a dock never covers the last row. Never shrink a touch target below 44 × 44 CSS px.
+
+Use short visible verbs with accessible names. Preserve full names in accessible text and details. At larger text sizes allow reflow and scrolling. For dialogue and exam options wrap to the tallest sibling or use equal full-width answer rows with room for the complete answer. Keep price, destination, irreversible consequences and blocking reasons visible before commitment. Support visible focus, keyboard activation, logical traversal, focus return, readable contrast and reduced motion.
+
+### Back, Close and activity safety
+
+- Back pops one layer. Close exits the owning menu stack to its invoking scene. Escape or supported device Back dismisses the top transient first, then acts as Back, then requests Close at the root. Help, item details, confirmations and expanded views have explicit parents. A root has no fake Back button.
+- Example — Bag → Kits → Field Satchel → item. Back restores the satchel row, then Kits. Close returns to the scene. A satchel opened from another service returns to that service on Back. Use one Close instead of a second differently labelled exit.
+- The router must consult the activity exit guard before discarding drafts, abandoning a fight, leaving an exam, ending a timed game or cancelling placement. Show the actual consequence and a safe way to continue. A blocked exit explains why. Generic navigation never accepts a purchase, awards a prize or retires a combatant.
+- Route input in priority order through modal, focused editor, page, active activity and world. Consume the opening or dismissal gesture once. Test held keys, repeat taps, scrolling, drag cancellation, pointer capture loss and touches crossing into the world.
+
+## Reference transaction and currency
+
+**Farmers’ Market.** Make direct sales a Sell list. Keep stand inventory, units, price, rental and stand results in Services. Reid’s seed lesson is a separate learning action. The earlier confusing case showed a stand Units value of 1 alongside a baker sale of five oats and a stand count of Sold 0. Separate those records and name the buyer and payee in the receipt.
+
+1. With seven oats, empty applicable daily usage and the existing baker offer of 2 gold each, show seven owned and five available to sell today. Allow choosing one through five. Selling one leaves six and credits two household gold. In a fresh fixture selling five leaves two, credits ten, consumes the allowance and leaves the stand count unchanged.
+2. A row tap toggles an eligible item with a visible check. Give Details its own target. Start at one. Provide quantity controls and Max in a stable dock or quantity sheet. Preserve other selections and list position. Select all names its eligible scope and respects limits. Clear removes selections. Never carry a hidden selection between buyer, tab, container or filter contexts without a visible summary and deliberate resolution.
+3. Show the sticky action only for a nonempty basket. Include distinct item count, units, total and Buy or Sell. Make payer, recipient, inventory destination, fees or charter share explicit where applicable. Reconfirm destructive or exceptional choices. Show one receipt and refresh the same tab with focus restored.
+4. Support mixed eligible lines within a compatible transaction. Exclude equipped, reserved, unique or quest items where existing rules protect them. Keep special exchanges, services and stand consignments on their dedicated flows. Use eight representative fixture goods for layout and a real eligible merchant for mixed purchases and sales. Preserve actual stock and the baker’s existing offer.
+5. Before applying, re-read actor, reach, buyer, day, stock, price, ownership, capacity, funds, eligibility, daily limits and shared constraints for the whole basket. Calculate one validated change set. Apply once through the owning game operation, including counters, events and persistence. Reject stale or duplicate submissions without partial effects. Explain which line changed and retain valid choices for correction. Test last-line failure, simultaneous use of shared capacity, double tap, day rollover, cancellation and save/reload.
+
+**Currency.** Use the approved Design 02 thin, worn metallic compass coins. Proposed display thresholds are zero as a numeral only, 1 emblem coin, 2–9 a few coins, 10–39 a small pile, 40–99 a larger stack and 100+ a full pile. Always show the exact number and an accessible gold label. Select by the amount displayed, including line price, balance and basket total. Use 24 px inline and 32 px in details. Keep collectible icons separate. Test both sides of each boundary and large balances.
+
+Recover the reviewed source by SHA-256 `33d4330805d15c3ef88cf5332607e28a3d80ac1ba3dd8e138e6c45c5aac49922` and compare to `gold-review-02.png`. Check silhouettes on parchment at display size, package transparently through the normal art pipeline and verify offline. Preserve art baselines. No paid regeneration is authorized. If the source is unavailable, flag the missing asset for review before substitution. Local design references include `before.png`, `market-list-portrait.png` and `market-list-landscape.png`. Capture fresh evidence from the actual game for acceptance.
+
+## Framework that enforces the standard
+
+Keep the existing JavaScript and offline package. Extend the shared menu frame, inventory presentation and profession navigation helpers. Start from [architecture](../01_ARCHITECTURE.md) and [gameplay](../02_GAMEPLAY.md). Prefer small modules with explicit build order over a new runtime dependency.
+
+| Contract | Implementation and proof |
+| --- | --- |
+| Page registry | Each page declares a stable ID, owner, family, title, entry points, sections, availability, provider, actions, input mode, return policy, supported states and test fixtures. Validate uniqueness, known destinations, required labels, reachable exit and allowed slots at build time. Resolve contextual returns at runtime. |
+| Page families | Merchant, inventory, report, directory, field guide, character and activity. Compose with standard lists, item cards, documents, dashboards, dialogue, forms, confirmations and workspaces. New pages select a family and supply data. Only the shared renderer emits chrome, rows, common buttons and layout classes. |
+| Providers and commands | Providers return view data with stable entity IDs, eligibility and disabled reasons. Commands re-resolve targets against current game state, validate and return a result or recoverable error. Use existing gameplay owners for consequences. Never use array positions, visible labels or DOM text as identity. Escape player and save-derived text. |
+| Routing | Keep a transient stack of page ID, caller, section, parameters, focused ID, scroll and local draft reference. Define enter → show → suspend → resume → request exit → exit → dispose. Refresh by stable keys. If the actor, reach, world or session changes, invalidate stale actions and return to the nearest valid parent with feedback. Never persist live callbacks or DOM in saves. |
+| Activity workspace | Register specialized canvases, editors, boards, charts, maps and timed controls in designated content slots. Declare input capture, pause rules, commit, cancel, resume and cleanup. Keep common navigation outside the workspace. A temporary cinematic or combat lock must declare how control returns. |
+| Styling and diagnostics | Shared tokens control geometry, typography, emphasis, density, safe areas and focus. A development inspector reports route, owner, actions, focus, target dimensions, overflow and exit guard. Gallery fixtures use real renderers in isolated state. Exclude fixtures and inspector from the release package. |
+
+**Integration seams to resolve first**
+
+1. Inventory all callers of `sheet(html, frame)`, `closeSheet`, `ACT`, direct writes to `#view`, appended NPC controls and delegated pointer handlers in `game/src/game.js`. Include title, stage, speech, fight, encounter, coach and other overlay roots. Split visual dismissal from gameplay cleanup before migrating callers.
+2. Replace post-render service insertion with registered contributions keyed by actor, service and context. Recompute on open, action, refresh and return. Preserve deterministic priority, deduplicate by ID and check eligibility again at activation. Test service presence after buying, quest advancement and walking away.
+3. Build on `menu_frame.js`, `inventory_presentation.js`, `profession_menu_navigation.js` and `profession_merchant_view.js`. Isolate legacy callers behind a temporary adapter. Separate feature modules before overlapping work starts. Register JavaScript and CSS in `game/build.js` and verify packaged behavior with networking disabled.
+4. Prevent full redraws from replacing active editors, losing selection, stealing focus or duplicating listeners. Make disposable subscriptions and a single action dispatch path explicit. Test repeated open/close and refresh cycles for duplicate actions and retained input locks.
+
+**Enforcement.** Maintain a checked-in page manifest and a temporary, enumerated list of legacy callers with migration owner and milestone. Add static checks for unregistered entry points, raw menu HTML, inline control sizing, feature-owned header or button overrides, direct shell writes and bypasses of routing. Allow reviewed renderer code and registered workspace interiors only. Make the list shrink with each migration. Unknown callers fail. At runtime compare declared actions with reachable controls, accessible names, destination IDs, sibling geometry and focus behavior. Prove the checks catch a rogue button and a missing return route. Require zero legacy callers, no dual navigation paths and no open exceptions for ordinary pages at cutover. A new page family requires a documented need, reviewed shared renderer, gallery fixtures and conformance coverage.
+
+## Complete migration register
+
+Seed the inventory from the [earlier menu work](2026-12-11-shared-menus-and-gameplay.md) and the historical review register. These are **207 states in 15 families**, including variants of pages. Establish actual coverage again at the new baseline. Never assume an old screenshot proves current behavior.
+
+| Historical states | Count | Family and lead | Essential acceptance beyond shared checks |
+| --- | ---: | --- | --- |
+| M001–M008 | 8 | Start and characters · K | New, continue, character choice, naming, guest access and cancel preserve the correct session. |
+| M009–M021 | 13 | Guidance and dialogue · G | Coach anchors follow controls. Dialogue, quest choices, tutorials and skips resume exactly once. |
+| M022–M035 | 14 | World and navigation · I/C/F | HUD, Journal, map, markers, destination links and return restore world input safely. |
+| M036–M045 | 10 | Character and skills · E | Overview leads to skill, attribute and technique details. Preview and actual spend remain distinct. |
+| M046–M060 | 15 | Bag and equipment · E | Equip, compare, use, move, split, full bags, unavailable items and kit returns preserve identity. |
+| M061–M080 | 20 | Ledger and SQL · F | Progress opens first. Lessons, practice, queries, references, feedback and exams remain accessible. |
+| M081–M091 | 11 | Dojo and tournaments · J | Enrollment, brackets, costs, interruptions and rewards keep the right match and participant. |
+| M092–M106 | 15 | Combat and dungeons · J | Fight overlays, loot, defeat, floor transitions and retreat resolve exactly once. |
+| M107–M126 | 20 | Town services · G/D | NPCs, bank, shops, trainers, travel, books and conditional services retain all routes after actions. |
+| M127–M132 | 6 | Crafting and orders · H | Materials, quantities, recipe eligibility, orders, cancellation and output destination agree. |
+| M133–M146 | 14 | Fishing and boats · J | Casting, tackle, timed inputs, docks, purchases and boarding survive overlays and rotation. |
+| M147–M174 | 28 | Farming and wildlife · H/D | Market, stand, nursery, farm books, harvesting and animal care preserve limits and ownership. |
+| M175–M185 | 11 | Homes and estates · I | Housing lists, storage, placement, rotation, confirm and cancel respect bounds and costs. |
+| M186–M198 | 13 | Games and exams · J/F | Rules, wagers, answers, timers, results, retry and exit cannot duplicate settlement. |
+| M199–M207 | 9 | Settings and saves · K | Preferences, historical saves, import, export, failed loads, account changes and destructive prompts recover safely. |
+
+For each state record the legacy ID, current path, actor or fixture, prerequisites, replacement page and action IDs, parent, owner, test cases, before/after evidence and disposition. Preserve IDs when pages merge and justify each retirement with a replacement path or proof of removal. Assign new IDs for missing states, including new mastery, bags, loot and dungeon variants once verified on main. Include onboarding, guest restrictions, empty, locked, full, error, maximum content, interrupted and restored states.
+
+**NPC audit.** Cross-reference world actor definitions, interaction handlers, merchant inventories, conditional dialogue and post-render additions with the register. Maintain one row per actor × service × relevant condition. Include quest stage, profession level, time, eligibility, guest status and range where they change the options. Walk every route in both directions. Assert order, label, availability, effect, receipt, subsequent options and return after state changes. Shared templates alone cannot close the actor audit.
+
+## Ownership and execution order
+
+These are proposed responsibilities. Schedule only independent work concurrently after verifying disk, dependencies and available review capacity. Each builder submits a bounded plan, owned paths, prerequisites, observable checks and stopping point for review before coding. The coordinator owns integration decisions, evidence review, Casey’s holds, this plan and final verification.
+
+| Lead | Exclusive responsibility | Handoff |
+| --- | --- | --- |
+| A | Registry, renderers, adapters and shared integration files including game.js, build order and shell wiring | Publish versioned interfaces and extract modules. Apply shared-file requests centrally. |
+| B | Shared presentation stylesheet, tokens, responsive components and approved currency assets | Supply geometry fixtures and currency examples to A and L. |
+| C | Router, input, focus, lifecycle and HUD route definitions | Provide exit guards and restoration tests to all features. |
+| D | Merchant UI, basket validation, shared transaction operations and ordinary shop adapters | Agree farm and specialist provider contracts with H and G. |
+| E | Bag, equipment, kits and Character | Supply item selection, comparison and ownership fixtures. |
+| F | Journal, Ledger, SQL editor and exams | Own task routing, mastery presentation and editor continuity. |
+| G | Actor directory, NPC contributions, dialogue, onboarding and guidance | Maintain the actor audit and route specialty services to their owners. |
+| H | Profession, crafting, orders, farming, stand and wildlife providers | Own baker rules and stand separation. Use D for direct transactions. |
+| I | Map, travel presentation, estates, storage and placement | Prove workspace gestures, costs and return. |
+| J | Activity integration | Split into sequential or disjoint Dojo/combat/dungeon, fishing/boat and games lanes. Give each settlement path one writer. |
+| K | Title, character entry, settings, account, saves and offline recovery | Cover session transitions and historical data. |
+| L | Development gallery, inspector, state register and conformance checker | Provide isolated fixtures, inventories and violations to M. |
+| M | Shared browser helpers, test inventory, impact selection, workflow integration and CI rehearsal | Own shared test infrastructure from kickoff. Feature owners supply their own behavior cases. |
+
+Every shared path has a single writer. Route proposed contract changes through the coordinator and notify affected owners before integration. Keep accepted source SHAs and prerequisites explicit. Never assemble unreviewed tips.
+
+## Milestones and exit criteria
+
+| Gate | Work and dependencies | Evidence required to advance | Status |
+| --- | --- | --- | --- |
+| 0 · Freeze scope | After Go, create the local project record. Reconcile the other release with verified main and the hosted game. Fetch one starting SHA and use fresh isolated `codex/` worktrees. Check free space for dependencies, builds, browsers, worktrees and captures before allocating each wave. | Record main, live, included changes, holds, models, paths and available capacity. If space is constrained, serialize work and preserve unrelated files. No mixed baselines. | Waiting for Go |
+| 1 · Measure | A/C/G/L/M inventory routes, actors, legacy callers, tests and release inputs. Capture current journeys before changing helpers. | Reconciled register, failing baseline ledger, tested selection map and before gallery. Each gap has an owner. | Planned |
+| 2 · Foundation | A/B/C/L/M land contracts, tokens, dispatcher, adapters, test fixtures and enforcement together on an integration branch. | Existing flows still work. A sample declared page passes. Invalid declarations, oversized controls and bypasses fail. Packaged startup works offline. | Planned |
+| 3 · Five working references | D/H prove Farmers’ Market, E proves Bag, F proves Ledger, G proves a conditional NPC and I proves housing placement. Exercise all through real entry points. | Compare old and new captures, balances, return paths, drafts and pointer behavior. Resolve design issues in shared code. Honor any reserved review before broad migration. | Planned |
+| 4 · Migrate in waves | First finish HUD, Character, Journal, shops, services and professions. Then complete guidance, world, account, settings, saves and specialized activities. Parallelize disjoint modules only. M updates tests with every migration. | Every wave passes affected journeys, removes its legacy callers and has reviewed captures. Recheck prior references after shared changes. No intermediate game publication. | Planned |
+| 5 · Cutover | Remove adapters and obsolete markup, styles, selectors and redirects once equivalent coverage is proven. Reconcile the full register against running code and test discovery. | Zero unexplained states, exits, legacy bypasses or skipped cases. Review the complete integrated gallery, fix findings and repeat affected checks. | Planned |
+| 6 · Verify and release | Complete the local and hosted gates below subject to Casey’s selection. | One exact candidate and green review, explicit publication approval, matching hosted evidence and documented closure. | Held |
+
+### Visual and interaction evidence
+
+- Capture 320×640 and 390×720 portrait, 640×320 and 844×390 landscape and 1280×800 desktop. Run geometry and reachability checks across all applicable states and sizes. The historical register alone yields 1,035 state/size combinations before new states or justified exclusions. Track browser profiles separately.
+- Use matching saves, actor positions, state and item counts for comparisons. Open relevant 390×720 and desktop captures for every change, plus landscape and smallest-phone evidence for density and header decisions. Exercise touch and keyboard paths in motion, including rotate with a selection, a modal or the SQL keyboard open. Record emulation and physical-device limits.
+- Farmers’ Market target at normal text size — eight fixture goods visible at rest at 390×720 in one column and 844×390 in two columns. With a basket or smaller viewport, preserve 44 px targets and scroll access to every row. Measure header height, visible rows, equal sibling dimensions, clipping, safe areas and last-row visibility. Verify selected, disabled, long-name, insufficient-funds, capacity and stale-price states.
+- Use the development gallery for comparisons and actual game journeys for reachability and side effects. Attach revision, fixture ID, route, profile, dimensions, observed result, reviewer and disposition. Record before/after step counts for selling oats, finding mastery, returning from a kit, taking a quest and cancelling placement. Investigate any added step unrelated to safety or an explicit choice.
+- Coordinator reviews each handoff and the whole integrated change, replays critical interactions, tracks feedback to resolution and conducts a second pass. A representative prototype cannot close other states. Reserve Casey’s requested checkpoints and pause dependent work there.
+
+## GitHub testing migration and release gates
+
+**Begin at Gate 1.** The initial scan found 43 browser test files referencing existing containers. That count signals possible coupling. Recount on the new baseline and inspect each use. Include shared helpers, fixtures, snapshots, journey scripts, screenshots, keyboard coordinates, demo saves, selector assertions and workflow filters. Follow the [coding workflow](../05_CODING_WORKFLOW.md), [browser guide](../BROWSER_DEVELOPMENT.md) and [art review protocol](../ART_REVIEW_PROTOCOL.md).
+
+1. **Map intent before edits.** For every affected case record old locator or assumption, protected player behavior, replacement route and assertion, fixture, profile and suite. Run the old case against the baseline. Preserve real failures. Prefer semantic roles, accessible names and stable page/action/entity IDs over nested markup, text fragments, button position or fixed waits. Require one visible target. A test must fail when an expected control disappears.
+2. **Move tests with the feature.** Update helpers and expectations in the same migration. Assert the visible path and the outcome. An oats test must check stock, wallet, allowance and stand state. A Ledger test must check household rank, route and editor restoration. Navigation tests must catch a wrong parent, duplicated activation and input leakage. Use deliberately broken fixtures to prove failures and restore passing fixtures. Review visual changes individually. Preserve all meaningful assertions, art baselines, profiles, timeouts and failure evidence.
+3. **Teach selection about new modules.** Audit `game/test/impact-graph.js`, `impact-plan.js`, `scope-policy.js`, `select-tests.js`, `ui-suites.js`, `core-inventory.js`, `world-expansion-preflight.js`, `verify.js` and the actual GitHub workflows. Register new modules, CSS, packaged assets, test helpers, cases and suites where required. Shared routing, rendering or unknown scope gets conservative full coverage. Add selection fixtures for shared, feature-only, test-only, art and unknown diffs. Confirm development tooling stays out of the package.
+4. **Rehearse locally.** From `game/` run `npm run test:protocol`, focused logic and browser cases, `npm run verify -- --defer-ui`, `npm run test:ui -- --suites=dev-mode` and `npm run test:ui -- --suites=journeys` as applicable. Deferred UI remains outstanding. Run `npm run test:ui -- --full` for integrated coverage. Verify core checks, packed integrity, offline startup, historic saves, test discovery and all scenarios and journeys. Record actual commands, counts, failures and profile results.
+5. **Check the exact hosted selection.** From the repository root run `node game/test/world-expansion-preflight.js --base <live> --head <candidate>` and `node game/test/impact-plan.js --base <live> --head <candidate> --full`. Compare intended and actual test IDs across phone Chromium, phone WebKit and desktop Chromium. Reconcile every shard’s union to the selected cases per profile. Detect empty jobs, omissions, unexpected duplication, skips, stale build inputs and a misleading green aggregate. Require the intended full matrix before approval.
+6. **Diagnose every red result.** Preserve the original run, attempt, trace, screenshot, assertion and fixture. Separate game regression, obsolete UI assumption, test setup and infrastructure using evidence. Repair the responsible layer and prove the corrected check still fails on the real defect. Rerun infrastructure failures only after diagnosis. No blanket retries, permissive fallback selectors, snapshot churn or reduced gates to obtain green.
+
+### One release and recovery
+
+Follow the [release skill](../../../.agents/skills/brasswake-release/SKILL.md) in force at execution. Record exact developer evidence and `git bw-release ready` for each accepted source with its dependencies. Keep rejected or superseded revisions out of the selection. If held locally, report the ready set and stop. Otherwise honor the recorded selection authority and confirm the active release owner has finished before preparing this project.
+
+- Freeze main, live and selected sources with `git bw-release prepare --full`. Review the entire combined diff, actual impact plan and critical interactions on that exact candidate. Validate the combined plan with `--plan` in the preflight tool. Record combined evidence against the live base and check execution with `--sealed`. Resolve known failures before starting one nonpublishing final review with `git bw-release push <candidate>`.
+- Follow all required jobs. For code failures route a bounded direct-child repair through the owner, refresh the candidate and evidence and repeat the required review. Changed live base, candidate or package invalidates earlier approval. Keep unrelated releases separate.
+- Present Casey the exact green SHA, Actions link, run and attempt, archive SHA-256, visual evidence and remaining limitations. Wait for approval of those exact inputs. Promote through the approved workflow only. Track the returned publication run and verify hosted identity, HTML hash, offline manifest, service worker, cached-client upgrade and playable market, Bag, Journal, Ledger and activity return paths.
+- If verification fails, stop closure, preserve the prior verified package and diagnostics, and coordinate an approved recovery using the release workflow. Do not silently overwrite main, downgrade saves or republish. Finish only on matching evidence. Update the topic docs, dated decision log, [release history](../RELEASE_HISTORY.md) and this plan with actual outcomes.
+
+## Running record
+
+Keep the project record and this plan current at each gate. For each milestone record source SHAs, checks and counts, evidence locations, reviewer, open issues, Casey’s decisions and next owner. Mark changes as planned until verified in the hosted game.
+
+| Decision or evidence | Current record |
+| --- | --- |
+| 2026-12-15 · Scope | One integrated implementation and release proposed. Mandatory shared controls, compact headers, concise lists, eligible multi-select and worn metallic currency artwork included. |
+| 2026-12-15 · Open choices | Personal review points and release selection awaiting Casey. Character label, zero-gold presentation and density targets to validate in working references. |
+| Implementation | Awaiting Go. No builders assigned or game changes made. |
+| Local and CI verification | Pending implementation. No game runs claimed. |
+| Publication and closure | Held. Record candidate, run, attempt, archive digest, approval, publication run, verified date, hosted hash and limitations here at closure. |
