@@ -1,6 +1,8 @@
 # Universal UI and navigation implementation plan
 
-15 December 2026 · Complex · Proposed · Awaiting Casey’s review choices and Go
+15 December 2026 · Complex · Preparation authorized · Implementation starts after the verified prior release
+
+[Route and interaction register](2026-12-15-ui-routes.md) · [Implementation handoff and browser test audit](2026-12-15-ui-preflight.md)
 
 **Outcome.** Players learn one way to find an activity, compare options, act and return. The same controls and navigation rules work throughout Brasswake. One implementation, reviewed in stages, ships as one verified game package. The first proof is selling oats on a crowded phone. The last proof covers every reachable menu, including failure and return paths.
 
@@ -8,11 +10,11 @@
 
 ## Scope and authority
 
-- This document authorizes no implementation. The coordinator keeps the project separate from the active Dojo, SQL, loot, profession bags, dungeon and policy release. Its existing owner retains all review, fixes, selection and publication.
+- Casey authorized preparation now and implementation as soon as the prior release is verified and the starting SHA is confirmed. The coordinator keeps the project separate from the active Dojo, SQL, loot, profession bags, dungeon and policy release. Its existing owner retains all review, fixes, selection and publication.
 - Planning snapshot — verified main `c7f5649dfe5e5f2d39e5828a0e4c6cc2fa5a824d`. The published game recorded for that snapshot is `9694b4bc0a2e253d472bac545d95402792191b78`. The other project’s `e0bf522f8cb73d995edb7fd5089d6e501363fdee` is a pending reference only. Recheck these identities at kickoff. Never import that candidate into this project.
 - Keep save compatibility, ownership, prices, rewards, progression calculations, timers, quests, dialogue meaning, control schemes and offline play. Deliberate behavior changes are explicit quantities, eligible multi-item transactions, clearer routes and predictable return behavior. Any change to game rules discovered along the way needs a separate decision.
-- Before Go, record Casey’s personal review points and release selection separately. Suggested reviews are the five working reference screens and the integrated gallery. Default to waiting for Casey to select commits. Final publication always requires explicit approval of the verified candidate.
-- Present the final brief, assignments, acceptance gates and choices together. Go authorizes the listed builder chats and isolated checkouts. Automatic selection, if chosen, covers verification of the reviewed project and necessary fixes only. Follow coordinator policy `eeb73c0eb38790bb26322100bf4bda940441ed67` and the matching installed skill. Use Astra 6.3 (`gpt-6.3-astra`) for all planning and review. Use Sol 6.2 (`gpt-6.2-sol`) for approved coding and fixes unless Casey explicitly changes that choice. Verify each assignment and switch. No silent fallback.
+- Casey reserved one personal review at Gate 3 after all five working references are visible. Pause dependent rollout for that review. The coordinator owns the final integrated gallery review. Casey delegated automatic selection and verification of this project and necessary fixes. Publication still requires explicit approval of the exact verified candidate and archive.
+- Go covers the listed builder chats and isolated checkouts once the starting SHA is confirmed. Follow coordinator policy `eeb73c0eb38790bb26322100bf4bda940441ed67` and the matching installed skill. Use Astra 6.3 (`gpt-6.3-astra`) for all planning and review. Use Sol 6.2 (`gpt-6.2-sol`) for approved coding and fixes unless Casey explicitly changes that choice. Verify each assignment and switch. No silent fallback.
 
 ## Player-facing contract
 
@@ -140,10 +142,10 @@ Every shared path has a single writer. Route proposed contract changes through t
 
 | Gate | Work and dependencies | Evidence required to advance | Status |
 | --- | --- | --- | --- |
-| 0 · Freeze scope | After Go, create the local project record. Reconcile the other release with verified main and the hosted game. Fetch one starting SHA and use fresh isolated `codex/` worktrees. Check free space for dependencies, builds, browsers, worktrees and captures before allocating each wave. | Record main, live, included changes, holds, models, paths and available capacity. If space is constrained, serialize work and preserve unrelated files. No mixed baselines. | Waiting for Go |
+| 0 · Freeze scope | The local project record is open. Reconcile the other release with verified main and the hosted game. Fetch one starting SHA and use fresh isolated `codex/` worktrees. Check free space for dependencies, builds, browsers, worktrees and captures before allocating each wave. | Record main, live, included changes, holds, models, paths and available capacity. If space is constrained, serialize work and preserve unrelated files. No mixed baselines. | Waiting for prior release |
 | 1 · Measure | A/C/G/L/M inventory routes, actors, legacy callers, tests and release inputs. Capture current journeys before changing helpers. | Reconciled register, failing baseline ledger, tested selection map and before gallery. Each gap has an owner. | Planned |
 | 2 · Foundation | A/B/C/L/M land contracts, tokens, dispatcher, adapters, test fixtures and enforcement together on an integration branch. | Existing flows still work. A sample declared page passes. Invalid declarations, oversized controls and bypasses fail. Packaged startup works offline. | Planned |
-| 3 · Five working references | D/H prove Farmers’ Market, E proves Bag, F proves Ledger, G proves a conditional NPC and I proves housing placement. Exercise all through real entry points. | Compare old and new captures, balances, return paths, drafts and pointer behavior. Resolve design issues in shared code. Honor any reserved review before broad migration. | Planned |
+| 3 · Five working references | D/H prove Farmers’ Market, E proves Bag, F proves Ledger, G proves a conditional NPC and I proves housing placement. Exercise all through real entry points. | Compare old and new captures, balances, return paths, drafts and pointer behavior. Resolve design issues in shared code. Wait for Casey to approve the five working references before broad migration. | Planned |
 | 4 · Migrate in waves | First finish HUD, Character, Journal, shops, services and professions. Then complete guidance, world, account, settings, saves and specialized activities. Parallelize disjoint modules only. M updates tests with every migration. | Every wave passes affected journeys, removes its legacy callers and has reviewed captures. Recheck prior references after shared changes. No intermediate game publication. | Planned |
 | 5 · Cutover | Remove adapters and obsolete markup, styles, selectors and redirects once equivalent coverage is proven. Reconcile the full register against running code and test discovery. | Zero unexplained states, exits, legacy bypasses or skipped cases. Review the complete integrated gallery, fix findings and repeat affected checks. | Planned |
 | 6 · Verify and release | Complete the local and hosted gates below subject to Casey’s selection. | One exact candidate and green review, explicit publication approval, matching hosted evidence and documented closure. | Held |
@@ -158,7 +160,7 @@ Every shared path has a single writer. Route proposed contract changes through t
 
 ## GitHub testing migration and release gates
 
-**Begin at Gate 1.** The initial scan found 43 browser test files referencing existing containers. That count signals possible coupling. Recount on the new baseline and inspect each use. Include shared helpers, fixtures, snapshots, journey scripts, screenshots, keyboard coordinates, demo saves, selector assertions and workflow filters. Follow the [coding workflow](../05_CODING_WORKFLOW.md), [browser guide](../BROWSER_DEVELOPMENT.md) and [art review protocol](../ART_REVIEW_PROTOCOL.md).
+**Preparation started before Gate 1.** The broader source audit flags 60 browser files for review across shell roots and legacy controls. Recount on the new baseline and inspect each use. Include shared helpers, fixtures, snapshots, journey scripts, screenshots, keyboard coordinates, demo saves, selector assertions and workflow filters. Follow the [coding workflow](../05_CODING_WORKFLOW.md), [browser guide](../BROWSER_DEVELOPMENT.md) and [art review protocol](../ART_REVIEW_PROTOCOL.md).
 
 1. **Map intent before edits.** For every affected case record old locator or assumption, protected player behavior, replacement route and assertion, fixture, profile and suite. Run the old case against the baseline. Preserve real failures. Prefer semantic roles, accessible names and stable page/action/entity IDs over nested markup, text fragments, button position or fixed waits. Require one visible target. A test must fail when an expected control disappears.
 2. **Move tests with the feature.** Update helpers and expectations in the same migration. Assert the visible path and the outcome. An oats test must check stock, wallet, allowance and stand state. A Ledger test must check household rank, route and editor restoration. Navigation tests must catch a wrong parent, duplicated activation and input leakage. Use deliberately broken fixtures to prove failures and restore passing fixtures. Review visual changes individually. Preserve all meaningful assertions, art baselines, profiles, timeouts and failure evidence.
@@ -182,8 +184,8 @@ Keep the project record and this plan current at each gate. For each milestone r
 
 | Decision or evidence | Current record |
 | --- | --- |
-| 2026-12-15 · Scope | One integrated implementation and release proposed. Mandatory shared controls, compact headers, concise lists, eligible multi-select and worn metallic currency artwork included. |
-| 2026-12-15 · Open choices | Personal review points and release selection awaiting Casey. Character label, zero-gold presentation and density targets to validate in working references. |
-| Implementation | Awaiting Go. No builders assigned or game changes made. |
+| 2026-12-15 · Scope | One integrated implementation authorized with a separate publication decision. Mandatory shared controls, compact headers, concise lists, eligible multi-select and worn metallic currency artwork included. |
+| 2026-12-15 · Decisions | One personal checkpoint at Gate 3. Automatic selection and verification delegated. Validate Character label, zero-gold presentation and density in working references. |
+| Implementation | Preparation inventory and test triage complete. Reconcile on the verified starting SHA, capture fresh evidence and start implementation without another Go. |
 | Local and CI verification | Pending implementation. No game runs claimed. |
 | Publication and closure | Held. Record candidate, run, attempt, archive digest, approval, publication run, verified date, hosted hash and limitations here at closure. |
