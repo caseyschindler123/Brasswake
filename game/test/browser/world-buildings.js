@@ -1844,16 +1844,18 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
       };
       draw();g.drawImage=original;
       const solid=copy();
-      const trace=[];
+      const trace=[],originals=[];
       function sample(kind){
         let prev='';
         g.drawImage=function(image,...args){
+          const before=g.getImageData(685,3,1,1).data.join(',');
+          if(window.bias && image.width===58&&image.height===103)args[0]+=window.bias/3;
           const result=original.call(this,image,...args);
           const [dx,dy,w,h]=args.length===2?[...args,image.width,image.height]:args.slice(-4);
           const mat=g.getTransform(),xx=dx*mat.a+mat.e,yy=dy*mat.d+mat.f;
           if(xx<=686&&xx+w*mat.a>=684&&yy<=4&&yy+h*mat.d>=2){
              const pixel=g.getImageData(685,3,1,1).data.join(',');
-             if(pixel!==prev)trace.push([kind,pixel,image===regionalBuildingCache().roofs.get(parcel)?.image?'roof':(image.src||'').split('/').at(-1).slice(-40),image.width,image.height,args.map(v=>Math.round(v*100)/100),xx,yy]);
+             if(pixel!==prev){if(!originals.includes(image))originals.push(image);trace.push([kind,before,pixel,originals.indexOf(image),g.globalAlpha,mat.a,g.imageSmoothingEnabled,image.width===58?Array.from(image.getContext('2d').getImageData(6,80,2,2).data):[],image===regionalBuildingCache().roofs.get(parcel)?.image?'roof':(image.src||'').split('/').at(-1).slice(-40),image.width,image.height,args.map(v=>Math.round(v*100)/100),xx,yy]);}
              prev=pixel;
           }
           return result;
@@ -1900,10 +1902,11 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
   };
   const first=await compare();
   console.log('original',JSON.stringify(first));
-  for(const width of [842,844]){
+  for(const bias of [1/64,-1/64,0]){
+    const width=844;await frame.evaluate(x=>window.bias=x,bias);
     await page.setViewportSize({width,height:390});
     await frame.waitForFunction(w=>document.querySelector('canvas.game').width===w/2*3&&Scene.debug().viewSettled,width);
-    console.log('width',width,JSON.stringify(await compare()));
+    console.log('bias',bias,JSON.stringify(await compare()));
   }
   verify(first);
   await screenshot(page,info,'aldermoot-bookbinder-lane');
