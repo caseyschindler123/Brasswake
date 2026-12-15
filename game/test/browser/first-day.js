@@ -237,7 +237,8 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
     }
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
     await advanceVisibleStep('Run');
-    await expect(spar.locator('th')).toHaveCount(i===0?1:i===1?2:3);
+    const headings=columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', ');
+    await expect(spar.locator('th')).toHaveText(headings);
     await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
     if(i===0)await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
     if(i<2)await button('Pause').click();

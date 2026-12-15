@@ -1259,6 +1259,16 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
     width:clamp(330px,54vw,650px);
   }
 }
+@media (orientation:landscape) and (max-height:480px) {
+  #fight.lesson-spar:not([hidden]) { gap:3px; padding-block:5px; }
+  #fight.lesson-spar .spar-watch .battle-query-reference { grid-template-columns:32px minmax(0,1fr); }
+  #fight.lesson-spar .spar-watch .kbar { flex-direction:column; }
+  #fight.lesson-spar .spar-watch .qbox { height:39px; }
+  #fight.lesson-spar .spar-watch .battle-table-content .li { padding-inline:3px; font-size:13px; }
+  #fight.lesson-spar > .battle-question { height:auto; flex:none; }
+  #fight.lesson-spar > .f-result { flex-shrink:0 !important; }
+  #fight.lesson-spar > .btn { min-height:36px; padding-block:4px; }
+}
 @media (orientation:portrait) {
   #fight.lesson-spar:not([hidden]) {
     left:0; right:0; top:auto; bottom:0; height:auto;
