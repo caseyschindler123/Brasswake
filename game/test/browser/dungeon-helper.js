@@ -246,15 +246,22 @@ async function liveFight(f,stats,answer,limit=60,options){
             if(after.pips<carried.pips)await options.afterCarriedAttack(carried,after);
           }
           // An automatic victory is also instant and supersedes healing.
-          const afterClick=await f.evaluate(()=>({over:Boolean(__bw.F?.over||__bw.LB?.victory),instant:!!__bw.F?.instant,action:__bw.F?.actionId}));
+          const afterClick=await f.evaluate(()=>({over:Boolean(__bw.F?.over||__bw.LB?.victory),instant:!!__bw.F?.instant,
+            action:__bw.F?.actionId,restored:__bw.F?.baseHealed,pips:__bw.F?.instant?__bw.Combat.snapshot().sequence.pips:0}));
           if(afterClick.over){choice={over:true};break;}
           // Supplies settle immediately. Mend goes through its authored SQL below.
           if(afterClick.instant&&afterClick.action===choice.action){
             if(choice.action==='supply')stats.supplies=(stats.supplies||0)+1;
             try{await f.getByRole('button',{name:'Dismiss healing result'}).click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});}
             catch(error){
-              if(error.name!=='TimeoutError'||!await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory)))throw error;
-              choice={over:true};break;
+              if(error.name!=='TimeoutError')throw error;
+              if(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory))){choice={over:true};break;}
+              // A repeating strike retires the instant result before the dismiss click.
+              // Require both the successful heal and evidence of a subsequent strike.
+              const replaced=choice.action==='supply'&&afterClick.restored>0&&await f.evaluate(pips=>
+                !__bw.F&&__bw.Combat.snapshot().sequence.pips<pips&&
+                !document.querySelector('#combat-result .heal-outcome')?.getClientRects().length,afterClick.pips);
+              if(!replaced)throw error;
             }
             // Before the next offensive or recovery action, take at most one heal.
             // Otherwise enemy damage can keep the character healing indefinitely.
