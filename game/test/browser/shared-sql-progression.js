@@ -349,7 +349,9 @@ test('profession curriculum · mastered work reuses a canceled question and sett
   const switcher=sheet(page).locator('[data-a=sqlwork]').first();
   await switcher.click();
   await expect(switcher).toHaveAttribute('aria-pressed','true');
+  await expect(switcher).toHaveText('SQL Boost');
   await expect(craft).toHaveAttribute('data-sql-bonus','20');
+  expect(await craft.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('sql-gold-sheen');
   if(info.project.name!=='desktop-chromium')await page.setViewportSize({width:390,height:720});
   await page.screenshot({path:info.outputPath('sql-work-armed-'+info.project.name+'.png')});
   await craft.click();

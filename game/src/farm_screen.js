@@ -35,7 +35,7 @@ const FarmScreen = (() => {
       const creatureBook=view==='creatures'||view==='creature'||parentCreature&&view==='plant';
       const household=view==='books'||(!guide&&view!=='bag');
       const frame=guide&&view!=='books'?{layout:'field-guide',title,back}:undefined;
-      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body.includes('data-work-eligible')?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${host.workArmed()}">SQL</button>`:''}${body}</section>`,frame);
+      sheet(`<section class="farm-sheet${creatureBook?' creature-book':''}">${frame?'':`<header><h2>${esc(title)}</h2>${household?`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`:''}</header>`}${body.includes('data-work-eligible')?`<button class="btn sm work-sql-toggle" data-a="farmcmd" data-token="${serial}" data-op="workToggle" aria-label="SQL boost for your next work action" aria-pressed="${host.workArmed()}">SQL Boost</button>`:''}${body}</section>`,frame);
     }
     const wallet=()=>`<details><summary>Household funds</summary><p>Carried ${s().gold} · Personal bank ${s().bank.gold}</p>${input('gold','Gold')}<div class="row">${button('Deposit cash','cashin')}${button('Deposit from bank','bankin')}${button('Withdraw to bag','cashout')}${button('Withdraw to bank','bankout')}</div></details>`;
     function open(view,entity,key) {

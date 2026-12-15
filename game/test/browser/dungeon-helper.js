@@ -97,9 +97,9 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
     }
   }
   const choice=healDuringRecovery&&healNow|| (hurt&&healing.ready?healing:surrounded?ward:(low||!beginner&&!strike.eligible)&&recover.eligible?recover:strike);
-  // An active guided basic loop owns the next in-range attack. Observe it
-  // through to the next required query or victory without clicking early.
-  if(choice===attack&&view.sequence.guided&&attack.repeating&&attack.pipCount>0&&attack.ready)return false;
+  // A pressed basic is a stop command. Let the automatic attack finish or
+  // pause at its next SQL check. A new approach needs a fresh movement order.
+  if(choice===attack&&attack.repeating&&!attack.canApproach)return false;
   if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -204,6 +204,10 @@ async function liveFight(f,stats,answer,limit=60,options){
             continue;
           }
           const button=f.locator(`#combat-bar [data-a=combatbegin][data-id="${choice.action}"]`);
+          if(choice.approach&&await button.getAttribute('aria-pressed')==='true'){
+            await button.click();
+            continue;
+          }
           // Re-read if an enemy hit invalidates this choice before the click.
           const enabled=await button.isEnabled(),ready=await f.evaluate(id=>{
             const d=__bw.Combat.descriptor(id);return !!(d?.ready||d?.canApproach);

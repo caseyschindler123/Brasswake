@@ -236,7 +236,7 @@ async function huntQuayGulls(page,info,stats){
         if(sequence.repeating){
           const pips=frame.locator('#combat-bar .combat-basics .attack-pips');
           await expect(pips.locator('.filled')).toHaveCount(4);
-          await expect(frame.getByRole('button',{name:'Stop repeating attacks'})).toBeVisible();
+          await expect(frame.locator('#combat-bar [data-id^="basic."]')).toHaveAttribute('aria-pressed','true');
           const queries=await frame.evaluate(()=>__bw.S.stats.q);
           // This wait leaves the Attack control untouched while the weapon recovers.
           await frame.waitForFunction(()=>__bw.Combat.snapshot().sequence.pips<4,{},{timeout:15000});

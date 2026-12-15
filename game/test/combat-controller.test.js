@@ -364,6 +364,34 @@ test('assisted Recover blocks theft until the Recover commitment even after anot
   assert.equal(x.c.begin('steal'),true);
 });
 
+test('tapping an active basic stops through recovery and preserves the next paid hit',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  assert.equal(x.c.request('basic.magery'),true);
+  const charged=x.c.snapshot();
+  assert.equal(charged.actions[0].repeating,true);
+  assert.equal(charged.recovery.ready,false);
+  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(x.c.snapshot().actions[0].repeating,false);
+  assert.equal(x.c.snapshot().recovery.remaining,charged.recovery.remaining);
+  x.c.tick(10,false);
+  assert.equal(x.c.snapshot().sequence.pips,4);
+  assert.equal(m.attacks.length,1);
+  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(x.c.snapshot().sequence.pips,3);
+  assert.equal(m.attacks.length,2);
+  assert.equal(x.s.mana,94);
+});
+
+test('a required check raises the toggle and a second tap opens the same decision',()=>{
+  const x=setup(),m=masteryFixture(x,80,4);
+  assert.equal(x.c.request('basic.magery'),true);
+  const action=x.c.snapshot().actions[0];
+  assert.equal(action.repeating,false);assert.equal(action.sqlRequired,true);
+  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(x.f.decision.required,true);
+  assert.equal(m.draws,1);
+});
+
 test('automatic basics use active time and five commitments without learning or opening an editor',()=>{
   const x=setup(),m=masteryFixture(x,0,20);
   assert.equal(x.c.begin('basic.magery'),true);

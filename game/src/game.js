@@ -1449,7 +1449,7 @@
     return percent&&isWorkSqlArmed()?` data-sql-bonus="${percent}" aria-label="${esc(label)} · SQL boost +${percent}% success chance"`:'';
   }
   function workSqlClass(circle,eligible){return workSqlRate(circle,eligible)&&isWorkSqlArmed()?' sql-boost-ready':'';}
-  function workSqlToggle(visible){return visible?`<button class="btn sm work-sql-toggle" data-a="sqlwork" aria-label="SQL boost for your next work action" aria-pressed="${isWorkSqlArmed()}">SQL</button>`:'';}
+  function workSqlToggle(visible){return visible?`<button class="btn sm work-sql-toggle" data-a="sqlwork" aria-label="SQL boost for your next work action" aria-pressed="${isWorkSqlArmed()}">SQL Boost</button>`:'';}
   function prepareWorkSql(circle,operation,component,{insideCommit=false}={}){
     if(!SqlMastery.validCircle(circle)||staleDevice()||PracticeBoot.active)return null;
     const state=S.sqlWork?.v===1?S.sqlWork:(S.sqlWork={v:1,circles:{}});
@@ -3231,6 +3231,9 @@
   function fitGameLayout() {
     renderCombatUI(true);
     const app=$('#app'),ar=app.getBoundingClientRect(),hud=$('#hud'),nav=$('#nav');
+    // iPhone reports symmetric side insets even when the cutout is on the left.
+    app.classList.toggle('ios-standalone',navigator.standalone===true);
+    app.classList.toggle('cutout-left',window.orientation===90&&ar.width>ar.height);
     app.style.setProperty('--hud-bottom',Math.ceil(hud.getBoundingClientRect().bottom-ar.top)+'px');
     app.style.setProperty('--nav-height',(nav.hidden?0:nav.offsetHeight)+'px');
     app.style.setProperty('--combat-bar-height',($('#combat-bar').hidden?0:$('#combat-bar').offsetHeight)+'px');
@@ -3240,10 +3243,10 @@
       const room=ar.bottom-rail.getBoundingClientRect().bottom;
       const bottom=parseFloat(getComputedStyle(menus).bottom)||0;
       const row=Math.max(44,menus.querySelector('button')?.offsetHeight||0);
-      const sqlReserve=rail.querySelector('.combat-sql-tools:not([hidden])')?46:0;
-      app.classList.toggle('short-rail',room<2*row+bottom+14+sqlReserve);
-      app.classList.toggle('tight-rail',room<row+bottom+12+sqlReserve);
-      app.classList.toggle('sql-beside-rail',sqlReserve>0&&room<sqlReserve);
+      const sqlReserve=rail.querySelector('.combat-sql-tools:not([hidden]) .combat-sql-control:not([hidden])')?46:0;
+      app.classList.toggle('short-rail',room<2*row+bottom+14);
+      app.classList.toggle('tight-rail',room<row+bottom+12);
+      app.classList.toggle('sql-beside-rail',sqlReserve>0&&room<2*row+bottom+14+sqlReserve);
     }
     if(!sceneUp)return;
     presentGuideConversation();
@@ -3260,6 +3263,7 @@
     if(SB)fitConversation();
     showFirstLevelCue();
   }
+  window.addEventListener('orientationchange',fitPanel);
   new ResizeObserver(fitPanel).observe($('#tracked-task'));
   window.addEventListener('resize',()=>{kbGrow();vvFit();if(tab==='ledger'&&lsub==='mastery'&&masteryPage.chart)requestAnimationFrame(renderMasteryTrace);});
   function syncStartupInput() {
@@ -3838,35 +3842,43 @@
     const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
     if(bar.dataset.layout!==key){
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><button type="button" class="combat-sql-control" data-a="combatsql"><span>SQL</span></button><button type="button" class="combat-stop" data-a="combatstop" aria-label="Stop repeating attacks" hidden>Stop</button><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attack repeats. Tap Attack or SQL when a check is due.</span></div>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><button type="button" class="combat-sql-control" data-a="combatsql"><span>SQL Boost</span></button><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.</span></div>`;
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
     const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided||!!speakingTheft;
-    sqlControl.hidden=sequence.guided;
+    if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
+    const full=sequence.pips===LiveCombat.BASIC_COMMITMENTS&&sequence.bonusPercent>=sequence.potentialBonus;
+    const sqlText=sequence.pending?'SQL':sequence.armed?'Armed':full&&sequence.bonusPercent?'Boosted':'SQL Boost';
+    const face=sqlControl.firstElementChild;
+    if(face.textContent!==sqlText)face.textContent=sqlText;
+    sqlControl.classList.toggle('required',sequence.pending);
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
-    sqlControl.setAttribute('aria-disabled',String(!sequence.pending&&!sequence.armed&&(!sequence.canArm||sequence.retry>0)));
-    const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+' attacks until boost':sequence.armed?'Boost armed':'';
+    sqlControl.setAttribute('aria-disabled',String(!sequence.pending&&!sequence.armed&&(!sequence.canArm||sequence.retry>0||full)));
+    const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+' attacks until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
     sqlTools.querySelector('.combat-first-cue').hidden=!(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
     sqlControl.setAttribute('aria-label',sequence.pending?'Open required SQL':sequence.armed?'Cancel SQL boost':
       sequence.retry?'SQL boost available after '+sequence.retry+' attacks':'SQL boost');
-    sqlTools.querySelector('.combat-stop').hidden=!sequence.repeating;
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
       button.inert=!!speakingTheft&&a.id!=='steal';
       const ready=!!a.ready,canApproach=!!a.canApproach;
       const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
-      button.setAttribute('aria-disabled',String(!!a.id&&!ready&&!canApproach));
+      if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!!a.repeating));
+      button.setAttribute('aria-disabled',String(!!a.id&&!a.repeating&&!ready&&!canApproach));
       button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
-      button.title=reason||a.description||a.name;
-      const boost=ready&&a.bonusPercent>0;
+      button.title=a.repeating?'Tap again to stop attacking':reason||a.description||a.name;
+      const earned=!!a.pipBoost&&a.pipCount>0;
+      const percent=earned?sequence.bonusPercent:a.bonusPercent;
+      const boost=earned||ready&&percent>0;
+      button.classList.toggle('sql-earned',earned);
       if(boost){
-        button.dataset.sqlBonus=Number(a.bonusPercent.toFixed(1));
+        button.dataset.sqlBonus=Number(percent.toFixed(1));
         if(!button.classList.contains('sql-boost-ready'))
           button.style.setProperty('--sql-sheen-delay',-(now%2600)+'ms');
       }else delete button.dataset.sqlBonus;
@@ -3879,7 +3891,7 @@
       }
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(a.targetName?' from '+a.targetName:'')+
         (a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
-        (boost?' · +'+a.bonusPercent+'% damage':'')+(reason?' · '+reason:'');
+        (boost?' · +'+percent+'% damage':'')+(a.repeating?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
@@ -10856,7 +10868,6 @@
     combatequip:d=>assignTechnique(d.id||null,Number(d.slot)),
     combatsupply:d=>{if(combatView()){Combat.setSupply(d.id);openTechniqueBook();}},
     combatsql:()=>{Combat.toggleSQL();renderCombatUI(true);},
-    combatstop:()=>{Combat.stopRepeating();renderCombatUI(true);},
     combatdetails:()=>{if(F?.live&&F.res)sheet('<h2 class="combat-details">Last action</h2>'+QueryFeedback.html(F.comparison,{power:F.queryPower,open:F.detailsExpanded!==false})+F.after.replace(/<div class="row end">[\s\S]*<\/div>$/,''));},
     queryhelp:()=>kbView('help'),
     skilltab:d=>{if(['skills','attributes','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},

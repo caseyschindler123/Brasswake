@@ -1512,8 +1512,8 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 
 @media (min-width:560px) and (orientation:landscape) {
   #view:not([hidden]) ~ #coach { right:max(80px,calc((100% - 1100px) / 2 + 72px)); }
-  #app { --rail-width:clamp(122px,19%,184px); }
-  #combat-bar { left:auto; right:calc(6px + env(safe-area-inset-right,0px)); top:calc(var(--hud-bottom,32px) + 7px); bottom:auto; width:var(--rail-width); max-height:calc(100% - var(--hud-bottom,32px) - 18px); gap:5px; padding:5px; }
+  #app { --rail-width:clamp(122px,19%,184px); --rail-edge:var(--edge-right,env(safe-area-inset-right,0px)); }
+  #combat-bar { left:auto; right:calc(6px + var(--rail-edge,env(safe-area-inset-right,0px))); top:calc(var(--hud-bottom,32px) + 7px); bottom:auto; width:var(--rail-width); max-height:calc(100% - var(--hud-bottom,32px) - 18px); gap:5px; padding:5px; }
   #combat-bar .combat-basics,#combat-bar .combat-techniques { flex:1 1 0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(4,minmax(44px,1fr)); gap:4px; }
   #combat-bar .combat-techniques { padding-left:5px; }
   .combat-action { min-height:clamp(44px,15dvh,62px); padding:3px 2px 5px; gap:1px; }
@@ -1535,7 +1535,7 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   /* Dialogues and the house placement bar occupy the bottom of the world. */
   body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])):not(:has(#say:not([hidden]))) {
     & .nav-destinations {
-      position:absolute; z-index:6; right:calc(6px + env(safe-area-inset-right,0px)); bottom:calc(6px + env(safe-area-inset-bottom,0px));
+      position:absolute; z-index:6; right:calc(6px + var(--rail-edge,env(safe-area-inset-right,0px))); bottom:calc(6px + var(--home-gap,env(safe-area-inset-bottom,0px)));
       width:var(--rail-width); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px;
       padding:3px; background:var(--wood); border:1px solid var(--trim,#a9803f); border-radius:8px;
     }
@@ -2473,8 +2473,7 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .mastery-grid-path .mastery-cell { background: color-mix(in srgb, var(--mastery-color), #14232c 58%); }
 .mastery-trace { position: absolute; pointer-events: none; z-index: 1; }
 .mastery-cell-detail { padding: 8px; background: var(--ink2); }
-#sheet button.work-sql-toggle { display:inline-grid; place-items:center; width:48px; min-height:44px; padding:0; margin-block:5px; }
-#sheet button.work-sql-toggle[aria-pressed=true] { box-shadow:inset 0 0 0 2px #e0b955; color:#fff0b3; }
+#sheet button.work-sql-toggle { display:inline-grid; place-items:center; min-width:88px; min-height:44px; padding:0; margin-block:5px; }
 #sheet :is(.bench-recipes,.farm-sheet) button.sql-boost-ready, #sheet [data-a=profession].sql-boost-ready { padding-inline-end:2.5em; }
 @media (orientation: portrait) {
   #view .ledger-tabs { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0,1fr)); }
@@ -2759,12 +2758,10 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 /* Compact field SQL controls and shared ready-action treatment. */
 .combat-sql-tools { position:absolute; inset:auto auto calc(100% + 2px) 0; display:flex; align-items:center; gap:4px; pointer-events:none; }
 .combat-sql-tools button { min-height:44px; pointer-events:auto; touch-action:manipulation; }
-.combat-sql-control { width:48px; padding:6px 0; }
-.combat-sql-control span, .combat-stop { display:grid; place-items:center; color:#fcecc0; background:#30241b; border:1px solid #a98448; border-radius:5px; font-size:13px; }
+.combat-sql-control { width:86px; padding:6px 0; }
+.combat-sql-control span { display:grid; place-items:center; color:#fcecc0; background:#30241b; border:1px solid #a98448; border-radius:5px; font-size:13px; }
 .combat-sql-control span { height:32px; font-weight:700; }
-.combat-sql-control[aria-pressed=true] span { color:#fff3a3; border-color:#f4c64d; box-shadow:inset 0 2px 4px #0008; }
 .combat-sql-control[aria-disabled=true] { opacity:.66; }
-.combat-stop { min-width:44px; }
 .combat-sql-state:not(:empty), .combat-first-cue { padding:3px 5px; border-radius:4px; color:#fff4bb; background:#292016; font:600 12px/1.15 var(--body); }
 .combat-first-cue {
   position:absolute; inset:auto 0 calc(100% + 2px); width:max-content; max-width:min(240px,100%);
@@ -2777,7 +2774,7 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .attack-pips.gold .filled { background:#fbd565; border-color:#fff0ac; border-radius:1px; transform:rotate(45deg); }
 :where(.sql-boost-ready) { position:relative; }
 .sql-boost-ready[data-sql-bonus] { border-color:#f7c44d; box-shadow:inset 0 0 0 1px #ffde7199; }
-.sql-boost-ready[data-sql-bonus]::before {
+.sql-boost-ready:not(.sql-earned)[data-sql-bonus]::before {
   content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
   background:linear-gradient(118deg,transparent 42%,#ffd56733 46%,#ffe99b9c 50%,#ffd56722 54%,transparent 58%);
   background-size:290% 100%; background-repeat:no-repeat;
@@ -2794,7 +2791,7 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   44%,100% { background-position:0% 0; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .sql-boost-ready[data-sql-bonus]::before { animation:none; background:none; }
+  .sql-boost-ready:not(.sql-earned)[data-sql-bonus]::before { animation:none; background:none; }
 }
 @media (min-width:560px) and (orientation:landscape) {
   #combat-bar .combat-sql-tools { inset:calc(100% + 1px) auto auto 0; }
@@ -2827,3 +2824,70 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .field-atlas.hide-pins .field-pin,.field-atlas.hide-range .field-range,.farm-sheet .creature-book-row[hidden]{display:none}
 .field-atlas button[aria-pressed=false]{opacity:.7;text-decoration:line-through}
 .field-missing{border:1px dashed currentColor;padding:12px;opacity:.8}
+
+/* Full-width phone scene. The inset belongs to the controls, not the canvas. */
+@media (pointer:coarse) {
+  #app { padding-inline:0; border-inline:0; --home-gap:env(safe-area-inset-bottom,0px); --edge-left:env(safe-area-inset-left,0px); --edge-right:env(safe-area-inset-right,0px); }
+  #app #top { padding-inline:var(--edge-left) var(--edge-right); background:#2b1c11 url(art/ui/oak.webp) center / 300px; }
+  #app #top #nav { background:#26180e; }
+  #app #top #hud { background:none; }
+  #app #view:not(.battle-workspace) { margin-inline:auto; width:min(1100px,calc(100% - 16px - 2 * max(var(--edge-left),var(--edge-right)))); }
+  #app #title { margin-inline:var(--edge-left) var(--edge-right); }
+  #app #sheet { padding-inline:max(12px,var(--edge-left)) max(12px,var(--edge-right)); }
+}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:520px) {
+  #app.ios-standalone { padding-top:calc(env(safe-area-inset-top,0px) + 24px); }
+  #app { --action-gap:max(calc(var(--nav-height,46px) - 12px),calc(var(--home-gap) + 2px)); }
+  #app #combat-bar { bottom:var(--action-gap); }
+  #app:has(#combat-bar:not([hidden])) .movement-joystick { bottom:calc(var(--action-gap) + var(--combat-bar-height,90px) + 10px); }
+}
+@media (orientation:landscape) and (pointer:coarse) and (min-width:560px) {
+  #app { --rail-width:clamp(122px,calc((100% - var(--edge-left) - var(--edge-right)) * .19),184px); }
+  #app.cutout-left { --rail-edge:min(10px,var(--edge-right)); }
+  #app #minimap { left:calc(8px + var(--edge-left)); }
+  #app #tracked-task { left:calc(84px + var(--edge-left)); max-width:min(42vw,calc(100% - 100px - var(--edge-left) - var(--edge-right) - var(--rail-width))); }
+  #app .movement-joystick { left:calc(18px + var(--edge-left)); }
+  #app:has(#combat-target:not([hidden])) #tracked-task {
+    max-width:min(42vw,calc(100% - 360px - var(--edge-left) - var(--edge-right) - var(--rail-width)));
+  }
+}
+@media (orientation:landscape) and (pointer:coarse) and (min-width:560px) and (min-height:375px) and (max-height:437px) {
+  #app:not(.prologue) #combat-bar:not(.speech-theft) { padding:4px; height:clamp(195px,calc(100% - var(--hud-bottom,46px) - var(--home-gap) - 121px),213px); }
+  #app:not(.prologue) #combat-bar .combat-action { min-height:44px; padding:1px 1px 4px; }
+  #app:not(.prologue) #combat-bar .action-art { height:15px; }
+  #combat-bar .combat-basics,#combat-bar .combat-techniques { gap:3px; min-height:0; }
+  #combat-bar .combat-basics:has(> :nth-child(4)) .combat-action:has(.attack-pips:not([hidden])) {
+    & .action-art { display:none; }
+    & .action-label { font-size:12px; line-height:1; translate:none; }
+    & .action-meta { line-height:1; }
+    &.sql-boost-ready::after { position:static; order:-1; padding:0 3px; }
+  }
+  #combat-bar .combat-basics:has(> :last-child:nth-child(3)) { grid-template-rows:repeat(3,minmax(44px,1fr)); }
+}
+.combat-action[aria-pressed=false] { box-shadow:inset 0 2px 0 #ecd19755,0 2px 0 #171009; }
+.combat-action[aria-pressed=true] {
+  border-color:#f3ab47; background:linear-gradient(#211306,#56310d);
+  box-shadow:inset 0 4px 6px #0a0605, inset 0 -2px 0 #ffd88842;
+  animation:attack-glow 1.8s ease-in-out infinite alternate;
+}
+.combat-action[aria-pressed=true] :is(.action-label,.action-art) { translate:0 2px; }
+.combat-action[aria-pressed=true] .action-label { color:#ffcf7b; }
+.combat-action[aria-pressed=true] .action-art { opacity:1; filter:none; }
+@keyframes attack-glow { from {outline:1px solid #e891351a} to {outline:1px solid #ffc373e0} }
+@media (prefers-reduced-motion:reduce) { .combat-action[aria-pressed=true] { animation:none; } }
+.combat-sql-control span,#sheet button.work-sql-toggle {
+  border-radius:6px; border:1px solid #835315; color:#301b06;
+  background:linear-gradient(160deg,#e0a544,#fff1af 34%,#efc764 47%,#cf9130 52%,#f7cf6c 89%);
+  box-shadow:inset 0 1px 1px #fff6b7, inset 0 -2px 1px #835315,0 2px 3px #140b05a6;
+  text-shadow:0 1px 0 #fff2a6a1; font:700 15px/1 var(--body);
+}
+#sheet button.work-sql-toggle { padding:0 10px; }
+.combat-sql-control[aria-pressed=true] span,#sheet button.work-sql-toggle[aria-pressed=true] {
+  background:linear-gradient(#70400e,#a46618); color:#fff2ad; border-color:#ffda6d;
+  text-shadow:0 1px 2px #301b06; box-shadow:inset 0 4px 5px #231203,0 0 5px #e6b641;
+}
+.combat-sql-control.required span { color:#eefaff; background:linear-gradient(#375e76,#163144); border-color:#9bdafa; text-shadow:none; box-shadow:inset 0 1px 0 #bde3fa6b; }
+.combat-sql-control[aria-disabled=true] span { filter:saturate(.25); }
+.combat-action.sql-earned[data-sql-bonus] { border-color:#ffda64; box-shadow:inset 0 0 0 1px #ffda64, inset 0 0 5px #e7b02a70; }
+.combat-action.sql-earned[aria-pressed=true] { box-shadow:inset 0 4px 6px #160e05, inset 0 -2px 0 #ffdf8b66; }
+.combat-action.sql-earned::before { display:none; }

@@ -1208,7 +1208,7 @@ test.describe('native SQL boost playback',()=>{
     await press(attack);
     await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
     const firstCue=page.locator('#combat-bar .combat-first-cue');
-    await expect(firstCue).toHaveText('Attack repeats. Tap Attack or SQL when a check is due.');
+    await expect(firstCue).toHaveText('Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.');
     await expect(firstCue).toBeInViewport({ratio:1});
     expect(await firstCue.evaluate(node=>{
       const rect=node.getBoundingClientRect(),control=node.parentElement.querySelector('button').getBoundingClientRect();
@@ -1220,9 +1220,9 @@ test.describe('native SQL boost playback',()=>{
       return account?.worlds[__bw.A.world].slots.find(slot=>slot?.uid===__bw.S.uid)?.combatSequenceCue;
     })).toBe(true);
     await expect(field).toBeHidden();
-    const stop=page.locator('#combat-bar .combat-stop');
-    await press(stop);
-    await expect(stop).toBeHidden();
+    await expect(page.locator('#combat-bar .combat-stop')).toHaveCount(0);
+    await expect(attack).toHaveAttribute('aria-pressed','false');
+    await expect(sql).toHaveClass(/required/);
     await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
     await press(sql);
     await expect(field).toBeVisible();
@@ -1264,10 +1264,14 @@ test.describe('native SQL boost playback',()=>{
       combat.hp=combat.max=400;e.agg=0;e.wander=0;combat.cooldown=100;
     });
     await armSeed();
+    await expect(sql).toHaveText('SQL Boost');
     const before=await page.evaluate(()=>({at:Scene.pos(),mana:__bw.S.mana}));
     await press(sql);
     await expect(sql).toHaveAttribute('aria-pressed','true');
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    await expect(sql).toHaveText('Armed');
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('+20% damage · 5 attacks');
+    await expect(page.locator('#combat-bar [data-sql-bonus]')).toHaveCount(1);
     const movement=await attack.evaluate(async button=>{
       const read=()=>({name:getComputedStyle(button,'::before').animationName,
         x:parseFloat(getComputedStyle(button,'::before').backgroundPositionX)});
@@ -1311,26 +1315,24 @@ test.describe('native SQL boost playback',()=>{
     await press(attack);
     await expect(field).toBeVisible();
     await expect(page.locator('#f-odds')).toContainText('Optional boost');
-    // Stop the fixture after the first real swing so capture latency cannot
-    // consume all five pips. The native Stop button was verified above.
-    await page.evaluate(()=>{
-      const swing=Scene.FX.swing;
-      Scene.FX.swing=function(actor,...args){
-        const result=swing.call(this,actor,...args);
-        if(actor==='me'){
-          Scene.FX.swing=swing;
-          queueMicrotask(()=>__bw.Combat.stopRepeating());
-        }
-        return result;
-      };
-    });
+    // Stop with the real basic button during recovery. Do not click until
+    // the first automatic swing has actually consumed a charge.
     await run(page,await page.evaluate(()=>__bw.F.task.sql));
+    await expect(attack.locator('.attack-pips.gold .filled')).toHaveCount(4);
+    await expect(attack).toHaveAttribute('aria-pressed','true');
+    await expect(attack).toHaveClass(/recovering/);
+    await expect(attack).toHaveAttribute('aria-disabled','false');
+    await press(attack);
+    await expect(attack).toHaveAttribute('aria-pressed','false');
     await expect.poll(()=>page.evaluate(()=>{
       const {pips,bonusPercent,repeating}=__bw.Combat.snapshot().sequence;
       return {pips,bonusPercent,repeating};
     })).toEqual({pips:4,bonusPercent:20,repeating:false});
-    await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    await expect(attack).toHaveAttribute('data-sql-bonus','20');
+    await expect(attack).toHaveClass(/sql-earned/);
+    expect(await attack.evaluate(button=>getComputedStyle(button,'::before').animationName)).toBe('none');
     await capture('gold-cooling');
+    await expect(attack).not.toHaveClass(/recovering/);
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
     await capture('gold-ready-again');
     await press(sql);

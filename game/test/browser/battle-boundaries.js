@@ -26,7 +26,10 @@ test('battle boundaries · exposure increases actual next-attack damage and is c
   await begin(f,'basic.swords');await submit(f);
   const ordinary=hp-await f.evaluate(()=>battleRiskTarget.combat.hp);
   expect(ordinary).toBeGreaterThan(0);
-  await f.getByRole('button',{name:'Stop repeating attacks'}).click();
+  const active=f.locator('#combat-bar [data-id="basic.swords"]');
+  await expect(active).toHaveAttribute('aria-pressed','true');
+  await active.click();
+  await expect(active).toHaveAttribute('aria-pressed','false');
   expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence.repeating)).toBe(false);
   await begin(f,'swords.guard-break');await submit(f);
   expect(await next(f)).toBe(true);

@@ -843,3 +843,64 @@ test('resolved support actions leave menus and nearby dialogue usable without re
   for(const id of ['hp','mana','stamina'])await expect(page.locator('#hud [data-resource='+id+'] [role=meter]')).toBeVisible();
   await screenshot(page,info,'resolved-action-dialogue');expect(errors).toEqual([]);
 });
+
+test('phone HUD keeps the world full width and the action quadrant clear of both cutout positions',async({page},info)=>{
+  if(!info.project.use.hasTouch){
+    await openDev(page);
+    const stage=page.locator('#stage');
+    await expect(stage).toBeVisible();
+    expect((await stage.boundingBox()).width).toBe(page.viewportSize().width-2);
+    await expect(page.locator('#top')).toHaveCSS('padding-top','0px');
+    await expect(page.locator('#app')).not.toHaveClass(/ios-standalone/);
+    await screenshot(page,info,'desktop-hud-unchanged');
+    return;
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+    Object.defineProperty(window,'orientation',{value:0,configurable:true,writable:true});
+  });
+  await openDev(page);
+  // Browser engines on desktop have zero hardware insets. Supply only the
+  // geometry and standalone signal. Use the real stylesheet and layout logic.
+  await page.addStyleTag({content:`
+    @media (orientation:landscape) {
+      #app { --edge-left:47px; --edge-right:47px; --home-gap:21px; }
+    }
+    @media (orientation:portrait) { #app { --home-gap:34px; } }
+  `});
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content',/viewport-fit=cover/);
+  const top=page.locator('#top'),bar=page.locator('#combat-bar');
+  await expect(bar).toBeVisible();
+  await expect.poll(async()=>Math.round((await top.boundingBox()).y)).toBe(24);
+  const rect=await bar.boundingBox();
+  expect(844-rect.y-rect.height).toBeGreaterThanOrEqual(34);
+  expect(844-rect.y-rect.height).toBeLessThanOrEqual(38);
+  await screenshot(page,info,'phone-hud-standalone');
+  for(const angle of [90,-90]){
+    await page.evaluate(a=>{window.orientation=a;window.dispatchEvent(new Event('orientationchange'));},angle);
+    await page.setViewportSize({width:844,height:390});
+    await expect.poll(()=>page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect();
+      const stage=box('#stage'),rail=box('#combat-bar'),nav=box('.nav-destinations');
+      const cells=[...document.querySelectorAll('.nav-destinations button')].map(node=>node.getBoundingClientRect());
+      return {full:stage.x===0&&stage.width===844,safe:box('#minimap').x>=47&&box('.movement-joystick').x>=47,
+        edge:Math.round(844-rail.right),aligned:Math.abs(rail.right-nav.right)<1&&rail.bottom<=nav.top&&nav.bottom<=369,
+        quadrant:cells.length===4&&cells[0].top===cells[1].top&&cells[0].left===cells[2].left&&cells[2].top>=cells[0].bottom,
+        reachable:[...document.querySelectorAll('.nav-destinations button,#combat-bar .combat-action')].every(node=>{
+          const r=node.getBoundingClientRect();
+          return r.width>=44&&r.height>=44&&node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        })};
+    })).toEqual({full:true,safe:true,edge:angle===90?16:53,aligned:true,quadrant:true,reachable:true});
+    await screenshot(page,info,angle===90?'phone-hud-right':'phone-hud-cutout');
+    await page.locator('.nav-destinations [data-t=bag]').tap();
+    const close=page.locator('#view .view-close [data-a=tab]').first();
+    await expect(close).toBeVisible();
+    const r=await close.boundingBox();
+    expect(r.x+r.width).toBeLessThanOrEqual(797);
+    await close.tap();
+  }
+  await page.setViewportSize({width:390,height:720});
+  await expect.poll(async()=>Math.round((await top.boundingBox()).y)).toBe(24);
+  await expect(bar).toBeInViewport({ratio:1});
+});

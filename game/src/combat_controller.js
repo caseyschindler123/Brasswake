@@ -179,9 +179,10 @@ const CombatController = (() => {
       const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
       const attack=descriptor('basic.'+weapon()),bonusPercent=bonusFor(attack);
       const guided=!!e&&attack.targetId===e.id&&!!h.guidedGull?.(e);
+      const potentialBonus=masteryTarget(target)?masterySummary(attack.sqlCircle)?.bonusPercent||0:0;
       const carriedPips=guided&&guidedSequence&&attack.sqlCircle===sequence.circle;
       const actions=[{...attack,bonusPercent:bonusPercent,
-        sqlRequired:!!pending&&sameLoop(attack), repeating:repeating&&sameLoop(attack),
+        sqlRequired:!!pending&&sameLoop(attack), repeating:repeats(attack),
         pipCount:sameLoop(attack)||carriedPips?sequence.pips:0, pipBoost:sameLoop(attack)&&sequence.bonusPercent>0}];
       actions.push(descriptor('recover'),descriptor('supply'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
@@ -190,8 +191,7 @@ const CombatController = (() => {
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,
-        sequence:{...sequence,repeating,armed,guided,pending:!!pending,eligible:masteryTarget(target),canArm:masteryTarget(target)&&
-          (masterySummary(attack.sqlCircle)?.bonusPercent||0)>0},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
+        sequence:{...sequence,repeating,armed,guided,pending:!!pending,eligible:masteryTarget(target),potentialBonus,canArm:potentialBonus>0},recovery:LiveCombat.recoveryView(cooldown),healingRecovery:LiveCombat.recoveryView(healing),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
         actions,loadout:s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?descriptor('hide'):id?descriptor(id):null),supply:s.techniques.supply,
         techniques:definitions.map(d=>({...descriptor(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}))};
     }
@@ -259,6 +259,11 @@ const CombatController = (() => {
       if(!action.decision.prompt)return false;
       if(h.fight()?.live)h.retire();
       return openQuestion(action);
+    }
+    // A pending question suspends the loop. The raised button opens that
+    // question, while a pressed button always stops, even during recovery.
+    function repeats(view){
+      return repeating&&!pending&&sameLoop(view);
     }
     function stopRepeating(){
       repeating=false;h.changed();
@@ -544,6 +549,7 @@ const CombatController = (() => {
     function request(id) {
       sync();
       const view=descriptor(id), enemy=target, character=owner;
+      if(view&&basic(view)&&repeats(view)){stopRepeating();return true;}
       if(!view?.canApproach||!h.approach)return begin(id);
       return h.approach(enemy,view.range,()=>{
         if(owner!==character||state()!==character||target!==enemy)return 'cancel';
