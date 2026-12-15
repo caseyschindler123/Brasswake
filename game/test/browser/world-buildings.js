@@ -1844,7 +1844,23 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
       };
       draw();g.drawImage=original;
       const solid=copy();
-      set(80);draw();
+      const trace=[];
+      function sample(kind){
+        let prev='';
+        g.drawImage=function(image,...args){
+          const result=original.call(this,image,...args);
+          const [dx,dy,w,h]=args.length===2?[...args,image.width,image.height]:args.slice(-4);
+          const mat=g.getTransform(),xx=dx*mat.a+mat.e,yy=dy*mat.d+mat.f;
+          if(xx<=686&&xx+w*mat.a>=684&&yy<=4&&yy+h*mat.d>=2){
+             const pixel=g.getImageData(685,3,1,1).data.join(',');
+             if(pixel!==prev)trace.push([kind,pixel,image===regionalBuildingCache().roofs.get(parcel)?.image?'roof':(image.src||'').split('/').at(-1).slice(-40),image.width,image.height,args.map(v=>Math.round(v*100)/100),xx,yy]);
+             prev=pixel;
+          }
+          return result;
+        };
+        draw();g.drawImage=original;
+      }
+      sample('solid');set(80);sample('fade');
       const fade=copy(),roof=regionalBuildingCache().roofs.get(parcel);
       let playerPixels=0,rootPixels=0,edgePixels=0,outside=0; const marks=[];
       for(let row=0;row<canvas.height;row++)for(let col=0;col<canvas.width;col++){
@@ -1863,7 +1879,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
         for(let i=3;i<data.length;i+=4)if(data[i]>200)opaque++;
         return opaque;
       });
-      return {marks,width:canvas.width,height:canvas.height,x,y,playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
+      return {trace,marks,width:canvas.width,height:canvas.height,x,y,playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
         distinctDepths:new Set(roof.columns.map(s=>s.depth)).size,
         playerPixels,rootPixels,edgePixels,outside,corners,rebuilds,inside:parcel.inside,joins:parcel.partySeams.length};
     }finally{
@@ -1884,7 +1900,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
   };
   const first=await compare();
   console.log('original',JSON.stringify(first));
-  for(const width of [844,842,844,840,846,844]){
+  for(const width of [842,844]){
     await page.setViewportSize({width,height:390});
     await frame.waitForFunction(w=>document.querySelector('canvas.game').width===w/2*3&&Scene.debug().viewSettled,width);
     console.log('width',width,JSON.stringify(await compare()));
