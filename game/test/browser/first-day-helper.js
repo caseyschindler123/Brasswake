@@ -335,26 +335,28 @@ async function visit(f,kind,stats,extra={}){
   throw Error('Could not approach and engage '+kind);
 }
 function beginnerAnswer(ask){
-  const all=ask.match(/Show everything in the (\w+) table/);if(all)return 'SELECT * FROM '+all[1];
-  const columns=ask.match(/Show every row and column of the (\w+) table/);if(columns)return 'SELECT * FROM '+columns[1];
   const forms=[
-    [/repetition counts? for every weight/,'repetitions','weights'],
-    [/each course’s name followed by their city/,'name, city','courses'],
-    [/first training date followed by the name for every partner/,'start_date, name','partners'],
-    [/run number, date and status for every run/,'run_id, run_date, status','runs'],
-    [/realm, rating and name of every station/,'realm, rating, name','stations'],
-    [/each weight’s category, name, repetition counts? and target weight/,'category, name, repetitions, target_weight','weights'],
+    [/name of every supplier/,'name','suppliers'],
+    [/stock quantities for every item/,'stock_qty','inventory_items'],
+    [/city of every account/,'city','customer_accounts'],
+    [/role of every employee/,'role','sales_staff'],
+    [/everything in the items table/,'*','inventory_items'],
+    [/everything in the customer accounts table/,'*','customer_accounts'],
+    [/each account’s name followed by its city/,'name, city','customer_accounts'],
+    [/hire date followed by the name for every employee/,'hire_date, name','sales_staff'],
+    [/order number, date and status for every order/,'order_id, order_date, status','sales_orders'],
+    [/market, rating and name of every supplier/,'market, rating, name','suppliers'],
+    [/every row and column of the sales staff table/,'*','sales_staff'],
+    [/each item’s category, name, stock quantities and unit price/,'category, name, stock_qty, unit_price','inventory_items'],
   ];
   for(const [pattern,fields,table] of forms)if(pattern.test(ask))return 'SELECT '+fields+' FROM '+table;
-  const pick=ask.match(/Show the (.+?) of every (station|weight|course|partner)\./);
-  if(!pick)throw Error('Unexpected untaught first-day query: '+ask);
-  return 'SELECT '+pick[1].replace(/ and the /g,', ')+' FROM '+pick[2]+'s';
+  throw Error('Unexpected untaught first-day query: '+ask);
 }
 async function beginnerFight(f,stats,options={}){
   if(await f.evaluate(()=>!!__bw.Combat&&(!__bw.F||__bw.F.live)))return liveFight(f,stats,beginnerAnswer,30,options);
   for(let n=0;n<30;n++){
     const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    if(await f.locator('[data-a=floot]').isVisible())break;
+    if(await f.locator('#sheet.corpse-loot-sheet .lootbox').isVisible())break;
     const choose=f.locator('[data-a=fchoose]');if(await choose.isVisible())await choose.click();
     const heal=f.locator('#fight [data-a=tonic]:not([disabled])');
     if(await heal.isVisible()&&await f.evaluate(()=>__bw.S.hp<=__bw.maxHp()-30)){await heal.click();await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);continue;}
@@ -365,7 +367,8 @@ async function beginnerFight(f,stats,options={}){
     await query(f,beginnerAnswer(await f.locator('#fight .ask').innerText()));stats.queries++;
     await f.waitForFunction(()=>!__bw.F?.busy,null,{timeout:15000});
   }
-  await expect(f.locator('[data-a=floot]')).toBeVisible();await f.locator('[data-a=floot]').click();
+  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await expect(f.locator('[data-a=lootall]')).toBeVisible();await f.locator('[data-a=lootall]').click();
   if(!options.preserveDialogue){await f.waitForTimeout(300);await speech(f);}
 }
@@ -413,9 +416,9 @@ async function earnedDojoReadiness(f,info,stats){
 async function finishLegacyGuide(f,info,stats,fish){
   await person(f,'dojo',stats);await person(f,'odalys',stats);await speech(f,'#say [data-a=learnpractice]');
   const trainingBefore=await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}));
-  const guidedAnswers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
+  const guidedAnswers=['SELECT order_id FROM orders','SELECT order_id, order_date FROM orders','SELECT order_id, order_total FROM orders ORDER BY order_total DESC'];
   for(let i=0;i<3;i++){
-    if(i===2){await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f.page(),info,'guided-technique-sort-example');}
+    if(i===2){await f.locator('#enc [data-a=qturn]').click();await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f.page(),info,'guided-technique-sort-example');}
     await query(f,guidedAnswers[i]);stats.queries++;
     await expect(f.locator('#enc')).toContainText('Your query gives the requested result.');
     expect(await f.evaluate(()=>__bw.Q.practiceScore[0])).toBe(i+1);
@@ -469,11 +472,11 @@ async function readFirstSql(page) {
   const next=()=>lesson.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(lesson.getByRole('heading',{name:'Tables',exact:true})).toBeVisible();
   await next();
-  await lesson.getByRole('button',{name:'Aster',exact:true}).click();
+  await lesson.getByRole('button',{name:'101',exact:true}).click();
   await next();
-  await lesson.getByRole('button',{name:'colour',exact:true}).click();
+  await lesson.getByRole('button',{name:'order_date',exact:true}).click();
   await next();
-  await expect(lesson.locator('pre')).toContainText('SELECT colour FROM specimens');
+  await expect(lesson.locator('pre')).toContainText('SELECT order_date FROM orders');
   await lesson.getByRole('button',{name:'Write your query',exact:true}).click();
   await expect(lesson.locator('#sql')).toBeEditable();
 }

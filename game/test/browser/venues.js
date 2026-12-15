@@ -654,7 +654,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   await speech(frame,'#say [data-a=odx][data-n="2"]');
   const spar=frame.locator('#fight.lesson-spar');
   await spar.getByRole('button',{name:'Attack',exact:true}).click();
-  await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
+  await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
   await spar.getByRole('button',{name:'Write',exact:true}).click();
   await expect(spar.locator('#sql')).toBeVisible();
   await screenshot(page,info,'venue-dojo-first-sql-editor');
@@ -795,7 +795,7 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
   await encounter.getByRole('button',{name:'Spark',exact:true}).click();
   await readFirstSql(frame);
-  await expect(encounter.getByText('Show every name in specimens.',{exact:true})).toBeVisible();
+  await expect(encounter.getByText('Show every receipt number in orders.',{exact:true})).toBeVisible();
   await encounter.getByRole('button',{name:'Leave'}).click();
   await frame.evaluate(()=>{__bw.S.gd=99;__bw.S.tut=3;});
   if(info.project.use.hasTouch)await plate.tap();

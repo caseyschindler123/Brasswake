@@ -67,6 +67,24 @@ function harness(options = {}) {
   };
 }
 
+test('only an actual dungeon departure starts the pursuit wait and defeat clears it', () => {
+  const h = harness();
+  h.game.enter(1);
+  const e = h.by(e => e.kind === 'dmon' && !e.tutorial);
+  Object.assign(e,{home:[e.x,e.y], x:e.x+1,fx:e.x+.4,fy:e.y,chase:1,dir:'l'});
+  h.game.snapshot();
+  const progress=h.state.dungeons[1];
+  assert.equal(progress.pursuers,undefined);
+  h.stairs(-1);
+  assert.equal(progress.pursuers[e.id].x,e.x);
+  assert.equal(progress.pursuers[e.id].fx,e.fx);
+  assert.equal(progress.pursuers[e.id].walkAt-progress.pursuers[e.id].savedAt,90000);
+  h.game.enter(1);
+  const restored=h.by(candidate=>candidate.id===e.id);
+  assert.ok(h.game.victory(restored));
+  assert.equal(progress.pursuers[e.id],undefined);
+});
+
 test('the Bilge starter chest survives re-entry while the guide starts and pays only once', () => {
   const h = harness({ guide: 'vault' });
   h.game.enter(1);

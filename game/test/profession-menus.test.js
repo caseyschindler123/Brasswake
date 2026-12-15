@@ -9,7 +9,10 @@ const merchants = require('../src/profession_merchant_view.js');
 test('Bag has five permanent kit positions and distinguishes unowned and upgraded kits', () => {
   const html = kits.renderBagSlots([{id: 'crafting', tier: 3}]);
   assert.equal((html.match(/data-a="professionkit"/g) || []).length, 5);
-  assert.equal((html.match(/Unowned/g) || []).length, 4);
+  assert.equal((html.match(/aria-label="[^"]+ · Unowned"/g) || []).length, 4);
+  assert.match(html, /aria-label="Tackle Box · Unowned"/);
+  assert.match(html, /aria-label="Artisan’s Toolbox · Tier 3"/);
+  assert.equal(html.replace(/<[^>]*>/g, '').trim(), '');
   assert.match(html, /data-tier="3".*data-k="crafting"/);
 });
 

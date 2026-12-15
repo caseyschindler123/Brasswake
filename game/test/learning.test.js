@@ -35,6 +35,25 @@ test('beginner creatures ask for a named column or occasionally every column in 
   assert.equal(wholeTables,5);
   assert.equal(variants.size,7);
 });
+test('all worked lessons run both ways on fresh copies of the displayed data', () => {
+  for (const c of Learning.CONCEPTS) {
+    const [label, from, to] = c.change;
+    const changed = c.code.replace(from, to);
+    assert.ok(label && changed !== c.code, c.id);
+    for (const sql of [c.code, changed]) {
+      const db = new SQL.Database();
+      try {
+        db.run(c.practiceSetup);
+        for (const name of c.tables) assert.ok(db.exec('SELECT * FROM ' + name)[0]?.values.length, c.id);
+        const result = db.exec(sql);
+        if (c.inspect) result.push(...db.exec(c.inspect));
+        if (c.id === 'having' && sql === changed) assert.equal(result.length, 0, 'no customer has three orders');
+        else assert.ok(result.length, c.id);
+      } finally { db.close(); }
+    }
+  }
+});
+
 test('catalog covers the eight circles, prerequisites and specialist datasets', () => {
   const ids = new Set(Learning.CONCEPTS.map(c => c.id));
   assert.equal(ids.size, Learning.CONCEPTS.length);
@@ -173,20 +192,20 @@ test('worked examples run independently and retain meaningful SQLite edge cases'
 });
 
 test('equivalent correct queries pass and explicit required forms still matter', () => {
-  assert.ok(Engine.check(get('unique-pair'), 'SELECT tier, city FROM courses GROUP BY tier, city').ok);
-  assert.ok(Engine.check(get('unique-top-values'), 'SELECT rating FROM stations GROUP BY rating ORDER BY 1 DESC LIMIT 3').ok);
-  assert.ok(Engine.check(get('c209'), "SELECT name, tier, region FROM courses WHERE region = 'North' AND tier IN ('Gold','Silver')").ok);
-  assert.ok(Engine.check(get('c408'), 'SELECT name, opened_date FROM courses WHERE course_id NOT IN (SELECT course_id FROM runs)').ok);
-  assert.ok(Engine.check(get('delete-vendor'), 'DELETE FROM stations WHERE station_id IN (8)').ok);
+  assert.ok(Engine.check(get('unique-pair'), 'SELECT tier, city FROM customer_accounts GROUP BY tier, city').ok);
+  assert.ok(Engine.check(get('unique-top-values'), 'SELECT rating FROM suppliers GROUP BY rating ORDER BY 1 DESC LIMIT 3').ok);
+  assert.ok(Engine.check(get('c209'), "SELECT name, tier, region FROM customer_accounts WHERE region = 'North' AND tier IN ('Gold','Silver')").ok);
+  assert.ok(Engine.check(get('c408'), 'SELECT name, opened_date FROM customer_accounts WHERE account_id NOT IN (SELECT account_id FROM sales_orders)').ok);
+  assert.ok(Engine.check(get('delete-vendor'), 'DELETE FROM suppliers WHERE supplier_id IN (8)').ok);
   const view = get('schema-vendor-view');
   assert.ok(!Engine.check(view, view.sql.replace('CREATE VIEW', 'CREATE TABLE')).ok);
-  assert.ok(Engine.check(view, view.sql.replace('rest_days <= 14', '14 >= rest_days')).ok);
+  assert.ok(Engine.check(view, view.sql.replace('lead_time_days <= 14', '14 >= lead_time_days')).ok);
   const unique = get('schema-two-rules');
   const compound = Engine.check(unique, unique.sql.replace('UNIQUE, note TEXT', ', note TEXT, UNIQUE (code, note)'));
   assert.ok(!compound.ok && !compound.err);
   const order = get('schema-priority-index');
   assert.ok(!Engine.check(order, order.sql.replace('DESC', 'ASC')).ok);
-  assert.equal(Engine.check(get('union-remove-dups'), 'SELECT region FROM courses WHERE 0').ok, false);
+  assert.equal(Engine.check(get('union-remove-dups'), 'SELECT region FROM customer_accounts WHERE 0').ok, false);
   const union = get('union-remove-dups');
   const unionValues = Engine.target(union).rows.map(([v]) => `('${v}')`).join(', ');
   const sameRows = `WITH parts(name) AS (VALUES ${unionValues}) SELECT name FROM parts ORDER BY name`;
@@ -289,7 +308,7 @@ test('normalization keeps bounded evidence and discards the draft membership fil
   assert.deepEqual(migrated, state);
   Learning.record(migrated, first, { ok: true });
   assert.deepEqual(migrated.evidence.sort.attempts.at(-1), {
-    key: first.fingerprint, variant: first.variant, data: 'stations', ok: true
+    key: first.fingerprint, variant: first.variant, data: 'suppliers', ok: true
   });
   const dirty = Learning.normalize({
     ...state, rev: Infinity, introduced: { filter: true, delete: 1, unknown: true },

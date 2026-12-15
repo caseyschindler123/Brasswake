@@ -425,11 +425,12 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await speech(page,'#say [data-a=learnpractice]');
   await expect(page.locator('#enc #sql')).toBeVisible();
   const before=await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}));
-  const guidedAnswers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
+  const guidedAnswers=['SELECT order_id FROM orders','SELECT order_id, order_date FROM orders','SELECT order_id, order_total FROM orders ORDER BY order_total DESC'];
   await expect.poll(()=>page.evaluate(()=>__bw.Q.guidedTechnique)).toBe(true);
   let learned;
   for(let bout=0;bout<2;bout++){
     for(let i=0;i<3;i++){
+      if(bout===0&&i===2)await page.locator('#enc [data-a=qturn]').click();
       const sql=bout===0?guidedAnswers[i]:await page.evaluate(()=>__bw.Q.task.sql);
       await page.locator('#enc #sql').fill(sql);
       await page.locator('#enc #kb [data-fn=run]').click();
@@ -508,7 +509,7 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
   try{
     await submit();
-    expect(await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.F.over})))
+    expect(await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.LB?.victory})))
       .toEqual({...before,won:false});
     await screenshot(page,info,'battle-exchange-xp-pending');
     if(await page.locator('#sheet .sheet-x').isVisible())await page.locator('#sheet .sheet-x').click();
@@ -517,12 +518,12 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
       await submit();
     }
   }finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;delete window.gainTestRandom;});}
-  await expect(page.locator('#fight [data-a=floot]')).toBeVisible();
-  const won=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.F.over}));
+  await expect(page.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  const won=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.LB?.victory}));
   expect(won).toMatchObject({skill:before.skill,kills:before.kills+1,won:true});
   expect(won.xp).toBeGreaterThan(before.xp);
   await screenshot(page,info,'battle-victory-xp');
-  await page.locator('#fight [data-a=fdone]').click();
+  await page.locator('#sheet .sheet-x').click();
   expect(await page.evaluate(()=>({xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}))).toEqual({xp:won.xp,kills:won.kills});
 });
 

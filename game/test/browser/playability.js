@@ -33,7 +33,7 @@ async function correctAttack(frame) {
   try {
     await frame.evaluate(() => { Math.random = () => .02; });
     await run(frame, sql);
-    await frame.waitForFunction(() => __bw.F && !__bw.F.busy, null, { timeout: 20000 });
+    await frame.waitForFunction(() => __bw.LB?.victory || (__bw.F && !__bw.F.busy), null, { timeout: 20000 });
   } finally {
     await frame.evaluate(random => { Math.random = random; }, original);
     await original.dispose();
@@ -41,7 +41,7 @@ async function correctAttack(frame) {
 }
 async function winFight(frame) {
   for (let i = 0; i < 6; i++) {
-    const state=await frame.evaluate(()=>({over:!!__bw.F?.over,repeating:__bw.Combat.snapshot().sequence.repeating}));
+    const state=await frame.evaluate(()=>({over:!!__bw.LB?.victory,repeating:__bw.Combat.snapshot().sequence.repeating}));
     if(state.over)return;
     if(state.repeating){
       const attack=frame.locator('#combat-bar [data-id="basic.swords"]');
@@ -49,7 +49,7 @@ async function winFight(frame) {
       await coach(frame);
     }else await basicAttack(frame);
     await correctAttack(frame);
-    if (await frame.evaluate(() => !!__bw.F?.over)) return;
+    if (await frame.evaluate(() => !!__bw.LB?.victory)) return;
   }
   throw new Error('Fight did not end after six correct queries');
 }
@@ -202,9 +202,9 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(runBox.y + runBox.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'combat-error-layout');
   await correctAttack(f);
-  if (!await f.evaluate(() => !!__bw.F?.over)) await winFight(f);
-  await expect(f.locator('[data-a=floot]')).toBeVisible();
-  await f.locator('[data-a=floot]').click(); await coach(f);
+  if (!await f.evaluate(() => !!__bw.LB?.victory)) await winFight(f);
+  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  await coach(f);
   await expect(f.getByRole('button',{name:'Sealed field page',exact:true})).toBeVisible();
   await f.locator('[data-a=lootall]').click();
   expect(await f.evaluate(() => __bw.S.stats.kills)).toBeGreaterThan(0);
@@ -418,7 +418,7 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   });
   await winFight(f);
   expect(await f.evaluate(() => __bw.DG.left)).toBe(0);
-  await f.locator('[data-a=fdone]').click();
+  await f.locator('#sheet .sheet-x').click();
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
   await expect(f.locator('#sheet').getByRole('heading', { name: 'Starter chest', exact: true })).toBeVisible();
   expect(await f.evaluate(() => __bw.DG.done)).toBe(true);

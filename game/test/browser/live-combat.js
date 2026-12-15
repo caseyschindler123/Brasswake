@@ -336,11 +336,11 @@ test('live combat: ordinary shore creatures use one table even when using a rare
     if(tpl==='b103')await screenshot(page,info,'shore-crab-whole-table');
     await page.evaluate(()=>{window.shoreRoll=Math.random;Math.random=()=>.01;});
     try{await run(page,task.sql);}finally{await page.evaluate(()=>{Math.random=window.shoreRoll;});}
-    const outcome=await page.evaluate(()=>({over:__bw.F.over,body:__bw.F.body?.loot,power:__bw.F.queryPower}));
+    const outcome=await page.evaluate(()=>({over:!!__bw.LB?.victory,body:__bw.LB?.e.loot,power:__bw.LB?.victory?.power}));
     expect(outcome.over).toBeTruthy();
     expect(outcome.power).toBeGreaterThan(0);
     expect(outcome.body).toMatchObject({gold:0,mats:{},meat:2});
-    await page.locator('#fight [data-a=fdone]').click();
+    await page.locator('#sheet .sheet-x').click();
     if(tpl==='b102')await page.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
   }
   expect(errors).toEqual([]);
@@ -652,12 +652,92 @@ test('live combat: a prepared bag draught settles once during weapon recovery',a
   expect(errors).toEqual([]);
 });
 
-test('live combat: a real victory creates loot and leaves no corpse aggression',async({page})=>{
+test('live combat: a real victory opens loot on the right and keeps the area music',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
-  const gold=await page.evaluate(()=>{Dev.skills({magery:100,eval:100});Dev.attributes({int:100});Dev.resources({mana:100});Dev.grant({weapon:'magery',rarity:'epic',tier:8});const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);if(!CreatureLoot.carries(e))throw Error('Victory fixture must carry earned loot');__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();window.testRandom=Math.random;Math.random=()=>.01;return __bw.S.gold;});
-  await run(page,await page.evaluate(()=>__bw.F.task.sql));
-  expect(await page.evaluate(()=>__bw.F.over)).toBe(true);expect(await page.evaluate(()=>__bw.S.stats.kills)).toBe(1);expect(await page.evaluate(()=>__bw.Combat.active())).toBe(false);
-  await page.evaluate(()=>Math.random=window.testRandom);await page.locator('[data-a=floot]').click();await page.locator('[data-a=lootall]').click();expect(await page.evaluate(()=>__bw.S.gold)).toBeGreaterThan(gold);expect(errors).toEqual([]);
+  const view=page.locator('#stage');
+  const stage=await view.boundingBox();
+  const setup=await page.evaluate(()=>{
+    Dev.skills({magery:100,eval:100});
+    Dev.attributes({int:100});
+    Dev.resources({mana:100});
+    Dev.grant({weapon:'magery',rarity:'epic',tier:8});
+    const[id]=Dev.spawn({monster:'b104'});
+    const e=Scene.find(e=>e.id===id);
+    if(!CreatureLoot.carries(e))throw Error('Victory fixture must carry earned loot');
+    __bw.Combat.selectTarget(e);
+    __bw.Combat.begin('basic.magery');
+    if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();
+    const original={random:Math.random,sfx:Sound.sfx};
+    window.restoreVictoryFixture=()=>{Math.random=original.random;Sound.sfx=original.sfx;};
+    window.victorySounds=[];
+    Sound.sfx=(...args)=>{window.victorySounds.push(args[0]);return original.sfx(...args);};
+    Math.random=()=>.01;
+    return {gold:__bw.S.gold,id,music:Sound.trackFor(Scene.musicContext())};
+  });
+  try{
+    await run(page,await page.evaluate(()=>__bw.F.task.sql));
+    const loot=page.locator('#sheet.corpse-loot-sheet .lootbox');
+    await expect(loot).toBeVisible();
+    await expect(page.locator('#fight')).toBeHidden();
+    expect(await page.evaluate(()=>__bw.F)).toBeNull();
+    expect(await page.evaluate(()=>__bw.S.stats.kills)).toBe(1);
+    expect(await page.evaluate(()=>__bw.Combat.active())).toBe(false);
+    expect(await view.boundingBox()).toEqual(stage);
+    expect((await loot.boundingBox()).x).toBeGreaterThan(stage.x+stage.width/2);
+    expect(await page.evaluate(()=>window.victorySounds)).not.toContain('win');
+    expect(await page.evaluate(()=>Sound.trackFor(Scene.musicContext()))).toBe(setup.music);
+    const coach=page.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+    await screenshot(page,info,'live-victory-right-loot');
+    if(info.project.use.hasTouch){
+      await page.setViewportSize({width:390,height:720});
+      await expect(loot.locator('[data-a=lootall]')).toBeInViewport();
+      expect((await loot.boundingBox()).x).toBeGreaterThan(195);
+      await screenshot(page,info,'portrait-loot');
+    }
+    await page.locator('#sheet .sheet-x').click();
+    expect(await page.evaluate(()=>__bw.S.gold)).toBe(setup.gold);
+    await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.kind==='corpse'&&e.id===id)),setup.id);
+    await expect(loot).toBeVisible();
+    await loot.locator('[data-a=lootall]').click();
+    expect(await page.evaluate(()=>__bw.S.gold)).toBeGreaterThan(setup.gold);
+  }finally{await page.evaluate(()=>window.restoreVictoryFixture());}
+  expect(errors).toEqual([]);
+});
+
+test('live combat: simultaneous creature defeats keep both corpses independently lootable',async({page})=>{
+  const errors=observeErrors(page);await open(page);
+  const bodies=await page.evaluate(()=>{
+    const ids=[...Dev.spawn({monster:'b104'}),...Dev.spawn({monster:'b104'})];
+    const corpses=ids.map(id=>Scene.find(e=>e.id===id));
+    if(corpses.length!==2||new Set(ids).size!==2||corpses.some(e=>!CreatureLoot.carries(e)))throw Error('Need two independent carriers');
+    const random=Math.random, kills=__bw.S.stats.kills;
+    // Dev.spawn copies a shared template. These are two independent lives.
+    corpses.forEach((e,i)=>{e.lifeKey='test-carrier-'+i;e.lifeGeneration=1;});
+    // Give both carriers gold without rolling the same unique field page twice.
+    Math.random=()=>.5;
+    try{
+      for(const e of corpses){
+        const state=__bw.Combat.enemy(e);
+        state.bleedSource={skill:'fencing',quality:0};
+        __bw.Combat.bleed(e,state.hp);
+      }
+      return {ids,open:__bw.LB.e.id,kills:__bw.S.stats.kills-kills,gold:corpses.map(e=>Math.round(e.loot.gold))};
+    }finally{Math.random=random;}
+  });
+  expect(bodies.open).toBe(bodies.ids[0]);
+  expect(bodies.kills).toBe(2);
+  expect(bodies.gold.every(g=>g>0)).toBe(true);
+  const coach=page.locator('#coach [data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  const take=page.locator('#sheet.corpse-loot-sheet [data-a=lootall]');
+  await take.click();
+  expect(await page.evaluate(id=>Scene.find(e=>e.id===id).loot.gold,bodies.ids[1])).toBeGreaterThan(0);
+  await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.id===id)),bodies.ids[1]);
+  await expect(take).toBeVisible();
+  await take.click();
+  expect(await page.evaluate(ids=>ids.every(id=>Scene.find(e=>e.id===id).empty),bodies.ids)).toBe(true);
+  expect(errors).toEqual([]);
 });
 
 test('live combat: live enemy damage retains death recovery and corpse belongings',async({page})=>{

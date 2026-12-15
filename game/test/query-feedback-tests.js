@@ -52,24 +52,24 @@ module.exports = Engine => {
 
   const db = Engine.scratch(FirstDay.script);
   try {
-    const colour = FirstDay.tasks[1], cols = FirstDay.tasks[2];
+    const order_date = FirstDay.tasks[1], cols = FirstDay.tasks[2];
     const check = (practice, sql) => FirstDay.grade(db, practice, sql, Engine);
-    const typo = 'SELECT colur FROM specimens';
-    const unknown = check(colour, typo);
-    assert.match(unknown.err, /No such column: colur.*Tables/);
+    const typo = 'SELECT order_dte FROM orders';
+    const unknown = check(order_date, typo);
+    assert.match(unknown.err, /No such column: order_dte.*Tables/);
     assert.doesNotMatch(unknown.err, /single quotes|Atlas/);
-    assert.match(check(colour, 'SELECT colour FROM specmens').err, /No such table: specmens.*Tables/);
-    for (const quoted of ['"colur"', "'colour'"]) {
-      const sql = `SELECT ${quoted} FROM specimens`, result = check(colour, sql);
+    assert.match(check(order_date, 'SELECT order_date FROM ordrs').err, /No such table: ordrs.*Tables/);
+    for (const quoted of ['"order_dte"', "'order_date'"]) {
+      const sql = `SELECT ${quoted} FROM orders`, result = check(order_date, sql);
       assert.equal(result.why, 'values');
       assert.equal(result.got.rows[0][0], quoted.slice(1, -1));
-      assert.match(Feedback.explain(colour, sql, result), /returned the text.*Tables/);
+      assert.match(Feedback.explain(order_date, sql, result), /returned the text.*Tables/);
     }
-    assert.ok(check(colour, 'SELECT "colour" FROM specimens').ok);
-    const alias = 'SELECT name mass FROM specimens', aliasResult = check(cols, alias);
+    assert.ok(check(order_date, 'SELECT "order_date" FROM orders').ok);
+    const alias = 'SELECT order_id order_total FROM orders', aliasResult = check(cols, alias);
     assert.equal(aliasResult.why, 'colcount');
-    assert.deepEqual(aliasResult.got.cols, ['mass']);
-    assert.match(Feedback.explain(cols, alias, aliasResult), /SQLite used mass as a name for name.*Add a comma/);
+    assert.deepEqual(aliasResult.got.cols, ['order_total']);
+    assert.match(Feedback.explain(cols, alias, aliasResult), /SQLite used order_total as a name for order_id.*Add a comma/);
     assert.match(Feedback.explain(cols, alias, aliasResult), /complete rows.*different column count earns no power/);
   } finally { db.close(); }
 

@@ -114,3 +114,25 @@ test('all eight exterior approaches and entrances work in both directions',async
     expect(await frame.evaluate(()=>({inside:Scene.inDungeon(),at:Scene.pos()}))).toEqual({inside:false,at:site.approach});
   });
 });
+
+test('Bilge Vaults still paints the entrance behind the player',async({page},info)=>{
+  const frame=await openTallyport(page,{readyForInput:true});
+  const behind=await frame.evaluate(()=>{
+    const {world,movementTile}=Scene.debug();
+    const e=world.surfaceEntrances.get(1);
+    for(const delta of [3,4,5]){
+      const x=e.x-delta,y=e.y-delta;
+      if(!movementTile(x,y)&&Scene.debug().movementClear(x,y,x,y))return [x,y];
+    }
+  });
+  expect(behind).toBeTruthy();
+  await inSurfacePosition(frame,behind,1);
+  await frame.waitForFunction(()=>Scene.debug().world.surfaceEntrances.get(1).rendered);
+  const bounds=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),e=world.surfaceEntrances.get(1);
+    return {site:e.entrance.site.id,width:e.rendered.right-e.rendered.left};
+  });
+  expect(bounds.site).toBe('bilge-vaults');
+  expect(bounds.width).toBeGreaterThan(0);
+  await require('./flow').screenshot(page,info,'bilge-behind');
+});

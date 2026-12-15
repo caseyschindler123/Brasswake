@@ -131,23 +131,24 @@ const ReidLessons = (() => {
     ];
   }
   function careTask() {
-    const cols=['number','colour','size'];
-    const rows=[[1,'red','small'],[2,'blue','large'],[3,'green','small']];
-    const script="CREATE TABLE samples (number INTEGER, colour TEXT, size TEXT); "+
-      "INSERT INTO samples VALUES (1,'red','small'),(2,'blue','large'),(3,'green','small');";
-    return {id:'reid-teaching-bed',r:1,kind:'read',practice:false,kw:['SELECT','FROM'],tables:['samples'],
-      ask:'Show number, colour and size from samples.',
-      ret:'number, colour, size',sql:'SELECT number, colour, size FROM samples',careSheet:{script},patterns:{samples:{cols,rows}}};
+    const cols=['batch_id','supplier','pack_size'];
+    const rows=[[1,'Acme','Small'],[2,'Apex','Large'],[3,'Metro','Small']];
+    const script="CREATE TABLE seed_batches (batch_id INTEGER, supplier TEXT, pack_size TEXT); "+
+      "INSERT INTO seed_batches VALUES (1,'Acme','Small'),(2,'Apex','Large'),(3,'Metro','Small');";
+    return {id:'reid-teaching-bed',r:1,kind:'read',practice:false,kw:['SELECT','FROM'],tables:['seed_batches'],
+      ask:'Show batch_id, supplier and pack_size from seed_batches.',
+      ret:'batch_id, supplier, pack_size',sql:'SELECT batch_id, supplier, pack_size FROM seed_batches',careSheet:{script},
+      patterns:{seed_batches:{cols,rows}}};
   }
   function workshopTask() {
-    const cols=['colour','shape','quantity'];
-    const rows=[['blue','circle',3],['red','square',2]];
-    const readScript="CREATE TABLE samples (colour TEXT, shape TEXT, quantity INTEGER); "+
-      "INSERT INTO samples VALUES ('blue','circle',3),('red','square',2);";
-    return {id:'reid-healing-draught',r:1,kind:'read',kw:['SELECT','FROM'],tables:['samples'],schemaOnly:true,
-      ask:'Show the shape and quantity columns from samples.',
+    const cols=['supplier','product','quantity'];
+    const rows=[['Acme','Saline',3],['Apex','Gauze',2]];
+    const readScript="CREATE TABLE clinic_supplies (supplier TEXT, product TEXT, quantity INTEGER); "+
+      "INSERT INTO clinic_supplies VALUES ('Acme','Saline',3),('Apex','Gauze',2);";
+    return {id:'reid-healing-draught',r:1,kind:'read',kw:['SELECT','FROM'],tables:['clinic_supplies'],schemaOnly:true,
+      ask:'Show the product and quantity columns from clinic_supplies.',
       tip:'Use SELECT for the two columns and FROM for the table.',
-      ret:'shape, quantity',sql:'SELECT shape, quantity FROM samples',readScript,pattern:{cols,rows}};
+      ret:'product, quantity',sql:'SELECT product, quantity FROM clinic_supplies',readScript,pattern:{cols,rows}};
   }
   return { careTask, workshopTask, titles, graduated, departed, depart, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, issueRod, rodItem, migrateRod, hasEquippedRod, bed };
 })();

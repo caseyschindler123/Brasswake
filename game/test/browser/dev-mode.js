@@ -82,14 +82,14 @@ test('natural wildlife and hostile rewards survive real victories and collection
         const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
         await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
         await page.locator('#kb [data-fn=run]').click();
-        await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);
-        if(await page.evaluate(()=>!!__bw.F?.over))break;
+        await page.waitForFunction(()=>__bw.LB?.victory||(__bw.F&&!__bw.F.busy));
+        if(await page.evaluate(()=>!!__bw.LB?.victory))break;
       }
     }finally{await page.evaluate(()=>{Math.random=window.lootRoll;delete window.lootRoll;});}
-    expect(await page.evaluate(()=>!!__bw.F.body)).toBe(true);
+    expect(await page.evaluate(()=>!!__bw.LB?.e.dead)).toBe(true);
     const before=await inventory();
-    const {loot,tier,elite,readyAt}=await page.evaluate(()=>({loot:__bw.F.body.loot,tier:__bw.F.r,
-      elite:!!__bw.F.inst?.elite,readyAt:__bw.A.worlds[__bw.A.world].advancementOrders?.nextReceipt?.combat||0}));
+    const {loot,tier,elite,readyAt}=await page.evaluate(()=>({loot:__bw.LB.e.loot,tier:__bw.LB.e.r,
+      elite:!!__bw.LB.e.inst?.elite,readyAt:__bw.A.worlds[__bw.A.world].advancementOrders?.nextReceipt?.combat||0}));
     const gear=loot.items.filter(item=>!item.advancement);
     const advancement=loot.items.filter(item=>item.advancement);
     if(scenario==='wolf-leader'){
@@ -120,7 +120,7 @@ test('natural wildlife and hostile rewards survive real victories and collection
     if(scenario==='wolf-leader')leaderPurse=loot.gold;
     if(scenario==='wolf-repeat')expect(loot.gold).toBeLessThan(leaderPurse);
     if(scenario==='dungeon-rat')expect(loot.hide).toBe(1);
-    await page.locator('[data-a=floot]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+    const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await expect(page.locator('[data-a=lootall]')).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
     await page.locator('[data-a=lootall]').click();
     const after=await inventory(), lootIds=loot.items.map(item=>item.id);

@@ -11,11 +11,12 @@ const DungeonPlay = (() => {
       return p;
     };
     const current = () => { const d = dg(); return d && progress(d.r); };
-    function snapshot() {
+    function snapshot(departing = false) {
       clearTimeout(movementSave);movementSave=0;
       const d=dg(),m=a.scene.debug().map;if(!d||!m||!m.dungeonFloor||m.r!==d.r||m.f!==d.f)return;
       DungeonProgress.compact(s(),a.now());
       const p=current();p.seen[d.f]=DungeonProgress.packSeen(m.discovered||[]);
+      for(const e of m.ents)if(e.home||e.dungeonPursuit)DungeonProgress.rememberPursuit(p,e,d.f,a.now(),departing);
       p.bodies=p.bodies||{};
       for(const e of m.ents)if(e.kind==='corpse'&&e.id&&e.decay>0)p.bodies[e.id]={x:e.x,y:e.y,floor:d.f,loot:e.loot,empty:!!e.empty,orphan:e.orphan,until:a.now()+e.decay*1000};
       const at=a.scene.dungeonFoot?.()||a.scene.pos();s().dungeon={layout:Dungeons.revision(d.r),r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
@@ -49,7 +50,7 @@ const DungeonPlay = (() => {
     }
     function leave(outside,r) {
       interrupt();
-      snapshot();
+      snapshot(true);
       s().dungeon = null; a.setRun(null); a.close(); a.scene.load(outside,r); if(a.surface)a.surface(); a.save(); a.hud();
     }
     function exit() {

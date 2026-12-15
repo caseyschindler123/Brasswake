@@ -288,6 +288,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
     }
     return Math.max(0,Math.round(bottom-top));
   });
+  await press(page.locator('#enc').getByRole('button',{name:'Show keys',exact:true}));
   const firstKey=page.locator('#enc .battle-query-keys [data-k=q]');
   await editor.fill('');
   await press(firstKey);

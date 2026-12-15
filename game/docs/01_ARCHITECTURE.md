@@ -118,7 +118,7 @@ An open phone keyboard puts SQL reference buttons on one row. Touching a referen
 | `src/engine.js` | `Engine`: runs SQL on a read-only copy plus a sandbox, grades a query against the answer (correct / close / partial / wrong, with row overlap), and detects which SQL techniques a query used. |
 | `src/learning.js` | Shared concept catalog, SQL requirement metadata, authored question families and seeded variety, plus bounded household readiness. This browser IIFE and CommonJS module loads after the engine and content. `game.js` adapts it to Ledger lessons, safe dojo practice and ordinary queries. |
 | `src/interaction_rules.js` | Continuous-coordinate interaction reach and obstruction rules. Scene supplies live positions, occupancy and authored fixture faces, and uses the result for targeting and action visibility. |
-| `src/first_day.js` | Three-row read-only teaching manifest, six scaffolded tasks and authored dialogue boundaries. Practice uses Engine.scratch; the final two tasks explicitly enter the full town records. |
+| `src/first_day.js` | First-day retail orders, six projection tasks, date and amount sorting, onboarding and objective tracking. Legacy views support earlier drafts. |
 | `src/prologue.js`, `src/scene_ship.js`, `src/artship.js` | Optional saved boat-intro state, an isolated Scene fragment using normal actors/manual controls, and generated deck metadata. See the boat-intro implementation below. |
 | `src/companion.js` | Bounded pure cardinal routing for Tamsin. Scene owns movement; game callbacks control when following and speech are appropriate. |
 | `src/ilva_story.js`, `src/ilva_text.js` | Planned narrative build. The first module owns character-specific progress and eligibility. The second owns protected story presentation. The normal quest and lesson inputs advance receipts. The regional story browser check verifies both routes without capturing endgame content. |
@@ -162,7 +162,7 @@ Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedbac
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
-- **Query keyboard** (`kbDraw`/`kbPress` in game.js, helpers in sqled.js). A bar (Commands, Fields, Format); letter rows; a bottom row 123, ⌨, `,` `*` `'`, space, return, Run (the three symbol keys are hidden on the 123 layer, which has them, and on the phone keyboard); a 123 layer with the full symbol set. The Commands panel opens with a top row `,` `*` `'` and a Symbols ▾ button (`KB.lsym`) that shows the rest of the Symbols group, then only the commands the account has been taught (see 02_GAMEPLAY.md, Learned commands). Both Commands and Fields have a fixed bottom row with Done, `,`, `*`, Return, backspace and Run; newline insertion preserves the open list and editor selection.
+- **Query keyboard** (`kbDraw`/`kbPress` in game.js, helpers in sqled.js). Query shortcuts with optional game letter rows, exposed by Show keys. a bottom row 123, ⌨, `,` `*` `'`, space, return, Run (the three symbol keys are hidden on the 123 layer, which has them, and on the phone keyboard); a 123 layer with the full symbol set. The Commands panel opens with a top row `,` `*` `'` and a Symbols ▾ button (`KB.lsym`) that shows the rest of the Symbols group, then only the commands the account has been taught (see 02_GAMEPLAY.md, Learned commands). Both Commands and Fields have a fixed bottom row with Done, `,`, `*`, Return, backspace and Run; newline insertion preserves the open list and editor selection.
 - **Curly quotes** are added to displayed text automatically by a MutationObserver. Code, SQL, tables and the editor are skipped.
 
 ## Continuous motion and presentation
@@ -352,6 +352,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired. [Dojo animation plan](plans/2026-12-06-first-steps-npc-animation.md)
 
 ## Decision log
+
+- 2026-12-15. The planned learning update uses disposable example databases and the existing task guide. A character can hold one optional SQL lesson ID. Dungeon progress can retain displaced pursuers and a return deadline. Absent fields preserve the original behavior of older saves. Profession data keys stay stable across display schema changes.
 
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
 

@@ -4,19 +4,22 @@ const FishingPanels = (() => {
   const image = (src,name) => src ? '<img alt="'+escrow(name)+'" src="'+escrow(src)+'">' : '';
   const key = ref => ref.store+':'+ref.id;
   const slotFor = row => row.ref.store==='tools'?'pole':row.ref.store==='supplies'?'lure':'bait';
-  function gear(row,context) {
+  function gear(row,context,equippedPole) {
     const {ref,item,count}=row;
     const slot=slotFor(row);
     const facts=slot==='pole'?FishingTackle.describe(ref.id):slot==='lure'?FishingTackle.describeLure(FishingCatalog.tackle(ref.id)):null;
     const name=facts?.name || item?.name || context.baitName?.(ref) || ref.id;
     const src=context.gearImage?.(slot,ref.id);
+    const equipped=slot==='pole' && equippedPole===key(ref);
     return {id:key(ref),name,count,iconHTML:image(src,name),description:facts?.details?.join(' · '),
-      actions:[{id:'fishing-select-'+slot,label:'Equip '+slot,ref:key(ref)}]};
+      detailsHTML:equipped?'<span class="profession-equipped">Equipped</span>':'',
+      actions:equipped?[]:[{id:'fishing-select-'+slot,label:'Equip '+slot,ref:key(ref)}]};
   }
   function getKitView(kitId,context) {
     if(kitId!=='fishing')return null;
     const {actor,worldId,sharedRefs,bookOwned,formatWeight}=context;
     const view=ProfessionInventory.view(actor,worldId,kitId,sharedRefs);
+    const equippedPole=context.poleEquipped && view.selection?.pole ? key(view.selection.pole) : null;
     const choices=view.rows.filter(row=>['tools','supplies','farmGoods','food'].includes(row.ref.store));
     const catches=FishingRecords.stock(actor,worldId);
     const fish=catches.map(item=>{
@@ -29,25 +32,25 @@ const FishingPanels = (() => {
           ...(item.packedFor?[]:[{id:'fishing-release',label:'Release fish',ref:item.catchId}])]};
     });
     const setup=['pole','lure','bait'].map(slot=>{
-      const selected=view.selection?.[slot];
+      const selected=slot==='pole'&&!equippedPole?null:view.selection?.[slot];
       const row=selected&&choices.find(entry=>key(entry.ref)===key(selected));
-      return {id:'active-'+slot,label:slot[0].toUpperCase()+slot.slice(1),items:row?[gear(row,context)]:[],
+      return {id:'active-'+slot,label:slot[0].toUpperCase()+slot.slice(1),items:row?[gear(row,context,equippedPole)]:[],
         emptyText:slot==='bait'?'Optional':'Choose '+slot};
     });
     return {id:kitId,tier:view.tier,hint:'Reid gives you a starter Tackle Box at the Tallyport nursery.',setup,
       tabs:[{id:'setup',label:'Tackle'},{id:'catch',label:'Catch'}],
       groups:[
-        {id:'poles',label:'Poles',tabId:'setup',items:choices.filter(row=>slotFor(row)==='pole').map(row=>gear(row,context)),
+        {id:'poles',label:'Poles',tabId:'setup',items:choices.filter(row=>slotFor(row)==='pole').map(row=>gear(row,context,equippedPole)),
           capacity:{used:view.used.tools,max:view.limits.tools}},
-        {id:'lures',label:'Lures',tabId:'setup',items:choices.filter(row=>slotFor(row)==='lure').map(row=>gear(row,context)),
+        {id:'lures',label:'Lures',tabId:'setup',items:choices.filter(row=>slotFor(row)==='lure').map(row=>gear(row,context,equippedPole)),
           capacity:{used:view.used.supplies,max:view.limits.supplies}},
-        {id:'bait',label:'Bait',tabId:'setup',items:choices.filter(row=>slotFor(row)==='bait').map(row=>gear(row,context)),
+        {id:'bait',label:'Bait',tabId:'setup',items:choices.filter(row=>slotFor(row)==='bait').map(row=>gear(row,context,equippedPole)),
           actions:[{id:'fishing-clear-bait',label:'Fish without bait'}]},
         {id:'catch',label:'Personal catches',tabId:'catch',items:fish,capacity:{used:fish.length,max:view.limits.catches}},
       ],
       actions:[
         ...(view.selection?.bait?[{id:'fishing-clear-bait',label:'Remove bait'}]:[]),
-        ...(context.previousWeapon?[{id:'fishing-return-weapon',label:'Return to combat weapon'}]:[]),
+        ...(equippedPole&&context.previousWeapon?[{id:'fishing-return-weapon',label:'Return to combat weapon'}]:[]),
       ],
       book:{owned:!!bookOwned,price:100,seller:'Bookseller'}};
   }

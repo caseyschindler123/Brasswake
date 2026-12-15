@@ -52,7 +52,7 @@ async function explain(page, specialist) {
   await expectSql(lesson(page).locator('[data-lesson-example]'), expected.code);
   if (expected.exampleRead) {
     await expect(lesson(page).getByText('What it returns', { exact: true })).toBeVisible();
-    await expect(lesson(page).locator('table.res').first()).toBeVisible();
+    await expect(lesson(page).locator('.lesson-demo > .tw table.res').first()).toBeVisible();
   }
   await expect(action(page, 'qturn', '#enc')).toBeEnabled();
   return expected.task;
@@ -349,6 +349,41 @@ test('world interaction · native WASD reaches either side of the dungeon exit a
       for(const key of stairs.keys)await page.keyboard.up(key);
     }
     await expect.poll(() => page.evaluate(() => Scene.inDungeon())).toBe(false);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('dojo learning · a returning student can explore the worked report and take a fresh challenge', async ({page},info)=>{
+  const errors=observeErrors(page);
+  await openDev(page); await prepareHall(page,1);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await meet(page,0);
+  await sheet(page).locator('[data-a=startstudy][data-id=select]').first().click();
+  const demo=page.locator('#enc .lesson-demo');
+  await expect(demo.locator('.res').last().locator('th')).toHaveCount(1);
+  await screenshot(page,info,'business-receipts');
+  await demo.getByRole('button',{name:'Add the amount'}).click();
+  await expect(demo.locator('.res').last().locator('th')).toHaveCount(2);
+  await expect(demo.locator('.res').last().locator('tbody tr')).toHaveCount(4);
+  await screenshot(page, info, 'business-first-lesson');
+  await action(page,'buildreport','#enc').click();
+  for(const token of ['SELECT','order_date','FROM','orders']){
+    await page.locator('#enc .q-body').getByRole('button',{name:token,exact:true}).click();
+  }
+  await expect(page.locator('#enc .q-body .res tbody tr')).toHaveCount(4);
+  await expect(page.locator('#enc .q-body .res th')).toHaveText('order_date');
+  await screenshot(page,info,'business-guided-report');
+  await action(page,'qturn','#enc').click();
+  await expect(page.locator('#kb [data-fn=keys]')).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('#kb [data-fn=run]')).toBeInViewport();
+  await screenshot(page, info, 'business-first-practice');
+  await leavePractice(page);
+  await meet(page,0);
+  for(const id of ['arithmetic','alias']){
+    await sheet(page).locator('[data-a=startstudy][data-id='+id+']').first().click();
+    await expect(demo).toHaveAttribute('data-demo',id);
+    await leavePractice(page);
+    await meet(page,0);
   }
   expect(errors).toEqual([]);
 });

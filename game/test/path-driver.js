@@ -112,13 +112,13 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     dismiss();Scene.pause();
   }
   function closeFight(keepGear=false) {
-    if(!B.F)return;
-    const dead=B.S.hp<=0,body=B.F.body;
+    if(!B.F&&!B.LB?.victory)return;
+    const dead=B.S.hp<=0,body=B.LB?.victory&&B.LB.e;
     if(body){
       const before=snapshot(),loot=body.loot||{};
       const offered=(loot.items||[]).map(it=>({id:it.id,rarity:it.rarity}));
       const purse=Math.round(loot.gold||0);
-      act('floot');const collected=act('lootall');
+      const collected=act('lootall');
       record('corpse-collection',before,{life:body.bodyKey||body.id,purse,coin:collected?.gold||0,offered,
         overflow:collected?.items.filter(item=>item.sold).map(({id,sold})=>({id,sold}))||[],
         kept:offered.filter(it=>B.S.inv.some(item=>item.id===it.id))});
@@ -258,7 +258,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     const before=snapshot();B.setCE(e);seeded(()=>boss?B.START.boss():B.START.monster(e));
     if(!B.F?.ambush){const reason=document.querySelector('.backstab-choice .cap2')?.textContent;record('backstab-unavailable',before,{reason});act('flee');counters.backstabFallbacks=(counters.backstabFallbacks||0)+1;return {fallback:true};}
     act('fbackstab');if(!B.F?.backstab){act('flee');return {fallback:true};}
-    answer('backstab');const won=B.F.foe.hp<=0;
+    answer('backstab');const won=e.dead||B.F?.foe.hp<=0;
     record(boss?'backstab-examiner':'backstab-encounter',before,{won,title:e.name});
     if(won||B.S.hp<=0){closeFight();return {done:true,won};}
     act('flee');Scene.resume();return {done:false};

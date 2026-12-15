@@ -346,9 +346,20 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await dismiss();
   expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').selection.lure.id)).toBe('plain');
   await press(f.getByRole('button',{name:'Bag',exact:true}));
-  await press(f.locator('#view [data-a=professionkit][data-k=fishing]'));
+  const tackleBox=f.locator('#view [data-a=professionkit][data-k=fishing]');
+  await expect(tackleBox).toHaveAccessibleName('Tackle Box · Tier 1');
+  await expect(tackleBox).toHaveText('');
+  expect(await tackleBox.evaluate(box=>[...document.querySelectorAll('#view .bag-items')].every(
+    group=>group.compareDocumentPosition(box)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await tackleBox.scrollIntoViewIfNeeded();
+  await screenshot(page,info,'compact-profession-bag');
+  await press(tackleBox);
   await f.locator('#view [data-a=professionitem][data-id="tools:starter-pole"]').click();
   await f.locator('#view [data-a=professionaction][data-op=fishing-select-pole]').click();
+  await expect(f.locator('#view .profession-equipped')).toHaveText('Equipped');
+  await screenshot(page,info,'equipped-fishing-pole');
+  await expect(f.locator('#toast').getByRole('status')).toContainText('Split-cane Pole equipped.');
+  await expect(f.locator('#view [data-op=fishing-select-pole]')).toHaveCount(0);
   await f.locator('#view [data-a=professionback]').first().click();
   await f.locator('#view [data-a=professionback]').first().click();
   await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
@@ -430,11 +441,12 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Reid');
   await dismiss();
   await f.getByRole('button',{name:'Bag',exact:true}).click();
-  const combatWeaponItem='[data-id="'+originalWeapon.id+'"]';
-  await f.locator('#view [data-a=item]'+combatWeaponItem).click();
-  await f.locator('#sheet [data-a=equip]'+combatWeaponItem).click();
+  await press(tackleBox);
+  await f.getByRole('button',{name:'Return to combat weapon'}).click();
+  await expect(f.locator('#toast').getByRole('status').filter({hasText:originalWeapon.name+' equipped.'})).toBeVisible();
   expect((await getState()).eq).toEqual(before.eq);
   expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(false);
+  await f.locator('#view [data-a=professionback]').first().click();
   await f.locator('#view .pclose').click();
   await contact('reidactor');
   await select('tonic');
@@ -448,11 +460,11 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.getByRole('button',{name:'Open Artisan’s Toolbox'})).toBeVisible();
   for(let attempt=0;attempt<8;attempt++){
     await f.getByRole('button',{name:'Brew with the workshop’s supplies'}).click();
-    await expect(f.locator('#enc .ask')).toContainText('shape and quantity columns from samples');
+    await expect(f.locator('#enc .ask')).toContainText('product and quantity columns from clinic_supplies');
     await expect(f.locator('#q-body .workshop-pattern')).toHaveText('Healing Draught · 5 × Salt Crystal supplied');
     await f.getByRole('button',{name:'Tables',exact:true}).click();
-    await expect(f.locator('#klist table')).toContainText('circle');
-    await query(f,'SELECT shape, quantity FROM samples');
+    await expect(f.locator('#klist table')).toContainText('Saline');
+    await query(f,'SELECT product, quantity FROM clinic_supplies');
     if((await getState()).lesson.tonic)break;
     await f.locator('#enc [data-a=qleave]').first().click();
     await contact('bench',{lessonBench:true});
@@ -618,7 +630,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await button('Try the dummy').click();
   await page.locator('[data-a=practicepage]').click();
   await readFirstSql(page);
-  await query(page,'SELECT name FROM specimens');
+  await query(page,'SELECT order_id FROM orders');
   await expect(page.locator('#enc')).toContainText('Your first ability');
   await page.locator('#enc [data-a=qleave]').last().click();
   const expectedStep=await page.evaluate(()=>__bw.S.gd);

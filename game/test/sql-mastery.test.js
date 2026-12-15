@@ -156,9 +156,9 @@ test('independent native tasks reach Ready for every concept and award a complet
       identity:{...scope, sequence, presentationId:'independent-'+sequence, attempt:1},
       task, sql, grade, at:1700000000000, profession:'ledger', activity:'mastery-practice', masteryCircle:circle});
   }
-  assert.equal(Learning.projectionForm('SELECT q."named column", q.[city] FROM courses q'), 'named');
-  assert.equal(Learning.projectionForm('/* next */ SELECT q.* FROM courses q'), 'all');
-  assert.notEqual(Learning.projectionForm('SELECT COUNT(*) FROM courses'), 'all');
+  assert.equal(Learning.projectionForm('SELECT q."named column", q.[city] FROM customer_accounts q'), 'named');
+  assert.equal(Learning.projectionForm('/* next */ SELECT q.* FROM customer_accounts q'), 'all');
+  assert.notEqual(Learning.projectionForm('SELECT COUNT(*) FROM customer_accounts'), 'all');
   for (const [circle, concepts] of Array.from({length:9},(_,circle)=>[circle,Learning.regionConcepts(circle)])) {
     for (const concept of concepts) {
       for(let seed=1;seed<=40&&!Learning.ready(world.learning,concept);seed++){

@@ -114,9 +114,9 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await readFirstSql(f);
   await expect(f.locator('#sql')).toHaveValue('');
   await screenshot(page,info,'odalys-first-typed-query');
-  await query(f,'SELEC name FROM specimens');
+  await query(f,'SELEC order_id FROM orders');
   await expect(f.locator('#q-out')).toContainText('That query didn’t run');
-  await query(f,'SELECT mass FROM specimens');
+  await query(f,'SELECT order_total FROM orders');
   await expect(f.locator('#q-out')).toContainText('Not yet');
   await f.locator('#enc [data-a=qleave]').click();
   await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
@@ -124,8 +124,8 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
   await expect(f.locator('#say .say-name')).toContainText('Odalys Brine');
   await speech(f,'#say [data-a=intropractice]');
-  await expect(f.locator('#sql')).toHaveValue('SELECT mass FROM specimens');
-  await query(f,'SELECT name FROM specimens');await expect(f.locator('#enc')).toContainText('Your first ability');
+  await expect(f.locator('#sql')).toHaveValue('SELECT order_total FROM orders');
+  await query(f,'SELECT order_id FROM orders');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
@@ -159,7 +159,7 @@ test('deck demonstration preserves progress and waits for acknowledgment',async(
   await cargoReply(f,'I can’t do it. Why do I feel so weak?');
   await cargoReply(f,'Watch Tamsin');
   await expect(f.locator('#enc #sql')).toHaveAttribute('readonly','');
-  await expect(f.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
+  await expect(f.locator('#enc #sql')).toHaveValue('SELECT order_id\nFROM orders');
   await f.locator('#enc #kb [data-fn=run]').click();
   await expect(f.locator('#enc')).toBeHidden();
   await expect(f.locator('#say')).toContainText('The rope pulls tight');
@@ -229,13 +229,13 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   await expect(attack).toHaveCSS('height','56px');
   if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Resume').click();
-  for(const [i,columns] of ['name','name, colour','*'].entries()){
-    await button('Attack').click();await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
+  for(const [i,columns] of ['order_id','order_id, order_date','*'].entries()){
+    await button('Attack').click();await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
     await advanceVisibleStep('Write',i===0&&layout+'-spar-inspecting-openings');
     for(let chunk=0;chunk<3;chunk++){
       await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');
     }
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM specimens');
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
     await advanceVisibleStep('Run');
     await expect(spar.locator('th')).toHaveCount(i===0?1:i===1?2:3);
     await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
@@ -295,10 +295,10 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   const query=page.locator('#enc #sql'), run=page.locator('#enc #kb [data-fn=run]');
   await expect(query).toHaveAttribute('readonly','');
   await expect(run).toBeDisabled();
-  await expect(query).toHaveValue('SELECT name\nFROM specimens');
+  await expect(query).toHaveValue('SELECT order_id\nFROM orders');
   await expect(run).toBeEnabled();
   const controls=await page.evaluate(()=>window.deckObservations.map(step=>step.control));
-  expect(controls).toEqual(['SELECT','name','ret','FROM','specimens','run']);
+  expect(controls).toEqual(['SELECT','order_id','ret','FROM','orders','run']);
   expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT name\n');
   await expect(run).toBeInViewport({ratio:1});
   await expect(page.locator('#cargo-next')).toHaveText('There! Now tap Run.');
@@ -356,20 +356,27 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   expect(await f.evaluate(({old,current})=>[__bw.S.inv.some(it=>it.id===old),__bw.S.eq.weapon===current],gear)).toEqual([false,true]);
   await speech(f);await person(f,'dojo',stats);await person(f,'odalys',stats);
   await speech(f,'#say [data-a=learnpractice]');
-  await query(f,'SELECT mass FROM specimens');
+  await query(f,'SELECT order_total FROM orders');
   await expect(f.locator('#enc')).toContainText('Odalys 1');
   await f.locator('#enc [data-a=learnnext]').click();
-  await expect(f.locator('#enc .ask')).toHaveText('Show every name in specimens.');
-  const answers=['SELECT name FROM specimens','SELECT name, colour FROM tiles','SELECT name FROM specimens ORDER BY name'];
-  const prompts=['Show every name in specimens.','Show the name and colour of every tile.','Show every name in specimens from A to Z.'];
+  await expect(f.locator('#enc .ask')).toHaveText('Show every receipt number in orders.');
+  const answers=['SELECT order_id FROM orders','SELECT order_id, order_date FROM orders','SELECT order_id, order_total FROM orders ORDER BY order_total DESC'];
+  const prompts=['Show every receipt number in orders.','Show receipt numbers followed by purchase dates.','Show receipt numbers and totals, largest purchase first.'];
   for(const [i,sql] of answers.entries()){
+    if(i===2){
+      const demo=f.locator('#enc .lesson-demo');
+      await expect(demo.locator('table.res').last().locator('tbody tr').first()).toContainText('104');
+      await demo.getByRole('button',{name:'Newest first'}).click();
+      await expect(demo.locator('table.res').last().locator('tbody tr').first()).toContainText('102');
+      await f.locator('#enc [data-a=qturn]').click();
+    }
     await expect(f.locator('#enc .ask')).toHaveText(prompts[i]);
     await expect(f.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
     if(i===2){
       const example=f.locator('#enc [data-lesson-example]');
       await expect(example).toBeInViewport({ratio:1});
       await expect(example.locator('b')).toHaveText('Example');
-      await expect(example.locator('code')).toHaveText('SELECT name FROM tiles ORDER BY name');
+      await expect(example.locator('code')).toHaveText('SELECT order_id, order_date FROM orders ORDER BY order_date DESC');
       await screenshot(page,info,'guided-first-sort-example');
     }
     await query(f,sql);

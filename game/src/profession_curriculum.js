@@ -7,49 +7,49 @@ const ProfessionCurriculum = (() => {
   // IDs support historical presentation keys. The rows never come from gameplay state.
   const professions = [
     ['farming', 'Farming', ['farming'], 'farmnursery', 'planting and harvest',
-      ['planting_orders', 'seed_traces', 'plot', 'crop', 'seed_trays', 'discarded_trays', 'grower', ['East beds', 'Mill garden', 'River rows'], ['Cabbage', 'Duskflower', 'Beans'], 'Try the seed spacing pattern.'],
-      ['harvest_receipts', 'bundle_checks', 'collection_point', 'produce', 'baskets', 'bruised_baskets', 'carrier', ['Mill porch', 'South gate', 'Harbor stall'], ['Leeks', 'Radishes', 'Glassbell'], 'Keep the stems from bruising as you lift them.']],
+      ['planting_orders', 'produce_batches', 'quality_checks', 'warehouse', 'product', 'packed_units', 'rejected_units', 'inspector', ['Denver DC', 'Salem DC', 'Tacoma DC'], ['Cabbage', 'Lettuce', 'Beans'], 'Try the seed spacing pattern.'],
+      ['harvest_receipts', 'produce_receipts', 'delivery_checks', 'receiving_dock', 'product', 'received_cases', 'damaged_cases', 'receiver', ['Dock 1', 'Dock 2', 'Dock 3'], ['Leeks', 'Radishes', 'Carrots'], 'Keep the stems from bruising as you lift them.']],
     ['harvesting', 'Foraging', ['harvesting'], 'farmnursery', 'common specimen survey',
-      ['plant_surveys', 'field_samples', 'habitat', 'specimen', 'stems', 'damaged_stems', 'collector', ['Alder path', 'Brook meadow', 'Chalk bank'], ['Dockleaf', 'Mallow', 'Yarrow'], 'Cut above the leaf so another stem can grow.'],
-      ['sample_deliveries', 'herb_sacks', 'sorting_mat', 'herb', 'bundles', 'spoiled_bundles', 'examiner', ['Nursery table', 'Apothecary door', 'East gate'], ['Wild mint', 'Sweet balm', 'Nettle'], 'Sort the bundles by the shape of the leaf.']],
+      ['plant_surveys', 'botanical_samples', 'sample_checks', 'site', 'specimen', 'sampled_units', 'damaged_units', 'technician', ['Site A', 'Site B', 'Site C'], ['Basil', 'Mallow', 'Yarrow'], 'Cut above the leaf so another stem can grow.'],
+      ['sample_deliveries', 'herb_shipments', 'receiving_checks', 'distribution_center', 'product', 'received_cases', 'rejected_cases', 'receiver', ['Denver DC', 'Salem DC', 'Tacoma DC'], ['Mint', 'Sage', 'Nettle'], 'Sort the bundles by the shape of the leaf.']],
     ['taming', 'Animal taming', ['taming'], 'stallkeep', 'animal tracking and care',
-      ['wildlife_observations', 'track_samples', 'grazing_range', 'species', 'sightings', 'uncertain_sightings', 'tracker', ['Orchard edge', 'Grass bank', 'Willow ford'], ['Hen', 'Hare', 'Goat'], 'Approach from the side and give the animal room to feed.'],
-      ['care_orders', 'feeding_checks', 'pen', 'ration', 'scoops', 'spilled_scoops', 'keeper', ['East pen', 'Lower yard', 'Road shelter'], ['Oats', 'Hay', 'Mash'], 'Set the feed where the animal can reach it without crowding you.']],
+      ['wildlife_observations', 'livestock_census', 'census_checks', 'facility', 'species', 'head_count', 'unverified_head_count', 'assessor', ['North Farm', 'South Farm', 'East Farm'], ['Hen', 'Rabbit', 'Goat'], 'Approach from the side and give the animal room to feed.'],
+      ['care_orders', 'feed_deliveries', 'feed_checks', 'facility', 'feed', 'delivered_bags', 'damaged_bags', 'supervisor', ['North Barn', 'South Barn', 'East Barn'], ['Oats', 'Hay', 'Feed Pellets'], 'Set the feed where the animal can reach it without crowding you.']],
     ['fishing', 'Fishing', ['fishing'], 'farmmarket', 'casting and landing fish',
-      ['cast_records', 'catch_baskets', 'water', 'species', 'caught', 'released', 'angler', ['Pier pools', 'Stone reach', 'Tidal steps'], ['Herring', 'Perch', 'Dab'], 'Hold the line clear of the edge as you cast.'],
-      ['dock_receipts', 'landing_checks', 'berth', 'catch', 'casts', 'missed_casts', 'angler', ['Salt berth', 'North pier', 'Practice float'], ['Smelt', 'Eel', 'Mackerel'], 'Bring the fish over the edge without letting the line slack.']],
+      ['cast_records', 'commercial_landings', 'catch_inspections', 'port', 'species', 'landed_cases', 'rejected_cases', 'inspector', ['Seattle', 'Astoria', 'Newport'], ['Herring', 'Perch', 'Sole'], 'Hold the line clear of the edge as you cast.'],
+      ['dock_receipts', 'seafood_receipts', 'seafood_checks', 'dock', 'product', 'received_cases', 'rejected_cases', 'receiver', ['Dock A', 'Dock B', 'Dock C'], ['Smelt', 'Eel', 'Mackerel'], 'Bring the fish over the edge without letting the line slack.']],
     ['smith', 'Blacksmithing', ['smith'], 'bench', 'forge production',
-      ['forge_batches', 'metal_draws', 'hearth', 'alloy', 'blanks', 'cracked_blanks', 'smith', ['North forge', 'Quay forge', 'Small hearth'], ['Iron', 'Bronze', 'Steel'], 'Hold the blank square as it meets the grinding stone.'],
-      ['fitting_orders', 'hinge_checks', 'bench', 'fitting', 'pieces', 'failed_pieces', 'fitter', ['Tool bench', 'Gate shed', 'Repair shop'], ['Hasp', 'Hinge', 'Rivet'], 'Set the hinge flush so it can turn without binding.']],
+      ['forge_batches', 'metal_batches', 'batch_checks', 'factory', 'alloy', 'produced_units', 'rejected_units', 'operator', ['Plant A', 'Plant B', 'Plant C'], ['Iron', 'Bronze', 'Steel'], 'Hold the blank square as it meets the grinding stone.'],
+      ['fitting_orders', 'component_orders', 'assembly_checks', 'line', 'component', 'produced_units', 'failed_units', 'technician', ['Line 1', 'Line 2', 'Line 3'], ['Hasp', 'Hinge', 'Rivet'], 'Set the hinge flush so it can turn without binding.']],
     ['alchemy', 'Alchemy', ['alchemy'], 'bench', 'draught preparation',
-      ['draught_trials', 'reagent_draws', 'station', 'compound', 'vials', 'failed_vials', 'brewer', ['Warm bench', 'Window bench', 'Stone table'], ['Wound wash', 'Cooling salts', 'Sleep draught'], 'Keep the heat steady while the draught clears.'],
-      ['reagent_purchases', 'sealed_pouches', 'mixing_bench', 'reagent', 'measures', 'spilled_measures', 'brewer', ['Apothecary bench', 'Quay table', 'Herb bench'], ['Blue salt', 'Mallow oil', 'Ash powder'], 'Mix the powder a pinch at a time.']],
+      ['draught_trials', 'lab_batches', 'stability_checks', 'lab', 'compound', 'produced_vials', 'rejected_vials', 'technician', ['Lab A', 'Lab B', 'Lab C'], ['Saline', 'Cooling Gel', 'Buffer Solution'], 'Keep the heat steady while the draught clears.'],
+      ['reagent_purchases', 'lab_supply_orders', 'packing_checks', 'lab', 'reagent', 'received_units', 'damaged_units', 'receiver', ['Lab A', 'Lab B', 'Lab C'], ['Sodium Chloride', 'Mineral Oil', 'Sodium Citrate'], 'Mix the powder a pinch at a time.']],
     ['carpentry', 'Carpentry', ['carpentry'], 'bench', 'furniture production',
-      ['timber_lots', 'board_stacks', 'yard', 'wood', 'boards', 'warped_boards', 'sawyer', ['East stack', 'Saw yard', 'Dry shed'], ['Alder', 'Ash', 'Oak'], 'Brace the board before beginning the cut.'],
-      ['construction_orders', 'joinery_checks', 'room', 'component', 'cut_lengths', 'scrap_lengths', 'joiner', ['Loft', 'Pantry', 'Workshop'], ['Shelf rail', 'Bed slat', 'Chest lid'], 'Seat both ends of the rail before testing its weight.']],
+      ['timber_lots', 'lumber_receipts', 'lumber_checks', 'warehouse', 'lumber_type', 'received_boards', 'rejected_boards', 'inspector', ['Yard A', 'Yard B', 'Yard C'], ['Alder', 'Ash', 'Oak'], 'Brace the board before beginning the cut.'],
+      ['construction_orders', 'assembly_orders', 'fit_checks', 'assembly_line', 'component', 'cut_parts', 'scrap_parts', 'operator', ['Line 1', 'Line 2', 'Line 3'], ['Shelf Rail', 'Bed Slat', 'Cabinet Door'], 'Seat both ends of the rail before testing its weight.']],
     ['inscription', 'Inscription', ['inscription'], 'bench', 'inscribing scrolls and wards',
-      ['scroll_copies', 'paper_bundles', 'desk', 'script', 'sheets', 'smudged_sheets', 'scribe', ['Upper desk', 'Copy room', 'Window desk'], ['Waymark', 'Sealing hand', 'Lamp charm'], 'Hold the nib shallow enough to leave a clean stroke.'],
-      ['engraving_commissions', 'imprint_checks', 'press', 'design', 'proofs', 'rejected_proofs', 'engraver', ['River press', 'Guild desk', 'Letter shop'], ['Harbor mark', 'Door ward', 'Guild seal'], 'Lift the sheet cleanly so the wet marks stay sharp.']],
+      ['scroll_copies', 'print_jobs', 'proof_reviews', 'print_center', 'product', 'printed_sheets', 'rejected_sheets', 'operator', ['Seattle', 'Portland', 'Tacoma'], ['Brochure', 'Invoice', 'Shipping Label'], 'Hold the nib shallow enough to leave a clean stroke.'],
+      ['engraving_commissions', 'custom_print_orders', 'art_checks', 'press', 'product', 'produced_units', 'rejected_units', 'technician', ['Press A', 'Press B', 'Press C'], ['Badge', 'Door Sign', 'Company Seal'], 'Lift the sheet cleanly so the wet marks stay sharp.']],
     ['rogue', 'Rogue trades', ['hiding', 'stealth', 'stealing', 'lockpicking'], 'bench', 'locks and quiet approaches',
-      ['lock_audits', 'key_checks', 'entrance', 'mechanism', 'checks', 'failed_checks', 'locksmith', ['Back stair', 'Corner room', 'Strongroom'], ['Pin lock', 'Warded lock', 'Latch'], 'Feel for the catch as you turn the pick.'],
-      ['watch_schedules', 'watch_returns', 'post', 'assignment', 'rounds', 'missed_rounds', 'watcher', ['East stair', 'Hall door', 'Practice room'], ['Cover check', 'Quiet approach', 'Light step'], 'Try the quiet approach pattern.']],
+      ['lock_audits', 'facility_audits', 'access_checks', 'entrance', 'mechanism', 'inspections', 'failed_inspections', 'auditor', ['North Lobby', 'Loading Dock', 'Office Wing'], ['Keypad', 'Card Reader', 'Deadbolt'], 'Feel for the catch as you turn the pick.'],
+      ['watch_schedules', 'security_rounds', 'patrol_checks', 'zone', 'assignment', 'scheduled_rounds', 'missed_rounds', 'officer', ['Zone A', 'Zone B', 'Zone C'], ['Door Check', 'Patrol', 'Alarm Test'], 'Try the quiet approach pattern.']],
     ['healing', 'Healing and anatomy', ['healing', 'anatomy'], 'healer', 'care and bandage inspection',
-      ['care_logs', 'wrap_trials', 'ward', 'procedure', 'dressings', 'discarded_dressings', 'attendant', ['Lower ward', 'Chapel hall', 'Quay room'], ['Wrist wrap', 'Shoulder sling', 'Burn dressing'], 'Support the arm before settling the wrap.'],
-      ['bandage_lots', 'wrap_checks', 'cupboard', 'dressing', 'rolls', 'torn_rolls', 'inspector', ['East case', 'High shelf', 'Supply cart'], ['Linen roll', 'Gauze pad', 'Cotton strip'], 'Keep the wrap even and leave space for the joint to move.']],
+      ['care_logs', 'clinical_supply_logs', 'dressing_checks', 'facility', 'product', 'supplied_units', 'discarded_units', 'technician', ['Clinic A', 'Clinic B', 'Clinic C'], ['Wrist Wrap', 'Arm Sling', 'Wound Dressing'], 'Support the arm before settling the wrap.'],
+      ['bandage_lots', 'medical_supply_lots', 'packaging_checks', 'warehouse', 'product', 'packed_units', 'damaged_units', 'inspector', ['Warehouse A', 'Warehouse B', 'Warehouse C'], ['Bandage', 'Gauze Pad', 'Cotton Strip'], 'Keep the wrap even and leave space for the joint to move.']],
     ['arcane', 'Arcane practice', ['magery', 'eval', 'meditation', 'resisting'], 'specialist', 'spell and ward practice',
-      ['spell_observations', 'spell_measurements', 'ring', 'spell', 'observations', 'faded_signs', 'observer', ['Inner ring', 'North dais', 'Practice yard'], ['Spark', 'Ward', 'Mend'], 'Keep your hand steady while the ward settles.'],
-      ['ward_specifications', 'ward_tests', 'post', 'component', 'placements', 'failed_placements', 'enchanter', ['North window', 'Study door', 'South arch'], ['Seal chalk', 'Braid', 'Copper line'], 'Set the chalk line where the ward meets the sill.']],
+      ['spell_observations', 'electronics_tests', 'signal_checks', 'lab', 'component', 'observations', 'failed_observations', 'technician', ['Bench A', 'Bench B', 'Bench C'], ['Sensor', 'Relay', 'Transmitter'], 'Keep your hand steady while the ward settles.'],
+      ['ward_specifications', 'device_specifications', 'device_tests', 'line', 'component', 'installations', 'failed_installations', 'engineer', ['Line A', 'Line B', 'Line C'], ['Fuse', 'Bracket', 'Copper Lead'], 'Set the chalk line where the ward meets the sill.']],
     ['arms', 'Arms', ['swords', 'fencing', 'archery', 'tactics', 'parrying'], 'specialist', 'arms and range practice',
-      ['drill_exchanges', 'drill_trials', 'lane', 'drill', 'exchanges', 'void_exchanges', 'marshal', ['Yard circle', 'Pell lane', 'Butts'], ['Parry', 'Lunge', 'Loose'], 'Set your feet for the next exchange.'],
-      ['armory_stock', 'guard_checks', 'rack', 'weapon', 'sets', 'broken_sets', 'armorer', ['Chest rack', 'Upper hooks', 'Range shed'], ['Rapier', 'Buckler', 'Shortbow'], 'Bring the guard up without locking your elbow.']],
+      ['drill_exchanges', 'safety_drills', 'drill_reviews', 'site', 'drill', 'trials', 'failed_trials', 'coordinator', ['Site A', 'Site B', 'Site C'], ['Evacuation', 'Shelter', 'Alarm Test'], 'Set your feet for the next exchange.'],
+      ['armory_stock', 'equipment_inventory', 'equipment_checks', 'warehouse', 'product', 'stored_sets', 'damaged_sets', 'custodian', ['North DC', 'South DC', 'East DC'], ['Gloves', 'Helmet', 'Harness'], 'Bring the guard up without locking your elbow.']],
     ['cartography', 'Cartography', ['cartography'], 'cartographer', 'map and waypoint survey',
-      ['route_surveys', 'waypoint_checks', 'district', 'landmark', 'marks', 'obscured_marks', 'surveyor', ['Town road', 'River bank', 'North ridge'], ['Milestone', 'Cairn', 'Bridge'], 'Keep the ridge and bridge aligned on the chart.'],
-      ['chart_revisions', 'bearing_checks', 'chart_room', 'sheet', 'copies', 'recalled_copies', 'cartographer', ['Harbor room', 'Chart desk', 'Window case'], ['Town plan', 'Flood map', 'Ridge chart'], 'Check the bearing against the edge of the sheet.']]
+      ['route_surveys', 'route_inspections', 'inspection_checks', 'district', 'feature', 'observations', 'failed_checks', 'surveyor', ['North District', 'Industrial District', 'Central District'], ['Milepost', 'Intersection', 'Bridge'], 'Keep the ridge and bridge aligned on the chart.'],
+      ['chart_revisions', 'map_releases', 'map_checks', 'office', 'product', 'published_copies', 'recalled_copies', 'analyst', ['Portland', 'Seattle', 'Tacoma'], ['Street Map', 'Flood Map', 'Elevation Map'], 'Check the bearing against the edge of the sheet.']]
   ].map(([id, label, skills, hostKind, fieldWork, ...families]) => ({
     id, label, skills, fieldWork,
     access: { region: 1, hostKind, fallbackHostKind: 'farmnursery', repeatable: true, campaignClear: false, ownership: false },
-    datasets: families.map(([key, related, group, item, measure, waste, assigned, sites, items, commission], slot) => ({
-      key, related, group, item, measure, waste, assigned, sites, items, commission, slot
+    datasets: families.map(([key, table, related, group, item, measure, waste, assigned, sites, items, commission], slot) => ({
+      key, table, related, group, item, measure, waste, assigned, sites, items, commission, slot
     }))
   }));
 
@@ -98,23 +98,13 @@ const ProfessionCurriculum = (() => {
     return h >>> 0;
   }
 
-  // Keep dataset keys stable for saved history. SQL names describe the practice pieces.
-  const patternNames = {
-    planting_orders:'planting_patterns', harvest_receipts:'bundle_patterns', sample_deliveries:'sorting_patterns',
-    care_orders:'feeding_patterns', dock_receipts:'landing_patterns', fitting_orders:'hinge_patterns',
-    reagent_purchases:'mixing_patterns', construction_orders:'joinery_patterns', engraving_commissions:'imprint_patterns',
-    lock_audits:'lock_patterns', watch_schedules:'step_patterns', care_logs:'wrap_patterns',
-    armory_stock:'guard_patterns'
-  };
-
   function fixture(binding, variant, seed, challenge) {
-    const {key, related, group, item, measure, waste, assigned, sites, items, slot} = binding;
+    const {key, table, related, group, item, measure, waste, assigned, sites, items, slot} = binding;
     const roll = hash([key, variant.id, seed].join(':'));
     const shift = 7 + roll % 9;
     const start = 31 + roll % 41 + variants.indexOf(variant) * 50;
     const codes = slot ? ['A7', 'A71', 'BA7', 'B8', 'B80', 'C3', 'C30', 'Z9', 'R7'] :
       ['B4', 'B44', 'AB4', 'A5', 'A50', 'C6', 'C60', 'Z1', 'R4'];
-    const table = patternNames[key] || key;
     const archive = table + '_archive';
     const intake = table + '_intake';
     const report = table + '_live_report';
@@ -132,13 +122,13 @@ const ProfessionCurriculum = (() => {
     const checks = challenge ? ['02-01', '02-03', '02-03', '02-04', null, '02-07', '02-09', '02-08', '02-12'] : ['02-01', null, '02-03', '02-04', null, '02-07', '02-09', '02-08', '02-12'];
     const mainRows = ids.map((id, i) => [
       id, sites[groups[i]], items[materials[i]], amounts[i], losses[i], planned[i], grades[i], codes[challenge && i === 0 ? 2 : challenge && i === 2 ? 0 : i],
-      '  ' + codes[challenge && i === 0 ? 2 : challenge && i === 2 ? 0 : i].toLowerCase() + '  ', assignments[i], '1427-' + schedules[i],
-      checks[i] && '1427-' + checks[i], parents[i] === null ? null : ids[parents[i]]
+      '  ' + codes[challenge && i === 0 ? 2 : challenge && i === 2 ? 0 : i].toLowerCase() + '  ', assignments[i], '2026-' + schedules[i],
+      checks[i] && '2026-' + checks[i], parents[i] === null ? null : ids[parents[i]]
     ]);
     const confirmationRows = [
-      [start + 20, ids[0], 3 + shift, '1427-02-03'], [start + 21, ids[0], 5 + shift, '1427-02-04'],
-      [start + 22, ids[1], 1, '1427-02-05'], [start + 23, ids[3], 4 + shift, '1427-02-06'],
-      [start + 24, ids[challenge ? 6 : 5], 7 + shift + slot, '1427-02-08'], [start + 25, ids[3], 1, '1427-02-08']
+      [start + 20, ids[0], 3 + shift, '2026-02-03'], [start + 21, ids[0], 5 + shift, '2026-02-04'],
+      [start + 22, ids[1], 1, '2026-02-05'], [start + 23, ids[3], 4 + shift, '2026-02-06'],
+      [start + 24, ids[challenge ? 6 : 5], 7 + shift + slot, '2026-02-08'], [start + 25, ids[3], 1, '2026-02-08']
     ];
     const historyRows = [[sites[0], items[0]], [sites[2], items[2]], [sites[2], items[1]], [sites[2], items[1]]];
     const columns = ['id', group, item, measure, waste, 'planned', 'grade', 'code', 'raw_code', assigned, 'opened_on', 'inspected_on', 'parent_id'];
@@ -161,7 +151,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
       ...binding, table, archive, intake, report, lookup, ids, amounts, codes, shift, start,
       setup: schema + '\n' + data,
       columns: {[table]: columns, [related]: ['id', 'pattern_id', 'confirmed', 'recorded_on'], [archive]: [group, item]},
-      lowDate: '1427-02-01', highDate: variant.alternate ? '1427-02-07' : '1427-02-05',
+      lowDate: '2026-02-01', highDate: variant.alternate ? '2026-02-07' : '2026-02-05',
       limit: variant.alternate ? 3 : 2,
       threshold: (variant.alternate ? 5 : 7) + shift,
       top: 8 + shift, mid: 5 + shift,
@@ -294,7 +284,7 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
     const {table: t, related: s, group: g, item: i, measure: m, assigned: a, archive, intake, report, lookup} = f;
     const {ids, start, alternate, codes, shift, sites, items} = f;
     const targetId = ids[alternate ? 4 : 7], targetCode = codes[alternate ? 4 : 7];
-    const date = alternate ? '1427-02-08' : '1427-02-06';
+    const date = alternate ? '2026-02-08' : '2026-02-06';
     const lookupColumns = alternate ? `${g}, ${m} DESC` : `${i}, opened_on DESC`;
     const newId = start + 26;
     const allowedChanges = alternate ? [ids[0], ids[3]] : [ids[5], ids[6]];
@@ -447,37 +437,37 @@ CREATE TABLE ${archive} (${group} TEXT NOT NULL, ${item} TEXT NOT NULL);`;
   }
 
   const writeSteps = `
-CREATE TABLE practice_steps (id INTEGER PRIMARY KEY, label TEXT NOT NULL, reach INTEGER NOT NULL);
-INSERT INTO practice_steps VALUES
-  (1,'Guard',2), (2,'Brace',3), (3,'Lunge',7),
-  (4,'Turn',2), (5,'Parry',5), (6,'Recover',1);
+CREATE TABLE shipping_rates (id INTEGER PRIMARY KEY, label TEXT NOT NULL, rate INTEGER NOT NULL);
+INSERT INTO shipping_rates VALUES
+  (1,'Local',2), (2,'Regional',3), (3,'Overnight',7),
+  (4,'Economy',2), (5,'Priority',5), (6,'Pickup',1);
 `;
-  const stepCheck = 'SELECT id, label, reach FROM practice_steps ORDER BY id';
+  const stepCheck = 'SELECT id, label, rate FROM shipping_rates ORDER BY id';
   const practiceWrites = {
-    801: ['insert', 'Add a step numbered 7 named Advance, with reach 4.',
-      "INSERT INTO practice_steps VALUES (7,'Advance',4)", stepCheck],
-    802: ['update', 'Set reach to 4 for every step with reach below 3.',
-      'UPDATE practice_steps SET reach=4 WHERE reach<3', stepCheck],
-    803: ['update', 'Set the reach of step 2 to 4.',
-      'UPDATE practice_steps SET reach=4 WHERE id=2', stepCheck],
-    804: ['delete', 'Remove every step with reach below 3.',
-      'DELETE FROM practice_steps WHERE reach<3', stepCheck],
-    805: ['constraints', 'Create practice_turns with INTEGER turn_id as its primary key, a required TEXT stance, and a required INTEGER reach.',
-      'CREATE TABLE practice_turns (turn_id INTEGER PRIMARY KEY, stance TEXT NOT NULL, reach INTEGER NOT NULL)',
-      `SELECT name,type,"notnull",pk FROM pragma_table_info('practice_turns') ORDER BY cid`],
-    806: ['insert', 'Add step 7 Advance at reach 4, and step 8 Retreat at reach 3.',
-      "INSERT INTO practice_steps VALUES (7,'Advance',4),(8,'Retreat',3)", stepCheck],
-    808: ['update', 'Set the label of step 1 to High Guard.',
-      "UPDATE practice_steps SET label='High Guard' WHERE id=1", stepCheck],
-    809: ['view', 'Create a view called short_steps. It should show id, label and reach for steps with reach up to 3.',
-      'CREATE VIEW short_steps AS SELECT id,label,reach FROM practice_steps WHERE reach<=3',
-      'SELECT * FROM short_steps ORDER BY id'],
-    810: ['index', 'Create an index called ix_step_reach on the reach column, shortest first.',
-      'CREATE INDEX ix_step_reach ON practice_steps (reach)',
-      `SELECT name,"desc" FROM pragma_index_xinfo('ix_step_reach') WHERE "key"=1 ORDER BY seqno`],
-    811: ['insert', 'Copy every step with reach below 3. Add 10 to each copied id and keep the same label and reach.',
-      'INSERT INTO practice_steps SELECT id+10,label,reach FROM practice_steps WHERE reach<3',
-      'SELECT id,label,reach FROM practice_steps WHERE id>10 ORDER BY id']
+    801: ['insert', 'Add a shipping option numbered 7 named Standard, with rate 4.',
+      "INSERT INTO shipping_rates VALUES (7,'Standard',4)", stepCheck],
+    802: ['update', 'Set rate to 4 for every shipping option with rate below 3.',
+      'UPDATE shipping_rates SET rate=4 WHERE rate<3', stepCheck],
+    803: ['update', 'Set the rate of shipping option 2 to 4.',
+      'UPDATE shipping_rates SET rate=4 WHERE id=2', stepCheck],
+    804: ['delete', 'Remove every shipping option with rate below 3.',
+      'DELETE FROM shipping_rates WHERE rate<3', stepCheck],
+    805: ['constraints', 'Create delivery_zones with INTEGER zone_id as its primary key, a required TEXT carrier, and a required INTEGER rate.',
+      'CREATE TABLE delivery_zones (zone_id INTEGER PRIMARY KEY, carrier TEXT NOT NULL, rate INTEGER NOT NULL)',
+      `SELECT name,type,"notnull",pk FROM pragma_table_info('delivery_zones') ORDER BY cid`],
+    806: ['insert', 'Add shipping option 7 Standard at rate 4, and shipping option 8 Deferred at rate 3.',
+      "INSERT INTO shipping_rates VALUES (7,'Standard',4),(8,'Deferred',3)", stepCheck],
+    808: ['update', 'Set the label of shipping option 1 to Local Express.',
+      "UPDATE shipping_rates SET label='High Local' WHERE id=1", stepCheck],
+    809: ['view', 'Create a view called low_rates. It should show id, label and rate for shipping options with rate up to 3.',
+      'CREATE VIEW low_rates AS SELECT id,label,rate FROM shipping_rates WHERE rate<=3',
+      'SELECT * FROM low_rates ORDER BY id'],
+    810: ['index', 'Create an index called ix_shipping_rate on the rate column, lowest first.',
+      'CREATE INDEX ix_shipping_rate ON shipping_rates (rate)',
+      `SELECT name,"desc" FROM pragma_index_xinfo('ix_shipping_rate') WHERE "key"=1 ORDER BY seqno`],
+    811: ['insert', 'Copy every shipping option with rate below 3. Add 10 to each copied id and keep the same label and rate.',
+      'INSERT INTO shipping_rates SELECT id+10,label,rate FROM shipping_rates WHERE rate<3',
+      'SELECT id,label,rate FROM shipping_rates WHERE id>10 ORDER BY id']
   };
 
   function practiceWriteForm(seed) {
@@ -485,8 +475,8 @@ INSERT INTO practice_steps VALUES
     const concept = conceptById.get(family);
     return {
       kind:'dml', r:8, title:concept.title, family, sql, check, ask, hint:concept.body, kw:concept.commands,
-      practiceSetup:writeSteps, schemaOnly:true, tables:['practice_steps'],
-      columns:{practice_steps:['id','label','reach']},
+      practiceSetup:writeSteps, schemaOnly:true, tables:['shipping_rates'],
+      columns:{shipping_rates:['id','label','rate']},
       lesson:{title:concept.title, body:concept.body, code:sql, example:ask}
     };
   }

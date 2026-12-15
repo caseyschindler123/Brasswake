@@ -429,9 +429,9 @@ const Dungeons = (() => {
     title:'Ropewalk cleat',
     visible:'A blue coil is painted beside the high locker passage at the far end of the ropewalk.',
     outcome:'The line holds fast to the cleat.',
-    task:{kind:'read',learningPrepared:true,schemaOnly:true,ask:'Show the motion and grip in rope_form.',
-      ret:'motion, grip',sql:'SELECT motion, grip FROM rope_form',tables:['rope_form'],kw:['SELECT','FROM'],
-      practiceSetup:"CREATE TABLE rope_form (motion TEXT, grip TEXT); INSERT INTO rope_form VALUES ('Take','Firm'),('Hold','Firm'),('Ease','Loose');"}
+    task:{kind:'read',learningPrepared:true,schemaOnly:true,ask:'Show the inspection and result columns from equipment_checks.',
+      ret:'inspection, result',sql:'SELECT inspection, result FROM equipment_checks',tables:['equipment_checks'],kw:['SELECT','FROM'],
+      practiceSetup:"CREATE TABLE equipment_checks (inspection TEXT, result TEXT); INSERT INTO equipment_checks VALUES ('Brake','Pass'),('Harness','Pass'),('Anchor','Review');"}
   };
   const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
   const geometry=spec=>Layouts.compile({...spec,w:spec.r===1?spec.oldW:W,h:spec.r===1?spec.oldH:H});

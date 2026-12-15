@@ -67,7 +67,7 @@ test('actual Ledger graders accept fills for native battle, dojo, theft and work
     assert.ok(task);
     verified(task);
   }
-  assert.ok(Engine.runRead('SELECT * FROM samples').err);
+  assert.ok(Engine.runRead('SELECT * FROM clinic_supplies').err);
   assert.match(unavailable({ sql: 'SELECT name FROM items WHERE 0' }), /No partial answer/);
 });
 

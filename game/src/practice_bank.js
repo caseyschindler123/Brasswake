@@ -2,15 +2,15 @@
 const PracticeBank = (() => {
   const seedBank = typeof PracticeBankData === 'undefined' ? require('./practice_bank_data.js') : PracticeBankData;
   const definitions = {
-    partners: "CREATE TABLE partners (partner_id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, coach_id INTEGER, start_date TEXT NOT NULL, practice_minutes REAL NOT NULL);",
-    courses: "CREATE TABLE courses (course_id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT NOT NULL, region TEXT NOT NULL, tier TEXT NOT NULL, load_limit REAL NOT NULL, opened_date TEXT NOT NULL, spotter_id INTEGER);",
-    stations: "CREATE TABLE stations (station_id INTEGER PRIMARY KEY, name TEXT NOT NULL, realm TEXT NOT NULL, rest_days INTEGER NOT NULL, rating INTEGER NOT NULL);",
-    weights: "CREATE TABLE weights (weight_id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, base_weight REAL NOT NULL, target_weight REAL NOT NULL, repetitions INTEGER NOT NULL, target_reps INTEGER NOT NULL, station_id INTEGER NOT NULL, retired INTEGER NOT NULL DEFAULT 0);",
-    runs: "CREATE TABLE runs (run_id INTEGER PRIMARY KEY, course_id INTEGER NOT NULL, run_date TEXT NOT NULL, status TEXT NOT NULL, spotter_id INTEGER NOT NULL);",
-    run_steps: "CREATE TABLE run_steps (run_id INTEGER NOT NULL, line_no INTEGER NOT NULL, weight_id INTEGER NOT NULL, qty INTEGER NOT NULL, target_weight REAL NOT NULL, slack REAL NOT NULL DEFAULT 0, PRIMARY KEY (run_id, line_no));",
-    measurements: "CREATE TABLE measurements (measure_id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, course_id INTEGER NOT NULL, measure_date TEXT NOT NULL, review_date TEXT NOT NULL, load REAL NOT NULL, settled_load REAL NOT NULL DEFAULT 0, finish_date TEXT);",
-    setups: "CREATE TABLE setups (setup_id INTEGER PRIMARY KEY, station_id INTEGER NOT NULL, run_date TEXT NOT NULL, planned_date TEXT NOT NULL, completed_date TEXT, status TEXT NOT NULL);",
-    setup_steps: "CREATE TABLE setup_steps (setup_id INTEGER NOT NULL, line_no INTEGER NOT NULL, weight_id INTEGER NOT NULL, qty INTEGER NOT NULL, base_weight REAL NOT NULL, PRIMARY KEY (setup_id, line_no));"
+    sales_staff: "CREATE TABLE sales_staff (staff_id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, manager_id INTEGER, hire_date TEXT NOT NULL, monthly_salary REAL NOT NULL);",
+    customer_accounts: "CREATE TABLE customer_accounts (account_id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT NOT NULL, region TEXT NOT NULL, tier TEXT NOT NULL, credit_limit REAL NOT NULL, opened_date TEXT NOT NULL, rep_id INTEGER);",
+    suppliers: "CREATE TABLE suppliers (supplier_id INTEGER PRIMARY KEY, name TEXT NOT NULL, market TEXT NOT NULL, lead_time_days INTEGER NOT NULL, rating INTEGER NOT NULL);",
+    inventory_items: "CREATE TABLE inventory_items (item_id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, unit_cost REAL NOT NULL, unit_price REAL NOT NULL, stock_qty INTEGER NOT NULL, reorder_point INTEGER NOT NULL, supplier_id INTEGER NOT NULL, discontinued INTEGER NOT NULL DEFAULT 0);",
+    sales_orders: "CREATE TABLE sales_orders (order_id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL, order_date TEXT NOT NULL, status TEXT NOT NULL, rep_id INTEGER NOT NULL);",
+    sales_order_lines: "CREATE TABLE sales_order_lines (order_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id INTEGER NOT NULL, qty INTEGER NOT NULL, unit_price REAL NOT NULL, discount REAL NOT NULL DEFAULT 0, PRIMARY KEY (order_id, line_no));",
+    billing_invoices: "CREATE TABLE billing_invoices (invoice_id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL, account_id INTEGER NOT NULL, invoice_date TEXT NOT NULL, due_date TEXT NOT NULL, amount REAL NOT NULL, amount_paid REAL NOT NULL DEFAULT 0, paid_date TEXT);",
+    purchase_orders: "CREATE TABLE purchase_orders (purchase_id INTEGER PRIMARY KEY, supplier_id INTEGER NOT NULL, order_date TEXT NOT NULL, expected_date TEXT NOT NULL, received_date TEXT, status TEXT NOT NULL);",
+    purchase_order_lines: "CREATE TABLE purchase_order_lines (purchase_id INTEGER NOT NULL, line_no INTEGER NOT NULL, item_id INTEGER NOT NULL, qty INTEGER NOT NULL, unit_cost REAL NOT NULL, PRIMARY KEY (purchase_id, line_no));"
   };
   const quote = value => value == null ? 'NULL' : typeof value === 'number' ? String(value) : "'" + value.replace(/'/g, "''") + "'";
   const setupFor = (table, rows) => definitions[table] +

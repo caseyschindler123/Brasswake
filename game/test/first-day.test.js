@@ -10,14 +10,14 @@ const init = require('sql.js/dist/sql-asm.js');
 test('the first lesson accepts the current table and earlier drafts, and rejects writes', async () => {
   Engine.init(await init(), World);
   const db = Engine.scratch(FirstDay.script);
-  assert.equal(FirstDay.grade(db, FirstDay.tasks[0], 'SELECT name FROM specimens', Engine).ok, true);
+  assert.equal(FirstDay.grade(db, FirstDay.tasks[0], 'SELECT order_id FROM orders', Engine).ok, true);
   assert.equal(FirstDay.grade(db, FirstDay.tasks[0], '/* saved draft */ select m.name from manifest m;', Engine).ok, true);
   assert.equal(FirstDay.grade(db, FirstDay.tasks[0], 'SELECT quantity FROM manifest', Engine).ok, false);
   assert.equal(FirstDay.grade(db,FirstDay.tasks[0],'WITH supplies AS (SELECT name FROM manifest) SELECT name FROM supplies',Engine).ok,true);
   assert.ok(db.read('DELETE FROM manifest').err);
   assert.ok(db.read('WITH supplies AS (SELECT name FROM manifest) DELETE FROM manifest').err);
   assert.ok(db.read('SELECT name FROM manifest; DELETE FROM manifest').err);
-  assert.equal(db.read('SELECT * FROM manifest').rows.length, 3);
+  assert.equal(db.read('SELECT * FROM manifest').rows.length, 4);
   for (const t of FirstDay.tasks) assert.equal(t.practice ? FirstDay.grade(db,t,t.sql,Engine).ok : Engine.grade(t,t.sql).ok,true);
   db.close();
 });
@@ -90,12 +90,12 @@ test('required dojo rounds use one column, two columns, and one simple sort', as
   Engine.init(await init(),World);
   const rounds = [0,1,2].map(FirstDay.techniqueRound);
   assert.deepEqual(rounds.map(t=>t.sql),[
-    'SELECT name FROM specimens',
-    'SELECT name, colour FROM tiles',
-    'SELECT name FROM specimens ORDER BY name'
+    'SELECT order_id FROM orders',
+    'SELECT order_id, order_date FROM orders',
+    'SELECT order_id, order_total FROM orders ORDER BY order_total DESC'
   ]);
   for (const t of rounds) assert.equal(Engine.grade(t,t.sql).ok,true);
-  assert.equal(Engine.grade(rounds[2],'SELECT name FROM specimens ORDER BY name DESC').ok,false);
+  assert.equal(Engine.grade(rounds[2],'SELECT order_id, order_total FROM orders ORDER BY order_total ASC').ok,false);
   assert.equal(Engine.grade(rounds[2],rounds[2].model).ok,false);
   assert.equal(FirstDay.techniqueRound(3),null);
 });

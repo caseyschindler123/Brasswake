@@ -107,7 +107,7 @@ async function submit(f, surface, { sql, roll = 0, next } = {}) {
   await withRoll(f, roll, async () => {
     await f.locator('#kb [data-fn=run]').click();
     if (surface === 'F' && next) await expect(action(f, next)).toBeVisible();
-    else if (surface === 'F') await f.waitForFunction(() => __bw.F?.live && __bw.F.st === 'after');
+    else if (surface === 'F') await f.waitForFunction(() => __bw.LB?.victory || (__bw.F?.live && __bw.F.st === 'after'));
     else if (surface === 'FI') await expect(action(f, 'fiagain')).toBeVisible();
     else await expect(f.locator('#enc .q-foot [data-a=qleave]')).toBeVisible();
   });
@@ -769,7 +769,7 @@ for(const prize of [false,true]) {
     expect(await theftPayout(f)).toEqual(lifted);
 
     if(!prize) {
-      const loot = action(f, 'floot');
+      const loot = f.locator('#sheet.corpse-loot-sheet .lootbox');
       const automaticRoll=await f.evaluateHandle(()=>{
         const host=__bw.HOST,{combatTick}=host;
         // Use the submit fixture's roll if a repeated player strike lands the kill.
@@ -796,7 +796,6 @@ for(const prize of [false,true]) {
         return {dead:target.dead,gold:target.loot.gold,mats:target.loot.mats[1],sigils:target.loot.sigils,items:target.loot.items.length};
       });
       expect(corpse).toEqual({dead:1,gold:expect.closeTo(19.2,8),mats:3,sigils:1,items:1});
-      await action(f,'floot').click();
       await expect(f.locator('#sheet')).toContainText('Brass Sigil');
       await coach(f);
       await action(f,'lootall').click();

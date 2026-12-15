@@ -333,6 +333,47 @@ test('only an inward movement through the measured exterior sill enters a dungeo
   assert.deepEqual(arrivals,[door]);
 });
 
+test('the Bilge Vaults painted shoulders block while the recessed sill stays open',()=>{
+  const site=DungeonSurfaceEntrances.records[0];
+  const painted=(x,y)=>[(y-site.anchor[1]+(x-site.anchor[0])/2)/48,
+    (y-site.anchor[1]-(x-site.anchor[0])/2)/48];
+  for(const x of [24,433]){
+    assert.equal(DungeonSurfaceEntrances.clear(site,...painted(x,197),...painted(x,160),Movement.radius),false);
+  }
+  assert.equal(DungeonSurfaceEntrances.clear(site,...painted(202,197),0,0,Movement.radius),true);
+  assert.equal(DungeonSurfaceEntrances.clear(site,...painted(202,197),...painted(202,139),Movement.radius),false);
+});
+
+test('returning dungeon pursuers wait, route around solids and respect arrival occupancy',()=>{
+  const LiveCombat=require('../src/live_combat.js');
+  const DungeonDiagonal=require('../src/dungeon_diagonal.js');
+  const restore=vm.runInNewContext(scene+`
+    dungeonSpawn=(m,source,tutorial,at)=>m.spawned={id:source.id,x:at[0],y:at[1],fx:at[0],fy:at[1]};
+    restoreDungeonPursuer
+  `,{LiveCombat,DungeonDiagonal,Movement,DIRV:{l:[-1,0]}});
+  const make=()=>({w:7,h:5,solid:new Uint8Array(35),occ:new Map(),progress:{pursuers:{runner:{}}}});
+  const enemy={id:'runner',x:4,y:2};
+  const saved={x:2,y:2,fx:2,fy:2,dir:'l',walkAt:90000,savedAt:0};
+  const early=make();
+  restore(early,enemy,saved,[0,0],89999);
+  assert.deepEqual([early.spawned.x,early.spawned.y],[2,2]);
+  assert.equal(early.spawned.dungeonPursuit.walkAt,90000);
+  const routed=make();
+  routed.solid[2*7+3]=1;
+  restore(routed,enemy,saved,[0,0],90600);
+  assert.equal(routed.spawned.x,2,'first legal step rounds the obstacle vertically');
+  assert.notEqual(routed.spawned.y,2);
+  const late=make();
+  late.solid[2*7+3]=1;
+  restore(late,enemy,saved,[0,0],93000);
+  assert.deepEqual([late.spawned.x,late.spawned.y],[4,2]);
+  assert.equal(late.progress.pursuers.runner,undefined);
+  const occupied=make();
+  restore(occupied,enemy,saved,[2,2],89999);
+  assert.equal(occupied.spawned,undefined);
+  assert.ok(occupied.progress.pursuers.runner);
+});
+
 test('painted stairs select an adult-scale ascent or descent in Bilge and legacy layouts', () => {
   const h = harness();
   assert.equal(h.dungeonTravelArt({kind: 'dtravel', r: 1, floor: 0, to: -1}), null);

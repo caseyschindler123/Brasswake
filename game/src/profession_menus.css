@@ -1,8 +1,8 @@
 /* Profession inventory uses the Bag's existing full-screen surface. */
 .profession-slots {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: .45rem;
   margin-block: .55rem;
 }
@@ -20,14 +20,14 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.profession-slot { flex-wrap: wrap; }
-.profession-slot > span:last-of-type { flex: 1 1 4.75rem; }
-.profession-slot > small { flex: 1 0 100%; }
+.profession-slot { flex: 0 0 44px; height: 44px; justify-content: center; padding: 3px; }
+.profession-slot img { width: 100%; height: 100%; object-fit: contain; }
+.profession-equipped { color: #385842; font-weight: 700; }
 .profession-slot[data-tier="0"] :is(img, .ico) { filter: sepia(85%); opacity: .65; }
 .profession-slot[data-tier="0"] { background: #e7d7b9; border-style: dashed; }
 .profession-slot[data-tier="2"] { border: 2px solid #59746c; }
 .profession-slot[data-tier="3"] { border: 3px double #926323; }
-.profession-slot small, .profession-book small { display: block; }
+.profession-book small { display: block; }
 .profession-silhouette {
   flex: 0 0 1.35rem;
   height: 1.05rem;

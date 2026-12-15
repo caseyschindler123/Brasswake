@@ -1,32 +1,38 @@
 /* Deck and dojo SQL lessons, first-day progress and read-only task descriptions. */
 const FirstDay = (() => {
-  const columns = ['name', 'mass', 'colour'];
-  const rows = [['Aster', 12, 'White'], ['Clover', 4, 'Purple'], ['Moss', 6, 'Green']];
-  const script = `CREATE TABLE specimens (name TEXT, mass INTEGER, colour TEXT);
-INSERT INTO specimens VALUES ('Aster',12,'White'),('Clover',4,'Purple'),('Moss',6,'Green');
-CREATE TABLE tiles (name TEXT, colour TEXT);
-INSERT INTO tiles VALUES ('Glaze','Blue'),('Slate','Gray'),('Ochre','Yellow'),('Jade','Green');
+  const columns = ['order_id','customer_id','order_total','order_date'];
+  const rows = [
+    [101,8,125,'2026-02-08'], [104,9,850,'2026-02-04'],
+    [102,8,320,'2026-02-13'], [103,7,75,'2026-02-10']
+  ];
+  // Old views keep unfinished editor drafts usable without advertising obsolete fields.
+  const script = `CREATE TABLE orders(order_id INTEGER, customer_id INTEGER, order_total INTEGER, order_date TEXT);
+INSERT INTO orders VALUES ${rows.map(row=>'('+row.slice(0,3).join(',')+",'"+row[3]+"')").join(',')};
+CREATE VIEW specimens AS SELECT order_id AS name, order_total AS mass, order_date AS colour FROM orders;
+CREATE VIEW tiles AS SELECT name,colour FROM specimens;
 CREATE VIEW forms AS SELECT name, mass AS quantity, colour AS destination FROM specimens;
 CREATE VIEW manifest AS SELECT * FROM forms;
 CREATE VIEW stance_cards AS SELECT name, mass AS reach, colour AS grip FROM specimens;
 CREATE VIEW footwork_cards AS SELECT name, colour AS foot FROM tiles;
 CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM specimens;`;
-  const starter = tasks => tasks.map(task => ({
-    kind:'read', r:1, kw:['SELECT','FROM'], practiceSetup:script, schemaOnly:true,
-    columns:{specimens:columns, tiles:['name','colour']}, ...task
+  const tasks = [
+    ['Show every receipt number in orders.', 'order_id'],
+    ['Show the date of every purchase.', 'order_date'],
+    ['Show receipt numbers followed by totals in dollars.', 'order_id, order_total'],
+    ['Show all columns for every purchase.', '*'],
+    ['Show the customer number for every purchase, including repeats.', 'customer_id'],
+    ['Show receipt numbers followed by purchase dates.', 'order_id, order_date']
+  ].map(([ask,fields])=>({
+    kind:'read',r:1,kw:['SELECT','FROM'],practiceSetup:script,schemaOnly:true,
+    columns:{orders:columns},tables:['orders'],ask,ret:fields==='*'?'all columns':fields,
+    sql:'SELECT '+fields+' FROM orders'
   }));
-  const tasks = starter([
-    {ask:'Show every name in specimens.', ret:'name', sql:'SELECT name FROM specimens', tables:['specimens']},
-    {ask:'Show the colour of every specimen.', ret:'colour', sql:'SELECT colour FROM specimens', tables:['specimens'],
-      tip:'Use SELECT to choose colour, then use FROM to name the specimens table.'},
-    {ask:'Show the name and mass of every specimen.', ret:'name, mass', sql:'SELECT name, mass FROM specimens', tables:['specimens']},
-    {ask:'Show every column in specimens.', ret:'all columns', sql:'SELECT * FROM specimens', tables:['specimens']},
-    {ask:'Show every name in tiles.', ret:'name', sql:'SELECT name FROM tiles', tables:['tiles']},
-    {ask:'Show the name and colour of every tile.', ret:'name, colour', sql:'SELECT name, colour FROM tiles', tables:['tiles']}
-  ]);
-  const techniqueRounds = [tasks[0], tasks[5], {...tasks[0],
-    ask:'Show every name in specimens from A to Z.', sql:'SELECT name FROM specimens ORDER BY name',
-    order:[0], kw:['SELECT','FROM','ORDER BY'], model:'SELECT name FROM tiles ORDER BY name'
+  tasks[1].tip='Choose order_date with SELECT. Use FROM to name the orders table.';
+  const techniqueRounds = [tasks[0],tasks[5],{...tasks[2],
+    ask:'Show receipt numbers and totals, largest purchase first.',
+    sql:'SELECT order_id, order_total FROM orders ORDER BY order_total DESC',
+    order:[1],kw:['SELECT','FROM','ORDER BY','DESC'],
+    model:'SELECT order_id, order_date FROM orders ORDER BY order_date DESC'
   }];
   const deckTask = tasks[0];
   const techniqueRound = wins => techniqueRounds[wins] || null;

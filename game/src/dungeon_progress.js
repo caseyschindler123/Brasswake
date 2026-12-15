@@ -1,6 +1,7 @@
 /* Persistent dungeon rules; deliberately independent of drawing and DOM. */
 const DungeonProgress = (() => {
   const VERSION = 1, RESPAWN = 300000, IMPORTANT_RESPAWN = 900000;
+  const PURSUIT_WAIT=90000;
   const CACHE_RESTOCK=30*60*1000, CACHE_RETRY=20*1000;
   const SEEN_PREFIX = 'b1:', SEEN_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   // Imported saves cannot allocate a discovery map larger than 512 × 512 cells.
@@ -78,9 +79,28 @@ const DungeonProgress = (() => {
     return p;
   }
   function alive(p, e, now) { return !p.kills[e.id] || now - p.kills[e.id] >= (e.lieutenant || e.kind === 'keeper' || e.mastery ? IMPORTANT_RESPAWN : RESPAWN); }
+  function rememberPursuit(p,e,floor,now,departing) {
+    if(!e.id)return;
+    const previous=p.pursuers?.[e.id];
+    const chasing=e.chase>0||e.engaged||e.combat?.phase==='chase';
+    const returning=e.returning||e.combat?.phase==='return';
+    if(e.dead||e.dying!=null||(!e.dungeonPursuit&&!(departing&&(chasing||returning)))){
+      if(previous)delete p.pursuers[e.id];
+      return;
+    }
+    const home=e.home;
+    if(!home||![e.x,e.y,e.fx,e.fy].every(Number.isFinite)||!alive(p,e,now))return;
+    if(e.fx===home[0]&&e.fy===home[1]&&e.x===home[0]&&e.y===home[1]){
+      if(previous)delete p.pursuers[e.id];
+      return;
+    }
+    (p.pursuers ||= {})[e.id]={floor,x:e.x,y:e.y,fx:e.fx,fy:e.fy,dir:e.dir,
+      walkAt: e.dungeonPursuit?.walkAt ?? (now+(returning?0:PURSUIT_WAIT)), savedAt:now};
+  }
   function defeat(p, e, now) {
     if (!alive(p,e,now)) return false;
     p.kills[e.id] = now;
+    if(p.pursuers)delete p.pursuers[e.id];
     if(e.lieutenant)p.seals[e.floor]=true;
     if(e.storyKeeper)p.storyKeeper=p.keeper=true;
     if(e.deepBoss)p.deepBoss=true;
@@ -128,6 +148,7 @@ const DungeonProgress = (() => {
         body.floor=layout.f;body.orphan=!anchor;
       }else delete p.bodies[id];
     }
+    delete p.pursuers;
     p.layout=revision;
     return true;
   }
@@ -149,6 +170,6 @@ const DungeonProgress = (() => {
     }
     return point.every(Number.isInteger)&&!blocked(...point);
   }
-  return { VERSION, RESPAWN, IMPORTANT_RESPAWN, packSeen, unpackSeen, compact, ensure, revise, alive, defeat, missing, canVault, claim, cacheStatus, resolveCache, CACHE_RESTOCK, CACHE_RETRY, validPosition };
+  return { VERSION, RESPAWN, IMPORTANT_RESPAWN, packSeen, unpackSeen, compact, ensure, revise, alive, rememberPursuit, defeat, missing, canVault, claim, cacheStatus, resolveCache, CACHE_RESTOCK, CACHE_RETRY, validPosition };
 })();
 if (typeof module !== 'undefined') module.exports = DungeonProgress;

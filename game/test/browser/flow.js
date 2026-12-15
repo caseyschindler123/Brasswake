@@ -60,7 +60,7 @@ async function playerFlow(page, info) {
   await page.locator('#nav [data-t=ledger]').click();
   await expect(page.locator('#view [data-s=grimoire]')).toHaveAttribute('aria-pressed','true');
   await page.locator('[data-a=reviewintro]').click();
-  await expect(page.locator('#sheet table.res').first()).toContainText('Aster');
+  await expect(page.locator('#sheet table.res').first()).toContainText('101');
   await expect(page.locator('#sheet')).toContainText('SELECT chooses columns');
   await expect(page.locator('#sheet .res')).toHaveCount(4);
   await screenshot(page, info, 'odalys-sql-reference');

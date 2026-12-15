@@ -83,20 +83,20 @@ test('guided oats expose one real patch without drawing unrelated fields or wild
   assert.equal(changes,1);
 });
 
-test('the workshop uses neutral sample data and cannot read the town Ledger',async()=>{
+test('the workshop uses clinic supply data and cannot read the town Ledger',async()=>{
   const World=require('../src/world');
   const Engine=require('../src/engine');
   const init=require('sql.js/dist/sql-asm.js');
   Engine.init(await init(),World);
   const task=Reid.workshopTask();
-  assert.deepEqual(task.pattern.rows,[['blue','circle',3],['red','square',2]]);
-  assert.deepEqual(Engine.target(task),{cols:['shape','quantity'],rows:[['circle',3],['square',2]]});
-  assert.equal(Engine.grade(task,'SELECT shape, quantity FROM samples').grade,'correct');
-  assert.equal(Engine.grade(task,'SELECT quantity, shape FROM samples').grade,'close');
-  assert.equal(Engine.grade(task,'SELECT colour, quantity FROM samples').grade,'wrong');
+  assert.deepEqual(task.pattern.rows,[['Acme','Saline',3],['Apex','Gauze',2]]);
+  assert.deepEqual(Engine.target(task),{cols:['product','quantity'],rows:[['Saline',3],['Gauze',2]]});
+  assert.equal(Engine.grade(task,'SELECT product, quantity FROM clinic_supplies').grade,'correct');
+  assert.equal(Engine.grade(task,'SELECT quantity, product FROM clinic_supplies').grade,'close');
+  assert.equal(Engine.grade(task,'SELECT supplier, quantity FROM clinic_supplies').grade,'wrong');
   assert.ok(Engine.grade(task,'SELECT name FROM items').err);
-  assert.ok(Engine.grade(task,'DELETE FROM samples').err);
-  assert.ok(Engine.runRead('SELECT * FROM samples').err);
+  assert.ok(Engine.grade(task,'DELETE FROM clinic_supplies').err);
+  assert.ok(Engine.runRead('SELECT * FROM clinic_supplies').err);
   assert.equal(Engine.grade({kind:'read',sql:'SELECT name FROM items'},'SELECT name FROM items').grade,'correct');
 });
 

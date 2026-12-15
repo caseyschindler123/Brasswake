@@ -145,9 +145,14 @@
     if(e.kind==='mon')e.unseen=!e.alert;
     return host.combatSelect?.(e)??false;
   }
+  function endDungeonPursuit(e) {
+    delete e.dungeonPursuit;
+    if(map.progress?.pursuers)delete map.progress.pursuers[e.id];
+  }
   function combatEngage(e) {
     if(e?.npcHunter)return false;
     const state=combatState(e);if(!state||!LiveCombat.engage(state))return false;
+    if(e.dungeonPursuit)endDungeonPursuit(e);
     e.pursuitAnchor=e.pursuitAnchor||e.home?.slice()||[e.x,e.y];e.engaged=true;e.chase=LiveCombat.RULES.loseDelay+100/LiveCombat.RULES.aggroDecay;e.alert=4;e.calm=0;e.busy=0;e.lastSeen=[P.fx,P.fy];
     return true;
   }
@@ -205,6 +210,7 @@
     const paused=locked||map.pending||document.hidden||!host.combatRunning?.();
     if(paused)return;
     host.combatTick?.(dt,!!(P.moving||P.path.length));
+    const time=Date.now();
     const scene=map, targetPosition=[P.fx,P.fy], lastPosition=scene.creatureTarget;
     scene.creatureTarget=targetPosition;
     const velocity=lastPosition&&dt>0?targetPosition.map((p,i)=>(p-lastPosition[i])/dt):null;
@@ -229,6 +235,27 @@
       const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=Math.max(e.inst?.lead?4:5,p.attack?.notice?p.attack.range:0);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
         aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
+      if(e.dungeonPursuit){
+        // Brief visibility alone must not restart or cancel the return clock.
+        if(s.phase==='chase')endDungeonPursuit(e);
+        else{
+          if(time>=e.dungeonPursuit.walkAt){
+            const home=e.home;
+            if(e.tx==null&&e.x===home[0]&&e.y===home[1])endDungeonPursuit(e);
+            else{
+              e.livePathWait=Math.max(0,(e.livePathWait||0)-dt);
+              let next;
+              if(e.tx==null&&!e.livePathWait){
+                e.livePathWait=.3;
+                next=LiveCombat.pathStep([e.x,e.y],home,(x,y)=>blocked(x,y,e)||heroOverlaps(x,y),
+                  {range:0,maxNodes:1400,diagonals:true,edgeClear:creatureEdgeClear});
+              }
+              combatMove(e,next,dt,DUNGEON_RETURN_SPEED);
+            }
+          }
+          continue;
+        }
+      }
       if(s.phase==='chase'){
         e.engaged=true;e.chase=1;e.alert=4;e.hunt=true;
         if(oldPhase!=='chase'){e.pursuitAnchor=anchor.slice();host.noticed?.();host.combatSelect?.(e,true);}

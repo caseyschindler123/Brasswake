@@ -245,7 +245,7 @@ async function orientAboard(page,info,screenshot,reopen){
     await page.locator('[data-a=boatmanifest]').click();
   }
   await expect(page.locator('#enc #sql')).toHaveAttribute('readonly','');
-  await expect(page.locator('#enc #sql')).toHaveValue('SELECT name\nFROM specimens');
+  await expect(page.locator('#enc #sql')).toHaveValue('SELECT order_id\nFROM orders');
   await page.locator('#enc #kb [data-fn=run]').click();
   await expect(page.locator('#enc')).toBeHidden();
   await expect(page.locator('#say')).toContainText('The rope pulls tight');

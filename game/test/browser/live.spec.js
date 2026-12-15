@@ -200,13 +200,13 @@ async function firstDojoLesson(page,info) {
   await speech(page,'#say [data-a=odx][data-n="1"]');
   await speech(page,'#say [data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
-  for(const [turn,columns] of ['name','name, colour','*'].entries()){
+  for(const [turn,columns] of ['order_id','order_id, order_date','*'].entries()){
     await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
-    await expect(spar.locator('[data-schema-table=specimens]')).toBeVisible();
+    await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
     await spar.getByRole('button',{name:'Write',exact:true}).click();
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM specimens');
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
     await spar.getByRole('button',{name:'Run',exact:true}).click();
     await expect(spar.locator('th')).toHaveCount(turn+1);
     if(!turn)await screenshot(page,info,'published-dojo-sparring-result');
@@ -219,7 +219,7 @@ async function firstDojoLesson(page,info) {
   await expect(lesson.locator('#sql')).toHaveCount(0);
   await lesson.getByRole('button',{name:'Attack',exact:true}).click();
   await readFirstSql(page);
-  await lesson.locator('#sql').fill('SELECT name FROM specimens');
+  await lesson.locator('#sql').fill('SELECT order_id FROM orders');
   await lesson.locator('#kb [data-fn=run]').tap();
   await expect(lesson).toContainText('Your first ability');
   await screenshot(page,info,'published-dojo-dummy');
@@ -230,14 +230,14 @@ async function firstDojoLesson(page,info) {
 // Answer from the published wording. Each row is a way a player could apply
 // the sorting lesson to one of Davy's questions.
 const sortingAnswers = [
-  [/^Show just the station names/, 'SELECT name FROM stations ORDER BY name'],
-  [/^Show each course’s city and name, with names/, 'SELECT city, name FROM courses ORDER BY name DESC'],
-  [/^Show the weight name and target weight/, 'SELECT name, target_weight FROM weights ORDER BY target_weight'],
-  [/^Show each partner’s practice minutes/, 'SELECT practice_minutes, name FROM partners ORDER BY practice_minutes DESC'],
-  [/^Show the run date, status and run number/, 'SELECT run_date, status, run_id FROM runs ORDER BY run_date DESC'],
-  [/^Show each station’s realm, rating and name/, 'SELECT realm, rating, name FROM stations ORDER BY realm, rating DESC'],
-  [/^Show each course’s city and name\. Sort cities/, 'SELECT city, name FROM courses ORDER BY city DESC, name'],
-  [/^Show category, target weight, name and quantity/, 'SELECT category, target_weight, name, repetitions FROM weights ORDER BY category, target_weight DESC, name'],
+  [/^Show just the supplier names/, 'SELECT name FROM suppliers ORDER BY name'],
+  [/^Show each account’s city and name, with names/, 'SELECT city, name FROM customer_accounts ORDER BY name DESC'],
+  [/^Show the item name and unit price/, 'SELECT name, unit_price FROM inventory_items ORDER BY unit_price'],
+  [/^Show each employee’s monthly salary/, 'SELECT monthly_salary, name FROM sales_staff ORDER BY monthly_salary DESC'],
+  [/^Show the order date, status and order number/, 'SELECT order_date, status, order_id FROM sales_orders ORDER BY order_date DESC'],
+  [/^Show each supplier’s market, rating and name/, 'SELECT market, rating, name FROM suppliers ORDER BY market, rating DESC'],
+  [/^Show each account’s city and name\. Sort cities/, 'SELECT city, name FROM customer_accounts ORDER BY city DESC, name'],
+  [/^Show category, unit price, name and quantity/, 'SELECT category, unit_price, name, stock_qty FROM inventory_items ORDER BY category, unit_price DESC, name'],
 ];
 
 async function learnSorting(page, info) {

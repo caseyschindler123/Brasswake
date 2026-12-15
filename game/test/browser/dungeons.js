@@ -582,16 +582,16 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   try{
     for(let attempts=0;attempts<10;attempts++){
       if(!await commit(attempts>0))break;
-      if(await f.evaluate(()=>!!__bw.F?.over))break;
+      if(await f.evaluate(()=>!!__bw.LB?.victory))break;
     }
   }finally{
     await finishRolls.evaluate(restore=>restore());
     await finishRolls.dispose();
   }
-  const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
+  const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,used:__bw.S.combatLives['d:'+id].used,body:__bw.LB?.e.id}),id);
   expect(victory).toMatchObject({skill:8,used:wounded.maximum,body:id});
   expect(victory.xp).toBeGreaterThan(wounded.xp);
-  await f.locator('[data-a=floot]').click();await dismiss(f);
+  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();await dismiss(f);
   const cash=f.locator('.lootbox [aria-label="Gold"]');
   await expect(cash).toBeVisible();await cash.click();
   const balance=await f.evaluate(()=>__bw.S.gold);
@@ -1040,12 +1040,12 @@ test('the Bilge cleat form keeps physical directions visible and preserves rewar
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed)}));
   await interact(f,'r1f0-docket',{fixture:true,steps:0});
-  await expect(f.locator('#enc .ask')).toContainText('motion and grip');
+  await expect(f.locator('#enc .ask')).toContainText('inspection and result');
   await expect(f.locator('#enc .q-body')).toContainText('A blue coil is painted');
-  await f.locator('#enc #sql').fill('SELECT motion FROM rope_form');
+  await f.locator('#enc #sql').fill('SELECT inspection FROM equipment_checks');
   await f.locator('#enc #kb [data-fn=run]').click();
   await expect(f.locator('#q-out')).toContainText('column');
-  await f.locator('#enc #sql').fill('SELECT motion, grip FROM rope_form');
+  await f.locator('#enc #sql').fill('SELECT inspection, result FROM equipment_checks');
   await f.locator('#enc #kb [data-fn=run]').click();
   await expect(f.locator('#enc h2')).toHaveText('SQL complete');
   await screenshot(page,info,'bilge-ropewalk-form');

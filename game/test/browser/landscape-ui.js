@@ -408,6 +408,16 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
     })).toBe(true);
     for(const tool of await tools.all())await expect(tool).toBeInViewport({ratio:1});
   }
+  const keys=page.locator('.battle-query-keys');
+  const showKeys=keys.getByRole('button',{name:'Show keys',exact:true});
+  await expect(showKeys).toHaveAttribute('aria-expanded','false');
+  await expect(keys.locator('.row.r0')).toHaveCount(0);
+  const compact=await page.locator('.battle-query-controls').boundingBox();
+  await showKeys.click();
+  await expect(keys.getByRole('button',{name:'Hide keys',exact:true})).toHaveAttribute('aria-expanded','true');
+  expect((await page.locator('.battle-query-controls').boundingBox()).height).toBeGreaterThan(compact.height);
+  await expect(page.locator('#sql')).toHaveValue(draft);
+  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
   await expectToolColumn();
   for(const [label,view] of [['Tables','tables'],['Commands','cmd'],['Help','help']]){
     const tool=page.locator('#kb .kbar').getByRole('button',{name:label,exact:true});
@@ -458,7 +468,13 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
   await page.locator('[data-a=combatback]').click();await expect(page.locator('#fight')).toBeHidden();
   await page.locator('#combat-bar [data-id=recover]').click();await expect(page.locator('#sql')).toHaveValue(draft);
   expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-  await screenshot(page,info,'landscape-keyboard');expect(errors).toEqual([]);
+  await screenshot(page,info,'landscape-keyboard');
+  await keys.getByRole('button',{name:'Hide keys',exact:true}).click();
+  await expect(keys.locator('.row.r0')).toHaveCount(0);
+  await expect(page.locator('#sql')).toHaveValue(draft);
+  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
+  await screenshot(page,info,'landscape-sql-shortcuts');
+  expect(errors).toEqual([]);
 });
 
 test('battle symbol shortcuts sit beside the centered keyboard and toggle symbols',async({page},info)=>{
@@ -475,10 +491,7 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await expect(select).toBeVisible();
   await expect(fight.locator('#klist .li.sy,#klist [data-fn=lsym],#klist [data-ins="="]')).toHaveCount(0);
   await expect(rail.getByRole('button')).toHaveText([',','*',"'",'Symbols']);
-  const position=await keys.boundingBox(), side=await rail.boundingBox();
-  expect(side.x+side.width).toBeLessThan(position.x);
-  expect(Math.abs(position.x+position.width/2-370)).toBeLessThan(2);
-  expect(Math.abs(side.y+side.height-position.y-position.height)).toBeLessThan(2);
+  await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await press(select);
   await expect(sql).toHaveValue(/^SELECT\s*$/);
   await sql.fill('SELECT name');await sql.evaluate(input=>input.setSelectionRange(input.value.length,input.value.length));
@@ -488,6 +501,16 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await sql.fill('SELECT replace_me FROM items');await sql.evaluate(input=>input.setSelectionRange(7,17));
   await press(rail.getByRole('button',{name:'Star',exact:true}));
   await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
+  await sql.press('End');
+  await sql.pressSequentially('x');
+  await expect(sql).toHaveValue(/^SELECT \* +FROM itemsx$/);
+  await press(keys.getByRole('button',{name:'Delete',exact:true}));
+  await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
+  await press(keys.getByRole('button',{name:'Show keys',exact:true}));
+  const position=await keys.boundingBox(), side=await rail.boundingBox();
+  expect(side.x+side.width).toBeLessThan(position.x);
+  expect(Math.abs(position.x+position.width/2-370)).toBeLessThan(2);
+  expect(Math.abs(side.y+side.height-position.y-position.height)).toBeLessThan(2);
   await press(rail.getByRole('button',{name:'Symbols',exact:true}));
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await expect(keys.getByRole('button',{name:'||',exact:true})).toBeVisible();
@@ -528,6 +551,8 @@ test('battle Tables browse columns and insert at the selected range',async({page
   await expect(fight.locator('#klist').getByRole('heading')).toHaveCount(0);
   await expect(fight.locator('.kbar button')).toHaveCount(3);
   const keyboard=fight.locator('.battle-query-keys'), center=async()=>{const box=await keyboard.boundingBox();return box.x+box.width/2;};
+  const showKeys=keyboard.getByRole('button',{name:'Show keys',exact:true});
+  if(info.project.use.hasTouch) await showKeys.tap(); else await showKeys.click();
   const initialCenter=await center();
   expect(initialCenter).toBeCloseTo(422,0);
   await fight.getByRole('button',{name:'Tables',exact:true}).click();

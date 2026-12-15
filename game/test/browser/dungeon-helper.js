@@ -35,7 +35,7 @@ async function tapCreaturePlate(f,id){
 function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
-  if(__bw.F?.over)return {over:true};
+  if(__bw.F?.over||__bw.LB?.victory)return {over:true};
   if(__bw.F?.live&&__bw.F.st==='prompt'&&!__bw.F.busy)return {prompt:true};
   if(__bw.F?.busy||view.worldPaused)return false;
   const healNow=view.loadout.find(a=>a?.id==='magery.healing'&&a.ready&&view.resources.mana>=a.mana+view.actions[0].mana)||
@@ -110,7 +110,7 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
 async function waitForRequiredBasic(f, button, {allowVictory=false}={}) {
   const prompt=f.locator('#fight #sql:visible');
   const required=f.locator('#combat-bar .combat-sql-state:visible').and(f.getByText('SQL required',{exact:true}));
-  const victory=f.locator('#fight [data-a=floot]:visible');
+  const victory=f.locator('#sheet.corpse-loot-sheet .lootbox:visible');
   const expected=prompt.or(required);
   await expect(allowVictory?expected.or(victory):expected).toBeVisible({timeout:15000});
   if(allowVictory&&await victory.isVisible())return false;
@@ -163,13 +163,13 @@ async function restoreAfterCombat(f,stats){
 async function liveFight(f,stats,answer,limit=60,options){
   await dismiss(f);
   const targetId=options?.targetId;
-  const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
+  const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.LB?.e.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
   const committedTargets=new Set();
   let wardUntil=0;
   for(let n=0;n<limit;n++){
     await dismiss(f);
-    const state=await f.evaluate(()=>({over:!!__bw.F?.over,dead:__bw.S.hp<=0,prompt:__bw.F?.live&&__bw.F.st==='prompt',
+    const state=await f.evaluate(()=>({over:Boolean(__bw.F?.over||__bw.LB?.victory),dead:__bw.S.hp<=0,prompt:__bw.F?.live&&__bw.F.st==='prompt',
       weapon:__bw.Combat.snapshot().actions[0].id,mana:__bw.S.mana,maxHp:__bw.maxHp(),hp:__bw.S.hp,
       supply:__bw.Combat.descriptor('supply'),recover:__bw.Combat.descriptor('recover'),attack:__bw.Combat.snapshot().actions[0]}));
     if(state.dead)throw Error('Dungeon traversal character died');
@@ -224,7 +224,7 @@ async function liveFight(f,stats,answer,limit=60,options){
             await button.click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});
           }catch(error){
             if(error.name!=='TimeoutError')throw error;
-            if(await f.evaluate(()=>!!__bw.F?.over)){choice={over:true};break;}
+            if(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory))){choice={over:true};break;}
             // An impact can change the action or redraw the bar while WebKit
             // resolves the native click. Check whether it already took effect.
             const accepted=await f.evaluate(({action,target,approach})=>{
@@ -246,14 +246,14 @@ async function liveFight(f,stats,answer,limit=60,options){
             if(after.pips<carried.pips)await options.afterCarriedAttack(carried,after);
           }
           // An automatic victory is also instant and supersedes healing.
-          const afterClick=await f.evaluate(()=>({over:!!__bw.F?.over,instant:!!__bw.F?.instant,action:__bw.F?.actionId}));
+          const afterClick=await f.evaluate(()=>({over:Boolean(__bw.F?.over||__bw.LB?.victory),instant:!!__bw.F?.instant,action:__bw.F?.actionId}));
           if(afterClick.over){choice={over:true};break;}
           // Supplies settle immediately. Mend goes through its authored SQL below.
           if(afterClick.instant&&afterClick.action===choice.action){
             if(choice.action==='supply')stats.supplies=(stats.supplies||0)+1;
             try{await f.getByRole('button',{name:'Dismiss healing result'}).click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});}
             catch(error){
-              if(error.name!=='TimeoutError'||!await f.evaluate(()=>!!__bw.F?.over))throw error;
+              if(error.name!=='TimeoutError'||!await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory)))throw error;
               choice={over:true};break;
             }
             // Before the next offensive or recovery action, take at most one heal.
@@ -284,7 +284,7 @@ async function liveFight(f,stats,answer,limit=60,options){
         },choice?.action||null);
         throw new Error('Live dungeon readiness stalled: '+JSON.stringify({before:state,choice,attemptCount:attempts.length,attempts:attempts.slice(-8),current}),{cause:error});
       }
-      if(await f.evaluate(()=>!!__bw.F?.over))break;
+      if(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory)))break;
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
     const {committed,ward,mend}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,
@@ -296,7 +296,7 @@ async function liveFight(f,stats,answer,limit=60,options){
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await options?.beforeQuery?.(f);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
-    await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.F?.st==='after'&&!__bw.F.busy);
+    await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.LB?.victory||__bw.F?.st==='after'&&!__bw.F.busy);
     await options?.afterQuery?.(f);
     if(mend)stats.mends=(stats.mends||0)+1;
     if(ward){
@@ -304,16 +304,16 @@ async function liveFight(f,stats,answer,limit=60,options){
       stats.wards=(stats.wards||0)+1;
     }
   }
-  expect(await f.evaluate(()=>!!__bw.F?.over),'a real live victory within the bounded query budget').toBe(true);
+  expect(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory)),'a real live victory within the bounded query budget').toBe(true);
   const body=await f.evaluate(()=>{
-    const e=__bw.F?.body;
-    return e&&{id:e.id,dead:!!e.dead,hp:__bw.F.foe.hp,recorded:__bw.DG?!!__bw.DP.current()?.kills[e.id]:!!__bw.S.surfaceBodies?.[e.bodyKey]};
+    const e=__bw.LB?.e;
+    return e&&{id:e.id,dead:!!e.dead,hp:__bw.LB.victory.finalHp,recorded:__bw.DG?!!__bw.DP.current()?.kills[e.id]:!!__bw.S.surfaceBodies?.[e.bodyKey]};
   });
   expect(body).toMatchObject({dead:true,hp:0,recorded:true});
   if(targetId)expect(body.id,'the victory receipt names the selected opponent').toBe(targetId);
   expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
-  await f.locator('[data-a=floot]').click();await dismiss(f);
+  await dismiss(f);
   const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
   await closeSheet(f,options);
   if(stats.expedition)await restoreAfterCombat(f,stats);
@@ -326,7 +326,7 @@ async function win(f, stats) {
   // exchanges, including deliberate recovery actions, rather than old batches.
   for(let n=0;n<60;n++){
     await dismiss(f);
-    const state=await f.evaluate(()=>({over:!!__bw.F?.over,act:__bw.F?.act,st:__bw.F?.st,dead:__bw.S.hp<=0}));
+    const state=await f.evaluate(()=>({over:Boolean(__bw.F?.over||__bw.LB?.victory),act:__bw.F?.act,st:__bw.F?.st,dead:__bw.S.hp<=0}));
     if(state.dead)throw Error('Dungeon traversal character died');
     if(state.over)break;
     if(state.st==='after'){
@@ -335,20 +335,20 @@ async function win(f, stats) {
     const needsDraught=await f.evaluate(()=>__bw.S.hp<Progression.maxHp(__bw.S)*.7&&__bw.S.tonics>0);
     if(needsDraught&&await f.locator('[data-a=tonic]').isVisible()){
       await f.locator('[data-a=tonic]').click();
-      await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+      await f.waitForFunction(()=>__bw.LB?.victory||(__bw.F&&!__bw.F.busy));
       continue;
     }
     if(await f.locator('[data-a=fpage]').first().isVisible()){const low=await f.evaluate(()=>__bw.S.mana<Progression.castCost(__bw.F.r));if(low)await f.locator('[data-a=futility][data-id=recover]').click();else await f.locator('[data-a=fpage]').first().click();}
     await expect(f.locator('#sql')).toBeVisible();await dismiss(f);
     await f.locator('#sql').fill(await f.evaluate(()=>__bw.F.task.sql));
     await f.locator('#kb [data-fn=run]').click();stats.queries++;
-    await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+    await f.waitForFunction(()=>__bw.LB?.victory||(__bw.F&&!__bw.F.busy));
   }
-  expect(await f.evaluate(()=>!!__bw.F?.over)).toBe(true);
+  expect(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory))).toBe(true);
   stats.fights++;
-  const loot=f.locator('[data-a=floot]');
+  const loot=f.locator('#sheet.corpse-loot-sheet .lootbox');
   if(await loot.isVisible()){
-    await loot.click();await dismiss(f);
+    await dismiss(f);
     const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
   }else await f.locator('[data-a=fdone]').click();
   await closeSheet(f);

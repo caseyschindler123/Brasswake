@@ -460,7 +460,7 @@
           }
           continue;
         }
-        dungeonSpawn(m,e,opt.tutorial);
+        if(p.pursuers?.[e.id]?.floor!==f)dungeonSpawn(m,e,opt.tutorial);
       }else{
         if(e.tutorial&&!opt.tutorial)continue;
         if(e.tutorial)e.kind='chest';
@@ -480,7 +480,18 @@
       addEnt(m,{...body,id,r,kind:'corpse',name:'Seal bearer, dead',spr:dungeonMob(former.art)||monSprite(former.art),
         sub:'Body',dead:1,solid:0,decay:(body.until-Date.now())/1000});
     }
-    dungeonApply(m,p);return m;
+    dungeonApply(m,p);
+    const arrival=opt.pos||m.entry;
+    for(const e of m.spawnDefs){
+      const row=p.pursuers?.[e.id];
+      if(row?.floor!==f)continue;
+      if(!DungeonProgress.alive(p,e,opt.now??Date.now())){
+        delete p.pursuers[e.id];
+        continue;
+      }
+      restoreDungeonPursuer(m,e,row,arrival,opt.now??Date.now());
+    }
+    return m;
   }
   function dungeonTorchSites(layout,room){
     const sites=[];
@@ -491,12 +502,50 @@
     }
     return sites;
   }
-  function dungeonSpawn(m,source,tutorial) {
+  const DUNGEON_RETURN_SPEED=1.8;
+  function restoreDungeonPursuer(m,source,row,arrival,now) {
+    const overlaps=(x,y)=>Math.abs(arrival[0]-x)<.5+Movement.radius&&Math.abs(arrival[1]-y)<.5+Movement.radius;
+    const free=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<m.w&&y<m.h&&
+      !m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)&&DungeonDiagonal.fixtureClear(m.layout,x,y,x,y)&&
+      !overlaps(x,y);
+    const valid=Number.isFinite(row.walkAt)&&Number.isFinite(row.savedAt)&&
+      Number.isInteger(row.x)&&Number.isInteger(row.y)&&row.x>=0&&row.y>=0&&row.x<m.w&&row.y<m.h;
+    let at=valid?[row.x,row.y]:[source.x,source.y];
+    if(!free(...at))return;
+    if(valid){
+      let remaining=Math.min(96,Math.max(0,(now-Math.max(row.savedAt,row.walkAt))/1000*DUNGEON_RETURN_SPEED));
+      const home=[source.x,source.y];
+      while(remaining>=1&&(at[0]!==home[0]||at[1]!==home[1])){
+        const next=LiveCombat.pathStep(at,home,(x,y)=>!free(x,y),{range:0,maxNodes:1400,diagonals:true,
+          edgeClear:(x,y,nx,ny)=>DungeonDiagonal.fixtureClear(m.layout,x,y,nx,ny)});
+        if(!next)break;
+        remaining-=Math.hypot(next[0]-at[0],next[1]-at[1]);
+        if(remaining>=0)at=next;
+      }
+    }
+    const e=dungeonSpawn(m,source,m.tutorial,at);
+    if(!e)return;
+    if(!valid||(e.x===source.x&&e.y===source.y)){
+      delete m.progress.pursuers[e.id];
+      return;
+    }
+    e.dungeonPursuit={walkAt:row.walkAt};
+    if(DIRV[row.dir])e.dir=row.dir;
+    if(at[0]===row.x&&at[1]===row.y&&Number.isFinite(row.fx)&&Number.isFinite(row.fy)&&
+      Math.hypot(row.fx-e.x,row.fy-e.y)<=Math.SQRT2&&
+      !overlaps(row.fx,row.fy)&&free(Math.round(row.fx),Math.round(row.fy))&&
+      DungeonDiagonal.fixtureClear(m.layout,row.fx,row.fy,e.x,e.y)){
+      e.fx=row.fx;e.fy=row.fy;
+      if(e.fx!==e.x||e.fy!==e.y){e.tx=e.x;e.ty=e.y;}
+    }
+  }
+  function dungeonSpawn(m,source,tutorial,at=[source.x,source.y]) {
     const sp=Dungeons.species[source.species]||{},art=sp.rating?source.species:sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
     const profile=Dungeons.combatProfile(source);
       const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.mastery?'Optional mastery hunt · Skill 118–120':source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':'',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.territoryRange??(source.lieutenant||keeper||source.mastery?2:4),wander:keeper||source.tutorial||source.mastery?0:1,t:2+Math.random()*4,agg:!keeper&&!source.mastery&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
-    if(m.occ.has(e.y*m.w+e.x))return false;
-    addEnt(m,e);return true;
+    [e.x,e.y]=at;
+    if(m.solid[e.y*m.w+e.x]||m.occ.has(e.y*m.w+e.x))return false;
+    return addEnt(m,e);
   }
   function dungeonApply(m,p) {
     if(!m.dungeonFloor)return;
@@ -564,6 +613,11 @@
     for(const e of m.spawnDefs){
       if(e.tutorial&&p.claimed.tutorialKey)continue;
       if(m.ents.some(x=>x.id===e.id&&!x.dead&&!x.dying)||!DungeonProgress.alive(p,e,time))continue;
+      const row=p.pursuers?.[e.id];
+      if(row?.floor===m.f){
+        restoreDungeonPursuer(m,e,row,[P.fx,P.fy],time);
+        continue;
+      }
       if(Math.hypot(e.x-P.x,e.y-P.y)<7||m.occ.has(e.y*m.w+e.x))continue;
       dungeonSpawn(m,e,m.tutorial);
     }

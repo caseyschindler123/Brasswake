@@ -3387,7 +3387,7 @@
     reidLessonStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
-    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    for (const e of map.ents) { if(e.hidden || e.dungeonPursuit || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -4227,10 +4227,16 @@
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
       if(e.kind==='roadsign')e.obj=roadSignArt(e,!!tallyView)||e.obj;
       if (e.obj?.c) {
-        const sc=e.objectScale||1, rear=e.curatedEntrance && P.fy<e.y &&
-          P.fx*T+8>=bx-e.obj.ax && P.fx*T+8<bx-e.obj.ax+lw(e.obj.c) &&
-          P.fy*T+15>=by-e.obj.ay;
-        const object=[by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,rear ? .45 : 1];
+        const sc=e.objectScale||1;
+        let alpha=1;
+        if(e.curatedEntrance&&tallyView){
+          const [doorX,doorY]=tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy));
+          const [heroX,heroY]=tallyView.project(P.fx+.5,P.fy+.5,tallyPlayerElevation());
+          const left=doorX-e.obj.ax*sc,top=doorY-e.obj.ay*sc+1;
+          if(P.fx+P.fy<e.fx+e.fy&&heroX>=left&&heroX<=left+lw(e.obj.c)*sc&&
+            heroY>=top&&heroY<=top+lh(e.obj.c)*sc)alpha=.76;
+        }
+        const object=[by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,alpha];
         if(tallyView&&(e.kind==='board'||e.kind==='lookout')){object.tallyShear=true;e.tallyShear=tallyView.b;}
         list.push(object);
         return;
@@ -4528,7 +4534,7 @@
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
           y=tallyLabelY(sx,y,width,z);
-          if(e.flight){
+          if(e.flight || (e.curatedEntrance && P.fx+P.fy<e.fx+e.fy)){
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
             y-=6*dpr;
             if(Math.abs(labelX-heroX)<width/2+10*dpr&&y>heroY-42*z&&y<heroY+9*dpr){

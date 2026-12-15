@@ -72,7 +72,7 @@ async function submit(f, sql) {
   await f.locator('#kb [data-fn=run]').click();
   await f.waitForTimeout(450);
 }
-async function settled(f) { await f.waitForFunction(() => __bw.F && !__bw.F.busy, null, { timeout: 25000 }); }
+async function settled(f) { await f.waitForFunction(() => __bw.LB?.victory || (__bw.F && !__bw.F.busy), null, { timeout: 25000 }); }
 async function details(f){if(await f.locator('#combat-result [data-a=combatdetails]').isVisible())await f.locator('#combat-result [data-a=combatdetails]').click();}
 async function next(f, question) { if(await f.locator('#sheet .sheet-x').isVisible())await f.locator('#sheet .sheet-x').click(); await choosePage(f, question); }
 const resources = f => f.evaluate(() => {
@@ -96,13 +96,13 @@ async function finish(f) {
       if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))break;
       await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
     }
-    expect(await f.evaluate(() => __bw.F.over)).toBe(true);
+    expect(await f.evaluate(() => !!__bw.LB?.victory)).toBe(true);
     expect(await f.evaluate(() => __bw.S.hp)).toBeGreaterThan(0);
-    await expect(f.locator('[data-a=floot]')).toBeVisible();
+    await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
   } finally {
     await f.evaluate(() => { Math.random = window.__feedbackFinishRandom; delete window.__feedbackFinishRandom; });
   }
-  await f.locator('[data-a=floot]').click(); await dismiss(f);
+  await dismiss(f);
   await expect(f.locator('[data-a=lootall]')).toBeVisible();
   await f.locator('[data-a=lootall]').click();
 }
@@ -179,7 +179,7 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
     await screenshot(page, info, 'query-' + scenario + '-animating');
     await settled(f);
     await expect(f.locator('.query-power')).toContainText(scenario === 'sorting' ? '85% power' : /[5-9]\d% power/);
-    const box = await f.locator('#sheet .sheet-x, #fight [data-a=floot]').last().boundingBox();
+    const box = await f.locator('#sheet .sheet-x').last().boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
     await screenshot(page, info, 'query-' + scenario + '-settled');
   }
@@ -438,5 +438,30 @@ test('query feedback · public save import and visible battle controls support r
   // The local fixture server supplies SQL for this rehearsal; the hosted run
   // uses the production dependency and asserts the absence of debug handles.
   await require('./battle-release').battleRelease(page, info, { hosted: false });
+  expect(errors).toEqual([]);
+});
+
+test('query feedback · mark a teacher without losing the SQL draft or spending a turn',async({page},info)=>{
+  const errors=observeErrors(page), f=await fixture(page,'b101',true,{family:'sort'});
+  const draft='SELECT order_id';
+  await f.locator('#sql').fill(draft);
+  const before=await resources(f);
+  await f.locator('[data-a=queryhelp]').click();
+  const button=f.locator('[data-a=markteacher][data-id=sort]');
+  await expect(button).toContainText('Tallyport');
+  await button.click();
+  await expect(button).toContainText('Marked for after battle');
+  await expect(f.locator('#sql')).toHaveValue(draft);
+  expect(await resources(f)).toEqual(before);
+  expect(await f.evaluate(()=>[__bw.S.trackedTask,__bw.S.sqlLesson])).toEqual(['sql-lesson','sort']);
+  await screenshot(page,info,'sort-teacher-marked');
+  await f.evaluate(()=>{__bw.Combat.cancel();Scene.enterHall(1);});
+  await f.waitForFunction(()=>Scene.inHall()===1);
+  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='student'&&e.i===0)));
+  const lesson=f.locator('#sheet .lesson-next');
+  await expect(lesson).toContainText('Your marked lesson');
+  await lesson.getByRole('button',{name:'Begin lesson'}).click();
+  await expect(f.locator('#enc .lesson-demo[data-demo=sort]')).toBeVisible();
+  expect(await f.evaluate(()=>__bw.S.sqlLesson)).toBeUndefined();
   expect(errors).toEqual([]);
 });

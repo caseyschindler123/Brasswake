@@ -760,9 +760,26 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
 .f-pages .pg b { display: inline; } .f-pages .pg em { float: right; font-style: normal; font-weight: 700; }
 .gline { margin: 6px 0; font-size: 13px; color: var(--dim); }
 .fh.tip { color: #e9dcb6; font-style: italic; }
+#sheet.corpse-loot-sheet { align-items:flex-end; justify-content:flex-start; }
+#sheet.corpse-loot-sheet .sheet-back { background:transparent; }
+#sheet.corpse-loot-sheet .sheet-card.menu-frame {
+  width:min(calc(50% - 8px),19rem);
+  max-height:calc(100% - 16px);
+  margin:8px;
+}
 .lootbox .lb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; } .lootbox .lb-head b { font: 400 22px var(--display); }
 .lb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #3a2a1a; padding: 10px; border-radius: 8px; border: 2px solid #6b4a24; box-shadow: inset 0 2px 8px rgba(0,0,0,.5); min-height: 96px; }
 .lb-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 4px; border-radius: 8px; border: 2px solid rgba(233,196,106,.35); background: rgba(251,240,208,.08); color: #f1e3bd; transition: transform .15s, opacity .2s; }
+.corpse-loot-sheet .lb-grid { grid-template-columns:repeat(auto-fit,minmax(54px,1fr)); }
+.corpse-loot-sheet .lb-cell { min-width:0; }
+.corpse-loot-sheet .lootbox > .menu-actions { position:sticky; bottom:0; padding-block:5px; background:var(--paper,#f6e8c6); }
+.corpse-loot-sheet .lootbox > .menu-actions .btn { width:100%; }
+@media (max-height:450px) {
+  .corpse-loot-sheet .lb-cell { min-height:0; padding-block:3px; }
+  .corpse-loot-sheet .lb-grid { row-gap:4px; padding:5px; }
+}
+.corpse-loot-sheet .query-pair { grid-template-columns:minmax(0,1fr); }
+#sheet.corpse-loot-sheet .menu-frame-header h2 { overflow-wrap:anywhere; }
 .lb-cell:active { transform: scale(.94); } .lb-cell small { font-size: 10.5px; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-cell.gone { border: 2px dashed rgba(233,196,106,.15); background: none; }
 .lb-cell.rar-uncommon { border-color: #6fbf73; } .lb-cell.rar-rare { border-color: #5aa0e8; } .lb-cell.rar-epic { border-color: #b67be8; } .lb-cell.rar-legendary { border-color: #f3a53f; }
@@ -1708,6 +1725,8 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .battle-query-keys { grid-area:1 / 2; display:grid; gap:3px; min-width:0; }
 .battle-query-keys:not(.symbols-mode) .row:nth-child(3) { padding-inline:7%; }
 .battle-query-keys.symbols-mode .row.r2 { padding-inline:0; }
+.battle-query-keys .k.keyboard-toggle { flex:2 1 0; }
+.battle-query-keys .k:is(.keyboard-toggle,.phone-keyboard) { font-size:13px; white-space:nowrap; }
 .battle-query-symbols { grid-area:1 / 1; display:grid; gap:3px; justify-self:end; align-self:end; width:clamp(48px,7vw,60px); margin-inline-end:9px; }
 :is(#fight,#enc,#view).battle-workspace :is(.battle-query-keys,.battle-query-symbols) .k { height:var(--battle-key-height); }
 :is(#fight,#enc,#view).battle-workspace .battle-query-symbols .k { border:1px solid #b48a53; background:#573822; color:#fff0cc; box-shadow:none; font:600 19px/1 var(--mono); }
@@ -2021,6 +2040,21 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   #enc.cargo-lesson .cargo-inspect-layout .tw { margin-block:0; }
   #enc.cargo-lesson .manifest :is(caption,th,td) { padding-block:4px; }
 }
+.lesson-demo, .lesson-next { margin-block:10px; padding:12px; border:1px solid #977447; border-radius:8px; }
+.lesson-demo .lesson-question, .lesson-next h3 { font-weight:700; margin:0 0 8px; }
+.lesson-demo pre.code { white-space:pre-wrap; overflow-wrap:anywhere; }
+.lesson-demo .lab { line-height:1.4; margin-block:8px 3px; }
+.lesson-demo .res { font-variant-numeric:tabular-nums; }
+#app:has(:is(#enc,#fight,#sheet):not([hidden])) #toast .world-tip { display:none; }
+.report-fields .lgrid { display:flex; flex-wrap:wrap; gap:4px; }
+.report-fields .li { padding-inline:7px; }
+#app:has(#sheet.corpse-loot-sheet:not([hidden])) #toast {
+  left:8px; right:auto; width:min(44vw,320px); pointer-events:none;
+}
+#app:has(#sheet.corpse-loot-sheet:not([hidden])) #toast > div:not(:last-child) { display:none; }
+.lesson-demo[data-demo="select"] :is(.receipt-source, .tw) tr > :first-child { background-color:#f4d99e; color:#4a2a11; }
+.receipt-source .res :is(th,td) { padding-inline:5px; font-size:13px; }
+.lesson-demo .btn, .lesson-next .btn { min-height:42px; }
 #enc.guided-technique .guided-dojo-prompt { padding:5px 9px; }
 #enc.guided-technique .guided-dojo-prompt p { margin:0; }
 #enc.guided-technique .guided-dojo-score { font-size:13px; color:#e6d2a9; }
@@ -2036,6 +2070,18 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 }
 #view.battle-workspace > .battle-question {
   color:#302215; background:#f6ecd0; overflow:auto;
+}
+@media (min-width:521px) {
+  .battle-query-controls.is-keyboard-collapsed {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    width:min(100%,720px);
+    justify-self:center;
+    column-gap:6px;
+  }
+  .is-keyboard-collapsed .battle-query-symbols {
+    width:auto; margin:0; align-self:start;
+    grid-template-columns:repeat(3,34px) 56px;
+  }
 }
 @media (max-width: 520px) {
   .battle-query-controls { grid-template-columns:minmax(0,1fr) auto; gap:4px 6px; }
@@ -2288,7 +2334,7 @@ body.ui #practice-bar .btn:is(:hover,:focus-visible), body.ui .practice-sql .btn
 #app.practice-running.native-keyboard #enc.battle-workspace .q-head .q-x { min-height:24px; }
 
 @media (min-width:521px) {
-  .battle-query-controls:has(.practice-sql) {
+  .battle-query-controls:not(.is-keyboard-collapsed):has(.practice-sql) {
     grid-template-columns:minmax(0,1fr) minmax(0,min(calc(100% - 212px),620px)) minmax(0,1fr);
   }
   .battle-query-editor .battle-query-run:has(.practice-sql) { width:min(100%,106px); }

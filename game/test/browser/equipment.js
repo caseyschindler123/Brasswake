@@ -574,6 +574,7 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
     const text=range.getBoundingClientRect(), box=button.getBoundingClientRect();
     return text.left>=box.left+2&&text.right<=box.right-2;
   })).toBe(true);
+  await press(page.locator('#view').getByRole('button',{name:'Show keys',exact:true}));
   const firstKey=page.locator('#view .battle-query-keys [data-k=q]');
   expect(await firstKey.evaluate(key=>{
     const box=key.getBoundingClientRect();
@@ -777,6 +778,8 @@ test('Sandbox Help, comma and Q have independent pointer targets in short and ta
       await view.getByRole('button',{name:'Write SQL'}).click();
     }
     await editor.fill('');
+    const showKeys=view.getByRole('button',{name:'Show keys',exact:true});
+    if(await showKeys.isVisible())await center(showKeys);
     await center(view.locator('[data-k=q]'));
     await center(view.getByRole('button',{name:'Comma',exact:true}));
     await expect(editor).toHaveValue('q, ');

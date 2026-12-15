@@ -12,11 +12,11 @@ const ProfessionKitView = (() => {
 
   function renderBagSlots(summaries = []) {
     const slots = Object.entries(kits).map(([id, kit]) => {
-      const {tier, hint = kit.hint, iconHTML} = summaries.find(summary => summary.id === id) || {};
-      return `<button type="button" class="profession-slot" data-tier="${escape(tier || 0)}" data-a="professionkit" data-k="${id}" data-focus-key="kit-${id}">
+      const {tier, iconHTML} = summaries.find(summary => summary.id === id) || {};
+      const label = kit.name + (tier ? ' · Tier '+tier : ' · Unowned');
+      return `<button type="button" class="profession-slot" data-tier="${escape(tier || 0)}" data-a="professionkit" data-k="${id}"
+        data-focus-key="kit-${id}" aria-label="${escape(label)}">
         ${iconHTML || '<span class="profession-silhouette" aria-hidden="true"></span>'}
-        <span><strong>${kit.name}</strong><small>${tier ? 'Tier ' + escape(tier) : 'Unowned'}</small></span>
-        ${tier ? '' : `<small>${escape(hint)}</small>`}
       </button>`;
     });
     return `<section class="profession-slots" aria-label="Profession kits">${slots.join('')}</section>`;
