@@ -49,7 +49,12 @@
       item={image,surfaces,id,bytes,w:width/scale,h:height/scale};
       surfaces.set(id,item);regionalSurfaces.set(item,bytes);regionalSurfaceBytes+=bytes;
     }
-    return g=>g.drawImage(item.image,left,top,item.w,item.h);
+    // At 2x source density on the 3x canvas, every third destination pixel
+    // can fall exactly between texels. Resolve ties toward the same texel
+    // when WebKit composites an obstruction directly or through a reveal.
+    const align=v=>scale===2&&Math.abs(v*K-Math.round(v*K))<1e-7?v+1/(64*K):v;
+    const x=align(left),y=align(top);
+    return g=>g.drawImage(item.image,x,y,item.w,item.h);
   }
   let regionalBytes = 0, regionalRoofBuilds=0;
   const regionalMix = (a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
