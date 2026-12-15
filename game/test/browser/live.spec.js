@@ -250,7 +250,17 @@ async function learnSorting(page, info) {
   await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeHidden();
   await expect(exercise.getByRole('heading', { name: 'Sorting rows', exact: true })).toBeVisible();
   await expect(exercise.getByText('What it returns', { exact: true })).toBeVisible();
-  await expect(exercise.locator('table.res').first()).toBeVisible();
+  // The source rows are in a closed disclosure. Check the report under its own label.
+  const demo=exercise.locator('.lesson-demo[data-demo="sort"]');
+  const report=demo.locator('p.lab + .tw table.res');
+  const oldest=['104','2026-02-04','101','2026-02-08','103','2026-02-10','102','2026-02-13'];
+  await expect(report).toBeVisible();
+  await expect(report.locator('th')).toHaveText(['order_id','order_date']);
+  await expect(report.locator('tbody td')).toHaveText(oldest);
+  await demo.getByRole('button',{name:'Newest first',exact:true}).click();
+  await expect(report.locator('tbody td')).toHaveText(['102','2026-02-13','103','2026-02-10','101','2026-02-08','104','2026-02-04']);
+  await demo.getByRole('button',{name:'Restore example',exact:true}).click();
+  await expect(report.locator('tbody td')).toHaveText(oldest);
   await screenshot(page, info, 'published-dojo-sorting-lesson');
   await exercise.getByRole('button', { name: 'Try it', exact: true }).click();
   await expect(exercise.locator('.practice-safety')).toHaveText('Dojo practice · no resources or RPG rewards');
