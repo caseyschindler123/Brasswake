@@ -157,6 +157,8 @@ Each selected browser shard records its discovered IDs and actual passed, skippe
 
 For a multi-chat project, start with **“you’re a new coordinator.”** The [Coordinator skill](../../.agents/skills/brasswake-coordinator/SKILL.md) records personal review and selection authority before assigning builders. The Coordinator owns integration and release until handoff.
 
+Use Astra 6.3 (`gpt-6.3-astra`) for planning and review, including resumed work. Check the model before assigning each phase. Builders use Sol 6.2 (`gpt-6.2-sol`) for approved implementation and fixes. If a required model is unavailable, retry or report the blocker. Do not substitute an older Astra model.
+
 ### Developer handoff
 
 Work in an isolated checkout. Identify affected systems, observable acceptance criteria, risks and tests that can catch relevant regressions. Commit only the intended files, then run the required checks on the exact clean source. Use `git bw-release evidence /absolute/path/to/plan.json` to record execution and `git bw-release ready <source-sha> "<review summary>" [prerequisite-shas...]` to register it. Store the plan outside the worktree or in an ignored evidence folder. The summary explains the work and limitations. The queue uses the recorded checks for eligibility. Legacy entries keep their owner, summary and prerequisites. The originating owner or authorized adopter can add exact evidence and register the same metadata.
@@ -215,6 +217,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-15. Casey chose Astra 6.3 for all Brasswake planning and review. The Coordinator skill and the installed copy use the same model ID. Sol 6.2 continues to handle implementation and fixes.
 
 - 2026-12-14. Casey authorized exact-case retries on the same build to avoid rerunning successful cases after a diagnosed failure. Keep the complete registered case inventory and verify the original and replay results before approval. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
