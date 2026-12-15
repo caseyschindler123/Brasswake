@@ -1287,7 +1287,25 @@ test.describe('native SQL boost playback',()=>{
         return target.left>=rect.right&&node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
       })).toBe(true);
     }
+    const checkBoost=async()=>expect.poll(()=>sql.evaluate(node=>{
+      const r=node.getBoundingClientRect(),face=node.firstElementChild.getBoundingClientRect();
+      const attack=document.querySelector('#combat-bar .combat-basics button').getBoundingClientRect();
+      const beside=matchMedia('(min-width:560px) and (orientation:landscape)').matches;
+      const task=document.querySelector('#tracked-task'),target=document.querySelector('#combat-target');
+      const separated=!beside||!task||getComputedStyle(task).visibility==='hidden'||target.hidden||
+        task.getBoundingClientRect().right<=target.getBoundingClientRect().left;
+      return separated&&r.width>=44&&r.height>=44&&face.width<=70&&face.height<=30&&
+        node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&
+        (beside?r.right<=attack.left&&attack.left-r.right<=16&&Math.abs(r.top-attack.top)<8:r.bottom<=attack.top);
+    })).toBe(true);
+    await checkBoost();
     await capture('resting');
+    if(mobile){
+      await page.setViewportSize({width:844,height:390});
+      await checkBoost();
+      await capture('gold-resting-844x390');
+      await page.setViewportSize({width:390,height:720});
+    }
     await press(attack);
     await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
     const firstCue=page.locator('#combat-bar .combat-first-cue');
@@ -1347,12 +1365,17 @@ test.describe('native SQL boost playback',()=>{
       combat.hp=combat.max=400;e.agg=0;e.wander=0;combat.cooldown=100;
     });
     await armSeed();
-    await expect(sql).toHaveText('SQL Boost');
+    await expect(sql).toHaveAccessibleName('SQL boost');
+    await expect(sql).toHaveText('SQL');
+    expect(await sql.locator('span').evaluate(node=>getComputedStyle(node,'::before').clipPath)).toMatch(/^polygon/);
     const before=await page.evaluate(()=>({at:Scene.pos(),mana:__bw.S.mana}));
     await press(sql);
     await expect(sql).toHaveAttribute('aria-pressed','true');
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
-    await expect(sql).toHaveText('Armed');
+    await expect(sql).toHaveAccessibleName('Cancel SQL boost');
+    await expect(sql).toHaveText('SQL');
+    await expect(firstCue).toBeHidden();
+    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveCSS('clip-path','inset(50%)');
     await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('+20% damage · 5 attacks');
     await expect(page.locator('#combat-bar [data-sql-bonus]')).toHaveCount(1);
     const movement=await attack.evaluate(async button=>{
@@ -1391,6 +1414,7 @@ test.describe('native SQL boost playback',()=>{
           return node.contains(document.elementFromPoint(...center))&&
             (r.right<=nav.left||nav.right<=r.left||r.bottom<=nav.top||nav.bottom<=r.top);
         })).toBe(true);
+        await checkBoost();
         await capture('gold-'+width+'x390');
       }
       await page.setViewportSize({width:390,height:720});

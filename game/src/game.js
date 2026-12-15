@@ -3410,10 +3410,8 @@
       const room=ar.bottom-rail.getBoundingClientRect().bottom;
       const bottom=parseFloat(getComputedStyle(menus).bottom)||0;
       const row=Math.max(44,menus.querySelector('button')?.offsetHeight||0);
-      const sqlReserve=rail.querySelector('.combat-sql-tools:not([hidden]) .combat-sql-control:not([hidden])')?46:0;
       app.classList.toggle('short-rail',room<2*row+bottom+14);
       app.classList.toggle('tight-rail',room<row+bottom+12);
-      app.classList.toggle('sql-beside-rail',sqlReserve>0&&room<2*row+bottom+14+sqlReserve);
     }
     if(!sceneUp)return;
     presentGuideConversation();
@@ -4029,7 +4027,7 @@
     const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
     if(bar.dataset.layout!==key){
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><button type="button" class="combat-sql-control" data-a="combatsql"><span>SQL Boost</span></button><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.</span></div>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><button type="button" class="combat-sql-control" data-a="combatsql"><span>SQL</span></button><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.</span></div>`;
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
@@ -4037,16 +4035,13 @@
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
     const full=sequence.pips===LiveCombat.BASIC_COMMITMENTS&&sequence.bonusPercent>=sequence.potentialBonus;
-    const sqlText=sequence.pending?'SQL':sequence.armed?'Armed':full&&sequence.bonusPercent?'Boosted':'SQL Boost';
-    const face=sqlControl.firstElementChild;
-    if(face.textContent!==sqlText)face.textContent=sqlText;
     sqlControl.classList.toggle('required',sequence.pending);
     sqlControl.setAttribute('aria-pressed',String(sequence.armed));
     sqlControl.setAttribute('aria-disabled',String(!sequence.pending&&!sequence.armed&&(!sequence.canArm||sequence.retry>0||full)));
     const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+' attacks until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
-    sqlTools.querySelector('.combat-first-cue').hidden=!(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
+    sqlTools.querySelector('.combat-first-cue').hidden=sequence.armed||!(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
     sqlControl.setAttribute('aria-label',sequence.pending?'Open required SQL':sequence.armed?'Cancel SQL boost':
       sequence.retry?'SQL boost available after '+sequence.retry+' attacks':'SQL boost');
     const buttons=[...bar.querySelectorAll('.combat-action')];

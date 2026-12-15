@@ -2816,10 +2816,8 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 /* Compact field SQL controls and shared ready-action treatment. */
 .combat-sql-tools { position:absolute; inset:auto auto calc(100% + 2px) 0; display:flex; align-items:center; gap:4px; pointer-events:none; }
 .combat-sql-tools button { min-height:44px; pointer-events:auto; touch-action:manipulation; }
-.combat-sql-control { width:86px; padding:6px 0; }
-.combat-sql-control span { display:grid; place-items:center; color:#fcecc0; background:#30241b; border:1px solid #a98448; border-radius:5px; font-size:13px; }
-.combat-sql-control span { height:32px; font-weight:700; }
-.combat-sql-control[aria-disabled=true] { opacity:.66; }
+.combat-sql-control { width:68px; padding:8px 0; flex:none; }
+.combat-sql-control span { display:grid; place-items:center; height:28px; pointer-events:none; }
 .combat-sql-state:not(:empty), .combat-first-cue { padding:3px 5px; border-radius:4px; color:#fff4bb; background:#292016; font:600 12px/1.15 var(--body); }
 .combat-first-cue {
   position:absolute; inset:auto 0 calc(100% + 2px); width:max-content; max-width:min(240px,100%);
@@ -2852,11 +2850,19 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   .sql-boost-ready:not(.sql-earned)[data-sql-bonus]::before { animation:none; background:none; }
 }
 @media (min-width:560px) and (orientation:landscape) {
-  #combat-bar .combat-sql-tools { inset:calc(100% + 1px) auto auto 0; }
-  #app.sql-beside-rail #combat-bar .combat-sql-tools { inset:auto calc(100% + 5px) 0 auto; }
-  .combat-first-cue { inset:auto calc(100% + 5px) calc(50% + 12px) auto; max-width:min(224px,32vw); }
+  /* Keep the control aligned with Attack even when the menu below changes rows. */
+  #combat-bar .combat-sql-tools { inset:5px calc(100% + 5px) auto auto; }
+  #app:has(#combat-bar:not([hidden]) .combat-sql-tools:not([hidden]) .combat-sql-control:not([hidden])) {
+    & #combat-target, & #toast { right:calc(var(--rail-width) + var(--rail-edge) + 84px); }
+  }
+  #app:has(#combat-target:not([hidden])):has(#combat-bar:not([hidden]) .combat-sql-tools:not([hidden]) .combat-sql-control:not([hidden])) #tracked-task {
+    /* Reserve 250px for the target, 84px for Boost and 90px for the map and gaps. */
+    max-width:min(42vw,calc(100% - 424px - var(--rail-width) - var(--rail-edge) - var(--edge-left,0px)));
+    @media (max-width:660px) { visibility:hidden; pointer-events:none; }
+  }
+  .combat-first-cue { inset:62px calc(100% + 5px) auto auto; max-width:min(224px,32vw); }
   .combat-sql-state:not(:empty) {
-    position:absolute; top:50%; right:calc(100% + 5px); transform:translateY(-50%); width:max-content; max-width:132px;
+    position:absolute; top:100%; right:0; width:max-content; max-width:72px; text-align:center;
   }
 }
 @media (orientation:portrait) and (pointer:coarse) and (max-width:520px) {
@@ -2937,7 +2943,15 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .combat-action[aria-pressed=true] .action-art { opacity:1; filter:none; }
 @keyframes attack-glow { from {outline:1px solid #e891351a} to {outline:1px solid #ffc373e0} }
 @media (prefers-reduced-motion:reduce) { .combat-action[aria-pressed=true] { animation:none; } }
-.combat-sql-control span,#sheet button.work-sql-toggle {
+.combat-sql-control span {
+  border:1px solid #613508; border-radius:6px; color:#301803; font:700 13px/1 var(--body);
+  background:
+    linear-gradient(112deg,transparent 12%,#fff9bf70 28%,transparent 40% 68%,#fff4a765 82%,transparent 94%),
+    linear-gradient(#ffe68c,#e7ac34 14%,#fff7bc 41%,#ffd963 49%,#d79218 54%,#f1bf43 82%,#a7680c);
+  box-shadow:inset 0 0 0 1px #fff4aaab,inset 0 -3px 1px #8f500c,0 2px 0 #38200b,0 3px 4px #140b057d;
+  text-shadow:0 1px #fff6bfbd;
+}
+#sheet button.work-sql-toggle {
   border-radius:6px; border:1px solid #835315; color:#301b06;
   background:linear-gradient(160deg,#e0a544,#fff1af 34%,#efc764 47%,#cf9130 52%,#f7cf6c 89%);
   box-shadow:inset 0 1px 1px #fff6b7, inset 0 -2px 1px #835315,0 2px 3px #140b05a6;
@@ -2949,7 +2963,18 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
   text-shadow:0 1px 2px #301b06; box-shadow:inset 0 4px 5px #231203,0 0 5px #e6b641;
 }
 .combat-sql-control.required span { color:#eefaff; background:linear-gradient(#375e76,#163144); border-color:#9bdafa; text-shadow:none; box-shadow:inset 0 1px 0 #bde3fa6b; }
-.combat-sql-control[aria-disabled=true] span { filter:saturate(.25); }
+.combat-sql-control[aria-disabled=true] span { filter:saturate(.8) brightness(.88); }
+.combat-sql-control:not(.required) span {
+  display:flex; justify-content:center; gap:5px;
+}
+.combat-sql-control:not(.required) span::before {
+  content:""; width:12px; height:13px; background:currentColor;
+  clip-path:polygon(0 34%,50% 0,100% 34%,100% 58%,50% 25%,0 58%,0 76%,50% 43%,100% 76%,100% 100%,50% 68%,0 100%);
+}
+/* Announce the reward without covering the playfield while the eligible action shines. */
+.combat-sql-control[aria-pressed=true]:not(.required) + .combat-sql-state {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; padding:0;
+}
 .combat-action.sql-earned[data-sql-bonus] { border-color:#ffda64; box-shadow:inset 0 0 0 1px #ffda64, inset 0 0 5px #e7b02a70; }
 .combat-action.sql-earned[aria-pressed=true] { box-shadow:inset 0 4px 6px #160e05, inset 0 -2px 0 #ffdf8b66; }
 .combat-action.sql-earned::before { display:none; }
