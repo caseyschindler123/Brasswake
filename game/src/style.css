@@ -2826,8 +2826,12 @@ body.ui #sheet .sheet-card.menu-frame > .sheet-x {
 .field-missing{border:1px dashed currentColor;padding:12px;opacity:.8}
 
 /* Full-width phone scene. The inset belongs to the controls, not the canvas. */
+/* Pointer type can change during play. Keep the stage geometry stable. */
+@media (max-width:520px), (orientation:landscape) and (max-height:520px) {
+  #app { border-inline:0; }
+}
 @media (pointer:coarse) {
-  #app { padding-inline:0; border-inline:0; --home-gap:env(safe-area-inset-bottom,0px); --edge-left:env(safe-area-inset-left,0px); --edge-right:env(safe-area-inset-right,0px); }
+  #app { padding-inline:0; --home-gap:env(safe-area-inset-bottom,0px); --edge-left:env(safe-area-inset-left,0px); --edge-right:env(safe-area-inset-right,0px); }
   #app #top { padding-inline:var(--edge-left) var(--edge-right); background:#2b1c11 url(art/ui/oak.webp) center / 300px; }
   #app #top #nav { background:#26180e; }
   #app #top #hud { background:none; }

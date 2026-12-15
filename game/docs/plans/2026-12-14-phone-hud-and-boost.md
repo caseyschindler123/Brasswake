@@ -15,3 +15,7 @@ The main risk is treating an active repeating attack as a new order while the we
 ## Local review
 
 The first Chromium run could not launch until the installed Playwright cache was selected. Chromium and WebKit then passed focused attack and SQL tests. Inspected the armed, earned, required, retry, desktop and simulated phone captures. Reduced the landscape rail height to make room for the menu above the home indicator. Rechecked rotation with both cutout positions and preserved the existing short-screen fallback. The standalone top padding uses the device signal. A physical phone established the 24 px setting on the separate preview. The integrated build still needs device confirmation.
+
+## Full verification follow-up
+
+[First verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49454088548/attempts/1) found a one-pixel joystick shift when desktop Chromium enabled touch for pinch zoom. Reproduced the shift and moved the border rule to a viewport query. The exact bounds and desktop HUD checks now pass with the original assertions. The phone Chromium trace also showed a moving rival replacing Reid on the contact button between selection and input. The unchanged pier case passed locally. Include that case again on the successor. Publication remains pending.
