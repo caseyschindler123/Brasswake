@@ -73,6 +73,12 @@ test('supplies explain full health, consume once, and restore the actual amount'
 });
 
 test('guided fishing keeps every cast within taught SQL and leaves results uninterrupted',async({page},info)=>{
+  // A short prompt can also occur inside a longer request. Check every possible draw
+  // independently of the visible-only answers used during the journey.
+  for(const task of require('../../src/learning').pool(0)){
+    expect(beginnerAnswer(task.ask),task.ask).toBe(task.sql);
+    expect(beginnerAnswer(task.ask+' Return: '+task.ret),task.ask).toBe(task.sql);
+  }
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   // Prepared edge state tests all cast choices separately from the earned guided days above.
   await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});

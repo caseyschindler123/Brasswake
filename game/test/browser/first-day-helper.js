@@ -336,7 +336,7 @@ async function visit(f,kind,stats,extra={}){
 }
 function beginnerAnswer(ask){
   const forms=[
-    [/name of every supplier/,'name','suppliers'],
+    [/^Show the name of every supplier\./,'name','suppliers'],
     [/stock quantities for every item/,'stock_qty','inventory_items'],
     [/city of every account/,'city','customer_accounts'],
     [/role of every employee/,'role','sales_staff'],
