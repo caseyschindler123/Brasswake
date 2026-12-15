@@ -1846,7 +1846,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
       const solid=copy();
       set(80);draw();
       const fade=copy(),roof=regionalBuildingCache().roofs.get(parcel);
-      let playerPixels=0,rootPixels=0,edgePixels=0,outside=0;
+      let playerPixels=0,rootPixels=0,edgePixels=0,outside=0; const marks=[];
       for(let row=0;row<canvas.height;row++)for(let col=0;col<canvas.width;col++){
         const i=(row*canvas.width+col)*4;
         const change=Math.abs(solid[i]-fade[i])+Math.abs(solid[i+1]-fade[i+1])+Math.abs(solid[i+2]-fade[i+2]);
@@ -1855,7 +1855,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
         if(Math.abs(dx)<4&&Math.abs(row-feet)<5*pixel)playerPixels++;
         if(Math.abs(col-tx)<5*pixel&&Math.abs(row-ty)<6*pixel)rootPixels++;
         if(d>=23&&d<32)edgePixels++;
-        if(dx<-34||dx>68||dy>34||dy<-60)outside++;
+        if(dx<-34||dx>68||dy>34||dy<-60){outside++;if(marks.length<45) marks.push([col,row,Math.round(dx),Math.round(dy),change]);}
       }
       const corners=[[-52,-16],[102,9]].map(([x,y])=>{
         const data=roof.image.getContext('2d').getImageData((x-roof.left)*roof.scale,(y-roof.top)*roof.scale,3,3).data;
@@ -1863,7 +1863,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
         for(let i=3;i<data.length;i+=4)if(data[i]>200)opaque++;
         return opaque;
       });
-      return {playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
+      return {marks,width:canvas.width,height:canvas.height,x,y,playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
         distinctDepths:new Set(roof.columns.map(s=>s.depth)).size,
         playerPixels,rootPixels,edgePixels,outside,corners,rebuilds,inside:parcel.inside,joins:parcel.partySeams.length};
     }finally{
@@ -1882,7 +1882,14 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
     expect(Math.min(...proof.corners),JSON.stringify(proof)).toBeGreaterThan(6);
     expect(proof.rebuilds,JSON.stringify(proof)).toBe(0);
   };
-  verify(await compare());
+  const first=await compare();
+  console.log('original',JSON.stringify(first));
+  for(const width of [844,842,844,840,846,844]){
+    await page.setViewportSize({width,height:390});
+    await frame.waitForFunction(w=>document.querySelector('canvas.game').width===w/2*3&&Scene.debug().viewSettled,width);
+    console.log('width',width,JSON.stringify(await compare()));
+  }
+  verify(first);
   await screenshot(page,info,'aldermoot-bookbinder-lane');
   if(info.project.name==='desktop-chromium'){
     const base=await frame.evaluate(()=>Scene.debug().zoom);
