@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Phone HUD and SQL Boost
+
+**Published and verified on 2026-12-15 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`9694b4bc0a2e253d472bac545d95402792191b78`](https://github.com/caseyschindler123/Brasswake/commit/9694b4bc0a2e253d472bac545d95402792191b78). Casey approved the exact archive from [full verification, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/49485048398/attempts/2). [Publication and hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49525296165/attempts/1) passed all eight hosted checks.
+
+The phone HUD keeps the scenery full width in landscape. Bag, Skills, Journal and Ledger form a two-by-two menu when space allows. Attack and Spark stay pressed during repeat attacks. Tap again to stop. SQL Boost shows an animated gold preview on eligible actions and steady gold diamonds for earned attacks.
+
+The [build plan](plans/2026-12-14-phone-hud-and-boost.md#release-evidence) records the two corrections and the checks that led to them. Local verification passed 1,169 core tests, 18 browser cases and eight release rehearsals. GitHub passed all 16 jobs with 1,572 browser passes and 24 scheduled skips. The two intermittent cases passed on the same archive. The retry retained 260 passes across those two groups. Character movement and the short animation sample can still affect test timing.
+
+All 4,647 archived files matched the local build. The public HTML, offline manifest and service worker matched the package. Archive SHA-256 was `3c8661fe13c0ebe8799b3e6194e73a043b88a6bab399f3908b51250da8aebe9a`. HTML SHA-256 was `9f0bea3f38c728c9fe1a3a67876234282242bc2e17ecf719e9362090bfc911d6`.
+
+The separate preview had physical iPhone feedback. Integrated phone checks used browser emulation. Verify status-bar clarity on a physical iPhone running the published version.
+
 ## Profession containers and the guided first day
 
 **Published and verified on 2026-12-14 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`11b94455f421f98c19bc3208c118d46dc243b785`](https://github.com/caseyschindler123/Brasswake/commit/11b94455f421f98c19bc3208c118d46dc243b785). Casey approved this exact [verified package](https://github.com/caseyschindler123/Brasswake/actions/runs/49376159618/attempts/1) before [publication and hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/49396511725/attempts/1). The [build plan](plans/2026-12-14-profession-containers.md#release-evidence) records the earlier attempts and corrections.

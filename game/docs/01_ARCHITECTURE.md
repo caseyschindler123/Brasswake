@@ -197,7 +197,7 @@ Manual movement uses fractional visible coordinates with swept body clearance, s
 
 Rendered NPC head/silhouette geometry owns name placement (12 CSS px). Actor separation uses ground shadows plus a softened subpixel dark edge after Casey's capture feedback. Actor frame/head/body caches are bounded; creation transforms only needed head cuts rather than whole hair atlases. `previewHuman` renders actual directional avatars. Environment effects draw visible areas only; architecture decoration leaves compiled structural masks authoritative.
 
-**Planned [phone HUD](plans/2026-12-14-phone-hud-and-boost.md).** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place Bag, Skills, Journal and Ledger in two rows under the action buttons where height allows. Compact heights can still switch to one row. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
+**[Phone HUD](plans/2026-12-14-phone-hud-and-boost.md).** The canvas fills the landscape viewport. On phones with the cutout on the left, the action buttons sit farther right. Keep safe margins with a right or unknown cutout. Place Bag, Skills, Journal and Ledger in two rows under the action buttons where height allows. Compact heights can still switch to one row. Add 24 CSS pixels above the installed iPhone portrait HUD. Keep the lower controls above the gesture area. The separate physical preview established the upper spacing. Production layout checks use emulation.
 
 The phone shell uses a standalone manifest, viewport-fit, opaque status backing and safe-area padding. The offline inventory includes opaque 180px Apple touch icons and 192/512px manifest icons, including maskable versions. Physical iPhone Home Screen clarity remains unverified.
 
@@ -353,7 +353,7 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
-- 2026-12-14 (planned) · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach.
+- 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
 
 - 2026-12-14 · Reserve the tap areas of canvas labels when placing NPC conversation buttons. This keeps a passing traveler from intercepting taps on the Harbor Tower and other locations. Use the measured caption height when a label spans several lines.
 - 2026-12-14 · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
