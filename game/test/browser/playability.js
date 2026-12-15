@@ -418,7 +418,9 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   });
   await winFight(f);
   expect(await f.evaluate(() => __bw.DG.left)).toBe(0);
+  await coach(f);
   await f.locator('#sheet .sheet-x').click();
+  await expect(f.locator('#sheet')).toBeHidden();
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
   await expect(f.locator('#sheet').getByRole('heading', { name: 'Starter chest', exact: true })).toBeVisible();
   expect(await f.evaluate(() => __bw.DG.done)).toBe(true);

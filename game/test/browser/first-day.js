@@ -143,9 +143,9 @@ test('repeat lesson rewards stay unpaid and gold result matches the credited bon
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.inv.push({id:'reward-ring',name:'Test ring',slot:'ring',rarity:'rare',tier:1,stats:{gold:20}});__bw.S.eq.ring='reward-ring';delete __bw.S.done.c103;delete __bw.A.paid.c103;__bw.START.contract({id:'c103'});return __bw.S.gold;});
   if(await f.locator('[data-a=qturn]').isVisible())await f.locator('[data-a=qturn]').click();
-  await query(f,'SELECT id, exchanges FROM drill_exchanges ORDER BY exchanges DESC, id ASC');
+  await query(f,'SELECT id, trials FROM safety_drills ORDER BY trials DESC, id ASC');
   await expect(f.locator('#enc .reward-gold')).toContainText('+36 gold');expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);await screenshot(page,info,'contract-gold-bonus');
-  await f.locator('[data-a=qleave]').last().click();await f.evaluate(()=>__bw.START.contract({id:'c103'}));await query(f,'SELECT id, exchanges FROM drill_exchanges ORDER BY exchanges DESC, id ASC');await expect(f.locator('#enc .reward-gold')).toHaveCount(0);expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);
+  await f.locator('[data-a=qleave]').last().click();await f.evaluate(()=>__bw.START.contract({id:'c103'}));await query(f,'SELECT id, trials FROM safety_drills ORDER BY trials DESC, id ASC');await expect(f.locator('#enc .reward-gold')).toHaveCount(0);expect(await f.evaluate(()=>__bw.S.gold)-before).toBe(36);
   expect(errors).toEqual([]);
 });
 
@@ -300,7 +300,7 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await expect(run).toBeEnabled();
   const controls=await page.evaluate(()=>window.deckObservations.map(step=>step.control));
   expect(controls).toEqual(['SELECT','order_id','ret','FROM','orders','run']);
-  expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT name\n');
+  expect(await page.evaluate(()=>window.deckObservations[2].sql)).toBe('SELECT order_id\n');
   await expect(run).toBeInViewport({ratio:1});
   await expect(page.locator('#cargo-next')).toHaveText('There! Now tap Run.');
   await expect(run).toHaveAttribute('data-cargo-focus','');

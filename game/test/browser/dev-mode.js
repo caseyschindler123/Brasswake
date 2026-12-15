@@ -50,7 +50,12 @@ test('natural wildlife and hostile rewards survive real victories and collection
         Dev.teleport({region:1,dungeon:0});const e=Scene.find(e=>e.species==='d11'&&e.kind==='mon');if(!e)throw Error('Missing dungeon rat');window.lootTarget=e;__bw.DP.fight(e);
       }else{
         const id=Dev.spawn({monster:scenario==='gull'?'b102':scenario==='bandit'?'b401':'b403'})[0];
-        if(scenario.startsWith('wolf-')){const e=Scene.find(e=>e.id===id);Object.assign(e.inst,{lk:'l24',lead:1,lair:'loot-regression',elite:true});}
+        if(scenario.startsWith('wolf-')){
+          const e=Scene.find(e=>e.id===id);
+          // Each spawned leader is a new life in the same lair.
+          delete e.lifeKey;delete e.practiceLife;delete e.terr;
+          Object.assign(e.inst,{lk:'l24',lead:1,lair:'loot-regression',elite:true});
+        }
         window.lootTarget=Scene.find(e=>e.id===id);Dev.battle(id);
       }
       const e=window.lootTarget,m=Scene.debug().map;const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));if(!at)throw Error('No clear loot-test approach');Scene.hop(...at);__bw.Combat.selectTarget(e);
@@ -67,6 +72,8 @@ test('natural wildlife and hostile rewards survive real victories and collection
     const attack=page.locator('#combat-bar [data-id="basic.swords"]');
     await expect(attack).toHaveAttribute('aria-disabled','false');
     await openRequiredBasic(page,attack);
+    // Use the encounter's reward circle. The arena itself can be in a different region.
+    const tier=await page.evaluate(()=>__bw.F.r);
     await page.evaluate(roll=>{
       window.lootRoll=Math.random;
       // Use the same low reward rolls for graded and automatic victory.
@@ -86,9 +93,9 @@ test('natural wildlife and hostile rewards survive real victories and collection
         if(await page.evaluate(()=>!!__bw.LB?.victory))break;
       }
     }finally{await page.evaluate(()=>{Math.random=window.lootRoll;delete window.lootRoll;});}
-    expect(await page.evaluate(()=>!!__bw.LB?.e.dead)).toBe(true);
+    expect(await page.evaluate(()=>__bw.LB?.e===window.lootTarget && !!__bw.LB.e.dead)).toBe(true);
     const before=await inventory();
-    const {loot,tier,elite,readyAt}=await page.evaluate(()=>({loot:__bw.LB.e.loot,tier:__bw.LB.e.r,
+    const {loot,elite,readyAt}=await page.evaluate(()=>({loot:__bw.LB.e.loot,
       elite:!!__bw.LB.e.inst?.elite,readyAt:__bw.A.worlds[__bw.A.world].advancementOrders?.nextReceipt?.combat||0}));
     const gear=loot.items.filter(item=>!item.advancement);
     const advancement=loot.items.filter(item=>item.advancement);

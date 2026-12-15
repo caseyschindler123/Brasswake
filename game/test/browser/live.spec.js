@@ -208,7 +208,7 @@ async function firstDojoLesson(page,info) {
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
     await spar.getByRole('button',{name:'Run',exact:true}).click();
-    await expect(spar.locator('th')).toHaveCount(turn+1);
+    await expect(spar.locator('th')).toHaveText(columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', '));
     if(!turn)await screenshot(page,info,'published-dojo-sparring-result');
     await spar.getByRole('button',{name:'Watch strike'}).click();
     await expect(spar.locator('.f-result')).toContainText('strikes');

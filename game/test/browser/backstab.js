@@ -159,7 +159,7 @@ async function submit(frame, context, next, sql) {
   await frame.locator('#sql').fill(text);
   await withRoll(frame, 0, async () => {
     await frame.locator('#kb [data-fn=run]').click();
-    await frame.waitForFunction(context=>context==='Q'?__bw.Q?.step==='result':__bw.F?.st==='after',context);
+    await frame.waitForFunction(context=>context==='Q'?__bw.Q?.step==='result':__bw.F?.st==='after'||!!__bw.LB?.victory,context);
   });
 }
 
@@ -209,7 +209,7 @@ async function engage(frame,examiner=false){
 }
 // An Examiner victory retains the active target for the end panel,
 // rather than the reset combat state attached to the corpse.
-const combatState=frame=>frame.evaluate(()=>({foe:__bw.F?.over&&__bw.F.ent===backstabFixtureTarget?__bw.F.foe.hp:backstabFixtureTarget.combat.hp,max:backstabFixtureTarget.combat.max,round:__bw.F?.over&&__bw.F.ent===backstabFixtureTarget?__bw.F.round:backstabFixtureTarget.combat.queries,hp:__bw.S.hp,hidden:__bw.CONCEAL.hidden,stamina:__bw.S.stamina,bandages:__bw.S.bandages,q:__bw.S.stats.q,sk:{...__bw.S.sk},attr:{...__bw.S.attr},sql:structuredClone(__bw.S.skills),gold:__bw.S.gold,kills:__bw.S.stats.kills,xp:__bw.S.progression.xp,marks:Object.keys(__bw.S.boss).length,clock:Scene.tacticalTime()}));
+const combatState=frame=>frame.evaluate(()=>({foe:__bw.LB?.e===backstabFixtureTarget&&__bw.LB.victory?__bw.LB.victory.finalHp:__bw.F?.over&&__bw.F.ent===backstabFixtureTarget?__bw.F.foe.hp:backstabFixtureTarget.combat.hp,max:backstabFixtureTarget.combat.max,round:__bw.F?.over&&__bw.F.ent===backstabFixtureTarget?__bw.F.round:backstabFixtureTarget.combat.queries,hp:__bw.S.hp,hidden:__bw.CONCEAL.hidden,stamina:__bw.S.stamina,bandages:__bw.S.bandages,q:__bw.S.stats.q,sk:{...__bw.S.sk},attr:{...__bw.S.attr},sql:structuredClone(__bw.S.skills),gold:__bw.S.gold,kills:__bw.S.stats.kills,xp:__bw.S.progression.xp,marks:Object.keys(__bw.S.boss).length,clock:Scene.tacticalTime()}));
 async function beginBackstab(frame){await frame.waitForFunction(()=>__bw.Combat.descriptor('backstab').ready);await action(frame,'combatbegin','[data-id=backstab]').click();await expect(frame.locator('#fight #sql')).toBeVisible();await dismiss(frame);}
 async function finishAction(frame,sql){await submit(frame,'F',null,sql);return combatState(frame);}
 async function waitAttack(frame){await frame.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);}

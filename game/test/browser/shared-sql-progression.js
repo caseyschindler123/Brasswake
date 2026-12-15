@@ -474,8 +474,10 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   expect(initial).toMatchObject({gold:312,salt:20,specimen:1,draughts:0,alchemy:{tier:0},crafting:{tier:0}});
 
   await page.locator('#nav [data-t=bag]').click();
-  await expect(chooseKit('alchemy')).toContainText('Unowned');
-  await expect(chooseKit('crafting')).toContainText('Unowned');
+  await expect(chooseKit('alchemy')).toHaveAccessibleName(/ · Unowned$/);
+  await expect(chooseKit('alchemy')).toHaveText('');
+  await expect(chooseKit('crafting')).toHaveAccessibleName(/ · Unowned$/);
+  await expect(chooseKit('crafting')).toHaveText('');
   await panel.getByRole('button',{name:'Close',exact:true}).click();
   await visitContact(page,'bench');
   const issued=await state();
@@ -591,8 +593,10 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   await close.click();
 
   await page.locator('#nav [data-t=bag]').click();
-  await expect(chooseKit('alchemy')).toContainText('Tier 2');
-  await expect(chooseKit('crafting')).toContainText('Tier 2');
+  await expect(chooseKit('alchemy')).toHaveAccessibleName(/ · Tier 2$/);
+  await expect(chooseKit('alchemy')).toHaveText('');
+  await expect(chooseKit('crafting')).toHaveAccessibleName(/ · Tier 2$/);
+  await expect(chooseKit('crafting')).toHaveText('');
   await screenshot(page,info,'workshop-upgraded-kits');
   expect(errors).toEqual([]);
 });

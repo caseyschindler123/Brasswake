@@ -431,7 +431,9 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
         const ids=__bw.F.noHint?[]:__bw.F.task.concepts||[];
         const id=ids.find(id=>id!=='select')||'select';
         const {title,body}=Learning.CONCEPTS.find(c=>c.id===id);
-        return {title,body};
+        return {title,body:id==='sort'
+          ? 'ORDER BY chooses the column that sets the order. DESC puts text from Z to A, numbers from largest to smallest, or dates from newest to oldest. Each row stays together.'
+          :body};
       });
       await expect(help.locator('.battle-help-concept h4').first()).toBeInViewport();
       await expect(help.locator('.battle-help-concept h4').first()).toHaveText(lesson.title);

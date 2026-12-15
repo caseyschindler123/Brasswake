@@ -68,14 +68,14 @@ async function submit(f, sql) {
   });
   try {
     await f.locator('#kb [data-fn="run"]').click();
-    await f.waitForFunction(before => __bw.F && !__bw.F.busy &&
+    await f.waitForFunction(before => __bw.LB?.victory || __bw.F && !__bw.F.busy &&
       (__bw.F.round !== before.round || __bw.F.fixed !== before.fixed || __bw.F.st === 'after'), saved);
   } finally { await f.evaluate(() => { Math.random = window.battleRiskSubmitRandom; delete window.battleRiskSubmitRandom; }); }
 }
 async function next(f,{followRepeats=false}={}) {
   await f.evaluate(() => { if (__bw.F?.live && !__bw.F.over) __bw.Combat.cancel(); });
   const state=await f.waitForFunction(followRepeats=>{
-    if(__bw.F?.over)return 'terminal';
+    if(__bw.F?.over || __bw.LB?.victory)return 'terminal';
     const {recovery,sequence}=__bw.Combat.snapshot();
     return recovery.ready&&(!followRepeats||!sequence.repeating||sequence.pending)?'ready':false;
   },followRepeats);
@@ -159,7 +159,8 @@ for (const path of ['warrior', 'mage', 'thief', 'crafter']) test(`battle risk ·
     await submit(f);
   }
   expect(await f.evaluate(()=>battleRiskAttacks)).toBeGreaterThan(1);
-  expect(await f.evaluate(() => __bw.F.foe.hp)).toBeLessThanOrEqual(0);
+  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  expect(await f.evaluate(() => __bw.LB.victory.finalHp)).toBeLessThanOrEqual(0);
   expect(await f.evaluate(() => __bw.S.hp)).toBeLessThanOrEqual(previousHP);
   expect(await f.evaluate(() => __bw.S.sk.healing || 0)).toBe(before.healing);
   await expect(f.locator('#hud')).toContainText('Mana');

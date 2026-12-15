@@ -504,7 +504,7 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
     await page.locator('#kb [data-fn=run]').click();
-    await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+    await page.waitForFunction(()=>__bw.LB?.victory||__bw.F&&!__bw.F.busy);
   };
   await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
   try{
@@ -523,6 +523,7 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   expect(won).toMatchObject({skill:before.skill,kills:before.kills+1,won:true});
   expect(won.xp).toBeGreaterThan(before.xp);
   await screenshot(page,info,'battle-victory-xp');
+  const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await page.locator('#sheet .sheet-x').click();
   expect(await page.evaluate(()=>({xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}))).toEqual({xp:won.xp,kills:won.kills});
 });

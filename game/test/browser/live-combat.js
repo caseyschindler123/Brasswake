@@ -340,7 +340,10 @@ test('live combat: ordinary shore creatures use one table even when using a rare
     expect(outcome.over).toBeTruthy();
     expect(outcome.power).toBeGreaterThan(0);
     expect(outcome.body).toMatchObject({gold:0,mats:{},meat:2});
+    const coach=page.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
     await page.locator('#sheet .sheet-x').click();
+    await expect(page.locator('#sheet')).toBeHidden();
     if(tpl==='b102')await page.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
   }
   expect(errors).toEqual([]);

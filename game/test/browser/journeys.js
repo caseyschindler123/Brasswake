@@ -30,7 +30,8 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
     await spar.getByRole('button',{name:'Run',exact:true}).click();
-    await expect(spar.locator('th')).toHaveCount(i==='1'?1:i==='2'?2:3);
+    const headings=columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', ');
+    await expect(spar.locator('th')).toHaveText(headings);
     if(i==='1')await screenshot(page,info,'sparring-sql-result');
     await spar.getByRole('button',{name:'Watch strike'}).click();
     await expect(spar.locator('.f-result')).toContainText('strikes');
