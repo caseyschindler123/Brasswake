@@ -362,6 +362,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) is migr
 
 ## Decision log
 
+- 2026-12-16. Plan a single bank transaction across selected gold, gear and portable goods. Recheck live quantities, assignments, capacity, identity and ownership on a draft. Commit the whole selection together or leave both balances and inventories intact. Preserve unique rewards, packed contents and catch provenance across reload. Preserve world ownership of a stored Grand Atlas even if the depositing character is deleted.
 - 2026-12-15. Centralize menu presentation and return behavior while retaining domain ownership of validation and settlement. The [planned migration](plans/2026-12-15-universal-ui-framework.md) includes browser coverage and route checks.
 
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
