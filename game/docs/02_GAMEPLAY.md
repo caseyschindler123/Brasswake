@@ -578,7 +578,20 @@ The Tallyport skiff charter charges 15 gold on each successful launch and includ
 
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
+## Universal menus and navigation (planned)
+
+The [menu project](plans/2026-12-15-universal-ui-framework.md) is in local development. These rules describe the intended experience. They do not change the published game.
+
+- Open Bag for possessions, Character for skills and attributes, Journal for tasks and Ledger for household SQL mastery. Ledger opens on Progress. Lessons, Sandbox with table reference, and Exams share the same navigation. A specific task or practice link opens its destination directly.
+- Back returns to the caller with its selected item, scroll position and work intact. Close dismisses the menu stack when safe. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
+- In Bag, keep the paper doll and equipment available while browsing. Gear and Items have equal space and scroll independently. A compact Profession kits row stays below them. Label each group once. Show names on inspection and provide accessible names for icons. Equipment supports drag and drop, tap and keyboard input.
+- The inventory count includes worn and carried inventory instances and trophies. Stack quantities and profession compartments follow their own limits. Open the count for a breakdown. A kit shows its tier, compartment counts and empty slots. Bait stays separate from lure slots.
+- At a merchant, Buy, Sell and Services are tabs over one list. A single eligible crop uses the same row as a longer list. Change quantities or select several eligible rows, review the total and settle once. Show the relevant purse or household balance and keep daily limits visible. A sale of five eligible oat bundles at two gold each credits ten household gold.
+- Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
+
 ## Decision log
+
+- 2026-12-15. Use equal space for Gear and Items, compact profession kits and shared merchant lists. Keep SQL progression in Ledger and tasks in Journal. Planned in the [universal menu project](plans/2026-12-15-universal-ui-framework.md).
 
 - 2026-12-15 · Keep the gold SQL Boost switch. Its moving highlight previews eligible actions and a steady gold edge marks earned damage. Depress the repeating basic attack until the player taps again or a required question interrupts it. Keep the next query and unspent attacks intact.
 

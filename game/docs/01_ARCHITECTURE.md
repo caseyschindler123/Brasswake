@@ -351,7 +351,18 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired. [Dojo animation plan](plans/2026-12-06-first-steps-npc-animation.md)
 
+## Registered menus (planned)
+
+The [universal menu project](plans/2026-12-15-universal-ui-framework.md) is migrating game menus in an isolated build. Follow the [route inventory](plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
+
+- Declare each page and its owner in the menu manifest and registry. Route launchers through the navigation and input owners. The active entry owns the caller, selected section, focus identity and scroll state. Restore presentation only for the same valid session and destination. Discard stale actions on world, character and encounter changes.
+- The shared shell and component renderer own the compact header, Back and Close, section selection, action sizing, focus handling, money display and disabled states. Use the inventory renderer for slots. Embedded editors, maps and activity boards keep their specialized input and drawing inside the shared frame.
+- Domain hosts project live data and validate actions again before settlement. A row ID identifies the item or offer. Recheck ownership, quantities, currency, destination capacity and limits before changing state. A reopened view must reflect the committed result.
+- Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
+
 ## Decision log
+
+- 2026-12-15. Centralize menu presentation and return behavior while retaining domain ownership of validation and settlement. The [planned migration](plans/2026-12-15-universal-ui-framework.md) includes browser coverage and route checks.
 
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
 
