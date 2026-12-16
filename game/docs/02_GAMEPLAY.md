@@ -580,13 +580,13 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 ## Decision log
 
+- 2026-12-15 · Keep the gold SQL Boost switch. Its moving highlight previews eligible actions and a steady gold edge marks earned damage. Depress the repeating basic attack until the player taps again or a required question interrupts it. Keep the next query and unspent attacks intact.
+
 - 2026-12-15. Let combat buttons receive presses over their changing countdown text. WebKit could otherwise miss the release and leave Attack repeating.
 
 - 2026-12-15. Added interactive business lessons, teacher directions and SQL shortcuts with optional letter keys. Keep prior household achievements. Open ordinary creature loot at the right edge without changing the camera or starting victory music. Put compact profession containers below other Bag items and identify an equipped fishing pole in its detail view.
 
 - 2026-12-15 · Placed a compact gold SQL Boost beside Attack at the top of the landscape controls. Pair SQL with two upward chevrons. While armed, highlight the eligible action in gold and announce the reward to screen readers without adding a text panel. Keep a 44-pixel touch area and put it above the portrait bar clear of the joystick. Keep the blue required SQL prompt distinct.
-
-- 2026-12-15 · Keep the gold SQL Boost switch. Its moving highlight previews eligible actions and a steady gold edge marks earned damage. Depress the repeating basic attack until the player taps again or a required question interrupts it. Keep the next query and unspent attacks intact.
 
 - 2026-12-14 · Keep the world deletion input and feedback visible between keys. Tamsin explicitly cues Run and teaches the five-attack rhythm at the open quay. Reid provides the starter gear, pauses the hook for a guaranteed first fish and leaves after all five lessons. Track the vault after one lesson.
 - 2026-12-14 · Casey chose five profession slots, blessed containers with droppable contents, 100 gold per household guide, kit-only book access, local trading, evidence-based ranges and personal records. Reid teaches the fifth lesson and may later share rare leads. Household farmers receive their own starter satchel on first access. Gear recovered from a body returns to its former slot if still empty. Existing replacements stay equipped.

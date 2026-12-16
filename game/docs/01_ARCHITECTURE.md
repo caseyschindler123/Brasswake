@@ -353,9 +353,9 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
-- 2026-12-15. The learning update uses disposable example databases and the existing task guide. A character can hold one optional SQL lesson ID. Dungeon progress can retain displaced pursuers and a return deadline. Absent fields preserve the original behavior of older saves. Profession data keys stay stable across display schema changes.
-
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
+
+- 2026-12-15. The learning update uses disposable example databases and the existing task guide. A character can hold one optional SQL lesson ID. Dungeon progress can retain displaced pursuers and a return deadline. Absent fields preserve the original behavior of older saves. Profession data keys stay stable across display schema changes.
 
 - 2026-12-14 · Reserve the tap areas of canvas labels when placing NPC conversation buttons. This keeps a passing traveler from intercepting taps on the Harbor Tower and other locations. Use the measured caption height when a label spans several lines.
 - 2026-12-14 · Keep a guided gull sequence separate from mastery decisions. Persist the tutorial bite in FishingCast and settle the real catch, journal and Reid receipt in a single transaction. The private pier portion leaves shared water unchanged. FirstDay tracks the vault until its first seal.
