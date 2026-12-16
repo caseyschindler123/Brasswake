@@ -594,6 +594,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) is in local devel
 
 ## Decision log
 
+- 2026-12-16. Planned menu feedback. Keep the appearance controls legible below the character. A clause replaces the highlighted text in the shared SQL editor. Preserve the profession bonus cue and keep the correction readable on the light SQL panel. Close successful, fully collected loot without an expired-menu warning.
 - 2026-12-16. Planned for every playable SQL question. Keep battle’s editor and controls familiar when the activity changes. Keep casting and the bite on the water and switch to that editor when the catch calls for SQL. Use the lighter Bag background with parchment behind worn gear.
 - 2026-12-16. Planned menu changes preserve the player's control over what is sold, crafted or bought. Restore the original bulk sale limits and best eligible crafting material default. Let the player review a quantity of five-bandage packs or individual healing draughts, see the total cost and leave without paying. Only Buy commits the purchase. See the [menu plan](plans/2026-12-15-universal-ui-framework.md).
 - 2026-12-16. Restore the original combat editor, fishing scene, startup cards, ferry dialogue and light Bag layout. Keep common controls and compare actual player actions and cues with the published game before approval.
