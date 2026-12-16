@@ -362,6 +362,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) is migr
 
 ## Decision log
 
+- 2026-12-16. Planned SQL consistency rule. Share the editing layout and input behavior wherever players compose SQL. Activity code owns task data, allowed help, clocks, state and grading. A new activity must satisfy the same editor checks.
 - 2026-12-16. For planned menu migrations, compare the action, available choices, defaults, cancellation and resulting game state with the original. A successful render can still hide a choice, obscure a timed event or commit a purchase during inspection. Check the actual sequence and inspect controls at phone and desktop widths.
 - 2026-12-16. Keep input, lifecycle and return handling shared. Allow an activity to retain its own composition, including an unobstructed casting scene or an editor with attached controls. Require gameplay comparison with the original alongside source and layout checks.
 - 2026-12-16. Plan a single bank transaction across selected gold, gear and portable goods. Recheck live quantities, assignments, capacity, identity and ownership on a draft. Commit the whole selection together or leave both balances and inventories intact. Preserve unique rewards, packed contents and catch provenance across reload. Preserve world ownership of a stored Grand Atlas even if the depositing character is deleted.
