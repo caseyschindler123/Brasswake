@@ -1,6 +1,6 @@
 # Modern SQL lessons for eight regions
 
-**Planned.** This is the instructional draft for the [learning plan](2026-12-15-dojo-learning.md). Each example starts with a fresh copy. Read the question before revealing the SQL. Run the example, explain the result and offer the guided change. Hide the model for the final task. Change the values for assessment, preserving the distinctions that make the answer meaningful.
+**Released December 15, 2026.** These examples informed the 44 interactive lessons. The [learning plan](2026-12-15-dojo-learning.md) describes the shipped flow and remaining design ideas. Each example starts with a fresh copy. Read the question before revealing the SQL. Run the example, explain the result and offer the guided change. Hide the model for the final task. Change the values for assessment, preserving the distinctions that make the answer meaningful.
 
 ## One connected store
 

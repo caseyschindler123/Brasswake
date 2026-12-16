@@ -162,7 +162,7 @@ Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedbac
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
-- **Query keyboard** (`kbDraw`/`kbPress` in game.js, helpers in sqled.js). Query shortcuts with optional game letter rows, exposed by Show keys. a bottom row 123, ⌨, `,` `*` `'`, space, return, Run (the three symbol keys are hidden on the 123 layer, which has them, and on the phone keyboard); a 123 layer with the full symbol set. The Commands panel opens with a top row `,` `*` `'` and a Symbols ▾ button (`KB.lsym`) that shows the rest of the Symbols group, then only the commands the account has been taught (see 02_GAMEPLAY.md, Learned commands). Both Commands and Fields have a fixed bottom row with Done, `,`, `*`, Return, backspace and Run; newline insertion preserves the open list and editor selection.
+- **Query keyboard** (`kbDraw`/`kbPress` in game.js, helpers in sqled.js). Query shortcuts appear first. Show keys opens the optional letter rows. The bottom row contains 123, ⌨, `,` `*` `'`, space, return, Run (the three symbol keys are hidden on the 123 layer, which has them, and on the phone keyboard); a 123 layer with the full symbol set. The Commands panel opens with a top row `,` `*` `'` and a Symbols ▾ button (`KB.lsym`) that shows the rest of the Symbols group, then only the commands the account has been taught (see 02_GAMEPLAY.md, Learned commands). Both Commands and Fields have a fixed bottom row with Done, `,`, `*`, Return, backspace and Run; newline insertion preserves the open list and editor selection.
 - **Curly quotes** are added to displayed text automatically by a MutationObserver. Code, SQL, tables and the editor are skipped.
 
 ## Continuous motion and presentation
@@ -353,7 +353,7 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
-- 2026-12-15. The planned learning update uses disposable example databases and the existing task guide. A character can hold one optional SQL lesson ID. Dungeon progress can retain displaced pursuers and a return deadline. Absent fields preserve the original behavior of older saves. Profession data keys stay stable across display schema changes.
+- 2026-12-15. The learning update uses disposable example databases and the existing task guide. A character can hold one optional SQL lesson ID. Dungeon progress can retain displaced pursuers and a return deadline. Absent fields preserve the original behavior of older saves. Profession data keys stay stable across display schema changes.
 
 - 2026-12-15 · Use the full phone viewport for the scene. Apply device insets to the controls and reserve room for a two-row menu before placing the SQL control. Combat.request handles manual repeat cancellation before readiness and approach. The stage border follows viewport dimensions so that activating touch leaves the joystick anchored. Cached 2× regional surfaces use a 1/64 backing-pixel offset at integer-aligned positions on the 3× canvas to keep WebKit sampling consistent through reveal compositing.
 

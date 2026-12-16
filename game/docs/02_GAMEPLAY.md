@@ -192,7 +192,7 @@ Defeating a qualifying opponent settles XP once for that life, using the encount
 
 **[Attack and SQL Boost](plans/2026-12-14-phone-hud-and-boost.md).** Tap Attack or Spark again while pressed to stop automatic attacks, even during recovery. Remaining attacks stay available in the same encounter. A required check raises the button. Tap it or the blue SQL control to answer. SQL Boost arms the next eligible opening before combat and offers a question directly in active combat. A moving gold sheen previews affected actions. Steady gold and filled diamonds show earned damage during and after weapon recovery. Eligible work actions also show the prospective bonus. Reduced motion keeps the number and border.
 
-Ordinary basic attacks use sequences of up to five pips. A required query stops repeat attacks and signals when to open the SQL editor. A successful eligible answer can boost the remaining sequence. The gold edge and bonus number persist during recovery. The planned input fix keeps the Attack button responsive when the countdown changes during a press. Healing has its own recovery. Authored drills, ranked bouts and the guided opening keep their own rules.
+Ordinary basic attacks use sequences of up to five pips. A required query stops repeat attacks and signals when to open the SQL editor. A successful eligible answer can boost the remaining sequence. The gold edge and bonus number persist during recovery. The Attack button receives the press even if its countdown changes before release. Healing has its own recovery. Authored drills, ranked bouts and the guided opening keep their own rules.
 
 Query power and battle comparisons shipped as `9853ea2`, independently verified on 2026-11-24 UTC. The closed [SQL battle feedback plan](plans/2026-11-24-sql-battle-feedback.md) and [release history](RELEASE_HISTORY.md#sql-answer-power-and-battle-comparisons) preserve verification and UX observations.
 
@@ -428,7 +428,7 @@ A canceled editor preserves its pending draw. An unsuccessful purely optional qu
 
 ## 11. Dojos
 
-**Planned in the [learning update](plans/2026-12-15-dojo-learning.md).** The first Dojo lesson starts with a four-order store report. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for a purchase date report. Practice opens a fresh question. Later towns revisit the same customers, tickets and invoices. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
+**[Learning in the Dojo](plans/2026-12-15-dojo-learning.md).** The first lesson previews two sample purchases and runs a report on all four orders. The teacher explains what a row means, demonstrates the query and lets the player add a second column. Build together walks through the four taps for a purchase date report. Practice opens a fresh question. Later towns revisit the same customers, tickets and invoices. Specialists recommend a lesson and allow review or direct practice. Battle Help can mark a named teacher as the tracked task. The route leads out of a dungeon and on to the teacher. Choosing the marked lesson clears the marker.
 
 
 The [planned story update](plans/2026-12-08-still-hand-and-dojo-progression.md) makes the eight existing ranked dojo bouts the main route. Hesper offers to sponsor the main character after the first ranked win. An early visitor to Varrick can accept through him instead. The eight towns each offer a separate optional practical quest. The public release described below predates these changes.
@@ -582,9 +582,9 @@ The Hoe tills and plants through field taps on eligible plots. At the farmhouse,
 
 - 2026-12-15. Let combat buttons receive presses over their changing countdown text. WebKit could otherwise miss the release and leave Attack repeating.
 
-- 2026-12-15. Planned interactive business lessons, teacher directions and shortcut-first SQL controls. Keep prior household achievements. Open ordinary creature loot at the right edge without changing the camera or starting victory music. Put compact profession containers below other Bag items and identify an equipped fishing pole in its detail view.
+- 2026-12-15. Added interactive business lessons, teacher directions and SQL shortcuts with optional letter keys. Keep prior household achievements. Open ordinary creature loot at the right edge without changing the camera or starting victory music. Put compact profession containers below other Bag items and identify an equipped fishing pole in its detail view.
 
-- 2026-12-15 · Planned compact gold SQL Boost beside Attack at the top of the landscape controls. Pair SQL with two upward chevrons. While armed, highlight the eligible action in gold and announce the reward to screen readers without adding a text panel. Keep a 44-pixel touch area and put it above the portrait bar clear of the joystick. Keep the blue required SQL prompt distinct.
+- 2026-12-15 · Placed a compact gold SQL Boost beside Attack at the top of the landscape controls. Pair SQL with two upward chevrons. While armed, highlight the eligible action in gold and announce the reward to screen readers without adding a text panel. Keep a 44-pixel touch area and put it above the portrait bar clear of the joystick. Keep the blue required SQL prompt distinct.
 
 - 2026-12-15 · Keep the gold SQL Boost switch. Its moving highlight previews eligible actions and a steady gold edge marks earned damage. Depress the repeating basic attack until the player taps again or a required question interrupts it. Keep the next query and unspent attacks intact.
 

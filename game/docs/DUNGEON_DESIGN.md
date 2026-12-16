@@ -77,7 +77,7 @@ Author expanded plans after the base [floor register](../src/dungeon_diagonal_pl
 
 ## Decision log
 
-- 2026-12-15 — Planned. Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.
+- 2026-12-15 — Preserve a living pursuer’s last position when the player leaves a dungeon. It waits 90 seconds before walking home along passable floor. Resume the same wait or return on re-entry, and clear it on defeat. Fit the Bilge Vaults entrance collision to its painted base and keep the entrance visible from behind.
 - 2026-12-12 — The expansion adds authored district packs, paired salvage claims and one-way town pads to all 32 floors. The stairs and daily story rewards keep their existing rules. Expanded floors reuse the 35-chunk ground cache budget. [World expansion and verification](plans/2026-12-11-world-hunting-and-settlements.md)
 - 2026-12-12 — Share the measured ground contacts between the packed entrance paintings, swept collision, line of sight and mouth-side interaction. Survey the footprint and route before reserving the lot. Keep a separate approach, sill and return for every entrance. Verify them with the [all-eight browser case](../test/browser/world-expansion-entrances.js).
 
