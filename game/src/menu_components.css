@@ -788,6 +788,11 @@ button.btn[aria-label="Dismiss healing result"]:active {
   background: #1d140e;
   border: 0;
 }
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .menu-ui-host > .menu-ui-surface-workbench:has(.activity-combat-query:not([hidden], [inert])) {
+    inline-size: min(100%, 90vw);
+  }
+}
 .menu-ui-surface-workbench:has(.combat-query-instructions[open]:not([hidden]) > p:not([hidden])) {
   --combat-prompt-height: var(--combat-instruction-height);
 }

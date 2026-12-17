@@ -251,14 +251,22 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(repair.locator('.query-yours pre')).toBeVisible();
   await expect(repair.locator('.query-yours pre')).toHaveText(failedQuery);
   expect(await f.evaluate(() => __bw.F.round)).toBe(0);
+  const prompt = combat.locator('.combat-query-instructions > p');
+  await expect(prompt).not.toBeEmpty();
+  await expect(prompt).toBeInViewport();
+  await expect(combat.getByRole('button', {name: 'Close', exact: true})).toBeInViewport({ratio: 1});
   const layout = await combat.evaluate(el => {
     const strip = el.getBoundingClientRect();
-    const ask = el.querySelector('.menu-ui-details').getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(el.querySelector('.combat-query-instructions > p'));
+    const ask = text.getBoundingClientRect();
     const close = el.querySelector('[data-menu-action="close"]').getBoundingClientRect();
     return { width: strip.width, viewport: document.documentElement.clientWidth,
+      promptWidth: ask.width, promptHeight: ask.height, closeWidth: close.width, closeHeight: close.height,
       overlap: ask.right > close.left && ask.left < close.right && ask.bottom > close.top && ask.top < close.bottom };
   });
   expect(layout.width).toBeGreaterThanOrEqual(layout.viewport * .9);
+  expect(Math.min(layout.promptWidth, layout.promptHeight, layout.closeWidth, layout.closeHeight)).toBeGreaterThan(0);
   expect(layout.overlap).toBe(false);
   const runBox = await combat.locator('[data-menu-action="combat.submit"]').boundingBox();
   expect(runBox.y + runBox.height).toBeLessThanOrEqual(page.viewportSize().height);
