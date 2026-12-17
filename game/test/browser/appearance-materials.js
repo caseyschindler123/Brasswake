@@ -1,6 +1,7 @@
 const fs=require('node:fs/promises');
 const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
+const {registeredPage}=require('./menu-helpers');
 const {observeErrors,screenshot}=require('./flow');
 
 test('diagonal headwear uses its fitted quarter in all four running directions',async({page},info)=>{
@@ -237,7 +238,9 @@ test('appearance · facial attachments and five visibly distinct material finish
  });
  expect(result.unique).toEqual({metal:5,wood:5,leather:5,cloth:5});
  if(info.project.name!=='phone-webkit')for(const[name,data]of result.sheets){const path=info.outputPath(name+'.png');await fs.writeFile(path,Buffer.from(data.split(',')[1],'base64'));await info.attach(name,{path,contentType:'image/png'});}
- await page.locator('#nav [data-t=bag]').click();await screenshot(page,info,'equipped-hero-material');expect(errors).toEqual([]);
+ await page.getByRole('button',{name:'Bag',exact:true}).click();
+ await expect(registeredPage(page,'bag.items').locator('#doll')).toBeVisible();
+ await screenshot(page,info,'equipped-hero-material');expect(errors).toEqual([]);
 });
 
 

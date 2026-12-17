@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const {prepareFishingRod}=require('./first-day-helper');
-const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
+const {registeredPage,registeredAction,closeRegisteredPage}=require('./menu-helpers');
+const {findShoreFish,hookNativeFish,submitHookedFish}=require('./fishing-fixture');
 const fs = require('node:fs');
 const path = require('node:path');
 const { screenshot, observeErrors } = require('./flow');
@@ -95,14 +96,18 @@ test('all 72 effect samples decode with exact timing, headroom and responsive on
 
 test('generated effects play on the effects bus and stop independently of music', async ({ page }, info) => {
   const f = await fixture(page);
-  await f.locator('#nav [data-t=hero]').click();
+  await f.getByRole('button', {name:'Settings', exact:true}).click();
   if (await f.locator('[data-a=coachok]').isVisible()) await f.locator('[data-a=coachok]').click();
-  await f.locator('[data-a=charactersettings]').click();
+  const settings = f.locator('#registered-menu [data-menu-page="settings"]:visible');
+  await expect(settings).toBeVisible();
   const available = await f.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   if (available) {
     await f.waitForFunction(() => Sound.status().effects.cached.includes('s_hit'), null, { timeout: 20000 });
+    const musicEnabled = settings.getByRole('checkbox', {name:'Music', exact:true});
+    const effectsEnabled = settings.getByRole('checkbox', {name:'Effects', exact:true});
+    await musicEnabled.uncheck();
     const before = await f.evaluate(() => Sound.status().effects.serial);
-    await f.evaluate(() => { Sound.setMu(false); Sound.sfx('hit'); Sound.sfx('door', 'closing'); });
+    await f.evaluate(() => { Sound.sfx('hit'); Sound.sfx('door', 'closing'); });
     const playing = await f.evaluate(() => Sound.status());
     expect(playing.playing).toBe(null);
     expect(playing.effects.serial).toBeGreaterThan(before);
@@ -110,24 +115,31 @@ test('generated effects play on the effects bus and stop independently of music'
     expect(playing.effects.voices).toBeGreaterThan(0);
     expect(playing.effects.voices).toBeLessThanOrEqual(12);
     expect(playing.effects.bytes).toBeLessThanOrEqual(4 * 1024 * 1024);
-    await f.evaluate(() => Sound.setFx(false));
+    await effectsEnabled.uncheck();
     expect(await f.evaluate(() => Sound.status().effects.voices)).toBe(0);
-    await f.locator('[data-a=snd][data-k=mu]').click();
+    await expect(musicEnabled).not.toBeChecked();
+    await musicEnabled.check();
     await f.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
     expect(await f.evaluate(() => Sound.pref())).toEqual({ mu: 1, fx: 0, muVolume: 45, fxVolume: 70 });
   }
   await screenshot(page, info, 'generated-sound-settings');
 });
 
-test('sound controls unlock supported audio and persist effects mute across reload', async ({ page }) => {
+test('sound controls unlock supported audio and persist effects mute across reload', async ({ page }, info) => {
   let f = await fixture(page);
-  await f.locator('#nav [data-t=hero]').click();
+  await f.getByRole('button', {name:'Settings', exact:true}).click();
   if (await f.locator('[data-a=coachok]').isVisible()) await f.locator('[data-a=coachok]').click();
-  await f.locator('[data-a=charactersettings]').click();
-  await f.locator('[data-a=snd][data-k=fx]').click();
-  await expect(f.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
-  const state = await f.evaluate(() => ({ available: !!(window.AudioContext || window.webkitAudioContext), state: Sound.state() }));
-  if (state.available) expect(state.state).toBe('running'); else expect(state.state).toBe('none');
+  const settings = f.locator('#registered-menu [data-menu-page="settings"]:visible');
+  await expect(settings).toBeVisible();
+  const effectsEnabled = settings.getByRole('checkbox', {name:'Effects', exact:true});
+  await expect(effectsEnabled).toBeChecked();
+  if (info.project.use.hasTouch) await effectsEnabled.tap();
+  else await effectsEnabled.uncheck();
+  await expect(effectsEnabled).not.toBeChecked();
+  const available = await f.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  // The accepted gesture requests AudioContext.resume asynchronously.
+  if (available) await expect.poll(() => f.evaluate(() => Sound.state())).toBe('running');
+  else expect(await f.evaluate(() => Sound.state())).toBe('none');
   await page.waitForLoadState('networkidle');
   await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   f = page.frames().find(f => f.url().includes('visual_test=1'));
@@ -176,22 +188,65 @@ test('spell flight defers impact, misses fizzle, healing stays separate, and map
   await screenshot(page, info, 'magic-gallery');
 });
 
-test('game events select actual weapons, activity outcomes, transactions, and chase death cues', async ({ page }) => {
+test('game events select actual weapons, activity outcomes, transactions, and chase death cues', async ({ page }, info) => {
   const f = await fixture(page);
-  const result = await f.evaluate(() => {
+  const setup = await f.evaluate(() => {
     const e = Scene.find(e => e.kind === 'mon' && e.r === 1); __bw.S.sk.magery = 100; __bw.S.sk.fencing = 60; __bw.S.eq.weapon = null;
     __sounds.length = 0; Scene.FX.swing('me', e, 'hit'); const physical = __sounds.at(-1).name;
     const families = ['Rat', 'Wolf', 'Gull', 'Spider', 'Stone Golem'].map(name => { Scene.FX.swing({ ...e, name }, 'me', 'hit'); return __sounds.at(-1).detail; });
-    __sounds.length = 0; __bw.ACT.buytonic({ c: '1' }); const buy = __sounds.map(x => x.name);
-    __sounds.length = 0; __bw.ACT.buytonic({ c: '999999' }); const refused = __sounds.map(x => x.name);
-    __bw.ACT.closesheet(); __bw.S.hp = 1; e.chase = 5; __sounds.length = 0; __bw.HOST.ambush(e);
+    const healer=Scene.find(actor=>actor.kind==='healer'&&actor.r===1);
+    const {world}=Scene.debug();
+    const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[healer.x+dx,healer.y+dy])
+      .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+    const original=Scene.pos();
+    Scene.hop(...approach);
+    __bw.S.gold=10;
+    __bw.HOST.interact(healer);
+    return {physical, families, original, healerName:healer.name, draughts:__bw.S.tonics};
+  });
+  const healer = registeredPage(f, 'shop.healer');
+  await expect(healer.getByRole('heading', {name:setup.healerName,exact:true})).toBeVisible();
+  const draught = registeredAction(healer, 'toggle', 'town-draught');
+  const transaction = () => f.evaluate(() => ({
+    gold:__bw.S.gold, draughts:__bw.S.tonics, sounds:__sounds.map(sound => sound.name)
+  }));
+  const tap = control => info.project.use.hasTouch ? control.tap() : control.click();
+  await expect(draught).toBeEnabled();
+  await registeredAction(healer, 'details', 'town-draught').click();
+  const details = registeredPage(f, 'market.details');
+  await expect(details).toContainText('Restores 30 health, in or out of a fight.');
+  await details.getByRole('button', {name:'Back',exact:true}).click();
+  await f.evaluate(() => { __sounds.length = 0; });
+  await tap(draught);
+  await tap(registeredAction(healer, 'review-purchase'));
+  const review = registeredPage(f, 'shop.healer.review');
+  await expect(review.locator('.menu-ui-dock-amount')).toHaveAttribute('aria-label', /10 gold/);
+  await tap(registeredAction(review, 'confirm-purchase'));
+  await expect(draught).toBeDisabled();
+  await expect(draught).toHaveAccessibleName(/Not enough gold\./);
+  const buy = await transaction();
+  expect({gold:buy.gold, draughts:buy.draughts}).toEqual({gold:0, draughts:setup.draughts+1});
+  expect(buy.sounds.filter(name => name === 'coins')).toEqual(['coins']);
+
+  await f.evaluate(() => { __sounds.length = 0; });
+  await draught.evaluate(button => button.click());
+  expect(await transaction()).toEqual({gold:0, draughts:setup.draughts+1, sounds:[]});
+
+  await healer.getByRole('button', {name:'Close',exact:true}).click();
+  await expect(healer).toBeHidden();
+  const result = await f.evaluate(original => {
+    const e = Scene.find(e => e.kind === 'mon' && e.r === 1);
+    Scene.hop(...original);
+    __bw.S.hp = 1; e.chase = 5; __sounds.length = 0; __bw.HOST.ambush(e);
     const contactDeath = __sounds.filter(x => x.name === 'death').length, random=Math.random;
     window.__bwFast=true;
     try { Math.random=()=>.01; __bw.Combat.hit(e,__bw.Combat.enemy(e)); } finally { Math.random=random; }
-    return { physical, families, buy, refused, contactDeath, death: __sounds.filter(x => x.name === 'death').length };
-  });
-  expect(result.physical).toBe('thrust'); expect(result.families).toEqual(['small', 'beast', 'bird', 'insect', 'stone']);
-  expect(result.buy).toEqual(['coins']); expect(result.refused).toEqual([]); expect(result.contactDeath).toBe(0); expect(result.death).toBe(1);
+    return {contactDeath, death:__sounds.filter(x => x.name === 'death').length};
+  }, setup.original);
+  expect(setup.physical).toBe('thrust');
+  expect(setup.families).toEqual(['small', 'beast', 'bird', 'insect', 'stone']);
+  expect(result.contactDeath).toBe(0);
+  expect(result.death).toBe(1);
 });
 
 test('magic remains readable during an actual fight', async ({ page }, info) => {
@@ -249,6 +304,7 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
     } finally { Math.random = random; }
   });
   const fishing = [];
+  await closeRegisteredPage(registeredPage(f,'profession.workbench'));
   await prepareFishingRod(f);
   const id='fish-harbor-sprat';
   for (const [landingDraw, cue] of [[.001, 'fishCatch'], [.999, 'fishEmpty']]) {
@@ -257,14 +313,13 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
     await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
     await expect.poll(()=>f.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
     await f.evaluate(()=>{__sounds.length=0;});
-    await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch,landingDraw});
+    const landing=await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch,landingDraw});
     const cast=await f.evaluate(()=>{
       const sounds=__sounds.map(x=>x.name);
       __sounds.length=0;
       return sounds;
     });
-    await f.locator('#enc #sql').fill(await f.evaluate(()=>__bw.FI.task.sql));
-    await f.getByRole('button',{name:'Land fish',exact:true}).click();
+    await submitHookedFish(landing,await f.evaluate(()=>__bw.FI.task.sql));
     const outcomes=()=>f.evaluate(()=>__sounds.map(x=>x.name));
     await expect.poll(outcomes).toContain(cue);
     fishing.push({cast,outcome:await outcomes()});

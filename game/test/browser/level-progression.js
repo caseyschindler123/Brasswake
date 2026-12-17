@@ -1,20 +1,27 @@
 const {test,expect}=require('@playwright/test');
-const {chooseCreationAppearance}=require('./creation-helper');
+const {chooseCreationAppearance,sessionPage,sessionAction,returnToCharacters}=require('./session-ui');
 const {skipArrival}=require('./intro-helper');
 const {clickWorld,speech}=require('./first-day-helper');
-const {dismiss,liveFight}=require('./dungeon-helper');
+const {dismiss,liveFight,closeSheet}=require('./dungeon-helper');
 const {observeErrors,screenshot}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Levels=require('../../src/character_levels');
 const Progression=require('../../src/progression');
 const Rewards=require('../../src/advancement_rewards');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 
 const sheet=page=>page.locator('#sheet');
-const control=(page,name)=>sheet(page).locator('[data-a='+name+']');
-const bag=page=>page.locator('#nav [data-t=bag]');
-const inventoryItem=(page,id)=>page.locator('#view [data-a=item][data-id="'+id+'"]');
+const bag=page=>page.getByRole('button',{name:'Bag',exact:true});
+const liveBag=page=>registeredPage(page,'bag.items');
+const inventoryItem=(page,id)=>liveBag(page).locator('[data-inventory-group="items"] [data-id="'+id+'"], [data-inventory-group="gear"] [data-id="'+id+'"]');
 const readSave=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
 const development=page=>page.locator('#hud [data-a=progression]');
+const character=page=>registeredPage(page,'character');
+const pointDetail=page=>registeredPage(page,'character.detail');
+const pointReview=page=>registeredPage(page,'character.review');
+const bagDetail=page=>registeredPage(page,'bag.item');
+const readButton=page=>bagDetail(page).getByRole('button',{name:'Read',exact:true});
+const confirmPoints=page=>registeredAction(pointReview(page),'character.command','confirm-points');
 const level=page=>page.evaluate(()=>CharacterLevels.view(__bw.S));
 const actual=page=>page.evaluate(()=>({
   name:__bw.S.name,uid:__bw.S.uid,xp:__bw.S.progression.xp,stats:__bw.S.attr,ranks:__bw.S.sk,
@@ -35,59 +42,65 @@ async function start(page,account){
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
 }
 async function enter(page,index=0){
-  await page.locator('#title [data-a=playslot][data-i="'+index+'"]').click();
-  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  const roster=sessionPage(page,'start.world');
+  await roster.locator('[data-menu-row]').nth(index).locator('[data-menu-action="session.play"]').click();
+  await expect(roster).toBeHidden({timeout:45000});
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map?.pending);
   await dismiss(page);
 }
 async function createWarrior(page){
   const name='Juniper';
   await start(page);
-  await page.locator('#title [data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,name,'warrior');
-  await page.locator('#title [data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await skipArrival(page,name);
   await dismiss(page);
   await speech(page);
 }
 async function close(page){
-  const x=sheet(page).locator('.sheet-x');
-  if(await x.isVisible())await x.click();
+  const menu=page.locator('#registered-menu [data-menu-page]:not([hidden]):not([inert])');
+  const closeButton=menu.getByRole('button',{name:'Close',exact:true});
+  if(await closeButton.isVisible())await closeButton.click();
+  else await closeSheet(page,{preserveDialogue:true});
+  const discard=page.getByRole('alertdialog').getByRole('button',{name:'Leave',exact:true});
+  if(await discard.isVisible())await discard.click();
 }
 async function worldView(page){
   await close(page);
-  const closeView=page.locator('#view .view-close [data-a=tab]');
+  const closeView=page.locator('[data-menu-page]:visible').getByRole('button',{name:'Close',exact:true});
   if(await closeView.isVisible())await closeView.click();
   await expect(page.locator('#stage')).toBeVisible();
 }
 async function returnToRoster(page){
   await worldView(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await page.locator('#view').getByRole('button',{name:'Return to characters',exact:true}).click();
-  await expect(page.locator('#title')).toBeVisible();
+  await returnToCharacters(page);
 }
 async function openManual(page){
-  await close(page);
+  await worldView(page);
   await development(page).click();
-  await expect(sheet(page).getByRole('heading',{name:'Character development'})).toBeVisible();
+  await expect(character(page).getByRole('heading',{name:'Character development'})).toBeVisible();
+}
+async function openRank(page,id){
+  const section=['str','dex','int'].includes(id)?'attributes':'skills';
+  await selectRegisteredSection(character(page),section,'character.section');
+  await registeredAction(character(page),'character.inspect',id).click();
 }
 async function preview(page,id,count){
-  const tab=['str','dex','int'].includes(id)?'stats':'skills';
-  const mode=sheet(page).locator('[data-a=pointmode][data-id="'+tab+'"]');
-  if(await mode.isVisible()&&await mode.getAttribute('aria-pressed')!=='true')await mode.click();
-  await sheet(page).locator('[data-a=progressdetail][data-id="'+id+'"]').click();
-  await sheet(page).locator('#progress-count').fill(String(count));
-  await control(page,'progressadjust').click();
-  await expect(sheet(page).getByRole('heading',{name:'Review point changes'})).toBeVisible();
-}
-async function retrainList(page){
-  const summary=sheet(page).locator('summary').filter({hasText:/^Retrain$/});
-  if(!await summary.evaluate(node=>node.parentElement.open))await summary.click();
+  await openRank(page,id);
+  const detail=pointDetail(page);
+  await detail.getByRole('spinbutton').fill(String(count));
+  await registeredAction(detail,'character.command','set-points').click();
+  await expect(detail).toContainText(count+' staged');
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await character(page).getByRole('button',{name:'Review changes',exact:true}).click();
+  await expect(pointReview(page).getByRole('heading',{name:'Review point changes'})).toBeVisible();
 }
 async function selectCharge(page,id){
   await openManual(page);
-  await retrainList(page);
-  await sheet(page).locator('[data-a=progression][data-id="'+id+'"]').click();
+  await selectRegisteredSection(character(page),'development','character.section');
+  await registeredAction(character(page),'character.inspect',id==='creation'?'retrain-creation':'retrain-'+id).click();
+  await registeredAction(pointDetail(page),'character.command','reclaim').click();
 }
 async function visitDojo(page,region=1){
   await worldView(page);
@@ -121,21 +134,27 @@ async function visitDojo(page,region=1){
     await expect(contact).toHaveAttribute('aria-label',master.name);
     await contact.click();
   }else await clickWorld(page,master.at,'master');
-  await expect(page.locator('#say')).toContainText(master.name);
+  const directory=registeredPage(page,'services.town');
+  await expect(directory.getByRole('heading',{name:master.name,exact:true})).toBeVisible();
+  await directory.getByRole('button',{name:'Talk to the master',exact:true}).click();
+  const dojo=registeredPage(page,'dojo.training');
+  await expect(dojo.getByRole('heading',{name:master.name,exact:true})).toBeVisible();
+  return dojo;
 }
 async function openVendor(page,region=1){
-  await visitDojo(page,region);
-  await speech(page,'#say [data-a=advancementshop], #say [data-a=djtrain]');
-  await expect(sheet(page).getByRole('heading',{name:'Dojo advancement'})).toBeVisible();
+  const dojo=await visitDojo(page,region);
+  await dojo.getByRole('button',{name:/^Advancement goods and orders · /}).click();
+  await expect(registeredPage(page,'dojo.advancement').getByRole('heading',{name:'Dojo advancement'})).toBeVisible();
 }
 async function purchase(page,kind,tier=1,skill=''){
   const previous=await actual(page);
-  const row=sheet(page).locator('[data-a=advancementbuy][data-kind="'+kind+'"][data-tier="'+tier+'"][data-skill="'+skill+'"]');
-  if(kind==='mastery'){
-    await sheet(page).getByText('Individual power scrolls',{exact:true}).click();
-    await sheet(page).getByText('Swordsmanship',{exact:true}).click();
-  }
-  await row.click();
+  const vendor=registeredPage(page,'dojo.advancement');
+  await selectRegisteredSection(vendor,kind==='mastery'?'power':'tomes','dojo.advanceSection');
+  const itemKey=[kind,tier,skill].join(':');
+  const target=await vendor.locator('button[data-menu-action="dojo.buyAdvancement"]').evaluateAll((buttons,key)=>
+    buttons.find(button=>JSON.parse(button.dataset.menuTarget)[2]===key)?.dataset.menuTarget,itemKey);
+  expect(target, 'Advancement inventory has '+itemKey).toBeTruthy();
+  await registeredAction(vendor,'dojo.buyAdvancement',target).click();
   const state=await actual(page);
   expect(state.gold).toBe(previous.gold-Rewards.price(kind,tier));
   const newItems=state.inv.filter(item=>!previous.inv.some(before=>before.id===item.id));
@@ -145,15 +164,31 @@ async function purchase(page,kind,tier=1,skill=''){
 }
 async function itemSheet(page,id){
   await close(page);
-  if(!await inventoryItem(page,id).isVisible()){
+  const item=bagDetail(page);
+  if(await item.isVisible())await item.getByRole('button',{name:'Back',exact:true}).click();
+  if(!await liveBag(page).isVisible()){
     await bag(page).click();
     await dismiss(page);
   }
   await inventoryItem(page,id).click();
+  await expect(bagDetail(page)).toBeVisible();
 }
 async function readItem(page,id){
   await itemSheet(page,id);
-  await control(page,'advancementuse').click();
+  const item=bagDetail(page);
+  const retrain=item.getByRole('button',{name:'Reclaim skill points',exact:true});
+  if(await retrain.isVisible()){
+    await retrain.click();
+    await expect(character(page).getByRole('heading',{name:'Retrain points'})).toBeVisible();
+    return;
+  }
+  await readButton(page).click();
+  const confirm=item.getByRole('button',{name:'Confirm',exact:true});
+  await expect(confirm).toBeVisible();
+  if(await item.getByRole('heading',{name:'Use this tome now?',exact:true}).isVisible())return;
+  await confirm.click();
+  const overview=character(page);
+  if(await overview.isVisible())await overview.getByRole('button',{name:'Back',exact:true}).click();
 }
 async function cover(page,info,name){
   if(info.project.name==='phone-chromium'){
@@ -215,9 +250,9 @@ async function restAtTavern(page,region){
   await expect(contact).toHaveAccessibleName('Tavern keeper');
   await contact.click();
   await dismiss(page);
-  await control(page,'rest').click();
+  await registeredPage(page,'services.town').getByRole('button',{name:/^A meal and a bed/}).click();
   await expect.poll(()=>actual(page)).toMatchObject({hp:state.maxHp,gold:state.gold-4*region});
-  await close(page);
+  await expect(registeredPage(page,'services.town')).toBeHidden();
 }
 async function defeat(page,stats,opponent){
   const before=await actual(page);
@@ -243,9 +278,10 @@ async function huntAdvice(page,info){
     __bw.HOST.interact(e);
   });
   await dismiss(page);
-  await control(page,'cmaphunt').click();
-  await expect(sheet(page).getByRole('heading',{name:'Where can I hunt?'})).toBeVisible();
-  const advice=(await sheet(page).locator('#sheet-body').innerText()).replace(/\s+/g,' ').trim();
+  await registeredPage(page,'map.cartographer').getByRole('button',{name:'Where can I hunt?',exact:true}).click();
+  const hunting=registeredPage(page,'map.hunting');
+  await expect(hunting.getByRole('heading',{name:'Where can I hunt?'})).toBeVisible();
+  const advice=(await hunting.innerText()).replace(/\s+/g,' ').trim();
   expect(advice).toContain('Split Weir');
   await cover(page,info,'fresh-waterline-hunt-advice');
   await close(page);
@@ -289,7 +325,7 @@ test('level progression · a fresh warrior gains the first level at the Tallypor
   await openManual(page);
   await preview(page,'swords',2);
   expect((await actual(page)).ranks.swords).toBe(40);
-  await control(page,'confirmprogress').click();
+  await confirmPoints(page).click();
   expect((await actual(page)).ranks.swords).toBe(42);
   expect((await readSave(page)).worlds[0].slots[0].sk.swords).toBe(42);
   await cover(page,info,'first-earned-level');
@@ -359,26 +395,26 @@ for(const reducedMotion of ['no-preference','reduce']){
     await expect(badge).toHaveClass(/first-level-cue/);
     expect(await badge.evaluate(el=>el===window.firstLevelBadge)).toBe(true);
     await openManual(page);
-    const firstPoints='Add points, then choose Apply to review your changes.';
-    await expect(sheet(page)).toContainText(firstPoints);
+    const firstPoints='Stage points, then review your changes.';
+    await expect(character(page)).toContainText(firstPoints);
     await expect(badge).not.toHaveClass(/first-level-cue/);
     expect(await page.evaluate(()=>window.firstLevelStarts)).toBe(reducedMotion==='reduce'?0:1);
     await expect(page.locator('#toast')).toBeEmpty();
     await screenshot(page,info,'first-level-development-'+profile+'-'+reducedMotion);
     await preview(page,'swords',1);
-    await sheet(page).getByRole('button',{name:'Cancel',exact:true}).click();
-    await expect(sheet(page)).toContainText(firstPoints);
+    await pointReview(page).getByRole('button',{name:'Back',exact:true}).click();
+    await expect(character(page)).toContainText(firstPoints);
     await close(page);
     await openManual(page);
-    await expect(sheet(page)).toContainText(firstPoints);
+    await expect(character(page)).toContainText(firstPoints);
     await preview(page,'swords',1);
     expect(await level(page)).toMatchObject({skill:{spent:70,unspent:8}});
     expect((await actual(page)).ranks.swords).toBe(40);
     await screenshot(page,info,'first-level-review-'+profile+'-'+reducedMotion);
-    await control(page,'confirmprogress').click();
+    await confirmPoints(page).click();
     expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
     expect((await actual(page)).ranks.swords).toBe(41);
-    await expect(sheet(page)).not.toContainText(firstPoints);
+    await expect(character(page)).not.toContainText(firstPoints);
     expect((await readSave(page)).worlds[0].slots[0].seen).toMatchObject({firstLevelCue:'shown',firstPointInvested:true});
     await page.reload();
     await enter(page);
@@ -387,32 +423,32 @@ for(const reducedMotion of ['no-preference','reduce']){
     expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
     expect((await actual(page)).ranks.swords).toBe(41);
     await openManual(page);
-    await expect(sheet(page)).not.toContainText(firstPoints);
+    await expect(character(page)).not.toContainText(firstPoints);
     expect(errors).toEqual([]);
   });
 }
 
 async function investEarlyBuild(page,info){
   await openManual(page);
-  await sheet(page).locator('[data-a=progressdetail][data-id=swords]').click();
-  await sheet(page).locator('#progress-count').fill('1.5');
-  await control(page,'progressadjust').click();
+  await openRank(page,'swords');
+  await pointDetail(page).getByRole('spinbutton').fill('1.5');
+  await registeredAction(pointDetail(page),'character.command','set-points').click();
   await expect(page.locator('#toast')).toContainText('whole number');
   expect((await actual(page)).ranks.swords).toBe(40);
   await openManual(page);
   await preview(page,'swords',10);
   expect((await actual(page)).ranks.swords).toBe(40);
-  await expect(sheet(page)).toContainText('Invest 10 in Swordsmanship');
+  await expect(pointReview(page)).toContainText('Invest 10 in Swordsmanship');
   await cover(page,info,'swords-investment-preview');
-  await control(page,'confirmprogress').click();
+  await confirmPoints(page).click();
   expect((await actual(page)).ranks.swords).toBe(50);
   await close(page);
   const beforeAttribute=await actual(page);
   await openManual(page);
   await preview(page,'str',2);
   expect((await actual(page)).stats.str).toBe(beforeAttribute.stats.str);
-  await expect(sheet(page)).toContainText(/health/i);
-  await control(page,'confirmprogress').click();
+  await expect(pointReview(page)).toContainText(/health/i);
+  await confirmPoints(page).click();
   expect(await actual(page)).toMatchObject({
     stats:{str:beforeAttribute.stats.str+2},maxHp:beforeAttribute.maxHp+1,hp:beforeAttribute.hp,
   });
@@ -421,9 +457,10 @@ async function investEarlyBuild(page,info){
 
 const crossCut={id:'swords.cross-cut',name:'Cross Cut',discipline:'swords'};
 async function earnAndEquipSignature(page,info,signature){
-  await visitDojo(page);
-  await speech(page,'#say [data-a=learninghub]');
-  await sheet(page).locator('[data-a=learnpractice]').filter({hasText:'Technique training'}).click();
+  const trainingMenu=await visitDojo(page);
+  await trainingMenu.getByRole('button',{name:/^Learn and practice SQL · /}).click();
+  const lessons=registeredPage(page,'ledger.lessons.dojo');
+  await lessons.getByRole('button',{name:'Technique training · mixed bout',exact:true}).click();
   for(let exchange=1;exchange<=3;exchange++){
     await dismiss(page);
     const write=page.locator('#enc [data-a=qturn]');
@@ -438,19 +475,21 @@ async function earnAndEquipSignature(page,info,signature){
   expect((await learned(page)).learned).toMatchObject({
     'swords.cross-cut':true,'fencing.stop-thrust':true,'archery.true-shot':true,'magery.frost-dart':true,
   });
-  await page.locator('#enc .q-head [data-a=qleave]').click();
-  await page.locator('#nav [data-t=hero]').click();
+  await page.locator('#enc .q-head').getByRole('button',{name:/Leave$/}).click();
+  await expect(lessons).toBeVisible();
+  await closeRegisteredPage(lessons);
+  await page.getByRole('button',{name:'Character',exact:true}).click();
   await dismiss(page);
-  await page.locator('#view [data-a=skilltab][data-id=techniques]').click();
-  await page.locator('#view [data-a=techniquefilter][data-id="'+signature.discipline+'"]').click();
-  const entry=page.locator('#view [data-technique="'+signature.id+'"]');
-  await entry.locator('summary').click();
+  const overview=character(page);
+  await selectRegisteredSection(overview,'techniques','character.section');
+  await registeredAction(overview,'character.inspect',signature.id).click();
+  const entry=pointDetail(page);
   const training=await page.evaluate(({id,discipline})=>({
     invested:__bw.S.sk[discipline],required:Techniques.get(id).requirement,
   }),signature);
   expect(training).toEqual({invested:50,required:45});
-  await expect(entry).toContainText(training.invested+'/'+training.required);
-  const equip=entry.locator('[data-a=combatequip]');
+  await expect(entry).toContainText(new RegExp('Requires .+ '+training.required+' · Dojo 1'));
+  const equip=entry.getByRole('button',{name:'Assign to slot 1',exact:true});
   await expect(equip).toBeEnabled();
   await equip.click();
   expect((await learned(page)).equipped[0]).toBe(signature.id);
@@ -460,10 +499,10 @@ async function earnAndEquipSignature(page,info,signature){
 
 async function useSignature(page,info,stats,signature){
   expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
-  const attack=page.locator('#combat-bar [data-a=combatbegin][data-id="'+signature.id+'"]');
+  const attack=page.locator('#combat-bar button[data-id='+JSON.stringify(signature.id)+']');
   await expect(attack).toBeVisible();
   await attack.click();
-  await expect(page.locator('#fight #sql')).toBeVisible();
+  await expect(registeredPage(page,'combat').locator('textarea')).toBeVisible();
   const action=await page.evaluate(()=>({id:__bw.F.actionId,sql:__bw.F.task.sql,circle:__bw.F.kc}));
   expect(action).toMatchObject({id:signature.id,circle:0});
   await cover(page,info,signature.id.split('.')[1]+'-live-sql');
@@ -512,7 +551,7 @@ test('level progression · fencing, archery and magery learn their own signature
     expect((await learned(page)).learned).toEqual({});
     await openManual(page);
     await preview(page,signature.discipline,10);
-    await control(page,'confirmprogress').click();
+    await confirmPoints(page).click();
     await close(page);
     await earnAndEquipSignature(page,info,signature);
     await useSignature(page,info,{queries:0,fights:0},signature);
@@ -534,14 +573,13 @@ test('level progression · a purchased scroll transfers through the household an
   await enter(page);
 
   await selectCharge(page,'creation');
-  await sheet(page).getByRole('button',{name:'Attributes',exact:true}).click();
-  await sheet(page).locator('[data-a=progressdetail][data-id=str]').click();
-  await control(page,'progressadjust').click();
-  await expect(page.locator('#toast')).toContainText('different mode');
+  await openRank(page,'str');
+  await expect(registeredAction(pointDetail(page),'character.command','set-points')).toBeDisabled();
+  await expect(pointDetail(page)).toContainText('different mode');
   expect((await actual(page)).progression.correctionRemaining).toBe(10);
   await selectCharge(page,'creation');
   await preview(page,'healing',3);
-  await control(page,'confirmprogress').click();
+  await confirmPoints(page).click();
   expect(await actual(page)).toMatchObject({ranks:{healing:27},progression:{correctionRemaining:7}});
   await close(page);
 
@@ -549,8 +587,8 @@ test('level progression · a purchased scroll transfers through the household an
   const id=await purchase(page,'retrain');
   await close(page);
   await openHouse(page,'retrain-house');
-  await sheet(page).getByText('Put something in',{exact:true}).click();
-  await sheet(page).locator('[data-a=hput][data-id="'+id+'"]').click();
+  await openHouseStorage(page,'retrain-house');
+  await registeredAction(registeredPage(page,'estate.storage'),'transfer',id).click();
   expect((await actual(page)).inv.some(item=>item.id===id)).toBe(false);
   const held=await readSave(page);
   expect(held.worlds[0].homes[0].chest.filter(item=>item.id===id)).toHaveLength(1);
@@ -558,32 +596,32 @@ test('level progression · a purchased scroll transfers through the household an
   await returnToRoster(page);
   await enter(page,1);
   await openHouse(page,'retrain-house');
-  await sheet(page).locator('[data-a=htake][data-id="'+id+'"]').click();
+  await openHouseStorage(page,'retrain-house');
+  await registeredAction(registeredPage(page,'estate.storage'),'transfer',id).click();
   expect((await actual(page)).inv.filter(item=>item.id===id)).toHaveLength(1);
   expect((await readSave(page)).worlds[0].homes[0].chest).toHaveLength(0);
 
   await readItem(page,id);
   await preview(page,'swords',3);
-  await expect(sheet(page)).toContainText('Reclaim 3 in Swordsmanship');
+  await expect(pointReview(page)).toContainText('Reclaim 3 in Swordsmanship');
   expect((await actual(page)).inv.some(item=>item.id===id)).toBe(true);
   await cover(page,info,'partial-retraining-preview');
-  await control(page,'confirmprogress').click();
+  await confirmPoints(page).click();
   const partial=await actual(page);
   expect(partial.inv.some(item=>item.id===id)).toBe(false);
   expect(partial.progression.retraining[id]).toEqual({ownerId:partial.uid,mode:'skills',remaining:7});
   expect(partial.ranks.swords).toBe(37);
   await selectCharge(page,id);
-  await sheet(page).getByRole('button',{name:'Attributes',exact:true}).click();
-  await sheet(page).locator('[data-a=progressdetail][data-id=int]').click();
-  await control(page,'progressadjust').click();
-  await expect(page.locator('#toast')).toContainText('different mode');
+  await openRank(page,'int');
+  await expect(registeredAction(pointDetail(page),'character.command','set-points')).toBeDisabled();
+  await expect(pointDetail(page)).toContainText('different mode');
   expect((await actual(page)).progression.retraining[id]).toEqual(partial.progression.retraining[id]);
 
   await page.reload();
   await enter(page,1);
   await selectCharge(page,id);
   await preview(page,'swords',7);
-  await control(page,'confirmprogress').click();
+  await confirmPoints(page).click();
   const done=await actual(page);
   expect(done.progression.retraining[id]).toBeUndefined();
   expect(done.ranks.swords).toBe(30);
@@ -611,7 +649,21 @@ async function openHouse(page,id){
   },id);
   const contact=page.getByRole('button',{name:house,exact:true});
   await contact.click();
-  await expect(sheet(page).getByRole('heading',{name:'Shared home',exact:true})).toBeVisible();
+  const homeMenu=registeredPage(page,'estate.manage');
+  await expect(homeMenu.getByRole('heading',{name:house,exact:true})).toBeVisible();
+  return homeMenu;
+}
+
+async function openHouseStorage(page,id){
+  await registeredAction(registeredPage(page,'estate.manage'),'storage',id).click();
+  await expect(registeredPage(page,'estate.storage')).toBeVisible();
+}
+
+async function openFarmPlot(page,house,key){
+  const home=await openHouse(page,house);
+  await registeredAction(home,'farm',house).click();
+  await registeredAction(registeredPage(page,'farm'),'open-farm',key).click();
+  return registeredPage(page,'farm.plot');
 }
 
 test('level progression · item previews show exact tome allowances and why a draught is disabled',async({page},info)=>{
@@ -623,17 +675,17 @@ test('level progression · item previews show exact tome allowances and why a dr
   await start(page,account);
   await enter(page);
   await itemSheet(page,tome.id);
-  await expect(sheet(page).locator('.tome-allowance dd')).toHaveText(['70','80','700']);
-  await expect(control(page,'advancementuse')).toBeEnabled();
+  await expect(bagDetail(page)).toContainText('Skill allowance 70 → 80 · Maximum 700');
+  await expect(readButton(page)).toBeEnabled();
   expect(await level(page)).toMatchObject({skill:{entitlement:70}});
   await cover(page,info,'tome-and-draught-allowance');
-  await close(page);
   const {hp,maxHp}=await actual(page);
   expect(hp).toBe(maxHp);
-  await page.locator('#view [data-a=supply][data-k=tonic]').click();
-  await expect(sheet(page).locator('.supply-detail .ico b')).toHaveText('2');
-  await expect(sheet(page).getByRole('button',{name:'Drink'})).toBeDisabled();
-  await expect(sheet(page).locator('#supply-reason')).toHaveText('Health is full.');
+  await bagDetail(page).getByRole('button',{name:'Back',exact:true}).click();
+  await liveBag(page).getByRole('button',{name:/^Healing Draught · Quantity 2$/}).click();
+  await expect(bagDetail(page)).toContainText('Quantity 2');
+  await expect(bagDetail(page).getByRole('button',{name:'Drink'})).toBeDisabled();
+  await expect(bagDetail(page)).toContainText('Health is full.');
   expect(await page.evaluate(()=>__bw.S.tonics)).toBe(2);
   expect(errors).toEqual([]);
 });
@@ -665,11 +717,11 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   const cap55=await purchase(page,'level');
   const power105=await purchase(page,'mastery',1,'swords');
   await itemSheet(page,cap60);
-  await expect(control(page,'advancementuse')).toBeDisabled();
-  await expect(sheet(page)).toContainText('Read the next level-cap tome in order');
+  await expect(readButton(page)).toBeDisabled();
+  await expect(bagDetail(page)).toContainText('Read the next cap tome in order.');
   await itemSheet(page,power105);
-  await expect(control(page,'advancementuse')).toBeDisabled();
-  await expect(sheet(page)).toContainText('Raise your character level cap');
+  await expect(readButton(page)).toBeDisabled();
+  await expect(bagDetail(page)).toContainText('Raise your character level cap');
   expect((await actual(page)).inv.map(i=>i.id)).toEqual(expect.arrayContaining([combined[0],cap60,cap55,power105]));
 
   await readItem(page,cap55);
@@ -679,22 +731,22 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   expect(await level(page)).toMatchObject({level:50,skill:{caps:{swords:100},scrollCaps:{swords:105}}});
   expect((await actual(page)).inv.some(item=>item.id===power105)).toBe(false);
   await itemSheet(page,cap60);
-  await expect(control(page,'advancementuse')).toBeDisabled();
-  await expect(sheet(page)).toContainText('Reach your current level cap first');
+  await expect(readButton(page)).toBeDisabled();
+  await expect(bagDetail(page)).toContainText('Reach your current cap first.');
   for(const id of combined.slice(0,beforeOvertaking)) {
     await readItem(page,id);
     expect((await actual(page)).inv.some(item=>item.id===id)).toBe(false);
   }
   await readItem(page,combined.at(-1));
-  await expect(sheet(page).getByRole('heading',{name:'Use this tome now?'})).toBeVisible();
+  await expect(bagDetail(page).getByRole('heading',{name:'Use this tome now?'})).toBeVisible();
   expect(await level(page)).toMatchObject({skill:{entitlement:620,combinedTomes:13,projectedAt70:700}});
   await cover(page,info,'combined-tome-preview');
-  await control(page,'advancementuse').click();
+  await bagDetail(page).getByRole('button',{name:'Confirm',exact:true}).click();
   expect(await level(page)).toMatchObject({skill:{entitlement:630,combinedTomes:14,projectedAt70:700}});
   const current=await actual(page);
   expect(current.inv.some(i=>combined.includes(i.id))).toBe(false);
   expect(current.inv.filter(i=>i.id===cap60)).toHaveLength(1);
-  await close(page);
+  await worldView(page);
   expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
   const postUnlock=await defeat(page,stats);
   expect(postUnlock.xp).toBeLessThan(Levels.table[50].totalXp);
@@ -726,14 +778,16 @@ test('level progression · a gated item and an intact scroll retain unique owner
   await enter(page,1);
   expect(await page.evaluate(()=>__bw.S.eq.armor)).toBeUndefined();
   await itemSheet(page,armor.id);
-  await control(page,'equip').click();
-  await expect(page.locator('#toast')).toContainText('Equip at level 32');
+  const equip=bagDetail(page).getByRole('button',{name:'Equip',exact:true});
+  await expect(equip).toBeDisabled();
+  await expect(bagDetail(page)).toContainText('Equip at level 32');
+  await equip.evaluate(button=>button.click());
   expect(await page.evaluate(()=>__bw.S.eq.armor)).toBeUndefined();
   expect((await actual(page)).inv.filter(item=>item.id===armor.id)).toHaveLength(1);
   await close(page);
   await openHouse(page,'death-house');
-  await sheet(page).getByText('Put something in',{exact:true}).click();
-  await sheet(page).locator('[data-a=hput][data-id="'+armor.id+'"]').click();
+  await openHouseStorage(page,'death-house');
+  await registeredAction(registeredPage(page,'estate.storage'),'transfer',armor.id).click();
   await close(page);
   await returnToRoster(page);
   await enter(page);
@@ -764,10 +818,9 @@ test('level progression · a gated item and an intact scroll retain unique owner
       lureIds:Object.keys(S.professionInventory.supplies).sort(),tonics:S.tonics,fish,
       seedName:Farm.crops.oats.name+' seed'};
   });
-  await openHouse(page,'death-house');
-  await control(page,'farmhome').click();
-  await sheet(page).getByRole('button',{name:/^Plot 0,0/}).click();
-  await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
+  const lethalPlot=await openFarmPlot(page,'death-house','0,0');
+  await expect(lethalPlot).toContainText('30 poison damage');
+  await lethalPlot.getByRole('button',{name:'Harvest',exact:true}).click();
   await page.evaluate(()=>{__bw.Q.farmRoll=0;});
   await page.locator('#enc #sql').fill('SELECT -1');
   await page.locator('#enc #kb [data-fn=run]').click();
@@ -809,7 +862,8 @@ test('level progression · a gated item and an intact scroll retain unique owner
     return [e.x,e.y];
   });
   await clickWorld(page,await approachRemains(),'corpse');
-  const seed=sheet(page).getByRole('button',{name:kitContents.seedName,exact:true});
+  const loot=registeredPage(page,'loot');
+  const seed=loot.locator('button[data-menu-action="loot.take"]').filter({hasText:kitContents.seedName});
   await expect(seed).toBeVisible();
   const beforeFailedTake=(await readSave(page)).worlds[0].slots[0];
   await page.evaluate(()=>{
@@ -846,7 +900,7 @@ test('level progression · a gated item and an intact scroll retain unique owner
   });
   await clickWorld(page,await approachRemains(),'corpse');
   await expect(seed).toBeVisible();
-  const take=page.locator('[data-a=lootall]');
+  const take=loot.getByRole('button',{name:'Take all',exact:true});
   await expect(take).toBeVisible();
   await take.click();
   expect((await actual(page)).inv.filter(item=>item.id===scroll.id)).toHaveLength(1);
@@ -893,14 +947,10 @@ test('level progression · the harvest submitter keeps SQL credit while the care
     __bw.save();
   },house);
 
-  async function plot(key){
-    await openHouse(page,house);
-    await control(page,'farmhome').click();
-    await sheet(page).getByRole('button',{name:new RegExp('^Plot '+key)}).click();
-  }
-  await plot('0,0');
-  await sheet(page).getByRole('button',{name:'Water',exact:true}).click();
-  await sheet(page).getByRole('button',{name:'Weed',exact:true}).click();
+  const plot=key=>openFarmPlot(page,house,key);
+  const tending=await plot('0,0');
+  await tending.getByRole('button',{name:'Water',exact:true}).click();
+  await tending.getByRole('button',{name:'Weed',exact:true}).click();
   await page.evaluate(house=>{
     const farm=__bw.A.worlds[0].farm;
     if(farm.parcels[house].tiles['0,0'].crop.carer!=='crop-carer')throw Error('Real tending must identify the carer');
@@ -910,7 +960,8 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   await returnToRoster(page);
   await enter(page,1);
   const submission=async key=>{
-    await plot(key);
+    const surface=await plot(key);
+    await surface.getByRole('button',{name:'Harvest',exact:true}).click();
     const sql=await page.evaluate(()=>__bw.Q.task.sql);
     const query=page.locator('#enc');
     await query.locator('#sql').fill(sql);
@@ -962,7 +1013,12 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   await expect(deletedCarer.query).toContainText('Full result');
   expect((await readSave(page)).worlds[0].slots[1].seen.firstLevelCue).toBe('pending');
   await expect(development(page)).not.toHaveClass(/first-level-cue/);
-  await deletedCarer.query.locator('[data-a=qleave]').last().click();
+  await deletedCarer.query.getByRole('button',{name:'Continue',exact:true}).click();
+  const harvestedPlot=registeredPage(page,'farm.plot');
+  await expect(harvestedPlot).toContainText('Ready for seed');
+  await expect(development(page)).not.toHaveClass(/first-level-cue/);
+  expect((await readSave(page)).worlds[0].slots[1].seen.firstLevelCue).toBe('pending');
+  await closeRegisteredPage(harvestedPlot);
   await expect(development(page)).toHaveClass(/first-level-cue/);
   const afterDeleted=await xp();
   expect(afterDeleted[1]).toBeGreaterThan(beforeFirstLevel);

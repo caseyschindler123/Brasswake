@@ -4,12 +4,14 @@ const {observeErrors, screenshot, waitForWorldRequests} = require('./flow');
 const {clickWorld, speech} = require('./first-day-helper');
 const {waitForSavedCharacter} = require('./intro-helper');
 const {walk} = require('./dungeon-helper');
+const {sessionPage, chooseWorld} = require('./session-ui');
+const {registeredPage, registeredAction, selectRegisteredSection} = require('./menu-helpers');
 
 const saveKey = 'brasswake.acct.v10';
 const conceptId = 'sort';
 const actorIds = ['shared-sql-smith', 'shared-sql-novice'];
 const failureDebit = 3; // Fine gear costs six Circle I materials and spoils half on failure.
-const sheet = page => page.locator('#sheet');
+const contactRoutes = { bench: 'profession.workbench', stallkeep: 'shop.stallkeeper', farmnursery: 'services.town' };
 const query = page => page.locator('#enc');
 const run = page => query(page).locator('#kb [data-fn=run]');
 const leave = page => query(page).locator('.q-foot [data-a=qleave]');
@@ -29,7 +31,7 @@ function saveFixture() {
 
 async function enterSlot(page, slot) {
   await expect(page.locator('#artload')).toBeHidden({timeout: 45000});
-  await page.locator('#title [data-a=playslot][data-i="' + slot + '"]').click();
+  await sessionPage(page,'start.world').locator('[data-menu-action="session.play"][data-menu-target="'+actorIds[slot]+'"]').click();
   await waitForSavedCharacter(page);
   await expect.poll(() => page.evaluate(() => __bw.S?.uid)).toBe(actorIds[slot]);
 }
@@ -47,11 +49,26 @@ async function visitContact(page, kind) {
   const nearby = page.locator('#world-contact').and(page.getByRole('button', {name: target.name, exact: true}));
   if (await nearby.isVisible()) await nearby.click();
   else await clickWorld(page, target.at, kind);
-  if (await page.locator('#say').isVisible()) {
+  const surface = registeredPage(page, contactRoutes[kind]);
+  const conversation = registeredPage(page, 'dialogue.town').or(registeredPage(page, 'dialogue.story'));
+  if (await conversation.isVisible()) {
     await speech(page);
-    if (!await sheet(page).isVisible()) await clickWorld(page, target.at, kind);
+    if (!await surface.isVisible()) await clickWorld(page, target.at, kind);
   }
-  await expect(sheet(page), target.name + ' opened its service').toBeVisible();
+  const service = registeredPage(page,'services.town');
+  if(kind==='bench' && await service.isVisible())
+    await service.getByRole('button',{name:'Open workbench',exact:true}).click();
+  await expect(surface, target.name + ' opened its service').toBeVisible();
+  return surface;
+}
+
+async function chooseRecipe(page, id, section = 'equipment') {
+  const bench = registeredPage(page, 'profession.workbench');
+  if (!await bench.isVisible()) await visitContact(page, 'bench');
+  await selectRegisteredSection(bench, section, 'section');
+  await registeredAction(bench, 'inspect', id).click();
+  const review = registeredPage(page, 'profession.recipe');
+  return {review, craft: registeredAction(review, 'run', id)};
 }
 
 async function snapshot(page, source = 'live') {
@@ -101,49 +118,67 @@ test('profession curriculum · shared sorting carries from a farming lesson into
   await enterSlot(page, 0);
   expect((await snapshot(page)).introduced).toBe(false);
 
-  await visitContact(page, 'farmnursery');
-  await sheet(page).locator('[data-a=curriculum][data-curriculum-host]').click();
-  await sheet(page).getByLabel('Practice context').selectOption('farming');
-  const lesson = sheet(page).locator('[data-a=curriculumtask][data-id=sort][data-profession=farming][data-mode=guided]');
-  const group = lesson.locator('xpath=ancestor::details[1]');
-  if (await group.count() && !await group.evaluate(element => element.open)) await group.locator('summary').click();
-  await lesson.click();
-  const farmingSql = await taskAnswer(page, 'farming', 'planting_orders');
-  await query(page).locator('[data-a=qturn]').click();
-  await query(page).locator('#sql').fill(farmingSql);
-  await run(page).click();
-  await expect(query(page)).toContainText('Correct query');
+  const nursery = await visitContact(page, 'farmnursery');
+  await nursery.getByRole('button',{name:'Profession lessons and jobs',exact:true}).click();
+  const board = registeredPage(page,'profession.curriculum');
+  const circle = registeredPage(page,'profession.curriculum.circle');
+  const practice = registeredPage(page,'profession.curriculum.query');
+  const context = board.getByLabel('Practice context');
+  const chooseContext = async profession => {
+    const value = await context.locator('option').evaluateAll((options,id) =>
+      options.find(option => JSON.parse(option.value)[2] === id)?.value,profession);
+    expect(value).toBeTruthy();
+    await context.selectOption(value);
+    await expect(context).toHaveValue(value);
+    return value;
+  };
+  const selected = await chooseContext('farming');
+  const group = await page.evaluate(id=>{
+    const world=__bw.A.worlds[__bw.A.world];
+    return Math.max(1,ProfessionLearning.catalog(world).find(group=>group.concepts.some(concept=>concept.id===id)).circle);
+  },conceptId);
+  const circleName='Circle '+['','I','II','III','IV','V','VI','VII','VIII'][group];
+  await board.getByRole('button',{name:circleName,exact:true}).click();
+  await circle.getByRole('button',{name:/Sorting rows · Learn/}).click();
+  const question = await page.evaluate(()=>{
+    const {task}=__bw.curriculumQuestion;
+    return {concept:task.conceptId,table:task.datasetKey,profession:task.profession,sql:task.sql};
+  });
+  expect(question).toMatchObject({concept:conceptId,profession:'farming',table:'planting_orders'});
+  await expect(practice).toContainText(/sort|order/i);
+  await practice.getByRole('button',{name:'Try it',exact:true}).click();
+  await practice.getByRole('textbox',{name:'SQL query'}).fill(question.sql);
+  await practice.getByRole('button',{name:'Run',exact:true}).click();
+  await expect(practice).toContainText('Correct query');
   const taught = await snapshot(page);
   expect(taught.introduced).toBe(true);
   expect(taught.totals.learned).toBe(1);
   expect(taught.events.filter(event => event.kind === 'learned')).toMatchObject([
     {actor: actorIds[0], profession: 'farming', targets: [conceptId]}
   ]);
-  await finishQuery(page);
-  const context=sheet(page).getByLabel('Practice context');
-  await expect(context).toHaveValue('farming');
-  await context.selectOption('smith');
-  const sorting=sheet(page).locator('[data-sql-concept=sort]');
-  await expect(sorting).toContainText('Introduced');
-  await expect(sorting.getByRole('button',{name:'Learn',exact:true})).toHaveCount(0);
-  const sortingCircle=sorting.locator('xpath=ancestor::details[1]');
-  if(!await sortingCircle.evaluate(element=>element.open))await sortingCircle.locator('summary').click();
-  await expect(sorting.getByRole('button',{name:'Practice',exact:true})).toBeVisible();
+  await practice.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(practice).toHaveCount(0);
+  await circle.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(context).toHaveValue(selected);
+  await chooseContext('smith');
+  await board.getByRole('button',{name:circleName,exact:true}).click();
+  await expect(circle.getByRole('button',{name:/Sorting rows · Practice.*Introduced/})).toBeVisible();
+  await expect(circle.getByRole('button',{name:/Sorting rows · Learn/})).toHaveCount(0);
 
   await page.reload();
   await enterSlot(page, 1);
-  await visitContact(page, 'bench');
-  const fineGear = sheet(page).locator('[data-a=craft][data-id=uncommon]');
+  const noviceOffer = await chooseRecipe(page, 'uncommon');
   expect((await snapshot(page)).totals.learned).toBe(1);
-  await expect(fineGear).toBeDisabled();
-  await expect(sheet(page)).toContainText(/Blacksmithing\s+8|8\s+Blacksmithing/i);
+  await expect(noviceOffer.craft).toBeDisabled();
+  await expect(noviceOffer.review).toContainText(/Blacksmithing\s+8|8\s+Blacksmithing/i);
   await expect(query(page)).toBeHidden();
 
   await page.reload();
   await enterSlot(page, 0);
-  await visitContact(page, 'bench');
+  const bench = await visitContact(page, 'bench');
+  await expect(registeredAction(bench, 'inspect', 'uncommon')).toHaveAccessibleName(/\d+\s*%/);
+  const {craft: fineGear} = await chooseRecipe(page, 'uncommon');
   await expect(fineGear).toBeEnabled();
-  await expect(fineGear.locator('xpath=ancestor::li[1]')).toContainText(/\d+\s*%/);
   const beforeWork = await snapshot(page);
   await fineGear.click();
   const forgeSql = await taskAnswer(page, 'smith', 'forge_batches');
@@ -224,11 +259,12 @@ test('shared SQL progression · Ledger practice masters both Circle 0 forms acro
 
   async function openMastery(){
     await page.locator('#nav [data-t=ledger]').click();
-    await page.locator('#view [data-a=lsub][data-s=mastery]').click();
+    await expect(overview).toBeVisible();
   }
-  const overview=page.locator('#view .mastery-bars');
-  const row=circle=>page.locator('#view [data-a=masterycircle][data-circle="'+circle+'"]');
-  const inlinePractice=page.locator('#view [data-a=masterypractice][data-id=select]');
+  const overview = registeredPage(page, 'ledger.progress');
+  const circlePage = registeredPage(page, 'ledger.circle');
+  const row = circle => registeredAction(overview, 'ledger.circle', 'circle-' + circle);
+  const inlinePractice = registeredAction(circlePage, 'ledger.practice', 'select');
   const counts=()=>page.evaluate(()=>{
     const world=__bw.A.worlds[__bw.A.world], state=world.sqlMastery;
     return {attempts:state.circles[0].attempts,beginner:state.beginner,title:SqlMastery.title(world).current,
@@ -245,11 +281,15 @@ test('shared SQL progression · Ledger practice masters both Circle 0 forms acro
   };
   const workBefore=await counts();
   await openMastery();
-  await expect(overview.locator('li')).toHaveCount(9);
-  if(!desktop)expect(await page.locator('#view .ledger-tabs button').evaluateAll(tabs=>new Set(tabs.map(tab=>tab.getBoundingClientRect().top)).size)).toBe(2);
+  await expect(overview.locator('[data-menu-row]')).toHaveCount(9);
+  if(!desktop){
+    const sizes=await overview.locator('.menu-ui-tabs button:visible').evaluateAll(tabs=>tabs.map(tab=>tab.getBoundingClientRect().height));
+    expect(sizes).toHaveLength(4);
+    expect(sizes.every(height=>height>=44)).toBe(true);
+  }
   await expect(row(0)).toHaveAccessibleName(/Unattempted/);
   await row(0).click();
-  await expect(page.locator('#view h2')).toHaveText('Circle 0 · Read columns');
+  await expect(circlePage.getByRole('heading',{name:'Circle 0 · Read columns',exact:true})).toBeVisible();
   await inlinePractice.click();
   await expect(query(page)).toContainText('Independent practice');
   await expect(query(page).locator('[data-lesson-example]')).toHaveCount(0);
@@ -272,22 +312,25 @@ test('shared SQL progression · Ledger practice masters both Circle 0 forms acro
   expect(mastered.beginner.named).toHaveLength(2);
   expect(mastered.beginner.all).toHaveLength(2);
   expect(mastered.masteredAt).toBeGreaterThan(0);
-  await page.locator('#view [data-a=masterychart]').click();
-  await expect(page.locator('#view canvas.mastery-trace')).toBeVisible();
-  await page.locator('#view .mastery-cell.mastery-current').click();
-  await expect(page.locator('#view .mastery-cell-detail')).toContainText('+20% bonus');
-  await page.locator('#view .mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
+  const calculations=circlePage.locator('.menu-ui-workspace-disclosure');
+  if (!(await calculations.evaluate(node=>node.open))) await calculations.locator('summary').click();
+  await circlePage.locator('[data-a=masterychart]').click();
+  await expect(circlePage.locator('canvas.mastery-trace')).toBeVisible();
+  await circlePage.locator('.mastery-cell.mastery-current').click();
+  await expect(circlePage.locator('.mastery-cell-detail')).toContainText('+20% bonus');
+  await circlePage.locator('.mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
   await page.screenshot({path:info.outputPath('mastery-grid-'+info.project.name+'.png')});
-  await page.locator('#view [data-a=masteryback]').click();
+  await circlePage.getByRole('button',{name:'Back',exact:true}).click();
   await expect(row(0)).toBeFocused();
-  await expect(row(0)).toHaveAccessibleName(/100% automatic, Mastered/);
-  await page.locator('#view .mastery-panel h2').evaluate(heading=>heading.scrollIntoView({block:'center'}));
+  await expect(row(0)).toHaveAccessibleName(/100% automatic.*Mastered/);
+  await overview.getByRole('heading',{name:'Ledger',exact:true}).evaluate(heading=>heading.scrollIntoView({block:'center'}));
   await page.screenshot({path:info.outputPath('mastery-overview-'+info.project.name+'.png')});
   if(!desktop){
     await page.setViewportSize({width:720,height:390});
     await row(0).click();
-    await expect(page.locator('#view canvas.mastery-trace')).toBeVisible();
-    await page.locator('#view .mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
+    if (!(await calculations.evaluate(node=>node.open))) await calculations.locator('summary').click();
+    await expect(circlePage.locator('canvas.mastery-trace')).toBeVisible();
+    await circlePage.locator('.mastery-grid-wrap').evaluate(chart=>chart.scrollIntoView({block:'center'}));
     await page.screenshot({path:info.outputPath('mastery-grid-landscape-'+info.project.name+'.png')});
   }
 
@@ -300,8 +343,8 @@ test('shared SQL progression · Ledger practice masters both Circle 0 forms acro
   await settleWorldRequests();
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=worldpick][data-i="1"]').click();
-  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await chooseWorld(page,1);
+  await sessionPage(page,'start.world').getByRole('button',{name:/^Other Mara/}).click();
   await waitForSavedCharacter(page);
   expect(await counts()).toMatchObject({attempts:0,title:'Untrained',masteredAt:null});
   await settleWorldRequests();
@@ -321,9 +364,17 @@ test('profession curriculum · mastered work reuses a canceled question and sett
   },{account,key:saveKey});
   await page.goto('/index.html?visual_test=1');
   await enterSlot(page,0);
+  const recipe = registeredPage(page, 'profession.recipe');
+  const bench = registeredPage(page, 'profession.workbench');
+  const boost = registeredAction(bench, 'toggle-boost', 'workbench-boost');
+  const boostedRow = registeredAction(bench, 'inspect', 'uncommon');
+  async function returnToBench() {
+    if (await recipe.isVisible()) await recipe.getByRole('button',{name:'Back',exact:true}).click();
+    if (!await bench.isVisible()) await visitContact(page,'bench');
+  }
   async function forge(){
-    await visitContact(page,'bench');
-    return sheet(page).locator('[data-a=craft][data-id=uncommon]');
+    if (await recipe.isVisible()) return registeredAction(recipe, 'run', 'uncommon');
+    return (await chooseRecipe(page, 'uncommon')).craft;
   }
   async function deterministicallyPass(){
     await page.evaluate(()=>{
@@ -345,23 +396,30 @@ test('profession curriculum · mastered work reuses a canceled question and sett
   expect(await tally()).toMatchObject({materials:before.materials-6,count:25,questions:before.questions,gear:before.gear+1});
   await finishQuery(page);
 
-  craft=await forge();
-  const switcher=sheet(page).locator('[data-a=sqlwork]').first();
-  await switcher.click();
-  await expect(switcher).toHaveAttribute('aria-pressed','true');
-  await expect(switcher).toHaveText('SQL Boost');
-  await expect(craft).toHaveAttribute('data-sql-bonus','20');
-  expect(await craft.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('sql-gold-sheen');
+  await returnToBench();
+  await boost.click();
+  await expect(boost).toHaveAttribute('aria-pressed','true');
+  await expect(boost).toHaveText('SQL Boost');
+  await expect(boostedRow).toHaveAccessibleName(/SQL boost \+20% success chance/);
+  expect.soft(await boostedRow.getAttribute('data-sql-bonus')).toBe('20');
+  expect.soft(await boostedRow.evaluate(node=>getComputedStyle(node,'::before').animationName)).toBe('sql-gold-sheen');
   if(info.project.name!=='desktop-chromium')await page.setViewportSize({width:390,height:720});
   await page.screenshot({path:info.outputPath('sql-work-armed-'+info.project.name+'.png')});
+  craft=await forge();
   await craft.click();
   await expect(query(page)).toContainText('Optional SQL boost');
-  const decision=()=>page.evaluate(()=>({receipt:__bw.Q.workDecision.receipt,solution:__bw.Q.task.sql}));
+  const decision=()=>page.evaluate(()=>({receipt:__bw.Q.workDecision.receipt,
+    bonus:__bw.Q.workDecision.bonusPercent,solution:__bw.Q.task.sql}));
   const first=await decision();
-  await query(page).locator('.q-head [data-a=qleave]').click();
+  expect(first.bonus).toBe(20);
+  await registeredPage(page,'profession.activity').getByRole('button',{name:'Back',exact:true}).click();
+  const discard=page.getByRole('alertdialog',{name:'Leave this SQL activity?'});
+  await discard.getByRole('button',{name:'Leave',exact:true}).click();
   await expect(query(page)).toBeHidden();
+  await returnToBench();
+  await expect(boost).toHaveAttribute('aria-pressed','true');
+  await expect(boostedRow).toHaveAccessibleName(/SQL boost \+20% success chance/);
   craft=await forge();
-  await expect(craft).toHaveAttribute('data-sql-bonus','20');
   await craft.click();
   expect(await decision()).toEqual(first);
   await query(page).locator('#sql').fill(first.solution);
@@ -370,8 +428,9 @@ test('profession curriculum · mastered work reuses a canceled question and sett
   await expect(query(page)).toContainText('SQL boost');
   expect(await tally()).toMatchObject({materials:before.materials-12,count:26,questions:before.questions+1,gear:before.gear+2});
   await finishQuery(page);
-  craft=await forge();
-  await expect(craft).not.toHaveAttribute('data-sql-bonus','20');
+  await returnToBench();
+  await expect(boost).toHaveAttribute('aria-pressed','false');
+  await expect(boostedRow).not.toHaveAccessibleName(/SQL boost/);
   expect(checks).toEqual([]);
 });
 
@@ -399,11 +458,17 @@ test('profession curriculum · automatic alchemy, carpentry and inscription leav
       materials:S.mats[1],tonics:S.tonics,furniture:S.furniture?.chest||0,prepared:S.prepared||0,
       automatic:Q?.workDecision?.reason==='automatic'};
   });
-  const automaticCraft=async(selector,cost,property,tab)=>{
-    await visitContact(page,'bench');
-    if(tab)await sheet(page).locator('[data-a=benchsection][data-id='+tab+']').click();
+  const bench = registeredPage(page, 'profession.workbench');
+  const recipe = registeredPage(page, 'profession.recipe');
+  async function returnToBench() {
+    if (await recipe.isVisible()) await recipe.getByRole('button',{name:'Back',exact:true}).click();
+    if (!await bench.isVisible()) await visitContact(page, 'bench');
+  }
+  const automaticCraft=async(id,cost,property,section)=>{
+    await returnToBench();
+    const {craft} = await chooseRecipe(page, id, section);
     const before=await snapshot();
-    await sheet(page).locator(selector).click();
+    await craft.click();
     await expect(query(page)).toContainText('Craft succeeded');
     await expect(query(page).locator('#sql')).toHaveCount(0);
     const after=await snapshot();
@@ -411,15 +476,15 @@ test('profession curriculum · automatic alchemy, carpentry and inscription leav
     expect(after).toEqual({...before,[property]:after[property],materials:before.materials-cost,automatic:true});
     await finishQuery(page);
   };
-  await automaticCraft('[data-a=craft][data-id=tonic]:not([data-variant])',5,'tonics','alchemy');
-  await automaticCraft('[data-a=profession][data-id=chest]',6,'furniture');
-  await automaticCraft('[data-a=profession][data-id=spellscroll]',3,'prepared');
+  await automaticCraft('tonic',5,'tonics','alchemy');
+  await automaticCraft('chest',6,'furniture');
+  await automaticCraft('spellscroll',3,'prepared');
 
-  await visitContact(page,'bench');
-  await sheet(page).locator('[data-a=benchsection][data-id=alchemy]').click();
+  await returnToBench();
+  await selectRegisteredSection(bench, 'alchemy', 'section');
   const before=await snapshot();
-  await sheet(page).locator('[data-a=sqlwork]').first().click();
-  await sheet(page).locator('[data-a=craft][data-id=tonic]:not([data-variant])').click();
+  await bench.getByRole('button', {name: /SQL boost/i}).click();
+  await (await chooseRecipe(page, 'tonic', 'alchemy')).craft.click();
   await expect(query(page)).toContainText('Optional SQL boost');
   await expect(query(page).locator('#sql')).toBeVisible();
   const answer=await page.evaluate(()=>({sql:__bw.Q.task.sql,teaching:__bw.Q.task.newTeaching}));
@@ -464,12 +529,17 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
       displayedDraughts:caseView.rows.filter(row=>row.ref.store==='tonics').map(row=>row.count),
       alchemy:kit('alchemy'),crafting:kit('crafting')};
   });
-  const panel=page.locator('#view');
-  const kitBack=panel.getByRole('button',{name:'Back',exact:true});
-  const close=sheet(page).getByRole('button',{name:'Close',exact:true});
-  const chooseKit=id=>panel.locator('[data-a=professionkit][data-k='+id+']');
-  const tab=id=>panel.locator('[data-a=professiontab][data-id='+id+']');
-  const row=id=>panel.locator('[data-a=professionitem][data-id="'+id+'"]');
+  const bag = registeredPage(page, 'bag.items');
+  const kitPage = registeredPage(page, 'bag.kit');
+  const panel = registeredPage(page, 'bag.item');
+  const bench = registeredPage(page, 'profession.workbench');
+  const kitBack = kitPage.getByRole('button', {name: 'Back', exact: true});
+  const close = surface => surface.getByRole('button', {name: 'Close', exact: true});
+  const chooseKit = id => bag.locator('.menu-inventory-slot[data-menu-row=' + JSON.stringify(id) + ']');
+  const tab = id => registeredAction(kitPage, 'bag.kitTab', id);
+  const row = (group, id) => registeredAction(kitPage, 'bag.inspect', JSON.stringify([group, id]));
+  const tool = id => row('tools', 'tools/' + id);
+  const recipe = id => row('work', id).and(kitPage.locator('.menu-ui-row-main'));
   const initial=await state();
   expect(initial).toMatchObject({gold:312,salt:20,specimen:1,draughts:0,alchemy:{tier:0},crafting:{tier:0}});
 
@@ -478,17 +548,18 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   await expect(chooseKit('alchemy')).toHaveText('');
   await expect(chooseKit('crafting')).toHaveAccessibleName(/ · Unowned$/);
   await expect(chooseKit('crafting')).toHaveText('');
-  await panel.getByRole('button',{name:'Close',exact:true}).click();
+  await close(bag).click();
   await visitContact(page,'bench');
   const issued=await state();
   expect(issued).toEqual({...initial,
     alchemy:{tier:1,tool:'brewing-mortar',carried:['brewing-mortar'],limits:[1,4]},
     crafting:{tier:1,tool:'trade-hammer',carried:['trade-hammer'],limits:[1,4]}});
-  await sheet(page).getByRole('button',{name:'Open Artisan’s Toolbox',exact:true}).click();
-  await expect(panel.getByRole('heading',{name:'Artisan’s Toolbox',exact:true})).toBeVisible();
-  await expect(row('active-trade-hammer')).toHaveText('Trade hammer');
+  await bench.getByRole('button',{name:'Open Artisan’s Toolbox',exact:true}).click();
+  await expect(kitPage.getByRole('heading',{name:'Artisan’s Toolbox',exact:true})).toBeVisible();
+  await expect(tool('trade-hammer')).toHaveAccessibleName('Trade hammer · Quantity 1 · Equipped');
+  await expect(tool('trade-hammer')).toHaveAttribute('aria-pressed','true');
   await tab('recipes').click();
-  await row('chest').click();
+  await recipe('chest').click();
   await expect(panel).toContainText('6 Salt Crystal');
   await expect(panel).toContainText('Crafted furnishings');
   await screenshot(page,info,'workshop-toolbox-pattern');
@@ -519,18 +590,22 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   await submitWorkshop(0);
   expect(await state()).toEqual({...issued,salt:14,chests:1});
   await finishQuery(page);
-  await kitBack.click();
-  await kitBack.click();
-  await expect(sheet(page).getByRole('button',{name:'Open Artisan’s Toolbox',exact:true})).toBeVisible();
+  await expect(kitPage.or(panel)).toHaveCount(0);
+  await visitContact(page,'bench');
+  await expect(bench.getByRole('button',{name:'Open Artisan’s Toolbox',exact:true})).toBeVisible();
 
-  await sheet(page).getByRole('button',{name:'Alchemy',exact:true}).click();
-  await sheet(page).getByRole('button',{name:'Open Alchemist’s Case',exact:true}).click();
-  await expect(panel.getByRole('heading',{name:'Alchemist’s Case',exact:true})).toBeVisible();
-  await expect(row('active-brewing-mortar')).toHaveText('Brewing mortar');
-  const specimen=row('farmGoods/specimen:plant-bladderwrack');
-  await expect(specimen).toContainText('Bladderwrack ×1');
+  async function openAlchemy() {
+    await selectRegisteredSection(bench, 'alchemy', 'section');
+    await bench.getByRole('button',{name:'Open Alchemist’s Case',exact:true}).click();
+    await expect(kitPage.getByRole('heading',{name:'Alchemist’s Case',exact:true})).toBeVisible();
+  }
+  await openAlchemy();
+  await expect(tool('brewing-mortar')).toHaveAccessibleName('Brewing mortar · Quantity 1 · Equipped');
+  await expect(tool('brewing-mortar')).toHaveAttribute('aria-pressed','true');
+  const specimen = row('shared', 'farmGoods/specimen:plant-bladderwrack');
+  await expect(specimen).toHaveAccessibleName(/Bladderwrack.*Quantity 1/);
   await tab('recipes').click();
-  await row('tonic-bladderwrack').click();
+  await recipe('tonic-bladderwrack').click();
   await expect(panel).toContainText('4 Salt Crystal · 1 Bladderwrack');
   await expect(panel).toContainText(/1 batch(?:es)? from your supplies/);
   await screenshot(page,info,'workshop-bladderwrack-recipe');
@@ -539,13 +614,14 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   const brewed={...issued,salt:10,chests:1,specimen:0,draughts:1,displayedDraughts:[1]};
   expect(await state()).toEqual(brewed);
   await finishQuery(page);
-  await kitBack.click();
-  await tab('stock').click();
+  await expect(kitPage.or(panel)).toHaveCount(0);
+  await visitContact(page,'bench');
+  await openAlchemy();
   await expect(specimen).toHaveCount(0);
-  await expect(row('tonics/tonics')).toContainText('Healing Draught ×1');
+  await expect(row('supplies', 'tonics/tonics')).toHaveAccessibleName(/Healing Draught.*Quantity 1/);
   await kitBack.click();
-  await expect(close).toBeVisible();
-  await close.click();
+  await expect(close(bench)).toBeVisible();
+  await close(bench).click();
 
   // Simulate a missing carried tool only. Loan, offers, payment and equip all
   // use the game's ordinary visible controls.
@@ -558,39 +634,51 @@ test('workshop kits · open both starter kits, brew with a field ingredient and 
   });
   const missing={...brewed.alchemy,tool:null,carried:[]};
   await visitContact(page,'bench');
-  await sheet(page).getByRole('button',{name:'Alchemy',exact:true}).click();
-  await expect(sheet(page)).toContainText('Brewing mortar · Workbench loan');
+  await selectRegisteredSection(bench, 'alchemy', 'section');
+  await expect(bench).toContainText('Brewing mortar · Workbench loan');
   expect(await state()).toEqual({...brewed,alchemy:missing});
-  await close.click();
+  await close(bench).click();
 
-  const inspect=(name,price=150)=>sheet(page).getByRole('button',{name:name+', '+price+' gold',exact:true}).click();
-  const buy=sheet(page).locator('[data-a=shopbuycommit]');
+  const supplies = registeredPage(page, 'shop.workshop-supplies');
+  const offer = registeredPage(page, 'shop.offer');
+  const buy = offer.getByRole('button', {name: 'Buy', exact: true});
+  const backToSupplies = offer.getByRole('button', {name: 'Back', exact: true});
+  async function openSupplier() {
+    const shop = await visitContact(page, 'stallkeep');
+    await selectRegisteredSection(shop, 'services', 'section');
+    await shop.getByRole('button', {name: 'Workshop supplies', exact: true}).click();
+  }
   for(const [label,kitId] of [['Alchemist’s Case','alchemy'],['Artisan’s Toolbox','crafting']]){
-    await visitContact(page,'stallkeep');
-    await inspect('Journeyman’s '+label);
-    const capacity=sheet(page).getByRole('row').filter({has:page.getByRole('rowheader',{name:'Supply stacks'})});
-    await expect(capacity.getByRole('cell')).toHaveText(['4','8']);
-    await expect(buy).toHaveAccessibleName(/Buy for 150 gold/);
+    await openSupplier();
+    await registeredAction(supplies, 'inspect', kitId + '-tier-2').click();
+    await expect(offer.getByRole('heading', {name: 'Journeyman’s ' + label, exact: true})).toBeVisible();
+    await expect(offer).toContainText('Supply stacks 4 → 8');
+    await expect(offer.locator('.menu-ui-dock')).toContainText(/150/);
+    await expect(buy).toBeEnabled();
     const before=await state();
     await buy.click();
     await expect.poll(state).toEqual({...before,gold:before.gold-150,
       [kitId]:{...before[kitId],tier:2,limits:[2,8]}});
-    await close.click();
+    await expect(buy).toHaveCount(0);
+    await backToSupplies.click();
+    await close(supplies).click();
   }
 
-  await visitContact(page,'stallkeep');
-  await inspect('Brewing mortar',12);
-  const toolComparison=sheet(page).getByRole('row').filter({has:page.getByRole('rowheader',{name:'Tool',exact:true})});
-  await expect(toolComparison.getByRole('cell')).toHaveText(['None equipped','Brewing mortar']);
-  await expect(buy).toHaveAccessibleName(/Buy for 12 gold/);
+  await openSupplier();
+  await registeredAction(supplies, 'inspect', 'brewing-mortar').click();
+  await expect(offer).toContainText('Tool None equipped → Brewing mortar');
+  await expect(offer.locator('.menu-ui-dock')).toContainText(/12/);
+  await expect(buy).toBeEnabled();
   await buy.click();
-  const equip=sheet(page).getByRole('button',{name:'Equip',exact:true});
+  await expect(buy).toHaveCount(0);
+  await backToSupplies.click();
+  const equip=supplies.getByRole('button',{name:'Equip tool',exact:true});
   await expect(equip).toBeVisible();
   const purchased=await state();
   expect(purchased).toMatchObject({gold:0,alchemy:{tier:2,tool:null,carried:['brewing-mortar']}});
   await equip.click();
   await expect.poll(state).toEqual({...purchased,alchemy:{...purchased.alchemy,tool:'brewing-mortar'}});
-  await close.click();
+  await close(supplies).click();
 
   await page.locator('#nav [data-t=bag]').click();
   await expect(chooseKit('alchemy')).toHaveAccessibleName(/ · Tier 2$/);

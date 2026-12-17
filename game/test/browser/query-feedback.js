@@ -1,6 +1,26 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
-const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
+const { registeredPage: menu, registeredAction } = require('./menu-helpers');
+const action = (f, id) => f.locator('button[data-menu-action=' + JSON.stringify(id) + ']:visible');
+const combat = f => menu(f, 'combat');
+const editor = f => combat(f).getByRole('textbox', {name: 'SQL query', exact: true});
+const loot = f => menu(f, 'loot');
+const feedback = f => menu(f, 'combat.details').or(loot(f)).getByRole('region', {name: /^Query (feedback|comparison)$/});
+
+async function waitForRequiredBasic(f, attack, {allowVictory = false} = {}) {
+  const required = f.locator('#combat-bar .combat-sql-state:visible').filter({hasText: /^SQL required$/});
+  const prompts = editor(f).or(required);
+  await expect(allowVictory ? prompts.or(loot(f)) : prompts).toBeVisible({timeout: 15000});
+  if (allowVictory && await loot(f).isVisible()) return false;
+  if (await required.isVisible()) await attack.click();
+  await expect(editor(f)).toBeVisible();
+  return true;
+}
+
+async function openRequiredBasic(f, attack) {
+  await attack.click();
+  await waitForRequiredBasic(f, attack);
+}
 
 async function dismiss(f) { const b = f.locator('[data-a=coachok]'); if (await b.isVisible()) await b.click(); }
 async function choosePage(f, { needsMultiRowLimit = false, newConcept = false } = {}) {
@@ -68,13 +88,25 @@ async function fixture(page, tpl = 'b101', fast = false, options = {}) {
   return f;
 }
 async function submit(f, sql) {
-  if (sql !== undefined) await f.locator('#sql').fill(sql);
-  await f.locator('#kb [data-fn=run]').click();
+  if (sql !== undefined) await editor(f).fill(sql);
+  await action(f, 'combat.submit').click();
   await f.waitForTimeout(450);
 }
 async function settled(f) { await f.waitForFunction(() => __bw.LB?.victory || (__bw.F && !__bw.F.busy), null, { timeout: 25000 }); }
-async function details(f){if(await f.locator('#combat-result [data-a=combatdetails]').isVisible())await f.locator('#combat-result [data-a=combatdetails]').click();}
-async function next(f, question) { if(await f.locator('#sheet .sheet-x').isVisible())await f.locator('#sheet .sheet-x').click(); await choosePage(f, question); }
+async function details(f) {
+  const summary = f.locator('#combat-result').getByRole('button', {name: 'Details', exact: true});
+  if (await summary.isVisible()) await summary.click();
+  await expect(feedback(f)).toBeVisible();
+}
+async function closeDetails(f) {
+  const close = menu(f, 'combat.details').getByRole('button', {name: 'Close', exact: true});
+  if (await close.isVisible()) await close.click();
+}
+async function next(f, question) {
+  await closeDetails(f);
+  await choosePage(f, question);
+}
+const back = (f, id) => menu(f, id).getByRole('button', {name: 'Back', exact: true});
 const resources = f => f.evaluate(() => {
   const s = __bw.S, fight = __bw.F;
   return {
@@ -89,8 +121,7 @@ async function finish(f) {
   // above this helper keep their original query and result coverage.
   await f.evaluate(() => { window.__feedbackFinishRandom = Math.random; Math.random = () => .01; });
   try {
-    const exit=f.locator('#sheet .sheet-x');
-    if(await exit.isVisible())await exit.click();
+    await closeDetails(f);
     const attack=f.locator('#combat-bar [data-id="basic.swords"]');
     for (let i = 0; i < 8; i++) {
       if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))break;
@@ -98,13 +129,13 @@ async function finish(f) {
     }
     expect(await f.evaluate(() => !!__bw.LB?.victory)).toBe(true);
     expect(await f.evaluate(() => __bw.S.hp)).toBeGreaterThan(0);
-    await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+    await expect(loot(f)).toBeVisible();
   } finally {
     await f.evaluate(() => { Math.random = window.__feedbackFinishRandom; delete window.__feedbackFinishRandom; });
   }
   await dismiss(f);
-  await expect(f.locator('[data-a=lootall]')).toBeVisible();
-  await f.locator('[data-a=lootall]').click();
+  await expect(action(f, 'loot.takeAll')).toBeVisible();
+  await action(f, 'loot.takeAll').click();
 }
 
 for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query feedback · played battle with ${scenario} correction`, async ({ page }, info) => {
@@ -129,13 +160,15 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
     expect(await f.evaluate(sql => Engine.grade(__bw.F.task, sql).err, wrong)).toMatch(/Near "SELEC": syntax error/);
   }
   const before = scenario === 'syntax' && await resources(f);
-  const question = f.locator('#fight .battle-question');
+  const retry = combat(f).getByRole('alert');
   if (scenario === 'syntax') {
     const originalViewport = page.viewportSize();
     await page.setViewportSize({ width:740, height:320 });
-    await f.locator('#kb [data-a=queryhelp]').click();
-    const help = f.getByRole('region', { name:'Query help', exact:true });
-    await expect(help.getByRole('heading', { name:'Reading a table', exact:true })).toBeVisible();
+    await action(f, 'combat.help').click();
+    const helpPage = menu(f, 'combat.help');
+    const help = helpPage.locator('.menu-ui-content');
+    await expect(helpPage.getByRole('heading', {name:'Query help', exact:true})).toBeVisible();
+    await expect(help).toContainText('Reading a table');
     if (info.project.use.browserName === 'webkit' && info.project.use.isMobile) {
       // Playwright cannot send a mouse wheel in mobile WebKit.
       await help.evaluate(body=>body.scrollTop=body.scrollHeight);
@@ -144,42 +177,41 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
       await page.mouse.wheel(0, 1200);
     }
     await expect.poll(() => help.evaluate(body => body.scrollTop)).toBeGreaterThan(0);
+    await back(f, 'combat.help').click();
     await page.setViewportSize(originalViewport);
   }
   await submit(f, wrong);
-  if(scenario!=='syntax')await details(f);
-  await expect(f.locator('.query-pair:visible')).toBeVisible();
   expect(await f.evaluate(() => __bw.F.comparison.yours)).toBe(wrong);
-  await expect(f.locator('.query-yours:visible')).toContainText(scenario === 'syntax' ? 'SELEC' : wrong);
   if (scenario === 'syntax') {
-    await expect(f.locator('.query-yours mark')).toHaveText('SELEC');
+    await expect(retry).toContainText(/One free fix.*SELEC.*syntax error/);
+    await expect(combat(f).locator('.query-yours mark')).toHaveText('SELEC');
+    await expect(combat(f).locator('.query-pair mark:visible')).toHaveText('SELEC');
     expect(before.round).toBe(0);
     expect(await resources(f)).toEqual(before);
     expect(await f.evaluate(() => __bw.F.comparison.solution)).toBeUndefined();
     await expect(f.locator('.query-solution:visible')).toHaveCount(0);
-    await expect(f.locator('.query-error')).toContainText(/SELEC.*syntax error/);
-    await expect(f.locator('#sql')).toHaveValue(wrong);
-    const repair = f.locator('.query-feedback:visible').getByText('One free fix', { exact: true });
-    await expect(repair).toBeVisible();
-    const headingBox = await repair.boundingBox(), questionBox = await question.boundingBox();
+    await expect(editor(f)).toHaveValue(wrong);
+    const headingBox = await retry.boundingBox(), questionBox = await combat(f).locator('.activity-combat-query').boundingBox();
     expect(headingBox.y).toBeGreaterThanOrEqual(questionBox.y);
     expect(headingBox.y + headingBox.height).toBeLessThanOrEqual(questionBox.y + questionBox.height);
-    const box = await f.locator('#kb [data-fn=run]').boundingBox();
+    const box = await action(f, 'combat.submit').boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
-    const pair = await f.locator('.query-pair:visible').boundingBox(), area = await f.locator('#f-out').boundingBox();
-    expect(pair.y + pair.height).toBeLessThanOrEqual(area.y + area.height);
     await screenshot(page, info, 'query-syntax-fix');
     await submit(f, correct); await settled(f);await details(f);
     await expect(f.locator('.query-power')).toContainText('100% power');
   } else {
-    await expect(f.locator('.query-pair mark')).not.toHaveCount(0);
-    await expect(f.locator('.query-solution b')).toHaveText('Corrected query');
+    await details(f);
+    const full = feedback(f).locator('details');
+    if (!await full.evaluate(node => node.open)) await full.locator('summary').click();
+    await expect(feedback(f).locator('.query-yours')).toContainText(wrong);
+    await expect(full.locator('mark')).not.toHaveCount(0);
+    await expect(full.locator('.query-solution b')).toHaveText('Corrected query');
     expect(await f.evaluate(() => Engine.check(__bw.F.task, __bw.F.comparison.solution).ok)).toBe(true);
     // Feedback is present during the ordinary-speed animation, without an acknowledgement.
     await screenshot(page, info, 'query-' + scenario + '-animating');
     await settled(f);
     await expect(f.locator('.query-power')).toContainText(scenario === 'sorting' ? '85% power' : /[5-9]\d% power/);
-    const box = await f.locator('#sheet .sheet-x').last().boundingBox();
+    const box = await action(f, 'combat.finish').boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
     await screenshot(page, info, 'query-' + scenario + '-settled');
   }
@@ -230,42 +262,113 @@ test('query feedback · damage scales with result progress and wrong attacks can
   expect(damage[1].dealt).toBeLessThan(damage[0].dealt);
   expect(damage[2]).toEqual({ dealt: 0, power: 0, grade: 'wrong' });
   expect(await progression()).toEqual(beforeProgression);
-  await details(f);await expect(f.locator('.query-feedback:visible')).toContainText('No useful effect');
+  await details(f);await expect(feedback(f)).toContainText('No useful effect');
   await screenshot(page, info, 'query-zero-power');
   expect(errors).toEqual([]);
+});
+
+test('registered combat replays WebKit SQL taps at 320px without duplicate edits', async ({ page, browserName }, info) => {
+  test.skip(browserName !== 'webkit' || !info.project.use.hasTouch, 'Exercises WebKit touch delivery');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const f = await fixture(page, 'b101', true);
+  const workbench = combat(f).getByRole('region', { name: 'Combat SQL workbench' });
+  const control = name => workbench.getByRole('button', { name, exact: true });
+  const input = editor(f);
+  await input.fill('SELECT ');
+  await control('Tables').tap();
+  await expect(workbench.getByRole('region', { name: 'Tables and columns' })).toBeVisible();
+  await control('Commands').tap();
+  await expect(workbench.getByRole('region', { name: 'SQL commands' })).toBeVisible();
+  await control('Show keys').tap();
+  await control('Symbols').tap();
+  await expect(control('Letters')).toHaveAttribute('aria-pressed', 'true');
+  await input.fill('rank');
+  await control('>=').tap();
+  await expect(input).toHaveValue('rank>=');
+  await control('1').tap();
+  await expect(input).toHaveValue('rank>=1');
+  await control('Letters').tap();
+  await expect(control('q')).toBeVisible();
+  await control('Hide keys').tap();
+  await input.tap();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('inputmode', 'text');
+  await page.setViewportSize({ width: 740, height: 320 });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('rank>=1');
 });
 
 test('query feedback · long queries expand safely and the second syntax failure spends a turn', async ({ page }, info) => {
   const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => { __bw.S.streak = 3; });
   const bad = '/* ' + 'a long harmless note '.repeat(16) + ' */\n' + (await f.evaluate(() => __bw.F.task.sql)).replace(/^SELECT/, 'SELEC');
-  const instructions=f.locator('#fight .query-instructions');
+  const workbench = combat(f).getByRole('region', { name: 'Combat SQL workbench' });
+  const questionPanel = combat(f).locator('.combat-query-instructions');
+  const questionSummary = questionPanel.getByText('Query instructions', { exact: true });
+  await expect(questionPanel).toHaveAttribute('open', '');
+  await questionSummary.click();
+  await expect(questionPanel).not.toHaveAttribute('open', '');
+  await questionSummary.press('Enter');
+  await expect(questionPanel).toHaveAttribute('open', '');
+  const keyboard = workbench.locator('.combat-query-keys');
+  const returnToGame = workbench.getByRole('button', { name: 'Return to game keys', exact: true });
+  await expect(workbench.getByRole('region', { name: 'SQL commands' })).toBeVisible();
+  await workbench.getByRole('button', { name: 'Show keys', exact: true }).click();
+  const letter = keyboard.getByRole('button', { name: 'q', exact: true });
+  const keyBox = await letter.boundingBox();
+  const keyboardBox = await keyboard.boundingBox();
+  expect(keyBox.width).toBeGreaterThanOrEqual(Math.min(44, Math.floor((keyboardBox.width - 27) / 10)));
+  const viewport = page.viewportSize();
+  const shortLandscape = viewport.width > viewport.height && viewport.height <= 460;
+  expect(keyBox.height).toBeGreaterThanOrEqual(shortLandscape ? 32 : 44);
+  await expect(workbench.getByRole('button', { name: 'Space', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(workbench.getByRole('button', { name: 'New line', exact: true })).toBeInViewport({ ratio: 1 });
+  await letter.click();
+  await expect(editor(f)).toHaveValue('q');
+  await workbench.getByRole('button', { name: 'Symbols', exact: true }).click();
+  await keyboard.getByRole('button', { name: '1', exact: true }).click();
+  await expect(editor(f)).toHaveValue('q1');
+  await keyboard.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(editor(f)).toHaveValue('q');
+  await workbench.getByRole('button', { name: 'Hide keys', exact: true }).click();
+  await editor(f).click();
+  await expect(editor(f)).toHaveAttribute('inputmode', 'text');
+  await expect(editor(f)).toBeFocused();
+  await returnToGame.click();
+  await expect(editor(f)).toHaveAttribute('inputmode', 'none');
+  await workbench.getByRole('button', { name: 'Hide keys', exact: true }).click();
+  await workbench.getByRole('button', { name: 'Tables', exact: true }).click();
+  const instructions=combat(f).getByRole('region', {name: 'Tables and columns'}).locator('details').first();
   const toggle=instructions.locator(':scope > summary');
-  const editor=f.locator('#fight #sql');
+  const input=editor(f);
   await expect(instructions).toHaveAttribute('open','');
-  await editor.fill(bad);
-  await editor.evaluate(el=>el.setSelectionRange(8,13));
+  await input.fill(bad);
+  await input.evaluate(el=>el.setSelectionRange(8,13));
   await toggle.focus();
   await toggle.press('Enter');
   await expect(instructions).not.toHaveAttribute('open','');
   await expect(toggle).toBeFocused();
   await toggle.press('Space');
   await expect(instructions).toHaveAttribute('open','');
-  await expect(instructions.locator('.need')).toBeVisible();
-  expect(await editor.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd])).toEqual([bad,8,13]);
+  await expect(instructions.locator('table')).toBeVisible();
+  expect(await input.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd])).toEqual([bad,8,13]);
   const before = await resources(f);
   await submit(f, bad);
   expect(await resources(f)).toEqual(before);
-  await expect(f.locator('#sql')).toHaveValue(bad);
+  await expect(editor(f)).toHaveValue(bad);
   await expect(f.locator('.query-solution:visible')).toHaveCount(0);
-  await expect(f.locator('[data-a=fcompare]:visible')).toHaveAttribute('aria-expanded', 'false');
-  await f.locator('[data-a=fcompare]:visible').click();
+  const retryQuery = combat(f).locator('.query-fix details').filter({has: f.locator('.query-yours')});
+  const retryToggle = retryQuery.locator('summary');
+  await expect(retryQuery).not.toHaveAttribute('open', '');
+  await expect(retryToggle).toHaveText('Full query');
+  await retryToggle.click();
+  await expect(retryToggle).toHaveText('Show less');
   await expect(f.locator('.query-yours:visible pre')).toHaveText(bad);
   await expect(f.locator('.query-solution:visible')).toHaveCount(0);
-  await expect(f.locator('#sql')).toHaveValue(bad);
-  await expect(f.locator('[data-a=fcompare]:visible')).toHaveAttribute('aria-expanded', 'true');
+  await expect(editor(f)).toHaveValue(bad);
+  await expect(retryQuery).toHaveAttribute('open', '');
   await screenshot(page, info, 'query-expanded');
-  await f.locator('[data-a=fcompare]:visible').click();
+  await retryToggle.click();
   await submit(f, bad); await settled(f);
   const after = await resources(f);
   expect(after.round).toBe(before.round + 1);
@@ -273,13 +376,15 @@ test('query feedback · long queries expand safely and the second syntax failure
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(0);
   await expect(f.locator('.query-solution:visible')).toHaveCount(0);
   await details(f);
-  await expect(f.locator('.query-pair:visible')).toBeVisible();
-  await expect(f.locator('.query-yours:visible pre')).toHaveText(bad);
-  await expect(f.locator('.query-solution:visible pre')).toHaveText(await f.evaluate(()=>__bw.F.task.sql));
-  const nextBox = await f.locator('#sheet .sheet-x').boundingBox();
+  const full = feedback(f).locator('details');
+  if (!await full.evaluate(node => node.open)) await full.locator('summary').click();
+  await expect(full.locator('.query-yours pre')).toHaveText(bad);
+  await expect(full.locator('.query-solution pre')).toHaveText(await f.evaluate(()=>__bw.F.task.sql));
+  const nextBox = await action(f,'combat.finish').boundingBox();
   expect(nextBox.y + nextBox.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'query-expanded-result-with-controls');
-  await f.locator('#sheet .sheet-x').click();
+  await action(f, 'combat.finish').click();
+  await expect(menu(f, 'combat.details')).toBeHidden();
   await expect(f.locator('#combat-result')).toBeHidden();
   expect(await f.evaluate(()=>__bw.F)).toBeNull();
   expect(errors).toEqual([]);
@@ -290,42 +395,44 @@ test('query feedback · equivalent SQL gets full power and shape/shown answers r
   await f.evaluate(() => { __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000; __bw.F.ent.combat.profile.attackTime=100; });
   const reference = await f.evaluate(() => __bw.F.task.sql);
   const equivalent = 'SELECT * FROM (' + reference + ') AS chosen_items';
-  await f.locator('#sql').fill(equivalent);
+  await editor(f).fill(equivalent);
   const unassisted = await resources(f);
-  await f.locator('[data-a=queryhelp]').click();
-  const confirm = f.locator('[data-a=fshowconfirm]');
-  await expect(f.locator('#kb [data-a=fshow]')).toHaveCount(1);
-  await f.locator('#kb [data-a=fshow]').click();
+  const confirm = action(f, 'combat.confirmAnswer');
+  const answer = menu(f, 'combat.answer');
+  await expect(action(f, 'combat.answer')).toHaveCount(1);
+  await action(f, 'combat.answer').click();
   await expect(confirm).toBeVisible();
-  await expect(f.locator('#sheet-body')).toContainText('only 5% power');
-  await expect(f.locator('#sheet-body')).toContainText('no skill or attribute practice');
-  await expect(f.locator('#sheet-body')).not.toContainText(reference);
+  await expect(answer).toContainText('only 5% power');
+  await expect(answer).toContainText('no skill or attribute practice');
+  await expect(answer).not.toContainText(reference);
   await page.keyboard.press('Control+Enter');
   await expect(confirm).toBeVisible();
   expect(await resources(f)).toEqual(unassisted);
-  await expect(f.locator('#f-hint code')).toHaveCount(0);
-  await f.locator('#sheet-body [data-a=closesheet]').click();
+  await expect(answer).not.toContainText(reference);
+  await back(f, 'combat.answer').click();
   await expect(confirm).toBeHidden();
-  await expect(f.locator('#sql')).toHaveValue(equivalent);
+  await expect(editor(f)).toHaveValue(equivalent);
   expect(await resources(f)).toEqual(unassisted);
   await submit(f);
   await settled(f);
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(1);
-  await expect(f.locator('.query-pair:visible')).toHaveCount(0);
+  await expect(menu(f, 'combat.details').getByRole('region', {name: 'Query comparison'})).toHaveCount(0);
   await next(f);
-  await f.locator('[data-a=queryhelp]').click();
-  await f.locator('#kb [data-a=fhint]').click();
-  await expect(f.locator('#kb [data-a=fshow]')).toHaveCount(1);
-  await f.locator('#kb [data-a=fhint]').click();
-  await expect(f.locator('#kb [data-a=fshow]')).toHaveCount(1);
+  for (let level = 1; level <= 2; level++) {
+    await action(f, 'combat.help').click();
+    await action(f, 'combat.hint').click();
+    await expect.poll(() => f.evaluate(() => __bw.F.hint)).toBe(level);
+    await back(f, 'combat.help').click();
+    await expect(action(f, 'combat.answer')).toHaveCount(1);
+  }
   await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(.6);
   await next(f);
-  await f.locator('[data-a=queryhelp]').click();
-  await f.locator('#kb [data-a=fshow]').click();
+  await action(f, 'combat.answer').click();
   await confirm.click();
   await expect(confirm).toBeHidden();
-  await expect(f.locator('#kb .query-reference .fh code')).toHaveText(await f.evaluate(() => __bw.F.task.sql));
+  await expect(combat(f)).toContainText('Shown answer · no practice');
+  await expect(combat(f)).toContainText(await f.evaluate(() => __bw.F.task.sql));
   const before = await f.evaluate(() => JSON.stringify([__bw.S.sk, __bw.S.attr, __bw.S.skills]));
   await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(.05);
@@ -335,9 +442,8 @@ test('query feedback · equivalent SQL gets full power and shape/shown answers r
 
 test('query feedback · a shown attack cannot switch into theft before committing the exchange', async ({ page }) => {
   const errors = observeErrors(page), f = await fixture(page, 'b104', true, { theft: true });
-  await f.locator('[data-a=queryhelp]').click();
-  await f.locator('#kb [data-a=fshow]').click();
-  await f.locator('[data-a=fshowconfirm]').click();
+  await action(f, 'combat.answer').click();
+  await action(f, 'combat.confirmAnswer').click();
   const before=await resources(f);expect(before.shown).toBe(1);
   // Back resumes the world. Attribute only real hits from other creatures while the prompt is closed.
   const ambient = await f.evaluateHandle(()=>{
@@ -353,7 +459,7 @@ test('query feedback · a shown attack cannot switch into theft before committin
     };
     return {loss,restore:()=>{host.combatHit=combatHit;}};
   });
-  await f.locator('[data-a=combatback]').click();
+  await combat(f).getByRole('button',{name:'Close',exact:true}).click();
   await expect(f.locator('#combat-bar [data-id=steal]')).toBeVisible();
   await f.locator('#combat-bar [data-id=steal]').click();
   await expect(f.locator('#toast')).toContainText('before switching to theft');
@@ -375,10 +481,11 @@ test('query feedback · a contextual tip preserves full power and excludes readi
     return { sql, fingerprint, newTeaching };
   });
   expect(task.newTeaching).toBe(false);
-  await f.locator('[data-a=queryhelp]').click();
+  await action(f, 'combat.help').click();
   expect(await f.evaluate(()=>!!__bw.F.readinessHelp)).toBe(false);
-  await f.locator('#kb [data-a=ftip]').click();
-  await expect(f.locator('#kb .query-reference')).toContainText(await f.evaluate(()=>__bw.F.task.tip));
+  await action(f, 'combat.tip').click();
+  await back(f, 'combat.help').click();
+  await expect(combat(f)).toContainText(await f.evaluate(()=>__bw.F.task.tip));
   await submit(f, task.sql);
   await settled(f);
   expect(await f.evaluate(key => {
@@ -420,8 +527,10 @@ test('query feedback · a requested contract answer gives reduced pay without SQ
   const before = await sqlPractice();
   expect(before.gold).toBe(56);
   expect(before.commands.c103).toBe(1);
-  await submit(f, await f.evaluate(() => __bw.Q.task.sql));
-  await expect(f.locator('#enc')).toContainText('Exercise done');
+  const contract = f.locator('#enc');
+  await contract.locator('#sql').fill(await f.evaluate(() => __bw.Q.task.sql));
+  await contract.locator('#kb [data-fn=run]').click();
+  await expect(contract).toContainText('Exercise done');
   const after = await sqlPractice();
   expect(after.gold - before.gold).toBe(6);
   expect(after.completed.hint).toBe(3);
@@ -444,24 +553,144 @@ test('query feedback · public save import and visible battle controls support r
 test('query feedback · mark a teacher without losing the SQL draft or spending a turn',async({page},info)=>{
   const errors=observeErrors(page), f=await fixture(page,'b101',true,{family:'sort'});
   const draft='SELECT order_id';
-  await f.locator('#sql').fill(draft);
+  await editor(f).fill(draft);
   const before=await resources(f);
-  await f.locator('[data-a=queryhelp]').click();
-  const button=f.locator('[data-a=markteacher][data-id=sort]');
+  await f.evaluate(() => {
+    __bw.F.task.concepts = ['select', 'sort', 'limit', 'arithmetic', 'filter'];
+  });
+  await action(f, 'combat.help').click();
+  const helpPage = menu(f, 'combat.help');
+  const content = helpPage.locator('.menu-ui-content');
+  const teachers = content.getByRole('button', { name: /^Mark teacher/ });
+  const hint = helpPage.locator('.menu-ui-dock').getByRole('button', { name: /^Hint/ });
+  await expect(teachers).toHaveCount(5);
+  await expect(helpPage.locator('.menu-ui-dock button:visible')).toHaveCount(1);
+  await expect(content.getByRole('heading', { name: 'Sorting rows' })).toBeVisible();
+  await expect(content.locator('.menu-ui-group-details').filter({ hasText: 'ORDER BY' }).first())
+    .toContainText('Practice example');
+
+  const viewport = page.viewportSize();
+  for (const [width, height] of [[320, 640], [390, 720], [844, 390], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await content.evaluate(node => { node.scrollTop = 0; });
+    const footer = await hint.boundingBox();
+    expect(footer.width).toBeGreaterThanOrEqual(44);
+    expect(footer.height).toBeGreaterThanOrEqual(44);
+    expect(footer.x + footer.width).toBeLessThanOrEqual(width);
+    for (const teacher of await teachers.all()) {
+      await teacher.scrollIntoViewIfNeeded();
+      await expect(teacher).toBeInViewport();
+      const geometry = await teacher.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const label = button.querySelector('.menu-ui-row-label');
+        const range = label.ownerDocument.createRange();
+        range.selectNodeContents(label);
+        const rendered = range.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, height: rect.height,
+          labelFits: rendered.left >= rect.left && rendered.right <= rect.right && rendered.bottom <= rect.bottom,
+          scrollsHorizontally: button.closest('.menu-ui-content').scrollWidth >
+            button.closest('.menu-ui-content').clientWidth };
+      });
+      expect(geometry.left).toBeGreaterThanOrEqual(0);
+      expect(geometry.right).toBeLessThanOrEqual(width);
+      expect(geometry.height).toBeGreaterThanOrEqual(44);
+      expect(geometry.labelFits).toBe(true);
+      expect(geometry.scrollsHorizontally).toBe(false);
+    }
+    expect(await hint.boundingBox()).toEqual(footer);
+    await content.evaluate(node => { node.scrollTop = 0; });
+    await screenshot(page, info, 'query-help-' + width);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const filter = content.getByRole('button', { name: /^Mark teacher.*Choosing rows with WHERE/ });
+  await filter.click();
+  const marked = content.getByRole('button', { name: /^Marked for after battle.*Choosing rows with WHERE/ });
+  await expect(marked).toBeInViewport();
+  expect(await marked.evaluate(button => {
+    const label = button.querySelector('.menu-ui-row-label');
+    return label.scrollWidth <= label.clientWidth && label.scrollHeight <= button.clientHeight;
+  })).toBe(true);
+  await screenshot(page, info, 'query-help-marked-320');
+  await page.setViewportSize(viewport);
+  expect(await f.evaluate(() => __bw.S.sqlLesson)).toBe('filter');
+  expect(await resources(f)).toEqual(before);
+  const identity = JSON.stringify(',"combat.teacher","sort",');
+  const button = menu(f, 'combat.help').locator('[data-menu-action="combat.teacher"][data-menu-target*=' + identity + ']');
   await expect(button).toContainText('Tallyport');
   await button.click();
   await expect(button).toContainText('Marked for after battle');
-  await expect(f.locator('#sql')).toHaveValue(draft);
+  await screenshot(page,info,'sort-teacher-marked');
+  await back(f, 'combat.help').click();
+  await expect(editor(f)).toHaveValue(draft);
   expect(await resources(f)).toEqual(before);
   expect(await f.evaluate(()=>[__bw.S.trackedTask,__bw.S.sqlLesson])).toEqual(['sql-lesson','sort']);
-  await screenshot(page,info,'sort-teacher-marked');
+  await combat(f).getByRole('button',{name:'Close',exact:true}).click();
   await f.evaluate(()=>{__bw.Combat.cancel();Scene.enterHall(1);});
   await f.waitForFunction(()=>Scene.inHall()===1);
   await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='student'&&e.i===0)));
-  const lesson=f.locator('#sheet .lesson-next');
+  const lesson = menu(f, 'ledger.lessons.specialist');
+  const services = menu(f, 'services.town');
+  await expect(services.or(lesson)).toBeVisible();
+  if (await services.isVisible()) {
+    await services.getByRole('button', { name: 'Talk to the student', exact: true }).click();
+  }
   await expect(lesson).toContainText('Your marked lesson');
-  await lesson.getByRole('button',{name:'Begin lesson'}).click();
-  await expect(f.locator('#enc .lesson-demo[data-demo=sort]')).toBeVisible();
-  expect(await f.evaluate(()=>__bw.S.sqlLesson)).toBeUndefined();
+  const begin = registeredAction(lesson, 'ledger.command', 'suggested');
+  await expect(begin).toHaveAccessibleName('Begin lesson');
+  await begin.click();
+  const query = f.locator('#enc');
+  await expect(query.locator('.lesson-demo[data-demo=sort]')).toBeVisible();
+  expect(await f.evaluate(() => __bw.S.sqlLesson)).toBeUndefined();
+  await query.locator('.q-head [data-a=qleave]').click();
+  await expect(query).toBeHidden();
+  await expect(begin).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test('registered combat keeps the native SQL editor and Run above the reduced viewport', async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch, 'Exercises the phone keyboard viewport');
+  const frame = await fixture(page, 'b101', true);
+  const panel = combat(frame);
+  const input = editor(frame);
+  const run = action(frame, 'combat.submit');
+  const hideKeys = panel.getByRole('button', { name: 'Hide keys', exact: true });
+  if (await hideKeys.isVisible()) await hideKeys.tap();
+  await input.tap();
+  await expect(input).toBeFocused();
+  await input.pressSequentially('SELECT 42');
+  await input.press('ArrowLeft');
+  try {
+    for (const { width, height, visible } of [
+      { width: 390, height: 720, visible: 265 },
+      { width: 844, height: 390, visible: 138 }
+    ]) {
+      await page.setViewportSize({ width, height });
+      await frame.evaluate(size => {
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: size });
+        visualViewport.dispatchEvent(new Event('resize'));
+      }, visible);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('SELECT 42');
+      expect(await input.evaluate(field => [field.selectionStart, field.selectionEnd])).toEqual([8, 8]);
+      await expect.poll(() => input.evaluate(field => {
+        const box = field.getBoundingClientRect();
+        const body = field.closest('.menu-ui-content').getBoundingClientRect();
+        const bottom = Math.min(body.bottom, visualViewport.offsetTop + visualViewport.height);
+        return Math.min(box.bottom, bottom) - Math.max(box.top, body.top, visualViewport.offsetTop);
+      })).toBeGreaterThanOrEqual(44);
+      await expect.poll(() => run.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        const centre = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return box.bottom <= visualViewport.offsetTop + visualViewport.height + 1 && button.contains(centre);
+      })).toBe(true);
+      await expect(panel.locator('.combat-query-highlight .caret')).toBeInViewport();
+      await screenshot(page, info, 'registered-native-sql-' + width);
+    }
+  } finally {
+    await frame.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  }
 });

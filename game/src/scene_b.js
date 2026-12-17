@@ -2066,7 +2066,7 @@
         E('architect',...architectAt,{name:Estates.architect(r),sub:'Local house blueprints',ak,
           spr:folkSprite(ak,'architect'+r,{top:'#794f3b',apron:'#aa9572'})});
       }
-      { const ck = (AD && AD.chars.croup && AD.chars.croup[r]) || (pool.length ? pool[(r * 7 + 1) % pool.length] : null), cp = m.solid[ix(cx + 8, cy - 4)] || m.occ.has(ix(cx + 8, cy - 4)) ? [cx + 7, cy - 4] : [cx + 8, cy - 4]; E('casino', cp[0], cp[1], { name: 'Croupier', sub: 'The card room', ak: ck, pt: AD && AD.casino ? 'G' + (r <= 4 ? 12 : 13) + '_' + ((r - 1) % 4 + 1) : undefined, spr: folkSprite(ck, 'croup' + r, { top: '#5a2a6a', hat: '#2a1a30' }) }); }
+      { const ck = (AD && AD.chars.croup && AD.chars.croup[r]) || (pool.length ? pool[(r * 7 + 1) % pool.length] : null), cp = m.solid[ix(cx + 8, cy - 4)] || m.occ.has(ix(cx + 8, cy - 4)) ? [cx + 7, cy - 4] : [cx + 8, cy - 4]; E('casino', cp[0], cp[1], { name: 'Floor Manager', sub: 'The card room', ak: ck, pt: AD && AD.casino ? 'G' + (r <= 4 ? 12 : 13) + '_' + ((r - 1) % 4 + 1) : undefined, spr: folkSprite(ck, 'croup' + r, { top: '#5a2a6a', hat: '#2a1a30' }) }); }
       const rk = AD && AD.chars.rival[r];
       const rivalAt=r===4?[1099,1668]:[cx+2,cy+2];
       E('rival', ...rivalAt, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: rivalAt, range: 5, t: 2 });
@@ -3219,7 +3219,16 @@
       (e===GUIDE || npcIdentity(e) || e.kind==='corpse'&&!e.empty) && visibleTarget(e) && Number.isFinite(interactionDistance(e)));
     const corpse=contacts.find(e=>e.kind==='corpse');
     if(corpse && contacts.length>1)return interactNear(corpse);
-    if(contacts.length>1){host.chooseTaskContact(contacts,interactNear);return;}
+    if(contacts.length>1){
+      const scene=map, player=P, floor=P.venueFloor;
+      const current=()=>map===scene&&P===player&&P.venueFloor===floor&&!P.venueSteps;
+      host.chooseTaskContact(contacts,{
+        current,
+        reachable:entity=>current()&&sceneEntities().includes(entity)&&Number.isFinite(interactionDistance(entity)),
+        interact:interactNear
+      });
+      return;
+    }
     const person=contacts.find(hitPerson);
     if(person){showNpcLabel(person,performance.now());return interactNear(person);}
     if(body===GUIDE && GUIDE)return interactNear(GUIDE);
@@ -5221,6 +5230,7 @@
       // Chromium can target a nearby button and shift its later click inside
       // that button. Keep the original canvas touch and its coordinates.
       pressedBody={...startPress(e),target:near,
+        mouseLauncher:e.isTrusted&&e.pointerType==='mouse'&&e.isPrimary&&e.button===0&&body.contains(hit),
         adjustedCanvas:e.pointerType==='touch'&&(hit===cv||hit===ov)};
     });
     window.addEventListener('pointermove',e=>{
@@ -5229,12 +5239,18 @@
     });
     body.addEventListener('pointercancel',()=>{pressedBody=null;});
     body.addEventListener('click', event => {
-      if(!near || (event.detail && (near!==pressedBody?.target || !shortPress(pressedBody,event))))return;
+      const press=pressedBody;
+      pressedBody=null;
+      if(!near || (event.detail && (near!==press?.target || !shortPress(press,event))))return;
       const rect=wrap.getBoundingClientRect();
       if(event.detail){
-        const adjusted=pressedBody.adjustedCanvas;
-        tapAt((adjusted?pressedBody.x:event.clientX)-rect.left,
-          (adjusted?pressedBody.y:event.clientY)-rect.top,adjusted?null:near);
+        const target=near, adjusted=press.adjustedCanvas;
+        const activate=()=>tapAt((adjusted?press.x:event.clientX)-rect.left,
+          (adjusted?press.y:event.clientY)-rect.top,adjusted?null:target);
+        // WebKit does not necessarily focus the button on a native mouse click.
+        if(press.mouseLauncher&&event.isTrusted&&(!event.pointerType||event.pointerType==='mouse')&&
+            host.withWorldContactLauncher)host.withWorldContactLauncher(body,target,activate);
+        else activate();
       }
       else act();
     });
@@ -5821,7 +5837,12 @@
   }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
   function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
-  function pause() { running = false; interruptFrameCapture(); clearSceneControls(); }
+  function pause() {
+    running = false;
+    interruptFrameCapture();
+    clearSceneControls();
+    syncSceneControls(false);
+  }
   function act() { if (near) interactNear(near); }
   function portrait(e) { if(pastureHorse(e))return pastureFrame(e,6,false)?.toDataURL()||''; if (e.kind==='boss'&&NpcAppearance.isHuman(e))return ''; if (e.spr && e.spr.big) return 'art/f/' + e.spr.big + '.webp'; if (e.ok && !e.obj) e.obj = spr(e.ok, e.r); const s = e.obj?.c || (e.spr?.f || e.spr)?.[0], k = 4; if (!s) return ''; if (s.hr) { try { return s.toDataURL(); } catch (x) { return ''; } } const c = mk(s.width * k, s.height * k), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c.toDataURL(); }
   const backdrop = (r, dun) => AD ? 'art/bg/I' + String(dun ? 8 + r : r).padStart(2, '0') + '.jpg' : '';

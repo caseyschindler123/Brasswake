@@ -229,7 +229,7 @@ async function main(){
         }else{
         for(let r=1;r<=8;r++) {
           console.log(`${role} seed ${seed}: Circle ${r}`);
-          await page.evaluate(r=>{const P=PathAudit;P.travel(r);for(const c of Content.CONTRACTS.filter(c=>c.r===r&&!__bw.S.done[c.id]))P.contract(c.id);P.shopping(r);P.locks(r);},r);
+          await page.evaluate(async r=>{const P=PathAudit;P.travel(r);for(const c of Content.CONTRACTS.filter(c=>c.r===r&&!__bw.S.done[c.id]))P.contract(c.id);await P.shopping(r);P.locks(r);},r);
           if(role==='thief'&&r===1)await page.evaluate(()=>PathAudit.learnBackstab());
           if(role==='thief')for(let n=0;n<6;n++) {
             const approach=await page.evaluate(r=>PathAudit.prepareTheft(r),r);if(!approach)break;if(approach.retry)continue;

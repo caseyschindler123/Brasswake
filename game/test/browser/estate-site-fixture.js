@@ -16,4 +16,24 @@ async function installEstateSiteFixture(page) {
     };
   });
 }
-module.exports={installEstateSiteFixture};
+const deedBag = frame => frame.locator('[data-menu-page="bag.items"]:visible:not([inert])');
+const closeDeedBag = frame => deedBag(frame).getByRole('button', { name: 'Close', exact: true }).click();
+const estatePreview = frame => frame.locator('[data-menu-page="estate.placement"]:visible');
+const confirmEstatePreview = frame => estatePreview(frame).locator('[data-menu-action="estate-place"]');
+
+async function openOwnedDeed(frame, uid) {
+  if (typeof uid !== 'string' || !uid) throw Error('A saved deed UID is required');
+  const action = (page, id, target) => page.locator(
+    'button[data-menu-action=' + JSON.stringify(id) + '][data-menu-target=' + JSON.stringify(target) + ']'
+  );
+  await action(deedBag(frame), 'bag.inspect', JSON.stringify(['items', 'deed', uid])).click();
+  const deed = frame.locator('[data-menu-page="estate.deed"]:visible:not([inert])');
+  await action(deed, 'preview-deed', uid).click();
+}
+
+async function cancelEstatePreview(frame) {
+  await estatePreview(frame).getByRole('button', { name: 'Close', exact: true }).click();
+  await frame.getByRole('alertdialog').getByRole('button', { name: 'Leave', exact: true }).click();
+}
+
+module.exports={installEstateSiteFixture, estatePreview, confirmEstatePreview, openOwnedDeed, closeDeedBag, cancelEstatePreview};

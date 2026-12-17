@@ -1,0 +1,392 @@
+
+/* Live inputs stay with game.js. This bridge owns menu projections and frame sessions. */
+const MenuPlayerHost = (() => {
+  const ok = (extra = {}) => ({ status: 'ok', changes: [], ...extra });
+  const rejected = reason => ({ status: 'rejected', changes: [], reason });
+  const ownedPages = new Set(['bag.items', 'bag.kit', 'bag.item', 'bag.bait', 'bag.capacity', 'ledger.progress', 'ledger.circle', 'ledger.titles', 'journal', 'journal.active', 'journal.tasks', 'journal.detail', 'character', 'character.detail', 'character.review', 'character.loadout']);
+  const ledgerSections = ['progress', 'lessons', 'sandbox', 'exams'];
+  const commandTypes = new Set(['bag.action', 'bag.inspect', 'kit.action', 'kit.guide', 'ledger.practice', 'character.command', 'journal.follow', 'ledger.command']);
+
+  function create(game) {
+    const { ProfessionInventory, ProfessionKitView, FieldJournal, SqlMastery, Learning, ProfessionLearning } = game.rules;
+    const frames = new Map();
+    let pending;
+    const shell = () => game.shell();
+    const owns = entry => ownedPages.has(entry?.pageId) || entry?.pageId?.startsWith('ledger.');
+    const sameFrame = (left, right) => left && right && left.instanceId === right.instanceId &&
+      left.pageId === right.pageId && left.section === right.section && left.actorId === right.actorId &&
+      left.worldId === right.worldId && left.sessionId === right.sessionId;
+
+    function available(entry) {
+      const state = game.state();
+      if (!state.actor || entry.actorId !== state.actor.uid || entry.worldId !== state.worldId) return false;
+      if (state.boat && !state.actor.seen?.['intro.cargo'] &&
+        entry.pageId === 'ledger.progress' && (entry.section ?? 'progress') !== 'progress') return false;
+      if (entry.params?.kitId && !Object.hasOwn(ProfessionKitView.kits, entry.params.kitId)) return false;
+      return game.available?.(entry, state) !== false;
+    }
+
+    function canAct() {
+      const state = game.state();
+      return state.actor && !state.actor.deathPending && !state.stale &&
+        !state.ranked && !state.fighting && !state.question && !state.dungeon;
+    }
+
+    function enter(entry, contextual = false) {
+      if (!canAct()) return rejected('This menu cannot open right now.');
+      const current = shell().current();
+      return contextual && current ? shell().push(entry) : shell().open(entry);
+    }
+
+    function frameData(entry) {
+      let frame = frames.get(entry.instanceId);
+      if (!frame) {
+        frame = { activities: new Map(), mastery: new Map(), kitTab: undefined };
+        frames.set(entry.instanceId, frame);
+      }
+      return frame;
+    }
+
+    function disposeFrame(entry) {
+      const frame = frames.get(entry.instanceId);
+      frames.delete(entry.instanceId);
+      if (frame) for (const activity of frame.activities.values()) activity.dispose?.();
+    }
+
+    function workspace(kind, entry) {
+      const frame = frameData(entry);
+      if (frame.activities.has(kind)) return frame.activities.get(kind);
+      const remembered = kind === 'mastery' && frames.get(entry.callerInstanceId)?.mastery;
+      const circle = entry.params?.circle;
+      const activity = kind === 'equipment' ? game.equipmentActivity(entry) :
+        game.activity(kind, entry, remembered ? remembered.get(circle) : undefined);
+      let mounted = false;
+      let visible = false;
+      const session = {
+        id: 'player:' + entry.instanceId + ':' + kind,
+        resume(slot) {
+          if (slot) {
+            if (!mounted) activity.mount(slot);
+            else activity.attach(slot);
+            mounted = true;
+          }
+          if (mounted && !visible) {
+            visible = true;
+            activity.resume?.();
+          }
+        },
+        suspend(detach = false) {
+          if (visible) activity.suspend?.();
+          visible = false;
+          if (mounted && detach) activity.detach();
+        },
+        refresh() {
+          if (mounted && visible) {
+            if (activity.refresh) activity.refresh();
+            else if (kind === 'equipment') activity.resume?.();
+          }
+        },
+        draftKey: () => activity.draftKey?.(),
+        requestExit: request => activity.requestExit?.(request),
+        dispose() {
+          if (remembered && activity.snapshot) remembered.set(circle, activity.snapshot());
+          activity.dispose?.();
+        }
+      };
+      frame.activities.set(kind, session);
+      return session;
+    }
+
+    function workspaceView(kind, entry) {
+      const session = workspace(kind, entry);
+      return {
+        id: session.id, mount: slot => session.resume(slot),
+        suspend: () => session.suspend(), resume: () => session.resume(), refresh: () => session.refresh(),
+        dispose: () => session.suspend(true)
+      };
+    }
+
+    function readKitSlots() {
+      const { actor, worldId } = game.state();
+      return Object.entries(ProfessionKitView.kits).map(([id, kit]) => {
+        const tier = ProfessionInventory.view(actor, worldId, id).tier;
+        const icon = tier && ['alchemy', 'crafting'].includes(id) ? 'workshop-' + id + '-' + tier : game.kitIcon?.(id);
+        return { id, name: kit.name, tier, icon };
+      });
+    }
+
+    function kitGroupArt(kitId, group) {
+      return {
+        ...group, items: (group.items ?? []).map(item => {
+          const toolGroup = ['tools', 'active-tool'].includes(group.id);
+          const fallback = String(item.id).startsWith('seed:') ? 'seed' :
+            toolGroup && kitId === 'field' ? 'hammer' :
+            toolGroup && kitId === 'taming' ? 'rod' : undefined;
+          return { ...item, icon: item.icon ?? game.kitItemIcon?.(kitId, item, group.id) ?? fallback };
+        })
+      };
+    }
+
+    function readKit(id, entry) {
+      if (!Object.hasOwn(ProfessionKitView.kits, id)) return null;
+      const definition = ProfessionKitView.kits[id];
+      const context = game.kitContext(id);
+      const tier = ProfessionInventory.view(context.actor, context.worldId, id).tier;
+      if (!tier) return { ...definition, tier, book: undefined };
+      const model = game.kitAdapter(id)?.getKitView(id, context) ?? {};
+      const [bookId, title, cover] = definition.book ?? [];
+      const pages = bookId ? FieldJournal.leaves(context.actor)
+        .filter(row => !row.read && row.book === bookId) : [];
+      const limits = ProfessionInventory.view(context.actor, context.worldId, id).limits;
+      const groups = (model.groups ?? []).map(group => {
+        const projected = kitGroupArt(id, group);
+        if (group.id === 'tools' && !group.capacity) {
+          projected.capacity = { used: projected.items.length, max: limits.tools };
+        }
+        return projected;
+      });
+      const setup = (Array.isArray(model.setup) ? model.setup : model.setup ? [model.setup] : [])
+        .map(group => kitGroupArt(id, group));
+      if (pages.length) {
+        groups.push({ id: 'pages', label: 'Loose pages', items: pages.map(row => ({
+          id: 'leaf-' + row.code, name: row.entry.name, icon: 'scroll',
+          actions: [{ id: 'bind-page', label: 'Add to Book', ref: row.code,
+            reason: FieldJournal.owned(context.farm, bookId) ? undefined : 'Find a bookseller for this title.' }]
+        })) });
+      }
+      const book = bookId ? {
+        ...model.book, id: bookId, title, price: FieldJournal.price,
+        icon: 'art/profession-books/' + cover + '.png',
+        owned: FieldJournal.owned(context.farm, bookId),
+        freeEntryId: id === 'taming' && FieldJournal.canOpen(context.farm, context.actor, bookId, FieldJournal.dockCat)
+          ? FieldJournal.dockCat : undefined
+      } : undefined;
+      const tab = frames.get(entry.params?.sourceInstanceId ?? entry.instanceId)?.kitTab;
+      return { ...definition, ...model, tier, setup, groups, book, activeTab: tab,
+        compartmentKit: ['fishing', 'field', 'taming'].includes(id) };
+    }
+
+    function readMastery() {
+      const world = game.learningWorld();
+      const available = game.masteryAllowed();
+      const practiceReason = game.practiceReason?.() ||
+        ((!game.state().ready || !canAct()) ? 'Independent practice is unavailable right now.' : undefined);
+      const circles = game.masteryTopics.map((topic, circle) => ({
+        ...SqlMastery.summary(world, circle), topic, improvement: SqlMastery.nextImprovement(world, circle),
+        concepts: Learning.CONCEPTS.filter(concept => concept.circle === circle).map(concept => {
+          const readiness = ProfessionLearning.readiness(world, concept.id);
+          const correct = readiness.attempts.filter(attempt => attempt.ok);
+          return {
+            id: concept.id, title: concept.title, ready: readiness.ready, correct: correct.length,
+            datasets: new Set(correct.map(attempt => attempt.data)).size,
+            forms: new Set(correct.map(attempt => attempt.variant)).size
+          };
+        })
+      }));
+      return { available, practiceReason, circles, title: SqlMastery.title(world), titles: SqlMastery.titleRequirements };
+    }
+
+    function route(intent, entry) {
+      if (!sameFrame(entry, shell().current())) return rejected('This menu has changed.');
+      if (intent.type === 'section') return shell().selectSection(intent.section);
+      if (intent.type === 'push') {
+        if (intent.pageId === 'ledger.circle') frameData(entry);
+        return shell().push({ pageId: intent.pageId, params: intent.params, ...(intent.section ? {section: intent.section} : {}) });
+      }
+      return rejected('Unknown menu destination.');
+    }
+
+    function refreshFocus(entry, actionId, targetId) {
+      if (!sameFrame(entry, shell().current()) || !available(entry)) return;
+      shell().refresh();
+      frames.get(entry.instanceId)?.activities.get('equipment')?.refresh();
+      game.focus?.(actionId, targetId);
+    }
+
+    function execute(intent, entry) {
+      if (!commandTypes.has(intent.type) || !sameFrame(entry, shell().current()) ||
+          !available(entry) || !canAct()) return rejected('This action is unavailable right now.');
+      if (pending) return { status: 'busy', changes: [] };
+      const actionId = intent.returnFocusAction ?? {
+        'bag.inspect': 'bag.inspect', 'bag.action': 'bag.itemAction', 'kit.guide': 'bag.readGuide',
+        'kit.action': entry.pageId === 'bag.item' ? 'bag.itemAction' : 'bag.kitAction',
+        'ledger.practice': 'ledger.practice',
+        'journal.follow': 'journal.follow', 'character.command': 'character.command', 'ledger.command': 'ledger.command'
+      }[intent.type];
+      const target = intent.returnFocusTarget ?? intent.returnFocusId ?? intent.bookId ??
+        (intent.operation ? JSON.stringify([intent.operation, intent.ref ?? null]) : null);
+      const onReturn = () => refreshFocus(entry, actionId, target);
+      const marker = {};
+      pending = marker;
+      let result;
+      const release = () => { if (pending === marker) pending = undefined; };
+      const finish = value => {
+        if (value === false) return rejected('This action is no longer available.');
+        if (value?.status && value.status !== 'ok') return value;
+        if (!value?.deferFocus && ['bag.action', 'kit.action', 'character.command', 'ledger.command'].includes(intent.type)) {
+          onReturn();
+        }
+        return value?.status ? value : ok();
+      };
+      try {
+        if (intent.type === 'kit.action' && intent.operation !== 'bind-page') {
+          const adapter = game.kitAdapter(intent.kitId);
+          result = adapter?.act
+            ? adapter.act({ id: intent.operation, ref: intent.ref }, game.kitContext(intent.kitId))
+            : false;
+        } else {
+          result = game.command(intent, { entry, onReturn });
+        }
+        if (result?.then) {
+          return Promise.resolve(result).then(finish, error => {
+            game.feedback?.(error.message);
+            return rejected(error.message);
+          }).finally(release);
+        }
+        release();
+        return finish(result);
+      } catch (error) {
+        release();
+        throw error;
+      }
+    }
+
+    const host = {
+      available, route, execute, readMastery, readKitSlots, readKit,
+      readTasks: game.tasks,
+      readLedger: (pageId, params, entry) => game.ledger?.(pageId, params, entry),
+      readJournal: (section, entry) => game.journalRecords?.(section, entry) ?? [],
+      readCharacter: (section, entry) => game.character(section, entry),
+      guardCharacter: (entry, request) => game.guardCharacter?.(entry, request),
+      trackTask(id, entry, target) {
+        if (!sameFrame(entry, shell().current()) || !available(entry) || !canAct()) {
+          return rejected('This task directory is unavailable.');
+        }
+        if (!game.selectTask(id)) return rejected('Task selection could not be saved.');
+        if (entry.pageId !== 'journal.detail') {
+          refreshFocus(entry, id === false ? 'journal.inspect' : 'journal.untrack', target);
+          return ok();
+        }
+        if (id !== false) {
+          const result = shell().back();
+          if (result.status !== 'ok') return result;
+          return shell().current()?.callerInstanceId ? shell().back() : shell().close();
+        }
+        refreshFocus(entry, 'journal.track', target);
+        return ok();
+      },
+      readBag(entry) {
+        const bag = game.bag(entry);
+        const actor = game.state().actor;
+        const inv = actor.inv ?? [];
+        const equipped = new Set(Object.values(actor.eq ?? {}).map(String));
+        const capacityBreakdown = { worn: 0, unworn: 0, trophies: 0 };
+        for (const item of inv) {
+          if (item.trophy) capacityBreakdown.trophies++;
+          else if (equipped.has(String(item.id))) capacityBreakdown.worn++;
+          else capacityBreakdown.unworn++;
+        }
+        const owned = new Map(inv.map(item => [String(item.id), item]));
+        const items = (bag.items ?? []).map(row => {
+          const gear = row.container === 'gear' && owned.get(row.id);
+          return gear ? { ...row, trophy: !!gear.trophy, instanceId: gear.id, gearSlot: gear.slot } : row;
+        });
+        return { ...bag, items, capacity: bag.capacity ?? { used: inv.length, max: 60 }, capacityBreakdown };
+      },
+      workspace, workspaceView,
+      equipmentWorkspace: entry => game.equipmentActivity ? workspaceView('equipment', entry) : undefined,
+      guardWorkspace(entry, request) {
+        const activities = frames.get(entry.instanceId)?.activities;
+        if (!activities) return;
+        const sessions = request.operation === 'section'
+          ? [activities.get(entry.section)] : [...activities.values()];
+        const decisions = sessions.map(session => session?.requestExit(request)).filter(Boolean);
+        const blocked = decisions.find(decision => decision.status === 'blocked');
+        if (blocked) return blocked;
+        const confirmations = decisions.filter(decision => decision.status === 'confirm');
+        if (confirmations.length === 1) return confirmations[0];
+        if (confirmations.length) return {
+          status: 'confirm', key: JSON.stringify(confirmations.map(decision => decision.key)),
+          reason: confirmations.map(decision => decision.reason).join('\n')
+        };
+      },
+      selectKitTab(id, entry) {
+        if (!sameFrame(entry, shell().current())) return rejected('This kit has changed.');
+        frameData(entry).kitTab = id;
+        refreshFocus(entry, 'bag.kitTab', id);
+        return ok();
+      }
+    };
+
+    const journalModule = typeof MenuJournal === 'undefined' ? require('./menu_journal') : MenuJournal;
+    const characterModule = typeof MenuCharacter === 'undefined' ? require('./menu_character') : MenuCharacter;
+    const journal = { create: () => journalModule.create(host) };
+
+
+    return {
+      host, journal, owns, disposeFrame,
+      character: game.character ? { create: () => characterModule.create(host) } : undefined,
+      openCharacter: section => enter({ pageId: 'character', section }),
+      openDevelopment: () => enter({ pageId: 'character', section: 'skills', params: { development: true } }),
+      openLoadout: (slot, section) => enter({ pageId: 'character.loadout', section, params: { slot } }, true),
+      refresh: () => shell().refresh(),
+      openBag: () => enter({ pageId: 'bag.items' }),
+      openKit: kitId => enter({ pageId: 'bag.kit', params: { kitId } }, true),
+      openLedger: (section = 'progress') => ledgerSections.includes(section)
+        ? enter({ pageId: 'ledger.progress', section }) : rejected('Unknown Ledger section.'),
+      openSandboxReference(pageId) {
+        const current = shell().current();
+        if (!canAct() || current?.pageId !== 'ledger.progress' || current.section !== 'sandbox' ||
+            !['ledger.help', 'ledger.sandbox.tables'].includes(pageId)) {
+          return rejected('Open Sandbox first.');
+        }
+        return shell().push({ pageId, params: { source: 'sandbox' } });
+      },
+      openDojoLessons(regionId, specialistId) {
+        if (!Number.isInteger(regionId) || regionId < 1 || regionId > 8) return rejected('Unknown dojo.');
+        const pageId = specialistId ? 'ledger.lessons.specialist' : 'ledger.lessons.dojo';
+        return enter({ pageId, params: { regionId, recordId: specialistId } }, true);
+      },
+      openExam(exam) {
+        return ['800', '820'].includes(exam)
+          ? enter({ pageId: 'ledger.exams.areas', params: { recordId: exam } }, true)
+          : rejected('Unknown exam.');
+      },
+      openJournal() {
+        return enter({ pageId: 'journal' }, true);
+      },
+      readStoryRecord(recordId) {
+        if (!canAct() || !host.readJournal('story').some(record => record.id === recordId)) {
+          return rejected('This Journal entry is unavailable.');
+        }
+        return enter({ pageId: 'journal.detail', params: { sourceSection: 'story', recordId } }, true);
+      },
+      openDailyDrills() {
+        return enter({ pageId: 'ledger.lessons.drillList' }, true);
+      },
+      openTasks(taskId) {
+        const pageId = taskId ? 'journal.active' : 'journal.tasks';
+        const result = shell().current()?.pageId === pageId ? shell().refresh() : enter({ pageId }, true);
+        if (result?.status === 'ok' && taskId) {
+          game.focus?.('journal.inspect', taskId);
+        }
+        return result;
+      }
+    };
+  }
+
+  // Wrap an existing gameplay subtree without recreating its editor or listeners.
+  function retainActivity(root, hooks = {}) {
+    return {
+      ...hooks,
+      mount: slot => { slot.append(root); hooks.mount?.(root); },
+      attach: slot => slot.append(root),
+      detach: () => root.remove(),
+      dispose: () => { hooks.dispose?.(); root.remove(); }
+    };
+  }
+
+  return { create, retainActivity };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = MenuPlayerHost;

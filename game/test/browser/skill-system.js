@@ -1,19 +1,25 @@
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
+const {sessionPage,sessionAction,sessionField,openSettings}=require('./session-ui');
 const { test, expect } = require('@playwright/test');
 const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
-const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
+const {findShoreFish,hookNativeFish,submitHookedFish}=require('./fishing-fixture');
 const { waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot } = require('./flow');
-const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,submitCombatQuery,waitForRequiredBasic}=require('./dungeon-helper');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
 const combat = (f, id) => action(f, 'combatbegin', `[data-id="${id}"]`);
+const combatPage=f=>registeredPage(f,'combat');
+const combatEditor=f=>combatPage(f).getByRole('textbox',{name:'SQL query',exact:true});
+const combatReport=f=>registeredPage(f,'combat.details');
+const finishCombat=f=>combatReport(f).getByRole('button',{name:'Continue',exact:true});
 
 async function beginCombat(f, id) {
   await expect(combat(f, id)).toBeEnabled({ timeout: 10000 });
   if(id.startsWith('basic.'))await openRequiredBasic(f,combat(f,id));
   else await combat(f,id).click();
   await coach(f);
-  await expect(f.locator('#fight #sql')).toBeVisible();
+  await expect(combatEditor(f)).toBeVisible();
 }
 
 async function coach(f) {
@@ -42,11 +48,15 @@ async function adventure(page) {
 }
 
 async function tab(f, name) {
-  await f.locator(name==='world'?'#view .pclose':`#nav [data-t=${name}]`).click();
+  if(name==='world') {
+    const active=f.locator('#registered-menu [data-menu-page]:not([hidden]):not([inert])');
+    await closeRegisteredPage(active);
+    return;
+  }
+  await f.locator('#nav [data-t='+name+']').click();
   await coach(f);
-  if(name==='hero')await f.locator('[data-a=skilltab][data-id=skills]').click();
+  if(name==='hero')await selectRegisteredSection(registeredPage(f,'character'),'skills','character.section');
 }
-
 async function standBy(f, kind, fields = {}) {
   const destination = await f.evaluate(({ kind, fields }) => {
     const { map } = Scene.debug();
@@ -95,23 +105,33 @@ async function withRoll(f, roll, execute) {
   }
 }
 
-async function submit(f, surface, { sql, roll = 0, next } = {}) {
+async function submit(f, surface, { sql, roll = 0, result = false } = {}) {
   if (sql === undefined) sql = await f.evaluate(surface => __bw[surface].task.sql, surface);
-  await f.locator('#sql').fill(sql);
-  if (surface === 'F' && !next) {
+  if (surface !== 'F') await f.locator('#enc #sql').fill(sql);
+  if (surface === 'F' && !result) {
     // Snapshot the committed resources before the first frame of resumed world time.
-    await f.evaluate(() => window.addEventListener('pointerdown', () => {
-      window.__skillCommitted = { stamina: __bw.S.stamina, mana: __bw.S.mana };
-    }, { once: true }));
+    await f.evaluate(() => {
+      window.__skillCommitted = undefined;
+      const result = document.querySelector('#combat-result');
+      const observer = new MutationObserver(() => {
+        if (__bw.F?.st !== 'after' && !__bw.LB?.victory) return;
+        window.__skillCommitted = { stamina: __bw.S.stamina, mana: __bw.S.mana };
+        observer.disconnect();
+      });
+      observer.observe(result, { childList: true, subtree: true, attributes: true });
+    });
   }
   await withRoll(f, roll, async () => {
-    await f.locator('#kb [data-fn=run]').click();
-    if (surface === 'F' && next) await expect(action(f, next)).toBeVisible();
+    if(surface==='F')await submitCombatQuery(f,sql);
+    else await f.locator('#enc #kb [data-fn=run]').click();
+    if (surface === 'F' && result) await expect(finishCombat(f)).toBeVisible();
     else if (surface === 'F') await f.waitForFunction(() => __bw.LB?.victory || (__bw.F?.live && __bw.F.st === 'after'));
-    else if (surface === 'FI') await expect(action(f, 'fiagain')).toBeVisible();
     else await expect(f.locator('#enc .q-foot [data-a=qleave]')).toBeVisible();
   });
-  if (surface === 'F' && !next) return f.evaluate(() => window.__skillCommitted);
+  if (surface === 'F' && !result) {
+    await f.waitForFunction(() => !!window.__skillCommitted);
+    return f.evaluate(() => window.__skillCommitted);
+  }
 }
 
 const wrongSQL = 'SELECT -987654321 AS unrelated_result';
@@ -128,54 +148,60 @@ async function prepareBuild(f, { level, sk, attr }) {
   }, { level, sk, attr });
 }
 
-const progressDetail = (f, id) => f.locator('#view [data-a=progressdetail][data-id=' + id + ']');
-const closeDetail = f => f.locator('#sheet .sheet-x').click();
+const character=f=>registeredPage(f,'character');
+const progressDetail = (f, id) => registeredAction(character(f),'character.inspect',id);
+const closeDetail = f => registeredPage(f,'character.detail').getByRole('button',{name:'Back',exact:true}).click();
 const allocations = f => f.evaluate(() => ({ sk: __bw.S.sk, attr: __bw.S.attr }));
 const experience = f => f.evaluate(() => __bw.S.progression.xp);
 
 async function investPoint(f, id, change) {
   await progressDetail(f, id).click();
   const before = await allocations(f);
-  await expect(f.locator('#progress-count')).toHaveValue('1');
-  await action(f, 'progressadjust').click();
-  await expect(f.locator('#sheet')).toContainText(change);
+  const detail = registeredPage(f,'character.detail');
+  await registeredAction(detail,'character.command','add-point').click();
+  await closeDetail(f);
+  await registeredAction(character(f),'character.review').click();
   expect(await allocations(f)).toEqual(before);
-  await action(f, 'confirmprogress').click();
-  await expect(f.locator('#sheet')).toContainText('Character development');
+  const review=registeredPage(f,'character.review');
+  await expect(review).toContainText(change);
+  await registeredAction(review,'character.command','confirm-points').click();
+  await expect(character(f)).toBeVisible();
+  const after=await allocations(f), kind=id==='dex'?'attr':'sk';
+  expect(after[kind][id]).toBe(before[kind][id]+1);
 }
 
 async function exportCode(f) {
-  await f.locator('[data-a=charactersettings]').click();
-  await action(f, 'export').click();
-  const code = await f.locator('#savebox').inputValue();
-  await closeDetail(f);
-  return JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
+  if(!await sessionPage(f,'start.world').isVisible())await openSettings(f);
+  await sessionAction(f,'saves').click();
+  await sessionAction(f,'backup').click();
+  await sessionAction(f,'copyPage').click();
+  const code = await sessionField(f,'code').inputValue();
+  await closeRegisteredPage(sessionPage(f,'settings.saves.code'));
+  return JSON.parse(Buffer.from(code,'base64').toString('utf8'));
 }
 
 async function loadCode(f, account) {
-  await f.locator('[data-a=charactersettings]').click();
-  await action(f, 'import').click();
-  await f.locator('#savebox').fill(Buffer.from(JSON.stringify(account), 'utf8').toString('base64'));
-  await action(f, 'doimport').click();
+  if(!await sessionPage(f,'start.world').isVisible())await openSettings(f);
+  await sessionAction(f,'saves').click();
+  await sessionAction(f,'import').click();
+  await sessionField(f,'code').fill(Buffer.from(JSON.stringify(account),'utf8').toString('base64'));
+  await sessionAction(f,'load').click();
 }
-
 test('skill system · invest points, fish for XP, and restore only a current save', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), f = await adventure(page);
   await prepareBuild(f, { level: 5, sk: { magery: 40, alchemy: 30, fishing: 19 }, attr: { str: 40, dex: 39, int: 40 } });
   await f.evaluate(() => { __bw.S.skills = { select: { v: 10, t: Date.now(), n: 7 } }; });
   await tab(f, 'hero');
-  await expect(f.locator('#view [data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
-  await expect(f.locator('#view .skills-overview-heading h2')).toContainText('89 / 104 · 15 unspent');
+  await expect(character(f).locator('[data-menu-action="character.inspect"]')).toHaveCount(23);
+  expect(await f.evaluate(()=>CharacterLevels.view(__bw.S).skill)).toMatchObject({spent:89,entitlement:104,unspent:15});
   await investPoint(f, 'fishing', 'Invest 1 in Fishing');
   await screenshot(page, info, 'skill-controls');
-  await closeDetail(f);
-  await expect(progressDetail(f, 'fishing').locator('span').last()).toHaveText('20');
-  await f.locator('[data-a=skilltab][data-id=attributes]').click();
-  await expect(f.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
+  await expect(progressDetail(f, 'fishing').locator('.menu-ui-count')).toHaveText('20');
+  await selectRegisteredSection(character(f),'attributes','character.section');
+  await expect(character(f).locator('[data-menu-action="character.inspect"]')).toHaveCount(3);
   await investPoint(f, 'dex', 'Invest 1 in Dexterity');
-  await closeDetail(f);
-  await expect(progressDetail(f, 'dex').locator('span').last()).toHaveText('40');
+  await expect(progressDetail(f, 'dex').locator('.menu-ui-count')).toHaveText('40');
   const invested = await allocations(f), beforeXP = await experience(f);
   expect(invested.sk.fishing).toBe(20);
   expect(invested.attr.dex).toBe(40);
@@ -184,38 +210,48 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await prepareFishingRod(f);
   await openPierFishing(f);
   await coach(f);
-  await action(f, 'cast', '[data-i="2"]').click();
+  const practice=registeredPage(f,'fishing.practice');
+  const cast=registeredPage(f,'fishing.practice.query');
+  const deepCast=practice.locator('button[data-menu-action="fishing.practiceCast"]:visible').nth(2);
+  const repeat=cast.locator('button[data-menu-action="fishing.repeatPractice"]:visible');
+  async function submitCast(sql,roll){
+    await cast.getByRole('textbox',{name:'SQL query',exact:true}).fill(sql);
+    await withRoll(f,roll,async()=>{
+      await cast.locator('button[data-menu-action="fishing.submitPractice"]:visible').click();
+      await expect(repeat).toBeVisible();
+    });
+  }
+  await deepCast.click();
   const prior = await f.evaluate(() => structuredClone(__bw.S.skills));
   const countFish = () => f.evaluate(() => Object.values(__bw.S.fishlog).reduce((sum, count) => sum + count, 0));
   const beforeFish = await countFish();
-  await submit(f, 'FI', { sql: wrongSQL, roll: .99 });
-  await expect(f.locator('#enc')).toContainText('Not the answer');
+  await submitCast(wrongSQL,.99);
+  await expect(cast).toContainText('Not the answer');
   expect(await allocations(f)).toEqual(invested);
   expect(await experience(f)).toBe(beforeXP);
   expect(await countFish()).toBe(beforeFish);
   expect(await f.evaluate(() => __bw.S.skills)).toEqual(prior);
 
-  await action(f, 'fiagain').click();
+  await repeat.click();
+  await deepCast.click();
   await coach(f);
-  await action(f, 'cast', '[data-i="2"]').click();
   expect(await f.evaluate(() => __bw.FI.c)).toBe(2);
-  await submit(f, 'FI');
-  await expect(f.locator('#enc')).toContainText('A clean cast');
+  await submitCast(await f.evaluate(()=>__bw.FI.task.sql),0);
+  await expect(cast).toContainText('A clean cast');
   expect(await countFish()).toBe(beforeFish);
   expect(await experience(f)).toBe(beforeXP);
   const concepts = await f.evaluate(() => __bw.FI.res.used.map(id => [id, __bw.S.skills[id].n]));
   expect(concepts.length).toBeGreaterThan(0);
   for (const [id, n] of concepts) expect(n).toBe((prior[id]?.n || 0) + 1);
-  await f.locator('#enc .pk-dock [data-a=fileave]').click();
+  await cast.getByRole('button',{name:'Leave the water',exact:true}).click();
   const id='fish-harbor-sprat';
   const target=await findShoreFish(f,{id,region:1,habitat:'salt-harbor'});
   await f.evaluate(({stance})=>Scene.hop(...stance),target);
   await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
   await expect.poll(()=>f.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
-  await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch});
+  const landing=await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch});
   const castId=await f.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world).id);
-  await f.locator('#enc #sql').fill(await f.evaluate(()=>__bw.FI.task.sql));
-  await f.getByRole('button',{name:'Land fish',exact:true}).click();
+  await submitHookedFish(landing,await f.evaluate(()=>__bw.FI.task.sql));
   await expect.poll(()=>f.evaluate(()=>__bw.S.fishingCast.last)).toMatchObject({id:castId,status:'landed',grade:'correct'});
   expect(await countFish()).toBe(beforeFish + 1);
   const earnedXP = await experience(f);
@@ -234,13 +270,13 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   // Reopen the saved character via the title screen without resetting the disposable account.
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-  await action(page, 'playslot', '[data-i="' + world.cur + '"]').click();
+  await expect(sessionPage(page,'start.world')).toBeVisible({ timeout: 45000 });
+  await registeredAction(sessionPage(page,'start.world'),'session.play',active.uid).click();
   await waitForSavedCharacter(page);
   await tab(page, 'hero');
-  await expect(progressDetail(page, 'fishing').locator('span').last()).toHaveText('20');
-  await page.locator('[data-a=skilltab][data-id=attributes]').click();
-  await expect(progressDetail(page, 'dex').locator('span').last()).toHaveText('40');
+  await expect(progressDetail(page, 'fishing').locator('.menu-ui-count')).toHaveText('20');
+  await selectRegisteredSection(character(page),'attributes','character.section');
+  await expect(progressDetail(page, 'dex').locator('.menu-ui-count')).toHaveText('40');
   expect(await experience(page)).toBe(earnedXP);
 
   const legacy = { ...structuredClone(world), v: 7, rev: exported.rev + 1, at: exported.at };
@@ -248,15 +284,19 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   delete legacy.slots[legacy.cur].progression;
   await loadCode(page, legacy);
   await expect(page.locator('#toast')).toContainText('Use a valid save from the current progression version.');
-  await expect(page.locator('#sheet')).toBeVisible();
+  await expect(sessionPage(page,'settings.saves.import')).toBeVisible();
   expect(await page.evaluate(() => ({ uid: __bw.S.uid, name: __bw.S.name, xp: __bw.S.progression.xp })))
     .toEqual({ uid: active.uid, name: active.name, xp: earnedXP });
-  await closeDetail(page);
+  const importPage=sessionPage(page,'settings.saves.import');
+  await importPage.getByRole('button',{name:'Close',exact:true}).click();
+  const discard=page.getByRole('alertdialog',{name:'Discard your unsaved entries?'});
+  await discard.getByRole('button',{name:'Leave',exact:true}).click();
+  await expect(importPage).toBeHidden();
 
   const current = structuredClone(exported);
   current.worlds[current.world].slots[world.cur].bank.gold = 79;
   await loadCode(page, current);
-  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(sessionPage(page,'settings.saves.import')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('Game loaded');
   const restored = await exportCode(page);
   expect(restored.worlds[restored.world].slots[world.cur]).toMatchObject({
@@ -298,7 +338,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const initial=await vitals(),firstBase=await bandageAmount();
   await bandage.click();
   await coach(f);
-  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(combatEditor(f)).toBeHidden();
   await expect(f.locator('#combat-result')).toContainText('Restored '+firstBase+' health.');
   const bandaged=await vitals();
   expect(bandaged).toEqual({...initial,hp:initial.hp+firstBase,bandages:1});
@@ -309,7 +349,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   await expect(bandage).toBeEnabled();
   const secondBase=await bandageAmount();
   await bandage.click();
-  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(combatEditor(f)).toBeHidden();
   await expect(f.locator('#combat-result')).toContainText('Restored '+secondBase+' health.');
   expect(await vitals()).toEqual({...bandaged,hp:bandaged.hp+secondBase,bandages:0});
   await expect(bandage).toBeDisabled();
@@ -317,9 +357,8 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const cut = 'swords.cross-cut';
   await expect(combat(f, cut)).toContainText('Cross Cut');
   await beginCombat(f, cut);
-  await expect(f.locator('#f-odds')).toHaveText('2 Circle SQL · Paused');
-  await expect(f.locator('#kb .battle-query-run b')).toHaveText('Cross Cut');
-  await expect(f.locator('#kb [data-fn=run]')).toHaveText('Run');
+  await expect(combatPage(f)).toContainText('2 Circle SQL · Paused');
+  await expect(combatPage(f).getByRole('button',{name:'Cross Cut',exact:true})).toBeVisible();
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);
@@ -369,24 +408,31 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
       shape: 9, mat: 1, wall: '#8c7858', roof: '#633a2c', chest: [] });
     Scene.restoreHomes(s.homes);
   });
+  await standBy(f, 'bench');
+  await registeredPage(f,'services.town').getByRole('button',{name:'Open workbench',exact:true}).click();
+  const workbench=registeredPage(f,'profession.workbench'), recipe=registeredPage(f,'profession.recipe');
   for (const [id, result] of [['chest', 'Storage chest crafted'], ['spellscroll', 'Prepared spell scroll crafted']]) {
-    await standBy(f, 'bench');
-    await action(f, 'profession', `[data-id=${id}]`).click();
+    await registeredAction(workbench,'inspect',id).click();
+    await registeredAction(recipe,'run',id).click();
     await submit(f, 'Q');
     await expect(f.locator('#enc')).toContainText(result);
     await continueQuery(f);
+    await recipe.getByRole('button',{name:'Back',exact:true}).click();
   }
+  await closeRegisteredPage(workbench);
   expect(await f.evaluate(() => [__bw.S.mats[1], __bw.S.furniture.chest, __bw.S.prepared])).toEqual([2, 1, 1]);
   const craftedXP = await experience(f);
   expect(craftedXP).toBeGreaterThan(beforeCraftXP);
   expect(await allocations(f)).toEqual(assigned);
   await standBy(f, 'myhome', { hid: 'tested-home' });
-  await expect(f.locator('#sheet')).toContainText('Workshop Cottage');
-  await action(f, 'installfurniture', '[data-id=chest]').click();
-  await expect(action(f, 'installfurniture', '[data-id=chest]')).toHaveCount(0);
+  const cottage=registeredPage(f,'estate.manage');
+  await expect(cottage).toContainText('Workshop Cottage');
+  const install=registeredAction(cottage,'install-fitting','chest');
+  await install.click();
+  await expect(install).toHaveCount(0);
   expect(await f.evaluate(() => [__bw.S.homes.find(h => h.id === 'tested-home').xch, __bw.S.furniture.chest])).toEqual([1, 0]);
   await screenshot(page, info, 'furnished-home');
-  await f.locator('.sheet-x').click();
+  await closeRegisteredPage(cottage);
 
   await f.evaluate(() => {
     const s = __bw.S;
@@ -428,8 +474,8 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   });
   expect(costs.mana).toBeLessThan(costs.ward);
   await beginCombat(f, 'magery.ward');
-  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Ward');
-  await expect(f.locator('#f-odds')).toHaveText('2 Circle SQL · Paused');
+  await expect(combatPage(f).getByRole('button',{name:'Ward',exact:true})).toBeVisible();
+  await expect(combatPage(f)).toContainText('2 Circle SQL · Paused');
   await screenshot(page, info, 'ward-prompt');
   await submit(f, 'F', { roll: .02 });
   await expect(f.locator('#combat-result')).toContainText('Protection holds for five seconds of active combat.');
@@ -478,8 +524,10 @@ test('skill system · optional locks disarm or force through queries and can be 
   const pair = await f.evaluate(() => Scene.ents().filter(e => e.kind === 'cache' && e.r === 1).map(e => e.cid));
   expect(pair.length).toBeGreaterThanOrEqual(2);
   const first = await standBy(f, 'cache');
-  await expect(f.locator('#sheet')).toContainText('A locked container');
-  await action(f, 'lockwork', '[data-kind=lock]').click();
+  const lock=registeredPage(f,'loot.lock');
+  const chest=registeredPage(f,'loot.cache');
+  await expect(lock.getByRole('heading',{name:'A locked container',exact:true})).toBeVisible();
+  await lock.getByRole('button',{name:/^Pick and disarm/}).click();
   const workspace = f.locator('#enc.battle-workspace');
   await expect(workspace.locator('#sql')).toBeVisible();
   await expect(workspace.getByRole('button',{name:'Tables',exact:true})).toBeVisible();
@@ -497,25 +545,25 @@ test('skill system · optional locks disarm or force through queries and can be 
   expect(await experience(f)).toBe(beforeXP);
   await continueQuery(f);
   await standBy(f, 'cache', { cid: first.id });
-  await action(f, 'lockwork', '[data-kind=lock]').click();
+  await lock.getByRole('button',{name:/^Pick and disarm/}).click();
   await submit(f, 'Q');
   await expect(f.locator('#enc')).toContainText('trap is disarmed');
   await screenshot(page, info, 'lockpicking-result');
   await continueQuery(f);
-  await expect(f.locator('#sheet')).toContainText('An old chest');
+  await expect(chest.getByRole('heading',{name:'An old chest',exact:true})).toBeVisible();
   expect(await f.evaluate(id => !!__bw.S.cache[id], first.id)).toBe(true);
   const disarmedXP = await experience(f);
   expect(disarmedXP).toBeGreaterThan(beforeXP);
   expect(await allocations(f)).toEqual(assigned);
-  await f.locator('#sheet [data-a=closesheet]').last().click();
+  await closeRegisteredPage(chest);
 
   const {id:second}=await standBy(f,'cache');
   expect(second).not.toBe(first.id);
-  await action(f, 'lockwork', '[data-kind=force]').click();
+  await lock.getByRole('button',{name:/^Force ·/}).click();
   await submit(f, 'Q');
   await expect(f.locator('#enc')).toContainText('The lock gives way');
   await continueQuery(f);
-  await expect(f.locator('#sheet')).toContainText('An old chest');
+  await expect(chest.getByRole('heading',{name:'An old chest',exact:true})).toBeVisible();
   expect(await f.evaluate(id => !!__bw.S.cache[id], second)).toBe(true);
   expect(await experience(f)).toBeGreaterThan(disarmedXP);
   expect(await allocations(f)).toEqual(assigned);
@@ -634,11 +682,10 @@ test('skill system · an unaffordable spell grants no query credit or free train
   }));
   const before = await credit();
   const sql = await f.evaluate(() => { __bw.S.mana = 0; return __bw.F.task.sql; });
-  await f.locator('#sql').fill(sql);
-  await f.locator('#kb [data-fn=run]').click();
+  await submitCombatQuery(f,sql);
   await expect(f.locator('#toast')).toContainText('Not enough mana for that action.');
   expect(await credit()).toEqual(before);
-  await action(f, 'combatback').click();
+  await closeRegisteredPage(combatPage(f));
   await expect(combat(f, 'basic.magery')).toBeDisabled();
   await expect(combat(f, 'basic.magery')).toHaveAccessibleName(/Not enough mana/);
   await expect(combat(f, 'recover')).toBeEnabled();
@@ -659,8 +706,8 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
   await standBy(f, 'boss');
   await speech(f, '#say [data-a=sponsoraccept]');
   expect(await f.evaluate(() => SliceTrials.sponsored(__bw.S))).toBe(true);
-  await speech(f, '#say [data-a=talk]');
-  await action(f, 'start', '[data-k=boss]').click();
+  await f.getByRole('button',{name:'See the examination',exact:true}).click();
+  await f.locator('[data-menu-page="town.rivals"]:visible').getByRole('button',{name:/^Stand (the examination|again)/}).click();
   await beginCombat(f, 'basic.swords');
   const initial = await f.evaluate(() => {
     const { map, P } = Scene.debug(), enemy = __bw.F.ent;
@@ -683,7 +730,7 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
   } finally { await page.keyboard.up(initial.key); }
   await screenshot(page, info, 'boss-movement-paused-during-sql');
   await submit(f, 'F', { roll: .02 });
-  await expect(f.locator('#fight')).toBeHidden();
+  await expect(combatPage(f)).toBeHidden();
   expect(await f.evaluate(() => ({ round: __bw.F.round, paused: Boolean(__bw.Combat.snapshot().worldPaused) })))
     .toEqual({ round: 1, paused: false });
   expect(await f.evaluate(() => ({swords:__bw.S.sk.swords, used:__bw.S.combatLives['examiner:1'].used})))
@@ -742,10 +789,13 @@ for(const prize of [false,true]) {
     await theftTarget(f,true);
     const before=await theftPayout(f);
     await beginCombat(f,'steal');
-    if(prize)await action(f,'fprize','[data-id=prize]').click();
-    await submit(f,'F',{next:'fdone',roll:.01});
-    await expect(f.locator('#f-after')).toContainText('Clean lift');
-    await action(f,'fdone').click();
+    if(prize)await combatPage(f).getByRole('button',{name:/−15 effective skill/}).click();
+    await submit(f,'F',{result:true,roll:.01});
+    await expect(combatReport(f)).toContainText('Clean lift');
+    await finishCombat(f).click();
+    await expect(combatReport(f)).toBeHidden();
+    await coach(f);
+    await f.waitForFunction(()=>!__bw.Combat.snapshot().worldPaused);
     const lifted=await theftPayout(f);
     expect(lifted.gold-before.gold).toBe(prize?16:32);
     expect(lifted.mats-before.mats).toBe(6);
@@ -769,7 +819,7 @@ for(const prize of [false,true]) {
     expect(await theftPayout(f)).toEqual(lifted);
 
     if(!prize) {
-      const loot = f.locator('#sheet.corpse-loot-sheet .lootbox');
+      const loot=registeredPage(f,'loot');
       const automaticRoll=await f.evaluateHandle(()=>{
         const host=__bw.HOST,{combatTick}=host;
         // Use the submit fixture's roll if a repeated player strike lands the kill.
@@ -796,9 +846,9 @@ for(const prize of [false,true]) {
         return {dead:target.dead,gold:target.loot.gold,mats:target.loot.mats[1],sigils:target.loot.sigils,items:target.loot.items.length};
       });
       expect(corpse).toEqual({dead:1,gold:expect.closeTo(19.2,8),mats:3,sigils:1,items:1});
-      await expect(f.locator('#sheet')).toContainText('Brass Sigil');
+      await expect(loot).toContainText('Brass Sigil');
       await coach(f);
-      await action(f,'lootall').click();
+      await loot.getByRole('button',{name:'Take all',exact:true}).click();
       const killed=await theftPayout(f);
       expect(killed.kills-lifted.kills).toBe(1);
       expect(killed.sigils-lifted.sigils).toBe(1);
@@ -849,8 +899,8 @@ for(const prize of [false,true]) {
       });
       await standBy(f,'mon',{testTheftNewcomer:true});
       await beginCombat(f,'steal');
-      await submit(f,'F',{next:'fdone'});
-      await expect(f.locator('#f-after')).toContainText('Clean lift');
+      await submit(f,'F',{result:true});
+      await expect(combatReport(f)).toContainText('Clean lift');
       expect((await theftPayout(f)).steals-killed.steals).toBe(1);
     }
     expect(errors).toEqual([]);
@@ -862,16 +912,19 @@ test('skill system · a failed ordinary theft starts live pursuit after closing 
   await theftTarget(f, false);
   const before = await theftPayout(f);
   await beginCombat(f, 'steal');
-  await submit(f, 'F', { next: 'fdone', sql: wrongSQL, roll: .99 });
-  await expect(f.locator('#f-after')).toContainText('It comes after you.');
+  await submit(f, 'F', { result: true, sql: wrongSQL, roll: .99 });
+  await expect(combatReport(f)).toContainText('It comes after you.');
   expect(await theftPayout(f)).toEqual({ ...before, gold: before.gold - 5 });
   const hp = await f.evaluate(() => __bw.S.hp);
-  await action(f, 'fdone').click();
+  await finishCombat(f).click();
+  await expect(combatReport(f)).toBeHidden();
+  await coach(f);
+  await f.waitForFunction(()=>!__bw.Combat.snapshot().worldPaused);
   expect(await f.evaluate(() => {
     const e = window.__theftTarget, combat = __bw.Combat.snapshot();
     return { pursuit: e.combat.phase, hp: __bw.S.hp, paused: combat.worldPaused, active: combat.active, target: combat.target.id === e.id };
   })).toEqual({ pursuit: 'chase', hp, paused: false, active: true, target: true });
-  await expect(f.locator('#fight')).toBeHidden();
+  await expect(combatPage(f)).toBeHidden();
   await withRoll(f, .02, async () => f.waitForFunction(before => __bw.S.hp < before, hp));
   expect(errors).toEqual([]);
 });
@@ -911,7 +964,7 @@ test('skill system · an old cloud account cannot replace a live era-1 fight', a
   await standBy(f, 'mon');
   await beginCombat(f, 'basic.swords');
   const sql = await f.evaluate(() => __bw.F.task.sql);
-  await f.locator('#sql').fill(sql);
+  await combatEditor(f).fill(sql);
 
   const revision = await f.evaluate(() => {
     __bw.save();
@@ -927,8 +980,8 @@ test('skill system · an old cloud account cannot replace a live era-1 fight', a
     return { v: account.v, uid: slot.uid, gold: slot.bank.gold };
   }, revision);
   await expect.poll(cloudSlot).toEqual({ v: 10, ...active });
-  await expect(f.locator('#fight')).toBeVisible();
-  await expect(f.locator('#sql')).toHaveValue(sql);
+  await expect(combatPage(f)).toBeVisible();
+  await expect(combatEditor(f)).toHaveValue(sql);
   expect(await f.evaluate(() => ({
     v: __bw.A.v, uid: __bw.S.uid, gold: __bw.S.bank.gold,
     legacyRead: window.cloudSkillReads.some(path => path.endsWith('/acct')),

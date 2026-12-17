@@ -1,7 +1,5 @@
 /* Tackle Box content for the shared profession renderer. */
 const FishingPanels = (() => {
-  const escrow = text => String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const image = (src,name) => src ? '<img alt="'+escrow(name)+'" src="'+escrow(src)+'">' : '';
   const key = ref => ref.store+':'+ref.id;
   const slotFor = row => row.ref.store==='tools'?'pole':row.ref.store==='supplies'?'lure':'bait';
   function gear(row,context,equippedPole) {
@@ -9,10 +7,10 @@ const FishingPanels = (() => {
     const slot=slotFor(row);
     const facts=slot==='pole'?FishingTackle.describe(ref.id):slot==='lure'?FishingTackle.describeLure(FishingCatalog.tackle(ref.id)):null;
     const name=facts?.name || item?.name || context.baitName?.(ref) || ref.id;
-    const src=context.gearImage?.(slot,ref.id);
+    const icon=(slot==='bait' ? context.baitIcon?.(ref) : FishingTackle.icon(slot,ref.id)) || 'fish';
     const equipped=slot==='pole' && equippedPole===key(ref);
-    return {id:key(ref),name,count,iconHTML:image(src,name),description:facts?.details?.join(' · '),
-      detailsHTML:equipped?'<span class="profession-equipped">Equipped</span>':'',
+    return {id:key(ref),name,count,icon,
+      description:[equipped && 'Equipped', ...(facts?.details ?? [])].filter(Boolean).join(' · '),
       actions:equipped?[]:[{id:'fishing-select-'+slot,label:'Equip '+slot,ref:key(ref)}]};
   }
   function getKitView(kitId,context) {
@@ -25,7 +23,7 @@ const FishingPanels = (() => {
     const fish=catches.map(item=>{
       const species=FishingCatalog.get(item.id);
       const quote=FishingRecords.saleQuote(actor,worldId,item);
-      return {id:item.catchId,name:species?.name || item.id,iconHTML:image(FishingCatalog.catchImage(item.id),species?.name || item.id),
+      return {id:item.catchId,name:species?.name || item.id,icon:FishingCatalog.catchImage(item.id) || context.catchIcon?.(item.id) || 'fish',
         description:[formatWeight(item.massMg),item.consignment?'Consignment':null,item.charter?'Charter catch':null,
           quote?.net>0?quote.net+' gold at a fish counter':null].filter(Boolean).join(' · '),
         actions:[...(context.catchActions?.(item)||[]),
@@ -49,6 +47,7 @@ const FishingPanels = (() => {
         {id:'catch',label:'Personal catches',tabId:'catch',items:fish,capacity:{used:fish.length,max:view.limits.catches}},
       ],
       actions:[
+        ...(view.tier ? [{id:'fishing-records',label:'Fishing records'}] : []),
         ...(view.selection?.bait?[{id:'fishing-clear-bait',label:'Remove bait'}]:[]),
         ...(equippedPole&&context.previousWeapon?[{id:'fishing-return-weapon',label:'Return to combat weapon'}]:[]),
       ],

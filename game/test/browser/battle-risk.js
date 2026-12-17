@@ -1,8 +1,11 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
-const { speech } = require('./first-day-helper');
+const { registeredSpeech, speech } = require('./first-day-helper');
 const { waitForSavedCharacter } = require('./intro-helper');
 const {openRequiredBasic}=require('./dungeon-helper');
+const {registeredPage,registeredAction,closeRegisteredPage}=require('./menu-helpers');
+const combat = frame => registeredPage(frame,'combat');
+const combatAction = (frame,id) => combat(frame).locator('[data-menu-action="combat.'+id+'"]');
 
 const action = (f, a, attrs = '') => f.locator(`[data-a="${a}"]${attrs}`);
 async function fixture(page, path = 'warrior', forced = false, blockedFirst = false, template = 'b101') {
@@ -60,14 +63,14 @@ async function fixture(page, path = 'warrior', forced = false, blockedFirst = fa
 }
 async function submit(f, sql) {
   if (sql === undefined) sql = await f.evaluate(() => __bw.F.task.sql);
-  await f.locator('#sql').fill(sql);
+  await combat(f).getByRole('textbox',{name:'SQL query'}).fill(sql);
   const saved = await f.evaluate(() => {
     window.battleRiskSubmitRandom = Math.random;
     Math.random = () => .01;
     return { round: __bw.F.round, fixed: __bw.F.fixed };
   });
   try {
-    await f.locator('#kb [data-fn="run"]').click();
+    await combatAction(f,'submit').click();
     await f.waitForFunction(before => __bw.LB?.victory || __bw.F && !__bw.F.busy &&
       (__bw.F.round !== before.round || __bw.F.fixed !== before.fixed || __bw.F.st === 'after'), saved);
   } finally { await f.evaluate(() => { Math.random = window.battleRiskSubmitRandom; delete window.battleRiskSubmitRandom; }); }
@@ -89,7 +92,7 @@ async function begin(f, id) {
     return {began,id,reason:__bw.Combat.descriptor(id)?.reason};
   }, id);
   expect(result.began, `Begin ${result.id}: ${result.reason}`).toBe(true);
-  await expect(f.locator('#fight #sql')).toBeVisible();
+  await expect(f.locator('[data-menu-page="combat"] textarea')).toBeVisible();
 }
 async function attack(f, id) {
   await begin(f, id);
@@ -159,7 +162,7 @@ for (const path of ['warrior', 'mage', 'thief', 'crafter']) test(`battle risk ·
     await submit(f);
   }
   expect(await f.evaluate(()=>battleRiskAttacks)).toBeGreaterThan(1);
-  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  await expect(registeredPage(f,'loot')).toBeVisible();
   expect(await f.evaluate(() => __bw.LB.victory.finalHp)).toBeLessThanOrEqual(0);
   expect(await f.evaluate(() => __bw.S.hp)).toBeLessThanOrEqual(previousHP);
   expect(await f.evaluate(() => __bw.S.sk.healing || 0)).toBe(before.healing);
@@ -180,7 +183,7 @@ test('battle risk · finite bandages and draughts allow a response without free 
   await expect(f.locator('#fight')).toBeHidden();
   expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(25);
   await screenshot(page,info,'bandage-independent-recovery');
-  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(f.locator('[data-menu-page="combat"] textarea')).toBeHidden();
   const bandage = await f.evaluate(() => ({
     supplies: __bw.S.bandages, mana: __bw.S.mana, stamina: __bw.S.stamina,
     healing:__bw.Combat.snapshot().healingRecovery.total, weapon:__bw.Combat.snapshot().recovery.total,
@@ -206,7 +209,7 @@ test('battle risk · finite bandages and draughts allow a response without free 
   const start = await f.evaluate(() => ({hp:__bw.S.hp,blows:battleRiskBlows.length}));
   await f.locator('#combat-bar [data-id=supply]').click();
   await expect(f.locator('#combat-result')).toContainText('Restored 30 health.');
-  await expect(f.locator('#fight #sql')).toBeHidden();
+  await expect(f.locator('[data-menu-page="combat"] textarea')).toBeHidden();
   const end = await f.evaluate(start => ({
     hp:__bw.S.hp, damage:battleRiskBlows.slice(start.blows).reduce((n,b)=>n+b.damage,0),
     mana:__bw.S.mana, tonics:__bw.S.tonics, blows:battleRiskBlows.length
@@ -313,7 +316,7 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   await expect(strike).toBeEnabled();
   await screenshot(page, info, 'battle-risk-actions');
   await openRequiredBasic(f,strike);
-  await expect(f.locator('#fight #sql')).toBeVisible();
+  await expect(f.locator('[data-menu-page="combat"] textarea')).toBeVisible();
   expect(await f.evaluate(() => __bw.F.actionId)).toBe('basic.swords');
   await expect(f.locator('#hud')).toContainText('80 / 80');
   const paused = await f.evaluate(() => ({ hp: __bw.S.hp, clock: Scene.tacticalTime(), round: __bw.F.round }));
@@ -322,7 +325,7 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   const first = await f.evaluate(() => [__bw.F.round, __bw.S.mana, __bw.S.stamina]);
   await submit(f, 'SELEC name FROM vendors');
   expect(await f.evaluate(() => [__bw.F.round, __bw.S.mana, __bw.S.stamina])).toEqual(first);
-  const run = await f.locator('#kb [data-fn="run"]').boundingBox();
+  const run = await combatAction(f,'submit').boundingBox();
   expect(run.y + run.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'battle-risk-free-fix');
   await f.evaluate(() => __bw.Combat.cancel());
@@ -339,13 +342,13 @@ test('battle risk · a shape hint carries reduced power when switching live acti
   const errors = observeErrors(page), f = await fixture(page);
   await begin(f);
   const sql = await f.evaluate(() => __bw.F.task.sql);
-  await action(f, 'queryhelp').click();
-  await action(f, 'fhint').click();
-  await action(f, 'fhint').click();
+  await combatAction(f,'help').click();
+  await f.locator('[data-menu-action="combat.hint"]').click();
+  await f.locator('[data-menu-action="combat.hint"]').click();
+  await f.locator('[data-menu-page="combat.help"]').getByRole('button',{name:'Back',exact:true}).click();
   expect(await f.evaluate(() => __bw.F.hint)).toBe(2);
-  await action(f, 'queryhelp').click();
-  await expect(f.locator('#kb')).toHaveAttribute('data-view', 'keyboard');
-  await action(f, 'combatback').click();
+  await expect(combat(f).getByRole('textbox',{name:'SQL query'})).toBeVisible();
+  await f.locator('[data-menu-page="combat"]').getByRole('button',{name:'Close',exact:true}).click();
   await equipStaff(f);
   await begin(f, 'basic.magery');
   expect(await f.evaluate(()=>__bw.F.hint)).toBe(2);
@@ -379,24 +382,26 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
     __bw.save();
   });
   const weapon=await f.evaluate(()=>__bw.S.inv.find(item=>item.id===__bw.S.eq.weapon));
-  const fieldKit='[data-a=professionkit][data-k=field]';
-  const plantGuide='[data-a=professionbook][data-id=plants]';
+  const bag=frame=>registeredPage(frame,'bag.items');
+  const kit=frame=>registeredPage(frame,'bag.kit');
+  const fieldKit=frame=>registeredAction(bag(frame),'bag.openKit','field');
+  const plantGuide=frame=>registeredAction(kit(frame),'bag.readGuide','plants');
   const expectOwnedItems=async(frame)=>{
-    await frame.locator('#nav [data-t=bag]').click();
-    const items=frame.locator('#view .bag-items');
-    await expect(frame.locator('#view').getByRole('button',{name:/Herbalist’s Atlas/})).toHaveCount(0);
-    await expect(frame.locator(fieldKit)).toHaveAttribute('data-tier','1');
+    await frame.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
+    const items=bag(frame).getByRole('region',{name:'Items',exact:true});
+    await expect(bag(frame).getByRole('button',{name:/Herbalist’s Atlas/})).toHaveCount(0);
+    await expect(fieldKit(frame)).toHaveAccessibleName(/Field Satchel.*Tier 1/);
     await expect(items.getByRole('button',{name:'Tallyport map',exact:true})).toHaveCount(1);
     await expect(items.getByRole('button',{name:'Grand Atlas of Brasswake',exact:true})).toHaveCount(1);
     await expect(items.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
     await expect(items.getByRole('button',{name:'Brackwater map',exact:true})).toHaveCount(0);
-    await frame.locator(fieldKit).click();
-    await expect(frame.locator(plantGuide)).toHaveAccessibleName('Herbalist’s Atlas Read guide');
-    await frame.locator('[data-a=professionback]').click();
+    await fieldKit(frame).click();
+    await expect(plantGuide(frame)).toHaveAccessibleName(/Herbalist’s Atlas/);
+    await kit(frame).getByRole('button',{name:'Back',exact:true}).click();
     await expect(items).toBeVisible();
   };
   await expectOwnedItems(f);
-  await f.locator('#view .pclose').click();
+  await closeRegisteredPage(bag(f));
   await f.evaluate(() => {
     const e = Scene.find(e => e.kind === 'boss' && e.r === 1);
     if (!e) throw Error('Could not find the First Circle Examiner');
@@ -408,8 +413,9 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
     window.battleRiskTarget = e;
     __bw.HOST.interact(e);
   });
-  await speech(f, '#say [data-a=sponsoraccept]');
-  await speech(f, '#say [data-a=talk]');
+  await speech(f, '[data-a=sponsoraccept]');
+  expect(await f.evaluate(()=>__bw.S.trialsSponsor)).toBe('varrick');
+  await registeredSpeech(f).getByRole('button',{name:'See the examination',exact:true}).click();
   const examination = f.getByRole('button', { name: 'Stand the examination', exact: true });
   await expect(examination).toBeEnabled();
   await examination.click();
@@ -417,12 +423,13 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await begin(f);
   expect(await f.evaluate(() => ({ noHint: __bw.F.noHint, kind: __bw.F.kind, hp: __bw.S.hp })))
     .toEqual({ noHint: true, kind: 'boss', hp: 80 });
-  await action(f, 'queryhelp').click();
-  await expect(f.locator('.query-reference')).toContainText('No hints are available');
-  await expect(action(f, 'fhint')).toHaveCount(0);
-  await expect(action(f, 'fshow')).toHaveCount(0);
-  await action(f, 'queryhelp').click();
-  await expect(f.locator('#kb')).toHaveAttribute('data-view', 'keyboard');
+  await expect(combatAction(f,'answer')).toHaveCount(0);
+  await combatAction(f,'help').click();
+  const help=registeredPage(f,'combat.help');
+  await expect(help).toContainText('No hints are available');
+  await expect(help.locator('[data-menu-action="combat.hint"]')).toHaveCount(0);
+  await help.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(combat(f).getByRole('textbox',{name:'SQL query'})).toBeVisible();
   await submit(f, 'SELECT -987654321 AS unrelated_result');
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(0);
   let blows = 0;
@@ -430,7 +437,8 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
     expect((await enemyBlow(f, ++blows)).damage).toBeGreaterThan(0);
   }
   expect(blows).toBeGreaterThan(1);
-  await expect(f.locator('#f-after')).toContainText('You fall');
+  const defeat=registeredPage(f,'combat.details');
+  await expect(defeat).toContainText('You fall');
   expect(await f.evaluate(() => __bw.S.hp)).toBe(0);
   const dropped=await f.evaluate(()=>{
     const {S}=__bw;
@@ -447,24 +455,26 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
     tonics:0,droppedTonics:1,weapon,tools:['farm-hoe']});
   expect(dropped.equipped).toBeUndefined();
   await screenshot(page, info, 'battle-risk-examiner-death');
-  await action(f, 'fdone').click();
+  await defeat.getByRole('button',{name:'Wake up',exact:true}).click();
   expect(await f.evaluate(() => __bw.S.hp)).toBe(await f.evaluate(() => __bw.maxHp()));
   expect(await f.evaluate(() => __bw.S.deathPending)).toBeNull();
   await expectOwnedItems(f);
-  await f.locator('#view .pclose').click();
+  const actorId=await f.evaluate(()=>__bw.S.uid);
+  await closeRegisteredPage(bag(f));
   await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
-  await page.locator('#title [data-a=playslot]').first().click();
+  await registeredAction(registeredPage(page,'start.world'),'session.play',actorId).click();
   await waitForSavedCharacter(page);
   await expectOwnedItems(page);
-  await page.locator(fieldKit).click();
-  await page.locator(plantGuide).click();
-  await expect(page.locator('#sheet').getByRole('button',{name:'Wavy Cap',exact:true})).toBeVisible();
+  await fieldKit(page).click();
+  await plantGuide(page).click();
+  const guide=registeredPage(page,'bag.guides');
+  await expect(registeredAction(guide,'guide.open','fungus.wavy-cap')).toBeVisible();
   await screenshot(page,info,'read-owned-guide-after-death');
-  await page.locator('#sheet .sheet-x').click();
-  await page.locator('[data-a=professionback]').click();
-  await page.getByRole('button',{name:'Tallyport map',exact:true}).click();
-  await page.getByRole('button',{name:'Read map',exact:true}).click();
-  await expect(page.locator('#view .cmap-place')).toHaveText('Tallyport');
+  await guide.getByRole('button',{name:'Back',exact:true}).click();
+  await kit(page).getByRole('button',{name:'Back',exact:true}).click();
+  await bag(page).getByRole('button',{name:'Tallyport map',exact:true}).click();
+  await registeredAction(registeredPage(page,'map.document'),'read-survey','1').click();
+  await expect(registeredPage(page,'map').getByRole('img',{name:'Tallyport regional chart',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -20,15 +20,19 @@ const ReidLessons = (() => {
     return null;
   }
   const ownsRod = actor => kit(actor)?Object.values(actor.professionInventory.tools||{}).some(row=>row?.item?.kitId==='fishing'&&row.count>0):actor?.fishingRod?.id===rod.id;
-  const rodItem = actor => kit(actor)?(carriedPole(actor)?{...rod,name:carriedPole(actor).name}:null):ownsRod(actor)?rod:null;
+  const rodBanked = actor => actor?.fishingRod?.id === rod.id && actor.fishingRod.banked === true;
+  const rodItem = actor => kit(actor)?(carriedPole(actor)?{...rod,name:carriedPole(actor).name}:null):
+    ownsRod(actor)&&!rodBanked(actor)?rod:null;
   const hasEquippedRod = actor => !!rodItem(actor) && actor.eq?.weapon === rod.id;
   function migrateRod(actor) {
     if (kit(actor) || actor?.fishingRod?.id !== rod.id) return;
-    if (actor.fishingRod.equipped === true) (actor.eq ??= {}).weapon = rod.id;
+    if (rodBanked(actor)) {
+      if (actor.eq?.weapon === rod.id) delete actor.eq.weapon;
+    } else if (actor.fishingRod.equipped === true) (actor.eq ??= {}).weapon = rod.id;
     delete actor.fishingRod.equipped;
   }
   function issueRod(actor) {
-    if (ownsRod(actor)) return false;
+    if (ownsRod(actor) || rodBanked(actor) || kit(actor)?.banked) return false;
     actor.fishingRod = {id:rod.id};
     return true;
   }
@@ -150,6 +154,6 @@ const ReidLessons = (() => {
       tip:'Use SELECT for the two columns and FROM for the table.',
       ret:'product, quantity',sql:'SELECT product, quantity FROM clinic_supplies',readScript,pattern:{cols,rows}};
   }
-  return { careTask, workshopTask, titles, graduated, departed, depart, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, issueRod, rodItem, migrateRod, hasEquippedRod, bed };
+  return { careTask, workshopTask, titles, graduated, departed, depart, state, captureHistoricPier, select, see, accompany, reactToLanding, record, completed, ownsRod, rodBanked, issueRod, rodItem, migrateRod, hasEquippedRod, bed };
 })();
 if (typeof module !== 'undefined') module.exports = ReidLessons;

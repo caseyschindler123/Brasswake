@@ -92,7 +92,6 @@
   gap: 13px;
   padding-top: 9px;
 }
-#stage:has(.fishing-cast-panel.reid-lesson:not([hidden])) #npc-nameplates { visibility: hidden; }
 .fishing-cast-panel.hooking:not(.reid-lesson) .fishing-cast-message {
   position: absolute;
   width: 1px;
@@ -130,11 +129,51 @@
 .fishing-inspection .fishing-unavailable { color: #635846; }
 .fishing-inspection li span { display: block; margin-top: 2px; font-size: .91em; line-height: 1.3; }
 
-#enc.fishing-sql .fi-ask { display: flow-root; }
-.fishing-sql-view:not([hidden]) {
-  float: right;
-  width: min(42%, 304px);
-  height: auto;
-  margin: 0 0 6px 10px;
-  border-radius: 6px;
+/* Cast controls are owned by the active workspace. The water stays visible
+   between cast and bite and while the rod lifts into the landing query. */
+.menu-ui-surface-cast > .menu-ui-header,
+.menu-ui-surface-cast > .menu-ui-content > .menu-ui-message {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.menu-ui-surface-cast:not(:has(.fishing-cast-panel:not([hidden], .hooking))) .menu-ui-header-actions {
+  display: none;
+}
+.menu-ui-surface-cast:has(.fishing-cast-panel:not([hidden], .hooking)) > .menu-ui-header {
+  inset: max(6px, env(safe-area-inset-top, 0px)) 0 auto;
+  inline-size: auto;
+  block-size: var(--menu-target);
+  justify-content: center;
+  clip-path: none;
+  overflow: visible;
+  box-shadow: none;
+}
+.menu-ui-surface-cast > .menu-ui-header > .menu-ui-heading {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+}
+.menu-ui-surface-cast > .menu-ui-dock:not([hidden]) {
+  position: absolute;
+  inset: auto 0 calc(180px + env(safe-area-inset-bottom, 0px));
+  inline-size: min(354px, 100%);
+  margin-inline: auto;
+  border-block-start: 0;
+  pointer-events: none;
+}
+.menu-ui-surface-cast > .menu-ui-dock > .menu-ui-actions {
+  pointer-events: none;
+}
+.menu-ui-surface-cast :is(.fishing-cast-panel, .menu-ui-dock .menu-ui-button) {
+  pointer-events: auto;
+}
+#app:has(.menu-ui-surface-cast .fishing-cast-panel.reid-lesson:not([hidden])) #npc-nameplates {
+  visibility: hidden;
 }

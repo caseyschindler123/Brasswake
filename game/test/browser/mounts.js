@@ -3,26 +3,29 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { open: openDev } = require('./dev-helper');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
+const {sessionPage,sessionAction,sessionField,chooseWorld,openSettings,returnToCharacters}=require('./session-ui');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 
 const named = (page, action) => page.locator(`[data-a="${action}"]`);
-const heroAction = (page, action) => page.locator(`#view [data-a="${action}"]`);
-const slot = (page, index) => page.locator(`#title [data-a=playslot][data-i="${index}"]`);
+const slot = (page,index) => sessionPage(page,'start.world').locator('[data-menu-row]').nth(index)
+  .locator('[data-menu-action="session.play"]');
 const horse = page => page.evaluate(() => ({ ...__bw.S.horse, gold: __bw.S.gold }));
 const position = page => page.evaluate(() => Scene.pos());
 
 async function hero(page) {
-  await page.locator('#nav [data-t=hero]').click();
+  await page.getByRole('button',{name:'Character',exact:true}).click();
   if (await named(page, 'coachok').isVisible()) await named(page, 'coachok').click();
 }
 
 async function toggleHorse(page, label) {
   await hero(page);
-  await page.locator('[data-a=skilltab][data-id=stats]').click();
-  const toggle = heroAction(page, 'mounttoggle');
-  await expect(toggle).toHaveText(label);
+  const character = registeredPage(page,'character');
+  await selectRegisteredSection(character,'stats','character.section');
+  const toggle = character.getByRole('button',{name:label,exact:true});
+  await expect(toggle).toBeVisible();
   await toggle.click();
-  await page.locator('#view .pclose').click();
+  await character.getByRole('button',{name:'Close',exact:true}).click();
 }
 
 async function stage(page, at) {
@@ -42,7 +45,7 @@ async function stageSafeRoad(page, road) {
 }
 
 async function ready(page) {
-  await expect(page.locator('#title')).toBeHidden({timeout: 45000});
+  await expect(sessionPage(page,'start.world')).toBeHidden({timeout: 45000});
   await page.waitForFunction(() => Scene.pos() && !Scene.debug().map.pending, null, { timeout: 45000 });
   await page.evaluate(() => {
     Sound.setMu(false);
@@ -120,16 +123,28 @@ async function approachStable(page, fixture) {
   await expect.poll(() => page.evaluate(() => Scene.outdoors())).toBe(false);
   await expect(page.locator('#world-contact')).toHaveText('Stable keeper');
   await page.locator('#world-contact').click();
-  await expect(page.locator('#sheet')).toContainText('Bay riding horse');
+  await expect(registeredPage(page,'services.stable')).toContainText('Bay riding horse');
   if (await named(page, 'coachok').isVisible()) await named(page, 'coachok').click();
 }
 
-async function buyHorse(page) {
-  const buy = named(page, 'buyhorse');
-  await expect(buy).toHaveText('650 gold');
-  await buy.click();
-  await expect(buy).toBeDisabled();
-  await page.locator('.sheet-x').click();
+async function buyHorse(page,breed='bay') {
+  const stable = registeredPage(page,'services.stable');
+  const offer = registeredPage(page,'shop.offer');
+  await registeredAction(stable,'inspect',breed).click();
+  await expect(offer.locator('.menu-ui-dock-amount')).toHaveAttribute('aria-label', /650 gold$/);
+  const name = await offer.getByRole('heading').innerText();
+  const before = await horse(page);
+  const buy = registeredAction(offer,'confirm');
+  await buy.evaluate(button => {
+    button.click();
+    button.click();
+  });
+  await expect(offer.getByRole('status')).toHaveText('Bought '+name+' for 650 gold.');
+  await expect(buy).toHaveCount(0);
+  await expect.poll(() => horse(page)).toMatchObject({owned:true,gold:before.gold-650});
+  await offer.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(registeredAction(stable,'inspect',breed)).toHaveCount(0);
+  await closeRegisteredPage(stable);
 }
 
 function paintedMount(breed) {
@@ -196,10 +211,10 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   })).toEqual({solidRails:true,paintedHorses:2});
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
   await page.locator('#world-contact').click();
-  await expect(named(page, 'buyhorse')).toBeDisabled();
-  await named(page, 'buyhorse').evaluate(button => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const stable = registeredPage(page,'services.stable');
+  await expect(registeredAction(stable,'inspect','bay')).toHaveCount(0);
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
-  await page.locator('.sheet-x').click();
+  await closeRegisteredPage(stable);
   await toggleHorse(page, 'Mount horse');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
   await stage(page,fixture.stallAisle);
@@ -255,16 +270,15 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await expect(page.locator('#combat-bar')).toBeVisible();
   await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toBeEnabled();
   await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));
-  await expect(page.locator('#fight #sql')).toBeVisible();
+  await expect(registeredPage(page,'combat').locator('textarea')).toBeVisible();
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
-  await page.locator('#fight #sql').fill('SELECT 0 AS unrelated_mounts_check');
-  await page.locator('#fight #kb [data-fn=run]').click();
+  await submitCombatQuery(page,'SELECT 0 AS unrelated_mounts_check');
   await expect.poll(() => page.evaluate(id => ({
     outdoors: Scene.outdoors(),
     phase: Scene.find(e => e.id === id)?.combat?.phase,
     result: __bw.F?.st,
   }), encounter.id)).toEqual({outdoors: true, phase: 'chase', result: 'after'});
-  await page.locator('#combat-result [data-a=combatdetails]').click({trial:true});
+  await page.locator('#combat-result').getByRole('button',{name:'Details',exact:true}).click({trial:true});
   await toggleHorse(page, 'Mount horse');
   await expect(page.locator('#toast')).toContainText('You can mount outdoors after leaving danger.');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
@@ -294,10 +308,10 @@ test('mounts · a purchased horse survives device reload and import in its origi
   const fixture = await stableFixture(page);
   await approachStable(page, fixture);
   const breed = 'cinder-draft';
-  const options = page.locator('#stable-horse-breed');
-  await expect(options.locator('option')).toHaveCount(11);
-  await options.selectOption(breed);
-  await buyHorse(page);
+  const stable = registeredPage(page,'services.stable');
+  await expect(stable.locator('button[data-menu-action="inspect"]')).toHaveCount(11);
+  await expect(registeredAction(stable,'inspect',breed)).toBeVisible();
+  await buyHorse(page,breed);
   // The open street leaves the purchased coat visible from head to hooves.
   await stageSafeRoad(page, [fixture.road[0]+4,fixture.road[1]]);
   await toggleHorse(page, 'Mount horse');
@@ -306,12 +320,12 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await expect.poll(()=>page.evaluate(paintedMount,breed)).toBe(true);
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page,info,'purchased-cinder-draft');
-  await hero(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await heroAction(page, 'savenow').click();
-  await heroAction(page, 'backup').click();
-  await page.getByRole('button', { name: 'Copy a save code', exact: true }).click();
-  const code = await page.locator('#savebox').inputValue();
+  await openSettings(page);
+  await sessionAction(page,'saves').click();
+  await sessionAction(page,'save').click();
+  await sessionAction(page,'backup').click();
+  await sessionAction(page,'copyPage').click();
+  const code = await sessionField(page,'code').inputValue();
   const saved = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   expect(saved.worlds[0].slots[0].horse).toEqual({ owned: true, mounted: true, breed });
   expect(saved.worlds[0].slots[1].horse?.owned).not.toBe(true);
@@ -325,31 +339,26 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await ready(page);
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
   await toggleHorse(page, 'Dismount');
-  await hero(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await heroAction(page, 'import').click();
-  await page.locator('#savebox').fill(code);
-  await named(page, 'doimport').click();
-  await expect(page.locator('#sheet')).toBeHidden();
+  await openSettings(page);
+  await sessionAction(page,'saves').click();
+  await sessionAction(page,'import').click();
+  await sessionField(page,'code').fill(code);
+  await sessionAction(page,'load').click();
+  await expect(sessionPage(page,'settings.saves.import')).toBeHidden();
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
-  const returnToSlots = async () => {
-    if (!(await page.locator('#view').isVisible())) await hero(page);
-    await page.getByRole('button',{name:'Settings',exact:true}).click();
-    await heroAction(page, 'reset').click();
-    await expect(page.locator('#title')).toBeVisible();
-  };
+  const returnToSlots = () => returnToCharacters(page);
   await returnToSlots();
   await expect(slot(page, 1)).toContainText('Townsmith');
   await slot(page, 1).click();
   expect(await horse(page)).toEqual({ owned: false, mounted: false, gold: 700 });
   await returnToSlots();
-  await page.locator('[data-a=worldpick][data-i="1"]').click();
+  await chooseWorld(page,1);
   await expect(slot(page, 0)).toContainText('Other Rider');
   await slot(page, 0).click();
   expect(await horse(page)).toEqual({ owned: false, mounted: false, gold: 700 });
   await returnToSlots();
-  await page.locator('[data-a=worldpick][data-i="0"]').click();
+  await chooseWorld(page,0);
   await expect(slot(page, 0)).toContainText('Rider');
   await slot(page, 0).click();
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });

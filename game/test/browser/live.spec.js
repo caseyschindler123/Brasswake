@@ -1,19 +1,29 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const {chooseCreationAppearance, sessionAction, sessionPage, backSession}=require('./session-ui');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
-const {speech,clickWorld,readFirstSql}=require('./first-day-helper');
+const {speech,registeredSpeech,speechText,clickWorld,readFirstSql}=require('./first-day-helper');
+const {registeredPage,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
 async function dismissTravelTalk(page) {
   const coach = page.locator('#coach [data-a=coachok]');
   if (await coach.isVisible()) await coach.click();
-  const leave = page.getByRole('button',{name:'Close conversation',exact:true});
-  const speech = page.locator('#say-text');
-  for (let i = 0; i < 5 && await speech.isVisible(); i++) {
+  const registered=registeredSpeech(page);
+  const tamsin = page.getByRole('region', {name:'Tamsin',exact:true});
+  const showGulls = tamsin.getByRole('button', {name:'Show me the gulls',exact:true});
+  if (await showGulls.isVisible()) {
+    await showGulls.tap();
+    await expect(tamsin).toBeHidden();
+  }
+  const passage=speechText(page);
+  const leave=registered.getByRole('button',{name:'Close',exact:true})
+    .or(page.locator('#say:visible').getByRole('button',{name:'Close conversation',exact:true}));
+  for (let i = 0; i < 5; i++) {
     if (await leave.isVisible()) { await leave.click(); return; }
-    await speech.click();
+    if (!await passage.isVisible()) return;
+    await passage.click();
   }
 }
 
@@ -34,7 +44,8 @@ async function holdTownDirection(page, dx, dy, tiles, label) {
         if(previous!==undefined)elapsed+=Math.min(50,now-previous);
         previous=now;
         const contact=document.querySelector('#world-contact');
-        if(elapsed>=ms||!document.querySelector('#say').hidden||
+        const registeredTalk=document.querySelector('#registered-menu [data-menu-page^="dialogue."]:not([hidden]):not([inert])');
+        if(elapsed>=ms||registeredTalk||!document.querySelector('#say').hidden||
           label&&contact.getClientRects().length&&contact.textContent===label)resolve();
         else requestAnimationFrame(tick);
       };
@@ -52,32 +63,36 @@ async function townChartPosition(page, checkWaypoint = false) {
       await map.click({timeout:1500});
     } catch (error) {
       // Tamsin can speak after the tap starts and hide the map control.
-      if (!await page.locator('#say-text').isVisible() && !await town.isVisible()) throw error;
+      if (!await speechText(page).isVisible() && !await town.isVisible()) throw error;
     }
   }
   await expect(town).toBeVisible();
   await dismissTravelTalk(page);
   if (await town.getAttribute('aria-pressed') !== 'true') await town.click();
   await dismissTravelTalk(page);
+  const mapPage=registeredPage(page,'map');
+  const chart=mapPage.locator('.cmap-frame');
   if (checkWaypoint) {
-    const chart = page.locator('#view .cmap-frame');
     await chart.getByRole('button',{name:'Zoom in'}).tap();
-    const pin = chart.locator('[data-a=cmapmark]').first();
+    const pin = chart.locator('button[data-map-pin]').first();
     await pin.scrollIntoViewIfNeeded();
     await pin.tap();
     const card = chart.locator('.cmap-popover');
-    const set = card.getByRole('button',{name:'Set waypoint',exact:true});
-    await expect(set).toBeInViewport({ratio:1});
-    // The guided day reserves navigation for Tamsin. Check the visible pin
-    // and its action here; the independent traveller test sets a waypoint.
+    const place=await pin.getAttribute('aria-label');
+    await expect(card).toContainText(place);
+    // The guided day reserves navigation for Tamsin. The place list shows the unavailable waypoint control.
     const marker = await pin.boundingBox(), box = await card.boundingBox();
     const dx = Math.max(marker.x-box.x-box.width,box.x-marker.x-marker.width,0);
     const dy = Math.max(marker.y-box.y-box.height,box.y-marker.y-marker.height,0);
     expect(Math.hypot(dx,dy)).toBeLessThanOrEqual(8);
     await card.getByRole('button',{name:'Close map place'}).tap();
     await chart.getByRole('button',{name:'Done',exact:true}).tap();
+    const set=mapPage.getByRole('button',{name:'Set waypoint for '+place,exact:true});
+    await set.scrollIntoViewIfNeeded();
+    await expect(set).toBeInViewport({ratio:1});
+    await expect(set).toBeDisabled();
   }
-  const position = await page.locator('#view .cmap-frame').evaluate(frame => {
+  const position = await chart.evaluate(frame => {
     const marker = frame.querySelector('.me[title="You are here"]');
     if (!marker) return null;
     const terrain = frame.querySelector('img');
@@ -88,7 +103,7 @@ async function townChartPosition(page, checkWaypoint = false) {
     const tile = new DOMPoint(x, y).matrixTransform(matrix.inverse());
     return [Math.floor(tile.x), Math.floor(tile.y)];
   });
-  await page.locator('#view .pclose').click();
+  await closeRegisteredPage(mapPage);
   return position;
 }
 
@@ -161,10 +176,21 @@ async function walkToDojo(page, info) {
 }
 
 async function meetDojoTeacher(page, name) {
-  await dismissTravelTalk(page);
-  const contact=page.locator('#world-contact').filter({hasText:name});
+  const contact=page.locator('#world-contact, #npc-nameplates button')
+    .and(page.getByRole('button',{name,exact:true})).first();
+  const chooser=page.getByRole('region',{name:'Talk to whom?',exact:true});
+  const inReach=()=>page.evaluate(name=>{
+    const teacher=Scene.find(e=>e.name===name&&!e.hidden);
+    return !!teacher&&Number.isFinite(Scene.debug().interactionDistance(teacher));
+  },name);
+  const activate=async()=>{
+    await dismissTravelTalk(page);
+    await contact.tap();
+    if(await chooser.isVisible())await chooser.getByRole('button',{name,exact:true}).tap();
+  };
   for(let attempt=0;attempt<4;attempt++){
-    if(await contact.isVisible())return contact.tap();
+    await dismissTravelTalk(page);
+    if(await contact.isVisible()&&await inReach())return activate();
     const {path,at,kind}=await page.evaluate(name=>{
       const {map,P,movementClear}=Scene.debug(),teacher=Scene.find(e=>e.name===name&&!e.hidden);
       if(!teacher||!Scene.inHall())throw Error('Missing dojo teacher '+name);
@@ -187,18 +213,22 @@ async function meetDojoTeacher(page, name) {
       }
       throw Error('No walkable approach to '+name);
     },name);
-    if(!path.length)return clickWorld(page,at,kind);
+    if(!path.length){
+      await clickWorld(page,at,kind);
+      if(await chooser.isVisible())await chooser.getByRole('button',{name,exact:true}).tap();
+      return;
+    }
     await drivePath(page,path,false);
-    await dismissTravelTalk(page);
   }
+  await dismissTravelTalk(page);
   await expect(contact,'Reach the real interaction for '+name).toBeVisible();
-  await contact.tap();
+  await activate();
 }
 
 async function firstDojoLesson(page,info) {
   await meetDojoTeacher(page,'Odalys Brine');
-  await speech(page,'#say [data-a=odx][data-n="1"]');
-  await speech(page,'#say [data-a=odx][data-n="2"]');
+  await speech(page,'[data-a=odx][data-n="1"]');
+  await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [turn,columns] of ['order_id','order_id, order_date','*'].entries()){
     await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
@@ -242,9 +272,19 @@ const sortingAnswers = [
 
 async function learnSorting(page, info) {
   await meetDojoTeacher(page,'Davy Pruitt');
-  const menu = page.locator('#sheet');
-  await expect(menu).toContainText('Davy Pruitt');
-  await menu.locator('[data-a=learnconcept][data-id=sort]').click();
+  const specialist=registeredPage(page,'ledger.lessons.specialist');
+  const contact=registeredPage(page,'services.town');
+  await expect(specialist.or(contact)).toBeVisible();
+  if(await contact.isVisible()){
+    await expect(contact.getByRole('heading',{name:'Davy Pruitt',exact:true})).toBeVisible();
+    await contact.getByRole('button',{name:'Talk to the student',exact:true}).click();
+  }
+  await specialist.getByRole('button',{name:/^Sorting rows\b/}).click();
+  const reader=registeredPage(page,'ledger.lessons.reader');
+  await expect(reader.getByRole('heading',{name:'Sorting rows',exact:true})).toBeVisible();
+  await reader.getByRole('button',{name:/^Guided practice\b/}).click();
+  const practice=registeredPage(page,'ledger.lessons.practice');
+  await practice.getByRole('button',{name:/^(Begin guided lesson|Practice)$/}).click();
   const exercise = page.locator('#enc');
   // Odalys already taught SELECT on this save.
   await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeHidden();
@@ -275,18 +315,18 @@ async function learnSorting(page, info) {
   await screenshot(page, info, 'published-dojo-sorting-result');
   await exercise.locator('.q-head [data-a=qleave]').click();
   await expect(exercise).toBeHidden();
+  if(await practice.isVisible())await closeRegisteredPage(practice);
   await page.locator('#nav [data-t=ledger]').click();
   await dismissTravelTalk(page);
-  await page.getByRole('button', { name: 'Lessons', exact: true }).click();
-  const ledger = page.locator('#view');
-  await expect(ledger.getByRole('heading', { name: 'SQL concepts', exact: true })).toBeVisible();
-  const concept = page.getByRole('button', { name: 'Sorting rows', exact: true });
-  const row = ledger.getByRole('listitem').filter({ has: concept });
-  await expect(row.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
-  await row.getByRole('button', { name: 'Sorting rows', exact: true }).click();
-  const history = page.getByRole('dialog', { name: 'Sorting rows', exact: true });
-  await expect(history.getByRole('heading', { name: 'Submission history', exact: true })).toBeVisible();
-  await expect(history.getByRole('listitem').filter({ hasText: 'Sorting rows demonstrated' }).first()).toBeVisible();
+  const ledger=registeredPage(page,'ledger.progress');
+  await selectRegisteredSection(ledger,'lessons','ledger.section');
+  await ledger.getByRole('button',{name:/^Sorting rows\b/}).click();
+  await expect(reader.getByRole('heading',{name:'Sorting rows',exact:true})).toBeVisible();
+  await expect(reader.getByRole('button',{name:/^Guided practice\b/})).toBeVisible();
+  await reader.getByRole('button',{name:'Submission history',exact:true}).click();
+  const history=registeredPage(page,'ledger.lessons.history');
+  await expect(history.getByRole('heading',{name:'Sorting rows · History',exact:true})).toBeVisible();
+  await expect(history).toContainText('Concept demonstrated');
 }
 
 if (selected.has('audio')) test('the published generated soundtrack and effects obey independent persistent controls', async ({ page }, info) => {
@@ -326,7 +366,7 @@ if (selected.has('battle')) test('the published Barrows heals immediately and ac
 if (selected.has('arrival')) test('the published rescue reaches Tallyport and a dojo lesson through visible controls',async({page},info)=>{
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'new').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await sessionAction(page, 'begin').click();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true});
   await dismissTravelTalk(page);
@@ -351,7 +391,7 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   const landscape=page.viewportSize();
   await page.setViewportSize({width:390,height:720});
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().tap();await chooseCreationAppearance(page,'Menu Traveller',"warrior");await page.locator('[data-a=begin]').tap();
+  await sessionAction(page, 'new').first().tap();await chooseCreationAppearance(page,'Menu Traveller',"warrior");await sessionAction(page, 'begin').tap();
   await waitForCharacterEntry(page);
   const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('[data-a=boatname]');
   await expect(rescue.or(name).first()).toBeVisible();
@@ -361,10 +401,26 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   await page.setViewportSize(landscape);
   await expect(name).toHaveText('“Menu Traveller.”');
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
-  await page.getByRole('button',{name:'Character menu',exact:true}).click();await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');await screenshot(page,info,'published-intro-character-menu');
-  await page.getByRole('button',{name:'Continue playing',exact:true}).click();await expect(page.locator('#sheet')).toBeHidden();await expect(name).toHaveText('“Menu Traveller.”');
-  await page.getByRole('button',{name:'Character menu',exact:true}).click();await page.locator('#sheet').getByRole('button',{name:'Return to characters',exact:true}).click();
-  await expect(page.locator('#title')).toBeVisible();await page.waitForLoadState('networkidle');await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').first().click();
+  const characterMenu = page.getByRole('button', {name: 'Character menu', exact: true});
+  await characterMenu.click();
+  const settings = sessionPage(page, 'settings');
+  await expect(settings).toBeVisible();
+  await sessionAction(page, 'saves').click();
+  await expect(sessionPage(page, 'settings.saves')).toContainText(/progress saves automatically|saved on this device/i);
+  await screenshot(page,info,'published-intro-character-menu');
+  await backSession(page);
+  await settings.getByRole('button', {name: 'Close', exact: true}).click();
+  await expect(settings).toBeHidden();
+  await expect(name).toHaveText('“Menu Traveller.”');
+  await characterMenu.click();
+  await sessionAction(page, 'characters').click();
+  const roster = sessionPage(page, 'start.world');
+  await expect(roster).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await expect(roster).toBeVisible();
+  await sessionAction(page, 'play').first().click();
   await waitForCharacterEntry(page);
   await expect(name).toHaveText('“Menu Traveller.”');expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
 });

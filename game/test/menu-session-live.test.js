@@ -1,0 +1,202 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const CharacterWorlds = require('../src/character_worlds');
+const DeletionRules = require('../src/deletion_rules');
+const ProgressionSnapshots = require('../src/progression_snapshots');
+const {fixtureAccount,fixtureCharacter}=require('./browser/progression-fixture');
+const MenuSessionHost = require('../src/menu_session_host');
+const MenuSessionViews = require('../src/menu_session_views');
+const MenuSession = require('../src/menu_session');
+
+const source = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
+const between = (a,b) => {
+  const from = source.indexOf(a), to = source.indexOf(b, from + a.length);
+  assert.ok(from >= 0 && to > from, a);
+  return source.slice(from,to);
+};
+
+function harness({ practice = false, recovery = false, quotaFailure = false } = {}) {
+  const account = CharacterWorlds.fresh();
+  Object.assign(account.worlds[0], {
+    main:0, cur:0, slots:[{uid:'ada',name:'Ada',path:'mage'},null,null,null,null]
+  });
+  Object.assign(account.worlds[1], {
+    main:0, cur:0, slots:[{uid:'bea',name:'Bea',path:'mage'},null,null,null,null]
+  });
+  CharacterWorlds.select(account,0);
+  let state, parent, nextId=0;
+  const writes=[], captured=[], shared=[], invalidationReasons=[];
+  let saveAttempts=0;
+  let rosterScroll=0;
+  const sharedNode={replaceChildren(){},hidden:true};
+  const quiet=()=>{};
+  const registeredMenus={
+    current:()=>state,
+    capturePresentation(frame){
+      assert.equal(frame.instanceId,state.instanceId);
+      captured.push({worldId:account.world,section:frame.section});
+      return {scroll:rosterScroll,focusId:['session.play','ada']};
+    },
+    open(frame){parent=null;state={...frame,...scope(),instanceId:++nextId};return {status:'ok'};},
+    push(frame){parent=state;state={...frame,...scope(),instanceId:++nextId};return {status:'ok'};},
+    invalidate(reason){
+      invalidationReasons.push(reason);
+      if(state&&!adapter.host.available(state))state=parent&&adapter.host.available(parent)?parent:null;
+    },
+    refresh:quiet
+  };
+  const scope=()=>context.menuScope();
+  const context=vm.createContext({
+    A:account, S:account.slots[account.cur], DELETE:null, CR:null, loadError:recovery, registeredStartup:false,
+    entry:null, worldWarmup:null, sceneUp:false, sceneOwner:null, Q:null, F:null, DG:null, CE:null, tab:'world', sel:null,
+    resetSceneForEntry:false, deletionEpoch:0, PracticeBoot:{active:practice}, MenuSessionHost:{create:game=>MenuSessionHost.create(game,MenuSessionViews)},
+    CharacterWorlds, DeletionRules, ProgressionSnapshots, registeredMenus, atob, btoa, File,
+    NSLOT: CharacterWorlds.slots,
+    navigator:{canShare:()=>true,share:async ({files})=>{shared.push(...files);}},
+    menuOwner:undefined, menuAccount:undefined, menuTitle:undefined, menuSerial:0,
+    menuOk:()=>({status:'ok'}),menuRejected:reason=>({status:'rejected',reason}),
+    PATHS:[{id:'mage',name:'Mage'}], $:()=>sharedNode, window:{addEventListener:quiet},
+    save:()=>{saveAttempts++;if(quotaFailure)return false;writes.push(JSON.stringify(context.A));return true;}, flushDeletion:quiet,
+    render:quiet, cancelEntry:quiet, closeSheet:quiet, closeSay:quiet,
+    discardEncounter:quiet, cmdBackfill:quiet, learningBackfill:quiet,
+    farmRider:()=>null, warmSelectedWorld:quiet, staleDevice:()=>false,
+    restoreEntryScene:quiet, loadCur:()=>{context.S=context.A.slots[context.A.cur]??{};},
+    leaveStartup:()=>context.registeredSession.closeStart(), enterPreparedScene:finish=>finish(), toast:quiet
+  });
+  vm.runInContext([
+    between('  function menuScope()','  function registeredContext('),
+    between('  function title(','  function returnCharacters()'),
+    between('  function selectWorld(','  let practicePickerMessage'),
+    between('  let sessionDeletionId','  function playSlot(i)'),
+    between('  function createSessionMenuHost()','  function creationAppearance()'),
+    between('  function importSessionSave(','  function creationOptions('),
+    between('  function saveCode()','  const checkpoint'),
+    'globalThis.registeredSession = createSessionMenuHost();'
+  ].join('\n'),context);
+  const adapter=context.registeredSession;
+  const provider=MenuSession.create(adapter.host,{create:()=>({read:()=>({}),update(){},setStatus(){}})});
+  return {account,writes,captured,shared,invalidationReasons,adapter,current:()=>state,view:()=>provider.view(state),liveAccount:()=>context.A,
+    saveAttempts:()=>saveAttempts,
+    scrollRoster: value=>{rosterScroll=value;},open: pageId=>registeredMenus.open({pageId}),
+    act:(id,target,values,source=state)=>provider.dispatch('session.'+id,target,source,values)};
+}
+
+test('world tabs select the real independent household and reject a stale entry', async ()=>{
+  const h=harness();
+  h.adapter.openStart();
+  const first=h.current();
+  assert.equal(first.actorId,undefined,'the populated roster still has an actorless startup scope');
+  assert.equal(h.view().rows[0].label,'Ada');
+  h.scrollRoster(111);
+  assert.equal((await h.adapter.selectWorld('world-2',first)).status,'ok');
+  assert.equal(h.account.world,1);
+  assert.equal(h.current().section,'world-2');
+  assert.deepEqual(h.captured,[{worldId:0,section:'world-1'}]);
+  assert.equal(h.current().scroll,111);
+  assert.deepEqual(Array.from(h.current().focusId),['session.world','world-2']);
+  assert.deepEqual(h.invalidationReasons,[''],'the owned startup frame retires before changing worlds');
+  assert.equal(h.view().rows[0].label,'Bea');
+  assert.equal((await h.adapter.selectWorld('world-1',first)).status,'rejected');
+  assert.equal(h.account.world,1);
+  assert.equal(h.captured.length,1,'A stale route must not capture or reopen the current roster');
+  assert.equal((await h.adapter.selectWorld('world-2',h.current())).status,'ok');
+  assert.equal(h.captured.length,1,'Selecting the active world must not reopen its roster');
+  h.adapter.closeStart();
+  assert.equal(h.current(),null,'the startup scope is invalidated when the game resumes');
+  h.adapter.openStart();
+  assert.equal(h.current().scroll,undefined,'A later independent visit does not inherit the switch scroll');
+});
+
+test('startup retirement has no notice only for its currently owned frame', ()=>{
+  const h=harness();
+  h.adapter.openStart();
+  h.adapter.closeStart();
+  assert.deepEqual(h.invalidationReasons,['']);
+  h.adapter.openStart();
+  CharacterWorlds.select(h.account,1);
+  h.adapter.closeStart();
+  assert.deepEqual(h.invalidationReasons,['',undefined]);
+  assert.equal(h.current(),null);
+});
+
+test('the registered World tab command reaches the persisted world switch', async ()=>{
+  const h=harness();
+  h.adapter.openStart();
+  h.scrollRoster(111);
+  const first=h.current();
+  assert.equal((await h.act('world','world-9')).status,'rejected');
+  assert.equal((await h.act('world','world-2')).status,'ok');
+  assert.equal((await h.act('world','world-1',undefined,first)).status,'rejected');
+  assert.equal(h.account.world,1);
+  assert.equal(h.current().section,'world-2');
+  assert.equal(h.current().scroll,111);
+  assert.deepEqual(Array.from(h.current().focusId),['session.world','world-2']);
+});
+
+test('registered deletion uses both ticket stages and writes the real tombstone', async ()=>{
+  const h=harness();
+  h.adapter.openStart();
+  assert.equal((await h.act('deletePicker')).status,'ok');
+  assert.equal((await h.act('deleteCharacter','ada')).status,'ok');
+  assert.equal(h.current().pageId,'start.delete.warning');
+  const id=h.current().params.ticketId;
+  assert.equal((await h.act('delete',id,{phrase:'Ada'})).status,'rejected');
+  assert.equal((await h.act('verify',id)).status,'ok');
+  assert.equal((await h.act('delete',id,{phrase:'Bea'})).status,'rejected');
+  assert.equal(h.account.worlds[0].slots[0].uid,'ada');
+  assert.equal((await h.act('delete',id,{phrase:'Ada'})).status,'ok');
+  assert.equal(h.current().pageId,'start.world');
+  assert.equal(h.account.worlds[0].slots[0],null);
+  assert.equal(h.account.worlds[1].slots[0].uid,'bea');
+  assert.ok(h.writes.some(write=>JSON.parse(write).worlds[0].slots[0]===null));
+});
+
+test('unreadable saves enter the recovery route and practice uses the developer root',()=>{
+  const recovery=harness({recovery:true});
+  recovery.adapter.openRecovery();
+  assert.equal(recovery.current().pageId,'settings.saves.recovery');
+  assert.ok(recovery.view().actions.some(action=>action.id==='session.rawBackup'));
+  const practice=harness({practice:true});
+  practice.adapter.openStart();
+  assert.equal(practice.current().pageId,'dev.practice');
+  assert.equal(practice.adapter.host.available({...practice.current(),pageId:'settings.saves.import'}),false);
+});
+
+test('recovery stages a historical household and persists it only after Load', async ()=>{
+  const h=harness({recovery:true});
+  const historical=fixtureAccount();
+  historical.world=1;
+  for(const [index,name] of ['Original World','Recovered World'].entries()){
+    historical.worlds[index].slots[0]=fixtureCharacter({name,v:9});
+    historical.worlds[index].main=historical.worlds[index].cur=0;
+  }
+  const code=Buffer.from(JSON.stringify(historical)).toString('base64');
+  h.adapter.openRecovery();
+  await h.act('import');
+  assert.equal((await h.act('checkFile',undefined,{code:'broken'})).status,'rejected');
+  assert.equal((await h.act('checkFile',undefined,{code})).status,'ok');
+  assert.equal(h.liveAccount(),h.account);
+  assert.deepEqual(h.writes,[]);
+  assert.equal((await h.act('load',undefined,{code})).status,'ok');
+  assert.equal(h.adapter.isStartOpen(),false);
+  assert.equal(h.liveAccount().world,1);
+  const saved=JSON.parse(h.writes.at(-1));
+  assert.deepEqual(saved.worlds.map(world=>world.slots[0]?.name??null),['Original World','Recovered World',null]);
+});
+
+test('the registered backup can export both worlds when the device write fails', async ()=>{
+  const h=harness({quotaFailure:true});
+  assert.equal(h.open('settings.saves.backup').status,'ok');
+  assert.equal(h.current().pageId,'settings.saves.backup');
+  assert.equal((await h.act('saveFile')).status,'ok');
+  assert.equal(h.saveAttempts(),1);
+  assert.deepEqual(h.writes,[]);
+  assert.equal(h.shared.length,1);
+  assert.match(h.shared[0].name,/^Brasswake-save-.+\.txt$/);
+  const code=await h.shared[0].text();
+  const account=JSON.parse(Buffer.from(code.trim(),'base64').toString('utf8'));
+  assert.deepEqual(account.worlds.map(world=>world.slots[0]?.name??null),['Ada','Bea',null]);
+});

@@ -1,8 +1,10 @@
 const {test,expect}=require('@playwright/test');
-const {chooseCreationAppearance}=require('./creation-helper');
+const {chooseCreationAppearance,sessionAction,sessionPage}=require('./session-ui');
 const {nameAboard,waitForCharacterEntry,walkAshore}=require('./intro-helper');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
+const {closeRegisteredPage,registeredPage}=require('./menu-helpers');
+const {speech,speechPanel}=require('./first-day-helper');
 
 test('shared field · a pre-lesson hostile pursues when the player closes Settings',async({page},info)=>{
   test.setTimeout(105000);
@@ -10,9 +12,9 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
   const settleWorld=waitForWorldRequests(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Field Reader','warrior');
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await nameAboard(page,'Field Reader');
   await page.evaluate(()=>{
     const position=[Prologue.gangplank[0]-1,Prologue.gangplank[1]];
@@ -31,7 +33,7 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
   await page.reload();
   const navigationErrors=errors.splice(beforeReload);
   errors.push(...navigationErrors.filter(error=>!/^http:\/\/localhost:\d+\/art\/.+: (?:net::ERR_ABORTED|Cancelled)$/.test(error)));
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
   await settleWorld();
@@ -39,11 +41,10 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
   await waitForCharacterEntry(page);
   await settleWorld();
 
-  const say=page.locator('#say [data-a=saydismiss]');
-  if(await say.isVisible())await say.click();
+  if(await speechPanel(page).isVisible())await speech(page);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
-  const panel=page.locator('#view');
-  const settings=panel.getByRole('heading',{name:'Character settings',exact:true});
+  const panel=sessionPage(page,'settings');
+  const settings=panel.getByRole('heading',{name:'Settings',exact:true});
   await expect(settings).toBeVisible();
   const stage=await page.evaluate(()=>{
     const {map,movementClear}=Scene.debug();
@@ -142,7 +143,7 @@ test('shared field · a tapped creature keeps its label and kill XP remains draw
   await sameNode.dispose();
   expect(stable).toBe(true);
   await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
-  const query=page.locator('#fight #sql');
+  const query=registeredPage(page,'combat').getByRole('textbox',{name:'SQL query',exact:true});
   await expect(query).toBeVisible();
   const expected=await page.evaluate(()=>{
     const {F}=__bw;
@@ -162,12 +163,15 @@ test('shared field · a tapped creature keeps its label and kill XP remains draw
   });
   try {
     expect(expected.points).toBeGreaterThan(0);
-    await query.fill(expected.sql);
-    await page.locator('#fight #kb [data-fn="run"]').click();
+    await submitCombatQuery(page,expected.sql);
     await expect.poll(()=>page.evaluate(()=>{
       const s=__bw.S;
       return {xp:CharacterLevels.view(s).xp,kills:s.stats.kills};
     })).toEqual({xp:fixture.xp+expected.points,kills:fixture.kills+1});
+    // The victory opens the loot menu. Return to the world without taking anything.
+    const loot=registeredPage(page,'loot');
+    await expect(loot).toBeVisible();
+    await closeRegisteredPage(loot);
     await page.waitForFunction(()=>window.sharedFieldXP.frames.some(age=>age>=1200&&age<2000),null,{timeout:5500});
     await screenshot(page,info,'shared-field-kill-xp');
     await page.waitForFunction(()=>{

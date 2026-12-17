@@ -1,16 +1,61 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors}=require('./flow');
-const {fixture,submit,next,action,begin:openAction}=require('./battle-risk');
+const {fixture,submit,next,begin:openAction}=require('./battle-risk');
 const {openRequiredBasic}=require('./dungeon-helper');
+const {registeredPage}=require('./menu-helpers');
+const {registeredSpeech}=require('./first-day-helper');
 async function begin(f,id){expect(await next(f)).toBe(true);await openAction(f,id);}
 async function withEnemyRolls(f,rolls,execute){
   await f.evaluate(rolls=>{const saved={swing:Scene.FX.swing,random:Math.random,swings:0};window.battleBoundaryRolls=saved;Scene.FX.swing=function(from,to,...rest){const result=saved.swing.call(this,from,to,...rest);if(to==='me'){const roll=rolls[saved.swings++];Math.random=()=>roll??.99;}return result;};},rolls);
   try{await execute();return await f.evaluate(()=>battleBoundaryRolls.swings);}finally{await f.evaluate(()=>{Scene.FX.swing=battleBoundaryRolls.swing;Math.random=battleBoundaryRolls.random;delete window.battleBoundaryRolls;});}
 }
+async function approachTownContact(frame,kind,{pause=false}={}){
+  await frame.evaluate(({kind,pause})=>{
+    const contact=Scene.find(actor=>actor.kind===kind&&actor.r===1);
+    if(!contact)throw Error('Missing Tallyport '+kind);
+    const {map,movementClear}=Scene.debug();
+    const at=[[contact.x-1,contact.y],[contact.x+1,contact.y],[contact.x,contact.y-1],[contact.x,contact.y+1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&map.t[y*map.w+x]!==4&&
+        movementClear(x,y,contact.x,contact.y));
+    if(!at)throw Error('No reachable approach to '+kind);
+    Scene.hop(...at);
+    if(pause)Scene.pause();
+  },{kind,pause});
+}
+
+const resources=frame=>frame.evaluate(()=>{
+  const {hp,meat,tonics,gold,mana}=__bw.S;
+  return {hp,meat,tonics,gold,mana};
+});
+
 test('battle boundaries · paused pursuit cannot refill health through walking or recovery menus',async({page})=>{
   const f=await fixture(page,'warrior',true);
-  const result=await f.evaluate(()=>{Scene.pause();const s=__bw.S;s.hp=20;s.meat=1;s.mv=4;const before={hp:s.hp,meat:s.meat,tonics:s.tonics,gold:s.gold,mana:s.mana};__bw.HOST.moved(...Scene.pos(),false,false);__bw.ACT.eat({k:'meat'});__bw.ACT.tonic();__bw.ACT.rest({c:1});__bw.beginSkillWork('recover');return {before,after:{hp:s.hp,meat:s.meat,tonics:s.tonics,gold:s.gold,mana:s.mana},query:!!__bw.Q,active:__bw.Combat.active()};});
-  expect(result.active).toBe(true);expect(result.after).toEqual(result.before);expect(result.query).toBe(false);
+  await approachTownContact(f,'tavern',{pause:true});
+  const clock=await f.evaluate(()=>{
+    const s=__bw.S;
+    s.hp=20;s.meat=1;s.mv=4;
+    // Ensure the tavern would be affordable if the pursuit were absent.
+    s.gold=Math.max(s.gold,4);
+    __bw.HOST.interact(Scene.find(actor=>actor.kind==='tavern'&&actor.r===1));
+    Scene.pause();
+    return Scene.tacticalTime();
+  });
+  const rest=registeredPage(f,'services.town').getByRole('button',{name:/^A meal and a bed/});
+  await expect(rest).toBeEnabled();
+  expect(await f.evaluate(()=>__bw.Combat.active())).toBe(true);
+  const before=await resources(f);
+  await f.evaluate(()=>{
+    __bw.HOST.moved(...Scene.pos(),false,false);
+    __bw.ACT.eat({k:'meat'});
+    __bw.ACT.tonic();
+  });
+  await rest.click();
+  await expect(f.locator('#toast')).toContainText('That service is unavailable.');
+  await f.evaluate(()=>__bw.beginSkillWork('recover'));
+  expect(await f.evaluate(()=>({
+    active:__bw.Combat.active(),query:!!__bw.Q,clock:Scene.tacticalTime(),
+  }))).toEqual({active:true,query:false,clock});
+  expect(await resources(f)).toEqual(before);
 });
 // Feint's removed evasion becomes a learned, bounded interruption at capped aim.
 test('battle boundaries · a learned interruption delays a live attack at capped outgoing accuracy',async({page})=>{
@@ -57,10 +102,74 @@ test('battle boundaries · exposure increases actual next-attack damage and is c
   expect(before.hp-after.hp).toBeGreaterThan(ordinary);
 });
 test('battle boundaries · a clean lift keeps a neutral foe and theft and duels own their prompts',async({page})=>{
-  const errors=observeErrors(page),f=await fixture(page,'thief',false,false,'b104');const before=await f.evaluate(()=>{battleRiskTarget.unseen=true;return {hp:__bw.S.hp,steals:__bw.S.stats.steals,kills:__bw.S.stats.kills};});await begin(f,'steal');expect(await f.evaluate(()=>__bw.F.act)).toBe('steal');await submit(f);await expect(f.locator('#fight')).toContainText('Clean lift');await action(f,'fdone').click();
-  expect(await f.evaluate(()=>({hp:__bw.S.hp,steals:__bw.S.stats.steals,kills:__bw.S.stats.kills,engaged:!!battleRiskTarget.engaged,emptied:!!battleRiskTarget.pocketsEmpty}))).toEqual({...before,steals:before.steals+1,engaged:false,emptied:true});expect(await f.evaluate(()=>__bw.Combat.descriptor('steal').reason)).toBe('Pockets are empty.');expect(await f.evaluate(()=>__bw.Combat.begin('steal'))).toBe(false);expect(await f.evaluate(()=>__bw.F)).toBeNull();
-  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='rival'&&e.r===1)));await action(f,'start','[data-k=rival][data-m=duel]').click();await expect(f.locator('#kb [data-fn=run]')).toHaveText('Answer');await submit(f);await expect(f.locator('#fight')).toContainText('Duel won');expect(errors).toEqual([]);
+  const errors=observeErrors(page),f=await fixture(page,'thief',false,false,'b104');
+  const before=await f.evaluate(()=>{
+    battleRiskTarget.unseen=true;
+    return {hp:__bw.S.hp,steals:__bw.S.stats.steals,kills:__bw.S.stats.kills};
+  });
+  const combat=registeredPage(f,'combat'),details=registeredPage(f,'combat.details');
+  await begin(f,'steal');
+  expect(await f.evaluate(()=>__bw.F.act)).toBe('steal');
+  await submit(f);
+  await expect(details.getByRole('heading',{name:'Last action',exact:true})).toBeVisible();
+  await expect(details).toContainText('Clean lift');
+  await details.getByRole('button',{name:'Continue',exact:true}).click();
+
+  expect(await f.evaluate(()=>({
+    hp:__bw.S.hp,steals:__bw.S.stats.steals,kills:__bw.S.stats.kills,
+    engaged:!!battleRiskTarget.engaged,emptied:!!battleRiskTarget.pocketsEmpty,
+  }))).toEqual({...before,steals:before.steals+1,engaged:false,emptied:true});
+  expect(await f.evaluate(()=>__bw.Combat.descriptor('steal').reason)).toBe('Pockets are empty.');
+  expect(await f.evaluate(()=>__bw.Combat.begin('steal'))).toBe(false);
+  expect(await f.evaluate(()=>__bw.F)).toBeNull();
+
+  await approachTownContact(f,'rival');
+  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='rival'&&e.r===1)));
+  await registeredSpeech(f).getByRole('button',{name:'Duel',exact:true}).click();
+  const wager=await f.evaluate(()=>({
+    act:__bw.F?.act,gold:__bw.S.gold,payout:Math.round(__bw.S.rival[1].gold/2),
+  }));
+  expect(wager.act).toBe('duel');
+  await expect(combat.getByRole('button',{name:'Answer',exact:true})).toBeVisible();
+  await submit(f);
+  await expect(details).toContainText('Duel won');
+  const paid=await f.evaluate(()=>__bw.S.gold)-wager.gold;
+  expect(paid).toBeGreaterThanOrEqual(wager.payout);
+  await expect(details).toContainText('+'+paid+' gold');
+  expect(errors).toEqual([]);
 });
+for(const choice of ['purse','prize'])test('battle boundaries · registered rival theft can settle the '+choice,async({page})=>{
+  const errors=observeErrors(page),f=await fixture(page,'thief');
+  await approachTownContact(f,'rival');
+  const before=await f.evaluate(()=>{
+    const actor=Scene.find(e=>e.kind==='rival'&&e.r===1);
+    actor.unseen=true;
+    actor.alert=0;
+    __bw.HOST.interact(actor);
+    const offer=__bw.S.rival[1];
+    return {gold:__bw.S.gold,steals:__bw.S.stats.steals,purse:offer.gold,prize:offer.item.id};
+  });
+  const dialogue=registeredPage(f,'town.rivals'),combat=registeredPage(f,'combat');
+  await dialogue.getByRole('button',{name:/^Steal from /}).click();
+  await expect(f.locator('#registered-menu [data-menu-page="town.rivals"]')).toHaveCount(0);
+  await expect(combat.getByRole('button',{name:'Steal',exact:true})).toBeVisible();
+  expect(await f.evaluate(()=>({kind:__bw.F.kind,act:__bw.F.act}))).toEqual({kind:'rival',act:'steal'});
+  await combat.getByRole('button',{name:choice==='purse'?/^Purse · easier$/:/ · −15 effective skill$/}).click();
+  expect(await f.evaluate(()=>__bw.F.prize)).toBe(choice);
+  await submit(f);
+  const details=registeredPage(f,'combat.details');
+  await expect(details).toContainText(choice==='purse'?'Purse lifted':'Prize lifted');
+  const after=await f.evaluate(prize=>({
+    gold:__bw.S.gold,steals:__bw.S.stats.steals,taken:__bw.S.rival[1].taken,
+    hasPrize:__bw.S.inv.some(item=>item.id===prize),
+  }),before.prize);
+  expect(after).toMatchObject({steals:before.steals+1,taken:true,hasPrize:choice==='prize'});
+  const paid=after.gold-before.gold;
+  expect(paid).toBeGreaterThanOrEqual(choice==='purse'?before.purse:Math.round(before.purse/2));
+  await expect(details).toContainText('+'+paid+' gold');
+  expect(errors).toEqual([]);
+});
+
 test('battle boundaries · cancelling a rare spell grants no protection and consumes no scroll or mana',async({page})=>{
   const errors=observeErrors(page),f=await fixture(page,'mage');await f.evaluate(()=>{const s=__bw.S;s.sk.magery=95;s.progression.xp=CharacterLevels.table[41].totalXp;Progression.normalize(s);Techniques.learn(s,'magery.unwrite');__bw.Combat.equip('magery.unwrite',0);s.mana=0;s.prepared=1;Scene.combatEngage(battleRiskTarget);});await begin(f,'magery.unwrite');expect(await f.evaluate(()=>__bw.F.kc)).toBe(3);
   const paused=await f.evaluate(()=>({mana:__bw.S.mana,prepared:__bw.S.prepared,hp:__bw.S.hp,immune:battleRiskTarget.combat.controlImmune,windup:battleRiskTarget.combat.windup,cooldown:battleRiskTarget.combat.cooldown,clock:Scene.tacticalTime()}));await f.waitForTimeout(300);expect(await f.evaluate(()=>({mana:__bw.S.mana,prepared:__bw.S.prepared,hp:__bw.S.hp,immune:battleRiskTarget.combat.controlImmune,windup:battleRiskTarget.combat.windup,cooldown:battleRiskTarget.combat.cooldown,clock:Scene.tacticalTime()}))).toEqual(paused);

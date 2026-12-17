@@ -174,7 +174,7 @@ const FieldJournal = (() => {
         if(unmarked>(journal.historical[id]||0))journal.historical[id]=unmarked;
       }
       for(const [id,read] of Object.entries(object(raw.leaves)?raw.leaves:{})){
-        if(leaf(id)&&(read===0||read===1))journal.leaves[id]=read;
+        if(leaf(id)&&(read===0||read===1||read===2))journal.leaves[id]=read;
       }
       for(const [source,generation] of Object.entries(object(raw.sources)?raw.sources:{})){
         if(!whole(generation))continue;
@@ -248,14 +248,14 @@ const FieldJournal = (() => {
   }
   function leaves(slot) {
     const saved=slot.fieldJournal?.v===1?baseline(slot).leaves:{};
-    return Object.entries(saved).map(([code,read])=>({...leaf(code),read:!!read}));
+    return Object.entries(saved).filter(([,read])=>read!==2).map(([code,read])=>({...leaf(code),read:read===1}));
   }
   function dropLeaf(slot,region,roll) {
     if(!positive(region)||region>8||!(roll>=0&&roll<.03))return null;
     const pool=Object.keys(books).flatMap(book=>entries(book).map(([id])=>book+':'+id))
       .filter(code=>leaf(code)?.region===region&&code!==rarePages[region-1]);
     const code=pool.length&&roll>0&&roll<.02?pool[Math.floor(roll*pool.length/.02)]:rarePages[region-1];
-    return leaf(code)&&!leaves(slot).some(row=>row.code===code)?code:null;
+    return leaf(code)&&!Object.hasOwn(slot.fieldJournal?.leaves||{},code)?code:null;
   }
   function collectLeaf(slot,code) {
     if(!leaf(code))return false;
@@ -268,7 +268,7 @@ const FieldJournal = (() => {
     const row=leaf(code);
     if(!row||slot.fieldJournal?.v!==1)return null;
     const saved=baseline(slot).leaves;
-    if(!Object.hasOwn(saved,code))return null;
+    if(saved[code]!==0&&saved[code]!==1)return null;
     if(!saved[code]){
       record(slot,{kind:'report',book:row.book,id:row.id,source:'field-page:'+row.region,region:row.region,speaker:'Bound page',clue:row.entry.habitat});
       saved[code]=1;

@@ -1,3 +1,4 @@
+const { openOwnedDeed, estatePreview, cancelEstatePreview } = require('./estate-site-fixture');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
@@ -429,8 +430,11 @@ module.exports = ({surface}) => {
     const contact=frame.locator('#world-contact');
     await expect(contact).toHaveAccessibleName('Legacy Cottage');
     await contact.click();
-    await frame.getByRole('button',{name:'Enter house'}).click();
+    const manage=frame.locator('[data-menu-page="estate.manage"]');
+    await manage.getByRole('button',{name:'Enter house',exact:true}).click();
     await frame.waitForFunction(()=>Scene.debug().map.estateRoom?.id==='legacy-door-proof');
+    await manage.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(manage).toBeHidden();
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     const interior=await frame.evaluate(()=>{
       const {map}=Scene.debug();
@@ -667,7 +671,7 @@ module.exports = ({surface}) => {
         if(patrol||visitor)continue;
         const [a,b]=Estates.xy(q.entrance),front=[a,b+2];
         if(world.solid[front[1]*world.w+front[0]])continue;
-        __bw.S.deeds=[{blueprint:blueprint.id}];
+        __bw.S.deeds=[{blueprint:blueprint.id,uid:'unfenced-cottage'}];
         __bw.S.gold=5000;
         Scene.warp(...front);
         return [x,y];
@@ -678,8 +682,7 @@ module.exports = ({surface}) => {
     await frame.locator('#nav [data-t=bag]').click();
     const coach=frame.locator('#coach [data-a=coachok]');
     if(await coach.isVisible())await coach.click();
-    await frame.locator('[data-a=bagdeed]').first().click();
-    await frame.locator('[data-a=placedeed]').click();
+    await openOwnedDeed(frame,'unfenced-cottage');
     // The default preview can already be at the selected site, so move it away and back.
     for(const target of [[site[0],site[1]-1],site]){
       const point=await frame.evaluate(([x,y])=>{
@@ -691,7 +694,7 @@ module.exports = ({surface}) => {
       else await page.mouse.click(px,py);
       await expect.poll(()=>frame.evaluate(()=>[Scene.ghostNow().x,Scene.ghostNow().y])).toEqual(target);
     }
-    const bar=frame.locator('#placebar');
+    const bar=estatePreview(frame);
     await expect(bar).toContainText('Site · 0 gold');
     await expect(bar.getByRole('button',{name:'Build here'})).toBeEnabled();
     await expect(bar.getByRole('button',{name:'Set fence'})).toHaveCount(0);
@@ -699,9 +702,10 @@ module.exports = ({surface}) => {
       tiles:Scene.ghostNow().quote.cells.length,gates:!!Scene.ghostNow().quote.gate,
     }))).toEqual({tiles:25,gates:false});
     await screenshot(page,info,'diagonal-open-ground-quote');
-    await bar.getByRole('button',{name:'Cancel',exact:true}).click();
+    await cancelEstatePreview(frame);
     await expect(bar).toHaveCount(0);
-    expect(await frame.evaluate(()=>({gold:__bw.S.gold,homes:__bw.S.homes.length,deeds:__bw.S.deeds.length})))
-      .toEqual({gold:5000,homes:0,deeds:1});
+    expect(await frame.evaluate(()=>({gold:__bw.S.gold,homes:__bw.S.homes.length,
+      deeds:__bw.S.deeds.map(deed=>deed.uid),ghost:!!Scene.ghostNow()})))
+      .toEqual({gold:5000,homes:0,deeds:['unfenced-cottage'],ghost:false});
   });
 };

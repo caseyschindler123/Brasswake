@@ -34,6 +34,7 @@ function harness(options = {}) {
   const game = DungeonPlay.create({
     state: () => state, run: () => run, setRun: value => { run = value; }, day: () => day, now: () => now, scene,
     close() {}, hud() {}, save: () => game.snapshot(),
+    openActivity: options.openActivity ?? (() => {}), travelBlocked: options.travelBlocked,
     guideId: () => guideId,
     guideStart() { calls.guideStart++; guideId = 'chest'; },
     guideChest() { calls.guideChest++; guideId = 'road'; },
@@ -61,6 +62,7 @@ function harness(options = {}) {
   }
   return {
     game, calls, state, surface, scene, by, stairs,
+    moveNear: entity => { point = [entity.x, entity.y]; },
     lastDialog: () => calls.dialogs.at(-1).text,
     supporting: () => { main = false; }, main: () => { main = true; },
     nextDay: () => { day = '2026-11-23'; now += 86400000; }
@@ -93,7 +95,7 @@ test('the Bilge starter chest survives re-entry while the guide starts and pays 
   const starter = h.by(e => e.tutorial && e.kind === 'dcache');
   h.game.interact(starter);
   assert.equal(h.calls.grants.length, 0);
-  assert.match(h.lastDialog(), /guardian.*key/i);
+  assert.match(h.game.readActivity('dungeon.reward', starter.id).details, /guardian.*key/i);
 
   h.game.victory(h.by(e => e.tutorial && e.kind === 'dmon'));
   h.stairs(-1);
@@ -104,7 +106,7 @@ test('the Bilge starter chest survives re-entry while the guide starts and pays 
   h.game.interact(h.by(e => e.id === starter.id));
   assert.equal(h.calls.guideChest, 1);
   assert.equal(h.calls.grants.length, 1);
-  assert.match(h.calls.sheets.at(-1), /<h2>Starter chest<\/h2>/);
+  assert.equal(h.game.readActivity('dungeon.reward', starter.id).title, 'Starter chest');
 });
 
 test('entering another dungeon leaves the Bilge guide at its existing stage', () => {
@@ -185,14 +187,14 @@ test('each floor seal and the deep boss are required for one daily vault payment
     h.stairs(3);
     const vault=()=>h.by(e=>e.kind==='chest');
     h.game.interact(vault());
-    assert.match(h.lastDialog(),/Recover the seals/);
+    assert.match(h.game.readActivity('dungeon.reward', vault().id).details,/Recover the seals/);
     assert.equal(h.calls.grants.length,0);
     h.stairs(2);h.stairs(1);
     assert.equal(h.game.victory(h.by(e=>e.lieutenant)),true);
     assert.equal(h.game.victory(h.by(e=>e.lieutenant)),false,'same life does not grant another kill');
     h.stairs(2);h.stairs(3);
     h.game.interact(vault());
-    assert.match(h.lastDialog(),/Defeat the vault boss/i);
+    assert.match(h.game.readActivity('dungeon.reward', vault().id).details,/Defeat the vault boss/i);
     assert.equal(h.calls.grants.length,0);
     const boss=h.by(e=>e.deepBoss);
     h.game.victory(boss);
@@ -219,11 +221,14 @@ test('each floor seal and the deep boss are required for one daily vault payment
 });
 
 test('only the main character can recover a travel note after the keeper falls', () => {
-  const h = harness({ r: 3 });
+  const opened = [];
+  const h = harness({ r: 3, openActivity:(page,id)=>opened.push([page,id]) });
   h.game.enter(3); h.stairs(1);
   const table = h.by(e => e.kind === 'ltable');
+  h.moveNear(table);
   h.game.table(table);
-  assert.match(h.lastDialog(), /keeper stands between/i);
+  assert.deepEqual(opened,[['dungeon.interaction',table.id]]);
+  assert.match(h.game.readActivity('dungeon.interaction',table.id).details,/keeper stands between/i);
   assert.deepEqual(h.calls.tables, []);
   h.game.victory(h.by(e => e.kind === 'keeper'));
   h.supporting();
@@ -340,6 +345,10 @@ test('each new environmental record remains optional and records only discovery'
     const {f}=Dungeons.get(r).floors.find(spec=>Dungeons.build(r,spec.f).entities.some(e=>e.record));
     for(let to=1;to<=f;to++)h.stairs(to);
     const record=h.by(e=>e.record);
+    h.moveNear({x:record.x+3,y:record.y});
+    assert.equal(h.game.interact(record),false);
+    assert.equal(h.game.progress(r).lore[record.id],undefined);
+    h.moveNear(record);
     h.game.interact(record);
     assert.equal(h.calls.records[0],record);
     assert.equal(h.game.progress(r).lore[record.id],true);
@@ -366,7 +375,7 @@ test('a chest dye survives a closed reward and re-entry and can be taken only on
   const starter=()=>h.by(e=>e.tutorial&&e.kind==='dcache');
   h.game.interact(starter());
   assert.equal(h.state.dyes,undefined);
-  assert.match(h.calls.sheets.at(-1),/Take Ember glow dye/);
+  assert.equal(h.game.readActivity('dungeon.reward', starter().id).actions[0].label, 'Take Ember glow dye');
   h.game.interact(starter());
   assert.equal(h.calls.grants.length,1);
   assert.equal(h.game.takeDye('tutorial'),true);
@@ -391,4 +400,68 @@ test('the browser-style dungeon loader resolves fixed creature profiles', () => 
   assert.equal(wolf.combat.key, 'dungeon:4:b403@4');
   assert.equal(wolf.combat.rank, 67);
   assert.equal(wolf.sql, 4);
+});
+
+test('registered dungeon controls handle a real passage, reject lost reach and cannot be opened twice', () => {
+  const routes = [];
+  const h = harness({ openActivity: (...route) => routes.push(route) });
+  h.game.enter(1);
+  h.stairs(1);
+  const lever = h.by(entity => entity.kind === 'dlever' && !entity.discoveryOnly);
+  h.moveNear(lever);
+  h.game.interact(lever);
+  assert.deepEqual(routes, [['dungeon.interaction', lever.id]]);
+  assert.equal(h.calls.dialogs.length, 0);
+  const facts = h.game.readActivity('dungeon.interaction', lever.id);
+  const [command] = facts.actions;
+  h.moveNear({ x: lever.x + 3, y: lever.y });
+  assert.equal(h.game.runActivity(command.id, lever.id, command.revision), false);
+  h.moveNear(lever);
+  assert.equal(h.game.runActivity(command.id, lever.id, command.revision), true);
+  assert.equal(h.game.runActivity(command.id, lever.id, command.revision), false);
+  assert.equal(h.game.readActivity('dungeon.interaction', lever.id).details, 'The passage is open.');
+});
+
+
+test('leaving from the dungeon page rechecks combat and the current floor before saving an exit', () => {
+  let blocked = false;
+  const h = harness({ travelBlocked: () => blocked });
+  h.game.enter(1);
+  const first = h.game.readActivity('dungeon.exit', 'exit');
+  h.stairs(1);
+  assert.equal(h.game.runActivity('dungeon.leave', 'exit', first.actions[0].revision), false);
+  const current = h.game.readActivity('dungeon.exit', 'exit');
+  assert.equal(current.actions[0].reason, undefined);
+  blocked = true;
+  const guarded = h.game.readActivity('dungeon.exit', 'exit');
+  assert.equal(guarded.actions[0].reason, 'This action is unavailable while you are occupied.');
+  assert.equal(h.game.runActivity('dungeon.leave', 'exit', current.actions[0].revision), false);
+  assert.equal(h.calls.load.length, 0);
+  blocked = false;
+  assert.equal(h.game.runActivity('dungeon.leave', 'exit', current.actions[0].revision), true);
+  assert.equal(h.calls.load.length, 1);
+  assert.equal(h.state.dungeon, null);
+  assert.equal(h.game.runActivity('dungeon.leave', 'exit', current.actions[0].revision), false);
+});
+
+
+test('registered chest notices preserve the key, the single payout and the separate dye claim', () => {
+  const routes = [];
+  const h = harness({ guide: 'vault', dye: 'ember', openActivity: (...route) => routes.push(route) });
+  h.game.enter(1);
+  const chest = h.by(e => e.kind === 'dcache' && e.tutorial);
+  h.game.interact(chest);
+  assert.match(h.game.readActivity('dungeon.reward', chest.id).details, /guardian holds this chest’s key/);
+  assert.equal(h.calls.grants.length, 0);
+  assert.equal(h.game.victory(h.by(e => e.tutorial && e.kind === 'dmon')), true);
+  h.game.interact(chest);
+  const receipt = h.game.readActivity('dungeon.reward', chest.id);
+  assert.ok(receipt.reward.gold > 0);
+  assert.deepEqual(routes, [['dungeon.reward', chest.id], ['dungeon.reward', chest.id]]);
+  h.game.interact(chest);
+  assert.equal(h.calls.grants.length, 1);
+  assert.equal(h.game.runActivity('dungeon.takeDye', chest.id, 'other-dye'), false);
+  assert.equal(h.game.runActivity('dungeon.takeDye', chest.id, 'ember'), true);
+  assert.equal(h.game.runActivity('dungeon.takeDye', chest.id, 'ember'), false);
+  assert.deepEqual(h.state.dyes, ['ember']);
 });

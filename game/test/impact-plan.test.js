@@ -52,7 +52,9 @@ test('scoped rule follows a transitive global consumer and its registered unit a
   const p = plan('game/src/poker.js');
   assert.equal(p.severity,'moderate');
   assert.deepEqual(p.systems,['capitalTournament','cards']);
-  assert.ok(p.suites.includes('hosted-practice'));
+  for (const suite of ['hosted-practice', 'playability', 'venues', 'settlements']) {
+    assert.ok(p.suites.includes(suite), 'Poker activity coverage: '+suite);
+  }
   assert.ok(p.suites.includes('smoke'));
   assert.ok(p.coreGroups.includes('cards'));
   assert.ok(p.coreGroups.includes('actors'),'progression-reset actually imports the tournament');
@@ -76,9 +78,35 @@ test('all affected fixture registrations follow CommonJS edges, including second
 test('high-risk, names with partial matches, unknown tests, and release machinery run all nightly coverage',()=>{
   for (const file of ['game/src/game.js','game/src/character_worlds.js','game/src/world_expansion_save.js',
     'game/src/northern_biomes.js','game/src/other_poker.js','game/test/browser/movement.js','game/test/browser/new-game.js',
-    'game/test/impact-plan.js','game/package.json','.github/workflows/pages.yml','arttools/new_packer.js','game/build.js'])
+    'game/src/menu_activity_games.js','game/test/impact-plan.js','game/package.json','.github/workflows/pages.yml','arttools/new_packer.js','game/build.js'])
     full(plan('game/art/cartography/props.webp',file));
 });
+test('Settings sound copy keeps audio coverage and a real new global consumer still fails closed',()=>{
+  const audio='game/src/audio.js', view='game/src/menu_session_views.js';
+  const settings="const group = { id: 'sound', label: 'Sound' }; const volume = data.sound.muVolume;";
+  const code=new Map([
+    [audio,'const Sound = createAudio();'],
+    ['game/src/game.js','const volume = Sound.pref().muVolume;'],
+    [view,settings],
+  ]);
+  const choose=()=>impactPlan({files:[audio],dependencyGraph:()=>graph({code,paths:new Set(code.keys())})});
+  const focused=choose();
+  assert.equal(focused.tier,'focused');
+  assert.deepEqual(focused.suites,['smoke','scenes','sound','music']);
+  assert.ok(focused.coreGroups.includes('audio'));
+  assert.equal(focused.release,true);
+  assert.equal(focused.live,true);
+
+  code.set(view,settings+' const music = Sound.pref().mu;');
+  const unknown=choose();
+  full(unknown);
+  assert.match(unknown.reason,/Unreviewed consumer game\/src\/menu_session_views\.js/);
+
+  code.set(view,settings);
+  code.set('game/src/new-settings-provider.js','const audio = Sound.pref();');
+  full(choose());
+});
+
 test('a core-only test selects its real command group',()=>{
   const p=plan('game/test/capital-poker.test.js');
   assert.equal(p.ui,false);
@@ -181,4 +209,59 @@ test('real repack only narrows when every manifest change matches edited artwork
 test('a new regional or decorative sheet needs a reviewed consumer mapping', () => {
   for (const file of ['game/art/landscape/region-9.webp', 'game/art/cartography/unknown.webp',
     'game/art/architecture/new-building.png']) full(plan(file));
+});
+
+test('registered SQL repair and victory feedback retain coverage without admitting new QueryFeedback consumers',()=>{
+  const producer = 'game/src/query_feedback.js', games = 'game/src/menu_activity_games.js';
+  const loot = 'game/src/menu_activity_loot.js', workbench = 'game/src/menu_sql_workbench.js';
+  const native = 'game/src/game.js', combat = 'game/src/menu_activity_combat.js';
+  const code = new Map([
+    [producer,'const QueryFeedback = feedback();'],
+    [workbench,"const feedback = typeof module === 'undefined' ? QueryFeedback : require('./query_feedback'); feedback.repairView();"],
+    [games,"const workbench = require('./menu_sql_workbench'); workbench.create();"],
+    [native,"MenuSqlWorkbench.create();"],
+    [combat,"MenuSqlWorkbench.create();"],
+    [loot,"const {queryDisclosure} = require('./query_feedback'); queryDisclosure();"],
+  ]);
+  const choose = () => impactPlan({files:[producer],dependencyGraph:()=>graph({code,paths:new Set(code.keys())})});
+  const scoped = choose();
+  assert.equal(scoped.tier, 'focused');
+  for (const suite of ['battle-risk','first-day','playability','hosted-practice','venues','live-combat','reid-lessons','profession-curriculum','dungeons'])
+    assert.ok(scoped.suites.includes(suite), suite);
+  for (const group of ['engine','world','cards']) assert.ok(scoped.coreGroups.includes(group), group);
+  assert.ok(scoped.reasons.includes('Reviewed runtime integration: menu_sql_workbench → menu_activity_games'));
+
+  assert.ok(scoped.reasons.includes('Reviewed runtime integration: query_feedback → menu_activity_loot'));
+  assert.ok(scoped.reasons.includes('Reviewed runtime integration: menu_sql_workbench → game'));
+  for (const file of [games,loot,workbench]) full(impactPlan({files:[file]}));
+
+  const unknown = 'game/src/other-query-menu.js';
+  code.set(unknown,'QueryFeedback.repairView();');
+  full(choose());
+  assert.match(choose().reason,/Unreviewed consumer game\/src\/other-query-menu\.js/);
+  code.set(unknown,"const feedback=require('./query_feedback'); feedback.repairView();");
+  full(choose());
+  assert.match(choose().reason,/Unreviewed consumer game\/src\/other-query-menu\.js/);
+  code.set(unknown,"const workbench=require('./menu_sql_workbench'); workbench.create();");
+  full(choose());
+  assert.match(choose().reason,/Unreviewed consumer game\/src\/other-query-menu\.js of game\/src\/menu_sql_workbench\.js/);
+  code.delete(unknown);
+  const original = code.get(workbench);
+  code.set(workbench, original + " require('./menu_activity_loot');");
+  full(choose());
+  assert.match(choose().reason,/Unreviewed dependency game\/src\/menu_activity_loot\.js in game\/src\/menu_sql_workbench\.js/);
+});
+
+test('production SQL feedback and editing follow the shared workbench consumers', () => {
+  for (const stem of ['query_feedback', 'sqled']) {
+    const result = plan('game/src/' + stem + '.js');
+    assert.equal(result.tier, 'focused', result.reason);
+    for (const consumer of ['game', 'menu_activity_combat', 'menu_activity_games']) {
+      assert.ok(result.reasons.includes('Reviewed runtime integration: menu_sql_workbench → ' + consumer), consumer);
+    }
+    for (const suite of ['query-feedback', 'live-combat', 'first-day', 'playability', 'reid-lessons',
+      'profession-curriculum', 'dungeons', 'venues']) {
+      assert.ok(result.suites.includes(suite), suite);
+    }
+  }
 });

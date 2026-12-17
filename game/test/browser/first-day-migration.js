@@ -1,8 +1,10 @@
+const { sessionAction } = require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,waitForWorldRequests}=require('./flow');
-const {advanceToPassage,beginnerFight,clickWorld,speech,visit}=require('./first-day-helper');
+const {registeredSpeech,advanceToPassage,beginnerFight,clickWorld,speech,visit}=require('./first-day-helper');
 const {waitForSavedCharacter}=require('./intro-helper');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 
 const oldWeapon={id:'old-blade',slot:'weapon',w:'swords',name:'Iron Sword',ic:'w_swords_0',rarity:'common',tier:1,stats:{dmg:5}};
 function legacySlot(gd,fields={}) {
@@ -38,7 +40,7 @@ async function install(page,slots) {
   };
 }
 async function enter(page,index=0) {
-  await page.locator('#title [data-a=playslot][data-i="'+index+'"]').click();
+  await sessionAction(page,'play').nth(index).click();
   await waitForSavedCharacter(page);
 }
 async function kit(page) {
@@ -62,9 +64,9 @@ test('first-day migration · a saved first fight starts the gull hunt and a reti
   }));
   const before={gd:4,gulls:0,stage:'hunt',weapon:oldWeapon.id,bread:1,gift:null};
   await expect.poll(hunt).toEqual(before);
-  await expect(page.locator('#say')).toBeVisible();
+  await expect(registeredSpeech(page)).toBeVisible();
   await advanceToPassage(page,'Tap a gull to select it, then tap Attack.');
-  await expect(page.locator('#say-text')).toContainText('Tap a gull to select it, then tap Attack.');
+  await expect(registeredSpeech(page).locator('.menu-ui-summary')).toContainText('Tap a gull to select it, then tap Attack.');
   await reload();await enter(page);
   expect(await hunt()).toEqual(before);
   await reload();await enter(page,1);
@@ -89,8 +91,8 @@ test('first-day migration · a previously issued weapon in the bank remains a si
   await reload();await enter(page);
   expect(await kit(page)).toEqual(original);
   expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual([gift.id]);
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
-  await speech(page,'#say [data-a=legacytraining]');
+  await expect(registeredSpeech(page).getByRole('heading')).toContainText('Tamsin');
+  await page.locator('[data-menu-page="dialogue.story"]').getByRole('button',{name:'Go back to Odalys'}).click();
   expect(await kit(page)).toEqual({...original,gd:8});
   expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual([gift.id]);
   expect(errors).toEqual([]);
@@ -107,12 +109,13 @@ test('first-day migration · saved loot advances to the existing gift, sale and 
   expect((await kit(page)).gift).toBe(null);
   // The guide can stand over this historical body. Select the restored record
   // explicitly in this migration fixture, then collect and sell through the UI.
+  await speech(page);
   await page.evaluate(key=>{
     const body=Scene.find(entity=>entity.bodyKey===key);
     if(!body||body.kind!=='corpse')throw Error('Missing saved Wharf Rat corpse');
     __bw.HOST.interact(body);
   },key);
-  await page.locator('[data-a=lootall]').click();
+  await registeredPage(page,'loot').getByRole('button',{name:'Take all',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(6);
   const received=await kit(page);
   expect(received.gift).toBeTruthy();
@@ -125,22 +128,22 @@ test('first-day migration · saved loot advances to the existing gift, sale and 
   await page.getByRole('button',{name:'Bag',exact:true}).click();
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=item][data-id="'+received.gift+'"]').click();
-  await page.locator('[data-a=equip]').click();
+  await equipGift(page,received.gift);
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(7);
-  await expect(page.locator('#say')).toContainText('old weapon');
+  await expect(registeredSpeech(page)).toContainText('old weapon');
   await speech(page);
-  await visit(page,'stallkeep',{fixture:false,steps:0,queries:0},{r:1});
-  await page.locator('#sheet [data-a=sellcommon]').click();
-  await page.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon.id+'"]').click();
-  await page.locator('#sheet [data-a=sellconfirm]').click();
+  const sell=await previewSale(page,oldWeapon.id,{fixture:false,steps:0,queries:0});
+  await sell.click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(8);
   expect(await kit(page)).toEqual({gd:8,ids:[received.gift],equipped:received.gift,gift:received.gift,bread:3});
-  // The post-sale conversation can start an image request after a quiet drain.
-  const followUp=page.locator('#say:not([hidden])');
-  await expect(followUp.locator('.say-name b')).toHaveText('Tamsin');
-  await expect(followUp.locator('#say-text')).toContainText('Odalys said');
-  const portrait=followUp.locator('img.say-port[src="art/p/named/tamsin.webp"]');
+  // The basket can stay open after the sale. Resume the scene to let the queued guide speak.
+  const shop=registeredPage(page,'shop.stallkeeper');
+  if(await shop.isVisible())await closeRegisteredPage(shop);
+  const followUp=registeredSpeech(page);
+  await expect(followUp.getByRole('heading')).toHaveText('Tamsin');
+  await expect(followUp.locator('.menu-ui-summary')).toContainText('Odalys said');
+  const portrait=followUp.locator('.menu-ui-portrait img[src="art/p/named/tamsin.webp"]');
+  await expect(portrait).toBeVisible();
   await expect.poll(()=>portrait.evaluateAll(images=>images.some(img=>img.complete&&img.naturalWidth>0)),
     {message:'Tamsin’s post-sale portrait is loaded'}).toBe(true);
   await reload();await enter(page);
@@ -155,14 +158,27 @@ const guidedState=page=>page.evaluate(()=>{
     pending:FirstDay.trackedObjectives(actor,{isMain:true}).tamsinPending};
 });
 async function talkToGuide(page,stats) {
-  if(!await page.locator('#say').isVisible())await visit(page,'guide',stats);
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  if(!await registeredSpeech(page).isVisible())await visit(page,'guide',stats);
+  await expect(registeredSpeech(page).getByRole('heading')).toContainText('Tamsin');
+}
+async function equipGift(page,id) {
+  const bag=registeredPage(page,'bag.items');
+  await bag.locator('[data-inventory-group="gear"] [data-id="'+id+'"]').click();
+  const item=registeredPage(page,'bag.item');
+  await item.getByRole('button',{name:'Equip',exact:true}).click();
 }
 async function previewSale(page,id,stats) {
-  await visit(page,'stallkeep',stats,{r:1});
-  await page.locator('#sheet [data-a=sellcommon]').click();
-  await page.locator('#sheet [data-a=sellpick][data-id="'+id+'"]').click();
-  await expect(page.locator('#sheet')).toContainText('Review this sale');
+  const shop=registeredPage(page,'shop.stallkeeper');
+  if(!await shop.isVisible())await visit(page,'stallkeep',stats,{r:1});
+  await selectRegisteredSection(shop,'sell','section');
+  const item=registeredAction(shop,'toggle',id);
+  await item.click();
+  await expect(item).toHaveAttribute('aria-pressed','true');
+  await expect(shop.locator('.menu-ui-dock-amount .menu-ui-amount-value')).toHaveText(/\d/);
+  await registeredAction(shop,'review-sale').click();
+  const sell=registeredAction(registeredPage(page,'market.sale-review'),'confirm-sale');
+  await expect(sell).toBeEnabled();
+  return sell;
 }
 
 test('first-day receipts · an earned third gull remains ready after reload and only a confirmed old-weapon sale advances',async({page})=>{
@@ -186,15 +202,17 @@ test('first-day receipts · an earned third gull remains ready after reload and 
   const targetId=await visit(page,'mon',stats,{r:1,species:'b102',lifeKey:lastLife});
   await beginnerFight(page,stats,{targetId,preserveDialogue:true});
   expect(await page.evaluate(life=>__bw.S.combatLives[life],lastLife)).toMatchObject({generation:0,guidedGull:true});
-  await expect(page.locator('#say [data-a=firstdayadvance][data-step=reward]')).toBeVisible();
   const pending={stage:'reward',gulls:3,oldWeapon:oldWeapon.id,sold:false,pending:true};
   expect(await guidedState(page)).toEqual(pending);
+  await expect(page.locator('#tracked-task')).toContainText('Talk to Tamsin');
+  await talkToGuide(page,stats);
+  await expect(registeredSpeech(page).getByRole('button',{name:'Take the weapon and bread',exact:true})).toBeVisible();
   expect((await kit(page)).gift).toBe(null);
   await reload();await enter(page);
   expect(await guidedState(page)).toEqual(pending);
   expect((await kit(page)).gift).toBe(null);
   await talkToGuide(page,stats);
-  await speech(page,'#say [data-a=firstdayadvance][data-step=reward]');
+  await speech(page,'[data-a=firstdayadvance][data-step=reward]');
   const received=await kit(page);
   expect(received.gift).toBeTruthy();
   expect(received.bread).toBe(3);
@@ -203,27 +221,27 @@ test('first-day receipts · an earned third gull remains ready after reload and 
   expect(await kit(page)).toEqual(received);
   expect((await guidedState(page)).pending).toBe(true);
   await expect(page.getByRole('button',{name:'Open my bag',exact:true})).toBeVisible();
-  await speech(page,'#say [data-a=firstdayadvance][data-step=equip]');
+  await speech(page,'[data-a=firstdayadvance][data-step=equip]');
   expect((await guidedState(page)).pending).toBe(false);
 
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=item][data-id="'+received.gift+'"]').click();
-  await page.locator('[data-a=equip]').click();
+  await equipGift(page,received.gift);
   await talkToGuide(page,stats);
-  await speech(page,'#say [data-a=firstdayadvance][data-step=sell]');
+  await speech(page,'[data-a=firstdayadvance][data-step=sell]');
   await previewSale(page,oldWeapon.id,stats);
-  await page.getByRole('button',{name:'Keep my items',exact:true}).click();
+  await registeredPage(page,'market.sale-review').getByRole('button',{name:'Back',exact:true}).click();
+  await registeredAction(registeredPage(page,'shop.stallkeeper'),'clear').click();
   expect((await kit(page)).ids).toContain(oldWeapon.id);
   expect(await guidedState(page)).toMatchObject({stage:'sell',sold:false});
 
-  await previewSale(page,spare.id,stats);
-  await page.locator('#sheet [data-a=sellconfirm]').click();
+  const sellSpare=await previewSale(page,spare.id,stats);
+  await sellSpare.click();
   await expect.poll(async()=>(await kit(page)).ids.includes(spare.id)).toBe(false);
   expect((await kit(page)).ids).toContain(oldWeapon.id);
   expect(await guidedState(page)).toMatchObject({stage:'sell',sold:false});
-  await previewSale(page,oldWeapon.id,stats);
-  await page.locator('#sheet [data-a=sellconfirm]').click();
+  const sellOld=await previewSale(page,oldWeapon.id,stats);
+  await sellOld.click();
   await expect.poll(async()=>(await guidedState(page)).stage).toBe('introduction');
   expect(await guidedState(page)).toMatchObject({sold:true,pending:true});
   expect((await kit(page)).ids).toContain(received.gift);
@@ -247,7 +265,7 @@ test('first-day receipts · stored and lost old weapons each have a continuation
     expect((await guidedState(page)).pending).toBe(true);
     await talkToGuide(page,stats);
     await advanceToPassage(page,i?'lost it':'in the bank');
-    await speech(page,'#say [data-a=firstdayadvance][data-step=missing]');
+    await speech(page,'[data-a=firstdayadvance][data-step=missing]');
     expect(await guidedState(page)).toMatchObject({stage:'introduction',sold:false,pending:true});
     expect(await kit(page)).toMatchObject({ids:[gift.id],equipped:gift.id,gift:gift.id,bread:3});
     expect(await page.evaluate(()=>__bw.S.bank.items.map(item=>item.id))).toEqual(i?[]:[oldWeapon.id]);
@@ -266,9 +284,9 @@ test('first-day · one Reid lesson leads to the real Bilge Vaults Floor 1 seal',
   })]);
   await enter(page);
   const tracked=page.locator('#tracked-task');
-  await expect(page.locator('#say')).toBeVisible();
+  await expect(registeredSpeech(page)).toBeVisible();
   await advanceToPassage(page,'Drowned Knight');
-  await speech(page,'#say [data-a=firstdayadvance][data-step=farewell]');
+  await speech(page,'[data-a=firstdayadvance][data-step=farewell]');
   await expect(tracked).toContainText('Enter the Bilge Vaults on Floor 1');
   expect(await page.evaluate(()=>{
     const {S}=__bw;
@@ -288,11 +306,9 @@ test('first-day · one Reid lesson leads to the real Bilge Vaults Floor 1 seal',
   const contact=page.locator('#world-contact').and(page.getByRole('button',{name:entrance.name,exact:true}));
   if(await contact.isVisible())await contact.click();
   else await clickWorld(page,entrance.at,'stairs');
-  await expect(page.locator('#say')).toBeVisible();
-  for(let i=0;i<8&&!await page.locator('#say [data-a=start][data-starter]').isVisible();i++)
-    await page.locator('#say-text').click();
-  await expect(page.locator('#say').getByRole('button',{name:'Practice in the starter cellar'})).toBeVisible();
-  await speech(page,'#say [data-a=start][data-k=dungeon]:not([data-starter]):not([data-floor])');
+  const entry=registeredPage(page,'dungeon.entrance');
+  await expect(entry.getByRole('button',{name:'Practice in the starter cellar'})).toBeVisible();
+  await entry.getByRole('button',{name:/^Descend(?: · Enter on floor 1)?$/}).click();
   await expect(tracked).toContainText('Recover the first seal in the Bilge Vaults');
   const below=await page.evaluate(()=>({
     floor:__bw.DG.f,region:__bw.DG.r,tutorial:__bw.DG.tutorial,seal:!!__bw.DP.current().seals[0],

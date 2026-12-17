@@ -1,32 +1,39 @@
-const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
 const { screenshot } = require('./flow');
 const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
+const { registeredPage, advanceDialogueUntil } = require('./menu-helpers');
+const { chooseCreationAppearance, openSettings, sessionAction, sessionPage, backSession } = require('./session-ui');
 
 // Public save import prepares post-tutorial access and a nearby location.
 async function prepareTraveller(page, name, region, locate, {injured = false, shadows = false} = {}) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await page.locator('[data-a=newslot]').first().click();
-  await chooseCreationAppearance(page,name,"warrior");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'new').first().click();
+  await chooseCreationAppearance(page, name, 'warrior');
+  await sessionAction(page, 'begin').click();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await skipArrival(page, name);
   await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
   const at = await page.evaluate(locate);
-  await page.locator('#nav [data-t=hero]').click();
-  const coach = page.locator('[data-a=coachok]'); if (await coach.isVisible()) await coach.click();
-  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=export]').click();
-  const account = JSON.parse(Buffer.from(await page.locator('#savebox').inputValue(), 'base64').toString('utf8'));
+  const coach = page.locator('[data-a=coachok]:visible');
+  if (await coach.isVisible()) await coach.click();
+  await openSettings(page);
+  await sessionAction(page, 'saves').click();
+  await sessionAction(page, 'backup').click();
+  await sessionAction(page, 'copyPage').click();
+  const code = await sessionPage(page, 'settings.saves.code').getByRole('textbox', {name:'Save code'}).inputValue();
+  const account = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   const world = account.worlds[account.world], hero = world.slots[world.cur];
   hero.pos = at; hero.region = region; hero.gd = 99; hero.tut = 2; hero.pages.a1 = 1;
   if (injured) hero.hp = 12;
   if (shadows) hero.pages.h1 = 1;
-  await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
-  await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
-  await page.locator('[data-a=doimport]').click({timeout:45000});
+  await backSession(page);
+  await backSession(page);
+  await sessionAction(page, 'import').click();
+  await sessionPage(page, 'settings.saves.import').getByRole('textbox', {name:'Save code'})
+    .fill(Buffer.from(JSON.stringify(account)).toString('base64'));
+  await sessionAction(page, 'load').click({timeout:45000});
   await waitForSavedCharacter(page);
-  await page.locator('#view .pclose').click();
   if (await coach.isVisible()) await coach.click();
   await page.waitForFunction(({ at, region }) =>
     Scene.region() === region && Scene.pos()?.every((v, i) => v === at[i]), { at, region });
@@ -46,12 +53,11 @@ async function battleRelease(page, info, { hosted = true } = {}) {
     throw Error('No clear approach to the First Circle Examiner');
   });
   const press = target => info.project.use.hasTouch ? target.tap() : target.click();
-  const say = page.locator('#say');
+  const say = registeredPage(page, 'town.rivals');
   async function chooseReply(name) {
     const reply = say.getByRole('button', {name, exact:true});
-    for (let i = 0; i < 12 && !(await reply.isVisible()); i++) {
-      await press(say.locator('#say-text'));
-    }
+    const next = say.getByRole('button', {name:'Continue', exact:true});
+    await advanceDialogueUntil(say, reply, next, press, 12);
     await press(reply);
   }
 
@@ -68,20 +74,23 @@ async function battleRelease(page, info, { hosted = true } = {}) {
   if (await coach.isVisible()) await press(coach);
   await press(page.locator('#combat-bar [data-id="basic.swords"]'));
   if (await coach.isVisible()) await press(coach);
-  await page.locator('#sql').fill('SELECT -987654321 AS unrelated_result');
-  await press(page.locator('#kb [data-fn=run]'));
-  await press(page.locator('#combat-result [data-a=combatdetails]'));
-  await expect(page.locator('.query-power')).toContainText('0% power');
-  await expect(page.locator('.query-yours')).toContainText('SELECT -987654321');
-  await expect(page.locator('.query-solution')).toContainText(/Corrected query|One correct solution/);
-  await expect(page.locator('.query-solution pre')).toContainText(/\bSELECT\s+\S/i);
-  await expect(page.locator('#sheet')).toBeVisible();
+  const combat = registeredPage(page, 'combat');
+  await combat.getByRole('textbox').fill('SELECT -987654321 AS unrelated_result');
+  await press(combat.locator('[data-menu-action="combat.submit"]'));
+  const result = page.locator('#combat-result');
+  const details = registeredPage(page, 'combat.details');
+  await press(result.getByRole('button', {name:'Details',exact:true}));
+  await expect(details.locator('.query-power')).toContainText('0% power');
+  await expect(details.locator('.query-yours')).toContainText('SELECT -987654321');
+  await expect(details.locator('.query-solution')).toContainText(/Corrected query|One correct solution/);
+  await expect(details.locator('.query-solution pre')).toContainText(/\bSELECT\s+\S/i);
+  await expect(details).toBeVisible();
   await expect(page.locator('#hud [data-resource=hp] [role=meter]')).toBeVisible();
-  const expand = page.locator('[data-a=fcompare]');
-  if (await expand.isVisible()) await expect(expand).toHaveAttribute('aria-expanded', 'true');
+  const expand = details.locator('details').filter({has:page.locator('.query-solution')}).last();
+  if (await expand.isVisible()) await expect(expand).toHaveAttribute('open', '');
   await screenshot(page, info, 'released-battle-comparison');
-  await press(page.locator('#sheet .sheet-x'));
-  await expect(page.locator('#combat-result')).toBeHidden();
+  await press(details.getByRole('button', {name:'Close',exact:true}));
+  await expect(result).toBeHidden();
   if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
 async function barrowsRelease(page, info, { hosted = true } = {}) {
@@ -115,22 +124,24 @@ async function barrowsRelease(page, info, { hosted = true } = {}) {
     } finally {
       await page.mouse.up();
     }
+    await expect(page.locator('#registered-menu [data-menu-page]:visible:not([inert])')).toHaveCount(0);
     await expect(page.locator('#sheet')).toBeHidden();
     await expect(page.locator('#combat-result')).toBeHidden();
     if (inside) {
       await screenshot(page, info, 'published-outer-tombs-arrival');
       await page.getByRole('button',{name:'Open map'}).tap();
-      const chart=page.locator('#view .dungeon-map');
-      await chart.getByRole('button',{name:'Zoom in'}).tap();
-      const pin=chart.locator('[data-a=cmapmark]').first();
+      const chart = registeredPage(page, 'dungeon.map');
+      const zoom = chart.getByRole('slider', {name:'Map zoom'});
+      await zoom.press('ArrowRight');
+      await expect(zoom).toHaveValue('101');
+      const pin = chart.getByRole('list', {name: 'Map landmarks'}).getByRole('button').first();
       await pin.scrollIntoViewIfNeeded();
+      await expect(pin).toBeInViewport({ratio:1});
       await pin.tap();
-      const set=chart.getByRole('button',{name:'Set waypoint',exact:true});
-      await expect(set).toBeInViewport({ratio:1});
-      await set.tap();
-      await expect(pin).toHaveClass(/waypoint/);
-      await chart.getByRole('button',{name:'Done',exact:true}).tap();
-      await page.getByRole('button',{name:'Return to dungeon'}).tap();
+      await expect(pin).toHaveAttribute('aria-pressed', 'true');
+      await chart.getByRole('button', {name:'Return to dungeon',exact:true}).tap();
+      await expect(chart).toBeHidden();
+      await expect.poll(() => page.evaluate(() => Scene.inDungeonMap())).toBe(true);
     }
   }
   if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
@@ -146,27 +157,29 @@ async function rivalConversationRelease(page,info) {
   }, {shadows:true});
   const name=await page.evaluate(()=>Scene.find(e=>e.kind==='rival'&&e.r===1).name);
   await page.getByRole('button',{name,exact:true}).filter({visible:true}).first().tap();
-  const panel=page.locator('#say .conversation-panel'), steal=page.locator('#combat-bar [data-id=steal]');
-  await expect(panel.locator('.say-name')).toContainText(name);
-  await expect(steal).toHaveAccessibleName(new RegExp('Steal from '+name));
+  const panel = registeredPage(page, 'town.rivals');
+  const steal = panel.getByRole('button', {name:'Steal from '+name,exact:true});
+  await expect(panel.getByRole('heading', {name,exact:true})).toBeVisible();
+  await expect(page.locator('#combat-bar [data-id="steal"]')).toBeHidden();
+  const duel = panel.getByRole('button', {name:'Duel',exact:true});
+  const next = panel.getByRole('button', {name:'Continue',exact:true});
+  if (await next.isVisible()) await next.tap();
+  await expect(duel).toBeInViewport({ratio:1});
   await expect(steal).toBeInViewport({ratio:1});
-  await expect(panel.getByRole('button',{name:/steal/i})).toHaveCount(0);
-  const box=await panel.boundingBox(), action=await steal.boundingBox();
-  expect(box.x+box.width).toBeLessThanOrEqual(action.x);
-  const passage=panel.locator('#say-text');
-  await passage.tap();
-  await expect(panel.getByRole('button',{name:'Duel',exact:true})).toBeInViewport({ratio:1});
+  await expect(steal).toBeEnabled();
   await expect(panel).toContainText(/Win \d+ gold/);
   await screenshot(page,info,'published-rival-reading-panel-and-steal');
   await expect(steal).toHaveAccessibleName('Steal from '+name);
   await steal.tap();
   await expect(panel).toBeHidden();
-  const theft=page.locator('#fight');
-  await expect(theft.getByRole('button',{name:'Purse · easier',exact:true})).toBeVisible();
-  const prize=theft.locator('[data-a=fprize][data-id=prize]');
+  const theft = registeredPage(page, 'combat');
+  const purse = theft.getByRole('button', {name:'Purse · easier',exact:true});
+  const prize = theft.getByRole('button', {name:/^.+ · −15 effective skill$/});
+  await expect(purse).toBeVisible();
   await expect(prize).toHaveText(/^.+ · −15 effective skill$/);
   await prize.tap();
-  await expect(theft.getByText('Selected prize',{exact:true})).toBeVisible();
-  await expect(theft.locator('#sql')).toBeVisible();
+  await expect(theft.getByText('Selected prize', {exact:true})).toBeVisible();
+  await expect(purse).toBeVisible();
+  await expect(theft.getByRole('textbox')).toBeVisible();
 }
 module.exports = { battleRelease, barrowsRelease, rivalConversationRelease };

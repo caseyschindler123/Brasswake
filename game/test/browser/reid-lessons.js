@@ -1,6 +1,8 @@
+const {sessionAction}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {advanceToPassage,speech,query,visit}=require('./first-day-helper');
+const {registeredPage,registeredAction,closeRegisteredPage}=require('./menu-helpers');
+const {registeredSpeech,advanceToPassage,speech,query,visit}=require('./first-day-helper');
 const {walk}=require('./dungeon-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 require('./riverboat-fishing');
@@ -81,7 +83,7 @@ test('Reid reacts once when a saved pier landing finishes reeling',async({page},
   },account);
   const enter=async()=>{
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-    await page.locator('[data-a=playslot]').first().click();
+    await sessionAction(page,'play').first().click();
     await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,null,{timeout:35000});
   };
   await page.goto('/index.html?visual_test=1');
@@ -109,7 +111,7 @@ test('Reid reacts once when a saved pier landing finishes reeling',async({page},
     await page.reload();
     await enter();
   });
-  const line=page.locator('#say-text').filter({hasText:'absolutely GORKED it'});
+  const line=registeredSpeech(page).locator('.menu-ui-summary').filter({hasText:'absolutely GORKED it'});
   await expect(line).toBeHidden();
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).lastPierReaction)).toBeUndefined();
   await page.clock.setFixedTime(at+seeded.reel);
@@ -120,7 +122,7 @@ test('Reid reacts once when a saved pier landing finishes reeling',async({page},
     await page.reload();
     await enter();
   });
-  await expect(page.locator('.fishing-cast-panel.landed')).toBeVisible();
+  await expect(registeredPage(page,'fishing.cast').locator('.fishing-cast-panel.landed')).toBeVisible();
   await expect(line).toBeHidden();
   await page.evaluate(()=>{
     const {S,A}=__bw;
@@ -145,40 +147,38 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:90000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  const registeredDialogue=registeredSpeech(f).or(registeredPage(f,'dialogue.activity'));
+  const bag=registeredPage(f,'bag.items'), kit=registeredPage(f,'bag.kit');
+  const back=panel=>panel.getByRole('button',{name:'Back',exact:true});
   async function select(id){
-    const panel=f.locator('#say');
-    await expect(panel.locator('.say-name b')).toHaveText('Reid Wagner');
-    const wanted='[data-a=reidlesson][data-id="'+id+'"]';
-    let back=false;
-    for(let attempt=0;attempt<12;attempt++){
-      const control=await panel.evaluate((dialog,{wanted,back})=>{
-        // Read the lesson and reply controls from the same rendered page.
-        if(dialog.querySelector('#say-opts '+wanted))return wanted;
-        if(!dialog.querySelector('#say-opts').childElementCount)return '#say-text';
-        const nav=dialog.querySelector('#say-reply-nav');
-        if(nav.hidden)return null;
-        if(!back&&!dialog.querySelector('#say-more-replies').disabled)return '#say-more-replies';
-        if(!dialog.querySelector('#say-prev-replies').disabled)return '#say-prev-replies';
-        return null;
-      },{wanted,back});
-      if(!control)break;
-      const button=panel.locator(control);
-      if(info.project.use.hasTouch)await button.tap();
-      else await button.click();
-      if(control===wanted)return;
-      if(control==='#say-prev-replies')back=true;
+    if (await registeredDialogue.isVisible()) {
+      const story=f.locator('[data-menu-page="dialogue.story"]');
+      if(await story.isVisible())await expect(story.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
+      for(let attempt=0;attempt<12;attempt++){
+        const buttons=registeredDialogue.locator('button:is([data-menu-action="activity"], [data-menu-action="reply"])');
+        const position=await buttons.evaluateAll((controls,target)=>controls.findIndex(control=>{
+          if(control.dataset.menuAction==='activity')return control.dataset.menuTarget===target;
+          const [command,args]=JSON.parse(control.dataset.menuTarget);
+          return command==='reidlesson'&&args?.id===target;
+        }),id);
+        const control=position>=0?buttons.nth(position):registeredDialogue.locator('[data-menu-action="continue"]');
+        if(!await control.isVisible())break;
+        if(info.project.use.hasTouch)await control.tap();else await control.click();
+        if(position>=0)return;
+      }
+      throw Error('Registered lesson reply unavailable: '+id);
     }
     throw Error('Lesson reply unavailable: '+id);
   }
   const dismiss=async()=>{
-    const dismissSpeech=f.locator('#say [data-a=saydismiss]');
-    if(await dismissSpeech.isVisible()){
-      if(info.project.use.hasTouch)await dismissSpeech.tap();
-      else await dismissSpeech.click();
-      await expect(f.locator('#say'),'close the conversation before using the world controls').toBeHidden();
+    if(await registeredDialogue.isVisible()){
+      const close=registeredDialogue.getByRole('button',{name:'Close',exact:true});
+      if(info.project.use.hasTouch)await close.tap();else await close.click();
+      await expect(registeredDialogue,'close the conversation before using the world controls').toBeHidden();
+      return;
     }
-    const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
-    if(await close.isVisible())await close.click();
+    const active=f.locator('#registered-menu [data-menu-page]:visible:not([inert])');
+    if(await active.isVisible())await closeRegisteredPage(active);
   };
   async function contact(kind, fields={}, walking=false){
     await dismiss();
@@ -228,7 +228,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const getState=()=>f.evaluate(()=>({lesson:ReidLessons.state(__bw.S),tool:__bw.S.fishingRod,
     eq:__bw.S.eq,tonics:__bw.S.tonics,mats:__bw.S.mats}));
   await contact('reidactor');
-  await expect(f.locator('#say')).toContainText('Reid Wagner');
+  await expect(registeredSpeech(f)).toContainText('Reid Wagner');
   await screenshot(page,info,'reid-nursery');
   const quay=await f.evaluate(()=>{
     const actors=Scene.ents();
@@ -240,32 +240,34 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   expect(quay.count).toBe(1);
   expect(quay.away).toBeGreaterThan(5);
   await contact('fieldcat',{lessonRole:'dockcat'});
-  await expect(f.locator('#sheet')).toContainText('Dock Cat');
+  await expect(registeredPage(f,'field.lesson')).toContainText('Dock Cat');
   await expect(f.getByRole('img',{name:'Dock Cat illustration'})).toHaveCount(0);
-  await expect(f.locator('#sheet')).toContainText('Tamer’s Kit');
+  await expect(registeredPage(f,'field.lesson')).toContainText('Tamer’s Kit');
   await dismiss();
   const press=button=>info.project.use.hasTouch?button.tap():button.click();
   await press(f.getByRole('button',{name:'Bag',exact:true}));
-  await press(f.locator('#view [data-a=professionkit][data-k=taming]'));
-  await press(f.locator('#view [data-a=professionbook][data-id=creatures]'));
-  await expect(f.getByRole('img',{name:'Dock Cat illustration'})).toBeVisible();
+  await press(registeredAction(bag,'bag.openKit','taming'));
+  await press(registeredAction(kit,'bag.readGuide','creatures'));
+  const catEntry=registeredPage(f,'bag.guide.entry');
+  await expect(catEntry.getByRole('heading',{name:'Dock Cat',exact:true})).toBeVisible();
+  await expect.soft(catEntry.getByRole('img',{name:'Dock Cat illustration'})).toBeVisible();
   const guide=await f.evaluate(()=>typeof FieldJournal==='undefined'?null:{
     status:FieldJournal.page(__bw.S,'creatures','a11').status,
     purchased:!!__bw.A.worlds[__bw.A.world].farm.books.creatures
   });
   if(guide)expect(guide).toEqual({status:'confirmed',purchased:false});
   await screenshot(page,info,'dock-cat-free-entry');
-  await dismiss();
-  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
-  await expect(f.locator('#view [data-a=professionkit][data-k=taming]')).toBeVisible();
-  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
+  await press(back(catEntry));
+  await press(back(kit));
+  await expect(registeredAction(bag,'bag.openKit','taming')).toBeVisible();
+  await closeRegisteredPage(bag);
   await contact('reidactor');
   await select('oats');
-  await expect(f.locator('#say')).toContainText('Wild oats grow');
+  await expect(registeredSpeech(f)).toContainText('Wild oats grow');
   // The typewriter can move the close button as the panel grows. Read the
   // baker's directions and wait for the objective before closing the panel.
   await advanceToPassage(f,'You’ll want that for planting.');
-  await expect(f.locator('#say-extra')).toContainText('show your oats to the baker');
+  await expect(registeredSpeech(f)).toContainText('show your oats to the baker');
   await dismiss();
   const patch=await f.evaluate(()=>{
     const e=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
@@ -294,7 +296,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await contact('farmmarket',{r:1},true);
   await f.getByRole('button',{name:'Show your oats to the baker'}).click();
   await f.getByRole('button',{name:'Oat seed',exact:true}).click();
-  await expect(f.locator('#sheet')).toContainText('Wild oats lesson complete');
+  await expect(registeredPage(f,'dialogue.story').getByRole('heading',{name:'Wild oats lesson complete',exact:true})).toBeVisible();
   await contact('reidactor');
   await select('water');
   await f.evaluate(()=>{
@@ -316,10 +318,15 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     return [reid.x,reid.y];
   })).toEqual(await f.evaluate(()=>TallyportPlan.nursery.stand));
   await contact('farmnursery',{r:1},true);
-  await expect(f.locator('#sheet')).toContainText('as unpaid practice');
-  await f.getByRole('button',{name:'Water row 1'}).click();
+  await f.getByRole('button',{name:'Visit nursery',exact:true}).click();
+  const bed=registeredPage(f,'field.teaching');
+  const rowOne=bed.getByRole('button',{name:/^Row 1 · Oats/});
+  const rowTwo=bed.getByRole('button',{name:/^Row 2 · Oats/});
+  await expect(bed).toContainText('as unpaid practice');
+  await rowOne.click();
+  await expect(f.locator('#toast').getByRole('status')).toContainText('That row needs weeding.');
   await expect(f.locator('#enc')).toBeHidden();
-  await f.getByRole('button',{name:'Water row 2'}).click();
+  await rowTwo.click();
   await submit();
   await expect(f.locator('#enc')).toContainText('Row 2 watered');
   await expect(f.locator('#enc')).toContainText('Unpaid practice complete.');
@@ -327,8 +334,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await screenshot(page,info,'watered-teaching-bed');
   await f.locator('#enc [data-a=qleave]').first().click();
   await contact('farmnursery',{r:1});
-  await expect(f.locator('#sheet')).toContainText('Row 2 · Oats · Damp after watering');
-  await expect(f.getByRole('button',{name:'Water row 2'})).toHaveCount(0);
+  await f.getByRole('button',{name:'Visit nursery',exact:true}).click();
+  await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
+  await expect(rowTwo).toBeDisabled();
   await screenshot(page,info,'teaching-bed-review');
   await dismiss();
   // Reid stops within two tiles of his usual post after the Water lesson.
@@ -346,35 +354,47 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await dismiss();
   expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').selection.lure.id)).toBe('plain');
   await press(f.getByRole('button',{name:'Bag',exact:true}));
-  const tackleBox=f.locator('#view [data-a=professionkit][data-k=fishing]');
+  const tackleBox=registeredAction(bag,'bag.openKit','fishing');
   await expect(tackleBox).toHaveAccessibleName('Tackle Box · Tier 1');
   await expect(tackleBox).toHaveText('');
-  expect(await tackleBox.evaluate(box=>[...document.querySelectorAll('#view .bag-items')].every(
+  expect(await tackleBox.evaluate(box=>[...document.querySelectorAll('#registered-menu [data-inventory-group]:is([data-inventory-group=gear],[data-inventory-group=items])')].every(
     group=>group.compareDocumentPosition(box)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await tackleBox.scrollIntoViewIfNeeded();
   await screenshot(page,info,'compact-profession-bag');
   await press(tackleBox);
-  await f.locator('#view [data-a=professionitem][data-id="tools:starter-pole"]').click();
-  await f.locator('#view [data-a=professionaction][data-op=fishing-select-pole]').click();
-  await expect(f.locator('#view .profession-equipped')).toHaveText('Equipped');
+  const pole=kit.locator('[data-inventory-group="poles"]').getByRole('button',{name:/Split-cane Pole/i});
+  await press(pole);
+  const item=registeredPage(f,'bag.item');
+  const equip=registeredAction(item,'bag.itemAction',JSON.stringify(['fishing-select-pole','tools:starter-pole']));
+  await press(equip);
+  await expect(item).toContainText('Equipped');
   await screenshot(page,info,'equipped-fishing-pole');
   await expect(f.locator('#toast').getByRole('status')).toContainText('Split-cane Pole equipped.');
-  await expect(f.locator('#view [data-op=fishing-select-pole]')).toHaveCount(0);
-  await f.locator('#view [data-a=professionback]').first().click();
-  await f.locator('#view [data-a=professionback]').first().click();
+  await expect(equip).toHaveCount(0);
+  await press(back(item));
+  await expect(pole).toBeFocused();
+  await press(back(kit));
   await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
-  await press(f.locator('#view').getByRole('button',{name:'Close',exact:true}));
+  await closeRegisteredPage(bag);
   const coach=f.locator('#coach').getByRole('button',{name:'Got it',exact:true});
   if(await coach.isVisible())await coach.click();
   await dismiss();
   await f.evaluate(()=>{
-    const pier=Scene.find(e=>e.fid==='f1-pier');
+    const pier=Scene.sites().find(e=>e.id==='f1-pier');
     if(!pier?.castAt)throw Error('The guided pier has no casting stance');
-    Scene.hop(...pier.castAt);
+    const [x,y]=pier.castAt,{world}=Scene.debug();
+    const nearby=[[x,y+1],[x-1,y],[x+1,y],[x,y-1]].find(([u,v])=>{
+      const cell=v*world.w+u;
+      return !world.solid[cell]&&!world.occ.has(cell)&&world.t[cell]!==4;
+    });
+    if(!nearby)throw Error('Missing an escort position beside the guided pier');
+    // Resume at the end of the escort with the real guide in interaction range.
+    Scene.hop(x,y);
+    Scene.hallMove(world.reidLessonActor,...nearby);
     __bw.save();
   });
-  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Reid');
-  await expect(f.locator('#say-text')).toContainText('Tap the green water');
+  await expect(registeredSpeech(f).getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
+  await expect(registeredSpeech(f).locator('.menu-ui-summary')).toContainText('Tap the green water');
   await screenshot(page,info,'reid-at-pier');
   await speech(f);
   expect(await f.evaluate(()=>__bw.S.fishd['f1-pier']?.n||0)).toBe(0);
@@ -387,8 +407,22 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
   const at=await f.evaluate(()=>{
     const stance=Scene.sites().find(site=>site.id==='f1-pier').castAt;
-    const water=Scene.fishingTargets().filter(target=>target.waterHabitat==='salt-harbor'&&
+    const {world}=Scene.debug(),reid=world.reidLessonActor;
+    const water=Scene.fishingTargets().filter(target=>target.reidGuide&&target.waterHabitat==='salt-harbor'&&
       target.stance?.every((at,i)=>at===stance[i])&&target.patchExpires>Date.now()+5000);
+    const distance=(target,x,y)=>Math.hypot(target.x+.5-x,target.y+.5-y);
+    water.sort((a,b)=>distance(b,reid.fx,reid.fy)-distance(a,reid.fx,reid.fy));
+    if(!water.length)throw Error('Missing reachable guided water');
+    const [x,y]=stance;
+    const places=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>[x+dx,y+dy]).filter(([u,v])=>{
+      const cell=v*world.w+u, occupant=world.occ.get(cell);
+      return !world.solid[cell]&&(!occupant||occupant===reid)&&world.t[cell]!==4;
+    }).sort(([u,v],[a,b])=>distance(water[0],a,b)-distance(water[0],u,v));
+    const reachable=places.some(([u,v])=>{
+      if(reid.x!==u||reid.y!==v)Scene.hallMove(reid,u,v);
+      return Scene.farmReach(reid);
+    });
+    if(!reachable)throw Error('No place for Reid beside the pier within conversation reach');
     const stage=document.querySelector('#stage').getBoundingClientRect();
     let target;
     for(const cell of water){
@@ -418,7 +452,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const stage=await f.locator('#stage').boundingBox();
   await page.mouse.move(stage.x+at.x,stage.y+at.y);
   await page.mouse.down();
-  await expect(f.locator('#sheet')).toContainText('Fish this water');
+  await expect(registeredPage(f,'fishing.water')).toContainText('Fish this water');
   await page.mouse.up();
   expect(await f.evaluate(()=>({casts:__bw.S.fishd['f1-pier']?.n||0,
     credit:ReidLessons.state(__bw.S).fishing===true}))).toEqual({casts:0,credit:false});
@@ -438,7 +472,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   expect(await f.evaluate(id=>__bw.S.inv.find(item=>item.id===id),before.eq.weapon)).toEqual(originalWeapon);
   await screenshot(page,info,'pier-cast');
   await f.waitForFunction(()=>!FishingCast.get(__bw.S,__bw.A.world));
-  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Reid');
+  const reaction=registeredSpeech(f);
+  await expect(reaction.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
+  await expect(reaction).toContainText('absolutely GORKED it!');
   await dismiss();
   await f.getByRole('button',{name:'Bag',exact:true}).click();
   await press(tackleBox);
@@ -446,20 +482,30 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#toast').getByRole('status').filter({hasText:originalWeapon.name+' equipped.'})).toBeVisible();
   expect((await getState()).eq).toEqual(before.eq);
   expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(false);
-  await f.locator('#view [data-a=professionback]').first().click();
-  await f.locator('#view .pclose').click();
+  await press(back(kit));
+  await closeRegisteredPage(bag);
   await contact('reidactor');
   await select('tonic');
-  await contact('bench',{lessonBench:true});
+  const clinic=registeredPage(f,'services.town');
+  const brew=clinic.getByRole('button',{name:'Brew with the workshop’s supplies',exact:true})
+    .and(clinic.locator('[data-menu-action="service"]'));
+  const openLessonBench=async()=>{
+    await contact('bench',{lessonBench:true});
+    await expect(brew).toBeVisible();
+  };
+  await openLessonBench();
+  await clinic.getByRole('button',{name:'Open workbench',exact:true}).click();
+  const workbench=registeredPage(f,'profession.workbench');
   const stock=await getState();
   const tools=await f.evaluate(()=>Object.fromEntries(['alchemy','crafting'].map(id=>{
     const view=ProfessionInventory.view(__bw.S,__bw.A.world,id);
     return [id,{tier:view.tier,tool:view.selection.tool?.id}];
   })));
   expect(tools).toEqual({alchemy:{tier:1,tool:'brewing-mortar'},crafting:{tier:1,tool:'trade-hammer'}});
-  await expect(f.getByRole('button',{name:'Open Artisan’s Toolbox'})).toBeVisible();
+  await expect(workbench.getByRole('button',{name:'Open Artisan’s Toolbox',exact:true})).toBeVisible();
+  await openLessonBench();
   for(let attempt=0;attempt<8;attempt++){
-    await f.getByRole('button',{name:'Brew with the workshop’s supplies'}).click();
+    await brew.click();
     await expect(f.locator('#enc .ask')).toContainText('product and quantity columns from clinic_supplies');
     await expect(f.locator('#q-body .workshop-pattern')).toHaveText('Healing Draught · 5 × Salt Crystal supplied');
     await f.getByRole('button',{name:'Tables',exact:true}).click();
@@ -467,7 +513,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     await query(f,'SELECT product, quantity FROM clinic_supplies');
     if((await getState()).lesson.tonic)break;
     await f.locator('#enc [data-a=qleave]').first().click();
-    await contact('bench',{lessonBench:true});
+    await openLessonBench();
   }
   await expect(f.locator('#enc')).toContainText('A Healing Draught');
   const done=await getState();
@@ -534,7 +580,7 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   });
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await expect(page.locator('#title')).toBeHidden({timeout:120000});
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,undefined,{timeout:120000});
   const restored=await page.evaluate(({old,live,empty,keeper,competing})=>{
@@ -565,22 +611,33 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   },fixture);
   expect(regrowth).toEqual({acrossDay:false,site:restored.empty.pos,town:false});
   await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
-  await page.locator('#view [data-a=professionkit][data-k=field]').click();
-  await page.locator('#view [data-a=professionbook][data-id=plants]').click();
-  await page.locator('#sheet').getByRole('button',{name:'Oyster',exact:true}).click();
-  await expect(page.locator('#sheet .field-status')).toHaveText('Personally confirmed · 1');
-  await page.locator('#sheet').getByRole('button',{name:'View Map'}).click();
-  await expect(page.locator('#sheet .field-chart')).toBeVisible();
-  await expect(page.locator('#sheet .field-pin')).toHaveCount(0);
-  await page.locator('#sheet [data-a=fieldmapback]').click();
-  await page.getByText('Earlier map sightings',{exact:true}).click();
-  await expect(page.getByRole('img',{name:'Earlier world map'})).toBeVisible();
-  await expect(page.locator('#sheet .field-map').locator('.field-heat')).toHaveText('1');
+  const bag=registeredPage(page,'bag.items');
+  const kit=registeredPage(page,'bag.kit');
+  const guide=registeredPage(page,'bag.guides');
+  const entry=registeredPage(page,'bag.guide.entry');
+  const map=registeredPage(page,'bag.guide.map');
+  await registeredAction(bag,'bag.openKit','field').click();
+  await registeredAction(kit,'bag.readGuide','plants').click();
+  await registeredAction(guide,'guide.open','fungus.oyster').click();
+  await expect(entry.getByRole('heading',{name:'Oyster',exact:true})).toBeVisible();
+  await expect(entry.locator('.menu-ui-details')).toContainText('Discovered · 1');
+  const openMap=registeredAction(entry,'guide.map','fungus.oyster');
+  await openMap.click();
+  await expect(map.locator('.field-chart')).toBeVisible();
+  await expect(map.locator('.field-pin')).toHaveCount(0);
+  await map.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(openMap).toBeFocused();
+  const earlierMap=entry.locator('summary').filter({hasText:/^Earlier map sightings$/});
+  await expect(earlierMap).toBeVisible();
+  expect((await earlierMap.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  if(info.project.use.hasTouch)await earlierMap.tap();else await earlierMap.click();
+  await expect(entry.getByRole('img',{name:'Earlier world map'})).toBeVisible();
+  const historicalSighting=entry.locator('.field-map .field-heat');
+  await expect(historicalSighting).toHaveText('1');
+  await historicalSighting.scrollIntoViewIfNeeded();
+  await expect(historicalSighting).toBeInViewport();
   await screenshot(page,info,'older-field-guide-heat');
-  await page.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
-  await page.locator('#view [data-a=professionback]').click();
-  const closeBag=page.locator('#view .pclose');
-  if(await closeBag.isVisible())await closeBag.click();
+  await closeRegisteredPage(entry);
   const material=await page.evaluate(()=>{
     const e=Scene.find(e=>e.kind==='node'&&e.r===1);
     if(!e)throw Error('No surface material node in Tallyport countryside');
@@ -607,14 +664,19 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const stats={fixture:false,steps:0,queries:0,fullSurfaceJourney:true};
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Harbour Reader','warrior');
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await fullArrival(page,info,screenshot,{name:'Harbour Reader',visibleOnly:true});
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(3);
   await speech(page);
   await person(page,'dojo',stats);
   await person(page,'odalys',stats);
+  const talk=registeredPage(page,'services.town').getByRole('button',{name:'Talk to Odalys',exact:true});
+  const odalys=registeredSpeech(page).getByRole('heading',{name:'Odalys Brine',exact:true});
+  await expect(talk.or(odalys)).toBeVisible();
+  if(await talk.isVisible())await talk.click();
+  await expect(odalys).toBeVisible();
   await speech(page,'[data-a=odx][data-n="1"]');
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
@@ -635,11 +697,11 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await page.locator('#enc [data-a=qleave]').last().click();
   const expectedStep=await page.evaluate(()=>__bw.S.gd);
   expect(expectedStep).toBe(4);
-  const speaker=page.locator('#say:not([hidden]) .say-name');
+  const speaker=registeredSpeech(page).getByRole('heading');
   await expect(speaker).toBeVisible();
   if(!(await speaker.textContent()).includes('Tamsin'))await speech(page);
   await expect(speaker).toContainText('Tamsin');
-  await speech(page,'#say [data-a=firstdayadvance][data-step=hunt]');
+  await speech(page,'[data-a=firstdayadvance][data-step=hunt]');
   expect(await page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
   await visit(page,'hallexit',stats);
 
@@ -647,20 +709,21 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   async function track(id, action){
     await page.getByRole('button',{name:'Journal',exact:true}).click();
     await page.getByRole('button',{name:'View tasks',exact:true}).click();
-    const choice=page.locator('#view [data-a=tracktask][data-id="'+id+'"]');
-    const group=choice.locator('xpath=ancestor::details');
-    if(await group.getAttribute('open')===null)await group.locator('summary').click();
-    await choice.click();
+    await registeredAction(registeredPage(page,'journal.active'),'journal.inspect',id).click();
+    const detail=registeredPage(page,'journal.detail');
+    await registeredAction(detail,'journal.track',id).click();
+    await expect(detail).toBeHidden();
+    await closeRegisteredPage(registeredPage(page,'journal'));
     await expect(hud).toHaveAttribute('aria-label',action);
     expect(await page.evaluate(()=>__bw.S.trackedTask)).toBe(id);
   }
   const gullsAction='Current task. Defeat three Harbor Gulls · 0/3';
   const oatsAction='Current task. Forage for wild oats';
-  const oatsReply='#say [data-a=reidlesson][data-id=oats]';
-  const close=page.getByRole('button',{name:'Close conversation'});
+  const oatsReply='[data-a=reidlesson][data-id=oats]';
+  const close=registeredSpeech(page).getByRole('button',{name:'Close',exact:true});
   stats.onConversation=async()=>{
-    const approach='#say [data-a=firstdayadvance][data-step=approach]';
-    if(await page.locator('#say .say-name b').filter({hasText:'Tamsin'}).count() &&
+    const approach='[data-a=firstdayadvance][data-step=approach]';
+    if(await registeredSpeech(page).getByRole('heading',{name:'Tamsin'}).count() &&
        await page.evaluate(()=>__bw.S.firstDay.approachOffered && !__bw.S.firstDay.approach))await speech(page,approach);
   };
 
@@ -674,28 +737,22 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
 
   if(info.project.use.hasTouch)await hud.tap();
   else{await hud.focus();await hud.press('Enter');}
-  const trackedRow=page.locator('#view [data-task-id="lesson.oats"]');
+  const trackedRow=registeredAction(registeredPage(page,'journal.active'),'journal.inspect','lesson.oats');
   await expect(trackedRow).toBeVisible();
   await expect(trackedRow).toBeFocused();
-  await trackedRow.getByRole('button',{name:'Untrack'}).click();
-  await expect(trackedRow.getByRole('button',{name:'Track',exact:true})).toBeVisible();
-  await page.locator('#view .pclose').click();
+  await trackedRow.click();
+  const trackedDetail=registeredPage(page,'journal.detail');
+  await registeredAction(trackedDetail,'journal.untrack','lesson.oats').click();
+  await expect(registeredAction(trackedDetail,'journal.track','lesson.oats')).toBeVisible();
+  await closeRegisteredPage(trackedDetail);
   await expect(hud).toBeHidden();
   expect(await page.evaluate(()=>({id:__bw.S.trackedTask,route:__bw.HOST.guide(),lesson:ReidLessons.state(__bw.S).active})))
     .toEqual({id:false,route:null,lesson:'oats'});
 
   await visit(page,'reidactor',stats);
   const pause=page.getByRole('button',{name:'Pause this lesson'});
-  const more=page.getByRole('button',{name:'More replies'});
-  // The last typed character reveals all six desktop replies at once.
-  // Wait for that page before deciding whether to advance to another one.
-  const firstReply=page.locator('#say-opts button').first();
-  for(let i=0;i<12&&!await firstReply.isVisible();i++)await page.locator('#say-text').click();
-  await expect(firstReply).toBeVisible();
-  for(let i=0;i<12&&!await pause.isVisible();i++){
-    await expect(more).toBeEnabled();
-    await more.click();
-  }
+  const next=registeredSpeech(page).locator('[data-menu-action="continue"]');
+  for(let i=0;i<12&&!await pause.isVisible();i++)await next.click();
   await expect(pause).toBeVisible();
   await pause.click();
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active)).toBeNull();
@@ -723,11 +780,15 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   expect(sql).toMatch(/^SELECT [\w, ]+ FROM farm_records$/);
   if(info.project.use.hasTouch){
-    const originalViewport=page.viewportSize(), field=page.locator('#enc');
+    const originalViewport=page.viewportSize();
+    const activity=registeredPage(page,'field.harvest');
+    const field=activity.locator('#enc');
     const editor=field.locator('#sql'), details=field.locator('.query-instructions');
     const run=field.getByRole('button',{name:'Run',exact:true});
     await page.setViewportSize({width:844,height:390});
-    await field.locator('[data-fn=sys]').tap();
+    const hideKeys=field.getByRole('button',{name:'Hide keys',exact:true});
+    if(await hideKeys.isVisible()) await hideKeys.tap();
+    await editor.tap();
     await editor.fill(sql);
     await editor.evaluate(el=>el.setSelectionRange(8,13));
     await page.evaluate(()=>{
@@ -739,7 +800,10 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
       await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
       await expect(details).toHaveAttribute('open','');
       const toggle=details.locator(':scope > summary');
-      const controls=[toggle,field.locator('.q-head .q-x'),editor,
+      const close=activity.getByRole('button',{name:'Close',exact:true});
+      await expect(close).toHaveCount(1);
+      await expect(field.locator('.q-head .q-x:visible')).toHaveCount(0);
+      const controls=[toggle,close,editor,
         ...['Commands','Tables','Help'].map(name=>field.getByRole('button',{name,exact:true})),run];
       const visibleHeight=locator=>locator.evaluate(el=>{
         const r=el.getBoundingClientRect(),v=visualViewport;
@@ -752,7 +816,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
         return Math.max(0,Math.round(bottom-top));
       });
       const heights=await Promise.all(controls.map(visibleHeight));
-      expect(Math.min(...heights),'Instructions, Leave, editor, Commands, Tables, Help and Run: '+heights).toBeGreaterThanOrEqual(24);
+      expect(Math.min(...heights),'Instructions, Close, editor, Commands, Tables, Help and Run: '+heights).toBeGreaterThanOrEqual(24);
       await toggle.tap();
       await expect(details).not.toHaveAttribute('open','');
       await toggle.tap();

@@ -50,10 +50,10 @@ for(const first of [1,3,5,7])test('regional architect shops have native doors, i
       return {x,y:y-8*zoom};
     },r);
     await frame.locator('#stage').click({position:tap});
-    await expect(frame.locator('[data-a=quoteestate]')).toHaveCount(r===8?5:4);
+    await expect(frame.locator('[data-menu-page="estate.architect"] [data-menu-action="quoteestate"]')).toHaveCount(r===8?5:4);
     const total=await frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
-    await frame.locator('[data-a=quoteestate][data-id="'+r+'-cottage"]').click();
-    await frame.locator('[data-a=confirmestate]').click();
+    await frame.locator('[data-menu-page="estate.architect"] [data-menu-action="quoteestate"][data-menu-target="'+r+'-cottage"]').click();
+    await frame.locator('[data-menu-page="estate.quote"] [data-menu-action="confirmestate"]').click();
     await expect.poll(()=>frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold)).toBe(total-4000);
     expect(await frame.evaluate(()=>__bw.S.deeds.at(-1).blueprint)).toBe(r+'-cottage');
     await frame.getByRole('button',{name:'Close',exact:true}).click();

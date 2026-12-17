@@ -1,3 +1,5 @@
+const {sessionAction,sessionField,openSettings,returnToCharacters}=require('./session-ui');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
@@ -274,19 +276,17 @@ async function walkAgainstFront(frame,b,offset=2,inside=false,wallDepth=0){
     }
   }finally{await mouse.up();}
 }
-async function hero(frame) {
-  await frame.locator('#nav [data-t=hero]').click();
-  const coach = frame.locator('[data-a=coachok]');
-  if (await coach.isVisible()) await coach.click();
-  await frame.locator('[data-a=charactersettings]').click();
+function savedSlot(page, uid) {
+  return registeredAction(registeredPage(page,'start.world'),'session.play',uid);
 }
 
-async function restoreCharacter(page, name, waitForRequests) {
+async function restoreCharacter(page, {name,uid}, waitForRequests) {
   await waitForRequests();
   await page.goto('/index.html?visual_test=1');
-  await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-  await page.getByRole('button', { name }).click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  const slot=savedSlot(page,uid);
+  await expect(slot).toContainText(name);
+  await slot.click();
   await waitForSavedCharacter(page);
 }
 
@@ -598,8 +598,9 @@ test('venues · the second beginner student has an open teaching approach beside
     return [b.x+8,b.y+4];
   });
   await stage(frame,start); // Recreate the point reached after the first student's lesson.
-  await expect(frame.locator('#say-text')).toContainText('have a look at you.');
-  await frame.locator('#say-text').click();
+  const welcome=registeredPage(frame,'dialogue.story');
+  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
+  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
   const layout=await frame.evaluate(()=>{
     const {world}=Scene.debug(),b=world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
     const student=world.ents.find(e=>e.venueId===b.plan.id&&e.kind==='student'&&e.i===1);
@@ -614,7 +615,10 @@ test('venues · the second beginner student has an open teaching approach beside
   expect(layout.route?.length).toBeGreaterThan(1);
   const {visit}=require('./first-day-helper');
   await visit(frame,'student',{fixture:false,steps:0},{i:1});
-  await expect(frame.locator('#sheet [data-a=learnconcept][data-id="limit"]')).toBeVisible();
+  const services=registeredPage(frame,'services.town');
+  await services.getByRole('button',{name:'Talk to the student',exact:true}).click();
+  const specialist=registeredPage(frame,'ledger.lessons.specialist');
+  await expect(registeredAction(specialist,'open.ledger.lessons.reader','limit')).toBeVisible();
   await screenshot(page,info,'dojo-second-student-lesson');
 });
 
@@ -627,9 +631,10 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   // interrupt the inward walking leg before its second tile boundary.
   await drivePath(frame,door.slice(1),false);
   await expect.poll(() => frame.evaluate(() => Scene.inHall())).toBe(1);
-  await expect(frame.locator('#say-text')).toContainText('have a look at you.');
-  await frame.locator('#say-text').click();
-  await expect(frame.locator('#say')).toBeHidden();
+  const welcome=registeredPage(frame,'dialogue.story');
+  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
+  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
+  await expect(welcome).toBeHidden();
   await drive(frame,[door[2]]);
   const hall = await frame.evaluate(() => {
     const { map,world } = Scene.debug(), room = map.blds.find(b => b.townLandmark==='dojo'&&b.r===1);
@@ -647,11 +652,13 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   const plate=frame.locator('.npc-nameplate[aria-label="Odalys Brine"]');
   if(info.project.use.hasTouch)await plate.tap();
   else await plate.click();
-  await expect(frame.locator('#say')).toContainText('Odalys Brine');
-  const {speech}=require('./first-day-helper');
-  await speech(frame,'#say [data-a=odx][data-n="1"]');
+  const conversation=registeredPage(frame,'dialogue.story');
+  await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
+  const {advanceToPassage}=require('./first-day-helper');
+  await advanceToPassage(frame,'Go ahead and attack the practice dummy.');
+  await conversation.getByRole('button',{name:'Watch Odalys',exact:true}).click();
   await frame.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
-  await speech(frame,'#say [data-a=odx][data-n="2"]');
+  await conversation.getByRole('button',{name:'Watch the match',exact:true}).click();
   const spar=frame.locator('#fight.lesson-spar');
   await spar.getByRole('button',{name:'Attack',exact:true}).click();
   await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
@@ -699,9 +706,12 @@ test('venues · a physical stair restores its upper room and returns to the same
     const a=JSON.parse(localStorage.getItem('brasswake.acct.v10')), w=a.worlds[a.world];
     return w.slots[w.cur].interior;
   }),{message:'Walking upstairs autosaves the current floor and position'}).toEqual(expected);
-  await hero(frame);
-  await frame.locator('[data-a=export]').click();
-  const code=await frame.locator('#savebox').inputValue(),saved=JSON.parse(Buffer.from(code,'base64').toString('utf8'));
+  await openSettings(frame);
+  await sessionAction(frame,'saves').click();
+  await sessionAction(frame,'backup').click();
+  await sessionAction(frame,'copyPage').click();
+  const code=await sessionField(frame,'code').inputValue();
+  const saved=JSON.parse(Buffer.from(code,'base64').toString('utf8'));
   const household=saved.worlds[saved.world],traveler=household.slots[household.cur];
   expect(traveler.interior).toEqual(expected);
   expect(traveler.pos).toEqual(route.ground);
@@ -710,11 +720,12 @@ test('venues · a physical stair restores its upper room and returns to the same
     __bw.save();
   },{traveler,at:route.ground});
   await frame.evaluate(()=>{Scene.debug().draw();Scene.pause();});
-  await restoreCharacter(page,/Ground-floor Visitor/,waitForRequests);
+  await restoreCharacter(page,{name:'Ground-floor Visitor',uid:'ground-floor-visitor'},waitForRequests);
   expect(await page.evaluate(()=>({inside:Scene.inInterior(),at:Scene.pos()}))).toEqual({inside:false,at:route.ground});
-  await hero(page);
-  await page.locator('[data-a=reset]').click();
-  await page.getByRole('button',{name:new RegExp(traveler.name)}).click();
+  await returnToCharacters(page);
+  const travelerSlot=savedSlot(page,traveler.uid);
+  await expect(travelerSlot).toContainText(traveler.name);
+  await travelerSlot.click();
   await waitForSavedCharacter(page);
   await expect.poll(()=>page.evaluate(()=>Scene.venueState())).toEqual(expected);
   expect(await position(page)).toEqual(upper.walk);
@@ -774,7 +785,9 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await stage(frame,door.unit[0]);
   await drivePath(frame,door.unit.slice(1),false);
   await expect.poll(()=>frame.evaluate(()=>Scene.inHall())).toBe(1);
-  await frame.getByRole('button',{name:'Close conversation'}).click();
+  const welcome=registeredPage(frame,'dialogue.story');
+  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
+  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
   await approach(frame,'odalys');
   expect(await frame.evaluate(()=>Scene.ents().filter(e=>e.name==='Odalys Brine').map(e=>e.kind))).toEqual(['odalys']);
   await expect(plate).toHaveCount(1);
@@ -784,14 +797,15 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await screenshot(page,info,'odalys-dojo');
   if(info.project.use.hasTouch)await plate.tap();
   else await plate.click();
-  const {speech,readFirstSql}=require('./first-day-helper');
-  await expect(frame.locator('#say .say-name')).toContainText('Odalys Brine');
-  await expect(frame.locator('#say .say-port')).toBeVisible();
+  const {readFirstSql}=require('./first-day-helper');
+  const conversation=registeredPage(frame,'dialogue.story');
+  await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
+  await expect(conversation.locator('.menu-ui-portrait-image')).toBeVisible();
   const encounter=frame.locator('#enc');
   await expect(encounter).toBeHidden();
   await expect(frame.getByRole('button',{name:'Try the dummy'})).toBeVisible();
   await screenshot(page,info,'odalys-resumed-conversation');
-  await speech(frame,'#say [data-a=intropractice]');
+  await conversation.getByRole('button',{name:'Try the dummy',exact:true}).click();
   await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
   await encounter.getByRole('button',{name:'Spark',exact:true}).click();
   await readFirstSql(frame);
@@ -800,9 +814,12 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await frame.evaluate(()=>{__bw.S.gd=99;__bw.S.tut=3;});
   if(info.project.use.hasTouch)await plate.tap();
   else await plate.click();
-  await expect(frame.locator('#say .say-name')).toContainText('Odalys Brine');
+  const services=registeredPage(frame,'services.town');
+  await expect(services.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
+  await services.getByRole('button',{name:'Talk to Odalys',exact:true}).click();
+  await expect(registeredPage(frame,'dialogue.story').getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
   await expect(encounter).toBeHidden();
-  await speech(frame,'#say [data-a=circlelesson]');
+  await conversation.getByRole('button',{name:'Practice SQL',exact:true}).click();
   await expect(encounter).toContainText('Practice with Odalys Brine');
   expect(errors).toEqual([]);
 });
@@ -1085,8 +1102,10 @@ async function verifyTownWalk(page,info,{region,landmarks,floor,dojoRoundTrip},{
         await expect(frame.locator('#world-contact')).toContainText(gallery.scribe);
         await frame.locator('#world-contact').click();
         await frame.getByRole('button',{name:'Review lessons'}).click();
-        await expect(frame.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
-        await frame.locator('#view .pclose').click();
+        const ledger=registeredPage(frame,'ledger.progress');
+        await expect(ledger.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-current','true');
+        await expect(registeredAction(ledger,'open.ledger.lessons.reader','limit')).toBeVisible();
+        await closeRegisteredPage(ledger);
         const saved=await frame.evaluate(()=>Scene.venueState());
         expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
         expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
@@ -1194,7 +1213,9 @@ test('venues · named waters are offshore and the pier opens through water alone
   await prepareFishingRod(frame);
   await screenshot(page,info,'pier-without-fishing-markers');
   await openPierFishing(frame);
-  await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
+  const practice=registeredPage(frame,'fishing.practice');
+  await expect(practice.getByRole('heading',{name:'SQL practice and salvage',exact:true})).toBeVisible();
+  await expect(practice.locator('button[data-menu-action="fishing.practiceCast"]:visible').first()).toBeVisible();
 });
 
 test('venues · the north pier fascia follows the deck and descends vertically to the water',async({page},info)=>{
@@ -1392,63 +1413,100 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
 test('venues · casino exam areas, a resumed paid round and free Ledger review',async({page},info)=>{
   test.setTimeout(120000);
   await page.goto('/index.html?visual_test=1');
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Exam scholar',"warrior");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await require('./intro-helper').skipArrival(page,'Exam scholar');
+  const examButton=(directory,exam)=>directory.getByRole('button',{name:new RegExp('^MB-'+exam+' Mastery')});
   async function dealer(){
+    await page.waitForFunction(()=>!!Scene.find(e=>e.kind==='casino'&&e.station==='poker'&&e.r===1));
     const target=await approach(page,'casino',{station:'poker',r:1});
     const contact=page.locator('#world-contact');
     await expect(contact).toHaveAccessibleName(target.name);
     await contact.click();
-    const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    await expect(page.locator('#sheet-body [data-a=exammenu]')).toHaveCount(2);
+    const coach=page.locator('#coach').getByRole('button',{name:'Got it',exact:true});
+    if(await coach.isVisible())await coach.click();
+    const directory=registeredPage(page,'games.directory');
+    for(const exam of ['800','820'])
+      await expect(examButton(directory,exam)).toBeVisible();
+    return directory;
   }
   const state=()=>page.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.examRound,study:__bw.A.examMastery}));
-  await dealer();
+  const areas=registeredPage(page,'ledger.exams.areas');
+  const practice=registeredPage(page,'ledger.exams.practice');
+  const feedback=registeredPage(page,'ledger.exams.feedback');
+  const chooseExam=async exam=>examButton(await dealer(),exam).click();
+  const examArea=id=>registeredAction(areas,'open.ledger.exams.practice',id);
+  const answers=practice.locator('[data-menu-action="ledger.command"][data-menu-target^="answer-"]');
+  const answer=index=>registeredAction(practice,'ledger.command','answer-'+index);
+  const play=registeredAction(practice,'ledger.command','play');
+  async function verifyReference() {
+    const reference='https://learn.microsoft.com/**';
+    await page.context().route(reference,route=>route.fulfill({status:200,body:'Microsoft Learn'}));
+    try {
+      const [popup]=await Promise.all([
+        page.waitForEvent('popup'),
+        registeredAction(feedback,'ledger.command','reference').click()
+      ]);
+      await expect(popup).toHaveURL(/^https:\/\/learn\.microsoft\.com\//);
+      await popup.close();
+    } finally {
+      await page.context().unroute(reference);
+    }
+  }
   const initialGold=(await state()).gold;
-  await page.locator('[data-a=exammenu][data-exam="800"]').click();
-  await expect(page.locator('#sheet-body')).toContainText('first round today is free');
+  await chooseExam('800');
+  await expect(areas).toContainText('5 of 5 rounds left here today');
   await screenshot(page,info,'exam-area-choice');
-  await page.locator('[data-a=examstart][data-focus=finance]').click();
-  await expect(page.locator('[data-a=examanswer]')).toHaveCount(4);
+  await examArea('800:finance').click();
+  await expect(play).toHaveText('Play free round');
+  await play.click();
+  await expect(answers).toHaveCount(4);
   const first=await state();
   expect(first.gold).toBe(initialGold);
   const incorrect=await page.evaluate(()=>{const q=ExamMB800.find(x=>x.id===__bw.S.examRound.id);return (q.correct+1)%4;});
-  await page.locator('[data-a=examanswer][data-choice="'+incorrect+'"]').click();
-  await expect(page.locator('#sheet-body')).toContainText('Review this answer');
-  await expect(page.locator('#sheet-body a')).toHaveAttribute('href',new RegExp('^https://learn[.]microsoft[.]com/'));
+  await answer(incorrect).click();
+  const review=id=>registeredAction(practice,'open.ledger.exams.feedback',id);
+  await review(first.round.id).click();
+  await expect(feedback).toContainText('Review this answer');
+  await verifyReference();
   await screenshot(page,info,'exam-answer-feedback');
-  await page.locator('#sheet .sheet-x').click();
-  await dealer();
-  await page.locator('[data-a=exammenu][data-exam="820"]').click();
-  await page.locator('[data-a=examstart][data-focus=objects]').click();
-  await expect(page.locator('[data-a=examanswer]')).toHaveCount(4);
+  await closeRegisteredPage(feedback);
+  await chooseExam('820');
+  await examArea('820:objects').click();
+  await expect(play).toHaveText('Play · 3 gold');
+  await play.click();
+  await expect(answers).toHaveCount(4);
   const paid=await state();
   expect(paid.gold).toBe(initialGold-3);
   await screenshot(page,info,'exam-developer-question');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:390,height:720});
-    expect(await page.locator('.exam-choices .btn').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth))).toBe(true);
+    expect(await answers.evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth))).toBe(true);
     await screenshot(page,info,'exam-question-narrow');
     await page.setViewportSize({width:1280,height:800});
   }
   await page.reload();
-  await page.locator('[data-a=playslot]').first().click();
-  await expect(page.locator('#title')).toBeHidden({timeout:45000});
-  await dealer();
-  await page.locator('[data-a=exammenu][data-exam="820"]').click();
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  await chooseExam('820');
+  await examArea('resume-'+paid.round.serial).click();
   expect((await state()).round).toEqual(paid.round);
   const correct=await page.evaluate(()=>ExamMB820.find(x=>x.id===__bw.S.examRound.id).correct);
-  await page.locator('[data-a=examanswer][data-choice="'+correct+'"]').click();
-  await expect(page.locator('#sheet-body h3')).toHaveText('Correct');
+  await answer(correct).click();
+  await expect(practice.locator('.menu-ui-summary')).toHaveText('Correct');
   const saved=await state();expect(saved.study.points['820-objects']).toBe(5);expect(saved.study.towns[1]).toBe(2);
   expect(saved.gold).toBe(paid.gold+saved.round.result.gold);
-  await page.locator('#sheet .sheet-x').click();await page.locator('#nav [data-t=ledger]').click();
-  await page.locator('[data-a=lsub][data-s=exams]').click();
-  await expect(page.locator('#view')).toContainText('Missed questions · 1');
-  await page.locator('#view details summary').first().click();
-  await expect(page.locator('#view details[open] a')).toBeVisible();
+  await closeRegisteredPage(practice);
+  await page.locator('#nav [data-t=ledger]').click();
+  const ledger=registeredPage(page,'ledger.progress');
+  await selectRegisteredSection(ledger,'exams','ledger.section');
+  await registeredAction(ledger,'open.ledger.exams.areas','800').click();
+  await expect(areas.getByText('Missed questions',{exact:true})).toBeVisible();
+  const missed=areas.locator('[data-menu-action="open.ledger.exams.feedback"]');
+  await expect(missed).toHaveCount(1);
+  await registeredAction(areas,'open.ledger.exams.feedback',first.round.id).click();
+  await verifyReference();
 });
 
 test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',async({page},info)=>{
@@ -1458,9 +1516,9 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   // The reload checks the saved poker hand. Silence the fixture before the first visit.
   await page.addInitScript(()=>localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0})));
   await page.goto('/index.html?visual_test=1');
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Open contender',"warrior");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await require('./intro-helper').skipArrival(page,'Open contender');
   const marks=await page.evaluate(()=>{
     window.__bwFast=true;
@@ -1487,9 +1545,13 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
       if(!at||!Scene.restoreVenue({...start,x:at[0]-v.building.x,y:at[1]-v.building.y}))throw Error('No approach to '+name);
     },name);
     const contact=page.locator('#world-contact');
+    const coach=page.getByRole('dialog').getByRole('button',{name:'Got it',exact:true});
+    await expect(page.locator('#world-contact:visible').or(coach).first()).toBeVisible();
+    if(await coach.isVisible())await coach.click();
     await expect(contact).toHaveAccessibleName(name);
     await contact.click();
-    await expect(page.locator('#sheet')).toBeVisible();
+    const route=name==='Capital Open registration'?'games.tournament':'games.poker.rules';
+    await expect(registeredPage(page,route)).toBeVisible();
   }
 
   const reachable=await page.evaluate(()=>{
@@ -1535,56 +1597,59 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   }
   for(const [name,buy,bb] of [['Low stakes',40,2],['Mid stakes',200,10],['High stakes',1000,50],['High roller',4000,200]]){
     await visit(name);
-    await expect(page.locator('#sheet h2')).toHaveText(name);
+    await expect(page.locator('[data-menu-page="games.poker.rules"] h2')).toHaveText(name);
     const before=await page.evaluate(()=>__bw.S.gold);
-    await page.locator('[data-a=pksit][data-n="'+buy+'"]').click();
-    const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    await expect(page.locator('.tally-head')).toContainText('Blinds '+bb/2+'/'+bb);
+    await page.locator('[data-menu-page="games.poker.rules"]').getByRole('button',{name:new RegExp('^'+buy+' gold')}).click();
+    const coach=page.locator('#coach').getByRole('button',{name:'Got it',exact:true});
+    if(await coach.isVisible())await coach.click();
+    await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('Blinds '+bb/2+'/'+bb);
     await expect.poll(()=>page.evaluate(()=>__bw.PK.h.over||__bw.PK.h.to===0)).toBe(true);
-    if(await page.locator('[data-t=call]').isVisible())await page.locator('[data-t=fold]').or(page.locator('[data-t=call]')).first().click();
+    const current=page.locator('[data-menu-page="games.poker"]');
+    const turn=current.getByRole('button',{name:/^(Check|Call \d+)$/});
+    if(await turn.isVisible())await current.getByRole('button',{name:'Fold',exact:true}).or(turn).first().click();
     await expect.poll(()=>page.evaluate(()=>__bw.PK.h.over||__bw.PK.h.to===0)).toBe(true);
     const stack=await page.evaluate(()=>__bw.PK.h.stack[0]);
-    await page.locator('[data-a=pkleave]').click();
+    await page.getByRole('button',{name:'Cash out',exact:true}).click();
     expect(await page.evaluate(()=>__bw.S.gold)).toBe(before-buy+stack);
   }
   await page.clock.setFixedTime(new Date(2026,11,6,23,50));
   await visit('Capital Open registration');
-  await expect(page.locator('#sheet-body')).toContainText('10 tables · 60 seats');
+  await expect(page.locator('[data-menu-page="games.tournament"]')).toContainText('10 tables · 60 seats');
   const balance=await page.evaluate(()=>__bw.S.gold);
-  await page.locator('[data-a=capitalenter]').click();
-  const call=page.locator('[data-t=call]');
+  await page.locator('[data-menu-action="games.capitalEnter"]').click();
+  const call=page.locator('[data-menu-page="games.poker"]').getByRole('button',{name:/^(Check|Call \d+)$/});
   await expect(call).toBeVisible();
-  await expect(page.locator('.capital-field')).toContainText('60 left · 10 tables · 6 paid');
-  await page.locator('[data-a=pkread]').click();
+  await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('60 left · 10 tables · 6 paid');
+  await page.locator('[data-menu-action="games.pokerRead"]').click();
   const study=await page.evaluate(()=>Poker.readForm(__bw.PK.room.guard,__bw.PK.h.street));
-  await page.locator('#sql').fill(study.sql+' LIMIT 1');
-  await page.locator('#kb [data-fn=run]').click();
-  await expect(page.locator('[data-a=pkread]')).toBeDisabled();
-  await expect(page.locator('.tally-answer')).toContainText('Partly right SQL');
+  await page.locator('[data-menu-page="games.poker"] textarea').fill(study.sql+' LIMIT 1');
+  await page.locator('[data-menu-action="games.pokerRun"]').click();
+  await expect(page.locator('[data-menu-action="games.pokerRead"]')).toBeDisabled();
+  await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('Partly right SQL');
   await screenshot(page,info,'aldermoot-open-table');
   const dealt=await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}));
   await page.getByRole('button',{name:'Save & leave',exact:true}).click();
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
   await page.clock.setFixedTime(new Date(2026,11,7,10));
   await page.reload();
-  await page.locator('[data-a=playslot]').first().click();
-  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
   await expect.poll(()=>page.evaluate(()=>Scene.venueState()?.id)).toBe('casino-8');
   await visit('Capital Open registration');
-  await expect(page.locator('[data-a=capitalenter]')).toHaveCount(0);
-  await page.locator('[data-a=capitalresume]').click();
+  await expect(page.locator('[data-menu-action="games.capitalEnter"]')).toHaveCount(0);
+  await page.locator('[data-menu-action="games.capitalResume"]').click();
   await expect(call).toBeVisible();
-  await expect(page.locator('[data-a=pkread]')).toBeDisabled();
-  await expect(page.locator('.tally-answer')).toContainText('Partly right SQL');
+  await expect(page.locator('[data-menu-action="games.pokerRead"]')).toBeDisabled();
+  await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('Partly right SQL');
   expect(await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}))).toEqual(dealt);
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
   await page.getByRole('button',{name:'Save & leave',exact:true}).click();
   await visit('Capital Open registration');
-  await page.locator('[data-a=capitalforfeit]').click();
-  await page.locator('[data-a=capitalconfirm]').click();
-  await expect(page.locator('#sheet-body')).toContainText('forfeited');
+  await page.locator('[data-menu-action="games.capitalForfeit"]').click();
+  await page.locator('[data-menu-action="games.capitalConfirm"]').click();
+  await expect(page.locator('[data-menu-page="games.tournament"]')).toContainText('forfeited');
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
-  await page.locator('#sheet .sheet-x').click();
+  await page.locator('[data-menu-page="games.tournament"]').getByRole('button',{name:'Close',exact:true}).click();
 
   // Prepare the final two stacks. Enter through the registration desk and
   // settle the final showdown with the regular table button.
@@ -1597,18 +1662,18 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
     a.capitalPoker=record;s.gold-=CapitalPoker.fee;__bw.save();
   });
   await visit('Capital Open registration');
-  await page.locator('[data-a=capitalresume]').click();
+  await page.locator('[data-menu-action="games.capitalResume"]').click();
   await expect(call).toBeVisible();
   await call.click();
-  await expect(page.locator('.pk-res')).toContainText('Place #1');
-  await expect(page.locator('.pk-res')).toContainText('12000 gold');
+  await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('Place #1');
+  await expect(page.locator('[data-menu-page="games.poker"]')).toContainText('12000 gold');
   await screenshot(page,info,'capital-open-champion');
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-1000+12000);
   await page.getByRole('button',{name:'Return to room',exact:true}).click();
   await visit('Capital Open registration');
-  await expect(page.locator('#sheet-body')).toContainText('placed #1 · 12000 gold');
-  await expect(page.locator('[data-a=capitalresume]')).toHaveCount(0);
-  await page.locator('#sheet .sheet-x').click();
+  await expect(page.locator('[data-menu-page="games.tournament"]')).toContainText('placed #1 · 12000 gold');
+  await expect(page.locator('[data-menu-action="games.capitalResume"]')).toHaveCount(0);
+  await page.locator('[data-menu-page="games.tournament"]').getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>{const v=Scene.debug().world.venues.get('casino-8');Scene.restoreVenue({...Scene.venueState(),x:v.landing[0]-v.building.x,y:v.landing[1]-v.building.y});});
   await drivePath(page,[marks.stair,marks.street],false);
   expect(await page.evaluate(()=>Scene.venueState())).toBe(null);
@@ -1661,38 +1726,52 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
   await screenshot(page,info,'tallyport-lit-open-door');
   await stage(frame,bank.inside);
   await frame.waitForFunction(()=>Scene.debug().measuredBuildingCache().lastInterior?.id===1&&Scene.debug().viewSettled);
-  const compare=()=>frame.evaluate(()=>{
-    const {P,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
-    const originalNow=performance.now.bind(performance),now=originalNow(),random=Math.random;
-    Scene.pause();
+  const compare=async()=>{
+    await openSettings(frame);
+    const settings=registeredPage(frame,'settings');
     try{
-      __bw.ACT.charactersettings();
-      const radius=document.querySelector('#reveal-radius'),opacity=document.querySelector('#reveal-transparency');
-      if(!radius||!opacity)throw Error('Missing real visibility controls');
-      const set=(input,v)=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));};
-      performance.now=()=>now;Math.random=()=>.5;
-      const buffer=(r,t)=>{set(radius,r);set(opacity,t);draw();return g.getImageData(0,0,canvas.width,canvas.height).data;};
-      buffer(32,0);const solid=buffer(32,0),normal=buffer(32,80),clear=buffer(32,95),wider=buffer(60,80);
-      const redrawn=buffer(32,0);
-      const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),{zoom,TS}=Scene.debug(),pixel=TS/16;
-      // The Settings sheet can hide the world canvas from DOM layout. Sample
-      // in the renderer's own raster units even when clientWidth is zero.
-      const center=[sx/zoom*pixel,(sy/zoom-.90*16*Math.sqrt(1.5)/1.5)*pixel];
-      let core=0,outer=0,widened=0,strength=0,reference=0,repeat=0;
-      let left=canvas.width,right=0,top=canvas.height,bottom=0;
-      for(let yy=0;yy<canvas.height;yy++)for(let xx=0;xx<canvas.width;xx++){
-        const i=(yy*canvas.width+xx)*4,d=Math.hypot(xx+.5-center[0],yy+.5-center[1])/pixel;
-        const delta=im=>Math.abs(solid[i]-im[i])+Math.abs(solid[i+1]-im[i+1])+Math.abs(solid[i+2]-im[i+2]);
-        const change=delta(normal);
-        if(change>6){left=Math.min(left,xx);top=Math.min(top,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy);}
-        if(d<15&&change>6){core++;strength+=change;reference+=delta(clear);}
-        if(d>34&&change>4)outer++;
-        if(d>34&&delta(redrawn)>4)repeat++;
-        if(d>34&&d<58&&delta(wider)>8)widened++;
-      }
-      return {core,outer,widened,repeat,ratio:strength/reference,center,pixel,changed:[left,top,right,bottom],position:[P.fx,P.fy]};
-    }finally{performance.now=originalNow;Math.random=random;__bw.ACT.tab({t:'world'});Scene.resume();}
-  });
+      await expect(settings.getByRole('slider',{name:'Reveal radius',exact:true})).toBeVisible();
+      await expect(settings.getByRole('slider',{name:'Obstruction transparency',exact:true})).toBeVisible();
+      return await settings.evaluate(root=>{
+        const {P,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+        const originalNow=performance.now.bind(performance),now=originalNow(),random=Math.random;
+        const radius=root.querySelector('[data-session-field=radius]');
+        const opacity=root.querySelector('[data-session-field=transparency]');
+        if(!radius||!opacity)throw Error('Missing real visibility controls');
+        const saved=[radius.value,opacity.value];
+        const set=(input,v)=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));};
+        Scene.pause();
+        try{
+          performance.now=()=>now;Math.random=()=>.5;
+          const buffer=(r,t)=>{set(radius,r);set(opacity,t);draw();return g.getImageData(0,0,canvas.width,canvas.height).data;};
+          buffer(32,0);const solid=buffer(32,0),normal=buffer(32,80),clear=buffer(32,95),wider=buffer(60,80);
+          const redrawn=buffer(32,0);
+          const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),{zoom,TS}=Scene.debug(),pixel=TS/16;
+          // Use raster units so the measurements also work with Settings open.
+          const center=[sx/zoom*pixel,(sy/zoom-.90*16*Math.sqrt(1.5)/1.5)*pixel];
+          let core=0,outer=0,widened=0,strength=0,reference=0,repeat=0;
+          let left=canvas.width,right=0,top=canvas.height,bottom=0;
+          for(let yy=0;yy<canvas.height;yy++)for(let xx=0;xx<canvas.width;xx++){
+            const i=(yy*canvas.width+xx)*4,d=Math.hypot(xx+.5-center[0],yy+.5-center[1])/pixel;
+            const delta=im=>Math.abs(solid[i]-im[i])+Math.abs(solid[i+1]-im[i+1])+Math.abs(solid[i+2]-im[i+2]);
+            const change=delta(normal);
+            if(change>6){left=Math.min(left,xx);top=Math.min(top,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy);}
+            if(d<15&&change>6){core++;strength+=change;reference+=delta(clear);}
+            if(d>34&&change>4)outer++;
+            if(d>34&&delta(redrawn)>4)repeat++;
+            if(d>34&&d<58&&delta(wider)>8)widened++;
+          }
+          return {core,outer,widened,repeat,ratio:strength/reference,center,pixel,changed:[left,top,right,bottom],position:[P.fx,P.fy]};
+        }finally{
+          performance.now=originalNow;Math.random=random;
+          set(radius,saved[0]);set(opacity,saved[1]);
+        }
+      });
+    }finally{
+      await closeRegisteredPage(settings);
+      await frame.evaluate(()=>Scene.resume());
+    }
+  };
   const verify=result=>{
     expect(result.repeat,JSON.stringify(result)).toBe(0);
     expect(result.core,JSON.stringify(result)).toBeGreaterThan(35);expect(result.outer,JSON.stringify(result)).toBe(0);

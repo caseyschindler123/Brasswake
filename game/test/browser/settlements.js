@@ -59,10 +59,31 @@ async function walkAisle(frame, route) {
   }
 }
 
+const gameMenu = (frame, id) => frame.locator(
+  '#registered-menu [data-menu-page=' + JSON.stringify(id) + ']:visible:not([inert])'
+);
+
+async function openAndReadPokerRules(frame, region) {
+  const dealer = gameMenu(frame, 'games.directory');
+  await expect(dealer).toContainText("Brasswake Hold'em");
+  await expect(dealer.locator('[data-menu-action="games.directoryBlackjack"], [data-menu-action="games.directoryWheel"]')).toHaveCount(0);
+  const {gold, blinds} = await frame.evaluate(region => ({gold: __bw.S.gold, blinds: Poker.ROOM[region - 1].bb}), region);
+  await dealer.locator('[data-menu-action="games.directoryPoker"]').click();
+  const rules = gameMenu(frame, 'games.poker.rules');
+  await expect(rules).toContainText("Brasswake Hold'em");
+  await expect(rules).toContainText((blinds / 2) + '/' + blinds + ' gold blinds');
+  await expect(rules.locator('[data-menu-action="games.pokerSit"]')).toHaveCount(3);
+  expect(await frame.evaluate(() => __bw.S.gold)).toBe(gold);
+  await rules.getByRole('button', {name: 'Close', exact: true}).click();
+  await expect(rules).toBeHidden();
+  await expect(dealer).toBeHidden();
+}
+
 async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
   const [door,inside]=await frame.evaluate(({r,key})=>{
     const {building:b,door:d}=Scene.debug().world.cartography.destinations.find(p=>p.r===r&&p.type==='casino');
-    if(key==='blackjack')__bw.S.gold=Math.max(__bw.S.gold,2*Poker.ROOM[r-1].bb);
+    const stake = key === 'poker' ? 20 : 2;
+    __bw.S.gold = Math.max(__bw.S.gold, stake * Poker.ROOM[r-1].bb);
     Scene.hop(b.x+d.outside.x,b.y+d.outside.y);
     return [d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);
   },{r,key});
@@ -80,13 +101,14 @@ async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
   expect(Number.isFinite(point.reach),'the player can reach the '+key+' dealer').toBe(true);
   await frame.locator('#stage').click({position:point.at});
   if(key==='poker'){
-    await expect(frame.locator('#sheet [data-a=pkrules]')).toBeVisible();
-    await frame.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
+    await openAndReadPokerRules(frame, r);
   }else{
-    await expect(frame.locator('#enc')).toContainText(key==='blackjack'?'Blackjack':'Roulette');
+    const table = gameMenu(frame, 'games.' + key);
+    await expect(table).toContainText(key === 'blackjack' ? 'Blackjack' : 'Roulette');
     const coach=frame.locator('[data-a=coachok]');
     if(await coach.isVisible())await coach.click();
-    await frame.locator('#enc [data-a=houseleave]').click();
+    await table.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(table).toBeHidden();
   }
 }
 
@@ -150,6 +172,7 @@ cardRoomTest('settlements · a street sign identifies its games and a player wal
     const p=Scene.debug().world.cartography.destinations.find(p=>p.r===1&&p.type==='casino');
     const {building:b,door:d}=p;
     const entry=[b.x+d.outside.x,b.y+d.outside.y];
+    __bw.S.gold = Math.max(__bw.S.gold, 20 * Poker.ROOM[0].bb);
     Scene.hop(entry[0]+d.facing.x,entry[1]+d.facing.y);
     return {entry,door:[b.x+d.x,b.y+d.y],inside:[b.x+d.inside.x,b.y+d.inside.y],signId:p.id};
   });
@@ -159,16 +182,16 @@ cardRoomTest('settlements · a street sign identifies its games and a player wal
     const face=Scene.measuredSign(id);
     return {x:face.reduce((s,p)=>s+p[0],0)/face.length,y:face.reduce((s,p)=>s+p[1],0)/face.length};
   },signId);
-  const canvas=frame.locator('#stage'), sheet=frame.locator('#sheet');
+  const canvas=frame.locator('#stage'), report=gameMenu(frame,'map.location');
   await screenshot(page,info,'settlement-card-room-frontage');
   await canvas.click({position:sign});
-  await expect(sheet).toContainText('Harbour Card Room');
-  for(const label of ["Brasswake Hold'em",'Blackjack','Wheel'])await expect(sheet).toContainText(label);
-  await expect(sheet.locator('[data-a=pkrules], [data-a=bjopen], [data-a=whopen]')).toHaveCount(0);
+  await expect(report.getByRole('heading',{name:'Harbour Card Room',exact:true})).toBeVisible();
+  for(const label of ["Brasswake Hold'em",'Blackjack','Wheel'])await expect(report).toContainText(label);
+  await expect(report.locator('[data-menu-action^="games."]')).toHaveCount(0);
   // The player tap guard ignores the synthetic follow-up click after a canvas press.
   await frame.waitForTimeout(500);
-  await sheet.getByRole('button',{name:'Done'}).click();
-  await expect(sheet).toBeHidden();
+  await report.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(report).toBeHidden();
   await drivePath(frame,[entry,door,inside],false);
   await frame.waitForFunction(()=>Scene.debug().world.blds.some(b=>b.r===1&&b.slot==='casino'&&b.inside&&b.fa===0));
   await screenshot(page,info,'settlement-card-room-interior');
@@ -196,18 +219,32 @@ cardRoomTest('settlements · a street sign identifies its games and a player wal
     await canvas.click({position:point});
     await frame.waitForTimeout(500);
     if(station==='poker') {
-      await expect(sheet).toContainText(name);
-      await expect(sheet.locator('[data-a=pkrules]')).toBeVisible();
-      await expect(sheet.locator('[data-a=bjopen], [data-a=whopen]')).toHaveCount(0);
-      await sheet.getByRole('button',{name:'Close',exact:true}).click();
-      await expect(sheet).toBeHidden();
+      await openAndReadPokerRules(frame, 1);
     } else {
-      const encounter=frame.locator('#enc');
+      const encounter=gameMenu(frame, 'games.' + station);
       await expect(encounter).toContainText(name);
-      await expect(encounter.locator('#sql')).toHaveCount(0);
+      await expect(encounter.locator('textarea')).toHaveCount(0);
       const coach=frame.locator('[data-a=coachok]');
       if(await coach.isVisible()){await coach.click();await expect(coach).toBeHidden();}
-      await encounter.locator('[data-a=houseleave]').click();
+      if (station === 'wheel') {
+        const table = encounter.locator('.roulette-table');
+        await expect(table.locator('[data-roulette-bet]')).toHaveCount(49);
+        const press = control => info.project.use.hasTouch ? control.tap() : control.click();
+        const zero = table.locator('[data-roulette-bet="number:0"]');
+        const seventeen = table.locator('[data-roulette-bet="number:17"]');
+        await press(seventeen);
+        await expect(seventeen).toHaveAttribute('aria-pressed', 'true');
+        await expect(zero).toHaveAttribute('aria-pressed', 'false');
+        await press(zero);
+        await expect(zero).toHaveAttribute('aria-pressed', 'true');
+        const chip = table.locator('[data-roulette-chip="2"]');
+        await press(chip);
+        await expect(chip).toHaveAttribute('aria-pressed', 'true');
+        await encounter.getByRole('button', { name: /^Spin for .* gold$/ }).click();
+        await expect(table.locator('[data-winning="true"]')).toHaveCount(1);
+        await expect(table.getByRole('status')).toContainText(/ (green|red|black) · [+-]\d+ gold/);
+      }
+      await encounter.getByRole('button',{name:'Close',exact:true}).click();
       await expect(encounter).toBeHidden();
     }
   }

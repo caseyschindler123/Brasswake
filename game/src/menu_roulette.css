@@ -1,0 +1,220 @@
+/* The registered roulette workspace supplies the controls and their live state. */
+.roulette-table {
+  --roulette-rule: #b18853;
+  --roulette-ink: #fff1cf;
+  display: grid;
+  gap: 4px 8px;
+  padding: 6px;
+  min-inline-size: 0;
+  border: 1px solid var(--roulette-rule);
+  border-radius: 9px;
+  color: var(--roulette-ink);
+  background: radial-gradient(ellipse at 45% 0%, #245440 0%, #193d31 62%, #102d25 100%);
+  box-shadow: inset 0 0 0 2px #183629, inset 0 0 24px #0c251a;
+}
+.roulette-stage {
+  display: contents;
+}
+.roulette-wheel {
+  grid-area: wheel;
+  inline-size: min(100%, 176px);
+  justify-self: center;
+}
+.roulette-wheel svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  filter: drop-shadow(0 4px 5px #080d08aa);
+}
+.roulette-wheel text {
+  fill: #fff3d0;
+  font: 800 16px var(--body, Georgia, serif);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.roulette-status {
+  grid-area: status;
+  align-self: center;
+  min-inline-size: 0;
+  text-align: center;
+  font-size: .875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.roulette-status :is(.roulette-wager, .roulette-outcome) {
+  display: block;
+  margin: 0;
+  min-block-size: 1.2em;
+}
+.roulette-layout, .roulette-numbers, .roulette-outside {
+  display: grid;
+  min-inline-size: 0;
+  gap: 1px;
+}
+.roulette-layout {
+  grid-area: felt;
+  gap: 4px;
+  align-content: start;
+  min-block-size: 0;
+  scroll-padding-block: 2px;
+}
+.roulette-numbers, .roulette-outside {
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  padding: 1px;
+  border-radius: 4px;
+  background: var(--roulette-rule);
+}
+.roulette-numbers { grid-template-columns: repeat(7, minmax(44px, 1fr)); }
+.roulette-table .roulette-bet {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--roulette-ink);
+  background: #224839;
+  font: 700 .87rem var(--body, Georgia, serif);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: normal;
+}
+.roulette-table .roulette-bet[data-color="red"] { background: #792d2d; }
+.roulette-table .roulette-bet[data-color="black"] { background: #252120; }
+.roulette-table .roulette-bet[data-color="green"] { background: #1c613e; }
+.roulette-table .roulette-bet[data-roulette-bet="number:0"] {
+  grid-column: 1;
+  grid-row: span 6;
+}
+.roulette-table .roulette-bet[aria-pressed="true"] {
+  border-color: #ffe394;
+  box-shadow: inset 0 0 0 2px #ffe394;
+}
+.roulette-table .roulette-bet[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px dashed #765020;
+  border-radius: 50%;
+  background: #ffe394;
+  pointer-events: none;
+}
+.roulette-table .roulette-bet[data-winning="true"] {
+  border-color: #fff0ac;
+  box-shadow: inset 0 0 0 2px #fff0ac, inset 0 0 13px #ffe09bba;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.roulette-chips {
+  grid-area: chips;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  justify-content: center;
+  align-self: start;
+  gap: 4px;
+}
+.roulette-chips, .roulette-wheel { min-inline-size: 0; }
+.roulette-table .roulette-chip {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 1px;
+  border: 3px dashed #debb81;
+  border-radius: 50%;
+  color: var(--roulette-ink);
+  background: radial-gradient(ellipse, #795035, #472b1f 75%);
+  font: 800 .9rem var(--body, Georgia, serif);
+}
+.roulette-table .roulette-chip[aria-pressed="true"] {
+  border-color: #fff0bc;
+  outline: 1px solid #ffe3a3;
+  background: radial-gradient(ellipse, #9d602d, #6c321d 75%);
+  box-shadow: 0 0 8px #f7cc78;
+}
+.roulette-table :is(.roulette-bet, .roulette-chip):is(:disabled, [aria-disabled="true"]) { opacity: .62; }
+.roulette-table :is(.roulette-bet, .roulette-chip):focus-visible {
+  outline: 2px solid #fff4b8;
+  outline-offset: -4px;
+  z-index: 1;
+}
+.roulette-table :is(.roulette-bet, .roulette-chip):active:not(:disabled, [aria-disabled="true"]) { filter: brightness(1.2); }
+
+.roulette-table {
+  grid-template: "wheel status" 1fr "wheel chips" auto "felt felt" auto /
+    minmax(0, 1fr) minmax(140px, 1fr);
+  align-content: start;
+}
+
+@media (max-width: 360px) {
+  .roulette-table .roulette-bet { font-size: .76rem; }
+  .roulette-numbers { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+  .roulette-table .roulette-bet[data-roulette-bet="number:0"] { grid-area: auto / 1 / auto / -1; }
+  .roulette-wheel { inline-size: min(100%, 148px); }
+}
+@media (orientation: portrait) and (max-height: 680px),
+       (orientation: portrait) and (max-width: 360px) {
+  .roulette-layout {
+    max-block-size: max(120px, calc(100cqh - 310px));
+    overflow: auto;
+    overscroll-behavior-block: contain;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 540px), (min-width: 840px) {
+  .roulette-table {
+    grid-template: "wheel felt" auto "status felt" auto "chips felt" minmax(44px, 1fr) /
+      minmax(140px, 1fr) minmax(318px, 3.5fr);
+  }
+  .roulette-wheel { inline-size: min(100%, 148px); }
+  .roulette-status { align-self: start; }
+}
+@media (orientation: landscape) and (max-height: 380px) and (min-width: 540px) {
+  .roulette-wheel { inline-size: min(100%, 92px); }
+  .roulette-status { font-size: .78rem; }
+  .roulette-layout {
+    max-block-size: max(120px, calc(100cqh - 142px));
+    overflow: auto;
+    overscroll-behavior-block: contain;
+  }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-width: 839px)
+       and (min-height: 381px) and (max-height: 520px) {
+  .roulette-layout {
+    max-block-size: max(120px, calc(100cqh - 148px));
+    overflow: auto;
+    overscroll-behavior-block: contain;
+  }
+}
+@media (min-width: 840px) {
+  .roulette-table {
+    grid-template-columns: minmax(146px, 1fr) minmax(586px, 3.7fr);
+  }
+  .roulette-numbers {
+    grid-template-columns: repeat(13, minmax(44px, 1fr));
+    grid-template-rows: repeat(3, minmax(44px, auto));
+    grid-auto-flow: column;
+  }
+  .roulette-table .roulette-bet[data-roulette-bet="number:0"] { grid-row: 1 / -1; }
+}
+@media (min-width: 1000px) and (min-height: 540px) {
+  .menu-ui-host > .menu-ui-page:has(.roulette-table) {
+    align-self: center;
+    block-size: auto;
+    max-block-size: calc(100% - 24px);
+  }
+  .menu-ui-page:has(.roulette-table) .menu-ui-dock:has(.menu-ui-dock-reason[hidden]) {
+    margin-block-end: 21px;
+  }
+  .roulette-table { padding: 10px; }
+  .roulette-wheel { inline-size: min(100%, 182px); }
+  .roulette-table .roulette-bet { min-block-size: 52px; }
+}

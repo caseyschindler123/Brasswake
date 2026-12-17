@@ -1,14 +1,15 @@
 const {expect}=require('@playwright/test');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const {screenshot}=require('./flow');
 const {walk}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
-const {speech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
+const {speech,speechPanel,speechName,speechText,registeredSpeech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
 
 const acknowledge='#say [data-a=firstdayadvance]';
 
 async function talkToTamsin(page,stats){
-  if(!await page.locator('#say').isVisible())await visit(page,'guide',stats);
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  if(!await speechPanel(page).isVisible())await visit(page,'guide',stats);
+  await expect(speechName(page)).toContainText('Tamsin');
 }
 
 async function expectGulls(page,count){
@@ -54,7 +55,9 @@ async function openTeachingBeds(page,info,stats){
     stats.steps++;
   };
   const teaching=page.getByRole('heading',{name:'Teaching bed care sheet',exact:true});
-  const say=page.locator('#say:not([hidden])');
+  const say=speechPanel(page);
+  const services=registeredPage(page,'services.town');
+  const visitNursery=services.getByRole('button',{name:'Visit nursery',exact:true});
   const contact=page.locator('#world-contact').and(page.getByRole('button',{name:nursery.name,exact:true}));
   const activate=button=>info.project.use.hasTouch?button.tap():button.click();
   for(let attempt=0;attempt<2;attempt++){
@@ -62,13 +65,19 @@ async function openTeachingBeds(page,info,stats){
     // for the contextual control. Let native locator actionability resolve it.
     await step(nursery.stand);
     await activate(contact);
-    if(attempt)break;
     await expect(teaching.or(say)).toBeVisible();
     if(await teaching.isVisible())return;
+    if(await visitNursery.isVisible()){
+      await expect(services.getByRole('heading',{name:nursery.name,exact:true})).toBeVisible();
+      await activate(visitNursery);
+      await expect(teaching).toBeVisible();
+      return;
+    }
+    if(attempt)break;
     // The first contact can still bring up the active guide's activity reminder.
-    await expect(say.locator('.say-name b')).toHaveText('Tamsin');
-    await expect(say.locator('#say-text')).toHaveText('“Pick something you’d like to try with Reid. Come and tell me how it went.”');
-    await activate(say.getByRole('button',{name:'Goodbye',exact:true}));
+    await expect(speechName(page)).toHaveText('Tamsin');
+    await expect(speechText(page)).toHaveText('“Pick something you’d like to try with Reid. Come and tell me how it went.”');
+    await speech(page);
     await expect(say).toBeHidden();
     await step(nursery.street);
   }
@@ -78,21 +87,25 @@ async function openTeachingBeds(page,info,stats){
 async function finishNewGuidedDay(page,info,stats,study){
   await expect(page.locator('#enc')).toContainText('Hesper Coyle');
   await expect(page.locator('#enc')).toContainText(/first bout.*open/i);
+  await expect(page.locator('#enc')).toContainText('Tamsin is waiting outside.');
   await page.locator('[data-a=qleave]').last().click();
-  const speaker=page.locator('#say:not([hidden]) .say-name');
-  await expect(speaker).toBeVisible();
-  if((await speaker.textContent()).includes('Tamsin')){
+  const speaker=speechName(page);
+  await expect(page.locator('#enc')).toBeHidden();
+  const hearDirections=async()=>{
+    await expect(speaker).toContainText('Tamsin');
     await advanceToPassage(page,'Tap a gull to select it, then tap Attack.');
-    await expect(page.locator('#say-text')).toContainText('Tap a gull to select it, then tap Attack.');
+    await expect(speechText(page)).toContainText('Tap a gull to select it, then tap Attack.');
     await speech(page,acknowledge);
-  }else await speech(page);
+  };
+  if(await speaker.isVisible()){
+    if((await speaker.textContent()).includes('Tamsin'))await hearDirections();
+    else await speech(page);
+  }
   if(study)await earnedDojoReadiness(page,info,stats);
   await visit(page,'hallexit',stats);
   if(!await page.evaluate(()=>__bw.S.firstDay.directions)){
-    await expect(speaker).toContainText('Tamsin');
-    await advanceToPassage(page,'Tap a gull to select it, then tap Attack.');
-    await expect(page.locator('#say-text')).toContainText('Tap a gull to select it, then tap Attack.');
-    await speech(page,acknowledge);
+    await talkToTamsin(page,stats);
+    await hearDirections();
   }
   await expect.poll(()=>page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
   await huntQuayGulls(page,info,stats);
@@ -108,55 +121,79 @@ async function finishNewGuidedDay(page,info,stats,study){
   await speech(page,acknowledge);
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=item][data-id="'+gift+'"]').click();
-  await page.locator('[data-a=equip]').click();
+  const bag=registeredPage(page,'bag.items');
+  const gear=bag.getByRole('region',{name:'Gear',exact:true});
+  const giftRow=registeredAction(gear,'bag.inspect',JSON.stringify(['items','gear',gift]));
+  await giftRow.click();
+  await registeredPage(page,'bag.item').getByRole('button',{name:'Equip',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.eq.weapon)).toBe(gift);
   await talkToTamsin(page,stats);
-  await expect(page.locator('#say')).toContainText(/sell|stallkeeper/i);
+  await expect(speechPanel(page)).toContainText(/sell|stallkeeper/i);
   await speech(page,acknowledge);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await expect(page.locator('#character-settings').getByText('New arrival',{exact:true})).toBeVisible();
+  const settings=registeredPage(page,'settings');
+  await expect(settings).toContainText('New arrival');
+  await closeRegisteredPage(settings);
   await page.locator('#nav [data-t=bag]').click();
   if(await coach.isVisible())await coach.click();
-  await expect(page.locator('#doll')).toBeVisible();
-  await expect(page.locator('.bag-worn [data-a=item]').first()).toBeVisible();
+  const giftName=await page.evaluate(id=>__bw.S.inv.find(item=>item.id===id)?.name,gift);
+  expect(giftName).toBeTruthy();
+  const worn=bag.getByRole('region',{name:'Worn gear',exact:true});
+  const weapon=worn.getByRole('button',{name:'Weapon: '+giftName+', equipped',exact:true});
+  await expect(weapon).toBeVisible();
+  await expect(weapon).toHaveAttribute('data-gear-slot','weapon');
+  await expect(weapon).toHaveAttribute('data-id',gift);
   await screenshot(page,info,'equipped-weapon-after-three-gulls');
-  await page.locator('#view .pclose').click();
+  await closeRegisteredPage(bag);
 
   await visit(page,'stallkeep',stats,{r:1});
-  const saleTab=page.locator('#sheet').getByRole('button',{name:'Sell',exact:true});
-  await saleTab.click();
-  await expect(saleTab).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#sheet [data-a=sellpick][data-id="'+gift+'"]')).toHaveCount(0);
+  const shop=registeredPage(page,'shop.stallkeeper');
+  await selectRegisteredSection(shop,'sell','section');
+  await expect(registeredAction(shop,'toggle',gift)).toHaveCount(0);
   await expect(page.locator('#coach')).toBeHidden();
-  await page.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon+'"]').click();
-  await expect(page.locator('#sheet')).toContainText('Review this sale');
-  await page.locator('#sheet [data-a=sellconfirm]').click();
+  const sell=registeredAction(shop,'toggle',oldWeapon);
+  await sell.click();
+  await expect(sell).toHaveAttribute('aria-pressed','true');
+  await registeredAction(shop,'review-sale').click();
+  const confirmSale=registeredAction(registeredPage(page,'market.sale-review'),'confirm-sale');
+  await expect(confirmSale).toBeEnabled();
+  await confirmSale.click();
+  if(await shop.isVisible())await closeRegisteredPage(shop);
   await expect.poll(()=>page.evaluate(()=>__bw.S.firstDay.stage)).toBe('introduction');
-  expect(await page.evaluate(id=>__bw.S.inv.some(it=>it.id===id),oldWeapon)).toBe(false);
+  expect(await page.evaluate(({oldWeapon,gift})=>({
+    oldWeaponHeld:__bw.S.inv.some(it=>it.id===oldWeapon),
+    giftHeld:__bw.S.inv.some(it=>it.id===gift),equipped:__bw.S.eq.weapon,
+  }),{oldWeapon,gift})).toEqual({oldWeaponHeld:false,giftHeld:true,equipped:gift});
   await talkToTamsin(page,stats);
   await advanceToPassage(page,'Reid');
   await speech(page,acknowledge);
 
   await visit(page,'reidactor',stats,{lessonRole:'reid'});
-  await expect(page.locator('#say .say-name')).toContainText('Reid');
+  await expect(speechName(page)).toContainText('Reid');
   const nurseryRoute=await page.evaluate(()=>{
     const reid=Scene.find(e=>e.lessonRole==='reid');
     return {reidStart:[reid.fx,reid.fy],stand:TallyportPlan.nursery.stand};
   });
   await speech(page,'#say [data-a=reidlesson][data-id=water]');
   await advanceToPassage(page,'Follow me into the garden');
-  await page.locator('#say [data-a=saydismiss]').click();
-  await expect(page.locator('#say')).toBeHidden();
+  await speech(page);
+  await expect(speechPanel(page)).toBeHidden();
   await followReidToNursery(page,stats,nurseryRoute);
   await openTeachingBeds(page,info,stats);
-  await page.getByRole('button',{name:'Water row 2'}).click();
+  const teachingBeds=registeredPage(page,'field.teaching');
+  const rowTwo=registeredAction(teachingBeds,'farm-command','2');
+  await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Water due');
+  await rowTwo.click();
   await expect(page.locator('#enc #sql')).toBeVisible();
   await query(page,await page.evaluate(()=>__bw.Q.task.sql));
   await expect(page.locator('#enc')).toContainText('Row 2 watered');
   await page.locator('#enc [data-a=qleave]').first().click();
   expect(await page.evaluate(()=>ReidLessons.completed(__bw.S,'water'))).toBe(true);
-  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await expect(page.locator('#enc')).toBeHidden();
+  await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
+  await expect(rowTwo).toBeDisabled();
+  await closeRegisteredPage(teachingBeds);
+  await talkToTamsin(page,stats);
   await advanceToPassage(page,'Bilge Vaults');
   await advanceToPassage(page,'Drowned Knight');
   await advanceToPassage(page,'Admiral of the Wrecks');
@@ -188,9 +225,9 @@ async function huntQuayGulls(page,info,stats){
   expect(shore.every(gull=>gull.life && gull.reachable), JSON.stringify(shore)).toBe(true);
   stats.onConversation=async()=>{
     if(await page.evaluate(()=>__bw.S.firstDay.approach))return;
-    await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+    await expect(speechName(page)).toContainText('Tamsin');
     await advanceToPassage(page,'Attack');
-    const instructions=page.locator('#say-text');
+    const instructions=speechText(page);
     await expect(instructions).toContainText(/tap Attack/i);
     await expect(instructions).toContainText(/close/i);
     await expect(page.locator('#fight')).toBeHidden();

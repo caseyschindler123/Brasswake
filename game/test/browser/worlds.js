@@ -1,4 +1,5 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const { chooseCreationAppearance, chooseWorld, openSettings, returnToCharacters: returnCharacters,
+  sessionAction, sessionField, sessionPage, backSession, classChoice } = require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const {skipArrival,waitForSavedCharacter}=require('./intro-helper');
@@ -6,8 +7,8 @@ const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 test.beforeEach(async({page})=>{await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));});
 
 async function ready(page){await expect(page.locator('#artload')).toBeHidden({timeout:45000});}
-async function returnCharacters(page){await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();}
-async function chooseWorld(page,index){await page.locator(`[data-a=worldpick][data-i="${index}"]`).click();await expect(page.locator(`[data-a=worldpick][data-i="${index}"]`)).toHaveAttribute('aria-pressed','true');}
+
+
 
 test('frame timing copies a DPR 3 report across phone rotation and visibility changes', async ({browser, baseURL}, info) => {
   test.skip(info.project.name === 'desktop-chromium', 'Exercises the touch viewport');
@@ -21,14 +22,14 @@ test('frame timing copies a DPR 3 report across phone rotation and visibility ch
     });
     await page.goto(`${baseURL}/index.html?visual_test=1`);
     await ready(page);
-    await page.locator('[data-a=newslot]').first().click();
+    await sessionAction(page, 'new').first().click();
     await chooseCreationAppearance(page, 'Frame Tester', 'warrior');
-    await page.locator('[data-a=begin]').click();
+    await sessionAction(page, 'begin').click();
     await skipArrival(page, 'Frame Tester');
-    const settings = page.locator('[data-a=charactersettings]');
-    const timing = page.getByText('Frame timing', { exact: true });
-    await settings.click();
-    await timing.click();
+
+
+    await openSettings(page);
+
     await page.getByRole('button', { name: 'Start recording' }).click();
     await page.evaluate(async () => {
       for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
@@ -41,8 +42,8 @@ test('frame timing copies a DPR 3 report across phone rotation and visibility ch
       document.dispatchEvent(new Event('visibilitychange'));
       for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
     });
-    await settings.click();
-    await timing.click();
+    await openSettings(page);
+
     await page.getByRole('button', { name: 'Stop and copy report' }).click();
     const report = await page.evaluate(() => window.copiedFrameReport);
     expect(report.start).toMatchObject({ dpr: 3, standalone: true, viewport: [390,844] });
@@ -87,8 +88,8 @@ test('character creation keeps the name visible through keyboard pan, input and 
   });
   await page.goto('/index.html?visual_test=1');
   await ready(page);
-  await page.locator('[data-a=newslot]').first().click();
-  const name = page.locator('#cr-name');
+  await sessionAction(page, 'new').first().click();
+  const name = sessionField(page, 'name');
   await name.focus();
   await page.evaluate(() => window.simulateNameKeyboard(102, 0, 'resize'));
   await name.pressSequentially('Marigold FarmerXY');
@@ -119,8 +120,8 @@ test('character creation keeps the name visible through keyboard pan, input and 
   await expect.poll(withinViewport).toBe(true);
   await screenshot(page, info, 'creation-portrait-keyboard');
   await page.evaluate(() => window.simulateNameKeyboard(undefined, undefined, 'resize'));
-  await page.locator('[data-a=pick][data-id=thief]').click();
-  await expect(page.locator('[data-a=crnext]')).toBeEnabled();
+  await classChoice(page, 'thief').click();
+  await expect(sessionAction(page, 'appearance')).toBeEnabled();
   await expect(name).toHaveValue('Marigold FarmeZX');
   await name.focus();
   await page.evaluate(() => window.simulateNameKeyboard(310, 0, 'resize'));
@@ -134,10 +135,10 @@ test('free creation controls change the real turning and walking preview and per
     if (/\/art\/bg\/S0[123]\.jpg$/.test(path)) warmBackdrops.add(path);
   });
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await ready(page);
-  await page.locator('[data-a=newslot]').first().click();
-  const nameField = page.locator('#cr-name');
-  const next = page.locator('[data-a=crnext]');
-  await page.locator('[data-a=pick][data-id=thief]').click();
+  await sessionAction(page, 'new').first().click();
+  const nameField = sessionField(page, 'name');
+  const next = sessionAction(page, 'appearance');
+  await classChoice(page, 'thief').click();
   await nameField.fill('  ');
   await expect(next).toBeDisabled();
   const savedName = 'Jose\u0301 雪';
@@ -155,7 +156,7 @@ test('free creation controls change the real turning and walking preview and per
   await expect(styles.locator('option')).toHaveText(['Ponytail','Long','Low braid']);
   await expect(styles).toHaveValue('ponytail');
   await skinTone.selectOption('standard');
-  const preview=page.locator('#cr-preview');
+  const preview=sessionPage(page, 'start.appearance').locator('[data-session-preview]');
   const picture=()=>preview.evaluate(c=>c.toDataURL());
   await expect.poll(()=>preview.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
   const tied=await picture();
@@ -227,10 +228,10 @@ test('free creation controls change the real turning and walking preview and per
   const front=await preview.evaluate(c=>c.toDataURL());
   await page.getByRole('button',{name:'Turn right',exact:true}).click();
   await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(front);
-  await page.locator('[data-a=crwalk]').click();
+  await sessionAction(page, 'walk').click();
   const walking=await preview.evaluate(c=>c.toDataURL());await page.waitForTimeout(160);
   expect(await preview.evaluate(c=>c.toDataURL())).not.toBe(walking);
-  await page.locator('[data-a=crwalk]').click();await screenshot(page,info,'world-character-creation');
+  await sessionAction(page, 'walk').click();await screenshot(page,info,'world-character-creation');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   if(info.project.name==='phone-chromium'){
     const landscape=page.viewportSize();
@@ -238,13 +239,13 @@ test('free creation controls change the real turning and walking preview and per
     await screenshot(page,info,'world-character-creation-portrait');
     await page.setViewportSize(landscape);
   }
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'begin').click();
   expect(await page.evaluate(()=>({name:__bw.S.name,app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({name:savedName,gold:30,app:{body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'}});
-  await require('./intro-helper').returnToCharacters(page);
+  await returnCharacters(page);
   // The scene streams the remaining regions and mountain ranges in the
   // background. Finish those requests before deliberately replacing the page.
   await expect.poll(()=>warmBackdrops.size).toBe(3);
-  await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
+  await page.reload();await ready(page);await sessionAction(page, 'play').click();
   expect(await page.evaluate(()=>__bw.S.name)).toBe(savedName);
   expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'});expect(errors).toEqual([]);
 });
@@ -259,27 +260,34 @@ test('current five-slot saves keep households rewards banks and stories isolated
   await page.addInitScript(value=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
   },account);
-  await page.goto('/index.html?visual_test=1');await ready(page);await expect(page.locator('[data-a=playslot]')).toHaveCount(5);
-  await chooseWorld(page,1);await expect(page.locator('[data-a=newslot]')).toHaveCount(5);
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'World Two',"mage");await page.locator('[data-a=begin]').click();await skipArrival(page,'World Two');
+  await page.goto('/index.html?visual_test=1');await ready(page);await expect(sessionAction(page, 'play')).toHaveCount(5);
+  await chooseWorld(page,1);await expect(sessionAction(page, 'new')).toHaveCount(5);
+  await sessionAction(page, 'new').first().click();await chooseCreationAppearance(page,'World Two',"mage");await sessionAction(page, 'begin').click();await skipArrival(page,'World Two');
   await page.evaluate(()=>{__bw.A.homes.push({id:'world-two-home',store:[{id:'only-world-two'}]});__bw.A.codex.second=1;__bw.A.paid.second=1;__bw.A.djp.c2=1;__bw.A.cmds.second=2;__bw.S.bank.gold=777;Scene.ents()[0].__worldTestMarker=1;__bw.save();});
   await returnCharacters(page);await chooseWorld(page,0);
   expect(await page.evaluate(()=>Scene.ents().some(e=>e.__worldTestMarker))).toBe(false);
   expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{first:1},paid:{first:1},bank:10});
   await chooseWorld(page,2);expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
-  await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await page.locator('[data-a=playslot]').click();
+  await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await sessionAction(page, 'play').click();
   await waitForSavedCharacter(page);
-  await page.evaluate(()=>__bw.ACT.export());const code=await page.locator('#savebox').inputValue();
+  await openSettings(page);
+  await sessionAction(page, 'saves').click();
+  await sessionAction(page, 'backup').click();
+  await sessionAction(page, 'copyPage').click();
+  const code = await sessionField(page, 'code').inputValue();
   const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported).toMatchObject({v:10,era:1});expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
-  await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);
+  await backSession(page);
+  await backSession(page);
+  await sessionAction(page, 'import').click();
+  await sessionField(page, 'code').fill(code);
   // Import prepares the restored scene in place. Wait for its controls to unlock.
-  await page.locator('[data-a=doimport]').click({noWaitAfter:true});
+  await sessionAction(page, 'load').click({noWaitAfter:true});
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>[__bw.A.world,__bw.A.cur,__bw.S.name])).toEqual([1,0,'World Two']);
   await returnCharacters(page);await page.reload();await ready(page);
   expect(await page.evaluate(()=>({world:__bw.A.world,bank:__bw.A.slots[0].bank.gold,house:__bw.A.homes[0].id}))).toEqual({world:1,bank:777,house:'world-two-home'});
   await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'First World '+i));
-  await page.locator('[data-a=playslot]').first().click({noWaitAfter:true});
+  await sessionAction(page, 'play').first().click({noWaitAfter:true});
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>[__bw.A.world,__bw.A.cur,__bw.S.name])).toEqual([0,0,'First World 0']);
   await expect.poll(()=>page.evaluate(()=>{
@@ -308,7 +316,7 @@ test('newer cloud saves normalize every world before selecting the active charac
     const db={doc:path=>path.endsWith('/acct-progression-v1')?ref:{get:async()=>({exists:false}),set:async()=>{}}};
     window.claude={use:async service=>service==='user'?{id:async()=> 'world-test'}:db};
   },cloud);
-  await page.goto('/index.html?visual_test=1');await ready(page);await expect(page.locator('[data-a=playslot]')).toContainText('Cloud 1');
+  await page.goto('/index.html?visual_test=1');await ready(page);await expect(sessionAction(page, 'play')).toContainText('Cloud 1');
   for(let i=0;i<3;i++){await chooseWorld(page,i);expect(await page.evaluate(()=>({name:__bw.A.slots[0].name,codex:__bw.A.codex,bank:__bw.A.slots[0].bank.gold}))).toEqual({name:'Cloud '+i,codex:{['world'+i]:1},bank:30+i});}
 });
 
@@ -324,7 +332,7 @@ test('Commands and Tables keep a visible Return key that inserts a new line',asy
     if(await tool.getAttribute('aria-pressed')!=='true')await tool.click();
     await expect(frame.locator('#kb')).toHaveAttribute('data-view',mode);
     await frame.locator('#klist').evaluate(el=>el.scrollTop=el.scrollHeight);
-    const key=frame.locator('#kb .battle-query-keys [data-fn=ret]');
+    const key=frame.locator('#kb .combat-query-keyboard-options [aria-label="New line"]');
     await expect(key).toBeVisible();
     await expect(frame.locator('#kb').getByRole('button',{name:'Comma',exact:true})).toBeVisible();
     await expect(frame.locator('#kb').getByRole('button',{name:'Star',exact:true})).toBeVisible();

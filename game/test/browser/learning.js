@@ -3,12 +3,18 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const SqlEd = require('../../src/sqled');
 const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot, warmCharacterPickerAudio } = require('./flow');
-const { speech } = require('./first-day-helper');
+const { clickWorld } = require('./first-day-helper');
+const { waitForSavedCharacter } = require('./intro-helper');
+const { returnToCharacters } = require('./session-ui');
+const { walk } = require('./dungeon-helper');
+const { registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage } = require('./menu-helpers');
 
 const action = (page, name, panel = '') => page.locator(panel + ' [data-a="' + name + '"]');
 const run = page => page.locator('#kb [data-fn="run"]');
 const lesson = page => page.locator('#enc .q-body');
-const sheet = page => page.locator('#sheet');
+const specialistMenu = page => registeredPage(page, 'ledger.lessons.specialist');
+const practiceMenu = page => registeredPage(page, 'ledger.lessons.practice');
+const nativeSql = page => page.locator('#enc #sql');
 const sqlTokens = sql => SqlEd.tokens(sql).filter(([type]) => type !== 'ws')
   .map(([type, value]) => [type, type === 'w' ? value.toUpperCase() : value]);
 
@@ -32,14 +38,44 @@ async function meet(page, index) {
     __bw.HOST.interact(student);
     return { ...spec, name: student.name };
   }, index);
-  await expect(sheet(page).getByRole('heading', { level: 2, name: expected.title, exact: true })).toBeVisible();
-  await expect(sheet(page)).toContainText(expected.name);
+  const services = registeredPage(page, 'services.town');
+  await expect(services.or(specialistMenu(page))).toBeVisible();
+  if (await services.isVisible()) {
+    await expect(services.getByRole('heading', { name: expected.name, exact: true })).toBeVisible();
+    await services.getByRole('button', { name: 'Talk to the student', exact: true }).click();
+  }
+  await expect(specialistMenu(page).getByRole('heading', { level: 2, name: expected.title, exact: true })).toBeVisible();
+  await expect(registeredAction(specialistMenu(page), 'ledger.command', 'mixed'))
+    .toHaveAccessibleName('Practice ' + expected.title);
   return expected;
+}
+
+async function openGuidedLesson(page, concept) {
+  await registeredAction(specialistMenu(page), 'open.ledger.lessons.reader', concept).click();
+  const reader = registeredPage(page, 'ledger.lessons.reader');
+  await registeredAction(reader, 'open.ledger.lessons.practice', 'practice').click();
+  const begin = registeredAction(practiceMenu(page), 'ledger.command', 'practice');
+  const review = registeredAction(practiceMenu(page), 'ledger.command', 'review');
+  await expect(begin).toBeVisible();
+  if (await review.isVisible()) {
+    await expect(begin).toHaveAccessibleName('Practice');
+    await expect(review).toHaveAccessibleName('Review worked example');
+    await review.click();
+  } else {
+    await expect(begin).toHaveAccessibleName('Begin guided lesson');
+    await begin.click();
+  }
+  await expect(page.locator('#enc')).toBeVisible();
+}
+
+async function startMixedPractice(page) {
+  await registeredAction(specialistMenu(page), 'ledger.command', 'mixed').click();
+  await expect(nativeSql(page)).toBeVisible();
 }
 
 async function explain(page, specialist) {
   const concept = specialist.concepts[0];
-  await page.locator('#sheet [data-a="learnconcept"][data-id="' + concept + '"]').click();
+  await openGuidedLesson(page, concept);
   const expected = await page.evaluate(id => {
     const c = Learning.CONCEPTS.find(c => c.id === id);
     const { task, specialist } = __bw.Q;
@@ -89,13 +125,28 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
     // Place the character in the production hall for these isolated teaching checks.
     await prepareHall(page, region);
     if (region === 1) {
-      await page.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'master')));
-      await speech(page, '#say [data-a="learninghub"]');
-      await expect(sheet(page)).toContainText('0 of 5 regional SQL concepts ready');
-      await sheet(page).getByText('Specialist practice',{exact:true}).click();
-      await expect(action(page, 'learnspecialist', '#sheet')).toHaveCount(3);
-      await action(page, 'learnspecialist', '#sheet').nth(2).click();
-      await expect(sheet(page).getByRole('heading', { level: 2, name: 'Removing duplicates', exact: true })).toBeVisible();
+      const master = await page.evaluate(() => {
+        const { x, y, name } = Scene.find(entity => entity.kind === 'master');
+        return { at: [x, y], name };
+      });
+      await walk(page, master.at, {steps: 0, fullSurfaceJourney: true}, true);
+      const contact = page.locator('#world-contact').and(page.getByRole('button', { name: master.name, exact: true }));
+      if (await contact.isVisible()) await contact.click();
+      else await clickWorld(page, master.at, 'master');
+      const training = registeredPage(page, 'dojo.training');
+      const services = registeredPage(page, 'services.town');
+      await expect(services.or(training)).toBeVisible();
+      if (await services.isVisible()) {
+        await services.getByRole('button', { name: 'Talk to the master', exact: true }).click();
+      }
+      await training.getByRole('button', { name: /Learn and practice SQL/ }).click();
+      const regional = registeredPage(page, 'ledger.lessons.dojo');
+      const lessonCount = await page.evaluate(() => new Set(['select', ...Learning.regionConcepts(1)]).size);
+      await expect(regional).toContainText('0 of ' + lessonCount + ' concepts ready');
+      await expect(regional.locator('[data-menu-action="open.ledger.lessons.specialist"]')).toHaveCount(3);
+      await registeredAction(regional, 'open.ledger.lessons.specialist', '1.2').click();
+      await expect(specialistMenu(page).getByRole('heading', { level: 2, name: 'Removing duplicates', exact: true })).toBeVisible();
+      await closeRegisteredPage(specialistMenu(page));
     }
 
     const original = region === 8 ? await vendorRecords(page) : null;
@@ -130,6 +181,8 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
         await screenshot(page, info, 'safe-write-practice-result');
       }
       await leavePractice(page);
+      await expect(registeredAction(practiceMenu(page), 'ledger.command', 'practice')).toBeFocused();
+      await closeRegisteredPage(practiceMenu(page));
     }
     expect(errors).toEqual([]);
   });
@@ -239,22 +292,26 @@ test('dojo learning · switching characters and worlds retires the previous prac
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await warmCharacterPickerAudio(page);
-  const enterSlot = async index => {
-    await page.locator(`[data-a="playslot"][data-i="${index}"]`).click();
-    await expect(page.locator('#title')).toBeHidden({ timeout: 45000 });
+  const roster = registeredPage(page, 'start.world');
+  const enterSlot = async actorId => {
+    await registeredAction(roster, 'session.play', actorId).click();
+    await waitForSavedCharacter(page);
   };
-  await enterSlot(0);
+  await enterSlot('original-learner');
   await expect(page.locator('#hud')).toContainText('Original learner');
   const startDraft = async () => {
     await prepareHall(page, 1);
     const specialist = await meet(page, 0);
-    await action(page, 'learnpractice', '#sheet').click();
-    await page.locator('#sql').fill('SELECT 12345 AS abandoned_draft');
+    await startMixedPractice(page);
+    await nativeSql(page).fill('SELECT 12345 AS abandoned_draft');
     expect(await page.evaluate(() => __bw.Q.specialist)).toBe(specialist.id);
     const owner = await page.evaluate(() => __bw.Q.owner.uid);
-    // Invoke the real return action because the activity's panel covers the Hero navigation.
-    await page.evaluate(() => __bw.ACT.reset());
-    await expect(page.locator('#title')).toBeVisible();
+    await expect(nativeSql(page)).toHaveValue('SELECT 12345 AS abandoned_draft');
+    await leavePractice(page);
+    await expect(registeredAction(specialistMenu(page), 'ledger.command', 'mixed')).toBeFocused();
+    await closeRegisteredPage(specialistMenu(page));
+    await returnToCharacters(page);
+    await expect(roster).toBeVisible();
     return owner;
   };
   const checkRetired = async (expectedName, world, staleOwner) => {
@@ -267,17 +324,18 @@ test('dojo learning · switching characters and worlds retires the previous prac
     expect(active.owner).not.toBe(staleOwner);
     await prepareHall(page, 1);
     await meet(page, 0);
-    await action(page, 'learnpractice', '#sheet').click();
-    await expect(page.locator('#sql')).toHaveValue('');
+    await startMixedPractice(page);
+    await expect(nativeSql(page)).toHaveValue('');
     await leavePractice(page);
+    await closeRegisteredPage(specialistMenu(page));
   };
 
   const firstOwner = await startDraft();
-  await enterSlot(1);
+  await enterSlot('next-character');
   await checkRetired('Next character', 0, firstOwner);
   const secondOwner = await startDraft();
-  await page.locator('[data-a="worldpick"][data-i="1"]').click();
-  await enterSlot(0);
+  await selectRegisteredSection(roster, 'world-2', 'session.world');
+  await enterSlot('different-world');
   await checkRetired('Different world', 1, secondOwner);
   expect(errors).toEqual([]);
 });
@@ -358,7 +416,7 @@ test('dojo learning · a returning student can explore the worked report and tak
   await openDev(page); await prepareHall(page,1);
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   await meet(page,0);
-  await sheet(page).locator('[data-a=startstudy][data-id=select]').first().click();
+  await openGuidedLesson(page, 'select');
   const demo=page.locator('#enc .lesson-demo');
   await expect(demo.locator('.res').last().locator('th')).toHaveCount(1);
   await screenshot(page,info,'business-receipts');
@@ -378,12 +436,64 @@ test('dojo learning · a returning student can explore the worked report and tak
   await expect(page.locator('#kb [data-fn=run]')).toBeInViewport();
   await screenshot(page, info, 'business-first-practice');
   await leavePractice(page);
-  await meet(page,0);
+  await closeRegisteredPage(practiceMenu(page));
   for(const id of ['arithmetic','alias']){
-    await sheet(page).locator('[data-a=startstudy][data-id='+id+']').first().click();
+    await meet(page,0);
+    await openGuidedLesson(page, id);
     await expect(demo).toHaveAttribute('data-demo',id);
     await leavePractice(page);
-    await meet(page,0);
+    await closeRegisteredPage(practiceMenu(page));
   }
   expect(errors).toEqual([]);
+});
+
+test('Ledger lesson keeps its registered caller when native SQL practice closes', async ({ page }, info) => {
+  const errors = observeErrors(page);
+  if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
+  await openDev(page);
+  await prepareHall(page,1);
+  await page.locator('#nav [data-t=ledger]').click();
+  const ledger = page.locator('[data-menu-page="ledger.progress"]:visible');
+  await ledger.getByRole('button',{name:'Lessons',exact:true}).click();
+  const first = ledger.locator('[data-menu-action="open.ledger.lessons.reader"][data-menu-target="select"]');
+  await expect(first).toBeVisible();
+  await first.click();
+  const reader = page.locator('[data-menu-page="ledger.lessons.reader"]:visible');
+  const definition = await page.evaluate(() => {
+    const concept=Learning.CONCEPTS.find(row=>row.id==='select');
+    return {title:concept.title, code:concept.code};
+  });
+  await expect(reader.getByRole('heading',{name:definition.title,exact:true})).toBeVisible();
+  await expect(reader).toContainText(definition.code);
+  const record = reader.getByRole('button',{name:'Record lesson',exact:true});
+  if (await record.isVisible()) await record.click();
+  await reader.getByRole('button',{name:'Guided practice',exact:false}).click();
+  const practice = page.locator('[data-menu-page="ledger.lessons.practice"]:visible');
+  await practice.getByRole('button',{name:'Practice',exact:true}).click();
+  await expect(page.locator('#enc #sql')).toBeVisible();
+  const task = await page.evaluate(() => __bw.Q.task);
+  expect(task.concepts).toContain('select');
+  await answer(page, task.sql);
+  await expect(lesson(page)).toContainText('RPG skills were unchanged');
+  await leavePractice(page);
+  await expect(practice.getByRole('button',{name:'Practice',exact:true})).toBeFocused();
+  await practice.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(reader.getByRole('button',{name:'Guided practice',exact:false})).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('Ledger opens the original First SQL lesson and returns focus to its entry', async ({ page }) => {
+  await openDev(page);
+  await page.locator('#nav [data-t=ledger]').click();
+  const ledger=page.locator('[data-menu-page="ledger.progress"]:visible');
+  await ledger.getByRole('button',{name:'Lessons',exact:true}).click();
+  const firstSql=ledger.getByRole('button',{name:'First SQL lesson',exact:true});
+  await firstSql.click();
+  const reference=page.locator('[data-menu-page="ledger.lessons.intro"]:visible');
+  await expect(reference.getByRole('heading',{name:'Your first SQL queries',exact:true})).toBeVisible();
+  await expect(reference.locator('table.res').first()).toContainText('101');
+  await expect(reference).toContainText('SELECT chooses columns');
+  await expect(reference.locator('table.res')).toHaveCount(4);
+  await reference.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(firstSql).toBeFocused();
 });

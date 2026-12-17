@@ -107,22 +107,53 @@ test('changing the device date backwards cannot refresh the town limit or the da
   assert.deepEqual(rules.allowance(s,'2027-1-1',1),{fee:0,left:5});
 });
 
-test('a failed device write reverses the charge, score, reward and pending-round mutations',async()=>{
-  const fs=require('node:fs'),vm=require('node:vm');
-  const view=vm.runInNewContext(fs.readFileSync(require.resolve('../src/exam_mastery_view'),'utf8')+'\nExamMasteryView',{ExamMastery:rules});
-  const account=worlds.fresh(),hero={gold:20,inv:[],mats:{},eq:{},bandages:0};
-  account.worlds[0].slots[0]=hero;
-  let saves=true;const toast=[];
-  const ui=view.create({bank,esc:s=>s,account:()=>account,player:()=>hero,town:()=>1,day:()=>'2026-12-1',
-    stale:()=>false,save:()=>saves,hud:()=>{},sync:()=>{},sheet:()=>{},toast:s=>toast.push(s),prize:()=>{hero.bandages++;return 'Bandage';}});
-  await ui.start({exam:'800',focus:'setup',rev:0});
-  const first=hero.examRound;
-  saves=false;
-  await ui.answer({serial:first.serial,choice:find(first.id).correct});
-  assert.equal(hero.gold,20);assert.equal(hero.bandages,0);assert.equal(hero.examRound.result,undefined);assert.equal(Object.keys(account.examMastery.history).length,0);
-  saves=true;await ui.answer({serial:first.serial,choice:find(first.id).correct});
-  const balance=hero.gold,rev=account.examMastery.rev,result=JSON.stringify(hero.examRound.result);
-  saves=false;await ui.start({exam:'820',focus:'objects',rev});
-  assert.equal(hero.gold,balance);assert.equal(account.examMastery.rev,rev);assert.equal(account.examMastery.towns[1],1);
-  assert.equal(JSON.stringify(hero.examRound.result),result);assert.equal(toast.length,2);
+test('a failed registered exam save restores the charge, score, reward and pending round', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../src/game.js'), 'utf8');
+  const ownerCode = source.match(/\n  (async function registeredLedgerExamCommand\([\s\S]*?\n  })\n/)?.[1];
+  assert.ok(ownerCode, 'The registered exam command owns this transaction.');
+  const account = worlds.fresh();
+  const hero = { gold: 20, inv: [], mats: {}, eq: {}, bandages: 0 };
+  account.worlds[0].slots[0] = hero;
+  const day = '2026-12-1';
+  let saves = true;
+  const attempt = vm.runInNewContext('(' + ownerCode + ')', {
+    A: account, S: hero, structuredClone, ExamMastery: rules, registeredExamBank: bank,
+    staleDevice: () => false, currentMenuEntry: () => true, registeredExamTown: () => 1,
+    registeredExamStudy: () => account.examMastery ||= rules.fresh(), dayKey: () => day,
+    awardLedgerExamPrize: () => { hero.bandages++; return 'Bandage'; }, renderHud: () => {},
+    menuOk: () => ({ status: 'ok' }), menuRejected: reason => ({ status: 'rejected', reason }),
+    farmCommit: change => {
+      const snapshot = structuredClone(hero);
+      const result = change();
+      if (saves && result === true) return true;
+      for (const key of Object.keys(hero)) if (!Object.hasOwn(snapshot, key)) delete hero[key];
+      Object.assign(hero, snapshot);
+      return result === true ? 'Could not save this round.' : result;
+    }
+  });
+  const play = (exam, focus) => {
+    const study = account.examMastery || rules.fresh();
+    const { fee } = rules.allowance(study, day, 1);
+    return attempt({ operation: 'exam.start', ref: { exam, focus, rev: study.rev, fee, day, town: 1 } }, {});
+  };
+  assert.equal((await play('800', 'setup')).status, 'ok');
+  const first = hero.examRound;
+  const answer = () => attempt({ operation: 'exam.answer', ref: { serial: first.serial, index: find(first.id).correct } }, {});
+  saves = false;
+  assert.equal((await answer()).status, 'rejected');
+  assert.equal(hero.gold, 20);
+  assert.equal(hero.bandages, 0);
+  assert.equal(hero.examRound.result, undefined);
+  assert.equal(Object.keys(account.examMastery.history).length, 0);
+  saves = true;
+  assert.equal((await answer()).status, 'ok');
+  const balance = hero.gold, revision = account.examMastery.rev, result = JSON.stringify(hero.examRound.result);
+  saves = false;
+  assert.equal((await play('820', 'objects')).status, 'rejected');
+  assert.equal(hero.gold, balance);
+  assert.equal(account.examMastery.rev, revision);
+  assert.equal(account.examMastery.towns[1], 1);
+  assert.equal(JSON.stringify(hero.examRound.result), result);
 });

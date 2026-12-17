@@ -1,3 +1,5 @@
+const { backSession, openSettings, returnToCharacters, sessionAction, sessionPage } = require('./session-ui');
+const { closeRegisteredPage, registeredPage } = require('./menu-helpers');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const Cartography = require('../../src/cartography');
 const { addAtlasCottage } = require('./atlas-fixture');
@@ -7,9 +9,44 @@ const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { waitForSavedCharacter } = require('./intro-helper');
 
-const nav = (frame, tab) => frame.locator(tab==='map'?'#minimap':tab==='world'?'#view .pclose':`#nav [data-t=${tab}]`);
-const action = (frame, name, scope = '') => frame.locator(`${scope} [data-a=${name}]`.trim());
+const mapPage = (frame, id = 'map') => registeredPage(frame, id).filter({visible:true});
+const mapAction = (frame, id, action, target) => mapPage(frame, id).locator(
+  '[data-menu-action="' + action + '"]' + (target ? '[data-menu-target="' + target + '"]' : '')
+);
+const destination = (frame, id, page = 'map') => mapPage(frame, page).locator('[data-map-destination="' + id + '"]');
+const mapWaypoint = (frame, id, page = 'map') => destination(frame, id, page).getByRole('button', {name:/waypoint for/});
+const travelTo = (frame, id, page = 'map') => destination(frame, id, page).getByRole('button', {name:/^Travel to /});
+const nav = (frame, tab) => tab === 'world'
+  ? mapPage(frame).getByRole('button', {name:'Close',exact:true})
+  : frame.getByRole('button', {name:tab === 'map' ? 'Open map' : 'Bag',exact:true});
 const position = frame => frame.evaluate(() => Scene.pos());
+
+async function expectMapAlternatives(menu) {
+  const directory = menu.getByRole('region', {name:'Destinations',exact:true});
+  const access = await directory.evaluate(directory => {
+    const map = directory.closest('[data-menu-page]');
+    const pins = [...map.querySelectorAll('[data-map-pin]')];
+    const actions = [...directory.querySelectorAll('[data-map-destination] button')];
+    const labels = nodes => nodes.map(node => node.getAttribute('aria-label'));
+    const duplicates = names => names.filter((name, index) => names.indexOf(name) !== index);
+    const rows = new Set(actions.map(action => action.closest('[data-map-destination]').dataset.mapDestination));
+    const controls = [
+      ...actions, ...directory.querySelectorAll('input, select'),
+      ...map.querySelectorAll('.cmap-reader > select, .cmap-zoom button, .cmap-region-notes > summary')
+    ];
+    return {
+      count:pins.length,
+      missing:pins.filter(pin => !rows.has(pin.dataset.mapPin)).map(pin => pin.dataset.mapPin),
+      duplicates:[...duplicates(labels(pins)), ...duplicates(labels(actions))],
+      small:controls.filter(control => control.getClientRects().length).flatMap(control => {
+        const {width, height} = control.getBoundingClientRect();
+        return width < 44 || height < 44 ? [control.getAttribute('aria-label') ?? control.textContent] : [];
+      })
+    };
+  });
+  expect(access.count).toBeGreaterThan(0);
+  expect(access).toMatchObject({missing:[], duplicates:[], small:[]});
+}
 
 async function adventure(page,{movingTraffic=false}={}) {
   await page.goto('/__visual?scene=tallyport');
@@ -46,13 +83,13 @@ async function openCartographer(page, name, { supporting, waypoint = null, field
     if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(account));
   }, JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
-  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
   return page.mainFrame();
 }
 
 async function dismissCoach(frame) {
-  const coach = action(frame, 'coachok');
+  const coach = frame.locator('#coach [data-a=coachok]');
   if (await coach.isVisible()) await coach.click();
 }
 
@@ -65,22 +102,22 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
       const {explored,maps} = __bw.CMap.snapshot();
       return {gold:__bw.S.gold,explored,maps};
     });
-    await action(frame,'cmaphunt','#sheet').click();
-    await expect(frame.locator('#sheet h2')).toHaveText('Where can I hunt?');
+    await mapAction(frame,'map.cartographer','hunt').click();
+    await expect(mapPage(frame,'map.hunting').getByRole('heading',{name:'Where can I hunt?'})).toBeVisible();
     const mixed=r===1?['hunt:1:H1']:['hunt:2:L2a'];
-    await expect(frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${mixed[0]}"]`)).toBeVisible();
-    if(r===1)await expect(frame.locator('#sheet [data-a=cmaphuntwaypoint][data-id="hunt:1:L1a"]')).toHaveCount(0);
-    await expect(frame.locator('#sheet')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
-    await expect(frame.locator('#sheet')).toContainText(r===1?'Floor I · Combat Circle I':'Floor I · Combat Circle II');
-    const discipline = frame.locator('#sheet #hunt-discipline');
-    await expect(discipline.locator('option:checked')).toContainText('Equipped');
-    await discipline.selectOption('fencing');
-    await expect(discipline).toHaveValue('fencing');
+    await expect(mapAction(frame,'map.hunting','hunt',mixed[0])).toBeVisible();
+    if(r===1)await expect(mapAction(frame,'map.hunting','hunt','hunt:1:L1a')).toHaveCount(0);
+    await expect(mapPage(frame,'map.hunting')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
+    await expect(mapPage(frame,'map.hunting')).toContainText(r===1?'Floor I · Combat Circle I':'Floor I · Combat Circle II');
+    await expect(mapAction(frame,'map.hunting','discipline').filter({hasText:'Selected'})).toContainText('Equipped');
+    const fencing=mapAction(frame,'map.hunting','discipline','fencing');
+    await fencing.click();
+    await expect(fencing).toContainText('Selected');
     expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'town8'});
     await screenshot(page,info,r===1?'hunt-advice-tallyport':'hunt-advice-brackwater');
     const camp = r===1?'hunt:1:b101':'hunt:2:b201';
-    await frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${camp}"]`).click();
-    await expect(frame.locator('#sheet')).toBeHidden();
+    await mapAction(frame,'map.hunting','hunt',camp).click();
+    await expect(mapPage(frame,'map.hunting')).toBeHidden();
     const after = await frame.evaluate(id=>{
       const {explored,maps,waypoint} = __bw.CMap.snapshot(), route = Scene.cartographyRoute(id), m = Scene.debug().world;
       const t = m.terr.find(t=>route?.target.hunt.campId?t.camp===route.target.hunt.campId:t.x===route?.target.site[0]&&t.y===route?.target.site[1]&&t.tpl===route.target.hunt.tpl);
@@ -88,9 +125,9 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     },camp);
     expect(after).toEqual({...before,waypoint:{id:camp},realTerritory:true,dry:true});
     await standBy(frame,'cartographer',{r},true);
-    await action(frame,'cmaphunt','#sheet').click();
-    await frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${mixed[0]}"]`).click();
-    await expect(frame.locator('#sheet')).toBeHidden();
+    await mapAction(frame,'map.cartographer','hunt').click();
+    await mapAction(frame,'map.hunting','hunt',mixed[0]).click();
+    await expect(mapPage(frame,'map.hunting')).toBeHidden();
     const expanded=await frame.evaluate(id=>{
       const route=Scene.cartographyRoute(id),world=Scene.debug().world;
       const actual=world.camps.find(c=>c.id===route?.target.hunt?.campId);
@@ -116,14 +153,14 @@ test('cartography marks the Cove entrance it recommends to a prepared level 5 hu
     character.hp=Progression.maxHp(character);
     character.bandages=4;
   });
-  await action(frame,'cmaphunt','#sheet').click();
-  const sheet=frame.locator('#sheet');
+  await mapAction(frame,'map.cartographer','hunt').click();
+  const sheet=mapPage(frame,'map.hunting');
   await expect(sheet).toContainText('Try a single Sentry at the edge of Smugglers’ Cove');
   await screenshot(page,info,'hunt-advice-prepared-cove');
   const entrance='hunt:1:L1a';
-  const marker='[data-a=cmaphuntwaypoint][data-id="'+entrance+'"]';
+  const marker='[data-menu-action="hunt"][data-menu-target="'+entrance+'"]';
   const mark=sheet.locator(marker);
-  const card=sheet.locator('section:has('+marker+')');
+  const card=mark.locator('..');
   await expect(card).toContainText('Suitable with care');
   await expect(card).not.toContainText('Return challenge');
   await mark.click();
@@ -140,15 +177,15 @@ test('cartography gives reachable hunts in all later towns and identifies option
   const circles=['II–III','III–IV','IV','V','VI','VII'];
   for(let r=3;r<=8;r++){
     await standBy(frame,'cartographer',{r},true);
-    await action(frame,'cmaphunt','#sheet').click();
-    const buttons=action(frame,'cmaphuntwaypoint','#sheet');
+    await mapAction(frame,'map.cartographer','hunt').click();
+    const buttons=mapAction(frame,'map.hunting','hunt');
     await expect(buttons).toHaveCount(3);
-    await expect(frame.locator('#sheet')).toContainText('Floor I · Combat Circle '+circles[r-3]);
-    const camp=await buttons.first().getAttribute('data-id');
+    await expect(mapPage(frame,'map.hunting')).toContainText('Floor I · Combat Circle '+circles[r-3]);
+    const camp=await buttons.first().getAttribute('data-menu-target');
     expect(camp).toMatch(new RegExp('^hunt:'+r+':'));
     if(r===5||r===8)await screenshot(page,info,'hunt-advice-region-'+r);
     await buttons.first().click();
-    await expect(frame.locator('#sheet')).toBeHidden();
+    await expect(mapPage(frame,'map.hunting')).toBeHidden();
     expect(await frame.evaluate(id=>{
       const world=Scene.debug().world, known=world.cartography.named.get(id);
       const town=world.cartography.named.get('town'+known?.r)?.at;
@@ -171,7 +208,9 @@ test('cartography gives reachable hunts in all later towns and identifies option
     Scene.hop(e.x,e.y+1);
     __bw.HOST.interact(e);
   });
-  await expect(frame.locator('#say')).toContainText('Recommended fighting skill 118–120');
+  const notice = registeredPage(frame, 'dungeon.interaction');
+  await expect(notice.getByRole('heading', {name:'Borrower’s passage',exact:true})).toBeVisible();
+  await expect(notice).toContainText('Recommended fighting skill 118–120');
   await screenshot(page,info,'aldermoot-optional-mastery-notice');
   expect(errors).toEqual([]);
 });
@@ -213,7 +252,9 @@ test('cartography dungeon danger signs identify the destination on both stair fa
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
   await screenshot(page,info,'hunt-sign-sluice-ascent');
   await openTab(frame,'map');
-  await expect(frame.locator('#view')).toContainText('Combat Circle III–IV');
+  const chart = registeredPage(frame, 'dungeon.map');
+  await expect(chart).toBeVisible();
+  await expect(chart).toContainText('Combat Circle III–IV');
   expect(errors).toEqual([]);
 });
 
@@ -251,8 +292,9 @@ test('cartography · the Tallyport Map Room sign and doorway work from the stree
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:target});
   else await canvas.click({position:target});
-  await expect(frame.getByRole('heading',{name:'Tallyport Map Room',exact:true})).toBeVisible();
-  await frame.getByRole('button',{name:'Done',exact:true}).click();
+  const report = registeredPage(frame, 'map.location');
+  await expect(report.getByRole('heading', {name:'Tallyport Map Room',exact:true})).toBeVisible();
+  await closeRegisteredPage(report);
   await drivePath(frame,approach.steps,false);
   expect(await position(frame)).toEqual(approach.steps.at(-1));
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
@@ -267,9 +309,17 @@ async function openTab(frame, tab) {
   await dismissCoach(frame);
 }
 
-async function closeSheet(frame) {
-  await frame.locator('.sheet-x').click();
-  await expect(frame.locator('#sheet')).toBeHidden();
+async function readMapBackupCode(frame) {
+  await closeRegisteredPage(registeredPage(frame, 'map'));
+  await openSettings(frame);
+  await sessionAction(frame, 'saves').click();
+  await sessionAction(frame, 'backup').click();
+  await sessionAction(frame, 'copyPage').click();
+  const code = await sessionPage(frame, 'settings.saves.code').getByRole('textbox', {name:'Save code'}).inputValue();
+  await backSession(frame);
+  await backSession(frame);
+  await closeRegisteredPage(registeredPage(frame, 'settings.saves'));
+  return code;
 }
 
 function prepareMapReopen(page) {
@@ -287,8 +337,7 @@ function prepareMapReopen(page) {
     try {
       const active = page.frames().find(frame => frame.url().includes('visual_test=1'));
       expect(active, 'Active map character document').toBeTruthy();
-      const settings = action(active, 'charactersettings', '#nav');
-      if (await settings.getAttribute('aria-current') !== 'page') await settings.click();
+      await openSettings(active);
       phase = 'settle-outgoing-resources';
       const drain = performance.now();
       await expect.poll(() => active.evaluate(() => {
@@ -300,10 +349,21 @@ function prepareMapReopen(page) {
       phase = 'open-picker';
       await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
       await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-      await expect(page.locator('#st-load')).toBeHidden({timeout:45000});
+      await expect(sessionPage(page, 'start.world')).toBeVisible({timeout:45000});
       phase = 'open-saved-slot';
-      await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
-      await waitForSavedCharacter(page);
+      await sessionAction(page,'play').nth(slot).click();
+      let entered;
+      await expect.poll(async () => {
+        entered = await page.evaluate(() => {
+          const roster = document.querySelector('[data-menu-page^="start."]:not([hidden], [inert], [hidden] *, [inert] *)');
+          const retry = roster?.querySelector('[data-menu-action="session.retry"]:not([hidden], [inert])');
+          if (retry) return {ready:false, error:roster.innerText};
+          return !roster && document.querySelector('#artload[hidden]') && document.querySelector('#app:not([inert])')
+            ? {ready:true} : null;
+        });
+        return entered !== null;
+      }, {timeout:45000, message:'Saved character finishes opening after the cold navigation'}).toBe(true);
+      expect(entered, 'Saved character finishes loading without a retry').toEqual({ready:true});
       phase = 'ready';
     } finally {
       page.off('request', started);
@@ -434,7 +494,7 @@ async function driveCheckedTiles(frame, start, route, run = false) {
 }
 
 async function mapSamples(frame, points) {
-  const image = frame.locator('#view .cmap-frame img');
+  const image = frame.locator('[data-menu-page=map]:visible .cmap-frame img');
   await expect(image).toBeVisible();
   const chart = await image.evaluate(async image => {
     await image.decode();
@@ -455,12 +515,40 @@ async function mapSamples(frame, points) {
 
 async function showWorldMap(frame) {
   await openTab(frame, 'map');
-  const world = frame.locator('[data-a=cmapview][data-mode=world]');
+  const world = mapPage(frame).getByRole('button',{name:'World',exact:true});
   if (await world.getAttribute('aria-pressed') !== 'true') await world.click();
 }
 
 const black = [0, 0, 0, 255];
 
+test('a fresh local map frames the explored street and retains undiscovered fog', async ({page}) => {
+  const frame=await openCartographer(page,'First Chart Reader'),errors=observeErrors(page);
+  const before=await frame.evaluate(()=>{
+    const {maps,explored}=__bw.CMap.snapshot(),mask=__bw.CMap.visual().mask;
+    const at=Scene.pos(),[x,y]=Geography.towns[1],left=x-42,top=y-42;
+    const fog=[[left+4,top+4],[x+37,top+4],[left+4,y+37],[x+37,y+37]]
+      .find(tile=>!Cartography.exploredAt(mask,...tile));
+    if(!fog)throw Error('Expected uncharted ground on the starting town chart');
+    return {maps,explored,at,local:[left,top],fog};
+  });
+  expect(before.maps).toEqual({});
+  await openTab(frame,'map');
+  const map=mapPage(frame).getByRole('region',{name:'Personal map'});
+  await expect(map.getByRole('button',{name:'Town',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(map.getByRole('img',{name:'You are here'})).toBeInViewport();
+  const chart=map.getByRole('img',{name:'Tallyport town chart'});
+  const url=await chart.evaluate(async image=>{ await image.decode(); return image.currentSrc; });
+  const pixels=PNG.sync.read(Buffer.from(url.split(',')[1],'base64'));
+  const color=([x,y])=>{
+    const index=(Math.floor((y-before.local[1]+.5)*pixels.height/84)*pixels.width+
+      Math.floor((x-before.local[0]+.5)*pixels.width/84))*4;
+    return [...pixels.data.subarray(index,index+4)];
+  };
+  expect(color(before.at)).not.toEqual(black);
+  expect(color(before.fog)).toEqual(black);
+  expect(await frame.evaluate(()=>__bw.CMap.snapshot().explored)).toBe(before.explored);
+  expect(errors).toEqual([]);
+});
 test('cartography · personal map puts Town, Region and World beside a full-height chart', async ({page},info)=>{
   const frame=await adventure(page),errors=observeErrors(page);
   await frame.evaluate(()=>{
@@ -469,8 +557,11 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
       (__bw.S.services||={})[site.id]=true;
   });
   await openTab(frame,'map');
-  const map=frame.getByRole('region',{name:'Personal map'}),nav=map.getByRole('navigation',{name:'Map views'});
-  const close=frame.locator('#view').getByRole('button',{name:'Close',exact:true});
+  const menu=frame.locator('[data-menu-page=map]:visible');
+  const map=menu.getByRole('region',{name:'Personal map'}),nav=map.getByRole('navigation',{name:'Map views'});
+  await expect(map).toBeVisible();
+  await expect(frame.locator('#view')).toBeHidden();
+  const close=menu.getByRole('button',{name:'Close',exact:true});
   await expect(nav.getByRole('button',{name:'Region',exact:true})).toHaveAttribute('aria-pressed','true');
   for(const [name,alt] of [['Town','Tallyport town chart'],['World','Chart of Brasswake'],['Region','Tallyport regional chart']]) {
     const button=nav.getByRole('button',{name,exact:true});
@@ -481,6 +572,7 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     await expect(map.getByRole('heading')).toHaveCount(0);
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(map.getByRole('img',{name:alt,exact:true})).toBeVisible();
+    await expectMapAlternatives(menu);
     const metric=await map.getByRole('img',{name:alt,exact:true}).evaluate(img=>{
       const {a,b,c,d}=new DOMMatrix(getComputedStyle(img).transform);
       return {east:Math.hypot(a,b),south:Math.hypot(c,d),dot:a*c+b*d,northX:-c};
@@ -490,7 +582,7 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     expect(metric.dot).toBeCloseTo(0,5);
     expect(metric.northX).toBeGreaterThan(.6);
     const layout=await map.evaluate(map=>{
-      const panel=map.closest('#view').getBoundingClientRect(),chart=map.querySelector('.cmap-frame').getBoundingClientRect();
+      const panel=map.closest('.menu-ui-content').getBoundingClientRect(),chart=map.querySelector('.cmap-frame').getBoundingClientRect();
       const rail=map.querySelector('nav').getBoundingClientRect();
       return {inset:chart.top-panel.top,bottom:panel.bottom-chart.bottom,railGap:chart.left-rail.right,
         visible:chart.height/panel.height,overflow:map.scrollWidth-map.clientWidth};
@@ -510,19 +602,22 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     }
     await screenshot(page,info,'personal-map-'+name.toLowerCase());
   }
-  await frame.locator('#view select[data-cmap-region]').selectOption('2');
+  await frame.locator('[data-menu-page=map]:visible select[data-cmap-region]').selectOption('2');
   await expect(map.getByRole('img',{name:'Brackwater regional chart'})).toBeVisible();
-  await expect.poll(()=>frame.locator('#view').evaluate(node=>node.scrollTop)).toBe(0);
+  await expect.poll(()=>frame.locator('[data-menu-page=map] .menu-ui-content').evaluate(node=>node.scrollTop)).toBe(0);
   if(info.project.use.hasTouch) {
     await page.setViewportSize({width:390,height:720});
     await expect(map.getByRole('img',{name:'Brackwater regional chart'})).toBeVisible();
-    await close.tap({trial:true});
+    await expect(close).toBeInViewport();
+    await expect(map.locator('[data-cmap-region]')).toHaveValue('2');
+    await expect(nav.locator('.cmap-place')).toHaveCount(0);
+    await expect(menu.locator('.menu-ui-subtitle')).toBeHidden();
     await screenshot(page,info,'personal-map-portrait');
     await page.setViewportSize({width:844,height:390});
   } else {
     await page.setViewportSize({width:390,height:720});
     const compact=await map.evaluate(map=>{
-      const panel=map.closest('#view');
+      const panel=map.closest('.menu-ui-content');
       const right=Math.max(...[...map.querySelectorAll('nav button')].map(button=>button.getBoundingClientRect().right));
       return {overflow:panel.scrollWidth-panel.clientWidth,rail:right,
         chart:map.querySelector('.cmap-frame').getBoundingClientRect().left};
@@ -531,7 +626,10 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     expect(compact.chart).toBeGreaterThan(compact.rail);
     await screenshot(page,info,'personal-map-narrow');
   }
-  await close.click();
+  await expect(close).toBeVisible();
+  if (info.project.use.hasTouch) await close.tap();
+  else await close.click();
+  await expect(menu).toBeHidden();
   await expect(frame.locator('#minimap')).toBeVisible();
   await expect(frame.locator('#view')).toBeHidden();
   expect(errors).toEqual([]);
@@ -551,8 +649,8 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   });
   if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   await openTab(frame,'map');
-  await frame.getByRole('button',{name:'Town',exact:true}).click();
-  const chart=frame.locator('#view .cmap-frame'), viewport=chart.locator('.cmap-viewport');
+  await frame.locator('[data-menu-page=map]:visible').getByRole('button',{name:'Town',exact:true}).click();
+  const chart=frame.locator('[data-menu-page=map]:visible .cmap-frame'), viewport=chart.locator('.cmap-viewport');
   const image=chart.locator('img'), originalWidth=(await image.boundingBox()).width;
   await chart.getByRole('button',{name:'Zoom in'}).click();
   await expect(chart).toHaveClass(/cmap-expanded/);
@@ -567,14 +665,14 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await expect(zoomIn).toBeDisabled();
   expect((await image.boundingBox()).width).toBeGreaterThan(firstZoom);
   await expect.poll(()=>viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
-  const dojo=chart.locator(`.cmap-service[data-id="${id}"]`);
+  const dojo=chart.locator(`.cmap-service[data-map-pin="${id}"]`);
   await expect(dojo).toHaveCount(1);
   await dojo.scrollIntoViewIfNeeded();
   if(info.project.use.hasTouch)await dojo.tap();else await dojo.click();
   const card=chart.locator('.cmap-popover');
   await expect(card).toContainText(await dojo.getAttribute('aria-label'));
   const besidePin = () => chart.evaluate(el => {
-    const pin = el.querySelector('[data-a=cmapmark][aria-expanded=true]').getBoundingClientRect();
+    const pin = el.querySelector('[data-map-pin][aria-expanded=true]').getBoundingClientRect();
     const box = el.querySelector('.cmap-popover').getBoundingClientRect();
     const xGap = Math.max(pin.left-box.right, box.left-pin.right, 0);
     const yGap = Math.max(pin.top-box.bottom, box.top-pin.bottom, 0);
@@ -597,9 +695,13 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await waypoint.click();
   await expect(card.getByRole('button',{name:'Set waypoint',exact:true})).toHaveAttribute('aria-pressed','false');
   expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toBeNull();
-  await chart.getByRole('button',{name:'Done',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await expect(mapPage(frame)).toBeVisible();
+  await expect(chart).not.toHaveClass(/cmap-expanded/);
+  await expect(zoomIn).toBeFocused();
   const search=frame.getByRole('searchbox',{name:'Search destinations'}), sort=frame.getByLabel('Sort destinations');
-  const rows=frame.locator('.cmap-directory li:not([hidden])');
+  await expect(search).toHaveAttribute('placeholder','Search destinations');
+  const rows=mapPage(frame).locator('.cmap-directory li:not([hidden])');
   await search.fill('dojo');
   await expect(rows).toHaveCount(1);
   await search.fill('zz-no-match');
@@ -634,11 +736,28 @@ test('cartography · zoomed markers set waypoints and the destination directory 
     return spot.id;
   });
   await frame.getByRole('button',{name:'Region',exact:true}).click();
-  const recordedWaypoint=frame.locator(`.cmap-directory [data-a=cmapwaypoint][data-id="${recorded}"]`);
-  await recordedWaypoint.click();
-  await frame.locator('#view .pclose').click();
+  const recordedWaypoint=mapWaypoint(frame,recorded);
+  await recordedWaypoint.press('Enter');
+  await expect(recordedWaypoint).toBeFocused();
+  await mapAction(frame,'map','close').click();
   const route=await frame.evaluate(()=>__bw.CMap.guide());
   expect(route).toMatchObject({target:{id:recorded},at:[expect.any(Number),expect.any(Number)]});
+
+  await openTab(frame,'map');
+  const bagHud = nav(frame,'bag');
+  if (info.project.use.hasTouch) await bagHud.tap();
+  else await bagHud.click();
+  const bag = registeredPage(frame,'bag.items');
+  await expect(bag).toBeVisible();
+  await expect(mapPage(frame)).toBeHidden();
+  await expect(frame.locator('#stage')).toHaveAttribute('inert','');
+  await frame.locator('#nav').getByRole('button',{name:'Ledger',exact:true}).press('Enter');
+  const ledger = registeredPage(frame,'ledger.progress');
+  await expect(ledger).toBeVisible();
+  await expect(bag).toBeHidden();
+  await expect(ledger.getByRole('button',{name:'Back',exact:true})).toBeHidden();
+  await closeRegisteredPage(ledger);
+  await expect(nav(frame,'map')).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -693,13 +812,13 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
   for(const error of mini.serviceErrors)expect(error).toBeLessThan(.01);
   await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-minimap.png')});
   await openTab(frame,'map');
-  await frame.getByRole('button',{name:'Town',exact:true}).click();
+  await frame.locator('[data-menu-page=map]:visible').getByRole('button',{name:'Town',exact:true}).click();
   const chart=frame.locator('.cmap-frame');
   await expect(chart.locator('.cmap-service svg').first()).toBeVisible();
   const orientation=await chart.evaluate(chart=>{
     const layer=chart.querySelector('.cmap-layer').getBoundingClientRect(),sites=Scene.cartographyCatalogue();
     const marks=[...chart.querySelectorAll('.cmap-service')].map(button=>{
-      const site=sites.find(site=>site.id===button.dataset.id);
+      const site=sites.find(site=>site.id===button.dataset.mapPin);
       return {x:parseFloat(button.style.left)*layer.width/100,y:parseFloat(button.style.top)*layer.height/100,
         world:[site.x,site.y]};
     });
@@ -781,17 +900,23 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
     return {id:e.id,name:e.name};
   });
   await openTab(frame,'map');
-  const chart=frame.locator('.dungeon-map'), pin=chart.locator(`[data-a=cmapmark][data-id="${stairs.id}"]`);
-  await chart.getByRole('button',{name:'Zoom in'}).click();
-  await expect(chart).toHaveAttribute('data-zoom','1');
+  const dungeon=mapPage(frame,'dungeon.map'),chart=dungeon.locator('.dungeon-map');
+  const pin=dungeon.getByRole('list',{name:'Map landmarks'}).getByRole('button',{name:stairs.name,exact:true});
+  const marker=chart.locator('[data-dungeon-landmark='+JSON.stringify(stairs.id)+']');
+  await expect(marker).toBeVisible();
+  const zoom=dungeon.getByRole('slider',{name:'Map zoom'});
+  const originalWidth=(await chart.boundingBox()).width;
+  await zoom.fill('150');
+  await expect(zoom).toHaveValue('150');
+  expect((await chart.boundingBox()).width).toBeGreaterThan(originalWidth);
   await pin.scrollIntoViewIfNeeded();
   if(info.project.use.hasTouch)await pin.tap();else await pin.click();
-  const card=chart.getByRole('group',{name:'Selected map place'});
-  await expect(card).toContainText(stairs.name);
-  await card.getByRole('button',{name:'Set waypoint'}).click();
-  await expect(pin).toHaveClass(/waypoint/);
+  await expect(pin).toHaveAccessibleName(stairs.name);
+  await expect(pin).toHaveAttribute('aria-pressed','true');
+  await expect(marker).toHaveAttribute('data-selected','true');
   await screenshot(page,info,'zoomed-dungeon-floor-waypoint');
-  await chart.getByRole('button',{name:'Done',exact:true}).click();
+  await zoom.fill('100');
+  await expect(zoom).toHaveValue('100');
   await frame.getByRole('button',{name:'Return to dungeon'}).click();
   const step=await frame.evaluate(()=>{
     const step=Scene.dungeonChartGuide(), floor=Scene.dungeonChart();
@@ -813,12 +938,14 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
     m.discovered.fill(1);
     const start=m.layout.up.landing.map(Math.round);
     Scene.hop(...start);
-    return {start,lever:m.ents.find(e=>e.kind==='dlever').id};
+    const lever=m.ents.find(e=>e.kind==='dlever');
+    return {start,lever:lever.id,name:lever.name};
   });
   await openTab(frame,'map');
-  const chart=frame.locator('.dungeon-map');
-  await chart.locator('[data-a=cmapmark][data-id="'+arrival.lever+'"]').click();
-  await chart.getByRole('button',{name:'Set waypoint'}).click();
+  const dungeon=mapPage(frame,'dungeon.map');
+  const lever=dungeon.getByRole('list',{name:'Map landmarks'}).getByRole('button',{name:arrival.name,exact:true});
+  await lever.click();
+  await expect(lever).toHaveAttribute('aria-pressed','true');
   await frame.getByRole('button',{name:'Return to dungeon'}).click();
   const route=await frame.evaluate(()=>{
     const floor=Scene.dungeonChart(), step=Scene.dungeonChartGuide();
@@ -878,8 +1005,8 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   expect(local[3]).toBe(255);
   expect(before).toEqual(black);
   expect(remote).toEqual(black);
-  const exploredPointInView = await frame.locator('#view .cmap-frame img').evaluate((image, [x, y]) => {
-    const layer=image.parentElement.getBoundingClientRect(),panel=document.querySelector('#view').getBoundingClientRect();
+  const exploredPointInView = await frame.locator('[data-menu-page=map]:visible .cmap-frame img').evaluate((image, [x, y]) => {
+    const layer=image.parentElement.getBoundingClientRect(),panel=image.closest('.menu-ui-content').getBoundingClientRect();
     const css=getComputedStyle(image),matrix=css.transform==='none'?new DOMMatrix():new DOMMatrix(css.transform);
     const tile=new DOMPoint((x+.5)*parseFloat(css.width)/image.naturalWidth,(y+.5)*parseFloat(css.height)/image.naturalHeight).matrixTransform(matrix);
     const screenX=layer.left+(parseFloat(css.left)||0)+tile.x;
@@ -897,16 +1024,12 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   expect(revealed[3]).toBe(255);
   expect(stillRemote).toEqual(black);
 
-  await action(frame, 'charactersettings', '#nav').click();
-  await action(frame, 'export').click();
-  const code = await frame.locator('#savebox').inputValue();
+  const code = await readMapBackupCode(frame);
   const exported = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   const world = exported.worlds[exported.world], walked = world.slots[world.cur];
   expect(walked.pos).toEqual(route.at(-1));
   expect(walked.cartography.explored.length).toBeGreaterThan(0);
   expect(walked.cartography.waypoint).toEqual(waypoint);
-  await closeSheet(frame);
-
   await reopen(world.cur);
   await expect(page.locator('#hud')).toContainText('Harbour Cartographer');
   expect(await position(page)).toEqual(walked.pos);
@@ -1019,8 +1142,9 @@ test('cartography · eight real shops have reachable keepers and road signs read
   expect(result.labels.length).toBeGreaterThan(0);
   for (const label of result.labels) expect(label.consistent, label.name).toBe(true);
   await standBy(frame, 'roadsign', result.sign, true);
-  await expect(frame.locator('#sheet h2')).toHaveText(result.sign.name);
-  for (const label of result.labels) await expect(frame.locator('#sheet li').filter({ hasText: label.name })).toContainText(label.direction);
+  const report=mapPage(frame,'map.location');
+  await expect(report.getByRole('heading',{name:result.sign.name})).toBeVisible();
+  for (const label of result.labels) await expect(report.getByText(label.name,{exact:true}).locator('..')).toContainText(label.direction);
   await screenshot(page, info, 'cartography-road-sign');
   expect(errors).toEqual([]);
 });
@@ -1047,9 +1171,10 @@ test('cartography · the eight interactive charts have reachable wall planes and
         y:e.rendered.polygon.reduce((n,p)=>n+p[1],0)*zoom/4};
     },r);
     await frame.locator('#stage').click({position});
-    await expect(frame.locator('#sheet h2')).toHaveText(title);
-    await frame.evaluate(()=>__bw.ACT.closesheet());
-    await expect(frame.locator('#sheet')).toBeHidden();
+    const report=mapPage(frame,'map.chart');
+    await expect(report.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    await report.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(report).toBeHidden();
   }
   await standBy(frame,'atlasdisplay',{r:8});
   await frame.waitForFunction(()=>{
@@ -1064,8 +1189,9 @@ test('cartography · the eight interactive charts have reachable wall planes and
   });
   expect(atlas.diagonal).toBe(true);
   await frame.locator('#stage').click({position:{x:atlas.x,y:atlas.y}});
-  await expect(frame.locator('#say .say-name b')).toHaveText('Grand Atlas of Brasswake');
-  await expect(frame.locator('#say')).toBeVisible();
+  const display=mapPage(frame,'map.atlas');
+  await expect(display.getByRole('heading',{name:'Grand Atlas of Brasswake'})).toBeVisible();
+  await expect(display).toContainText('all eight regional maps');
   expect(errors).toEqual([]);
 });
 
@@ -1073,7 +1199,7 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   const errors = observeErrors(page), frame = await openCartographer(page, 'Chart Reader');
   await pausePatrols(frame);
   await standBy(frame, 'cartographer', { r: 1 }, true);
-  await expect(frame.locator('#sheet h2')).toHaveText('Cartographer');
+  await expect(mapPage(frame,'map.cartographer')).toContainText('Cartographer');
   const before = await frame.evaluate(() => {
     const { S, A } = __bw;
     const {world} = Scene.debug();
@@ -1090,13 +1216,14 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
     S.boats = {serial:42,active:null,fleet};
     return {gold:S.gold,explored:__bw.CMap.snapshot().explored,journal:S.fieldJournal??null};
   });
-  await action(frame, 'cmapchart', '#sheet').click();
-  await expect(frame.locator('#sheet h2')).toHaveText('Tallyport wall chart');
-  await expect(frame.locator('#sheet .cmap-frame img')).toBeVisible();
-  await expect(frame.locator('#sheet')).toContainText('on foot, by ferry, or under sail');
-  await expect(action(frame, 'cmaptravel', '#sheet')).toHaveCount(0);
-  await expect(action(frame, 'cmapatlastravel', '#sheet')).toHaveCount(0);
-  const obscured = await frame.locator('#sheet .cmap-destinations li').evaluateAll(rows => rows.flatMap(row => {
+  await mapAction(frame,'map.cartographer','consult').click();
+  await expect(mapPage(frame,'map.chart').getByRole('heading',{name:'Tallyport wall chart'})).toBeVisible();
+  await expect(mapPage(frame,'map.chart').locator('.cmap-frame img')).toBeVisible();
+  await expect(mapPage(frame,'map.chart')).toContainText('on foot, by ferry, or under sail');
+  await expectMapAlternatives(mapPage(frame,'map.chart'));
+  await expect(mapPage(frame,'map.chart').getByRole('button',{name:/^Travel/})).toHaveCount(0);
+  await expect(mapPage(frame,'map.chart').getByRole('button',{name:/Atlas.*Travel/})).toHaveCount(0);
+  const obscured = await mapPage(frame,'map.chart').locator('[data-map-destination]').evaluateAll(rows => rows.flatMap(row => {
     const label = row.querySelector('b'), button = row.querySelector('button').getBoundingClientRect();
     const text = document.createRange();
     text.selectNodeContents(label);
@@ -1113,25 +1240,31 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
     'pier-skerry', 'west-tallyport-shelf',
     'western-warm-current', 'western-outer-bank', 'western-weed-line', 'western-warm-shelf', 'western-canyon',
   ];
-  const chartWaypoints = action(frame, 'cmapwaypoint', '#sheet');
-  const listed = await chartWaypoints.evaluateAll(buttons => buttons.map(b => b.dataset.id));
-  expect(listed).toEqual([...originalDestinations, ...advertisedWaters]);
-  const ticket = await chartWaypoints.first().getAttribute('data-ticket');
-  await frame.evaluate(ticket => {
-    for (const id of ['personal-boat:41','personal-boat:42','reed-cove']) __bw.ACT.cmapwaypoint({id,ticket});
-  },ticket);
+  const chartRows = mapPage(frame,'map.chart').locator('[data-map-destination]');
+  const listed = await chartRows.evaluateAll(rows => rows.map(row => row.dataset.mapDestination));
+  expect(listed.toSorted()).toEqual([...originalDestinations, ...advertisedWaters].toSorted());
+  for (const id of ['personal-boat:41','personal-boat:42','reed-cove']) {
+    await expect(mapWaypoint(frame,id,'map.chart')).toHaveCount(0);
+  }
+  await chartRows.first().locator('button').evaluate(button => {
+    const unbound = button.cloneNode(true);
+    button.after(unbound);
+    unbound.click();
+    unbound.remove();
+  });
   expect(await frame.evaluate(() => __bw.CMap.snapshot().waypoint)).toBeNull();
   await screenshot(page, info, 'cartography-free-shop-chart');
-  await frame.locator('#sheet [data-a=cmapwaypoint][data-id="pier-skerry"]').click();
-  await expect(frame.locator('#sheet')).toBeHidden();
+  await mapWaypoint(frame,'pier-skerry','map.chart').click();
+  await expect(mapPage(frame,'map.chart')).toBeHidden();
   expect(await frame.evaluate(() => {
     const { explored, maps, waypoint } = __bw.CMap.snapshot();
     return {gold:__bw.S.gold,journal:__bw.S.fieldJournal??null,explored,maps,waypoint};
   })).toEqual({...before,maps:{},waypoint:{id:'pier-skerry'}});
 
   await standBy(frame, 'cartographer', { r: 1 }, true);
-  await action(frame, 'cmapchart', '#sheet').click();
-  await frame.locator('#sheet [data-a=cmapwaypoint][data-id=stairs1]').click();
+  await mapAction(frame,'map.cartographer','consult').click();
+  await mapWaypoint(frame,'stairs1','map.chart').click();
+  await expect(mapPage(frame,'map.chart')).toBeHidden();
   await expect(frame.locator('#sheet')).toBeHidden();
   const active = await frame.evaluate(() => {
     const m = Scene.debug().world, route = Scene.cartographyRoute('stairs1'), guide = __bw.CMap.guide();
@@ -1150,8 +1283,12 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   expect(await frame.evaluate(() => __bw.CMap.guide().distance)).toBeLessThan(active.guide.distance);
   await screenshot(page, info, 'cartography-ground-waypoint');
   await openTab(frame, 'map');
-  await expect(frame.locator('#view [data-a=cmapmark][data-id="personal-boat:41"]')).toHaveCount(1);
-  await expect(frame.locator('#view [data-id="personal-boat:42"]')).toHaveCount(0);
+  const personalMap = mapPage(frame);
+  const region = personalMap.getByRole('button', {name:'Region',exact:true});
+  await region.click();
+  await expect(region).toHaveAttribute('aria-pressed', 'true');
+  await expect(personalMap.locator('[data-map-pin="personal-boat:41"]')).toHaveCount(1);
+  await expect(personalMap.locator('[data-map-pin="personal-boat:42"], [data-map-destination="personal-boat:42"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -1161,40 +1298,38 @@ test('cartography · buying a map charges once and only permits local regional t
   await pausePatrols(frame);
   await frame.evaluate(() => { __bw.S.gold = 599; });
   const original = await standBy(frame, 'cartographer', { r: 1 }, true);
-  const buy = action(frame, 'cmapbuy', '#sheet');
+  const buy = mapAction(frame,'map.cartographer','buy-chart','region-1');
   await expect(buy).toBeDisabled();
-  const poor = await buy.evaluate(button => ({ ...button.dataset }));
-  await frame.evaluate(ticket => __bw.ACT.cmapbuy(ticket), poor);
+  await buy.dispatchEvent('click');
   expect(await frame.evaluate(() => __bw.S.gold)).toBe(599);
-  await closeSheet(frame);
+  await mapAction(frame,'map.cartographer','close').click();
 
   await frame.evaluate(() => { __bw.S.gold = 1000; });
   await standBy(frame, 'cartographer', { r: 1 }, true);
-  await expect(buy).toContainText('600 gold');
-  const ticket = await buy.evaluate(button => ({ ...button.dataset }));
+  await expect(buy).toContainText('600');
   await buy.click();
-  await expect(frame.locator('#sheet')).toContainText('Map owned by this character');
-  await frame.evaluate(ticket => __bw.ACT.cmapbuy(ticket), ticket);
+  await expect(mapPage(frame,'map.cartographer')).toContainText('Owned');
+  await buy.dispatchEvent('click');
   expect(await frame.evaluate(() => ({ gold: __bw.S.gold, maps: __bw.S.cartography.maps })))
     .toEqual({ gold: 400, maps: { 1: true } });
-  await closeSheet(frame);
+  await mapAction(frame,'map.cartographer','close').click();
   // Ownership of a second region is deliberately present. It still grants no travel from here.
   await frame.evaluate(() => { __bw.S.cartography.maps[2] = true; });
   await openTab(frame, 'bag');
-  const bag=frame.locator('#view .bag-items');
-  await expect(bag.locator('button.cell[data-a=bagregionalmap][data-k="1"]')).toHaveAccessibleName('Tallyport map');
-  await expect(bag.locator('button.cell[data-a=bagregionalmap][data-k="3"]')).toHaveCount(0);
-  await bag.locator('button.cell[data-a=bagregionalmap][data-k="2"]').click();
-  await expect(frame.locator('#sheet h2')).toHaveText('Brackwater map');
-  await frame.getByRole('button',{name:'Read map',exact:true}).click();
-  await expect(frame.locator('#view .cmap-place')).toHaveText('Brackwater');
-  await expect(action(frame, 'cmaptravel', '#view')).toHaveCount(0);
-  await frame.evaluate(() => __bw.ACT.cmaptravel({ id: 'stairs2' }));
+  const bag=mapPage(frame,'bag.items');
+  await expect(bag.getByRole('button',{name:'Tallyport map',exact:true})).toBeVisible();
+  await expect(bag.getByRole('button',{name:'Haverly map',exact:true})).toHaveCount(0);
+  await bag.getByRole('button',{name:'Brackwater map',exact:true}).click();
+  await expect(mapPage(frame,'map.document').getByRole('heading',{name:'Brackwater map'})).toBeVisible();
+  await mapAction(frame,'map.document','read-survey','2').click();
+  await expect(mapPage(frame).locator('[data-cmap-region]')).toHaveValue('2');
+  await expect(mapPage(frame).getByRole('button',{name:/^Travel/})).toHaveCount(0);
+  await expect(travelTo(frame,'stairs2')).toHaveCount(0);
   expect(await position(frame)).toEqual(original);
 
-  await frame.locator('#view [data-cmap-region]').selectOption('1');
+  await mapPage(frame).locator('[data-cmap-region]').selectOption('1');
   const arrival = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'stairs1').at);
-  await frame.locator('#view [data-a=cmaptravel][data-id=stairs1]').click();
+  await travelTo(frame,'stairs1').click();
   await expect.poll(() => position(frame)).toEqual(arrival);
   expect(await frame.evaluate(() => {
     const stored = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
@@ -1209,9 +1344,9 @@ test('cartography · buying a map charges once and only permits local regional t
 
 async function installAtlasCottage(frame, home) {
   const outside = await standBy(frame, 'myhome', { hid: home.id }, true);
-  await expect(frame.locator('#sheet h2').first()).toHaveText(home.name);
-  await action(frame, 'cmapinstall', '#sheet').click();
-  await expect(frame.locator('#sheet')).toBeHidden();
+  await expect(mapPage(frame,'estate.manage')).toContainText(home.name);
+  await mapAction(frame,'estate.manage','install-atlas').click();
+  await mapAction(frame,'estate.manage','close').click();
   expect(await frame.evaluate(() => ({ home: __bw.A.atlas.homeId, entities: Scene.ents().filter(e => e.kind === 'homeatlas').length })))
     .toEqual({ home: home.id, entities: 1 });
   return outside;
@@ -1239,47 +1374,48 @@ test('cartography · the Grand Atlas is a single installed household feature gat
     for (let r = 1; r <= 7; r++) __bw.S.cartography.maps[r] = true;
   });
   await standBy(frame, 'cartographer', { r: 1 }, true);
-  await expect(action(frame, 'cmapbuyatlas', '#sheet')).toHaveCount(0);
-  await closeSheet(frame);
+  await expect(mapAction(frame,'map.cartographer','buy-atlas','grand-atlas')).toHaveCount(0);
+  await mapAction(frame,'map.cartographer','close').click();
   await standBy(frame, 'cartographer', { r: 8 }, true);
-  const buy = action(frame, 'cmapbuyatlas', '#sheet');
+  const buy = mapAction(frame,'map.cartographer','buy-atlas','grand-atlas');
   await expect(buy).toBeDisabled();
-  await expect(frame.locator('#sheet')).toContainText('Collect all eight regional maps');
-  const early = await buy.evaluate(button => ({ ...button.dataset }));
-  await frame.evaluate(ticket => __bw.ACT.cmapbuyatlas(ticket), early);
+  await expect(mapPage(frame,'map.cartographer')).toContainText('Collect all eight regional maps');
+  await buy.dispatchEvent('click');
   expect(await frame.evaluate(() => __bw.S.gold)).toBe(31500);
-  await closeSheet(frame);
+  await mapAction(frame,'map.cartographer','close').click();
   await frame.evaluate(() => { __bw.S.cartography.maps[8] = true; });
   await standBy(frame, 'cartographer', { r: 8 }, true);
-  await expect(buy).toHaveText('Buy atlas · 30,000 gold');
-  const buyTicket = await buy.evaluate(button => ({ ...button.dataset }));
+  await expect(mapPage(frame,'map.cartographer')).toContainText('30,000 gold');
+  await expect(buy).toHaveAccessibleName('Buy Grand Atlas');
   await buy.click();
-  await expect(frame.locator('#sheet')).toContainText('Your household owns the atlas');
-  await frame.evaluate(ticket => __bw.ACT.cmapbuyatlas(ticket), buyTicket);
+  await expect(buy).toBeDisabled();
+  expect(await frame.evaluate(() => __bw.A.atlas.owned)).toBe(true);
+  await buy.dispatchEvent('click');
   expect(await frame.evaluate(() => ({ gold: __bw.S.gold, owned: __bw.A.atlas.owned, installed: __bw.A.atlas.homeId,
     entity: !!Scene.find(e => e.kind === 'homeatlas') }))).toEqual({ gold: 1500, owned: true, installed: null, entity: false });
-  await closeSheet(frame);
+  await mapAction(frame,'map.cartographer','close').click();
   await openTab(frame, 'bag');
-  const atlasItem=frame.locator('#view .bag-items button.cell[data-a=baggrandatlas]');
+  const atlasItem=mapPage(frame,'bag.items').getByRole('button',{name:'Grand Atlas of Brasswake',exact:true});
   await expect(atlasItem).toHaveCount(1);
   await atlasItem.click();
-  await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
-  await expect(frame.locator('#sheet')).toContainText('Unplaced household chart table');
-  await expect(action(frame,'cmapatlastravel','#sheet')).toHaveCount(0);
+  const document=mapPage(frame,'map.document');
+  await expect(document.getByRole('heading',{name:'Grand Atlas of Brasswake'})).toBeVisible();
+  await expect(document).toContainText('Unplaced household chart table');
+  await expect(document.getByRole('button',{name:/^Travel/})).toHaveCount(0);
   await screenshot(page,info,'bag-unplaced-grand-atlas');
-  await closeSheet(frame);
-  await openTab(frame, 'world');
+  await document.getByRole('button',{name:'Close',exact:true}).click();
 
   const home = await addAtlasCottage(frame);
   const outside = await installAtlasCottage(frame, home);
   await openTab(frame, 'bag');
   await expect(atlasItem).toHaveCount(0);
-  await expect(frame.locator('#view [data-atlas-custody]')).toHaveText('Grand Atlas of Brasswake · Installed at '+home.name);
+  expect(await frame.evaluate(()=>__bw.CMap.atlasCustody()?.home?.id)).toBe(home.id);
   await screenshot(page,info,'bag-installed-atlas-custody');
-  await openTab(frame, 'world');
-  await openTab(frame, 'map');
-  await expect(action(frame, 'cmapatlastravel', '#view')).toHaveCount(0);
-  await frame.evaluate(() => __bw.ACT.cmapatlastravel({ id: 'town8' }));
+  await mapAction(frame,'bag.items','close').click();
+  await showWorldMap(frame);
+  await expect(destination(frame,'town8')).toBeVisible();
+  await expect(travelTo(frame,'town8')).toHaveCount(0);
+  await expect(mapPage(frame,'map.atlas')).toHaveCount(0);
   expect(await position(frame)).toEqual(outside);
   await openTab(frame, 'world');
 
@@ -1287,30 +1423,39 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page, info, 'cartography-atlas-installed');
   await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
-  await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
-  await frame.locator('#sheet [data-cmap-region]').selectOption('8');
-  const travel = frame.locator('#sheet [data-a=cmapatlastravel][data-id=town8]');
-  const atlasTicket = await travel.evaluate(button => ({ ...button.dataset }));
+  await expect(mapPage(frame,'map.atlas').getByRole('heading',{name:'Grand Atlas of Brasswake'})).toBeVisible();
+  await mapPage(frame,'map.atlas').locator('[data-cmap-region]').selectOption('8');
+  const travel = travelTo(frame,'town8','map.atlas');
+  const staleTravel = await travel.elementHandle();
   const standing = await position(frame);
 
-  // A still-open ticket cannot authorize travel from the yard or with missing character maps.
-  await frame.evaluate(({ outside, atlasTicket }) => { Scene.hop(...outside); __bw.ACT.cmapatlastravel(atlasTicket); }, { outside, atlasTicket });
+  // A visible atlas control cannot authorize travel from the yard or without all maps.
+  await frame.evaluate(outside => Scene.hop(...outside), outside);
+  await staleTravel.dispatchEvent('click');
   expect(await position(frame)).toEqual(outside);
-  await frame.evaluate(({ standing, atlasTicket }) => {
+  await expect(mapPage(frame,'map.atlas')).toBeHidden();
+  await frame.evaluate(standing => {
     Scene.hop(...standing);
     delete __bw.S.cartography.maps[8];
-    __bw.ACT.cmapatlastravel(atlasTicket);
-  }, { standing, atlasTicket });
+  }, standing);
+  await staleTravel.dispatchEvent('click');
   expect(await position(frame)).toEqual(standing);
+  const atlasContact = frame.getByRole('button', {name:'Grand Atlas of Brasswake',exact:true});
+  await atlasContact.click();
+  const restrictedAtlas = mapPage(frame,'map.atlas');
+  await expect(restrictedAtlas).toContainText('Collect all eight');
+  await expect(travel).toHaveCount(0);
+  await closeRegisteredPage(restrictedAtlas);
   await frame.evaluate(() => { __bw.S.cartography.maps[8] = true; });
+  await atlasContact.click();
+  await mapPage(frame,'map.atlas').locator('[data-cmap-region]').selectOption('8');
   await travel.click();
   const target = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'town8').at);
   await expect.poll(() => position(frame)).toEqual(target);
-  await frame.evaluate(ticket => __bw.ACT.cmapatlastravel({ ...ticket, id: 'town2' }), atlasTicket);
+  await staleTravel.dispatchEvent('click');
   expect(await position(frame)).toEqual(target);
 
-  await action(page, 'charactersettings', '#nav').click();
-  await action(page, 'reset').click();
+  await returnToCharacters(page);
   await page.getByRole('button', { name: /Supporting Atlas Reader/ }).click();
   await waitForSavedCharacter(page);
   await page.evaluate(({ tile, home }) => {
@@ -1319,7 +1464,7 @@ test('cartography · the Grand Atlas is a single installed household feature gat
     __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas'));
   }, { tile: atlasInterior, home });
   await expect(page.locator('#sheet')).toBeHidden();
-  await expect(page.locator('#toast')).toContainText('Collect all eight');
+  await expect(mapPage(page,'map.atlas')).toContainText('Collect all eight');
   expect(errors).toEqual([]);
 });
 
@@ -1339,8 +1484,8 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   });
   expect(await position(frame)).toEqual(setup.approach[0]);
   await openTab(frame, 'map');
-  await frame.locator('#view [data-cmap-region]').selectOption('2');
-  await frame.locator('#view [data-a=cmapwaypoint][data-id=town2]').click();
+  await mapPage(frame).locator('[data-cmap-region]').selectOption('2');
+  await mapWaypoint(frame,'town2').click();
   await openTab(frame, 'world');
   expect(await frame.evaluate(() => __bw.CMap.guide().boarding)).toEqual(setup.crossing);
   for (const tile of setup.approach.slice(1)) await nativeStep(frame, tile);
@@ -1354,7 +1499,7 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page, info, 'cartography-ferry-waypoint');
   await frame.locator('#stage').click({ position: board.screen });
-  const crossing = action(frame, 'ferryboard', '#say');
+  const crossing = mapAction(frame,'travel.ferry','board');
   await expect(crossing).toHaveText('Board for Brackwater');
   await crossing.click();
   await expect.poll(() => frame.evaluate(() => Scene.region())).toBe(2);
@@ -1378,8 +1523,9 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
 test('cartography · the Map Room waypoint stays visible and turns in place on the walk outside',async({page},info)=>{
   const errors=observeErrors(page),frame=await adventure(page);
   await standBy(frame,'cartographer',{r:1},true);
-  await action(frame,'cmapchart','#sheet').click();
-  await frame.locator('#sheet [data-a=cmapwaypoint][data-id=stairs1]').click();
+  await mapAction(frame,'map.cartographer','consult').click();
+  await mapWaypoint(frame,'stairs1','map.chart').click();
+  await expect(mapPage(frame,'map.chart')).toBeHidden();
   await expect(frame.locator('#sheet')).toBeHidden();
   const path=await frame.evaluate(()=>{
     const {world}=Scene.debug(),room=world.blds.find(b=>b.cartographer && b.r===1);
@@ -1511,27 +1657,25 @@ async function verifyInWorldBackup(page) {
   expect(known[3]).toBe(255);
   expect(dark).toEqual(black);
 
-  await action(frame, 'charactersettings', '#nav').click();
-  await action(frame, 'export').click();
-  const code = await frame.locator('#savebox').inputValue();
+  const code = await readMapBackupCode(frame);
   const exported = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   const world = exported.worlds[exported.world], saved = world.slots[world.cur];
   expect(saved.pos).toEqual(savedAt);
   expect(saved.cartography.waypoint).toEqual(waypoint);
   expect(saved.cartography.explored.length).toBeGreaterThan(0);
-  await closeSheet(frame);
 
-  await openTab(frame, 'world');
   await openTab(frame, 'map');
-  await action(frame, 'cmapclear', '#view').click();
+  await frame.locator('[data-menu-page=map]').getByRole('button',{name:'Clear waypoint',exact:true}).click();
   expect(await frame.evaluate(() => __bw.CMap.snapshot().waypoint)).toBeNull();
   await frame.evaluate(start => Scene.hop(...start), start);
   expect(await position(frame)).toEqual(start);
 
-  await action(frame, 'charactersettings', '#nav').click();
-  await action(frame, 'import', '#view').click();
-  await frame.locator('#savebox').fill(code);
-  await action(frame, 'doimport', '#sheet').click();
+  await closeRegisteredPage(registeredPage(frame, 'map'));
+  await openSettings(frame);
+  await sessionAction(frame, 'saves').click();
+  await sessionAction(frame, 'import').click();
+  await sessionPage(frame, 'settings.saves.import').getByRole('textbox', {name:'Save code'}).fill(code);
+  await sessionAction(frame, 'load').click({noWaitAfter:true});
   await waitForSavedCharacter(page);
   await expect(frame.locator('#toast')).toContainText('Game loaded');
   await expect(frame.locator('#hud')).toContainText('Backup Cartographer');
@@ -1539,13 +1683,12 @@ async function verifyInWorldBackup(page) {
   const restored = await frame.evaluate(() => __bw.CMap.snapshot());
   expect(restored.explored).toEqual(saved.cartography.explored);
   expect(restored.waypoint).toEqual(waypoint);
-  await openTab(frame, 'world');
   await showWorldMap(frame);
   expect(await mapSamples(frame, [newlyRevealed, far])).toEqual([known, black]);
 
   // Use the normal character picker after import to verify personal fog.
-  await action(page, 'charactersettings', '#nav').click();
-  await action(page, 'reset').click();
+  await closeRegisteredPage(registeredPage(frame, 'map'));
+  await returnToCharacters(page);
   await page.getByRole('button', {name:/Supporting Backup Reader/}).click();
   await waitForSavedCharacter(page);
   expect(await position(page)).toEqual(start);
@@ -1567,19 +1710,21 @@ test('cartography · a purchased and installed Grand Atlas restores through a sa
     for (let r = 1; r <= 8; r++) __bw.S.cartography.maps[r] = true;
   });
   await standBy(frame, 'cartographer', { r: 8 }, true);
-  const buy = action(frame, 'cmapbuyatlas', '#sheet');
-  await expect(buy).toHaveText('Buy atlas · 30,000 gold');
+  const buy = mapAction(frame,'map.cartographer','buy-atlas','grand-atlas');
+  await expect(mapPage(frame,'map.cartographer')).toContainText('30,000 gold');
+  await expect(buy).toHaveAccessibleName('Buy Grand Atlas');
   await buy.click();
-  await expect(frame.locator('#sheet')).toContainText('Your household owns the atlas');
-  await closeSheet(frame);
+  await expect(buy).toBeDisabled();
+  expect(await frame.evaluate(() => __bw.A.atlas.owned)).toBe(true);
+  await mapAction(frame,'map.cartographer','close').click();
 
   const home = await addAtlasCottage(frame);
   await installAtlasCottage(frame, home);
   await enterAtlasCottage(frame, home);
   await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
-  await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
-  await frame.locator('#sheet [data-cmap-region]').selectOption('8');
-  const travel = frame.locator('#sheet [data-a=cmapatlastravel][data-id=town8]');
+  await expect(mapPage(frame,'map.atlas').getByRole('heading',{name:'Grand Atlas of Brasswake'})).toBeVisible();
+  await mapPage(frame,'map.atlas').locator('[data-cmap-region]').selectOption('8');
+  const travel = travelTo(frame,'town8','map.atlas');
   await travel.click();
   const target = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'town8').at);
   await expect.poll(() => position(frame)).toEqual(target);
@@ -1600,15 +1745,25 @@ test('cartography · Ledger selection updates the play objective without changin
   await dismissCoach(f);
   const hud=f.locator('#tracked-task');
   const original=await f.evaluate(()=>JSON.stringify(__bw.S.cartography?.waypoint));
-  async function openTasks(){await press(f.getByRole('button',{name:'Journal',exact:true}));await press(f.getByRole('button',{name:'View tasks',exact:true}));}
+  const tasks = registeredPage(f, 'journal.active');
+  const detail = registeredPage(f, 'journal.detail');
+  const taskButton = id => tasks.locator('[data-menu-action="journal.inspect"][data-menu-target="' + id + '"]');
+  const closeTasks = () => press(tasks.getByRole('button', {name:'Close',exact:true}));
+  async function openTasks() {
+    await press(f.getByRole('button', {name:'Journal',exact:true}));
+    await press(registeredPage(f, 'journal').getByRole('button', {name:'View tasks',exact:true}));
+    await expect(tasks).toBeVisible();
+  }
   await openTasks();
-  const group=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Town work'})});
-  await expect(f.locator('#view')).not.toContainText(require('../../src/town_quests').forTown(8).title);
-  await press(group.locator('summary'));
-  const button=group.locator('button[data-a=tracktask]').first();
-  const id=await button.getAttribute('data-id');
-  const action=await button.locator('..').locator('b').innerText();
-  await press(button);
+  const towns = require('../../src/town_quests');
+  await expect(tasks.getByRole('heading', {name:'Town work',exact:true})).toBeVisible();
+  await expect(tasks).not.toContainText(towns.forTown(8).title);
+  const id = 'town.' + towns.forTown(1).id;
+  const row = taskButton(id);
+  const action = await row.locator('.menu-ui-row-label').innerText();
+  await press(row);
+  await expect(detail.getByRole('heading', {name:action,exact:true})).toBeVisible();
+  await press(detail.getByRole('button', {name:'Track',exact:true}));
   await expect(hud).toHaveAccessibleName('Current task. '+action+' · 0/3');
   await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
   expect(await f.evaluate(()=>__bw.S.trackedTask)).toBe(id);
@@ -1617,7 +1772,7 @@ test('cartography · Ledger selection updates the play objective without changin
   const saved=await f.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
   expect(JSON.stringify(saved)).toContain('"trackedTask":"'+id+'"');
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
   await expect(hud).toHaveAccessibleName('Current task. '+action+' · 0/3');
   await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
@@ -1632,28 +1787,32 @@ test('cartography · Ledger selection updates the play objective without changin
     });
     await expect.poll(centerHit).toMatchObject({button:'tracked-task'});
     hitTargets[width+'x'+height]=await centerHit();
-    await expect.poll(()=>f.locator('#nav [data-t="bag"]').evaluate(e=>{
+    await expect.poll(()=>f.getByRole('button', {name:'Bag',exact:true}).evaluate(e=>{
       const r=e.getBoundingClientRect();
       return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     })).toBe(true);
     await screenshot(page,info,'tracked-world-'+width+'x'+height);
     await openTasks();
-    await expect(f.locator('.task-group[open]').first()).toContainText(action);
-    if(i+1<sizes.length)await press(f.locator('#view .pclose'));
+    await expect(row).toContainText(action);
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    if(i+1<sizes.length)await closeTasks();
   }
   await info.attach('tracked-objective-center-hits',{body:JSON.stringify(hitTargets),contentType:'application/json'});
-  await press(f.locator('#view .pclose'));
+  await closeTasks();
   await press(hud);
-  const trackedRow=f.locator('#view [data-task-id="'+id+'"]');
-  await expect(trackedRow).toContainText(action);
-  await expect(trackedRow).toBeFocused();
-  await press(trackedRow.getByRole('button',{name:'Untrack',exact:true}));
-  await expect(trackedRow.getByRole('button',{name:'Track',exact:true})).toBeVisible();
+  await expect(row).toContainText(action);
+  await expect(row).toBeFocused();
+  await press(row);
+  await expect(detail.getByRole('heading', {name:action,exact:true})).toBeVisible();
+  await press(detail.getByRole('button', {name:'Untrack',exact:true}));
+  await expect(detail.getByRole('button', {name:'Track',exact:true})).toBeVisible();
   expect(await f.evaluate(()=>({tracked:__bw.S.trackedTask,waypoint:JSON.stringify(__bw.S.cartography?.waypoint)})))
     .toEqual({tracked:false,waypoint:original});
-  const ranks=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Ranked bouts'})});
-  await press(ranks.locator('summary'));
-  await press(ranks.locator('[data-a=tracktask][data-id="dojo-return"]'));
+  await press(detail.getByRole('button', {name:'Back',exact:true}));
+  await expect(tasks.getByRole('heading', {name:'Ranked bouts',exact:true})).toBeVisible();
+  const ranks = taskButton('dojo-return');
+  await press(ranks);
+  await press(detail.getByRole('button', {name:'Track',exact:true}));
   const entry=await f.evaluate(()=>{
     const room=Scene.debug().world.blds.find(b=>b.r===1 && b.townLandmark==='dojo'),door=room.plan.doors[0];
     const at=p=>[room.x+p.x,room.y+p.y];
@@ -1676,11 +1835,11 @@ test('cartography · Ledger selection updates the play objective without changin
   })).toBe('dojo-return');
   await expect(hud).toContainText('1/8');
   await openTasks();
-  await expect(f.locator('.task-group[open]').first()).toContainText('Challenge the master');
-  const sponsors=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Trials'})});
-  await press(sponsors.locator('summary'));
+  await expect(ranks).toContainText('Challenge the master');
+  await expect(ranks).toHaveAttribute('aria-pressed', 'true');
+  await expect(tasks.getByRole('heading', {name:'Trials',exact:true})).toBeVisible();
   for(const id of ['sponsor.hesper','sponsor.varrick'])
-    await expect(sponsors.locator('[data-id="'+id+'"]')).toBeVisible();
+    await expect(taskButton(id)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -1714,21 +1873,24 @@ test('cartography · first-day count and pending speaker follow the same saved t
   }
   await expect(hud).toContainText('Talk to Tamsin');
   await expect(hud).toContainText('✓ 3/3');
-  await expect(f.locator('#say')).toBeVisible();
-  await press(f.getByRole('button',{name:'Close conversation'}));
+  const tamsin = f.getByRole('region', {name:'Tamsin',exact:true});
+  await expect(tamsin).toBeVisible();
+  await press(tamsin.getByRole('button', {name:'Close',exact:true}));
   await press(f.getByRole('button',{name:'Journal',exact:true}));
   await press(f.getByRole('button',{name:'View tasks',exact:true}));
-  const selected=f.locator('.task-group').filter({has:f.locator('summary',{hasText:'Tracking'})});
-  await expect(selected).toContainText('Harbor Gulls · ✓ 3/3');
+  const tasks = registeredPage(f, 'journal.active');
+  const selected = tasks.locator('[data-menu-action="journal.inspect"][data-menu-target="first-day"]');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(selected).toContainText('Harbor Gulls · 3/3');
   expect(await f.evaluate(()=>__bw.HOST.mark(Scene.guideEnt()||Scene.find(e=>e.lessonRole==='tamsin'))?.[0])).toBe('…');
   await screenshot(page,info,'completed-gull-step');
-  await press(f.locator('#view .pclose'));
+  await press(tasks.getByRole('button', {name:'Close',exact:true}));
   await f.evaluate(()=>{
     const guide=Scene.guideEnt();
     if(!guide)throw Error('Missing the moving guide');
     __bw.HOST.interact(guide);
   });
-  const reward=f.locator('#say [data-a=firstdayadvance]').filter({hasText:'Take the weapon and bread'});
+  const reward = tamsin.getByRole('button', {name:'Take the weapon and bread',exact:true});
   await expect(reward).toBeVisible();
   await press(reward);
   await expect(hud).toContainText('Equip the weapon');
@@ -1759,12 +1921,25 @@ test('cartography · an overlapping pair keeps separate named conversation choic
     return Scene.projectGround(e.fx+.5,e.fy+.2);
   });
   const stage=f.locator('#stage'),position={x:feet[0],y:feet[1]};
-  if(info.project.use.hasTouch)await stage.tap({position});else await stage.click({position});
-  const choices=f.locator('#sheet-body');
-  await expect(choices).toContainText('Talk to whom?');
+  const openChoices=()=>info.project.use.hasTouch?stage.tap({position}):stage.click({position});
+  const choices=f.getByRole('region',{name:'Talk to whom?',exact:true});
+  const reid=choices.getByRole('button',{name:pair.reid,exact:true});
+  await openChoices();
+  await expect(choices.getByRole('heading',{name:'Talk to whom?',exact:true})).toBeVisible();
   await expect(choices.getByRole('button',{name:pair.tamsin,exact:true})).toBeVisible();
-  await press(choices.getByRole('button',{name:pair.reid,exact:true}));
-  await expect(f.locator('#say')).toContainText(pair.reid);
+  await press(choices.getByRole('button',{name:'Close',exact:true}));
+  await expect(choices).toBeHidden();
+
+  await openChoices();
+  await expect(reid).toBeVisible();
+  await f.evaluate(()=>Scene.hop(...Scene.pos()));
+  if(await reid.isVisible())await press(reid);
+  await expect(choices).toBeHidden();
+
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  await openChoices();
+  await press(reid);
+  await expect(require('./dungeon-helper').visibleDialogue(f)).toContainText(pair.reid);
 });
 
 test('cartography · collect a persisted corpse underneath Tamsin by tapping its feet',async({page},info)=>{
@@ -1783,9 +1958,70 @@ test('cartography · collect a persisted corpse underneath Tamsin by tapping its
   await f.waitForFunction(()=>Scene.debug().viewSettled);
   const feet=await f.evaluate(p=>Scene.projectGround(...p),point);
   const options={position:{x:feet[0],y:feet[1]}};
-  const stage=f.locator('#stage'),collect=f.locator('[data-a=lootall]');
+  const stage=f.locator('#stage');
+  const collect=f.locator('[data-menu-page="loot"]:visible').getByRole('button',{name:'Take all',exact:true});
   if(info.project.use.hasTouch)await stage.tap(options);else await stage.click(options);
   await expect(collect).toBeVisible();
   if(info.project.use.hasTouch)await collect.tap();else await collect.click();
   expect(await f.evaluate(key=>!!__bw.S.surfaceBodies?.[key]?.loot?.meat,key)).toBe(false);
+});
+
+test('registered personal map accepts live chart controls and returns to the scene', async ({ page }) => {
+  const frame = await adventure(page);
+  const original = await position(frame);
+  await nav(frame, 'map').click();
+  const menu = frame.locator('[data-menu-page="map"]');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('.cmap-frame')).toBeVisible();
+  await expect(menu.locator('.cmap-frame button[data-a]')).toHaveCount(0);
+  await menu.getByRole('button', { name: 'World', exact: true }).click();
+  await expect(menu.getByRole('button', { name: 'World', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await menu.locator('[data-menu-action="close"]').click();
+  await expect(menu).toBeHidden();
+  expect(await position(frame)).toEqual(original);
+});
+
+test('registered landmark reports and ordinary pickups keep their scene behavior', async ({ page }) => {
+  const frame=await adventure(page), errors=observeErrors(page);
+  await standBy(frame,'landmark',{place:'marigold'},true);
+  const report=mapPage(frame,'map.location');
+  await expect(report.getByRole('heading',{name:'The Marigold'})).toBeVisible();
+  await expect(report).toContainText('The Marigold is moored');
+  await report.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(report).toBeHidden();
+  await standBy(frame,'stock',{},true);
+  await expect(frame.locator('#toast [role=status]').last()).not.toBeEmpty();
+  await expect(frame.locator('[data-menu-page]:visible')).toHaveCount(0);
+  const node=await frame.evaluate(()=>{
+    const node=Scene.find(entity=>entity.kind==='node');
+    if(!node)throw Error('No live material node');
+    return { r:node.r, x:node.x, y:node.y, materials:__bw.S.mats[node.r] || 0 };
+  });
+  await standBy(frame,'node',{r:node.r,x:node.x,y:node.y},true);
+  expect(await frame.evaluate(({r,x,y})=>({
+    materials:__bw.S.mats[r] || 0,
+    gone:!Scene.find(entity=>entity.kind==='node'&&entity.x===x&&entity.y===y&&!entity.dying&&!entity.dead)
+  }),node)).toEqual({materials:node.materials+1,gone:true});
+  await expect(frame.locator('[data-menu-page]:visible')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('registered resident errand resizes and returns from acceptance', async ({ page }) => {
+  const frame=await adventure(page), errors=observeErrors(page);
+  const home=await frame.evaluate(()=>{
+    const home=Scene.find(entity=>entity.kind==='home'&&entity.r===1);
+    if(!home)throw Error('No resident available for an errand');
+    delete __bw.S.er.a[home.hid];
+    delete __bw.S.er.d[home.hid];
+    return home.hid;
+  });
+  await standBy(frame,'home',{hid:home},true);
+  const conversation=mapPage(frame,'dialogue.resident');
+  await conversation.getByRole('button',{name:'An errand',exact:true}).click();
+  await page.setViewportSize({width:390,height:720});
+  await conversation.getByRole('button',{name:'I will do it',exact:true}).click();
+  await expect(frame.locator('#toast')).toContainText('Errand taken:');
+  expect(await frame.evaluate(id=>__bw.S.er.a[id]?.id,home)).toEqual(home);
+  await expect(conversation.getByRole('button',{name:'I will do it',exact:true})).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

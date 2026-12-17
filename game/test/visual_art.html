@@ -15,6 +15,7 @@ const scenes = ['title','tallyport','fight','bag','paperdoll','dungeon','dojo','
 const frame = document.querySelector('iframe'), status = document.querySelector('#status');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(test, label) {
+  status.textContent='Preparing visual test · '+label;
   for (let i=0;i<1200;i++) { if (test()) return; await delay(100); }
   throw new Error('Timed out: '+label);
 }
@@ -34,22 +35,36 @@ frame.onload = async () => {
     const sc=w.eval('Scene');
     await until(()=>w.__bw&&d.querySelector('#artload')?.hidden, 'game boot');
     if (scene !== 'title') {
-      const click = selector => { const button=d.querySelector(selector); if(!button) throw new Error('Missing control: '+selector); button.click(); };
-      click('[data-a=newslot]');
-      const name=d.querySelector('#cr-name');name.value='Visual Tester';name.dispatchEvent(new w.Event('input',{bubbles:true}));
-      click('[data-a=pick][data-id=mage]');click('[data-a=crnext]');click('[data-a=begin]');
+      const visible = selector => [...d.querySelectorAll(selector)].find(node =>
+        !node.closest('[hidden], [inert]') && node.getClientRects().length);
+      const control = async selector => {
+        await until(() => visible(selector) && !visible(selector).disabled, selector);
+        return visible(selector);
+      };
+      const click = async selector => (await control(selector)).click();
+      await click('[data-menu-action="session.new"]');
+      const name = await control('[data-session-field="name"]');
+      name.value = 'Visual Tester';
+      name.dispatchEvent(new w.Event('input', { bubbles: true }));
+      const mage = '[data-session-field="path"] button[data-session-choice="mage"]';
+      await click(mage);
+      await until(() => visible(mage)?.getAttribute('aria-pressed') === 'true', 'Mage chosen');
+      await click('[data-menu-action="session.appearance"]');
+      await click('[data-menu-action="session.begin"]');
       await until(()=>d.querySelector('[data-a=boatskiprescue]') || d.querySelector('[data-a=boatname]'), 'boat intro');
-      if(d.querySelector('[data-a=boatskiprescue]'))click('[data-a=boatskiprescue]');
+      if(visible('[data-a=boatskiprescue]')) await click('[data-a=boatskiprescue]');
       await until(()=>d.querySelector('[data-a=boatname]'), 'name aboard');
-      click('[data-a=boatname]');click('[data-a=skipguide]');
+      await click('[data-a=boatname]');await click('[data-a=skipguide]');
       await until(()=>d.querySelector('#artload')?.hidden, 'landing art');
       const bw=w.__bw;
       bw.ACT.closesheet(); bw.S.tut=3; bw.S.tabs={bag:1,hero:1,map:1,ledger:1};
       await until(()=>sc.debug().map, 'world map');
       const town=sc.towns()[1]; sc.load([town[0],town[1]+3],1);
       if (!readyForInput) await delay(1800);
-      if (scene==='bag') bw.ACT.tab({t:'bag'});
-      if (scene==='paperdoll') bw.ACT.tab({t:'bag'});
+      if (scene==='bag' || scene==='paperdoll') {
+        await click('#nav [data-t="bag"]');
+        await until(() => visible('[data-menu-page="bag.items"]'), 'Bag and its equipment wells');
+      }
       if (scene==='fight') {
         const e=sc.find(e=>e.kind==='mon' && e.r===1 && !e.inst.elite && e.inst.tpl!=='b101');
         if(!e) throw new Error('No region-one fight fixture');
@@ -57,7 +72,7 @@ frame.onload = async () => {
         bw.S.seen.fight=1;bw.S.seen.fprompt=1;
         if(!bw.Combat.begin('basic.magery'))throw Error('Visual fight action unavailable');
         if(bw.Combat.snapshot().sequence.pending&&!bw.Combat.toggleSQL())throw Error('Required visual fight question unavailable');
-        await until(()=>!d.querySelector('#fight')?.hidden&&d.querySelector('#fight #sql'), 'fight question');
+        await until(()=>visible('[data-menu-page="combat"] textarea'), 'fight question');
       }
       if (scene==='dungeon') {
         bw.S.hp=60;

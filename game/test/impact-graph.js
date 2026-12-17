@@ -51,12 +51,13 @@ function isGraphSource(file) {
 // outside this map is an unknown boundary and requests the entire gate.
 // A consumer which is also a listed producer is followed transitively.
 const bindings = {
-  poker:['Poker', 'capital_poker game practice_scenarios interiors scene_regional_diagonal scene_tallyport_architecture scene_tallyport_layout scene_venues tallyport_plan'],
+  poker:['Poker', 'capital_poker game practice_scenarios interiors menu_activity_games scene_regional_diagonal scene_tallyport_architecture scene_tallyport_layout scene_venues tallyport_plan'],
   capital_poker:['CapitalPoker','game practice_scenarios scene_venues'],
   casino:['House','dungeon_plans_halls game interiors regional_walks scene_cartography scene_venues tallyport_plan town_dialogue town_quests'],
-  query_feedback:['QueryFeedback','game practice_answers'],
+  query_feedback:['QueryFeedback','game menu_activity_loot menu_sql_workbench practice_answers'],
   practice_answers:['PracticeAnswers','game'],
-  sqled:['SqlEd','game'],
+  sqled:['SqlEd','game menu_sql_workbench'],
+  menu_sql_workbench:['MenuSqlWorkbench','game menu_activity_combat menu_activity_games'],
   effects:['Effects','audio game scene_b'],
   audio:['Sound','game'],
   npc_appearance:['NpcAppearance','game scene_b scene_regional_diagonal scene_regional_interiors scene_tallyport_architecture scene_venues'],
@@ -70,9 +71,19 @@ const bindings = {
   artcartography:['CartographyArt','scene_a scene_b scene_cartography scene_world'],
   artlandscape:['LandscapeArt','scene_a scene_landscape'],
 };
+// These registered workspaces consume SQL feedback at the presentation boundary.
+// Add their owning checks without making unrelated edits to either workspace focused.
+const terminalCoverage = {
+  'menu_sql_workbench:game': {suites: ['first-day', 'reid-lessons', 'profession-curriculum', 'dungeons'], groups: []},
+  'menu_sql_workbench:menu_activity_combat': {suites: ['live-combat'], groups: []},
+  'menu_sql_workbench:menu_activity_games': {suites: ['venues'], groups: ['cards']},
+  'query_feedback:menu_activity_loot': {suites: ['live-combat'], groups: []},
+};
+
 // Relative runtime imports for these scoped producers are reviewed alongside
 // their global bindings. New integrations need an explicit coverage decision.
 const runtimeImports = {
+  menu_sql_workbench:['query_feedback','sqled'],
   capital_poker:['poker'], practice_answers:['query_feedback'], landscape:['northern_biomes'],
   npc_appearance:['character_profiles','painted_character_view'], fishing_schools:['geography','personal_boats'],
 };
@@ -122,16 +133,21 @@ function graph(tree) {
       if (runtime) runtimeError = err.message;
     }
     if (runtime) {
+      // Settings gets preferences from the reviewed game adapter. The Sound group
+      // label is display copy. Keep direct global references in this view visible.
+      const references = file === 'game/src/menu_session_views.js'
+        ? source.replace("{ id: 'sound', label: 'Sound' }", '{}')
+        : source;
       for (const name of names) {
         const key = 'game/src/'+name+'.js';
-        if (file !== key && new RegExp('\\b'+bindings[name][0]+'\\b').test(source)) link(key,file);
+        if (file !== key && new RegExp('\\b'+bindings[name][0]+'\\b').test(references)) link(key,file);
       }
     }
   }
   function impact(file) {
     if (browserError) throw Error(browserError);
     if (file.startsWith('game/src/') && runtimeError) throw Error(runtimeError);
-    const seen = new Set(), active = new Set(), suites = new Set(), modules = new Set(), groups = new Set();
+    const seen = new Set(), active = new Set(), suites = new Set(), modules = new Set(), groups = new Set(), integrations = new Set();
     function walk(node) {
       if (active.has(node)) throw Error('Dependency cycle at '+node);
       if (seen.has(node)) return;
@@ -152,6 +168,12 @@ function graph(tree) {
         if (dest.startsWith('game/src/')) {
           const target=path.posix.basename(dest,'.js');
           if (!bindings[stem]?.[1].split(' ').includes(target)) throw Error('Unreviewed consumer '+dest+' of '+node);
+          const integration = terminalCoverage[stem+':'+target];
+          if (integration) {
+            integrations.add(stem+' → '+target);
+            for (const suite of integration.suites) suites.add(suite);
+            for (const group of integration.groups) groups.add(group);
+          }
           if (!bindings[target]) continue;
         }
         walk(dest);
@@ -161,7 +183,7 @@ function graph(tree) {
     }
     walk(file);
     if (file.startsWith(browser) && !suites.size) throw Error('No registered browser consumer of '+file);
-    return {suites:[...suites], modules:[...modules], groups:[...groups]};
+    return {suites:[...suites], modules:[...modules], groups:[...groups], integrations:[...integrations]};
   }
   return {impact};
 }

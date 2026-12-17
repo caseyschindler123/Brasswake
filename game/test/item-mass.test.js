@@ -34,7 +34,7 @@ let draw = () => 0.11;
 const samples = vm.runInNewContext([
   between(game, '  const SPECIAL =', '  const spec ='),
   between(game, '  const SLOTS =', '  const worth ='),
-  between(game, '  const craftShapes=', '  function craftMaterialHTML'),
+  between(game, '  const craftShapes=', '  function beginSkillWork('),
   '({SPECIAL,SLOTS,RAR,WN,GN,GEAR,WV,craftShapes,craftTemplate,makeItem})',
 ].join('\n'), {
   EquipmentRules:Equipment, WEAP:{swords:1,fencing:1,archery:1,magery:1}, S:{inv:[],path:'warrior'},

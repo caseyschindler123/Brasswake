@@ -1,40 +1,41 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const { chooseCreationAppearance, activeSession, sessionPage, sessionAction, sessionField, sessionStatus,
+  backSession, chooseWorld, returnToCharacters } = require('./session-ui');
 const { test, expect } = require('@playwright/test');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 
-const titleAction = (page, name) => page.locator(`#title [data-a="${name}"]`);
-const sheetAction = (page, name) => page.locator(`#sheet [data-a="${name}"]`);
+
+
 const ready = page => expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('brasswake.acct.v10')));
 
 async function create(page, name) {
-  await titleAction(page, 'newslot').first().click();
+  await sessionAction(page, 'new').first().click();
   await chooseCreationAppearance(page,name,"mage");
-  await titleAction(page, 'begin').click();
+  await sessionAction(page, 'begin').click();
   await skipArrival(page, name);
-  await expect(page.locator('#title')).toBeHidden();
-  await page.evaluate(() => __bw.ACT.reset());
-  await expect(page.locator('#title h1')).toHaveText('Brasswake');
+  await expect(sessionPage(page, 'start.world')).toBeHidden();
+  await returnToCharacters(page);
+  await expect(sessionPage(page, 'start.world').getByRole('heading', { name: 'Brasswake', exact: true })).toHaveText('Brasswake');
 }
 
 async function twoWorlds(page) {
   await page.goto('/index.html?visual_test=1');
   await ready(page);
   await create(page, 'Ada');
-  await titleAction(page, 'worldpick').nth(1).click();
+  await chooseWorld(page, 1);
   await create(page, 'Bryn');
 }
 
 async function characterWarning(page) {
-  await titleAction(page, 'delpick').click();
-  await titleAction(page, 'delslot').first().click();
+  await sessionAction(page, 'deletePicker').click();
+  await sessionAction(page, 'deleteCharacter').first().click();
 }
 
 async function enterVerification(page, phrase) {
-  await titleAction(page, 'deleteverify').click();
-  await page.locator('#delete-phrase').fill(phrase);
+  await sessionAction(page, 'verify').click();
+  await sessionField(page, 'phrase').fill(phrase);
 }
 
 function riderAccount() {
@@ -91,26 +92,27 @@ test('deletion · backing up keeps both character confirmations valid and stale 
   test.setTimeout(120000);
   const errors = observeErrors(page);
   await twoWorlds(page);
-  await titleAction(page, 'worldpick').nth(0).click();
+  await chooseWorld(page, 0);
   await characterWarning(page);
-  await expect(page.locator('#title')).toContainText('Shared houses and storage stay.');
-  await expect(titleAction(page, 'deletecommit')).toHaveCount(0);
+  await expect(activeSession(page)).toContainText('Shared houses and storage stay.');
+  await expect(sessionAction(page, 'delete')).toHaveCount(0);
 
-  await titleAction(page, 'backup').click();
-  await sheetAction(page, 'export').click();
-  const oldCode = await page.locator('#savebox').inputValue();
+  await sessionAction(page, 'backup').click();
+  await sessionAction(page, 'copyPage').click();
+  const oldCode = await sessionField(page, 'code').inputValue();
   const stale = JSON.parse(Buffer.from(oldCode, 'base64').toString('utf8'));
   expect(stale.worlds[0].slots[0].name).toBe('Ada');
-  await page.locator('#sheet .sheet-x').click();
+  await backSession(page);
+  await backSession(page);
 
   await enterVerification(page, 'Bryn');
-  await titleAction(page, 'deletecommit').click();
-  await expect(page.locator('#delete-status')).toContainText('Nothing was deleted');
+  await sessionAction(page, 'delete').click();
+  await expect(sessionStatus(page)).toContainText('Nothing was deleted');
   expect(await page.evaluate(() => __bw.A.worlds[0].slots[0].name)).toBe('Ada');
   await screenshot(page, info, 'character-delete-verification');
-  await page.locator('#delete-phrase').fill('Ada');
-  await titleAction(page, 'deletecommit').click();
-  await expect(page.locator('#title h1')).toHaveText('Brasswake');
+  await sessionField(page, 'phrase').fill('Ada');
+  await sessionAction(page, 'delete').click();
+  await expect(sessionPage(page, 'start.world').getByRole('heading', { name: 'Brasswake', exact: true })).toHaveText('Brasswake');
   const committed = await stored(page);
   expect(committed.rev).toBeGreaterThan(stale.rev);
   expect(committed.worlds[0].slots[0]).toBeNull();
@@ -133,15 +135,15 @@ test('deletion · cancelling a world reset preserves it and final verification c
   test.setTimeout(120000);
   const errors = observeErrors(page);
   await twoWorlds(page);
-  await titleAction(page, 'delworld').click();
+  await sessionAction(page, 'deleteWorld').click();
   await enterVerification(page, 'DELETE WORLD 2');
-  await titleAction(page, 'totitle').click();
+  await sessionAction(page, 'cancelDelete').click();
   expect(await page.evaluate(() => __bw.A.worlds[1].slots[0].name)).toBe('Bryn');
-  await titleAction(page, 'delworld').click();
+  await sessionAction(page, 'deleteWorld').click();
   await enterVerification(page, 'DELETE WORLD 2');
-  await expect(page.locator('#title')).toContainText('DELETE WORLD 2');
+  await expect(activeSession(page)).toContainText('DELETE WORLD 2');
   await screenshot(page, info, 'world-delete-verification');
-  await titleAction(page, 'deletecommit').click();
+  await sessionAction(page, 'delete').click();
   await page.reload();
   await ready(page);
   const state = await page.evaluate(() => ({
@@ -162,13 +164,13 @@ test('deletion · World 1 keeps the confirmation field and status in view while 
   await page.setViewportSize({width:390,height:720});
   await page.goto('/index.html?visual_test=1');
   await ready(page);
-  await titleAction(page,'delworld').click();
-  await expect(titleAction(page,'deletecommit')).toHaveCount(0);
-  await titleAction(page,'deleteverify').click();
+  await sessionAction(page, 'deleteWorld').click();
+  await expect(sessionAction(page, 'delete')).toHaveCount(0);
+  await sessionAction(page, 'verify').click();
   const field=page.getByLabel('Confirmation',{exact:true});
-  const status=page.locator('#delete-status');
+  const status=sessionStatus(page);
   await field.pressSequentially('DELETE');
-  await titleAction(page,'deletecommit').click();
+  await sessionAction(page, 'delete').click();
   await expect(status).toContainText('Nothing was deleted');
   await field.click();
   await field.press('End');
@@ -190,8 +192,8 @@ test('deletion · World 1 keeps the confirmation field and status in view while 
         value+=letter;
         await expect(field).toHaveValue(value);
         expect(await editor.evaluate((el,caret)=>{
-          const status=document.querySelector('#delete-status');
-          const clip=document.querySelector('#title').getBoundingClientRect();
+          const status=el.ownerDocument.getElementById(el.getAttribute('aria-describedby'));
+          const clip=el.closest('[data-menu-page]').getBoundingClientRect();
           const vv=visualViewport;
           return document.activeElement===el&&el.selectionStart===caret&&el.selectionEnd===caret&&
             [el,status].every(node=>{
@@ -213,8 +215,8 @@ test('deletion · World 1 keeps the confirmation field and status in view while 
     await editor.dispose();
   }
   await expect(field).toHaveValue('DELETE WORLD 1');
-  await titleAction(page,'totitle').click();
-  await expect(titleAction(page,'playslot')).toContainText('Ada');
+  await sessionAction(page, 'cancelDelete').click();
+  await expect(sessionAction(page, 'play')).toContainText('Ada');
   expect((await stored(page)).worlds[0].slots[0].name).toBe('Ada');
 });
 
@@ -252,8 +254,8 @@ for (const unavailable of [false, true]) test(unavailable
 
   await characterWarning(page);
   await enterVerification(page, 'Ada');
-  await titleAction(page, 'deletecommit').click();
-  await expect(page.locator('#title h1')).toHaveText('Brasswake');
+  await sessionAction(page, 'delete').click();
+  await expect(sessionPage(page, 'start.world').getByRole('heading', { name: 'Brasswake', exact: true })).toHaveText('Brasswake');
   const device = await stored(page);
   expect(device.worlds[0].slots[0]).toBeNull();
   expect(await page.evaluate(() => window.__deleteCloud.writes.length)).toBe(1);
@@ -275,12 +277,12 @@ test('deletion · the device persists deletion before attempting scene restorati
   await existingRider(page);
   await page.goto('/index.html?visual_test=1');
   await ready(page);
-  await titleAction(page, 'playslot').first().click();
+  await sessionAction(page, 'play').first().click();
   await waitForSavedCharacter(page);
   await page.waitForFunction(() => Scene.pos() && Scene.debug().map === Scene.debug().world);
-  await page.locator('#nav [data-t=hero]').click();
-  if (await page.locator('[data-a=coachok]').isVisible()) await page.locator('[data-a=coachok]').click();
-  await page.locator('[data-a=charactersettings]').click();await page.locator('#view [data-a=reset]').click();
+
+
+  await returnToCharacters(page);
   await characterWarning(page);
   await enterVerification(page, 'Ada');
   await page.evaluate(message => {
@@ -290,7 +292,7 @@ test('deletion · the device persists deletion before attempting scene restorati
       throw new Error(message);
     };
   }, injected);
-  await titleAction(page, 'deletecommit').click();
+  await sessionAction(page, 'delete').click();
   await expect.poll(() => page.evaluate(() => window.__deleteRestoreAttempts)).toBeGreaterThan(0);
   const device = await stored(page);
   expect(device.worlds[0]).toMatchObject({ cur: -1, main: -1 });
@@ -315,27 +317,28 @@ test('deletion · a higher-revision startup cloud read cannot resurrect a charac
   // Delay opening the bridge until everything is ready, then ensure the
   // account read is actually pending before the player confirms deletion.
   await openCloudRead(page);
-  await titleAction(page, 'deletecommit').click();
-  await expect(page.locator('#title h1')).toHaveText('Brasswake');
+  await sessionAction(page, 'delete').click();
+  await expect(sessionPage(page, 'start.world').getByRole('heading', { name: 'Brasswake', exact: true })).toHaveText('Brasswake');
   const beforeCloud = await stored(page);
   expect(beforeCloud.rev).toBeLessThan(stale.rev);
   expect(beforeCloud.worlds[0].slots[0]).toBeNull();
 
   await page.evaluate(() => window.__deleteCloudRead.deliver());
-  await expect(titleAction(page,'cloudchoices')).toBeVisible();
+  await sessionAction(page, 'saves').click();
+  await expect(sessionAction(page, 'conflict')).toBeVisible();
   expect(await page.evaluate(() => ({
     writes:window.__deleteCloudRead.writes.length,
     remote:JSON.parse(window.__deleteCloudRead.remote.json).worlds[0].slots[0].name,
   }))).toEqual({writes:0,remote:'Ada'});
   expect(await stored(page)).toEqual(beforeCloud);
-  await titleAction(page,'cloudchoices').click();
+  await sessionAction(page, 'conflict').click();
   await page.getByRole('button',{name:'Continue this device',exact:true}).click();
   await expect.poll(() => page.evaluate(() => window.__deleteCloudRead.writes.length)).toBe(1);
   const cloud = await page.evaluate(() => JSON.parse(window.__deleteCloudRead.remote.json));
   expect(cloud.worlds[0]).toMatchObject({ cur: -1, main: -1 });
   expect(cloud.worlds[0].slots[0]).toBeNull();
   expect((await stored(page)).worlds[0].slots[0]).toBeNull();
-  await expect(titleAction(page, 'playslot')).toHaveCount(0);
+  await expect(sessionAction(page, 'play')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -347,7 +350,7 @@ test('deletion · backgrounding an unselected account preserves a newer pending 
   await delayedCloudRead(page, remote, local);
   await page.goto('/index.html?visual_test=1');
   await ready(page);
-  await expect(titleAction(page, 'playslot')).toHaveCount(0);
+  await expect(sessionAction(page, 'play')).toHaveCount(0);
   expect(await page.evaluate(()=>Scene.pos())).toBeNull();
   await openCloudRead(page);
 
@@ -370,7 +373,7 @@ test('deletion · backgrounding an unselected account preserves a newer pending 
   expect(revisions).toEqual([local.rev, local.rev, local.rev]);
   expect(beforeCloud.rev).toBe(local.rev);
   expect(await page.evaluate(() => window.__deleteCloudRead.writes)).toEqual([]);
-  await expect(titleAction(page, 'playslot')).toContainText('Ada');
+  await expect(sessionAction(page, 'play')).toContainText('Ada');
   const device = await stored(page);
   const cloud = await page.evaluate(() => JSON.parse(window.__deleteCloudRead.remote.json));
   for (const account of [device, cloud]) {

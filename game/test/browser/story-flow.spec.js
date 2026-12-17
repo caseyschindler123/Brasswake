@@ -1,133 +1,179 @@
 const {test,expect}=require('@playwright/test');
+if (process.env.BW_MENU_OBSERVE) require('./menu-suite-observer').installMenuObservation(test);
 const {waitForSavedCharacter}=require('./intro-helper');
+const {registeredPage,closeRegisteredPage}=require('./menu-helpers');
+const {query}=require('./first-day-helper');
+const {sessionPage}=require('./session-ui');
 
 test.use({trace:'off', screenshot:'off', video:'off'});
 
-test.describe('protected story progression', () => {
+async function openLookout(frame) {
+  const name=await frame.evaluate(()=>{
+    const tower=Scene.find(entity=>entity.kind==='lookout'&&entity.r===1);
+    if(!tower)throw Error('The Harbor tower must exist in the live scene');
+    const {map}=Scene.debug();
+    const approach=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[tower.x+dx,tower.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!approach)throw Error('The Harbor tower needs a reachable approach');
+    Scene.hop(...approach);
+    return tower.name;
+  });
+  const contact=frame.locator('#world-contact');
+  await expect(contact).toBeVisible();
+  await expect(contact).toContainText(name);
+  await contact.click();
+  const lookout=registeredPage(frame,'town.harbor');
+  await expect(lookout.getByRole('heading',{name,exact:true})).toBeVisible();
+  return lookout;
+}
 
-  for (const variant of [0, 1]) test('sequence '+(variant+1)+' survives a reload', async ({page, context}) => {
+const meetIlva=lookout=>lookout.getByRole('button',{name:'Meet Ilva',exact:true});
+const newMarks=()=>Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,1]));
+
+test.describe('protected story progression',()=>{
+  for(const variant of [0,1])test('sequence '+(variant+1)+' survives a reload',async({page})=>{
     test.setTimeout(130000);
-    let errors = 0;
-    page.on('pageerror', () => { errors++; });
+    let errors=0;
+    page.on('pageerror',()=>{errors++;});
     await page.goto('/__visual?scene=tallyport');
     await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
-    const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-    const owner = await frame.evaluate(() => {
+    const frame=page.frames().find(child=>child.url().includes('visual_test=1'));
+    const marks=newMarks();
+    const owner=await frame.evaluate(marks=>{
       const {A,S}=__bw;
-      return {world:A.world, slot:A.cur, uid:S.uid};
-    });
-    expect(typeof owner.uid === 'string' && owner.uid.length > 0).toBe(true);
-    const evidenceReady = await frame.evaluate(() => {
-      const {S,SH,ACT} = __bw;
-      S.g = 'done';
-      S.gd = -1;
-      S.letter = 1;
-      S.archive = 1;
-      S.boss = Object.fromEntries(Array.from({length:8}, (_, i) => [i+1, 1]));
-      S.ilvaWork = {2:1,3:1};
-      SH.lookout(Scene.find(e=>e.kind==='lookout' && e.r===1));
-      const early = !!document.querySelector('[data-a=ilvavisit]');
-      ACT.closesheet();
-      Scene.enterHall(1);
-      return !early;
-    });
-    expect(evidenceReady).toBe(true);
-    await frame.waitForFunction(() => Scene.inHall() === 1);
-    const lessonCredited = await frame.evaluate(() => {
-      const {S,ACT} = __bw;
-      ACT.learnpractice({r:1,spec:'1.0'});
-      const input = document.querySelector('#sql'), task = __bw.Q?.task;
-      if (!input || !task) return false;
-      input.value = task.sql;
-      ACT.run();
-      ACT.qleave();
-      return S.ilvaWork?.[1] === 1;
-    });
-    expect(lessonCredited).toBe(true);
-    const returned = await frame.evaluate(() => {
-      const tower = Scene.find(e=>e.kind==='lookout' && e.r===1);
-      if(!tower)return false;
-      const town = Scene.towns()[1];
+      Object.assign(S,{g:'done',gd:-1,letter:1,archive:1,boss:marks,ilvaWork:{2:1,3:1}});
+      return {world:A.world,slot:A.cur,uid:S.uid};
+    },marks);
+    expect(typeof owner.uid==='string'&&owner.uid.length>0).toBe(true);
+
+    let lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+    await frame.evaluate(()=>Scene.enterHall(1));
+    await frame.waitForFunction(()=>Scene.inHall()===1);
+    await frame.evaluate(()=>__bw.ACT.learnpractice({r:1,spec:'1.0'}));
+    const lesson=frame.locator('#enc');
+    await expect(lesson.locator('#sql')).toBeVisible();
+    await query(frame,await frame.evaluate(()=>__bw.Q.task.sql));
+    await expect.poll(()=>frame.evaluate(()=>__bw.S.ilvaWork?.[1])).toBe(1);
+    await lesson.locator('[data-a="qleave"]').first().click();
+    await frame.evaluate(()=>{
+      const town=Scene.towns()[1];
       Scene.load([town[0],town[1]+3],1);
-      return true;
     });
-    expect(returned).toBe(true);
-    await frame.waitForFunction(() => !Scene.inHall() && Scene.region() === 1);
-    const checks = await frame.evaluate(variant => {
-      const {A,S,ACT,SH} = __bw;
-      const marks = Object.fromEntries(Array.from({length:8}, (_, i) => [i+1, 1]));
-      const button = action => document.querySelector('[data-a='+action+']');
-      const lookout = () => SH.lookout(Scene.find(e => e.kind==='lookout' && e.r===1));
-      const open = () => { lookout(); return !!button('ilvavisit'); };
-      ACT.closesheet();
-      S.g = 'done';
-      S.gd = -1;
-      S.letter = 1;
-      S.archive = variant === 0 ? 1 : 0;
-      S.boss = variant === 0 ? Object.fromEntries(Object.entries(marks).slice(0, 7)) : marks;
-      const blocked = !open();
-      ACT.closesheet();
-      S.boss = marks;
-      S.archive = 1;
-      const main = A.main;
-      A.main = -1;
-      const supportingBlocked = !open();
-      ACT.closesheet();
-      A.main = main;
-      const available = open();
-      const start = button('ilvavisit');
-      if (!start) return {blocked, supportingBlocked, available};
+    await frame.waitForFunction(()=>!Scene.inHall()&&Scene.region()===1);
+
+    await frame.evaluate(({variant,marks})=>{
+      const {S}=__bw;
+      S.archive=variant===0?1:0;
+      S.boss=variant===0?Object.fromEntries(Object.entries(marks).slice(0,7)):marks;
+    },{variant,marks});
+    lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+
+    const main=await frame.evaluate(marks=>{
+      const {A,S}=__bw;
+      S.archive=1;
+      S.boss=marks;
+      const main=A.main;
+      A.main=-1;
+      return main;
+    },marks);
+    lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+    await frame.evaluate(main=>{__bw.A.main=main;},main);
+
+    lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toBeEnabled();
+    await meetIlva(lookout).click();
+    const story=frame.getByRole('dialog',{name:'Story',exact:true});
+    const passage=story.locator('.tt-story');
+    await expect(passage).toBeVisible();
+    const firstCard=await passage.textContent();
+    const action=['ilvaoptiona','ilvaoptionb'][variant];
+    const other=['ilvaoptiona','ilvaoptionb'][1-variant];
+    const ending=['home','stay'][variant];
+    const choice=story.locator('button[data-a="'+action+'"]');
+    const otherChoice=story.locator('button[data-a="'+other+'"]');
+    await story.evaluate((dialog,id)=>{
+      const forged=document.createElement('button');
+      forged.dataset.a=id;
+      dialog.append(forged);
+      forged.click();
+      forged.remove();
+    },action);
+    expect(await frame.evaluate(()=>!!__bw.S.ending)).toBe(false);
+    await expect(choice).toHaveCount(0);
+
+    const continueStory=story.getByRole('button',{name:'Continue',exact:true});
+    await continueStory.press('Escape');
+    await expect(story).toBeVisible();
+    await continueStory.evaluate(button=>{
+      button.disabled=true;
+      button.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      button.disabled=false;
+      const account=__bw.A, originalWorld=account.world;
       try {
-        start.click();
-        const firstCard = document.querySelector('.tt-story')?.textContent;
-        const action = ['ilvaoptiona','ilvaoptionb'][variant];
-        const other = ['ilvaoptiona','ilvaoptionb'][1-variant];
-        ACT[action]();
-        const earlyChoiceBlocked = !S.ending && !button(action);
-        for (let j=0; j<64; j++) {
-          const advance=button('sbeat')||button('storyreply');
-          if (!advance) break;
-          advance.click();
-        }
-        const offeredAfterScene = !!button(action) && !!button(other);
-        if (!offeredAfterScene) return {blocked, supportingBlocked, available, earlyChoiceBlocked, offeredAfterScene};
-        button(action).click();
-        const chosen = S.ending === ['home','stay'][variant];
-        const response = document.querySelector('.tt-story')?.textContent;
-        const consequenceShown = Boolean(response && response !== firstCard);
-        ACT[other]();
-        const secondChoiceBlocked = S.ending === ['home','stay'][variant];
-        for (let j=0; j<8 && button('sbeat'); j++) button('sbeat').click();
-        const worldReturned = document.querySelector('#title').hidden && !document.querySelector('#stage').hidden;
-        const replayBlocked = !open();
-        ACT.closesheet();
-        __bw.save();
-        return {blocked, supportingBlocked, available, earlyChoiceBlocked, offeredAfterScene, chosen, consequenceShown, secondChoiceBlocked, worldReturned, replayBlocked};
-      } catch {
-        return {completed:false};
+        account.world=(originalWorld+1)%3;
+        button.click();
       } finally {
-        const title = document.querySelector('#title');
-        if (title.querySelector('.tt-story')) { title.hidden = true; title.replaceChildren(); }
+        account.world=originalWorld;
       }
-    }, variant);
-    expect(checks).toEqual({blocked:true, supportingBlocked:true, available:true, earlyChoiceBlocked:true, offeredAfterScene:true, chosen:true, consequenceShown:true, secondChoiceBlocked:true, worldReturned:true, replayBlocked:true});
-    const reopened = await context.newPage();
-    reopened.on('pageerror', () => { errors++; });
-    await reopened.goto('/index.html?visual_test=1');
-    await reopened.locator(`#title [data-a=playslot][data-i="${owner.slot}"]`).click();
-    await waitForSavedCharacter(reopened);
-    const sameOwner = await reopened.evaluate(owner => {
+    });
+    await expect(passage).toHaveText(firstCard);
+    await continueStory.click();
+    await expect(passage).not.toHaveText(firstCard);
+    const advance=story.locator('button[data-a="sbeat"],button[data-a="storyreply"]').first();
+    for(let i=0;i<64&&await advance.isVisible();i++)await advance.click();
+    await expect(choice).toBeVisible();
+    await expect(otherChoice).toBeVisible();
+    const originalChoice=await choice.elementHandle();
+    const detachedAlternative=await otherChoice.elementHandle();
+    await choice.click();
+    expect(await frame.evaluate(()=>__bw.S.ending)).toBe(ending);
+    await expect(passage).toBeVisible();
+    const response=await passage.textContent();
+    expect(response).not.toBe(firstCard);
+    await originalChoice.evaluate(button=>button.click());
+    await detachedAlternative.evaluate(button=>button.click());
+    expect(await frame.evaluate(()=>__bw.S.ending)).toBe(ending);
+    await expect(passage).toHaveText(response);
+
+    const finish=story.locator('button[data-a="sbeat"]');
+    for(let i=0;i<8&&await finish.isVisible();i++)await finish.click();
+    await expect(story).toBeHidden();
+    await expect(frame.locator('#stage')).toBeVisible();
+    lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+    expect(await frame.evaluate(()=>__bw.save())).toBe(true);
+    const saved=await frame.evaluate(({world,slot})=>{
+      const account=JSON.parse(localStorage.getItem(ProgressionSnapshots.DEVICE_KEY));
+      const household=account.worlds[world];
+      return {world:account.world,slot:household.cur,uid:household.slots[slot]?.uid,
+        ending:household.slots[slot]?.ending};
+    },owner);
+    expect(saved).toEqual({...owner,ending});
+
+    // Unload the live fixture before booting the same device save in a fresh document.
+    await page.goto('/index.html?visual_test=1');
+    const roster=sessionPage(page,'start.world');
+    await expect(roster.locator('[data-menu-section][aria-current="true"]'))
+      .toHaveAttribute('data-menu-section','world-'+(owner.world+1));
+    await roster.locator('[data-menu-action="session.play"][data-menu-target='+JSON.stringify(owner.uid)+']').click();
+    await waitForSavedCharacter(page);
+    const sameOwner=await page.evaluate(owner=>{
       const {A,S}=__bw;
-      return A.world === owner.world && A.cur === owner.slot && S.uid === owner.uid &&
-        A.slots[A.cur]?.uid === owner.uid;
-    }, owner);
-    expect(sameOwner, 'Restored the original player in the original world and slot').toBe(true);
-    const restored = await reopened.evaluate(variant => {
+      return A.world===owner.world&&A.cur===owner.slot&&S.uid===owner.uid&&A.slots[A.cur]?.uid===owner.uid;
+    },owner);
+    expect(sameOwner,'Restored the original player in the original world and slot').toBe(true);
+    const restored=await page.evaluate(ending=>{
       const {A,S}=__bw;
-      return S.ending === ['home','stay'][variant] && A.main === A.cur && IlvaStory.stage(S) === 'complete';
-    }, variant);
+      return S.ending===ending&&A.main===A.cur&&IlvaStory.stage(S)==='complete';
+    },ending);
     expect(restored).toBe(true);
     expect(errors).toBe(0);
-    await reopened.close();
   });
 });

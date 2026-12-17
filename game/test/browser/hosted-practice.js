@@ -3,6 +3,8 @@ const {screenshot} = require('./flow');
 const {openRequiredBasic}=require('./dungeon-helper');
 const {createHash} = require('node:crypto');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
+const {registeredPage, closeRegisteredPage} = require('./menu-helpers');
+const {waitForSavedCharacter} = require('./intro-helper');
 
 function url(baseURL, route='') {
   const actual = new URL('/Brasswake/index.html'+route,baseURL);
@@ -70,29 +72,61 @@ async function settlePickerAssets(page) {
   await page.evaluate(async()=>{ await document.fonts.ready; });
 }
 async function title(page) {
-  await expect(page.locator('#title h1')).toBeVisible({timeout:45000});
+  await expect(page.locator('#registered-menu [data-menu-page="start.world"]:visible')
+    .getByRole('heading',{name:'Brasswake',exact:true})).toBeVisible({timeout:45000});
   await expect(page.locator('#artload')).toBeHidden();
 }
 async function savedTitleBeforeNavigation(page) {
   await title(page);
-  // The download size appears after the ordinary title fetches its manifest.
-  await expect(page.locator('#title [data-offline-note]')).toContainText(/\b\d+(?:\.\d+)? MB\b/);
+  await page.getByRole('button',{name:'Offline play',exact:true}).click();
+  const offline = page.locator('#registered-menu [data-menu-page="settings.offline"]:visible');
+  await expect(offline).toContainText(/\b\d+(?:\.\d+)? MB\b/);
+  await offline.getByRole('button',{name:'Back',exact:true}).click();
+  await title(page);
   await settlePickerAssets(page);
 }
 async function exerciseSandbox(page) {
-  const fill = page.getByRole('button',{name:'Fill example SQL'});
+  const sandbox = registeredPage(page,'ledger.progress');
+  const fill = sandbox.getByRole('button',{name:'Fill example SQL'});
+  const editor = sandbox.getByRole('textbox',{name:'SQL query',exact:true});
+  const results = sandbox.getByRole('region',{name:'Query results',exact:true});
   await expect(fill).toBeVisible({timeout:45000});
-  await expect(page.locator('.practice-sql')).toContainText('Ungraded SQL');
-  await expect(page.locator('#con-out')).toHaveText(/The sandbox has/);
+  await expect(sandbox.locator('.practice-sql')).toContainText('Ungraded SQL');
+  await expect(results).toHaveText(/The sandbox has/);
   await fill.click();
-  await expect(page.locator('#view #sql')).toHaveValue(/SELECT /);
-  await expect(page.locator('#con-out')).toHaveText(/The sandbox has/);
-  await page.locator('#view #kb [data-a=conrun]').click();
-  await expect(page.locator('#con-out td').first()).toHaveText('5');
+  await expect(editor).toHaveValue(/SELECT /);
+  await expect(results).toHaveText(/The sandbox has/);
+  await sandbox.getByRole('button',{name:'Run',exact:true}).click();
+  await expect(results.getByRole('cell').first()).toHaveText('5');
   expect(await page.evaluate(async()=>{
     const fonts=await document.fonts.load('400 16px "IBM Plex Mono"');
     return fonts.map(font=>font.status);
   })).toEqual(['loaded']);
+}
+
+async function practiceNavigation(page,name,press,arrived) {
+  const control=page.locator('#practice-bar').getByRole('button',{name,exact:true});
+  await expect(control).toHaveAttribute('data-document-navigation','');
+  const effects=[];
+  const watchEffects=request=>{
+    if(new URL(request.url()).pathname.includes('/art/fx/'))effects.push(request.url());
+  };
+  page.on('request',watchEffects);
+  try{
+    await press(control);
+    await arrived();
+  }finally{
+    page.off('request',watchEffects);
+  }
+  expect(effects).toEqual([]);
+}
+
+async function openPracticeSettings(page) {
+  await closeRegisteredPage(registeredPage(page,'ledger.progress'));
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  const settings = registeredPage(page,'settings');
+  await expect(settings).toBeVisible();
+  return settings;
 }
 
 test('hosted practice picker, valid routes and two volatile characters preserve live save and preferences',async({page,context,baseURL},info)=>{
@@ -131,18 +165,19 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await expect(other.locator('#practice-bar')).toBeVisible({timeout:45000});
   await expect(other.getByRole('button',{name:'Fill example SQL'})).toBeVisible();
   // Saving a preference and submitting a query use the normal in-document state.
-  await page.locator('[data-a=charactersettings]').click();
-  await expect(page.locator('#view [data-a=backup], #view [data-a=export], #view [data-a=import], #view [data-a=savenow], #view [data-a=offlinedownload]')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Grams and kilograms'})).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('button',{name:'Pounds and ounces'}).click();
-  await expect(page.getByRole('button',{name:'Pounds and ounces'})).toHaveAttribute('aria-pressed','true');
+  const practiceSettings = await openPracticeSettings(page);
+  await expect(practiceSettings.getByRole('button',{name:/back up|export|import|load save|save now|offline play|download|your saves/i})).toHaveCount(0);
+  const units = practiceSettings.getByRole('combobox',{name:'Weight units',exact:true});
+  await expect(units).toHaveValue('metric');
+  await units.selectOption({label:'Pounds and ounces'});
+  await expect(units).toHaveValue('imperial');
   expect(await tempAccount(page)).toBeTruthy();
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.weightUnits'))).toBe('imperial');
-  await other.locator('[data-a=charactersettings]').click();
-  await expect(other.getByRole('button',{name:'Grams and kilograms'})).toHaveAttribute('aria-pressed','true');
+  const otherSettings = await openPracticeSettings(other);
+  await expect(otherSettings.getByRole('combobox',{name:'Weight units',exact:true})).toHaveValue('metric');
   expect(await other.evaluate(()=>PracticeBoot.storage.getItem('brasswake.weightUnits'))).toBeNull();
-  await page.locator('#reveal-radius').press('End');
-  await page.locator('[data-sound-volume=mu]').press('End');
+  await practiceSettings.getByRole('slider',{name:'Reveal radius',exact:true}).press('End');
+  await practiceSettings.getByRole('slider',{name:'Music volume',exact:true}).press('End');
   const practicePrefs=await page.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')]);
   expect(practicePrefs.map(JSON.parse)).toMatchObject([{radius:64},{muVolume:100}]);
   expect(await other.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')])).toEqual([null,null]);
@@ -156,10 +191,14 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   const live=await context.newPage();
   await live.goto(start);
   await live.getByRole('button',{name:/Saved Rowan/}).click();
-  await expect(live.locator('#title')).toBeHidden({timeout:45000});
-  await live.locator('[data-a=charactersettings]').click();
-  await live.locator('#reveal-radius').press('Home');
-  await live.getByRole('button',{name:'Save now',exact:true}).click();
+  await waitForSavedCharacter(live);
+  await expect(live.locator('#hud')).toContainText('Saved Rowan');
+  await live.getByRole('button',{name:'Settings',exact:true}).click();
+  const liveSettings = live.locator('#registered-menu [data-menu-page="settings"]:visible');
+  await liveSettings.getByRole('slider',{name:'Reveal radius'}).press('Home');
+  await liveSettings.getByRole('button',{name:'Your saves',exact:true}).click();
+  await live.locator('#registered-menu [data-menu-page="settings.saves"]:visible')
+    .getByRole('button',{name:'Save now',exact:true}).click();
   const duringPlay=await bytes(live);
   expect(duringPlay[keys[0]]).not.toEqual(original[keys[0]]);
   expect(JSON.parse(duringPlay[keys[2]]).radius).toBe(16);
@@ -168,11 +207,21 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   const changed=await bytes(live);
   await live.close();
   await settleEffects(page);
-  await page.getByRole('button',{name:'Reset',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
-  expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
-  await page.locator('[data-a=charactersettings]').click();
-  await expect(page.getByRole('button',{name:'Grams and kilograms'})).toHaveAttribute('aria-pressed','true');
+  await practiceSettings.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Ledger',exact:true}).click();
+  const ledger=registeredPage(page,'ledger.progress');
+  await expect(ledger).toBeVisible();
+  const fill=ledger.getByRole('button',{name:'Fill example SQL',exact:true});
+  if(!await fill.isVisible())await ledger.getByRole('button',{name:'Sandbox',exact:true}).click();
+  await expect(fill).toBeVisible();
+  await settlePickerAssets(page);
+  await practiceNavigation(page,'Reset',button=>button.click(),async()=>{
+    await expect(fill).toBeVisible({timeout:45000});
+    await expect.poll(()=>page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
+  });
+  expect(fingerprints(await bytes(page))).toEqual(fingerprints(changed));
+  const resetSettings = await openPracticeSettings(page);
+  await expect(resetSettings.getByRole('combobox',{name:'Weight units',exact:true})).toHaveValue('metric');
   await settlePickerAssets(page);
   await page.reload();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
@@ -183,19 +232,10 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await page.goForward();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
   await settlePickerAssets(page);
-  const departureEffects = [];
-  const watchEffects = request => {
-    if (new URL(request.url()).pathname.includes('/art/fx/')) departureEffects.push(request.url());
-  };
-  page.on('request', watchEffects);
-  try {
-    // Holding the button briefly leaves time for a premature audio unlock.
-    await page.getByRole('button',{name:'Activities',exact:true}).click({delay:300});
+  // Holding the button briefly leaves time for a premature audio unlock.
+  await practiceNavigation(page,'Activities',button=>button.click({delay:300}),async()=>{
     await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible({timeout:45000});
-  } finally {
-    page.off('request', watchEffects);
-  }
-  expect(departureEffects).toEqual([]);
+  });
   await page.getByRole('searchbox').fill('SQL sandbox');
   await page.getByRole('button',{name:'SQL sandbox',exact:true}).click();
   await settlePickerAssets(page);
@@ -203,8 +243,9 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await exerciseSandbox(page);
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
   await settlePickerAssets(page);
-  await page.getByRole('button',{name:'Exit to title'}).click();
-  await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible({timeout:45000});
+  await practiceNavigation(page,'Exit to title',button=>button.click(),async()=>{
+    await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible({timeout:45000});
+  });
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(changed));
   const invalid=await context.newPage();
   await invalid.goto(url(baseURL,'?practice=shore&practice.rank=45&practice.rank=100'));
@@ -270,7 +311,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   const fill=page.getByRole('button',{name:'Fill incorrect'});
   await expect(write.or(fill)).toBeVisible();
   if(await write.isVisible())await press(write);
-  const editor=page.getByRole('textbox',{name:'Your query'});
+  const editor=page.locator('#enc').getByRole('textbox',{name:'SQL query',exact:true});
   const run=page.locator('#enc #kb [data-fn=run]');
   const tables=page.getByRole('button',{name:'Tables',exact:true});
   const exit=page.getByRole('button',{name:'Exit to title'});
@@ -289,7 +330,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
     return Math.max(0,Math.round(bottom-top));
   });
   await press(page.locator('#enc').getByRole('button',{name:'Show keys',exact:true}));
-  const firstKey=page.locator('#enc .battle-query-keys [data-k=q]');
+  const firstKey=page.locator('#enc .combat-query-keys').getByRole('button',{name:'q',exact:true});
   await editor.fill('');
   await press(firstKey);
   await expect(editor).toHaveValue('q');
@@ -299,10 +340,8 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   await press(tables);
   const reference=page.getByRole('region',{name:'Tables and columns'});
   await expect(reference).toBeVisible();
-  const table=reference.locator('.battle-table-entry > [data-schema-table]').first();
-  if(!await table.evaluate(el=>el.open))await press(table.locator(':scope > summary'));
-  const rows=table.locator('[data-schema-preview]');
-  if(!await rows.evaluate(el=>el.open))await press(rows.locator('summary'));
+  const rows=reference.locator(':scope > details').first();
+  if(!await rows.evaluate(el=>el.open))await press(rows.locator(':scope > summary'));
   await expect(rows.locator('tbody tr').first()).toBeVisible();
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
@@ -310,7 +349,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
     await expect(run).toBeInViewport({ratio:1});
     await expect(exit).toBeInViewport({ratio:1});
     const metrics=await page.locator('#enc').evaluate(panel=>Object.fromEntries(
-      ['.battle-question','.qbox','.battle-table-browser','.practice-sql','.battle-query-controls'].map(selector=>{
+      ['.battle-question','.combat-query-field','.combat-query-reference','.practice-sql','.combat-query-controls'].map(selector=>{
         const el=panel.querySelector(selector),r=el.getBoundingClientRect();
         return [selector,{y:r.y,height:r.height,scrollHeight:el.scrollHeight}];
       })));
@@ -324,9 +363,12 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   }
   if(touch){
     await page.setViewportSize({width:390,height:720});
-    await press(page.locator('#enc [data-fn=sys]'));
+    await press(page.locator('#enc').getByRole('button',{name:'Hide keys',exact:true}));
+    await press(editor);
     await expect(editor).toBeFocused();
-    await editor.press('End');
+    // The editor tap places the caret on the touched line, so End alone can stop there.
+    await editor.press('Control+End');
+    expect(await editor.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([draft.length,draft.length]);
     await editor.pressSequentially(' -- draft');
     const nativeDraft=await editor.inputValue();
     expect(nativeDraft).toBe(draft+' -- draft');
@@ -373,23 +415,26 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   await grade.scrollIntoViewIfNeeded();
   await expect(grade).toBeInViewport({ratio:.95});
   await press(exit);
-  await expect(page.locator('#title [data-a=practicemenu]')).toBeVisible({timeout:45000});
+  await expect(page.locator('#registered-menu [data-menu-page="start.world"]:visible')
+    .getByRole('button',{name:'Developer mode',exact:true})).toBeVisible({timeout:45000});
 });
 
 test('hosted practice opens the ropewalk form with a physical direction',async({page,baseURL})=>{
   const errors=pageErrors(page);
   await page.goto(url(baseURL,'?practice=dungeon&practice.job=docket'));
   await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
-  await expect(page.locator('#enc .q-body')).toContainText('A blue coil is painted');
-  await expect(page.getByRole('button',{name:'Fill partial'})).toHaveCount(0);
-  const run=page.locator('#enc #kb [data-fn=run]');
-  await page.getByRole('button',{name:'Fill incorrect'}).click();
+  const form=registeredPage(page,'dungeon.record');
+  await expect(form).toContainText('A blue coil is painted');
+  await expect(form.getByRole('button',{name:'Fill partial',exact:true})).toHaveCount(0);
+  const editor=form.getByRole('textbox',{name:'SQL query',exact:true});
+  const run=form.getByRole('button',{name:'Run query',exact:true});
+  await editor.fill('SELECT missing_column FROM equipment_checks');
   await run.click();
-  await expect(page.locator('#q-out')).toContainText(/column|row/);
-  await page.getByRole('button',{name:'Fill correct'}).click();
+  await expect(form.getByRole('alert')).toContainText(/column|row/i);
+  await editor.fill('SELECT inspection, result FROM equipment_checks');
   await run.click();
-  await expect(page.locator('#enc h2')).toHaveText('SQL complete');
-  await expect(page.locator('#enc')).toContainText('The line holds fast to the cleat.');
+  await expect(form.getByText('SQL complete',{exact:true})).toBeVisible();
+  await expect(form).toContainText('The line holds fast to the cleat.');
   expect(errors).toEqual([]);
 });
 
@@ -427,7 +472,7 @@ test('hosted practice switches from an open contract to live combat through Acti
   await page.getByRole('button',{name:'Start practice'}).click();
   await expect(bar.locator('[data-practice-label]')).toHaveText('Live combat',{timeout:45000});
   await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));
-  await expect(page.locator('#fight #sql')).toBeVisible();
+  await expect(registeredPage(page,'combat').getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();
   const second=(await tempAccount(page)).worlds[0].slots[0];
   expect(second.uid).not.toBe(first.uid);
   await settleEffects(page);
@@ -452,11 +497,11 @@ test('hosted practice opens both public poker presets and grades their table rea
   await page.goto(start);
   await savedTitleBeforeNavigation(page);
   await press(page.getByRole('button',{name:'Developer mode',exact:true}));
-  const bar=page.locator('#practice-bar'), table=page.locator('#enc');
+  const bar=page.locator('#practice-bar'), table=registeredPage(page,'games.poker');
   const read=table.getByRole('button',{name:'Read the table',exact:true});
-  const run=table.getByRole('button',{name:'Run',exact:true});
-  const editor=table.getByRole('textbox',{name:'Your query'});
-  const receipt=table.locator('.tally-answer');
+  const run=table.getByRole('button',{name:'Run query',exact:true});
+  const editor=table.getByRole('textbox',{name:'SQL query',exact:true});
+  const receipt=table.locator('.menu-ui-details');
 
   for(const [value,label] of [['poker','Poker · read the table'],['capital','Capital Poker · read the table']]){
     await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible();
@@ -468,12 +513,14 @@ test('hosted practice opens both public poker presets and grades their table rea
     await expect(page).toHaveURL(url(baseURL,`?practice=casino&practice.game=${value}`));
     await expect(bar.locator('[data-practice-label]')).toHaveText('Casino reads',{timeout:45000});
     if(value==='capital'){
-      await expect(page.getByRole('heading',{name:'Aldermoot poker room'})).toBeVisible();
-      await press(page.getByRole('button',{name:'Enter · 500 gold',exact:true}));
-      await expect(table.locator('.capital-field')).toContainText('60 left · 10 tables · 6 paid');
+      const room=registeredPage(page,'games.tournament');
+      await expect(room.getByRole('heading',{name:'Capital Open',exact:true})).toBeVisible();
+      await expect(room).toContainText('10 tables · 60 seats');
+      await press(room.getByRole('button',{name:'Enter · 500 gold',exact:true}));
+      await expect(receipt).toContainText('60 left · 10 tables · 6 paid');
     }else{
       await expect(table.getByRole('heading',{name:"Brasswake Hold'em"})).toBeVisible({timeout:45000});
-      await expect(table.locator('.capital-field')).toHaveCount(0);
+      await expect(receipt).not.toContainText('60 left · 10 tables · 6 paid');
       // The first hand can end before the big blind gets a turn.
       const next=table.getByRole('button',{name:'Next hand',exact:true});
       await expect(read.or(next)).toBeVisible();
@@ -481,14 +528,27 @@ test('hosted practice opens both public poker presets and grades their table rea
     }
     await expect(read).toBeEnabled();
     await press(read);
+    await expect(editor).toBeVisible();
     if(value==='poker'){
       await editor.fill('SELECT * FROM hands');
     }else{
-      await press(table.getByRole('button',{name:'Fill correct',exact:true}));
-      await expect(editor).toHaveValue(/SELECT/i);
+      const instructions=table.locator('.combat-query-instructions > p');
+      await expect(instructions).toBeVisible();
+      await expect(instructions).toContainText('One submission.');
+      await expect(table.locator('.combat-query-ability')).toContainText('tables · 6 paid');
+      const prompt=await instructions.textContent();
+      const sql=await page.evaluate(prompt=>{
+        for(let street=0;street<4;street++){
+          const form=Poker.readForm(Poker.ROOM[7].guard,street);
+          if(prompt.includes(form.ask))return form.sql;
+        }
+        throw Error('The Capital table did not show its active SQL prompt');
+      },prompt);
+      await editor.fill(sql);
+      await expect(editor).toHaveValue(sql);
     }
     await press(run);
-    await expect(receipt).toContainText(value==='poker'?/no such table: hands.*read is spent/i:/^Correct SQL\./);
+    await expect(receipt).toContainText(value==='poker'?/no such table: hands.*read is spent/i:/Correct SQL\./);
     await expect(read).toBeDisabled();
     await receipt.scrollIntoViewIfNeeded();
     await expect(receipt).toBeInViewport({ratio:.95});
@@ -541,10 +601,12 @@ test('installed package navigates into practice with networking disabled',async(
   const start=url(baseURL);
   await page.goto(start);
   await title(page);
-  const download=page.getByRole('button',{name:'Download for offline play'});
+  await registeredPage(page,'start.world').getByRole('button',{name:'Offline play',exact:true}).click();
+  const offline=registeredPage(page,'settings.offline');
+  const download=offline.getByRole('button',{name:'Download for offline play',exact:true});
   await expect(download).toBeEnabled({timeout:35000});
   await download.click();
-  await expect(page.getByText('Ready for offline play',{exact:true})).toBeVisible({timeout:175000});
+  await expect(offline.getByText('Ready for offline play',{exact:true})).toBeVisible({timeout:175000});
   const release=await page.locator('meta[name=brasswake-release]').getAttribute('content');
   expect(release).toMatch(/^[a-f0-9]{64}$/);
   const original=await bytes(page);

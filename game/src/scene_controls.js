@@ -167,6 +167,13 @@
       if(singleTap)tap(e);
     }
     for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,finish);
+    // Opening inspection can make the scene inert before the same pointer is released.
+    function releaseWaterOutsideScene(event) {
+      if (waterPress?.pointer !== event.pointerId || event.composedPath().includes(el)) return;
+      cancelWaterPress();
+      finishWaterPress(event);
+    }
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, releaseWaterOutsideScene, true);
     el.addEventListener('click',e=>{
       const fromTouch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
       const afterWorldTouch=boatButton(e.target)&&fromTouch&&performance.now()<suppressBoatClickUntil;

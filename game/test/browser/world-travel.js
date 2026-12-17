@@ -1,3 +1,5 @@
+const { sessionAction, sessionPage } = require('./session-ui');
+const { registeredPage, registeredAction, closeRegisteredPage } = require('./menu-helpers');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
 const { drivePath } = require('./movement');
@@ -62,11 +64,12 @@ async function reopenSavedCharacter(page, { warmAudio = true } = {}) {
   await worldRequests.get(page)();
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
+  const picker=sessionPage(page,'start.world');
+  await expect(picker).toBeVisible({timeout:45000});
   if (warmAudio) await warmCharacterPickerAudio(page);
-  const picker=page.locator('#title');
-  await expect(picker.locator('[data-a=worldpick][aria-pressed=true]')).toHaveAttribute('data-i',String(before.world));
-  const slot=picker.locator(`[data-a=playslot][data-i="${before.slot}"]`);
+  const activeWorld=picker.locator('[data-menu-section][aria-current=true]');
+  await expect(activeWorld).toHaveAttribute('data-menu-section','world-'+(before.world+1));
+  const slot=sessionAction(page,'play').and(page.locator(`[data-menu-target="${before.uid}"]`));
   await expect(slot).toContainText(before.name);
   await slot.click();
   await waitForSavedCharacter(page);
@@ -81,7 +84,7 @@ async function clickFerry(frame, id, side) {
     return {x,y:y-4*zoom};
   }, { id, side });
   await frame.locator('#stage').click({ position });
-  const button = frame.locator('#say [data-a=ferryboard]');
+  const button = frame.locator('[data-menu-page="travel.ferry"] [data-menu-action="board"]');
   await expect(button).toBeVisible({ timeout: 10000 });
   return button;
 }
@@ -409,8 +412,9 @@ test('all four ferry routes sail both ways for free and chart their actual sea l
     await frame.waitForTimeout(650);
     const outbound = await clickFerry(frame, leg.id, 'from');
     await expect(outbound).toHaveText('Board for ' + names[leg.to.r]);
-    await expect(frame.locator('#say-text')).toContainText('free crossing');
-    const stale = await outbound.evaluate(button => ({ ...button.dataset }));
+    await expect(registeredPage(frame,'travel.ferry')).toContainText(
+      'I can take you to ' + names[leg.to.r] + ' whenever you’re ready. It’s a free crossing.');
+    const stale = await outbound.elementHandle();
     await outbound.click();
     await expect.poll(() => frame.evaluate(() => ({ r: __bw.S.region, gold: __bw.S.gold, been: !!__bw.S.been[Scene.region()] })))
       .toEqual({ r: leg.to.r, gold: 0, been: true });
@@ -420,7 +424,7 @@ test('all four ferry routes sail both ways for free and chart their actual sea l
         blocked: !!(m.solid[i] || m.occ.has(i)), saved: p.join() === __bw.S.pos.join() };
     }, leg.to);
     expect(landed).toEqual({ quayside: true, blocked: false, saved: true });
-    await frame.evaluate(data => __bw.ACT.ferryboard(data), stale);
+    await stale.dispatchEvent('click');
     expect(await frame.evaluate(() => Scene.region())).toBe(leg.to.r);
     if (leg.to.r === 2 || leg.to.r === 5) await screenshot(page, info, 'ferry-arrival-' + names[leg.to.r].toLowerCase());
 
@@ -431,12 +435,14 @@ test('all four ferry routes sail both ways for free and chart their actual sea l
     await expect.poll(() => frame.evaluate(() => Scene.region())).toBe(leg.from.r);
   }
   await openMap(frame);
-  await frame.locator('[data-a=cmapview][data-mode=world]').click();
+  await frame.locator('[data-menu-page=map]').getByRole('button',{name:'World',exact:true}).click();
   await expect(frame.locator('.ferry-routes polyline[stroke-dasharray]')).toHaveCount(4);
-  await frame.locator('[data-a=cmapview][data-mode=region]').click();
+  await frame.locator('[data-menu-page=map]').getByRole('button',{name:'Region',exact:true}).click();
   await frame.locator('select[data-cmap-region]').selectOption('8');
-  await expect(frame.locator('#view')).toContainText('Ferry destinations');
-  await expect(frame.locator('#view')).toContainText('Free crossing');
+  const map=frame.locator('[data-menu-page=map]');
+  await map.getByText('About Aldermoot',{exact:true}).click();
+  await expect(map.getByRole('heading',{name:'Ferry destinations'})).toBeVisible();
+  await expect(map.getByText('Free crossing',{exact:false}).first()).toBeVisible();
   await screenshot(page, info, 'world-map-ferries');
   expect(errors).toEqual([]);
 });
@@ -459,14 +465,14 @@ test('regional town travel and a home pad save arrivals immediately and reject r
   });
   await openMap(frame);
   await frame.locator('select[data-cmap-region]').selectOption('2');
-  await expect(frame.locator('[data-a=cmaptravel]')).toHaveCount(0);
+  await expect(frame.locator('[data-menu-page=map]').getByRole('button',{name:/^Travel to /})).toHaveCount(0);
   const beforeRemote = await frame.evaluate(() => Scene.pos());
-  await frame.evaluate(() => __bw.ACT.travel({r:2}));
+  await expect(frame.locator('[data-map-destination="town2"]').getByRole('button',{name:/^Travel to /})).toHaveCount(0);
   expect(await frame.evaluate(() => Scene.pos())).toEqual(beforeRemote);
-  await frame.locator('#view').getByRole('button', { name: 'Close', exact: true }).click();
+  await frame.locator('[data-menu-page=map]').getByRole('button', { name: 'Close', exact: true }).click();
   await frame.evaluate(() => { const t=Scene.towns()[2]; Scene.load([t[0]+10,t[1]+18],2); __bw.S.pos=Scene.pos(); });
   await openMap(frame);
-  await frame.locator('[data-a=cmaptravel][data-id=town2]').click();
+  await frame.locator('[data-map-destination="town2"]').getByRole('button',{name:/^Travel to /}).click();
   const brackwater = await frame.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = saved.worlds[saved.world], slot = world.slots[world.cur];
@@ -479,7 +485,9 @@ test('regional town travel and a home pad save arrivals immediately and reject r
     .toEqual({ actual: brackwater.actual, region: 2 });
 
   await openMap(page);
-  await page.locator('[data-a=tphome][data-h="h-travel"]').click();
+  const map=page.locator('[data-menu-page=map]');
+  await map.getByText('Your homes',{exact:true}).click();
+  await map.getByRole('button',{name:'Teleport to Travel Cottage'}).click();
   const cottage = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = saved.worlds[saved.world], slot = world.slots[world.cur];
@@ -560,8 +568,10 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
   await page.waitForFunction(() => Scene.debug().viewSettled);
   expect(await page.evaluate(() => Scene.pos())).toEqual(trip.at);
   const board = await clickFerry(page, trip.id, 'from');
-  const staleTicket = await board.evaluate(el => ({ ...el.dataset }));
-  expect(staleTicket).toMatchObject({ route: trip.id, side: 'from' });
+  const destinationLabel = await board.textContent();
+  const staleTicket = await board.getAttribute('data-menu-target');
+  expect(staleTicket).toMatch(/^\d+$/);
+  const staleControl = await board.elementHandle();
 
   await expect.poll(() => page.evaluate(() => {
     const checkpoint = window.__ferryCloud.current();
@@ -573,7 +583,7 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
     const base = window.__ferryCloud.current();
     const remote = JSON.parse(base.json);
     const world = remote.worlds[remote.world], slot = world.slots[world.cur];
-    const before = { uid: slot.uid, name: slot.name, gold: slot.gold, bank: slot.bank.gold };
+    const before = { world: remote.world, uid: slot.uid, name: slot.name, gold: slot.gold, bank: slot.bank.gold };
     remote.rev++;
     slot.name = 'Cloud Ferry Keeper';
     if (!ProgressionSnapshots.accountFrom(remote)) throw Error('Invalid remote progression fixture');
@@ -586,50 +596,85 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
   await expect(board).toBeVisible();
   await expect(page.locator('#hud')).toContainText(before.name);
   const state = () => page.evaluate(() => ({
-    at: Scene.pos(), r: Scene.region(), uid: __bw.S.uid, gold: __bw.S.gold, bank: __bw.S.bank.gold,
+    at: Scene.pos(), r: Scene.region(), world: __bw.A.world, uid: __bw.S.uid, gold: __bw.S.gold, bank: __bw.S.bank.gold,
   }));
-  const atQuay = { at: trip.at, r: trip.from, uid: before.uid, gold: before.gold, bank: before.bank };
+  const atQuay = { at: trip.at, r: trip.from, world: before.world, uid: before.uid, gold: before.gold, bank: before.bank };
   expect(await state()).toEqual({ ...atQuay, bank: before.bank + 7 });
 
+  await closeRegisteredPage(registeredPage(page,'travel.ferry'));
+  expect(await state()).toEqual({ ...atQuay, bank: before.bank + 7 });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Choose saved version', exact: true }).click();
+  await sessionAction(page, 'saves').click();
+  await sessionAction(page, 'conflict').click();
   await page.getByRole('button', { name: 'Continue account', exact: true }).click();
+  const roster = registeredPage(page,'start.world');
+  await expect(roster).toBeVisible();
+  await expect(registeredPage(page,'settings.saves.conflict')).toHaveCount(0);
+  await expect(registeredPage(page,'travel.ferry')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => {
+    const account = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const receipt = JSON.parse(localStorage.getItem('brasswake.acct.v10.cloud'));
+    const world = account.worlds[account.world], slot = world.slots[world.cur];
+    return { id: receipt.id, baseId: receipt.baseId, matchesRevision: receipt.rev === account.rev,
+      world: account.world, uid: slot.uid, pos: slot.pos, region: slot.region, gold: slot.gold, bank: slot.bank.gold };
+  })).toEqual({ id: 'ferry-remote-checkpoint', baseId: 'ferry-remote-checkpoint', matchesRevision: true,
+    world: before.world, uid: before.uid, pos: trip.at, region: trip.from, gold: before.gold, bank: before.bank });
+
+  await expect(roster.locator('[data-menu-section][aria-current=true]'))
+    .toHaveAttribute('data-menu-section','world-'+(before.world+1));
+  const restoredSlot=registeredAction(roster,'session.play',before.uid);
+  await expect(restoredSlot).toContainText('Cloud Ferry Keeper');
+  await restoredSlot.click();
+  await waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText('Cloud Ferry Keeper');
-  await expect(page.locator('#say')).toBeHidden();
   expect(await state()).toEqual(atQuay);
-  await page.locator('#title [data-a=playslot]').filter({ hasText: 'Cloud Ferry Keeper' }).click();
-  await expect(page.locator('#title')).toBeHidden({ timeout: 45000 });
-  const backToWorld = page.locator('#view .pclose');
-  if (await backToWorld.isVisible()) await backToWorld.click();
   await page.waitForFunction(() => Scene.debug().viewSettled);
 
   const freshBoard = await clickFerry(page, trip.id, 'from');
-  const freshTicket = await freshBoard.evaluate(el => ({ ...el.dataset }));
-  expect(freshTicket).toMatchObject({ route: staleTicket.route, side: staleTicket.side });
-  expect(freshTicket.ticket).not.toBe(staleTicket.ticket);
-  await page.evaluate(data => __bw.ACT.ferryboard(data), staleTicket);
+  await expect(freshBoard).toHaveAccessibleName(destinationLabel.trim());
+  const freshTicket = await freshBoard.getAttribute('data-menu-target');
+  expect(freshTicket).toMatch(/^[0-9]+$/);
+  expect(freshTicket).not.toBe(staleTicket);
+  await staleControl.dispatchEvent('click');
+  await freshBoard.evaluate((button, ticket) => {
+    const unbound = button.cloneNode(true);
+    unbound.dataset.menuTarget = ticket;
+    button.after(unbound);
+    unbound.click();
+    unbound.remove();
+  }, staleTicket);
   expect(await state()).toEqual(atQuay);
   await expect(freshBoard).toBeVisible();
   await freshBoard.click();
-  await expect.poll(state).toMatchObject({ r: trip.to.r, uid: before.uid, gold: before.gold });
+  await expect.poll(state).toMatchObject({ r: trip.to.r, world: before.world, uid: before.uid, gold: before.gold });
   const landed = await state();
   expect(Math.abs(landed.at[0] - trip.to.at[0]) + Math.abs(landed.at[1] - trip.to.at[1])).toBe(1);
-  await expect(page.locator('#say')).toBeHidden();
+  await expect(page.locator('[data-menu-page="travel.ferry"]')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 test('Grand Market specialists sell their own goods at existing prices', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await world(page);
-  const open = specialty => frame.evaluate(index => {
-    __bw.ACT.closesheet();
-    const e = Scene.find(n => n.kind === 'specialist' && n.specialty === index);
-    const {map}=Scene.debug();
-    const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
-      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
-    if(!approach)throw Error('No clear stall approach for '+e.name);
-    Scene.warp(...approach);
-    __bw.HOST.interact(e);
-  }, specialty);
+  const press = control => info.project.use.hasTouch ? control.tap() : control.click();
+  const directory = registeredPage(frame, 'services.town');
+  const shop = registeredPage(frame, 'shop.specialist');
+  const review = registeredPage(frame, 'shop.offer');
+  const goods = shop.locator('button[data-menu-action="inspect"]');
+  const open = async (specialty, name) => {
+    await frame.evaluate(index => {
+      const e = Scene.find(n => n.kind === 'specialist' && n.specialty === index);
+      const {map}=Scene.debug();
+      const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+        .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+      if(!approach)throw Error('No clear stall approach for '+e.name);
+      Scene.warp(...approach);
+      __bw.HOST.interact(e);
+    }, specialty);
+    await dismissCoach(frame);
+    await expect(directory.getByRole('heading',{name,exact:true})).toBeVisible();
+    await press(directory.getByRole('button',{name:'Browse specialist stock',exact:true}));
+    await expect(shop.getByRole('heading',{name,exact:true})).toBeVisible();
+  };
   const shops = await frame.evaluate(() => {
     Scene.load(null, 8);
     __bw.S.gold = 1000;
@@ -637,42 +682,40 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   });
   expect(shops).toEqual(['Weaponsmith', 'Armourer', 'Fletcher', 'Bookseller', 'Apothecary', 'Baker',
     'Fishmonger', 'Clothier', 'Carpenter', 'Stonemason', 'Jeweller', 'Provisioner']);
-  await open(2);
-  await dismissCoach(frame);
-  await expect(frame.locator('#sheet h2')).toHaveText('Fletcher');
-  const stock = frame.locator('#sheet').getByRole('list',{name:'Goods for sale'});
-  const goods = stock.getByRole('button');
+  await open(2, 'Fletcher');
   const stocked = await frame.evaluate(()=>__bw.S.cs['specialist:2'].items.map(({id,name,w})=>({id,name,w})));
   expect(stocked.map(item=>item.w)).toEqual(['archery','archery']);
   await expect(goods).toHaveCount(2);
-  await expect(goods.nth(1).locator('b')).toHaveText(stocked[1].name);
-  const inspect = goods.first();
-  await expect(inspect.locator('b')).toHaveText(stocked[0].name);
+  await expect(registeredAction(shop,'inspect',String(stocked[1].id))).toContainText(stocked[1].name);
+  const inspect = registeredAction(shop,'inspect',String(stocked[0].id));
+  await expect(inspect).toContainText(stocked[0].name);
   const receipt = await inspect.getAttribute('aria-label');
-  expect(receipt).toMatch(/, \d+ gold$/);
-  const price = Number(receipt.match(/(\d+) gold$/)[1]);
-  const press = control => info.project.use.hasTouch ? control.tap() : control.click();
+  expect(receipt).toMatch(/ · [\d,]+ gold$/);
+  const price = Number(receipt.match(/([\d,]+) gold$/)[1].replaceAll(',',''));
   await press(inspect);
-  await expect(frame.locator('#sheet [data-equipment-comparison]')).toBeVisible();
-  await expect(frame.locator('#sheet [data-item-weight]')).toBeVisible();
-  await press(frame.getByRole('button',{name:'Back to shop'}));
+  await expect(review.getByRole('heading',{name:stocked[0].name,exact:true})).toBeVisible();
+  await expect(review.locator('[data-equipment-comparison]')).toBeVisible();
+  await expect(review.locator('[data-item-weight]')).toBeVisible();
+  await press(review.getByRole('button',{name:'Back',exact:true}));
   await expect(inspect).toBeFocused();
   expect(await frame.evaluate(() => __bw.S.gold)).toBe(1000);
   await press(inspect);
-  await press(frame.locator('#sheet [data-a=shopbuycommit]'));
+  await press(review.getByRole('button',{name:'Buy',exact:true}));
+  await expect(review).toContainText('Bought '+stocked[0].name+' for '+price+' gold.');
   expect(await frame.evaluate(() => ({ gold: __bw.S.gold, id: __bw.S.inv.at(-1).id })))
     .toEqual({ gold: 1000 - price, id: stocked[0].id });
+  await press(review.getByRole('button',{name:'Back',exact:true}));
   await expect(goods).toHaveCount(1);
+  await expect(registeredAction(shop,'inspect',String(stocked[1].id))).toContainText(stocked[1].name);
 
-  await open(5);
-  await dismissCoach(frame);
-  await expect(stock).toContainText('Dark bread');
-  await expect(stock).toContainText('Meat pie');
+  await closeRegisteredPage(shop);
+  await open(5, 'Baker');
+  await expect(shop).toContainText('Dark bread');
+  await expect(shop).toContainText('Meat pie');
   await expect(goods).toHaveCount(2);
-  await open(9);
-  await dismissCoach(frame);
-  await expect(frame.locator('#sheet h2')).toHaveText('Stonemason');
-  await expect(frame.locator('#sheet [data-a=deeds]')).toHaveCount(0);
+  await closeRegisteredPage(shop);
+  await open(9, 'Stonemason');
+  await expect(shop.getByRole('button',{name:/deed|blueprint|house plans/i})).toHaveCount(0);
   await expect(goods).toHaveCount(1);
   await screenshot(page, info, 'capital-stonemason');
   expect(errors).toEqual([]);
@@ -705,8 +748,14 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
     // WebKit can leave the effects cache empty in this headless environment.
     if(info.project.use.browserName!=='webkit')await warmCharacterPickerAudio(page);
-    await press(page.locator('[data-a=playslot]').nth(slot));
-    await expect(page.locator('#title')).toBeHidden({timeout:45000});
+    const expected=world.slots[slot];
+    const savedSlot=sessionAction(page,'play').and(page.locator(`[data-menu-target="${expected.uid}"]`));
+    await expect(savedSlot).toContainText(expected.name);
+    await press(savedSlot);
+    await waitForSavedCharacter(page);
+    await page.waitForFunction(() => Boolean(Scene.debug().world) && Scene.debug().viewSettled);
+    expect(await page.evaluate(()=>({world:__bw.A.world,uid:__bw.S.uid})))
+      .toEqual({world:account.world,uid:expected.uid});
   }
   await enter(0);
   await page.evaluate(()=>{
@@ -726,17 +775,28 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   });
   expect(survey).toHaveLength(9);
   expect(Math.min(...survey)).toBeGreaterThanOrEqual(2);
+  const buySkiff=page.getByRole('button',{name:'Buy a skiff',exact:true});
+  const sellerServices=registeredPage(page,'services.town');
+  const seller=registeredPage(page,'boats.seller');
   const expectedBerths=[];
   for(let i=0;i<2;i++){
     const [x,y]=await page.evaluate(()=>BoatRoutes.availableBerths(
       Scene.debug().world,PersonalBoats.docks[0],__bw.S.boats?.fleet||[],
     )[0]);
     expectedBerths.push([i+1,x,y]);
-    await press(page.getByRole('button',{name:'Buy a skiff',exact:true}));
-    await expect(page.locator('.boat-controls')).toBeHidden();
-    await press(page.getByRole('button',{name:'Buy skiff',exact:true}));
+    await press(buySkiff);
+    await expect(sellerServices.getByRole('heading',{name:'Boat seller',exact:true})).toBeVisible();
+    await press(sellerServices.getByRole('button',{name:'Shop for boats',exact:true}));
+    const purchase=seller.getByRole('button',{name:/^Buy skiff/});
+    await expect(purchase).toBeVisible();
+    expect(await page.locator('.boat-controls').evaluateAll(controls=>controls.some(node=>{
+      const rect=node.getBoundingClientRect();
+      const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+      return rect.width>0&&rect.height>0&&node.contains(hit);
+    }))).toBe(false);
+    await press(purchase);
     await expect.poll(()=>page.evaluate(()=>__bw.S.boats?.fleet.length)).toBe(i+1);
-    await expect(page.locator('#sheet')).toBeHidden();
+    await expect(seller).toBeHidden();
   }
   const inventory=await page.evaluate(()=>({gold:__bw.S.gold,fleet:__bw.S.boats.fleet}));
   expect(inventory.gold).toBe(6251);
@@ -749,17 +809,20 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   expect(clearance).toBe(true);
   const holdButton=page.getByRole('button',{name:'Hold · Skiff 1',exact:true});
   await press(holdButton);
-  const hold=page.locator('#sheet');
-  await expect(hold.getByRole('heading',{name:'Skiff 1 hold'})).toBeVisible();
-  await press(hold.getByRole('group',{name:'Cargo source'}).getByRole('button',{name:'Bag',exact:true}));
-  const loadGold=hold.getByRole('button',{name:/^Load Gold coins/});
+  const cargo=registeredPage(page,'boats.cargo');
+  const aboard=registeredPage(page,'boats.hold');
+  const item=registeredPage(page,'boats.cargo.item');
+  const closeCargo=()=>closeRegisteredPage(cargo);
+  await expect(cargo.getByRole('heading',{name:'Skiff 1 hold'})).toBeVisible();
+  await press(cargo.locator('[data-menu-action="boats.cargoTab"][data-menu-target="load"]'));
+  const loadGold=cargo.getByRole('button',{name:/^Gold coins/});
   await press(loadGold);
-  await hold.getByLabel('Quantity').fill('6250');
-  await press(hold.getByRole('button',{name:'Load',exact:true}));
-  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  await item.getByLabel('Quantity').fill('6250');
+  await press(item.getByRole('button',{name:'Load',exact:true}));
+  await expect(cargo).toContainText('110.23 lb / 110.23 lb · 0 lb free');
   await press(loadGold);
   await expect(page.getByText('There is not enough room by weight.',{exact:true})).toBeVisible();
-  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  await expect(cargo).toContainText('110.23 lb / 110.23 lb · 0 lb free');
   const savedFacts=()=>page.evaluate(()=>{
     const actor=__bw.S, world=__bw.A.world, hold=BoatCargo.view(actor,world,1);
     return {gold:actor.gold,used:hold.usedMg,free:hold.freeMg,capacity:hold.capacityGrams,
@@ -769,79 +832,81 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   });
   const unchanged=await savedFacts();
   expect(unchanged).toMatchObject({gold:1,used:50000000,free:0,capacity:50000,best:[710,520000000]});
-  const closeSheet=()=>press(hold.getByRole('button',{name:'Close',exact:true}));
-  const closeView=()=>press(page.locator('#view .view-close button'));
+  const settings=registeredPage(page,'settings');
   const openSettings=()=>press(page.getByRole('button',{name:'Settings',exact:true}));
-  const option=label=>page.getByRole('button',{name:label,exact:true});
-  const bag=()=>press(page.locator('#nav [data-t=bag]'));
+  const units=settings.getByRole('combobox',{name:'Weight units',exact:true});
+  const bag=registeredPage(page,'bag.items');
+  const kit=registeredPage(page,'bag.kit');
+  const detail=registeredPage(page,'bag.item');
+  const directory=registeredPage(page,'bag.guides');
+  const guideEntry=registeredPage(page,'bag.guide.entry');
+  const atlas=registeredPage(page,'bag.guide.map');
+  const back=menu=>press(menu.getByRole('button',{name:'Back',exact:true}));
   const showFish=async(tiny,large,stockTiny,stockLarge,stack)=>{
-    const kit=page.locator('#view');
-    await bag();
-    await press(kit.locator('[data-a=supply][data-k=tonic]'));
-    await expect(hold.locator('[data-item-weight]')).toHaveText(stack);
-    await closeSheet();
-    await press(kit.locator('[data-a=professionkit][data-k=fishing]'));
-    await press(kit.getByRole('button',{name:'Catch',exact:true}));
+    await press(page.locator('#nav [data-t=bag]'));
+    await press(registeredAction(bag,'bag.inspect',JSON.stringify(['items','supplies','tonic'])));
+    await expect(detail).toContainText(stack);
+    await back(detail);
+    await press(registeredAction(bag,'bag.openKit','fishing'));
+    const catches=kit.getByRole('region',{name:'Catches',exact:true});
     for(const [name,weight] of [['Sand Goby',stockTiny],['Atlantic Blue Marlin',stockLarge]]){
-      await press(kit.locator('[data-a=professionitem]').filter({hasText:name}));
-      await expect(kit.locator('.profession-kit').last()).toContainText(weight);
-      await press(kit.getByRole('button',{name:'Back',exact:true}));
+      await press(catches.getByRole('button',{name:new RegExp('^'+name+'(?: ·|$)')}));
+      await expect(detail).toContainText(weight);
+      await back(detail);
     }
-    await expect(kit.locator('[data-a=fishsell],[data-a=fishloan],[data-a=shopbuycommit]')).toHaveCount(0);
-    const guide=kit.locator('[data-a=professionbook][data-id=fishing]');
-    await press(guide);
-    for(const [name,weight] of [['Sand Goby',tiny],['Atlantic Blue Marlin','≈ '+large]]){
-      await press(hold.getByRole('button',{name,exact:true}));
-      const personalBest=hold.locator('.field-fact-list > div').filter({has:page.getByText('Personal best',{exact:true})});
-      await expect(personalBest.locator('dd')).toHaveText(weight);
-      await expect(hold).toContainText('1 earlier catches with unknown locations');
-      const viewMap=hold.getByRole('button',{name:'View Map',exact:true});
+    await expect(kit.getByRole('button',{name:/^(Sell|Lend|Buy)\b/})).toHaveCount(0);
+    await press(registeredAction(kit,'bag.readGuide','fishing'));
+    for(const [id,weight] of [['fish.sand-goby',tiny],['fish.atlantic-blue-marlin','≈ '+large]]){
+      await press(registeredAction(directory,'guide.open',id));
+      await expect(guideEntry).toContainText('Personal best · '+weight);
+      await expect.soft(guideEntry).toContainText('1 earlier catch with unknown location',{timeout:1000});
+      const viewMap=registeredAction(guideEntry,'guide.map',id);
       await press(viewMap);
-      await expect(hold.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
-      await expect(hold.locator('[data-a=fieldcluster]')).toHaveCount(0);
-      await press(hold.getByRole('button',{name:'Back',exact:true}));
+      await expect(atlas.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
+      await expect(atlas.locator('.field-pin')).toHaveCount(0);
+      await back(atlas);
       await expect(viewMap).toBeFocused();
-      if(name==='Atlantic Blue Marlin')
+      if(id==='fish.atlantic-blue-marlin')
         await screenshot(page,info,'weight-fish-records-'+(tiny.includes('oz')?'pounds':'metric'));
-      await press(hold.getByRole('button',{name:'Back',exact:true}));
+      await back(guideEntry);
     }
-    await closeSheet();
-    await press(kit.locator('[data-a=professionback]'));
-    await closeView();
+    await back(directory);
+    await back(kit);
+    await closeRegisteredPage(bag);
   };
   await screenshot(page,info,'weight-hold-pounds');
-  await closeSheet();
+  await closeCargo();
   await showFish('0.025 oz','1146.4 lb','0.03 oz','1146.4 lb','Weight 1.65 lb total · 8.82 oz each');
   await openSettings();
-  await expect(option('Pounds and ounces')).toHaveAttribute('aria-pressed','true');
-  await press(option('Grams and kilograms'));
-  await expect(option('Grams and kilograms')).toHaveAttribute('aria-pressed','true');
+  await expect(units).toHaveValue('imperial');
+  await units.selectOption('metric');
+  await expect(units).toHaveValue('metric');
   await screenshot(page,info,'weight-settings-metric');
-  await closeView();
+  await closeRegisteredPage(settings);
   await press(holdButton);
-  await expect(hold).toContainText('50 kg / 50 kg · 0 g free');
+  await expect(cargo).toContainText('50 kg / 50 kg · 0 g free');
   await screenshot(page,info,'weight-hold-metric');
-  await closeSheet();
+  await closeCargo();
   await showFish('0.71 g','520.0 kg','0.71 g','520 kg','Weight 750 g total · 250 g each');
   expect(await savedFacts()).toEqual(unchanged);
 
   await enter(0);
   expect(await savedFacts()).toEqual(unchanged);
   await openSettings();
-  await expect(option('Grams and kilograms')).toHaveAttribute('aria-pressed','true');
-  await press(option('Pounds and ounces'));
-  await expect(option('Pounds and ounces')).toHaveAttribute('aria-pressed','true');
-  await closeView();
+  await expect(units).toHaveValue('metric');
+  await units.selectOption('imperial');
+  await expect(units).toHaveValue('imperial');
+  await closeRegisteredPage(settings);
   expect(await page.evaluate(()=>localStorage.getItem('brasswake.weightUnits'))).toBe('imperial');
   await press(holdButton);
-  await expect(hold).toContainText('110.23 lb / 110.23 lb · 0 lb free');
+  await expect(cargo).toContainText('110.23 lb / 110.23 lb · 0 lb free');
   expect(await savedFacts()).toEqual(unchanged);
-  await press(hold.getByRole('button',{name:/^Unload Gold coins/}));
-  await expect(hold.getByLabel('Quantity')).toHaveValue('1');
-  await press(hold.getByRole('button',{name:'Unload',exact:true}));
-  await expect(hold).toContainText('0.28 oz free');
+  await press(cargo.getByRole('button',{name:/^Gold coins/}));
+  await expect(item.getByLabel('Quantity')).toHaveValue('1');
+  await press(item.getByRole('button',{name:'Unload',exact:true}));
+  await expect(cargo).toContainText('0.28 oz free');
   await screenshot(page,info,'tallyport-skiff-hold');
-  await press(hold.getByRole('button',{name:'Close',exact:true}));
+  await closeCargo();
   await press(page.getByRole('button',{name:'Board Skiff 1',exact:true}));
   await focusMovement(page);
   await holdWorldHeading(page,page,[0,-1],()=>expect.poll(()=>page.evaluate(()=>Scene.pos()[1])).toBeLessThan(inventory.fleet[0].y-1));
@@ -852,14 +917,19 @@ test('coastal skiffs keep separate berths, exact cargo and one weight preference
   await enter(0);
   expect(await page.evaluate(()=>[Scene.piloting(),Scene.pos()])).toEqual([1,afloat]);
   await press(page.getByRole('button',{name:'Hold',exact:true}));
-  await expect(hold).toContainText('0.28 oz free');
-  await expect(hold.getByRole('button',{name:/^Unload/})).toHaveCount(0);
-  await press(hold.getByRole('button',{name:'Close',exact:true}));
+  await expect(aboard).toContainText('0.28 oz free');
+  await expect(aboard.getByRole('button',{name:/^Unload/})).toHaveCount(0);
+  await closeRegisteredPage(aboard);
   await page.locator('#minimap').click();
   await dismissCoach(page);
-  await page.getByRole('button',{name:'World',exact:true}).click();
-  await expect(page.locator('.cmap-dot.personalboat')).toHaveCount(2);
-  await page.getByRole('button',{name:'Set waypoint for Skiff 2',exact:true}).click();
+  const chart=registeredPage(page,'map');
+  await chart.getByRole('navigation',{name:'Map views'}).getByRole('button',{name:'World',exact:true}).click();
+  await expect(chart.locator('[data-map-pin^="personal-boat:"]')).toHaveCount(2);
+  // At world scale Tallyport can cover the skiff pin. Activate the actual pin by keyboard.
+  await chart.locator('[data-map-pin="personal-boat:2"]').press('Enter');
+  const selected=chart.getByRole('group',{name:'Selected map place',exact:true});
+  await expect(selected).toContainText('Skiff 2');
+  await selected.getByRole('button',{name:'Set waypoint',exact:true}).click();
   expect(await page.evaluate(()=>__bw.S.cartography.waypoint.id)).toBe('personal-boat:2');
   await screenshot(page,info,'two-personal-boat-markers');
 });

@@ -3,20 +3,27 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const kits = require('../src/profession_kit_view.js');
+const MenuBag = require('../src/menu_bag.js');
 const navigation = require('../src/profession_menu_navigation.js');
 const merchants = require('../src/profession_merchant_view.js');
 
 test('Bag has five permanent kit positions and distinguishes unowned and upgraded kits', () => {
-  const html = kits.renderBagSlots([{id: 'crafting', tier: 3}]);
-  assert.equal((html.match(/data-a="professionkit"/g) || []).length, 5);
-  assert.equal((html.match(/aria-label="[^"]+ · Unowned"/g) || []).length, 4);
-  assert.match(html, /aria-label="Tackle Box · Unowned"/);
-  assert.match(html, /aria-label="Artisan’s Toolbox · Tier 3"/);
-  assert.equal(html.replace(/<[^>]*>/g, '').trim(), '');
-  assert.match(html, /data-tier="3".*data-k="crafting"/);
+  const bag = MenuBag.create({
+    readBag: () => ({ items: [] }),
+    readKitSlots: () => Object.entries(kits.kits).map(([id, { name }]) => ({ id, name, tier: id === 'crafting' ? 3 : 0 }))
+  }).view({ pageId: 'bag.items' });
+  const ids = bag.inventory.groups.find(group => group.id === 'kits').rowIds;
+  const rows = bag.rows.filter(row => ids.includes(row.id));
+  assert.equal(rows.length, 5);
+  assert.equal(rows.filter(kit => kit.unowned).length, 4);
+  assert.equal(rows.find(kit => kit.id === 'fishing').label, 'Tackle Box');
+  assert.deepEqual(rows.find(kit => kit.id === 'crafting'), {
+    id: 'crafting', label: 'Artisan’s Toolbox', icon: undefined, actionId: 'bag.openKit',
+    count: 'Tier 3', unowned: false
+  });
 });
 
-test('kit renders counts, capacity, tabs and the current reference without exposing other tabs', () => {
+test('kit projects counts, capacity and the current reference without exposing other tabs', () => {
   const model = {
     id: 'fishing', tier: 1, tabs: [{id: 'supplies', label: 'Supplies'}, {id: 'catch', label: 'Catch'}],
     groups: [
@@ -27,23 +34,42 @@ test('kit renders counts, capacity, tabs and the current reference without expos
       {id: 'catch', label: 'Catch', tabId: 'catch', items: [{id: 'fish', name: 'Channel Herring'}]}
     ]
   };
-  const root = kits.renderKit(model);
-  assert.match(root, /1 \/ 2 used · 1 free/);
-  assert.match(root, /Spinner ×5/);
-  assert.doesNotMatch(root, /Channel Herring/);
-  const detail = kits.renderKit(model, {tabId: 'supplies', itemId: 'lure&1'});
-  assert.match(detail, /Equipped.*Selected/);
-  assert.match(detail, /data-ref="lure&amp;1"[^>]* disabled/);
-  assert.match(detail, /Finish your cast/);
+  const menus = MenuBag.create({ readKit: () => model });
+  const params = { kitId: 'fishing' };
+  const root = menus.view({ pageId: 'bag.kit', params });
+  assert.equal(root.summary, undefined);
+  assert.deepEqual(root.inventory.groups.find(group => group.id === 'lures').capacity, {used: 1, max: 2});
+  assert.equal(root.rows.length, 1);
+  assert.match(root.rows[0].label, /Spinner/);
+  assert.equal(root.rows[0].count, 5);
+  const detail = menus.view({ pageId: 'bag.item', params: { ...params, rowId: JSON.stringify(['lures','lure&1']) } });
+  assert.match(detail.details, /Loss · 3% → 2%/);
+  assert.equal(JSON.parse(detail.dock.actions[0].targetId)[1], 'lure&1');
+  assert.equal(detail.dock.actions[0].enabled, false);
+  assert.equal(detail.dock.actions[0].reason, 'Finish your cast');
 });
 
-test('only the matching kit renders a guide, with a read-only locked cover and one free entry', () => {
-  const locked = kits.renderKit({id: 'field', tier: 1, book: {owned: false, seller: '<seller>', price: 100}});
-  assert.match(locked, /100 gold at &lt;seller&gt;/);
-  assert.doesNotMatch(locked, /data-a="professionbook"/);
-  assert.match(kits.renderKit({id: 'field', book: {owned: true}}), /data-id="plants"/);
-  assert.match(kits.renderKit({id: 'taming', book: {freeEntryId: 'a11'}}), /data-id="creatures"\s+data-entry="a11"/);
-  assert.doesNotMatch(kits.renderKit({id: 'alchemy', book: {owned: true}}), /profession-book/);
+test('only the matching kit offers an owned guide or its free entry', () => {
+  const views = Object.fromEntries(Object.entries(kits.kits).map(([id, kit]) => [id, {
+    ...kit, tier: 1, book: kit.book ? {
+      id: kit.book[0], title: kit.book[1], price: 100, seller: '<seller>', freeEntryId: id === 'taming' ? 'a11' : undefined
+    } : undefined
+  }]));
+  const opened = [];
+  const menus = MenuBag.create({
+    readKit: id => views[id], available: () => true,
+    execute: command => { opened.push(command); return { status: 'ok' }; }
+  });
+  const entry = kitId => ({ pageId: 'bag.kit', params: { kitId } });
+  const locked = menus.view(entry('field'));
+  assert.equal(locked.rows.length, 1);
+  assert.equal(locked.rows[0].note, '100 gold at <seller>');
+  assert.equal(locked.rows[0].actionId, undefined);
+  views.field.book.owned = true;
+  assert.equal(menus.view(entry('field')).rows[0].id, 'plants');
+  assert.equal(menus.dispatch('bag.readGuide', 'creatures', entry('taming')).status, 'ok');
+  assert.equal(opened[0].entryId, 'a11');
+  assert.equal(menus.view(entry('alchemy')).rows.length, 0);
   for (const kit of Object.values(kits.kits).filter(kit => kit.book)) {
     const art = readFileSync(path.resolve(__dirname, '../art/profession-books', kit.book[2] + '.png'));
     assert.equal(art.readUInt32BE(16), 192);

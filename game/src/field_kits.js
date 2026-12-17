@@ -57,15 +57,15 @@ const FieldKits = (() => {
     const {actor,worldId,farm,inventory,foodInfo,goodInfo,stable} = context;
     const view = inventory.view(actor,worldId,kitId);
     const tools = view.rows.filter(row => row.ref.store === 'tools').map(row => ({
-      id:refKey(row.ref), name:row.item.name, count:row.count,
+      id:refKey(row.ref), name:row.item.name, count:row.count, icon:row.item.fieldTool ?? row.item.icon,
       action:{id:'field-select-tool',label:'Equip',ref:refKey(row.ref)}
     }));
     const selected = view.selection?.tool;
     const setup = tools.filter(row => selected && JSON.parse(row.id).id === selected.id);
     const supplies = kitId === 'field' ? Object.entries(actor.farmGoods||{}).filter(([key]) => managed(key))
-      .map(([id,count]) => ({id,count,name:goodInfo(id)?.name||id})) :
+      .map(([id,count]) => ({id,count,name:goodInfo(id)?.name||id,icon:context.goodIcon?.(id)})) :
       context.foodKeys.flatMap(key => foodRefs(context,key).map(row => ({
-        id:key+':'+refKey(row.ref),name:row.name,count:row.count,
+        id:key+':'+refKey(row.ref),name:row.name,count:row.count, icon:context.offeringIcon?.(row.ref,row.item),
         description:'Offering · '+foodInfo(key).name
       })));
     return {id:kitId,tier:view.tier,setup:{id:'active-tool',label:'Active tool',items:setup},

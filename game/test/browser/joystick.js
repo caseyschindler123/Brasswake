@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { prepareOpeningDojo } = require('./intro-helper');
+const { registeredPage } = require('./menu-helpers');
 
 async function adventure(page, { readyForInput = false } = {}) {
   await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
@@ -124,11 +125,12 @@ test('joystick · two fingers zoom the scene without activating the street sign 
   await frame.waitForFunction(base=>Scene.debug().zoom===2*base,base);
   const after=await frame.evaluate(point=>Scene.projectGround(...point),point);
   expect(Math.hypot(...after.map((n,i)=>n-(mid[i]+2*(anchor[i]-mid[i]))))).toBeLessThan(5);
-  await expect(frame.locator('#sheet')).toBeHidden();
+  const activeMenu=frame.locator('#registered-menu [data-menu-page]:visible:not([inert])');
+  await expect(activeMenu).toHaveCount(0);
   expect(await stick.boundingBox()).toEqual(control);
   await screenshot(page,info,'tallyport-camera-pinched');
   await touch('touchEnd',[]);
-  await expect(frame.locator('#sheet')).toBeHidden();
+  await expect(activeMenu).toHaveCount(0);
   await frame.waitForFunction(center=>{
     const {P}=Scene.debug(),[x,y]=Scene.projectGround(P.fx+.5,P.fy+.5);
     return Math.hypot(x-center[0],y-center[1])<5;
@@ -150,17 +152,19 @@ test('joystick · two fingers zoom the scene without activating the street sign 
   await exposedSign.dispose();
   if(client){await touch('touchStart',[at]);await touch('touchEnd',[]);}
   else await page.touchscreen.tap(bounds.x+at[0],bounds.y+at[1]);
-  const sheet=frame.locator('#sheet');
-  await expect(sheet).toContainText('Harbour Card Room');
-  await sheet.getByRole('button',{name:'Done'}).click();
-  await expect(sheet).toBeHidden();
+  const signNotice=registeredPage(frame,'map.location');
+  await expect(signNotice.getByRole('heading',{name:'Harbour Card Room',exact:true})).toBeVisible();
+  const closeSign=signNotice.getByRole('button',{name:'Close',exact:true});
+  if(info.project.use.hasTouch)await closeSign.tap();
+  else await closeSign.click();
+  await expect(signNotice).toBeHidden();
   expect(await frame.evaluate(()=>Scene.debug().zoom)).toBe(2*base);
   await touch('touchStart',pair(48));
   await touch('touchMove',pair(8));
   await frame.waitForFunction(base=>Scene.debug().zoom===base,base);
   await touch('touchEnd',[]);
   expect(await stick.boundingBox()).toEqual(control);
-  await expect(sheet).toBeHidden();
+  await expect(activeMenu).toHaveCount(0);
   if(info.project.name==='desktop-chromium'){
     await page.mouse.move(bounds.x+sign[0],bounds.y+sign[1]);
     await page.keyboard.down('Control');
@@ -281,32 +285,53 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   await expect(frame.locator('#toast')).toContainText('Move closer to interact.');
   await settled(frame);
   expect(await position(frame)).toEqual(distant);
-  await expect(frame.locator('#sheet')).toBeHidden();
-  await expect(frame.locator('#say')).toBeHidden();
+  await expect(frame.locator('#registered-menu [data-menu-page]:visible:not([inert])')).toHaveCount(0);
 
   await frame.evaluate(at => Scene.hop(...at), close);
   await tapCanvas(frame, tap, touch);
-  const bank = frame.locator('#sheet');
+  const bank = registeredPage(frame,'services.bank');
   await expect(bank).toBeVisible();
-  await expect(bank.getByRole('heading',{name:'Tallyport bank'})).toBeVisible();
+  await expect(bank.getByRole('heading',{name:'Bank',exact:true})).toBeVisible();
+  await expect(bank.locator('[data-menu-action=section][data-menu-target=bank]')).toHaveAttribute('aria-current','true');
+  await expect(bank.getByRole('button',{name:'Withdraw',exact:true})).toBeVisible();
   // Canvas interaction suppresses click-through to overlays for 450 ms.
   await frame.waitForTimeout(470);
   const coach = frame.locator('[data-a=coachok]');
   if (await coach.isVisible()) await coach.click();
   await expect(frame.locator('#coach')).toBeHidden();
   await expect(stick).toHaveAttribute('aria-disabled', 'true');
-  // The sheet physically covers the thumb control. Native keys still reach the
+  // The bank panel covers the thumb control. Native keys still reach the
   // scene's window, so they exercise the shared modal input guard.
   await frame.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
   for(const key of keys)await page.keyboard.down(key);
   try { await settled(frame); } finally { for(const key of keys)await page.keyboard.up(key); }
   expect(await position(frame)).toEqual(close);
-  await frame.locator('.sheet-x').click();
+  await bank.locator('[data-menu-action=section][data-menu-target=bag]').click();
+  await expect(bank.getByRole('button',{name:'Deposit',exact:true})).toBeVisible();
+  await bank.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(bank).toBeHidden();
   await expect(stick).toHaveAttribute('aria-disabled', 'false');
   await frame.locator('body').evaluate(body => body.focus({ preventScroll: true }));
   for(const key of keys)await page.keyboard.down(key);
   try { await frame.waitForFunction(at=>Scene.pos().every((n,i)=>n===at[i]),target); } finally { for(const key of keys)await page.keyboard.up(key); }
   await expect.poll(() => position(frame)).toEqual(target);
+
+  // A touch tap must activate the registered capacity control exactly once.
+  await frame.evaluate(() => {
+    while (__bw.S.inv.length < 42) {
+      __bw.S.inv.push(__bw.makeItem('common', 1, 'weapon', 'swords'));
+    }
+  });
+  const press = control => touch ? control.tap() : control.click();
+  const bag = registeredPage(frame,'bag.items');
+  await press(frame.locator('#nav [data-t=bag]'));
+  await press(bag.locator('.menu-ui-capacity'));
+  const capacity = registeredPage(frame,'bag.capacity');
+  await expect(capacity.getByRole('heading',{name:'Inventory capacity',exact:true})).toBeVisible();
+  await press(capacity.getByRole('button',{name:'Back',exact:true}));
+  await expect(capacity).toBeHidden();
+  await expect(bag).toBeVisible();
+  await press(bag.getByRole('button',{name:'Close',exact:true}));
   expect(errors).toEqual([]);
 });
 
@@ -349,19 +374,12 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   const errors=observeErrors(page),{frame,stick}=await adventure(page,{readyForInput:true});
   await prepareOpeningDojo(frame,false);
   await frame.evaluate(()=>Scene.enterHall(1));
-  // The welcome opens on entry. Done reveals any remaining text or closes
-  // the passage if it has already finished typing.
-  const welcome=frame.getByRole('region',{name:'Conversation',exact:true});
-  await expect(welcome.locator('.say-name b')).toHaveText('Odalys Brine');
-  const reading=welcome.getByRole('region',{name:'Conversation text',exact:true});
-  await expect(reading).toBeVisible();
-  const passage=await reading.locator('#say-text').elementHandle();
-  const press=button=>info.project.use.hasTouch?button.tap():button.click();
-  try{
-    await press(welcome.getByRole('button',{name:'Done',exact:true}));
-    expect(await passage.textContent()).toBe('“Over here. Let’s have a look at you.”');
-  }finally{await passage.dispose();}
-  if(await welcome.isVisible())await press(welcome.getByRole('button',{name:'Close conversation',exact:true}));
+  const welcome=registeredPage(frame,'dialogue.story');
+  await expect(welcome.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
+  await expect(welcome.locator('.menu-ui-summary')).toHaveText('“Over here. Let’s have a look at you.”');
+  const finish=welcome.getByRole('button',{name:'Finish conversation',exact:true});
+  if(info.project.use.hasTouch)await finish.tap();
+  else await finish.click();
   await expect(welcome).toBeHidden();
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const dummy=await frame.evaluate(()=>{

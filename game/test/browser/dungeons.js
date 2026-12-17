@@ -1,6 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
+const {registeredPage,registeredAction}=require('./menu-helpers');
 const {openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
@@ -260,12 +261,39 @@ test('the White Hart telegraphs a charge from outside contact and the player can
   await expect(target).not.toContainText(/lowers its antlers|step out|strike incoming/i);
   expect(await frame.evaluate(id=>Scene.find(e=>e.id===id).combat.round,boss.id)).toBe(0);
   await screenshot(page,info,'white-hart-charge-windup');
-  await frame.locator('.movement-joystick').evaluate(joystick=>{
-    // Resume real scene time at the native input that initiates the sidestep.
-    joystick.addEventListener('pointerdown',()=>Scene.resume(),{capture:true,once:true});
+  const joystick=frame.locator('.movement-joystick');
+  const destination=boss.escape.at(-1);
+  const direction=await frame.evaluate(([x,y])=>{
+    const [px,py]=Scene.pos();
+    return [Math.sign(x-px),Math.sign(y-py)];
+  },destination);
+  const [sx,sy]=await frame.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),direction);
+  const box=await joystick.boundingBox();
+  expect(box,'the sidestep has a visible joystick').not.toBeNull();
+  await expect(joystick).toHaveAttribute('aria-disabled','true');
+  await joystick.evaluate(stick=>{
+    // The screenshot freezes the charge and disables the stick. Let a real
+    // press at the run radius resume time before the game's pointer handler.
+    stick.addEventListener('pointerdown',event=>{
+      if(event.isTrusted)Scene.resume();
+    },{capture:true,once:true});
   });
-  await drivePath(frame,boss.escape,true);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual(boss.escape.at(-1));
+  await page.mouse.move(box.x+box.width/2+sx*box.width*.42,box.y+box.height/2+sy*box.height*.42);
+  await page.mouse.down();
+  try{
+    await frame.waitForFunction(({destination:[x,y],direction:[dx,dy]})=>{
+      const {fx,fy}=Scene.debug().P;
+      const stick=document.querySelector('.movement-joystick');
+      if(stick.dataset.mode!=='run'||(dx&&(fx-x)*dx<0)||(dy&&(fy-y)*dy<0))return false;
+      // Release between ticks so browser automation latency cannot add a step.
+      Scene.pause();
+      return true;
+    },{destination,direction},{timeout:5000});
+  }finally{
+    await page.mouse.up();
+    await frame.evaluate(()=>Scene.resume());
+  }
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(destination);
   await frame.waitForFunction(id=>Scene.find(e=>e.id===id).combat.round>0,boss.id);
   expect(await frame.evaluate(()=>__bw.S.hp)).toBe(hp);
   expect(errors).toEqual([]);
@@ -480,9 +508,22 @@ test('an expedition restores its same-floor position, earned progress and live l
     slot.dungeons[1].bodies={[enemy.id]:{x:enemy.x,y:enemy.y,floor:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
     return {raw,enemy:enemy.id,at:point,bodyAt:[enemy.x,enemy.y],size:layout.w*layout.h};
   });
+  const intended = seed.raw.worlds[seed.raw.world].slots[seed.raw.worlds[seed.raw.world].cur].dungeon;
+  expect(intended).toMatchObject({r:1,f:1,x:seed.at[0],y:seed.at[1]});
   await page.addInitScript(raw=>localStorage.setItem('brasswake.acct.v10',JSON.stringify(raw)),seed.raw);
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();await page.waitForFunction(()=>!!__bw.DG);
+  expect(await page.evaluate(()=>{
+    const {A}=__bw;
+    return A.worlds[A.world].slots[A.worlds[A.world].cur].dungeon;
+  }),'The roster loaded the seeded dungeon save').toEqual(intended);
+  const actor = seed.raw.worlds[seed.raw.world].slots[seed.raw.worlds[seed.raw.world].cur];
+  const roster = registeredPage(page, 'start.world');
+  await registeredAction(roster, 'session.play', actor.uid).click();
+  await expect(roster).toHaveCount(0, {timeout:45000});
+  await expect.poll(()=>page.evaluate(()=>{
+    const {S,DG}=__bw;
+    return { active:DG?.f ?? null, saved:S.dungeon ?? null, actor:S.uid };
+  }),{timeout:15000}).toMatchObject({active:1,saved:intended,actor:actor.uid});
   const restored=await page.evaluate(id=>{
     const p=__bw.DP.current(),body=Scene.find(e=>e.id===id&&e.kind==='corpse');
     return {layout:__bw.S.dungeon.layout,f:__bw.DG.f,at:Scene.pos(),gold:__bw.S.gold,bank:__bw.S.bank.gold,
@@ -519,15 +560,15 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     if(continuing){
       if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))return false;
     }else await openRequiredBasic(f,attack);
-    await expect(f.locator('#fight #sql')).toBeVisible();
+    await expect(f.locator('[data-menu-page="combat"] textarea')).toBeVisible();
     await dismiss(f);
-    await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
+    await f.locator('[data-menu-page="combat"] textarea').fill(await f.evaluate(()=>__bw.F.task.sql));
     if(!promptCaptured){
       await screenshot(page,info,'dungeon-sql-prompt');
       promptCaptured=true;
     }
     await f.evaluate(()=>{window.trainingRandom=Math.random;Math.random=()=>.01;});
-    try{await f.locator('#fight #kb [data-fn=run]').click();}
+    try{await f.locator('[data-menu-page="combat"] [data-menu-action="combat.submit"]').click();}
     finally{await f.evaluate(()=>Math.random=window.trainingRandom);}
     return true;
   };
@@ -548,7 +589,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     expect(saved).toMatchObject({r:1,f:0});
     await page.goto('/index.html?visual_test=1');f=page.mainFrame();
     await expect(f.locator('#artload')).toBeHidden({timeout:45000});
-    await f.locator('[data-a=playslot]').first().click();
+    await f.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').first().click();
     await f.waitForFunction(()=>!!window.__bw?.DG&&Scene.inDungeonMap(),null,{polling:100,timeout:45000});
   };
   await reopen();
@@ -591,8 +632,8 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,used:__bw.S.combatLives['d:'+id].used,body:__bw.LB?.e.id}),id);
   expect(victory).toMatchObject({skill:8,used:wounded.maximum,body:id});
   expect(victory.xp).toBeGreaterThan(wounded.xp);
-  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();await dismiss(f);
-  const cash=f.locator('.lootbox [aria-label="Gold"]');
+  await expect(f.locator('[data-menu-page="loot"]')).toBeVisible();await dismiss(f);
+  const cash=f.locator('[data-menu-page="loot"]').getByRole('button',{name:/^Gold(?: ·|$)/});
   await expect(cash).toBeVisible();await cash.click();
   const balance=await f.evaluate(()=>__bw.S.gold);
   expect(await f.evaluate(id=>__bw.DP.current().bodies[id].loot.gold,id)).toBe(0);
@@ -603,7 +644,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     __bw.SH.corpse(body);return items;
   },id);
   expect(rest).toHaveLength(1);
-  await f.locator('[data-a=lootall]').click();
+  await f.locator('[data-menu-page="loot"]').getByRole('button',{name:'Take all',exact:true}).click();
   expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp}),rest[0]))
     .toEqual({balance,owned:1,skill:victory.skill,xp:victory.xp});
   expect(errors).toEqual([]);
@@ -613,10 +654,11 @@ test('an old save leaves the new roster empty and remains untouched',async({page
   legacy.slots[legacy.main].bank.gold=321;
   await page.addInitScript(save=>localStorage.setItem('brasswake.acct.v6',JSON.stringify(save)),legacy);
   await page.goto('/index.html?visual_test=1');
-  const title=page.locator('#title');
-  await expect(title.locator('[data-a=playslot]')).toHaveCount(0);
-  await expect(title.locator('[data-a=newslot]').first()).toBeEnabled();
-  await title.locator('[data-a=savenow]').click();
+  const title=page.locator('[data-menu-page="start.world"]');
+  await expect(title.locator('[data-menu-action="session.play"]')).toHaveCount(0);
+  await expect(title.locator('[data-menu-action="session.new"]').first()).toBeEnabled();
+  await title.getByRole('button',{name:'Your saves',exact:true}).click();
+  await page.locator('[data-menu-page="settings.saves"]').getByRole('button',{name:'Save now',exact:true}).click();
   const copies=await page.evaluate(()=>({
     current:JSON.parse(localStorage.getItem('brasswake.acct.v10')),
     legacy:JSON.parse(localStorage.getItem('brasswake.acct.v6')),
@@ -678,7 +720,7 @@ test('five fully mapped characters compact local and cloud saves and reload an i
   expect(cloud).toMatchObject({cur:-1,compact:true,sameMaps:true});
   expect(cloud.bytes).toBeLessThan(1048576);expect(cloud.cloudBytes).toBeLessThan(1048576);
   await screenshot(page,info,'five-mapped-characters');
-  await page.locator('[data-a=playslot]').nth(4).click();
+  await page.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').nth(4).click();
   expect(await page.evaluate(()=>__bw.S.name)).toBe('Map keeper 4');
   expect(await page.evaluate(()=>{
     const size=Dungeons.build(8,3).tiles.length;
@@ -739,7 +781,7 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
     });
     expect(restored,'the death fixture restores both temporary hooks').toBe(true);
   }
-  await expect(f.locator('[data-a=fdone]')).toContainText('Wake up');
+  await expect(f.locator('[data-menu-page="combat.details"] [data-menu-action="combat.finish"]')).toContainText('Wake up');
   const dropped=await f.evaluate(()=>({pending:!!__bw.S.deathPending,dungeon:__bw.S.dungeon,gold:__bw.S.gold,body:[__bw.S.remains.x,__bw.S.remains.y]}));
   expect(dropped).toEqual({pending:true,dungeon:null,gold:0,body:setup.back});
   await screenshot(page,info,'dungeon-death-before-reload');
@@ -747,7 +789,7 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
     await page.waitForLoadState('networkidle');
     await page.goto('/index.html?visual_test=1');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-    await page.locator('[data-a=playslot]').first().click();
+    await page.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').first().click();
     f=page.mainFrame();
     await f.waitForFunction(()=>!!Scene.debug().map&&!Scene.debug().map.pending,null,{polling:100,timeout:45000});
   }
@@ -759,7 +801,7 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to===-1).id);
   await crossDoor(f,up,stats);
   expect(await f.evaluate(()=>!!Scene.find(e=>e.mine))).toBe(true);
-  await f.locator('#world-contact').click();await dismiss(f);await f.locator('[data-a=lootall]').click();
+  await f.locator('#world-contact').click();await dismiss(f);await f.locator('[data-menu-page="loot"]').getByRole('button',{name:'Take all',exact:true}).click();
   expect(await f.evaluate(()=>__bw.S.gold)).toBe(77);expect(await f.evaluate(()=>__bw.S.remains)).toBeNull();
 });
 
@@ -877,63 +919,73 @@ for(let r=1;r<=8;r++){
       if(stats.fixture&&floor===0){const gate=entities.find(e=>e.kind==='dgate');await walk(f,gate.id,stats);await screenshot(page,info,'dungeon-'+r+'-barrier');}
       for(const kind of ['dlever','dsecret']){
         const e=entities.find(e=>e.kind===kind);await interact(f,e.id,stats);
-        await f.locator('[data-a=dopen]').click();
+        await f.locator('[data-menu-page="dungeon.interaction"] [data-menu-action="dungeon.open"]').click();
         expect(await f.evaluate(id=>!!__bw.DP.current().gates[id],kind==='dlever'?await f.evaluate(id=>Scene.find(e=>e.id===id).target,e.id):e.id)).toBe(true);
       }
-      const lore=entities.find(e=>e.kind==='dlore');await interact(f,lore.id,stats);await expect(f.locator('#say')).toBeVisible();await closeSheet(f);
+      const lore=entities.find(e=>e.kind==='dlore');await interact(f,lore.id,stats);
+      await expect(f.locator('[data-menu-page="dungeon.interaction"]')).toContainText('An old note reads:');
+      await closeSheet(f);
       const record=entities.find(e=>e.record);
       if(record) {
         await interact(f,record.id,stats);
         const station=await f.evaluate(region=>{
-          const {title,visible,outcome}=Dungeons.recordFor(region);
-          return {title,visible,outcome,sql:__bw.Q.task.sql,ask:__bw.Q.task.ask,
+          const {title,visible,outcome,task}=Dungeons.recordFor(region);
+          return {title,visible,outcome,sql:task.sql,ask:task.ask,
             gold:__bw.S.gold,queries:__bw.S.stats.q};
         },record.record);
-        const form=f.locator('#enc');
-        await expect(form.locator('.q-body')).toContainText(station.visible);
-        await expect(form.locator('.q-body')).toContainText(station.title);
-        await expect(form.locator('.ask')).toHaveText(station.ask);
-        await form.locator('#sql').fill(station.sql);
-        await form.locator('#kb [data-fn=run]').click();
-        await expect(form.locator('h2')).toHaveText('SQL complete');
-        await expect(form.locator('.q-body')).toContainText(station.outcome);
-        await form.locator('.q-foot [data-a=qleave]').click();
+        const form=f.locator('[data-menu-page="dungeon.record"]');
+        await expect(form).toContainText(station.visible);
+        await expect(form.getByRole('heading',{name:station.title})).toBeVisible();
+        await expect(form.locator('.menu-ui-details')).toContainText(station.ask);
+        await form.getByRole('textbox',{name:'SQL query'}).fill(station.sql);
+        await form.getByRole('button',{name:'Run query',exact:true}).click();
+        await expect(form.getByText('SQL complete',{exact:true})).toBeVisible();
+        await expect(form).toContainText(station.outcome);
+        await form.getByRole('button',{name:'Close',exact:true}).click();
         expect(await f.evaluate(id=>({gold:__bw.S.gold,queries:__bw.S.stats.q,
           lore:__bw.DP.current().lore[id]}),record.id)).toEqual({gold:station.gold,queries:station.queries,lore:true});
         practiceIds.push(record.id);
       }
       const cache=entities.find(e=>e.kind==='dcache'&&e.id===`r${r}f${floor}-cache`);
-      const sheet=f.locator('#sheet');
+      const reward=registeredPage(f,'dungeon.reward');
       const supplies=()=>f.evaluate(r=>({gold:__bw.S.gold,mats:__bw.S.mats[r]||0,now:Date.now()}),r);
       let before;
       await interact(f,cache.id,stats,false,async()=>{before=await supplies();});
       if(cache.repeatable){
-        await expect(sheet.locator('h2')).toHaveText(cache.name);
-        await expect(sheet).toContainText('Restocks in 30 min.');
+        await expect(reward.getByRole('heading',{name:cache.name,exact:true})).toBeVisible();
+        await expect(reward).toContainText('Restocks in 30 min.');
         const after=await supplies();
         expect(after.mats-before.mats).toBe(1);
         expect(after.gold-before.gold).toBeGreaterThanOrEqual(r+5*(floor+1));
-        await expect(sheet.locator('.reward-gold strong')).toHaveText(`+${after.gold-before.gold} gold`);
+        await expect(reward.locator('.menu-ui-detail-amount')).toHaveText(`+${after.gold-before.gold} gold`);
         const state=await f.evaluate(key=>__bw.DP.current().caches[key],cache.repeatable);
         expect(state.restock).toBeGreaterThanOrEqual(before.now+30*60*1000);
         expect(state.restock).toBeLessThanOrEqual(after.now+30*60*1000);
         salvageDeadlines.push([cache.repeatable,state.restock]);
       }else{
-        const lock=sheet.locator('[data-a=lockwork][data-kind=lock]');
+        const lock=registeredPage(f,'loot.lock').getByRole('button',{name:/^Pick and disarm/});
+        const lockWork=f.locator('#enc:visible');
         await expect(lock).toBeVisible();
         for(let attempt=0;attempt<10&&await lock.isVisible();attempt++){
           await lock.click();
-          await f.locator('#sql').fill(await f.evaluate(()=>__bw.Q.task.sql));
-          await f.locator('#kb [data-fn=run]').click();stats.queries++;
-          await f.locator('[data-a=qleave]').last().click();
-          if(!await sheet.isVisible())await interact(f,cache.id,stats,false,async()=>{before=await supplies();});
+          await lockWork.locator('#sql').fill(await f.evaluate(()=>__bw.Q.task.sql));
+          await lockWork.locator('#kb [data-fn=run]').click();stats.queries++;
+          await lockWork.locator('.q-foot [data-a=qleave]').click();
+          if(!await lock.isVisible()&&!await reward.isVisible())await interact(f,cache.id,stats,false,async()=>{before=await supplies();});
         }
-        await expect(sheet.locator('h2')).toHaveText('A hidden cache');
+        await expect(reward.getByRole('heading',{name:'A hidden cache',exact:true})).toBeVisible();
         expect((await supplies()).mats-before.mats).toBe(2);
         expect(await f.evaluate(id=>__bw.DP.current().claimed[id],cache.id)).toBe(true);
       }
-      await closeSheet(f);
-      if(floor===0){await f.locator('#minimap').click();await expect(f.locator('.dungeon-map img')).toBeVisible();await expect(f.locator('#coach')).toBeHidden();await screenshot(page,info,'dungeon-'+r+'-map');await f.locator('[data-a=tab][data-t=world]').filter({hasText:'Return to dungeon'}).click();}
+      await reward.getByRole('button',{name:'Close',exact:true}).click();
+      if(floor===0){
+        await f.locator('#minimap').click();
+        const map=f.locator('[data-menu-page="dungeon.map"]');
+        await expect(map.getByRole('img',{name:'Explored passages on this dungeon floor'})).toBeVisible();
+        await expect(f.locator('#coach')).toBeHidden();
+        await screenshot(page,info,'dungeon-'+r+'-map');
+        await map.getByRole('button',{name:'Return to dungeon',exact:true}).click();
+      }
       await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1));
       const objective=entities.find(e=>e.lieutenant||e.storyKeeper||e.deepBoss);
       if(objective)await engage(f,objective.id,stats);
@@ -946,8 +998,8 @@ for(let r=1;r<=8;r++){
         if(r===8)expect(await f.evaluate(()=>!!__bw.S.seen['ilva.s3'])).toBe(false);
         await interact(f,table.id,stats);await closeSheet(f);
         if(r===8){
-          // Both the narration and the named conversation live in this host.
-          const story=f.locator('#title');
+          // The Story dialog hosts both narration and named conversation.
+          const story=f.getByRole('dialog',{name:'Story',exact:true});
           await expect(story).toBeVisible();
           const next=story.locator('button[data-a=sbeat], button[data-a=storyreply][data-i="0"]');
           for(let beat=0;beat<12&&await story.isVisible();beat++){
@@ -973,7 +1025,9 @@ for(let r=1;r<=8;r++){
         await f.waitForFunction(expected=>__bw.DG.f===expected,floor+1);
       }else{
         const chest=entities.find(e=>e.kind==='chest');await interact(f,chest.id,stats);
-        await expect(f.locator('#sheet')).toContainText('The vault chest');await screenshot(page,info,'dungeon-'+r+'-vault');await closeSheet(f);
+        const vaultReward=f.locator('[data-menu-page="dungeon.reward"]');
+        await expect(vaultReward).toContainText('The vault chest');await screenshot(page,info,'dungeon-'+r+'-vault');
+        await vaultReward.getByRole('button',{name:'Close',exact:true}).click();
         const gold=await f.evaluate(()=>__bw.S.gold);await interact(f,chest.id,stats);expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold);
         markStage('vault opened and repeat payout rejected');
       }
@@ -989,13 +1043,13 @@ for(let r=1;r<=8;r++){
     await page.waitForLoadState('networkidle',{timeout:15000});
     await page.goto('/index.html?visual_test=1');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-    const picker=page.locator('#title h1');
+    const picker=page.locator('[data-menu-page="start.world"]').getByRole('heading',{name:'Brasswake',exact:true});
     if(info.project.use.hasTouch)await picker.tap();
     else await picker.click();
     // This setup warm-up only applies when the picker can create an audio
     // context. The saved-slot and dungeon persistence checks run in either case.
     if(await page.evaluate(()=>Sound.state()!=='none'))await warmCharacterPickerAudio(page);
-    await page.locator('[data-a=playslot]').first().click();
+    await page.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').first().click();
     await waitForSavedCharacter(page);
     f=page.mainFrame();
     await f.waitForFunction(()=>!!__bw.DG,null,{timeout:5000});
@@ -1024,7 +1078,8 @@ for(let r=1;r<=8;r++){
     const contact=f.locator('#world-contact');
     await expect(contact).toHaveAccessibleName(entrance,{timeout:5000});
     await contact.click({timeout:5000});
-    await f.locator('[data-a=start][data-k=dungeon][data-floor="3"]').click({timeout:5000});
+    const fourthFloor=await f.evaluate(r=>Dungeons.get(r).floors[3].name,r);
+    await f.locator('[data-menu-page="dungeon.entrance"]').getByRole('button',{name:'Return to '+fourthFloor}).click({timeout:5000});
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(3);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
     stats.elapsedMs=Date.now()-start;
@@ -1040,16 +1095,17 @@ test('the Bilge cleat form keeps physical directions visible and preserves rewar
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed)}));
   await interact(f,'r1f0-docket',{fixture:true,steps:0});
-  await expect(f.locator('#enc .ask')).toContainText('inspection and result');
-  await expect(f.locator('#enc .q-body')).toContainText('A blue coil is painted');
-  await f.locator('#enc #sql').fill('SELECT inspection FROM equipment_checks');
-  await f.locator('#enc #kb [data-fn=run]').click();
-  await expect(f.locator('#q-out')).toContainText('column');
-  await f.locator('#enc #sql').fill('SELECT inspection, result FROM equipment_checks');
-  await f.locator('#enc #kb [data-fn=run]').click();
-  await expect(f.locator('#enc h2')).toHaveText('SQL complete');
+  const form=f.locator('[data-menu-page="dungeon.record"]');
+  await expect(form.locator('.menu-ui-details')).toContainText('inspection and result');
+  await expect(form).toContainText('A blue coil is painted');
+  await form.getByRole('textbox',{name:'SQL query'}).fill('SELECT inspection FROM equipment_checks');
+  await form.getByRole('button',{name:'Run query',exact:true}).click();
+  await expect(form.getByRole('alert')).toContainText('column');
+  await form.getByRole('textbox',{name:'SQL query'}).fill('SELECT inspection, result FROM equipment_checks');
+  await form.getByRole('button',{name:'Run query',exact:true}).click();
+  await expect(form.getByText('SQL complete',{exact:true})).toBeVisible();
   await screenshot(page,info,'bilge-ropewalk-form');
-  await f.locator('#enc .q-foot [data-a=qleave]').click();
+  await form.getByRole('button',{name:'Close',exact:true}).click();
   const after=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed),lore:__bw.DP.current().lore['r1f0-docket']}));
   expect(after).toEqual({...before,lore:true});
 });

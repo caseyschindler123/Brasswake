@@ -13,9 +13,11 @@ function fixture() {
   const inventory = {
     view(a, w, id, shared=[]) {
       const kit=a.kits[id];
+      const rows = [...a.rows.values()].filter(row =>
+        row.kitId===id||shared.some(ref=>key(ref)===key(row.ref)));
+      const supplies = rows.filter(row=>row.kitId===id&&row.group==='supplies');
       return {tier:kit?1:0,selection:kit?.selection||{},limits:{tools:1,supplies:4},
-        used:{tools:kit?1:0,supplies:0},rows:[...a.rows.values()].filter(row =>
-          row.item?.kitId===id||shared.some(ref=>key(ref)===key(row.ref)))};
+        used:{tools:kit?1:0,supplies:supplies.length},rows};
     },
     resolve({actor:a},ref) {return a.rows.get(key(ref));},
     quote({actor:a},{kind,kitId,tool,ref,count}) {
@@ -26,7 +28,7 @@ function fixture() {
       if(!quote.ok||quote.revision!==a.revision)return {ok:false};
       if(quote.kind==='grant'){
         const ref={store:'tools',id:quote.tool.id,owner:a.uid,worldId};
-        a.rows.set(key(ref),{ref,item:quote.tool,count:1});
+        a.rows.set(key(ref),{ref,item:quote.tool,count:1,kitId:quote.kitId,group:'tools'});
         a.kits[quote.kitId]={selection:{}};
       }else{
         const row=a.rows.get(key(quote.ref));
@@ -42,7 +44,10 @@ function fixture() {
       return {ok:true};
     }
   };
-  const put=(store,id,count)=>actor.rows.set(store+'/'+id,{ref:{store,id,owner:'a',worldId:0},count});
+  const put=(store,id,count)=>actor.rows.set(store+'/'+id,{
+    ref:{store,id,owner:'a',worldId:0},count,
+    ...(store==='tonics'?{kitId:'alchemy',group:'supplies'}:{})
+  });
   return {context:{actor,worldId:0,inventory,atBench:true},put};
 }
 
@@ -91,8 +96,11 @@ test('kit panel displays a shared specimen and one draught stack without writing
     recipeQuote:()=>({batches:0}),drinkReason:'Your health is full.'});
   const supplies=view.groups.find(group=>group.id==='supplies');
   assert.equal(supplies.items.filter(item=>item.id==='tonics/tonics').length,1);
-  assert.equal(supplies.items.find(item=>item.id==='farmGoods/'+Workshop.specimen).count,2);
-  assert.equal(supplies.capacity.used,0);
+  const shared=view.groups.find(group=>group.id==='shared');
+  assert.equal(shared.items.find(item=>item.id==='farmGoods/'+Workshop.specimen).count,2);
+  assert.equal(shared.capacity,undefined);
+  assert.equal(supplies.items.length,1);
+  assert.equal(supplies.capacity.used,1);
   assert.equal(view.groups.find(group=>group.id==='work').items[0].actions[0].reason,'Approach a workbench.');
   assert.deepEqual(context.actor,snapshot);
 });

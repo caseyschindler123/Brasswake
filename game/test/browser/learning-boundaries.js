@@ -1,23 +1,81 @@
 const { test, expect } = require('@playwright/test');
 const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot } = require('./flow');
-const { advanceToPassage, speech } = require('./first-day-helper');
+const { speech, registeredSpeech } = require('./first-day-helper');
 const { drivePath } = require('./movement');
-const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage,advanceDialogueUntil}=require('./menu-helpers');
 
-const nav = (page, tab) => page.locator(tab==='world'?'#view .pclose':'#nav [data-t="' + tab + '"]');
-const sheet = page => page.locator('#sheet');
+const nav = (page, tab) => page.locator('#nav [data-t="' + tab + '"]');
+const legacySpeech = page => page.locator('#say:not([hidden])');
+
+function tamsinDialogue(page) {
+  const guide = registeredPage(page, 'dialogue.story')
+    .filter({has: page.getByRole('heading', {name:/^Tamsin\b/})});
+  const legacy = legacySpeech(page).filter({has: page.locator('.say-name b').filter({hasText:/^Tamsin$/})});
+  return {guide, legacy, dialogue:guide.or(legacy)};
+}
+
+async function readTamsin(page, excerpt, inspect) {
+  const {guide, legacy, dialogue} = tamsinDialogue(page);
+  await expect(dialogue).toBeVisible();
+  const registered = await guide.isVisible();
+  const passage = registered ? guide.locator('.menu-ui-summary') : legacy.locator('#say-text');
+  if (registered) {
+    const next = guide.getByRole('button',{name:'Continue',exact:true});
+    await advanceDialogueUntil(guide, passage.filter({hasText:excerpt}), next, button=>button.click(), 8);
+  } else {
+    for(let index=0; index<8 && !(await passage.textContent()).includes(excerpt); index++) {
+      await passage.click();
+    }
+  }
+  await expect(passage).toContainText(excerpt);
+  if (inspect) await inspect(passage);
+  if (!registered) {
+    const done = legacy.getByRole('button',{name:'Done',exact:true});
+    if (await done.isVisible()) await done.click();
+    else await speech(page);
+    await expect(legacy).toBeHidden();
+    return;
+  }
+  const finish = guide.getByRole('button',{name:'Finish conversation',exact:true});
+  if (await finish.isVisible()) await finish.click();
+  else await closeRegisteredPage(guide);
+  await expect(guide).toBeHidden();
+}
+
+async function chooseOdalysReply(page, label, legacyAction) {
+  const service = registeredPage(page, 'services.town');
+  const talk = service.getByRole('button',{name:'Talk to Odalys',exact:true});
+  const heading = page.getByRole('heading',{name:'Odalys Brine',exact:true});
+  const legacyName = legacySpeech(page).locator('.say-name').filter({hasText:'Odalys Brine'});
+  const speaker = heading.or(legacyName);
+  await expect(talk.or(speaker).first()).toBeVisible();
+  if (await talk.isVisible()) await talk.click();
+  await expect(speaker).toBeVisible();
+  if (await legacyName.isVisible()) {
+    await speech(page, '#say [data-a=' + JSON.stringify(legacyAction) + ']');
+    return;
+  }
+  const panel = registeredSpeech(page).filter({has:heading});
+  const topic = panel.getByRole('button',{name:label,exact:true});
+  const next = panel.getByRole('button',{name:'Continue',exact:true});
+  await advanceDialogueUntil(panel, topic, next, button=>button.click(), 8);
+  await topic.click();
+}
 const state = page => page.evaluate(() => {
   const s = __bw.S;
   return { gold: s.gold, hides: s.mats.hide || 0, equipment: { ...s.eq }, keys: s.hints,
     sigils: s.mats.sigil, items: s.inv.map(item => item.id), scrolls: { ...s.scr } };
 });
 
-test('first-day boundaries · damage labels expire while Skills pauses the world', async ({ page }) => {
+test('first-day boundaries · damage labels expire while Skills pauses the world', async ({ page },info) => {
   const errors = observeErrors(page);
   await openDev(page);
   await expect(page.locator('#movement-joystick')).toHaveAttribute('aria-disabled', 'false');
-  const hero = nav(page, 'hero'), close = page.locator('#view').getByRole('button', { name: 'Close', exact: true });
+  const hero = nav(page, 'hero');
+  const character = page.locator('[data-menu-page="character"]:visible');
+  const close = character.getByRole('button', { name: 'Close', exact: true });
   await hero.evaluate(button => button.addEventListener('click', () => {
     const marker = '−913';
     Scene.FX.hit('me', marker);
@@ -25,9 +83,9 @@ test('first-day boundaries · damage labels expire while Skills pauses the world
     window.__pausedLabel = { marker, map, began: performance.now(), clock: Scene.tacticalTime(),
       recorded: effects.floats.some(float => float.e === 'me' && float.txt === marker) };
   }, { once: true }));
-  await hero.click();
-  await expect(hero).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#view')).toBeVisible();
+  if(info.project.use.hasTouch)await hero.tap();
+  else await hero.click();
+  await expect(character.getByRole('heading',{name:'Character',exact:true})).toBeVisible();
   await page.waitForFunction(() => performance.now() - window.__pausedLabel.began >= 1100, null, { timeout: 4000 });
   expect(await page.evaluate(() => ({
     recorded: window.__pausedLabel.recorded,
@@ -44,7 +102,7 @@ test('first-day boundaries · damage labels expire while Skills pauses the world
     }));
   }, { once: true }));
   await close.click();
-  await expect(page.locator('#view')).toBeHidden();
+  await expect(character).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
   await page.waitForFunction(() => !!window.__returnedLabel, null, { timeout: 3000 });
   expect(await page.evaluate(() => window.__returnedLabel)).toEqual({ sameScene: true, present: false });
@@ -79,31 +137,43 @@ test('first-day boundaries · guided Deposit all keeps the bank open and advance
     throw Error('The banker has no clear prepared approach');
   });
   const context = page.locator('#world-contact');
-  await expect(page.locator('#say')).toContainText('Let’s stop at the bank');
-  await speech(page);
+  await readTamsin(page, 'Let’s stop at the bank');
   await expect(context).toContainText(prepared.name);
   await context.click();
-  // The normal town interaction introduces Deposit all through the banker.
-  await speech(page, '#say [data-a="bankopen"]');
+  const bank = registeredPage(page, 'services.bank');
+  const openBank = page.getByRole('button', {name:'Open the bank',exact:true});
+  await expect(bank.or(openBank).first()).toBeVisible();
+  if (!await bank.isVisible()) await openBank.click();
   const coach = page.locator('[data-a="coachok"]');
   if (await coach.isVisible()) await coach.click();
-  const deposit = sheet(page).getByRole('button', { name: 'Deposit all', exact: true });
-  await expect(deposit).toBeEnabled();
-  await expect(sheet(page).getByRole('button',{name:/Purse.*73/})).toBeEnabled();
-  await expect(sheet(page).getByRole('button',{name:/Bank.*11/})).toBeEnabled();
-  await deposit.click();
-  await expect(sheet(page).getByRole('button',{name:/Purse.*0/})).toBeDisabled();
-  await expect(sheet(page).getByRole('button',{name:/Bank.*84/})).toBeEnabled();
-  // The old handler closed this sheet 700ms after Deposit all.
+  await expect(bank).toBeVisible();
+  await expect(registeredAction(bank, 'section', 'bank')).toHaveAttribute('aria-current', 'true');
+  await expect(registeredAction(bank, 'withdraw')).toBeDisabled();
+  await expect(bank).toContainText('Purse 73 gold');
+  await expect(bank.locator('.menu-ui-balance')).toHaveAttribute('aria-label','Bank 11 gold');
+  await registeredAction(bank, 'section', 'bag').click();
+  const carriedGold = registeredAction(bank, 'bank-select', 'gold');
+  await expect(carriedGold).toBeEnabled();
+  await carriedGold.click();
+  const all = registeredAction(bank, 'all', 'gold');
+  await all.click();
+  await expect(bank.locator('.menu-ui-total')).toHaveText('73 gold');
+  await registeredAction(bank, 'deposit').click();
+  await expect(registeredAction(bank, 'deposit')).toBeDisabled();
+  await expect(bank).toContainText('Purse 0 gold');
+  await expect(bank.locator('.menu-ui-balance')).toHaveAttribute('aria-label','Bank 84 gold');
+  // Confirm the bank remains open beyond the previous automatic-close delay.
   await page.waitForTimeout(950);
-  await expect(sheet(page)).toBeVisible();
-  await expect(deposit).toHaveCount(0);
-  await sheet(page).getByRole('button',{name:/Bank.*84/}).click();
-  await expect(sheet(page).getByRole('heading',{name:'Withdraw gold',exact:true})).toBeVisible();
-  await expect(sheet(page).getByRole('spinbutton',{name:'Gold'})).toHaveAttribute('max','84');
-  await expect(page.locator('#say')).toBeHidden();
+  await expect(bank).toBeVisible();
+  await expect(all).toHaveCount(0);
+  await registeredAction(bank, 'section', 'bank').click();
+  await registeredAction(bank, 'bank-select', 'gold').click();
+  await expect(registeredAction(bank, 'withdraw')).toBeEnabled();
+  await all.click();
+  await expect(bank.locator('.menu-ui-total')).toHaveText('84 gold');
+  await expect(registeredAction(bank, 'more', 'gold')).toBeDisabled();
+  await expect(registeredPage(page,'dialogue.story')).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
-  await expect(page.locator('#view')).toBeHidden();
   expect(await page.evaluate(() => ({ gd: __bw.S.gd, gold: __bw.S.gold, bank: __bw.S.bank.gold, at: Scene.pos() })))
     .toEqual({ gd: 10, gold: 0, bank: 84, at: prepared.at });
   expect(errors).toEqual([]);
@@ -130,32 +200,42 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
     const quotation = it => Math.round(Object.values(it.stats).reduce((sum, value) => sum + value, 0) * 3 + 4);
     return { armor, ring, rare, worn, armorGold: quotation(armor), ringGold: quotation(ring) };
   });
-  await nav(page, 'bag').click();
-  await expect(nav(page, 'bag')).toHaveAttribute('aria-current', 'page');
+  const bagButton=nav(page,'bag');
+  if(info.project.use.hasTouch)await bagButton.tap();
+  else await bagButton.click();
+  const bag = registeredPage(page,'bag.items');
+  await expect(bag.getByRole('heading',{name:'Bag',exact:true})).toBeVisible();
+  const inspection = registeredPage(page,'bag.item');
   for (const [name, description] of [
     ['Hint Keys', 'Spend a Hint Key on a priced exercise hint.'],
-    ['Brass Sigils', 'Earn them in regional challenges and spend them on special purchases.']
+    ['Brass Sigils', 'Earn these in regional challenges and spend them on special purchases.']
   ]) {
-    const counter = page.locator('#view').getByRole('button', { name: new RegExp(name) });
+    const counter = bag.getByRole('region', { name: 'Items', exact: true }).getByRole('button', { name: new RegExp(name) });
     await expect(counter).toBeVisible();
     if (info.project.use.hasTouch) await counter.tap();
     else await counter.click();
-    await expect(sheet(page).getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(sheet(page)).toContainText(description);
-    await sheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(inspection.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(inspection).toContainText(description);
+    await inspection.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(counter).toBeFocused();
   }
 
   const before = await state(page);
-  await expect(page.locator('#view [data-a="sellcommon"]')).toHaveCount(0);
-  await page.locator('#view [data-a=item][data-id="'+fixtures.ring.id+'"]').click();
-  await expect(sheet(page).locator('[data-a=sell]')).toHaveCount(0);
-  await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
+  await expect(bag.getByRole('button',{name:/sell/i})).toHaveCount(0);
+  await bag.locator('[data-inventory-group="gear"] [data-id="'+fixtures.ring.id+'"]').click();
+  await expect(inspection.getByRole('heading',{name:fixtures.ring.name,exact:true})).toBeVisible();
+  await expect(inspection.locator('.menu-ui-details')).toContainText(/common Ring/);
+  await expect(inspection.getByRole('button',{name:'Equip',exact:true})).toBeVisible();
+  await expect(inspection.getByRole('button',{name:/sell/i})).toHaveCount(0);
+  await closeRegisteredPage(inspection);
+  const shop=registeredPage(page,'shop.stallkeeper');
+  const scrolls=registeredPage(page,'shop.special-sales');
   await page.evaluate(()=>__bw.ACT.sellcommon());
   await page.evaluate(id=>__bw.ACT.sell({id}),fixtures.ring.id);
   await page.evaluate(()=>__bw.ACT.sellscroll({id:'a1'}));
-  await expect(sheet(page)).toBeHidden();
+  await expect(shop).toBeHidden();
+  await expect(scrolls).toBeHidden();
   expect(await state(page)).toEqual(before);
-  await nav(page,'world').click();
   const vendor=await page.evaluate(()=>{
     const {map:m}=Scene.debug(),e=m.ents.find(e=>e.kind==='stallkeep'&&e.r===1);
     for(const [dx,dy]of [[0,1],[1,0],[-1,0],[0,-1]]){
@@ -168,45 +248,59 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await expect(page.locator('#world-contact')).toContainText(vendor);
   await page.locator('#world-contact').click();
   const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await sheet(page).locator('[data-a=sellcommon]').click();
-  await expect(sheet(page).getByRole('list',{name:'Goods to sell'})).toBeVisible();
-  await expect(sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.worn.id+'"]')).toHaveCount(0);
-  const armorSelector = `[data-a=sellpick][data-id="${fixtures.armor.id}"]`;
-  const armorChoice = sheet(page).locator(armorSelector);
-  await expect(armorChoice).toHaveAccessibleName(fixtures.armor.name+', '+fixtures.armorGold+' gold');
-  await expect(armorChoice.locator('b')).toHaveText(fixtures.armor.name);
-  await armorChoice.click();
-  const reviewedItems = sheet(page).locator('ul.tale > li');
-  await expect(reviewedItems).toHaveCount(1);
-  const itemAndPrice = await reviewedItems.evaluate(row => Array.from(row.childNodes)
-    .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim());
-  expect(itemAndPrice).toBe(fixtures.armor.name+' · '+fixtures.armorGold+' gold');
-  await expect(reviewedItems.locator('.gear-facts')).toHaveText('common armor');
-  await expect(reviewedItems.locator('[data-item-weight]')).toHaveText(/^Weight \d/);
+  await selectRegisteredSection(shop,'sell','section');
+  await expect(shop.locator('.menu-ui-rows')).toBeVisible();
+  await expect(registeredAction(shop,'toggle',fixtures.worn.id)).toHaveCount(0);
+  const armorChoice=registeredAction(shop,'toggle',fixtures.armor.id);
+  await expect(armorChoice).toHaveAccessibleName(fixtures.armor.name+' · 1 owned · '+fixtures.armorGold+' gold');
+  await expect(armorChoice.locator('.menu-ui-row-label')).toHaveText(fixtures.armor.name);
+  await registeredAction(shop,'details',fixtures.armor.id).click();
+  const detail=registeredPage(page,'market.details');
+  await expect(detail.getByRole('heading',{name:fixtures.armor.name,exact:true})).toBeVisible();
+  await expect(detail.locator('.menu-ui-detail-amount')).toHaveAttribute('aria-label',fixtures.armorGold+' gold');
+  await expect(detail.locator('.menu-ui-details')).toContainText(/common armor/i);
+  await expect(detail.locator('.menu-ui-details')).toContainText(/Weight \d/);
   await screenshot(page,info,'individual-vendor-sale');
-  const confirm=sheet(page).getByRole('button',{name:'Sell for '+fixtures.armorGold+' gold',exact:true});
-  expect(await state(page)).toEqual(before);
-  await sheet(page).getByRole('button',{name:'Keep my items',exact:true}).click();
-  expect(await state(page)).toEqual(before);
-  await page.evaluate(()=>__bw.ACT.sellcommon());
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
   await armorChoice.click();
+  await expect(armorChoice).toHaveAttribute('aria-pressed','true');
+  const total=shop.locator('.menu-ui-dock-amount');
+  await expect(total).toHaveAttribute('aria-label','+'+fixtures.armorGold+' gold');
+  expect(await state(page)).toEqual(before);
+  await registeredAction(shop,'clear').click();
+  await expect(armorChoice).toHaveAttribute('aria-pressed','false');
+  expect(await state(page)).toEqual(before);
+  await armorChoice.click();
+  const confirm=registeredAction(shop,'submit');
   await confirm.click();
-  await expect(sheet(page)).toBeHidden();
-  expect(await state(page)).toEqual({...before,gold:before.gold+fixtures.armorGold,items:before.items.filter(id=>id!==fixtures.armor.id)});
+  await expect.poll(()=>state(page)).toEqual({...before,gold:before.gold+fixtures.armorGold,items:before.items.filter(id=>id!==fixtures.armor.id)});
 
-  await page.evaluate(()=>__bw.ACT.sellcommon());
-  await sheet(page).locator('[data-a=sellpick][data-id="scroll:a1"]').click();
-  await expect(sheet(page).locator('li')).toContainText('scroll ×1');
-  await sheet(page).locator('[data-a=sellconfirm]').click();
-  await expect(sheet(page)).toBeHidden();
-  expect((await state(page)).scrolls.a1).toBe(1);
+  await selectRegisteredSection(shop,'services','section');
+  await registeredAction(shop,'service','shop.scroll-sales').click();
+  await registeredAction(scrolls,'inspect','scroll:a1').click();
+  const offer=registeredPage(page,'shop.offer');
+  await expect(offer.getByRole('heading',{name:'Strike scroll',exact:true})).toBeVisible();
+  await expect(offer.locator('.menu-ui-dock-amount')).toHaveAttribute('aria-label','+20 gold');
+  const scrollBefore=await state(page);
+  await registeredAction(offer,'confirm').click();
+  await expect.poll(()=>state(page)).toEqual({
+    ...scrollBefore,gold:scrollBefore.gold+20,scrolls:{...scrollBefore.scrolls,a1:1}
+  });
+  await expect(offer.getByRole('status')).toContainText('Sold Strike scroll for 20 gold.');
+  await offer.getByRole('button',{name:'Back',exact:true}).click();
+  await scrolls.getByRole('button',{name:'Back',exact:true}).click();
 
   // A review cannot be reused after moving away from the vendor.
-  await page.evaluate(()=>__bw.ACT.sellcommon());
-  await sheet(page).locator('[data-a=sellpick][data-id="'+fixtures.ring.id+'"]').click();
+  await selectRegisteredSection(shop,'sell','section');
+  const ring=registeredAction(shop,'toggle',fixtures.ring.id);
+  await ring.click();
+  await expect(total).toHaveAttribute('aria-label','+'+fixtures.ringGold+' gold');
+  await expect(confirm).toBeEnabled();
+  const pending=await confirm.elementHandle();
   await page.evaluate(()=>{const p=Scene.pos();Scene.hop(p[0]+8,p[1]+8);});
   const after=await state(page);
-  await sheet(page).locator('[data-a=sellconfirm]').click();
+  await pending.evaluate(button=>button.click());
+  await pending.dispose();
   expect(await state(page)).toEqual(after);
   expect(errors).toEqual([]);
 });
@@ -224,7 +318,7 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   await expect(recover).toHaveAttribute('aria-disabled', 'true');
   expect(await page.evaluate(() => __bw.Combat.begin('recover'))).toBe(false);
   await expect(page.locator('#toast')).toContainText('Mana and stamina are already full.');
-  await expect(page.locator('#enc')).toBeHidden();
+  await expect(registeredPage(page,'combat')).toBeHidden();
   expect(await page.evaluate(() => ({ query: __bw.Q, fight: __bw.F, meditation: __bw.S.sk.meditation })))
     .toEqual({ query: null, fight: null, meditation: before.meditation });
 
@@ -237,30 +331,33 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   });
   await expect(recover).toHaveAttribute('aria-disabled', 'false');
   await recover.click();
-  await expect(page.locator('#fight #sql')).toBeVisible();
+  await expect(registeredPage(page,'combat').getByRole('textbox',{name:'SQL query'})).toBeVisible();
   const task = await page.evaluate(() => {
     const f = __bw.F;
     return { live: f.live, action: f.actionId, discipline: f.definition.discipline, effect: f.definition.effect, sql: f.task.sql };
   });
   expect(task).toMatchObject({ live: true, action: 'recover', discipline: 'support', effect: 'recover' });
-  await page.locator('#fight #sql').fill(task.sql);
-  await page.locator('#kb [data-fn="run"]').evaluate(button => {
-    const read = () => ({ meditation: __bw.S.sk.meditation, mana: __bw.S.mana, stamina: __bw.S.stamina,
-      xp: __bw.S.progression.xp, q: __bw.S.stats.q, ok: __bw.S.stats.ok, sqlPractice: Object.values(__bw.S.skills).reduce((n, s) => n + (s.n || 0), 0) });
-    // The keyboard commits on pointerdown and can replace its Run button before
-    // click. Observe the real handler synchronously; do not substitute a result.
-    const run = __bw.ACT.run;
-    __bw.ACT.run = function(...args) {
-      const before = read();
-      try {
-        const result = run.apply(this, args);
-        window.recoverCommit = { before, after: read(), action: __bw.F.actionId, grade: __bw.F.res.grade };
-        return result;
-      } finally { __bw.ACT.run = run; }
+  const commitBefore=await page.evaluate(()=>{
+    const read=()=>{
+      const s=__bw.S;
+      return {meditation:s.sk.meditation,mana:s.mana,stamina:s.stamina,xp:s.progression.xp,
+        q:s.stats.q,ok:s.stats.ok,sqlPractice:Object.values(s.skills).reduce((n,skill)=>n+(skill.n||0),0)};
     };
+    // Capture the committed result before the next scene frame regenerates stamina.
+    const result=document.querySelector('#combat-result');
+    window.recoverCommit=new Promise(resolve=>{
+      const observer=new MutationObserver(()=>{
+        if(result.hidden||!result.textContent.includes('Recovered 0 mana and 12 stamina.'))return;
+        observer.disconnect();
+        resolve({after:read(),action:__bw.F.actionId,grade:__bw.F.res.grade});
+      });
+      observer.observe(result,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+    });
+    return read();
   });
-  await page.locator('#kb [data-fn="run"]').click();
-  const result = await page.evaluate(() => window.recoverCommit);
+  await submitCombatQuery(page,task.sql);
+  await expect(page.locator('#combat-result')).toContainText('Recovered 0 mana and 12 stamina.');
+  const result={before:commitBefore,...await page.evaluate(()=>window.recoverCommit)};
   expect(result.action).toBe('recover'); expect(result.grade).toBe('correct');
   expect(result.before.stamina).toBe(deficit);
   expect(result.after.mana).toBe(before.mana);
@@ -270,10 +367,10 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   expect(result.after.q).toBe(result.before.q + 1);
   expect(result.after.ok).toBe(result.before.ok + 1);
   expect(result.after.sqlPractice).toBeGreaterThan(result.before.sqlPractice);
-  await expect(page.locator('#combat-result')).toContainText('Recovered 0 mana and 12 stamina.');
   await page.locator('[data-a="combatdetails"]').click();
-  await expect(sheet(page).getByRole('heading', { name: 'Last action' })).toBeVisible();
-  await expect(sheet(page).getByRole('region', { name: 'Practice results' })).toHaveCount(0);
+  const details=registeredPage(page,'combat.details');
+  await expect(details.getByRole('heading', { name: 'Last action' })).toBeVisible();
+  await expect(details.getByRole('region', { name: 'Practice results' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -309,8 +406,8 @@ async function enterOdalysDojo(page) {
   await expect.poll(() => page.evaluate(() => Scene.inHall())).toBe(1);
 }
 
-async function shopIcons(page) {
-  const icons = sheet(page).locator('li.good > .ico, .merchant-product > .ico');
+async function shopIcons(surface) {
+  const icons = surface.locator('.menu-ui-icon .ico');
   await expect(icons.first()).toBeVisible();
   return icons.evaluateAll(async icons => Promise.all(icons.map(async icon => {
     const css = getComputedStyle(icon), match = css.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/);
@@ -343,44 +440,74 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
     const ring = __bw.makeItem('common', 1, 'ring', 'swords', { source: 'starter' });
     s.stall = { r: 1, n: 0, stock: [armor, ring] };
     s.letter = 1;
+    s.gold = 30;
     s.seen.trade = s.seen.shop = 1;
   });
   // The material renderer lazily loads the icon atlas. Verify the material
   // presentation once its art is ready. Pages below retain atlas coverage.
   await page.waitForFunction(() => !!Scene.equipmentIcon(__bw.S.stall.stock[0]), null, { timeout: 5000 });
   await openVendor(page, 'stallkeep');
-  const goods = sheet(page).getByRole('list', { name: 'Goods for sale' }).getByRole('button');
-  // Two seeded pieces of gear, then the case, mortar, toolbox and hammer.
-  await expect(goods).toHaveCount(6);
-  await expect(goods.nth(3)).toContainText('Brewing mortar');
-  await expect(goods.nth(5)).toContainText('Trade hammer');
-  for (const [row, kit] of [[2, 'alchemy'], [4, 'crafting']]) {
-    const art = goods.nth(row).locator('img');
-    await expect(art).toHaveAttribute('src', 'art/workshop/' + kit + '-2.png');
-    await expect(art).toBeVisible();
-    await art.evaluate(image => image.decode());
-  }
-  const stallIcons = await shopIcons(page);
+  const stall = registeredPage(page, 'shop.stallkeeper');
+  await expect(stall.locator('[data-menu-row]')).toHaveCount(2);
+  const gearIcons = await shopIcons(stall);
   await expect(page.locator('#toast [role="status"]')).toHaveCount(0, { timeout: 5000 });
   await screenshot(page, info, 'stall-material-and-atlas-icons');
-  await sheet(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await selectRegisteredSection(stall, 'services', 'section');
+  await registeredAction(stall, 'service', 'shop.profession-stock').click();
+  const supplies = registeredPage(page, 'shop.workshop-supplies');
+  await expect(supplies.locator('[data-menu-row]')).toHaveCount(4);
+  const bases = ['brewing-mortar', 'trade-hammer'].map(id => registeredAction(supplies, 'inspect', id));
+  await expect(bases[0]).toContainText('Brewing mortar');
+  await expect(bases[1]).toContainText('Trade hammer');
+  for (const kit of ['alchemy', 'crafting']) {
+    const art = registeredAction(supplies, 'inspect', kit + '-tier-2').locator('img');
+    await expect.soft(art).toBeVisible({timeout:3000});
+    if (await art.isVisible()) {
+      await expect.soft(art).toHaveAttribute('src', 'art/workshop/' + kit + '-2.png');
+      await art.evaluate(image => image.decode());
+    }
+  }
+  const supplyIcons = (await Promise.all(bases.map(control => shopIcons(control)))).flat();
+  await closeRegisteredPage(supplies);
 
   await enterOdalysDojo(page);
   await openVendor(page, 'odalys');
-  await expect(page.locator('#say .say-name')).toContainText('Odalys Brine');
-  await speech(page, '#say [data-a="pages"]');
-  await expect(sheet(page).getByRole('heading', { name: /^Pages for sale/ })).toBeVisible();
-  await expect(sheet(page).locator('[data-a="buypage"]').first()).toBeVisible();
-  const pageIcons = await shopIcons(page);
+  const services = registeredPage(page, 'services.town');
+  const pagesOffer = services.getByRole('button', { name: 'Pages for sale', exact: true });
+  await pagesOffer.click();
+  const odalys = registeredPage(page, 'shop.circle-pages');
+  await expect(odalys.getByRole('heading', { name: 'Pages for sale', exact: true })).toBeVisible();
+  const lift = registeredAction(odalys, 'inspect', 'h1');
+  const plainWork = registeredAction(odalys, 'inspect', 'c1');
+  await expect(lift).toContainText('Lift');
+  await expect(plainWork).toContainText('Plain Work');
+  const rows = odalys.locator('[data-menu-list-kind="trade"]');
+  await expect(rows.getByRole('button', { name: 'Profession lessons and jobs', exact: true })).toHaveCount(0);
+  await expect(odalys.getByRole('button', { name: 'Profession lessons and jobs', exact: true })).toBeVisible();
+  const pageIcons = [...await shopIcons(lift), ...await shopIcons(plainWork)];
   await screenshot(page, info, 'odalys-page-icons');
+  await lift.click();
+  const offer = registeredPage(page, 'shop.offer');
+  await expect(offer.getByRole('heading', { name: 'Lift', exact: true })).toBeVisible();
+  await expect(offer).toContainText('Book of Shadows');
+  await expect(offer).toContainText('Tricks for Stealing');
+  const purse = await page.evaluate(() => __bw.S.gold);
+  await offer.getByRole('button', { name: 'Buy', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => ({ gold: __bw.S.gold, learned: !!__bw.S.pages.h1 }))).toEqual({ gold: purse - 10, learned: true });
+  await expect(offer.getByRole('status')).toContainText('Bought Lift for 10 gold.');
+  await offer.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(lift).toContainText('In your Book of Shadows');
+  await lift.click();
+  await expect(offer.getByRole('button', { name: 'Buy', exact: true })).toBeDisabled();
+  await expect(offer).toContainText('You already know this page.');
   expect(pageIcons.length).toBeGreaterThan(1);
   expect.soft(pageIcons).toEqual(Array.from({ length: pageIcons.length }, () => ({ source: 'atlas', painted: true })));
-  expect(stallIcons).toEqual([
-    { source: 'material', painted: true },
-    { source: 'material', painted: true },
-    { source: 'atlas', painted: true },
-    { source: 'atlas', painted: true }
-  ]);
+  expect.soft(gearIcons).toEqual(Array.from({length: 2}, () => ({source: 'material', painted: true})));
+  expect(supplyIcons).toEqual(Array.from({length: 2}, () => ({source: 'atlas', painted: true})));
+  await offer.getByRole('button',{name:'Back',exact:true}).click();
+  await odalys.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(services.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
+  await expect(pagesOffer).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -401,31 +528,30 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
     __bw.save();
     __bw.render();
   });
+  await readTamsin(page, 'Odalys said she’d teach you a few moves if you went back.', async passage => {
+    await expect(passage).toContainText('It’s free');
+    await screenshot(page,info,'tamsin-sends-you-back-to-odalys');
+  });
+  const journalMenu = registeredPage(page,'journal');
   await journal.click();
-  await expect(sheet(page).getByRole('heading',{name:'Your next step',exact:true})).toBeVisible();
-  await expect(sheet(page).locator('.journal-next')).toContainText('Complete Odalys’s free technique training');
-  await expect(sheet(page).locator('details[open]')).toHaveCount(0);
-  await expect(sheet(page).locator('summary').first()).toContainText('Optional SQL practice');
+  await expect(journalMenu.getByRole('heading',{name:'Journal',exact:true})).toBeVisible();
+  await expect(journalMenu).toContainText('Your next step');
+  await expect(journalMenu.locator('.menu-ui-summary')).toContainText('Complete Odalys’s free technique training');
+  await expect(journalMenu.getByRole('button',{name:'Optional SQL practice',exact:true})).toBeVisible();
+  await expect(journalMenu).not.toContainText('separate from your Technique Book');
   await screenshot(page,info,'journal-next-step');
-  await sheet(page).locator('summary').filter({hasText:'Ilva’s story'}).click();
-  await expect(sheet(page)).toContainText('separate from your Technique Book');
-  await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
-  await expect(page.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
-  await advanceToPassage(page,'Odalys said');
-  await expect(page.locator('#say-text')).toContainText('Odalys said she’d teach you a few moves if you went back.');
-  await expect(page.locator('#say-text')).toContainText('It’s free');
-  await screenshot(page,info,'tamsin-sends-you-back-to-odalys');
-  await speech(page);
+  await selectRegisteredSection(journalMenu, 'story', 'journal.section');
+  await expect(journalMenu).toContainText('separate from your Technique Book');
+  await closeRegisteredPage(journalMenu);
   await page.evaluate(()=>Dev.resources({gold:1000}));
   expect(await page.evaluate(()=>Scene.ents().some(e=>e.name==='Odalys Brine'))).toBe(false);
   await enterOdalysDojo(page);
   await openVendor(page,'odalys');
-  await expect(page.locator('#say .say-name')).toContainText('Odalys Brine');
-  await expect(page.getByRole('button',{name:'Begin technique training',exact:true})).toBeVisible();
-  await speech(page,'#say [data-a=learnpractice]');
+  await chooseOdalysReply(page, 'Begin technique training', 'learnpractice');
   await expect(page.locator('#enc #sql')).toBeVisible();
   const before=await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}));
   const guidedAnswers=['SELECT order_id FROM orders','SELECT order_id, order_date FROM orders','SELECT order_id, order_total FROM orders ORDER BY order_total DESC'];
+  const bankTask = page.getByRole('button',{name:'Current task. Talk to the banker and deposit your gold',exact:true});
   await expect.poll(()=>page.evaluate(()=>__bw.Q.guidedTechnique)).toBe(true);
   let learned;
   for(let bout=0;bout<2;bout++){
@@ -446,24 +572,46 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
       learned=knowledge;
       await page.waitForTimeout(350);
       await page.getByRole('button',{name:'Continue with Tamsin',exact:true}).click();
-      await page.evaluate(()=>__bw.ACT.learninghub({r:1}));
-      await sheet(page).getByRole('button',{name:'Technique training · mixed bout',exact:true}).click();
+      const guide = tamsinDialogue(page).dialogue;
+      const odalysCaller = registeredPage(page, 'services.town')
+        .filter({has:page.getByRole('heading',{name:'Odalys Brine',exact:true})});
+      const sceneJournal = page.locator('#nav:not([inert])').getByRole('button',{name:'Journal',exact:true});
+      await expect(guide.or(odalysCaller).first()).toBeVisible();
+      if (await odalysCaller.isVisible()) await closeRegisteredPage(odalysCaller);
+      await readTamsin(page, 'Let’s stop at the bank');
+      await expect(bankTask).toBeVisible();
+      await sceneJournal.click();
+      await journalMenu.getByRole('button',{name:'Optional SQL practice',exact:true}).click();
+      const ledger = registeredPage(page,'ledger.progress');
+      await registeredAction(ledger,'open.ledger.lessons.dojo','dojo').click();
+      await registeredPage(page,'ledger.lessons.dojo').getByRole('button',{name:'Technique training · mixed bout',exact:true}).click();
       await expect.poll(()=>page.evaluate(()=>({kind:__bw.Q?.kind,guided:!!__bw.Q?.guidedTechnique}))).toEqual({kind:'learning',guided:false});
     }else expect(knowledge).toEqual(learned);
   }
   expect(await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}))).toEqual(before);
   await page.locator('#enc .q-head [data-a=qleave]').click();
-  await expect(page.locator('#say')).toContainText('Let’s stop at the bank');
-  await speech(page);
+  const ledgerCaller = registeredPage(page,'ledger.lessons.dojo');
+  if (await ledgerCaller.isVisible()) await closeRegisteredPage(ledgerCaller);
+  await expect(bankTask).toBeVisible();
   await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
   await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
   await journal.click();
-  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Challenge Hesper Coyle at the Tallyport dojo');
-  await sheet(page).getByRole('button',{name:'View tasks'}).click();
-  await page.locator('#view summary').filter({hasText:'Trials'}).click();
-  await page.locator('#view [data-a="tracktask"][data-id="sponsor.varrick"]').click();
-  await journal.click();
-  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Ask Varrick Stone about representing Tallyport');
+  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Challenge Hesper Coyle at the Tallyport dojo');
+  await journalMenu.getByRole('button',{name:'View tasks',exact:true}).click();
+  const tasks=registeredPage(page,'journal.active');
+  const sponsor = tasks.locator('[data-menu-row="sponsor.varrick"]');
+  if (!await sponsor.isVisible()) {
+    const group = await sponsor.getAttribute('data-menu-disclosure-group');
+    await tasks.locator('.menu-ui-row-disclosure summary').filter({hasText:group}).click();
+  }
+  await registeredAction(tasks,'journal.inspect','sponsor.varrick').click();
+  const detail = registeredPage(page,'journal.detail');
+  await expect(detail.getByRole('button',{name:'Track',exact:true})).toBeVisible();
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await registeredAction(tasks,'journal.track','sponsor.varrick').click();
+  await expect(registeredAction(tasks,'journal.untrack','sponsor.varrick')).toBeFocused();
+  await tasks.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Ask Varrick Stone about representing Tallyport');
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page,info,'journal-after-the-guide');
 });
@@ -473,11 +621,17 @@ test('first-day boundaries · earned point investment has a preview and saves wi
   await page.evaluate(()=>{__bw.S.progression.xp=CharacterLevels.table[1].totalXp;__bw.render();});
   const balance=await page.evaluate(()=>__bw.S.gold);
   await page.locator('#hud [data-a=progression]').click();
-  await sheet(page).locator('[data-a=progressdetail][data-id=swords]').click();
-  await sheet(page).locator('[data-a=progressadjust]').click();
-  await expect(sheet(page)).toContainText('Invest 1 in Swordsmanship');
+  const character = registeredPage(page,'character');
+  const detail = registeredPage(page,'character.detail');
+  const review = registeredPage(page,'character.review');
+  await registeredAction(character,'character.inspect','swords').click();
+  await registeredAction(detail,'character.command','add-point').click();
+  await expect(detail).toContainText('1 staged');
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await character.getByRole('button',{name:'Review changes',exact:true}).click();
+  await expect(review).toContainText('Invest 1 in Swordsmanship');
   expect(await page.evaluate(()=>__bw.S.sk.swords)).toBe(40);
-  await sheet(page).locator('[data-a=confirmprogress]').click();
+  await registeredAction(review,'character.command','confirm-points').click();
   expect(await page.evaluate(()=>[__bw.S.gold,__bw.S.sk.swords,CharacterLevels.view(__bw.S).skill.unspent])).toEqual([balance,41,7]);
   await screenshot(page,info,'earned-point-allocation');
 });
@@ -502,8 +656,7 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   const before=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}));
   const submit=async()=>{
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
-    await page.locator('#kb [data-fn=run]').click();
+    await submitCombatQuery(page,await page.evaluate(()=>__bw.F.task.sql));
     await page.waitForFunction(()=>__bw.LB?.victory||__bw.F&&!__bw.F.busy);
   };
   await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
@@ -512,19 +665,22 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
     expect(await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.LB?.victory})))
       .toEqual({...before,won:false});
     await screenshot(page,info,'battle-exchange-xp-pending');
-    if(await page.locator('#sheet .sheet-x').isVisible())await page.locator('#sheet .sheet-x').click();
+    const details=registeredPage(page,'combat.details');
+    if(await details.isVisible())await closeRegisteredPage(details);
     for(let turns=0;turns<6;turns++){
       if(!await waitForRequiredBasic(page,attack,{allowVictory:true}))break;
       await submit();
     }
   }finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;delete window.gainTestRandom;});}
-  await expect(page.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  const loot=registeredPage(page,'loot');
+  await expect(loot).toBeVisible();
+  await expect(loot.getByRole('button',{name:'Take all',exact:true})).toBeEnabled();
   const won=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.LB?.victory}));
   expect(won).toMatchObject({skill:before.skill,kills:before.kills+1,won:true});
   expect(won.xp).toBeGreaterThan(before.xp);
   await screenshot(page,info,'battle-victory-xp');
   const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await page.locator('#sheet .sheet-x').click();
+  await closeRegisteredPage(loot);
   expect(await page.evaluate(()=>({xp:__bw.S.progression.xp,kills:__bw.S.stats.kills}))).toEqual({xp:won.xp,kills:won.kills});
 });
 

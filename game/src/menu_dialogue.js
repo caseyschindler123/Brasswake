@@ -1,0 +1,177 @@
+/* Structured dialogue and service directory views. Game actions are checked at dispatch. */
+const MenuDialogue = (() => {
+  function replies(options) {
+    const prepared = new Map();
+    for (const option of options ?? []) {
+      if (!option || option.a === 'closesheet' || !option.t) continue;
+      const id = JSON.stringify([option.a, option.d ?? null, option.t]);
+      if (prepared.has(id)) continue;
+      const accessibleLabel = typeof option.accessibleLabel === 'string' && option.accessibleLabel.trim()
+        ? option.accessibleLabel : undefined;
+      prepared.set(id, { id, label: option.t, icon: option.ic,
+        ...(accessibleLabel ? { accessibleLabel } : {}),
+        reason: option.off ? option.n || 'This reply is unavailable.' : undefined,
+        note: option.off ? undefined : option.n, payload: option });
+    }
+    return [...prepared.values()];
+  }
+
+  function vendorChoices(goods) {
+    return replies(goods.map(good => ({
+      t: good.price && !good.off ? good.name + ' · ' + good.price : good.name,
+      a: good.a, d: good.d, ic: good.ic, off: good.off || !good.a, accessibleLabel: good.accessibleLabel,
+      n: good.meta ?? (good.pill === 'complete' ? 'Completed.' : undefined)
+    })));
+  }
+
+  function speechWorkspace({ line, turn, read, entry, command }) {
+    let body, motion, active = false, timer, count = 0;
+    const characters = Array.from(line);
+    const call = action => command(action, turn, entry);
+
+    function stop() {
+      if (timer != null) body.ownerDocument.defaultView.clearInterval(timer);
+      timer = undefined;
+    }
+
+    function finish() {
+      if (!active) return;
+      stop();
+      count = characters.length;
+      body.textContent = line;
+      call('readPassage');
+    }
+
+    function resume() {
+      if (active || !body) return;
+      active = true;
+      if (read) return;
+      if (motion?.matches || count >= characters.length) {
+        body.ownerDocument.defaultView.queueMicrotask(() => { if (active) finish(); });
+        return;
+      }
+      timer = body.ownerDocument.defaultView.setInterval(() => {
+        if (!active) return;
+        count = Math.min(characters.length, count + 2);
+        if (count === characters.length || motion?.matches) finish();
+        else body.textContent = characters.slice(0, count).join('');
+      }, 18);
+    }
+
+    function suspend() {
+      active = false;
+      stop();
+    }
+
+    function activate(event) {
+      if (!active || !body.isConnected || event.detail > 1) return;
+      if (event.type === 'keydown') {
+        if (event.repeat || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault();
+      }
+      const selection = body.ownerDocument.defaultView.getSelection?.();
+      if (selection?.toString() && body.contains(selection.anchorNode)) return;
+      if (read && body.scrollHeight - body.clientHeight - body.scrollTop > 1) {
+        body.scrollTop += Math.max(24, body.clientHeight - 24);
+        return;
+      }
+      call('speechBody');
+    }
+
+    return {
+      id: 'speech-' + turn + (read ? '-read' : '-revealing'),
+      atSummary: true,
+      mount(node) {
+        body = node;
+        motion = body.ownerDocument.defaultView.matchMedia?.('(prefers-reduced-motion: reduce)');
+        body.classList.add('menu-dialogue-speech');
+        body.tabIndex = 0;
+        body.setAttribute('role', 'button');
+        body.setAttribute('aria-label', 'Conversation text');
+        body.setAttribute('aria-description', line);
+        body.textContent = read ? line : '';
+        body.scrollTop = 0;
+        body.addEventListener('click', activate);
+        body.addEventListener('keydown', activate);
+        resume();
+      },
+      suspend,
+      resume,
+      dispose() {
+        suspend();
+        if (!body) return;
+        body.removeEventListener('click', activate);
+        body.removeEventListener('keydown', activate);
+        body.classList.remove('menu-dialogue-speech');
+        body.removeAttribute('tabindex');
+        body.removeAttribute('role');
+        body.removeAttribute('aria-label');
+        body.removeAttribute('aria-description');
+        body = undefined;
+      }
+    };
+  }
+
+  function create(host) {
+    const declarations = [
+      ['dialogue.story', 'Conversation', ['shipfolk', 'tamsin', 'reid', 'folk', 'venuefolk', 'guide', 'banker', 'odalys', 'dummy', 'guard', 'rnote'], ['M009', 'M010', 'M011', 'M012', 'M013', 'M014', 'M015', 'M016', 'M017', 'M018', 'M019']],
+      ['dialogue.resident', 'Household', ['home', 'resident', 'errand'], ['M121', 'M122', 'M123']],
+      ['services.town', 'Town services', ['tavern', 'camp', 'bench',
+        'boatseller', 'shopkeep', 'farmnursery', 'specialist', 'master', 'student', 'odalys'], ['M113']],
+      ['town.harbor', 'Harbor tower', ['lookout'], ['M116']],
+      ['town.rivals', 'Town challenges', ['registrar', 'adventurer', 'rival', 'boss', 'master'], ['M118', 'M119', 'M120']]
+    ];
+
+    return host.bind('G', declarations.map(([id, title, entryPoints, fixtures]) => {
+      const serviceList = id === 'services.town';
+      return {
+        id, title, entryPoints, fixtures, family: 'directory', states: ['first', 'repeat', 'unavailable'], slots: ['dock', 'workspace'],
+        actions: [['reply', 'Choose reply'], ['previous', 'Previous passage'], ['continue', 'Continue'],
+          ['service', 'Open service'], ['finish', 'Finish conversation']],
+        project(live, entry) {
+          const lines = live.passages ?? [];
+          const passage = live.passage ?? 0;
+          const actions = passage > 0 ? [{ id: 'previous', targetId: live.turnId }] : [];
+          const notes = [live.note];
+          if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId });
+          else if (!live.paced || live.read) {
+            for (const option of live.replies ?? []) {
+              if (option.note) notes.push(option.label + ' · ' + option.note);
+              actions.push({ id: 'reply', targetId: option.id, label: option.label, icon: option.icon,
+                ...(option.accessibleLabel ? { accessibleLabel: option.accessibleLabel } : {}),
+                enabled: !option.reason, reason: option.reason });
+            }
+            if (live.finishToken) actions.push({ id: 'finish', targetId: live.finishToken });
+            if (serviceList) {
+              for (const service of host.services(entry)) {
+                actions.push({ id: 'service', targetId: service.id, label: service.label,
+                  icon: service.icon, enabled: service.enabled, reason: service.reason });
+              }
+            }
+          }
+          const list = serviceList || live.contactList;
+          const speech = !list && lines.length > 0;
+          const docked = speech && actions.length > 0 && actions.length <= 2 &&
+            actions.every(action => action.enabled !== false);
+          const workspace = speech && live.paced && lines[passage] != null
+            ? speechWorkspace({ line: lines[passage], turn: live.turnId, read: live.read, entry,
+              command: host.command })
+            : undefined;
+          return { title: live.speaker?.name ?? title, subtitle: live.speaker?.sub, workspace,
+            layout: speech ? 'sheet' : undefined, portrait: live.speaker?.portrait,
+            summary: lines[passage], note: notes.filter(Boolean).join(' / ') || undefined,
+            actionLayout: list ? 'list' : 'choices',
+            ...(docked ? { dock: { actions } } : { actions }) };
+        },
+        run(id, target, entry, live) {
+          if (id === 'service') return host.performService(target, entry);
+          return host.command(id, target, entry, live);
+        }
+      };
+    }));
+  }
+
+  return { create, replies, vendorChoices, speechWorkspace };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = MenuDialogue;

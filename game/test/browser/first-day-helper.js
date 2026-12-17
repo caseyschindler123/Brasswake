@@ -1,6 +1,7 @@
+const {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
-const {walk,liveFight,crossDoor,tapCreaturePlate}=require('./dungeon-helper');
+const {walk,liveFight,crossDoor,tapCreaturePlate,submitCombatQuery}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 async function holdFishingWater(f, target) {
@@ -10,8 +11,8 @@ async function holdFishingWater(f, target) {
   const page=typeof f.page==='function'?f.page():f;
   await page.mouse.move(bounds.x+point[0],bounds.y+point[1]);
   await page.mouse.down();
-  await expect(f.locator('#sheet')).toBeVisible();
-  await page.mouse.up();
+  try { await expect(registeredPage(f,'fishing.water')).toBeVisible(); }
+  finally { await page.mouse.up(); }
 }
 
 async function openPierFishing(f) {
@@ -23,7 +24,7 @@ async function openPierFishing(f) {
   });
   await expect.poll(()=>f.evaluate(({x,y})=>!!Scene.fishingInspectableAt(x,y),spot)).toBe(true);
   await holdFishingWater(f,spot);
-  await f.locator('[data-a=fishpractice][data-id="f1-pier"]').click();
+  await registeredPage(f,'fishing.water').getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
 }
 
 async function prepareFishingKit(f, {poleId='starter-pole', equip=false}={}) {
@@ -61,41 +62,120 @@ async function prepareFishingRod(f) {
 }
 
 async function equipStarterPole(f) {
-  const view=f.locator('#view');
-  if(!await view.isVisible()||await view.getAttribute('data-screen')!=='bag')await f.getByRole('button',{name:'Bag',exact:true}).click();
-  const kit=view.locator('[data-a=professionkit][data-k=fishing]');
-  await expect(kit).toHaveAttribute('data-tier','1');
-  await kit.click();
-  const poles=view.locator('.profession-group').filter({has:f.getByRole('heading',{name:'Poles',exact:true})});
-  await poles.locator('[data-a=professionitem][data-id="tools:starter-pole"]').click();
-  await view.locator('[data-a=professionaction][data-op=fishing-select-pole]').click();
+  const bag = registeredPage(f, 'bag.items');
+  if (!await bag.isVisible()) await f.locator('#nav').getByRole('button', {name: 'Bag', exact: true}).click();
+  const opener = registeredAction(bag, 'bag.openKit', 'fishing');
+  await expect(opener).toHaveAccessibleName(/Tackle Box.*Tier 1/i);
+  await opener.click();
+  const tackle = registeredPage(f, 'bag.kit');
+  await expect(tackle.getByRole('heading', {name: 'Tackle Box', exact: true})).toBeVisible();
+  const pole = tackle.locator('[data-inventory-group="poles"]').getByRole('button', {name: /Split-cane Pole/i});
+  await pole.click();
+  const item = registeredPage(f, 'bag.item');
+  await expect(item.getByRole('heading', {name: 'Split-cane Pole', exact: true})).toBeVisible();
+  await registeredAction(item, 'bag.itemAction', JSON.stringify(['fishing-select-pole', 'tools:starter-pole'])).click();
   await expect.poll(()=>f.evaluate(()=>{
     const {S,A}=__bw, {selection}=ProfessionInventory.view(S,A.world,'fishing');
     return {pole:selection.pole?.id,lure:selection.lure?.id,weapon:S.eq.weapon,equipped:ReidLessons.hasEquippedRod(S)};
   })).toEqual({pole:'starter-pole',lure:'plain',weapon:'starter-rod',equipped:true});
-  await view.locator('[data-a=professionback]').first().click();
-  await view.locator('[data-a=professionback]').first().click();
-  await expect(view).toHaveAttribute('data-screen','bag');
+  await item.getByRole('button', {name: 'Back', exact: true}).click();
+  await expect(pole).toBeFocused();
+  await tackle.getByRole('button', {name: 'Back', exact: true}).click();
+  await expect(bag).toBeVisible();
+  await expect(opener).toBeFocused();
 }
 
+const registeredSpeech = frame => frame.locator(
+  ':is([data-menu-page="dialogue.story"], [data-menu-page="dialogue.town"], [data-menu-page="dialogue.resident"], [data-menu-page="dialogue.activity"], [data-menu-page="services.town"], [data-menu-page="dojo.training"], [data-menu-page="dojo.dialogue"], [data-menu-page="town.harbor"], [data-menu-page="town.rivals"]):visible:not([inert])'
+);
+
+const speechPanel = frame => frame.locator('#say:visible').or(registeredSpeech(frame));
+const speechName = frame => frame.locator('#say:visible .say-name b').or(registeredSpeech(frame).getByRole('heading'));
+const speechText = frame => frame.locator('#say-text:visible').or(registeredSpeech(frame).locator('.menu-ui-summary:visible'));
+const contactName = (frame, name) => speechName(frame).and(frame.getByText(name, {exact:true}))
+  .or(registeredSpeech(frame).locator('.menu-ui-subtitle').and(frame.getByText(name, {exact:true})));
+
+async function registeredSpeechReply(panel, selector) {
+  const criteria=[...selector.matchAll(/\[data-([\w-]+)=["']?([^\]"']+)["']?\]/g)]
+    .map(([,key,value])=>[key,value]);
+  if (!criteria.length) throw Error('Missing reply identity in '+selector);
+  const replies=panel.locator('[data-menu-action="reply"][data-menu-target^="["]');
+  const index=await replies.evaluateAll((controls,criteria)=>controls.findIndex(control=>{
+    const [command,args]=JSON.parse(control.dataset.menuTarget);
+    return criteria.every(([key,value])=>String(key==='a'?command:args?.[key])===value);
+  }),criteria);
+  if(index>=0)return replies.nth(index);
+  const command=criteria.find(([key])=>key==='a')?.[1];
+  const name={
+    learnpractice:'Begin technique training',
+    learninghub:'Learn and practice SQL',
+    bankopen:'Open the bank',
+    reidlesson:''
+  }[command];
+  if(name){
+    const native=panel.getByRole('button',{name,exact:true});
+    if(await native.isVisible())return native;
+  }
+  if(command==='reidlesson'){
+    const lesson=criteria.find(([key])=>key==='id')?.[1];
+    if(lesson){
+      const activity=registeredAction(panel,'activity',lesson);
+      if(await activity.isVisible())return activity;
+    }
+  }
+  return null;
+}
 async function speech(f, action, preserveDialogue) {
-  if(action)await expect(f.locator('#say')).toBeVisible();
+  const panel=registeredSpeech(f);
+  let retryPractice=action?.endsWith('[data-a=intropractice]')===true;
+  async function reopenPractice(){
+    if(!retryPractice||!await f.evaluate(()=>Scene.inHall()===1))return false;
+    retryPractice=false;
+    await person(f,'odalys',{steps:0,queries:0,fights:0});
+    return true;
+  }
+  if(action){
+    const visible=speechPanel(f);
+    if(retryPractice&&!await visible.isVisible())await reopenPractice();
+    await expect(visible).toBeVisible();
+  }
   for(let i=0;i<12;i++){
     if(await preserveDialogue?.())return;
     if(action&&await f.locator(action).isVisible()){await f.locator(action).click();return;}
+    if(await panel.isVisible()){
+      if(!action){await panel.getByRole('button',{name:'Close',exact:true}).click();return;}
+      const reply=await registeredSpeechReply(panel,action);
+      if(reply){await reply.click();return;}
+      const primary=registeredAction(panel,'reply','primary');
+      if(await primary.isVisible()){await primary.click();continue;}
+      const next=panel.locator('[data-menu-action="continue"]');
+      if(await next.isVisible()){await next.click();continue;}
+      const welcome=panel.locator('.menu-ui-summary').filter({hasText:'Over here. Let’s have a look at you.'});
+      if(retryPractice&&await welcome.isVisible()){
+        await panel.getByRole('button',{name:'Finish conversation',exact:true}).click();
+        if(await reopenPractice())continue;
+      }
+      throw Error('Registered dialogue did not offer '+action);
+    }
     const bye=f.locator('#say [data-a=closesheet]');
     if(!action&&await bye.isVisible()){await bye.click();return;}
-    if(!await f.locator('#say-text').isVisible()){if(action)throw Error('Dialogue closed before '+action);return;}
+    if(!await f.locator('#say-text').isVisible()){
+      if(await reopenPractice())continue;
+      if(action)throw Error('Dialogue closed before '+action);
+      return;
+    }
     await f.locator('#say-text').click();
   }
   if(await preserveDialogue?.())return;
   throw Error('Dialogue did not expose '+action);
 }
 async function advanceToPassage(f, words) {
-  const passage=f.locator('#say-text');
+  const panel=registeredSpeech(f);
+  const passage=speechText(f);
   for(let i=0;i<8;i++){
     if((await passage.textContent()).includes(words))return;
-    await passage.click();
+    if(await panel.isVisible())await panel.locator('[data-menu-action="continue"]').click();
+    else await passage.click();
   }
   await expect(passage).toContainText(words);
 }
@@ -108,7 +188,7 @@ async function clickWorld(f,at,labelKind){
       return label?{x:label.x,y:label.y-4}:{x:px,y:py};
     },{at,labelKind});
     try{await f.locator('#stage').click({position:p,timeout:1500});return;}
-    catch(error){if(attempt===2||!await f.locator('#say-text').isVisible())throw error;await speech(f);}
+    catch(error){if(attempt===2||!await f.locator('#say-text:visible').or(registeredSpeech(f)).isVisible())throw error;await speech(f);}
   }
 }
 async function learnMovement(f,stats){
@@ -152,7 +232,7 @@ async function person(f,kind,stats){
       if(await ctx.isVisible()&&(await ctx.innerText()).includes(live.name))await ctx.click({timeout:5000});
       else await clickWorld(f,live.at);
     }catch(error){
-      if(await f.locator('#say-text').isVisible()){await speech(f);continue;}
+      if(await speechPanel(f).isVisible()){await speech(f);continue;}
       // A moving resident can leave reach before Playwright dispatches the click.
       if(kind==='folk'){
         const current=await target();
@@ -161,17 +241,28 @@ async function person(f,kind,stats){
       throw error;
     }
     await f.waitForTimeout(400);
-    const reached=kind==='dojo'?await f.evaluate(()=>!!Scene.inHall()):kind==='folk'?await f.evaluate(()=>__bw.S.gd>=3):await f.locator('#say').getByText(live.name,{exact:false}).count()>0;
+    const reached=kind==='dojo'?await f.evaluate(()=>!!Scene.inHall()):kind==='folk'?await f.evaluate(()=>__bw.S.gd>=3):await contactName(f,live.name).isVisible();
     if(reached)return;
   }
   throw Error('Could not finish the visible interaction with '+kind);
 }
-async function query(f,sql){await f.locator('#sql').fill(sql);await f.locator('#kb [data-fn=run]').click();await f.waitForTimeout(500);}
+async function query(f,sql){
+  const fishing=registeredPage(f,'fishing.practice.query');
+  if(await registeredPage(f,'combat').isVisible())await submitCombatQuery(f,sql);
+  else if(await fishing.isVisible()){
+    await fishing.locator('textarea').fill(sql);
+    await fishing.locator('[data-menu-action="fishing.submitPractice"]').click();
+  }else{
+    await f.locator('#sql').fill(sql);
+    await f.locator('#kb [data-fn=run]').click();
+  }
+  await f.waitForTimeout(500);
+}
 
 async function tapPerson(f,person,kind) {
   const guide=kind==='guide',reid=kind==='reidactor';
-  const opened=guide||reid?f.locator('#say:not([hidden]) .say-name b').and(f.getByText(person.name,{exact:true}))
-    :f.locator('#sheet [data-a=sellcommon]');
+  const opened=guide||reid?contactName(f,person.name)
+    :registeredPage(f,'shop.stallkeeper').or(f.locator('#sheet [data-a=sellcommon]:visible'));
   if(await opened.isVisible())return true;
   if(guide) {
     await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
@@ -231,9 +322,10 @@ async function tapPerson(f,person,kind) {
       const point=await visiblePoint.jsonValue();await visiblePoint.dispose();
       await f.locator('#stage').click({position:point});
     }
-    const choice=f.locator('#sheet [data-a=taskcontact]').and(f.getByRole('button',{name:person.name,exact:true}));
+    const choice=f.getByRole('region',{name:'Talk to whom?',exact:true})
+      .getByRole('button',{name:person.name,exact:true});
     const lostReach=()=>guide&&f.evaluate(({name,priorToasts})=>{
-      if(!document.querySelector('#say').hidden||!document.querySelector('#sheet').hidden)return false;
+      if(__bw.SB||!document.querySelector('#sheet').hidden)return false;
       const actor=Scene.guideEnt();
       return !!actor&&actor.name===name&&Scene.ents().includes(actor)&&__bw.Combat.contactIs(actor)&&
         !Number.isFinite(Scene.debug().interactionDistance(actor))&&
@@ -268,12 +360,12 @@ async function visit(f,kind,stats,extra={}){
     return;
   }
   let adjacent=true;
-  const speaker=f.locator('#say:not([hidden]) .say-name b');
+  const speaker=speechName(f);
   const guideSpeaking=()=>kind==='guide'&&speaker.filter({hasText:/^Tamsin$/}).isVisible();
   const preserveGuide=kind==='guide'?guideSpeaking:undefined;
   for(let attempt=0;attempt<12;attempt++){
   if(await guideSpeaking())return;
-  if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
+  if(stats.onConversation && await speechPanel(f).isVisible())await stats.onConversation();
   // Tamsin may open a lesson while the player is approaching, before its
   // reply has rendered. Leave that passage for the caller to acknowledge.
   await speech(f,undefined,preserveGuide);
@@ -306,7 +398,7 @@ async function visit(f,kind,stats,extra={}){
   }
   const reached=await walk(f,kind==='mon'?e.id:e.at,stats,adjacent,false,preserveGuide);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];
   if(await guideSpeaking())return;
-  if(stats.onConversation && await f.locator('#say').isVisible())await stats.onConversation();
+  if(stats.onConversation && await speechPanel(f).isVisible())await stats.onConversation();
   await speech(f,undefined,preserveGuide);
   if(await guideSpeaking())return;
   await f.waitForTimeout(500);
@@ -327,7 +419,7 @@ async function visit(f,kind,stats,extra={}){
   await f.waitForTimeout(500);
   if(kind==='guide'){if(await guideSpeaking())return;continue;}
   if(kind==='banker'){
-    if(await f.locator('#say [data-a=bankopen]').isVisible()||(await speaker.allTextContents()).includes(e.name))return;
+    if(await contactName(f,e.name).isVisible()||await registeredPage(f,'services.bank').isVisible())return;
     continue;
   }
   if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return e.id;
@@ -381,37 +473,70 @@ async function roadFarewell(f,stats){
   finally{delete stats.stopWhenGuideEnds;}
 }
 async function earnedDojoReadiness(f,info,stats){
+  const dojo=registeredPage(f,'ledger.lessons.dojo');
+  const specialist=registeredPage(f,'ledger.lessons.specialist');
+  const reader=registeredPage(f,'ledger.lessons.reader');
+  const practice=registeredPage(f,'ledger.lessons.practice');
+  const directory=registeredPage(f,'services.town');
+  const training=registeredPage(f,'dojo.training');
   const practise=async id=>{
-    const concept=f.locator(`#sheet [data-a=learnconcept][data-id="${id}"]`);
-    const opensExample=await concept.textContent()==='Learn';
-    await concept.click();
-    if(opensExample){
-      await expect(f.locator('#enc [data-lesson-example]')).toBeVisible();
-      await f.locator('[data-a=qturn]').click();
-    }
+    await registeredAction(dojo.or(specialist),'open.ledger.lessons.reader',id).click();
+    await registeredAction(reader,'open.ledger.lessons.practice','practice').click();
+    await registeredAction(practice,'ledger.command','practice').click();
+    const example=f.locator('#enc [data-lesson-example]');
+    if(await example.isVisible())await f.locator('#enc [data-a=qturn]').click();
     await expect(f.locator('#enc #sql')).toBeVisible();
     for(let attempt=0;attempt<8;attempt++){
-      // Known correct fixture SQL is submitted through the ordinary editor;
-      // no learning, reward or readiness flags are injected into the journey.
+      // Submit the fixture SQL via the exercise and verify earned readiness.
       await query(f,await f.evaluate(()=>__bw.Q.task.sql));stats.queries++;
       if(await f.evaluate(id=>Learning.ready(__bw.A.learning,id),id))break;
-      await f.locator('[data-a=learnnext]').click();
+      await f.locator('#enc [data-a=learnnext]').click();
     }
     expect(await f.evaluate(id=>Learning.ready(__bw.A.learning,id),id)).toBe(true);
     await f.locator('#enc .q-head [data-a=qleave]').click();
     await expect(f.locator('#enc')).toBeHidden();
+    const restored=practice.or(reader).or(dojo).or(specialist);
+    if(await restored.isVisible())await closeRegisteredPage(restored);
   };
-  for(const [i,id]of [[0,'sort'],[1,'limit'],[2,'distinct']]){await visit(f,'student',stats,{i});await practise(id);}
-  for(const id of ['arithmetic','alias']){await visit(f,'master',stats);await speech(f,'#say [data-a=learninghub]');await practise(id);}
-  expect(await f.evaluate(()=>Learning.regionConcepts(1).every(id=>Learning.ready(__bw.A.learning,id)))).toBe(true);
-  await f.locator('#nav [data-t=ledger]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await f.locator('[data-a=lsub][data-s=grimoire]').click();
-  const titles=await f.evaluate(()=>Learning.regionConcepts(1).map(id=>Learning.CONCEPTS.find(c=>c.id===id).title));
-  for(const title of titles){
-    const row=f.locator('#view .sql-concept-list li').filter({has:f.getByRole('button',{name:title,exact:true})});
-    await expect(row.getByText('Ready',{exact:true})).toBeVisible();
+  for (const [i,id] of [[0,'sort'],[1,'limit'],[2,'distinct']]) {
+    const teacher = await f.evaluate(i => {
+      const actor = Scene.ents().find(entity => entity.kind === 'student' && entity.i === i);
+      if (!actor) throw Error('Missing dojo student ' + i);
+      const lesson = Learning.specialists(actor.r)[actor.i % 3];
+      return {name: actor.name, title: lesson.title, concepts: lesson.concepts};
+    }, i);
+    expect(teacher.concepts).toContain(id);
+    await visit(f,'student',stats,{i});
+    await expect(directory.or(specialist)).toBeVisible();
+    if (await directory.isVisible()) {
+      await expect(directory.getByRole('heading',{name:teacher.name,exact:true})).toBeVisible();
+      await directory.getByRole('button',{name:'Talk to the student',exact:true}).click();
+    }
+    await expect(specialist.getByRole('heading',{name:teacher.title,exact:true})).toBeVisible();
+    await practise(id);
   }
-  await screenshot(f,info,'earned-dojo-readiness-and-review');await f.locator('#view .pclose').click();
+  for (const id of ['arithmetic','alias']) {
+    await visit(f,'master',stats);
+    await expect(directory.or(training)).toBeVisible();
+    if (await directory.isVisible()) {
+      await expect(directory.getByRole('heading',{name:'Hesper Coyle',exact:true})).toBeVisible();
+      await directory.getByRole('button',{name:'Talk to the master',exact:true}).click();
+    }
+    await expect(training.getByRole('heading',{name:'Hesper Coyle',exact:true})).toBeVisible();
+    await training.locator('button[data-menu-action="dojo.learn"]').click();
+    await practise(id);
+  }
+  expect(await f.evaluate(()=>Learning.regionConcepts(1).every(id=>Learning.ready(__bw.A.learning,id)))).toBe(true);
+  await f.locator('#nav [data-t=ledger]').click();
+  const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+  const ledger=registeredPage(f,'ledger.progress');
+  await selectRegisteredSection(ledger,'lessons','ledger.section');
+  await registeredAction(ledger,'open.ledger.lessons.dojo','dojo').click();
+  const taught=await f.evaluate(()=>Learning.regionConcepts(1));
+  for(const id of taught)await expect(registeredAction(dojo,'open.ledger.lessons.reader',id)).toBeVisible();
+  await expect(dojo.locator('.menu-ui-summary')).toContainText(/of \d+ concepts ready/);
+  await screenshot(f,info,'earned-dojo-readiness-and-review');
+  await closeRegisteredPage(dojo);
 }
 async function finishLegacyGuide(f,info,stats,fish){
   await person(f,'dojo',stats);await person(f,'odalys',stats);await speech(f,'#say [data-a=learnpractice]');
@@ -429,7 +554,18 @@ async function finishLegacyGuide(f,info,stats,fish){
   expect(await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}))).toEqual(trainingBefore);
   await screenshot(f.page(),info,'earned-first-techniques');await f.locator('#enc .q-head [data-a=qleave]').click();
   await visit(f,'hallexit',stats);await speech(f);
-  await visit(f,'banker',stats,{r:1});await speech(f,'[data-a=bankopen]');{const bankCoach=f.locator('[data-a=coachok]');if(await bankCoach.isVisible())await bankCoach.click();}await f.locator('[data-a=bdep]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(10);await expect(f.locator('#sheet')).toBeVisible();await f.locator('.sheet-x').click();await speech(f);
+  await visit(f,'banker',stats,{r:1});
+  const bank=registeredPage(f,'services.bank');
+  if(!await bank.isVisible())await speech(f,'[data-a=bankopen]');
+  const bankCoach=f.locator('[data-a=coachok]');
+  if(await bankCoach.isVisible())await bankCoach.click();
+  await registeredAction(bank,'section','bag').click();
+  await registeredAction(bank,'bank-select','gold').click();
+  await registeredAction(bank,'all','gold').click();
+  await registeredAction(bank,'deposit').click();
+  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(10);
+  await closeRegisteredPage(bank);
+  await speech(f);
   await visit(f,'lookout',stats);await speech(f);await screenshot(f.page(),info,'harbour-tower-and-road');
   if(fish){
     await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(11);
@@ -441,28 +577,47 @@ async function finishLegacyGuide(f,info,stats,fish){
     await speech(f);
     expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').tier)).toBeGreaterThan(0);
     await equipStarterPole(f);
-    await f.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
+    await closeRegisteredPage(registeredPage(f, 'bag.items'));
     await speech(f);
     await walk(f,pier.stance,stats,false);
     await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(pier.stance);
     await expect.poll(()=>f.evaluate(({x,y})=>!!Scene.fishingInspectableAt(x,y),pier)).toBe(true);
     await holdFishingWater(f,pier);
     await f.getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
-    const cast=f.locator('[data-a=cast][data-i="0"]');
-    await cast.click();
-    await query(f,beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText()));stats.queries++;
-    await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
-    await expect(f.locator('#say')).toBeHidden();await screenshot(f.page(),info,'guided-first-cast-result');await f.locator('[data-a=fileave]').last().click();await speech(f);
+    const practice=registeredPage(f,'fishing.practice');
+    await practice.locator('[data-menu-action="fishing.practiceCast"]').first().click();
+    const cast=registeredPage(f,'fishing.practice.query');
+    const prompt=cast.locator('.menu-ui-details:visible, .menu-ui-summary:visible');
+    await expect(prompt).toBeVisible();
+    await query(f,beginnerAnswer(await prompt.innerText()));
+    stats.queries++;
+    await expect(cast).toContainText('A clean cast');
+    await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);
+    await expect(speechPanel(f)).toBeHidden();
+    await screenshot(f.page(),info,'guided-first-cast-result');
+    await cast.locator('[data-menu-action="fishing.leavePractice"]').click();
+    await speech(f);
   }else{
     // Fishing is explicitly optional. Follow the offered Skip it choice.
     await visit(f,'guide',stats);await speech(f,'[data-a=gnext]');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await speech(f);
   }
   await crossDoor(f,1,stats);await expect.poll(()=>f.evaluate(()=>!!Scene.inDungeon())).toBe(true);await speech(f);
   await visit(f,'guard',stats,{tutorial:true});await beginnerFight(f,stats);
-  await visit(f,'chest',stats,{tutorial:true});await expect(f.locator('#sheet').getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();await screenshot(f.page(),info,'first-cellar-chest');await f.locator('#sheet button[data-a=closesheet]').last().click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
+  await visit(f,'chest',stats,{tutorial:true});
+  const chest=registeredPage(f,'dungeon.reward');
+  await expect(chest.getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();
+  await screenshot(f.page(),info,'first-cellar-chest');
+  await closeRegisteredPage(chest);
+  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
   await crossDoor(f,'r1f0-up',stats);await speech(f);
   await roadFarewell(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
-  await expect(f.locator('#say')).toBeVisible();await advanceToPassage(f,'Marigold');await screenshot(f.page(),info,'tamsin-farewell-at-the-road');await speech(f,'#say [data-a=guidefarewell][data-reply=thanks]');await speech(f);
+  await expect(speechPanel(f)).toBeVisible();
+  await expect(speechName(f)).toHaveText('Tamsin');
+  await advanceToPassage(f,'Marigold');
+  await screenshot(f.page(),info,'tamsin-farewell-at-the-road');
+  await speech(f,'#say [data-a=guidefarewell][data-reply=thanks]');
+  await speech(f);
+  await expect.poll(()=>f.evaluate(()=>!!__bw.S.seen['guide.farewell.pending'])).toBe(false);
   expect(await f.evaluate(()=>({tut:__bw.S.tut,practice:!!__bw.S.seen['intro.practice'],bank:__bw.S.bank.gold>0}))).toEqual({tut:3,practice:true,bank:true});
 }
 
@@ -481,4 +636,4 @@ async function readFirstSql(page) {
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+module.exports={registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

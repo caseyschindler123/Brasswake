@@ -1,3 +1,5 @@
+const {chooseWorld,sessionAction,sessionField,sessionPage,classChoice}=require('./session-ui');
+const {registeredPage,closeRegisteredPage}=require('./menu-helpers');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
@@ -12,16 +14,16 @@ for(const permanent of [false,true]){
       return permanent||attempts===1?route.abort('failed'):route.continue();
     });
     await page.goto('/index.html?visual_test=1');
-    await page.locator('[data-a=newslot]').first().click();
+    await sessionAction(page,'new').first().click();
     await chooseCreationAppearance(page,'Preview Reader','warrior');
-    const preview=page.locator('#cr-preview');
+    const preview=sessionPage(page,'start.appearance').locator('[data-session-preview]');
     const pixel=()=>preview.evaluate(el=>el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3]);
     await expect.poll(()=>attempts).toBe(2);
-    await expect(page.locator('#cr-preview-status')).toBeHidden();
+    await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toBeHidden();
     await expect.poll(pixel).toBeGreaterThan(0);
     await page.getByRole('button',{name:'Back',exact:true}).click();
     await page.getByRole('button',{name:'Next',exact:true}).click();
-    await expect(page.locator('#cr-preview-status')).toBeHidden();
+    await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toBeHidden();
     await expect.poll(pixel).toBeGreaterThan(0);
     expect(attempts).toBe(2);
     await expect(page.getByRole('button',{name:'Begin',exact:true})).toBeEnabled();
@@ -31,9 +33,9 @@ for(const permanent of [false,true]){
 test('creation · unavailable preview art leaves the creation controls usable',async({page})=>{
   await page.route('**/art/painted-two-body/**',route=>route.abort('failed'));
   await page.goto('/index.html?visual_test=1');
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Preview Reader','warrior');
-  await expect(page.locator('#cr-preview-status')).toHaveText('Preview unavailable');
+  await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toHaveText('Preview unavailable');
   await expect(page.getByRole('button',{name:'Begin',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await expect(page.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Preview Reader');
@@ -43,7 +45,7 @@ for(const skip of [true,false]){
   test(`creation · ${skip?'skipped':'guided'} landfall survives a reload during preparation`,async({page},info)=>{
     test.setTimeout(150000);
     const phase=skip?'name':'arrival';
-    const slot=page.locator('[data-a=playslot][data-i="0"]');
+    const slot=sessionAction(page,'play').first();
     const saved=()=>page.evaluate(()=>{
       const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
       const {prologue,gd,tut,pos}=account.worlds[0].slots[0];
@@ -57,9 +59,9 @@ for(const skip of [true,false]){
       }
     };
     await page.goto('/index.html?visual_test=1');
-    await page.locator('[data-a=newslot]').first().click();
+    await sessionAction(page,'new').first().click();
     await chooseCreationAppearance(page,'Dock Reader','warrior');
-    await page.locator('[data-a=begin]').click();
+    await sessionAction(page,'begin').click();
     await waitForCharacterEntry(page);
     await page.locator('[data-a=boatskiprescue]').click();
     if(!skip){
@@ -105,7 +107,7 @@ for(const skip of [true,false]){
     await expect(page.locator('#onboard')).toBeHidden();
     await expect.poll(saved).toMatchObject({phase:'done',gd:skip?15:3,tut:skip?3:0,pos:[expect.any(Number),expect.any(Number)]});
     expect(await page.evaluate(()=>Scene.inShip())).toBe(false);
-    if (!skip) await expect(page.locator('#say')).toContainText('Odalys Brine');
+    if (!skip) await expect(registeredPage(page,'dialogue.story')).toContainText('Odalys Brine');
   });
 }
 
@@ -122,12 +124,12 @@ test('an old dock checkpoint goes directly to the dojo introduction and direct b
     if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(account));
   },JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1');
-  await page.locator('[data-a=playslot][data-i="0"]').click();
+  await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
-  await expect(page.locator('#say')).toContainText('Odalys Brine');
+  await expect(registeredPage(page,'dialogue.story')).toContainText('Odalys Brine');
   expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
   expect(await page.evaluate(()=>__bw.HOST.taskTarget())).toBeNull();
-  await page.getByRole('button',{name:'Close conversation'}).click();
+  await closeRegisteredPage(registeredPage(page,'dialogue.story'));
   const guide=await page.evaluate(()=>{
     const target=__bw.HOST.taskTarget(), [x,y]=Scene.pos(), dojo=Scene.spots().dojo1;
     return {target,heading:Scene.taskHeading(target),expected:Scene.projectHeading(dojo[0]-x,dojo[1]-y),
@@ -148,15 +150,14 @@ test('creation · class and name lead to appearance, and the saved character ope
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   const name=page.getByRole('textbox',{name:'Name',exact:true});
   const next=page.getByRole('button',{name:'Next',exact:true});
-  const classes=page.getByRole('group',{name:'Class',exact:true});
-  const mage=classes.getByRole('button',{name:'Mage',exact:true});
-  await expect(classes.getByRole('button')).toHaveText(['Warrior','Thief','Crafter','Mage']);
-  await expect(page.locator('.cr img,.cr canvas')).toHaveCount(0);
+  const classes=sessionField(page,'path');
+  await expect(classes.locator('[data-session-choice]')).toHaveText(['Warrior','Thief','Crafter','Mage']);
+  await expect(sessionPage(page,'start.character').locator('img,canvas')).toHaveCount(0);
   await expect(next).toBeDisabled();
-  await mage.click();
+  await classChoice(page,'mage').click();
   await expect(next).toBeDisabled();
   await name.fill('Aster');
   await screenshot(page,info,'creation-name-and-class');
@@ -164,14 +165,15 @@ test('creation · class and name lead to appearance, and the saved character ope
   const body=page.getByRole('combobox',{name:'Body',exact:true});
   await expect(body.locator('option')).toHaveText(['Male','Female']);
   await body.selectOption('1');
+  await expect(body).toHaveValue('1');
   await expect(page.getByRole('combobox',{name:'Build',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await expect(name).toHaveValue('Aster');
-  await expect(mage).toHaveAttribute('aria-pressed','true');
+  await expect(classChoice(page,'mage')).toHaveAttribute('aria-pressed','true');
   await next.click();
   await expect(body).toHaveValue('1');
-  await expect(page.locator('#cr-preview-status')).toBeHidden();
-  const preview=page.locator('#cr-preview');
+  await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toBeHidden();
+  const preview=sessionPage(page,'start.appearance').locator('[data-session-preview]');
   const fits=()=>preview.evaluate(canvas=>{
     const {width,height}=canvas;
     const pixels=canvas.getContext('2d').getImageData(0,0,width,height).data;
@@ -207,7 +209,8 @@ test('creation · class and name lead to appearance, and the saved character ope
   await page.route('**/vendor/sql-asm.js',async route=>{await sql;await route.continue();});
   try{
     await page.reload();
-    const slot=page.getByRole('button',{name:/Main character Aster Mage/});
+    const slot=sessionAction(page,'play').filter({hasText:'Aster'});
+    await expect(slot).toHaveAccessibleName(/Aster.*Main character.*Mage/);
     await slot.click();
     await expect(page.locator('#startup-status')).toHaveText('Preparing character…');
     await expect(page.locator('#startup-status')).toBeInViewport();
@@ -241,16 +244,16 @@ test('creation · startup requests music before input and reveals the roster if 
     await expect.poll(()=>requested).toBe(true);
     await expect(page.locator('#artload')).toBeVisible();
     if(info.project.name==='phone-webkit')await screenshot(page,info,'creation-brasswake-loading');
-    await expect(page.locator('[data-world-picker]')).toBeVisible({timeout:6000});
+    await expect(sessionPage(page,'start.world')).toBeVisible({timeout:6000});
     await expect(page.locator('#artload')).toBeHidden();
-    await expect(page.locator('[data-a=newslot]').first()).toBeEnabled();
+    await expect(sessionAction(page,'new').first()).toBeEnabled();
   }finally{releaseGame();releaseTrack();}
   await require('./intro-helper').settleTitle(page);
 });
 
 async function visibleRescue(page,info,railApproachOffset){
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
-  await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await page.locator('[data-a=begin]').click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await sessionAction(page,'begin').click();
   await require('./intro-helper').fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true,railApproachOffset});
 }
 test('visible controls carry the rescued character all the way ashore',async({page},info)=>{
@@ -297,7 +300,9 @@ test('the launch screen paints before the game and world selection stays respons
     expect(backdrop).toBe('rgb(43, 28, 17)');
     if(info.project.name!=='phone-webkit')await screenshot(page,info,'launch-before-game');
     loadGame();
-    const worlds=page.getByRole('group',{name:'Worlds'});
+    const roster=sessionPage(page,'start.world');
+    const worlds=roster.getByRole('navigation',{name:'Sections',exact:true});
+    const secondWorld=worlds.getByRole('button',{name:'World 2',exact:true});
     await expect(worlds).toBeVisible();
     expect(sqlRequested).toBe(false);
     const position=await worlds.boundingBox();
@@ -306,30 +311,28 @@ test('the launch screen paints before the game and world selection stays respons
       const landscape=page.viewportSize();
       await page.setViewportSize({width:390,height:720});
       await expect(worlds).toBeInViewport({ratio:1});
-      await page.locator('[data-a=worldpick][data-i="1"]').tap({trial:true});
+      await secondWorld.tap({trial:true});
       await screenshot(page,info,'launch-portrait-390x720');
       await page.setViewportSize(landscape);
     }
-    await page.locator('[data-a=worldpick][data-i="1"]').click();
-    await expect(page.locator('[data-a=worldpick][data-i="1"]')).toHaveAttribute('aria-pressed','true');
+    await chooseWorld(page,1);
     await expect.poll(()=>sqlRequested).toBe(true);
-    await expect(page.locator('#picker-load progress')).toBeVisible();
+    await expect(roster).toContainText('Preparing world…');
     if(info.project.name!=='phone-webkit')await screenshot(page,info,'world-picker-loading');
-    await page.locator('[data-a=newslot]').first().click();
+    await sessionAction(page,'new').first().click();
     await chooseCreationAppearance(page,'World Traveller',"warrior");
-    await page.locator('[data-a=begin]').click();
+    await sessionAction(page,'begin').click();
     await expect(page.locator('#startup-status')).toHaveText('Preparing character…');
     await expect(page.locator('#artload')).toBeVisible();
     await expect(page.locator('#app')).toHaveAttribute('inert','');
   } finally {loadGame();loadSql();}
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
   await require('./intro-helper').returnToCharacters(page);
-  await page.locator('[data-a=worldpick][data-i="2"]').click();
-  await expect(page.locator('[data-a=worldpick][data-i="2"]')).toHaveAttribute('aria-pressed','true');
+  await chooseWorld(page,2);
   await expect(page.locator('#onboard')).toBeHidden();
-  await expect(page.locator('[data-a=playslot]')).toHaveCount(0);
-  await page.locator('[data-a=worldpick][data-i="1"]').click();
-  await page.locator('[data-a=playslot]').first().click();
+  await expect(sessionAction(page,'play')).toHaveCount(0);
+  await chooseWorld(page,1);
+  await sessionAction(page,'play').first().click();
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
 });
 
@@ -337,11 +340,11 @@ test('a failed character-entry SQL download leaves the world picker available an
   await page.route('**/__sql.js',route=>route.abort('failed'));
   await page.route('**/sql-asm.js',route=>route.abort('failed'));
   await page.goto('/index.html?visual_test=1');
-  await expect(page.locator('#title')).toBeVisible();
+  await expect(sessionPage(page,'start.world')).toBeVisible();
   expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBeNull();
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Retry Traveller',"warrior");await page.locator('[data-a=begin]').click();
-  await expect(page.locator('#picker-load')).toContainText('could not be downloaded');
-  await expect(page.locator('#title')).toBeVisible();
+  await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Retry Traveller',"warrior");await sessionAction(page,'begin').click();
+  await expect(sessionPage(page,'start.world')).toContainText('could not be downloaded');
+  await expect(sessionPage(page,'start.world')).toBeVisible();
   await expect(page.locator('#onboard')).toBeHidden();
   await page.unroute('**/sql-asm.js');
   await page.getByRole('button',{name:'Try again',exact:true}).click();
@@ -363,12 +366,12 @@ test('a chosen character waits for scene art and can retry an interrupted downlo
   });
   try {
     await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
-    await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Art Traveller',"warrior");
-    await expect(page.locator('#cr-preview-status')).toBeHidden();
-    await expect.poll(()=>page.locator('#cr-preview').evaluate(el=>el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3])).toBeGreaterThan(0);
-    await page.locator('[data-a=begin]').click();
-    await expect(page.locator('#picker-load')).toContainText(atlas+' could not be loaded');
-    await expect(page.locator('#title')).toBeVisible();
+    await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Art Traveller',"warrior");
+    await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toBeHidden();
+    await expect.poll(()=>sessionPage(page,'start.appearance').locator('[data-session-preview]').evaluate(el=>el.getContext('2d').getImageData(el.width/2,el.height/2,1,1).data[3])).toBeGreaterThan(0);
+    await sessionAction(page,'begin').click();
+    await expect(sessionPage(page,'start.world')).toContainText(atlas+' could not be loaded');
+    await expect(sessionPage(page,'start.world')).toBeVisible();
     await page.getByRole('button',{name:'Try again',exact:true}).click();
     await expect.poll(()=>requests).toBe(2);
     await expect(page.locator('#startup-progress')).toBeVisible();
@@ -397,18 +400,18 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
     await page.reload();
   }
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Mara',"thief",'1');await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Mara',"thief",'1');await sessionAction(page,'begin').click();
   await waitForCharacterEntry(page);
   await expect(page.locator('[data-a=boatskiprescue]')).toBeVisible();
   await page.evaluate(()=>{__bw.S.name='';__bw.S.prologue.named=false;__bw.save();});
   await reloadAfterWorldWarmup();
-  await page.locator('[data-a=playslot][data-i="0"]').click();
+  await sessionAction(page,'play').first().click();
   await waitForCharacterEntry(page);
-  await page.locator('[data-a=boatskiprescue]').click();await page.locator('#boat-name').fill('Mara');await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=playslot][data-i="0"]').click();await waitForCharacterEntry(page);await expect(page.locator('#boat-name')).toHaveValue('Mara');await nameAboard(page,'Mara');
+  await page.locator('[data-a=boatskiprescue]').click();await page.locator('#boat-name').fill('Mara');await require('./intro-helper').returnToCharacters(page);await sessionAction(page,'play').first().click();await waitForCharacterEntry(page);await expect(page.locator('#boat-name')).toHaveValue('Mara');await nameAboard(page,'Mara');
   await page.locator('[data-a=boathome]').click();
   async function reopen(phase){
-    await require('./intro-helper').returnToCharacters(page);await expect(page.locator('#title')).toBeVisible();
-    await reloadAfterWorldWarmup();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
+    await require('./intro-helper').returnToCharacters(page);await expect(sessionPage(page,'start.world')).toBeVisible();
+    await reloadAfterWorldWarmup();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await require('./intro-helper').settleTitle(page);await sessionAction(page,'play').first().click();
     await waitForCharacterEntry(page);
     await expect(page.locator('#onboard')).toBeVisible();
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);
@@ -418,11 +421,12 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await deckSteps(page,1);const deck=await page.evaluate(()=>Scene.pos());
   expect(await page.evaluate(()=>__bw.S.prologue.steps)).toBe(1);
   await reopen('walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);
-  await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Supporting',"crafter");await page.locator('[data-a=begin]').click();
+  await require('./intro-helper').returnToCharacters(page);await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Supporting',"crafter");await sessionAction(page,'begin').click();
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>Scene.inShip())).toBe(false);expect(await page.evaluate(()=>__bw.S.pos===null||__bw.S.pos[0]>18)).toBe(true);
   expect(await page.evaluate(()=>__bw.S.app.build)).toBe(0);
-  await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
+  await require('./intro-helper').returnToCharacters(page);
+  await sessionAction(page,'play').first().click();
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();

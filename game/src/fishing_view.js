@@ -13,23 +13,41 @@ const FishingView = (() => {
     return cast?.phase==='sql' ? {...cast,phase:'hooked',time:Math.max(0,time),progress:1,answered:true,reduced} : null;
   }
 
-  function create({ sweepFor, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, supported = () => true, root = () => document.querySelector('#stage') }) {
+  function create({ sweepFor, REEL, RESULT, state, activate, settle, available, sqlScene, landing, result, openSql, resultWeight, expired, supported = () => true }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const panel = document.createElement('section');
     panel.className = 'fishing-cast-panel';
     panel.setAttribute('aria-label','Fishing');
-    panel.innerHTML = '<img class="fishing-cast-catch" alt="" hidden><p class="fishing-cast-message" aria-live="polite"></p>' +
-      '<div class="fishing-cast-track" role="img" aria-label="Hook timing. Press when the pointer reaches the center diamond.">' +
-      '<span class="fishing-cast-diamond" aria-hidden="true">◆</span><span class="fishing-cast-pointer" aria-hidden="true"></span></div>' +
-      '<button class="fishing-cast-button" type="button" aria-disabled="true">Set Hook</button>';
-    const [image, message, track, button] = panel.children;
-    const pointer = track.lastElementChild;
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const image = element('img','fishing-cast-catch');
+    image.alt = '';
+    image.hidden = true;
+    const message = element('p','fishing-cast-message');
+    message.setAttribute('aria-live','polite');
+    const track = element('div','fishing-cast-track');
+    track.setAttribute('role','img');
+    track.setAttribute('aria-label','Hook timing. Press when the pointer reaches the center diamond.');
+    const diamond = element('span','fishing-cast-diamond','◆');
+    const pointer = element('span','fishing-cast-pointer');
+    diamond.setAttribute('aria-hidden','true');
+    pointer.setAttribute('aria-hidden','true');
+    track.append(diamond,pointer);
+    const button = element('button','fishing-cast-button','Set Hook');
+    button.type = 'button';
+    button.setAttribute('aria-disabled','true');
+    panel.append(image,message,track,button);
     panel.hidden = true;
 
     let frame = 0, busy = false, nextRetry = 0, localWindow = null, answer = null, lastResult = null, lastHook = null, mountedId = null, presentedSql = null;
     let controllerDown = false, delivered = null;
+    let workspaceSlot = null, workspaceSuspended = false;
 
-    const visible = () => supported() && !document.hidden && !!available() && !!root();
+    const visible = () => supported() && !document.hidden && !!available();
     const blocking = () => supported() && !!(state() || reeling(landing?.(wall())));
     const activeTime = t => typeof t === 'number' && t > Date.now() / 2 ? t - performance.timeOrigin : t;
     const wall = () => Date.now();
@@ -59,8 +77,8 @@ const FishingView = (() => {
     }
 
     function mount(cast) {
-      const element = root();
-      if (panel.parentNode !== element) element.append(panel);
+      if (!workspaceSlot) return;
+      if (panel.parentNode !== workspaceSlot) workspaceSlot.append(panel);
       if (mountedId !== cast?.id) {
         mountedId = cast?.id ?? null;
         panel.classList.remove('landed');
@@ -68,6 +86,7 @@ const FishingView = (() => {
         image.removeAttribute('src');
       }
       panel.hidden = false;
+      if (workspaceSlot && !button.hidden && !workspaceSlot.contains(document.activeElement)) button.focus({ preventScroll: true });
     }
 
     async function openBite(cast, time) {
@@ -106,9 +125,10 @@ const FishingView = (() => {
       wake();
     }
 
-    function finish(ended) {
+    function finish(ended, beforePresent) {
       if (!ended || ended.status === 'hooked') return;
       lastResult = { ...ended, shownAt:performance.now() };
+      beforePresent?.();
       result?.(ended);
       wake();
     }
@@ -154,7 +174,7 @@ const FishingView = (() => {
 
     function press(time) {
       const cast = state();
-      if (cast?.phase !== 'bite' || !visible() || busy || answer) return false;
+      if (!workspaceSlot || workspaceSuspended || cast?.phase !== 'bite' || !visible() || busy || answer) return false;
       if (cast.candidate.reidGuide === true) {
         pickAnswer(sweepFor(cast)/2,Math.max(cast.activatedAt,wall()));
         return true;
@@ -200,7 +220,7 @@ const FishingView = (() => {
       } else if (cast.phase === 'bite') {
         if (!guided && (!localWindow || !shown)) pickAnswer(undefined, wall(), true);
         else if (!guided && time - localWindow.at >= sweepFor(cast)) pickAnswer(sweepFor(cast), localWindow.wall + sweepFor(cast));
-        else if (down && !controllerDown) press(time);
+        else if (down && !controllerDown && !workspaceSuspended) press(time);
       } else if (wall() >= cast.readyAt && !busy && !answer && time >= nextRetry) {
         if (cast.candidate.kind === 'bite') {
           if (shown) openBite(cast, time);
@@ -211,7 +231,7 @@ const FishingView = (() => {
 
       const bite = cast?.phase === 'bite' && (guided || localWindow?.id === cast.id) && !answer && !busy;
       controls(bite,guided);
-      if (!shown || !bite && (cast || !feedback)) {
+      if (!workspaceSlot || !shown || workspaceSuspended || !bite && (cast || !feedback)) {
         panel.hidden = true;
         if (!cast && !feedback) mountedId = null;
       } else {
@@ -233,6 +253,7 @@ const FishingView = (() => {
         }
       }
       if (cast || lastResult || ended || busy) wake();
+      else expired?.();
     }
 
     button.addEventListener('pointerdown', event => {
@@ -246,14 +267,21 @@ const FishingView = (() => {
       // A native keyboard or assistive activation has no pointer click count.
       if (!event.detail) press(activeTime(event.timeStamp));
     });
-    window.addEventListener('keydown', event => {
-      if (event.key !== ' ' && event.key !== 'Enter' || event.altKey || event.ctrlKey ||
+    function activityKey(event) {
+      if (!workspaceSlot || workspaceSuspended) return false;
+      const activation = event.action === 'activate' || event.key === ' ' || event.key === 'Enter';
+      if (event.type !== 'keydown' || !activation || event.altKey || event.ctrlKey ||
         event.metaKey || event.isComposing || !state() || !visible() ||
-        event.target?.closest?.('input, select, textarea, [contenteditable=true]')) return;
+        event.target?.closest?.('button, input, select, textarea, [contenteditable=true]')) return false;
+      if (!event.repeat) press(activeTime(event.timeStamp ?? performance.now()));
+      return true;
+    }
+
+    function workspaceKey(event) {
+      if (!activityKey(event)) return;
       event.preventDefault();
-      event.stopImmediatePropagation();
-      if (!event.repeat) press(activeTime(event.timeStamp));
-    }, true);
+      event.stopPropagation();
+    }
 
     function leave() {
       const cast = state();
@@ -270,7 +298,41 @@ const FishingView = (() => {
       mountedId = presentedSql = null;
       panel.hidden = true;
     }
-    return { wake, blocking, visible, visual:() => visible() || state()?.phase==='sql' && sqlScene?.()
+    function activityWorkspace(castId) {
+      let slot;
+      return {
+        id: 'fishing.cast:' + castId,
+        mount(element) {
+          slot = workspaceSlot = element;
+          slot.addEventListener('keydown',workspaceKey);
+          workspaceSuspended = false;
+          if (!panel.hidden) element.append(panel);
+          wake();
+        },
+        suspend() {
+          // The cast clock continues while the caller is covered.
+          workspaceSuspended = true;
+          panel.hidden = true;
+        },
+        resume() { workspaceSuspended = false; wake(); },
+        requestExit() {
+          return state()?.id === castId
+            ? { status: 'blocked', reason: 'Finish this cast before closing Fishing.' }
+            : { status: 'allow' };
+        },
+        dispose() {
+          slot?.removeEventListener('keydown',workspaceKey);
+          if (workspaceSlot !== slot) return;
+          workspaceSlot = null;
+          workspaceSuspended = false;
+          panel.remove();
+          wake();
+        }
+      };
+    }
+
+    return { wake, blocking, visible, activityWorkspace, activityKey,
+      currentResult: () => lastResult ?? landing?.(wall()), visual:() => visible() || state()?.phase==='sql' && sqlScene?.()
       ? presentation(performance.now()) : null, leave, dismiss, finish };
   }
 

@@ -1,8 +1,10 @@
+const {sessionAction}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {skipArrival}=require('./intro-helper');
 const {observeErrors,screenshot}=require('./flow');
 const {drivePath}=require('./movement');
+const {registeredPage,closeRegisteredPage}=require('./menu-helpers');
 
 async function dismissCoach(page){
   const coach=page.locator('[data-a=coachok]');
@@ -13,9 +15,9 @@ async function enter(page){
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Lake Pilot','mage');
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await skipArrival(page,'Lake Pilot');
   await dismissCoach(page);
   return errors;
@@ -24,11 +26,15 @@ async function enter(page){
 test('relocation preserves map destinations discovery and travel',async({page},info)=>{
   test.setTimeout(150000);
   const errors=await enter(page);
-  await page.locator('#minimap').click();
+  await page.getByRole('button',{name:'Open map',exact:true}).click();
   await dismissCoach(page);
-  await page.locator('[data-a=cmapview][data-mode=world]').click();
-  await expect(page.locator('[data-a=cmapmark][data-id=town4]')).toHaveCount(0);
-  await page.locator('#view .pclose').first().click();
+  const map=registeredPage(page,'map');
+  const worldMap=map.getByRole('button',{name:'World',exact:true});
+  await worldMap.click();
+  await expect(worldMap).toHaveAttribute('aria-pressed','true');
+  await expect(map.getByRole('img',{name:'You are here',exact:true})).toBeVisible();
+  await expect(map.locator('[data-map-pin="town4"], [data-map-destination="town4"]')).toHaveCount(0);
+  await closeRegisteredPage(map);
   const routes=await page.evaluate(()=>{
     const {world}=Scene.debug(),{named,navigator}=world.cartography;
     const town=named.get('town4'),plan=WorldAtlas.lakefront;

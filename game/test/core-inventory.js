@@ -1,4 +1,5 @@
 // Ordered core commands shared by the selector and the executor.
+const menuTests = require('./menu-node-inventory');
 const entries=[
   ['Packed art', ['../arttools/check_packed_art.js']],
   ['Engine and content', ['test/test.js']],
@@ -14,7 +15,8 @@ const entries=[
   ['World ownership, continuous motion and presentation', ['--test', 'test/worlds_test.js', 'test/movement.test.js', 'test/interaction-rules.test.js', 'test/actor-rig.test.js', 'test/painted-character.test.js', 'test/fitted-head-integration.test.js', 'test/paper-hand.test.js', 'test/painted-book-carry.test.js', 'test/human-locomotion.test.js', 'test/human-costume.test.js', 'test/human-sprites.test.js', 'test/living-places.test.js', 'test/landscape.test.js', 'test/respawn.test.js','test/attachment-fit.test.js','test/deletion-rules.test.js','test/mounts.test.js','test/save-compatibility.test.js','test/progression-reset.test.js','test/progression-snapshots.test.js']],
   ['Build', ['build.js']],
   ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js', 'test/impact-plan.test.js', 'test/release-queue.test.js', 'test/repair-validation.test.js', 'test/ci-verify.test.js', 'test/ci-metrics.test.js', 'test/approved-publication.test.js', 'test/baseline-health.test.js', 'test/fixture-reuse.test.js', 'test/trusted-repair-proof.test.js', 'test/ci-test-repair-compare.test.js', 'test/browser-fixture-audit.test.js', 'test/world-expansion-preflight.test.js']],
+  ['Menu contracts and integration', ['--test', ...menuTests]],
   ['Offline storage and server', ['--test','test/server.test.js','test/offline.test.js']],
 ];
-const names=['assets','engine','actors','world','engine','world','cards','cards','effects','world','audio','actors','build','protocol','packaging'];
+const names=['assets','engine','actors','world','engine','world','cards','cards','effects','world','audio','actors','build','protocol','protocol','packaging'];
 module.exports = {entries, names};

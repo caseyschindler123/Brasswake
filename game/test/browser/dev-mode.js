@@ -1,6 +1,9 @@
 const {test,expect}=require('@playwright/test');
+require('./menu-foundation');
+require('./menu-gallery');
 const {screenshot,observeErrors}=require('./flow');
-const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,waitForRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
+const {registeredPage}=require('./menu-helpers');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 test('developer commands prepare real gear, skills, monsters and reset without leaking storage',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__health');await page.evaluate(()=>localStorage.setItem('player-sentinel','keep'));
@@ -11,7 +14,10 @@ test('developer commands prepare real gear, skills, monsters and reset without l
   await screenshot(page,info,'developer-arena');
   await page.evaluate(()=>Dev.battle(Dev.snapshot().spawned[0].id));await expect(page.locator('#combat-bar')).toBeVisible();
   await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.swords"]'));const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await page.locator('#sql').fill('SELECT -987654321 AS unrelated_result');await page.locator('#kb [data-fn=run]').click();await page.locator('#combat-result [data-a=combatdetails]').click();await expect(page.locator('.query-power')).toContainText('0% power');
+  await submitCombatQuery(page,'SELECT -987654321 AS unrelated_result');
+  await page.locator('#combat-result [data-a=combatdetails]').click();
+  const details=registeredPage(page,'combat.details');
+  await expect(details.locator('.query-power')).toContainText('0% power');
   const reset=await page.evaluate(()=>Dev.reset(1));expect(reset.hero.gold).toBe(initial.hero.gold);expect(reset.spawned).toEqual([]);expect(reset.fight).toBeNull();
   await page.goto('/__health');expect(await page.evaluate(()=>localStorage.getItem('player-sentinel'))).toBe('keep');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');expect(errors).toEqual([]);
 });
@@ -87,8 +93,7 @@ test('natural wildlife and hostile rewards survive real victories and collection
       for(let n=0;n<20;n++){
         if(n>0&&!await waitForRequiredBasic(page,attack,{allowVictory:true}))break;
         const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-        await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
-        await page.locator('#kb [data-fn=run]').click();
+        await submitCombatQuery(page,await page.evaluate(()=>__bw.F.task.sql));
         await page.waitForFunction(()=>__bw.LB?.victory||(__bw.F&&!__bw.F.busy));
         if(await page.evaluate(()=>!!__bw.LB?.victory))break;
       }
@@ -128,8 +133,9 @@ test('natural wildlife and hostile rewards survive real victories and collection
     if(scenario==='wolf-repeat')expect(loot.gold).toBeLessThan(leaderPurse);
     if(scenario==='dungeon-rat')expect(loot.hide).toBe(1);
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    await expect(page.locator('[data-a=lootall]')).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
-    await page.locator('[data-a=lootall]').click();
+    const takeAll=registeredPage(page,'loot').getByRole('button',{name:'Take all',exact:true});
+    await expect(takeAll).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
+    await takeAll.click();
     const after=await inventory(), lootIds=loot.items.map(item=>item.id);
     if(scenario==='gull')expect(after.gold-before.gold).toBe(0);else expect(after.gold-before.gold).toBeGreaterThan(0);
     expect(after.meat-before.meat).toBe(loot.meat||0);expect(after.hide-before.hide).toBe(loot.hide||0);
@@ -141,7 +147,7 @@ test('natural wildlife and hostile rewards survive real victories and collection
       expect(await page.evaluate(()=>({empty:!!lootTarget.empty,left:lootTarget.loot}))).toEqual({empty:true,left:{}});
       await page.evaluate(()=>__bw.HOST.interact(lootTarget));
       await expect(page.locator('#toast')).toContainText('Picked clean');
-      await expect(page.locator('#sheet [data-a=lootall]')).toBeHidden();
+      await expect(takeAll).toBeHidden();
       expect(await inventory()).toEqual(after);
     }
   }

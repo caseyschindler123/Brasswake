@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
-const { speech } = require('./first-day-helper');
+const { registeredPage, registeredAction, closeRegisteredPage } = require('./menu-helpers');
 
 async function scene(page, name) {
   await page.goto('/__visual?scene=' + name);
@@ -56,32 +56,27 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   },npc.name);
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
-  await expect(plate).toBeAttached(); // The body tap refreshes the name while the conversation shows it.
-  const conversation=frame.getByRole('region',{name:'Conversation',exact:true});
-  await expect(conversation).toBeVisible();
-  await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
+  const town=registeredPage(frame,'dialogue.town');
+  await expect(town.getByRole('heading',{name:npc.name,exact:true})).toBeVisible();
+  await expect(town.getByText(npc.job,{exact:true})).toBeVisible();
   const press=button=>info.project.use.hasTouch?button.tap():button.click();
-  const replies=conversation.locator('#say-opts .opt span');
-  const more=conversation.getByRole('button',{name:'More replies',exact:true});
-  const previous=conversation.getByRole('button',{name:'Previous replies',exact:true});
-  const pimReplies=['Ask about studying with Odalys','This place','Goodbye'];
-  await expect(replies).toHaveText(pimReplies);
-  for(const name of pimReplies){
-    const reply=conversation.getByRole('button',{name,exact:true});
+  const pimReplies=['Ask about studying with Odalys','This place'];
+  await expect(town.locator('[data-menu-action="town-talk"]')).toHaveText(pimReplies);
+  for(const name of [...pimReplies,'Close']){
+    const reply=town.getByRole('button',{name,exact:true});
     await expect(reply).toBeEnabled();
     await expect(reply).toBeInViewport({ratio:1});
   }
-  await expect(more).toBeHidden();
-  await expect(previous).toBeHidden();
+  await expect(town.getByRole('button',{name:'More replies',exact:true})).toHaveCount(0);
+  await expect(town.getByRole('button',{name:'Previous replies',exact:true})).toHaveCount(0);
   await screenshot(page,info,'resident-reading-panel');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
     await screenshot(page,info,'npc-name-and-job-desktop');
   }
-  await press(conversation.getByRole('button',{name:'Goodbye',exact:true}));
-  await expect(conversation).toBeHidden();
+  await closeRegisteredPage(town);
 
-  // Hesper's ordinary dojo menu has more replies than fit in this portrait panel.
+  // The training directory must keep every option and Close reachable in portrait.
   await page.setViewportSize({width:390,height:720});
   await frame.evaluate(()=>{
     Scene.enterHall(1);
@@ -95,28 +90,20 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   const contact=frame.locator('#world-contact');
   await expect(contact).toHaveAccessibleName('Hesper Coyle');
   await press(contact);
-  await expect(conversation.locator('.say-name b')).toHaveText('Hesper Coyle');
-  const text=conversation.locator('#say-text');
-  for(let i=0;i<12&&!(await replies.first().isVisible());i++)await press(text);
-  await expect(replies.first()).toBeVisible();
-  const listed=await frame.evaluate(()=>__bw.SB.opts.map(option=>option.t));
-  const first=await replies.allTextContents();
-  expect(first.length).toBeGreaterThan(0);
-  expect(listed.length).toBeGreaterThan(first.length);
-  await expect(previous).toBeDisabled();
-  await press(more);
-  const second=await replies.allTextContents();
-  expect(second.length).toBeGreaterThan(0);
-  expect([...first,...second]).toEqual(listed);
-  await expect(more).toBeDisabled();
-  await press(previous);
-  await expect(replies).toHaveText(first);
-  await press(more);
-  await expect(replies).toHaveText(second);
-  const goodbye=conversation.getByRole('button',{name:'Goodbye',exact:true});
-  await expect(goodbye).toBeInViewport({ratio:1});
-  await press(goodbye);
-  await expect(conversation).toBeHidden();
+  const masterService=registeredPage(frame,'services.town').getByRole('button',{name:'Talk to the master',exact:true});
+  if(await masterService.isVisible())await press(masterService);
+  const training=registeredPage(frame,'dojo.training');
+  await expect(training.getByRole('heading',{name:'Hesper Coyle',exact:true})).toBeVisible();
+  const entries=['Ranked bout','Learn and practice SQL','The tournament','Advancement goods and orders'];
+  await expect(training.getByRole('list').getByRole('button')).toHaveCount(entries.length);
+  for(const label of entries){
+    const option=training.getByRole('button',{name:new RegExp('^'+label)});
+    await expect(option).toBeEnabled();
+    await option.scrollIntoViewIfNeeded();
+    await expect(option).toBeInViewport({ratio:1});
+  }
+  await expect(training.getByRole('button',{name:'Close',exact:true})).toBeInViewport({ratio:1});
+  await closeRegisteredPage(training);
   expect(errors).toEqual([]);
 });
 
@@ -402,13 +389,16 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   },staff.name);
   if(info.project.use.hasTouch)await contact.tap();
   else await contact.click();
-  const panel=frame.locator('#say .conversation-panel');
-  await expect(panel).toContainText(staff.name);
+  const odalysDirectory=registeredPage(frame,'services.town');
+  const odalysService=odalysDirectory.getByRole('button',{name:'Talk to Odalys',exact:true});
+  if(await odalysService.isVisible())await odalysService.click();
+  const panel=registeredPage(frame,'dialogue.story');
+  await expect(panel.getByRole('heading',{name:staff.name,exact:true})).toBeVisible();
   const hit=await frame.evaluate(()=>window.npcFacingClick);
   expect(hit).toMatchObject({trusted:true});
-  await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
+  await expect(panel.locator('.menu-ui-summary')).not.toBeEmpty();
   const bounds=await panel.evaluate(element=>{
-    const rect=element.getBoundingClientRect(), stage=element.closest('#stage').getBoundingClientRect();
+    const rect=element.getBoundingClientRect(), stage=document.querySelector('#stage').getBoundingClientRect();
     return {cam:Scene.debug().cam,bottom:stage.bottom-rect.bottom,left:rect.left-stage.left,right:stage.right-rect.right,
       fits:element.scrollHeight<=element.clientHeight+1};
   });
@@ -418,20 +408,34 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
   expect(bounds.fits).toBe(true);
   const fitted = 'art/p/named/'+staff.name.toLowerCase().replaceAll(' ','-')+'.webp';
-  await expect(frame.locator('#say .say-port')).toHaveAttribute('src', fitted);
-  await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  const portrait=panel.locator('.menu-ui-portrait img');
+  await expect(portrait).toHaveAttribute('src', fitted);
+  await expect.poll(()=>portrait.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');
   expect(await frame.evaluate(name => Scene.debug().npcPose(Scene.find(e => e.name === name)).direction, staff.name))
     .toBe(staff.expected);
+  await closeRegisteredPage(panel);
+  if(await odalysDirectory.isVisible())await closeRegisteredPage(odalysDirectory);
   const resident=await frame.evaluate(()=>{
-    __bw.ACT.closesheet();
-    const e=Scene.find(a=>a.kind==='folk'&&!a.shipPerson&&!a.hidden);
-    if(!e)throw Error('No ordinary speaker found');
-    __bw.HOST.interact(e);
-    return e.name;
+    const {world}=Scene.debug();
+    for(const actor of world.ents.filter(e=>e.kind==='folk'&&e.r===1&&!e.shipPerson&&!e.hidden&&!e.dojoStudy&&!e.venueId)){
+      const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[actor.x+dx,actor.y+dy])
+        .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+      if(!at)continue;
+      actor.wander=0;
+      Scene.warp(...at);
+      return actor.name;
+    }
+    throw Error('No ordinary speaker with a clear approach found');
   });
-  await expect(frame.locator('#say .say-name')).toContainText(resident);
-  await expect(frame.locator('#say .say-port, #say .say-ring')).toHaveCount(0);
+  await frame.waitForFunction(name=>Scene.ents().some(e=>e.name===name&&Number.isFinite(Scene.debug().interactionDistance(e))),resident,{timeout:10000});
+  await frame.evaluate(name=>{
+    const actor=Scene.find(e=>e.name===name&&Number.isFinite(Scene.debug().interactionDistance(e)));
+    __bw.HOST.interact(actor);
+  },resident);
+  const residentDialogue=registeredPage(frame,'dialogue.story');
+  await expect(residentDialogue.getByRole('heading',{name:resident,exact:true})).toBeVisible();
+  await expect(residentDialogue.locator('.menu-ui-portrait img, .menu-ui-portrait canvas')).toHaveCount(0);
   await screenshot(page,info,'text-only-speaker');
   expect(errors).toEqual([]);
 });
@@ -439,40 +443,57 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
 test('named dialogue and story portraits follow the person across legacy picture IDs',async({page})=>{
   const frame=await scene(page,'tallyport');
   const portraits=[];
-  for(const name of ['Hob Sedge','Nym Sable']){
-    const target=await frame.evaluate(async name=>{
-      const actor=Scene.debug().world.ents.find(e=>e.name===name && e.kind==='npc');
-      __bw.HOST.interact(actor);
-      const fitted='art/p/named/'+name.toLowerCase().replaceAll(' ','-')+'.webp';
-      return {legacy:actor.pt, fitted};
+  for(const name of ['Hob Sedge','Nym Sable','Calla Vane']){
+    const target=await frame.evaluate(name=>{
+      const {world}=Scene.debug(), actor=world.ents.find(e=>e.name===name && e.kind==='npc');
+      const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[actor.x+dx,actor.y+dy])
+        .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+      if(!at)throw Error('No clear approach to '+name);
+      Scene.warp(...at);
+      return {legacy:actor.pt,fitted:'art/p/named/'+name.toLowerCase().replaceAll(' ','-')+'.webp'};
     },name);
-    await expect(frame.locator('#say .say-port')).toHaveAttribute('src',target.fitted);
-    await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    const contact=frame.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(name);
+    await contact.click();
+    const dialogue=registeredPage(frame,'dialogue.town');
+    await expect(dialogue.getByRole('heading',{name,exact:true})).toBeVisible();
+    const portrait=dialogue.locator('img.menu-ui-portrait-image');
+    await expect(portrait).toHaveAttribute('src',target.fitted);
+    const width=expect.poll(()=>portrait.evaluate(img=>img.naturalWidth));
+    if(name==='Calla Vane')await width.toBe(352);
+    else await width.toBeGreaterThan(0);
     portraits.push(target);
-    await frame.evaluate(()=>__bw.ACT.closesheet());
+    await closeRegisteredPage(dialogue);
   }
   expect(portraits[0].legacy).toBe(portraits[1].legacy);
   expect(portraits[0].fitted).not.toBe(portraits[1].fitted);
   await frame.evaluate(()=>{
-    const calla=Scene.debug().world.ents.find(e=>e.name==='Calla Vane'&&e.kind==='npc');
-    __bw.HOST.interact(calla);
+    const dojo=Scene.debug().world.blds.find(building=>building.r===1&&building.townLandmark==='dojo');
+    const {outside}=dojo.plan.doors[0];
+    Scene.warp(dojo.x+outside.x,dojo.y+outside.y);
   });
-  const callaPortrait=frame.locator('#say .say-port');
-  await expect(callaPortrait).toHaveAttribute('src','art/p/named/calla-vane.webp');
-  await expect.poll(()=>callaPortrait.evaluate(img=>img.naturalWidth)).toBe(352);
-  await frame.evaluate(()=>__bw.ACT.closesheet());
+  await frame.waitForFunction(()=>__bw.S.region===1&&!Scene.debug().map.pending);
   await frame.evaluate(()=>{
     __bw.S.seen['intro.practice']=1;
     Scene.enterHall(1);
     const odalys=Scene.find(e=>e.kind==='odalys');
+    const {map}=Scene.debug();
+    const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[odalys.x+dx,odalys.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!at)throw Error('No clear approach to Odalys');
+    Scene.hop(...at);
     __bw.HOST.interact(odalys);
   });
-  await speech(frame, '#say [data-a=letter]');
-  const next=frame.locator('[data-a=sbeat]');
+  const odalysService=registeredPage(frame,'services.town').getByRole('button',{name:'Talk to Odalys',exact:true});
+  if(await odalysService.isVisible())await odalysService.click();
+  await registeredPage(frame,'dialogue.story')
+    .getByRole('button',{name:'Read Ilva’s letter',exact:true}).click();
+  const letter=registeredPage(frame,'journal.letter');
+  const next=letter.getByRole('button',{name:'Continue',exact:true});
   await expect(next).toBeVisible();
-  await expect(frame.locator('.tt-pt')).toHaveCount(0);
+  const storyPortrait=letter.locator('.menu-ui-portrait img');
+  await expect(storyPortrait).toHaveCount(0);
   await next.click();
-  const storyPortrait=frame.locator('#title .conversation-panel .tt-pt');
   await expect(storyPortrait).toHaveAttribute('src','art/p/named/odalys-brine.webp');
   await expect.poll(()=>storyPortrait.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await next.click();
@@ -486,24 +507,24 @@ test('human examiner cards show their illustrations and retain the Grand Audit e
   for(const [region,slug] of [[1,'varrick-stone'],[8,'the-council']]){
     await frame.evaluate(r=>{
       const examiner=Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r);
-      if(r===1){
-        const map=Scene.debug().map;
-        const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[examiner.x+dx,examiner.y+dy])
-          .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
-        if(!adjacent)throw Error('No clear approach to the Tallyport Examiner');
-        Scene.warp(...adjacent);
-      }
+      const {world}=Scene.debug();
+      const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[examiner.x+dx,examiner.y+dy])
+        .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+      if(!adjacent)throw Error('No clear approach to '+examiner.name);
+      Scene.load(adjacent,r);
       __bw.HOST.interact(examiner);
     },region);
+    const card=registeredPage(frame,'town.rivals');
+    const art=card.locator('img.menu-ui-portrait-image');
     if(region===1){
-      const portrait=frame.locator('#say .say-port');
-      await expect(portrait).toHaveAttribute('src','art/p/examiners/varrick-stone.webp');
-      await expect.poll(()=>portrait.evaluate(img=>img.naturalWidth)).toBe(512);
-      await speech(frame, '#say [data-a=sponsoraccept]');
-      await speech(frame, '#say [data-a=talk]');
+      await expect(art).toHaveAttribute('src','art/p/examiners/varrick-stone.webp');
+      await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
+      const represent=card.getByRole('button',{name:'Represent Tallyport',exact:true});
+      const advance=card.getByRole('button',{name:'Continue',exact:true});
+      for(let passage=0;passage<4&&!await represent.isVisible();passage++)await advance.click();
+      await represent.click();
+      await card.getByRole('button',{name:'See the examination',exact:true}).click();
     }
-    const card=frame.locator('#enc.bcard');
-    const art=card.locator('.card-port');
     await expect(art).toHaveAttribute('src','art/p/examiners/'+slug+'.webp');
     await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
     const start=card.getByRole('button', {name:'Stand the examination', exact:true});
@@ -511,7 +532,7 @@ test('human examiner cards show their illustrations and retain the Grand Audit e
       await expect(start).toBeDisabled();
       await expect(card).toContainText('the other seven marks');
     }else await expect(start).toBeEnabled();
-    await card.locator('[data-a=cardno]').click();
+    await closeRegisteredPage(card);
   }
 });
 
@@ -563,59 +584,65 @@ test('Sorrel’s travelling cape fastens at the collar, leaving her arms free an
 
 test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{
   if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
-  const frame=await scene(page,'tallyport'), panel=frame.locator('.conversation-panel'), words=panel.locator('#say-text');
+  const frame=await scene(page,'tallyport');
+  const panel=registeredPage(frame,'dialogue.story');
+  const words=panel.locator('.menu-ui-summary');
+  const scroll=panel.locator('.menu-ui-content');
   const story=await frame.evaluate(()=>{
     const resident=Scene.find(e=>e.kind==='folk'&&!e.shipPerson);
-    const line=Array.from({length:12},(_,i)=>'On day '+(i+1)+', the boat came back with a cargo of apples for the people of Tallyport.').join(' ');
-    __bw.SH.folk({...resident,dojoStudy:true,venueLine:line});
-    return line;
+    const {map}=Scene.debug();
+    const approach=[[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dy])=>[resident.x+dx,resident.y+dy])
+      .filter(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x))
+      .some(at=>{Scene.hop(...at);return Scene.farmReach(resident);});
+    if(!approach)throw Error('Missing an accessible approach to the resident');
+    const lines=Array.from({length:12},(_,i)=>'On day '+(i+1)+', the boat came back with a cargo of apples for the people of Tallyport.');
+    const passages=[lines[0],lines[1],lines.slice(2).join(' ')];
+    Object.assign(resident,{dojoStudy:true,venueLine:passages});
+    __bw.HOST.interact(resident);
+    return passages;
   });
-  async function getPage() {
-    if(await frame.evaluate(()=>__bw.SB.typing))await words.click();
-    return words.textContent();
-  }
-  const first=await getPage(), initial=await panel.boundingBox();
-  expect(first.length).toBeLessThan(story.length);
+  await expect(words).toHaveText(story[0]);
+  const initial=await panel.boundingBox();
   const next=panel.getByRole('button',{name:'Continue',exact:true});
-  const more=panel.getByRole('button',{name:'More text below'});
-  await expect(more).toBeVisible();
+  await expect(next).toBeInViewport({ratio:1});
   await screenshot(page,info,'long-conversation-more-text');
-  if(info.project.use.hasTouch)await more.tap();
-  else await more.press('Enter');
-  await getPage();
+  if(info.project.use.hasTouch)await next.tap();
+  else await next.press('Enter');
+  await expect(words).toHaveText(story[1]);
   await panel.getByRole('button',{name:'Previous passage'}).click();
-  expect(await words.textContent()).toBe(first);
-  const pages=[first], choices=panel.getByRole('button',{name:'Review lessons'});
-  while(!await choices.isVisible()&&pages.length<24) {
-    await next.click();pages.push(await getPage());
+  await expect(words).toHaveText(story[0]);
+  for (const passage of story.slice(1)){
+    await next.click();
+    await expect(words).toHaveText(passage);
     expect(await panel.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
   }
-  expect(pages.join('')).toBe(story);
-  await expect(more).toBeHidden();
+  await expect(next).toBeHidden();
+  const choices=panel.getByRole('button',{name:'Review lessons',exact:true});
+  const close=panel.getByRole('button',{name:'Close',exact:true});
   await expect(choices).toBeInViewport({ratio:1});
-  await expect(panel.getByRole('button',{name:'Goodbye'})).toBeInViewport({ratio:1});
-  // Constrain the visible panel to exercise the same overflow fallback used
-  // when controls or viewport space leave less room than the fitted passage.
-  await panel.evaluate(el=>{el.style.maxHeight='112px';});
-  const scrollMore=panel.getByRole('button',{name:'Scroll for more'});
-  const body=panel.getByRole('region',{name:'Conversation text'});
-  await expect(scrollMore).toBeVisible();
-  await expect(body).toHaveAttribute('tabindex','0');
-  await scrollMore.press('Enter');
-  await expect(body).toBeFocused();
-  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
-  await body.press('End');
-  await expect(scrollMore).toBeHidden();
-  await expect(words).toHaveText(pages.at(-1));
+  await expect(close).toBeInViewport({ratio:1});
+  // Constrain the panel so the shared text region must scroll while actions stay reachable.
+  await panel.evaluate(el=>{el.style.maxHeight='240px';});
+  expect(await scroll.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  await scroll.hover();
+  await page.mouse.wheel(0,150);
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await expect(words).toHaveText(story.at(-1));
+  await expect(choices).toBeInViewport({ratio:1});
   await panel.evaluate(el=>{el.style.maxHeight='';});
-  await expect(body).toHaveAttribute('tabindex','-1');
   const final=await panel.boundingBox();
   expect(final.x).toBeCloseTo(initial.x,0);
   expect(final.y+final.height).toBeCloseTo(initial.y+initial.height,0);
   await screenshot(page,info,'long-conversation-with-replies');
-  await choices.click();await expect(panel).toBeHidden();
-  await expect(frame.locator('#view')).toBeVisible();
-  await expect(frame.locator('#view')).toContainText('SQL concepts');
+  await choices.click();
+  await expect(panel).toBeHidden();
+  const ledger=registeredPage(frame,'ledger.progress');
+  await expect(ledger.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-current','true');
+  await expect(ledger.getByRole('heading',{name:'Ledger',exact:true})).toBeVisible();
+  await expect(ledger.getByRole('button',{name:'First SQL lesson',exact:true})).toBeVisible();
+  await expect(registeredAction(ledger,'open.ledger.lessons.reader','select')).toBeVisible();
+  await closeRegisteredPage(ledger);
+  await expect(frame.locator('#world-contact')).toBeVisible();
 });
 
 test('ambient dojo jabs reach both ways on the painted contact frame', async ({page},info)=>{

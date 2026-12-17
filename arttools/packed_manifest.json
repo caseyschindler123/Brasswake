@@ -20832,12 +20832,30 @@
     ]
   },
   {
+    "path": "art/ui/gold-design-02.png",
+    "size": 1495108,
+    "sha256": "33d4330805d15c3ef88cf5332607e28a3d80ac1ba3dd8e138e6c45c5aac49922",
+    "dimensions": [
+      2172,
+      724
+    ]
+  },
+  {
     "path": "art/ui/medallion.webp",
     "size": 9902,
     "sha256": "fd1e4c67bb09becabb1e5f05aec1e9ab568638f6c60d5a2a8f802ba436bb8468",
     "dimensions": [
       132,
       160
+    ]
+  },
+  {
+    "path": "art/ui/menu-close-seal.png",
+    "size": 2075583,
+    "sha256": "7cf782bd5017f680aa9e1966bab00ae05973adf5d06c0158d0a34a8bbb1b7cef",
+    "dimensions": [
+      1254,
+      1254
     ]
   },
   {

@@ -6,12 +6,14 @@ const CartographyScreen = (() => {
     dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Travel note', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
   const siteType = site => ({personalboat:site.charter?'Chartered skiff':'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
-  const money = n => n.toLocaleString('en-US') + ' gold';
 
   function create(adapter) {
-    const { state, account, scene, region, esc, sheet, save, toast, render, world, blocked, close, homes, houseSize } = adapter;
+    const { state, account, scene, region, save, toast, world, blocked, close, homes } = adapter;
     let active, activeAccount, mask = C.createMask(), revision = 0, dirty = false, saveTimer = null;
-    let selected = 0, worldView = false, townView = false, serial = 0, session = null;
+    let selected = 0;
+    let mapAvailability = '';
+    const availableMaps = cart => Object.fromEntries(regions.filter(r=>C.hasMap(cart,r)).map(r=>[r,true]));
+    const availabilityKey = cart => regions.map(r=>Number(C.hasMap(cart,r))).join('');
     let rasterRevision = -1;
     const rasters = new Map();
     const name = r => region(r).name;
@@ -30,19 +32,25 @@ const CartographyScreen = (() => {
       return recordedLandmarks(catalogue()).find(p => p.id === id);
     };
     const surface = () => !!scene.pos() && !scene.inDungeon() && !scene.inHall() && !(scene.inInterior && scene.inInterior());
-    const mapOpen = () => !adapter.activeMap || adapter.activeMap();
-    const sheetOpen = () => !adapter.sheetOpen || adapter.sheetOpen();
 
     function current() {
       const s = state(), a = account();
-      if (s === active && a === activeAccount) return s && s.cartography;
-      active = s; activeAccount = a; session = null; selected = 0; worldView = false; townView=false;
+      if (s === active && a === activeAccount) {
+        const key = availabilityKey(s?.cartography);
+        if (key !== mapAvailability) {
+          mapAvailability = key;
+          revision++;
+        }
+        return s && s.cartography;
+      }
+      active = s; activeAccount = a; selected = 0;
       revision++;
       dirty = false;
       if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
       if (!s) { mask = C.createMask(); return null; }
       const legacy = s.cartography == null;
       s.cartography = C.normalize(s.cartography);
+      mapAvailability = availabilityKey(s.cartography);
       mask = C.decode(s.cartography.explored);
       if (legacy) for (const r of regions) if (s.been && s.been[r]) reveal(Geography.towns[r]);
       reveal(s.dungeon ? s.dungeon.back : s.pos);
@@ -78,40 +86,32 @@ const CartographyScreen = (() => {
 
     function visual() {
       const cart = current();
-      return { mask, maps: cart ? cart.maps : {}, revision };
+      return { mask, maps: availableMaps(cart), revision };
     }
 
     function installedHome() {
       const atlas = account() && account().atlas;
-      return atlas && atlas.owned === true && atlas.homeId && (homes() || []).find(h => h.id === atlas.homeId);
+      return atlas && atlas.owned === true && !atlas.bankedBy && !atlas.bankEntry && atlas.homeId && (homes() || []).find(h => h.id === atlas.homeId);
     }
     function atlasCustody() {
-      return account()?.atlas?.owned===true?{home:installedHome()||null}:null;
+      const atlas = account()?.atlas;
+      return atlas?.owned === true && !atlas.bankedBy && !atlas.bankEntry ? {home:installedHome()||null} : null;
     }
 
     function ownedRegions() {
       const cart=current();
-      return regions.filter(r=>C.ownsMap(cart,r));
+      return regions.filter(r=>C.hasMap(cart,r));
     }
 
     function selectOwnedRegion(r) {
-      if(!C.ownsMap(current(),r))return false;
+      if(!C.hasMap(current(),r))return false;
       selected=r;
-      worldView=townView=false;
       return true;
-    }
-
-    function updateAtlas() {
-      const h = installedHome();
-      if (!h) { scene.cartographyAtlas(null); return; }
-      const [w, height] = houseSize(h);
-      scene.cartographyAtlas({ ...h, w, h: height });
     }
 
     function restore() {
       current();
-      session = null;
-      updateAtlas();
+      scene.cartographyAtlas(installedHome() || null);
     }
 
     function guide() {
@@ -136,7 +136,7 @@ const CartographyScreen = (() => {
       if (preview) return site.r === preview;
       if (['hunt','sailingsite'].includes(site.kind) && cart.waypoint?.id === site.id) return true;
       const s = state();
-      return (site.kind==='stairs'&&!!s.knownEntrances?.[site.r]) || C.ownsMap(cart, site.r) || C.exploredAt(mask, site.x, site.y) ||
+      return (site.kind==='stairs'&&!!s.knownEntrances?.[site.r]) || C.hasMap(cart, site.r) || C.exploredAt(mask, site.x, site.y) ||
         (site.kind === 'poi' && !!(s.poi && s.poi[site.id] || s.known && s.known[site.r])) ||
         (site.kind === 'fish' && !!(s.fishd && s.fishd[site.id] || s.known && s.known[site.r]));
     }
@@ -159,7 +159,7 @@ const CartographyScreen = (() => {
       if (rasterRevision !== revision) { rasters.clear(); rasterRevision = revision; }
       const key = `${preview}:${bounds.join(',')}`;
       if (rasters.has(key)) return rasters.get(key);
-      const source = scene.cartographyMap(mask, cart.maps, preview, revision);
+      const source = scene.cartographyMap(mask, availableMaps(cart), preview, revision);
       if (!source) return '';
       const [x, y, x1, y1] = bounds;
       let image = source;
@@ -175,47 +175,9 @@ const CartographyScreen = (() => {
       return url;
     }
 
-    function chartImage(r, cart, sites, { preview = 0, mode = 'map', ticket = 0, town = false } = {}) {
-      const center=r&&Geography.towns[r],reach=r===8?85:r===4?72:42;
-      const bounds = town&&center?[Math.max(0,center[0]-reach),Math.max(0,center[1]-reach),Math.min(C.width,center[0]+reach),Math.min(C.height,center[1]+reach)]:r&&scene.cartographyBounds(r)||[0,0,C.width,C.height];
-      if(town&&center)for(const p of sites)if(p.r===r&&p.kind==='service'&&['casino','stable'].includes(p.type)){bounds[0]=Math.max(0,Math.min(bounds[0],p.x-7));bounds[1]=Math.max(0,Math.min(bounds[1],p.y-7));bounds[2]=Math.min(C.width,Math.max(bounds[2],p.x+8));bounds[3]=Math.min(C.height,Math.max(bounds[3],p.y+8));}
-      const [x, y, x1, y1] = bounds;
-      const url = town&&scene.pos()?scene.townChart(bounds,mask,cart.maps,revision):raster(bounds, preview, cart);
-      const axes=mode==='map'&&scene.chartAxes?scene.chartAxes():[1,0,0,1];
-      const [a,b,c,d]=axes;
-      const {w,h,left,top,width,height,point:plot}=C.projection(bounds,axes);
-      const at=(px,py,inset=0)=>{
-        const [sx,sy]=plot(px+.5,py+.5);
-        const inside=n=>Math.max(inset,Math.min(100-inset,n));
-        return `left:${inside(100*sx/width)}%;top:${inside(100*sy/height)}%`;
-      };
-      const within = (px, py) => px >= x && px < x1 && py >= y && py < y1;
-      const coordinate = site => at(site.x, site.y);
-      const marks = sites.filter(p => within(p.x, p.y)).map(p => {
-        const label = esc(p.name + (p.kind === 'town' && p.r === 8 ? ' · Capital' : '')), style = coordinate(p);
-        const waypoint = cart.waypoint && cart.waypoint.id === p.id ? ' waypoint' : '';
-        const attrs = `style="${style}" data-a="cmapmark" data-id="${esc(p.id)}" aria-label="${label}" aria-expanded="false"`;
-        if(p.kind==='personalboat')return `<button class="cmap-dot personalboat${waypoint}" ${attrs}>◆</button>`;
-        if(p.kind==='service')return `<button class="cmap-service${town?'':' compact'}${waypoint}" ${attrs}>${ServicePlaces.html(p.type)}${town?`<span>${esc(siteType(p))}</span>`:''}</button>`;
-        if (p.kind === 'town' && !r) return `<button class="pin cmap-town${waypoint}" ${attrs}><b>${p.r}</b><span>${label}</span></button>`;
-        return `<button class="cmap-dot ${p.kind}${waypoint}" ${attrs}></button>`;
-      });
-      const pos = surface() && scene.pos();
-      const here = pos && within(pos[0], pos[1]) ? `<i class="me" style="${at(pos[0],pos[1],2)}" title="You are here"></i>` : '';
-      const ferries = sites.filter(p => p.kind === 'ferry');
-      const routes = !r && !preview ? scene.ferries().filter(leg => leg.path && leg.path.length > 1 &&
-        ['from', 'to'].every(side => ferries.some(p => p.id === `ferry:${leg.id}:${side}`))) : [];
-      const paths = routes.length ? `<svg class="ferry-routes" aria-hidden="true" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${routes.map(leg => `<polyline data-route="${esc(leg.id)}" points="${leg.path.map(([x,y])=>plot(x+.5,y+.5).join(',')).join(' ')}" fill="none" stroke="#b8d6de" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
-      const oriented=b||c;
-      const imageStyle=oriented?`position:absolute;left:${-100*left/width}%;top:${-100*top/height}%;width:${100*w/width}%;height:${100*h/height}%;transform-origin:0 0;transform:matrix(${a},${b},${c},${d},0,0)`:'';
-      const image = url ? `<img style="${imageStyle}" alt="${r ? esc(name(r)) + (town ? ' town chart' : ' regional chart') : 'Chart of Brasswake'}" src="${url}" draggable="false">` : '';
-      const compass=oriented?`<span class="cmap-north" aria-label="North"><i aria-hidden="true" style="transform:rotate(${Math.atan2(-c,d)}rad)">↑</i>N</span>`:'';
-      return zoomChart(image+paths+marks.join('')+here,width,height,mode,r ? 'cmap-region'+(town?' cmap-local':'') : '',ticket,compass);
-    }
-
-    function fieldChart(shading,clusters){
+    function fieldChart(shading){
       const w=C.width,h=C.height;
-      const base=scene.cartographyMap(mask,current().maps,0,revision);
+      const base=scene.cartographyMap(mask,availableMaps(current()),0,revision);
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;
       const g=canvas.getContext('2d');
@@ -236,15 +198,9 @@ const CartographyScreen = (() => {
       const at=(x,y)=>'left:'+100*(x+.5)/w+'%;top:'+100*(y+.5)/h+'%';
       const image='<img alt="Chart of Brasswake" src="'+url+'" draggable="false">';
       const shade=shading?'<img class="field-range" alt="Known habitat" src="'+shading+'" draggable="false">':'';
-      const pins=clusters.map((rows,i)=>{
-        const {x,y}=rows[0].site,seen=rows.every(r=>r.kind==='seen');
-        return '<button type="button" class="field-pin '+(seen?'seen':'done')+'" data-a="fieldcluster" data-i="'+i+
-          '" style="'+at(x,y)+'" aria-label="Open '+rows.length+' personal records at '+Math.round(x)+', '+Math.round(y)+'">'+
-          (rows.length>1?rows.length:seen?'○':'◆')+'</button>';
-      }).join('');
       const pos=surface()&&scene.pos();
       const here=pos?'<i class="me" style="'+at(...pos)+'" title="You are here"></i>':'';
-      return zoomChart(image+shade+pins+here,w,h,'field','field-chart');
+      return zoomChart(image+shade+here,w,h,'field','field-chart');
     }
     function centerField(frame,x,y) {
       if(!frame||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -253,149 +209,16 @@ const CartographyScreen = (() => {
       viewport.scrollLeft=layer.clientWidth*(x+.5)/C.width-viewport.clientWidth/2;
       viewport.scrollTop=layer.clientHeight*(y+.5)/C.height-viewport.clientHeight/2;
     }
-    function zoomChart(content, w, h, mode, css = '', ticket = 0, compass = '') {
-      return `<div class="wmap cmap-frame ${css}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}" data-mode="${mode}" data-ticket="${ticket}">
-        <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>${compass}
-        <div class="cmap-zoom" role="group" aria-label="Map zoom"><button class="cmap-done" data-a="cmapdone">Done</button><button data-a="cmapzoom" data-step="-1" aria-label="Zoom out" disabled>−</button><button data-a="cmapzoom" data-step="1" aria-label="Zoom in">+</button></div>
-        <div class="cmap-popover" role="group" aria-label="Selected map place" hidden></div></div>`;
-    }
-
-    function dungeonSites(m) {
-      const explored = (x,y) => m.discovered[y*m.w+x];
-      const sites = m.ents.filter(e => !e.hidden && !e.dead && e.kind !== 'corpse' &&
-        explored(e.x,e.y) && (['dtravel','dcache','chest','ltable','keeper','dlever','dsecret'].includes(e.kind) || e.lieutenant))
-        .map(e => ({ id:e.id, name:e.name, kind:e.lieutenant?'lieutenant':e.kind, r:m.r, x:e.x, y:e.y, entity:e,
-          danger: e.kind === 'dtravel' ? HuntCharts.floorInfo(m.r, e.to)?.caption : undefined }));
-      for (const [i,room] of m.layout.rooms.entries()) {
-        if (explored(room.cx,room.cy)) sites.push({id:'room-'+i, name:room.name, kind:'room', r:m.r, x:room.cx, y:room.cy});
-      }
-      return sites.sort((a,b)=>a.name.localeCompare(b.name));
-    }
-
-    function dungeon(m, progress, at, def, objective) {
-      const sites = dungeonSites(m), waypoint = m.chartWaypoint;
-      const turn=m.layout.diagonal, k=turn?Math.SQRT1_2:1, tilt=turn?k:0;
-      const left=tilt*m.h, width=k*m.w+left, height=tilt*m.w+k*m.h;
-      const location=(x,y)=>{
-        const px=k*(x+.5)-tilt*(y+.5)+left,py=tilt*(x+.5)+k*(y+.5);
-        return `left:${100*px/width}%;top:${100*py/height}%`;
-      };
-      const raster=turn?`position:absolute;left:${100*left/width}%;top:0;width:${100*m.w/width}%;height:${100*m.h/height}%;transform-origin:0 0;transform:matrix(${k},${tilt},${-tilt},${k},0,0)`:'';
-      const image = `<img style="${raster}" alt="Explored passages on this dungeon floor" src="${m.mini.toDataURL()}" draggable="false">`;
-      const marks = sites.map(site => `<button class="cmap-dot ${site.kind}${waypoint?.id===site.id?' waypoint':''}" style="${location(site.x,site.y)}"
-        data-a="cmapmark" data-id="${esc(site.id)}" aria-label="${esc(site.name)}" aria-expanded="false"></button>`).join('');
-      const here = `<i class="me" style="${location(...at)}" title="You are here"></i>`;
-      const floors = def.floors.map((floor,i)=>`<li>${i+1}. ${esc(floor.name)} <small>${i===m.f?'You are here':progress.seen[i]?'Visited':'Unexplored'}${progress.seals[i]?' · seal recovered':''}${HuntCharts.floorInfo(m.r,i) ? ' · '+esc(HuntCharts.floorInfo(m.r,i).circle) : ''}</small></li>`).join('');
-      const danger = HuntCharts.floorInfo(m.r,m.f,m.layout);
-      return `<section class="place"><p class="eyebrow">${esc(def.name)} · Floor ${m.f+1} of ${def.floors.length}</p><h1>${esc(m.layout.name)}</h1></section>
-        ${danger ? `<p class="cap2">${esc([danger.circle,danger.mastery].filter(Boolean).join(' · '))}</p>` : ''}
-        ${zoomChart(image+marks+here,width,height,'dungeon','cmap-region dungeon-map',0,
-          turn?'<span class="cmap-north" aria-label="North"><i aria-hidden="true" style="transform:rotate(45deg)">↑</i>N</span>':'')}
-        ${waypoint?`<div class="row cmap-current-waypoint"><span>Waypoint · ${esc(waypoint.name)}</span><button class="btn sm quiet" data-a="cmapcleardungeon">Clear</button></div>`:''}
-        <div class="row end"><button class="btn solid" data-a="tab" data-t="world">Return to dungeon</button></div>
-        ${destinationsHTML(sites,{waypoint},'dungeon',0,true)}
-        <details class="cmap-region-notes"><summary>Expedition and floors</summary><p>${esc(objective)}</p><ul class="tale plain">${floors}</ul></details>`;
-    }
-
-    function waypointsHTML(cart) {
-      const site = cart.waypoint && (destination(cart.waypoint.id) || knownDestination(cart.waypoint.id, cart));
-      return cart.waypoint ? `<div class="row cmap-current-waypoint"><span>${site ? 'Waypoint · ' + esc(site.name) : 'Waypoint unavailable'}</span><button class="btn sm quiet" data-a="cmapclear">Clear</button></div>` : '';
-    }
-
-    function waypointButton(action, id, name, set, extra='') {
-      const label=(set?'Clear waypoint':'Set waypoint') + (name?' for '+name:'');
-      return `<button class="btn sm quiet cmap-waypoint-toggle" data-a="${action}" data-id="${esc(id)}"${extra}
-        aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${!!set}"><span aria-hidden="true">${set?'◆':'◇'}</span></button>`;
-    }
-
-    function destinationsHTML(sites, cart, mode, ticket = 0, compact = false) {
-      const travelContext = { mode, surface: surface(), blocked: blocked(), region: scene.region() };
-      const ticketAttr = ticket ? ` data-ticket="${ticket}"` : '';
-      const rows = sites.map(site => {
-        const id = esc(site.id);
-        const type = siteType(site), label = `<div><b>${esc(site.name)}</b><small>${esc(type)}</small></div>`;
-        const attrs = `class="good" data-name="${esc(site.name)}" data-type="${esc(type)}" data-region="${esc(name(site.r))}"`;
-        if (mode === 'atlas') {
-          const jump = C.waypointOnly(site) ? '' : `<button class="btn sm" data-a="cmapatlastravel" data-id="${id}"${ticketAttr} aria-label="Travel to ${esc(site.name)}">Travel</button>`;
-          return `<li ${attrs}>${label}<div class="cmap-dest-actions">${waypointButton('cmapatlaswaypoint',site.id,site.name,cart.waypoint?.id===site.id,ticketAttr)}${jump}</div></li>`;
-        }
-        const set = cart.waypoint && cart.waypoint.id === site.id;
-        const waypoint = waypointButton(mode==='dungeon'?'cmapdungeonwaypoint':'cmapwaypoint',site.id,site.name,set,ticketAttr);
-        const travel = C.canTravel(cart, site, travelContext) ? `<button class="btn sm" data-a="cmaptravel" data-id="${id}" aria-label="Travel to ${esc(site.name)}">Travel</button>` : '';
-        return `<li ${attrs}>${label}<div class="cmap-dest-actions">${waypoint}${travel}</div></li>`;
-      }).join('');
-      if (compact) return `<section class="cmap-directory" aria-label="Destinations"><div class="cmap-filters">
-        <input type="search" aria-label="Search destinations" placeholder="Search destinations" autocomplete="off">
-        <select aria-label="Sort destinations"><option value="name">Name A–Z</option><option value="reverse">Name Z–A</option><option value="type">Type</option>${mode==='dungeon'?'':'<option value="region">Region</option>'}</select>
-        </div><ul class="goods cmap-destinations">${rows}</ul><p class="cap2 cmap-empty"${rows ? ' hidden' : ''}>${rows ? 'No destinations match.' : 'Walk farther to find places to mark.'}</p></section>`;
-      return rows ? `<ul class="goods cmap-destinations">${rows}</ul>` : '<p class="cap2">Walk farther to find places to mark.</p>';
-    }
-
-    function regionSelect(list, cur, extra = '') {
-      const choices=list.map(r=>`<option value="${r}"${r===cur?' selected':''}>${esc(r?name(r):'World')}</option>`).join('');
-      return `<label class="cmap-regions">Map region <select data-cmap-region${extra}>${choices}</select></label>`;
-    }
-
-    function ferryList(r, publicSites) {
-      const quays = publicSites.filter(p => p.kind === 'ferry' && p.r === r);
-      const to = scene.ferries().map(leg => {
-        for (const side of ['from', 'to']) {
-          if (quays.some(p => p.id === `ferry:${leg.id}:${side}`)) return leg[side === 'from' ? 'to' : 'from'].r;
-        }
-        return null;
-      }).filter(Boolean);
-      return to.length ? `<h4>Ferry destinations</h4><ul class="tale plain">${to.map(other => `<li>${esc(name(other))} <small>Free crossing</small></li>`).join('')}</ul>` : '';
-    }
-
-    function map() {
-      const cart = current(), s = state();
-      const r = selected || scene.region() || s.region || 1;
-      const all = catalogue(), known = all.filter(p => visible(p, cart));
-      const selectable = regions.filter(other => other === r || other === s.region || C.ownsMap(cart, other) || known.some(p => p.r === other));
-      const knownIds = new Set(known.map(p => p.id));
-      const projected = known.concat(recordedLandmarks(all).filter(p => !knownIds.has(p.id)))
-        .filter(p => worldView || p.r === r);
-      const details = region(r), owned = C.ownsMap(cart, r);
-      const view = worldView ? 'world' : townView ? 'town' : 'region';
-      const modes = [['town','Town'],['region','Region'],['world','World']].map(([id,label]) =>
-        `<button class="btn sm ${id===view?'solid':'quiet'}" data-a="cmapview" data-mode="${id}" aria-pressed="${id===view}">${label}</button>`).join('');
-      return `<section class="cmap-reader" aria-label="Personal map">
-        <nav class="cmap-mode" aria-label="Map views">${modes}${worldView ? '' : `<small class="cmap-place">${esc(details.name)}</small>`}</nav>
-        ${chartImage(worldView ? 0 : r, cart, projected,{town:townView})}</section>
-        ${!worldView && selectable.length > 1 ? regionSelect(selectable, r) : ''}
-        ${waypointsHTML(cart)}${destinationsHTML(projected.slice().sort((a,b) => a.name.localeCompare(b.name)), cart, 'regional', 0, true)}
-        <details class="cmap-region-notes"><summary>About ${esc(details.name)}</summary><p>${esc(details.blurb)}</p>
-        <div class="kv"><span>Teaches</span><span>${esc(details.teaches)}</span></div><p>${owned ? 'Your regional map shows the surveyed ground in muted colours. Travel is available within the region while you are there.' : 'Walking charts the terrain around you. The cartographer’s shop has a regional survey.'}</p>${ferryList(r, known)}</details>`;
+    function zoomChart(content, w, h, mode, css = '') {
+      return `<div class="wmap cmap-frame ${css}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}" data-mode="${mode}">
+        <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>
+        <div class="cmap-zoom" role="group" aria-label="Map zoom"></div></div>`;
     }
 
     function near(e, kind, inside = false) {
       if (!e || e.kind !== kind || !surface() || !scene.ents().includes(e)) return false;
       const [x, y] = scene.pos(), distance = Math.abs(e.x - x) + Math.abs(e.y - y);
       return distance <= (inside ? 2 : 1);
-    }
-
-    function startSession(kind, e, h) {
-      current();
-      session = { kind, e, h, ticket: ++serial, s: state(), a: account() };
-      return session;
-    }
-
-    function validSession(d, kind) {
-      current();
-      return sheetOpen() && session && session.kind === kind && String(session.ticket) === String(d && d.ticket) &&
-        session.s === state() && session.a === account() && !blocked() ? session : null;
-    }
-
-    function openShop(e, currentSession) {
-      const cart = current(), s = state(), r = e.r;
-      const quote = C.quoteMap(cart, r, s.gold, r);
-      const atlasQuote = C.quoteAtlas(cart, s.gold, r, !!(account().atlas && account().atlas.owned));
-      const button = (label, action, disabled) => `<button class="btn sm" data-a="${action}" data-ticket="${currentSession.ticket}"${disabled ? ' disabled' : ''}>${label}</button>`;
-      const regional = quote.reason === 'owned' ? '<small>Map owned by this character</small>' : button(`Buy map · ${money(quote.cost)}`, 'cmapbuy', !quote.ok);
-      const atlasStatus = { owned: 'Your household owns the atlas.', maps: 'Collect all eight regional maps on this character.', gold: 'You need 30,000 gold in your purse.' };
-      const atlasRow = r === 8 ? `<li class="good"><div><b>Grand Atlas of Brasswake</b><small>${atlasStatus[atlasQuote.reason] || 'A chart table for one of your homes'}</small></div>${atlasQuote.reason === 'owned' ? '' : button(`Buy atlas · ${money(atlasQuote.cost)}`, 'cmapbuyatlas', !atlasQuote.ok)}</li>` : '';
-      const hunt = HuntCharts.enabled(r) && adapter.huntProfile ? button('Where can I hunt?', 'cmaphunt', false) : '';
-      sheet(`<p class="eyebrow">${esc(name(r))}</p><h2>Cartographer</h2><div class="row wrap">${hunt}${button('Consult chart', 'cmapchart', false)}</div><p>Buy a copy to carry the regional survey and travel to public destinations within ${esc(name(r))}.</p><ul class="goods cmap-shop"><li class="good"><div><b>${esc(name(r))} map</b>${quote.reason === 'gold' ? '<small>Pay from your purse</small>' : ''}</div>${regional}</li>${atlasRow}</ul><div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
     }
 
     function huntSites(r) {
@@ -411,73 +234,9 @@ const CartographyScreen = (() => {
       return camps;
     }
 
-    function openHunts(record, chosen = record.discipline) {
-      const s = state(), r = record.e.r, cart = current();
-      const p = HuntCharts.profile(s, adapter.huntProfile(), chosen);
-      record.discipline = p.discipline;
-      const discipline = HuntCharts.disciplines[p.discipline];
-      const choices = Object.entries(HuntCharts.disciplines).map(([id,label]) =>
-        `<option value="${id}"${id===p.discipline?' selected':''}>${label}${id===p.equipped?' · Equipped':''}</option>`).join('');
-      const sites = HuntCharts.selectSites(p, r, huntSites(r));
-      const rows = sites.map(site => {
-        const g = HuntCharts.guidance(p, site.quarry), set = cart.waypoint?.id === site.id;
-        const reason = [g.practice, g.sql, site.kind==='stairs' ? HuntCharts.keeperAdvice(r) : ''].filter(Boolean).join(' ');
-        const role = g.practice ? site.role : site.role === 'Dungeon practice' ? 'Dungeon expedition' : site.role === 'Field practice' ? 'Quieter quarry' : site.role;
-        return `<section class="sec"><p class="eyebrow">${esc(role)}</p><div class="row"><h3 class="grow">${esc(site.name)}</h3><button class="btn sm quiet" data-a="cmaphuntwaypoint" data-id="${esc(site.id)}" data-ticket="${record.ticket}" aria-label="Mark ${esc(site.name)} on my map"${set?' disabled':''}>${set?'Waypoint set':'Mark on my map'}</button></div><p class="cap2">${esc(site.danger || 'Wilderness · '+HuntCharts.labels(site.quarry[0].dangerCircle))} · ${esc(site.quarry.map(q=>q.name).join(', '))}</p><p>${esc(g.risk + '.')} ${esc(reason)}</p></section>`;
-      });
-      const limit = p.level ? (p.skill>=p.cap?'A later character level or a studied mastery scroll can increase this ceiling.':p.canTrain?'Spend available points in Character development.':'Earn XP for more points to invest.') : p.skill >= 120 ? 'You’ve mastered this discipline. Hunt for coin, trophies or a challenge.' : p.skill >= p.cap ? 'A power scroll can raise this discipline’s cap.' : !p.canTrain ? 'Check this discipline’s training settings and your total skill limit.' : '';
-      const opening = !p.matches && p.level ? 'Equip a weapon that uses your chosen discipline before challenging stronger quarry.' : p.skill<40 && r===2 ? 'For gentler quarry, try the harbor gulls in Tallyport.' : '';
-      const marked = p.mark ? HuntCharts.numerals[p.mark] : 'None';
-      const concepts = Learning.regionConcepts(r), ready = concepts.filter(id=>Learning.ready(p.learning,id)).length;
-      const prep = [opening,limit,!p.supplied?'Bring bandages or draughts for the return.':''].filter(Boolean).join(' ');
-      sheet(`<p class="eyebrow">${esc(name(r))} · Free advice</p><h2>Where can I hunt?</h2><p>${esc(HuntCharts.advice(r,p,sites))}</p><div class="cmap-filters" style="grid-template-columns:auto minmax(0,1fr);max-width:22rem;align-items:center"><label for="hunt-discipline">Plan for</label><select id="hunt-discipline" data-ticket="${record.ticket}">${choices}</select></div><p class="cap2">${discipline} ${p.skill} · Highest Trial mark ${marked} · ${ready} of ${concepts.length} local SQL concepts ready${p.techniques.length?`<br>Learned techniques within reach · ${esc(p.techniques.map(t=>t.name).join(', '))}`:''}</p>${rows[0]||''}${prep?`<p>${esc(prep)}</p>`:''}${rows.slice(1).join('')}<div class="row end"><button class="btn sm quiet" data-a="cmaphuntback" data-ticket="${record.ticket}">Back to cartographer</button></div>`);
-    }
-
-    function shop(e) {
-      if (blocked() || !near(e, 'cartographer') || !C.price(e.r)) return;
-      openShop(e, startSession('shop', e));
-    }
-
-    function openChart(record) {
-      const cart = current(), r = record.e.r, sites = publicCatalogue().filter(p => p.r === r);
-      sheet(`<h2>${esc(name(r))} wall chart</h2>
-        <details><summary><span aria-label="Wall chart help">?</span></summary><p>Choose a waypoint to follow on foot, by ferry, or under sail. Consultation is free and leaves your explored map as it was.</p></details>
-        ${chartImage(r, cart, sites, { preview: r, mode: 'preview', ticket: record.ticket })}${destinationsHTML(sites, cart, 'preview', record.ticket, true)}`);
-    }
-
-    function chart(e) {
-      if (blocked() || !near(e, 'regionchart', true) || !C.price(e.r)) return;
-      openChart(startSession('chart', e));
-    }
-
     function goodAtlas(record) {
       const h = installedHome();
-      return h && record.h && h.id === record.h.id && near(record.e, 'homeatlas', true) && scene.cartographyInsideHome(h) && C.allMaps(current());
-    }
-
-    function openAtlas(record, r = 0) {
-      const cart = current(), sites = publicCatalogue().filter(p => p.kind !== 'hunt');
-      const listed = r ? sites.filter(p => p.r === r) : sites;
-      sheet(`<h2>Grand Atlas of Brasswake</h2>${regionSelect([0,...regions], r, ` data-mode="atlas" data-ticket="${record.ticket}"`)}
-        ${chartImage(r, cart, listed, { mode: 'atlas', ticket: record.ticket })}
-        ${destinationsHTML(listed, cart, 'atlas', record.ticket, true)}`);
-    }
-
-    function atlas(e) {
-      const cart = current(), h = installedHome();
-      if (blocked() || !h || !near(e, 'homeatlas', true) || !scene.cartographyInsideHome(h)) return;
-      if (!C.allMaps(cart)) { toast('Collect all eight regional maps on this character to use the atlas.'); return; }
-      openAtlas(startSession('atlas', e, h));
-    }
-
-    function houseHTML(h) {
-      current();
-      const a = account().atlas;
-      if (!a || !a.owned) return '';
-      if (a.homeId === h.id) return '<ul class="goods cmap-house"><li class="good"><div><b>Grand Atlas of Brasswake</b><small>Installed inside this house</small></div></li></ul>';
-      const e = adapter.entity && adapter.entity();
-      const record = startSession('house', e, h);
-      return `<ul class="goods cmap-house"><li class="good"><div><b>Grand Atlas of Brasswake</b><small>Chart table</small></div><button class="btn sm" data-a="cmapinstall" data-ticket="${record.ticket}">${a.homeId ? 'Move atlas here' : 'Install atlas'}</button></li></ul>`;
+      return h && record.h && h.id === record.h.id && near(record.e, 'homeatlas', true) && scene.cartographyInsideHome(h) && C.allMaps(current(),C.hasMap);
     }
 
     function moveTo(site) {
@@ -485,7 +244,6 @@ const CartographyScreen = (() => {
       const at = scene.safePosition(site.at, site.r);
       if (!at || at[0] !== site.at[0] || at[1] !== site.at[1]) { toast('The approach is blocked. Try again shortly.'); return; }
       const s = state();
-      session = null;
       close();
       scene.load(at, site.r);
       s.pos = scene.pos();
@@ -500,25 +258,6 @@ const CartographyScreen = (() => {
       toast('Arrived at ' + site.name + '.');
     }
 
-    function changePersonalMap() {
-      render();
-      const view = document.getElementById('view');
-      view.scrollTop = 0;
-      view.querySelector('.cmap-mode [aria-pressed=true]')?.focus({preventScroll:true});
-    }
-
-    function filterDirectory(directory) {
-      const query = directory.querySelector('input').value;
-      const sort = directory.querySelector('select').value;
-      const list = directory.querySelector('ul');
-      const rows = [...list.children];
-      const display = C.directoryRows(rows.map(row => row.dataset), query, sort);
-      for (const { index, hidden } of display) {
-        rows[index].hidden = hidden;
-        list.append(rows[index]);
-      }
-      directory.querySelector('.cmap-empty').hidden = display.some(row => !row.hidden);
-    }
     const zoomLevels = [1, 1.5, 2, 3, 4];
     function setZoom(frame, index, anchor) {
       const viewport = frame.querySelector('.cmap-viewport'), old = zoomLevels[+frame.dataset.zoom || 0];
@@ -551,15 +290,13 @@ const CartographyScreen = (() => {
         nextLayer.top+mapY*nextLayer.height-after.top-nextY);
       frame.querySelector('[data-step="-1"]').disabled = index === 0;
       frame.querySelector('[data-step="1"]').disabled = index === zoomLevels.length - 1;
-      positionMarkerCard(frame);
+      const mark = frame.querySelector('[data-map-pin][aria-expanded=true]');
+      placeMarkerCard(frame, mark, frame.closest('.menu-ui-content'));
     }
-    function positionMarkerCard(frame) {
+    function placeMarkerCard(frame, mark, panel) {
       const card = frame.querySelector('.cmap-popover');
-      if (!card || card.hidden) return;
-      const mark = frame.querySelector('[data-a=cmapmark][aria-expanded=true]');
-      if (!mark) return;
+      if (!card || card.hidden || !mark || !panel) return;
       const viewport = frame.querySelector('.cmap-viewport').getBoundingClientRect();
-      const panel = frame.closest('#view, .sheet-card');
       const bounds = frame.classList.contains('cmap-expanded') ? viewport : panel.getBoundingClientRect();
       const x0 = Math.max(viewport.left, bounds.left), y0 = Math.max(viewport.top, bounds.top);
       const x1 = Math.min(viewport.right, bounds.right), y1 = Math.min(viewport.bottom, bounds.bottom);
@@ -582,52 +319,49 @@ const CartographyScreen = (() => {
       card.style.left = Math.max(x0 + pad, Math.min(left, x1 - width - pad)) - viewport.left + 'px';
       card.style.top = Math.max(y0 + pad, Math.min(top, y1 - height - pad)) - viewport.top + 'px';
     }
-    function bindInput() {
-      // On a narrow screen the town chart opens on the walker, with the rest of
-      // the town available by panning. Region and World retain their full extent.
-      const townViewport=new ResizeObserver(entries=>{
-        for(const {target:viewport} of entries){
-          if(!viewport.isConnected||viewport.closest('.cmap-expanded'))continue;
-          const mark=viewport.querySelector('.me'),layer=viewport.querySelector('.cmap-layer');
-          if(layer&&viewport.scrollWidth>viewport.clientWidth){
-            const fraction=mark?parseFloat(mark.style.left)/100:.5;
-            viewport.scrollLeft=layer.clientWidth*fraction-viewport.clientWidth/2;
-          }
-        }
-      });
-      document.addEventListener('load',e=>{
-        const viewport=e.target.closest?.('.cmap-reader .cmap-local:has(.cmap-north) .cmap-viewport');
-        if(viewport&&e.target.tagName==='IMG'){townViewport.disconnect();townViewport.observe(viewport);}
-      },true);
-      const inMapPanels = (event, listener, options) => {
-        for (const id of ['view','sheet-body']) document.getElementById(id).addEventListener(event,listener,options);
+    function mountCompanionChart(frame, records = [], selectRecord) {
+      if (!frame) return;
+      const doc = frame.ownerDocument;
+      const tools = frame.querySelector('.cmap-zoom');
+      const layer = frame.querySelector('.cmap-layer');
+      const controls = new Set();
+      const makeButton = (parent, text, label, click) => {
+        const control = doc.createElement('button');
+        control.type = 'button';
+        control.textContent = text;
+        control.setAttribute('aria-label', label);
+        control.addEventListener('click', click);
+        controls.add(control);
+        parent.append(control);
+        return control;
       };
-      let markerFrame = 0;
-      function followMarker() {
-        if (markerFrame) return;
-        markerFrame = requestAnimationFrame(() => {
-          markerFrame = 0;
-          for (const card of document.querySelectorAll('.cmap-popover:not([hidden])')) positionMarkerCard(card.closest('.cmap-frame'));
-        });
-      }
-      document.addEventListener('scroll', followMarker, {capture:true, passive:true});
-      window.addEventListener('resize', followMarker);
-      inMapPanels('input', e => {
-        if (e.target.matches('.cmap-filters input')) filterDirectory(e.target.closest('.cmap-directory'));
+      const done = makeButton(tools, 'Done', 'Done', () => {
+        setZoom(frame, 0);
+        zoomIn.focus({ preventScroll: true });
       });
-      inMapPanels('change', e => {
-        if (e.target.matches('[data-cmap-region]')) {
-          actions.cmapregion({...e.target.dataset,r:e.target.value});
-          document.querySelector(e.target.dataset.mode==='atlas'?'#sheet [data-cmap-region]':'#view [data-cmap-region]')
-            ?.focus({preventScroll:true});
-        } else if (e.target.id === 'hunt-discipline') {
-          const record = validSession(e.target.dataset, 'hunt'), id = e.target.value;
-          if (record && near(record.e, 'cartographer') && Object.hasOwn(HuntCharts.disciplines,id)) {
-            openHunts(record,id);
-            document.getElementById('hunt-discipline').focus({preventScroll:true});
-          }
-        } else if (e.target.matches('.cmap-filters select')) filterDirectory(e.target.closest('.cmap-directory'));
+      done.className = 'cmap-done';
+      const turn = delta => setZoom(frame, Math.max(0, Math.min(zoomLevels.length - 1, (+frame.dataset.zoom || 0) + delta)));
+      const zoomOut = makeButton(tools, '−', 'Zoom out', () => turn(-1));
+      zoomOut.dataset.step = '-1';
+      zoomOut.disabled = true;
+      const zoomIn = makeButton(tools, '+', 'Zoom in', () => turn(1));
+      zoomIn.dataset.step = '1';
+      records.forEach((rows, index) => {
+        const { x, y } = rows[0].site;
+        const seen = rows.every(row => row.kind === 'seen');
+        const pin = makeButton(layer, rows.length > 1 ? rows.length : seen ? '○' : '◆',
+          'Open ' + rows.length + ' personal records at ' + Math.round(x) + ', ' + Math.round(y),
+          () => selectRecord(index));
+        pin.className = 'field-pin ' + (seen ? 'seen' : 'done');
+        pin.style.left = 100 * (x + .5) / C.width + '%';
+        pin.style.top = 100 * (y + .5) / C.height + '%';
       });
+      return controls;
+    }
+    function bindInput() {
+      const inMapPanels = (event, listener, options) => {
+        for (const id of ['view', 'sheet-body']) document.getElementById(id).addEventListener(event, listener, options);
+      };
       inMapPanels('wheel', e => {
         const frame = e.target.closest?.('.cmap-frame');
         if (!frame) return;
@@ -678,219 +412,608 @@ const CartographyScreen = (() => {
       });
     }
 
-    function showMarker(frame, id) {
-      const mode = frame.dataset.mode, ticket = frame.dataset.ticket, floor = mode === 'dungeon' && scene.dungeonChart();
-      const cart = current(), personal = mode === 'map' || mode === 'dungeon';
-      const record = !personal && validSession({ticket}, mode === 'atlas' ? 'atlas' : 'chart');
-      if (personal ? !mapOpen() : !record) return;
-      const site = floor ? dungeonSites(floor).find(p=>p.id===id) : mode === 'map' ? knownDestination(id, cart) : publicDestination(id);
-      if (!site || (mode === 'preview' && site.r !== record.e.r) || (mode === 'atlas' && !goodAtlas(record))) return;
-      const mark = [...frame.querySelectorAll('[data-a=cmapmark]')].find(button => button.dataset.id === id);
-      if (!mark) return;
-      const popover = frame.querySelector('.cmap-popover'), set = (floor ? floor.chartWaypoint : cart.waypoint)?.id === id;
-      frame.querySelector('[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
-      mark.setAttribute('aria-expanded', 'true');
-      const waypoint = waypointButton('cmapmarkwaypoint',id,'',set,mode==='preview'?` data-ticket="${ticket}"`:'');
-      const travel = mode === 'atlas' && !C.waypointOnly(site) ? `<button class="btn sm" data-a="cmapatlastravel" data-id="${esc(id)}" data-ticket="${ticket}">Travel</button>` : '';
-      const regionButton = site.kind === 'town' && frame.matches(':not(.cmap-region)') && mode !== 'preview'
-        ? `<button class="btn sm quiet" data-a="cmapregion" data-r="${site.r}" data-mode="${mode}" data-ticket="${ticket}">Open region</button>` : '';
-      popover.innerHTML = `<div><b>${esc(site.name)}</b><small>${esc(siteType(site))}</small></div><button class="cmap-popover-close" data-a="cmapclosemark" aria-label="Close map place">×</button><div class="cmap-popover-actions">${waypoint}${travel}${regionButton}</div>`;
-      popover.hidden = false;
-      positionMarkerCard(frame);
+    function shopFacts(entity) {
+      if (blocked() || !near(entity, 'cartographer')) return null;
+      const cart = current(), gold = state().gold, r = entity.r;
+      const chart = C.quoteMap(cart, r, gold, r);
+      const atlas = r === 8 ? C.quoteAtlas(cart, gold, r, !!account().atlas?.owned) : null;
+      return { r, gold, chart, atlas, regionName: name(r), hunting: HuntCharts.enabled(r) && !!adapter.huntProfile };
     }
 
-    function toggleAtlasWaypoint(d) {
-      const record=validSession(d,'atlas'), site=publicDestination(d.id);
-      if(!record||!site||!goodAtlas(record))return;
-      const cart=current();
-      cart.waypoint=cart.waypoint?.id===site.id?null:{id:site.id};
+    function installAtlas(home, entity) {
+      const atlas = account()?.atlas, h = (homes() || []).find(candidate => candidate === home);
+      if (!h || !atlasCustody() || h.id === atlas.homeId || blocked() || entity?.hid !== h.id ||
+          !(near(entity, 'myhome') || scene.cartographyInsideHome(h))) {
+        return { status: 'rejected', reason: 'The atlas cannot be installed here.' };
+      }
+      if (!scene.cartographyAtlas(h)) {
+        return { status: 'rejected', reason: 'The atlas room is not available at this house.' };
+      }
+      atlas.homeId = h.id;
       save();
-      const frame=document.querySelector('#sheet .cmap-frame');
-      if(!frame)return;
-      for(const mark of frame.querySelectorAll('[data-a=cmapmark]')){
-        mark.classList.toggle('waypoint',mark.dataset.id===cart.waypoint?.id);
-      }
-      const destinations=new Map(publicCatalogue().map(place=>[place.id,place]));
-      for(const control of document.querySelectorAll('#sheet [data-a=cmapatlaswaypoint]')){
-        const dest=destinations.get(control.dataset.id);
-        if(!dest)continue;
-        const set=dest.id===cart.waypoint?.id, label=(set?'Clear':'Set')+' waypoint for '+dest.name;
-        control.setAttribute('aria-pressed',String(set));
-        control.setAttribute('aria-label',label);
-        control.title=label;
-        control.firstElementChild.textContent=set?'◆':'◇';
-      }
-      if(frame.querySelector('[aria-expanded=true]'))showMarker(frame,frame.querySelector('[aria-expanded=true]').dataset.id);
+      toast('Grand Atlas installed in ' + h.name + '.');
+      return { status: 'committed', changes: { atlasHomeId: h.id } };
     }
 
-    function refreshPersonalMap() {
-      const view = document.getElementById('view');
-      const old = view.querySelector('.cmap-frame'), directory = view.querySelector('.cmap-directory');
-      const viewport = old?.querySelector('.cmap-viewport');
-      const pan = viewport && [viewport.scrollLeft, viewport.scrollTop];
-      const mark = old?.querySelector('[aria-expanded=true]')?.dataset.id;
-      render();
-      const frame = view.querySelector('.cmap-frame'), next = view.querySelector('.cmap-directory');
-      if (old && frame) {
-        setZoom(frame, +old.dataset.zoom || 0);
-        frame.querySelector('.cmap-viewport').scrollTo(...pan);
-        if (mark) showMarker(frame, mark);
-      }
-      if (directory && next) {
-        for (const selector of ['input','select']) next.querySelector(selector).value = directory.querySelector(selector).value;
-        filterDirectory(next);
-      }
-    }
-
-    const actions = {
-      cmapzoom(d, button) {
-        const frame = button.closest('.cmap-frame');
-        setZoom(frame, (+frame.dataset.zoom || 0) + Number(d.step));
-      },
-      cmapdone(d, button) {
-        const frame = button.closest('.cmap-frame');
-        setZoom(frame,0);
-        frame.querySelector('[data-step="1"]').focus({preventScroll:true});
-      },
-      cmapmark(d, button) { showMarker(button.closest('.cmap-frame'), d.id); },
-      cmapclosemark(d, button) {
-        const frame = button.closest('.cmap-frame'), mark = frame.querySelector('[aria-expanded=true]');
-        button.closest('.cmap-popover').hidden = true;
-        mark?.setAttribute('aria-expanded', 'false');
-        mark?.focus({preventScroll:true});
-      },
-      cmapmarkwaypoint(d, button) {
-        const frame = button.closest('.cmap-frame');
-        if (frame.dataset.mode === 'dungeon') return actions.cmapdungeonwaypoint(d);
-        if (frame.dataset.mode !== 'atlas') return actions.cmapwaypoint({...d, fromMarker:frame.dataset.mode === 'map'});
-        toggleAtlasWaypoint({...d,ticket:frame.dataset.ticket});
-      },
-      cmapatlaswaypoint:toggleAtlasWaypoint,
-      cmapdungeonwaypoint(d) {
-        const floor = scene.dungeonChart();
-        if (!mapOpen() || !floor) return;
-        const site = dungeonSites(floor).find(p=>p.id===d.id);
-        if (!site) return;
-        floor.chartWaypoint = floor.chartWaypoint?.id===site.id?null:site;
-        floor.chartRoute = null;
-        refreshPersonalMap();
-      },
-      cmapcleardungeon() {
-        const floor = scene.dungeonChart();
-        if (!mapOpen() || !floor?.chartWaypoint) return;
-        floor.chartWaypoint = floor.chartRoute = null;
-        refreshPersonalMap();
-      },
-      cmapview(d) { if (!mapOpen()) return; worldView = d.mode === 'world'; townView=d.mode==='town'; changePersonalMap(); },
-      cmapregion(d) {
-        const r = +d.r;
-        if (!C.price(r) && (r!==0 || d.mode!=='atlas')) return;
-        if (d.mode === 'atlas') {
-          const record = validSession(d, 'atlas');
-          if (record && goodAtlas(record)) openAtlas(record, r);
-          return;
-        }
-        const cart = current();
-        if (!mapOpen() || !(r === state().region || C.ownsMap(cart, r) || catalogue().some(p => p.r === r && visible(p, cart)))) return;
-        selected = r;
-        worldView = false;
-        changePersonalMap();
-      },
-      cmapwaypoint(d) {
-        const cart = current(), site = d.ticket ? publicDestination(d.id) : knownDestination(d.id, cart);
-        if (!site || blocked()) return;
-        if (d.ticket) {
-          const record = validSession(d, 'chart');
-          if (!record || site.r !== record.e.r || !near(record.e, record.e.kind, record.e.kind === 'regionchart')) return;
-        } else if (!mapOpen()) return;
-        const clear=cart.waypoint?.id===site.id;
-        cart.waypoint = clear ? null : { id: site.id };
-        save();
-        if (!d.fromMarker) toast(clear?'Waypoint cleared.':'Waypoint set for ' + site.name + '.');
-        if (d.ticket) { session = null; close(); world(); }
-        else refreshPersonalMap();
-      },
-      cmapclear() {
-        const cart = current();
-        if (!mapOpen() || !cart || !cart.waypoint) return;
-        cart.waypoint = null;
-        save();
-        refreshPersonalMap();
-      },
-      cmapchart(d) {
-        const record = validSession(d, 'shop');
-        if (record && near(record.e, 'cartographer')) openChart(startSession('chart', record.e));
-      },
-      cmaphunt(d) {
-        const record = validSession(d, 'shop');
-        if (record && HuntCharts.enabled(record.e.r) && adapter.huntProfile && near(record.e, 'cartographer')) openHunts(startSession('hunt', record.e));
-      },
-      cmaphuntback(d) {
-        const record = validSession(d, 'hunt');
-        if (record && near(record.e, 'cartographer')) shop(record.e);
-      },
-      cmaphuntwaypoint(d) {
-        const record = validSession(d, 'hunt');
-        if (!record || !near(record.e, 'cartographer')) return;
-        const site = huntSites(record.e.r).find(p => p.id === d.id);
-        if (!site) return;
-        current().waypoint = {id:site.id};
-        save();
-        session = null;
-        close();
-        world();
-        toast('Waypoint set for '+site.name+'.');
-      },
-      cmapbuy(d) {
-        const record = validSession(d, 'shop');
-        if (!record || !near(record.e, 'cartographer')) return;
-        const cart = current(), s = state(), r = record.e.r, quote = C.quoteMap(cart, r, s.gold, record.e.r);
-        if (!quote.ok) return;
-        s.gold -= quote.cost;
-        cart.maps[r] = true;
+    function purchase(entity, id) {
+      const live = shopFacts(entity);
+      if (!live) return { status: 'rejected', reason: 'Speak to the cartographer again.' };
+      const atlas = id === 'grand-atlas';
+      const quote = atlas ? live.atlas : id === 'region-' + live.r ? live.chart : null;
+      if (!quote?.ok) return { status: 'rejected', reason: 'This map cannot be purchased.' };
+      state().gold -= quote.cost;
+      if (atlas) account().atlas = { owned: true, homeId: null };
+      else {
+        current().maps[live.r] = true;
         revision++;
-        save();
-        toast('Bought the ' + name(r) + ' map.');
-        openShop(record.e, record);
-      },
-      cmapbuyatlas(d) {
-        const record = validSession(d, 'shop');
-        if (!record || !near(record.e, 'cartographer')) return;
-        const s = state(), a = account(), quote = C.quoteAtlas(current(), s.gold, record.e.r, !!(a.atlas && a.atlas.owned));
-        if (!quote.ok) return;
-        s.gold -= quote.cost;
-        a.atlas = { owned: true, homeId: null };
-        save();
-        toast('Bought the Grand Atlas. Install it from a house panel.');
-        openShop(record.e, record);
-      },
-      cmapinstall(d) {
-        const record = validSession(d, 'house'), a = account();
-        if (!record || !a.atlas || !a.atlas.owned) return;
-        const h = (homes() || []).find(home => home === record.h);
-        const e = record.e;
-        if (!h || h.id === a.atlas.homeId || !e || e.hid !== h.id || !(near(e, 'myhome') || scene.cartographyInsideHome(h))) return;
-        a.atlas.homeId = h.id;
-        updateAtlas();
-        session = null;
-        save();
-        close();
-        toast('Grand Atlas installed in ' + h.name + '.');
-      },
-      cmaptravel(d) {
-        if(scene.piloting?.())return toast('Land your skiff first.');
-        if (!mapOpen()) return;
-        const cart = current(), site = destination(d.id);
-        if (C.canTravel(cart, site, { mode: 'regional', surface: surface(), blocked: blocked(), region: scene.region() })) moveTo(site);
-      },
-      cmapatlastravel(d) {
-        if(scene.piloting?.())return toast('Land your skiff first.');
-        const record = validSession(d, 'atlas');
-        if (!record || !goodAtlas(record)) return;
-        const site = destination(d.id), h = installedHome();
-        if (C.canTravel(current(), site, { mode: 'atlas', surface: surface(), blocked: blocked(), houseId: record.h.id, installedHouseId: h.id })) moveTo(site);
       }
-    };
+      save();
+      toast(atlas ? 'Bought the Grand Atlas. Install it from a house panel.' : 'Bought the ' + live.regionName + ' map.');
+      return { status: 'committed', changes: { spent: quote.cost, purchaseId: id } };
+    }
+
+    function huntFacts(entity, discipline) {
+      if (blocked() || !near(entity, 'cartographer') || !HuntCharts.enabled(entity.r) || !adapter.huntProfile) return null;
+      const r = entity.r, cart = current();
+      const profile = HuntCharts.profile(state(), adapter.huntProfile(), discipline);
+      const sites = HuntCharts.selectSites(profile, r, huntSites(r));
+      const marked = profile.mark ? HuntCharts.numerals[profile.mark] : 'None';
+      const concepts = Learning.regionConcepts(r);
+      const ready = concepts.filter(id => Learning.ready(profile.learning, id)).length;
+      const note = [
+        HuntCharts.disciplines[profile.discipline] + ' ' + profile.skill,
+        'Highest Trial mark ' + marked,
+        ready + ' of ' + concepts.length + ' local SQL concepts ready'
+      ].join(' · ');
+      const preparation = [
+        !profile.matches && profile.level ? 'Equip a weapon that uses your chosen discipline before challenging stronger quarry.' : '',
+        profile.techniques.length ? 'Learned techniques within reach · ' + profile.techniques.join(', ') : '',
+        !profile.supplied ? 'Bring bandages or draughts for the return.' : ''
+      ].filter(Boolean).join(' ');
+      return { title: 'Where can I hunt?', regionName: name(r), advice: HuntCharts.advice(r, profile, sites),
+        note: [note, preparation].filter(Boolean).join(' · '),
+        disciplines: Object.entries(HuntCharts.disciplines).map(([id, label]) => ({
+          id, label, selected: id === profile.discipline, equipped: id === profile.equipped
+        })),
+        sites: sites.map(site => {
+          const guidance = HuntCharts.guidance(profile, site.quarry);
+          const detail = [guidance.risk, guidance.practice, guidance.sql,
+            site.kind === 'stairs' ? HuntCharts.keeperAdvice(r) : ''].filter(Boolean).join(' · ');
+          return { id: site.id, name: site.name, kind: site.role,
+            danger: site.danger || 'Wilderness · ' + HuntCharts.labels(site.quarry[0].dangerCircle),
+            quarry: site.quarry.map(animal => animal.name), detail, active: cart.waypoint?.id === site.id };
+        }) };
+    }
+
+    function markHunt(entity, discipline, id) {
+      const offer = huntFacts(entity, discipline)?.sites.find(site => site.id === id);
+      if (!offer || offer.active) return { status: 'rejected', reason: 'Choose an available hunting ground.' };
+      const cart = current();
+      const previous = cart.waypoint;
+      cart.waypoint = { id };
+      if (!save()) {
+        cart.waypoint = previous;
+        return { status: 'rejected', reason: 'Could not save the waypoint.' };
+      }
+      toast('Waypoint set for ' + offer.name + '.');
+      return { status: 'committed', changes: { waypointId: id } };
+    }
+
+    function townBounds(r) {
+      const center = Geography.towns[r];
+      if (!center) return null;
+      const reach = r === 8 ? 85 : r === 4 ? 72 : 42;
+      return [
+        Math.max(0, center[0] - reach), Math.max(0, center[1] - reach),
+        Math.min(C.width, center[0] + reach), Math.min(C.height, center[1] + reach)
+      ];
+    }
+
+    function includesTile(bounds, x, y) {
+      const [left, top, right, bottom] = bounds;
+      return x >= left && x < right && y >= top && y < bottom;
+    }
+
+    function chartLayout(r, cart, sites, town, preview) {
+      const local = town ? townBounds(r) : null;
+      const bounds = local || r && scene.cartographyBounds(r) || [0, 0, C.width, C.height];
+      if (local) {
+        for (const site of sites) {
+          if (site.r !== r || site.kind !== 'service' || !['casino', 'stable'].includes(site.type)) continue;
+          bounds[0] = Math.max(0, Math.min(bounds[0], site.x - 7));
+          bounds[1] = Math.max(0, Math.min(bounds[1], site.y - 7));
+          bounds[2] = Math.min(C.width, Math.max(bounds[2], site.x + 8));
+          bounds[3] = Math.min(C.height, Math.max(bounds[3], site.y + 8));
+        }
+      }
+      const image = town && scene.pos() ? scene.townChart(bounds, mask, availableMaps(cart), revision) : raster(bounds, preview, cart);
+      return { image, bounds };
+    }
+
+    function drawSketch(parent, { townX, townY, shipX, shipY, width, height, left, top, land }) {
+      const make = (host, tag, fields, text) => {
+        const node = host.ownerDocument.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [key, value] of Object.entries(fields)) node.setAttribute(key, value);
+        if (text) node.textContent = text;
+        host.append(node);
+        return node;
+      };
+      const image = make(parent, 'svg', { viewBox: [left, top, width, height].join(' '),
+        role: 'img', 'aria-label': 'A rough sketch of the southern coast, the Marigold offshore, and Tallyport' });
+      make(image, 'rect', { x: left, y: top, width, height, fill: '#d6dfd8' });
+      make(image, 'path', { d: land, fill: '#b4a275', 'data-sketch-land': '' });
+      make(image, 'path', { d: 'M' + shipX + ' ' + shipY + ' Q' + (shipX + 20) + ' ' + (townY + 4) + ' ' + townX + ' ' + townY,
+        fill: 'none', stroke: '#5c7580', 'stroke-width': 2.5, 'stroke-dasharray': '6 5' });
+      make(image, 'path', { d: 'M' + (shipX - 8) + ' ' + (shipY + 5) + 'l8-17 8 17z', fill: '#fff9df', stroke: '#4b5d66' });
+      make(image, 'circle', { cx: townX, cy: townY, r: 5, fill: '#8f5b13', 'data-sketch-town': '' });
+      make(image, 'text', { x: townX + 10, y: townY - 8, fill: '#352e20', 'font-size': 17 }, 'Tallyport');
+      make(image, 'text', { x: shipX - 33, y: shipY + 24, fill: '#354e5c', 'font-size': 16 }, 'Marigold');
+      make(image, 'text', { x: left + 14, y: top + 22, fill: '#4b5d66', 'font-size': 15 }, 'N ↑');
+    }
+    function workspace(kind, entity, id, complete) {
+      current();
+      const actor = state(), owner = account(), worldId = owner?.world;
+      const chartReach = () => ['cartographer', 'regionchart'].includes(entity?.kind) &&
+        near(entity, entity.kind, entity.kind === 'regionchart') && C.price(entity.r);
+      const house = kind === 'atlas' ? installedHome() : null;
+      const usable = () => state() === actor && account() === owner && owner?.world === worldId &&
+        (kind === 'personal' || !blocked() && (kind === 'chart' ? chartReach() :
+          kind === 'atlas' && entity?.kind === 'homeatlas' && goodAtlas({ e: entity, h: house })));
+      if (!usable()) return null;
+      let root, renderedRegion, active = false, zoom = 0, marker, query = '', sort = 'name';
+      let regionId = kind === 'atlas' ? 0 : kind === 'chart' ? entity.r : selected || scene.region() || actor.region;
+      const local = kind === 'personal' && !C.hasMap(current(), regionId) && surface() ? townBounds(regionId) : null;
+      let mode = kind === 'personal'
+        ? (local && includesTile(local, ...scene.pos()) ? 'town' : 'region')
+        : kind;
+      const handlers = new WeakMap();
+      const events = [];
+      const add = (parent, tag, cls, label) => {
+        const node = parent.ownerDocument.createElement(tag);
+        if (cls) node.className = cls;
+        if (label != null) node.textContent = label;
+        parent.append(node);
+        return node;
+      };
+      const listen = (node, type, listener, options) => {
+        node.addEventListener(type, listener, options);
+        events.push(() => node.removeEventListener(type, listener, options));
+      };
+      const unload = () => {
+        for (const off of events.splice(0)) off();
+      };
+      function button(parent, label, run, options = {}) {
+        const control = add(parent, 'button', options.className ?? 'btn sm quiet', options.text ?? label);
+        control.type = 'button';
+        control.disabled = options.disabled === true;
+        control.setAttribute('aria-label', label);
+        if (options.pressed != null) control.setAttribute('aria-pressed', String(options.pressed));
+        handlers.set(control, run);
+        return control;
+      }
+      function facts() {
+        const cart = current(), all = catalogue(), known = all.filter(site => visible(site, cart));
+        const visibleIds = new Set(known.map(site => site.id));
+        const discovered = known.concat(recordedLandmarks(all).filter(site => !visibleIds.has(site.id)));
+        const publicSites = publicCatalogue().filter(site => kind === 'chart' || site.kind !== 'hunt');
+        const r = mode === 'world' ? 0 : regionId;
+        return { cart, r, sites: (kind === 'personal' ? discovered : publicSites)
+          .filter(site => !r || site.r === r), regions: kind === 'atlas' ? [0, ...regions] :
+            regions.filter(other => other === regionId || other === actor.region ||
+              C.hasMap(cart, other) || known.some(site => site.r === other)) };
+      }
+      function travelAllowed(cart, site) {
+        return C.canTravel(cart, site, kind === 'atlas'
+          ? { mode: 'atlas', surface: surface(), blocked: blocked(), houseId: house?.id, installedHouseId: installedHome()?.id }
+          : { mode: 'regional', surface: surface(), blocked: blocked(), region: scene.region() });
+      }
+      function updateWaypoint(id) {
+        const live = facts(), site = live.sites.find(item => item.id === id);
+        if (!site || blocked()) return;
+        live.cart.waypoint = live.cart.waypoint?.id === id ? null : { id };
+        save();
+        if (kind === 'chart') complete?.('waypoint');
+        else draw();
+      }
+      function travel(id) {
+        const live = facts(), site = live.sites.find(item => item.id === id);
+        if (!site || !travelAllowed(live.cart, site) || scene.piloting?.()) return;
+        const from = scene.pos().slice();
+        moveTo(site);
+        const to = scene.pos();
+        if (to && (to[0] !== from[0] || to[1] !== from[1])) complete?.('travel');
+      }
+      function switchView(nextMode, nextRegion = regionId) {
+        mode = nextMode;
+        regionId = nextRegion;
+        if (kind === 'personal') selected = regionId;
+        zoom = 0;
+        marker = null;
+        draw();
+      }
+      function draw() {
+        if (!root || !active || !usable()) return;
+        unload();
+        const { cart, r, sites, regions: selectable } = facts();
+        const nameCounts = new Map();
+        for (const site of sites) nameCounts.set(site.name, (nameCounts.get(site.name) || 0) + 1);
+        const destinationLabel = site => nameCounts.get(site.name) > 1
+          ? site.name + ' · ' + siteType(site) + ' · ' + name(site.r)
+          : site.name;
+        const paintKey = mode + ':' + r;
+        const previous = renderedRegion === paintKey ? root.querySelector('.cmap-viewport') : null;
+        const pan = previous ? [previous.scrollLeft, previous.scrollTop] : null;
+        renderedRegion = paintKey;
+        const town = mode === 'town', visual = chartLayout(r, cart, sites, town, kind === 'chart' ? r : 0);
+        const axes = kind === 'personal' && scene.chartAxes ? scene.chartAxes() : [1, 0, 0, 1];
+        const [a, b, c, d] = axes;
+        const projection = C.projection(visual.bounds, axes);
+        const place = (node, x, y) => {
+          const [px, py] = projection.point(x + .5, y + .5);
+          node.style.left = 100 * px / projection.width + '%';
+          node.style.top = 100 * py / projection.height + '%';
+        };
+        root.replaceChildren();
+        const reader = add(root, 'section', 'cmap-reader');
+        reader.setAttribute('aria-label', kind === 'personal' ? 'Personal map' : 'Regional survey');
+        const canSwitchRegion = kind !== 'chart' && selectable.length > 1 && mode !== 'world';
+        if (kind === 'personal') {
+          const modes = add(reader, 'nav', 'cmap-mode');
+          modes.setAttribute('aria-label', 'Map views');
+          for (const [key, label] of [['town', 'Town'], ['region', 'Region'], ['world', 'World']]) {
+            const control = button(modes, label, () => {
+              switchView(key);
+              root.querySelector('[data-map-mode="' + key + '"]')?.focus({ preventScroll: true });
+            }, { pressed: key === mode });
+            control.dataset.mapMode = key;
+          }
+          if (r && !canSwitchRegion) add(modes, 'small', 'cmap-place', name(r));
+        }
+        if (canSwitchRegion) {
+          const regions = add(reader, 'select');
+          regions.setAttribute('aria-label', 'Region');
+          regions.dataset.cmapRegion = 'true';
+          for (const region of selectable) {
+            const option = add(regions, 'option', '', region ? name(region) : 'World');
+            option.value = region;
+            option.selected = regionId === region;
+          }
+          listen(regions, 'change', () => {
+            const next = Number(regions.value);
+            if (!active || !usable() || !facts().regions.includes(next)) return;
+            switchView(town ? 'region' : mode, next);
+            root.querySelector('[data-cmap-region]')?.focus({ preventScroll: true });
+          });
+        }
+        const frame = add(reader, 'div', 'wmap cmap-frame' + (r ? ' cmap-region' : '') + (town ? ' cmap-local' : ''));
+        frame.dataset.mode = 'registered';
+        frame.style.aspectRatio = projection.width + ' / ' + projection.height;
+        frame.style.setProperty('--chart-ratio', projection.width / projection.height);
+        frame.dataset.zoom = '0';
+        const viewport = add(frame, 'div', 'cmap-viewport');
+        const layer = add(viewport, 'div', 'cmap-layer');
+        layer.style.aspectRatio = projection.width + ' / ' + projection.height;
+        if (visual.image) {
+          const image = add(layer, 'img');
+          image.alt = r ? name(r) + (town ? ' town chart' : ' regional chart') : 'Chart of Brasswake';
+          image.src = visual.image;
+          image.draggable = false;
+          if (b || c) {
+            Object.assign(image.style, { position: 'absolute', left: -100 * projection.left / projection.width + '%',
+              top: -100 * projection.top / projection.height + '%', width: 100 * projection.w / projection.width + '%',
+              height: 100 * projection.h / projection.height + '%', transformOrigin: '0 0',
+              transform: 'matrix(' + [a,b,c,d,0,0].join(',') + ')' });
+            const north = add(frame, 'span', 'cmap-north');
+            north.setAttribute('aria-label', 'North');
+            const arrow = add(north, 'i', '', '↑');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.style.transform = 'rotate(' + Math.atan2(-c, d) + 'rad)';
+            add(north, 'span', '', 'N');
+          }
+        }
+        const tools = add(frame, 'div', 'cmap-zoom');
+        tools.setAttribute('role', 'group');
+        tools.setAttribute('aria-label', 'Map zoom');
+        const step = (label, delta) => {
+          const control = button(tools, label, () => updateZoom(zoom + delta), {
+            disabled: delta < 0 && !zoom, text: delta < 0 ? '−' : '+'
+          });
+          control.dataset.step = delta;
+        };
+        const updateZoom = (next, anchor) => {
+          zoom = Math.max(0, Math.min(zoomLevels.length - 1, next));
+          setZoom(frame, zoom, anchor);
+        };
+        button(tools, 'Done', () => {
+          updateZoom(0);
+          tools.querySelector('[data-step="1"]').focus({ preventScroll: true });
+        }, { className: 'cmap-done' });
+        step('Zoom out', -1);
+        step('Zoom in', 1);
+        if (zoom) setZoom(frame, zoom);
+        if (pan) viewport.scrollTo(...pan);
+        if (!r && kind !== 'chart') {
+          const ferrySites = new Set(sites.filter(site => site.kind === 'ferry').map(site => site.id));
+          const routes = scene.ferries().filter(leg => leg.path?.length > 1 &&
+            ['from', 'to'].every(side => ferrySites.has('ferry:' + leg.id + ':' + side)));
+          if (routes.length) {
+            const svg = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'ferry-routes');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.setAttribute('viewBox', [0, 0, projection.width, projection.height].join(' '));
+            svg.setAttribute('preserveAspectRatio', 'none');
+            for (const route of routes) {
+              const line = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+              line.dataset.route = route.id;
+              line.setAttribute('points', route.path.map(([x,y]) => projection.point(x + .5, y + .5).join(',')).join(' '));
+              line.setAttribute('fill', 'none');
+              line.setAttribute('stroke', '#b8d6de');
+              line.setAttribute('stroke-width', '2');
+              line.setAttribute('stroke-dasharray', '4 4');
+              line.setAttribute('vector-effect', 'non-scaling-stroke');
+              svg.append(line);
+            }
+            layer.append(svg);
+          }
+        }
+        if (surface()) {
+          const [x, y] = scene.pos();
+          if (includesTile(visual.bounds, x, y)) {
+            const walker = add(layer, 'i', 'me');
+            walker.title = 'You are here';
+            walker.setAttribute('role', 'img');
+            walker.setAttribute('aria-label', 'You are here');
+            place(walker, x, y);
+          }
+        }
+        const placeCard = add(frame, 'div', 'cmap-popover');
+        placeCard.setAttribute('role', 'group');
+        placeCard.setAttribute('aria-label', 'Selected map place');
+        const pins = [];
+        function selectSite(site, pin) {
+          marker = site.id;
+          placeCard.replaceChildren();
+          placeCard.hidden = false;
+          for (const other of pins) other.setAttribute('aria-expanded', String(other === pin));
+          add(placeCard, 'b', '', site.name);
+          add(placeCard, 'small', '', siteType(site));
+          button(placeCard, 'Close map place', () => {
+            marker = null;
+            placeCard.hidden = true;
+            pin.setAttribute('aria-expanded', 'false');
+            pin.focus({ preventScroll: true });
+          }, { text: '×', className: 'cmap-popover-close' });
+          const commands = add(placeCard, 'div', 'cmap-popover-actions');
+          const isWaypoint = cart.waypoint?.id === site.id;
+          if (!blocked()) button(commands, isWaypoint ? 'Clear waypoint' : 'Set waypoint',
+            () => updateWaypoint(site.id), { pressed: isWaypoint });
+          if (kind !== 'chart' && travelAllowed(cart, site)) button(commands, 'Travel', () => travel(site.id));
+          placeMarkerCard(frame, pin, root);
+        }
+        placeCard.hidden = true;
+        for (const site of sites) {
+          if (!includesTile(visual.bounds, site.x, site.y)) continue;
+          const townPin = site.kind === 'town' && !r;
+          const service = ServicePlaces.types[site.type];
+          const css = townPin ? 'pin cmap-town' : service ? 'cmap-service' + (town ? '' : ' compact') : 'cmap-dot ' + site.kind;
+          const capital = townPin && site.r === 8 ? ' · Capital' : '';
+          const pin = button(layer, destinationLabel(site) + capital, () => selectSite(site, pin),
+            { className: css + (cart.waypoint?.id === site.id ? ' waypoint' : ''), text: townPin || service ? '' : '◆' });
+          if (townPin) {
+            add(pin, 'b', '', site.r);
+            add(pin, 'span', '', site.name + capital);
+          }
+          if (service) {
+            const namespace = 'http://www.w3.org/2000/svg', doc = root.ownerDocument;
+            const art = doc.createElementNS(namespace, 'svg');
+            art.setAttribute('viewBox', '0 0 24 24');
+            art.setAttribute('aria-hidden', 'true');
+            const path = doc.createElementNS(namespace, 'path');
+            path.setAttribute('d', service.path);
+            art.append(path);
+            pin.append(art);
+            if (town) add(pin, 'span', '', siteType(site));
+          }
+          pin.dataset.mapPin = site.id;
+          pin.setAttribute('aria-expanded', 'false');
+          place(pin, site.x, site.y);
+          pins.push(pin);
+          if (marker === site.id) selectSite(site, pin);
+        }
+        if (town && !pan && root.ownerDocument.defaultView.ResizeObserver) {
+          const observer = new root.ownerDocument.defaultView.ResizeObserver(() => {
+            if (zoom || viewport.scrollWidth <= viewport.clientWidth) return;
+            const walker = layer.querySelector('.me');
+            const fraction = walker ? parseFloat(walker.style.left) / 100 : .5;
+            viewport.scrollLeft = layer.clientWidth * fraction - viewport.clientWidth / 2;
+          });
+          observer.observe(viewport);
+          events.push(() => observer.disconnect());
+        }
+        listen(viewport, 'scroll', () => {
+          const marked = pins.find(node => node.dataset.mapPin === marker);
+          if (marked) placeMarkerCard(frame, marked, root);
+        }, { passive: true });
+        const pointers = new Map();
+        let pinchSpan;
+        const span = () => {
+          const [first, second] = pointers.values();
+          return second && Math.hypot(first[0] - second[0], first[1] - second[1]);
+        };
+        viewport.style.touchAction = 'none';
+        listen(viewport, 'pointerdown', event => {
+          if (!active || !usable() || event.target.closest('button') || event.button > 0) return;
+          viewport.setPointerCapture(event.pointerId);
+          pointers.set(event.pointerId, [event.clientX, event.clientY]);
+          pinchSpan = span();
+        });
+        listen(viewport, 'pointermove', event => {
+          const previous = pointers.get(event.pointerId);
+          if (!previous || !active || !usable()) return;
+          pointers.set(event.pointerId, [event.clientX, event.clientY]);
+          if (pinchSpan) {
+            const distance = span();
+            const ratio = distance / pinchSpan;
+            if (ratio < .8 || ratio > 1.25) {
+              updateZoom(zoom + (ratio > 1 ? 1 : -1));
+              pinchSpan = distance;
+            }
+          } else viewport.scrollBy(previous[0] - event.clientX, previous[1] - event.clientY);
+          const pin = pins.find(node => node.dataset.mapPin === marker);
+          if (pin) placeMarkerCard(frame, pin, root);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+          listen(viewport, type, event => {
+            pointers.delete(event.pointerId);
+            pinchSpan = span();
+          });
+        }
+        listen(viewport, 'wheel', event => {
+          if (!active || !usable()) return;
+          if (zoom && !event.ctrlKey && !event.metaKey && (event.deltaX || event.shiftKey)) return;
+          event.preventDefault();
+          const rect = viewport.getBoundingClientRect();
+          updateZoom(zoom - Math.sign(event.deltaY), [event.clientX - rect.left, event.clientY - rect.top]);
+        }, { passive: false });
+        if (kind === 'chart') add(root, 'p', '', 'Choose a waypoint to follow on foot, by ferry, or under sail.');
+        if (kind === 'personal') add(root, 'p', 'cmap-map-guidance',
+          C.hasMap(cart, regionId) ? 'Your regional map shows the surveyed ground in muted colours.' :
+            'The white dot marks your position. Walking charts the terrain around you.');
+        if (cart.waypoint && kind === 'personal') {
+          const waypoint = add(root, 'div', 'row cmap-current-waypoint');
+          const site = knownDestination(cart.waypoint.id, cart);
+          add(waypoint, 'span', '', site ? 'Waypoint · ' + site.name : 'Waypoint unavailable');
+          button(waypoint, 'Clear waypoint', () => {
+            if (blocked()) return;
+            cart.waypoint = null;
+            save();
+            draw();
+          }, { text: 'Clear' });
+        }
+        const directory = add(root, 'section', 'cmap-directory');
+        directory.setAttribute('aria-label', 'Destinations');
+        const filter = add(directory, 'div', 'cmap-filters');
+        const search = add(filter, 'input');
+        search.type = 'search';
+        search.setAttribute('aria-label', 'Search destinations');
+        search.placeholder = 'Search destinations';
+        search.value = query;
+        const order = add(filter, 'select');
+        order.setAttribute('aria-label', 'Sort destinations');
+        for (const [key, label] of [['name', 'Name'], ['reverse', 'Name (Z–A)'], ['type', 'Type'], ['region', 'Region']]) {
+          const option = add(order, 'option', '', label);
+          option.value = key;
+          option.selected = sort === key;
+        }
+        const list = add(directory, 'ul', 'goods cmap-destinations');
+        const empty = add(directory, 'p', 'cap2 cmap-empty', 'No destinations match.');
+        const rows = sites.map(site => ({ name: site.name, type: siteType(site), region: name(site.r) }));
+        function fill() {
+          list.replaceChildren();
+          const matching = C.directoryRows(rows, query, sort).filter(row => !row.hidden);
+          empty.hidden = matching.length > 0;
+          for (const { index } of matching) {
+            const site = sites[index], row = add(list, 'li', 'good');
+            Object.assign(row.dataset, { mapDestination: site.id, ...rows[index] });
+            const heading = add(row, 'div');
+            add(heading, 'b', '', site.name);
+            add(heading, 'small', '', rows[index].type + ' · ' + rows[index].region);
+            const commands = add(row, 'div', 'row cmap-dest-actions');
+            const selected = cart.waypoint?.id === site.id;
+            const label = destinationLabel(site);
+            const waypoint = button(commands, (selected ? 'Clear' : 'Set') + ' waypoint for ' + label, () => {
+              updateWaypoint(site.id);
+              if (kind === 'chart') return;
+              root?.querySelector('[data-map-waypoint="' + CSS.escape(site.id) + '"]')?.focus({ preventScroll: true });
+            }, { text: selected ? '◆' : '◇', disabled: blocked() });
+            waypoint.dataset.mapWaypoint = site.id;
+            if (kind !== 'chart' && travelAllowed(cart, site)) {
+              button(commands, 'Travel to ' + label, () => travel(site.id), { text: 'Travel' });
+            }
+          }
+        }
+        listen(search, 'input', () => { query = search.value; fill(); });
+        listen(order, 'change', () => { sort = order.value; fill(); });
+        fill();
+        if (kind !== 'personal') return;
+        const info = region(regionId);
+        const notes = add(root, 'details', 'cmap-region-notes');
+        add(notes, 'summary', '', 'About ' + info.name);
+        add(notes, 'p', '', info.blurb);
+        if (info.teaches) add(notes, 'p', '', 'Teaches · ' + info.teaches);
+        if (C.hasMap(cart, regionId)) add(notes, 'p', '', 'Travel is available within the region while you are there.');
+        const quays = new Set(sites.filter(site => site.kind === 'ferry' && site.r === regionId).map(site => site.id));
+        const crossings = scene.ferries().flatMap(leg => ['from', 'to'].filter(side => quays.has('ferry:' + leg.id + ':' + side))
+          .map(side => leg[side === 'from' ? 'to' : 'from'].r));
+        if (crossings.length) {
+          add(notes, 'h3', '', 'Ferry destinations');
+          const routes = add(notes, 'ul', 'tale plain');
+          for (const destination of crossings) add(routes, 'li', '', name(destination) + ' · Free crossing');
+        }
+        if (adapter.sketch) {
+          const sketch = add(root, 'details', 'cmap-region-notes');
+          add(sketch, 'summary', '', "Tamsin's sketch");
+          listen(sketch, 'toggle', () => {
+            if (sketch.open && !sketch.querySelector('svg')) {
+              drawSketch(sketch, adapter.sketch());
+              add(sketch, 'p', '', 'This rough chart helped you find Tallyport. Walking records discovered ground. The sketch grants neither a survey nor fast travel.');
+            }
+          });
+        }
+        const jobs = adapter.errands?.() ?? [];
+        if (jobs.length) {
+          const errands = add(root, 'details', 'cmap-region-notes');
+          add(errands, 'summary', '', 'Errands');
+          const tasks = add(errands, 'ul', 'tale plain');
+          for (const job of jobs) {
+            const row = add(tasks, 'li', '', job.title);
+            add(row, 'small', '', ' · ' + job.note);
+            button(row, 'Drop errand: ' + job.title, () => {
+              if (!blocked() && adapter.dropErrand(job.id)) draw();
+            }, { text: 'Drop', disabled: blocked() });
+          }
+        }
+        const houses = homes();
+        if (houses.length) {
+          const homeList = add(root, 'details', 'cmap-region-notes');
+          add(homeList, 'summary', '', 'Your homes');
+          const addresses = add(homeList, 'ul', 'tale plain');
+          for (const home of houses) {
+            const row = add(addresses, 'li', '', home.name + ' · ' + name(home.r));
+            if (home.pad) button(row, 'Teleport to ' + home.name, () => {
+              if (!blocked() && adapter.teleportHome(home.id) === true) complete?.('travel');
+            }, { text: 'Teleport', disabled: blocked() });
+            else add(row, 'small', '', ' · No teleport pad');
+          }
+        }
+      }
+      function click(event) {
+        const control = event.target.closest?.('button');
+        const run = control && handlers.get(control);
+        if (!run || !root.contains(control)) return;
+        event.stopPropagation();
+        if (active && usable() && !control.disabled) run();
+      }
+      return {
+        id,
+        mount(element) {
+          if (!usable()) return;
+          root = element;
+          active = true;
+          root.addEventListener('click', click);
+          draw();
+        },
+        suspend() { active = false; },
+        resume() { if (usable()) active = true; },
+        dispose() {
+          active = false;
+          root?.removeEventListener('click', click);
+          unload();
+          root = null;
+        }
+      };
+    }
+
     function charterHome() {
       const site = publicDestination('boat-dock:1'), cart = current();
       if (!site || !cart) return false;
@@ -901,8 +1024,8 @@ const CartographyScreen = (() => {
       return false;
     }
 
-    return { map, dungeon, fieldChart, centerField, zoomChart, bindInput, shop, chart, atlas, houseHTML, atlasCustody, ownedRegions,
-      selectOwnedRegion, snapshot, visual, moved, restore, guide, actions, charterHome };
+    return { fieldChart, centerField, zoomChart, bindInput, mountCompanionChart, atlasCustody, ownedRegions,
+      selectOwnedRegion, snapshot, visual, moved, restore, guide, charterHome, workspace, shopFacts, huntFacts, purchase, markHunt, installAtlas };
   }
 
   return { create };

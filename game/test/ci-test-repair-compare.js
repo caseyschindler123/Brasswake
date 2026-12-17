@@ -57,7 +57,7 @@ function validateCheckouts(request, checkout = root) {
   assert(diff.length === 1 && leaf, 'A repair requires exactly one existing browser fixture file.');
   const [, file, suite] = leaf;
   for (const source of [request.parent, request.child]) {
-    assert.deepEqual(graph(sourceTree(source, checkout)).impact(file), { suites:[suite], modules:[], groups:[] },
+    assert.deepEqual(graph(sourceTree(source, checkout)).impact(file), { suites:[suite], modules:[], groups:[], integrations:[] },
       'A repair must affect just its registered browser suite.');
   }
   return { file, suite };

@@ -13,6 +13,7 @@ const ProfessionInventory = (() => {
   const slots = {fishing:['pole','lure','bait'],field:['tool'],taming:['tool','offering'],
     alchemy:['tool','ingredient'],crafting:['tool','material']};
   const fish = () => typeof FishingCatalog === 'undefined' ? require('./fishing_catalog') : FishingCatalog;
+  const charts = () => typeof Cartography === 'undefined' ? require('./cartography') : Cartography;
   const journal = () => typeof FieldJournal === 'undefined' ? require('./field_journal') : FieldJournal;
   const own = (obj,key) => obj && Object.hasOwn(obj,key) ? obj[key] : undefined;
   const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 200 &&
@@ -92,7 +93,7 @@ const ProfessionInventory = (() => {
   function view(actor,worldId,kitId,sharedRefs=[]) {
     const c = {actor,worldId};
     const owned = kit(c,kitId);
-    const tier = owned?.tier ?? 0;
+    const tier = owned?.banked ? 0 : owned?.tier ?? 0;
     const [tools,supplies,catches] = own(tiers,kitId)?.[tier-1] || [0,0,0];
     const limits = {tools,supplies,catches}, used = {tools:0,supplies:0,catches:0};
     const rows = carriedRows(c).filter(entry => entry.kitId === kitId);
@@ -103,7 +104,7 @@ const ProfessionInventory = (() => {
       if (entry && !rows.some(other => other.ref.store === ref.store && other.ref.id === ref.id)) rows.push(entry);
     }
     const selection = Object.fromEntries(Object.entries(owned?.selection || {}).filter(([,ref]) => resolve(c,ref)));
-    return {kitId,tier,slots:[...(own(slots,kitId) || [])],limits,used,rows,selection:structuredClone(selection)};
+    return {kitId,tier,banked:owned?.banked === true,slots:[...(own(slots,kitId) || [])],limits,used,rows,selection:structuredClone(selection)};
   }
   function capacity(c,destination,item) {
     const {kitId,group} = destination;
@@ -128,15 +129,15 @@ const ProfessionInventory = (() => {
       return capacity(c,{kitId:item.kitId,group:store},{id,ref});
     }
     if (store === 'inv') return Number(item?.id === id && !existing && (c.actor.inv?.length ?? 0) < 60);
-    if (store === 'catch') return item?.catchId === id && carriedCatch(item) ?
+    if (store === 'catch') return item?.catchId === id && carriedCatch(item) && !packed(c,'fishing') ?
       capacity(c,{kitId:'fishing',group:'catches'},{id,consignment:item.consignment}) : 0;
     if (store === 'fieldLeaves') return Number(!!journal().leaf(id) && own(c.actor.fieldJournal?.leaves,id) === undefined);
     const space = Number.MAX_SAFE_INTEGER - (existing?.count ?? 0);
     if (store === 'farmGoods') {
-      const fieldRoom = kit(c,'field') ? capacity(c,{kitId:'field',group:'supplies'},{id,ref}) : space;
+      const fieldRoom = kit(c,'field') && !packed(c,'field') ? capacity(c,{kitId:'field',group:'supplies'},{id,ref}) : space;
       return Math.max(0,Math.min(fieldRoom,100 - Object.values(c.actor.farmGoods || {}).reduce((a,b) => a+b,0)));
     }
-    if (store === 'tonics' && kit(c,'alchemy')) return capacity(c,{kitId:'alchemy',group:'supplies'},{id,ref});
+    if (store === 'tonics' && kit(c,'alchemy') && !packed(c,'alchemy')) return capacity(c,{kitId:'alchemy',group:'supplies'},{id,ref});
     return maps.includes(store) || scalars.includes(store) && id === store ? space : 0;
   }
   function moveCount(c,ref,delta,item) {
@@ -170,6 +171,168 @@ const ProfessionInventory = (() => {
       else delete table[id];
     }
   }
+  // This projection is independent of death drops and never changes the supplied actor.
+  const bankMaps = ['dyes','houseGoods'];
+  const bankScalars = ['hints','runes','blessd','gscr','prepared'];
+  const packed = (c,id) => kit(c,id)?.banked === true;
+  const bankScope = c => c?.actor?.uid && c.worldId != null &&
+    (!c.actor.professionInventory || state(c.actor,c.worldId));
+  const sameRef = (a,b) => a?.store === b.store && a.id === b.id;
+  const scrollKey = item => JSON.stringify(item);
+
+  function listCarried(c) {
+    if (!bankScope(c)) return [];
+    const {actor} = c;
+    const rows = carriedRows(c);
+    for (const item of actor.inv || [])
+      if (validId(item?.id)) rows.push(row(c,'inv',item.id,1,item));
+    for (const store of bankMaps)
+      for (const [id,count] of Object.entries(actor[store] || {}))
+        if (validId(id) && positive(count)) rows.push(row(c,store,id,count));
+    for (const store of bankScalars)
+      if (positive(actor[store])) rows.push(row(c,store,store,actor[store]));
+    for (const item of actor.deeds || [])
+      if (validId(item?.uid)) rows.push(row(c,'deeds',item.uid,1,item));
+    const scrolls = new Map();
+    for (const item of actor.pscr || []) {
+      if (!item || typeof item.id !== 'string' || !positive(item.cap)) continue;
+      const id = scrollKey(item);
+      if (!validId(id)) continue;
+      const existing = scrolls.get(id);
+      if (existing) existing.count++;
+      else scrolls.set(id,row(c,'pscr',id,1,item));
+    }
+    rows.push(...scrolls.values());
+    if (actor.fishingRod?.id === 'starter-rod' && !actor.fishingRod.banked && !kit(c,'fishing'))
+      rows.push(row(c,'fishingRod','starter-rod',1,{...actor.fishingRod,name:'Starter fishing rod',ic:'rod'}));
+    for (const id of Object.keys(actor.cartography?.maps || {}))
+      if (charts().hasMap(actor.cartography,Number(id)))
+        rows.push(row(c,'regionalMap',id,1,{id,ic:'map2'}));
+    const atlas = c.world?.atlas;
+    if (atlas?.owned === true && !atlas.homeId && !atlas.bankedBy && !atlas.bankEntry) {
+      const entry = row(c,'atlas','grand-atlas',1,{id:'grand-atlas',name:'Grand Atlas',ic:'map2'});
+      delete entry.ref.owner;
+      rows.push(entry);
+    }
+    for (const [id,value] of Object.entries(state(actor,c.worldId)?.kits || {}))
+      if (own(tiers,id)?.[value.tier-1] && !value.banked)
+        rows.push(row(c,'kits',id,1,{id,tier:value.tier},id));
+    const selections = Object.entries(state(actor,c.worldId)?.kits || {}).flatMap(([kitId,owned]) =>
+      Object.entries(owned.selection || {}).map(([slot,ref]) => ({kitId,slot,ref})));
+    return rows.map(entry => {
+      const {ref} = entry;
+      const equipId = ref.store === 'inv' || ref.store === 'fishingRod' ? ref.id :
+        ref.store === 'tools' && entry.kitId === 'fishing' &&
+          sameRef(kit(c,'fishing')?.selection?.pole,ref) ? 'starter-rod' : undefined;
+      const equippedSlot = equipId && Object.keys(actor.eq || {}).find(slot => actor.eq[slot] === equipId);
+      const assignments = selections.filter(selection => sameRef(selection.ref,ref) ||
+        ref.store === 'kits' && (selection.kitId === ref.id ||
+          rows.some(row => row.kitId === ref.id && sameRef(row.ref,selection.ref))));
+      return {...entry,equippedSlot, ...(assignments.length && {assigned:true,assignments:structuredClone(assignments)})};
+    });
+  }
+
+  function bankMove(c,entry,delta) {
+    const {actor} = c, {ref,item} = entry, {store,id} = ref;
+    if (store === 'pscr') {
+      const scrolls = actor.pscr ||= [];
+      if (delta > 0) for (let i = 0; i < delta; i++) scrolls.push(structuredClone(item));
+      else for (let i = 0; i < -delta; i++) scrolls.splice(scrolls.findIndex(value => scrollKey(value) === id),1);
+    } else if (store === 'deeds') {
+      const deeds = actor.deeds ||= [];
+      if (delta > 0) deeds.push(structuredClone(item));
+      else deeds.splice(deeds.findIndex(value => value.uid === id),1);
+    } else if (store === 'fieldLeaves') {
+      actor.fieldJournal.leaves[id] = delta > 0 ? 0 : 2;
+    } else if (store === 'fishingRod') {
+      if (delta > 0) delete actor.fishingRod.banked;
+      else actor.fishingRod.banked = true;
+    } else if (store === 'regionalMap') {
+      if (delta > 0) delete actor.cartography.bankedMaps[id];
+      else (actor.cartography.bankedMaps ||= {})[id] = true;
+    } else if (store === 'atlas') {
+      if (delta > 0) delete c.world.atlas.bankedBy;
+      else c.world.atlas.bankedBy = actor.uid;
+    } else if (bankScalars.includes(store)) {
+      actor[store] = (actor[store] ?? 0) + delta;
+    } else moveCount(c,ref,delta,item);
+  }
+
+  function extract(c,ref,count) {
+    if (!bankScope(c) || !matches(c,ref)) return fail('context');
+    if (!positive(count)) return fail('quantity');
+    const rows = listCarried(c);
+    const entry = rows.find(entry => sameRef(entry.ref,ref));
+    if (!entry || count > entry.count) return fail('quantity');
+    if (entry.equippedSlot || entry.assigned) return fail(entry.equippedSlot ? 'equipped' : 'assigned');
+    const payload = {ref:entry.ref,item:entry.item,count};
+    if (ref.store === 'kits') {
+      const contents = rows.filter(row => row.kitId === ref.id && row.ref.store !== 'kits');
+      if (contents.some(row => row.equippedSlot)) return fail('equipped');
+      for (const row of contents) bankMove(c,row,-row.count);
+      kit(c,ref.id).banked = true;
+      payload.contents = contents.map(({ref,item,count}) => ({ref,item,count}));
+      payload.bankSlots = 1 + contents.length;
+    } else bankMove(c,entry,-count);
+    if (state(c.actor,c.worldId)) bump(c);
+    return {ok:true,payload};
+  }
+
+  function restoreRoom(c,ref,item) {
+    const {actor} = c, {store,id} = ref;
+    if (store === 'pscr') return item && scrollKey(item) === id ? Number.MAX_SAFE_INTEGER : 0;
+    if (store === 'deeds') return Number(item?.uid === id && !actor.deeds?.some(deed => deed.uid === id));
+    if (store === 'fieldLeaves') return Number(!!journal().leaf(id) && own(actor.fieldJournal?.leaves,id) === 2);
+    if (store === 'fishingRod') return Number(id === 'starter-rod' && actor.fishingRod?.id === id &&
+      actor.fishingRod.banked === true && !kit(c,'fishing'));
+    if (store === 'regionalMap') return Number(charts().ownsMap(actor.cartography,Number(id)) &&
+      own(actor.cartography.bankedMaps,id) === true);
+    if (store === 'atlas') return Number(id === 'grand-atlas' && c.world?.atlas?.owned === true &&
+      !c.world.atlas.homeId && typeof c.world.atlas.bankedBy === 'string' && !!c.world.atlas.bankedBy);
+    if (bankMaps.includes(store) || bankScalars.includes(store) && id === store)
+      return Number.MAX_SAFE_INTEGER - (bankMaps.includes(store) ? own(actor[store],id) ?? 0 : actor[store] ?? 0);
+    if (store === 'catch') {
+      if (packed(c,'fishing') || actor.fishingRecords &&
+          (actor.fishingRecords.v !== 1 || actor.fishingRecords.owner !== actor.uid)) return 0;
+      if (!kit(c,'fishing') && !item?.consignment) {
+        const catches = Object.values(stock(c) || {}).filter(fish => carriedCatch(fish) && !fish.consignment);
+        return Number(item?.catchId === id && carriedCatch(item) && !own(stock(c),id) && catches.length < 10);
+      }
+    }
+    if (['tools','supplies'].includes(store)) {
+      if (packed(c,item?.kitId)) return 0;
+      const existing = resolve(c,ref);
+      if (existing && JSON.stringify(existing.item) !== JSON.stringify(item)) return 0;
+    }
+    return room(c,ref,item);
+  }
+
+  function restore(c,payload,count) {
+    const {ref,item,contents} = payload || {};
+    if (!bankScope(c) || !matches(c,ref) || ref.worldId !== c.worldId ||
+        (ref.store === 'atlas' ? ref.owner !== undefined : ref.owner !== c.actor.uid)) return fail('context');
+    if (!positive(count) || !positive(payload.count) || count > payload.count) return fail('quantity');
+    if (ref.store === 'kits') {
+      if (count !== 1 || !packed(c,ref.id) || item?.tier !== kit(c,ref.id).tier ||
+          !Array.isArray(contents) || contents.some(entry => !['tools','supplies','farmGoods','tonics','catch','fieldLeaves']
+            .includes(entry?.ref?.store))) return fail('kit');
+      const draft = {...c,actor:structuredClone(c.actor)};
+      delete kit(draft,ref.id).banked;
+      for (const entry of contents) {
+        const result = restore(draft,entry,entry.count);
+        if (!result.ok) return result;
+      }
+      const model = view(draft.actor,draft.worldId,ref.id);
+      if (Object.keys(model.used).some(group => model.used[group] > model.limits[group])) return fail('capacity');
+      Object.assign(c.actor,draft.actor);
+    } else {
+      if (count > restoreRoom(c,ref,item)) return fail('capacity');
+      bankMove(c,payload,count);
+    }
+    if (state(c.actor,c.worldId)) bump(c);
+    return {ok:true};
+  }
+
   function grantItems(intent) {
     const {kitId} = intent;
     if (kitId === 'fishing') return [
@@ -186,10 +349,11 @@ const ProfessionInventory = (() => {
     const {kind,kitId,ref,item,count,tier,bookId,unitPrice} = intent || {};
     let cost = 0;
     if (kind === 'grant') {
-      if (!own(tiers,kitId) || kit(c,kitId) || !grantItems(intent)) return fail('grant');
+      if (!own(tiers,kitId) || kit(c,kitId) || !grantItems(intent) ||
+          kitId === 'fishing' && c.actor.fishingRod?.banked) return fail('grant');
       if (grantItems(intent).some(it => resolve(c,{store:it.group,id:it.id}))) return fail('duplicate');
     } else if (kind === 'upgrade') {
-      const current = kit(c,kitId)?.tier;
+      const current = packed(c,kitId) ? 0 : kit(c,kitId)?.tier;
       if (!current || tier !== current+1 || !own(tiers,kitId)?.[tier-1]) return fail('tier');
       cost = tiers[kitId][tier-1][3];
     } else if (kind === 'book') {
@@ -238,7 +402,7 @@ const ProfessionInventory = (() => {
   }
   function select(c,kitId,slot,ref) {
     const owned = kit(c,kitId);
-    if (!owned || c.blocked || !own(slots,kitId)?.includes(slot)) return fail('selection');
+    if (!owned || owned.banked || c.blocked || !own(slots,kitId)?.includes(slot)) return fail('selection');
     const entry = ref && resolve(c,ref);
     const tool = slot === 'pole' || slot === 'tool';
     if (ref && (!entry || (tool ? entry.group !== 'tools' || entry.kitId !== kitId :
@@ -274,7 +438,7 @@ const ProfessionInventory = (() => {
   }
   function bindPage(c,kitId,pageRef) {
     const page = pageRef?.store === 'fieldLeaves' && resolve(c,pageRef);
-    if (!page || c.blocked || page.kitId !== kitId || !kit(c,kitId) ||
+    if (!page || c.blocked || page.kitId !== kitId || !kit(c,kitId) || packed(c,kitId) ||
         !own(c.farm?.books,page.item.book)) return fail('book');
     if (c.acceptBook?.(c.actor,pageRef.id) === false) return fail('known');
     if (!(c.readLeaf || journal().readLeaf)(c.actor,pageRef.id)) return fail('page');
@@ -327,6 +491,6 @@ const ProfessionInventory = (() => {
     return {ok:true,taken,left:entry.count,entry:structuredClone(entry)};
   }
   return Object.freeze({normalize,view,resolve,capacity,quote,apply,select,reconcile,rememberWeapon,
-    previousWeapon,eligibleOffering,receivePage,bindPage,dropCarried,recover});
+    previousWeapon,eligibleOffering,receivePage,bindPage,dropCarried,recover,listCarried,extract,restore});
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionInventory;

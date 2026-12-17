@@ -1,16 +1,56 @@
 const { test, expect } = require('@playwright/test');
-const {openPierFishing,prepareFishingKit,speech}=require('./first-day-helper');
+const {prepareFishingKit}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Farm=require('../../src/farm');
-const {openRequiredBasic,waitForRequiredBasic}=require('./dungeon-helper');
+const {
+  openRequiredBasic, waitForRequiredBasic, submitCombatQuery,
+  visibleDialogue, registeredDialogue, dialogueReply, advanceDialogue
+}=require('./dungeon-helper');
+
+const chooseReply = (frame, action, params) =>
+  advanceDialogue(frame,dialogueReply(frame,action,params));
 
 async function game(page) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
+function activeMenu(frame, id) {
+  return frame.locator('#registered-menu [data-menu-page="' + id + '"]:visible:not([inert])');
+}
+
+async function contactThroughStage(frame, info, {kind, region, station}) {
+  const target = await frame.evaluate(({kind, region, station}) => {
+    const entity = Scene.ents().find(e => e.kind === kind && e.r === region &&
+      (e.station ?? null) === station);
+    if (!entity) throw new Error('Missing ' + kind + ' contact at ' + station);
+    const {map, movementClear} = Scene.debug();
+    const at = [[0,1],[1,0],[0,-1],[-1,0]].map(([x,y]) => [entity.x+x, entity.y+y])
+      .find(([x,y]) => !map.solid[y*map.w+x] && !map.occ.has(y*map.w+x) &&
+        movementClear(x,y,entity.x,entity.y));
+    if (!at) throw new Error('No clear tile beside ' + entity.name);
+    Scene.hop(...at);
+    return {x:entity.x, y:entity.y};
+  }, {kind, region, station});
+  const point = await frame.waitForFunction(({kind,x,y}) => {
+    const {viewSettled,cam,zoom} = Scene.debug();
+    if (!viewSettled) return false;
+    const body = Scene.ents().find(e => e.kind === kind && e.x === x && e.y === y)?.rendered;
+    const bottom = body?.bottomY ?? body?.bottom;
+    if (!body || !Number.isFinite(body.headX) || !(bottom > body.topY)) return false;
+    return {x:(body.headX-cam.x)*zoom, y:((body.topY+bottom)/2-cam.y)*zoom};
+  }, {kind,...target});
+  const position = await point.jsonValue();
+  await point.dispose();
+  const stage = frame.locator('#stage');
+  // An activity's deferred coaching prompt may resume as its menu closes.
+  await coach(frame);
+  if (info.project.use.hasTouch) await stage.tap({position});
+  else await stage.click({position});
+}
+
 async function coach(frame) {
   if (await frame.locator('[data-a=coachok]').isVisible()) await frame.locator('[data-a=coachok]').click();
 }
@@ -32,7 +72,8 @@ async function correctAttack(frame) {
   const original = await frame.evaluateHandle(() => Math.random);
   try {
     await frame.evaluate(() => { Math.random = () => .02; });
-    await run(frame, sql);
+    await submitCombatQuery(frame, sql);
+    await frame.waitForTimeout(500);
     await frame.waitForFunction(() => __bw.LB?.victory || (__bw.F && !__bw.F.busy), null, { timeout: 20000 });
   } finally {
     await frame.evaluate(random => { Math.random = random; }, original);
@@ -60,7 +101,7 @@ test('commented queries survive Format, grading, and sandbox execution', async (
   if (await f.locator('[data-a=qturn]').isVisible()) await f.locator('[data-a=qturn]').click();
   const sql = await f.evaluate(() => __bw.Q.task.sql);
   await f.locator('#sql').fill('/* my query; keep this note */\n' + sql + '; -- finished;');
-  await f.locator('[data-fn=fmt]').click();
+  await f.locator('#enc').getByRole('button',{name:'Format',exact:true}).click();
   expect(await f.locator('#sql').inputValue()).toContain('/* my query; keep this note */');
   await run(f, await f.locator('#sql').inputValue());
   await expect(f.locator('#enc')).toContainText('Exercise done');
@@ -75,10 +116,13 @@ test('commented queries survive Format, grading, and sandbox execution', async (
   expect(await f.evaluate(() => __bw.S.gold)).toBe(paidGold);
   await f.locator('[data-a=qleave]').last().click();
   await f.locator('#nav [data-t=ledger]').click(); await coach(f);
-  await f.locator('[data-a=lsub][data-s=sandbox]').click();await f.getByRole('button',{name:'Write SQL'}).click();
-  await f.locator('#view #sql').fill('/* practice; */ SELECT 42 AS answer; -- done;');
-  await f.locator('[data-a=conrun]').click();
-  await expect(f.locator('#con-out td').first()).toHaveText('42');
+  const ledger = activeMenu(f, 'ledger.progress');
+  await ledger.getByRole('button',{name:'Sandbox',exact:true}).click();
+  const sandbox = ledger.getByRole('textbox',{name:'SQL query',exact:true});
+  await expect(sandbox).toBeVisible();
+  await sandbox.fill('/* practice; */ SELECT 42 AS answer; -- done;');
+  await ledger.locator('[data-registered-activity="sandbox"]').getByRole('button',{name:'Run',exact:true}).click();
+  await expect(ledger.getByRole('region',{name:'Query results'}).locator('td').first()).toHaveText('42');
   expect(errors).toEqual([]);
 });
 
@@ -97,7 +141,7 @@ async function fieldPageCharacter(page) {
     }
   }, account);
   await page.goto('/index.html?visual_test=1');
-  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await activeMenu(page,'start.world').getByRole('button',{name:/^Visual Tester/}).click();
   await waitForSavedCharacter(page);
 }
 
@@ -147,20 +191,29 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   const errors = observeErrors(page), f = page;
   await fieldPageCharacter(f);
   const press=control=>info.project.use.hasTouch?control.tap():control.click();
-  const sheet=f.locator('#sheet'), bagView=f.locator('#view');
-  const closeSheet=()=>press(sheet.getByRole('button',{name:'Close',exact:true}));
-  const closeView=()=>press(bagView.locator('.pclose'));
+  const bagView=activeMenu(f,'bag.items'), kit=activeMenu(f,'bag.kit');
+  const guide=activeMenu(f,'bag.guides'), sealEntry=activeMenu(f,'bag.guide.entry');
+  const guideMap=activeMenu(f,'bag.guide.map');
+  const sealStatus=sealEntry.locator('.menu-ui-details');
+  const viewMap=sealEntry.getByRole('button',{name:'View map',exact:true});
+  const closeGuide=async()=>{
+    await press(sealEntry.getByRole('button',{name:'Back',exact:true}));
+    await press(guide.getByRole('button',{name:'Back',exact:true}));
+  };
+  const closeView=()=>press(f.locator('#registered-menu [data-menu-page]:visible:not([inert])')
+    .getByRole('button',{name:'Close',exact:true}));
   const openBag=()=>press(f.locator('#nav [data-t=bag]'));
-  const openTamerKit=()=>press(bagView.locator('[data-a=professionkit][data-k=taming]'));
+  const openTamerKit=()=>press(bagView.locator('button[data-menu-action="bag.openKit"][data-menu-target="taming"]').first());
   const selectHarbourSeal=async()=>{
-    await press(bagView.locator('[data-a=professionbook][data-id=creatures]'));
-    const seal=sheet.getByRole('button',{name:'Harbour Seal',exact:true});
-    const next=sheet.getByRole('button',{name:'Next page',exact:true});
-    while(!await seal.isVisible()&&await next.isVisible()&&await next.isEnabled())await press(next);
+    await press(kit.getByRole('button',{name:'Field Guide to Creatures',exact:true}));
+    await guide.getByRole('searchbox',{name:'Find a species'}).fill('Harbour Seal');
+    const seal=guide.locator('button[data-menu-action="guide.open"][data-menu-target="a09"]');
+    await expect(seal).toHaveAccessibleName(/^Harbour Seal\b/);
     await press(seal);
+    await expect(sealEntry.getByRole('heading',{name:'Harbour Seal',exact:true})).toBeVisible();
   };
   expect(await harbourSealPage(f)).toMatchObject({ status: 'unrecorded', total: 0, cells: [] });
-  await f.evaluate(() => {
+  const creatureName = await f.evaluate(() => {
     const s=__bw.S;
     const context={actor:s,worldId:__bw.A.world,kitId:'taming',inventory:ProfessionInventory};
     if(!ProfessionInventory.view(s,context.worldId,'taming').tier&&!FieldKits.grant(context,FarmField.tools.crook))
@@ -182,43 +235,61 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     if (!next) throw Error('No clear tile beside the creature');
     Scene.hop(...next);
     __bw.Combat.selectTarget(e);
+    return e.name;
   });
   await basicAttack(f);
   for (const id of ['hp', 'mana', 'stamina']) await expect(f.locator(`#hud [data-resource=${id}] [role=meter]`)).toBeHidden();
-  await run(f, 'SELECT missing FROM vendors');
-  await expect(f.locator('#f-out')).toContainText('One free fix');
+  const failedQuery = 'SELECT missing FROM vendors';
+  await submitCombatQuery(f, failedQuery);
+  const combat = activeMenu(f,'combat');
+  const repair = combat.getByRole('region',{name:'Query feedback',exact:true});
+  const alert = repair.getByRole('alert');
+  await expect(alert).toContainText('One free fix');
+  await expect(alert).toHaveCSS('color','rgb(52, 35, 21)'); // Registered menu ink.
+  const repairNote = repair.getByText('Edit and try again. Another query that cannot run uses your turn.', {exact:true});
+  await expect(repairNote).toHaveCSS('color','rgb(98, 81, 61)');
+  await expect(repair.locator('.query-yours pre')).toBeVisible();
+  await expect(repair.locator('.query-yours pre')).toHaveText(failedQuery);
   expect(await f.evaluate(() => __bw.F.round)).toBe(0);
-  const layout = await f.locator('.battle-question').evaluate(el => {
-    const strip = el.getBoundingClientRect(), ask = el.querySelector('.ask').getBoundingClientRect();
-    const close = document.querySelector('#fight [data-a=combatback]').getBoundingClientRect();
+  const layout = await combat.evaluate(el => {
+    const strip = el.getBoundingClientRect();
+    const ask = el.querySelector('.menu-ui-details').getBoundingClientRect();
+    const close = el.querySelector('[data-menu-action="close"]').getBoundingClientRect();
     return { width: strip.width, viewport: document.documentElement.clientWidth,
-      overlap: ask.right > close.left && ask.left < close.right && ask.bottom > close.top && ask.top < close.bottom,
-      text: getComputedStyle(document.querySelector('#f-out .cap2')).color };
+      overlap: ask.right > close.left && ask.left < close.right && ask.bottom > close.top && ask.top < close.bottom };
   });
   expect(layout.width).toBeGreaterThanOrEqual(layout.viewport * .9);
   expect(layout.overlap).toBe(false);
-  expect(layout.text).toBe('rgb(98, 81, 61)');
-  const runBox = await f.locator('#kb [data-fn=run]').boundingBox();
+  const runBox = await combat.locator('[data-menu-action="combat.submit"]').boundingBox();
   expect(runBox.y + runBox.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'combat-error-layout');
   await correctAttack(f);
   if (!await f.evaluate(() => !!__bw.LB?.victory)) await winFight(f);
-  await expect(f.locator('#sheet.corpse-loot-sheet .lootbox')).toBeVisible();
+  const loot = activeMenu(f,'loot');
   await coach(f);
-  await expect(f.getByRole('button',{name:'Sealed field page',exact:true})).toBeVisible();
-  await f.locator('[data-a=lootall]').click();
+  const corpse = f.getByRole('button',{name:creatureName+', dead',exact:true});
+  await expect(loot.or(corpse).first()).toBeVisible();
+  if(!await loot.isVisible())await press(corpse);
+  await expect(loot).toBeVisible();
+  await expect(f.locator('#fight')).toBeHidden();
+  await expect(loot.getByRole('button',{name:/^Sealed field page(?: · Weight .+)?$/})).toBeVisible();
+  await loot.getByRole('button',{name:'Take all',exact:true}).click();
+  await expect(loot).toBeHidden();
+  await expect(f.locator('#toast').getByText('This menu is no longer available.',{exact:true})).toHaveCount(0);
   expect(await f.evaluate(() => __bw.S.stats.kills)).toBeGreaterThan(0);
   const unread=await f.evaluate(()=>({leaves:FieldJournal.leaves(__bw.S).map(p=>p.read),
     page:FieldJournal.page(__bw.S,'creatures','a09')}));
   expect(unread.leaves).toEqual([false]);
   expect(unread.page.status).toBe('unrecorded');
   await openBag();
-  await press(bagView.getByRole('button',{name:'Sealed field page',exact:true}));
+  await press(bagView.getByRole('button',{name:/^Sealed field page(?: · Weight .+)?$/}));
   expect(await harbourSealPage(f)).toMatchObject({status:'unrecorded',total:0,cells:[]});
-  await expect(sheet).toContainText('Open the matching profession kit');
-  await expect(sheet.locator('.field-status')).toHaveCount(0);
-  await closeSheet();
-  await expect(bagView.locator('[data-a=professionbook]')).toHaveCount(0);
+  const item = activeMenu(f,'bag.item');
+  await expect(item.getByRole('heading',{name:'Sealed field page',exact:true})).toBeVisible();
+  await expect(item).toContainText('Open the matching profession kit');
+  await expect(item.locator('.field-status')).toHaveCount(0);
+  await press(item.getByRole('button',{name:'Back',exact:true}));
+  await expect(bagView.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
   await closeView();
 
   const beforeBook=await f.evaluate(()=>{
@@ -232,45 +303,50 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     __bw.HOST.interact(seller);
     return __bw.S.gold;
   });
-  const guideOffer=sheet.getByRole('button',{name:/^Field Guide to Creatures, 100 gold$/});
+  const shop=activeMenu(f,'field.shop'), offer=activeMenu(f,'shop.offer');
+  const guideOffer=shop.getByRole('button',{name:/^Field Guide to Creatures(?:$|[ ·,])/});
   await expect(guideOffer).toBeVisible();
   await press(guideOffer);
+  await expect(offer.getByRole('heading',{name:'Field Guide to Creatures',exact:true})).toBeVisible();
+  const quote=offer.locator('.menu-ui-dock-amount');
+  await expect(quote).toBeVisible();
+  await expect(quote).toHaveAttribute('aria-label','−100 gold');
   expect(await f.evaluate(()=>__bw.S.gold)).toBe(beforeBook);
-  await press(sheet.getByRole('button',{name:/^Buy for 100 gold$/}));
+  await press(offer.getByRole('button',{name:'Buy',exact:true}));
   await expect.poll(()=>f.evaluate(()=>({gold:__bw.S.gold,
     owned:FieldJournal.owned(__bw.A.worlds[__bw.A.world].farm,'creatures')})))
     .toEqual({gold:beforeBook-100,owned:true});
+  await expect(offer.getByRole('status')).toContainText('Bought Field Guide to Creatures for 100 gold.');
+  await press(offer.getByRole('button',{name:'Back',exact:true}));
+  await expect(shop).toBeVisible();
   await expect(guideOffer).toHaveCount(0);
-  await closeSheet();
+  await closeView();
 
   await openBag();
   await openTamerKit();
-  await press(bagView.getByRole('button',{name:'Harbour Seal · Loose page',exact:true}));
-  await press(bagView.getByRole('button',{name:'Add to Book',exact:true}));
-  await expect(bagView.getByRole('button',{name:'Harbour Seal · Loose page',exact:true})).toHaveCount(0);
-  expect(await f.evaluate(()=>FieldJournal.leaves(__bw.S).map(p=>p.read))).toEqual([true]);
+  const pageRow=kit.getByRole('region',{name:'Loose pages'}).getByRole('button',{name:'Harbour Seal',exact:true});
+  await press(pageRow);
+  await press(item.getByRole('button',{name:'Add to Book',exact:true}));
+  await expect.poll(()=>f.evaluate(()=>FieldJournal.leaves(__bw.S).map(p=>p.read))).toEqual([true]);
+  await press(item.getByRole('button',{name:'Back',exact:true}));
+  await expect(kit).toBeVisible();
+  await expect(pageRow).toHaveCount(0);
   await selectHarbourSeal();
-  await expect(sheet.locator('.field-status')).toHaveText('Reported · awaiting your confirmation');
-  await expect(f.getByRole('img',{name:'Harbour Seal illustration'})).toBeVisible();
-  const viewMap=sheet.getByRole('button',{name:'View Map',exact:true});
+  await expect(sealStatus).toContainText(/^Reported\b/);
+  expect(await harbourSealPage(page)).toMatchObject({status:'reported',total:0});
+  await expect(sealEntry.getByRole('img',{name:'Harbour Seal illustration'})).toBeVisible();
   await press(viewMap);
-  await expect(sheet.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
-  await expect(sheet.locator('[data-a=fieldcluster]')).toHaveCount(0);
-  await press(sheet.getByRole('button',{name:'Back',exact:true}));
+  await expect(guideMap.getByRole('img',{name:'Chart of Brasswake'})).toBeVisible();
+  await expect(guideMap.getByRole('button',{name:/^Open \d+ personal records at /})).toHaveCount(0);
+  await press(guideMap.getByRole('button',{name:'Back',exact:true}));
   await expect(viewMap).toBeFocused();
   await screenshot(page,info,'rare-field-page');
-  await f.evaluate(() => {
-    __bw.ACT.closesheet();
-    __bw.ACT.tab({t:'world'});
-    const banker=Scene.find(e=>e.kind==='banker'&&e.r===1);
-    const {map,movementClear}=Scene.debug();
-    const at=[[0,1],[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[banker.x+dx,banker.y+dy])
-      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&movementClear(x,y,banker.x,banker.y));
-    if(!at)throw Error('No clear tile beside the banker');
-    Scene.hop(...at);
-    __bw.setCE(banker);
-    __bw.ACT.bankopen();
-  });
+  await closeView();
+  await contactThroughStage(f, info, {kind:'banker', region:1, station:null});
+  const bank = activeMenu(f, 'services.bank');
+  const openBank = f.getByRole('button',{name:'Open the bank',exact:true});
+  await expect(bank.or(openBank)).toBeVisible();
+  if (await openBank.isVisible()) await press(openBank);
   await coach(f);
   // A rolled dye stays with the loot source until the player takes it.
   const dye=await f.evaluate(()=>{
@@ -278,22 +354,36 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     if (__bw.S.dyes?.[id]) throw Error('Roll granted a vial before pickup');
     return id;
   });
-  await expect(f.locator('#sheet')).toContainText('Tallyport bank');
+  await expect(bank.getByRole('heading',{name:'Bank',exact:true})).toBeVisible();
+  expect(await f.evaluate(()=>Scene.region())).toBe(1);
   expect(dye).toBeTruthy();
   const money = await f.evaluate(() => __bw.S.gold + __bw.S.bank.gold);
   expect(money).toBeGreaterThan(0);
-  await f.locator('[data-a=bankgold][data-id=deposit]').click();
-  await f.locator('[data-a=bdep][data-n=all]').click();
-  expect(await f.evaluate(() => __bw.S.bank.gold)).toBe(money);
-  await f.locator('[data-a=bankgold][data-id=withdraw]').click();
-  await f.locator('[data-a=bwd][data-n=all]').click();
-  expect(await f.evaluate(() => __bw.S.gold)).toBe(money);
-  await f.locator('[data-a=bankmode][data-id=bag]').click();
-  const store = f.locator('[data-a=bstore]').first(), id = await store.getAttribute('data-id');
-  await store.click();
-  await f.locator('[data-a=bankmode][data-id=bank]').click();
-  await f.locator('[data-a=btake][data-id="' + id + '"]').click();
-  expect(await f.evaluate(id => __bw.S.inv.filter(it => it.id === id).length, id)).toBe(1);
+  const bankAction = name => bank.getByRole('button',{name,exact:true});
+  const tab = side => bank.locator('[data-menu-action="section"][data-menu-target=' + JSON.stringify(side) + ']');
+  const bankSlot = key => bank.locator('button[data-menu-action="bank-select"][data-menu-target=' + JSON.stringify(key) + ']');
+  const transferAll = async (side, verb) => {
+    await press(tab(side));
+    await press(bankSlot('gold'));
+    await press(bankAction('All'));
+    await press(bankAction(verb));
+  };
+  await transferAll('bag', 'Deposit');
+  await expect.poll(() => f.evaluate(() => __bw.S.bank.gold)).toBe(money);
+  await transferAll('bank', 'Withdraw');
+  await expect.poll(() => f.evaluate(() => __bw.S.gold)).toBe(money);
+  await press(tab('bag'));
+  const store = bank.locator('button[data-menu-action="bank-select"][data-menu-target^="gear:"]:enabled:not([aria-disabled="true"])').first();
+  const key = await store.getAttribute('data-menu-target');
+  expect(key).toBeTruthy();
+  const id = key.slice('gear:'.length);
+  await press(store);
+  await press(bankAction('Deposit'));
+  await expect.poll(() => f.evaluate(id => __bw.S.bank.items.filter(it => it.id === id).length, id)).toBe(1);
+  await press(tab('bank'));
+  await press(bankSlot(key));
+  await press(bankAction('Withdraw'));
+  await expect.poll(() => f.evaluate(id => __bw.S.inv.filter(it => it.id === id).length, id)).toBe(1);
   const persisted=await f.evaluate(id=>{
     if(!__bw.save())throw Error('Could not save the loot and bank checkpoint');
     const s=__bw.S;
@@ -302,7 +392,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   },id);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  const slot=page.locator('[data-a=playslot]').first();
+  const slot=activeMenu(page,'start.world').locator('button[data-menu-action="session.play"]').first();
   await expect(slot).toContainText(persisted.name);
   await slot.click();
   await waitForSavedCharacter(page);
@@ -316,23 +406,25 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(bagView.getByRole('button',{name:'Harbour Seal · field page',exact:true})).toHaveCount(0);
   await openTamerKit();
   await selectHarbourSeal();
-  await expect(sheet.locator('.field-status')).toHaveText('Reported · awaiting your confirmation');
-  await closeSheet();
-  await press(bagView.locator('[data-a=professionback]'));
+  await expect(sealStatus).toContainText(/^Reported\b/);
+  expect(await harbourSealPage(page)).toMatchObject({status:'reported',total:0});
+  await closeGuide();
+  await press(kit.getByRole('button',{name:'Back',exact:true}));
   await closeView();
   const [x,y]=await showHarbourSeal(page);
   expect(await harbourSealPage(page)).toMatchObject({reports:['field-page:1']});
   await openBag();
   await openTamerKit();
   await selectHarbourSeal();
-  await expect(sheet.locator('.field-status')).toHaveText('Personally confirmed · 1');
+  await expect(sealStatus).toContainText(/^Discovered\b/);
+  expect(await harbourSealPage(page)).toMatchObject({status:'confirmed',total:1});
   await press(viewMap);
-  const sighting=sheet.locator('[data-a=fieldcluster].seen');
+  const sighting=guideMap.locator('.field-pin.seen');
   await expect(sighting).toHaveCount(1);
   await expect(sighting).toHaveAccessibleName('Open 1 personal records at '+x+', '+y);
   await press(sighting);
-  await expect(sheet.locator('#field-events')).toContainText(x+', '+y+' · Seen');
-  await press(sheet.getByRole('button',{name:'Back',exact:true}));
+  await expect(guideMap.getByRole('button',{name:/^Set waypoint/})).toContainText(x+', '+y+' · Seen');
+  await press(guideMap.getByRole('button',{name:'Back',exact:true}));
   await expect(viewMap).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -354,8 +446,10 @@ test('death protects insured and blessed gear and dropped equipment can be recov
   expect(await f.evaluate(() => __bw.S.eq.armor)).toBe(setup.armor);
   expect(await f.evaluate(() => __bw.S.eq.ring)).toBe(setup.ring);
   expect(await f.evaluate(() => __bw.S.bank.gold)).toBe(500 - setup.fee);
+  const remains = activeMenu(f,'loot');
+  await expect(remains).toBeVisible();
   await coach(f); await screenshot(page, info, 'recoverable-body');
-  await f.locator('[data-a=lootall]').click();
+  await remains.getByRole('button',{name:'Take all',exact:true}).click();
   expect(await f.evaluate(() => __bw.S.eq.weapon)).toBe(setup.sword);
   expect(await f.evaluate(() => __bw.S.gold)).toBe(77);
   expect(await f.evaluate(() => __bw.S.inv.length)).toBe(3);
@@ -366,26 +460,56 @@ test('death protects insured and blessed gear and dropped equipment can be recov
 test('fishing, dungeon keys and chest, and dojo practice remain playable', async ({ page }, info) => {
   test.setTimeout(150000);
   const errors = observeErrors(page), f = await game(page);
-  await f.evaluate(()=>{const pier=Scene.find(e=>e.fid==='f1-pier');Scene.hop(...pier.castAt);});
+  const water = activeMenu(f,'fishing.water');
+  const casts = activeMenu(f,'fishing.practice');
+  const practiceCast = casts.getByRole('button',{name:'The near bank · Practice the fishing query.',exact:true});
+  const fishing = activeMenu(f,'fishing.practice.query');
+  const inspectPier = async equipped => {
+    const spot = await f.evaluate(() => {
+      const pier = Scene.find(e=>e.fid==='f1-pier');
+      if (!pier?.castAt) throw Error('The guided pier has no casting stance');
+      Scene.hop(...pier.castAt);
+      return {x:pier.x,y:pier.y};
+    });
+    await f.waitForFunction(() => Scene.debug().viewSettled);
+    if (equipped) {
+      await expect.poll(() => f.evaluate(({x,y}) => !!Scene.fishingInspectableAt(x,y),spot)).toBe(true);
+    }
+    const stage = await f.locator('#stage').boundingBox();
+    const [x,y] = await f.evaluate(({x,y}) => Scene.projectWater(x+.5,y+.5),spot);
+    await page.mouse.move(stage.x+x,stage.y+y);
+    await page.mouse.down();
+    try {
+      if (equipped) await expect(water).toBeVisible();
+      else await f.waitForTimeout(550);
+    } finally {
+      await page.mouse.up();
+    }
+  };
+  const before = await f.evaluate(() => JSON.stringify(__bw.S.fishd));
+  await inspectPier(false);
   await expect(f.getByRole('button',{name:'End of the pier',exact:true})).toHaveCount(0);
-  await expect(f.locator('#sheet [data-a=cast]')).toHaveCount(0);
-  const rejected=await f.evaluate(()=>{
-    const before=JSON.stringify(__bw.S.fishd);
-    __bw.ACT.cast({i:'0'});
-    return {opened:!!__bw.FI,spent:JSON.stringify(__bw.S.fishd)!==before};
-  });
-  expect(rejected).toEqual({opened:false,spent:false});
-  await expect(f.locator('#enc')).toBeHidden();
+  await expect(water).toBeHidden();
+  await expect(practiceCast).toHaveCount(0);
+  expect(await f.evaluate(before => ({
+    opened:!!__bw.FI,spent:JSON.stringify(__bw.S.fishd)!==before
+  }),before)).toEqual({opened:false,spent:false});
+  await expect(fishing).toBeHidden();
   await prepareFishingKit(f,{equip:true});
   await coach(f);
-  await openPierFishing(f);
-  await f.locator('[data-a=cast]').first().click();
-  await run(f, await f.evaluate(() => __bw.FI.task.sql));
-  await expect(f.locator('#enc')).toContainText('3 casts left here');
-  const color = await f.locator('.pk-dock [data-a=fileave]').evaluate(el => getComputedStyle(el).color);
-  expect(color).toBe('rgb(245, 226, 184)');
+  await inspectPier(true);
+  await water.getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
+  await expect(casts).toContainText('4 of 4 casts left here today.');
+  await practiceCast.click();
+  await fishing.getByRole('textbox',{name:'SQL query'}).fill(await f.evaluate(() => __bw.FI.task.sql));
+  await fishing.getByRole('button',{name:'Run',exact:true}).click();
+  await expect(fishing).toContainText('3 casts left here');
+  const leave = fishing.getByRole('button',{name:'Leave the water',exact:true});
+  const color = await leave.evaluate(el => getComputedStyle(el).color);
+  expect(color).toBe('rgb(255, 240, 206)'); // Registered secondary action ink.
   await screenshot(page, info, 'fishing-result');
-  await f.locator('.pk-dock [data-a=fileave]').click(); await expect(f.locator('#enc')).toBeHidden();
+  await leave.click();
+  await expect(fishing).toBeHidden();
   await f.evaluate(() => {
     const s=__bw.S;
     delete s.firstDay;
@@ -401,13 +525,20 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
     const e = Scene.find(e => e.kind === 'stairs' && e.r === 1); Scene.warp(e.x, e.y + 1); __bw.setCE(e); __bw.START.dungeon();
   });
   await f.waitForTimeout(900);
-  await expect(f.locator('#say')).toContainText('Beat the cellar rat');
-  await speech(f);
-  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
-  expect(await f.evaluate(() => __bw.DG.done)).toBe(false);
-  expect(await f.evaluate(() => __bw.DG.left)).toBe(1);
+  await expect(visibleDialogue(f)).toContainText('Beat the cellar rat');
+  await advanceDialogue(f);
+  const chest = activeMenu(f,'dungeon.reward');
+  const rewardState = () => f.evaluate(() => ({
+    gold:__bw.S.gold, clears:__bw.S.stats.dungeons, done:__bw.DG.done, left:__bw.DG.left
+  }));
+  const lockedState = await rewardState();
+  await f.evaluate(() => { __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
+  await expect(chest.getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();
+  await expect(chest).toContainText('The entrance guardian holds this chest’s key.');
+  expect(await rewardState()).toEqual({...lockedState,done:false,left:1});
+  await chest.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(chest).toBeHidden();
   await f.evaluate(() => {
-    __bw.ACT.closesheet();
     const guard = Scene.find(e => e.kind === 'guard');
     const { map } = Scene.debug();
     const next = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => [guard.x + dx, guard.y + dy])
@@ -419,20 +550,60 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   await winFight(f);
   expect(await f.evaluate(() => __bw.DG.left)).toBe(0);
   await coach(f);
-  await f.locator('#sheet .sheet-x').click();
-  await expect(f.locator('#sheet')).toBeHidden();
-  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
-  await expect(f.locator('#sheet').getByRole('heading', { name: 'Starter chest', exact: true })).toBeVisible();
-  expect(await f.evaluate(() => __bw.DG.done)).toBe(true);
-  expect(await f.evaluate(() => __bw.S.stats.dungeons)).toBe(1);
+  const ratLoot = activeMenu(f,'loot');
+  if(await ratLoot.isVisible())await ratLoot.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(ratLoot).toBeHidden();
+  expect(await f.evaluate(() => __bw.DP.current().claimed.tutorialKey)).toBe(true);
+  const beforeReward = await rewardState();
+  await f.evaluate(() => { __bw.HOST.interact(Scene.find(e => e.kind === 'chest')); });
+  await expect(chest.getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();
+  await expect(chest).toContainText('Collected for today.');
+  expect(await rewardState()).toEqual({
+    gold:beforeReward.gold + 50, clears:1, done:true, left:0
+  });
   await screenshot(page, info, 'earned-vault-chest');
-  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.ACT.exitdungeon(); __bw.ACT.gskip(); Scene.enterHall(1); });
+  await chest.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(chest).toBeHidden();
+  // The starter vault fixture opens the exit route. The registered action must
+  // actually return to the surface before the dojo fixture runs.
+  await f.evaluate(() => __bw.ACT.exitdungeon());
+  const exit = activeMenu(f,'dungeon.exit');
+  await expect(exit.getByRole('heading',{name:'Leave dungeon',exact:true})).toBeVisible();
+  await exit.getByRole('button',{name:'Leave dungeon',exact:true}).click();
+  await expect.poll(() => f.evaluate(() => !!__bw.DG)).toBe(false);
+  if(await visibleDialogue(f).isVisible()){
+    await advanceDialogue(f);
+    await expect(visibleDialogue(f)).toBeHidden();
+  }
+  await f.evaluate(() => { __bw.ACT.gskip(); Scene.enterHall(1); });
   await f.waitForTimeout(700);
-  await f.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'dummy' && e.i === 0)));
-  await run(f, await f.evaluate(() => __bw.DU.task.sql));
-  await expect(f.locator('#f-out')).toContainText('Clean hit. 1 so far.');
+  await f.waitForFunction(() => Scene.inHall()===1);
+  const dummyName = await f.evaluate(() => {
+    const target = Scene.find(e => e.kind === 'dummy' && e.i === 0);
+    if (!target) throw Error('Missing first dojo dummy');
+    const {map,movementClear} = Scene.debug();
+    const at = [[1,0],[0,1],[-1,0],[0,-1]].map(([x,y]) => [target.x+x,target.y+y])
+      .find(([x,y]) => !map.solid[y*map.w+x] && !map.occ.has(y*map.w+x) &&
+        movementClear(x,y,target.x,target.y));
+    if (!at) throw Error('No clear tile beside the first dojo dummy');
+    Scene.hop(...at);
+    return target.name;
+  });
+  if(await visibleDialogue(f).isVisible()){
+    await advanceDialogue(f);
+    await expect(visibleDialogue(f)).toBeHidden();
+  }
+  await coach(f);
+  const dummy = f.locator('#world-contact');
+  await expect(dummy).toHaveAccessibleName(dummyName);
+  await dummy.press('Enter');
+  const practice = activeMenu(f,'dojo.practice');
+  await expect(practice.getByRole('textbox',{name:'SQL query'})).toBeVisible();
+  await practice.getByRole('textbox',{name:'SQL query'}).fill(await f.evaluate(() => __bw.DU.task.sql));
+  await practice.getByRole('button',{name:'Strike',exact:true}).click();
+  await expect(practice).toContainText('Clean hit. 1 so far.');
   await screenshot(page, info, 'dojo-practice');
-  await f.locator('[data-a=dudone]').click();
+  await practice.getByRole('button',{name:'Done',exact:true}).click();
   await f.evaluate(() => Scene.hop(...Scene.spots().dojo1));
   expect(await f.evaluate(() => Scene.inHall())).toBe(0);
   expect(await f.evaluate(()=>{
@@ -451,65 +622,93 @@ test('blackjack grades the count query without reading the shoe or changing the 
     window.__bwFast=true;
     __bw.S.gold=500;
     __bw.save();
-    __bw.SH.casino({kind:'casino',r:1,name:'Card room'});
   });
-  await f.getByRole('button',{name:'Deal',exact:true}).click();
+  const visitDealer = frame => contactThroughStage(frame, info, {kind:'casino', region:1, station:'blackjack'});
+  await visitDealer(f);
   await coach(f);
-  const bet=f.getByRole('button',{name:'Bet 2',exact:true});
-  const count=f.getByRole('button',{name:'Count shown cards',exact:true});
-  const read=f.locator('#enc .hs-res tbody td');
+  const table = activeMenu(f,'games.blackjack');
+  const counting = activeMenu(f,'games.blackjack.count');
+  const bet = table.getByRole('button',{name:'Bet 2 gold',exact:true});
+  const dealerCards = table.locator('.activity-blackjack-table').getByRole('region', { name: 'Dealer' }).locator('.cd');
+  const privateReadControls = table.getByRole('button',{name:/count shown cards|run query/i});
   const savedHand=()=>f.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.blackjack}));
+  const expectPrivateTable = async () => {
+    await expect(table).toBeVisible();
+    await expect(privateReadControls).toHaveCount(0);
+    await expect(table.locator('textarea, [contenteditable], #sql')).toHaveCount(0);
+  };
   await bet.click();
-  await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(1);
-  await expect(count).toHaveCount(0);
-  await expect(f.locator('#enc #sql')).toHaveCount(0);
-  await f.getByRole('button',{name:'Stand',exact:true}).click();
-  await expect(f.locator('#enc .pk-seat').first().locator('.cd.bk')).toHaveCount(0);
-  await expect(count).toHaveCount(0);
-  await expect(f.locator('#enc #sql')).toHaveCount(0);
+  await expect(dealerCards).toHaveCount(2);
+  await expect(dealerCards.first()).toHaveText(/^(?:[2-9JQKA]|10)[♠♥♦♣]$/);
+  await expect(dealerCards.last()).toHaveAttribute('aria-label', 'Facedown card');
+  await expect(dealerCards.last()).toHaveText('');
+  await expectPrivateTable();
+  await expect(table.getByRole('button',{name:'Card counting practice',exact:true})).toHaveCount(0);
+  const liveHand = await savedHand();
+  await table.getByRole('button',{name:'Close',exact:true}).click();
+  const guard = f.getByRole('alertdialog',{name:/active hand will be saved/i});
+  await expect(guard).toBeVisible();
+  await guard.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(table.getByRole('button',{name:'Stand',exact:true})).toBeVisible();
+  expect(await savedHand()).toEqual(liveHand);
+  await table.getByRole('button',{name:'Stand',exact:true}).click();
+  await expect(table.locator('.activity-blackjack-table .cd.bk')).toHaveCount(0);
+  await expect(dealerCards.nth(0)).toHaveText(/^(?:[2-9JQKA]|10)[♠♥♦♣]$/);
+  await expect(dealerCards.nth(1)).toHaveText(/^(?:[2-9JQKA]|10)[♠♥♦♣]$/);
+  await expectPrivateTable();
   const before=await savedHand();
   expect(before.gold).toBe(498);
-  await f.getByRole('button',{name:'‹ Leave',exact:true}).click();
-  await f.evaluate(()=>__bw.ACT.casinoexercise({id:'blackjack'}));
-  await expect(f.locator('#enc')).toContainText('Card counting practice');
-  await expect(bet).toHaveCount(0);
-  await expect(f.locator('#enc .fi-ask')).toContainText('sample cards');
-  await expect(f.locator('#enc .fi-ask')).toBeInViewport();
-  await expect(f.getByRole('region',{name:'Tables and columns'})).toContainText('card_notes');
-  await f.getByRole('button',{name:'Commands',exact:true}).click();
-  await expect(f.locator('#kb [data-ins="SUM("]').first()).toBeVisible();
-  await f.getByRole('button',{name:'Tables',exact:true}).click();
+  await table.getByRole('button',{name:'Card counting practice',exact:true}).click();
+  await expect(counting.getByRole('heading',{name:'Card counting practice',exact:true})).toBeVisible();
+  await expect(counting.getByRole('button',{name:/^Bet /})).toHaveCount(0);
+  const instructions = counting.locator('.combat-query-instructions > p').filter({hasText:'Use every row from card_notes.'});
+  await expect(instructions).toBeVisible();
+  await expect(instructions).toBeInViewport();
+  const editor = counting.getByRole('textbox',{name:'SQL query'});
+  const read = counting.locator('.menu-ui-workspace [aria-live="polite"] tbody td');
+  const submit = async sql => {
+    await editor.fill(sql);
+    await counting.getByRole('button',{name:'Run query',exact:true}).click();
+  };
+  await expect(counting.getByRole('region',{name:'SQL commands',exact:true})).toBeVisible();
+  await counting.getByRole('button',{name:'Tables',exact:true}).click();
+  await expect(counting.getByRole('region',{name:'Tables and columns'})).toContainText('card_notes');
+  await counting.getByRole('button',{name:'Commands',exact:true}).click();
+  await expect(counting.getByRole('region',{name:'SQL commands'}).getByRole('button',{name:'SUM(',exact:true})).toBeVisible();
+  await counting.getByRole('button',{name:'Tables',exact:true}).click();
   if(info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   await screenshot(page,info,'blackjack-counting-form');
-  await run(f,'SELECT FROM');
-  await expect(f.locator('#enc [role=alert]')).toBeInViewport();
-  await expect(f.locator('#enc #sql')).toHaveValue('SELECT FROM');
+  await submit('SELECT FROM');
+  await expect(counting.getByRole('alert')).toBeInViewport();
+  await expect(editor).toHaveValue('SELECT FROM');
   await expect(read).toHaveCount(0);
-  await run(f,'SELECT * FROM seen');
-  await expect(f.locator('#enc [role=alert]')).toContainText(/no such table/i);
-  await run(f,'SELECT 2');
-  await expect(f.locator('#enc [role=alert]')).toContainText('second sample');
+  await submit('SELECT * FROM seen');
+  await expect(counting.getByRole('alert')).toContainText(/no such table/i);
+  await submit('SELECT 2');
+  await expect(counting.getByRole('alert')).toContainText('second sample');
   expect(await savedHand()).toEqual(before);
-  await run(f,'SELECT COUNT(CASE WHEN points BETWEEN 2 AND 6 THEN 1 END) - COUNT(CASE WHEN points >= 10 THEN 1 END) AS running_count FROM card_notes');
-  await expect(f.locator('#enc .fi-ask')).toContainText('Correct query');
+  await submit('SELECT COUNT(CASE WHEN points BETWEEN 2 AND 6 THEN 1 END) - COUNT(CASE WHEN points >= 10 THEN 1 END) AS running_count FROM card_notes');
+  await expect(counting.getByText('Correct query',{exact:true})).toBeVisible();
   await expect(read).toHaveText('2');
   expect(await savedHand()).toEqual(before);
-  await f.getByRole('button',{name:'‹ Leave',exact:true}).click();
+  await counting.getByRole('button',{name:'Close',exact:true}).click();
   const beforeReopen=errors.length;
   await page.goto('/index.html?visual_test=1');
   // Replacing the old iframe also cancels its optional town music request.
   const navigationErrors=errors.splice(beforeReopen);
   errors.push(...navigationErrors.filter(error=>!/^http:\/\/localhost:\d+\/art\/mu\/m_tallyport\.mp3: (?:net::ERR_ABORTED|Cancelled)$/.test(error)));
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
+  await activeMenu(page,'start.world').locator('button[data-menu-action="session.play"]').first().click();
   await expect.poll(()=>page.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.blackjack}))).toEqual(before);
-  await page.waitForFunction(()=>document.querySelector('#title').hidden, null, {timeout:45000});
-  await page.evaluate(()=>__bw.SH.casino({kind:'casino',r:1,name:'Card room'}));
-  await page.getByRole('button',{name:'Deal',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#title').hidden &&
+    Scene.debug().viewSettled && Scene.ents().some(e=>e.kind==='casino' && e.r===1 && e.station==='blackjack'),
+    null, {timeout:45000});
+  await visitDealer(page);
   await coach(page);
-  await expect(page.getByRole('button',{name:'Bet 2',exact:true})).toBeVisible();
-  await expect(page.locator('#enc #sql')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Count shown cards',exact:true})).toHaveCount(0);
+  const reopened = activeMenu(page,'games.blackjack');
+  await expect(reopened.getByRole('button',{name:'Bet 2 gold',exact:true})).toBeVisible();
+  await expect(reopened.locator('textarea, [contenteditable], #sql')).toHaveCount(0);
+  await expect(reopened.getByRole('button',{name:/count shown cards|run query/i})).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -517,33 +716,76 @@ test('poker grades a commented rehearsal and keeps private cards outside SQL', a
   const errors = observeErrors(page), f = await game(page);
   await f.evaluate(() => {
     // Seat the player first before the flop, with the same cards across browser profiles.
-    const random = Math.random;
     let seed = 17;
     Poker.seed(() => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296));
     __bw.S.gold = 500;
-    try {
-      Math.random = () => .4;
-      __bw.ACT.pksit({ r: '1', n: '100' });
-    } finally { Math.random = random; }
   });
+  await contactThroughStage(f, info, {kind:'casino', region:1, station:'poker'});
+  const directory = activeMenu(f,'games.directory');
+  await directory.locator('[data-menu-action="games.directoryPoker"]').click();
+  const rules = activeMenu(f,'games.poker.rules');
+  await expect(rules.getByRole('heading',{name:"Brasswake Hold'em",exact:true})).toBeVisible();
+  const buyIn = rules.getByRole('button',{name:'100 gold · 50 BB',exact:true});
+  const restoreRandom = await f.evaluateHandle(() => {
+    const random = Math.random;
+    Math.random = () => .4;
+    return () => { Math.random = random; };
+  });
+  try {
+    await buyIn.click();
+  } finally {
+    await restoreRandom.evaluate(restore => restore());
+    await restoreRandom.dispose();
+  }
   await coach(f);
-  await expect(f.locator('.tally-seat')).toHaveCount(6);
-  await expect(f.locator('.seat-0 .tally-hole .cd:not(.bk)')).toHaveCount(2);
-  await expect(f.locator('.tally-seat:not(.seat-0) .cd.bk')).toHaveCount(10);
-  await expect(f.locator('.tally-wager')).toHaveCount(2);
-  await expect(f.locator('.tally-pot')).toHaveText('Pot 3');
-  await expect(f.locator('[data-t=fold]')).toBeVisible();
-  await expect(f.locator('[data-t=call]')).toHaveText('Call 2');
-  await expect(f.locator('.tally-head h2')).toHaveText("Brasswake Hold'em");
-  await f.getByRole('button',{name:'3 big blinds',exact:true}).click();
-  await expect(f.locator('[data-t=raise]')).toHaveText('Raise to 6');
-  const slider=f.getByRole('slider',{name:'Total wager in gold'});
+  const poker = activeMenu(f,'games.poker');
+  const history = activeMenu(f,'games.poker.history');
+  const pokerAction = id => poker.locator('[data-menu-action="games.' + id + '"]');
+  const raise = () => poker.getByRole('button',{name:/^Raise to \d+$/});
+  const readTable = pokerAction('pokerRead');
+  const openHistory = () => pokerAction('pokerHistory').click();
+  const backToTable = () => history.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(poker.locator('.tally-seat')).toHaveCount(6);
+  await expect(poker.locator('.seat-0 .tally-hole .cd:not(.bk)')).toHaveCount(2);
+  await expect(poker.locator('.tally-seat:not(.seat-0) .cd.bk')).toHaveCount(10);
+  await expect(poker.locator('.tally-wager')).toHaveCount(2);
+  await expect(poker.locator('.tally-community .cd.no')).toHaveCount(5);
+  await expect(poker.locator('.tally-felt')).toHaveAttribute('src', 'art/bg/S01.jpg');
+  await expect(poker.locator('.tally-pot')).toHaveAccessibleName('Pot 3 gold');
+  await expect(poker.locator('.tally-pot')).toHaveText('Pot 3');
+  await expect(poker.getByRole('button',{name:'Fold',exact:true})).toBeVisible();
+  await expect(poker.getByRole('button',{name:'Call 2',exact:true})).toBeVisible();
+  await expect(poker.getByRole('heading',{name:"Brasswake Hold'em",exact:true})).toBeVisible();
+  await poker.getByRole('button',{name:'3 BB',exact:true}).click();
+  await expect(raise()).toHaveText('Raise to 6');
+  const slider=poker.getByRole('slider',{name:'Total wager',exact:true});
   await slider.focus();await slider.press('ArrowRight');
-  await expect(f.locator('[data-t=raise]')).toHaveText('Raise to 7');
-  await expect(f.locator('.tally-pot')).toHaveText('Pot 3');
+  await expect(raise()).toHaveText('Raise to 7');
+  await expect(poker.locator('.tally-pot')).toHaveAccessibleName('Pot 3 gold');
+  await expect(poker.locator('.tally-pot')).toHaveText('Pot 3');
   const before = await f.evaluate(() => __bw.PK.size);
-  await f.locator('[data-a=pksize][data-d="1"]').click();
-  await expect(f.locator('[data-t=raise]')).toHaveText('Raise to ' + (before + 2));
+  await slider.press('ArrowRight');
+  await slider.press('ArrowRight');
+  await expect(raise()).toHaveText('Raise to ' + (before + 2));
+  const decrease = poker.getByRole('button', {name:'Decrease wager', exact:true});
+  const increase = poker.getByRole('button', {name:'Increase wager', exact:true});
+  const wagerState = () => f.evaluate(() => ({stack: __bw.PK.h.stack[0], pot: __bw.PK.h.pot}));
+  const stakeBefore = await wagerState();
+  const pressStep = button => info.project.use.hasTouch ? button.tap() : button.click();
+  await pressStep(increase);
+  await expect(raise()).toHaveText('Raise to ' + (before + 4));
+  await pressStep(decrease);
+  await expect(raise()).toHaveText('Raise to ' + (before + 2));
+  await slider.press('End');
+  await expect(increase).toBeDisabled();
+  await slider.press('Home');
+  await expect(decrease).toBeDisabled();
+  await poker.getByRole('button',{name:'3 BB',exact:true}).click();
+  await expect(raise()).toHaveText('Raise to 6');
+  await pressStep(increase);
+  await slider.press('ArrowRight');
+  await expect(raise()).toHaveText('Raise to ' + (before + 2));
+  expect(await wagerState()).toEqual(stakeBefore);
   for (const size of info.project.use.hasTouch ? [{width:390,height:720},{width:700,height:265},{width:740,height:320},{width:844,height:390}] : [page.viewportSize()]) {
     await page.setViewportSize(size);
     // The embedded game can receive WebKit resize and orientation events on different frames.
@@ -551,106 +793,125 @@ test('poker grades a commented rehearsal and keeps private cards outside SQL', a
       const {width,height}=el.getBoundingClientRect();
       return {width,height};
     })).toEqual(size);
-    const clipped = () => f.locator('.tally-player, .tally-board, [data-a=pkact], [data-a=pkread]').evaluateAll(elements =>
+    for (const control of [decrease, increase]) {
+      const box = await control.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    const clipped = () => poker.locator('.tally-seat.seat-0, .tally-board, [data-menu-action="games.pokerAct"], [data-menu-action="games.pokerRead"]').evaluateAll(elements =>
       elements.filter(el => {
         const box = el.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2);
         return box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight || !el.contains(hit);
       }).map(el => el.textContent));
     await expect.poll(clipped).toEqual([]);
     if (size.width===390) {
-      const history=f.locator('[data-a=pkhistory]');
-      await history.tap();
-      await expect(f.locator('.tally-dock h3')).toHaveText('Hand history');
-      await history.tap();
-      await expect(f.locator('[data-t=raise]')).toHaveText('Raise to ' + (before + 2));
+      const suspendedStep = await increase.elementHandle();
+      await pokerAction('pokerHistory').tap();
+      await expect(history.getByRole('heading',{name:'Hand history',exact:true})).toBeVisible();
+      await suspendedStep.evaluate(button => button.click());
+      expect(await f.evaluate(() => __bw.PK.size)).toBe(before + 2);
+      await history.getByRole('button',{name:'Back',exact:true}).tap();
+      await expect(raise()).toHaveText('Raise to ' + (before + 2));
     }
     await screenshot(page, info, size.width===390 ? 'poker-portrait' : 'poker-table-' + size.width);
   }
-  await f.locator('[data-a=pkread]').click();
-  await expect(f.getByRole('button',{name:'GROUP BY',exact:true})).toBeVisible();
+  await readTable.click();
+  await expect(poker.getByRole('region',{name:'SQL commands',exact:true})).toBeVisible();
+  await poker.getByRole('button',{name:'Tables',exact:true}).click();
+  await expect(poker.getByRole('region',{name:'Tables and columns'}).locator('summary')).toHaveText([/^rehearsal\b/]);
+  await poker.getByRole('button',{name:'Commands',exact:true}).click();
+  await expect(poker.getByRole('button',{name:'GROUP BY',exact:true})).toBeVisible();
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   await screenshot(page, info, 'poker-count-editor');
   const work=await f.evaluate(()=>Poker.readForm(__bw.PK.room.guard,__bw.PK.h.street));
-  expect(await f.evaluate(()=>__bw.KB.tables)).toEqual(['rehearsal']);
-  await run(f,'/* my read; */ '+work.sql+'; -- done;');
+  await poker.getByRole('textbox',{name:'SQL query'}).fill('/* my read; */ '+work.sql+'; -- done;');
+  await pokerAction('pokerRun').click();
   const read = await f.evaluate(() => __bw.PK.reads[0]);
   expect(read.err).toBeUndefined();
   expect(read.grade).toBe('correct');
   expect(read.tell).toMatch(/voluntary move|matched|passed|rais|open the betting|counted out|remaining stack|extra chips/);
   expect(read.ans).toBeUndefined();
-  await expect(f.locator('[data-a=pkread]')).toBeDisabled();
+  await expect(readTable).toBeDisabled();
   await screenshot(page, info, 'poker-commented-count');
-  await f.locator('[data-a=pkhistory]').click();
-  await expect(f.locator('.tally-dock .pk-q.me')).toContainText(read.sql);
-  await f.locator('[data-a=pkhistory]').click();
+  await openHistory();
+  await expect(history).toContainText(read.sql);
+  await backToTable();
   await f.evaluate(() => { window.__bwFast = true; });
-  await f.locator('[data-t=raise]').click();
+  await raise().click();
   await f.waitForFunction(() => __bw.PK.h.over || (!__bw.PK.busy && __bw.PK.h.to === 0));
   expect(await f.evaluate(() => __bw.PK.log.some(line => line.startsWith('You raise to ')))).toBe(true);
   for (let step=0; step<16 && !(await f.evaluate(() => __bw.PK.h.over)); step++) {
-    await f.locator('[data-t=call]').click();
+    await poker.getByRole('button',{name:/^(Check|Call \d+)$/}).click();
     await f.waitForFunction(() => __bw.PK.h.over || (!__bw.PK.busy && __bw.PK.h.to === 0));
   }
   const end = await f.evaluate(() => ({over:__bw.PK.h.over, shown:__bw.PK.h.shown, live:__bw.PK.h.out.filter(folded => !folded).length}));
   expect(end.over).toBe(true);
-  await expect(f.locator('.tally-seat.winner')).not.toHaveCount(0);
+  await expect(poker.locator('.tally-seat').getByText(/^Won \d+/)).not.toHaveCount(0);
   expect(end.shown).toBe(true);
-  await expect(f.locator('.tally-community .cd:not(.no)')).toHaveCount(5);
-  await expect(f.locator('.tally-seat:not(.folded) .cd:not(.bk)')).toHaveCount(end.live * 2);
+  await expect(poker.locator('.tally-board .cd:not(.bk)')).toHaveCount(5);
+  await expect(poker.locator('.tally-seat:not(.folded) .cd:not(.bk)')).toHaveCount(end.live * 2);
   await screenshot(page, info, 'poker-hand-complete');
   const completed=await f.evaluate(()=>({id:__bw.PK.handNo,stack:__bw.PK.h.stack[0]}));
   expect(completed.stack).toBeGreaterThanOrEqual(2);
-  await f.locator('[data-a=pknext]').click();
-  await f.locator('[data-a=pkhistory]').click();
-  await f.getByRole('button',{name:'Last hand',exact:true}).click();
-  await expect(f.locator('.tally-dock')).toContainText('Hand #'+completed.id+' ·');
-  await expect(f.locator('.tally-dock .pk-log')).toContainText('posts');
-  await expect(f.locator('.tally-record-cards.opponent')).toHaveCount(end.live-1);
-  await expect(f.locator('.tally-dock .pk-q.me')).toContainText(read.sql);
+  await pokerAction('pokerNext').click();
+  await openHistory();
+  await history.getByRole('button',{name:'Last hand',exact:true}).click();
+  await expect(history).toContainText('Hand '+completed.id+' ·');
+  await expect(history).toContainText('posts');
+  const revealedOpponents = (await history.locator('.menu-ui-details').innerText()).split('\n')
+    .filter(line => !line.startsWith('Your cards') && /^[^·]+ · (?:[2-9JQKA]|10)[♠♥♦♣] (?:[2-9JQKA]|10)[♠♥♦♣]$/.test(line));
+  expect(revealedOpponents).toHaveLength(end.live-1);
+  await expect(history).toContainText(read.sql);
   await screenshot(page,info,'poker-previous-hand');
-  await f.getByRole('button',{name:'This hand',exact:true}).click();
-  await expect(f.locator('.tally-dock')).toContainText('Hand #'+(completed.id+1)+' ·');
-  await f.locator('[data-a=pkhistory]').click();
+  await history.getByRole('button',{name:'This hand',exact:true}).click();
+  await expect(history).toContainText('Hand '+(completed.id+1)+' ·');
+  await backToTable();
   await f.waitForFunction(()=>__bw.PK.h.over||__bw.PK.h.to===0);
-  await f.locator('[data-a=pkleave]').click();
-  await expect(f.locator('#enc')).toBeHidden();
+  await pokerAction('pokerLeave').click();
+  await expect(poker).toBeHidden();
   expect(errors).toEqual([]);
 });
 
 async function townContactThroughWorld(f,r,index) {
-  const dismiss=f.locator('#say [data-a=saydismiss]');
-  if(await dismiss.isVisible())await dismiss.click();
+  if(await visibleDialogue(f).isVisible()){
+    await advanceDialogue(f);
+    await expect(visibleDialogue(f)).toBeHidden();
+  }
   await f.waitForFunction(()=>!!Scene.debug().world&&!Scene.traveling());
   const name=await f.evaluate(({r,index})=>{
     const {map,world,interactionDistance}=Scene.debug();
-    const e=world.ents.find(e=>e.kind==='npc'&&e.i===index&&e.r===r);
-    if(!e)throw Error('Missing town contact '+r+'.'+index);
+    const target=world.ents.find(e=>e.kind==='npc'&&e.i===index&&e.r===r);
+    if(!target)throw Error('Missing town contact '+r+'.'+index);
     const tiles=[];
-    for(let y=e.y-3;y<=e.y+3;y++)for(let x=e.x-3;x<=e.x+3;x++)tiles.push([x,y]);
-    const distance=([x,y])=>Math.hypot(x-e.x,y-e.y);
+    for(let y=target.y-3;y<=target.y+3;y++)for(let x=target.x-3;x<=target.x+3;x++){
+      const cell=y*map.w+x;
+      if(!map.solid[cell]&&!map.occ.has(cell)&&map.t[cell]!==4)tiles.push([x,y]);
+    }
+    const distance=([x,y])=>Math.hypot(x-target.x,y-target.y);
     tiles.sort((a,b)=>distance(a)-distance(b));
     for(const [x,y] of tiles){
-      const i=y*map.w+x;
-      if(map.solid[i]||map.occ.has(i)||map.t[i]===4)continue;
       Scene.hop(x,y);
       const at=Scene.pos();
-      if(at[0]!==x||at[1]!==y||!Number.isFinite(interactionDistance(e)))continue;
-      const reach=interactionDistance(e);
-      const other=Scene.ents().some(target=>target!==e&&target.kind!=='dojo'&&interactionDistance(target)<=reach);
-      if(!other)return e.name;
+      if(at[0]!==x||at[1]!==y||Scene.region()!==r)continue;
+      const reach=interactionDistance(target);
+      if(!Number.isFinite(reach))continue;
+      const other=Scene.ents().some(entity=>entity!==target&&
+        !['dojo','fish'].includes(entity.kind)&&interactionDistance(entity)<=reach);
+      if(!other)return target.name;
     }
-    throw Error('No adjacent town quest approach for '+e.name+' at '+e.x+','+e.y);
+    throw Error('No clear world contact for '+target.name+' in region '+r);
   },{r,index});
-  const button=f.locator('#world-contact');
-  await expect(button).toHaveAccessibleName(name);
-  await button.click();
+  // Hopping starts a new scene fade. Let the chosen contact appear before pressing it.
+  const named=f.locator('#world-contact').and(f.getByRole('button',{name,exact:true}));
+  await expect(named).toHaveAccessibleName(name);
+  await named.click();
 }
 
 // The fixture supplies the starting position. NPC replies and SQL use the player interface.
 test('optional town work retries, switches route, reloads and pays once',async({page},info)=>{
   test.setTimeout(220000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
-  const {speech,query}=require('./first-day-helper');
+  const {query}=require('./first-day-helper');
   const {screenshot}=require('./flow');
   const errors=observeErrors(page);
   await page.goto('/__visual?scene=tallyport');
@@ -660,14 +921,16 @@ test('optional town work retries, switches route, reloads and pays once',async({
   const contact=index=>townContactThroughWorld(f,1,index);
   const phase=()=>f.evaluate(()=>TownQuests.state(__bw.S,TownQuests.forTown(1)).phase);
   await contact(2);
-  await speech(f,'#say [data-a=townquest]');
-  await speech(f,'#say [data-a=townaccept]');
+  await chooseReply(f,'townquest');
+  await chooseReply(f,'townaccept');
   await expect.poll(phase).toBe('accepted');
   await contact(1);
-  await speech(f,'#say [data-a=townquest]');
-  await speech(f,'#say [data-a=townwork][data-id=brace]');
-  await query(f,'SELECT FROM');
-  await expect(f.locator('#q-out')).toContainText('That query didn’t run');
+  await chooseReply(f,'townquest');
+  await chooseReply(f,'townwork',{id:'brace'});
+  const townEditor=f.locator('#enc:visible');
+  await townEditor.getByRole('textbox',{name:'SQL query',exact:true}).fill('SELECT FROM');
+  await townEditor.getByRole('button',{name:'Run',exact:true}).click();
+  await expect(townEditor.getByRole('heading',{name:'That query didn’t run',exact:true})).toBeVisible();
   await query(f,'SELECT NULL');
   await expect(f.locator('#enc')).toContainText('Try again');
   await expect(f.locator('#enc')).toContainText('The cleat twists loose');
@@ -675,8 +938,8 @@ test('optional town work retries, switches route, reloads and pays once',async({
   expect(await f.evaluate(()=>!!__bw.S.ilvaWork?.[1])).toBe(false);
   await f.locator('#enc footer [data-a=qleave]').click();
   await contact(1);
-  await speech(f,'#say [data-a=townquest]');
-  await speech(f,'#say [data-a=townwork][data-id=line]');
+  await chooseReply(f,'townquest');
+  await chooseReply(f,'townwork',{id:'line'});
   await f.evaluate(()=>{
     const key='brasswake.acct.v10', prior=localStorage.getItem(key);
     const updated=JSON.parse(prior);
@@ -689,8 +952,8 @@ test('optional town work retries, switches route, reloads and pays once',async({
   await expect.poll(phase).toBe('accepted');
   await f.evaluate(()=>{window.restoreQuestTestSave();});
   await contact(1);
-  await speech(f,'#say [data-a=townquest]');
-  await speech(f,'#say [data-a=townwork][data-id=line]');
+  await chooseReply(f,'townquest');
+  await chooseReply(f,'townwork',{id:'line'});
   await screenshot(page,info,'tallyport-town-work');
   await f.evaluate(()=>{Math.random=()=>0.01;});
   await query(f,'SELECT sample FROM examples ORDER BY sequence');
@@ -703,17 +966,17 @@ test('optional town work retries, switches route, reloads and pays once',async({
   f=page.mainFrame();
   await f.evaluate(()=>{window.__bwFast=true;});
   await expect(f.locator('#artload')).toBeHidden({timeout:45000});
-  await f.locator('[data-a=playslot]').first().click();
+  await activeMenu(f,'start.world').locator('button[data-menu-action="session.play"]').first().click();
   await waitForSavedCharacter(f);
   await contact(2);
-  await speech(f,'#say [data-a=townquest]');
-  await speech(f,'#say [data-a=townclaim]');
+  await chooseReply(f,'townquest');
+  await chooseReply(f,'townclaim');
   await expect.poll(phase).toBe('completed');
   expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold+25);
   expect(await f.evaluate(()=>__bw.S.ilvaWork?.[1])).toBe(1);
   await contact(2);
-  await expect(f.locator('#say')).toBeVisible();
-  await expect(f.locator('#say [data-a=townquest]')).toHaveCount(0);
+  await expect(visibleDialogue(f)).toBeVisible();
+  await expect(dialogueReply(f,'townquest')).toHaveCount(0);
   expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold+25);
   expect(errors).toEqual([]);
 });
@@ -721,8 +984,7 @@ test('optional town work retries, switches route, reloads and pays once',async({
 test('quest notices reach the named workers in the eight town layouts',async({page},info)=>{
   test.setTimeout(240000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
-  const {speech}=require('./first-day-helper');
-  const errors=observeErrors(page);
+   const errors=observeErrors(page);
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
@@ -733,16 +995,17 @@ test('quest notices reach the named workers in the eight town layouts',async({pa
       Scene.load([x,y],r);
     },r);
     await townContactThroughWorld(f,r,giver);
-    await expect(f.locator('#say [data-a=townquest]')).toContainText(title);
-    await speech(f,'#say [data-a=townquest]');
-    await speech(f,'#say [data-a=townaccept]');
+    await expect(dialogueReply(f,'townquest')).toContainText(title);
+    await chooseReply(f,'townquest');
+    await chooseReply(f,'townaccept');
     await townContactThroughWorld(f,r,worker);
-    await speech(f,'#say [data-a=townquest]');
-    const actions=f.locator('#say [data-a=townwork]');
-    const next=f.locator('#say-next');
+    await chooseReply(f,'townquest');
+    const actions=dialogueReply(f,'townwork');
+    const next=registeredDialogue(f).getByRole('button',{name:'Continue',exact:true}).or(f.locator('#say:visible #say-next'));
     for(let passage=0;passage<12&&await next.isVisible()&&!(await actions.count());passage++)await next.click();
     await expect(actions).toHaveCount(2);
-    await f.locator('#say [data-a=saydismiss]').click();
+    await advanceDialogue(f);
+    await expect(visibleDialogue(f)).toBeHidden();
   }
   expect(errors).toEqual([]);
 });
@@ -751,8 +1014,7 @@ for(const source of ['varrick','hesper']){
   test(`Tallyport sponsorship through ${source} can be deferred and accepted once`,async({page},info)=>{
     test.setTimeout(180000);
     if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
-    const {speech}=require('./first-day-helper');
-    const errors=observeErrors(page);
+       const errors=observeErrors(page);
     await page.goto('/__visual?scene=tallyport');
     await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
     const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
@@ -776,15 +1038,27 @@ for(const source of ['varrick','hesper']){
         Scene.hop(e.x,e.y+1);
         __bw.HOST.interact(e);
       },source);
-      if(source==='hesper')await speech(f,'#say [data-a=sponsoroffer]');
-      await expect(f.locator('#say')).toBeVisible();
+      if (source === 'hesper') {
+        const directory = activeMenu(f, 'services.town');
+        if (await directory.isVisible()) await directory.getByRole('button', {name: 'Talk to the master'}).click();
+        await activeMenu(f, 'dojo.training').locator('[data-menu-action="dojo.sponsor"]').click();
+      }
+      const conversation = activeMenu(f, 'town.rivals');
+      await expect(conversation.getByRole('heading', {name: source === 'hesper' ? 'Hesper Coyle' : 'Varrick Stone'})).toBeVisible();
     };
     await offer();
-    await speech(f,'#say [data-a=sponsordefer]');
+    const conversation = activeMenu(f, 'town.rivals');
+    const reply = action => conversation.locator(`[data-menu-action="reply"][data-menu-target^='["${action}",']`);
+    await advanceDialogue(f, reply('sponsordefer'));
     expect(await f.evaluate(()=>SliceTrials.sponsored(__bw.S))).toBe(false);
+    await advanceDialogue(f);
     await offer();
+    const next = conversation.getByRole('button', {name: 'Continue', exact: true});
+    for (let passage = 0; passage < 12 && await next.isVisible(); passage++) await next.click();
+    await expect(reply('sponsoraccept')).toHaveText('Represent Tallyport');
+    await expect(reply('sponsordefer')).toHaveText('Decide later');
     await screenshot(page,info,'tallyport-sponsorship-'+source);
-    await speech(f,'#say [data-a=sponsoraccept]');
+    await advanceDialogue(f, reply('sponsoraccept'));
     expect(await f.evaluate(()=>__bw.A.slots[__bw.A.cur].trialsSponsor)).toBe(source);
     expect(await f.evaluate(()=>Object.keys(__bw.S.boss).length)).toBe(0);
     expect(errors).toEqual([]);

@@ -1,8 +1,9 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
+const {chooseCreationAppearance, sessionAction, sessionField, sessionPage, backSession}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
-const {openRequiredBasic}=require('./dungeon-helper');
+const {openRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
 
 async function openDev(page){
   await page.goto('/__dev/game?visual_test=1');
@@ -11,7 +12,7 @@ async function openDev(page){
 }
 test('exploration menus fit the action rail and the Ledger preserves a reading session',async({page},info)=>{
   await openDev(page);
-  const nav=page.locator('#nav'), view=page.locator('#view'), gear=nav.getByRole('button',{name:'Settings'});
+  const nav=page.locator('#nav'), view=registeredPage(page, 'ledger.progress'), gear=nav.getByRole('button',{name:'Settings'});
   for(const [width,height,rows] of (info.project.use.hasTouch?[[390,720,0],[844,390,2],[720,320,1]]:[[1280,800,2]])){
     await page.setViewportSize({width,height});
     await expect(gear).toBeInViewport({ratio:1});
@@ -27,36 +28,55 @@ test('exploration menus fit the action rail and the Ledger preserves a reading s
     }
     await screenshot(page,info,'exploration-menus-'+width);
   }
-  for(const [name,screen] of [['Bag','bag'],['Skills','hero'],['Settings','settings']]){
-    await nav.getByRole('button',{name,exact:true}).click();await expect(view).toHaveAttribute('data-screen',screen);
-    await view.locator('.pclose').click();await expect(nav.getByRole('button',{name,exact:true})).toBeFocused();
+  for(const [name, id] of [['Bag','bag.items'],['Character','character'],['Settings','settings'],['Journal','journal']]){
+    const trigger=nav.getByRole('button',{name,exact:true}), destination=registeredPage(page,id);
+    await trigger.click();
+    await expect(destination.getByRole('heading',{name,exact:true})).toBeVisible();
+    if(name==='Character') await expect(destination.getByRole('button',{name:'Skills',exact:true})).toHaveAttribute('aria-current','true');
+    await closeRegisteredPage(destination);
+    await expect(trigger).toBeFocused();
   }
-  await nav.getByRole('button',{name:'Journal'}).click();await expect(page.locator('#sheet')).toBeVisible();await page.locator('#sheet .sheet-x').click();
-  await expect(nav.getByRole('button',{name:'Journal'})).toBeFocused();
   await nav.getByRole('button',{name:'Ledger'}).click();
-  await expect(view.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
+  await selectRegisteredSection(view, 'lessons', 'ledger.section');
   await expect(view.locator('#sql,#kb')).toHaveCount(0);
   await screenshot(page,info,'ledger-lessons');
-  const sandbox=view.getByRole('button',{name:'Sandbox'}), write=view.getByRole('button',{name:'Write SQL'});
-  await sandbox.click();await expect(view.locator('#sql,#kb')).toHaveCount(0);
-  await write.click();
-  const sql=view.locator('#sql');
-  await sql.fill('SELECT 17 AS result');await view.getByRole('button',{name:'Run',exact:true}).click();
+  const sandbox=view.locator('[data-registered-activity="sandbox"]');
+  const sql=sandbox.locator('#sql');
+  const result=sandbox.locator('#con-out td').first();
+  await selectRegisteredSection(view, 'sandbox', 'ledger.section', sandbox);
+  await expect(sql).toBeVisible();
+  await sql.fill('SELECT 17 AS result');
+  await sandbox.getByRole('button',{name:'Run',exact:true}).click();
+  await expect(result).toHaveText('17');
   await sql.evaluate(input=>input.setSelectionRange(7,9));
-  await view.locator('.sandbox-header').getByRole('button',{name:'Close'}).click();
+  await closeRegisteredPage(view);
   await nav.getByRole('button',{name:'Ledger'}).click();
-  await sandbox.click();
-  await expect(view.locator('#sql,#kb')).toHaveCount(0);
-  await expect(view.locator('#con-out td')).toHaveText('17');
-  await view.getByRole('button',{name:'Tables',exact:true}).click();
+  await selectRegisteredSection(view, 'sandbox', 'ledger.section', sandbox);
+  await expect(sql).toHaveValue('SELECT 17 AS result');
+  await expect(result).toHaveText('17');
+  const browse=view.getByRole('button',{name:'Browse tables',exact:true});
+  await browse.click();
+  const tables=registeredPage(page,'ledger.sandbox.tables');
+  await expect(tables.getByRole('heading',{name:'Tables',exact:true})).toBeVisible();
+  await expect(page.locator('#sql:visible,#kb:visible')).toHaveCount(0);
+  const orders=tables.getByRole('button',{name:'orders',exact:true});
+  await orders.click();
+  const reference=registeredPage(page,'ledger.sandbox.table');
+  await expect(reference.getByRole('heading',{name:'orders',exact:true})).toBeVisible();
+  await expect(reference.getByRole('columnheader',{name:'order_id',exact:true})).toBeVisible();
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
-  await sandbox.click();await write.click();await expect(sql).toHaveValue('SELECT 17 AS result');
-  expect(await sql.evaluate(i=>[i.selectionStart,i.selectionEnd])).toEqual([7,9]);
-  await expect(view.locator('#con-out td')).toHaveText('17');
-  await view.locator('.sandbox-header').getByRole('button',{name:'Close'}).click();
+  await reference.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(orders).toBeFocused();
+  await tables.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(browse).toBeFocused();
+  await expect(sql).toHaveValue('SELECT 17 AS result');
+  expect(await sql.evaluate(input=>[input.selectionStart,input.selectionEnd])).toEqual([7,9]);
+  await expect(result).toHaveText('17');
+  await closeRegisteredPage(view);
   await expect(page.locator('#sql,#kb')).toHaveCount(0);
   await nav.getByRole('button',{name:'Ledger'}).click();
-  await expect(view.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
+  await selectRegisteredSection(view, 'lessons', 'ledger.section');
+  await expect(page.locator('#sql:visible,#kb:visible')).toHaveCount(0);
 });
 test('creature nameplates stay selectable and players cross occupied actor cells',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
@@ -149,18 +169,19 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   const portrait = {x:0,y:0,width:390,height:720};
   await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(portrait);
-  await expect(page.locator('#title')).toBeVisible();
+  const roster = sessionPage(page, 'start.world');
+  await expect(roster).toBeVisible();
   const manifestURL = await page.locator('link[rel=manifest]').getAttribute('href');
   const manifestResponse = await page.request.get(manifestURL);
   expect(manifestResponse.ok()).toBe(true);
   expect([undefined,'any']).toContain((await manifestResponse.json()).orientation);
-  const world = page.locator('[data-a=worldpick][data-i="1"]');
+  const world = roster.locator('[data-menu-section="world-2"]');
   await world.tap();
-  await expect(world).toHaveAttribute('aria-pressed','true');
+  await expect(world).toHaveAttribute('aria-current','true');
   await screenshot(page,info,'phone-portrait-fit');
 
   await page.setViewportSize({width:812,height:375});
-  await expect(page.locator('#title')).toBeVisible();
+  await expect(roster).toBeVisible();
   // Device emulation doesn't report a notch, Safari toolbars or a real keyboard.
   // Keep layout dimensions fixed while changing just the visible rectangle.
   const resizeVisible = box => page.evaluate(({x,y,width,height}) => {
@@ -173,16 +194,28 @@ test('phone controls follow the visible viewport through rotation and browser ch
   const compact = {x:34,y:8,width:700,height:265};
   await resizeVisible(compact);
   await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(compact);
-  const frame = page.locator('#title .tt-box');
+  const frame = roster;
   const card = await frame.boundingBox();
   expect(card.x).toBeGreaterThanOrEqual(compact.x);
   expect(card.y).toBeGreaterThanOrEqual(compact.y);
   expect(card.x+card.width).toBeLessThanOrEqual(compact.x+compact.width);
   expect(card.y+card.height).toBeLessThanOrEqual(compact.y+compact.height);
   await screenshot(page,info,'phone-compact-title');
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page, 'new').first().click();
+  const name = sessionField(page,'name');
+  await name.focus();
+  await resizeVisible({...compact,height:94});
+  await expect(name).toBeFocused();
+  await expect.poll(()=>name.evaluate(field=>{
+    const box=field.getBoundingClientRect();
+    const viewport=window.visualViewport;
+    return box.top>=viewport.offsetTop && box.bottom<=viewport.offsetTop+viewport.height &&
+      document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===field;
+  })).toBe(true);
+  await screenshot(page,info,'phone-compact-creation-field');
+  await resizeVisible(compact);
   await chooseCreationAppearance(page,'New Reader',"warrior");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'begin').click();
   await require('./intro-helper').waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   const stage = await page.locator('#stage').boundingBox();
@@ -246,21 +279,141 @@ test('world and HUD taps keep their screen positions after the document scrolls 
   expect(hit.x).toBeGreaterThan(10);
   expect(Math.abs(hit.y)).toBeLessThan(2);
   await tap(points.water);
-  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('#registered-menu [data-menu-page]:visible:not([inert])')).toHaveCount(0);
   const {prepareFishingRod,openPierFishing}=require('./first-day-helper');
   await prepareFishingRod(page);
   await openPierFishing(page);
-  await expect(page.locator('[data-a=cast]').first()).toBeVisible();
-  await page.locator('.sheet-x').click();
-  await expect(page.locator('#sheet')).toBeHidden();
-  // WebKit dispatches the tap against the composited frame, which can still
-  // contain the dismissed sheet immediately after its DOM becomes hidden.
+  const practice = registeredPage(page,'fishing.practice');
+  await expect(practice.getByRole('heading',{name:'SQL practice and salvage',exact:true})).toBeVisible();
+  await expect(practice.locator('button[data-menu-action="fishing.practiceCast"]').first()).toBeVisible();
+  await closeRegisteredPage(practice);
+  // WebKit can still hit the dismissed panel until it composites the next frame.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(await page.evaluate(([x,y]) => document.elementFromPoint(x,y)?.closest('#minimap')?.id,points.map)).toBe('minimap');
   await tap(points.map);
-  await expect(page.locator('#view .cmap-frame')).toBeVisible();
+  await expect(registeredPage(page,'map').locator('.cmap-frame')).toBeVisible();
   await screenshot(page,info,'map-after-document-scroll');
   expect(errors).toEqual([]);
+});
+
+async function actionLayout(actions,{width,height}) {
+  const layout=await actions.evaluateAll(buttons=>buttons.map(button=>{
+    const box=button.getBoundingClientRect();
+    const style=getComputedStyle(button);
+    const left=box.left+parseFloat(style.borderLeftWidth);
+    const right=box.right-parseFloat(style.borderRightWidth);
+    const text=button.querySelector('.menu-ui-action-label').firstChild;
+    const words=Array.from(text.textContent.matchAll(/\S+/g),word=>{
+      const range=document.createRange();
+      range.setStart(text,word.index);
+      range.setEnd(text,word.index+word[0].length);
+      const [fragment,...rest]=range.getClientRects();
+      return fragment && !rest.length && fragment.left>=left-.5 && fragment.right<=right+.5;
+    });
+    return {label:text.textContent,width:box.width,height:box.height,top:box.top,bottom:box.bottom,
+      contained:words.length>0 && words.every(Boolean) && button.scrollWidth<=button.clientWidth,
+      hit:button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))};
+  }));
+  for(const box of layout){
+    const label=width+'px · '+box.label;
+    expect(box.contained,label).toBe(true);
+    expect(box.hit,label).toBe(true);
+    expect(box.top,label).toBeGreaterThanOrEqual(0);
+    expect(box.bottom,label).toBeLessThanOrEqual(height);
+    expect(box.width,label).toBeGreaterThanOrEqual(44);
+    expect(box.height,label).toBeGreaterThanOrEqual(44);
+    expect(box.width,label).toBeCloseTo(layout[0].width,0);
+    expect(box.height,label).toBeCloseTo(layout[0].height,0);
+  }
+  return layout;
+}
+
+test('registered point controls fit the viewport and preserve visible keyboard focus',async({page},info)=>{
+  await page.setViewportSize({width:390,height:720});
+  await openDev(page);
+  await page.evaluate(()=>{
+    __bw.S.progression.xp=CharacterLevels.table[5].totalXp;
+    __bw.render();
+  });
+  await page.locator('#nav [data-t="hero"]').press('Enter');
+  const character=registeredPage(page,'character');
+  await registeredAction(character,'character.inspect','swords').press('Enter');
+  const detail=registeredPage(page,'character.detail');
+  const heading=detail.getByRole('heading',{name:'Swordsmanship',exact:true});
+  const field=detail.getByRole('spinbutton',{name:'Points to invest',exact:true});
+  const close=detail.getByRole('button',{name:'Close',exact:true});
+  await expect(heading).toBeFocused();
+  expect(await heading.evaluate(el=>el.matches(':focus-visible'))).toBe(true);
+  await expect(heading).toHaveCSS('outline-style','none');
+  expect(await heading.evaluate(el=>getComputedStyle(el.parentElement,'::after').borderBottomWidth)).toBe('2px');
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-width','2px');
+  await registeredAction(detail,'character.command','add-point').click();
+  await expect(detail).toContainText('1 staged');
+  const actions=detail.locator('.menu-ui-dock').getByRole('button');
+  await expect(actions).toHaveCount(4);
+  for(const [width,height] of [[320,640],[390,720],[640,320],[844,390],[1280,800]]){
+    await page.setViewportSize({width,height});
+    await expect(field).toBeInViewport({ratio:1});
+    expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(field).toHaveCSS('background-color','rgb(243, 223, 182)');
+    const layout=await actionLayout(actions,{width,height});
+    expect(new Set(layout.map(box=>box.top)).size).toBe(width<=390?2:1);
+    await screenshot(page,info,'character-point-actions-'+width);
+  }
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await registeredAction(character,'character.command','reset-points').click();
+  await selectRegisteredSection(character,'attributes','character.section');
+  await registeredAction(character,'character.inspect','str').click();
+  await expect(detail.getByRole('heading',{name:'Strength',exact:true})).toBeVisible();
+  await expect(registeredAction(detail,'character.command','add-point')).toBeEnabled();
+  for(const [width,height] of [[390,720],[844,390]]){
+    await page.setViewportSize({width,height});
+    await expect(field).toBeInViewport({ratio:1});
+    expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(field).toHaveCSS('background-color','rgb(243, 223, 182)');
+    await actionLayout(detail.locator('.menu-ui-dock').getByRole('button'),{width,height});
+    await screenshot(page,info,'character-strength-actions-'+width);
+  }
+});
+
+test('populated roster keeps every footer action readable and reachable as the viewport shrinks', async ({page},info)=>{
+  const account=fixtureAccount();
+  const world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Gallery Ada'});
+  world.slots[1]=fixtureCharacter({name:'Gallery Bryn'});
+  await page.addInitScript(value=>localStorage.setItem('brasswake.acct.v10',value),JSON.stringify(account));
+  await page.goto('/index.html?visual_test=1');
+  const roster=sessionPage(page,'start.world');
+  await expect(roster).toBeVisible({timeout:45000});
+  const footer=roster.locator(':scope > .menu-ui-actions');
+  const actions=footer.getByRole('button');
+  const labels=['Your saves','Offline play','Developer mode','Delete a character','Delete this world'];
+  await expect(actions).toHaveText(labels);
+  await actions.first().focus();
+
+  for(const [width,height] of [[1280,800],[844,390],[640,320],[390,720],[320,640]]){
+    await page.setViewportSize({width,height});
+    await expect(actions.first()).toBeFocused();
+    await screenshot(page,info,'populated-roster-actions-'+width);
+    const layout=await actionLayout(actions,{width,height});
+    expect(new Set(layout.map(box=>box.top)).size).toBe(width===320?3:width===390?2:1);
+    if(width===640){
+      const content=roster.locator('.menu-ui-content');
+      const scrolled=await content.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;});
+      expect(scrolled).toBeGreaterThan(0);
+      expect((await actions.first().boundingBox()).y).toBe(layout[0].top);
+    }
+  }
+
+  await actions.first().press('Tab');
+  await expect(actions.nth(1)).toBeFocused();
+  await actions.nth(1).press('Enter');
+  await expect(sessionPage(page,'settings.offline')).toBeVisible();
+  await backSession(page);
+  await expect(actions.nth(1)).toBeFocused();
 });
 
 test('screen taps select the visible title row after rotation, resume and offline status changes', async ({page}, info) => {
@@ -275,55 +428,100 @@ test('screen taps select the visible title row after rotation, resume and offlin
       register:async()=>({}), ready:Promise.resolve({active:worker})
     }});
     window.menuEvents=[];
+    window.addEventListener('brasswake-offline-status', event => { window.lastOfflineStatus=event.detail; });
     for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{
-      window.menuEvents.push({type,action:e.target.closest('[data-a]')?.dataset.a,index:e.target.closest('[data-i]')?.dataset.i,
-        x:e.clientX,y:e.clientY,scale:visualViewport.scale,scroll:document.querySelector('.tt-slots')?.scrollTop});
+      window.menuEvents.push({type,action:e.target.closest('[data-menu-action]')?.dataset.menuAction,section:e.target.closest('[data-menu-section]')?.dataset.menuSection,
+        x:e.clientX,y:e.clientY,scale:visualViewport.scale,scroll:document.querySelector('[data-menu-page="start.world"] .menu-ui-content')?.scrollTop});
     },true);
   });
   if(touch)await page.setViewportSize({width:390,height:720});
   await page.goto('/index.html');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  if(touch)await page.setViewportSize({width:740,height:320});
-  const choices=page.locator('.world-tabs button'), list=page.locator('#title .tt-slots');
+  await page.setViewportSize({width:740,height:320});
+  const roster=sessionPage(page, 'start.world');
+  const choices=roster.locator('button[data-menu-section]'), list=roster.locator('.menu-ui-content');
   const target=choices.nth(1);
-  await target.evaluate(b=>b.scrollIntoView({block:'start'}));
+  await sessionAction(page, 'new').last().evaluate(button=>button.scrollIntoView({block:'end'}));
   const before=await target.boundingBox();
   await screenshot(page,info,'title-before-offline-status');
   await page.waitForFunction(()=>typeof window.reportOfflineReady==='function');
   await page.evaluate(()=>window.reportOfflineReady());
-  await expect(page.locator('[data-offline-title]')).toHaveText('Ready for offline play');
+  await expect.poll(()=>page.evaluate(()=>window.lastOfflineStatus?.title)).toBe('Ready for offline play');
   const after=await target.boundingBox();
   expect(after.y).toBeCloseTo(before.y,0);
   const press=async(index,x,y)=>{
     const rect=await choices.nth(index).boundingBox();
     const px=Math.round(rect.x+x*rect.width), py=Math.round(rect.y+y*rect.height);
-    const hit=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-i]')?.dataset.i,[px,py]);
-    expect(hit).toBe(String(index));
+    const hit=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-menu-section]')?.dataset.menuSection,[px,py]);
+    const section='world-'+(index+1);
+    expect(hit).toBe(section);
     const start=await page.evaluate(()=>window.menuEvents.length);
     await pointAt(px,py);
-    await expect(choices.nth(index)).toHaveAttribute('aria-pressed','true');
-    expect(await page.evaluate(n=>window.menuEvents.slice(n).filter(e=>e.type==='click').map(e=>e.index),start)).toEqual([String(index)]);
+    const picker=roster.getByRole('combobox',{name:'Section',exact:true});
+    const pickerMode=await picker.isVisible();
+    const selected=pickerMode?picker:choices.nth(index);
+    if(pickerMode)await expect(selected).toHaveValue(section);
+    else await expect(selected).toHaveAttribute('aria-current','true');
+    expect(await page.evaluate(n=>window.menuEvents.slice(n).filter(e=>e.type==='click').map(e=>e.section),start)).toEqual([section]);
+    return selected;
   };
   const pos=await list.evaluate(el=>el.scrollTop);
   expect(pos).toBeGreaterThan(0);
-  await press(1,.5,.5);
+  const secondWorld=await press(1,.5,.5);
   expect(await list.evaluate(el=>el.scrollTop)).toBe(pos);
-  await press(2,.06,.12);
+  await expect(secondWorld).toBeFocused();
+  await expect(await press(2,.06,.12)).toBeFocused();
   await page.evaluate(()=>{window.dispatchEvent(new Event('pageshow'));document.dispatchEvent(new Event('visibilitychange'));});
-  await press(0,.93,.86);
+  await expect(await press(0,.93,.86)).toBeFocused();
   const second=await choices.nth(1).boundingBox(), third=await choices.nth(2).boundingBox();
-  await pointAt(Math.round((second.x+second.width+third.x)/2),Math.round(second.y+second.height/2));
-  await expect(choices.first()).toHaveAttribute('aria-pressed','true');
-  const slots=page.locator('#title [data-a=newslot]');
+  const gap=await page.evaluate(({second,third})=>{
+    const y=Math.round(second.y+second.height/2);
+    for(let x=Math.ceil(second.x+second.width);x<third.x;x++){
+      const hit=document.elementFromPoint(x,y);
+      if(hit?.closest('[aria-label="Sections"]')&&!hit.closest('button[data-menu-section]'))return [x,y];
+    }
+    return null;
+  },{second,third});
+  expect(gap,'World tabs provide a neutral point between their hit targets').not.toBeNull();
+  await pointAt(...gap);
+  await expect(choices.first()).toHaveAttribute('aria-current','true');
+  // Probe the last whole pixel before World 3. Some browsers resolve this
+  // gap point to the button even though it is outside the button's CSS bounds.
+  const edgeX=Math.ceil(third.x)-1;
+  const edgeY=Math.round(second.y+second.height/2);
+  expect(edgeX).toBeGreaterThanOrEqual(second.x+second.width);
+  expect(edgeX).toBeLessThan(third.x);
+  const edgeStart=await page.evaluate(()=>window.menuEvents.length);
+  await pointAt(edgeX,edgeY);
+  const edgeEvents=await page.evaluate(start=>window.menuEvents.slice(start),edgeStart);
+  await info.attach('world-tab-gap-hit',{body:JSON.stringify({second,third,gap,edgeX,edgeY,edgeEvents}),contentType:'application/json'});
+  await expect(choices.first()).toHaveAttribute('aria-current','true');
+  expect(await list.evaluate(el=>el.scrollTop)).toBe(pos);
+  const slots=sessionAction(page, 'new');
   await slots.first().evaluate(b=>b.scrollIntoView({block:'center'}));
   const top=await slots.first().boundingBox(), below=await slots.nth(1).boundingBox();
   const middle=Math.round(top.x+top.width/2);
   await pointAt(middle,Math.round((top.y+top.height+below.y)/2));
-  await expect(page.locator('#title [data-world-picker]')).toBeVisible();
+  await expect(roster).toBeVisible();
   await pointAt(middle,Math.floor(top.y+top.height-3));
-  await expect(page.locator('#title')).toHaveClass('creating');
-  await page.locator('#title [data-a=totitle]').click();
+  await expect(sessionPage(page, 'start.character')).toBeVisible();
+  await backSession(page);
+  await expect(roster).toBeVisible();
+  await sessionAction(page, 'offline').click();
+  await expect(sessionPage(page, 'settings.offline')).toContainText('Ready for offline play');
+  await backSession(page);
+  await expect(roster).toBeVisible();
   await screenshot(page,info,'title-coordinate-taps');
+  await expect(await press(1,.5,.5)).toBeFocused();
+  await sessionAction(page, 'new').first().click();
+  const name='World Two Check';
+  await chooseCreationAppearance(page,name,'mage');
+  await sessionAction(page, 'begin').click();
+  await expect.poll(()=>page.evaluate(name=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')??'null');
+    return {world:account?.world,slotWorld:account?.worlds?.findIndex(world=>
+      world?.slots?.some(slot=>slot?.name===name))};
+  },name)).toEqual({world:1,slotWorld:1});
   await info.attach('menu-events',{body:JSON.stringify(await page.evaluate(()=>window.menuEvents)),contentType:'application/json'});
 });
 
@@ -332,9 +530,9 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   if(info.project.use.hasTouch)await page.setViewportSize({width:740,height:320});
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page, 'new').first().click();
   await chooseCreationAppearance(page,'Landscape Reader',"mage");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'begin').click();
   await require('./intro-helper').waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toBeVisible();
   await heroVisible(page);
@@ -360,9 +558,9 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page, 'new').first().click();
   await chooseCreationAppearance(page,'Shortcut Reader',"warrior");
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'begin').click();
   await require('./intro-helper').skipArrival(page,'Shortcut Reader');
   await page.evaluate(()=>{
     __bw.S.sk.swords=70;
@@ -371,11 +569,20 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
     if(!__bw.Combat.equip('swords.cross-cut',2).ok)throw Error('Could not prepare the existing Technique');
   });
   await expect(page.locator('#combat-bar [data-id=hide]')).toHaveCount(0);
-  await page.locator('#combat-bar [data-slot="0"]').click();
-  await page.locator('#sheet [data-a=techniquefilter][data-id=utility]').click();
-  await page.locator('#sheet [data-technique=hide] summary').click();
-  await page.locator('#sheet [data-a=combatequip][data-id=hide]').click();
-  await page.locator('#sheet .sheet-x').click();
+  const hudSlot = page.locator('#combat-bar [data-slot="0"]');
+  const loadout = registeredPage(page, 'character.loadout');
+  const detail = registeredPage(page, 'character.detail');
+  await hudSlot.click();
+  await selectRegisteredSection(loadout, 'utility', 'character.loadoutSection');
+  const hide = registeredAction(loadout, 'character.inspect', 'hide');
+  await hide.click();
+  const assign = registeredAction(detail, 'character.command', 'slot-0');
+  await assign.click();
+  await expect(assign).toHaveText('Clear slot 1');
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(hide).toBeFocused();
+  await closeRegisteredPage(loadout);
+  await expect(hudSlot).toBeFocused();
   await expect(page.locator('#combat-bar [data-slot="0"][data-id=hide]')).toBeVisible();
   await expect(page.locator('#combat-bar [data-slot="2"][data-id="swords.cross-cut"]')).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -389,110 +596,137 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
 });
 
 test('landscape SQL reference views keep the keyboard and preserve the selected draft through rotation',async({page},info)=>{
-  const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
+  const errors=observeErrors(page);
+  await page.setViewportSize({width:844,height:390});
+  await openDev(page);
   await page.evaluate(()=>{
     Learning.introduce(__bw.A.learning,Learning.CONCEPTS.map(c=>c.id));
     Dev.resources({mana:1,stamina:1});
   });
-  await page.locator('#combat-bar [data-id=recover]').click();await expect(page.locator('#sql')).toBeVisible();
-  const draft='/* keep my draft */ SELECT name FROM items;';await page.locator('#sql').fill(draft);
-  await page.locator('#sql').evaluate(el=>el.setSelectionRange(27,31));
-  const context=await page.evaluate(()=>({task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed}));
-  const tools=page.locator('#fight .battle-query-reference .kbar button');
-  async function expectToolColumn(){
-    await expect.poll(()=>tools.evaluateAll(buttons=>{
-      const boxes=buttons.map(button=>button.getBoundingClientRect());
-      const keys=document.querySelector('#fight .battle-query-controls').getBoundingClientRect();
-      return boxes.length===3 && boxes.every((box,index)=>
-        box.width>=32 && box.height>=32 && box.x===boxes[0].x && box.bottom<=keys.top && (!index || box.y>=boxes[index-1].bottom));
-    })).toBe(true);
-    for(const tool of await tools.all())await expect(tool).toBeInViewport({ratio:1});
-  }
-  const keys=page.locator('.battle-query-keys');
-  const showKeys=keys.getByRole('button',{name:'Show keys',exact:true});
-  await expect(showKeys).toHaveAttribute('aria-expanded','false');
-  await expect(keys.locator('.row.r0')).toHaveCount(0);
-  const compact=await page.locator('.battle-query-controls').boundingBox();
-  await showKeys.click();
-  await expect(keys.getByRole('button',{name:'Hide keys',exact:true})).toHaveAttribute('aria-expanded','true');
-  expect((await page.locator('.battle-query-controls').boundingBox()).height).toBeGreaterThan(compact.height);
-  await expect(page.locator('#sql')).toHaveValue(draft);
-  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-  await expectToolColumn();
-  for(const [label,view] of [['Tables','tables'],['Commands','cmd'],['Help','help']]){
-    const tool=page.locator('#kb .kbar').getByRole('button',{name:label,exact:true});
-    await tool.click();await expect(page.locator('#kb')).toHaveAttribute('data-view',view);
-    await expect(tool).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('.battle-query-keys .row.r0')).toBeVisible();await expect(page.locator('#sql')).toHaveValue(draft);
-    expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-    if(view==='help'){
-      const help=page.getByRole('region',{name:'Query help'});
-      const lesson=await page.evaluate(()=>{
-        const ids=__bw.F.noHint?[]:__bw.F.task.concepts||[];
-        const id=ids.find(id=>id!=='select')||'select';
-        const {title,body}=Learning.CONCEPTS.find(c=>c.id===id);
-        return {title,body:id==='sort'
-          ? 'ORDER BY chooses the column that sets the order. DESC puts text from Z to A, numbers from largest to smallest, or dates from newest to oldest. Each row stays together.'
-          :body};
-      });
-      await expect(help.locator('.battle-help-concept h4').first()).toBeInViewport();
-      await expect(help.locator('.battle-help-concept h4').first()).toHaveText(lesson.title);
-      await expect(help.locator('.battle-help-concept p').first()).toHaveText(lesson.body);
-      expect(await page.evaluate(()=>!!__bw.F.readinessHelp)).toBe(false);
-    }
-    if(view==='tables'||view==='help')await screenshot(page,info,'landscape-'+view);
-  }
-  if(info.project.use.hasTouch){
-    await page.setViewportSize({width:390,height:720});
-    await expectToolColumn();
-    const sql = page.locator('#sql');
-    await expect(sql).toBeInViewport({ratio:1});
+  const recover=page.locator('#combat-bar [data-id=recover]');
+  await recover.click();
+  const combat=registeredPage(page,'combat');
+  const sql=combat.getByRole('textbox',{name:'SQL query',exact:true});
+  const tables=combat.getByRole('button',{name:'Tables',exact:true});
+  const commands=combat.getByRole('button',{name:'Commands',exact:true});
+  const help=combat.getByRole('button',{name:'Query help',exact:true});
+  const run=combat.locator('button[data-menu-action="combat.submit"]');
+  const draft='/* keep my draft */ SELECT name FROM items;';
+  const queryState=()=>page.evaluate(()=>({
+    task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed,stage:__bw.F.st,round:__bw.F.round
+  }));
+  const expectDraft=async()=>{
     await expect(sql).toHaveValue(draft);
     expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-    await expect(page.locator('.battle-query-run [data-fn=run]')).toBeInViewport({ratio:1});
-    const tables = page.locator('#kb .kbar').getByRole('button',{name:'Tables',exact:true});
-    await tables.tap();
-    await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
-    await expect(sql).toHaveValue(draft);
-    expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-    expect(await page.evaluate(()=>__bw.F.st)).toBe('prompt');
-    await screenshot(page,info,'portrait-sql-tables');
-  }
-  for(const size of [{width:812,height:375},{width:740,height:320},{width:844,height:390}]){
-    await page.setViewportSize(size);await expectToolColumn();await expect(page.locator('#sql')).toHaveValue(draft);
+  };
+  await sql.fill(draft);
+  await sql.evaluate(el=>el.setSelectionRange(27,31));
+  const context=await queryState();
+  for(const size of [
+    {width:844,height:390},
+    ...(info.project.use.hasTouch?[{width:390,height:720}]:[]),
+    {width:812,height:375},{width:740,height:320},{width:844,height:390}
+  ]){
+    await page.setViewportSize(size);
     await expect(page.locator('#app')).not.toHaveAttribute('inert','');
-    const run=await page.locator('.battle-query-run [data-fn=run]').boundingBox();
-    expect(run.y+run.height).toBeLessThanOrEqual(size.height);
-    expect(await page.locator('#fight .battle-question .ask').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
-    if(size.height===320)await screenshot(page,info,'landscape-short-sql');
-    expect(await page.evaluate(()=>({task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed}))).toEqual(context);
+    await expect(run).toBeInViewport({ratio:1});
+    const prompt=combat.locator('.combat-query-instructions > p');
+    await expect(prompt).not.toBeEmpty();
+    await expect(prompt).toBeInViewport();
+    expect(await prompt.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
+    for(const control of [tables,commands,help]){
+      await expect(control).toBeInViewport({ratio:1});
+      const box=await control.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(32);
+      expect(box.height).toBeGreaterThanOrEqual(32);
+    }
+    await tables.click();
+    await expect(combat.getByRole('region',{name:'Tables and columns',exact:true})).toBeVisible();
+    await expectDraft();
+    await commands.click();
+    await expect(combat.getByRole('region',{name:'SQL commands',exact:true})).toBeVisible();
+    await expect(combat.getByRole('region',{name:'Tables and columns',exact:true})).toBeHidden();
+    await expectDraft();
+    expect(await queryState()).toEqual(context);
+    await screenshot(page,info,'registered-sql-'+size.width+'x'+size.height);
   }
-  await page.locator('[data-a=combatback]').click();await expect(page.locator('#fight')).toBeHidden();
-  await page.locator('#combat-bar [data-id=recover]').click();await expect(page.locator('#sql')).toHaveValue(draft);
-  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-  await screenshot(page,info,'landscape-keyboard');
-  await keys.getByRole('button',{name:'Hide keys',exact:true}).click();
-  await expect(keys.locator('.row.r0')).toHaveCount(0);
-  await expect(page.locator('#sql')).toHaveValue(draft);
-  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-  await screenshot(page,info,'landscape-sql-shortcuts');
+  await sql.fill('SELECT name replace_me items');
+  await sql.evaluate(el=>el.setSelectionRange(12,22));
+  await combat.getByRole('region',{name:'SQL commands',exact:true}).getByRole('button',{name:'FROM',exact:true}).click();
+  await expect(sql).toHaveValue(/^SELECT name FROM +items$/);
+  await expect(sql).toBeFocused();
+  await sql.press('End');
+  await sql.pressSequentially(';');
+  await expect(sql).toHaveValue(/^SELECT name FROM +items;$/);
+  await sql.fill(draft);
+  await sql.evaluate(el=>el.setSelectionRange(27,31));
+  const concepts=await page.evaluate(()=>{
+    const task=__bw.F.task;
+    return [...new Set(task.concepts ?? ['select'])].map(id=>
+      Learning.CONCEPTS.find(concept=>concept.id===id)).filter(Boolean).map(({id,title,body})=>({id,title,body}));
+  });
+  await help.click();
+  const helpPage=registeredPage(page,'combat.help');
+  await expect(helpPage.getByRole('heading',{name:'Query help',exact:true})).toBeVisible();
+  await expect(helpPage).toContainText('Hints can reduce action power and practice credit.');
+  expect(concepts.length).toBeGreaterThan(0);
+  const teachers=helpPage.getByRole('button',{name:/^Mark teacher · /});
+  await expect(teachers).toHaveCount(concepts.length);
+  for(const {title,body} of concepts){
+    const heading=page.getByRole('heading',{level:3,name:title,exact:true});
+    const topic=helpPage.getByRole('listitem').filter({has:heading});
+    await expect(topic.getByRole('heading',{level:3,name:title,exact:true})).toBeVisible();
+    await expect(topic.getByRole('paragraph')).toContainText(body);
+    await expect(topic.getByRole('paragraph')).toContainText('Practice example');
+    await expect(teachers.and(helpPage.getByRole('button',{name:title}))).toBeEnabled();
+  }
+  const first=concepts[0];
+  const firstTeacher=helpPage.getByRole('button',{name:first.title});
+  await teachers.and(firstTeacher).click();
+  await expect(helpPage.getByRole('button',{name:/^Marked for after battle · /}).and(firstTeacher)).toBeVisible();
+  expect(await page.evaluate(()=>__bw.S.sqlLesson)).toBe(first.id);
+  expect(await page.evaluate(()=>!!__bw.F.readinessHelp)).toBe(false);
+  await helpPage.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(help).toBeFocused();
+  await expectDraft();
+  expect(await queryState()).toEqual(context);
+  await closeRegisteredPage(combat);
+  await recover.click();
+  await expectDraft();
+  expect(await queryState()).toEqual(context);
   expect(errors).toEqual([]);
 });
 
+// Hosted Practice still exposes the shared game keyboard and insertable schema controls.
+async function openPracticeSql(page,touch){
+  await page.goto('/Brasswake/index.html?practice=contract&practice.job=read');
+  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  const panel=page.locator('#enc.battle-workspace');
+  const write=page.locator('#enc [data-a=qturn]');
+  const fill=page.getByRole('button',{name:'Fill incorrect',exact:true});
+  await expect(write.or(fill)).toBeVisible();
+  if(await write.isVisible()){
+    if(touch)await write.tap();
+    else await write.click();
+  }
+  await expect(panel.getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();
+  return panel;
+}
+
 test('battle symbol shortcuts sit beside the centered keyboard and toggle symbols',async({page},info)=>{
-  const errors=observeErrors(page);await page.setViewportSize({width:740,height:320});await openDev(page);
-  await page.evaluate(()=>{
-    Dev.resources({mana:1,stamina:1});
-    __bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(command=>[command,2]));
-  });
+  const errors=observeErrors(page);await page.setViewportSize({width:740,height:320});
   const press=locator=>info.project.use.hasTouch?locator.tap():locator.click();
-  await press(page.locator('#combat-bar [data-id=recover]'));
-  const fight=page.locator('#fight'),sql=fight.locator('#sql');
-  const rail=fight.getByRole('group',{name:'SQL symbols'}),keys=fight.locator('.battle-query-keys');
-  const select=fight.locator('#klist [data-ins=SELECT]');
+  const fight=await openPracticeSql(page,info.project.use.hasTouch),sql=fight.locator('#sql');
+  const rail=fight.locator('.combat-query-symbols'),keys=fight.locator('.combat-query-keys');
+  const commands=fight.getByRole('region',{name:'SQL commands',exact:true});
+  const select=commands.getByRole('button',{name:'SELECT',exact:true});
   await expect(select).toBeVisible();
-  await expect(fight.locator('#klist .li.sy,#klist [data-fn=lsym],#klist [data-ins="="]')).toHaveCount(0);
-  await expect(rail.getByRole('button')).toHaveText([',','*',"'",'Symbols']);
+  await expect(commands.getByRole('button',{name:/^(Symbols|=|,|\*|')$/})).toHaveCount(0);
+  await expect(rail.getByRole('button')).toHaveCount(5);
+  const common=rail.getByRole('group',{name:'Common SQL symbols',exact:true});
+  await expect(common.getByRole('button')).toHaveText([',','*',"'"]);
+  const keyToggle=rail.getByRole('button',{name:/^(Show|Hide) keys$/});
+  await expect(keyToggle).toHaveAccessibleName('Show keys');
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await press(select);
   await expect(sql).toHaveValue(/^SELECT\s*$/);
@@ -506,13 +740,26 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await sql.press('End');
   await sql.pressSequentially('x');
   await expect(sql).toHaveValue(/^SELECT \* +FROM itemsx$/);
-  await press(keys.getByRole('button',{name:'Delete',exact:true}));
+  await press(fight.getByRole('button',{name:'Delete last character',exact:true}));
   await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
-  await press(keys.getByRole('button',{name:'Show keys',exact:true}));
+  await press(keyToggle);
+  await expect(keyToggle).toHaveAccessibleName('Hide keys');
+  await expect(keyToggle).toBeInViewport({ratio:1});
   const position=await keys.boundingBox(), side=await rail.boundingBox();
   expect(side.x+side.width).toBeLessThan(position.x);
   expect(Math.abs(position.x+position.width/2-370)).toBeLessThan(2);
-  expect(Math.abs(side.y+side.height-position.y-position.height)).toBeLessThan(2);
+  expect(Math.abs(side.y-position.y)).toBeLessThan(2);
+  const letterRows=keys.locator('.combat-query-key-row');
+  for (let index=0;index<3;index++) {
+    const row=letterRows.nth(index);
+    const boxes=await row.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
+      const {left,right,top}=button.getBoundingClientRect();
+      return {left,right,top};
+    }));
+    expect(boxes).toHaveLength(index===0?10:9);
+    expect(Math.max(...boxes.map(box=>box.top))-Math.min(...boxes.map(box=>box.top))).toBeLessThan(2);
+    expect(Math.abs((boxes[0].left+boxes.at(-1).right)/2-370)).toBeLessThan(2);
+  }
   await press(rail.getByRole('button',{name:'Symbols',exact:true}));
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await expect(keys.getByRole('button',{name:'||',exact:true})).toBeVisible();
@@ -524,49 +771,34 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await press(fight.getByRole('button',{name:'Tables',exact:true}));
   await press(rail.getByRole('button',{name:'Letters',exact:true}));
   await expect(keys.getByRole('button',{name:'q',exact:true})).toBeVisible();
-  await expect(fight.locator('#kb')).toHaveAttribute('data-view','tables');
+  await expect(fight.getByRole('button',{name:'Tables',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(sql).toHaveValue('rank>=1');
+  await press(keyToggle);
+  await expect(keyToggle).toHaveAccessibleName('Show keys');
+  await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-async function openRecoveryQuery(page, touch, entryTimeout=45000) {
-  const account=fixtureAccount();
-  const world=account.worlds[0];
-  world.cur=world.main=0;
-  world.slots[0]=fixtureCharacter({name:'Reference Reader',mana:1,stamina:1,seen:{fight:1,fprompt:1}});
-  await page.addInitScript(save=>{
-    localStorage.setItem('brasswake.acct.v10',JSON.stringify(save));
-    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
-  },account);
-  await page.goto('/index.html?visual_test=1');
-  const play=page.locator('[data-a=playslot]').first();
-  if(touch)await play.tap();else await play.click();
-  await expect(page.locator('#artload')).toBeHidden({timeout:entryTimeout});
-  const recover=page.locator('#combat-bar [data-id=recover]');
-  if(touch)await recover.tap();else await recover.click();
-}
-
 test('battle Tables browse columns and insert at the selected range',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});
-  await openRecoveryQuery(page,info.project.use.hasTouch);
-  const fight=page.locator('#fight');
-  await expect(fight.locator('#klist').getByRole('heading')).toHaveCount(0);
-  await expect(fight.locator('.kbar button')).toHaveCount(3);
-  const keyboard=fight.locator('.battle-query-keys'), center=async()=>{const box=await keyboard.boundingBox();return box.x+box.width/2;};
-  const showKeys=keyboard.getByRole('button',{name:'Show keys',exact:true});
+  const fight=await openPracticeSql(page,info.project.use.hasTouch);
+  await expect(fight.locator('.combat-query-tools button')).toHaveCount(3);
+  const keyboard=fight.locator('.combat-query-keys'), center=async()=>{const box=await keyboard.boundingBox();return box.x+box.width/2;};
+  const showKeys=fight.getByRole('button',{name:'Show keys',exact:true});
   if(info.project.use.hasTouch) await showKeys.tap(); else await showKeys.click();
   const initialCenter=await center();
   expect(initialCenter).toBeCloseTo(422,0);
   await fight.getByRole('button',{name:'Tables',exact:true}).click();
-  await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
+  await expect(fight.getByRole('button',{name:'Tables',exact:true})).toHaveAttribute('aria-pressed','true');
   const browser=fight.getByRole('region',{name:'Tables and columns'});
   await expect(browser.getByRole('heading',{name:'Tables',exact:true})).toHaveCount(0);
-  const questionTables=browser.locator(':scope > .battle-table-entry > [data-schema-table]');
+  const questionTables=browser.locator(':scope > details').filter({hasNot:page.getByText('Other tables',{exact:true})});
   if(await questionTables.count()===1)await expect(questionTables).toHaveAttribute('open','');
   const table=questionTables.first(), fields=table.locator(':scope > summary');
   if(!await table.evaluate(node=>node.open))await fields.click();
-  const name=await table.getAttribute('data-schema-table');
-  const column=table.locator('button.li.cl').first();
+  const tableName=table.getByRole('button',{name:/^Insert table /});
+  const name=(await tableName.textContent()).trim();
+  const column=table.getByRole('button',{name:/^Insert column /}).first();
   const field=(await column.textContent()).trim();
   const draft=`SELECT replace_me FROM ${name}`;
   await page.locator('#sql').fill(draft);
@@ -579,25 +811,30 @@ test('battle Tables browse columns and insert at the selected range',async({page
   const prefix=`SELECT ${field} FROM `;
   await page.locator('#sql').fill(prefix+'replace_me');
   await page.locator('#sql').evaluate((el,start)=>el.setSelectionRange(start,el.value.length),prefix.length);
-  await fields.click();
-  const tableName=browser.getByRole('button',{name,exact:true});
   if(info.project.use.hasTouch) await tableName.tap(); else await tableName.click();
-  await expect(table).not.toHaveAttribute('open','');
-  await screenshot(page,info,'table-name-and-fields');
-  await fields.click();
   expect((await page.locator('#sql').inputValue()).trimEnd()).toBe(prefix+name);
-  const preview=table.locator('[data-schema-preview]');
-  await expect(preview.locator('table')).toHaveCount(0);
-  await preview.locator('summary').click();
-  await expect(preview.locator('table tbody tr').first()).toBeVisible();
-  await page.locator('[data-fn=fmt]').click();await expect(page.locator('#sql')).toHaveValue(/SELECT[\s\S]*FROM/);
-  await page.locator('[data-fn=ret]').click();await expect(page.locator('#sql')).toHaveValue(/\n/);
-  await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
+  await screenshot(page,info,'table-name-and-fields');
+  const preview=table;
+  const firstRow=preview.locator('table tbody tr').first();
+  await expect(firstRow).toBeVisible();
+  await fields.click();
+  await expect(table).not.toHaveAttribute('open','');
+  await expect(firstRow).toBeHidden();
+  await fields.click();
+  await expect(firstRow).toBeVisible();
+  await fight.getByRole('button',{name:'Format',exact:true}).click();await expect(page.locator('#sql')).toHaveValue(/SELECT[\s\S]*FROM/);
+  await fight.getByRole('button',{name:'New line',exact:true}).click();await expect(page.locator('#sql')).toHaveValue(/\n/);
+  await expect(fight.getByRole('button',{name:'Tables',exact:true})).toHaveAttribute('aria-pressed','true');
   expect(await center()).toBeCloseTo(initialCenter,1);
-  await page.locator('[data-fn=sys]').click();await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
+  const sql=fight.locator('#sql');
+  const hideKeys=fight.getByRole('button',{name:'Hide keys',exact:true});
+  const gameKeys=fight.getByRole('button',{name:'Return to game keys',exact:true});
+  await hideKeys.click();
+  await sql.click();
+  await expect(sql).toHaveAttribute('inputmode','text');
   await expect(preview).toHaveAttribute('open','');
   if(info.project.use.hasTouch){
-    await page.locator('[data-fn=sys]').tap();
+    await gameKeys.tap();
     const key=keyboard.getByRole('button',{name:'a',exact:true});
     await expect(key).toHaveCSS('touch-action','none');
     await page.locator('#sql').fill('');
@@ -610,10 +847,11 @@ test('battle Tables browse columns and insert at the selected range',async({page
     await keyboard.getByRole('button',{name:'s',exact:true}).tap();
     await keyboard.getByRole('button',{name:'d',exact:true}).tap();
     await expect(page.locator('#sql')).toHaveValue(/sd/);
-    await keyboard.locator('[data-fn=del]').tap();
-    await keyboard.locator('[data-fn=del]').tap();
+    await fight.getByRole('button',{name:'Delete last character',exact:true}).tap();
+    await fight.getByRole('button',{name:'Delete last character',exact:true}).tap();
     await expect(page.locator('#sql')).toHaveValue('aa');
-    await page.locator('[data-fn=sys]').tap();
+    await hideKeys.tap();
+    await sql.tap();
     await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
     await expect(page.locator('#sql')).toBeFocused();
     await page.evaluate(()=>{
@@ -643,7 +881,7 @@ test('battle Tables browse columns and insert at the selected range',async({page
     await expect(preview).toHaveAttribute('open','');
     await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
     await page.evaluate(()=>document.querySelector('#keyboard-pan-spacer').remove());
-    await page.locator('[data-fn=sys]').tap();
+    await gameKeys.tap();
     await expect(page.locator('#sql')).toHaveAttribute('inputmode','none');
   }
   await expect(fight.getByRole('button',{name:'Run',exact:true})).toBeVisible();
@@ -653,10 +891,11 @@ test('battle Tables browse columns and insert at the selected range',async({page
 test('native SQL keyboard leaves the question, editor and reference controls usable at phone sizes', async ({page}, info) => {
   test.skip(!info.project.use.hasTouch, 'Exercises the coarse-pointer phone shell');
   test.setTimeout(120000);
-  await openRecoveryQuery(page,true,90000);
-  const fight=page.locator('#fight');
+  const fight=await openPracticeSql(page,true);
   const sql=fight.locator('#sql');
-  await fight.locator('[data-fn=sys]').tap();
+  const hideKeys=fight.getByRole('button',{name:'Hide keys',exact:true});
+  if(await hideKeys.isVisible()) await hideKeys.tap();
+  await sql.tap();
   await expect(sql).toBeFocused();
   await sql.pressSequentially('SELECT 17');
   await sql.press('ArrowLeft');
@@ -704,41 +943,84 @@ test('native SQL keyboard leaves the question, editor and reference controls usa
   await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
 });
 
-test('Compact character views group skills and show technique requirements',async({page})=>{
+test('Compact character views group skills and show technique requirements',async({page},info)=>{
   await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>{
     Dev.grant({slot:'weapon',weapon:'archery',equip:true});
     Dev.skills({archery:40});
     Techniques.learn(__bw.S,'archery.full-draw');
     Techniques.learn(__bw.S,'archery.pinning-shot');
+    __bw.S.skills.select = {v:25,t:Date.now()-21*3600e3};
+    __bw.A.cmds = {...__bw.A.cmds,intro:2,c103:1};
+    __bw.S.gscr = 1;
   });
-  const view=page.locator('#view');
+  const view = registeredPage(page, 'character');
+  const detail = registeredPage(page, 'character.detail');
+  const loadout = registeredPage(page, 'character.loadout');
   await page.locator('#nav [data-t=hero]').click();
-  await expect(view.locator('.skill-category h3')).toHaveText(['Combat','Magic','Crafting & Gathering','Thievery']);
-  const skillIds=await view.locator('.skill-category [data-a=progressdetail]').evaluateAll(rows=>rows.map(row=>row.dataset.id).sort());
-  expect(skillIds).toEqual(await page.evaluate(()=>Progression.skills.map(([id])=>id).sort()));
-  await view.locator('.skill-category [data-id=eval]').click();
-  await expect(page.locator('#sheet').getByRole('heading',{name:'Evaluating Intelligence'})).toBeVisible();
-  await page.locator('#sheet .sheet-x').click();
-  await view.getByRole('button',{name:'Techniques',exact:true}).click();
-  await expect(view.getByRole('button',{name:'Archery',pressed:true})).toBeVisible();
-  const entries=view.locator('.technique-entry');
-  expect(await entries.evaluateAll(rows=>rows.map(row=>row.dataset.technique))).toEqual(['archery.pinning-shot','archery.full-draw']);
-  await expect(view.locator('[data-technique="archery.true-shot"]')).toHaveCount(0);
-  await expect(entries.first()).toContainText('Archery 40/60');
-  await expect(entries.first()).toHaveClass(/skill-locked/);
-  await expect(entries.first().locator('[aria-label="Skill requirement unmet"]')).toBeVisible();
-  await entries.first().locator('summary').click();
-  await expect(entries.first().locator('.technique-detail')).toContainText('Requires Archery 60');
-  await expect(entries.first().locator('[data-a=combatequip]')).toBeDisabled();
+  const skillIds = await view.locator('[data-menu-action="character.inspect"]').evaluateAll(rows=>rows.map(row=>row.dataset.menuTarget).sort());
+  const expectedSkills = await page.evaluate(()=>Progression.skills.map(([id])=>id).sort());
+  expect(skillIds).toEqual(expectedSkills);
+  await expect(view.locator('[data-menu-row]')).toHaveCount(23);
+  await selectRegisteredSection(view, 'attributes', 'character.section');
+  await expect(view.locator('[data-menu-row]')).toHaveCount(3);
+  await selectRegisteredSection(view, 'skills', 'character.section');
+  await registeredAction(view, 'character.inspect', 'eval').click();
+  await expect(detail.getByRole('heading',{name:'Evaluating Intelligence'})).toBeVisible();
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await selectRegisteredSection(view, 'techniques', 'character.section');
+  await registeredAction(view, 'character.loadout', 'action-slot-0').click();
+  await expect(registeredAction(loadout, 'character.loadoutSection', 'archery').or(loadout.getByRole('combobox',{name:'Section',exact:true}))).toBeVisible();
+  const entries = loadout.locator('[data-menu-action="character.inspect"]');
+  expect(await entries.evaluateAll(rows=>rows.map(row=>row.dataset.menuTarget))).toEqual(['archery.pinning-shot','archery.full-draw']);
+  const first = registeredAction(loadout, 'character.inspect', 'archery.pinning-shot');
+  await expect(first).toContainText('Archery 40/60');
+  await first.click();
+  await expect(detail).toContainText('Requires Archery 60');
+  const assign = registeredAction(detail, 'character.command', 'slot-0');
+  await expect(assign).toBeDisabled();
   await page.evaluate(()=>Dev.skills({archery:60}));
-  await expect(entries.first()).toContainText('Archery 60/60');
-  await expect(entries.first().locator('[aria-label="Skill requirement unmet"]')).toHaveCount(0);
-  await entries.first().locator('summary').click();
-  await expect(entries.first().locator('[data-a=combatequip]')).toBeEnabled();
-  await view.getByRole('button',{name:'Utility',exact:true}).click();
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(first).toContainText('Archery 60/60');
+  await first.click();
+  await expect(assign).toBeEnabled();
+  await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await selectRegisteredSection(loadout, 'utility', 'character.loadoutSection');
   await expect(entries).toHaveCount(1);
   await expect(entries.first()).toContainText('Hide');
+  await closeRegisteredPage(loadout);
+  await page.locator('#nav [data-t=ledger]').click();
+  const progress = registeredPage(page, 'ledger.progress');
+  const sqlSkills = registeredPage(page, 'ledger.progress.skills');
+  const sqlSkill = registeredPage(page, 'ledger.progress.skill');
+  const openSkills = registeredAction(progress, 'ledger.skills');
+  await expect(progress).toContainText('SQL mastery');
+  await expect(progress.locator('[data-menu-row]')).toHaveCount(9);
+  for (const viewport of [{width:390,height:720},{width:844,height:390}]) {
+    await page.setViewportSize(viewport);
+    await expect(progress.getByText(/SQL mastery/)).toBeInViewport();
+    await expect(openSkills).toBeInViewport();
+    await screenshot(page,info,'ledger-character-skills-launcher-'+viewport.width);
+  }
+  await openSkills.click();
+  await expect(sqlSkills.getByRole('heading',{name:'Character SQL skills',exact:true})).toBeVisible();
+  await expect(sqlSkills.locator('[data-menu-row]')).toHaveCount(15);
+  const openRecord = id => registeredAction(sqlSkills, 'open.ledger.progress.skill', id);
+  await expect(openRecord('sql-select')).toContainText('Rusty');
+  await expect(openRecord('sql-select')).toContainText('25.0');
+  await openRecord('sql-select').click();
+  await expect(sqlSkill).toContainText('SELECT, columns, aliases, DISTINCT');
+  await sqlSkill.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(openRecord('sql-select')).toBeFocused();
+  await openRecord('sql-commands').click();
+  await expect(sqlSkill).toContainText('SELECT and FROM · Learned');
+  await expect(sqlSkill).toContainText('· Taught');
+  await sqlSkill.getByRole('button',{name:'Back',exact:true}).click();
+  await openRecord('study-bonuses').click();
+  await expect(sqlSkill).toContainText('Scrolls of Study in Bag · 1');
+  await sqlSkill.getByRole('button',{name:'Back',exact:true}).click();
+  await sqlSkills.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(openSkills).toBeFocused();
 });
 
 test('Technique Book equips exactly four stable slots across weapon and spell disciplines',async({page},info)=>{
@@ -746,33 +1028,68 @@ test('Technique Book equips exactly four stable slots across weapon and spell di
   // Prepare learned knowledge; earned dojo learning is covered by the gameplay suite.
   await page.evaluate(()=>{Dev.grant({slot:'weapon',weapon:'swords',equip:true});Dev.skills({swords:70,magery:70});Techniques.teach(__bw.S,1);Techniques.teach(__bw.S,2);__bw.S.scr['tech:magery.unwrite']=1;__bw.render();});
   await page.locator('#nav [data-t=hero]').click();if(await page.locator('[data-a=coachok]').isVisible())await page.locator('[data-a=coachok]').click();
-  await page.locator('#view [data-a=skilltab][data-id=techniques]').click();await expect(page.locator('.technique-position')).toHaveCount(4);
+  const character = registeredPage(page, 'character');
+  const loadout = registeredPage(page, 'character.loadout');
+  const detail = registeredPage(page, 'character.detail');
+  const slots = character.locator('[data-menu-action="character.loadout"]');
+  await selectRegisteredSection(character, 'techniques', 'character.section');
+  await expect(slots).toHaveCount(4);
   const ids=await page.evaluate(()=>__bw.Combat.snapshot().techniques.filter(t=>t.learned&&t.requirement<=70&&['swords','magery'].includes(t.discipline)).slice(0,4).map(t=>t.id));
   // Choose two weapon techniques and two spells, rather than relying on catalog ordering.
   const mixed=await page.evaluate(()=>['swords','magery'].flatMap(d=>__bw.Combat.snapshot().techniques.filter(t=>t.learned&&t.requirement<=70&&t.discipline===d).slice(0,2).map(t=>t.id)));
   expect(ids.length).toBeGreaterThanOrEqual(4);expect(mixed).toHaveLength(4);
   for(let slot=0;slot<4;slot++){
-    await page.locator(`[data-a=techniqueslot][data-slot="${slot}"]`).click();
-    await page.locator(`[data-a=techniquefilter][data-id=${mixed[slot].split('.')[0]}]`).click();
-    await page.locator(`[data-technique="${mixed[slot]}"] summary`).click();
-    await page.locator(`[data-a=combatequip][data-id="${mixed[slot]}"]`).click();
+    const launcher = registeredAction(character, 'character.loadout', 'action-slot-' + slot);
+    await launcher.click();
+    await selectRegisteredSection(loadout, mixed[slot].split('.')[0], 'character.loadoutSection');
+    const move = registeredAction(loadout, 'character.inspect', mixed[slot]);
+    await move.click();
+    await registeredAction(detail, 'character.command', 'slot-' + slot).click();
+    await detail.getByRole('button',{name:'Back',exact:true}).click();
+    await expect(move).toBeFocused();
+    await loadout.getByRole('button',{name:'Back',exact:true}).click();
+    await expect(launcher).toBeFocused();
   }
   expect(await page.evaluate(()=>__bw.Combat.snapshot().loadout.map(t=>t?.id))).toEqual(mixed);
-  await expect(page.locator('.technique-position').filter({hasNotText:'Empty'})).toHaveCount(4);await screenshot(page,info,'technique-book-mixed');
-  await page.locator('#view .pclose').click();
+  await expect(slots.filter({hasNotText:'Empty'})).toHaveCount(4);
+  const dragSlot = async (from, to) => {
+    const source = await registeredAction(character, 'character.loadout', 'action-slot-' + from).boundingBox();
+    const target = await registeredAction(character, 'character.loadout', 'action-slot-' + to).boundingBox();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {steps: 12});
+    await page.mouse.up();
+  };
+  const savedSlots = () => page.evaluate(()=>__bw.Combat.snapshot().loadout.map(t=>t?.id));
+  await dragSlot(0,1);
+  await expect.poll(savedSlots).toEqual([mixed[1],mixed[0],...mixed.slice(2)]);
+  await dragSlot(1,0);
+  await expect.poll(savedSlots).toEqual(mixed);
+  await registeredAction(character, 'character.command', 'supply-draught').click();
+  await expect(character).toContainText('Combat supply · Draught');
+  expect(await page.evaluate(()=>__bw.Combat.snapshot().supply)).toBe('draught');
+  await screenshot(page,info,'technique-book-mixed');
+  await closeRegisteredPage(character);
   await expect(page.locator('.combat-techniques .combat-action')).toHaveCount(4);await screenshot(page,info,'desktop-four-techniques');
   await expect(page.locator('#combat-bar .combat-action:not([data-id=""]) .ico.none')).toHaveCount(0);
   await page.setViewportSize({width:844,height:390});await expect(page.locator('.combat-techniques .combat-action')).toHaveCount(4);await screenshot(page,info,'landscape-four-techniques');
   // Prepare a rare teaching document; its random earning path is gameplay-owned.
   await page.setViewportSize({width:812,height:375});await page.locator('#nav [data-t=bag]').click();
-  await page.locator('[data-a=scrollinfo][data-k="tech:magery.unwrite"]').click();
-  await expect(page.locator('#sheet')).toContainText('Magery 95');await expect(page.locator('#sheet')).toContainText('+2 Circles above the opponent');
-  await expect(page.locator('#sheet')).not.toContainText('VIII Circle');
-  await page.getByRole('button',{name:'Add to the Technique Book',exact:true}).click();
+  const bag = registeredPage(page, 'bag.items');
+  const scroll = registeredPage(page, 'bag.item');
+  await registeredAction(bag, 'bag.inspect', JSON.stringify(['items','scroll','tech:magery.unwrite'])).click();
+  await expect(scroll).toContainText('Magery 95');
+  await expect(scroll).toContainText('+2 Circles above the opponent');
+  await expect(scroll).not.toContainText('VIII Circle');
+  await scroll.getByRole('button',{name:'Add to the Technique Book',exact:true}).click();
+  await closeRegisteredPage(bag);
   expect(await page.evaluate(()=>!!__bw.S.techniques.learned['magery.unwrite'])).toBe(true);
-  await page.locator('#nav [data-t=hero]').click();await page.locator('#view [data-a=skilltab][data-id=techniques]').click();
-  await page.locator('[data-a=techniquefilter][data-id=magery]').click();
-  const rare=page.locator('[data-technique="magery.unwrite"]');await rare.locator('summary').click();await expect(rare.locator('[data-a=combatequip]')).toBeDisabled();
+  await page.locator('#nav [data-t=hero]').click();
+  await selectRegisteredSection(character, 'techniques', 'character.section');
+  await registeredAction(character, 'character.loadout', 'action-slot-0').click();
+  await selectRegisteredSection(loadout, 'magery', 'character.loadoutSection');
+  await registeredAction(loadout, 'character.inspect', 'magery.unwrite').click();
+  await expect(registeredAction(detail, 'character.command', 'slot-0')).toBeDisabled();
   expect(await page.evaluate(()=>__bw.Combat.snapshot().loadout.map(t=>t?.id))).toEqual(mixed);
   await screenshot(page,info,'rare-technique-book-phone');expect(errors).toEqual([]);
 });
@@ -799,9 +1116,10 @@ test('rotation releases held movement instead of replaying the old input on the 
     expect(valuesFit).toBe(true);
     await screenshot(page,info,'portrait-world');
     await minimap.tap();
-    await expect(page.locator('#view .cmap-frame')).toBeVisible();
-    await page.locator('#view .pclose').tap();
-    await expect(page.locator('#view')).toBeHidden();
+    const mapPage=registeredPage(page,'map');
+    await expect(mapPage.locator('.cmap-frame')).toBeVisible();
+    await mapPage.getByRole('button',{name:'Close',exact:true}).tap();
+    await expect(mapPage).toBeHidden();
     await page.evaluate(()=>{
       Object.defineProperty(visualViewport,'width',{configurable:true,value:390});
       Object.defineProperty(visualViewport,'height',{configurable:true,value:720});
@@ -817,7 +1135,7 @@ test('rotation releases held movement instead of replaying the old input on the 
     await screenshot(page,info,'world-after-portrait-to-landscape');
     const map = await page.locator('#minimap').boundingBox();
     await page.touchscreen.tap(map.x+map.width/2,map.y+map.height/2);
-    await expect(page.locator('#view .cmap-frame')).toBeVisible();
+    await expect(mapPage.locator('.cmap-frame')).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
@@ -830,18 +1148,20 @@ test('the full-screen query covers the world and preserves actor positions on ro
     for(const id of ids){Dev.battle(id);if(__bw.Combat.snapshot().actions.some(a=>a.id==='basic.magery'&&a.ready))return;}
     throw Error('No prepared creature has a clear casting approach.');
   });
-  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));await expect(page.locator('#sql')).toBeVisible();
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));
+  const combat=registeredPage(page,'combat');
+  await expect(combat.getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();
   const actors=()=>page.evaluate(()=>{const d=Scene.debug(),e=__bw.F.ent;return [[d.P.fx,d.P.fy],[e.fx??e.x,e.fy??e.y]];});
   const initial=await actors();
   for(const size of [{width:844,height:390},{width:812,height:375},{width:740,height:320}]){
     await page.setViewportSize(size);
-    const panel=await page.locator('#fight').boundingBox();
+    const panel=await combat.boundingBox();
     expect(panel.x).toBeLessThanOrEqual(1);
     expect(panel.y).toBeLessThanOrEqual(1);
     expect(panel.x+panel.width).toBeGreaterThanOrEqual(size.width-1);
     expect(panel.y+panel.height).toBeGreaterThanOrEqual(size.height-1);
     await expect(page.locator('#hud .hud-resources')).toBeHidden();
-    await expect(page.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
+    await expect(combat.locator('button[data-menu-action="combat.submit"]')).toBeInViewport({ratio:1});
     expect(await actors()).toEqual(initial);
   }
   await screenshot(page,info,'landscape-paused-world');expect(errors).toEqual([]);
@@ -852,7 +1172,7 @@ test('the full-screen query covers the world and preserves actor positions on ro
 test('scene arrival becomes visible while SQL keeps both actors paused',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>{Dev.teleport({region:1});Dev.resources({mana:1,stamina:1});__bw.Combat.begin('recover');});
-  await expect(page.locator('#sql')).toBeVisible();
+  await expect(registeredPage(page,'combat').getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();
   const before=await page.evaluate(()=>({p:[Scene.debug().P.fx,Scene.debug().P.fy],clock:Scene.tacticalTime()}));
   await expect.poll(()=>page.locator('#stage canvas.game').evaluate(cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let bright=0,total=0;for(let i=0;i<d.length;i+=64){total++;if(d[i]+d[i+1]+d[i+2]>90)bright++;}return bright/total;}),{timeout:15000}).toBeGreaterThan(.2);
   expect(await page.evaluate(()=>({p:[Scene.debug().P.fx,Scene.debug().P.fy],clock:Scene.tacticalTime()}))).toEqual(before);
@@ -862,11 +1182,26 @@ test('scene arrival becomes visible while SQL keeps both actors paused',async({p
 test('resolved support actions leave menus and nearby dialogue usable without resetting recovery',async({page},info)=>{
   const errors=observeErrors(page);await openDev(page);
   await page.evaluate(()=>{const e=Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===1),m=Scene.debug().map;const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));if(!at)throw Error('No dialogue approach');Scene.hop(...at);Dev.resources({mana:1,stamina:1});});
-  const recover=async()=>{await page.waitForFunction(()=>__bw.Combat.descriptor('recover').ready);await page.locator('#combat-bar [data-id=recover]').click();await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));await page.locator('#kb [data-fn=run]').click();await page.waitForFunction(()=>__bw.F?.live&&__bw.F.st==='after');};
+  const recover=async()=>{
+    await page.waitForFunction(()=>__bw.Combat.descriptor('recover').ready);
+    await page.locator('#combat-bar [data-id=recover]').click();
+    await submitCombatQuery(page,await page.evaluate(()=>__bw.F.task.sql));
+    await page.waitForFunction(()=>__bw.F?.live&&__bw.F.st==='after');
+  };
   await recover();expect(await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining)).toBeGreaterThan(0);
-  await page.locator('#nav [data-t=hero]').click();await expect(page.locator('#nav [data-t=hero]')).toHaveAttribute('aria-current','page');expect(await page.evaluate(()=>__bw.F)).toBeNull();
+  const character=registeredPage(page,'character');
+  await page.locator('#nav [data-t=hero]').click();
+  await expect(character.getByRole('heading',{name:'Character',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>__bw.F)).toBeNull();
   const paused=await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining);expect(paused).toBeGreaterThan(0);await page.waitForTimeout(300);expect(await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining)).toBe(paused);
-  await page.locator('#view .pclose').click();await recover();await expect(page.locator('#world-contact')).toContainText('Pim');await page.locator('#world-contact').click();await expect(page.locator('#say')).toBeVisible();expect(await page.evaluate(()=>__bw.F)).toBeNull();
+  await closeRegisteredPage(character);
+  await recover();
+  const contact=page.locator('#world-contact');
+  await expect(contact).toContainText('Pim');
+  await contact.click();
+  const dialogue=page.locator('#registered-menu [data-menu-page^="dialogue."]:visible:not([inert])');
+  await expect(dialogue.getByRole('heading',{name:'Pim Underhill',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>__bw.F)).toBeNull();
   for(const id of ['hp','mana','stamina'])await expect(page.locator('#hud [data-resource='+id+'] [role=meter]')).toBeVisible();
   await screenshot(page,info,'resolved-action-dialogue');expect(errors).toEqual([]);
 });
@@ -921,11 +1256,14 @@ test('phone HUD keeps the world full width and the action quadrant clear of both
     })).toEqual({full:true,safe:true,edge:angle===90?16:53,aligned:true,quadrant:true,reachable:true});
     await screenshot(page,info,angle===90?'phone-hud-right':'phone-hud-cutout');
     await page.locator('.nav-destinations [data-t=bag]').tap();
-    const close=page.locator('#view .view-close [data-a=tab]').first();
+    const bag = registeredPage(page, 'bag.items');
+    await expect(bag).toBeVisible();
+    const close = bag.getByRole('button', {name: 'Close', exact: true});
     await expect(close).toBeVisible();
-    const r=await close.boundingBox();
-    expect(r.x+r.width).toBeLessThanOrEqual(797);
+    const r = await close.boundingBox();
+    expect(r.x + r.width).toBeLessThanOrEqual(797);
     await close.tap();
+    await expect(bag).toHaveCount(0);
   }
   await page.setViewportSize({width:390,height:720});
   await expect.poll(async()=>Math.round((await top.boundingBox()).y)).toBe(24);

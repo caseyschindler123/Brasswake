@@ -1,5 +1,9 @@
+const { openOwnedDeed, closeDeedBag } = require('./estate-site-fixture');
+const { sessionAction, sessionPage, backSession } = require('./session-ui');
+const { registeredPage, registeredAction, selectRegisteredSection } = require('./menu-helpers');
 const {test,expect}=require('@playwright/test');
 const {newHero}=require('./offline-flow');
+const {waitForSavedCharacter}=require('./intro-helper');
 const {screenshot}=require('./flow');
 
 test('household furnishings carry a cup and preserve the original sword',async({page,context},info)=>{
@@ -11,9 +15,13 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await page.goto('/Brasswake/'+(offline?'':'?visual_test=1'));
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   if(offline){
-    await expect(page.locator('#title [data-a=offlinedownload]')).toBeEnabled({timeout:25000});
-    await page.locator('#title [data-a=offlinedownload]').click();
-    await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:120000});
+    await sessionAction(page,'offline').click();
+    const download=sessionAction(page,'download');
+    await expect(download).toBeEnabled({timeout:25000});
+    await download.click();
+    await expect(sessionPage(page,'settings.offline').locator('[data-session-offline-status]'))
+      .toHaveText('Ready for offline play',{timeout:120000});
+    await backSession(page);
   }
   await newHero(page);
   const sword=await page.evaluate(()=>{
@@ -26,19 +34,28 @@ test('household furnishings carry a cup and preserve the original sword',async({
       for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]){
         Scene.hop(seller.x+dx,seller.y+dy);
         if(!Scene.ents().includes(seller)||!Scene.farmOfferReach(seller))continue;
-        __bw.SH.stallkeep(seller);
+        __bw.HOST.interact(seller);
         return sword;
       }
     }
     throw Error('No reachable Tallyport seller');
   });
-  await page.locator('[data-a=woodworker]').click();
-  await page.locator('[data-a=buyhousegood][data-id=table]').click();
-  await page.locator('[data-a=buyhousegood][data-id=cup]').click();
-  await page.locator('[data-a=buyhousegood][data-id=frame]').click();
+  const stall=registeredPage(page,'shop.stallkeeper');
+  await selectRegisteredSection(stall,'services','section');
+  await registeredAction(stall,'service','shop.woodworker').click();
+  const registered=(id)=>page.locator('[data-menu-page="estate.'+id+'"]:visible');
+  const command=(panel,id,target)=>registered(panel).locator('[data-menu-action="'+id+'"]'+
+    (target==null?'':'[data-menu-target="'+target+'"]'));
+  await command('shop','buy-item','table').click();
+  await command('shop','buy-item','cup').click();
+  await command('shop','buy-item','frame').click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.houseGoods)).toEqual({table:1,cup:1,frame:1});
-  await expect(page.locator('[data-a=buyhousegood][data-id=bed]')).toBeDisabled();
-  await page.locator('#sheet .sheet-x').click();
+  await expect(command('shop','buy-item','bed')).toBeDisabled();
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(200-90-8-48);
+  await command('shop','buy-item','cup').click();
+  await command('shop','buy-item','cup').click();
+  await expect.poll(()=>page.evaluate(()=>__bw.S.houseGoods.cup)).toBe(3);
+  await command('shop','close').click();
   const site=await page.evaluate(()=>{
     const blueprint=Estates.plan('1-homestead'), upgrade=Estates.plan('1-great-house');
     const {world,regionalElevation}=Scene.debug(),[cx,cy]=Scene.towns()[1],eligible=[];
@@ -65,11 +82,10 @@ test('household furnishings carry a cup and preserve the original sword',async({
     Scene.hop(site.x+Math.floor(blueprint.w/2),site.y+blueprint.h+1);
     return {x:site.x,y:site.y,w:blueprint.w,h:blueprint.h};
   });
-  await page.locator('#nav [data-t=bag]').click();
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
   const coach=page.locator('[data-a=coachok]');
   if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=bagdeed][data-k=housing-proof-deed]').click();
-  await page.locator('[data-a=placedeed]').click();
+  await openOwnedDeed(page,'housing-proof-deed');
   const tapStage=async pos=>{
     const stage=await page.locator('#stage').boundingBox();
     if(info.project.name.startsWith('phone'))await page.touchscreen.tap(stage.x+pos[0],stage.y+pos[1]);
@@ -87,7 +103,8 @@ test('household furnishings carry a cup and preserve the original sword',async({
     const {x,y,why}=Scene.ghostNow();
     return {x,y,why};
   }),{message:'The build tap selects the quoted estate plot'}).toEqual({x:site.x,y:site.y,why:null});
-  await page.locator('[data-a=placego]').click();
+  await command('placement','estate-place').click();
+  await closeDeedBag(page);
   expect(await page.evaluate(()=>{
     const [home]=__bw.S.homes;
     const building=Scene.debug().world.blds.find(b=>b.home?.id===home.id);
@@ -96,12 +113,22 @@ test('household furnishings carry a cup and preserve the original sword',async({
   })).toEqual({fit:[],placements:[]});
   await expect(page.locator('#furnish-entry')).toBeVisible();
   await screenshot(page,info,'housing-empty');
-  const open=()=>page.getByRole('button',{name:'Furnish',exact:true}).click();
-  const row=name=>page.locator('#sheet li.good').filter({has:page.getByText(name,{exact:true})});
-  const pick=async name=>{await open();await row(name).getByRole('button',{name:'Place',exact:true}).click();};
-  const commit=page.locator('[data-a=furnishcommit]');
+  const open = async () => {
+    if (!await registered('furnish').isVisible()) {
+      await page.getByRole('button', {name: 'Furnish', exact: true}).click();
+    }
+  };
+  await open();
+  const household = command('furnish','household');
+  await household.click();
+  await expect(registered('manage')).toBeVisible();
+  await command('manage','back').click();
+  await expect(household).toBeFocused();
+  const row=name=>page.locator('[data-menu-page^="estate."]:visible [data-menu-row]').filter({has:page.getByText(name,{exact:true})});
+  const pick=async name=>{await open();await row(name).locator('[data-menu-action=place-item]').click();};
+  const commit=command('placement','estate-place');
   const point=async slot=>{
-    const pos=await page.evaluate(slot=>{
+    const target=await page.evaluate(slot=>{
       const room=Scene.householdContext(),stored=HousingFurnishings.pieces(room.home);
       let found;
       const [sx,sy]=room.player;
@@ -113,21 +140,44 @@ test('household furnishings carry a cup and preserve the original sword',async({
         if(!Scene.householdCheck(candidate)&&(!found||Math.hypot(sx-x,sy-y)<found.distance))found={x,y,distance:Math.hypot(sx-x,sy-y)};
       }
       if(!found)throw Error('No fitting dry-run target for '+slot);
-      return Scene.projectGround(room.ox+found.x,room.oy+found.y);
+      return {x:found.x,y:found.y,screen:Scene.projectGround(room.ox+found.x,room.oy+found.y)};
     },slot);
-    await tapStage(pos);
+    if (slot === 'move') {
+      const transform = async () => JSON.parse(await commit.getAttribute('data-menu-target'))[0];
+      const start = await transform();
+      for (const [axis,negative,positive] of [['x','west','east'],['y','north','south']]) {
+        const delta = target[axis] - start[axis];
+        for (let step=0;step<Math.abs(delta)*2;step++) {
+          await command('placement','furnish-nudge',delta<0?negative:positive).click();
+        }
+      }
+      await expect.poll(transform).toMatchObject({x:target.x,y:target.y,turn:1});
+    } else {
+      await tapStage(target.screen);
+    }
     await expect(commit).toBeEnabled();
   };
   await pick('Dining table');await point('table');await commit.click();
-  await pick('Wooden cup');await page.getByLabel('Place on').selectOption({label:'Dining table · top'});
+  await pick('Wooden cup');
+  const quantity = registered('placement').getByRole('spinbutton', { name: 'Quantity' });
+  const placementStatus = registered('placement').locator('.registered-furnishing-controls [role=status]');
+  await quantity.fill('4');
+  await expect(quantity).toHaveAttribute('aria-invalid','true');
+  await expect(commit).toBeDisabled();
+  await quantity.fill('2');
+  await expect(placementStatus).toContainText('2 of 3');
+  await expect(quantity).toBeFocused();
+  await registered('placement').getByRole('button',{name:'Place on Dining table · top',exact:true}).click();
   await expect(commit).toBeInViewport();
   await screenshot(page,info,'housing-cup-preview');
   await commit.click();
   const pieces=()=>page.evaluate(()=>__bw.S.homes[0].furnishings.pieces);
   let list=await pieces(), table=list.find(p=>p.shape==='table'),cup=list.find(p=>p.shape==='cup');
   expect(cup.transform.parent).toBe(table.id);
+  expect(cup.payload.quantity).toBe(2);
+  expect(await page.evaluate(()=>__bw.S.houseGoods.cup)).toBe(1);
   await screenshot(page,info,'housing-table-cup');
-  await open();await row('Dining table').getByRole('button',{name:'Move'}).click();
+  await open();await row('Dining table').locator('[data-menu-action=move]').click();
   await page.getByRole('button',{name:'Rotate',exact:true}).click();
   await point('move');await commit.click();
   list=await pieces();
@@ -159,7 +209,9 @@ test('household furnishings carry a cup and preserve the original sword',async({
   if(offline)await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('#title [data-a=playslot]').click();
+  await sessionAction(page,'play').click();
+  await waitForSavedCharacter(page);
+  if(offline)expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
   await expect(page.locator('#furnish-entry')).toBeVisible({timeout:45000});
   expect((await pieces()).find(piece=>piece.shape==='frame')).toEqual(mounted);
   await open();
@@ -167,49 +219,59 @@ test('household furnishings carry a cup and preserve the original sword',async({
     const {S}=__bw;
     for(let i=S.inv.length;i<60;i++)S.inv.push({id:'test-full-'+i,stats:{}});
   });
-  await row(sword.name).getByRole('button',{name:'Pick up'}).click();
+  await registered('furnish').getByRole('button',{name:'Pack '+sword.name,exact:true}).click();
   await expect(page.getByText('Make room in your bag before picking this up.',{exact:true})).toBeVisible();
   expect((await pieces()).find(p=>p.shape==='weapon').payload.value).toEqual(sword);
   await page.evaluate(()=>{__bw.S.inv=__bw.S.inv.filter(item=>!item.id.startsWith('test-full-'));});
-  await row(sword.name).getByRole('button',{name:'Pick up'}).click();
+  await registered('furnish').getByRole('button',{name:'Pack '+sword.name,exact:true}).click();
   const recovered=await page.evaluate(id=>__bw.S.inv.find(it=>it.id===id),sword.id);
   expect(recovered).toEqual(sword);
   await info.attach('original and recovered sword',{body:JSON.stringify({original:sword,recovered},null,2),contentType:'application/json'});
-  await page.locator('#sheet .sheet-x').click();
-  const openOutside=()=>page.evaluate(()=>{
+  await command('furnish','close').click();
+  const openOutside=(forUpgrade=false)=>page.evaluate(forUpgrade=>{
     const home=__bw.S.homes[0];
     Scene.leaveEstate(home);
     const door=Scene.find(e=>e.kind==='myhome'&&e.hid===home.id);
-    __bw.setCE(door);__bw.SH.myhome(door);
-  });
-  await openOutside();
+    if (forUpgrade) {
+      const {world}=Scene.debug(),blueprint=Estates.plan('1-great-house');
+      const offsets=[[0,1],[1,1],[-1,1],[0,2],[1,0],[-1,0],[1,2],[-1,2]];
+      const position=offsets.find(([dx,dy])=>{
+        const x=door.x+dx,y=door.y+dy,cell=y*world.w+x;
+        if (world.solid[cell] || world.occ.has(cell)) return false;
+        Scene.hop(x,y);
+        return Scene.farmReach(door) && !Scene.estateFits({kind:'upgrade',home,blueprint,x:home.x,y:home.y}).why;
+      });
+      if (!position) throw Error('No reachable, clear approach for the upgrade fixture');
+    }
+    __bw.setCE(door);__bw.HOST.interact(door);
+  },forUpgrade);
+  await openOutside(true);
   await page.evaluate(()=>{__bw.S.gold+=30000;});
-  await page.locator('[data-a=estateupgrade]').click();
-  await page.evaluate(()=>{
-    const home=__bw.S.homes[0];
-    const x=home.x-1,y=home.y+home.h+2;
-    Scene.hop(x,y);__bw.HOST.moved(x,y,false,false);
-    if(Scene.ghostNow().quote.why)throw Error('Upgrade fixture is blocked: '+JSON.stringify(Scene.ghostNow().quote.errors));
-  });
-  await expect(page.getByText('3 placed items will move to Household recovery.',{exact:true})).toBeVisible();
-  await page.locator('[data-a=placego]').click();
+  await command('manage','upgrade').click();
+  await expect(registered('placement')).toContainText('3 placed items will move to Household recovery.');
+  await command('placement','estate-place').click();
   expect(await page.evaluate(()=>__bw.S.homes[0].blueprint)).toBe('1-great-house');
   expect(await pieces()).toEqual([]);
   await openOutside();
-  await page.locator('#sheet details').filter({hasText:'Put something in'}).locator('summary').click();
-  await row(sword.name).getByRole('button',{name:'Store'}).click();
-  await page.locator('#sheet .home-abandon summary').click();
-  await page.locator('[data-a=abandonhouse]').click();
-  await page.locator('[data-a=abandonhouse][data-confirm=yes]').click();
+  await command('manage','storage').click();
+  await row(sword.name).locator('[data-menu-action=inspect]').click();
+  await expect(registered('storage').locator('.menu-ui-details')).toContainText('Combat comparison');
+  await command('storage','back').click();
+  await expect(row(sword.name).locator('[data-menu-action=transfer]')).toContainText('Store');
+  await row(sword.name).locator('[data-menu-action=transfer]').click();
+  await expect(row(sword.name).locator('[data-menu-action=transfer]')).toContainText('Take');
+  await command('storage','back').click();
+  await command('manage','abandon').click();
+  await command('manage','confirm-abandon').click();
   expect(await page.evaluate(()=>__bw.S.homes.length)).toBe(0);
-  await page.locator('#nav [data-t=bag]').click();
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
   if(await coach.isVisible())await coach.click();
   await page.getByRole('button',{name:'Household recovery'}).click();
-  await row('Dining table').getByRole('button',{name:'Take'}).click();
-  await row('Wooden cup').getByRole('button',{name:'Take'}).click();
-  await row('Framed landscape').getByRole('button',{name:'Take'}).click();
-  await row(sword.name).getByRole('button',{name:'Take'}).click();
-  expect(await page.evaluate(()=>__bw.S.houseGoods)).toEqual({table:1,cup:1,frame:1});
+  await row('Dining table').locator('[data-menu-action=claim-item]').click();
+  await row('Wooden cup').locator('[data-menu-action=claim-item]').click();
+  await row('Framed landscape').locator('[data-menu-action=claim-item]').click();
+  await row(sword.name).locator('[data-menu-action=claim-item]').click();
+  expect(await page.evaluate(()=>__bw.S.houseGoods)).toEqual({table:1,cup:3,frame:1});
   expect(await page.evaluate(id=>__bw.S.inv.find(it=>it.id===id),sword.id)).toEqual(sword);
   expect(errors).toEqual([]);
 });

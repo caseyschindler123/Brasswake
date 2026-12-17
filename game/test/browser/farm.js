@@ -1,19 +1,31 @@
+const { estatePreview, confirmEstatePreview, cancelEstatePreview } = require('./estate-site-fixture');
 const {test,expect}=require('@playwright/test');
+const {sessionAction,sessionPage,backSession}=require('./session-ui');
+const {registeredAction,advanceDialogueUntil}=require('./menu-helpers');
 const Farm=require('../../src/farm');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot}=require('./flow');
-const {query,speech}=require('./first-day-helper');
-const {findShoreFish,fishingPoint,hookNativeFish}=require('./fishing-fixture');
+const {holdFishingWater,query,speech,registeredSpeech,speechText,speechName}=require('./first-day-helper');
+const {findShoreFish,fishingPoint,hookNativeFish,submitHookedFish}=require('./fishing-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {installEstateSiteFixture}=require('./estate-site-fixture');
 
-const open=page=>page.locator('#sheet');
-const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
+const legacySheet=page=>page.locator('#sheet');
+const guideAtlas=page=>page.locator('[data-menu-page="bag.guide.map"]:visible');
 const state=page=>page.evaluate(()=>structuredClone(__bw.A.worlds[__bw.A.world].farm));
-const menu=page=>open(page).locator('.sheet-x').click();
+const registeredFarmPage=(page,id)=>page.locator('#registered-menu [data-menu-page="'+id+'"]:not([hidden]):not([inert])');
+const farmMenuAction=(page,id,action,target)=>registeredFarmPage(page,id).locator(
+  '[data-menu-action="'+action+'"]'+(target==null?'':'[data-menu-target='+JSON.stringify(target)+']'));
+const closeFarmMenu=(page,id)=>registeredFarmPage(page,id).getByRole('button',{name:'Close',exact:true}).click();
+const farmButton=(page,id,name)=>registeredFarmPage(page,id).getByRole('button',{name,exact:true});
+const registeredFarmer=page=>page.locator('#registered-menu');
+const openBookOffer=(page,id)=>farmMenuAction(page,'field.shop','inspect',id).click();
+const finishBookOffer=async(page)=>{
+  await farmButton(page,'shop.offer','Back').click();
+};
 async function startTameQuery(page,food){
   const encounter=page.locator('#enc'), editor=encounter.locator('#sql');
-  const offer=open(page).getByRole('button',{name:'Offer '+food,exact:true});
+  const offer=farmButton(page,'field.taming','Offer '+food);
   if(await offer.isVisible())await offer.click();
   if(!await editor.isVisible())
     await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
@@ -35,12 +47,14 @@ async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmG
   await page.goto(download?'/Brasswake/':'/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   if(download){
-    const control=page.locator('#title [data-a=offlinedownload]');
+    await sessionAction(page,'offline').click();
+    const control=sessionAction(page,'download');
     await expect(control).toBeEnabled({timeout:25000});
     await control.click();
-    await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:150000});
+    await expect(sessionPage(page,'settings.offline').getByText('Ready for offline play',{exact:true})).toHaveText('Ready for offline play',{timeout:150000});
+    await backSession(page);
   }
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>!!Scene.pos()&&!Scene.debug().map.pending)).toBe(true);
   await page.evaluate(()=>{
@@ -67,8 +81,8 @@ async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmG
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
   });
 }
-async function approach(page,kind,region,species,touch=false,{activate=true,farmKey,atThreshold=false}={}){
-  const dest=await page.evaluate(({kind,region,species,farmKey,atThreshold})=>{
+async function approach(page,kind,region,species,touch=false,{activate=true,farmKey,atThreshold=false,nameplate=false}={}){
+  const dest=await page.evaluate(({kind,region,species,farmKey,atThreshold,nameplate})=>{
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&
       (!species||e.species===species||e.crop===species)&&(!farmKey||e.farmKey===farmKey));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
@@ -82,27 +96,47 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
     const to=candidates.find(([x,y])=>{
       // A dry neighbor can still be across a wall or shoreline.
       Scene.hop(x,y);
-      return !(atThreshold||['farmmarket','farmplant'].includes(kind))||Scene.farmReach(e);
+      return !(atThreshold||nameplate||['farmmarket','farmplant'].includes(kind))||Scene.farmReach(e);
     });
     if(!to)throw Error('No approach to '+kind);
     return {at:[e.x,e.y],name:e.name};
-  },{kind,region,species,farmKey,atThreshold});
+  },{kind,region,species,farmKey,atThreshold,nameplate});
   await page.waitForFunction(()=>!Scene.debug().map.pending);
-  // Address the real visible contact when several fixtures share a market square.
-  const contact=page.locator('#world-contact');
+  // A named plate can target the intended speaker even when another NPC is closer.
+  const contact=nameplate
+    ? page.locator('#npc-nameplates').getByRole('button',{name:dest.name,exact:true})
+    : page.locator('#world-contact');
   await expect(contact).toHaveAccessibleName(dest.name);
   if(!activate)return contact;
   if(touch)await contact.tap();
   else await contact.click();
 }
 async function home(page,options){
-  await approach(page,'myhome',1,undefined,false,options);
-  await click(page,'Household farm');
+  const household=registeredFarmPage(page,'farm');
+  if(!await household.isVisible()){
+    await approach(page,'myhome',1,undefined,false,options);
+    await farmButton(page,'estate.manage','Household farm').click();
+  }
+  await expect(household).toBeVisible();
+}
+const openStable=page=>farmButton(page,'farm','Farm stable').click();
+const stableAnimal=(page,name)=>registeredFarmPage(page,'farm.stable').getByRole('button',{
+  name:new RegExp('^'+name+'(?: · |$)')
+});
+async function openAnimal(page,name){
+  await openStable(page);
+  await stableAnimal(page,name).click();
+}
+async function releaseAnimal(page,name){
+  await farmButton(page,'farm.animal','Release '+name).click();
+  await farmButton(page,'farm.animal','Confirm').click();
 }
 async function deposit(page,amount){
-  await open(page).getByText('Household funds',{exact:true}).click();
-  await open(page).getByRole('spinbutton',{name:'Gold'}).fill(String(amount));
-  await click(page,'Deposit cash');
+  await farmButton(page,'farm','Household funds').click();
+  await farmButton(page,'farm.funds','Deposit cash').click();
+  await registeredFarmer(page).getByRole('spinbutton',{name:'Gold'}).fill(String(amount));
+  await registeredFarmer(page).getByRole('button',{name:'Deposit cash',exact:true}).last().click();
+  await farmButton(page,'farm.funds','Back').click();
 }
 async function advance(page,ms){
   if(process.env.BW_FARM_REALTIME==='1'){
@@ -117,6 +151,7 @@ async function advance(page,ms){
   },ms);
 }
 async function submit(page){
+  await expect(page.locator('#enc #sql')).toBeVisible();
   const sql=await page.evaluate(()=>__bw.Q.task.sql);
   await query(page,sql);
   await expect(page.locator('#enc')).toContainText('Full result');
@@ -138,7 +173,7 @@ async function pickInstallation(page,kind){
     }
     throw Error('No clear '+kind+' site beside Farm Cottage');
   },kind);
-  return {...placement,button:page.locator('#placebar [data-a=placego]')};
+  return {...placement,button:confirmEstatePreview(page)};
 }
 
 async function equipTestHoe(page){
@@ -151,12 +186,12 @@ async function equipTestHoe(page){
 }
 
 async function grow(page,tile,seed='Oats',minutes=12){
-  const plot=open(page).getByRole('button',{name:new RegExp('^Plot '+tile+' ·')});
+  const plot=farmMenuAction(page,'farm','open-farm',tile);
   await home(page);
   await plot.click();
-  if(await open(page).getByRole('button',{name:'Clear plot',exact:true}).isVisible())await click(page,'Clear plot');
-  if(await open(page).getByRole('button',{name:'Till',exact:true}).isVisible())await click(page,'Till');
-  await click(page,'Select '+seed+' seed · 1 gold per plot');
+  if(await farmButton(page,'farm.plot','Clear plot').isVisible())await farmButton(page,'farm.plot','Clear plot').click();
+  if(await farmButton(page,'farm.plot','Till').isVisible())await farmButton(page,'farm.plot','Till').click();
+  await farmButton(page,'farm.plot','Select '+seed+' · 1 gold').click();
   await page.evaluate(tile=>{
     const target=Scene.find(e=>e.kind==='farmplot'&&e.homeId==='farm-test-home'&&e.cell===tile);
     if(!target)throw Error('Missing tilled plot '+tile);
@@ -168,13 +203,16 @@ async function grow(page,tile,seed='Oats',minutes=12){
   await expect.poll(async()=>(await state(page)).parcels['farm-test-home'].tiles[tile].crop?.id).toBeTruthy();
   await home(page);
   await plot.click();
-  await click(page,'Water');await menu(page);
+  await farmButton(page,'farm.plot','Water').click();await closeFarmMenu(page,'farm.plot');
   await advance(page,minutes*30000);
   await home(page);await plot.click();
-  await click(page,'Weed');if(minutes===18)await click(page,'Water');
-  await menu(page);await advance(page,minutes*30000);
-  await home(page);await plot.click();await submit(page);
-  await page.locator('#enc [data-a=qleave]').last().click();
+  await farmButton(page,'farm.plot','Weed').click();if(minutes===18)await farmButton(page,'farm.plot','Water').click();
+  await closeFarmMenu(page,'farm.plot');await advance(page,minutes*30000);
+  await home(page);await plot.click();
+  await farmButton(page,'farm.plot','Harvest').click();
+  await submit(page);
+  await page.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  await closeFarmMenu(page,'farm.plot');
 }
 
 test('farm · phone keyboard keeps household funds available through rotation',async({page},info)=>{
@@ -183,9 +221,10 @@ test('farm · phone keyboard keeps household funds available through rotation',a
   await page.setViewportSize({width:390,height:844});
   await boot(page);
   await approach(page,'myhome',1,undefined,true);
-  await open(page).getByRole('button',{name:'Household farm',exact:true}).tap();
-  await open(page).getByText('Household funds',{exact:true}).tap();
-  const gold=open(page).getByRole('spinbutton',{name:'Gold'});
+  await farmButton(page,'estate.manage','Household farm').tap();
+  await farmButton(page,'farm','Household funds').tap();
+  await farmButton(page,'farm.funds','Deposit cash').tap();
+  const gold=registeredFarmer(page).getByRole('spinbutton',{name:'Gold'});
   await gold.tap();
   await gold.fill('');await gold.pressSequentially('23');
   for(const [width,height,visible,offset] of [[390,844,315,20],[844,390,138,14],[390,720,260,0]]){
@@ -205,8 +244,8 @@ test('farm · phone keyboard keeps household funds available through rotation',a
     }),`Gold input reachable in ${width}×${height}`).toBe(true);
     await expect(gold).toHaveValue('23');
     if(width===844){
-      const deposit=open(page).getByRole('button',{name:'Deposit cash',exact:true});
-      const card=open(page).locator('.sheet-card');
+      const deposit=registeredFarmer(page).getByRole('button',{name:'Deposit cash',exact:true}).last();
+      const card=registeredFarmer(page).locator('.menu-ui-content:visible').last();
       if(info.project.use.browserName==='webkit')await card.evaluate(el=>el.scrollBy(0,54));
       else{
         const box=await card.boundingBox();
@@ -226,11 +265,21 @@ test('farm · phone keyboard keeps household funds available through rotation',a
     delete visualViewport.offsetTop;
     visualViewport.dispatchEvent(new Event('resize'));
   });
-  const before=await state(page);
-  await open(page).getByRole('button',{name:'Deposit cash',exact:true}).tap();
-  expect((await state(page)).gold).toBe(before.gold+23);
-  await open(page).locator('.sheet-x').tap();
-  await expect(open(page)).toBeHidden();
+  const balances=()=>page.evaluate(()=>({
+    household:__bw.A.worlds[__bw.A.world].farm.gold, carried:__bw.S.gold, bank:__bw.S.bank.gold,
+  }));
+  const before=await balances();
+  await registeredFarmer(page).getByRole('button',{name:'Deposit cash',exact:true}).last().tap();
+  await expect(registeredFarmPage(page,'profession.form')).toBeHidden();
+  expect(await balances()).toEqual({...before,household:before.household+23,carried:before.carried-23});
+  await farmButton(page,'farm.funds','Withdraw to bag').tap();
+  const form=registeredFarmPage(page,'profession.form');
+  await form.getByRole('spinbutton',{name:'Gold'}).fill('7');
+  await form.getByRole('button',{name:'Withdraw to bag',exact:true}).tap();
+  await expect(form).toBeHidden();
+  expect(await balances()).toEqual({...before,household:before.household+16,carried:before.carried-16});
+  await closeFarmMenu(page,'farm.funds');
+  await expect(registeredFarmer(page)).toBeHidden();
 });
 
 test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
@@ -240,14 +289,14 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   await equipTestHoe(page);
   expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
   await home(page);await deposit(page,99);
-  await click(page,'Till ground · 100 gold');
+  await farmButton(page,'farm','Till ground').click();
   const unpaid=await pickInstallation(page,'plot');
   await expect(unpaid.button).toBeDisabled();
-  await expect(page.locator('#placebar')).toContainText('short 1 gold');
+  await expect(estatePreview(page)).toContainText('short 1 gold');
   await screenshot(page,info,'new-square-quote');
-  await page.locator('#placebar [data-a=placecancel]').click();
+  await cancelEstatePreview(page);
   expect(await state(page)).toMatchObject({gold:99,parcels:{}});
-  await home(page);await deposit(page,1);await click(page,'Till ground · 100 gold');
+  await home(page);await deposit(page,1);await farmButton(page,'farm','Till ground').click();
   // Hold the scene still during the confirmation checks so a roaming actor
   // cannot change occupancy between the quote and the storage fault.
   await page.evaluate(()=>Scene.pause());
@@ -268,7 +317,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
       return {from,name:actor.name};
     },at);
     await install.click();
-    await expect(page.locator('#placebar')).toContainText('This space is already in use.');
+    await expect(estatePreview(page)).toContainText('This space is already in use.');
     await expect(install).toBeDisabled();
     expect(await state(page)).toMatchObject({gold:100,parcels:{}});
     await page.evaluate(({at:[x,y],from,name})=>{
@@ -295,34 +344,155 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
     await install.click();
     await expect(page.locator('#toast')).toContainText('could not be written');
     expect(await state(page)).toMatchObject({gold:100,parcels:{}});
+    const submitted=await install.elementHandle();
     await install.click();
+    await submitted.dispatchEvent('click');
     expect((await state(page)).gold).toBe(0);
   }finally{
     await page.evaluate(()=>Scene.resume());
   }
-  await page.evaluate(()=>__bw.ACT.placego());
   expect((await state(page)).gold).toBe(0);
-  await home(page);await deposit(page,8);await menu(page);
-  await approach(page,'farmmarket',1);await click(page,'Buy oat seed · 3 gold');await menu(page);
+  await home(page);await deposit(page,8);await closeFarmMenu(page,'farm');
+  await approach(page,'farmmarket',1);
+  await farmMenuAction(page,'market','section','buy').click();
+  await farmMenuAction(page,'market','toggle','oat-seed').click();
+  await farmMenuAction(page,'market','submit').click();
+  await expect(registeredFarmPage(page,'market')).toContainText('Bought 1 oat seed for 3 gold.');
+  await closeFarmMenu(page,'market');
   await grow(page,tile);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(3);
-  await home(page);await deposit(page,40);await click(page,'Farmhands');await click(page,'Hire · 12 gold');await click(page,'Assign '+tile);
-  await screenshot(page,info,'farmhand-paid');await menu(page);
-  await approach(page,'farmmarket',1);await click(page,'Rent · 8 gold');
-  await open(page).getByRole('spinbutton',{name:'Units'}).fill('3');
-  await open(page).getByRole('spinbutton',{name:'Ask per unit'}).fill('4');
-  await open(page).getByRole('button',{name:'Stock',exact:true}).last().click();
-  await open(page).getByText('Local rate 4.',{exact:false}).last().scrollIntoViewIfNeeded();
+  await home(page);await deposit(page,40);
+  await farmButton(page,'farm','Farmhands').click();
+  await farmButton(page,'farm.workers','Hire · 12 gold').click();
+  await farmButton(page,'farm.workers','Assign '+tile).click();
+  await screenshot(page,info,'farmhand-paid');await closeFarmMenu(page,'farm.workers');
+  await approach(page,'farmmarket',1);
+  await farmMenuAction(page,'market','section','services').click();
+  await farmMenuAction(page,'market','stand').click();
+  await farmMenuAction(page,'market.services.stand','rent').click();
+  const oats=Farm.sample('oats');
+  await farmMenuAction(page,'market.services.stand','details',oats).click();
+  await farmMenuAction(page,'market.services.stand','stock',oats).click();
+  await farmMenuAction(page,'market.services.stand','units-up').click();
+  await farmMenuAction(page,'market.services.stand','units-up').click();
+  const stand=registeredFarmPage(page,'market.services.stand');
+  await expect(stand.getByRole('group',{name:'Units',exact:true}).getByText('3',{exact:true})).toBeVisible();
+  await expect(stand.getByRole('group',{name:'Ask',exact:true}).getByText('4 gold',{exact:true})).toBeVisible();
+  await farmMenuAction(page,'market.services.stand','stand-apply').click();
+  const listed=await state(page);
+  expect(listed.stands[1].listings[oats]).toMatchObject({stock:3,price:4,sold:0,gross:0});
+  expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
   await screenshot(page,info,'listed-oats');
-  await menu(page);await advance(page,72001);await approach(page,'farmmarket',1);
-  await expect(open(page)).toContainText('Sold 1');
-  const f=await state(page);expect(f.stands[1].listings['crop:oats'].stock).toBe(2);
+  await closeFarmMenu(page,'market.services.stand');
+  await advance(page,72001);
+  await approach(page,'farmmarket',1);
+  await farmMenuAction(page,'market','section','services').click();
+  await farmMenuAction(page,'market','stand').click();
+  await expect(registeredFarmPage(page,'market.services.stand')).toContainText('1 sold');
+  const f=await state(page);
+  expect(f.stands[1].listings[oats]).toMatchObject({stock:2,price:4,sold:1,gross:4});
+  expect(f.gold).toBe(listed.gold+4);
   await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').nth(1).click();
+  await sessionAction(page,'play').nth(1).click();
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
   expect((await state(page)).stands[1].listings['crop:oats'].stock).toBe(2);
   expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test('market services keep supplies, books, practice and scroll sales on registered pages',async({page},info)=>{
+  await boot(page);
+  const touch=info.project.use.hasTouch;
+  const market='market', stall='shop.stallkeeper', offer='shop.offer';
+  const service=(root,id)=>farmMenuAction(page,root,'service',id);
+  const active=async id=>{
+    await expect(registeredFarmPage(page,id)).toBeVisible();
+    await expect(legacySheet(page)).toBeHidden();
+  };
+  const back=id=>farmButton(page,id,'Back').click();
+  await approach(page,'farmmarket',1,undefined,touch);
+  await farmMenuAction(page,market,'section','services').click();
+  await service(market,'market.field-supplies').click();
+  await active('field.supplies');
+  const cash=await page.evaluate(()=>__bw.S.gold);
+  await farmMenuAction(page,'field.supplies','inspect','field-starter').click();
+  await active(offer);
+  await farmMenuAction(page,offer,'confirm').click();
+  await expect.poll(()=>page.evaluate(()=>({
+    gold:__bw.S.gold,tier:ProfessionInventory.view(__bw.S,__bw.A.world,'field').tier
+  }))).toEqual({gold:cash,tier:1});
+  await back(offer);
+  await expect(farmMenuAction(page,'field.supplies','inspect','field-starter')).toHaveCount(0);
+  await back('field.supplies');
+
+  await service(market,'market.bookseller').click();
+  await active('field.shop');
+  await expect(farmMenuAction(page,'field.shop','inspect','fishing')).toBeVisible();
+  await back('field.shop');
+  await service(market,'market.practice').click();
+  await active('field.teaching');
+  await expect(registeredFarmPage(page,'field.teaching')).toContainText('Two jobs per profession each workday');
+  await closeFarmMenu(page,'field.teaching');
+
+  await approach(page,'stallkeep',1,undefined,touch);
+  await farmMenuAction(page,stall,'section','services').click();
+  await expect(service(stall,'shop.scroll-sales')).toHaveCount(0);
+  await service(stall,'shop.profession-stock').click();
+  await active('shop.workshop-supplies');
+  await expect(farmMenuAction(page,'shop.workshop-supplies','inspect','alchemy-tier-2')).toBeVisible();
+  await back('shop.workshop-supplies');
+  await service(stall,'shop.woodworker').click();
+  await active('estate.shop');
+  await back('estate.shop');
+  await expect(service(stall,'shop.woodworker')).toBeVisible();
+  await closeFarmMenu(page,stall);
+
+  await page.evaluate(()=>{
+    __bw.S.pages.c1=1;
+    __bw.S.scr.c1=1;
+  });
+  await approach(page,'stallkeep',1,undefined,touch);
+  await farmMenuAction(page,stall,'section','services').click();
+  await service(stall,'shop.scroll-sales').click();
+  await active('shop.special-sales');
+  await farmMenuAction(page,'shop.special-sales','inspect','scroll:c1').click();
+  await active(offer);
+  await farmMenuAction(page,offer,'confirm').click();
+  await expect.poll(()=>page.evaluate(()=>({gold:__bw.S.gold,scrolls:__bw.S.scr.c1??0,known:__bw.S.pages.c1})))
+    .toEqual({gold:cash+20,scrolls:0,known:1});
+});
+
+test('nursery · registered teaching bed waters row two with the native SQL editor',async({page},info)=>{
+  await boot(page);
+  const progress=()=>page.evaluate(()=>{
+    const farm=__bw.A.worlds[__bw.A.world].farm;
+    return {water:ReidLessons.state(__bw.S).water??null,active:ReidLessons.state(__bw.S).active,
+      jobs:structuredClone(farm.jobs),gold:__bw.S.gold};
+  });
+  await page.evaluate(()=>{
+    const farm=__bw.A.worlds[__bw.A.world].farm;
+    farm.jobs.farming={day:Farm.currentDay(farm),count:2};
+    ReidLessons.select(__bw.S,'water');
+    __bw.save();
+  });
+  const before=await progress();
+  await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+  const nursery=registeredFarmPage(page,'services.town');
+  const visit=nursery.getByRole('button',{name:'Visit nursery',exact:true});
+  if(await visit.isVisible())await visit.click();
+  const bed=registeredFarmPage(page,'field.teaching');
+  await expect(bed).toContainText('as unpaid practice');
+  await bed.getByRole('button',{name:/^Row 1 · Oats/}).click();
+  await expect(page.locator('#toast')).toContainText('That row needs weeding');
+  expect(await progress()).toEqual(before);
+
+  await bed.getByRole('button',{name:/^Row 2 · Oats · Water due/}).click();
+  const editor=page.locator('#enc');
+  await expect(editor.locator('#sql')).toBeVisible();
+  await query(page,'SELECT batch_id, supplier, pack_size FROM seed_batches');
+  await expect(editor).toContainText('Row 2 watered');
+  await expect(editor).toContainText('Unpaid practice complete.');
+  expect(await progress()).toEqual({...before,active:null,water:{row:2,care:1}});
 });
 
 test('field guides · the dedicated Tallyport bookseller can be opened from the public street',async({page},info)=>{
@@ -331,8 +501,9 @@ test('field guides · the dedicated Tallyport bookseller can be opened from the 
   const phone=info.project.name.startsWith('phone');
   if(phone)await page.setViewportSize({width:390,height:720});
   await approach(page,'farmbookseller',1,undefined,phone);
-  await expect(open(page).getByRole('heading',{name:'Field books',exact:true})).toBeVisible();
-  await expect(open(page).getByRole('button',{name:/Fishing Waters.*100 gold/})).toBeVisible();
+  const books=registeredFarmPage(page,'field.shop');
+  await expect(books.getByRole('heading',{name:'Field books',exact:true})).toBeVisible();
+  await expect(books.getByRole('button',{name:/Fishing Waters.*100 gold/})).toBeVisible();
   await screenshot(page,info,'tallyport-field-bookseller');
 });
 
@@ -353,32 +524,36 @@ test('bag · carried field goods appear once and update after use',async({page},
     __bw.save();
     return item.id;
   });
-  const bag=page.locator('#view');
-  const items=bag.getByRole('region',{name:'Other items'});
-  const fieldGoods=items.locator('button.cell[data-a=farmgood]');
-  const seeds=items.locator('button.cell[data-a=farmgood][data-k="seed:oats"]');
-  const oat=items.locator('button.cell[data-a=farmgood][data-k="crop:oats"]');
+  const bag=registeredFarmPage(page,'bag.items');
+  const items=bag.locator('[data-inventory-group="items"]');
+  const farmRowPrefix=JSON.stringify('["items","farm",');
+  const fieldGoods=items.locator('button[data-menu-row^='+farmRowPrefix+']');
+  const farmItem=key=>registeredAction(bag,'bag.inspect',JSON.stringify(['items','farm',key]));
+  const seeds=farmItem('seed:oats'), oat=farmItem('crop:oats');
+  const fish=farmItem('specimen:fish-three-spined-stickleback');
   const press=control=>info.project.use.isMobile?control.tap():control.click();
   const openBag=()=>page.getByRole('button',{name:'Bag',exact:true}).click();
   const closeBag=()=>bag.getByRole('button',{name:'Close',exact:true}).click();
+  const detail=registeredFarmPage(page,'bag.item');
+  const itemBack=()=>press(detail.getByRole('button',{name:'Back',exact:true}));
   const seedDetails=async(orientation)=>{
     await press(seeds);
-    await expect(open(page).getByRole('heading',{name:'Oat Seeds'})).toBeVisible();
-    await expect(open(page)).toContainText('12 in bag');
-    await expect(open(page).locator('[data-item-weight]')).toContainText('total');
+    await expect(detail.getByRole('heading',{name:'Oat Seeds'})).toBeVisible();
+    await expect(detail).toContainText('Quantity 12');
+    await expect(detail).toContainText(/Weight .*total/i);
     await screenshot(page,info,'oat-seed-details-'+orientation);
-    await menu(page);
+    await itemBack();
   };
   await openBag();
-  const gearCapacity=bag.locator('.bag-heading .cap2');
-  await expect(gearCapacity).toHaveText('1 of 60 gear slots');
+  const gearCapacity=bag.locator('.menu-ui-capacity');
+  await expect(gearCapacity).toHaveAccessibleName(/^1 of 60 inventory slots used\b/);
   await expect(bag.getByRole('button',{name:'Farm goods',exact:true})).toHaveCount(0);
   await expect(bag.getByRole('button',{name:'Dock Cat · free',exact:true})).toHaveCount(0);
-  await expect(bag.locator(`button.cell[data-a=item][data-id="${weapon}"]`)).toBeVisible();
+  await expect(registeredAction(bag,'bag.inspect',JSON.stringify(['items','gear',weapon]))).toBeVisible();
   await expect(fieldGoods).toHaveCount(3);
-  await expect(seeds).toHaveAccessibleName('Oat Seeds, 12');
-  await expect(items.getByRole('button',{name:'Three-spined Stickleback, 1'})).toBeVisible();
-  await expect(oat).toHaveAccessibleName('Oat bundle, 2');
+  await expect(seeds).toHaveAccessibleName('Oat Seeds · Quantity 12');
+  await expect(fish).toHaveAccessibleName('Three-spined Stickleback · Quantity 1');
+  await expect(oat).toHaveAccessibleName('Oat bundle · Quantity 2');
   await items.scrollIntoViewIfNeeded();
   await screenshot(page,info,'bag-field-goods');
   await seedDetails(info.project.use.isMobile?'landscape':'desktop');
@@ -391,53 +566,63 @@ test('bag · carried field goods appear once and update after use',async({page},
   }
   await expect(bag.getByRole('button',{name:'Field Guide to Creatures',exact:true})).toHaveCount(0);
   await expect(items.getByRole('button',{name:'Herbalist’s Atlas',exact:true})).toHaveCount(0);
-  const satchel=bag.locator('[data-a=professionkit][data-k=field]');
+  const satchel=registeredAction(bag,'bag.openKit','field');
+  const kit=registeredFarmPage(page,'bag.kit');
+  const atlas=registeredAction(kit,'bag.readGuide','plants');
   await press(satchel);
-  await press(bag.getByRole('button',{name:/Herbalist’s Atlas/}));
-  await expect(open(page).getByRole('heading',{name:'Herbalist’s Atlas'})).toBeVisible();
-  const plant = open(page).getByRole('button',{name:'Wavy Cap',exact:true});
+  await press(atlas);
+  const guide=registeredFarmPage(page,'bag.guides');
+  await expect(guide.getByRole('heading',{name:'Herbalist’s Atlas',exact:true})).toBeVisible();
+  const plant=registeredAction(guide,'guide.open','fungus.wavy-cap');
   await expect(plant).toBeVisible();
   await press(plant);
-  const guideHeader = open(page).locator('.menu-frame-header');
-  const back = guideHeader.getByRole('button',{name:'Back',exact:true});
-  await expect(open(page).locator('.sheet-x')).toBeVisible();
-  const backBox=await back.boundingBox(), titleBox=await guideHeader.getByRole('heading',{name:'Wavy Cap'}).boundingBox();
+  const entry=registeredFarmPage(page,'bag.guide.entry');
+  const guideHeader=entry.locator('.menu-ui-header');
+  const back=guideHeader.getByRole('button',{name:'Back',exact:true});
+  await expect(guideHeader.getByRole('button',{name:'Close',exact:true})).toBeVisible();
+  const backBox=await back.boundingBox(), titleBox=await guideHeader.getByRole('heading',{name:'Wavy Cap',exact:true}).boundingBox();
   expect(backBox.height).toBeGreaterThanOrEqual(44);
   expect(backBox.x+backBox.width).toBeLessThan(titleBox.x);
   expect(titleBox.y).toBeGreaterThanOrEqual(backBox.y);
   expect(titleBox.y+titleBox.height).toBeLessThanOrEqual(backBox.y+backBox.height);
   await press(back);
   await expect(plant).toBeFocused();
-  await menu(page);
-  await press(bag.getByRole('button',{name:'Back',exact:true}));
+  await press(guide.getByRole('button',{name:'Back',exact:true}));
+  await expect(atlas).toBeVisible();
+  await press(kit.getByRole('button',{name:'Back',exact:true}));
   await expect(satchel).toBeFocused();
   await closeBag();
   await approach(page,'farmmarket',1);
-  await click(page,'Buy oat seed · 3 gold');
+  await farmMenuAction(page,'market','section','buy').click();
+  await farmMenuAction(page,'market','toggle','oat-seed').click();
+  await farmMenuAction(page,'market','submit').click();
   await expect.poll(async()=>(await state(page)).gold).toBe(3);
-  await menu(page);
+  await closeFarmMenu(page,'market');
   await openBag();
   await expect(seeds).toHaveCount(1);
-  await expect(seeds).toHaveAccessibleName('Oat Seeds, 13');
-  await expect(gearCapacity).toHaveText('1 of 60 gear slots');
-  await press(items.getByRole('button',{name:'Three-spined Stickleback, 1'}));
-  await click(page,'Set bait');
+  await expect(seeds).toHaveAccessibleName('Oat Seeds · Quantity 13');
+  await expect(gearCapacity).toHaveAccessibleName(/^1 of 60 inventory slots used\b/);
+  await press(fish);
+  await press(detail.getByRole('button',{name:'Set bait',exact:true}));
   expect(await page.evaluate(()=>__bw.S.ecologyBait)).toBe('fish-three-spined-stickleback');
-  await menu(page);
+  await itemBack();
   await press(oat);
-  await click(page,'Eat');
-  await expect(open(page)).toContainText('1 in bag');
-  await expect(oat).toHaveAccessibleName('Oat bundle, 1');
-  await click(page,'Eat');
-  await expect(open(page)).toBeHidden();
+  await press(detail.getByRole('button',{name:'Eat',exact:true}));
+  await expect(detail).toContainText('Quantity 1');
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(1);
+  await itemBack();
+  await expect(oat).toHaveAccessibleName('Oat bundle · Quantity 1');
+  await press(oat);
+  await press(detail.getByRole('button',{name:'Eat',exact:true}));
+  await expect(detail).toBeHidden();
   await expect(oat).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
   await openBag();
   await expect(fieldGoods).toHaveCount(2);
-  await expect(seeds).toHaveAccessibleName('Oat Seeds, 13');
+  await expect(seeds).toHaveAccessibleName('Oat Seeds · Quantity 13');
   expect(await page.evaluate(()=>__bw.S.farmGoods)).toEqual({
     'seed:oats':13,'specimen:fish-three-spined-stickleback':1,
   });
@@ -453,36 +638,42 @@ test('field guides · free cat report becomes a personal sighting',async({page},
   await boot(page,{farm});
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await page.getByRole('button',{name:'Bag',exact:true}).click();
-  const bag=page.locator('#view');
+  const bag=registeredFarmPage(page,'bag.items');
   await expect(bag.getByRole('button',{name:'Dock Cat · free',exact:true})).toHaveCount(0);
-  await expect(bag.locator('[data-a=farmgood]')).toHaveCount(0);
+  const carriedFarmGoods=bag.locator('[data-inventory-group="items"] [data-menu-action="bag.inspect"][data-menu-target^='+JSON.stringify('["items","farm",')+']');
+  await expect(carriedFarmGoods).toHaveCount(0);
   await bag.getByRole('button',{name:'Close',exact:true}).click();
   await approach(page,'farmmarket',1);
-  await click(page,'Bookseller');
-  await click(page,'Ask for a field report');
-  await click(page,'Record Dock Cat');
+  await farmMenuAction(page,'market','section','services').click();
+  await farmMenuAction(page,'market','service','market.bookseller').click();
+  await farmMenuAction(page,'field.shop','service','field.reports').click();
+  await farmMenuAction(page,'field.reports','farm-command','a11').click();
   const cat=()=>page.evaluate(()=>FieldJournal.knowledge(__bw.S,'creatures','a11'));
   await expect.poll(async()=>(await cat()).rank).toBe('Reported');
   expect((await cat()).events).toEqual([]);
-  await expect(open(page).getByRole('button',{name:'View Map'})).toHaveCount(0);
+  await expect(farmButton(page,'field.reports','View Map')).toHaveCount(0);
   await screenshot(page,info,'dock-cat-report');
-  await menu(page);
+  await closeFarmMenu(page,'field.reports');
   await approach(page,'fieldcat',1,'a11');
-  await click(page,'Look inside Tamer’s Kit');
-  await page.locator('#view [data-a=professionbook][data-id=creatures]').click();
-  await expect(open(page).getByText('Personally confirmed · 1')).toBeVisible();
-  await click(page,'View Map');
-  await expect(open(page).locator('.field-chart .me')).toBeVisible();
-  await expect(open(page).locator('.field-pin')).toHaveCount(1);
-  await open(page).locator('.field-pin').click();
-  await expect(open(page).locator('#field-events')).toContainText('Seen');
+  await farmButton(page,'field.lesson','Look inside Tamer’s Kit').click();
+  await farmMenuAction(page,'bag.kit','bag.readGuide','creatures').click();
+  const entry=registeredFarmPage(page,'bag.guide.entry');
+  await expect(entry).toContainText('Discovered');
+  expect((await cat()).total).toBe(1);
+  const viewMap=farmMenuAction(page,'bag.guide.entry','guide.map','a11');
+  await viewMap.click();
+  await expect(guideAtlas(page).locator('.field-chart .me')).toBeVisible();
+  await expect(guideAtlas(page).locator('.field-pin')).toHaveCount(1);
+  await guideAtlas(page).locator('.field-pin').click();
+  await expect(guideAtlas(page).locator('[data-menu-row]')).toContainText('Seen');
   await screenshot(page,info,'dock-cat-confirmed');
-  await open(page).locator('[data-layer=pins]').click();
-  await expect(open(page).locator('.field-pin')).toBeHidden();
-  await open(page).locator('[data-a=fieldmapback]').click();
-  await expect(open(page).getByRole('button',{name:'View Map'})).toBeFocused();
-  await menu(page);
-  await page.locator('#view [data-a=professionback]').click();
+  await guideAtlas(page).locator('[data-menu-action="guide.pins"]').click();
+  await expect(guideAtlas(page).locator('.field-pin')).toBeHidden();
+  await guideAtlas(page).getByRole('button',{name:'Back',exact:true}).click();
+  await expect(viewMap).toBeFocused();
+  await farmButton(page,'bag.guide.entry','Back').click();
+  await farmButton(page,'bag.kit','Back').click();
+  await closeFarmMenu(page,'field.lesson');
   await approach(page,'fieldcat',1,'a11');
   expect((await cat()).total).toBe(1);
   expect((await cat()).events).toHaveLength(1);
@@ -493,26 +684,23 @@ test('field guides · free cat report becomes a personal sighting',async({page},
 
 async function openFarmJourneyKit(page,kitId){
   await page.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
-  const bag=page.locator('#view');
-  await bag.locator(`[data-a=professionkit][data-k="${kitId}"]`).click();
-  return bag;
+  await farmMenuAction(page,'bag.items','bag.openKit',kitId).click();
+  return registeredFarmPage(page,'bag.kit');
 }
 
 async function leaveFarmJourneyKit(page){
-  const view=page.locator('#view');
-  await view.locator('[data-a=professionback]').click();
-  await view.getByRole('button',{name:'Close',exact:true}).click();
+  await farmButton(page,'bag.kit','Back').click();
+  await closeFarmMenu(page,'bag.items');
 }
 
 async function equipFarmJourneyTool(page,kitId,pattern){
   const kit=await openFarmJourneyKit(page,kitId);
-  await kit.locator('.profession-group').filter({has:page.getByRole('heading',{name:'Tools',exact:true})})
-    .getByRole('button',{name:pattern}).click();
-  await kit.getByRole('button',{name:'Equip',exact:true}).click();
-  await kit.locator('[data-a=professionback]').click();
-  await expect(kit.locator('.profession-group').filter({
-    has:page.getByRole('heading',{name:'Active tool',exact:true})
-  }).getByRole('button',{name:pattern})).toBeVisible();
+  await kit.locator('[data-inventory-group="tools"]').getByRole('button',{name:pattern}).click();
+  await farmButton(page,'bag.item','Equip').click();
+  await farmButton(page,'bag.item','Back').click();
+  const equipped=kit.locator('[data-inventory-group="tools"]').getByRole('button',{name:pattern});
+  await expect(equipped).toHaveAttribute('aria-pressed','true');
+  await expect(equipped).toHaveAccessibleName(/Quantity 1 · Equipped/);
   await leaveFarmJourneyKit(page);
 }
 
@@ -522,19 +710,21 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await boot(page,{skills:{farming:15,harvesting:15,taming:30}});
   // Fund the two current book prices independently of the household wallet.
   await page.evaluate(()=>{ __bw.S.gold=820; __bw.save(); });
-  await approach(page,'farmnursery',1);await menu(page);
-  await equipFarmJourneyTool(page,'field',/^Hoe ×1$/);
+  await approach(page,'farmnursery',1);
+  await farmButton(page,'services.town','Visit nursery').click();
+  await closeFarmMenu(page,'field.teaching');
+  await equipFarmJourneyTool(page,'field',/^Hoe\b/);
   await home(page);await deposit(page,620);
-  await click(page,'Till ground · 100 gold');
+  await farmButton(page,'farm','Till ground').click();
   const plot=await pickInstallation(page,'plot');
   await plot.button.click();
-  await home(page);await click(page,'Farm stable');await click(page,'Place stall · 400 gold');
+  await home(page);await openStable(page);await farmButton(page,'farm.stable','Place stall · 400 gold').click();
   await page.evaluate(([x,y])=>{
     Scene.ghost({...Scene.ghostNow(),x,y});
     __bw.HOST.ghostMoved();
   },plot.at);
-  await expect(page.locator('#placebar')).toContainText('This space is already in use.');
-  await expect(page.locator('#placebar [data-a=placego]')).toBeDisabled();
+  await expect(estatePreview(page)).toContainText('This space is already in use.');
+  await expect(confirmEstatePreview(page)).toBeDisabled();
   const stall=await pickInstallation(page,'stall');
   await stall.button.click();
   expect((await state(page)).gold).toBe(120);
@@ -542,21 +732,23 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     ['Herbalist’s Atlas','plants',100],['Field Guide to Creatures','creatures',0],
   ]){
     await approach(page,'farmbookseller',1);
-    const product=open(page).locator('[data-a=shopreview]').filter({hasText:title});
+    const product=farmMenuAction(page,'field.shop','inspect',book);
     await expect(product).toContainText('100');
-    await product.click();
-    await expect(open(page).getByRole('heading',{name:title,exact:true})).toBeVisible();
-    await open(page).locator('[data-a=shopbuycommit]').click();
+    await openBookOffer(page,book);
+    await expect(registeredFarmPage(page,'shop.offer').getByRole('heading',{name:title,exact:true})).toBeVisible();
+    await farmMenuAction(page,'shop.offer','confirm').click();
     await expect.poll(()=>page.evaluate(()=>__bw.S.gold)).toBe(balance);
     expect((await state(page)).books[book]).toBe(true);
-    await expect(open(page).locator('[data-a=shopreview]').filter({hasText:title})).toHaveCount(0);
-    await menu(page);
+    await finishBookOffer(page);
+    await expect(product).toHaveCount(0);
+    await closeFarmMenu(page,'field.shop');
   }
   await approach(page,'fieldcat',1,'a11');
-  await click(page,'Look inside Tamer’s Kit');
-  await expect(page.locator('#view [data-a=professionbook][data-id=creatures]')).toBeVisible();
-  await page.locator('#view [data-a=professionback]').click();
-  await equipFarmJourneyTool(page,'taming',/^Shepherd’s crook ×1$/);
+  await farmButton(page,'field.lesson','Look inside Tamer’s Kit').click();
+  await expect(farmMenuAction(page,'bag.kit','bag.readGuide','creatures')).toBeVisible();
+  await farmButton(page,'bag.kit','Back').click();
+  await closeFarmMenu(page,'field.lesson');
+  await equipFarmJourneyTool(page,'taming',/^Shepherd’s crook\b/);
   const roster=await page.evaluate(()=>{
     // Fixture for a character who earned pages while exploring. Bind one
     // remaining loose page in the kit during this journey.
@@ -571,90 +763,99 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
           throw Error('Could not bind '+code);
       }
     }
+    // The atlas exposes habitat after a real report, independently of the harvest below.
+    FieldJournal.record(__bw.S,{kind:'report',book:'plants',id:'plant.clover',source:'specialist:2',region:2});
     result.saved=__bw.save();
     return result;
   });
   expect(roster.saved).toBe(true);
   expect(roster.creatures).toHaveLength(38);
   expect(roster.plants).toHaveLength(60);
+  const guide=registeredFarmPage(page,'bag.guides');
+  const entry=registeredFarmPage(page,'bag.guide.entry');
   const readGuide=async(kitId,book)=>{
-    const kit=await openFarmJourneyKit(page,kitId);
-    await kit.locator(`[data-a=professionbook][data-id="${book}"]`).click();
+    await openFarmJourneyKit(page,kitId);
+    await farmMenuAction(page,'bag.kit','bag.readGuide',book).click();
   };
-  const renderedEntries=rows=>rows.evaluateAll(nodes=>nodes.map(node=>({
-    id:node.dataset.key,name:node.getAttribute('aria-label'),
+  const rows=guide.locator('button[data-menu-action="guide.open"]:visible');
+  const missing=guide.getByRole('button',{name:/^Missing page/});
+  const renderedEntries=()=>rows.evaluateAll(nodes=>nodes.map(node=>({
+    id:node.dataset.menuTarget,name:node.querySelector('.menu-ui-row-label').textContent.trim(),
   })));
   const sorted=entries=>entries.slice().sort((a,b)=>a.id.localeCompare(b.id));
-  const rows=open(page).locator('button.creature-book-row');
   await readGuide('field','plants');
   await expect(rows).toHaveCount(roster.plants.length);
-  await expect(open(page).locator('.field-missing')).toHaveCount(0);
-  expect(sorted(await renderedEntries(rows))).toEqual(sorted(roster.plants));
+  await expect(missing).toHaveCount(0);
+  expect(sorted(await renderedEntries())).toEqual(sorted(roster.plants));
   await screenshot(page,info,'plant-atlas');
-  await click(page,'Back');await leaveFarmJourneyKit(page);
+  await farmButton(page,'bag.guides','Back').click();
+  await leaveFarmJourneyKit(page);
 
   const tamer=await openFarmJourneyKit(page,'taming');
-  const creatureCover=tamer.locator('[data-a=professionbook][data-id=creatures]');
+  const creatureCover=registeredAction(tamer,'bag.readGuide','creatures');
+  const hart=farmMenuAction(page,'bag.guides','guide.open','hart');
   await creatureCover.click();
-  const pages=Math.ceil(roster.creatures.length/6);
-  const order=await page.evaluate(()=>Array.from({length:Math.ceil(Object.keys(Farm.animals).length/6)},(_,page)=>
-    TamingCatalog.index(Farm.animals,page).entries.map(([id])=>id)));
-  const hartPage=order.findIndex(ids=>ids.includes('hart'));
-  for(let i=0;i<hartPage;i++)await click(page,'Next page');
-  await expect(open(page).locator('.field-missing')).toHaveCount(1);
-  await expect(open(page).getByRole('button',{name:'Marsh hart',exact:true})).toHaveCount(0);
-  await click(page,'Back');
-  const loose=tamer.locator('[data-a=professionitem][data-id="leaf-creatures:hart"]');
+  await expect(missing).toHaveCount(1);
+  await expect(hart).toBeDisabled();
+  await expect(guide.getByRole('button',{name:/^Marsh hart\b/})).toHaveCount(0);
+  await farmButton(page,'bag.guides','Back').click();
+  const loose=registeredAction(tamer,'bag.inspect',JSON.stringify(['pages','leaf-creatures:hart']));
   await loose.click();
-  await tamer.getByRole('button',{name:'Add to Book',exact:true}).click();
+  await farmButton(page,'bag.item','Add to Book').click();
+  await farmButton(page,'bag.item','Back').click();
   await expect.poll(()=>page.evaluate(()=>FieldJournal.leaves(__bw.S).find(row=>row.code==='creatures:hart')?.read)).toBe(true);
   await expect(creatureCover).toBeVisible();
   await expect(loose).toHaveCount(0);
   await creatureCover.click();
-  const seen=[], breeds=new Set();
-  for(let i=0;i<pages;i++){
-    await expect(rows).toHaveCount(Math.min(6,roster.creatures.length-i*6));
-    await expect(open(page).locator('.field-missing')).toHaveCount(0);
-    seen.push(...await renderedEntries(rows));
-    for(const painting of await open(page).locator('svg.farm-portrait image').all()){
-      const path=await painting.getAttribute('href');breeds.add(path.split('/').at(-1));
-      await expect.poll(()=>painting.evaluate(node=>node.getBBox().height)).toBeGreaterThan(152);
-    }
-    if(i===0){
-      await screenshot(page,info,'creature-guide-first-page');
-      if(info.project.use.isMobile){
-        await page.setViewportSize({width:390,height:720});
-        await expect(rows.first()).toBeInViewport();
-        await screenshot(page,info,'creature-guide-390x720');
-        await page.setViewportSize({width:320,height:650});
-        expect(await open(page).locator('.creature-book').evaluate(n=>n.scrollWidth)).toBeLessThanOrEqual(320);
-        await expect(rows.last()).toBeInViewport();
-        await expect(open(page).getByRole('button',{name:'Next page',exact:true})).toBeInViewport();
-        await screenshot(page,info,'creature-guide-320');
-        await page.setViewportSize({width:844,height:390});
-      }
-    }
-    if(i<pages-1)await click(page,'Next page');
+  await expect(rows).toHaveCount(roster.creatures.length);
+  await expect(missing).toHaveCount(0);
+  expect(sorted(await renderedEntries())).toEqual(sorted(roster.creatures));
+  await screenshot(page,info,'creature-guide-index');
+  const list=guide.locator('.menu-ui-content');
+  const search=guide.getByRole('searchbox',{name:'Find a species'});
+  if(info.project.use.isMobile){
+    await page.setViewportSize({width:390,height:720});
+    await expect(rows.first()).toBeInViewport();
+    await screenshot(page,info,'creature-guide-390x720');
+    await page.setViewportSize({width:320,height:650});
+    expect(await list.evaluate(n=>n.scrollWidth)).toBeLessThanOrEqual(320);
+    await search.fill('Marsh hart');
+    await expect(hart).toBeInViewport();
+    await expect(search).toBeInViewport();
+    await screenshot(page,info,'creature-guide-320');
+    await search.clear();
+    await page.setViewportSize({width:844,height:390});
   }
-  expect(sorted(seen)).toEqual(sorted(roster.creatures));
-  expect([...breeds].sort()).toEqual(['cinder-draft.webp','tideglass-grey.webp']);
-  for(let i=pages-1;i>hartPage;i--)await click(page,'Previous page');
-  await click(page,'Marsh hart');
-  await expect(open(page)).toContainText('Brackwater');
-  await expect(open(page)).toContainText('Dusk clover sprig');
-  await click(page,'View Map');
-  await expect(open(page).getByRole('button',{name:'Personal records',exact:true})).toBeVisible();
+  for(const [id,art] of [['pony','tideglass-grey.webp'],['courser','cinder-draft.webp']]){
+    await farmMenuAction(page,'bag.guides','guide.open',id).click();
+    const portrait=entry.getByRole('img',{name:/illustration$/});
+    const painting=portrait.locator('image');
+    await expect(painting).toHaveAttribute('href','art/mount/herd/'+art);
+    await expect.poll(()=>painting.evaluate(node=>node.getBBox().height)).toBeGreaterThan(152);
+    await expect.poll(async()=>(await portrait.boundingBox())?.height??0).toBeGreaterThan(152);
+    await screenshot(page,info,'creature-guide-'+id);
+    await farmButton(page,'bag.guide.entry','Back').click();
+  }
+  await search.fill('Marsh hart');
+  await hart.click();
+  await expect(entry).toContainText('Brackwater');
+  await expect(entry).toContainText('Dusk clover sprig');
+  await farmMenuAction(page,'bag.guide.entry','guide.map','hart').click();
+  await expect(guideAtlas(page).getByRole('button',{name:'Hide personal records',exact:true})).toBeVisible();
   await screenshot(page,info,'creature-range');
-  await click(page,'Back');
-  await expect(open(page)).toContainText('Marsh hart');
-  await click(page,'Back');
-  await expect(open(page).locator('.creature-book-pages')).toContainText(`Page ${hartPage+1} of ${pages}`);
-  await expect(open(page).getByRole('button',{name:'Marsh hart',exact:true})).toHaveAttribute('aria-current','true');
-  await click(page,'Back');await leaveFarmJourneyKit(page);
+  await farmButton(page,'bag.guide.map','Back').click();
+  await expect(entry).toContainText('Marsh hart');
+  await farmButton(page,'bag.guide.entry','Back').click();
+  await expect(search).toHaveValue('Marsh hart');
+  await expect(hart).toBeFocused();
+  await farmButton(page,'bag.guides','Back').click();
+  await leaveFarmJourneyKit(page);
   await readGuide('field','plants');
-  await click(page,'Dusk clover');
-  await expect(open(page)).toContainText('Wet banks');
-  await click(page,'Back');await click(page,'Back');await leaveFarmJourneyKit(page);
+  await farmMenuAction(page,'bag.guides','guide.open','plant.clover').click();
+  await expect(entry).toContainText('Wet banks');
+  await farmButton(page,'bag.guide.entry','Back').click();
+  await farmButton(page,'bag.guides','Back').click();
+  await leaveFarmJourneyKit(page);
   // Prepare the specialist and guaranteed sightings. The query, harvest, sowing,
   // food check, mount choice and release are real player actions.
   await page.evaluate(()=>{
@@ -696,15 +897,15 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await expect(page.locator('#enc')).toBeHidden();
   expect((await state(page)).patches['2:0']).toEqual(beforePlant);
   await ripePlant.press('Enter');
-  await expect(page.locator('#enc')).toContainText('Forage Dusk clover');
-  await expect(open(page)).toBeHidden();
+  await expect(registeredFarmPage(page,'field.harvest').locator('#enc')).toContainText('Forage Dusk clover');
+  await expect(legacySheet(page)).toBeHidden();
   await submit(page);
-  await page.locator('#enc [data-a=qleave]').last().click();
+  await page.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
   const seedCount=await page.evaluate(()=>__bw.S.farmGoods['seed:clover']);
   expect(seedCount).toBeGreaterThan(0);
   const satchel=await openFarmJourneyKit(page,'field');
-  await expect(satchel.locator('[data-a=professionitem][data-id="seed:clover"]'))
-    .toHaveAccessibleName('Dusk clover seed ×'+seedCount);
+  await expect(registeredAction(satchel,'bag.inspect',JSON.stringify(['supplies','seed:clover'])))
+    .toHaveAccessibleName('Dusk clover seed · Quantity '+seedCount);
   await leaveFarmJourneyKit(page);
   await grow(page,plot.tile,'Dusk clover',18);
   await page.evaluate(()=>{
@@ -712,16 +913,19 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     Scene.hop(market.x,market.y);Scene.farmRefresh();
   });
   await approach(page,'farmwild',2,'hart');
-  await expect(open(page).getByRole('button',{name:'Offer Oat bundle',exact:true})).toHaveCount(0);
+  await expect(farmButton(page,'field.taming','Offer Oat bundle')).toHaveCount(0);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(1);
   const before=await page.evaluate(()=>__bw.S.farmGoods['crop:clover']);
-  await click(page,'Offer Dusk clover sprig');await expect(page.locator('#toast')).toContainText('Add or free a stall');
+  await expect(registeredFarmPage(page,'field.taming')).toContainText('Add or free a stall');
+  await expect(farmButton(page,'field.taming','Offer Dusk clover sprig')).toHaveCount(0);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(before);
-  await menu(page);await home(page);await click(page,'Farm stable');await click(page,'Release');await click(page,'Release Bracken');await menu(page);
+  await closeFarmMenu(page,'field.taming');
+  await home(page);await openAnimal(page,'Bracken');await releaseAnimal(page,'Bracken');
+  await closeFarmMenu(page,'farm.stable');
   await approach(page,'farmwild',2,'hart');
   const encounter=page.locator('#enc');
   const tame=()=>encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
-  await click(page,'Offer Dusk clover sprig');
+  await farmButton(page,'field.taming','Offer Dusk clover sprig').click();
   await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','0');
   await tame();
   await expect(encounter.locator('#sql')).toBeVisible();
@@ -743,14 +947,13 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     await query(page,sql);
   }
   await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
-  await page.locator('#enc [data-a=qleave]').last().click();
+  await encounter.getByRole('button',{name:'Continue',exact:true}).click();
   expect(Object.keys((await state(page)).stable.animals)).toHaveLength(1);
-  await home(page);await click(page,'Farm stable');await click(page,'Ride');
+  await home(page);await openAnimal(page,'Marsh hart');await farmButton(page,'farm.animal','Ride').click();
   expect(Object.values((await state(page)).stable.animals)[0].rider).toBe('farm-main');
   await screenshot(page,info,'hart-mounted');
-  await home(page);await click(page,'Farm stable');await click(page,'Return to stall');
-  await home(page);await click(page,'Farm stable');await click(page,'Release');
-  await click(page,'Release Marsh hart');
+  await home(page);await openAnimal(page,'Marsh hart');await farmButton(page,'farm.animal','Return to stall').click();
+  await home(page);await openAnimal(page,'Marsh hart');await releaseAnimal(page,'Marsh hart');
   const f=await state(page);expect(Object.values(f.stable.animals)).toHaveLength(0);expect(f.discoveries.hart).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -780,7 +983,8 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   });
   await page.waitForFunction(()=>Scene.debug().world.ents.some(e=>e.kind==='farmwild'&&e.species==='pony'));
   await approach(page,'farmwild',4,'pony');
-  await expect(open(page).locator('svg.farm-portrait image')).toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+  await expect(registeredFarmPage(page,'field.taming').locator('.menu-ui-detail-art svg image'))
+    .toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
   await page.evaluate(b=>MountView.preload(false,b).decode(),breed);
   async function expectHorse(ridden){
     await expect.poll(()=>page.evaluate(({ridden,breed})=>{
@@ -819,15 +1023,43 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
     await query(page,await page.evaluate(()=>__bw.Q.task.sql));
   }
   await expect(ponyEncounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
-  await page.locator('#enc [data-a=qleave]').last().click();
+  await ponyEncounter.getByRole('button',{name:'Continue',exact:true}).click();
   expect(Object.values((await state(page)).stable.animals).map(a=>a.species)).toEqual(['pony']);
-  await home(page);await click(page,'Farm stable');
-  await expect(open(page).locator('svg.farm-portrait image')).toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
-  await open(page).getByRole('button',{name:'Ride',exact:true}).scrollIntoViewIfNeeded();
+  const ponyName=Object.values((await state(page)).stable.animals)[0].name;
+  await home(page);await openAnimal(page,ponyName);
+  await expect(registeredFarmPage(page,'farm.animal').locator('.menu-ui-detail-art svg image'))
+    .toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+  await farmButton(page,'farm.animal','Ride').scrollIntoViewIfNeeded();
   await screenshot(page,info,'farm-pony-in-stall');
-  await click(page,'Ride');
+  await farmButton(page,'farm.animal','Ride').click();
   await expectHorse(true);
   await screenshot(page,info,'farm-pony-mounted');
+  expect(errors).toEqual([]);
+});
+
+test('farm · a registered batch harvest keeps the household caller available',async({page})=>{
+  const errors=observeErrors(page);
+  await boot(page,{skills:{harvesting:30}});
+  await page.evaluate(()=>{
+    const farm=__bw.A.worlds[__bw.A.world].farm,home='farm-test-home';
+    const tiles=Object.fromEntries(['0,0','1,0'].map(cell=>[cell,{
+      id:Farm.tileId(home,cell),soil:'tilled',
+      crop:{id:'oats',life:Farm.nextId(farm),elapsed:Farm.crops.oats.time*60000,care:3},
+    }]));
+    farm.parcels[home]={tiles,furrows:[]};
+    __bw.save();
+  });
+  await home(page,{atThreshold:true});
+  await farmButton(page,'farm','Harvest Circle 1 crops').click();
+  const encounter=page.locator('#enc');
+  await expect(encounter.locator('#sql')).toBeVisible();
+  await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+  await expect(encounter).toContainText('2 harvested · 0 failed');
+  await encounter.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(registeredFarmPage(page,'farm')).toBeVisible();
+  const tiles=(await state(page)).parcels['farm-test-home'].tiles;
+  expect(Object.values(tiles).map(tile=>tile.crop)).toEqual([null,null]);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(6);
   expect(errors).toEqual([]);
 });
 
@@ -839,7 +1071,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   const paused=(await state(page)).time;
   await page.waitForTimeout(750);
   expect((await state(page)).time).toBe(paused);
-  await menu(page);
+  await closeFarmMenu(page,'farm');
   await expect.poll(async()=>(await state(page)).time).toBeGreaterThan(paused);
   await page.evaluate(()=>{
     const farm=__bw.A.worlds[0].farm,home='farm-test-home';
@@ -851,9 +1083,10 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     __bw.S.deeds=[{blueprint:'1-cottage',uid:'protected-a'},{blueprint:'1-cottage',uid:'protected-b'}];
     __bw.save();
   });
-  await home(page,{atThreshold:true});await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
-  await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
+  await home(page,{atThreshold:true});await farmMenuAction(page,'farm','open-farm','0,0').click();
+  await expect(registeredFarmPage(page,'farm.plot')).toContainText('30 poison damage');
   await screenshot(page,info,'lethal-harvest-risk');
+  await farmButton(page,'farm.plot','Harvest').click();
   await page.evaluate(()=>{
     __bw.Q.farmRoll=0;
     const original=Storage.prototype.setItem;
@@ -877,7 +1110,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   expect(pending.worlds[0].farm.gold).toBe(8);
   expect(pending.worlds[0].farm.parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
   await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
   expect(await page.evaluate(()=>[__bw.S.deathPending,__bw.S.stats.falls,__bw.S.farmGoods||{}])).toEqual([null,1,{}]);
   expect(await page.evaluate(()=>__bw.S.deeds.map(deed=>deed.uid))).toEqual(['protected-a','protected-b']);
@@ -889,10 +1122,8 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   expect(errors).toEqual([]);
 });
 
-test('farm · spot the hart, retry the paid answer, then resume the exact turn after reload',async({page},info)=>{
-  test.setTimeout(155000);
-  await boot(page,{skills:{taming:29},supportSkills:{taming:30}});
-  const spot=await page.evaluate(()=>{
+function placeMarshHart(page,offset=3){
+  return page.evaluate(offset=>{
     const active=__bw.A.worlds[__bw.A.world], f=active.farm||=Farm.create();
     const {world}=Scene.debug(), market=world.ents.find(e=>e.kind==='farmmarket'&&e.r===2);
     const legal=(x,y)=>{
@@ -908,30 +1139,79 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
     const [x,y]=pos;
     __bw.S.farmGoods={'crop:clover':3};
     f.stable.capacity=1;f.sightings.hart={pos,life:Farm.nextId(f),terrain:'bank'};
-    Scene.hop(x+3,y);Scene.farmRefresh();__bw.save();
+    Scene.hop(x+offset,y);Scene.farmRefresh();__bw.save();
     return {far:[x+3,y],close:[x+1,y]};
-  });
+  },offset);
+}
+
+test('farm · both taming leave controls honor the mounted exit guard',async({page},info)=>{
+  const errors=observeErrors(page);
+  await boot(page,{skills:{taming:30}});
+  await placeMarshHart(page,1);
+  await approach(page,'farmwild',2,'hart',info.project.use.hasTouch);
+  await startTameQuery(page,'Dusk clover sprig');
+  const encounter=page.locator('#enc');
+  const editor=encounter.locator('#sql');
+  const exit=page.getByRole('alertdialog',{name:'Leave and resume taming later?'});
+  const food=()=>page.evaluate(()=>__bw.S.farmGoods['crop:clover']);
+  const before=await food();
+  await editor.fill('SELECT 1');
+
+  expect(await page.evaluate(()=>__bw.ACT.farmleave())).toMatchObject({status:'confirm'});
+  await expect(exit).toBeVisible();
+  await expect(legacySheet(page)).toBeHidden();
+  await exit.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(editor).toHaveValue('SELECT 1');
+  expect(await food()).toBe(before);
+
+  await farmButton(page,'profession.activity','Close').click();
+  await expect(exit).toBeVisible();
+  await exit.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(editor).toHaveValue('SELECT 1');
+  expect(await food()).toBe(before);
+
+  await farmButton(page,'profession.activity','Back').click();
+  await expect(exit).toBeVisible();
+  await exit.getByRole('button',{name:'Leave',exact:true}).click();
+  await expect(editor).toBeHidden();
+  await expect(registeredFarmPage(page,'field.taming')).toBeVisible();
+  expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  expect(await food()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('farm · spot the hart, retry the paid answer, then resume the exact turn after reload',async({page},info)=>{
+  test.setTimeout(155000);
+  await boot(page,{skills:{taming:29},supportSkills:{taming:30}});
+  const spot=await placeMarshHart(page);
   const contact=page.locator('#world-contact'), enc=page.locator('#enc');
   const talk=()=>contact.and(page.getByRole('button',{name:'Marsh hart',exact:true})).click();
   const tame=()=>enc.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   const meter=(name,val)=>expect(enc.getByRole('meter',{name})).toHaveAttribute('aria-valuenow',String(val));
   await talk();
-  await expect(open(page)).toContainText('Your Taming is 29.0');
-  await expect(open(page).getByRole('button',{name:/^Offer /})).toHaveCount(0);
-  await menu(page);
+  await expect(registeredFarmPage(page,'field.taming')).toContainText('Your Taming is 29.0');
+  await expect(registeredFarmPage(page,'field.taming').getByRole('button',{name:/^Offer /})).toHaveCount(0);
+  await closeFarmMenu(page,'field.taming');
   await page.evaluate(at=>Scene.hop(...at),spot.close);
   await expect(page.locator('#toast')).toContainText('shies away');
   await expect.poll(()=>page.evaluate(()=>!!Scene.ents().find(e=>e.species==='hart')?.tameFlight)).toBe(true);
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
-  await page.locator('#hud [data-a=progression]').click();
+  await page.locator('#nav [data-t=hero]').click();
+  await farmMenuAction(page,'character','character.section','skills').click();
+  const detail=registeredFarmPage(page,'character.detail');
+  const progress=farmMenuAction(page,'character','character.inspect','taming');
+  await progress.click();
   const points=()=>page.evaluate(()=>({
     rank:__bw.S.sk.taming,unspent:CharacterLevels.view(__bw.S).skill.unspent,
   }));
   const previewTaming=async()=>{
-    await open(page).locator('[data-a=progressdetail][data-id=taming]').click();
     const before=await points();
-    await click(page,'Invest');
-    await expect(open(page)).toContainText('Invest 1 in Animal Taming');
+    await farmMenuAction(page,'character.detail','character.command','add-point').click();
+    await expect(detail.getByRole('heading',{name:/Animal Taming/})).toBeVisible();
+    await farmButton(page,'character.detail','Back').click();
+    await farmMenuAction(page,'character','character.review').click();
+    await expect(registeredFarmPage(page,'character.review')).toContainText('Invest 1 in Animal Taming');
+    await expect(farmMenuAction(page,'character.review','character.command','confirm-points')).toBeEnabled();
     expect(await points()).toEqual(before);
     return before;
   };
@@ -949,10 +1229,13 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   });
   const afterOtherSpend={rank:29,unspent:beforeOtherSpend.unspent-1};
   expect(await points()).toEqual(afterOtherSpend);
-  await click(page,'Confirm');
-  await expect(page.locator('#toast')).toContainText('Those points or items are not available.');
+  const confirmPoints=farmMenuAction(page,'character.review','character.command','confirm-points');
+  await confirmPoints.click();
+  await expect(page.locator('#toast')).toContainText(/go back to review again|review your point changes again/i);
   expect(await points()).toEqual(afterOtherSpend);
-  await click(page,'Cancel');
+  await farmButton(page,'character.review','Back').click();
+  await farmMenuAction(page,'character','character.command','reset-points').click();
+  await progress.click();
   const beforeInvest=await previewTaming();
   // An ordinary save can land after the preview without changing the allocation.
   const backgroundSave=await page.evaluate(()=>{
@@ -961,16 +1244,21 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   });
   expect(backgroundSave).toMatchObject({saved:true,after:backgroundSave.revision+1});
   expect(await points()).toEqual(beforeInvest);
-  await click(page,'Confirm');
-  await expect(open(page)).toContainText('Animal Taming · 30');
-  expect(await points()).toEqual({rank:30,unspent:beforeInvest.unspent-1});
-  await open(page).locator('.sheet-x').click();
+  await farmMenuAction(page,'character.review','character.command','confirm-points').click();
+  await expect.poll(points).toEqual({rank:30,unspent:beforeInvest.unspent-1});
+  await expect(progress.locator('.menu-ui-count')).toHaveText('30');
+  await closeFarmMenu(page,'character');
   await talk();await startTameQuery(page,'Dusk clover sprig');
-  await expect(open(page)).toBeHidden();
+  await expect(legacySheet(page)).toBeHidden();
   await expect(enc.locator('#sql')).toBeVisible();
-  await page.locator('#sql').fill('SELECT 1');
-  await enc.getByRole('button',{name:/Leave/}).click();
+  await enc.locator('#sql').fill('SELECT 1');
+  await farmButton(page,'profession.activity','Back').click();
+  const tamingExit=page.getByRole('alertdialog',{name:'Leave and resume taming later?'});
+  await expect(tamingExit).toBeVisible();
+  await tamingExit.getByRole('button',{name:'Leave',exact:true}).click();
+  await expect(enc.locator('#sql')).toBeHidden();
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  await closeFarmMenu(page,'field.taming');
   await talk();await startTameQuery(page,'Dusk clover sprig');
   await expect(page.locator('#toast')).not.toContainText('shies away');
   await screenshot(page,info,'layered-hart-opening');
@@ -1004,25 +1292,28 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await screenshot(page,info,'hart-query-workspace');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').nth(1).click();
+  await sessionAction(page,'play').nth(1).click();
   await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
   await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
   await talk();
-  await expect(open(page)).toContainText('Another member of your household');
-  await expect(open(page).getByRole('button',{name:'Continue tame',exact:true})).toHaveCount(0);
+  await expect(registeredFarmPage(page,'field.taming')).toContainText('Another household member');
+  await expect(farmButton(page,'field.taming','Continue tame')).toHaveCount(0);
   expect((await state(page)).sightings.hart.attempt).toEqual(committed);
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
   await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
-  await talk();await click(page,'Continue tame');
+  await talk();await farmButton(page,'field.taming','Continue tame').click();
   await meter('Tamed',30);await meter('Patience',95);
   expect((await state(page)).sightings.hart.attempt).toEqual(committed);
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(2);
   await tame();expect(await page.evaluate(()=>__bw.Q.task.id)).toBe(next);
-  await enc.getByRole('button',{name:/Leave/}).click();
-  await click(page,'End attempt');
+  await farmButton(page,'profession.activity','Back').click();
+  await expect(tamingExit).toBeVisible();
+  await tamingExit.getByRole('button',{name:'Leave',exact:true}).click();
+  await farmButton(page,'field.taming','End attempt').click();
+  await farmButton(page,'field.taming','Confirm').click();
   const ended=(await state(page)).sightings.hart;
   expect(ended.attempt).toBeUndefined();
   expect(ended.retreat).toBeGreaterThan((await state(page)).time);
@@ -1063,9 +1354,10 @@ test('farm · catch the right fish and tame land, perched and swimming companion
   });
   const tackle=await openFarmJourneyKit(page,'fishing');
   for(const [id,action] of [['tools:hickory-pole','Equip pole'],['supplies:plain','Equip lure']]){
-    await tackle.locator(`[data-a=professionitem][data-id="${id}"]`).click();
-    await tackle.getByRole('button',{name:action,exact:true}).click();
-    await tackle.locator('[data-a=professionback]').click();
+    const group=id.startsWith('tools:')?'poles':'lures';
+    await registeredAction(tackle,'bag.inspect',JSON.stringify([group,id])).click();
+    await farmButton(page,'bag.item',action).click();
+    await farmButton(page,'bag.item','Back').click();
   }
   expect(await page.evaluate(()=>{
     const {selection}=ProfessionInventory.view(__bw.S,__bw.A.world,'fishing');
@@ -1094,27 +1386,36 @@ test('farm · catch the right fish and tame land, perched and swimming companion
       if(competingPlant)await expect(page.locator('#world-contact')).toHaveAccessibleName('Scarlet Elfcup');
       await expect.poll(()=>page.evaluate(({x,y,patchId})=>Scene.fishingTargets().some(water=>
         water.x===x&&water.y===y&&water.patchId===patchId),target)).toBe(true);
-      const inspectionPoint=await fishingPoint(page,target);
+      // The previous catch can still be reeling after Bag returns to the scene.
+      await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
       await expect(stage.getByRole('button',{name:/^(SQL fishing|Inspect water|Next spot)$/})).toHaveCount(0);
-      await page.mouse.move(inspectionPoint.x,inspectionPoint.y);
-      await page.mouse.down();
-      // A dismissed inspection may still have its previous text in the hidden sheet.
-      await expect(open(page).locator('.fishing-inspection')).toBeVisible();
-      await expect(open(page)).toContainText(nameFor(suffix));
-      await page.mouse.up();
+      const water=registeredFarmPage(page,'fishing.water');
+      if(i===0&&!competingPlant)await holdFishingWater(page,target);
+      else {
+        // The keyboard cursor can start on a different patch after movement.
+        const waterInput=page.getByRole('group',{name:/^Fishing water\./});
+        const reachable=await page.evaluate(()=>Scene.fishingTargets().length);
+        for(let attempt=0;attempt<reachable;attempt++){
+          if(attempt)await waterInput.press('ArrowRight');
+          await waterInput.press('i');
+          await expect(water).toBeVisible();
+          if(await water.getByText(nameFor(suffix),{exact:true}).count()||attempt+1===reachable)break;
+          await closeFarmMenu(page,'fishing.water');
+        }
+      }
+      await expect(water).toContainText(nameFor(suffix));
       expect(await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world))).toBeNull();
       const journalBefore=await page.evaluate(id=>FieldJournal.page(__bw.S,'fishing',id),id);
       expect(journalBefore.total).toBe(i);
-      await expect(open(page).getByRole('button',{name:'Cast here',exact:true})).toHaveCount(0);
-      await open(page).getByRole('button',{name:'Close',exact:true}).click();
+      await expect(water.getByRole('button',{name:'Cast here',exact:true})).toHaveCount(0);
+      await closeFarmMenu(page,'fishing.water');
       await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
       await expect.poll(()=>page.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
-      await hookNativeFish(page,page,target,{id,name:nameFor(suffix),touch:info.project.use.hasTouch});
+      const landing=await hookNativeFish(page,page,target,{id,name:nameFor(suffix),touch:info.project.use.hasTouch});
       const {id:castId,task,readyAt,startedAt,activatedAt,hookedAt,elapsed}=await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world));
       const before=await stockIds(id);
       expect(before).toHaveLength(i);
-      await enc.locator('#sql').fill(task.sql);
-      await enc.locator('#kb [data-fn=run]').click();
+      await submitHookedFish(landing,task.sql);
       await expect.poll(()=>page.evaluate(()=>{
         const {id,status}=__bw.S.fishingCast.last||{};
         return {id,status};
@@ -1146,9 +1447,9 @@ test('farm · catch the right fish and tame land, perched and swimming companion
       (catches[suffix]??=[]).push(added[0]);
 
       const box=await openFarmJourneyKit(page,'fishing');
-      await box.getByRole('button',{name:'Catch',exact:true}).click();
-      const item=box.locator(`[data-a=professionitem][data-id="${added[0]}"]`);
-      await expect(item).toContainText(nameFor(suffix));
+      const catchesPanel=box.getByRole('region',{name:'Catches',exact:true});
+      const catchRow=registeredAction(catchesPanel,'bag.inspect',JSON.stringify(['catch',added[0]]));
+      await expect(catchRow).toHaveAccessibleName(new RegExp('^'+nameFor(suffix)+'(?: ·|$)'));
       await leaveFarmJourneyKit(page);
     }
   }
@@ -1189,11 +1490,16 @@ test('farm · catch the right fish and tame land, perched and swimming companion
     },id);
     const contact=page.locator('#world-contact');
     await expect(contact).toHaveAccessibleName(label);await contact.click();
+    const animal=registeredFarmPage(page,'field.taming');
+    const approachAnimal=farmButton(page,'services.town','Approach the animal');
+    await expect(animal.or(approachAnimal)).toBeVisible();
+    if(await approachAnimal.isVisible())await approachAnimal.click();
+    await expect(animal).toBeVisible();
     if(offeringId){
-      const offers=open(page).getByRole('button',{name:'Offer '+food,exact:true});
-      const index=await offers.evaluateAll((nodes,id)=>nodes.findIndex(node=>JSON.parse(node.dataset.key).id===id),offeringId);
-      expect(index).toBeGreaterThanOrEqual(0);
-      await offers.nth(index).click();
+      const offers=animal.getByRole('button',{name:'Offer '+food,exact:true});
+      const matchingOffer=()=>offers.evaluateAll((nodes,id)=>nodes.findIndex(node=>JSON.parse(node.dataset.menuTarget).id===id),offeringId);
+      await expect.poll(matchingOffer).toBeGreaterThanOrEqual(0);
+      await offers.nth(await matchingOffer()).click();
       await startTameQuery(page,food);
       expect(await page.evaluate(()=>__bw.Q.req.offering.id)).toBe(offeringId);
       expect(await carriedFish()).toEqual(remainingFish.slice().sort());
@@ -1222,16 +1528,20 @@ test('farm · catch the right fish and tame land, perched and swimming companion
     expect(await page.evaluate(()=>__bw.S.farmGoods['crop:glassbell']||0)).toBe(flowers-Number(!offeringId));
     await enc.getByRole('button',{name:'Continue',exact:true}).click();
   }
-  await home(page);await click(page,'Farm stable');
-  await expect(open(page)).toContainText('4 / 4 stalls in use');
-  await expect(open(page).getByRole('button',{name:'Ride',exact:true})).toHaveCount(1);
-  await expect(open(page).locator('li').filter({hasText:'Glasshorn'}).getByRole('button',{name:'Ride',exact:true})).toBeVisible();
-  const otter=open(page).locator('li').filter({hasText:'River Otter'});
-  await otter.getByRole('button',{name:'Name',exact:true}).click();
-  await open(page).getByRole('textbox',{name:'Name'}).fill('Pippin');await click(page,'Save name');
-  await open(page).locator('li').filter({hasText:'Pippin'}).getByRole('button',{name:'Release',exact:true}).click();
-  await click(page,'Release Pippin');
-  await expect(open(page)).toContainText('3 / 4 stalls in use');
+  await home(page);await openStable(page);
+  await expect(registeredFarmPage(page,'farm.stable')).toContainText('4 / 4 stalls in use');
+  for(const name of ['Dock Cat','Pelican','River Otter','Glasshorn']){
+    await stableAnimal(page,name).click();
+    await expect(farmButton(page,'farm.animal','Ride')).toHaveCount(Number(name==='Glasshorn'));
+    await farmButton(page,'farm.animal','Back').click();
+  }
+  await stableAnimal(page,'River Otter').click();
+  await farmButton(page,'farm.animal','Name').click();
+  await registeredFarmPage(page,'profession.form').getByRole('textbox',{name:'Name'}).fill('Pippin');
+  await farmMenuAction(page,'profession.form','form-save').click();
+  await expect(registeredFarmPage(page,'farm.animal').getByRole('heading',{name:'Pippin',exact:true})).toBeVisible();
+  await releaseAnimal(page,'Pippin');
+  await expect(registeredFarmPage(page,'farm.stable')).toContainText('3 / 4 stalls in use');
   expect((await state(page)).discoveries.a14).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -1292,7 +1602,7 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
     const response=await page.goto('/Brasswake/',{waitUntil:'domcontentloaded'});
     if(offline)expect(response?.fromServiceWorker(),'Offline navigation uses the downloaded release').toBe(true);
     await expect(page.locator('#artload')).toBeHidden({timeout:55000});
-    const slot=page.locator('[data-a=playslot]').first();
+    const slot=sessionAction(page,'play').first();
     await expect(slot).toContainText('Ada');
     await slot.click();
     await expect(page.locator('#title')).toBeHidden({timeout:45000});
@@ -1316,8 +1626,8 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
   expect(await inspect()).toEqual({...expected,gold:161,spaces:3,physical:2,reservation:'stall-2',
     cargo:2,deeds:2,item:'heirloom',fences:false});
   await home(page);
-  await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
-  await click(page,'Till');
+  await farmMenuAction(page,'farm','open-farm','0,0').click();
+  await farmButton(page,'farm.plot','Till').click();
   const tilled=await state(page);
   expect(tilled.gold).toBe(161);
   expect(tilled.parcels['farm-test-home'].tiles['0,0'].soil).toBe('tilled');
@@ -1345,7 +1655,7 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
     __bw.save();
   });
   await approach(page,'fieldcat',1,'a11');
-  await click(page,'Practise with the Dock Cat');
+  await farmButton(page,'field.lesson','Practise with the Dock Cat').click();
   const enc=page.locator('#enc');
   const answer=enc.getByRole('button',{name:'Tame Answer with SQL',exact:true});
   await expect(answer).toBeVisible();
@@ -1359,15 +1669,19 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
   const progress=()=>page.evaluate(()=>[ReidLessons.graduated(__bw.S),ReidLessons.departed(__bw.S),
     !!Scene.debug().world.reidLessonActor.hidden,__bw.S.gold,Object.keys(__bw.A.worlds[0].farm.stable.animals).length]);
   expect(await progress()).toEqual([true,false,false,700,0]);
-  await approach(page,'reidactor',1);
-  const farewell=page.locator('#say [data-a=reidfarewell]');
-  for(let i=0;i<6&&!await farewell.isVisible();i++)await page.locator('#say-text').click();
+  await closeFarmMenu(page,'field.lesson');
+  await approach(page,'reidactor',1,undefined,info.project.use.hasTouch,{nameplate:true});
+  const dialogue=registeredSpeech(page);
+  await expect(dialogue.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
+  const farewell=dialogue.getByRole('button',{name:'Safe travels, Reid.',exact:true});
+  const next=dialogue.getByRole('button',{name:'Continue',exact:true});
+  await advanceDialogueUntil(dialogue,farewell,next,button=>button.click(),6);
   await expect(farewell).toHaveText('Safe travels, Reid.');
   await screenshot(page,info,'reid-farewell');
   await farewell.click();
   await expect.poll(progress).toEqual([true,true,true,700,0]);
   await page.reload();
-  await page.locator('#title [data-a=playslot]').first().click({timeout:45000});
+  await sessionAction(page,'play').first().click({timeout:45000});
   await waitForSavedCharacter(page);
   await expect.poll(progress).toEqual([true,true,true,700,0]);
   expect(errors).toEqual([]);
@@ -1387,57 +1701,65 @@ test('field guides · fishing leads, a bound page and the species map stay insid
     __bw.save();
   });
   await approach(page,'farmmarket',1);
-  await click(page,'Bookseller');
-  await click(page,'Ask for a field report');
-  await click(page,'Record Harbor Sprat');
+  await farmMenuAction(page,'market','section','services').click();
+  await farmMenuAction(page,'market','service','market.bookseller').click();
+  await farmMenuAction(page,'field.shop','service','field.reports').click();
+  await farmMenuAction(page,'field.reports','farm-command','fish.harbor-sprat').click();
   const lead=()=>page.evaluate(()=>FieldJournal.knowledge(__bw.S,'fishing','fish.harbor-sprat'));
   expect(await lead()).toMatchObject({rank:'Reported',events:[],total:0,regions:[1]});
-  await menu(page);
+  await closeFarmMenu(page,'field.reports');
   await expect(page.getByRole('status').filter({hasText:'New lead · Harbor Sprat'})).toHaveCount(1);
   await screenshot(page,info,'new-fishing-lead');
   const shop=async()=>{
     await approach(page,'farmbookseller',1);
-    await open(page).getByRole('button',{name:/Fishing Waters.*100 gold/}).click();
+    await expect(farmMenuAction(page,'field.shop','inspect','fishing')).toContainText('100');
+    await openBookOffer(page,'fishing');
   };
   await shop();
-  const buy=open(page).locator('[data-a=shopbuycommit]');
+  const buy=farmMenuAction(page,'shop.offer','confirm');
   await expect(buy).toBeDisabled();
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(99);
-  await menu(page);
+  await closeFarmMenu(page,'shop.offer');
   await page.evaluate(()=>{__bw.S.gold=100;__bw.save();});
   await shop();
   await buy.click();
   await expect.poll(()=>page.evaluate(()=>__bw.S.gold)).toBe(0);
-  await menu(page);
-  const bag=page.locator('#view');
+  await finishBookOffer(page);
+  await closeFarmMenu(page,'field.shop');
+  const bag=registeredFarmPage(page,'bag.items');
   await page.locator('#nav [data-t=bag]').click();
   await expect(page.locator('#toast')).toBeEmpty();
-  await bag.locator('.profession-slots').scrollIntoViewIfNeeded();
+  const tackleBox=registeredAction(bag,'bag.openKit','fishing');
+  await tackleBox.scrollIntoViewIfNeeded();
   await screenshot(page,info,'profession-slots');
-  await bag.locator('[data-a=professionkit][data-k=fishing]').click();
+  await tackleBox.click();
+  const kit=registeredFarmPage(page,'bag.kit');
   await screenshot(page,info,'tackle-box-ready');
-  await expect(bag.locator('[data-a=shopreview],[data-a=shopbuycommit],[data-a=fishsale]')).toHaveCount(0);
-  const leaf=bag.locator('[data-a=professionitem][data-id="leaf-fishing:fish.needleback"]');
+  await expect(kit.getByRole('button',{name:/\b(?:buy|sell)\b/i})).toHaveCount(0);
+  const leaf=registeredAction(kit,'bag.inspect',JSON.stringify(['pages','leaf-fishing:fish.needleback']));
   await leaf.click();
-  await bag.getByRole('button',{name:'Add to Book',exact:true}).click();
+  await farmButton(page,'bag.item','Add to Book').click();
+  await farmButton(page,'bag.item','Back').click();
+  await expect(kit).toBeVisible();
   await expect(leaf).toHaveCount(0);
-  const cover=bag.locator('[data-a=professionbook][data-id=fishing]');
+  const cover=registeredAction(kit,'bag.readGuide','fishing');
   await expect(page.locator('#toast')).toBeEmpty();
   await cover.scrollIntoViewIfNeeded();
   await screenshot(page,info,'fishing-cover');
   await cover.click();
-  await expect(open(page).getByRole('button',{name:'Needleback',exact:true})).toHaveCount(1);
-  await open(page).getByRole('button',{name:'Harbor Sprat',exact:true}).click();
-  await expect(open(page)).toContainText('Reported');
+  await expect(farmMenuAction(page,'bag.guides','guide.open','fish.needleback')).toBeEnabled();
+  await farmMenuAction(page,'bag.guides','guide.open','fish.harbor-sprat').click();
+  const entry=registeredFarmPage(page,'bag.guide.entry');
+  await expect(entry).toContainText('Reported');
   await screenshot(page,info,'reported-sprat');
-  await click(page,'View Map');
-  await expect(open(page).locator('.field-range')).toBeVisible();
-  await expect(open(page).locator('.field-pin')).toHaveCount(0);
+  await farmMenuAction(page,'bag.guide.entry','guide.map','fish.harbor-sprat').click();
+  await expect(guideAtlas(page).locator('.field-range')).toBeVisible();
+  await expect(guideAtlas(page).locator('.field-pin')).toHaveCount(0);
   await screenshot(page,info,'fishing-water-range');
-  await open(page).locator('[data-layer=range]').click();
-  await expect(open(page).locator('.field-range')).toBeHidden();
-  await open(page).locator('[data-a=fieldmapback]').click();
-  await expect(open(page)).toContainText('Reported');
+  await guideAtlas(page).locator('[data-menu-action="guide.range"]').click();
+  await expect(guideAtlas(page).locator('.field-range')).toBeHidden();
+  await guideAtlas(page).getByRole('button',{name:'Back',exact:true}).click();
+  await expect(entry).toContainText('Reported');
   expect((await lead()).events).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -1536,29 +1858,57 @@ test('Reid · the first pier fish waits through a reload and leads to the Vaults
   });
   await approach(page,'reidactor',1);
   await speech(page,'#say [data-a=reidlesson][data-id=fishing]');
-  await expect(page.locator('#say-text')).toContainText('free Tackle Box');
+  await expect(speechText(page)).toContainText('free Tackle Box');
   await screenshot(page,info,'reid-first-pole');
   await speech(page,'#say [data-a=reidtackle]');
-  await page.locator('#view [data-a=professionitem][data-id="tools:starter-pole"]').click();
-  await page.locator('#view [data-a=professionaction][data-op=fishing-select-pole]').click();
-  for(let i=0;i<2;i++)await page.locator('#view [data-a=professionback]').first().click();
+  await farmMenuAction(page,'bag.kit','bag.inspect',JSON.stringify(['poles','tools:starter-pole'])).click();
+  await farmMenuAction(page,'bag.item','bag.itemAction',JSON.stringify(['fishing-select-pole','tools:starter-pole'])).click();
+  await farmButton(page,'bag.item','Back').click();
+  await farmButton(page,'bag.kit','Back').click();
+  await speech(page);
   await page.evaluate(()=>{
     const site=Scene.sites().find(site=>site.id==='f1-pier');
-    Scene.hop(...site.castAt);
+    const [x,y]=site.castAt, {world}=Scene.debug();
+    const reid=world.reidLessonActor;
+    const nearby=[[x,y+1],[x-1,y],[x+1,y],[x,y-1]].find(([u,v])=>{
+      const cell=v*world.w+u;
+      return !world.solid[cell]&&!world.occ.has(cell)&&world.t[cell]!==4;
+    });
+    if(!nearby)throw Error('Missing an available escort position at the pier');
+    // Resume at the completed escort checkpoint. Prompt and casting still use the live actors.
+    Scene.hop(x,y);
+    Scene.hallMove(reid,...nearby);
     __bw.save();
   });
-  await expect(page.locator('#say-text')).toContainText('Tap the green water');
+  await expect(speechText(page)).toContainText('Tap the green water');
   await speech(page);
+  await expect(registeredSpeech(page)).toBeHidden();
   await page.waitForFunction(()=>Scene.debug().viewSettled&&Scene.fishingTargets().some(t=>t.reidGuide));
   await screenshot(page,info,'reid-green-water');
-  const target=await page.evaluate(()=>Scene.fishingTargets().find(t=>t.reidGuide));
+  const target=await page.evaluate(()=>{
+    const {world}=Scene.debug();
+    const reid=world.reidLessonActor;
+    const [x,y]=Scene.pos();
+    const distance=(water,u,v)=>Math.hypot(water.x+.5-u,water.y+.5-v);
+    const waters=Scene.fishingTargets().filter(water=>water.reidGuide);
+    const target=waters.sort((a,b)=>distance(b,reid.fx,reid.fy)-distance(a,reid.fx,reid.fy))[0];
+    const aside=[[0,2],[-2,0],[2,0],[0,-2],[-1,-1],[-1,1],[1,-1],[1,1]]
+      .map(([u,v])=>[x+u,y+v])
+      .filter(([u,v])=>{
+        const cell=v*world.w+u;
+        return !world.solid[cell]&&!world.occ.has(cell)&&world.t[cell]!==4;
+      })
+      .sort(([u,v],[a,b])=>distance(target,a,b)-distance(target,u,v))[0];
+    if(aside)Scene.hallMove(reid,...aside);
+    return target;
+  });
   const at=await fishingPoint(page,target);
   if(info.project.use.hasTouch)await page.touchscreen.tap(at.x,at.y);
   else await page.mouse.click(at.x,at.y);
   const hook=page.getByRole('button',{name:'Set the hook',exact:true});
   await expect(hook).toBeVisible();
   await page.reload();
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await expect(hook).toBeVisible({timeout:45000});
   await page.waitForTimeout(3100);
   await expect(page.locator('.fishing-cast-pointer')).toHaveJSProperty('hidden',false);
@@ -1571,15 +1921,38 @@ test('Reid · the first pier fish waits through a reload and leads to the Vaults
   expect(await page.evaluate(()=>ReidLessons.completed(__bw.S,'fishing'))).toBe(false);
   await hook.click();
   await expect(page.locator('.fishing-cast-panel.landed')).toContainText(/sprat/i);
-  await expect(page.locator('#say .say-name')).toContainText('Reid');
+  await expect(speechName(page)).toContainText('Reid');
   await speech(page);
   expect(await page.evaluate(()=>{
     const {S,A}=__bw;
     return [ReidLessons.completed(S,'fishing'),S.fishd['f1-pier'].n,
       FishingRecords.stock(S,A.world).map(item=>item.id),Scene.fishingTargets().some(t=>t.reidGuide)];
   })).toEqual([true,99,['fish-harbor-sprat'],false]);
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
+  await expect(speechName(page)).toContainText('Tamsin');
   await speech(page,'#say [data-a=firstdayadvance][data-step=farewell]');
   await expect(page.locator('#tracked-task')).toContainText('Enter the Bilge Vaults on Floor 1');
   expect(errors).toEqual([]);
+});
+
+test('farm · baker receipt names the household and leaves stand stock alone', async ({ page }, info) => {
+  const farm = Farm.create();
+  farm.gold = 4;
+  farm.stands[1] = Farm.stand();
+  const key = Farm.sample('oats');
+  farm.stands[1].listings[key] = { ...Farm.shelf(), stock: 3, price: 4 };
+  await boot(page, { farm, farmGoods: { [key]: 7 } });
+  await approach(page, 'farmmarket', 1);
+  const market = page.locator('[data-menu-page="market"]');
+  const oats = market.locator('[data-menu-action="toggle"][data-menu-target="oats"]');
+  await expect(oats).toBeVisible();
+  await oats.click();
+  await market.getByRole('button', { name: 'Max', exact: true }).click();
+  await market.getByRole('button', { name: 'Sell', exact: true }).last().click();
+  await expect(market.getByText('Baker paid your household 10 gold for 5 oat bundles.', { exact: true })).toBeVisible();
+  const settled = await state(page);
+  expect(settled.gold).toBe(14);
+  expect(settled.baker.sold).toBe(5);
+  expect(settled.stands[1].listings[key]).toMatchObject({ stock: 3, price: 4, sold: 0, gross: 0 });
+  expect(await page.evaluate(key => __bw.S.farmGoods[key], key)).toBe(2);
+  await screenshot(page, info, 'baker-household-receipt');
 });

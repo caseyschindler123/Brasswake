@@ -260,7 +260,7 @@ test('painted release · representative equipment and battle attachments survive
  expect(equipped.gear.weapon).toBe('w27');
  for(const slot of ['head','hands','feet','cloak'])expect(equipped.gear[slot]).toBeTruthy();
  await page.locator('#nav [data-t=bag]').click();await page.locator('#doll').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('#doll')?.getContext('2d').getImageData(150,100,1,1).data[3]>0);await screenshot(page,info,'painted-release-hero');
- await page.locator('#view .pclose').click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
+ await page.locator('[data-menu-page="bag.items"]:visible').getByRole('button',{name:'Close',exact:true}).click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
 });
 
 test('painted release · all hairstyles render the six outfits and equipped actions',async({page},info)=>{

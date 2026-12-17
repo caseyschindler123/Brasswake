@@ -32,7 +32,11 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   function seeded(fn) { const prior=Math.random;try{Math.random=random;return fn();}finally{Math.random=prior;} }
   function dismiss() { act('coachok');act('closesheet'); }
   function settleStory(){
-    for(let i=0;i<12&&document.querySelector('[data-a=sbeat]')?.getClientRects().length;i++)act('sbeat');
+    for(let i=0;i<12;i++){
+      const button=document.querySelector('dialog[data-story-scene][open] button[data-a=sbeat]');
+      if(!button?.getClientRects().length)break;
+      seeded(()=>button.click());
+    }
     if(document.querySelector('[data-a=stay]')?.getClientRects().length)act('stay');
   }
   function record(kind,before,extra={}) {
@@ -82,14 +86,45 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     act('tab',{t:'world'});Scene.pause();
   }
   function contract(id) {seeded(()=>B.START.contract({id}));answer('lesson');equip();}
-  function shopping(r) {
-    const e=Scene.find(e=>e.r===r&&e.kind==='npc');if(!e)throw Error('No regional teacher '+r);B.setCE(e);
-    const books=path==='mage'?['spell']:path==='thief'?['arms','shadow']:['arms'];
-    for(const p of Content.PAGES.filter(p=>p.c===r&&!p.rare&&books.includes(p.book)&&!B.S.pages[p.id])) {
-      if(B.S.gold>=p.price){const before=snapshot();act('buypage',{id:p.id});record('buy-page',before,{page:p.id});}
-      else warnings.push('Cannot afford '+p.id+' in Circle '+r);
-    }
-    supplies(r,3);
+  async function buyShadowPage(r, teacher) {
+    const page = Content.PAGES.find(page=>page.c===r&&!page.rare&&page.book==='shadow');
+    if(B.S.pages[page.id])return;
+    if(B.S.gold<page.price){warnings.push('Cannot afford '+page.id+' in Circle '+r);return;}
+    const origin=Scene.pos();
+    const {map}=Scene.debug();
+    try{
+      const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[teacher.x+dx,teacher.y+dy])
+        .filter(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x))
+        .some(at=>{Scene.hop(...at);return Scene.farmReach(teacher);});
+      if(!approach)throw Error('No approach to '+teacher.name);
+      B.setCE(teacher);act('pages');
+      const menu=id=>document.querySelector('#registered-menu [data-menu-page="'+id+'"]:not([hidden]):not([inert])');
+      const shop=()=>menu('shop.circle-pages');
+      const row=shop()?.querySelector('[data-menu-action="inspect"][data-menu-target='+JSON.stringify(page.id)+']');
+      if(!row)throw Error('Missing Circle offer for '+page.id);
+      const before=snapshot();
+      row.click();
+      const buy=menu('shop.offer')?.querySelector('[data-menu-action="confirm"]');
+      if(!buy||buy.disabled)throw Error('Missing purchase confirmation for '+page.id);
+      buy.click();
+      const receipt=()=>menu('shop.offer')?.querySelector('[role="status"]')?.textContent;
+      const expected='Bought '+page.name+' for '+page.price+' gold.';
+      for(let n=0;n<20&&receipt()!==expected;n++)await new Promise(resolve=>setTimeout(resolve,25));
+      if(receipt()!==expected||!B.S.pages[page.id]||before.gold-B.S.gold!==page.price)
+        throw Error('The Circle purchase did not settle: '+page.id);
+      record('buy-page',before,{page:page.id});
+      menu('shop.offer').querySelector('[data-menu-action="back"]').click();
+      const close=shop()?.querySelector('[data-menu-action="close"]');
+      if(!close)throw Error('Circle pages did not return to the catalogue');
+      close.click();
+    }finally{Scene.hop(...origin);}
+  }
+  async function shopping(r) {
+    const e=Scene.find(e=>e.r===r&&e.i===0&&['npc','odalys'].includes(e.kind));
+    if(!e)throw Error('No regional teacher '+r);
+    // Weapon and spell pages are earned elsewhere. The Circle shop offers shadow and craft pages.
+    if(path==='thief')await buyShadowPage(r,e);
+    await supplies(r,3);
     if(r===8){const before=snapshot();act('sellcommon');record('sell-unworn-common',before);}
     if(r===8)for(const vendor of Scene.ents().filter(e=>e.kind==='specialist'&&[0,1].includes(e.specialty))){
       B.setCE(vendor);seeded(()=>B.SH.specialist(vendor));const stock=B.S.cs['specialist:'+vendor.specialty];
@@ -105,10 +140,44 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     if(path==='mage')for(let n=0;n<3&&SkillCrafting.can(B.S,'spellscroll',r);n++){B.setCE(e);act('profession',{id:'spellscroll'});if(B.Q)answer('inscribe-scroll');}
     dismiss();
   }
-  function supplies(r,desired=5) {
-    const healer=Scene.find(e=>e.r===r&&e.kind==='healer');if(!healer)return;B.setCE(healer);B.SH.healer(healer);const button=document.querySelector('[data-a=buytonic]');
-    if(button)for(let n=0;n<desired&&B.S.tonics<desired&&B.S.gold>=Number(button.dataset.c);n++){const before=snapshot();act('buytonic',{c:button.dataset.c});record('buy-tonic',before);}
-    B.SH.healer(healer);const band=document.querySelector('[data-a=buybandages]');if(band)for(let n=0;n<3&&B.S.bandages<10&&B.S.gold>=Number(band.dataset.c);n++){const before=snapshot();act('buybandages',{c:band.dataset.c});record('buy-bandages',before);}
+  async function supplies(r,desired=5) {
+    const healer=Scene.find(e=>e.r===r&&e.kind==='healer');
+    if(!healer)return;
+    const {world}=Scene.debug();
+    const walk=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[healer.x+dx,healer.y+dy])
+      .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+    if(!walk)return;
+    const origin=Scene.pos();
+    Scene.hop(...walk);
+    B.HOST.interact(healer);
+    const menu=id=>document.querySelector('[data-menu-page="'+id+'"]:not([hidden]):not([inert])');
+    const buy=()=>menu('shop.healer');
+    const control=(root, action, target='')=>root?.querySelector(
+      'button[data-menu-action="'+action+'"][data-menu-target="'+target+'"]');
+    const enabled=button=>button && !button.disabled && button.getAttribute('aria-disabled')!=='true';
+    for(const [id,key,goal] of [['town-draught','tonics',desired],['town-bandages','bandages',10]]){
+      if(B.S[key]>=goal)continue;
+      const select=control(buy(),'toggle',id);
+      if(!enabled(select))continue;
+      const before=snapshot();
+      select.click();
+      for(let quantity=1;quantity<goal-before[key];quantity++){
+        const more=control(buy(),'increase',id);
+        if(!enabled(more))break;
+        more.click();
+      }
+      const review=control(buy(),'review-purchase');
+      if(!enabled(review))throw Error('The Healer basket cannot be reviewed.');
+      review.click();
+      const confirm=control(menu('shop.healer.review'),'confirm-purchase');
+      if(!enabled(confirm))throw Error('The Healer purchase cannot be confirmed.');
+      confirm.click();
+      for(let attempt=0;attempt<40&&!buy();attempt++)await new Promise(resolve=>setTimeout(resolve,25));
+      if(!buy()||B.S[key]<=before[key])throw Error('The Healer purchase did not settle.');
+      record(key==='tonics'?'buy-tonic':'buy-bandages',before);
+    }
+    control(buy(),'close')?.click();
+    Scene.hop(...origin);
     dismiss();Scene.pause();
   }
   function closeFight(keepGear=false) {
@@ -449,7 +518,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         travel(source);
         let examinerAttempts=0;
         while(scrollIndex()<0&&examinerAttempts<240){
-          supplies(source,4);
+          await supplies(source,4);
           const examiner=Scene.find(e=>e.kind==='boss'&&e.r===source);
           if(!examiner)throw Error('Missing Examiner for mastery cap '+cap);
           await hunt(examiner,'earned-scroll');
@@ -466,7 +535,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         B.DP.enter(huntingRegion);
         for(let visit=0;visit<110&&(B.S.sk[discipline]||0)<cap;visit++){
           elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
-          if(!B.DG){supplies(huntingRegion,4);B.DP.enter(huntingRegion);}
+          if(!B.DG){await supplies(huntingRegion,4);B.DP.enter(huntingRegion);}
           B.DP.floor(3);
           for(const foe of Scene.ents().filter(e=>['mon','keeper'].includes(e.kind)&&!e.dead&&Dungeons.combatProfile(e).ceiling===cap)){
             if(!B.DG||(B.S.sk[discipline]||0)>=cap)break;
@@ -490,7 +559,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         travel(r);
         for(let visit=0;visit<3;visit++){
           const clock=performance.now(), opening=ledger(), from=log.length;
-          supplies(r,3);
+          await supplies(r,3);
           rest();
           elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
           B.DP.enter(r);B.DP.floor(3);
@@ -527,7 +596,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         for(const c of Content.CONTRACTS.filter(c=>c.r===r).slice(0,budget))if(!B.S.done[c.id])contract(c.id);
         const rumor=Content.RUMORS.find(item=>item.r===r);
         if(route!=='lean'&&rumor){seeded(()=>B.START.rumor({id:rumor.id}));if(B.Q)answer('campaign-rumor');}
-        supplies(r,3);
+        await supplies(r,3);
         const nearby=Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.inst.elite&&Dungeons.combatProfile(e).circle===r&&clearApproach(e));
         for(const e of matching(nearby).slice(0,4))
           hunts.push(await hunt(e,'surface'));
@@ -561,7 +630,11 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
             if(B.DG&&table){
               const before=snapshot();
               B.DP.table(table);
-              for(let i=0;i<12&&document.querySelector('[data-a=sbeat]');i++)act('sbeat');
+              for(let i=0;i<12;i++){
+                const button=document.querySelector('dialog[data-story-scene][open] button[data-a=sbeat]');
+                if(!button)break;
+                seeded(()=>button.click());
+              }
               record('campaign-story-table',before,{id:table.id});
               dismiss();
             }

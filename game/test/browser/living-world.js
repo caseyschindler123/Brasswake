@@ -1,3 +1,6 @@
+const {estatePreview}=require('./estate-site-fixture');
+const {chooseWorld,returnToCharacters,sessionAction,sessionPage}=require('./session-ui');
+const {registeredPage,registeredAction,closeRegisteredPage}=require('./menu-helpers');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
@@ -139,13 +142,18 @@ test('living world · entering a business records its matching map symbol across
   const service=await f.evaluate(()=>{const p=Scene.cartographyCatalogue().find(p=>p.kind==='service'&&p.type==='shop'&&p.r===1),b=p.building;
     if(!p)throw Error('Missing shop service');for(let i=0;i<b.plan.tiles.length;i++){if(b.plan.tiles[i]!==Buildings.FLOOR)continue;const x=b.x+i%b.w,y=b.y+Math.floor(i/b.w);if(!Scene.debug().world.solid[y*Scene.debug().world.w+x]&&!Scene.debug().world.occ.has(y*Scene.debug().world.w+x)){Scene.hop(x,y);return {id:p.id,name:p.name};}}throw Error('No shop interior');});
   await expect.poll(()=>f.evaluate(id=>!!__bw.S.services?.[id],service.id)).toBe(true);
-  await f.locator('#minimap').click();await f.locator('[data-a=cmapview][data-mode=town]').click();const marker=f.locator('.cmap-service').filter({has:f.locator('svg')});await expect(marker).not.toHaveCount(0);await screenshot(page,info,'remembered-business-map');
+  await f.getByRole('button',{name:'Open map',exact:true}).click();
+  const map=registeredPage(f,'map');
+  await map.getByRole('button',{name:'Town',exact:true}).click();
+  const marker=map.getByRole('button',{name:service.name,exact:true}).and(map.locator('.cmap-service'));
+  await expect(marker.locator('svg')).toBeVisible();
+  await screenshot(page,info,'remembered-business-map');
   await f.evaluate(()=>__bw.save());
   await expect.poll(()=>f.evaluate(()=>{const effects=Sound.status().effects;return effects.loading.length+effects.queued.length;})).toBe(0);
   await f.waitForLoadState('networkidle');
   // Leave the visual harness: reloading its iframe would rerun its disposable
   // character setup and race the real save-restoration screen on WebKit.
-  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').click();
+  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await sessionAction(page,'play').click();
   expect(await page.evaluate(id=>!!__bw.S.services?.[id],service.id)).toBe(true);expect(errors).toEqual([]);
 });
 test('living world · enhanced dungeon depth remains readable at phone and desktop sizes',async({page},info)=>{
@@ -168,23 +176,74 @@ test('living world · enhanced dungeon depth remains readable at phone and deskt
   }
   expect(errors).toEqual([]);
 });
-test('living world · returning to characters retires house placement and dojo keeps the town location',async({page})=>{
+const estateExitCases=[
+  {name:'living world · placement Close keeps editing or discards before returning to characters',guarded:true},
+  {name:'living world · a roster request preserves placement until discard is confirmed',guarded:false}
+];
+for(const {name,guarded} of estateExitCases)test(name,async({page})=>{
   const errors=observeErrors(page),f=await scene(page);
   const uid='return-cottage-blueprint';
   await f.evaluate(uid=>{__bw.S.deeds=[{blueprint:'1-cottage',uid}];__bw.save();},uid);
-  await f.locator('#nav [data-t=bag]').click();
+  await f.getByRole('button',{name:'Bag',exact:true}).click();
   const bagCoach=f.locator('[data-a=coachok]');
   if(await bagCoach.isVisible())await bagCoach.click();
-  await f.locator('[data-a=bagdeed]').first().click();
-  await f.locator('[data-a=placedeed]').click();
-  await expect(f.locator('#placebar')).toBeVisible();expect(await f.evaluate(()=>!!Scene.ghostNow())).toBe(true);
-  await f.locator('#nav [data-t=hero]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await f.locator('[data-a=charactersettings]').click();await f.locator('[data-a=reset]').click();
-  await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();
-  await f.locator('[data-a=worldpick][data-i="1"]').click();await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();
-  await f.locator('[data-a=worldpick][data-i="0"]').click();await f.locator('[data-a=playslot]').click();
+  const bag=registeredPage(f,'bag.items');
+  const deed=registeredAction(bag,'bag.inspect',JSON.stringify(['items','deed',uid]));
+  await expect(deed).toHaveAccessibleName(/Tallyport cottage blueprint/i);
+  await deed.click({timeout:10000});
+  const deedPage=registeredPage(f,'estate.deed');
+  await expect(deedPage).toBeVisible();
+  await registeredAction(deedPage,'preview-deed',uid).click();
+  const preview=estatePreview(f);
+  const ghostPosition=()=>f.evaluate(()=>{
+    const ghost=Scene.ghostNow();
+    return ghost ? [ghost.x,ghost.y] : null;
+  });
+  await expect(preview).toBeVisible();
+  const draft=await ghostPosition();
+  expect(draft).not.toBeNull();
+  const settings=f.getByRole('button',{name:'Settings',exact:true,includeHidden:true});
+  await expect.poll(()=>settings.evaluate(button=>!!button.closest('[inert]'))).toBe(true);
+
+  const close=preview.getByRole('button',{name:'Close',exact:true});
+  const confirm=f.getByRole('alertdialog',{name:'Discard this placement preview?'});
+  const start=sessionPage(f,'start.world');
+  // ACT.reset calls the same guarded character return operation as Settings → Characters.
+  const reset=()=>f.evaluate(()=>__bw.ACT.reset());
+  const requestExit=async()=>{
+    if(guarded)await close.click();
+    else expect(await reset()).toMatchObject({status:'confirm'});
+    await expect(confirm).toBeVisible();
+    await expect(start).toHaveCount(0);
+    expect(await ghostPosition()).toEqual(draft);
+  };
+  await requestExit();
+  await confirm.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(preview).toBeVisible();
+  expect(await ghostPosition()).toEqual(draft);
+
+  await requestExit();
+  await confirm.getByRole('button',{name:'Leave',exact:true}).click();
+  await expect(preview).toHaveCount(0);
+  expect(await ghostPosition()).toBeNull();
+  await expect.poll(()=>settings.evaluate(button=>!!button.closest('[inert]'))).toBe(false);
+  if(guarded)await returnToCharacters(f);
+  else expect(await reset()).toMatchObject({status:'ok'});
+  await expect(sessionPage(f,'start.world')).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  expect(await ghostPosition()).toBeNull();
+
+  await chooseWorld(f,1);
+  await expect(preview).toHaveCount(0);
+  expect(await ghostPosition()).toBeNull();
+  await chooseWorld(f,0);
+  await sessionAction(f,'play').click();
   await waitForSavedCharacter(f);
   expect(await f.evaluate(uid=>__bw.S.deeds.some(deed=>deed.uid===uid),uid)).toBe(true);
-  await f.evaluate(()=>Scene.enterHall(1,[]));expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');expect(errors).toEqual([]);
+  await f.evaluate(()=>Scene.enterHall(1,[]));
+  expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');
+  expect(errors).toEqual([]);
 });
 
 test('living world · rebuilt walk and run preserve adult heads, planted feet and flight in every outfit and direction',async({page},info)=>{
@@ -692,8 +751,9 @@ test('a learned Steal keeps its slot and leaves Bag reachable at either distance
     expect(await steal.boundingBox()).toEqual(before);
     expect(await bag.boundingBox()).toEqual(navBefore);
     await bag.click();
-    await expect(page.locator('#view')).toHaveAttribute('data-screen','bag');
-    await page.locator('#view .pclose').click();
+    const bagPage=registeredPage(page,'bag.items');
+    await expect(bagPage).toBeVisible();
+    await closeRegisteredPage(bagPage);
     await page.evaluate(()=>Scene.hallMove(hunt.theftMark,hunt.x+4,hunt.y));
     await expect(steal).toHaveAttribute('aria-disabled','true');
     await screenshot(page,info,'thief-action-rail-'+width);
@@ -731,7 +791,8 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
   },{name:resident,foeId});
   const stage=page.locator('#stage');
   if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
-  await expect(page.locator('#say')).toContainText(resident);
+  const dialogue=registeredPage(page,'dialogue.story');
+  await expect(dialogue.getByRole('heading',{name:resident,exact:true})).toBeVisible();
   expect(await page.evaluate(({name,foeId})=>{
     const person=Scene.debug().interactionTarget, foe=Scene.find(e=>e.id===foeId);
     return person?.name===name&&__bw.Combat.contactIs(person)&&!__bw.Combat.selected(foe);
@@ -741,18 +802,20 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
   await expect(steal).toHaveAccessibleName('Steal from '+resident+' · No purse to lift.');
   await expect(steal).toContainText('No purse to lift.');
   await expect(steal).toHaveAttribute('aria-disabled','true');
+  await screenshot(page,info,'civilian-steal-unavailable');
+  if(!info.project.use.hasTouch){
+    await page.setViewportSize({width:390,height:720});
+    await expect(dialogue.getByRole('heading',{name:resident,exact:true})).toBeInViewport({ratio:1});
+    await expect(dialogue.getByRole('button',{name:'Close',exact:true})).toBeInViewport({ratio:1});
+    await screenshot(page,info,'civilian-conversation-narrow');
+  }
+  await closeRegisteredPage(dialogue);
+  await expect(steal).toBeInViewport({ratio:1});
+  await expect(steal).toHaveAccessibleName('Steal from '+resident+' · No purse to lift.');
   const bounds=await steal.boundingBox(),cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
   if(info.project.use.hasTouch)await page.touchscreen.tap(cx,cy);else await page.mouse.click(cx,cy);
   await expect(page.locator('#toast')).toContainText('No purse to lift.');
   expect(await page.evaluate(()=>__bw.F)).toBeNull();
-  await screenshot(page,info,'civilian-steal-unavailable');
-  if(!info.project.use.hasTouch){
-    await page.setViewportSize({width:390,height:720});
-    const button=await steal.boundingBox(), panel=await page.locator('.conversation-panel').boundingBox();
-    expect(button.y+button.height).toBeLessThanOrEqual(panel.y);
-    await expect(steal).toBeInViewport({ratio:1});
-    await screenshot(page,info,'civilian-conversation-narrow');
-  }
 });
 
 for(const catches of [false,true])test('regional adventurer '+(catches?'catches the thief':'loses real cargo')+' and gives chase',async({page},info)=>{
@@ -774,6 +837,7 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
   expect(await page.evaluate(inReach)).toBe(false);
   await require('./movement').drivePath(page,[initial.approach],false);
   await expect.poll(()=>page.evaluate(inReach)).toBe(true);
+  const dialogue=registeredPage(page,'town.rivals');
   const openContact=async()=>{
     const point=await page.evaluate(()=>{
       const {cam,zoom,interactionDistance}=Scene.debug(), e=hunt.hunter, r=e.rendered;
@@ -782,35 +846,39 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
     });
     const stage=page.locator('#stage');
     if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
-    await expect(page.locator('#say')).toContainText(initial.name);
+    await expect(dialogue.getByRole('heading',{name:initial.name,exact:true})).toBeVisible();
     expect(await page.evaluate(()=>__bw.Combat.contactIs(hunt.hunter))).toBe(true);
   };
   await openContact();
   const steal=page.locator('#combat-bar [data-id=steal]');
-  await expect(page.locator('#say [data-k=adventurer]')).toHaveCount(0);
+  await expect(dialogue.getByRole('button',{name:/steal/i})).toHaveCount(0);
   await expect(steal).toHaveAttribute('aria-disabled','true');
   await expect(steal).toHaveAccessibleName('Steal from '+initial.name+' · Hide or approach from behind.');
-  await page.getByRole('button',{name:'Close conversation'}).click();
+  await closeRegisteredPage(dialogue);
   await page.evaluate(()=>{hunt.hunter.quarry=hunt.foes[0];});
   await openContact();
   await expect(steal).toHaveAccessibleName('Steal from '+initial.name);
   await expect(steal).toHaveAttribute('aria-disabled','false');
   await screenshot(page,info,'selected-adventurer-steal');
-  await steal.click();
+  await closeRegisteredPage(dialogue);
+  await expect(steal).toHaveAccessibleName('Steal from '+initial.name);
+  await steal.click({timeout:10000});
   expect(await page.evaluate(()=>__bw.F.ent===hunt.hunter)).toBe(true);
-  if(!catches)await page.locator('#fight [data-id=prize]').click();
+  const combat=registeredPage(page,'combat');
+  if(!catches)await combat.locator('[data-menu-action="combat.prize"]').click();
   await screenshot(page,info,catches?'caught-adventurer-setup':'carried-hide-theft');
-  await page.locator('#fight #sql').fill(catches?'SELECT -99 AS wrong':await page.evaluate(()=>__bw.F.task.sql));
+  await combat.locator('textarea').fill(catches?'SELECT -99 AS wrong':await page.evaluate(()=>__bw.F.task.sql));
   await page.evaluate(catches=>{window.theftRandom=Math.random;Math.random=()=>catches?.99:.01;},catches);
-  await page.locator('#kb [data-fn=run]').click();
-  await expect(page.locator('#f-after')).toContainText(catches?'Caught':'Prize lifted');
+  await combat.locator('[data-menu-action="combat.submit"]').click();
+  const result=registeredPage(page,'combat.details');
+  await expect(result).toContainText(catches?'Caught':'Prize lifted');
   await page.evaluate(()=>{Math.random=window.theftRandom;});
   expect(await page.evaluate(()=>({
     gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,spent:hunt.a.theft,
     cargo:hunt.a.bag.length,target:hunt.a.pursuit?.uid===__bw.S.uid
   }))).toEqual({gold:initial.gold+(catches?-5:10),steals:initial.steals+(catches?0:1),
     hides:initial.hides+(catches?0:2),spent:true,cargo:catches?1:0,target:true});
-  await page.locator('[data-a=fdone]').click();
+  await result.locator('[data-menu-action="combat.finish"]').click();
   await page.waitForFunction(hp=>hunt.hunter.npcRun&&__bw.S.hp<hp,initial.hp);
   await screenshot(page,info,'adventurer-retaliation');
   await page.evaluate(()=>{hunt.a.pursuit.until=__bw.A.adventurers.clock;});
@@ -926,7 +994,8 @@ test('the active guide body stays tappable beside a sign after her name expires'
   const plate=page.locator('#npc-nameplates').getByRole('button',{name:'Tamsin',exact:true});
   await expect(plate).toBeVisible();
   await expect(plate).toHaveCount(0,{timeout:6500});
-  await expect(page.locator('#say')).toBeHidden();
+  const dialogue=registeredPage(page,'dialogue.story');
+  await expect(dialogue).toHaveCount(0);
   await expect(page.locator('#world-contact')).toHaveAccessibleName('Architect directions');
   const point=await page.evaluate(()=>{
     const r=Scene.guideEnt().rendered,{cam,zoom}=Scene.debug();
@@ -934,12 +1003,11 @@ test('the active guide body stays tappable beside a sign after her name expires'
   });
   const stage=page.locator('#stage');
   if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
-  const choices=page.locator('#sheet-body');
+  const choices=page.getByRole('region',{name:'Talk to whom?',exact:true});
   if(await choices.getByRole('heading',{name:'Talk to whom?',exact:true}).isVisible())
     await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
-  await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');
-  await page.locator('#say').getByRole('button',{name:'Close conversation',exact:true}).click();
-  await expect(page.locator('#say')).toBeHidden();
+  await expect(dialogue.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  await closeRegisteredPage(dialogue);
   await expect(plate).toHaveCount(0,{timeout:6500});
   const sign=await page.waitForFunction(()=>{
     if(!Scene.debug().viewSettled)return false;
@@ -948,7 +1016,7 @@ test('the active guide body stays tappable beside a sign after her name expires'
   });
   const caption=await sign.jsonValue();await sign.dispose();
   if(info.project.use.hasTouch)await stage.tap({position:caption});else await stage.click({position:caption});
-  await expect(page.locator('#sheet').getByRole('heading',{name:'Architect directions',exact:true})).toBeVisible();
+  await expect(registeredPage(page,'map.location').getByRole('heading',{name:'Architect directions',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -974,7 +1042,9 @@ test('the active guide stays tappable when a town resident overlaps her',async({
   });
   await page.waitForFunction(()=>!Scene.debug().map.pending);
   // Dismiss Tamsin's automatic fishing invitation before tapping the overlap.
-  await page.locator('#say:not([hidden]) [aria-label="Close conversation"]').click();
+  const dialogue=registeredPage(page,'dialogue.story');
+  await expect(dialogue.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  await closeRegisteredPage(dialogue);
   await expect(page.locator('#world-contact')).toBeVisible();
   const click=await page.evaluate(([x,y])=>{
     const {cam,zoom}=Scene.debug();
@@ -983,9 +1053,9 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     return {x:box.left+sx,y:box.top+sy};
   },spot);
   await page.mouse.click(click.x,click.y);
-  const choices=page.locator('#sheet-body');
+  const choices=page.getByRole('region',{name:'Talk to whom?',exact:true});
   await expect(choices.getByRole('heading',{name:'Talk to whom?',exact:true})).toBeVisible();
   await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
-  await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');
+  await expect(dialogue.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });

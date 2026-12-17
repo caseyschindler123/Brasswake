@@ -27,6 +27,12 @@ test('fixed new homeland, legacy origins and actual movement gate the rescue-to-
     assert.equal(P.active(p),false);assert.equal(P.home(p),origin.name);assert.equal(P.normalize(p).phase,'done');
   }
 });
+test('the Character prompt keeps the hero tool checkpoint', () => {
+  const phase = { ...P.fresh(), phase: 'hero' };
+  assert.equal(P.toolFor.hero, 'hero');
+  assert.match(P.beat(phase).instruction, /^Open Character\./);
+  assert.match(P.beat(phase).instruction, /Choose Skills or Attributes/);
+});
 test('every walkable deck cell and the arrival gangplank are connected around the mast bases',()=>{
   for(const arrival of [false,true]){
     const seen=new Set(['5,18']),q=[[5,18]];

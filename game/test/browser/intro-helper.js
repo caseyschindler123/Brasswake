@@ -1,5 +1,6 @@
 const {expect}=require('@playwright/test');
 const {drivePath}=require('./movement');
+const {registeredPage, closeRegisteredPage}=require('./menu-helpers');
 
 async function nameAboard(page,name){
   await waitForCharacterEntry(page);
@@ -25,9 +26,11 @@ async function skipArrival(page,name){
 async function waitForCharacterEntry(page) {
   // Creation, saved-slot selection and restore release input after entry.
   const entry = await page.waitForFunction(() => {
-    const retry = document.querySelector('#picker-load [data-a=retryentry]:not([hidden]), #startup-retry:not([hidden])');
-    if (retry) return { ready: false, error: retry.parentElement.querySelector('[role=status]')?.textContent };
-    const playable = document.querySelector('#title[hidden]') && document.querySelector('#artload[hidden]') &&
+    const active = selector => [...document.querySelectorAll(selector)].find(node => !node.closest('[hidden], [inert]'));
+    const retry = active('[data-menu-action="session.retry"]');
+    if (retry) return { ready: false, error: retry.closest('[data-menu-page]')?.innerText };
+    const startup = active('[data-menu-page^="start."]');
+    const playable = !startup && document.querySelector('#artload[hidden]') &&
       document.querySelector('#app:not([inert])');
     return playable ? { ready: true } : null;
   }, undefined, { timeout: 45000, polling: 100 });
@@ -35,26 +38,28 @@ async function waitForCharacterEntry(page) {
 }
 
 async function settleTitle(page){
-  await expect(page.locator('#title')).toBeVisible();
+  const roster=page.locator('[data-menu-page="start.world"]:visible');
+  await expect(roster).toBeVisible();
   if(!await page.evaluate(()=>Sound.pref().mu))return;
-  if(await page.evaluate(()=>Sound.state()!=='running'))await page.locator('#title').click({position:{x:2,y:2}});
+  if(await page.evaluate(()=>Sound.state()!=='running'))await roster.getByRole('heading',{name:'Brasswake',exact:true}).click();
   if(await page.evaluate(()=>Sound.state()==='none'))return;
   await expect.poll(()=>page.evaluate(()=>{const s=Sound.status();return {state:Sound.state(),hidden:document.hidden,wanted:s.wanted,cached:s.cached,titleLoading:s.loading.includes('m_title')};})).toMatchObject({wanted:'m_title',cached:expect.arrayContaining(['m_title']),titleLoading:false});
 }
-async function returnToCharacters(page){
-  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+async function returnToCharacters(page) {
+  const {openSettings, sessionPage, sessionAction, backSession} = require('./session-ui');
+  await expect(sessionPage(page, 'start.world')).toBeHidden({timeout: 45000});
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
-  const rescueMenu=page.getByRole('button',{name:'Character menu',exact:true});
-  if(await rescueMenu.isVisible()){
-    await rescueMenu.click();
-    await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');
-    await page.locator('#sheet [data-a=boatmenu]').click();
-  }else{
-    await page.getByRole('button',{name:'Settings',exact:true}).click();
-    await expect(page.locator('#view [data-save-status]')).toContainText('Saved on this device');
-    await page.locator('#view [data-a=boatmenu]').click();
-  }
-  await expect(page.locator('#title')).toBeVisible();
+  const rescueMenu = page.getByRole('button', {name: 'Character menu', exact: true});
+  const rescue = await rescueMenu.isVisible();
+  if (rescue) await rescueMenu.click();
+  else await openSettings(page);
+  await expect(sessionPage(page, 'settings')).toBeVisible();
+  await sessionAction(page, 'saves').click();
+  const status = sessionPage(page, 'settings.saves');
+  await expect(status).toContainText(rescue ? /progress saves automatically|saved on this device/i : 'Saved on this device');
+  await backSession(page);
+  await sessionAction(page, 'characters').click();
+  await expect(sessionPage(page, 'start.world')).toBeVisible();
   await settleTitle(page);
 }
 async function shipApproach(page,property){
@@ -158,14 +163,21 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   });
   await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('#hud')).toContainText(name);
-  await expect(page.locator('#say')).toContainText('Odalys Brine');
+  const arrival = registeredPage(page, 'dialogue.story');
+  await expect(arrival.getByRole('heading', {name: 'Tamsin', exact: true})).toBeVisible();
+  await expect(arrival).toContainText('Odalys Brine');
 }
 async function cargoReply(page,label) {
-  const conversation=page.getByRole('region',{name:'Conversation'});
+  const conversation=registeredPage(page,'dialogue.story');
   const reply=conversation.getByRole('button',{name:label,exact:true});
-  // The passage remains a native advance target when the typewriter hides Continue.
-  const passage=conversation.locator('#say-text');
-  for(let i=0;i<8&&!await reply.isVisible();i++)await passage.click();
+  const next=conversation.getByRole('button',{name:'Continue',exact:true});
+  await expect(conversation.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  const readyControl = reply.or(next).filter({ visible: true }).first();
+  for (let i = 0; i < 8; i++) {
+    await readyControl.waitFor({ state: 'visible', timeout: 15000 });
+    if (await reply.isVisible()) break;
+    await next.click();
+  }
   await expect(reply).toBeInViewport({ratio:1});
   await reply.click();
 }
@@ -203,18 +215,32 @@ async function orientAboard(page,info,screenshot,reopen){
       await expect(control).toBeInViewport({ratio:1});
     }
     if(tab==='hero'){
-      await expect(page.locator('#onboard .boat-instruction')).toContainText('Open Skills. You earn XP from battles and work.');
+      await expect(control).toHaveAccessibleName('Character');
+      await expect(page.locator('#onboard .boat-instruction')).toContainText('Open Character. You earn XP from battles and work. Choose Skills or Attributes to spend the points you earn as you level up.');
       if(review && screenshot)await screenshot(page,info,'boat-skills-spoken');
     }
     await control.click();
     await expect(control).not.toHaveAttribute('data-guide-control');
-    await expect(page.locator('#view')).toBeVisible();
-    const note=page.locator('.boat-tool-note').getByRole('region',{name:'Conversation',exact:true});
-    await expect(note).toContainText('Tamsin');
-    await expect(note.locator('.say-port')).toBeVisible();
-    if(tab==='hero')await expect(page.locator('.boat-tool-note')).toContainText('Tap your level badge to open Character development and spend points. Once you learn a technique, equip it in one of four slots under Techniques.');
+    // On deck the registered Map route presents Tamsin’s coastal sketch.
+    const menu=registeredPage(page,{map:'map',bag:'bag.items',hero:'character',ledger:'ledger.progress'}[tab]);
+    await expect(menu).toBeVisible();
+    await expect(onboard.locator('.say-name')).toContainText('Tamsin');
+    await expect(onboard.locator('.say-port')).toBeVisible();
+    if(tab==='hero'){
+      await expect(menu.getByRole('heading',{name:'Character',exact:true})).toBeVisible();
+      const picker=menu.getByRole('combobox',{name:'Section',exact:true});
+      if(await picker.isVisible()){
+        await expect(picker).toHaveValue('skills');
+        await expect(picker.locator('option[value="techniques"]')).toHaveText('Techniques');
+      }else{
+        await expect(menu.getByRole('button',{name:'Skills',exact:true})).toHaveAttribute('aria-current','true');
+        await expect(menu.getByRole('button',{name:'Techniques',exact:true})).toBeVisible();
+      }
+    }
     if(tab==='map'){
-      const mark=page.locator('#view [data-sketch-town]');
+      await expect(menu.getByRole('heading',{name:'Your map',exact:true})).toBeVisible();
+      await expect(menu.getByRole('figure',{name:"Tamsin's incomplete coastal chart"})).toBeVisible();
+      const mark=menu.locator('[data-sketch-town]');
       await expect(mark).toBeVisible();
       expect(await mark.evaluate(el=>{
         const x=el.cx.baseVal.value,y=el.cy.baseVal.value;
@@ -222,10 +248,10 @@ async function orientAboard(page,info,screenshot,reopen){
         const pt=el.ownerSVGElement.createSVGPoint();pt.x=x;pt.y=y;
         return [x,y,...Geography.towns[1],land.isPointInFill(pt)];
       })).toEqual([987,2110,987,2110,true]);
-      await expect(page.locator('#view')).toContainText('not your explored land map');
+      await expect(menu).toContainText('Once ashore, walking records nearby terrain and discovered places.');
     }
     if(screenshot)await screenshot(page,info,'boat-'+tab);
-    await page.locator('#view .pclose').click();
+    await closeRegisteredPage(menu);
     if(reopen)await reopen(phase);
     if(review)await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
     await expect(page.locator('#onboard [data-a=boatnext]')).toBeEnabled();
@@ -235,8 +261,9 @@ async function orientAboard(page,info,screenshot,reopen){
   if(reopen)await reopen('cargo');
   await page.locator('[data-a=boatmanifest]').click();
   await expect(page.locator('#onboard')).toBeHidden();
-  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
-  await expect(page.locator('#say .say-port')).toBeVisible();
+  const cargo=registeredPage(page,'dialogue.story');
+  await expect(cargo.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  await expect(cargo.locator('img[src="art/p/named/tamsin.webp"]')).toBeVisible();
   await cargoReply(page,'I can’t do it. Why do I feel so weak?');
   await cargoReply(page,'Watch Tamsin');
   if(reopen){
@@ -248,7 +275,7 @@ async function orientAboard(page,info,screenshot,reopen){
   await expect(page.locator('#enc #sql')).toHaveValue('SELECT order_id\nFROM orders');
   await page.locator('#enc #kb [data-fn=run]').click();
   await expect(page.locator('#enc')).toBeHidden();
-  await expect(page.locator('#say')).toContainText('The rope pulls tight');
+  await expect(cargo).toContainText('The rope pulls tight');
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
   await expect(page.locator('#onboard')).toBeHidden();
   for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){

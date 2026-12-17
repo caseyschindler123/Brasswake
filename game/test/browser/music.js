@@ -76,13 +76,19 @@ test('scene contexts distinguish towns, wilderness, dungeons and indoor venue mu
 test('a gesture starts actual music, contexts crossfade, and music mute persists', async ({ page }, info) => {
   test.setTimeout(120000);
   let f = await fixture(page);
-  await f.locator('#nav [data-t=hero]').click(); await dismissCoach(f);
-  await f.locator('[data-a=charactersettings]').click();
-  await expect(f.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: on');
+  const settings = () => f.locator('#registered-menu [data-menu-page="settings"]:visible');
+  const openSettings = () => f.getByRole('button', {name:'Settings', exact:true}).click();
+  const closeSettings = () => settings().getByRole('button', {name:'Close', exact:true}).click();
+  await openSettings();
+  await dismissCoach(f);
+  const musicEnabled = () => settings().getByRole('checkbox', {name:'Music', exact:true});
+  const effectsEnabled = () => settings().getByRole('checkbox', {name:'Effects', exact:true});
+  await expect(musicEnabled()).toBeChecked();
   const available = await f.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   if (available) {
     await f.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
-    await f.evaluate(() => { __bw.ACT.closesheet(); Scene.enterHall(1, []); Scene.pause(); });
+    await closeSettings();
+    await f.evaluate(() => { Scene.enterHall(1, []); Scene.pause(); });
     await f.waitForFunction(() => Sound.playing() === 'm_dojo', null, { timeout: 20000 });
     await f.evaluate(() => {
       const t = Scene.towns()[1]; Scene.load([t[0], t[1] + 3], 1); Scene.pause();
@@ -95,23 +101,38 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     await f.waitForFunction(() => Sound.playing() === 'm_tavern', null, { timeout: 20000 });
     await f.evaluate(() => { const t = Scene.towns()[1]; Scene.load([t[0], t[1] + 3], 1); Scene.pause(); });
     await f.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
-    await f.evaluate(() => __bw.ACT.tab({ t: 'hero' }));
+    await f.locator('#nav').getByRole('button', {name:'Character', exact:true}).click();
+    await f.locator('#registered-menu [data-menu-page]:visible').getByRole('button', {name:'Close', exact:true}).click();
     const crossing = await f.evaluate(() => {
-      __bw.ACT.closesheet(); const t = Scene.towns()[2]; Scene.load([t[0], t[1] + 3], 2); Scene.pause();
+      const t = Scene.towns()[2]; Scene.load([t[0], t[1] + 3], 2); Scene.pause();
       return { location: Sound.trackFor(Scene.musicContext()), playing: Sound.playing() };
     });
     expect(crossing).toEqual({ location: 'm_brackwater', playing: 'm_tallyport' });
     await f.waitForFunction(() => Sound.playing() === 'm_brackwater', null, { timeout: 20000 });
-    await f.evaluate(() => { const e = Scene.find(e => e.kind === 'casino' && e.r === 2); __bw.HOST.interact(e); });
-    await expect(f.locator('#sheet [data-a=pkrules]')).toBeVisible();
+    const dealer = await f.evaluate(() => {
+      const e = Scene.ents().find(e => e.kind==='casino' && e.r===2 && e.station==='poker');
+      if (!e) throw Error('Missing Brackwater poker dealer');
+      const {map,movementClear} = Scene.debug();
+      const at = [[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy]) => [e.x+dx,e.y+dy])
+        .find(([x,y]) => !map.solid[y*map.w+x] && !map.occ.has(y*map.w+x) &&
+          movementClear(x,y,e.x,e.y));
+      if (!at) throw Error('No clear approach to the Brackwater poker dealer');
+      Scene.resume();
+      Scene.hop(...at);
+      return e.name;
+    });
+    const contact = f.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(dealer);
+    await contact.click();
+    const games = f.locator('#registered-menu [data-menu-page="games.directory"]:visible:not([inert])');
+    await expect(games.locator('[data-menu-action="games.directoryPoker"]')).toBeVisible();
     await f.waitForFunction(() => Sound.playing() === 'm_cards', null, { timeout: 20000 });
     expect(await f.evaluate(() => Sound.status())).toMatchObject({ wanted: 'm_cards', playing: 'm_cards', pending: null });
-    await f.evaluate(() => __bw.ACT.closesheet());
+    await games.getByRole('button', {name:'Close', exact:true}).click();
     await f.waitForFunction(() => Sound.playing() === 'm_brackwater', null, { timeout: 20000 });
     const beginMusicFight = async boss => {
       const actionId = await f.evaluate(boss => {
-        __bw.ACT.closesheet(); __bw.ACT.tab({ t: 'world' });
-        const { map } = Scene.debug(), e = Scene.find(e => e.kind === (boss ? 'boss' : 'mon') && e.r === 2 && !e.dead && !e.dying);
+         const { map } = Scene.debug(), e = Scene.find(e => e.kind === (boss ? 'boss' : 'mon') && e.r === 2 && !e.dead && !e.dying);
         if (!e) throw Error('Missing music combat target');
         const at = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [e.x + dx, e.y + dy])
           .find(([x, y]) => !map.solid[y * map.w + x] && !map.occ.has(y * map.w + x) && map.t[y * map.w + x] !== 4);
@@ -131,27 +152,30 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
       const state=await f.evaluate(()=>({live:__bw.F.live,action:__bw.F.actionId,boss:!!__bw.F.boss}));
       expect(state).toEqual({live:true,action:actionId,boss});
     };
+    const combat = f.locator('#registered-menu [data-menu-page="combat"]:visible:not([inert])');
+    const closeCombat = () => combat.getByRole('button',{name:'Close',exact:true}).click();
     await beginMusicFight(false);
     await f.waitForFunction(()=>{
       const area=Sound.trackFor(Scene.musicContext());
       return area && Sound.playing()===area && Sound.status().wanted===area;
     },null,{timeout:20000});
-    await f.evaluate(() => __bw.ACT.fdone());
+    await closeCombat();
     await beginMusicFight(true);
     await f.waitForFunction(() => Sound.playing() === 'm_examiner', null, { timeout: 20000 });
     expect(await f.evaluate(() => Sound.status().cached.length)).toBeLessThanOrEqual(2);
-    await f.evaluate(() => { __bw.ACT.fdone(); Sound.setFx(false); Sound.sfx('win'); });
+    await closeCombat();
+    await f.evaluate(() => { Sound.setFx(false); Sound.sfx('win'); });
     await f.waitForFunction(() => Sound.playing() === 'm_victory', null, { timeout: 20000 });
     await f.waitForFunction(() => Sound.playing() === Sound.trackFor(Scene.musicContext()), null, { timeout: 20000 });
     await f.evaluate(() => Sound.sfx('death'));
     await f.waitForFunction(() => Sound.playing() === 'm_death', null, { timeout: 20000 });
     await f.evaluate(() => Sound.setFx(true));
-    await f.getByRole('button', {name:'Settings',exact:true}).click();
+    await openSettings();
   } else expect(await f.evaluate(() => Sound.state())).toBe('none');
   await dismissCoach(f);
-  await f.locator('[data-a=snd][data-k=mu]').click();
-  await expect(f.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: off');
-  await expect(f.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: on');
+  await musicEnabled().uncheck();
+  await expect(musicEnabled()).not.toBeChecked();
+  await expect(effectsEnabled()).toBeChecked();
   expect(await f.evaluate(() => Sound.playing())).toBe(null);
   await screenshot(page, info, 'soundtrack-settings');
   await page.waitForLoadState('networkidle');

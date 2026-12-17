@@ -5,13 +5,65 @@ const { drivePath } = require('./movement');
 async function dismiss(f) {
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
 }
+const registered = (f, id) => f.locator('#registered-menu [data-menu-page="' + id + '"]:visible:not([inert])');
+const combat = f => registered(f,'combat');
+const combatEditor = f => combat(f).locator('textarea');
+const lootMenu = f => registered(f,'loot');
+const dialogueIds = ['dialogue.story','dialogue.town','dialogue.resident','services.town','town.rivals','town.harbor'];
+const registeredDialogue = f => f.locator(dialogueIds.map(id =>
+  '#registered-menu [data-menu-page="' + id + '"]:visible:not([inert])').join(', '));
+const visibleDialogue = f => registeredDialogue(f).or(f.locator('#say:visible'));
+
+function dialogueReply(f, action, params) {
+  const prefix = JSON.stringify(params ? [action,params] : [action]).slice(0,-1) + ',';
+  const registeredChoice = action === 'townquest'
+    ? registeredDialogue(f).locator('button[data-menu-action="townquest"]')
+    : registeredDialogue(f).locator("button[data-menu-target^='" + prefix + "']");
+  // Story actions with a legacy owner still use the visible speech pane.
+  const legacyTarget = params ? '[data-id="' + params.id + '"]' : '';
+  return registeredChoice.or(f.locator('#say:visible [data-a="' + action + '"]' + legacyTarget));
+}
+
+async function advanceDialogue(f, reply, {maxPassages = 12} = {}) {
+  if(reply)await expect(visibleDialogue(f)).toBeVisible();
+  for(let i=0;i<maxPassages;i++){
+    if(reply && await reply.isVisible()){await reply.click();return;}
+    const dialogue=registeredDialogue(f);
+    if(await dialogue.isVisible()){
+      const next=dialogue.getByRole('button',{name:'Continue',exact:true});
+      if(await next.isVisible()){await next.click();continue;}
+      if(reply)break;
+      const finish=dialogue.getByRole('button',{name:'Finish conversation',exact:true});
+      if(await finish.isVisible()){await finish.click();return;}
+      await dialogue.getByRole('button',{name:'Close',exact:true}).click();
+      return;
+    }
+    const legacy=f.locator('#say:visible');
+    if(!await legacy.isVisible())break;
+    const next=legacy.getByRole('button',{name:'Continue',exact:true});
+    if(await next.isVisible()){await next.click();continue;}
+    if(reply)break;
+    await legacy.getByRole('button',{name:'Close conversation',exact:true}).click();
+    return;
+  }
+  if(reply)throw Error('The active conversation did not offer the requested reply');
+}
+
+async function submitCombatQuery(f, sql) {
+  await combatEditor(f).fill(sql);
+  await combat(f).locator('[data-menu-action="combat.submit"]').click();
+}
+
 async function closeSheet(f, { preserveDialogue = false } = {}) {
-  const sheetClose=f.locator('#sheet [data-a=closesheet]').last();
-  if(await sheetClose.isVisible())await sheetClose.click();
-  if(preserveDialogue)return;
-  const dialogueClose=f.locator('#say [data-a=closesheet]').last();
-  if(await dialogueClose.isVisible())await dialogueClose.click();
-  for(let i=0;i<4&&await f.locator('#say-text').isVisible();i++)await f.locator('#say-text').click();
+  const registeredSheet=f.locator('#registered-menu [data-menu-page]:visible:not([inert]):not([data-menu-page="combat"])' +
+    dialogueIds.map(id => ':not([data-menu-page="' + id + '"])').join(''));
+  const registeredClose=registeredSheet.getByRole('button',{name:'Close',exact:true});
+  if(await registeredClose.isVisible())await registeredClose.click();
+  else {
+    const sheetClose=f.locator('#sheet:visible [data-a=closesheet]').last();
+    if(await sheetClose.isVisible())await sheetClose.click();
+  }
+  if(!preserveDialogue)await advanceDialogue(f,undefined,{maxPassages:4});
 }
 // Creature plates follow living targets, so a human can click one while its
 // position is changing. Read the current hit target and use the real pointer.
@@ -108,9 +160,9 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
 async function waitForRequiredBasic(f, button, {allowVictory=false}={}) {
-  const prompt=f.locator('#fight #sql:visible');
+  const prompt=combatEditor(f);
   const required=f.locator('#combat-bar .combat-sql-state:visible').and(f.getByText('SQL required',{exact:true}));
-  const victory=f.locator('#sheet.corpse-loot-sheet .lootbox:visible');
+  const victory=lootMenu(f);
   const expected=prompt.or(required);
   await expect(allowVictory?expected.or(victory):expected).toBeVisible({timeout:15000});
   if(allowVictory&&await victory.isVisible())return false;
@@ -148,10 +200,8 @@ async function restoreAfterCombat(f,stats){
       return;
     }
     if(!await f.evaluate(id=>__bw.F?.actionId===id,id))continue;
-    const sql=f.locator('#fight #sql');
-    if(!await sql.isVisible())continue;
-    await sql.fill(await f.evaluate(()=>__bw.F.task.sql));
-    await f.locator('#fight #kb [data-fn=run]').click();
+    if(!await combatEditor(f).isVisible())continue;
+    await submitCombatQuery(f,await f.evaluate(()=>__bw.F.task.sql));
     stats.queries++;
     await f.waitForFunction(()=>__bw.F?.st==='after'&&!__bw.F.busy);
     if(id==='magery.healing')stats.mends=(stats.mends||0)+1;
@@ -293,16 +343,16 @@ async function liveFight(f,stats,answer,limit=60,options){
       }
       if(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory)))break;
     }
-    await expect(f.locator('#fight #sql')).toBeVisible();
+    await expect(combatEditor(f)).toBeVisible();
     const {committed,ward,mend}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,
       ward:__bw.F.actionId==='magery.ward',mend:__bw.F.actionId==='magery.healing'}));
     if(committed){
       if(targetId)expect(committed,'the offensive SQL targets the selected opponent').toBe(targetId);
       committedTargets.add(committed);
     }
-    const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
+    const sql=answer?answer(await combat(f).locator('.menu-ui-details').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await options?.beforeQuery?.(f);
-    await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
+    await submitCombatQuery(f,sql);stats.queries++;
     await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.LB?.victory||__bw.F?.st==='after'&&!__bw.F.busy);
     await options?.afterQuery?.(f);
     if(mend)stats.mends=(stats.mends||0)+1;
@@ -321,7 +371,7 @@ async function liveFight(f,stats,answer,limit=60,options){
   expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
   await dismiss(f);
-  const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
+  const take=lootMenu(f).getByRole('button',{name:'Take all',exact:true});if(await take.isVisible())await take.click();
   await closeSheet(f,options);
   if(stats.expedition)await restoreAfterCombat(f,stats);
 }
@@ -346,23 +396,22 @@ async function win(f, stats) {
       continue;
     }
     if(await f.locator('[data-a=fpage]').first().isVisible()){const low=await f.evaluate(()=>__bw.S.mana<Progression.castCost(__bw.F.r));if(low)await f.locator('[data-a=futility][data-id=recover]').click();else await f.locator('[data-a=fpage]').first().click();}
-    await expect(f.locator('#sql')).toBeVisible();await dismiss(f);
-    await f.locator('#sql').fill(await f.evaluate(()=>__bw.F.task.sql));
-    await f.locator('#kb [data-fn=run]').click();stats.queries++;
+    await expect(combatEditor(f)).toBeVisible();await dismiss(f);
+    await submitCombatQuery(f,await f.evaluate(()=>__bw.F.task.sql));stats.queries++;
     await f.waitForFunction(()=>__bw.LB?.victory||(__bw.F&&!__bw.F.busy));
   }
   expect(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory))).toBe(true);
   stats.fights++;
-  const loot=f.locator('#sheet.corpse-loot-sheet .lootbox');
+  const loot=lootMenu(f);
   if(await loot.isVisible()){
     await dismiss(f);
-    const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
-  }else await f.locator('[data-a=fdone]').click();
+    const take=lootMenu(f).getByRole('button',{name:'Take all',exact:true});if(await take.isVisible())await take.click();
+  }else await registered(f,'combat.details').locator('[data-menu-action="combat.finish"]').click();
   await closeSheet(f);
 }
 async function canvasClick(f, x, y) {
   const point=await f.evaluate(({x,y})=>{const [sx,sy]=Scene.projectGround(x+.5,y+.5);return {x:sx,y:sy};},{x,y});
-  for(let attempt=0;attempt<3;attempt++){try{await f.locator('#stage').click({position:point,timeout:1500});return;}catch(error){if(!await f.locator('#say').isVisible())throw error;await closeSheet(f);}}
+  for(let attempt=0;attempt<3;attempt++){try{await f.locator('#stage').click({position:point,timeout:1500});return;}catch(error){if(!await visibleDialogue(f).isVisible())throw error;await closeSheet(f);}}
   throw Error('Dialogue repeatedly interrupted the ground click');
 }
 async function assertTexture(f) {
@@ -536,7 +585,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false, preserveDia
   for(let guard=0;guard<700;guard++){
     if(stats.stopWhenGuideEnds&&await f.evaluate(()=>__bw.S.gd>=15))return;
     if(stats.solveVisibleFight)await dismiss(f);
-    if(await f.locator('#say').isVisible()){
+    if(await visibleDialogue(f).isVisible()){
       if(await preserveDialogue?.())return;
       if(stats.onConversation)await stats.onConversation();
       await closeSheet(f);
@@ -548,7 +597,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false, preserveDia
     })){
       await win(f,stats);recent.length=0;continue;
     }
-    if(await f.locator('#fight').isVisible()){await win(f,stats);recent.length=0;continue;}
+    if(await combat(f).or(f.locator('#fight:visible')).isVisible()){await win(f,stats);recent.length=0;continue;}
     const step=await f.evaluate(({goal,adjacent,fullSurfaceJourney})=>{
       const {map:m,world,P,movementClear}=Scene.debug(),start=P.y*m.w+P.x;
       const e=typeof goal==='string'?(m.ents.find(e=>e.id===goal&&!e.dead&&!e.dying)||m.ents.find(e=>e.id===goal)):null;
@@ -643,14 +692,14 @@ async function crossDoor(f,stairs,stats,beforeCross){
   try{
     await f.waitForFunction(to=>(Scene.debug().map.dungeonFloor?Scene.debug().map.f:-1)===to,at.to,{timeout:5000});
   }finally{await page.mouse.up();}
-  await expect(f.locator('#say [data-a=dtravel]')).toHaveCount(0);
+  await expect(dialogueReply(f,'dtravel')).toHaveCount(0);
 }
 
 async function interact(f,id,stats,recovering=false,beforeClick){
   const coveredSides=new Set();
   for(let attempt=0;attempt<20;attempt++){
     const e=await walk(f,id,stats,true,recovering);
-    if(await f.locator('#fight').isVisible()){
+    if(await combat(f).or(f.locator('#fight:visible')).isVisible()){
       if(await f.evaluate(id=>__bw.F?.ent?.id===id,id))return e;
       await win(f,stats);continue;
     }
@@ -691,7 +740,7 @@ async function interact(f,id,stats,recovering=false,beforeClick){
       await canvasClick(f,e.x,e.y);
     }
     await f.waitForTimeout(150);
-    if(await f.locator('#fight').isVisible()){
+    if(await combat(f).or(f.locator('#fight:visible')).isVisible()){
       if(await f.evaluate(id=>__bw.F?.ent?.id===id,id))return e;
       await win(f,stats);continue;
     }
@@ -712,10 +761,10 @@ async function engage(f,id,stats,recovering=false){
   for(let fight=0;fight<12;fight++){
     if(await defeated())return;
     await interact(f,id,stats,recovering);
-    if(await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
+    if(await combat(f).or(f.locator('#fight:visible')).isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
   }
   expect(await defeated(),'the intended dungeon objective was defeated').toBe(true);
 }
 
 
-module.exports={openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};
+module.exports={visibleDialogue,registeredDialogue,dialogueReply,advanceDialogue,submitCombatQuery,openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,liveFight,tapCreaturePlate,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};

@@ -882,6 +882,93 @@ INSERT INTO shipping_rates VALUES
     });
   }
 
-  return {motionForm, practiceForm, practiceWriteForm, catalog, buildTask, grade, preview, target};
+  const menuAction = (id, label, primary = false) => ({
+    id: 'curriculum.' + id, label, role: primary ? 'primary' : 'secondary', command: 'curriculum.' + id
+  });
+  const menuPage = (id, title, entryPoints, actions, workspace = false) => ({
+    id, title, family: 'activity', entryPoints, actions, workspace,
+    states: ['ready'], fixtures: [id]
+  });
+  const pages = [
+    menuPage('profession.curriculum', 'SQL practice', ['curriculum'],
+      [menuAction('context', 'Practice context'), menuAction('circle', 'Open circle'), menuAction('redeem', 'Submit physical work', true)], true),
+    menuPage('profession.curriculum.circle', 'Circle lessons', ['curriculum.circle'], [menuAction('task', 'Start lesson')]),
+    menuPage('profession.curriculum.query', 'Profession SQL', ['curriculum.task','curriculum.craft'],
+      [menuAction('try', 'Try it', true), menuAction('hint', 'Show a nudge'), menuAction('run', 'Run', true), menuAction('return', 'Continue', true)], true),
+    menuPage('profession.issued', 'Issued workshop order', ['ordersponsorbench'], [menuAction('craft', 'Craft')])
+  ];
+
+  function board({ contextId, professions, selection, circles, project }) {
+    return {
+      contextId, title:'SQL practice', details:project?.details,
+      picker:professions.length > 1 ? { id:'curriculum.context', label:'Practice context', selected:selection.id } : undefined,
+      actions:[
+        ...(professions.length > 1 ? professions.map(({id,label}) => ({id:'curriculum.context',target:id,label})) : []),
+        ...(project?.earned ? [{ id:'curriculum.redeem', target:project.key }] : [])
+      ],
+      rows:circles.map(({circle,label}) => ({label, action:{id:'curriculum.circle',target:circle,revision:selection.id}}))
+    };
+  }
+
+  function circlePage({ contextId, title, profession, circle, rows }) {
+    return { contextId, title, message:profession.label,
+      rows:rows.flatMap(row => [
+        ...row.actions.map(action => [action.label, action.id === 'lesson' ? 'guided' : 'ordinary']),
+        ['Guided job','practical']
+      ].map(([label,mode]) => ({
+        label:row.title + ' · ' + label, note:row.ready ? 'Ready' : row.introduced ? 'Introduced' : undefined,
+        action:{id:'curriculum.task',target:{concept:row.id,mode,circle},revision:profession.id}
+      })))
+    };
+  }
+
+  function issuedOrder({ contextId, title, recipes, revision }) {
+    return { contextId, title, layout:'sheet', details:'Use the issued materials at the bench. The issuer pays after you finish the order.',
+      rows:recipes.map(({id,label,icon,made,count,available,cost}) => ({
+        icon, label:label + ' · Craft', note:made + ' / ' + count + ' complete · ' + available + ' issued materials',
+        action:{id:'curriculum.craft',target:id,revision,
+          reason:made >= count ? 'This recipe is complete.' : available < cost ? 'Too few issued materials remain.' : undefined}
+      }))
+    };
+  }
+
+  function menuQueryEvidence(id, {example,table}) {
+    let root;
+    return { id:'curriculum-evidence:' + id,
+      mount(slot) {
+        const document = slot.ownerDocument;
+        root = document.createElement('section');
+        if (example) {
+          const title = document.createElement('h3');
+          title.textContent = 'Worked example';
+          const code = document.createElement('pre');
+          code.dataset.lessonExample = '';
+          code.textContent = example;
+          root.append(title,code);
+        }
+        if (table?.cols && table?.rows) {
+          const output = document.createElement('table');
+          const heading = output.createTHead().insertRow();
+          for (const column of table.cols) {
+            const cell = document.createElement('th');
+            cell.scope = 'col';
+            cell.textContent = column;
+            heading.append(cell);
+          }
+          const body = output.createTBody();
+          for (const row of table.rows.slice(0,6)) {
+            const line = body.insertRow();
+            for (const value of row) line.insertCell().textContent = value == null ? 'NULL' : String(value);
+          }
+          root.append(output);
+        }
+        slot.append(root);
+      },
+      dispose() { root?.remove(); }
+    };
+  }
+
+  return {motionForm, practiceForm, practiceWriteForm, catalog, buildTask, grade, preview, target,
+    pages, board, circlePage, issuedOrder, menuQueryEvidence};
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionCurriculum;

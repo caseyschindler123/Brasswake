@@ -25,7 +25,7 @@ function exactCase(description) {
   const separator = description.indexOf(' › ');
   const file = description.slice(0, separator);
   const title = description.slice(separator + 3);
-  assert(separator > 0 && /^[\w-]+\.js$/.test(file) && title.trim() &&
+  assert(separator > 0 && /^[\w-]+(?:\.spec)?\.js$/.test(file) && title.trim() &&
     !/[\x00-\x1f\x7f]/.test(title), 'Expected a browser filename and full title separated by ›.');
   return { file, title };
 }
@@ -184,3 +184,5 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
+
+module.exports = {exactCase};

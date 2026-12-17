@@ -696,13 +696,13 @@ test('Reid’s persisted pier bite waits for an explicit hook, then bypasses ord
 test('a restored guided cast shows a fixed perfect pointer and presents its saved landing once',async()=>{
   let time=0,frame,state,landing;
   let submissions=0,results=0,sqlOpens=0;
-  const node=()=>({textContent:'',style:{},dataset:{},handlers:{},classList:{toggle(){},remove(){},add(){}},
-    setAttribute(){},removeAttribute(){},addEventListener(type,listener){this.handlers[type]=listener;}});
-  const panel=node(), image=node(), message=node(), track=node(), button=node();
-  track.lastElementChild=node();
-  panel.children=[image,message,track,button];
-  const stage={append(element){element.parentNode=this;}};
-  const document={hidden:false,handlers:{},createElement:()=>panel,addEventListener(type,listener){this.handlers[type]=listener;}};
+  const node=()=>({textContent:'',style:{},dataset:{},handlers:{},children:[],classList:{toggle(){},remove(){},add(){}},
+    setAttribute(){},removeAttribute(){},addEventListener(type,listener){this.handlers[type]=listener;},
+    append(...children){for(const child of children){child.parentNode=this;this.children.push(child);}},
+    contains(){return false;}, focus(){}, get lastElementChild(){return this.children.at(-1);}
+  });
+  const slot=node(), created=[];
+  const document={hidden:false,handlers:{},createElement(){const element=node();created.push(element);return element;},addEventListener(type,listener){this.handlers[type]=listener;}};
   const window={addEventListener(){}};
   const ui=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/fishing_view.js'),'utf8')+'\nFishingView;',{
     requestAnimationFrame(fn){frame=fn;return 1;}, Date:{now:()=>start+time},
@@ -710,7 +710,7 @@ test('a restored guided cast shows a fixed perfect pointer and presents its save
   });
   state={id:'guided',phase:'bite',startedAt:start-7000,activatedAt:start-2000,candidate:{kind:'bite',reidGuide:true}};
   const runtime=ui.create({
-    sweepFor:()=>1500,REEL:1500,RESULT:2400,state:()=>state,available:()=>true,root:()=>stage,
+    sweepFor:()=>1500,REEL:1500,RESULT:2400,state:()=>state,available:()=>true,
     landing:()=>landing,activate:()=>assert.fail('A persisted bite must not activate again'),
     settle:async(id,answer)=>{
       assert.equal(id,'guided');
@@ -731,6 +731,13 @@ test('a restored guided cast shows a fixed perfect pointer and presents its save
   };
   runtime.wake();
   await advance(0);
+  assert.equal(created[0].parentNode,undefined,'the cast panel stays detached until a workspace mounts it');
+  const workspace=runtime.activityWorkspace('guided');
+  assert.equal(workspace.requestExit().status,'blocked');
+  workspace.mount(slot);
+  await advance(1);
+  const [panel]=slot.children;
+  const [,message,track,button]=panel.children;
   assert.equal(message.textContent,'Reid · Set the hook!');
   assert.equal(button.textContent,'Set the hook');
   assert.equal(track.lastElementChild.style.left,'50%');
@@ -744,6 +751,10 @@ test('a restored guided cast shows a fixed perfect pointer and presents its save
   document.handlers.visibilitychange();
   await advance(60_000);
   assert.equal(track.lastElementChild.style.left,'50%');
+  let intercepted=false;
+  slot.handlers.keydown({type:'keydown',key:' ',target:slot,timeStamp:time,
+    preventDefault(){intercepted=true;},stopPropagation(){}});
+  assert.equal(intercepted,true);
   button.handlers.pointerdown({button:0,timeStamp:time,preventDefault(){},stopPropagation(){}});
   await advance(60_001);
   assert.equal(submissions,1);

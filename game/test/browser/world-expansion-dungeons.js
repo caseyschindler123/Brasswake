@@ -31,28 +31,31 @@ test('dungeon journeys preserve reciprocal stairs progression and return pads',a
   }
   const vaultId=await frame.evaluate(()=>Scene.find(e=>e.kind==='chest'&&!e.tutorial).id);
   await interact(frame,vaultId,stats);
-  await expect(frame.locator('#say')).toBeVisible();
+  const reward = frame.locator('[data-menu-page="dungeon.reward"]');
+  await expect(reward).toBeVisible();
   expect(await frame.evaluate(()=>DungeonProgress.canVault(__bw.DP.current(),4))).toBe(false);
-  await closeSheet(frame);
+  await reward.getByRole('button',{name:'Close',exact:true}).click();
   const free=await frame.evaluate(()=>Scene.find(e=>e.repeatable&&!e.difficulty).id);
   const gold=await frame.evaluate(()=>__bw.S.gold);
   await interact(frame,free,stats);
-  await expect(frame.locator('#sheet')).toContainText('Restocks in 30 min.');
+  await expect(reward).toContainText('Restocks in 30 min.');
   const paid=await frame.evaluate(()=>__bw.S.gold);
   expect(paid).toBeGreaterThan(gold);
-  await closeSheet(frame);
+  await reward.getByRole('button',{name:'Close',exact:true}).click();
   await interact(frame,free,stats);
   expect(await frame.evaluate(()=>__bw.S.gold)).toBe(paid);
   const locked=await frame.evaluate(()=>Scene.find(e=>e.repeatable&&e.difficulty).id);
   await interact(frame,locked,stats);
-  await expect(frame.locator('#say')).toContainText(/Stealing 80/);
-  await closeSheet(frame);
+  const lock = frame.locator('[data-menu-page="dungeon.cache"]');
+  await expect(lock).toContainText(/Stealing 80/);
+  await lock.getByRole('button',{name:'Close',exact:true}).click();
   const pad='r1f3-return';
-  await interact(frame,pad,stats);
-  const first=frame.locator('#say [data-a=dreturn]');
+  // The return-pad menu pauses the floor banner animation.
+  await interact(frame,pad,stats,false,()=>frame.waitForFunction(()=>Scene.debug().viewSettled));
+  const first=frame.locator('[data-menu-page="dungeon.interaction"]').getByRole('button',{name:/^Return to /});
   const name=(await first.innerText()).trim().replace(/^Return to /,'');
   await expect(first).toBeVisible();
-  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  expect(await frame.evaluate(()=>Scene.debug().viewSettled)).toBe(true);
   await screenshot(page,info,'bilge-return-pad');
   const retreat=await frame.evaluate(()=>{
     const {map,P,movementClear}=Scene.debug();
@@ -67,7 +70,7 @@ test('dungeon journeys preserve reciprocal stairs progression and return pads',a
   expect(await frame.evaluate(()=>Scene.inDungeon())).toBe(true);
   const before=await frame.evaluate(()=>Object.entries(__bw.DP.current().kills));
   await interact(frame,pad,stats);
-  await frame.locator('#say [data-a=dreturn]').click();
+  await first.click();
   await frame.waitForFunction(()=>!Scene.inDungeon(),null,{timeout:8000});
   const landed=await frame.evaluate(name=>({
     actual:Scene.pos(),

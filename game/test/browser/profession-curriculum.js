@@ -1,4 +1,6 @@
 const {test, expect} = require('@playwright/test');
+const {registeredPage,registeredAction,closeRegisteredPage,selectRegisteredSection} = require('./menu-helpers');
+const {sessionPage,returnToCharacters,chooseWorld} = require('./session-ui');
 const {writeFile} = require('node:fs/promises');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
 const {observeErrors, screenshot} = require('./flow');
@@ -9,12 +11,18 @@ const coverage = require('../fixtures/profession-curriculum/coverage.json');
 
 const SHEET = '#sheet';
 const QUERY = '#enc';
-const LEDGER = '#view';
 const book = page => page.locator(SHEET);
-const encounter = page => page.locator(QUERY);
+const ordinaryEncounter = page => page.locator(QUERY+':visible');
+const board = page => registeredPage(page,'profession.curriculum');
+const circlePage = page => registeredPage(page,'profession.curriculum.circle');
+const professionQuery = page => registeredPage(page,'profession.curriculum.query');
+const encounter = page => ordinaryEncounter(page).or(professionQuery(page));
+const finished = page => ordinaryEncounter(page).locator('.q-foot [data-a=qleave]').or(
+  professionQuery(page).getByRole('button',{name:'Continue',exact:true})
+);
+const feedback = page => ordinaryEncounter(page).locator('#q-out').or(professionQuery(page).getByRole('alert'));
 const actorNames = ['Mara Northwind', 'Rowan Keeper of the Quayside Records', 'Mara Northwind'];
 const uids = ['curriculum-mara', 'curriculum-rowan', 'curriculum-other-mara'];
-const button = (page, scope, action) => page.locator(scope + ' [data-a="' + action + '"]');
 
 async function recordProof(info, name, data) {
   const file = info.outputPath(name + '.json');
@@ -35,7 +43,7 @@ function household() {
 }
 
 async function play(page, slot, uid) {
-  await page.locator('#title [data-a=playslot][data-i="' + slot + '"]').click();
+  await registeredAction(sessionPage(page,'start.world'),'session.play',uid).click();
   await waitForSavedCharacter(page);
   const ready = await page.evaluate(() => ({
     uid: __bw.S?.uid,
@@ -73,7 +81,7 @@ async function visitContact(page, kind) {
   await walk(page, target.at, stats, true);
   const nearby = page.locator('#world-contact');
   const namedContact = nearby.and(page.getByRole('button', {name: target.name, exact: true}));
-  if (kind === 'farmnursery') {
+  if (kind === 'farmnursery' || kind === 'stallkeep') {
     // Nearby adventurers can overlap the nursery's label. Approach from a
     // different open side when the contextual button names someone else.
     const sides = await page.evaluate(([x, y]) => {
@@ -87,12 +95,17 @@ async function visitContact(page, kind) {
       if (side) await walk(page, side, stats, false);
       if (!await namedContact.isVisible()) continue;
       await namedContact.click();
-      if (!await page.locator('#say').isVisible()) break;
-      await speech(page);
+      const surface = registeredPage(page,kind==='farmnursery'?'services.town':'shop.stallkeeper');
+      if (await surface.isVisible()) break;
+      const dialogue = registeredPage(page,'dialogue.story').or(registeredPage(page,'town.dialogue'));
+      if (await dialogue.isVisible()) await closeRegisteredPage(dialogue);
+      if (await page.locator('#say').isVisible()) await speech(page);
     }
   } else if (await namedContact.isVisible()) await namedContact.click();
   else await clickWorld(page, target.at, kind);
-  await expect(book(page), 'The normal contact interaction opened the ' + target.name + ' service').toBeVisible();
+  const id={farmnursery:'services.town',bench:'services.town',farmmarket:'market',stallkeep:'shop.stallkeeper'}[kind];
+  if(id)await expect(registeredPage(page,id),'The normal contact interaction opened the '+target.name+' service').toBeVisible();
+  else await expect(book(page),'The normal contact interaction opened the '+target.name+' service').toBeVisible();
   expect(await page.evaluate(() => Scene.inHall())).toBe(0);
   return {...target, walkedSteps: stats.steps};
 }
@@ -108,16 +121,37 @@ async function dismissSheet(page) {
 }
 
 async function leaveJob(page) {
-  const leave = encounter(page).locator('.q-foot [data-a=qleave], .q-head [data-a=qleave]').last();
+  if (await professionQuery(page).isVisible()) {
+    const button = professionQuery(page).getByRole('button',{name:/^(Continue|Back)$/});
+    await button.first().click();
+    await expect(professionQuery(page)).toHaveCount(0);
+    if (await circlePage(page).isVisible()) {
+      const focus = circlePage(page).locator('button[data-menu-action="curriculum.task"]:focus');
+      await expect(focus,'Closing SQL restores the selected lesson').toBeVisible();
+      await circlePage(page).getByRole('button',{name:'Back',exact:true}).click();
+    }
+    if (await board(page).isVisible()) await closeRegisteredPage(board(page));
+    if (await registeredPage(page,'services.town').isVisible()) await closeRegisteredPage(registeredPage(page,'services.town'));
+    for (const id of ['market','shop.stallkeeper']) {
+      const contact = registeredPage(page,id);
+      if (await contact.isVisible()) await closeRegisteredPage(contact);
+    }
+    return;
+  }
+  const leave = ordinaryEncounter(page).locator('.q-foot [data-a=qleave], .q-head [data-a=qleave]').last();
   await expect(leave).toBeEnabled();
   await leave.click();
-  await expect(encounter(page)).toBeHidden();
-  if(await book(page).locator('.sql-catalog-circle').first().isVisible())await dismissSheet(page);
+  await expect(ordinaryEncounter(page)).toBeHidden();
 }
 
 async function submit(page, sql) {
-  await encounter(page).locator('#sql').fill(sql);
-  await encounter(page).locator('#kb [data-fn=run]').click();
+  if (await professionQuery(page).isVisible()) {
+    await professionQuery(page).getByRole('textbox',{name:'SQL query'}).fill(sql);
+    await professionQuery(page).getByRole('button',{name:'Run',exact:true}).click();
+    return;
+  }
+  await ordinaryEncounter(page).locator('#sql').fill(sql);
+  await ordinaryEncounter(page).locator('#kb [data-fn=run]').click();
 }
 
 async function history(page, concept) {
@@ -133,53 +167,69 @@ async function history(page, concept) {
 
 async function currentTask(page) {
   return page.evaluate(() => {
-    const {task, kind, owner, world} = __bw.Q;
+    const {task, kind='curriculum', owner, world} = __bw.curriculumQuestion || __bw.Q;
     return {mode: task.presentation, profession: task.profession, concept: task.conceptId, table: task.tables[0],
       related: task.tables[1], sql: task.sql, kind: task.kind, route: task.access?.route, owner: owner.uid,
       workshop: kind, world, circle: task.circle, datasetKey: task.datasetKey};
   });
 }
 
-function jobButton(page, concept, profession, mode) {
-  return book(page).locator('[data-a=curriculumtask][data-id="' + concept + '"][data-profession="' + profession +
-    '"][data-mode="' + mode + '"]');
+async function selectContext(page, profession) {
+  const picker = board(page).getByLabel('Practice context');
+  if (!await picker.isVisible()) return;
+  const option = await picker.locator('option').evaluateAll((choices,id) =>
+    choices.find(choice => JSON.parse(choice.value)[2] === id)?.value,profession);
+  expect(option, 'This instructor offers ' + profession).toBeTruthy();
+  await picker.selectOption(option);
+  await expect(picker).toHaveValue(option);
 }
 
 async function openBoard(page, kind = 'farmnursery') {
   const contact = await visitContact(page, kind);
-  const entry = book(page).getByRole('button', {name: 'Profession lessons and jobs', exact: true});
+  const surface = {farmmarket:'market',stallkeep:'shop.stallkeeper'}[kind] || 'services.town';
+  if(kind==='farmmarket'||kind==='stallkeep')await registeredAction(registeredPage(page,surface),'section','services').click();
+  const host=registeredPage(page,surface);
+  const entry = host.getByRole('button', {name: 'Profession lessons and jobs', exact: true});
   await expect(entry, contact.name + ' offers the profession SQL board within normal reach').toBeVisible();
   await entry.click();
   return contact;
 }
 
 async function offer(page, profession, concept, mode = 'ordinary') {
-  const context=book(page).getByLabel('Practice context');
-  if(await context.isVisible())await context.selectOption(profession);
-  const option = jobButton(page, concept, profession, mode);
-  const detail = option.locator('xpath=ancestor::details[1]');
-  if (await detail.count() && !(await detail.evaluate(element => element.open))) await detail.locator('summary').click();
-  await expect(option).toBeEnabled();
-  await option.click();
-  await expect(encounter(page)).toBeVisible();
+  await selectContext(page,profession);
+  const circle = await page.evaluate(id => {
+    const world = __bw.A.worlds[__bw.A.world];
+    return Math.max(1, ProfessionLearning.catalog(world).find(group => group.concepts.some(concept => concept.id === id)).circle);
+  },concept);
+  const label = ['','I','II','III','IV','V','VI','VII','VIII'][circle];
+  await board(page).getByRole('button',{name:'Circle ' + label,exact:true}).click();
+  const option = circlePage(page).locator('button[data-menu-action="curriculum.task"]').filter({visible:true});
+  const id = await option.evaluateAll((choices,request) => choices.find(choice => {
+    const action=JSON.parse(choice.dataset.menuTarget)[2];
+    return action.concept===request.concept && action.mode===request.mode;
+  })?.dataset.menuTarget,{concept,mode});
+  expect(id,'The selected Circle offers this lesson and mode').toBeTruthy();
+  await registeredAction(circlePage(page),'curriculum.task',id).click();
+  await expect(professionQuery(page)).toBeVisible();
   return currentTask(page);
 }
 
 async function ledger(page, concept) {
   await page.locator('#nav [data-t=ledger]').click();
   await dismissCoach(page);
-  const tile = page.locator(LEDGER + ' [data-a=ledgerconcept][data-id="' + concept + '"]');
-  const circle = tile.locator('xpath=ancestor::details[1]');
-  await expect(circle).toHaveCount(1);
-  if (!(await circle.evaluate(element => element.open))) await circle.locator('summary').click();
-  await tile.click();
-  await expect(book(page)).toBeVisible();
+  const root=registeredPage(page,'ledger.progress');
+  await selectRegisteredSection(root,'lessons','ledger.section');
+  await registeredAction(root,'open.ledger.lessons.reader',concept).click();
+  await registeredAction(registeredPage(page,'ledger.lessons.reader'),'open.ledger.lessons.history','history').click();
+  const report=registeredPage(page,'ledger.lessons.history');
+  await expect(report).toBeVisible();
+  return report;
 }
 async function returnCharacters(page) {
+  const report=registeredPage(page,'ledger.lessons.history');
+  if(await report.isVisible())await closeRegisteredPage(report);
   await dismissSheet(page);
-  await button(page, '#nav', 'charactersettings').click();
-  await button(page, LEDGER, 'reset').click();
-  await expect(page.locator('#title [data-a=worldpick]').first()).toBeVisible({timeout: 45000});
+  await returnToCharacters(page);
 }
 
 test('profession curriculum · Tallyport customer counter offers all trades without a campaign clear', async ({page}, info) => {
@@ -190,18 +240,18 @@ test('profession curriculum · Tallyport customer counter offers all trades with
   expect(contact.walkedSteps).toBeGreaterThan(0);
   const evidence = [];
   for (const profession of Object.keys(coverage.professionSkills)) {
-    await expect(book(page).getByLabel('Practice context').locator('option[value="' + profession + '"]')).toHaveCount(1);
+    await expect(board(page).getByLabel('Practice context')).toBeVisible();
     const task = await offer(page, profession, 'transaction');
     expect(task, profession).toMatchObject({mode: 'ordinary', profession, concept: 'transaction', circle: 8,
       kind: 'dml', route: 'customer-service', owner: uids[0], world: 0});
     expect(await page.evaluate(() => Scene.region())).toBe(1);
-    await expect(encounter(page).locator('.ask')).toContainText(/(?:practice|disposable) copy/);
+    await expect(professionQuery(page).locator('.menu-ui-details')).toContainText(/(?:practice|disposable) copy/);
     await expect(encounter(page).locator('[data-lesson-example], .first-technique')).toHaveCount(0);
     expect((await history(page, 'transaction')).introduced).toBe(false);
     evidence.push({profession, datasetKey: task.datasetKey, host: contact.id || contact.kind + ':' + contact.at.join(','), route: task.route});
     if (profession === 'cartography') {
       await submit(page, task.sql);
-      await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+      await expect(finished(page)).toBeVisible();
       expect((await history(page, 'transaction')).recent.at(-1)).toMatchObject({
         actor: uids[0], profession: 'cartography', role: 'ordinary', verdict: 'correct',
         assisted: false, demonstrated: ['transaction']
@@ -244,15 +294,17 @@ async function workbenchRoll(page, draw) {
 
 async function nativeForge(page, rollsHigh) {
   await visitContact(page, 'bench');
-  const craft = book(page).locator('[data-a=craft][data-id=uncommon]');
+  await registeredPage(page,'services.town').getByRole('button',{name:'Open workbench',exact:true}).click();
+  const craft = registeredAction(registeredPage(page,'profession.workbench'),'inspect','uncommon');
   await expect(craft).toBeEnabled();
   await craft.click();
+  await registeredAction(registeredPage(page,'profession.recipe'),'run','uncommon').click();
   await expect(encounter(page)).toBeVisible();
   const sql = await page.evaluate(() => __bw.Q.task.sql);
   await workbenchRoll(page, rollsHigh ? .999999 : 0);
   try {
     await submit(page, sql);
-    await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+    await expect(finished(page)).toBeVisible();
   } finally {
     const count = await page.evaluate(() => {
       const roll = window.proofWorkbenchRoll;
@@ -263,7 +315,69 @@ async function nativeForge(page, rollsHigh) {
     expect(count).toBe(1);
   }
   await leaveJob(page);
+  await closeRegisteredPage(registeredPage(page,'profession.recipe'));
 }
+
+test('issued workshop order keeps escrow and issued quantities through registered SQL and return', async ({page},info) => {
+  test.setTimeout(90000);
+  const errors = observeErrors(page);
+  await boot(page);
+  const orderId = await page.evaluate(() => {
+    const {A,S} = __bw, world = A.worlds[A.world];
+    S.sk.smith = 100;
+    const orders = world.advancementOrders ||= AdvancementOrders.fresh();
+    const order = AdvancementOrders.accept(orders,'fittings',S,
+      {recipient:S.uid,skill:'smith',skillTier:1,levelTier:1},world.farm?.time ?? 0,8,0,true);
+    if (!order) throw Error('The smith could not accept the issued fittings order.');
+    __bw.save();
+    return order.id;
+  });
+  await visitContact(page,'bench');
+  const services = registeredPage(page,'services.town');
+  const issued = registeredPage(page,'profession.issued');
+  await services.getByRole('button',{name:'Issued workshop order',exact:true}).click();
+  await expect(issued.getByRole('heading',{name:'Matched equipment issue'})).toBeVisible();
+  await issued.getByRole('button',{name:'Back',exact:true}).click();
+  await services.getByRole('button',{name:'Open workbench',exact:true}).click();
+  await registeredAction(registeredPage(page,'profession.workbench'),'inspect','uncommon:sponsored').click();
+  const review = registeredPage(page,'profession.recipe');
+  await expect(review.getByRole('button',{name:'Review issued materials',exact:true})).toBeEnabled();
+  await registeredAction(review,'run','uncommon:sponsored').click();
+  const recipe = issued.locator('button[data-menu-action="curriculum.craft"]');
+  await expect(issued.getByRole('heading',{name:'Matched equipment issue'})).toBeVisible();
+  await expect(recipe).toContainText('0 / 2 complete · 24 issued materials');
+  const settlement = () => page.evaluate(() => {
+    const {A,S} = __bw, order = A.worlds[A.world].advancementOrders.active[S.uid];
+    return {id:order.id, units:order.sponsor.uncommon, escrow:order.escrow, attempts:order.sponsorAttempts,
+      gold:S.gold, material:S.mats[1], items:S.inv.map(item => item.id)};
+  });
+  const initial = await settlement();
+  await recipe.click();
+  await expect(professionQuery(page)).toBeVisible();
+  const task = await currentTask(page);
+  expect(task).toMatchObject({profession:'smith',mode:'ordinary',owner:uids[0]});
+  await submit(page,'SELECT FROM');
+  await expect(professionQuery(page).getByRole('alert')).toContainText('SQL error');
+  expect(await settlement()).toEqual(initial);
+  await page.evaluate(() => {
+    const previous = Math.random;
+    window.restoreIssuedRoll = () => { Math.random=previous; };
+    Math.random = () => /settleIssuedQuestion/.test(new Error().stack || '') ? 0 : previous();
+  });
+  try { await submit(page,task.sql); }
+  finally { await page.evaluate(() => { window.restoreIssuedRoll(); delete window.restoreIssuedRoll; }); }
+  await expect(professionQuery(page)).toContainText('Work accepted');
+  await professionQuery(page).getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(recipe).toContainText('1 / 2 complete · 18 issued materials');
+  await expect(recipe).toBeFocused();
+  const settled = await settlement();
+  const [receipt] = settled.attempts;
+  expect(settled).toEqual({...initial,id:orderId,units:18,attempts:[receipt],escrow:[{id:receipt,recipe:'uncommon'}]});
+  await screenshot(page,info,'issued-workbench-return');
+  await closeRegisteredPage(issued);
+  expect(await settlement()).toEqual(settled);
+  expect(errors).toEqual([]);
+});
 
 test('profession curriculum · a correct workbench query can fail the craft and leave its practical assignment open', async ({page}, info) => {
   test.setTimeout(160000);
@@ -273,11 +387,11 @@ test('profession curriculum · a correct workbench query can fail the craft and 
   const project = await offer(page, 'smith', 'outer', 'practical');
   expect(project).toMatchObject({profession: 'smith', mode: 'practical', concept: 'outer'});
   await submit(page, equivalentOuter(project));
-  await expect(encounter(page).locator('#q-out')).toContainText('The records match');
+  await expect(feedback(page)).toContainText('The records match');
   expect(await assignment(page)).toBeNull();
   expect((await history(page, 'outer')).recent.at(-1)).toMatchObject({role: 'practical', verdict: 'partial', demonstrated: []});
   await submit(page, project.sql);
-  await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+  await expect(finished(page)).toBeVisible();
   expect(await assignment(page)).toMatchObject({profession: 'smith', concept: 'outer', earned: false});
   await leaveJob(page);
 
@@ -293,10 +407,9 @@ test('profession curriculum · a correct workbench query can fail the craft and 
     record.profession === 'smith' && record.activity === 'craft' && record.rpg === 'failure'));
   expect(wrongOutcome.length).toBeGreaterThan(0);
   expect(wrongOutcome.at(-1)).toMatchObject({actor: uids[0], verdict: 'correct', rpg: 'failure'});
-  await ledger(page, wrongOutcome.at(-1).targets[0]);
-  await expect(book(page).getByRole('listitem').filter({hasText: 'Gameplay action failed'}).first()).toBeVisible();
-  await dismissSheet(page);
-  await page.locator(LEDGER + ' .pclose').click();
+  const report=await ledger(page, wrongOutcome.at(-1).targets[0]);
+  await expect(report).toContainText('1 unsuccessful actions');
+  await closeRegisteredPage(report);
 
   await nativeForge(page, false);
   const completed = await materialState(page);
@@ -306,7 +419,7 @@ test('profession curriculum · a correct workbench query can fail the craft and 
     completedActivity: 'craft'});
 
   const desk = await openBoard(page, 'bench');
-  await book(page).locator('[data-a=curriculumredeem]').click();
+  await board(page).getByRole('button',{name:'Submit physical work',exact:true}).click();
   expect(await assignment(page)).toBeNull();
   const practiced = await history(page, 'outer');
   expect(practiced.summary.practiced).toBe(1);
@@ -346,12 +459,14 @@ test('profession curriculum · effective mana or stamina recovery fulfills an Ar
   }
 
   async function tryRecover({mana, stamina, sql, grade, message}) {
+    await dismissCoach(page);
     await expect.poll(() => page.evaluate(() => __bw.Combat.snapshot().recovery.ready)).toBe(true);
     await setDeficits(mana, stamina);
     await recover.click();
     await dismissCoach(page);
-    await page.locator('#fight #sql').fill(sql || await page.evaluate(() => __bw.F.task.sql));
-    await page.locator('#fight #kb [data-fn=run]').click();
+    const combat = registeredPage(page,'combat');
+    await combat.getByRole('textbox',{name:'SQL query'}).fill(sql || await page.evaluate(() => __bw.F.task.sql));
+    await combat.locator('button[data-menu-action="combat.submit"]').click();
     await dismissCoach(page);
     await expect(result).toContainText(message);
     expect(await page.evaluate(() => __bw.F.res.grade)).toBe(grade);
@@ -360,9 +475,8 @@ test('profession curriculum · effective mana or stamina recovery fulfills an Ar
 
   async function submitJob() {
     await openBoard(page);
-    const context=book(page).getByLabel('Practice context');
-    if(await context.isVisible())await context.selectOption('arcane');
-    const handIn = book(page).getByRole('button', {name: 'Submit physical work', exact: true});
+    await selectContext(page,'arcane');
+    const handIn = board(page).getByRole('button', {name: 'Submit physical work', exact: true});
     await handIn.click();
     await expect(handIn).toHaveCount(0);
     expect(await assignment(page)).toBeNull();
@@ -390,7 +504,8 @@ test('profession curriculum · effective mana or stamina recovery fulfills an Ar
   await submitJob();
   expect((await history(page, 'select')).summary.practiced).toBe(1);
 
-  await dismissSheet(page);
+  await closeRegisteredPage(board(page));
+  if (await registeredPage(page,'services.town').isVisible()) await closeRegisteredPage(registeredPage(page,'services.town'));
   const manaJob = await takeJob();
   expect(manaJob.key).not.toBe(staminaJob.key);
   await tryRecover({mana: 15, stamina: 0, grade: 'correct', message: 'Recovered 15 mana and 0 stamina.'});
@@ -415,11 +530,11 @@ test('profession curriculum · a keeper teaches a worked example and records the
   const lesson = await offer(page, 'taming', 'select', 'guided');
   await expect(encounter(page).locator('[data-lesson-example]')).toBeVisible();
   await expect(encounter(page).locator('[data-lesson-example]')).toContainText('SELECT');
-  await expect(encounter(page).locator('.q-body table.res')).toBeVisible();
+  await expect(professionQuery(page).getByRole('table')).toBeVisible();
   expect((await history(page, 'select')).summary.learned).toBe(0);
-  await button(page, QUERY, 'qturn').click();
+  await professionQuery(page).getByRole('button',{name:'Try it',exact:true}).click();
   await submit(page, lesson.sql);
-  await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+  await expect(finished(page)).toBeVisible();
   expect((await history(page, 'select')).summary).toMatchObject({learned: 1, applied: 0});
   await leaveJob(page);
   expect(errors).toEqual([]);
@@ -433,7 +548,7 @@ test('profession curriculum · a keeper assigns an Eighth Circle tracking record
   const tracking = await offer(page, 'taming', 'transaction');
   expect(tracking).toMatchObject({profession: 'taming', circle: 8, mode: 'ordinary', kind: 'dml'});
   await submit(page, tracking.sql);
-  await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+  await expect(finished(page)).toBeVisible();
   const state = await page.evaluate(() => ({stalls: Object.keys(__bw.A.worlds[0].farm?.stable?.stalls || {}),
     animals: Object.keys(__bw.A.worlds[0].farm?.stable?.animals || {}), goods: __bw.S.farmGoods || {}}));
   expect(state).toEqual({stalls: [], animals: [], goods: {}});
@@ -453,7 +568,7 @@ function equivalentOuter(task) {
 
 async function correctOuter(page, task, comment = '') {
   await submit(page, task.sql + comment);
-  await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+  await expect(finished(page)).toBeVisible();
   const latest = (await history(page, 'outer')).recent.at(-1);
   expect(latest).toMatchObject({verdict: 'correct', demonstrated: ['outer']});
   await leaveJob(page);
@@ -461,14 +576,9 @@ async function correctOuter(page, task, comment = '') {
 }
 
 async function hintForRetry(page) {
-  await button(page, QUERY, 'help').click();
-  await expect(page.locator('#kb')).toHaveAttribute('data-view', 'help');
-  const hint = button(page, '#kb', 'hint');
-  await expect(hint).toBeVisible();
-  await hint.click();
-  await expect.poll(() => page.evaluate(() => __bw.Q.hint)).toBeGreaterThan(0);
-  await button(page, '#kb', 'help').click();
-  await expect(encounter(page).locator('#sql')).toBeVisible();
+  await professionQuery(page).getByRole('button',{name:'Show a nudge',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => __bw.curriculumQuestion.hint)).toBeGreaterThan(0);
+  await expect(professionQuery(page).getByRole('textbox',{name:'SQL query'})).toBeFocused();
 }
 
 test('profession curriculum · the Ledger preserves method, assistance and transcript evidence within the world', async ({page}, info) => {
@@ -480,7 +590,7 @@ test('profession curriculum · the Ledger preserves method, assistance and trans
   await openBoard(page);
   const equivalent = await offer(page, 'farming', 'outer');
   await submit(page, equivalentOuter(equivalent));
-  await expect(encounter(page).locator('.q-foot [data-a=qleave]')).toBeVisible();
+  await expect(finished(page)).toBeVisible();
   let report = await history(page, 'outer');
   expect(report.recent.at(-1)).toMatchObject({actor: uids[0], role: 'ordinary', verdict: 'correct',
     assisted: false, demonstrated: []});
@@ -501,7 +611,7 @@ test('profession curriculum · the Ledger preserves method, assistance and trans
   await openBoard(page);
   const repair = await offer(page, 'farming', 'outer');
   await submit(page, 'SELECT FROM');
-  await expect(encounter(page).locator('#q-out .sql-outcome.error')).toHaveText('SQL error');
+  await expect(professionQuery(page).getByRole('alert')).toContainText('SQL error');
   const beforeHint = await history(page, 'outer');
   const rejected = beforeHint.recent.at(-1);
   expect(rejected).toMatchObject({actor: uids[0], verdict: 'error', assisted: false, retry: false});
@@ -524,57 +634,51 @@ test('profession curriculum · the Ledger preserves method, assistance and trans
   const partner = await correctOuter(page, partnerJob);
   expect(partner).toMatchObject({actor: uids[1], profession: 'harvesting', actorName: actorNames[1]});
 
-  await ledger(page, 'outer');
-  await expect(book(page)).toContainText(actorNames[0]);
-  await expect(book(page)).toContainText(actorNames[1]);
-  await expect(book(page).getByRole('listitem').filter({hasText: 'Solved by another method'})).toHaveCount(1);
-  await expect(book(page).getByRole('listitem').filter({hasText: 'Keeping rows with no match demonstrated'})).toHaveCount(3);
-  const transcript = book(page).locator('details').filter({has: page.locator('pre').filter({hasText: 'missing-curriculum-pixel'})});
-  await expect(transcript).toHaveCount(1);
-  await transcript.locator('summary').click();
-  await expect(transcript.locator('pre')).toContainText('<img src=missing-curriculum-pixel');
-  await expect(transcript.locator('img')).toHaveCount(0);
+  const reportPanel=await ledger(page,'outer');
+  const details=reportPanel.locator('.menu-ui-details');
+  await expect(details).toContainText(actorNames[0]);
+  await expect(details).toContainText(actorNames[1]);
+  const records=(await history(page,'outer')).recent;
+  expect(records.filter(row=>row.verdict==='correct' && !row.demonstrated?.includes('outer'))).toHaveLength(1);
+  expect(records.filter(row=>row.demonstrated?.includes('outer'))).toHaveLength(3);
+  await expect(details).toContainText('<img src=missing-curriculum-pixel');
+  await expect(details.locator('img')).toHaveCount(0);
 
   await screenshot(page, info, 'ledger-transcript');
-  const fitsTranscript = await transcript.locator('pre').evaluate(pre => pre.scrollWidth <= pre.clientWidth + 1 ||
-    ['auto', 'scroll'].includes(getComputedStyle(pre).overflowX));
-  expect(fitsTranscript, 'An expanded transcript wraps or scrolls within its own visible block').toBe(true);
-  const filter = book(page).getByRole('combobox', {name: 'Filter by'});
-  const applyFilter = button(page, SHEET, 'ledgerfilter');
-  const rowsFor = name => book(page).getByRole('listitem').filter({hasText: name});
-  await filter.selectOption('actor:' + uids[1]);
-  await applyFilter.click();
-  await expect(rowsFor(actorNames[1])).toHaveCount(1);
-  await expect(rowsFor(actorNames[0])).toHaveCount(0);
-  await filter.selectOption('profession:farming');
-  await applyFilter.click();
-  await expect(rowsFor(actorNames[0])).toHaveCount(4);
-  await expect(rowsFor(actorNames[1])).toHaveCount(0);
-  await filter.selectOption('profession:harvesting');
-  await applyFilter.click();
-  await expect(rowsFor(actorNames[1])).toHaveCount(1);
+  const fitsTranscript = await details.evaluate(element => element.scrollWidth<=element.clientWidth+1 ||
+    ['auto','scroll'].includes(getComputedStyle(element).overflowX));
+  expect(fitsTranscript,'The transcript wraps or scrolls within its visible block').toBe(true);
+  const countFor=async name=>(await details.innerText()).split('\n').filter(line=>line.includes(name)).length;
+  const filterBy=(dimension,id)=>registeredAction(reportPanel,'open.ledger.lessons.history',dimension+':'+id).click();
+  await filterBy('actor',uids[1]);
+  await expect.poll(()=>countFor(actorNames[1])).toBe(1);
+  expect(await countFor(actorNames[0])).toBe(0);
+  await filterBy('profession','farming');
+  await expect.poll(()=>countFor(actorNames[0])).toBe(4);
+  expect(await countFor(actorNames[1])).toBe(0);
+  await filterBy('profession','harvesting');
+  await expect.poll(()=>countFor(actorNames[1])).toBe(1);
 
   const viewport = page.viewportSize();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   await screenshot(page, info, info.project.use.hasTouch ? 'ledger-390x720' : 'ledger-desktop');
-  await expect(book(page).getByRole('meter', {name: '1 correct out of 1'}),
-    'Recent accuracy uses the selected profession').toBeVisible();
+  await expect(details,'Recent accuracy uses the selected profession').toContainText('1 of 1 correct');
   const fromWorldOne = await history(page, 'outer');
   expect(fromWorldOne.summary).toMatchObject({attempts: 5, correct: 4, applied: 2});
 
   await returnCharacters(page);
-  await page.locator('#title [data-a=worldpick][data-i="1"]').click();
+  await chooseWorld(page,1);
   await play(page, 0, uids[2]);
   const separate = await history(page, 'outer');
   expect(separate).toMatchObject({world: 1, actor: uids[2], recent: []});
   expect(separate.summary.attempts).toBe(0);
-  await ledger(page, 'outer');
-  await expect(book(page)).toContainText(/no (?:matching |tracked )?(?:submissions|attempts)/i);
-  await expect(book(page).getByRole('listitem').filter({hasText: actorNames[1]})).toHaveCount(0);
+  const emptyReport=await ledger(page,'outer');
+  await expect(emptyReport).toContainText('0 attempts · 0 correct');
+  await expect(emptyReport).not.toContainText(actorNames[1]);
   await returnCharacters(page);
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout: 45000});
-  await page.locator('#title [data-a=worldpick][data-i="0"]').click();
+  await chooseWorld(page,0);
   await play(page, 1, uids[1]);
   expect(await history(page, 'outer')).toEqual(fromWorldOne);
   await recordProof(info, 'ledger-world-evidence', fromWorldOne);

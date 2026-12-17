@@ -89,7 +89,7 @@ const Prologue = (() => {
       kit: { title: 'Your things', text: '“We put a Healing Draught and some bandages in with your things, just in case.”',
         instruction: 'Tap Bag. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.' },
       hero: { title: 'Find your strength', text: '“You’ll get stronger the more you do. Everyone does.”',
-        instruction: 'Open Skills. You earn XP from battles and work. Each new level gives you points for skills and attributes.' },
+        instruction: 'Open Character. You earn XP from battles and work. Choose Skills or Attributes to spend the points you earn as you level up.' },
       ledger: { title: 'Your book', text: '“That book’s yours too. You can keep notes in it.”',
         instruction: 'Open the Ledger. Close it with × when you’re ready.' },
       cargo: { title: 'Help with the rope', text: '“Before we land, can you help me tie this rope to the cleat? That’s the metal hook on the rail.”' },

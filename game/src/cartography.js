@@ -119,14 +119,18 @@ const Cartography = ((geography) => {
     state.explored=value.v===1?moveExploration(value.explored):encode(decode(value.explored));
     state.waypoint = normalizeWaypoint(value.waypoint);
     for (let r = 1; r <= regionCount; r++) {
-      if(ownsMap(value,r))state.maps[r]=true;
+      if (!ownsMap(value,r)) continue;
+      state.maps[r] = true;
+      if (mapBanked(value,r)) (state.bankedMaps ||= {})[r] = true;
     }
     return state;
   }
 
-  function allMaps(state) {
+  const mapBanked = (state,r) => state?.bankedMaps && own(state.bankedMaps,r) && state.bankedMaps[r] === true;
+  const hasMap = (state,r) => ownsMap(state,r) && !mapBanked(state,r);
+  function allMaps(state, available = ownsMap) {
     for (let r = 1; r <= regionCount; r++) {
-      if (!ownsMap(state, r)) return false;
+      if (!available(state, r)) return false;
     }
     return true;
   }
@@ -160,8 +164,8 @@ const Cartography = ((geography) => {
 
   function canTravel(state, dest, context) {
     if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || waypointOnly(dest)) return false;
-    if (context.mode === 'regional') return context.region === dest.r && ownsMap(state, dest.r);
-    return context.mode === 'atlas' && stableId(context.houseId) && context.houseId === context.installedHouseId && allMaps(state);
+    if (context.mode === 'regional') return context.region === dest.r && hasMap(state, dest.r);
+    return context.mode === 'atlas' && stableId(context.houseId) && context.houseId === context.installedHouseId && allMaps(state,hasMap);
   }
 
   function directoryRows(rows, rawQuery, sort) {
@@ -186,6 +190,6 @@ const Cartography = ((geography) => {
   }
 
   return { VERSION, width, height, cellSize, radius, create, createMask, decode, encode, reveal, exploredAt,
-    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel, directoryRows, projection };
+    normalize, normalizeWaypoint, ownsMap, hasMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel, directoryRows, projection };
 })(typeof module==='undefined'?Geography:require('./geography'));
 if (typeof module !== 'undefined') module.exports = Cartography;

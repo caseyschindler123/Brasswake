@@ -3,8 +3,9 @@ const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {observeErrors,screenshot}=require('./flow');
-const {fishingPoint,pressTimedHook}=require('./fishing-fixture');
+const {findShoreFish,fishingPoint,fishingLanding,hookNativeFish,pressTimedHook,submitHookedFish}=require('./fishing-fixture');
 const {prepareFishingKit,prepareFishingRod,equipStarterPole}=require('./first-day-helper');
+const {registeredPage,closeRegisteredPage}=require('./menu-helpers');
 
 async function placeRiverboat(page, drifting) {
   const account=fixtureAccount(), world=account.worlds[0];
@@ -161,15 +162,14 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   const hook=page.getByRole('button',{name:'Set Hook',exact:true});
   await expect(hook).toBeEnabled({timeout:9000});
   await pressTimedHook(page,page,info.project.use.hasTouch,!drifting&&!info.project.use.hasTouch);
-  const land=page.getByRole('button',{name:'Land fish',exact:true});
-  await expect(land).toBeVisible();
+  const landing=fishingLanding(page);
+  await expect(landing.getByRole('button',{name:'Run',exact:true})).toBeVisible();
   const hooked=(await read()).cast;
   expect(hooked.deadline-hooked.activatedAt).toBe(1500);
   expect(hooked).toMatchObject({id,phase:'sql',target:paid.cast.target,patch:paid.cast.patch,
     context:paid.cast.context,candidate:paid.cast.candidate});
   await screenshot(page,info,drifting?'riverboat-drifting-seam-sql':'riverboat-anchored-ordinary-sql');
-  await page.locator('#enc #sql').fill(await page.evaluate(()=>__bw.FI.task.sql));
-  await land.click();
+  await submitHookedFish(landing,await page.evaluate(()=>__bw.FI.task.sql));
   await expect.poll(async()=>(await read()).landing?.status).toBe('landed');
   const result=await read();
   expect(result).toMatchObject({debit:1,spent:paid.spent,otherHold:[],landing:{id,grade:'correct',
@@ -178,6 +178,36 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   expect(result.hold.filter(entry=>entry.ref.kind==='catch')).toMatchObject([
     {count:1,ref:{item:{boatId:1,id:paid.cast.candidate.id,timed:{castId:id}}}},
   ]);
+  expect(errors).toEqual([]);
+});
+
+test('shore fishing opens registered landing and keeps the timed catch receipt',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Harbor Angler',pos:[292,915]}, {level:12,skills:{fishing:35}});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Harbor Angler/}).click();
+  await waitForSavedCharacter(page);
+  await prepareFishingRod(page);
+  const id='fish-harbor-sprat';
+  const target=await findShoreFish(page,{id,region:1,habitat:'salt-harbor'});
+  await page.evaluate(({stance})=>Scene.hop(...stance),target);
+  await page.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
+  const stock=()=>page.evaluate(id=>FishingRecords.stock(__bw.S,__bw.A.world).filter(row=>row.id===id).length,id);
+  const before=await stock();
+  const landing=await hookNativeFish(page,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch});
+  const castId=await page.evaluate(()=>__bw.FI.timed);
+  await expect(page.locator('#enc')).toBeHidden();
+  await screenshot(page,info,'shore-registered-landing');
+  await submitHookedFish(landing,await page.evaluate(()=>__bw.FI.task.sql));
+  await expect.poll(()=>page.evaluate(()=>__bw.S.fishingCast.last)).toMatchObject({id:castId,status:'landed',grade:'correct'});
+  await expect.poll(stock).toBe(before+1);
+  await expect(landing).toHaveCount(0);
+  await expect(page.locator('.fishing-cast-panel.landed img')).toHaveAttribute('src','art/fishing/harbor-sprat.png');
   expect(errors).toEqual([]);
 });
 
@@ -196,25 +226,30 @@ test('rod occupies the normal weapon slot and unequips to fallback combat',async
   await page.getByRole('button',{name:/Rod Gear Reader/}).click();
   await waitForSavedCharacter(page);
   await page.locator('#nav [data-t=bag]').click();
-  const slot=page.locator('#view [data-gear-slot=weapon]');
-  const gear=page.locator('#sheet');
+  const bag=registeredPage(page,'bag.items');
+  const slot=bag.locator('[data-gear-slot=weapon]');
+  const gear=registeredPage(page,'bag.item');
   const basic=()=>page.evaluate(()=>__bw.Combat.snapshot().actions[0].id);
   await expect(slot).toHaveAttribute('data-id','starter-rod');
   expect(await basic()).toBe('basic.swords');
   await slot.click();
-  await expect(gear.locator('[data-item-weight]')).toHaveText('Weight 1.1 lb');
+  await expect(gear.locator('.menu-ui-details')).toContainText('Weight 1.15 lb');
   await screenshot(page,info,'rod-in-weapon-slot');
   await gear.getByRole('button',{name:'Take off',exact:true}).click();
-  await expect(slot).toHaveAttribute('data-a','bagslot');
+  if(await gear.isVisible())await gear.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(slot).toHaveClass(/empty/);
   expect(await basic()).toBe('basic.swords');
   await slot.click();
-  await gear.locator('[data-id=retained-bow]').click();
+  const options=registeredPage(page,'bag.slot');
+  await options.getByRole('button',{name:/^Yew Bow/}).click();
   await gear.getByRole('button',{name:'Equip',exact:true}).click();
+  if(await gear.isVisible())await gear.getByRole('button',{name:'Back',exact:true}).click();
+  if(await options.isVisible())await options.getByRole('button',{name:'Back',exact:true}).click();
   await expect(slot).toHaveAttribute('data-id',bow.id);
   expect(await basic()).toBe('basic.archery');
   await prepareFishingKit(page);
   // Refresh the Bag via its real close and open controls to expose the newly prepared kit.
-  await page.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
+  await closeRegisteredPage(bag);
   await equipStarterPole(page);
   await expect(slot).toHaveAttribute('data-id','starter-rod');
   expect(await basic()).toBe('basic.swords');

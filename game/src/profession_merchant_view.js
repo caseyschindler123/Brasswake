@@ -55,6 +55,207 @@ const ProfessionMerchantView = (() => {
     };
   }
 
-  return {renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
+  // Live product descriptions can travel through a menu frame. Mutation
+  // closures stay with the source and are looked up again on confirmation.
+  function catalogue(source, live) {
+    const collection = source.read(live);
+    if (!collection) return null;
+    const { products, ...display } = collection;
+    return { ...display, offers: products.map(product => {
+      const quote = product.quote();
+      const price = quote.amount;
+      const comparison = quote.comparison?.map(row =>
+        row.label + ' ' + row.current + ' → ' + row.candidate).join(' · ');
+      return {
+        id: product.id, label: product.name, icon: product.icon, count: product.stock,
+        price, quantity: quote.count, destination: quote.destination, operation: product.operation,
+        intent: product.intent, sign: product.sign, note: product.note, details: [product.details ?? product.note, comparison].filter(Boolean).join(' · '),
+        weight: product.weight, equipmentComparison: product.equipmentComparison,
+        reason: quote.reason || (!quote.available ? 'This offer is unavailable.' :
+          !Number.isSafeInteger(price) || price < 0 ? 'Price unavailable.' :
+            product.sign !== '+' && price > collection.balance.amount ? 'You need more gold.' : null),
+        terms: [quote.terms ?? null, comparison ?? null]
+      };
+    }) };
+  }
+
+  function applyCatalogue(source, live, offer) {
+    const product = source.read(live)?.products.find(candidate => candidate.id === offer.id);
+    return product?.apply ? product.apply(product.quote()) :
+      { status: 'rejected', reason: 'This offer is no longer available.' };
+  }
+  function countryProducts({ actor, vendor, role, stock, foods, material, price, give, addFood, gearReview, pages = [] }) {
+    const region = vendor.r;
+    const products = [];
+    const fail = reason => ({ status: 'rejected', reason });
+    const receipt = (id, amount) => ({ status: 'committed', changes: [id, 'gold'], receipt: { item: id, amount } });
+    function add(id, name, icon, amount, grant, extra = {}) {
+      products.push({ id, name, icon, stock: extra.stock, operation: id, note: extra.note,
+        weight: extra.weight, equipmentComparison: extra.comparison,
+        quote: () => ({ amount, available: !extra.reason, reason: extra.reason, destination: extra.destination ?? 'Bag',
+          terms: extra.terms }),
+        apply(quote) {
+          if (!quote.available || !Number.isSafeInteger(quote.amount) || actor.gold < quote.amount) {
+            return fail(quote.reason ?? 'You need more gold.');
+          }
+          actor.gold -= quote.amount;
+          if (grant() === false) return fail('The goods are no longer available.');
+          return receipt(id, quote.amount);
+        }
+      });
+    }
+    for (const id of role.sells ?? []) {
+      const [name, health, icon, amount] = foods[id];
+      add('food-' + id, name, icon, Math.round(amount * (1 + (region - 1) * .45)),
+        () => addFood(id, 1), { note: 'Restores ' + health + ' health' });
+    }
+    if (role.tonic) {
+      add('bandages', 'Five bandages', 'bandage', 3 * region, () => { actor.bandages = (actor.bandages ?? 0) + 5; });
+      add('draught', 'Healing Draught', 'draught', 7 * region, () => { actor.tonics++; });
+    }
+    if (role.mats) add('material', material, 'mat' + region, 6 * region, () => {
+      actor.mats[region] = (actor.mats[region] ?? 0) + 1;
+    });
+    if (stock?.key) add('hint-key', 'Hint Key', 'hintkey', 22 * region, () => {
+      actor.hints++;
+      stock.key = 0;
+    }, { stock: 1 });
+    for (const item of stock?.items ?? []) add(item.id, item.name, item.ic, price(item), () => {
+      const index = stock.items.findIndex(current => current.id === item.id);
+      if (index < 0 || actor.inv.length >= 60) return false;
+      stock.items.splice(index, 1);
+      return Boolean(give(item));
+    }, { stock: 1, reason: actor.inv.length >= 60 ? 'Your bag is full.' : null, ...gearReview?.(item) });
+    if (role.pages) products.push(...pages);
+    const hides = actor.mats?.hide ?? 0;
+    if (!role.materials && role.hides && hides) {
+      const amount = hides * role.hides * region;
+      products.push({
+        id: 'hide-lot', name: 'Hides', icon: 'hide', stock: hides, intent: 'Sell', sign: '+',
+        operation: 'sell-hides',
+        quote: () => ({ amount, count: hides, available: Number.isSafeInteger(actor.gold + amount), destination: 'Purse' }),
+        apply() {
+          if (actor.mats.hide !== hides || !Number.isSafeInteger(actor.gold + amount)) return fail('The offer changed.');
+          actor.mats.hide = 0;
+          actor.gold += amount;
+          const result = receipt('hide-lot', amount);
+          return { ...result, receipt: { ...result.receipt, sold: true } };
+        }
+      });
+    }
+    return products;
+  }
+
+  function fieldBookProducts({ farm, journal, buy, icons }) {
+    return Object.entries(journal.books).filter(([id]) => !journal.owned(farm, id)).map(([id, name]) => ({
+      id, name, icon: icons[id], stock: 1, operation: 'field-book',
+      quote: () => ({ amount: journal.price, available: !journal.owned(farm, id), destination: 'Household' }),
+      apply: () => buy(id) === true ? { status: 'committed', changes: ['gold', 'field.journal'],
+        receipt: { item: id, amount: journal.price } } : { status: 'rejected', reason: 'This book is unavailable.' }
+    }));
+  }
+  function kitProduct({ inventory, context, kit, id, name, icon, amount, intent, comparison, tool }) {
+    const quote = () => inventory.quote(context(kit), intent);
+    return {
+      id, name, icon, stock: 1, operation: intent.kind,
+      quote() {
+        const live = quote();
+        return { amount, count: 1, destination: kit, terms: [intent.kind, intent.tier, intent.ref],
+          available: live.ok || live.reason === 'funds', comparison: comparison?.(),
+          reason: live.ok || live.reason === 'funds' ? null :
+            live.reason === 'capacity' ? 'Already carried or storage is full.' : 'Requires the starter kit and previous tier.' };
+      },
+      apply() {
+        const live = quote();
+        if (!live.ok || !inventory.apply(context(kit), live).ok) {
+          return { status: 'rejected', reason: 'The kit offer changed.' };
+        }
+        return { status: 'committed', changes: ['professionInventory', 'gold'], receipt: { item: id, amount,
+          ...(tool ? { equip: { kit, id: tool.id } } : {}) } };
+      }
+    };
+  }
+
+  function workshopProducts({ actor, worldId, inventory, workshop, context }) {
+    const products = [];
+    for (const [kit, definition] of Object.entries(workshop.kits)) {
+      const read = () => inventory.view(actor, worldId, kit);
+      const opened = read(), tier = Math.max(2, opened.tier + 1);
+      if (tier <= 3) {
+        const limits = tier === 2 ? [2, 8] : [4, 12];
+        products.push(kitProduct({ inventory, context, kit, id: kit + '-tier-' + tier,
+          name: (tier === 2 ? 'Journeyman’s ' : 'Master’s ') + definition.name, icon: 'workshop-' + kit + '-' + tier,
+          amount: tier === 2 ? 150 : 750, intent: { kind: 'upgrade', kitId: kit, tier },
+          comparison: () => [
+            { label: 'Tool slots', current: read().limits.tools, candidate: limits[0] },
+            { label: 'Supply stacks', current: read().limits.supplies, candidate: limits[1] }
+          ]
+        }));
+      }
+      const tool = workshop.starterTool(kit);
+      products.push(kitProduct({ inventory, context, kit, id: tool.id, name: tool.name, icon: tool.icon,
+        amount: 12, intent: { kind: 'buy', ref: { store: 'tools', id: tool.id }, item: tool, count: 1, unitPrice: 12 },
+        comparison: () => [{ label: 'Tool', current: workshop.benchTool(context(kit), kit)?.name ?? 'None equipped',
+          candidate: tool.name }], tool
+      }));
+    }
+    return products;
+  }
+
+  function fieldSupplyProducts({ actor, worldId, inventory, context, kits, field, grant }) {
+    const products = [];
+    for (const [kit, key] of [['field', 'hoe'], ['taming', 'crook']]) {
+      const { tier, rows } = inventory.view(actor, worldId, kit);
+      const label = kits[kit].name, tool = field.tools[key];
+      if (!tier) products.push({
+        id: kit + '-starter', name: 'Starter ' + label, icon: key, stock: 1, operation: 'starter-kit',
+        quote: () => ({ amount: 0, available: !inventory.view(actor, worldId, kit).tier, destination: label }),
+        apply: () => grant(kit, tool) === true ? { status: 'committed', changes: ['professionInventory'],
+          receipt: { item: kit + '-starter', amount: 0 } } : { status: 'rejected', reason: 'The starter kit is unavailable.' }
+      });
+      if (tier && tier < 3) products.push(kitProduct({ inventory, context, kit, id: kit + '-tier-' + (tier + 1),
+        name: label + ' · Tier ' + (tier + 1), icon: key, amount: tier === 1 ? 150 : 750,
+        intent: { kind: 'upgrade', kitId: kit, tier: tier + 1 } }));
+      if (tier && !rows.some(row => row.ref.id === tool.id)) products.push(kitProduct({
+        inventory, context, kit, id: tool.id, name: tool.name, icon: key, amount: 12,
+        intent: { kind: 'buy', unitPrice: 12, count: 1, ref: { store: 'tools', id: tool.id },
+          item: { ...tool, kitId: kit, group: 'tools' } }
+      }));
+    }
+    return products;
+  }
+  function createCatalogueSource(domain) {
+    return { read(live) {
+      const { actor, root } = live;
+      const purse = { label: 'Purse', amount: actor.gold };
+      const services = domain.services?.(live) ?? [];
+      if (root === 'shop.resident' || root === 'shop.specialist') {
+        const state = domain.country(live);
+        return state ? { balance: purse, services, products: countryProducts({ ...state, actor, vendor: live.vendor }) } : null;
+      }
+      if (root === 'shop.circle-pages') {
+        const pages = domain.circlePages(live);
+        return pages ? { ...pages, balance: purse, services } : null;
+      }
+      if (root === 'shop.special-sales') {
+        return { balance: purse, services, products: domain.specialSales(live) };
+      }
+      if (root === 'shop.workshop-supplies') {
+        return { title: 'Workshop supplies', balance: purse, services,
+          products: workshopProducts({ ...domain.workshop(live), actor }) };
+      }
+      if (root === 'field.supplies') {
+        return { title: 'Field supplies', balance: purse, services,
+          products: fieldSupplyProducts({ ...domain.field(live), actor }) };
+      }
+      if (root === 'field.shop') {
+        const books = domain.books(live);
+        return { title: 'Field books', balance: purse, services,
+          products: fieldBookProducts(books) };
+      }
+      return { balance: purse, services, products: [] };
+    } };
+  }
+  return {createCatalogueSource, catalogue, applyCatalogue, workshopProducts, fieldSupplyProducts, countryProducts, fieldBookProducts, renderProductList, renderProductDetail, purchaseBlockers, createOfferSession};
 })();
 if (typeof module !== 'undefined') module.exports = ProfessionMerchantView;

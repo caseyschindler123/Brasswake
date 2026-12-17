@@ -4,6 +4,8 @@ const DungeonPlay = (() => {
   const CACHE_GOLD = { multiplier:10, base:8, materials:2 };
   function create(a) {
     let movementSave=0,lastMovementSave=0, returnAttempt=null, lockAttempt=null;
+    let floorVisit = 0;
+    let rewardNotice = null;
     const s = () => a.state(), dg = () => a.run(), progress = r => {
       const p=DungeonProgress.ensure(s(),r,a.day());
       const revision=Dungeons.revision(r);
@@ -26,6 +28,8 @@ const DungeonPlay = (() => {
       if (!Number.isInteger(f) || f < 0 || f >= def.floors.length) return;
       interrupt();
       snapshot();
+      floorVisit++;
+      rewardNotice = null;
       d.f = f; const p = progress(d.r), layout = Dungeons.build(d.r, f);
       d.left = d.tutorial ? (p.claimed.tutorialKey ? 0 : 1) : DungeonProgress.missing(p, def.floors.length).length;
       d.keeper = p.storyKeeper; d.done = !!p.claimed.vault;
@@ -51,6 +55,7 @@ const DungeonPlay = (() => {
     function leave(outside,r) {
       interrupt();
       snapshot(true);
+      rewardNotice = null;
       s().dungeon = null; a.setRun(null); a.close(); a.scene.load(outside,r); if(a.surface)a.surface(); a.save(); a.hud();
     }
     function exit() {
@@ -104,6 +109,91 @@ const DungeonPlay = (() => {
       clearTimeout(lockAttempt.timer);lockAttempt=null;
       if(notify)a.toast('Lock attempt interrupted.');
     }
+    function presentReward(id, notice) {
+      rewardNotice = { ...notice, id, visit: floorVisit };
+      a.openActivity('dungeon.reward', id);
+    }
+
+    function readActivity(pageId, id) {
+      const d = dg();
+      if (pageId === 'dungeon.reward') {
+        const notice = rewardNotice;
+        if (!d || !notice || notice.visit !== floorVisit || notice.id !== id) return null;
+        const pending = notice.claim && current().pendingDyes?.[notice.claim];
+        const dye = pending && a.dyeName?.(pending);
+        return {
+          contextId: JSON.stringify([floorVisit, d.r, d.f, id]), title: notice.title,
+          details: notice.details, reward: notice.reward,
+          actions: dye ? [{ id: 'dungeon.takeDye', target: notice.claim,
+            revision: pending, label: 'Take ' + dye + ' dye' }] : []
+        };
+      }
+      if (pageId === 'dungeon.exit') {
+        if (!d || id !== 'exit') return null;
+        return { contextId: JSON.stringify([floorVisit, d.r, d.f, id]), title: 'Leave dungeon',
+          details: 'Return to the surface. Your dungeon discoveries will be saved.',
+          actions: [{ id: 'dungeon.leave', revision: floorVisit, reason: activityBlock() }] };
+      }
+      const e = d && a.scene.find(entity => entity.id === id);
+      if (!e || !closeEnough(e)) return null;
+      const facts = { contextId: JSON.stringify([floorVisit, d.r, d.f, e.id]), title: e.name || 'Dungeon' };
+      if (pageId === 'dungeon.cache') {
+        if (e.kind !== 'dcache' || !e.repeatable || !e.difficulty) return null;
+        const phase = DungeonProgress.cacheStatus(current(), e.repeatable, a.now());
+        if (phase.phase !== 'ready') return { ...facts, message: phase.phase === 'retry'
+          ? 'The lock is jammed. Try again shortly.' : 'This chest is restocking.' };
+        const chance = a.stealOdds?.(e.difficulty);
+        if (!Number.isFinite(chance)) return null;
+        return { ...facts, details: 'Stealing ' + e.difficulty + ' · ' + chance + '% chance',
+          actions: [{ id: 'dungeon.pickLock', revision: chance, reason: activityBlock() }] };
+      }
+      if (pageId === 'dungeon.record')
+        return e.kind === 'dlore' && current().lore[e.id] && (e.docket || e.record) ? facts : null;
+      if (pageId !== 'dungeon.interaction') return null;
+      if (e.kind === 'ltable' && !current().storyKeeper)
+        return { ...facts, details:'The keeper stands between you and the note.' };
+      if (e.kind === 'dlore' && current().lore[e.id] && !e.docket && !e.record)
+        return { ...facts, details:'An old note reads: '+e.text };
+      if (e.kind === 'dreturn') {
+        const arrival = a.returnDestination?.(d.r);
+        if (!arrival) return { ...facts, message: 'The pad is dormant.' };
+        return { ...facts, details: 'Hold still until the pad carries you there.',
+          actions: [{ id: 'dungeon.return', revision: arrival.id, label: 'Return to ' + arrival.name,
+            reason: activityBlock() }] };
+      }
+      if (!['dgate', 'dlever', 'dsecret'].includes(e.kind)) return null;
+      const opened = !!current().gates[e.target || e.gate || e.id];
+      if (opened) return { ...facts, details: e.discoveryOnly
+        ? 'You have marked this clue. ' + e.text : 'The passage is open.' };
+      const canOpen = e.discoveryOnly || e.kind !== 'dgate';
+      return { ...facts, details: e.text || (canOpen ? 'This control opens a shortcut. You can return through it later.'
+        : 'A nearby control opens this passage. Another route goes around.'),
+        actions: canOpen ? [{ id: 'dungeon.open', revision: e.target || e.gate || e.id,
+          label: e.discoveryOnly ? 'Mark the clue' : 'Open passage', reason: activityBlock() }] : [] };
+    }
+
+    function activityBlock() {
+      if (returnAttempt || lockAttempt) return 'An attempt is already underway.';
+      if (a.travelBlocked?.()) return 'This action is unavailable while you are occupied.';
+    }
+
+    function runActivity(command, id, revision) {
+      const pageId = command === 'dungeon.takeDye' ? 'dungeon.reward' : command === 'dungeon.leave' ? 'dungeon.exit' :
+        command === 'dungeon.pickLock' ? 'dungeon.cache' : 'dungeon.interaction';
+      const facts = readActivity(pageId, id);
+      const offered = facts?.actions?.find(action => action.id === command && action.revision === revision && !action.reason);
+      if (!offered) return false;
+      if (command === 'dungeon.takeDye') return takeDye(offered.target);
+      if (command === 'dungeon.leave') {
+        exit();
+        return true;
+      }
+      if (command === 'dungeon.return') return startReturn(id);
+      if (command === 'dungeon.pickLock') return stealCache(id);
+      open(id);
+      return true;
+    }
+
     function returnOffer(e){
       if(!closeEnough(e))return;
       const arrival=a.returnDestination?.(dg().r);
@@ -155,8 +245,7 @@ const DungeonPlay = (() => {
       const r=dg().r, depth=dg().f+1, locked=!!e.difficulty;
       const granted=a.grant({gold:r+depth*(locked?12:5),mats:{[r]:locked?2:1}});
       a.scene.FX.treasure(e.x,e.y);a.save();a.hud();a.scene.refresh();
-      a.sheet('<h2>'+a.escape(e.name)+'</h2>'+a.spoils(granted)+
-        '<p class="cap2">Restocks in 30 min.</p><button class="btn quiet" data-a="closesheet">Close</button>');
+      presentReward(e.id, { title: e.name, reward: granted, details: 'Restocks in 30 min.' });
       return true;
     }
     function stealCache(id){
@@ -177,14 +266,18 @@ const DungeonPlay = (() => {
     function reward(e) {
       const d = dg(), p = current(); if (!d) return;
       const starter = !!e.tutorial, vault = e.kind === 'chest' && !starter, id = starter ? 'tutorial' : vault ? 'vault' : e.id;
-      if (p.pendingDyes?.[id]) return showDye(p,id);
+      if (p.pendingDyes?.[id]) return presentReward(e.id, { title: e.name || 'Chest', claim: id });
       if (p.claimed[id]) return a.toast('Already collected today.');
       if (!vault&&!starter&&a.unlock&&a.unlock(e,()=>reward(e)))return;
-      if (starter && !p.claimed.tutorialKey) return a.dialog(e,'The entrance guardian holds this chest’s key.',[{t:'Leave',a:'closesheet'}]);
+      if (starter && !p.claimed.tutorialKey) {
+        const details = 'The entrance guardian holds this chest’s key.';
+        return presentReward(e.id, { title: e.name || 'Starter chest', details });
+      }
       if (vault && !DungeonProgress.canVault(p,Dungeons.get(d.r).floors.length)) {
         const need = DungeonProgress.missing(p,Dungeons.get(d.r).floors.length).map(f=>Dungeons.floor(d.r,f).name).join(', ');
         const detail=need?'Recover the seals from '+need+'.':'';
-        return a.dialog(e,[detail,p.deepBoss?'':'Defeat the vault boss to open the chest.'].filter(Boolean).join(' '),[{t:'Leave',a:'closesheet'}]);
+        const details = [detail,p.deepBoss?'':'Defeat the vault boss to open the chest.'].filter(Boolean).join(' ');
+        return presentReward(e.id, { title: e.name || 'Vault chest', details });
       }
       const t = d.r, tier = vault ? 8 : t, lk = a.luck(), o = {gold: vault || starter ? 30*tier+20 : CACHE_GOLD.multiplier*t+CACHE_GOLD.base,mats:{[tier]:vault || starter ? a.int(4,6) : CACHE_GOLD.materials},sigils:vault || starter ? 1+(a.random()<.4?1:0) : 0,items:[a.item(a.rarity(lk,vault || starter ? 2 : 1),tier)],scrolls: []};
       if (vault || starter) { o.bless=a.random()<.06?1:0; o.gscr=a.random()<.3?1:0; const dye=a.dye(.12); if(dye)(p.pendingDyes ||= {})[id]=dye; }
@@ -199,14 +292,9 @@ const DungeonPlay = (() => {
       if (vault || starter) { s().stats.dungeons++; d.done = true; }
       if (starter) a.guideChest();
       const g=a.grant(o); a.scene.FX.treasure(e.x,e.y); a.save(); a.hud(); a.scene.refresh();
-      a.sheet('<p class="eyebrow">'+a.escape(Dungeons.get(t).name)+'</p><h2>'+(starter?'Starter chest':vault?'The vault chest':'A hidden cache')+'</h2>'+(note?'<p class="story">'+note+'</p>':'')+a.spoils(g)+'<p class="cap2">Collected for today.</p>'+dyeButton(p,id)+'<div class="row end"><button class="btn quiet" data-a="closesheet">Close</button></div>');
-    }
-    function dyeButton(p,id) {
-      const dye = p.pendingDyes?.[id], name = dye && a.dyeName?.(dye);
-      return name ? `<button class="btn solid" data-a="takechestdye" data-k="${id}">${a.dyeIcon(dye)} Take ${a.escape(name)} dye</button>` : '';
-    }
-    function showDye(p,id) {
-      a.sheet('<h2>Chest</h2>'+dyeButton(p,id));
+      const title = starter ? 'Starter chest' : vault ? 'The vault chest' : 'A hidden cache';
+      const details = [note, 'Collected for today.'].filter(Boolean).join(' ');
+      presentReward(e.id, { title, details, reward: g, claim: id });
     }
     function takeDye(id) {
       const p = current(), dye = p?.pendingDyes && Object.hasOwn(p.pendingDyes,id) && p.pendingDyes[id];
@@ -220,6 +308,16 @@ const DungeonPlay = (() => {
     function interact(e) {
       const d=dg(),p=current(); if(!d||!e) return;
       if(e.kind==='dtravel')return travel(e.id);
+      if (e.kind === 'dlore' && a.openActivity) {
+        if (!closeEnough(e)) return false;
+        p.lore[e.id] = true;
+        a.save();
+        return e.docket || e.record ? a.record(e) : a.openActivity('dungeon.interaction', e.id);
+      }
+      if (a.openActivity) {
+        const pageId = e.kind === 'dcache' && e.repeatable && e.difficulty ? 'dungeon.cache' : 'dungeon.interaction';
+        if (readActivity(pageId, e.id)) return a.openActivity(pageId, e.id);
+      }
       if(e.kind==='dreturn')return returnOffer(e);
       if(e.repeatable)return cacheOffer(e);
       if(e.kind==='dcache'||e.kind==='chest') return reward(e);
@@ -246,8 +344,9 @@ const DungeonPlay = (() => {
       floor(e.to,at);return true;
     }
     function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast(e.discoveryOnly?'Clue marked.':'Passage opened. Check the dungeon map for the newly open route.');}
-    function table(e) {const p=current();if(!a.main())return a.toast('Your main character is following this trail.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.storyKeeper)return a.dialog(e,'The keeper stands between you and the note.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
-    return { enter,restore,floor,exit,moved,fight,victory,reward,takeDye,interact,travel,startReturn,interrupt,stealCache,open,table,progress,current,snapshot };
+    function table(e) {const p=current();if(!a.main())return a.toast('Your main character is following this trail.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.storyKeeper)return a.openActivity ? a.openActivity('dungeon.interaction',e.id) : a.dialog(e,'The keeper stands between you and the note.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
+    return { enter,restore,floor,exit,moved,fight,victory,reward,takeDye,interact,travel,startReturn,interrupt,stealCache,open,table,progress,current,snapshot,
+      readActivity, runActivity };
   }
   return {create,CACHE_GOLD};
 })();

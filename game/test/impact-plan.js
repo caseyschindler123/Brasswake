@@ -27,6 +27,9 @@ const modules = {
   audio:'audio', effects:'effects', poker:'cards', casino:'cards', capital_poker:'capitalTournament',
   query_feedback:'sql', practice_answers:'sql', sqled:'sql', npc_appearance:'appearance', fishing_schools:'fishingSchools',
 };
+// Dependency changes can follow the reviewed workbench consumers. Direct edits
+// to the shared editor itself still require the full gate.
+const transitiveModules = {menu_sql_workbench:'sql'};
 const assets = [
   [/^game\/art\/architecture\/(?:region-[1-8]|roof-deposits)\.webp$/i,'architecture'],
   [/^game\/art\/cartography\/(?:atlas|boards|props|regional)\.webp$/i,'cartographyArt'],
@@ -92,7 +95,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
     if (source || (fixture && !highRiskFixture.test(file))) {
       try {
         const uses = dependencyGraph().impact(file);
-        for (const id of uses.modules) domain(modules[id]);
+        for (const id of uses.modules) domain(modules[id] ?? transitiveModules[id]);
         for (const group of uses.groups) coreGroups.add(group);
         if (fixture) {
           systems.add('browser-fixtures');
@@ -106,6 +109,7 @@ function impactPlan({files=[], changes=[], dependencyGraph=defaultGraph, forceRe
         }
         for (const suite of uses.suites) suites.add(suite);
         reasons.add(file+' → '+[...uses.modules,...uses.suites].join(', '));
+        for (const edge of uses.integrations ?? []) reasons.add('Reviewed runtime integration: '+edge);
       } catch (err) { systems.add('unresolved-dependencies'); major(err.message); }
       continue;
     }

@@ -1,5 +1,6 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const {registeredPage, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const { test, expect } = require('@playwright/test');
+if (process.env.BW_MENU_OBSERVE) require('./menu-suite-observer').installMenuObservation(test);
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { MODULES, suitesFromEnvironment } = require('../ui-suites');
@@ -23,7 +24,10 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   page.on('requestfailed',finished);
   await page.goto('/index.html?visual_test=1');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Canary',"warrior");await page.locator('[data-a=begin]').click();
+  const {chooseCreationAppearance, sessionAction, sessionPage, openSettings} = require('./session-ui');
+  await sessionAction(page, 'new').first().click();
+  await chooseCreationAppearance(page, 'Canary', 'warrior');
+  await sessionAction(page, 'begin').click();
   await require('./intro-helper').skipArrival(page,'Canary');
   const position = () => page.evaluate(() => Scene.pos());
   const destination = await page.evaluate(() => {
@@ -37,15 +41,22 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await drivePath(page, [destination], false);
   await expect.poll(position).toEqual(destination);
   await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.getByRole('button',{name:'Write SQL'}).click();await page.locator('#view #sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
-  await expect(page.locator('#con-out td').first()).toHaveText('42');
-  await page.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();
+  const ledger = registeredPage(page, 'ledger.progress');
+  const sandbox = ledger.locator('[data-registered-activity="sandbox"]');
+  await selectRegisteredSection(ledger, 'sandbox', 'ledger.section', sandbox);
+  await sandbox.locator('#sql').fill('SELECT 42 AS canary');
+  await sandbox.locator('[data-a=conrun]').click();
+  await expect(sandbox.locator('#con-out td').first()).toHaveText('42');
+  await closeRegisteredPage(ledger);
+  await openSettings(page);
+  await sessionAction(page, 'saves').click();
+  await sessionAction(page, 'save').click();
+  await expect(sessionPage(page, 'settings.saves')).toContainText('Saved on this device');
   await expect.poll(()=>pending.size===0&&Date.now()-lastRequest>=500).toBe(true);
   await page.reload();
-  const slot = page.locator('[data-a=playslot]').first();
+  const slot = sessionAction(page, 'play').first();
   await expect(slot).toContainText('Canary');
-  await expect(page.locator('#title')).toBeVisible();
+  await expect(sessionPage(page, 'start.world')).toBeVisible();
   await slot.click();
   // The picker stays visible before loading starts, even if the cover is still hidden.
   const restored = await page.waitForFunction(() => {
@@ -94,20 +105,22 @@ for (const scene of scenes) {
       scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
     expect(layout.scrollHeight).toBeLessThanOrEqual(layout.height);
-    if (scene === 'title') await expect(frame.locator('#title h1')).toHaveText('Brasswake');
+    if (scene === 'title') await expect(frame.locator('[data-menu-page="start.world"]').getByRole('heading', {name: 'Brasswake', exact: true})).toBeVisible();
     else await expect(frame.locator('#stage canvas.game').first()).toBeAttached();
-    if (scene === 'fight') await expect(frame.locator('#fight')).toBeVisible();
+    if (scene === 'fight') await expect(registeredPage(frame, 'combat').getByRole('textbox', {name: 'SQL query', exact: true})).toBeVisible();
     if (scene === 'bag') {
       const bag = frame.getByRole('button', { name: 'Bag', exact: true });
-      await expect(bag).toHaveAttribute('aria-current', 'page');
+      const inventory = registeredPage(frame, 'bag.items');
+      await expect(inventory.getByRole('heading', {name: 'Bag', exact: true})).toBeVisible();
       await expect(frame.locator('#coach')).toBeHidden();
-      await frame.locator('#view').getByRole('button', { name: 'Close', exact: true }).click();
+      await closeRegisteredPage(inventory);
+      await expect(bag).toBeFocused();
       await expect(frame.locator('#stage')).toBeVisible();
       await expect(frame.locator('#coach')).toBeHidden();
       await bag.click();
-      await expect(frame.locator('#view')).toBeVisible();
+      await expect(inventory).toBeVisible();
     }
-    if (scene === 'paperdoll') await expect(frame.locator('#view .bag-worn canvas')).toBeVisible();
+    if (scene === 'paperdoll') await expect(registeredPage(frame, 'bag.items').locator('.menu-inventory-doll canvas')).toBeVisible();
     if (scene === 'dungeon') expect(await frame.evaluate(() => Scene.inDungeon())).toBeTruthy();
     if (scene === 'dojo') expect(await frame.evaluate(() => Scene.inHall())).toBeTruthy();
     if (scene === 'grand-atlas') {

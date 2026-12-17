@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
 const { waitForSavedCharacter } = require('./intro-helper');
+const { registeredPage } = require('./menu-helpers');
 
 const weapons = [
   'Short sword', 'Longsword', 'Greatsword', 'Broad axe', 'Battle axe', 'Mace', 'War hammer', 'Spear',
@@ -297,7 +298,7 @@ test('four additional painted weapons equip from normal loot and show their own 
   if(info.project.use.hasTouch){
     const doll = frame.locator('#doll');
     await expect(doll).toBeInViewport();
-    await expect(frame.locator('#view .pclose')).toBeEnabled();
+    await expect(frame.locator('[data-menu-page="bag.items"]:visible').getByRole('button',{name:'Close',exact:true})).toBeEnabled();
     await screenshot(page,info,'armory-bag-halberd-portrait');
     await page.setViewportSize({width:720,height:390});
     await expect(doll).toBeInViewport();
@@ -318,7 +319,23 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
   test.setTimeout(95000);
   const waitForRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), frame = await equipment(page);
-  const current = () => frame.locator('#doll').evaluate(cv => cv.toDataURL());
+  const bag = registeredPage(frame,'bag.items');
+  const item = registeredPage(frame,'bag.item');
+  const press = locator => info.project.use.hasTouch ? locator.tap() : locator.click();
+  const openBag = () => press(frame.locator('#nav [data-t=bag]'));
+  const current = () => bag.locator('#doll').evaluate(cv => cv.toDataURL());
+  const changeGear = async (slot, id = null) => {
+    const worn = bag.locator('[data-gear-slot='+JSON.stringify(slot)+']');
+    const source = id ? bag.locator('.menu-inventory-slot[data-id='+JSON.stringify(id)+']') : worn;
+    await press(source);
+    await press(item.getByRole('button',{name:id ? 'Equip' : 'Take off',exact:true}));
+    await expect.poll(() => frame.evaluate(slot => __bw.S.eq[slot] ?? null, slot)).toBe(id);
+    if (await item.isVisible()) await press(item.getByRole('button',{name:'Back',exact:true}));
+    await expect(bag).toBeVisible();
+    if (id) await expect(worn).toHaveAttribute('data-id',id);
+    else await expect(worn).toHaveAccessibleName(/: Empty$/);
+    await waitForDoll(frame);
+  };
   await waitForDoll(frame);
   const loading = await frame.evaluate(async () => {
     const preview = document.querySelector('#doll');
@@ -337,10 +354,9 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
     return { deferred, loaded, preserved: preview.toDataURL() === current };
   });
   expect(loading).toEqual({ deferred: true, loaded: true, preserved: true });
+  await press(bag.getByRole('button',{name:'Close',exact:true}));
   await frame.evaluate(() => {
-    const { S, ACT } = __bw;
-    ACT.unequip({ s: 'weapon' });
-    ACT.unequip({ s: 'shield' });
+    const { S } = __bw;
     S.inv.push({ id: 'arming-staff', slot: 'weapon', name: 'Oak Staff', w: 'magery', v: 9,
       rarity: 'epic', ic: 'w_magery_1', stats: { dmg: 6 } });
     S.inv.push({ id: 'arming-sword', slot: 'weapon', name: 'Iron Sword', w: 'swords',
@@ -348,32 +364,36 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
     S.inv.push({ id: 'arming-shield', slot: 'shield', name: 'Iron Shield', rarity: 'common',
       ic: 'hq21', off: 20, stats: { def: 2 } });
   });
+  await openBag();
   await waitForDoll(frame);
+  for (const slot of ['weapon','shield']) {
+    const equipped = await frame.evaluate(slot => __bw.S.eq[slot], slot);
+    if (!equipped) continue;
+    const before = await current();
+    await changeGear(slot);
+    await expect.poll(current).not.toBe(before);
+  }
   const bare = await current();
 
-  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); });
-  await waitForDoll(frame);
+  await changeGear('weapon','arming-staff');
+  await expect.poll(current).not.toBe(bare);
   const staff = await current();
-  expect(staff === bare).toBe(false);
   expect(await frame.evaluate(() => __bw.HOST.app().wpn)).toBe(9);
   await screenshot(page, info, 'arming-bag-staff');
 
-  await frame.evaluate(() => { __bw.ACT.unequip({ s: 'weapon' }); });
-  await waitForDoll(frame);
-  expect((await current()) === bare).toBe(true);
+  await changeGear('weapon');
+  await expect.poll(current).toBe(bare);
 
-  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); });
-  await waitForDoll(frame);
-  expect((await current()) === staff).toBe(true);
+  await changeGear('weapon','arming-staff');
+  await expect.poll(current).toBe(staff);
 
-  await frame.evaluate(() => {
-    __bw.ACT.equip({ id: 'arming-sword' });
-    __bw.ACT.equip({ id: 'arming-shield' });
-  });
-  await expect(frame.locator('#doll')).toBeVisible();
-  await frame.waitForFunction(() => document.querySelector('#doll').getContext('2d').getImageData(150, 50, 1, 1).data[3] > 0);
+  await changeGear('weapon','arming-sword');
+  await expect.poll(async () => [bare,staff].includes(await current())).toBe(false);
   const sword = await current();
-  expect(sword === bare || sword === staff).toBe(false);
+  await changeGear('shield','arming-shield');
+  await expect(bag.locator('#doll')).toBeVisible();
+  await expect.poll(async () => [bare,staff,sword].includes(await current())).toBe(false);
+  const swordAndShield = await current();
   expect(await frame.evaluate(() => [__bw.HOST.app().wpn, __bw.HOST.app().shield])).toEqual([0, 20]);
   await screenshot(page, info, 'arming-bag-sword-and-shield');
 
@@ -385,10 +405,16 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
   await expect(frame.locator('#artload')).toBeHidden({ timeout: 45000 });
   const audioAvailable = await frame.evaluate(() => Boolean(window.AudioContext || window.webkitAudioContext));
   if (audioAvailable) await warmCharacterPickerAudio(frame);
-  await frame.locator('[data-a=playslot]').click();
+  await frame.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').click();
   await waitForSavedCharacter(frame);
-  await frame.evaluate(() => { __bw.ACT.tab({ t: 'bag' }); });
+  await openBag();
+  await expect(bag.locator('[data-gear-slot=weapon]')).toHaveAttribute('data-id','arming-sword');
+  await expect(bag.locator('[data-gear-slot=shield]')).toHaveAttribute('data-id','arming-shield');
   await waitForDoll(frame);
-  expect((await current()) === sword).toBe(true);
+  await expect.poll(current).toBe(swordAndShield);
+  await changeGear('shield');
+  await expect.poll(current).toBe(sword);
+  await changeGear('shield','arming-shield');
+  await expect.poll(current).toBe(swordAndShield);
   expect(errors).toEqual([]);
 });

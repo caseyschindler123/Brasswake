@@ -274,3 +274,106 @@ test('atlas travel requires the installed house, safe context and the using char
   delete state.maps[8];
   assert.equal(Cartography.canTravel(state, town, use), false);
 });
+
+test('registered cartographer purchase validates live reach and ownership before charging', () => {
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../src/cartography_screen'), 'utf8');
+  const Screen = runInNewContext(source + '\nCartographyScreen', { Cartography, HuntCharts: Hunts });
+  const actor = { gold: 40000, cartography: Cartography.create() };
+  const account = {};
+  const vendor = { kind: 'cartographer', r: 1, x: 5, y: 3 };
+  let position = [5, 4];
+  let saves = 0;
+  const screen = Screen.create({
+    state: () => actor, account: () => account, blocked: () => false,
+    scene: { pos: () => position, ents: () => [vendor], inDungeon: () => false, inHall: () => false },
+    region: () => ({ name: 'Tallyport' }), save: () => { saves++; }, toast() {}
+  });
+  const price = Cartography.price(1);
+  assert.equal(screen.shopFacts(vendor).chart.cost, price);
+  assert.equal(screen.purchase(vendor, 'region-2').status, 'rejected');
+  position = [1, 1];
+  assert.equal(screen.purchase(vendor, 'region-1').status, 'rejected');
+  assert.equal(actor.gold, 40000);
+  position = [5, 4];
+  assert.equal(screen.purchase(vendor, 'region-1').status, 'committed');
+  assert.equal(actor.gold, 40000 - price);
+  assert.equal(Cartography.ownsMap(actor.cartography, 1), true);
+  assert.equal(screen.visual().maps[1], true);
+  const carriedRevision = screen.visual().revision;
+  actor.cartography.bankedMaps = {1:true};
+  assert.equal(screen.visual().maps[1], undefined);
+  assert.ok(screen.visual().revision > carriedRevision);
+  assert.equal(screen.selectOwnedRegion(1), false);
+  assert.equal(screen.purchase(vendor, 'region-1').status, 'rejected');
+  delete actor.cartography.bankedMaps[1];
+  assert.equal(screen.selectOwnedRegion(1), true);
+  assert.equal(screen.visual().maps[1], true);
+  assert.equal(screen.purchase(vendor, 'grand-atlas').status, 'rejected');
+  assert.equal(saves, 1);
+});
+
+test('registered chart and atlas workspaces require a currently reachable eligible host', () => {
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../src/cartography_screen'), 'utf8');
+  const Screen = runInNewContext(source + '\nCartographyScreen', { Cartography, HuntCharts: Hunts });
+  const actor = { cartography: Cartography.create() };
+  const account = {};
+  const chart = { kind: 'regionchart', r: 1, x: 5, y: 3 };
+  let position = [5, 4];
+  const screen = Screen.create({
+    state: () => actor, account: () => account, homes: () => [], blocked: () => false,
+    scene: { pos: () => position, ents: () => [chart], inDungeon: () => false, inHall: () => false }
+  });
+  const workspace = screen.workspace('chart', chart, 'chart-1');
+  assert.equal(workspace.id, 'chart-1');
+  position = [1, 1];
+  assert.equal(screen.workspace('chart', chart, 'chart-2'), null);
+  let mounted = false;
+  workspace.mount({ addEventListener() { mounted = true; } });
+  assert.equal(mounted, false);
+  assert.equal(screen.workspace('atlas', chart, 'atlas-1'), null);
+});
+
+test('Atlas custody updates only after the scene places the table and restores that house', () => {
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const source = readFileSync(require.resolve('../src/cartography_screen'), 'utf8');
+  const Screen = runInNewContext(source + '\nCartographyScreen', { Cartography, HuntCharts: Hunts });
+  const actor = { cartography: Cartography.create() };
+  const account = { atlas: { owned: true, homeId: 'old-house' } };
+  const old = { id: 'old-house' };
+  const house = { id: 'current-house', name: 'Cottage' };
+  const contact = { kind: 'myhome', hid: house.id, x: 5, y: 3 };
+  let available = false;
+  let saves = 0;
+  const placed = [];
+  const screen = Screen.create({
+    state: () => actor, account: () => account, homes: () => [old, house], blocked: () => false,
+    save: () => { saves++; }, toast() {},
+    scene: {
+      pos: () => [5, 4], ents: () => [contact], inDungeon: () => false, inHall: () => false,
+      cartographyAtlas(home) {
+        placed.push(home);
+        return available ? { hid: home.id } : null;
+      }
+    }
+  });
+
+  account.atlas = {owned:true,homeId:null,bankedBy:'depositor',bankEntry:{id:'atlas'}};
+  assert.equal(screen.atlasCustody(), null);
+  assert.equal(screen.installAtlas(house, contact).status, 'rejected');
+  assert.deepEqual(placed, []);
+  account.atlas = {owned:true,homeId:old.id};
+  assert.equal(screen.installAtlas(house, contact).status, 'rejected');
+  assert.equal(account.atlas.homeId, old.id);
+  assert.equal(saves, 0);
+  available = true;
+  assert.equal(screen.installAtlas(house, contact).status, 'committed');
+  assert.equal(account.atlas.homeId, house.id);
+  assert.equal(saves, 1);
+  screen.restore();
+  assert.deepEqual(placed, [house, house, house]);
+});

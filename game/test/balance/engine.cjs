@@ -81,17 +81,18 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('const SPECIAL = [','const spec ='),
   g('function maybeDye(chance)','function dyeActions'),
   g('const Combat=CombatController.create','const combatUiState'),
-  g('function runLiveSQL()','function bossAccess'),
+  g('function fightDraft(', 'function activityFightPage('),
+  g('function runLiveSQL(', 'function bossAccess'),
   g('function bossAccess(e)','function backstabReason'),
   g('function isCreatureVictory(f)','function finishCorpseVictory'),
-  'const finishCorpseVictory=noop;',
-  g('function winF(res, gl, f=F)','function loseF'),
+  'const finishCorpseVictory=noop, activityFightResult=noop, activityVictoryReceipt=noop;',
+  g('let settlingCreatureVictory = false','function loseF'),
   g('const DJ = r','const tName = r'),
   g('function rankedDojoEncounter(e)','function openRankedOffer'),
   g('function ilvaWork(actor, region)','function curriculumPractical'),
   g('function startRankedBout()','// the two students in the ring'),
   'return {Combat, encounter:liveEncounter, get fight(){return F;}, open:openF, retire:retireLiveFight,',
-  '  get sequenceCueVisible(){return combatSequenceCue?.owner===S;}, submit:runLiveSQL, win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
+  '  get sequenceCueVisible(){return combatSequenceCue?.owner===S;}, submit:()=>runLiveSQL("SELECT 1"), win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
 ].join('\n'));
 
 // Use the browser's release, awareness, path pacing, push, lunge and bleed.

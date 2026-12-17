@@ -1,0 +1,198 @@
+
+/* Bag and profession well renderer. Shell still owns actions, frame lifecycle and art. */
+const MenuInventory = (() => {
+  function wells(group, visible = 0) {
+    const rows = group.rowIds ?? [];
+    const desired = group.fillVisible
+      ? rows.length + Math.min(group.emptyLimit ?? Infinity, Math.max(0, visible - rows.length)) : 0;
+    const total = Math.max(rows.length, group.capacity?.max ?? group.emptyWells ?? 0, desired);
+    return Array.from({ length: total }, (_, index) => rows[index] == null
+      ? { key: 'empty:' + index } : { key: 'row:' + rows[index], rowId: rows[index] });
+  }
+
+  function paintKitArt(slot, key) {
+    if (typeof key !== 'string' ||
+        !/^art\/(?:(?:fishing\/(?:gear\/|legends\/)?|profession-books\/)[a-z0-9-]+\.png|field-guide\/(?:fish|plant|fungus)\.[a-z0-9-]+\.webp)$/.test(key)) return false;
+    if (slot.firstElementChild?.getAttribute('src') !== key) {
+      const image = slot.ownerDocument.createElement('img');
+      image.src = key;
+      image.alt = '';
+      slot.replaceChildren(image);
+    }
+    slot.hidden = false;
+    return true;
+  }
+
+  function mount(root, { paintArt, bindSlot, doll } = {}) {
+    const document = root.ownerDocument;
+    const element = (tag, className) => {
+      const node = document.createElement(tag);
+      node.className = className;
+      return node;
+    };
+    const frame = element('div', 'menu-inventory');
+    const dollRegion = element('div', 'menu-inventory-doll');
+    const compartments = element('div', 'menu-inventory-compartments');
+    const groups = new Map();
+    let bagDivider, bagContext, shellHeading, headingHome, headingNext;
+    let lastModel, lastRows, revealedRow;
+    const observer = document.defaultView?.ResizeObserver
+      ? new document.defaultView.ResizeObserver(() => {
+        if (lastModel) update(lastModel, lastRows);
+      }) : undefined;
+    frame.append(dollRegion, compartments);
+    root.append(frame);
+    if (doll) dollRegion.append(doll);
+
+    function createGroup() {
+      const node = element('section', 'menu-inventory-group');
+      const header = element('header', 'menu-inventory-heading');
+      const title = element('h3', 'menu-inventory-title');
+      const status = element('span', 'menu-inventory-status');
+      const grid = element('div', 'menu-inventory-grid');
+      header.append(title, status);
+      node.append(header, grid);
+      observer?.observe(grid);
+      return { node, title, status, grid, slots: new Map() };
+    }
+
+    function update(model, liveRows) {
+      lastModel = model;
+      lastRows = liveRows;
+      frame.dataset.inventoryLayout = model.layout;
+      frame.dataset.inventoryDoll = String(Boolean(doll));
+      dollRegion.hidden = model.layout !== 'bag' || !doll;
+      if (model.layout === 'bag') {
+        if (!bagDivider) {
+          bagDivider = element('div', 'menu-inventory-bag-divider');
+          bagContext = element('p', 'menu-inventory-bag-context');
+          // Keep the registered title node and its focus behavior when placing it below the doll.
+          shellHeading = root.closest?.('.menu-ui-surface-inventory')
+            ?.querySelector('.menu-ui-header > .menu-ui-heading');
+          if (shellHeading) {
+            headingHome = shellHeading.parentNode;
+            headingNext = shellHeading.nextSibling;
+            bagDivider.append(shellHeading);
+          }
+          bagDivider.append(bagContext);
+          compartments.insertBefore(bagDivider, compartments.children[0] ?? null);
+        }
+        bagContext.hidden = !model.atlasHome;
+        bagContext.textContent = model.atlasHome ? 'Grand Atlas · Installed at ' + model.atlasHome : '';
+      }
+      const rows = new Map(liveRows.map(row => [row.id, row]));
+      const active = new Set();
+      const trackedRowId = model.layout === 'bag' ? model.trackedRowId : undefined;
+      let trackedCell;
+      for (const [index, group] of model.groups.entries()) {
+        active.add(group.id);
+        const record = groups.get(group.id) ?? createGroup();
+        groups.set(group.id, record);
+        record.node.dataset.inventoryGroup = group.id;
+        record.node.setAttribute('aria-label', group.label);
+        record.title.textContent = group.label;
+        record.status.textContent = group.capacity
+          ? group.capacity.used + '/' + group.capacity.max : group.status ?? '';
+        const slots = new Set();
+        const style = document.defaultView?.getComputedStyle(record.grid);
+        const columnGap = parseFloat(style?.columnGap) || 0;
+        const rowGap = parseFloat(style?.rowGap) || 0;
+        const columns = Math.floor((record.grid.clientWidth + columnGap) / (44 + columnGap));
+        const visibleRows = Math.floor((record.grid.clientHeight + rowGap) / (44 + rowGap));
+        const fill = group.fillVisible
+          ? Math.min(columns * visibleRows, (group.rowIds?.length ?? 0) + columns)
+          : 0;
+        for (const [position, well] of wells(group, fill).entries()) {
+          const row = rows.get(well.rowId);
+          if (well.rowId != null && !row) throw new TypeError('Unknown inventory row ' + well.rowId);
+          slots.add(well.key);
+          let cell = record.slots.get(well.key);
+          if (!cell) {
+            const node = element(row ? 'button' : 'div', 'menu-inventory-slot');
+            if (row) node.type = 'button';
+            const art = element('span', 'menu-inventory-art');
+            const count = element('span', 'menu-inventory-count');
+            art.setAttribute('aria-hidden', 'true');
+            count.setAttribute('aria-hidden', 'true');
+            node.append(art, count);
+            cell = { node, art, count };
+            record.slots.set(well.key, cell);
+          }
+          const { node, art, count } = cell;
+          node.dataset.inventoryEmpty = row ? 'false' : 'true';
+          node.dataset.kitUnowned = String(row?.unowned === true);
+          if (row) {
+            const action = row.detailsActionId ?? row.actionId;
+            const quantity = typeof row.count === 'number' ? row.count : undefined;
+            const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
+            node.dataset.menuRow = row.id;
+            if (row.id === trackedRowId && group.id === 'gear') {
+              node.dataset.bagTrackedItem = '';
+              node.setAttribute('aria-description', 'Tracked objective item');
+              trackedCell = { node, grid: record.grid };
+            } else {
+              delete node.dataset.bagTrackedItem;
+              node.removeAttribute('aria-description');
+            }
+            if (row.gearSlot) node.dataset.equipDrag = row.gearSlot;
+            else delete node.dataset.equipDrag;
+            if (row.instanceId) node.dataset.id = row.instanceId;
+            else delete node.dataset.id;
+            node.setAttribute('aria-label', row.accessibleLabel ??
+              [row.label, quantity != null ? 'Quantity ' + quantity : row.count,
+                selectedQuantity != null ? 'Selected ' + selectedQuantity :
+                  row.selected ? 'Equipped' : null, row.reason]
+                .filter(Boolean).join(' · '));
+            if (row.selected != null) node.setAttribute('aria-pressed', String(row.selected));
+            else node.removeAttribute('aria-pressed');
+            const showCount = quantity > 1 || row.icon === 'gold' && quantity != null;
+            count.textContent = showCount ? String(selectedQuantity ?? quantity) : '';
+            count.hidden = !showCount;
+            if (paintKitArt(art, row.icon)) delete art.dataset.artKey;
+            else paintArt(art, row.icon, quantity);
+            bindSlot(node, action, row.id, row.enabled !== false);
+          } else {
+            node.setAttribute('role', 'img');
+            node.setAttribute('aria-label', group.label + ' · Empty slot ' + (position + 1));
+            count.hidden = true;
+          }
+          const next = record.grid.children[position];
+          if (next !== node) record.grid.insertBefore(node, next ?? null);
+        }
+        for (const [key, cell] of record.slots) if (!slots.has(key)) {
+          cell.node.remove();
+          record.slots.delete(key);
+        }
+        const next = compartments.children[index + (bagDivider ? 1 : 0)];
+        if (next !== record.node) compartments.insertBefore(record.node, next ?? null);
+      }
+      for (const [id, record] of groups) if (!active.has(id)) {
+        observer?.unobserve(record.grid);
+        record.node.remove();
+        groups.delete(id);
+      }
+      if (!trackedCell) revealedRow = undefined;
+      else if (revealedRow !== trackedRowId && trackedCell.grid.clientHeight > 0) {
+        const { node, grid } = trackedCell;
+        const item = node.getBoundingClientRect();
+        const top = grid.getBoundingClientRect().top + grid.clientTop;
+        const bottom = top + grid.clientHeight;
+        // Reveal in Gear only. Direct scrolling is immediate and leaves focus alone.
+        if (item.top < top) grid.scrollTop += item.top - top;
+        else if (item.bottom > bottom) grid.scrollTop += item.bottom - bottom;
+        revealedRow = trackedRowId;
+      }
+    }
+
+    return { update, dispose() {
+      observer?.disconnect();
+      if (headingHome) headingHome.insertBefore(shellHeading, headingNext);
+      lastModel = lastRows = undefined;
+      frame.remove();
+    } };
+  }
+
+  return { mount, paintKitArt, wells };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = MenuInventory;

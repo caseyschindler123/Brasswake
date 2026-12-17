@@ -1080,6 +1080,7 @@
     if (!world || !world.cartography) return null;
     const m = world, chart = m.cartography;
     const house = home && m.blds.find(b => b.home && b.home.id === home.id);
+    if (home && !house) return null;
     if (house && chart.atlasHouse === house && m.ents.includes(chart.atlas)) return chart.atlas;
     const old = chart.atlasHouse;
     if (old) {

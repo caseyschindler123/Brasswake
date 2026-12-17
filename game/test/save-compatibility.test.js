@@ -70,6 +70,7 @@ function runtime(storage, revision=v9Release) {
     $: () => null, boatActive: () => false, now: () => 1000, rid: () => ++itemId,
     region: quiet, esc: quiet, sheet: quiet, toast: quiet, render: quiet, closeSheet: quiet,
     surfaceBodies: quiet, fitPanel: quiet, title: quiet,
+    dropMapErrand: quiet, teleportFromMap: quiet, boatSketch: quiet,
     resetTactics: quiet, CONCEAL: {}, Sneaking: { reveal: quiet },
     setTimeout(callback, delay) {
       timers.set(++timerId, { callback, delay });
@@ -83,7 +84,7 @@ function runtime(storage, revision=v9Release) {
     'let S, DG = null, sceneOwner = null, sceneUp = false, interiorSaveTimer = 0;',
     ...(v10 ? [between(code,'  const practiceStorage =','  const practiceBlockedActions')] : []),
     between(code, '  const fresh = ', '  function saveCode'),
-    between(code, '  const CMap = CartographyScreen.create(', '  function vMap('),
+    between(code, '  const CMap = CartographyScreen.create(', '\n  });') + '\n  });',
   ];
   if (modern) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
   if (v10) sections.push(between(code, '  const equipmentRequirement', '  function supportGains'));

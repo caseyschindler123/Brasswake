@@ -19,6 +19,13 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
     for(const e of dragons)for(const [dx,dy] of offsets){
       const profile=Dungeons.combatProfile(e).combat?.key;
       if(!profile||specimen&&(specimen.profile!==profile||specimen.heading[0]!==dx||specimen.heading[1]!==dy))continue;
+      const attack=CreatureAttacks.select(e);
+      if(attack?.type!=='shot'||attack.style!=='fire')continue;
+      // A projectile that strikes cover can still catch the sidestep in its burst.
+      // Keep both trials on a lane that is clear all the way to the fireball's endpoint.
+      const clearShot=Array.from({length:Math.ceil(attack.range)},(_,i)=>
+        !world.solid[tile(e.x+dx*(i+1),e.y+dy*(i+1))]).every(Boolean);
+      if(!clearShot)continue;
       const start=[e.x+dx*5,e.y+dy*5];
       const exit=[start[0]-dy,start[1]+dx];
       if(!Array.from({length:5},(_,i)=>free(e.x+dx*(i+1),e.y+dy*(i+1))).every(Boolean)||!free(...exit))continue;
@@ -35,23 +42,28 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
         try{Math.random=()=>.01;return hit(source,combat,flight);}
         finally{Math.random=random;}
       };
-      return {id:e.id,profile,heading:[dx,dy],start,exit};
+      window.ashwingSpecimen=e;
+      return {profile,heading:[dx,dy],start,exit};
     }
     throw Error('No clear approach and sidestep at the Dragon Roost');
   },specimen);
   async function start(fixture){
-    await page.evaluate(({id,start})=>{
+    await page.evaluate(({start})=>{
       Dev.teleport({region:5,x:start[0],y:start[1]});
     },fixture);
     await page.waitForFunction(()=>Scene.debug().viewSettled);
-    await page.evaluate(({id})=>{
-      const e=Scene.find(e=>e.id===id);
+    // Dev reset can leave this specimen outside the loaded scene with no live ID.
+    await page.waitForFunction(()=>Scene.find(e=>e===window.ashwingSpecimen));
+    fixture.id=await page.evaluate(()=>{
+      const e=Scene.find(e=>e===window.ashwingSpecimen);
       e.combat=null;
       window.creatureHits.length=0;
       const combat=__bw.Combat.enemy(e);
+      if(!combat)throw Error('The selected Ashwing specimen could not enter combat');
       LiveCombat.engage(combat);
       combat.cooldown=0;
-    },fixture);
+      return e.id;
+    });
     await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.combat?.windup>.7,fixture.id);
   }
   const fixture=await prepare();

@@ -1,4 +1,4 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const {chooseCreationAppearance, sessionAction}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
@@ -9,13 +9,13 @@ const {finishNewGuidedDay}=require('./guided-gulls');
 
 // Retain action traces, DOM snapshots and named screenshots without
 // encoding gameplay frames throughout a multi-minute real-time journey.
-const journey = test.extend({ trace: { mode: 'retain-on-failure', screenshots: false } });
+const journey = test.extend({ trace: { mode: process.env.BRASSWAKE_LOCAL_BROWSER_TRACE === 'off' ? 'off' : 'retain-on-failure', screenshots: false } });
 
 for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) journey('a new player meets Tamsin, learns SQL and completes the guided day without skipping · '+path,async({page},info)=>{
   journey.setTimeout(750000);const errors=observeErrors(page),stats={fixture:false,steps:0,queries:0,solveVisibleFight:beginnerFight,fullSurfaceJourney:true};
   await page.waitForLoadState('networkidle');
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'New Reader',['warrior','thief','mage','crafter'][Math.floor(look/2)],String(look%2));await page.locator('[data-a=begin]').click();
+  await sessionAction(page, 'new').first().click();await chooseCreationAppearance(page,'New Reader',['warrior','thief','mage','crafter'][Math.floor(look/2)],String(look%2));await sessionAction(page, 'begin').click();
   await require('./intro-helper').fullArrival(page,info,screenshot);await expect(page.locator('[data-a=conceal]')).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(3);await speech(page);
   await person(page,'dojo',stats);await expect.poll(()=>page.evaluate(()=>Scene.inHall())).toBe(1);
@@ -78,7 +78,7 @@ for(const fish of [false,true])journey('legacy first-day return to Odalys throug
     if(!__bw.save())throw Error('Could not save the historical guide checkpoint');
     __bw.ACT.reset();
   });
-  await f.locator('[data-a=playslot][data-i="0"]').click();
+  await sessionAction(f, 'play').filter({hasText: 'Visual Tester'}).click();
   await require('./intro-helper').waitForSavedCharacter(f);
   await finishLegacyGuide(f,info,stats,fish);
   expect(errors).toEqual([]);

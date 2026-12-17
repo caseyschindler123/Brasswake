@@ -1,6 +1,7 @@
 const {expect}=require('@playwright/test');
+const {registeredPage}=require('./menu-helpers');
 
-function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target,landingDraw}){
+function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target,landingDraw,excluded=[],preferVisible=false}){
   const {world,forageInTown}=Scene.debug(), {S,A}=__bw;
   const context=water=>{
     const rig=FishingRecords.equipped(S,A.world), time=A.worlds[A.world].farm?.time||0;
@@ -38,8 +39,9 @@ function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target
   const range=BoatRoutes.SHORE_CAST_RANGE;
   const axis=Array.from({length:2*range+1},(_,i)=>i-range);
   const offsets=axis.flatMap(dy=>axis.map(dx=>[dx,dy])).filter(([dx,dy])=>dx*dx+dy*dy<=range*range);
+  if (preferVisible) offsets.sort(([ax,ay],[bx,by]) => ax*ax + ay*ay - bx*bx - by*by);
   for(let y=cy-16;y<=cy+16;y++)for(let x=cx-16;x<=cx+16;x++){
-    if(!BoatRoutes.castWater(world,x,y)||profile(x,y)?.habitat!==habitat)continue;
+    if(excluded.includes(x+','+y)||!BoatRoutes.castWater(world,x,y)||profile(x,y)?.habitat!==habitat)continue;
     for(const [dx,dy] of offsets){
       const cast=BoatRoutes.fishableWater(world,{x:x+dx,y:y+dy},{x,y});
       if(cast?.region!==region)continue;
@@ -64,15 +66,15 @@ function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target
   return {x,y,stance,patchId};
 }
 
-async function findShoreFish(frame,{id,region,habitat,origin,requireAdjacentForage=false}){
+async function findShoreFish(frame,{id,region,habitat,origin,requireAdjacentForage=false,excluded=[],preferVisible=false}){
   const pick=await frame.waitForFunction(shoreFishFixture,
-    {id,region,habitat,origin,requireAdjacentForage},{timeout:40000,polling:150});
+    {id,region,habitat,origin,requireAdjacentForage,excluded,preferVisible},{timeout:40000,polling:150});
   const target=await pick.jsonValue();
   await pick.dispose();
   return target;
 }
 
-async function fishingPoint(frame,target){
+async function fishingPoint(frame,target,{allowMiss=false}={}){
   const bounds=await frame.locator('#stage').boundingBox();
   const point=await frame.evaluate(({x,y})=>{
     const box=document.querySelector('#stage').getBoundingClientRect();
@@ -80,9 +82,26 @@ async function fishingPoint(frame,target){
       const [left,top]=Scene.projectGround(x+dx,y+dy,0);
       if(document.elementFromPoint(box.left+left,box.top+top)?.matches('#stage canvas'))return {left,top};
     }
-    throw Error('No visible water input inside fishing tile '+x+','+y);
+    return null;
   },target);
+  if (!point && allowMiss) return null;
+  if (!point) throw Error('No visible water input inside fishing tile '+target.x+','+target.y);
   return {x:bounds.x+point.left,y:bounds.y+point.top};
+}
+
+async function findVisibleShoreFish(frame, options) {
+  const excluded = [];
+  // A legal tile can sit under a label, joystick or HUD in short landscape.
+  // Keep the on-screen hit test and try a different legal patch before casting.
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const target = await findShoreFish(frame, { ...options, excluded, preferVisible:true });
+    await frame.evaluate(({stance}) => Scene.hop(...stance), target);
+    await frame.waitForFunction(() => Scene.debug().viewSettled);
+    const point = await fishingPoint(frame, target, { allowMiss: true });
+    if (point) return { target, point };
+    excluded.push(target.x + ',' + target.y);
+  }
+  throw Error('No visible water input among the legal fishing tiles: ' + excluded.join(' · '));
 }
 
 async function pressTimedHook(frame,page,touch,keyboard=false){
@@ -103,6 +122,13 @@ async function pressTimedHook(frame,page,touch,keyboard=false){
   await location.dispose();
 }
 
+const fishingLanding = frame => registeredPage(frame,'fishing.landing');
+
+async function submitHookedFish(landing, sql) {
+  await landing.getByRole('textbox',{name:'SQL query',exact:true}).fill(sql);
+  await landing.getByRole('button',{name:'Run',exact:true}).click();
+}
+
 async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}){
   const point=await fishingPoint(frame,target);
   await frame.evaluate(shoreFishFixture,{id,target,landingDraw});
@@ -119,9 +145,15 @@ async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}
   await expect(hook).toBeHidden();
   await expect(hook).toBeEnabled({timeout:9000});
   await pressTimedHook(frame,page,touch);
-  const encounter=frame.locator('#enc');
-  await expect(encounter.locator('.q-steps')).toContainText(name+' ·');
-  await expect(encounter.getByRole('button',{name:'Land fish',exact:true})).toBeVisible();
+  const landing=fishingLanding(frame);
+  await expect(landing.getByRole('heading',{name,exact:true})).toBeVisible();
+  await expect(landing.getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();
+  await expect(landing.getByRole('button',{name:'Run',exact:true})).toBeVisible();
+  expect(await frame.evaluate(()=>{
+    const cast=FishingCast.get(__bw.S,__bw.A.world);
+    return {species:cast?.candidate.id,phase:cast?.phase,ownsQuestion:!!cast?.id&&__bw.FI?.timed===cast.id};
+  })).toEqual({species:id,phase:'sql',ownsQuestion:true});
+  return landing;
 }
 
-module.exports={findShoreFish,fishingPoint,hookNativeFish,pressTimedHook};
+module.exports={findShoreFish,findVisibleShoreFish,fishingPoint,fishingLanding,hookNativeFish,pressTimedHook,submitHookedFish};

@@ -9,9 +9,35 @@
   function random(value=1){seed=integer(value,1,2147483646,'seed');Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};}
   function idle(){if(bw().F||bw().Q)throw Error('Reset the scenario before changing its setup');}
   function snapshot(){return JSON.parse(JSON.stringify({hero:bw().S,position:Scene.pos(),fight:bw().F&&{hp:bw().F.hp,over:bw().F.over},spawned:Scene.ents().filter(e=>e.dev).map(e=>({id:e.id,tpl:e.inst.tpl}))}));}
+  const activeMenu=()=>document.querySelector('[data-menu-page]:not([hidden]):not([inert])');
+  const menuAction=type=>activeMenu()?.querySelector('[data-menu-action="session.'+type+'"]');
+  const menuField=key=>activeMenu()?.querySelector('[data-session-field="'+key+'"]');
+  async function actMenu(type){
+    await wait(()=>menuAction(type)&&menuAction(type).getAttribute('aria-disabled')!=='true');
+    menuAction(type).click();
+  }
   async function reset(value=1){
     random(value);document.querySelector('#dev-building-preview')?.remove();Scene.clearPursuits();
-    bw().ACT.import();document.querySelector('#savebox').value=btoa(unescape(encodeURIComponent(baseline)));bw().ACT.doimport();
+    const active=activeMenu();
+    if(['combat.details','loot'].includes(active?.dataset.menuPage)){
+      // A defeat's Close asks for confirmation. The receipt already offers
+      // a direct Wake up action that runs the same ordinary recovery.
+      const action=active.dataset.menuPage==='combat.details'&&bw().F?.kick?'combat.finish':'close';
+      const leave=active.querySelector('[data-menu-action="'+action+'"]');
+      if(!leave||leave.disabled||leave.getAttribute('aria-disabled')==='true')
+        throw Error('Dev reset could not leave '+active.dataset.menuPage);
+      leave.click();
+      await wait(()=>activeMenu()!==active);
+    }
+    document.querySelector('[data-a=charactersettings]').click();
+    await actMenu('saves');
+    await actMenu('import');
+    await wait(()=>menuField('code'));
+    const code=menuField('code');
+    code.value=btoa(unescape(encodeURIComponent(baseline)));
+    code.dispatchEvent(new Event('input',{bubbles:true}));
+    await actMenu('load');
+    await wait(()=>!menuField('code'));
     await wait(()=>Scene.pos()&&document.querySelector('#artload')?.hidden&&!bw().F&&!bw().Q);
     Engine.resetSandbox();bw().ACT.tab({t:'world'});return snapshot();
   }
@@ -106,10 +132,14 @@
   async function boot(){
     await wait(()=>window.__bw&&document.querySelector('#artload')?.hidden);
     const click=selector=>{const e=document.querySelector(selector);if(!e)throw Error('Missing setup control '+selector);e.click();};
-    click('[data-a=newslot]');
-    const name=document.querySelector('#cr-name');
+    await actMenu('new');
+    const warriorChoice=()=>menuField('path')?.querySelector('button[data-session-choice="warrior"]:not(:disabled)');
+    await wait(()=>menuField('name')&&warriorChoice());
+    const name=menuField('name');
     name.value='Developer';name.dispatchEvent(new Event('input',{bubbles:true}));
-    click('[data-a=pick][data-id=warrior]');click('[data-a=crnext]');click('[data-a=begin]');
+    warriorChoice().click();
+    await actMenu('appearance');
+    await actMenu('begin');
     await wait(()=>document.querySelector('[data-a=boatskiprescue]')||document.querySelector('[data-a=boatname]'));
     if(document.querySelector('[data-a=boatskiprescue]'))click('[data-a=boatskiprescue]');
     await wait(()=>document.querySelector('[data-a=boatname]'));

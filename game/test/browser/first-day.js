@@ -1,11 +1,13 @@
-const {cargoReply,prepareOpeningDojo}=require('./intro-helper');
+const {sessionAction,returnToCharacters}=require('./session-ui');
+const {cargoReply,prepareOpeningDojo,waitForSavedCharacter}=require('./intro-helper');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 require('./learning');
 require('./learning-boundaries');
 require('./first-day-migration');
 const {screenshot,observeErrors}=require('./flow');
-const {openPierFishing,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
+const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
+const {registeredSpeech,equipStarterPole,holdFishingWater,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
@@ -29,13 +31,13 @@ test('first-day · road farewell completes across actual-distance phases before 
     },{ring,phase});
     await roadFarewell(f,{fixture:false,steps:0,queries:0});
     await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
-    await expect(f.locator('#say')).toBeVisible();
+    await expect(registeredSpeech(f)).toBeVisible();
     // Reveal both passages on the capture pass while checking the same
     // farewell trigger and state at every movement phase.
     await advanceToPassage(f,'Varrick Stone');
     if(phase===.8){
       await advanceToPassage(f,'Marigold');
-      await expect(f.locator('#say #say-opts')).toContainText('Will I see you again?');
+      await expect(registeredSpeech(f).getByRole('button',{name:'Will I see you again?',exact:true})).toBeVisible();
     }
     const state=await f.evaluate(()=>{
       const p=Scene.debug().P;return{gd:__bw.S.gd,tut:__bw.S.tut,hints:__bw.S.hints,at:Scene.pos(),distance:p.wd,phase:p.footDistance};
@@ -45,7 +47,7 @@ test('first-day · road farewell completes across actual-distance phases before 
     expect(state.distance).toBeGreaterThan(1);
     evidence.push({initialPhase:phase,...state});
     if(phase===.8)await screenshot(page,info,'farewell-after-fractional-distance-tick');
-    await f.getByRole('button',{name:'Close conversation'}).click();
+    await registeredSpeech(f).getByRole('button',{name:'Close',exact:true}).click();
   }
   expect(await f.locator('.movement-joystick').evaluate(node=>node.__roadPointers)).toBeGreaterThanOrEqual(5);
   await info.attach('road-distance-phase-evidence',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
@@ -55,20 +57,40 @@ test('first-day · road farewell completes across actual-distance phases before 
 test('supplies explain full health, consume once, and restore the actual amount',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__visual?scene=bag');await expect(page.locator('body')).toHaveAttribute('data-ready','bag',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+  const bag=registeredPage(f,'bag.items');
+  const item=registeredPage(f,'bag.item');
+  if(await bag.isVisible())await closeRegisteredPage(bag);
   await f.evaluate(()=>{__bw.S.food.loaf=2;__bw.S.tonics=2;__bw.render();});
-  const loaf=f.locator('#view [data-a=supply][data-k=loaf]');
-  await expect(loaf).toHaveAccessibleName(/, 2$/);
-  const contrast=await loaf.locator('.ico b').evaluate(el=>{
+  const openBag=()=>f.locator('#nav').getByRole('button',{name:'Bag',exact:true}).click();
+  await openBag();
+  const loaf=bag.getByRole('button',{name:/bread.*quantity 2/i});
+  await expect(loaf).toBeVisible();
+  const quantity=loaf.locator('.menu-inventory-count');
+  await expect(quantity).toHaveText('2');
+  const contrast=await quantity.evaluate(el=>{
     const lum=c=>{const v=c.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
     const style=getComputedStyle(el),bg=lum(style.backgroundColor),fg=lum(style.color);
     return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
   });
   expect(contrast).toBeGreaterThanOrEqual(4.5);
   await screenshot(page,info,'readable-supply-list');
-  await f.locator('[data-a=supply][data-k=loaf]').click();await expect(f.locator('#sheet')).toContainText('Health is full');await expect(f.locator('#sheet [data-a=eat]')).toBeDisabled();await screenshot(page,info,'bread-full-health-explanation');
-  await f.locator('.sheet-x').click();const hp=await f.evaluate(()=>{__bw.S.hp-=5;return __bw.S.hp;});
-  await f.locator('[data-a=supply][data-k=loaf]').click();await f.locator('#sheet [data-a=eat]').click();expect(await f.evaluate(()=>({hp:__bw.S.hp,n:__bw.S.food.loaf}))).toEqual({hp:hp+5,n:1});
-  const before=await f.evaluate(()=>{__bw.S.hp-=35;return __bw.S.hp;});await f.locator('[data-a=supply][data-k=tonic]').click();await f.locator('#sheet [data-a=tonic]').click();expect(await f.evaluate(()=>({hp:__bw.S.hp,n:__bw.S.tonics}))).toEqual({hp:before+30,n:1});
+  const eat=item.getByRole('button',{name:'Eat',exact:true});
+  await loaf.click();
+  await expect(item).toContainText(/health is full/i);
+  await expect(eat).toBeDisabled();
+  await screenshot(page,info,'bread-full-health-explanation');
+  await closeRegisteredPage(item);
+  const hp=await f.evaluate(()=>{__bw.S.hp-=5;return __bw.S.hp;});
+  await openBag();
+  await loaf.click();
+  await eat.click();
+  await expect.poll(()=>f.evaluate(()=>({hp:__bw.S.hp,n:__bw.S.food.loaf}))).toEqual({hp:hp+5,n:1});
+  if(await item.isVisible())await item.getByRole('button',{name:'Back',exact:true}).click();
+  if(!await bag.isVisible())await openBag();
+  const before=await f.evaluate(()=>{__bw.S.hp-=35;return __bw.S.hp;});
+  await bag.getByRole('button',{name:/healing draught.*quantity 2/i}).click();
+  await registeredAction(item,'bag.itemAction',JSON.stringify(['supply.consume',{id:'tonic'}])).click();
+  await expect.poll(()=>f.evaluate(()=>({hp:__bw.S.hp,n:__bw.S.tonics}))).toEqual({hp:before+30,n:1});
   expect(errors).toEqual([]);
 });
 
@@ -83,23 +105,75 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   // Prepared edge state tests all cast choices separately from the earned guided days above.
   await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.firstDay;__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await expect(f.locator('#say')).toBeVisible();
+  await expect(registeredSpeech(f)).toBeVisible();
   await speech(f);
   expect(await f.evaluate(()=>ProfessionInventory.view(__bw.S,__bw.A.world,'fishing').tier)).toBe(1);
   await equipStarterPole(f);
-  await f.locator('#view').getByRole('button',{name:'Close',exact:true}).click();
+  await closeRegisteredPage(registeredPage(f,'bag.items'));
+  const water=registeredPage(f,'fishing.water');
+  const practice=registeredPage(f,'fishing.practice');
+  const cast=registeredPage(f,'fishing.practice.query');
+  const fishingControl=f.getByRole('group',{name:/^Fishing water\./});
+  const pier=await f.evaluate(()=>{
+    const site=Scene.find(entity=>entity.fid==='f1-pier');
+    if(!site?.castAt)throw Error('The guided pier has no casting stance');
+    Scene.hop(...site.castAt);
+    return {x:site.x,y:site.y};
+  });
+  await expect(fishingControl).toBeVisible();
+  await fishingControl.press('i');
+  await expect(water.getByRole('button',{name:'Tackle Box',exact:true})).toBeVisible();
+  await closeRegisteredPage(water);
+
+  // Keyboard inspection can select a live harbor patch. Target the named pier for practice.
+  await expect.poll(()=>f.evaluate(({x,y})=>{
+    const target=Scene.fishingInspectableAt(x,y);
+    return target&&Scene.fishingPracticeNear(target)?.fid;
+  },pier)).toBe('f1-pier');
   for(let i=0;i<3;i++){
-    await openPierFishing(f);
-    await expect(f.locator('#sheet')).not.toContainText('Try a harder query');
-    const cast=f.locator(`[data-a=cast][data-i="${i}"]`);
-    await cast.click();
-    await expect(f.locator('#enc')).toContainText('First Circle question');const sql=beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText());
-    if(i<2){await f.locator('[data-a=fileave]').last().click();continue;}
-    await query(f,sql);await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
-    await expect(f.locator('#say')).toBeHidden();await screenshot(page,info,'guided-deep-cast-results');await f.locator('[data-a=fileave]').last().click();
+    await expect(fishingControl).toBeVisible();
+    await holdFishingWater(f,pier);
+    await water.getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
+    await expect(practice).not.toContainText('Try a harder query');
+    const choices=practice.locator('button[data-menu-action="fishing.practiceCast"]:visible');
+    await expect(choices).toHaveCount(3);
+    const targets=await choices.evaluateAll(buttons=>buttons.map(button=>button.dataset.menuTarget));
+    expect(new Set(targets).size).toBe(3);
+    await choices.nth(i).click();
+    const circle=cast.locator('.combat-query-ability');
+    await expect(circle).toBeVisible();
+    await expect(circle).toContainText('First Circle');
+    const question=cast.locator('.combat-query-instructions > p');
+    await expect(question).toBeVisible();
+    const sql=beginnerAnswer((await question.innerText()).split('\n')[0]);
+    if(i<2){await closeRegisteredPage(cast);continue;}
+    await cast.getByRole('textbox',{name:'SQL query',exact:true}).fill(sql);
+    await cast.locator('button[data-menu-action="fishing.submitPractice"]:visible').click();
+    await expect(cast).toContainText('A clean cast');
+    await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);
+    await f.waitForTimeout(600);
+    await expect(registeredSpeech(f)).toBeHidden();
+    await screenshot(page,info,'guided-deep-cast-results');
+    await cast.getByRole('button',{name:'Leave the water',exact:true}).click();
   }
   expect(errors).toEqual([]);
 });
+
+async function openOdalysDialogue(page) {
+  const talk=page.getByRole('button',{name:'Talk to Odalys',exact:true});
+  const dialogue=registeredSpeech(page);
+  const odalys=dialogue.getByRole('heading',{name:'Odalys Brine',exact:true});
+  await expect.poll(async()=>await talk.isVisible()||await odalys.isVisible()).toBe(true);
+  if(await talk.isVisible())await talk.click();
+  await expect(odalys).toBeVisible();
+  const welcome=dialogue.locator('.menu-ui-summary').filter({hasText:'Over here. Let’s have a look at you.'});
+  if(await welcome.isVisible()){
+    await dialogue.getByRole('button',{name:'Finish conversation',exact:true}).click();
+    await person(page,'odalys',{fixture:false,steps:0,queries:0});
+    if(await talk.isVisible())await talk.click();
+    await expect(odalys).toBeVisible();
+  }
+}
 
 test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page},info)=>{
   test.setTimeout(120000);
@@ -114,8 +188,8 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>Scene.enterHall(1));
   await f.evaluate(()=>{__bw.S.pages={};__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
   await expect(f.locator('#sql')).toHaveCount(0);
-  await expect(f.locator('#say .say-name')).toContainText('Odalys Brine');
-  await speech(f,'#say [data-a=intropractice]');
+  await openOdalysDialogue(f);
+  await speech(f,'[data-a=intropractice]');
   await f.locator('[data-a=practicepage]').click();
   await readFirstSql(f);
   await expect(f.locator('#sql')).toHaveValue('');
@@ -125,22 +199,35 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await query(f,'SELECT order_total FROM orders');
   await expect(f.locator('#q-out')).toContainText('Not yet');
   await f.locator('#enc [data-a=qleave]').click();
-  await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
-  await f.locator('[data-a=playslot][data-i="0"]').click();
+  await f.evaluate(()=>__bw.save());
+  await speech(f);
+  await returnToCharacters(f);
+  await sessionAction(f,'play').first().click();
+  await waitForSavedCharacter(f);
   await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
-  await expect(f.locator('#say .say-name')).toContainText('Odalys Brine');
-  await speech(f,'#say [data-a=intropractice]');
+  await openOdalysDialogue(f);
+  await speech(f,'[data-a=intropractice]');
   await expect(f.locator('#sql')).toHaveValue('SELECT order_total FROM orders');
   await query(f,'SELECT order_id FROM orders');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
   await f.locator('[data-a=qleave]').last().click();await f.waitForTimeout(80);await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
-  await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
-  await f.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(f,'Supporting',"warrior");await f.locator('[data-a=begin]').click();
-  await expect(f.locator('#title')).toBeHidden();
-  expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(false);await f.evaluate(()=>__bw.ACT.reset());await f.locator('[data-a=playslot][data-i="0"]').click();
-  await expect(f.locator('#title')).toBeHidden();
+  await f.evaluate(()=>__bw.save());
+  const tamsin=registeredSpeech(f);
+  await expect(tamsin.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  await speech(f,'[data-a=firstdayadvance][data-step=hunt]');
+  await expect.poll(()=>f.evaluate(()=>!!__bw.S.firstDay?.directions)).toBe(true);
+  await speech(f);
+  await returnToCharacters(f);
+  await sessionAction(f,'new').first().click();await chooseCreationAppearance(f,'Supporting',"warrior");await sessionAction(f,'begin').click();
+  await waitForSavedCharacter(f);
+  await expect(registeredPage(f,'start.world')).toBeHidden();
+  expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(false);
+  await returnToCharacters(f);
+  await sessionAction(f,'play').first().click();
+  await waitForSavedCharacter(f);
+  await expect(registeredPage(f,'start.world')).toBeHidden();
   expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(true);expect(await f.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -162,20 +249,26 @@ test('deck demonstration preserves progress and waits for acknowledgment',async(
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.seen['intro.cargo'];__bw.openCargoLesson(()=>window.cargoAcknowledged=true);return __bw.S.stats.q;});
+  const cargo=registeredPage(f,'dialogue.story');
+  await expect(cargo.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
   await cargoReply(f,'I can’t do it. Why do I feel so weak?');
   await cargoReply(f,'Watch Tamsin');
   await expect(f.locator('#enc #sql')).toHaveAttribute('readonly','');
   await expect(f.locator('#enc #sql')).toHaveValue('SELECT order_id\nFROM orders');
   await f.locator('#enc #kb [data-fn=run]').click();
   await expect(f.locator('#enc')).toBeHidden();
-  await expect(f.locator('#say')).toContainText('The rope pulls tight');
+  await expect(cargo).toContainText('The rope pulls tight');
   expect(await f.evaluate(()=>__bw.S.seen['intro.cargo'])).toBeUndefined();
   expect(await f.evaluate(()=>__bw.S.stats.q)).toBe(before);
   await screenshot(page,info,'deck-rope-holds');
-  await f.getByRole('button',{name:'Close conversation'}).click();
+  const close=cargo.getByRole('button',{name:'Close',exact:true});
+  await expect(close).toBeInViewport({ratio:1});
+  await close.click();
+  await expect(cargo).toBeHidden();
+  expect(await f.evaluate(()=>window.cargoAcknowledged)).toBeUndefined();
   await f.evaluate(()=>__bw.openCargoLesson(()=>window.cargoAcknowledged=true));
   await expect(f.locator('#enc')).toBeHidden();
-  await expect(f.locator('#say')).toContainText('The rope pulls tight');
+  await expect(cargo).toContainText('The rope pulls tight');
   for(const label of ['What was that?','That language. I didn’t understand any of it.','I’ve never seen it before in my life.','Back to the deck']){
     await cargoReply(f,label);
   }
@@ -271,20 +364,23 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();
+  await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Nora Vale','warrior');
-  await page.locator('[data-a=begin]').click();
+  await sessionAction(page,'begin').click();
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
   await page.evaluate(()=>{__bw.S.prologue={...Prologue.fresh(),phase:'cargo',named:true};__bw.save();__bw.render();});
   const open=()=>page.getByRole('button',{name:'Help with the rope',exact:true}).click();
   const next=label=>cargoReply(page,label);
+  const cargo=registeredPage(page,'dialogue.story');
+  const close=cargo.getByRole('button',{name:'Close',exact:true});
   await open();
-  await expect(page.locator('#say')).toContainText('rope slides right back off the cleat');
-  const portrait=page.locator('#say .say-port');
-  await expect(portrait).toBeVisible();
+  await expect(cargo.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
+  await expect(cargo.locator('.menu-ui-summary')).toContainText('rope slides right back off the cleat');
+  const portrait=cargo.locator('.menu-ui-portrait img[src="art/p/named/tamsin.webp"]');
+  await expect(portrait).toBeInViewport({ratio:1});
   await expect.poll(()=>portrait.evaluate(image=>({width:image.getBoundingClientRect().width,loaded:image.naturalWidth>0})))
     .toEqual({width:layout==='landscape'?46:56,loaded:true});
-  await expect(page.getByRole('button',{name:'Close conversation'})).toBeInViewport({ratio:1});
+  await expect(close).toBeInViewport({ratio:1});
   await screenshot(page,info,layout+'-deck-attempt');
   await next('I can’t do it. Why do I feel so weak?');
   await page.evaluate(()=>{
@@ -316,18 +412,20 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await screenshot(page,info,layout+'-deck-editor');
   await run.click();
   await expect(page.locator('#enc')).toBeHidden();
-  await expect(page.locator('#say')).toContainText('The rope pulls tight');
-  await page.getByRole('button',{name:'Close conversation'}).click();
+  await expect(cargo).toContainText('The rope pulls tight');
+  await expect(close).toBeInViewport({ratio:1});
+  await close.click();
+  await expect(cargo).toBeHidden();
   await expect(page.locator('#onboard')).toBeVisible();
   await page.reload();
-  await page.locator('[data-a=playslot]').first().click();
+  await sessionAction(page,'play').first().click();
   await expect(page.locator('#onboard')).toBeVisible();
   await open();
   await expect(page.locator('#enc')).toBeHidden();
-  await expect(page.locator('#say')).toContainText('The rope pulls tight');
+  await expect(cargo).toContainText('The rope pulls tight');
   await next('What was that?');
   await next('That language. I didn’t understand any of it.');
-  await expect(page.locator('#say')).toContainText('That was SQL.');
+  await expect(cargo).toContainText('That was SQL.');
   await next('I’ve never seen it before in my life.');
   await screenshot(page,info,layout+'-deck-introduction');
   await next('Back to the deck');
@@ -351,18 +449,28 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
   });
   await visit(f,'stallkeep',stats,{r:1});
   await expect(f.locator('#coach')).toBeHidden();
-  const saleTab=f.locator('#sheet').getByRole('button',{name:'Sell',exact:true});
-  await saleTab.click();
-  await expect(saleTab).toHaveAttribute('aria-pressed','true');
-  await expect(f.locator('#sheet [data-a=sellpick][data-id="'+gear.current+'"]')).toHaveCount(0);
+  const shop=registeredPage(f,'shop.stallkeeper');
+  await selectRegisteredSection(shop,'sell','section');
+  await expect(registeredAction(shop,'toggle',gear.current)).toHaveCount(0);
+  const spare=registeredAction(shop,'toggle',gear.old);
+  await spare.click();
+  await expect(spare).toHaveAttribute('aria-pressed','true');
+  await expect(shop.locator('.menu-ui-dock-amount .menu-ui-amount-value')).toHaveText(/\d/);
   await screenshot(page,info,'guided-sale-price');
-  await f.locator('#sheet [data-a=sellpick][data-id="'+gear.old+'"]').click();
-  await expect(f.locator('#sheet')).toContainText('Review this sale');
-  await f.locator('#sheet [data-a=sellconfirm]').click();
+  await registeredAction(shop,'review-sale').click();
+  await registeredAction(registeredPage(f,'market.sale-review'),'confirm-sale').click();
   await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);
   expect(await f.evaluate(({old,current})=>[__bw.S.inv.some(it=>it.id===old),__bw.S.eq.weapon===current],gear)).toEqual([false,true]);
-  await speech(f);await person(f,'dojo',stats);await person(f,'odalys',stats);
-  await speech(f,'#say [data-a=learnpractice]');
+  if(await shop.isVisible())await closeRegisteredPage(shop);
+  const tamsin=registeredSpeech(f).getByRole('heading',{name:'Tamsin',exact:true});
+  if(!await tamsin.isVisible())await visit(f,'guide',stats);
+  await expect(tamsin).toBeVisible();
+  await advanceToPassage(f,'Odalys said');
+  await speech(f);
+  await person(f,'dojo',stats);
+  await person(f,'odalys',stats);
+  await openOdalysDialogue(f);
+  await speech(f,'[data-a=learnpractice]');
   await query(f,'SELECT order_total FROM orders');
   await expect(f.locator('#enc')).toContainText('Odalys 1');
   await f.locator('#enc [data-a=learnnext]').click();
@@ -414,7 +522,7 @@ test('guided starter guardian stays within the taught SELECT forms',async({page}
     __bw.S.knownEntrances={...__bw.S.knownEntrances,1:true};
     __bw.save();
   });
-  await expect(f.locator('#say:not([hidden]) .say-name')).toContainText('Tamsin');
+  await expect(registeredSpeech(f).getByRole('heading')).toContainText('Tamsin');
   await speech(f);
   await crossDoor(f,1,stats);
   stats.fixture=false;
@@ -429,6 +537,6 @@ test('guided starter guardian stays within the taught SELECT forms',async({page}
   expect(prompts.length).toBeGreaterThan(0);
   await info.attach('guardian-queries',{body:JSON.stringify(prompts,null,2),contentType:'application/json'});
   await visit(f,'chest',stats,{tutorial:true});
-  await expect(f.locator('#sheet')).toContainText('Starter chest');
+  await expect(registeredPage(f,'dungeon.reward')).toContainText('Starter chest');
   expect(errors).toEqual([]);
 });

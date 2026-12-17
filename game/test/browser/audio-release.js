@@ -8,17 +8,25 @@ const { screenshot } = require('./flow');
 async function audioRelease(page, info, url) {
   await page.goto(url);
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await page.locator('[data-a=newslot]').first().click();
-  await chooseCreationAppearance(page,'Audio Traveller',"mage");
-  await page.locator('[data-a=begin]').click();
+  const menu = id => page.locator('#registered-menu [data-menu-page="' + id + '"]:visible:not([inert])');
+  await menu('start.world').locator('button[data-menu-action="session.new"]:not([aria-disabled="true"])').first().click();
+  await expect(menu('start.character')).toBeVisible();
+  await chooseCreationAppearance(page,'Audio Traveller','mage');
+  await menu('start.appearance').getByRole('button',{name:'Begin',exact:true}).click();
   await skipArrival(page, 'Audio Traveller');
-  await page.locator('#nav [data-t=hero]').click();
+  const settings = menu('settings');
+  const musicEnabled = settings.getByRole('checkbox',{name:'Music',exact:true});
+  const effectsEnabled = settings.getByRole('checkbox',{name:'Effects',exact:true});
+  const openSettings = async () => {
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
+    await expect(settings).toBeVisible();
+  };
+  await openSettings();
   if (await page.locator('[data-a=coachok]').isVisible()) await page.locator('[data-a=coachok]').click();
-  await page.locator('[data-a=charactersettings]').click();
-  const music = page.getByRole('slider', { name: 'Music volume' });
-  const effects = page.getByRole('slider', { name: 'Effects volume' });
-  const radius = page.getByRole('slider', { name: 'Reveal radius' });
-  const transparency = page.getByRole('slider', { name: 'Obstruction transparency' });
+  const music = settings.getByRole('slider', { name: 'Music volume' });
+  const effects = settings.getByRole('slider', { name: 'Effects volume' });
+  const radius = settings.getByRole('slider', { name: 'Reveal radius' });
+  const transparency = settings.getByRole('slider', { name: 'Obstruction transparency' });
   await expect(radius).toHaveValue('32');
   await expect(transparency).toHaveValue('80');
   await radius.press('ArrowRight');
@@ -38,31 +46,50 @@ async function audioRelease(page, info, url) {
     await page.waitForFunction(() => Sound.status().effects.cached.includes('s_click'), null, { timeout: 20000 });
     expect(await page.evaluate(() => Object.keys(Sound.SAMPLES).length)).toBe(72);
     const serial = await page.evaluate(() => Sound.status().effects.serial);
-    await page.locator('[data-a=snd][data-k=mu]').click();
+    await expect(musicEnabled).toBeChecked();
+    await musicEnabled.uncheck();
     expect(await page.evaluate(() => Sound.playing())).toBe(null);
     expect(await page.evaluate(() => Sound.status().effects.serial)).toBeGreaterThan(serial);
     expect(await page.evaluate(() => Sound.status().effects.lastSample)).toBe('s_click');
-  } else await page.locator('[data-a=snd][data-k=mu]').click();
-  await expect(page.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: off');
-  await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: on');
+  } else await musicEnabled.uncheck();
+  await expect(musicEnabled).not.toBeChecked();
+  await expect(effectsEnabled).toBeChecked();
+  if (available) {
+    const expectClick = async control => {
+      // Use the production click rate limit between distinct activations.
+      const previous = await page.evaluate(() => performance.now());
+      await page.waitForFunction(start => performance.now() - start >= 30, previous);
+      const serial = await page.evaluate(() => Sound.status().effects.serial);
+      await control.click();
+      await expect.poll(() => page.evaluate(() => {
+        const { effects } = Sound.status();
+        return effects.lastSample === 's_click' ? effects.serial : -1;
+      })).toBeGreaterThan(serial);
+    };
+    await expectClick(settings.getByRole('button', { name: 'Your saves', exact: true }));
+    const saves = menu('settings.saves');
+    await expect(saves).toBeVisible();
+    await expectClick(saves.getByRole('button', { name: 'Back', exact: true }));
+    await expect(settings).toBeVisible();
+    await expect(musicEnabled).not.toBeChecked();
+  }
   await screenshot(page, info, 'audio-effects-only');
-  await page.locator('[data-a=snd][data-k=fx]').click();
+  await effectsEnabled.uncheck();
   expect(await page.evaluate(() => Sound.status().effects.voices)).toBe(0);
   await effects.press('ArrowLeft');
   await expect(effects).toHaveAttribute('aria-valuetext', '69%');
-  await page.locator('[data-a=snd][data-k=mu]').click();
-  await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
+  await musicEnabled.check();
+  await expect(effectsEnabled).not.toBeChecked();
   if (available) await page.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
   await screenshot(page, info, 'audio-music-only');
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await page.locator('[data-a=playslot]').click();
+  await menu('start.world').locator('button[data-menu-action="session.play"]').filter({hasText:'Audio Traveller'}).click();
   await waitForSavedCharacter(page);
-  await page.locator('#nav [data-t=hero]').click();
-  await page.locator('[data-a=charactersettings]').click();
-  await expect(page.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: on');
-  await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
+  await openSettings();
+  await expect(musicEnabled).toBeChecked();
+  await expect(effectsEnabled).not.toBeChecked();
   await expect(music).toHaveValue('44');
   await expect(effects).toHaveValue('69');
   await expect(radius).toHaveValue('33');
@@ -78,8 +105,8 @@ async function audioRelease(page, info, url) {
     expect(await effects.inputValue()).toBe('69');
   } else {
     await page.setViewportSize({ width: 390, height: 720 });
-    await page.getByRole('heading', { name: 'Sound', exact: true })
-      .evaluate(heading => heading.parentElement.scrollIntoView({ block: 'center' }));
+    await settings.getByRole('group',{name:'Sound',exact:true})
+      .evaluate(group => group.scrollIntoView({block:'center'}));
     await expect(music).toBeInViewport();
     await expect(effects).toBeInViewport();
     await screenshot(page, info, 'sound-volume-settings-390');

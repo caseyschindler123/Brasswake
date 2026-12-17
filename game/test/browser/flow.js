@@ -1,4 +1,4 @@
-const {chooseCreationAppearance}=require('./creation-helper');
+const {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const { expect } = require('@playwright/test');
 
 function observeErrors(page) {
@@ -17,7 +17,7 @@ async function dismissCoach(page) {
 
 async function warmCharacterPickerAudio(page) {
   // Start the real audio warmup before the slot click starts the world asset load.
-  await page.locator('#title h1').click();
+  await page.locator('[data-menu-page="start.world"]:visible').getByRole('heading', {name: 'Brasswake', exact: true}).click();
   await expect.poll(() => page.evaluate(() => Sound.status().effects)).toMatchObject({
     cached: expect.arrayContaining(['s_hit', 's_hurt', 's_bow']),
     loading: [],
@@ -32,82 +32,131 @@ async function screenshot(page, info, name) {
 }
 
 async function playerFlow(page, info) {
+  const {sessionPage, sessionAction, sessionField, backSession, openSettings, chooseCreationAppearance} = require('./session-ui');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-  await expect(page.locator('#title h1')).toHaveText('Brasswake');
+  await expect(sessionPage(page, 'start.world').getByRole('heading', {name: 'Brasswake', exact: true})).toBeVisible();
   await screenshot(page, info, 'title');
-  await page.locator('[data-a="newslot"]').first().click();
+  await sessionAction(page, 'new').first().click();
   await chooseCreationAppearance(page,'Release Tester',"mage");
-  await page.locator('[data-a="begin"]').click();
+  await sessionAction(page, 'begin').click();
   await require('./intro-helper').skipArrival(page,'Release Tester');
-  await expect(page.locator('#title')).toBeHidden();
+  await expect(sessionPage(page, 'start.world')).toBeHidden();
   await expect(page.locator('#stage canvas').first()).toBeVisible();
   await expect(page.locator('#hud')).toContainText('Release Tester');
   await screenshot(page, info, 'world');
 
   await page.locator('#nav [data-t="ledger"]').click();
   await dismissCoach(page);
-  await expect(page.locator('#view [data-s=grimoire]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-a="lsub"][data-s="sandbox"]').click();
-  await expect(page.locator('#view #sql,#view #kb')).toHaveCount(0);
-  await page.getByRole('button',{name:'Write SQL'}).click();
-  await page.locator('#view #sql').fill('/* release check; */ SELECT 42 AS release_check; -- finished;');
-  await page.locator('[data-a="conrun"]').click();
-  await expect(page.locator('#con-out')).toContainText('release_check');
-  await expect(page.locator('#con-out td').first()).toHaveText('42');
+  const ledger = registeredPage(page, 'ledger.progress');
+  const sandbox = ledger.locator('[data-registered-activity="sandbox"]');
+  await expect(ledger).toBeVisible();
+  await expect(ledger.getByRole('heading', {name: 'Ledger', exact: true})).toBeVisible();
+  await expect(ledger.locator('#sql,#kb')).toHaveCount(0);
+  await selectRegisteredSection(ledger, 'sandbox', 'ledger.section', sandbox);
+  await sandbox.locator('#sql').fill('/* release check; */ SELECT 42 AS release_check; -- finished;');
+  await sandbox.locator('[data-a="conrun"]').click();
+  await expect(sandbox.locator('#con-out')).toContainText('release_check');
+  await expect(sandbox.locator('#con-out td').first()).toHaveText('42');
   await screenshot(page, info, 'sql-result');
-  await page.locator('#view .sandbox-header').getByRole('button',{name:'Close'}).click();
-  await page.locator('#nav [data-t=ledger]').click();
-  await expect(page.locator('#view [data-s=grimoire]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-a=reviewintro]').click();
-  await expect(page.locator('#sheet table.res').first()).toContainText('101');
-  await expect(page.locator('#sheet')).toContainText('SELECT chooses columns');
-  await expect(page.locator('#sheet .res')).toHaveCount(4);
+  await closeRegisteredPage(ledger);
+  await page.locator('#nav [data-t="ledger"]').click();
+  await selectRegisteredSection(ledger, 'lessons', 'ledger.section');
+  const firstSql = ledger.getByRole('button', {name: 'First SQL lesson', exact: true});
+  await expect(firstSql, 'The Lessons catalogue preserves the original SQL reference').toBeVisible();
+  await firstSql.click();
+  const reference = registeredPage(page, 'ledger.lessons.intro');
+  await expect(reference.getByRole('heading', {name: 'Your first SQL queries', exact: true})).toBeVisible();
+  const tables = reference.locator('table.res');
+  await expect(tables.first()).toContainText('101');
+  await expect(reference).toContainText('SELECT chooses columns');
+  await expect(tables).toHaveCount(4);
+  for (const table of await tables.all()) await expect(table).toBeVisible();
   await screenshot(page, info, 'odalys-sql-reference');
-  await page.locator('#sheet .sheet-x').click();
-
-  await page.locator('#view .pclose').click();
-  await page.locator('#minimap').click();
+  await reference.getByRole('button', {name: 'Back', exact: true}).click();
+  await expect(reference).toBeHidden();
+  await expect(ledger).toBeVisible();
+  await expect(firstSql).toBeFocused();
+  await closeRegisteredPage(ledger);
+  await page.getByRole('button', {name: 'Open map', exact: true}).click();
   await dismissCoach(page);
-  await expect(page.locator('#view')).toContainText('Walking charts the terrain around you');
-  await expect(page.locator('.cmap-frame img')).toBeVisible();
-  await expect(page.locator('[data-a=cmaptravel]')).toHaveCount(0);
-  await page.locator('[data-a=cmapview][data-mode=world]').click();
-  await expect(page.locator('.ferry-routes polyline')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Aldermoot · Capital', exact: true })).toHaveCount(0);
+  const map = registeredPage(page, 'map');
+  await expect(map).toContainText('Walking charts the terrain around you');
+  const chart = map.locator('.cmap-frame');
+  const travel = map.getByRole('button', {name: /^Travel(?: to |$)/});
+  for (const name of ['Town', 'Region', 'World']) {
+    const mode = map.getByRole('button', {name, exact: true});
+    await mode.click();
+    await expect(mode).toHaveAttribute('aria-pressed', 'true');
+    await expect(chart.locator('img')).toBeVisible();
+    await expect(travel).toHaveCount(0);
+  }
+  await map.getByRole('button', {name: 'Zoom in', exact: true}).click();
+  await expect(chart).toHaveAttribute('data-zoom', '1');
+  await map.getByRole('button', {name: 'Zoom out', exact: true}).click();
+  await expect(chart).toHaveAttribute('data-zoom', '0');
+  await expect(map.locator('.ferry-routes polyline')).toHaveCount(0);
+  await expect(map.getByRole('button', {name: 'Aldermoot · Capital', exact: true})).toHaveCount(0);
   await screenshot(page, info, 'world-map-exploration');
+  await closeRegisteredPage(map);
 
 
   await page.locator('#nav [data-t="bag"]').click();
   await dismissCoach(page);
-  await expect(page.locator('#nav [data-t="bag"]')).toHaveAttribute('aria-current', 'page');
+  const bag = registeredPage(page, 'bag.items');
+  await expect(bag).toBeVisible();
+  await expect(bag.getByRole('heading', {name: 'Bag', exact: true})).toBeVisible();
+  await closeRegisteredPage(bag);
   await page.locator('#nav [data-t="hero"]').click();
   await dismissCoach(page);
-  await expect(page.locator('#view [data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
+  const characterMenu = registeredPage(page, 'character');
+  const characterRows = characterMenu.locator('[data-menu-row]');
+  const rowIds = () => characterRows.evaluateAll(rows => rows.map(row => row.dataset.menuRow).sort());
+  await expect.poll(rowIds, { message: 'Character Skills contains exactly the 23 game skills' }).toEqual([
+    'alchemy', 'anatomy', 'archery', 'carpentry', 'eval', 'farming', 'fencing', 'fishing',
+    'harvesting', 'healing', 'hiding', 'inscription', 'lockpicking', 'magery', 'meditation',
+    'parrying', 'resisting', 'smith', 'stealing', 'stealth', 'swords', 'tactics', 'taming',
+  ]);
+  await selectRegisteredSection(characterMenu, 'attributes', 'character.section');
+  await expect.poll(rowIds, { message: 'Character Attributes contains exactly the three attributes' })
+    .toEqual(['dex', 'int', 'str']);
+  await closeRegisteredPage(characterMenu);
   for (const [id, name] of [['hp', 'HP'], ['mana', 'Mana'], ['stamina', 'Stamina']]) {
     await expect(page.locator(`#hud [data-resource=${id}]`).getByRole('meter', { name })).toBeVisible();
   }
-  const sheet = page.locator('#sheet');
-  await page.locator('#hud [data-a=progression]').click();
-  await sheet.locator('summary').filter({hasText:'Retrain'}).click();
-  await sheet.locator('[data-a=progression][data-id=creation]').click();
-  await sheet.locator('[data-a=progressdetail][data-id=magery]').click();
-  await sheet.locator('#progress-count').fill('2');
-  await sheet.getByRole('button',{name:'Reclaim',exact:true}).click();
-  await expect(sheet).toContainText('Reclaim 2 in Magery');
-  await sheet.locator('[data-a=confirmprogress]').click();
-  await sheet.locator('[data-a=progressdetail][data-id=alchemy]').click();
-  await sheet.locator('#progress-count').fill('2');
-  await sheet.getByRole('button',{name:'Invest',exact:true}).click();
-  await expect(sheet).toContainText('Invest 2 in Alchemy');
-  await sheet.locator('[data-a=confirmprogress]').click();
-  await sheet.locator('.sheet-x').click();
-  await page.locator('[data-a=skilltab][data-id=attributes]').click();
-  await expect(page.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
-  await page.locator('[data-a=charactersettings]').click();
-  await page.locator('#view [data-a=backup]').click();
-  await sheet.locator('[data-a="export"]').click();
-  const code = await page.locator('#savebox').inputValue();
+  const pointDetail = registeredPage(page, 'character.detail');
+  const pointReview = registeredPage(page, 'character.review');
+  const openDevelopment = () => page.locator('#hud [data-a=progression]').click();
+  const stageAndConfirm = async (skill, line) => {
+    if (line.startsWith('Reclaim')) {
+      await registeredAction(characterMenu, 'character.batch').click();
+      const batch = registeredPage(page, 'character.retrainBatch');
+      await batch.getByRole('spinbutton', { name: /^Magery/ }).fill('2');
+      await registeredAction(batch, 'character.command', 'batch-reclaim').click();
+    } else {
+      const add = registeredAction(characterMenu, 'character.command', JSON.stringify([skill,'add-point']));
+      await add.click();
+      await add.click();
+    }
+    await expect(registeredAction(characterMenu,'character.inspect',skill)).toContainText('2 staged');
+    await characterMenu.getByRole('button', {name: 'Review changes', exact: true}).click();
+    await expect(pointReview).toContainText(line);
+    await registeredAction(pointReview, 'character.command', 'confirm-points').click();
+  };
+  await openDevelopment();
+  await selectRegisteredSection(characterMenu, 'development', 'character.section');
+  await registeredAction(characterMenu, 'character.inspect', 'retrain-creation').click();
+  await registeredAction(pointDetail, 'character.command', 'reclaim').click();
+  await stageAndConfirm('magery', 'Reclaim 2 in Magery');
+  await closeRegisteredPage(characterMenu);
+  await openDevelopment();
+  await stageAndConfirm('alchemy', 'Invest 2 in Alchemy');
+  await closeRegisteredPage(characterMenu);
+  await openSettings(page);
+  await sessionAction(page, 'saves').click();
+  await sessionAction(page, 'backup').click();
+  await sessionAction(page, 'copyPage').click();
+  const code = await sessionField(page, 'code').inputValue();
   const account = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   expect(account).toMatchObject({v:10,era:1});
   expect(account.worlds).toHaveLength(3);
@@ -117,10 +166,11 @@ async function playerFlow(page, info) {
     horse: { owned: false, mounted: false },
   });
   expect(character).toMatchObject({sk:{magery:38,alchemy:32},progression:{era:1,correctionRemaining:8}});
-  await page.locator('.sheet-x').click();
-  await page.locator('#view [data-a="import"]').click();
-  await page.locator('#savebox').fill(code);
-  await page.locator('[data-a="doimport"]').click({noWaitAfter:true});
+  await backSession(page);
+  await backSession(page);
+  await sessionAction(page, 'import').click();
+  await sessionField(page, 'code').fill(code);
+  await sessionAction(page, 'load').click({noWaitAfter:true});
   await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
@@ -134,10 +184,11 @@ async function playerFlow(page, info) {
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  const play = page.locator('[data-a="playslot"]');
+  const roster = sessionPage(page, 'start.world');
+  const play = sessionAction(page, 'play').filter({hasText: 'Release Tester'});
   await expect(play).toContainText('Release Tester');
-  await page.locator('[data-a=worldpick][aria-pressed=true]').click();
-  await expect(page.locator('#picker-load [role=status]')).toBeEmpty();
+  await roster.locator('[data-menu-section][aria-current="true"]').click();
+  await expect(roster.locator('.menu-ui-message')).toBeEmpty();
   await expect(play).toBeVisible();
   await expect(play).toBeEnabled();
   await play.focus();
@@ -147,13 +198,13 @@ async function playerFlow(page, info) {
   await play.press('Enter', { noWaitAfter: true });
   await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText('Release Tester');
-  await page.locator('#hud [data-a=progression]').click();
-  await expect(sheet.getByRole('heading', { name: 'Character development', exact: true })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Magery · 38', exact: true })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Alchemy · 32', exact: true })).toBeVisible();
-  await sheet.getByText('Retrain', { exact: true }).click();
-  await expect(sheet.getByRole('button', { name: 'Starting correction · 8 skill points', exact: true })).toBeVisible();
-  await sheet.locator('.sheet-x').click();
+  await openDevelopment();
+  await expect(characterMenu.getByRole('heading', {name: 'Character development', exact: true})).toBeVisible();
+  await expect(registeredAction(characterMenu, 'character.inspect', 'magery')).toContainText('38');
+  await expect(registeredAction(characterMenu, 'character.inspect', 'alchemy')).toContainText('32');
+  await selectRegisteredSection(characterMenu, 'development', 'character.section');
+  await expect(registeredAction(characterMenu, 'character.inspect', 'retrain-creation')).toContainText('8');
+  await closeRegisteredPage(characterMenu);
   await screenshot(page, info, 'restored-character');
 }
 
