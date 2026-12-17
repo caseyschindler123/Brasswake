@@ -1749,6 +1749,14 @@ test('cartography · Ledger selection updates the play objective without changin
   const detail = registeredPage(f, 'journal.detail');
   const taskButton = id => tasks.locator('[data-menu-action="journal.inspect"][data-menu-target="' + id + '"]');
   const closeTasks = () => press(tasks.getByRole('button', {name:'Close',exact:true}));
+  async function openTaskGroup(name) {
+    const summary = tasks.locator('details.menu-ui-row-disclosure > summary')
+      .filter({hasText:new RegExp('^' + name + ' · [0-9]+$')});
+    await expect(summary).toBeVisible();
+    const group = summary.locator('..');
+    if (!await group.evaluate(node => node.open)) await press(summary);
+    await expect(group).toHaveJSProperty('open', true);
+  }
   async function openTasks() {
     await press(f.getByRole('button', {name:'Journal',exact:true}));
     await press(registeredPage(f, 'journal').getByRole('button', {name:'View tasks',exact:true}));
@@ -1756,7 +1764,7 @@ test('cartography · Ledger selection updates the play objective without changin
   }
   await openTasks();
   const towns = require('../../src/town_quests');
-  await expect(tasks.getByRole('heading', {name:'Town work',exact:true})).toBeVisible();
+  await openTaskGroup('Town work');
   await expect(tasks).not.toContainText(towns.forTown(8).title);
   const id = 'town.' + towns.forTown(1).id;
   const row = taskButton(id);
@@ -1809,7 +1817,7 @@ test('cartography · Ledger selection updates the play objective without changin
   expect(await f.evaluate(()=>({tracked:__bw.S.trackedTask,waypoint:JSON.stringify(__bw.S.cartography?.waypoint)})))
     .toEqual({tracked:false,waypoint:original});
   await press(detail.getByRole('button', {name:'Back',exact:true}));
-  await expect(tasks.getByRole('heading', {name:'Ranked bouts',exact:true})).toBeVisible();
+  await openTaskGroup('Ranked bouts');
   const ranks = taskButton('dojo-return');
   await press(ranks);
   await press(detail.getByRole('button', {name:'Track',exact:true}));
@@ -1837,7 +1845,7 @@ test('cartography · Ledger selection updates the play objective without changin
   await openTasks();
   await expect(ranks).toContainText('Challenge the master');
   await expect(ranks).toHaveAttribute('aria-pressed', 'true');
-  await expect(tasks.getByRole('heading', {name:'Trials',exact:true})).toBeVisible();
+  await openTaskGroup('Trials');
   for(const id of ['sponsor.hesper','sponsor.varrick'])
     await expect(taskButton(id)).toBeVisible();
   expect(errors).toEqual([]);

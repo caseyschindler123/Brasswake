@@ -3560,14 +3560,20 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .menu-ui-workspace > .cmap-directory .cmap-destinations button:nth-of-type(1) { grid-column: 2; }
 .menu-ui-workspace > .cmap-directory .cmap-destinations button:nth-of-type(2) { grid-column: 3; }
 @media (min-width: 600px), (hover: hover) and (pointer: fine) {
+  .menu-ui-content:has(.menu-ui-workspace > .cmap-reader > .cmap-mode) {
+    container-type: size;
+  }
   .menu-ui-content:has(.menu-ui-workspace > .cmap-reader > .cmap-mode) > :is(.menu-ui-subtitle, .menu-ui-introduction) {
     display: none;
   }
   .menu-ui-workspace > .cmap-reader:has(> .cmap-mode) {
-    --registered-chart-height: max(160px, calc(100dvh - 66px - env(safe-area-inset-bottom, 0px)));
+    --registered-chart-height: max(0px, calc(100cqh - 2px));
     grid-template-columns: clamp(84px, 15%, 138px) minmax(0, 1fr);
     grid-template-areas: "mode chart" "region chart" ". chart" "guidance guidance";
     grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .menu-ui-workspace > .cmap-reader:has(> .cmap-mode) > .cmap-frame:not(.cmap-expanded) {
+    min-block-size: 0;
   }
   .menu-ui-workspace > .cmap-reader:has(> .cmap-mode) .cmap-mode {
     grid-template-columns: minmax(0, 1fr);
