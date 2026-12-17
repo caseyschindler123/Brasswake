@@ -9755,7 +9755,17 @@
   function createShopMenuHost(options = {}) {
     const navigation = () => registeredMenus, scope = menuScope, actor = () => S;
     const workspace = MenuShop.createWorkspaceHost({
-      navigation,scope,mountActivity:mountShopQuestion,
+      navigation,scope,
+      mountActivity(slot, record, done) {
+        const prior = slot.lastElementChild;
+        const lifecycle = mountShopQuestion(slot, record, done);
+        const surface = slot.lastElementChild;
+        if (record.pageId === 'field.harvest' && surface && surface !== prior &&
+            shopQuestionWorkspace?.pageId === record.pageId) {
+          shopQuestionWorkspace.runMount = {slot, surface};
+        }
+        return lifecycle;
+      },
       capture: () => ({ actor:S, vendor:CE, world:A.world }),
       valid(entry, identity) {
         if (!identity || identity.actor!==S || identity.world!==A.world || staleDevice()) return false;
@@ -14001,6 +14011,27 @@
     return result;
   }
 
+  function fieldHarvestRunInput(entry) {
+    const owner = shopQuestionWorkspace;
+    const mount = owner?.runMount;
+    if (!mount || owner.pageId !== 'field.harvest') return null;
+    const {slot, surface} = mount;
+    const live = active => currentMenuEntry(active) && active.instanceId === entry.instanceId &&
+      shopQuestionWorkspace === owner && Q === owner.question && Q?.step === 'turn' &&
+      shopActivityContact(owner.vendor) && surface.isConnected && surface.parentElement === slot &&
+      registeredHost.contains(slot) && !surface.closest('[hidden], [inert]');
+    if (!live(entry)) return null;
+    return {
+      surface, identity: owner, input: 'native',
+      replayTouchControl(active, button) {
+        if (!live(active) || !button?.isConnected || button.disabled ||
+            button.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
+        const editor = button.closest('.legacy-sql-workbench');
+        return surface.contains(editor) && nativeWorkbenchBySlot.get(editor)?.run === button;
+      }
+    };
+  }
+
   function registeredActivityInput(entry, hudTarget) {
     if (!currentMenuEntry(entry)) return null;
     if (hudTarget) {
@@ -14008,6 +14039,7 @@
       if (!button || currentHudSwitchControl(button, entry) !== button) return null;
       return { surface: button, identity: button, input: 'native' };
     }
+    if (entry.pageId === 'field.harvest') return fieldHarvestRunInput(entry);
     if (entry.pageId === 'bag.guide.map') {
       const model = registeredGuideAtlasFrames.get(entry.instanceId);
       if (!model?.root?.isConnected) return null;

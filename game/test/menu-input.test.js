@@ -650,6 +650,69 @@ test('SQL disclosure replay requires a live mounted owner on the current page', 
   }
 });
 
+test('field harvest admits only the active mounted Run control and replays it once', async () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../src/game.js'), 'utf8');
+  const start = source.indexOf('  function fieldHarvestRunInput(');
+  const end = source.indexOf('\n  }', start);
+  let input;
+  const f = fixture({workspaceInput: entry => input?.(entry)});
+  f.shell.open({pageId: 'field.harvest'});
+  f.button.matches = () => false;
+  f.button.isConnected = true;
+  const entry = f.shell.current();
+  const editor = {};
+  const workbenches = new Map([[editor, {run: f.button}]]);
+  const surface = f.menu;
+  surface.isConnected = true;
+  surface.parentElement = f.host;
+  const contains = surface.contains.bind(surface);
+  surface.contains = target => target === editor || contains(target);
+  const closest = f.button.closest.bind(f.button);
+  f.button.closest = selector => selector === '.legacy-sql-workbench' ? editor : closest(selector);
+  const question = {step: 'turn'};
+  const active = {pageId: entry.pageId, question, runMount: {slot: f.host, surface}};
+  const env = {
+    shopQuestionWorkspace: active, Q: question, registeredHost: f.document,
+    currentMenuEntry: value => value?.instanceId === entry.instanceId,
+    shopActivityContact: () => true, nativeWorkbenchBySlot: workbenches
+  };
+  input = vm.runInNewContext(source.slice(start, end + 4) + '\nfieldHarvestRunInput', env);
+  const clicks = [];
+  f.button.addEventListener('click', event => {
+    if (event.detail === 0) clicks.push(MenuInput.isTouchReplay(event));
+  });
+  const press = {...touch, pointerId: 0};
+  const late = {...mouse, pointerId: 1, isTrusted: true};
+  const tap = () => {
+    f.send('pointerdown', f.button, press);
+    f.send('pointerup', f.button, press);
+  };
+  tap();
+  assert.ok(f.send('click', f.button, late).defaultPrevented);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.ok(f.send('click', f.button, late).defaultPrevented);
+  assert.deepEqual(clicks, [true]);
+
+  for (const change of [
+    () => { f.button.disabled = true; },
+    () => { workbenches.set(editor, {run: f.picker}); },
+    () => { env.Q = {step: 'turn'}; },
+    () => { surface.parentElement = f.preview; },
+    () => { env.shopQuestionWorkspace = {...active}; }
+  ]) {
+    tap();
+    change();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(clicks, [true]);
+    f.button.disabled = false;
+    workbenches.set(editor, {run: f.button});
+    env.Q = question;
+    surface.parentElement = f.host;
+    env.shopQuestionWorkspace = active;
+  }
+});
+
 test('an activity touch replay excludes WebKit’s delayed mouse click with a different pointer id', async () => {
   let valid = true;
   const f = fixture({activityTouch: (entry, target) => valid && entry.pageId === 'bag' && target === f.button});
