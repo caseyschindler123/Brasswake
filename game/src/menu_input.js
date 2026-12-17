@@ -112,18 +112,39 @@ const MenuInput = (() => {
       return ['journal', 'journal.active', 'journal.tasks'].includes(page?.dataset.menuPage) ? summary : null;
     }
 
-    const heldControl = target => actionable(target) ?? journalSummary(target);
+    function sqlDisclosureOwner(summary) {
+      const disclosure = summary?.parentElement;
+      if (!disclosure || disclosure.firstElementChild !== summary || !summary.closest('.menu-ui-workspace')) return null;
+      if (disclosure.matches('details.query-instructions')) return disclosure.closest('.battle-workspace');
+      if (disclosure.matches('details.combat-query-instructions')) {
+        const workbench = disclosure.nextElementSibling;
+        if (workbench?.matches('.sql-workbench')) return workbench;
+      }
+      return null;
+    }
+
+    function disclosureSummary(target) {
+      const summary = target?.closest?.('summary');
+      return journalSummary(target) ?? (sqlDisclosureOwner(summary) ? summary : null);
+    }
+
+    function disclosureOwner(summary) {
+      return journalSummary(summary) === summary && summary ? summary.parentElement : sqlDisclosureOwner(summary);
+    }
+
+    const heldControl = target => actionable(target) ?? disclosureSummary(target);
     const control = target => heldControl(target) ?? target;
     function containsPoint(control, point) {
       const rect = control.getBoundingClientRect();
       return point.clientX >= rect.left && point.clientX < rect.right &&
         point.clientY >= rect.top && point.clientY < rect.bottom;
     }
-    const binding = node => node && journalSummary(node) === node
+    const binding = node => node && disclosureSummary(node) === node
       ? JSON.stringify([node.textContent, node.parentElement.open])
       : [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
     const matches = (gesture, target) => gesture.target === control(target) &&
-      (!gesture.journalDisclosure || gesture.journalDisclosure === journalSummary(gesture.target)?.parentElement) &&
+      (!gesture.disclosure || gesture.disclosure === gesture.target.parentElement &&
+        gesture.disclosureOwner === disclosureOwner(gesture.target)) &&
       gesture.binding === binding(gesture.target);
 
     const nativeArea = ctx => ctx?.mode ? ctx.mode === 'native' : Boolean(ctx?.area);
@@ -190,17 +211,23 @@ const MenuInput = (() => {
         workspace.replayTouchControl?.(ctx.entry, button);
     }
 
-    function journalTouchControl(ctx, summary) {
+    function disclosureTouchControl(ctx, summary) {
       if (!ctx?.area || ctx.dialog || ctx.mode === 'pointer' || !summary?.isConnected ||
-          journalSummary(summary) !== summary || !summary.getClientRects().length ||
+          disclosureSummary(summary) !== summary || !summary.getClientRects().length ||
           summary.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
       const page = summary.closest('[data-menu-page]');
-      return page.parentElement === host && page.dataset.menuPage === ctx.entry.pageId;
+      if (page?.parentElement !== host || page.dataset.menuPage !== ctx.entry.pageId) return false;
+      if (journalSummary(summary) === summary) return true;
+      const owner = sqlDisclosureOwner(summary);
+      if (!owner?.isConnected || owner.closest('[hidden], [inert]') || !page.contains(owner)) return false;
+      if (summary.parentElement.matches('details.query-instructions')) return true;
+      const workspace = activity(ctx.entry);
+      return workspace?.input === 'native' && workspace.surface === owner && workspace.identity != null;
     }
 
     function canReplayTouch(ctx, button) {
       return touchButton(ctx, button) || ctx?.hudButton === button ||
-        journalTouchControl(ctx, button) || activityTouchControl(ctx, button);
+        disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button);
     }
 
     function finishTouch(id, gesture) {
@@ -217,7 +244,7 @@ const MenuInput = (() => {
         gesture.clickable = false;
         const outcome = route({target: button}, ctx, 'activate', {source: 'pointer', pointerId: id});
         if (!outcome?.preserveDefault) return;
-        gesture.replayedNative = journalTouchControl(ctx, button) || activityTouchControl(ctx, button);
+        gesture.replayedNative = disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button);
         focusTouchLauncher(gesture, ctx);
         replayButton = button;
         try {
@@ -245,7 +272,7 @@ const MenuInput = (() => {
           (outcome?.preserveDefault || (ctx.surface && ['page', 'activity'].includes(outcome?.owner))));
         pointers.set(id, {
           ctx, native, target, binding: binding(target), boundedControl, outside, startedOutside: outside,
-          journalDisclosure: journalSummary(target)?.parentElement,
+          disclosure: disclosureSummary(target)?.parentElement, disclosureOwner: disclosureOwner(target),
           x: point.clientX, y: point.clientY, touch: point !== event,
           touchContact: event.pointerType === 'touch' || point !== event, dragged: event.isPrimary === false
         });

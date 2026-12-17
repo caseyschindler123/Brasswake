@@ -40,7 +40,7 @@ function node(parent, selectors = [], dataset = {}) {
   return element;
 }
 
-function fixture({fallback = false, guarded = false, externalActivity = false, nativeTouchControl, activityTouch = null, hudControl} = {}) {
+function fixture({fallback = false, guarded = false, externalActivity = false, nativeTouchControl, activityTouch = null, hudControl, workspaceInput} = {}) {
   const window = Object.assign(node(), {setTimeout, clearTimeout});
   if (!fallback) window.PointerEvent = function PointerEvent() {};
   const document = node(window);
@@ -107,6 +107,7 @@ function fixture({fallback = false, guarded = false, externalActivity = false, n
       if (activityTouch && entry.pageId === 'bag') {
         return {surface: menu, identity: menu, input: 'native', replayTouchControl: activityTouch};
       }
+      if (workspaceInput) return workspaceInput(entry);
       return externalActivity && entry.pageId === 'fishing.cast'
         ? {surface: preview, identity: placementId, input: 'native'} : null;
     },
@@ -536,16 +537,28 @@ test('touch replay reaches only an opted-in native control and preserves editor 
   assert.deepEqual(hits, [true]);
 });
 
-function journalDisclosureFixture(pageId = 'journal.active') {
-  const f = fixture();
+function disclosureFixture(pageId = 'journal.active', kind = 'journal') {
+  let owner, input = 'native', mounted = true;
+  const f = fixture({workspaceInput: () => kind === 'modern' && mounted
+    ? {surface: owner, identity: owner, input} : null});
   f.shell.open({pageId});
   f.menu.dataset.menuPage = pageId;
   f.menu.parentElement = f.host;
   f.menu.selectors.push('[data-menu-page]');
-  const details = node(f.menu, ['details.menu-ui-row-disclosure']);
-  details.matches = selector => selector === 'details.menu-ui-row-disclosure';
-  details.open = false;
-  const summary = node(details, ['summary.menu-ui-group-heading']);
+  const slot = kind === 'journal' ? f.menu : node(f.menu, ['.menu-ui-workspace']);
+  if (kind === 'legacy') owner = node(slot, ['.battle-workspace']);
+  if (kind === 'modern') owner = node(slot, ['.sql-workbench']);
+  if (owner) {
+    owner.matches = selector => owner.selectors.includes(selector);
+    owner.isConnected = true;
+  }
+  const wrapper = {journal: 'details.menu-ui-row-disclosure', legacy: 'details.query-instructions',
+    modern: 'details.combat-query-instructions'}[kind];
+  const details = node(kind === 'legacy' ? owner : slot, [wrapper]);
+  details.matches = selector => selector === wrapper;
+  if (kind === 'modern') details.nextElementSibling = owner;
+  details.open = kind !== 'journal';
+  const summary = node(details, ['summary', ...(kind === 'journal' ? ['summary.menu-ui-group-heading'] : [])]);
   Object.assign(summary, {parentElement: details, isConnected: true, textContent: 'Town work · 4'});
   details.firstElementChild = summary;
   summary.getAttribute = name => name === 'aria-disabled' && summary.ariaDisabled ? 'true' : null;
@@ -558,11 +571,12 @@ function journalDisclosureFixture(pageId = 'journal.active') {
     clicks.push(MenuInput.isTouchReplay(event));
   });
   const press = {...touch, pointerId: 0};
-  return {f, summary, details, label, clicks, press};
+  return {f, summary, details, label, clicks, press, owner,
+    suspend: () => { mounted = false; }, setInput: value => { input = value; }};
 }
 
 test('a current Journal summary replays WebKit’s touch once, even on a child of the summary', async () => {
-  const {f, summary, details, label, clicks, press} = journalDisclosureFixture();
+  const {f, summary, details, label, clicks, press} = disclosureFixture();
   f.send('pointerdown', label, press);
   f.send('pointerup', summary, {...press, hit: label});
   const compatibilityClick = {...mouse, pointerId: 1, isTrusted: true};
@@ -584,7 +598,7 @@ test('a current Journal summary replays WebKit’s touch once, even on a child o
 test('Journal summary replay rejects drag, cancellation, stale, hidden, disabled and rebound controls', async () => {
   for (const scenario of ['drag', 'cancel', 'outside', 'other-target', 'new-route', 'hidden',
     'disabled', 'aria-disabled', 'detached', 'rebound', 'no-box', 'non-Journal']) {
-    const {f, summary, label, clicks, press} = journalDisclosureFixture(
+    const {f, summary, label, clicks, press} = disclosureFixture(
       scenario === 'non-Journal' ? 'bag.items' : 'journal.active');
     f.send('pointerdown', label, press);
     if (scenario === 'drag') f.send('pointermove', label, {...press, clientX: 24});
@@ -601,6 +615,38 @@ test('Journal summary replay rejects drag, cancellation, stale, hidden, disabled
     if (scenario === 'rebound') summary.textContent = 'Other work · 4';
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.deepEqual(clicks, [], scenario);
+  }
+});
+
+test('native instructions collapse and reopen once in both mounted SQL workbench layouts', async () => {
+  for (const [pageId, kind] of [['field.harvest', 'legacy'], ['combat', 'modern']]) {
+    const {f, details, label, clicks, press} = disclosureFixture(pageId, kind);
+    for (const open of [false, true]) {
+      f.send('pointerdown', label, press);
+      f.send('pointerup', label, press);
+      const lateClick = {...mouse, pointerId: 1, isTrusted: true};
+      assert.ok(f.send('click', label, lateClick).defaultPrevented);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      assert.equal(details.open, open, kind);
+      assert.ok(f.send('click', label, lateClick).defaultPrevented);
+    }
+    assert.deepEqual(clicks, [true, true], kind);
+  }
+});
+
+test('SQL disclosure replay requires a live mounted owner on the current page', async () => {
+  for (const scenario of ['unmounted', 'pointer-owned', 'foreign-page', 'hidden-owner', 'replaced']) {
+    const {f, owner, details, label, clicks, press, suspend, setInput} = disclosureFixture('combat', 'modern');
+    f.send('pointerdown', label, press);
+    f.send('pointerup', label, press);
+    if (scenario === 'unmounted') suspend();
+    if (scenario === 'pointer-owned') setInput('pointer');
+    if (scenario === 'foreign-page') f.menu.dataset.menuPage = 'ledger.progress';
+    if (scenario === 'hidden-owner') owner.hidden = true;
+    if (scenario === 'replaced') details.nextElementSibling = undefined;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(clicks, [], scenario);
+    assert.equal(details.open, true, scenario);
   }
 });
 
