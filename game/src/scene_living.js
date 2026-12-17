@@ -85,6 +85,12 @@
     return tile===2||tile===3||tile===6&&(e.wander===3||m.regionalDecks?.has(i));
   }
 
+  function npcWanderDestination(m,x,y) {
+    // Keep the lesson contact accessible even when a passerby pauses nearby.
+    const nursery=m.teachingNursery;
+    return !nursery||x!==nursery.x||y!==nursery.y;
+  }
+
   function livingNpcPublic(e,state,x,y,occupied=false) {
     const m=state.map,i=y*m.w+x;
     if(x<1||y<1||x>=m.w-1||y>=m.h-1||Math.hypot(x-state.home[0],y-state.home[1])>8
@@ -106,7 +112,7 @@
       const steps=[[0,-1],[1,0],[0,1],[-1,0]];
       for(let n=0;n<4;n++){
         const [dx,dy]=steps[(n+state.seed%4)%4],xx=x+dx,yy=y+dy,next=yy*m.w+xx;
-        if(parent.has(next)||!livingNpcPublic(e,state,xx,yy)||!landmarkStepClear(m,x,y,xx,yy))continue;
+        if(parent.has(next)||!npcWanderDestination(m,xx,yy)||!livingNpcPublic(e,state,xx,yy)||!landmarkStepClear(m,x,y,xx,yy))continue;
         parent.set(next,i);queue.push(next);
       }
     }
@@ -175,7 +181,7 @@
       while(parent.get(i)!==-1){state.path.unshift([i%map.w,Math.floor(i/map.w)]);i=parent.get(i);}
     }
     const [x,y]=state.path[0],dx=x-e.x,dy=y-e.y;
-    if(!livingNpcPublic(e,state,x,y,true)||!npcStepClear(e,dx,dy)){
+    if(!npcWanderDestination(map,x,y)||!livingNpcPublic(e,state,x,y,true)||!npcStepClear(e,dx,dy)){
       e.t=.45+Math.min(.3,Math.max(0,dt||0));state.path=[];
       if(++state.failures>=3){state.index=(state.index+1)%state.stops.length;state.failures=0;e.t=1.4;}
       return true;

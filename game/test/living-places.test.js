@@ -278,6 +278,29 @@ test('routines never displace the hero or a new occupant and do not handle teach
   h.context.map={...map};assert.equal(h.livingNpcStep(e,.05),false,'other maps never reuse a world routine');
 });
 
+test('town wanderers cannot enter the teaching nursery and can leave it for an adjacent tile',()=>{
+  const {h,map,e}=routineFixture();
+  assert.equal(h.livingNpcStep(e,.05),true);
+  e.fx=e.x;e.fy=e.y;e.tx=null;e.ty=null;e.t=0;
+  const state=h.LIVING_NPCS.get(e),[x,y]=state.path[0],before=[e.x,e.y];
+  map.teachingNursery={x,y};
+  assert.equal(h.livingNpcStep(e,.05),true);
+  assert.deepEqual([e.x,e.y],before,'reject the next destination even on a cached route');
+  assert.equal(map.occ.has(y*map.w+x),false);
+  e.t=0;
+  assert.equal(h.livingNpcStep(e,.05),true);
+  assert.equal(Math.abs(e.x-before[0])+Math.abs(e.y-before[1]),1,'take an adjacent route step around the nursery');
+  assert.notDeepEqual([e.x,e.y],[x,y]);
+
+  const occupant=routineFixture();
+  const {e:resident,map:town,h:simulation}=occupant;
+  town.teachingNursery={x:resident.x,y:resident.y};
+  assert.equal(simulation.livingNpcStep(resident,.05),true);
+  assert.equal(Math.abs(resident.x-town.teachingNursery.x)+Math.abs(resident.y-town.teachingNursery.y),1,
+    'resolve a route out when already on the nursery tile');
+  assert.equal(town.occ.has(town.teachingNursery.y*town.w+town.teachingNursery.x),false);
+});
+
 test('window facade caps are drawn above painted panels without changing the structural plan',()=>{
   const h=harness(),plan=Buildings.compile({id:'windows',w:9,h:7,doors:['south']}),before=JSON.stringify(plan);
   const view=h.BuildingView.create(plan,{piece:()=>null});
