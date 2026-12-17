@@ -887,7 +887,7 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
   await press(reviewAction);
   expect(await rank()).toBe(before);
   await press(registeredAction(review,'character.command','confirm-points'));
-  expect(await rank()).toBe(before+1);
+  await expect.poll(rank).toBe(before+1);
   await expect(budget).toContainText((budgets.skill.unspent-1)+' unspent skill points');
   if(mobile){
     await page.setViewportSize({width:720,height:390});
@@ -945,6 +945,49 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
   expect(await sql.evaluate(node=>[node.selectionStart,node.selectionEnd])).toEqual([7,9]);
   await press(sandbox.getByRole('button',{name:'Run',exact:true}));
   await expect(page.locator('#con-out td')).toHaveText('42');
+  const assertSandboxTouchKeys = async () => {
+    const hitPoint = node => {
+      const box = node.getBoundingClientRect();
+      const x = Math.round(box.left + box.width / 2);
+      const y = Math.round(box.top + box.height / 2);
+      return node.contains(document.elementFromPoint(x, y)) ? {x, y} : null;
+    };
+    const keyboard = sandbox.locator('.combat-query-controls');
+    const assertKeysReachable = async () => {
+      const unreachable = await keyboard.getByRole('button').evaluateAll(buttons => {
+        const point = (node) => {
+          const box = node.getBoundingClientRect();
+          return document.elementFromPoint(Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2));
+        };
+        return buttons.filter(button => !button.contains(point(button)))
+          .map(button => button.getAttribute('aria-label') || button.textContent);
+      });
+      expect(unreachable).toEqual([]);
+    };
+    const tapKey = async name => {
+      const key = keyboard.getByRole('button', {name, exact:true});
+      const point = await key.evaluate(hitPoint);
+      expect(point, name + ' has a tappable center').not.toBeNull();
+      await page.touchscreen.tap(point.x, point.y);
+    };
+    await assertKeysReachable();
+    const editorDraft = await sql.inputValue();
+    await sql.evaluate(node => node.setSelectionRange(node.value.length, node.value.length));
+    await tapKey('Symbols');
+    await expect(keyboard.getByRole('button', {name:'Letters', exact:true})).toBeVisible();
+    await assertKeysReachable();
+    await tapKey('Letters');
+    await tapKey('z');
+    await expect(sql).toHaveValue(editorDraft + 'z');
+    await tapKey('Delete last character');
+    await expect(sql).toHaveValue(editorDraft);
+    await tapKey('New line');
+    await expect(sql).toHaveValue(editorDraft + '\n');
+    await tapKey('Space');
+    await expect(sql).toHaveValue(editorDraft + '\n ');
+    await sql.fill(editorDraft);
+  };
+  if (mobile) await assertSandboxTouchKeys();
   await screenshot(page,info,'shared-sandbox-result');
   if(mobile){
     await page.setViewportSize({width:720,height:390});
@@ -960,6 +1003,7 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
     });
     expect(visibleResult).toBe(true);
     await screenshot(page,info,'shared-sandbox-landscape');
+    await assertSandboxTouchKeys();
     await press(reset);
     await expect(page.locator('#con-out')).toContainText('The sandbox has a copy');
   }

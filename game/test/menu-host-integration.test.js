@@ -1457,6 +1457,36 @@ test('external activity input requires the live entry and a connected, identifie
   assert.equal(input({}), null);
 });
 
+test('Bag touch recovery accepts only mounted slots with current equipment identity', () => {
+  const entry = {pageId:'bag.items', instanceId:5};
+  const item = {id:'staff', slot:'weapon'};
+  const actor = {eq:{weapon:item.id}};
+  const equipped = {dataset:{gearSlot:'weapon', id:item.id}, matches:()=>true, closest:()=>null};
+  const empty = {dataset:{gearSlot:'feet'}, matches:()=>true, closest:()=>null, classList:{contains:()=>true}};
+  const gear = {isConnected:true, closest:()=>null, contains:node=>node===equipped || node===empty};
+  const page = {dataset:{menuPage:'bag.items'}, querySelector:selector=>selector==='.registered-equipment' ? gear : null};
+  let active = true;
+  const input = loadHostFunction('registeredActivityInput', {
+    currentMenuEntry:()=>active, registeredActivity:null, registeredHost:{querySelector:()=>page},
+    S:actor, SLOTS:['weapon','feet'], gearById:id=>id===item.id ? item : undefined
+  });
+  const binding = input(entry);
+  assert.equal(binding.input,'native');
+  assert.equal(binding.surface,gear);
+  assert.equal(binding.replayTouchControl(entry,equipped),true);
+  assert.equal(binding.replayTouchControl(entry,empty),true);
+  assert.equal(binding.replayTouchControl(entry,{...equipped}),false);
+  assert.equal(binding.replayTouchControl({...entry,instanceId:6},equipped),false);
+  equipped.dataset.id='old-staff';
+  assert.equal(binding.replayTouchControl(entry,equipped),false);
+  equipped.dataset.id=item.id;
+  active=false;
+  assert.equal(binding.replayTouchControl(entry,equipped),false);
+  active=true;
+  gear.isConnected=false;
+  assert.equal(input(entry),null);
+});
+
 test('the rival conversation renders and starts theft only for the current eligible contact', () => {
   const rival = {kind:'rival', name:'Dregan Vosk'};
   const actor = {}, account = {world:'tallyport'};

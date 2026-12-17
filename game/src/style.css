@@ -1653,7 +1653,22 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
     --sandbox-grid: "editor toolbar" 92px "editor results" minmax(0, 1fr) / minmax(0, 1fr) minmax(114px, 20%);
   }
   .sandbox-workspace .sandbox-header { height: 92px; padding-inline: 0; }
-  .sandbox-workspace .sandbox-actions { display: grid; margin: 0; inline-size: 100%; }
+  .sandbox-workspace .sandbox-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    inline-size: 100%;
+  }
+  /* Reserve the Close button's column without narrowing Help or results. */
+  .sandbox-workspace .sandbox-actions > [data-sandbox-reset] {
+    justify-self: start;
+    inline-size: calc(100% - var(--menu-target, 44px));
+    border-width: 8px;
+    padding-inline: 2px;
+    font-size: 13px;
+    line-height: 1.05;
+    white-space: normal;
+  }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .legacy-sql-workbench > .sql-workbench:has(.combat-query-keys:not([hidden])) {
@@ -1669,6 +1684,34 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   }
 }
 @media (min-width: 600px) and (max-height: 460px) and (orientation: landscape) {
+  #app .sandbox-workspace > .legacy-sql-workbench:has(.combat-query-keys:not([hidden])) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    --sandbox-run-width: 136px;
+  }
+  #app .sandbox-workspace > .legacy-sql-workbench > .sql-workbench:has(.combat-query-keys:not([hidden])) {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-columns: 96px minmax(0, 44fr) minmax(0, 56fr) var(--sandbox-run-width);
+  }
+  #app .sandbox-workspace > .legacy-sql-workbench:has(.combat-query-keys:not([hidden])) > .legacy-sql-actions {
+    grid-area: 1 / 1 / -1 / -1;
+    align-self: start;
+    justify-self: end;
+    z-index: 1;
+    inline-size: var(--sandbox-run-width);
+    padding-block: 0;
+  }
+  .sandbox-workspace .combat-query-controls:has(.combat-query-keys:not([hidden])) {
+    grid-template-columns: 106px minmax(0, 1fr) 138px;
+    grid-template-rows: 44px auto;
+  }
+  .sandbox-workspace .combat-query-controls > .combat-query-keys:not([hidden]) {
+    grid-row: 1 / 3;
+  }
+  .sandbox-workspace .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-keyboard-options {
+    grid-area: 2 / 3;
+    align-self: start;
+  }
   .sandbox-workspace .combat-query-controls:has(.combat-query-keys:not([hidden])) .combat-query-symbols {
     display: contents;
   }
@@ -1697,6 +1740,24 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   .legacy-sql-workbench .combat-query-writing { grid-area: 2 / 1 / 3 / -1; }
   .legacy-sql-workbench .combat-query-controls { grid-row: 3; }
   .legacy-sql-workbench .combat-query-keys { --query-key-gap: 2px; }
+  /* Keep the typing rows in view while the Sandbox result has its own space. */
+  #app .sandbox-workspace .legacy-sql-workbench > .sql-workbench:has(.combat-query-keys:not([hidden])) {
+    grid-template-columns: 94px minmax(0, 44fr) minmax(0, 56fr);
+    grid-template-rows: minmax(48px, 1fr) auto;
+  }
+  .sandbox-workspace .sql-workbench:has(.combat-query-keys:not([hidden])) > .combat-query-tools {
+    display: flex;
+    align-items: start;
+  }
+  .sandbox-workspace .sql-workbench:has(.combat-query-keys:not([hidden])) > :is(.combat-query-reference, .query-reference) {
+    grid-area: 1 / 2;
+  }
+  .sandbox-workspace .sql-workbench:has(.combat-query-keys:not([hidden])) > .combat-query-writing {
+    grid-area: 1 / 3;
+  }
+  .sandbox-workspace .sql-workbench:has(.combat-query-keys:not([hidden])) > .combat-query-controls {
+    grid-row: 2;
+  }
 }
 .native-keyboard .legacy-sql-workbench > .sql-workbench {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

@@ -14067,6 +14067,25 @@
     if (input?.identity != null && input.surface?.isConnected) return input;
     const page = registeredHost.querySelector('.menu-ui-page:not([hidden], [inert])');
     if (!page || page.dataset.menuPage !== entry.pageId) return null;
+    if (entry.pageId === 'bag.items') {
+      const gear = page.querySelector('.registered-equipment');
+      if (!gear?.isConnected || gear.closest('[hidden], [inert]')) return null;
+      return {
+        surface: gear,
+        identity: gear,
+        input: 'native',
+        replayTouchControl(active, button) {
+          if (active?.instanceId !== entry.instanceId || !currentMenuEntry(active) ||
+              !gear.isConnected || !gear.contains(button) || !button.matches('button[data-gear-slot]') ||
+              button.closest('[hidden], [inert]')) return false;
+          const slot = button.dataset.gearSlot;
+          if (!SLOTS.includes(slot)) return false;
+          const worn = gearById(S.eq[slot]);
+          return worn ? worn.slot === slot && String(worn.id) === button.dataset.id
+            : !S.eq[slot] && button.classList.contains('empty');
+        }
+      };
+    }
     const surface = page?.querySelector('.sql-workbench:not([hidden], [inert])');
     const workbench = MenuSqlWorkbench.touchInput(surface);
     if (!workbench || !surface.isConnected) return null;
@@ -16144,6 +16163,7 @@
         const intent = equippedDetailIntent(button.dataset.gearSlot);
         if (intent) {
           event.stopPropagation();
+          button.focus({ preventScroll: true });
           registeredResult(registeredPlayer.host.route(intent, entry));
           return;
         }

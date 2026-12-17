@@ -35,6 +35,7 @@
 }
 .menu-inventory[data-inventory-layout="bag"] .bag-worn-art {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   inline-size: 100%;
   block-size: 100%;
@@ -171,12 +172,7 @@
 }
 .menu-inventory [hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 430px) {
-  .menu-inventory[data-inventory-layout="bag"] .registered-equipment .bag-paperdoll #doll {
-    max-inline-size: 126px;
-  }
-}
-@media (orientation: landscape) and (max-height: 360px) {
-  .menu-inventory[data-inventory-layout="bag"] .registered-equipment .bag-worn { padding: 3px; }
+  .menu-inventory[data-inventory-layout="bag"] .registered-equipment .bag-worn { padding-block: 2px; }
   .menu-inventory[data-inventory-layout="bag"] .bag-worn-heading {
     font-size: 15px;
     padding: 0;
