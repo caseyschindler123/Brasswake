@@ -17,6 +17,82 @@ function loadHostFunction(name, context, closing = "\n  }") {
   return vm.runInNewContext('(' + source.slice(start, end + closing.length) + '\n)', context);
 }
 
+test('HUD sync defers and coalesces resize writes while tracking live menu changes immediately', () => {
+  const frames = [], writes = [], observed = new Set();
+  const map = {}, placement = {};
+  const stage = { inert: false };
+  let page = map, entry = { pageId: 'map' }, top = 46, inset = '', delivering = false, exposed = true;
+  let resize, mutate;
+  const nav = { inert: false, getBoundingClientRect: () => ({ bottom: top }) };
+  const host = {
+    hidden: false,
+    style: {
+      getPropertyValue: () => inset,
+      setProperty(_, value) {
+        assert.equal(delivering, false, 'never write the HUD inset during ResizeObserver delivery');
+        writes.push(inset = value);
+      },
+      removeProperty() { writes.push(inset = ''); }
+    },
+    querySelector: () => page,
+    toggleAttribute(_, active) { this.switches = active; }
+  };
+  const start = source.indexOf("    const nav = $('#nav');\n    let observedPage");
+  const end = source.indexOf('    const dialog = coachDialog();', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(source.slice(start, end), {
+    $: id => ({ '#nav':nav, '#stage':stage, '#app':{getBoundingClientRect:()=>({top:0})} })[id],
+    registeredHost: host,
+    registeredMenus: { current: () => entry },
+    hudSwitchPage: current => current?.pageId === 'map' ? page : null,
+    hudSwitchIsExposed: () => exposed,
+    ResizeObserver: class {
+      constructor(listener) {
+        resize = () => {
+          delivering = true;
+          try { listener(); } finally { delivering = false; }
+        };
+      }
+      observe(target) { observed.add(target); }
+      unobserve(target) { observed.delete(target); }
+    },
+    MutationObserver: class {
+      constructor(listener) { mutate = listener; }
+      observe() {}
+    },
+    requestAnimationFrame: callback => frames.push(callback)
+  });
+
+  assert.deepEqual(writes, ['46px']);
+  assert.deepEqual([...observed], [nav, host, map]);
+  assert.equal(host.switches, true);
+  assert.equal(nav.inert, false);
+  assert.equal(stage.inert, true);
+
+  top = 50;
+  resize();
+  resize();
+  assert.equal(frames.length, 1);
+  assert.deepEqual(writes, ['46px']);
+  frames.shift()();
+  assert.deepEqual(writes, ['46px', '50px']);
+
+  exposed = false;
+  mutate([{ attributeName: 'class', target: { matches: selector => selector === '.cmap-frame' } }]);
+  assert.equal(nav.inert, true);
+  resize();
+  page = placement;
+  entry = { pageId: 'estate.placement' };
+  mutate([{ target: host }]);
+  assert.deepEqual([...observed], [nav, host, placement]);
+  assert.equal(stage.inert, false);
+  assert.equal(host.switches, false);
+  assert.deepEqual(writes, ['46px', '50px', '']);
+  frames.shift()();
+  assert.deepEqual(writes, ['46px', '50px', '']);
+  assert.equal(frames.length, 0);
+});
+
 test('healer offers individual bandages at the regional rate through the final carry slot', () => {
   const S = { gold: 30, bandages: 998, tonics: 1 };
   const vendor = { kind: 'healer', r: 1 };

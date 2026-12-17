@@ -17895,8 +17895,16 @@
       }
     });
     const nav = $('#nav');
-    let observedPage;
-    const hudResize = new ResizeObserver(syncHudSwitches);
+    let observedPage, hudResizePending = false;
+    const hudResize = new ResizeObserver(() => {
+      if (hudResizePending) return;
+      hudResizePending = true;
+      // Insets can resize the observed host and page. Apply them outside resize delivery.
+      requestAnimationFrame(() => {
+        hudResizePending = false;
+        syncHudSwitches();
+      });
+    });
     hudResize.observe(nav);
     hudResize.observe(registeredHost);
     function syncHudSwitches() {
@@ -17920,6 +17928,7 @@
       nav.inert = !!entry && (!switchPage || !hudSwitchIsExposed(switchPage));
       $('#stage').inert = active && registeredMenus.current().pageId !== 'estate.placement';
     }
+    syncHudSwitches();
     new MutationObserver(records => {
       if (records.some(record => record.target === registeredHost ||
           record.target.parentElement === registeredHost ||
