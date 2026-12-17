@@ -292,7 +292,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#enc')).toContainText('seed');
   expect(await f.evaluate(()=>FieldJournal.baseline(__bw.S).sources['seen:farm:1:reid-oats'])).toBeGreaterThan(0);
   await screenshot(page,info,'harvested-oats');
-  await f.locator('#enc [data-a=qleave]').first().click();
+  await registeredPage(f,'field.harvest').locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
   await contact('farmmarket',{r:1},true);
   await f.getByRole('button',{name:'Show your oats to the baker'}).click();
   await f.getByRole('button',{name:'Oat seed',exact:true}).click();
@@ -332,7 +332,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#enc')).toContainText('Unpaid practice complete.');
   expect(await nurseryEconomy()).toEqual(beforeWater);
   await screenshot(page,info,'watered-teaching-bed');
-  await f.locator('#enc [data-a=qleave]').first().click();
+  await f.getByRole('region',{name:'SQL work',exact:true}).locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
   await contact('farmnursery',{r:1});
   await f.getByRole('button',{name:'Visit nursery',exact:true}).click();
   await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
@@ -513,7 +513,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     await expect(sql.getByRole('region',{name:'Tables and columns',exact:true}).getByRole('table').first()).toContainText('Saline');
     await query(f,'SELECT product, quantity FROM clinic_supplies');
     if((await getState()).lesson.tonic)break;
-    await f.locator('#enc [data-a=qleave]').first().click();
+    await f.locator('#enc .q-foot').getByRole('button',{name:'Continue',exact:true}).click();
     await openLessonBench();
   }
   await expect(f.locator('#enc')).toContainText('A Healing Draught');
