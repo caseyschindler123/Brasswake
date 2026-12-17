@@ -152,13 +152,21 @@ async function finishNewGuidedDay(page,info,stats,study){
   await expect(registeredAction(shop,'toggle',gift)).toHaveCount(0);
   await expect(page.locator('#coach')).toBeHidden();
   const sell=registeredAction(shop,'toggle',oldWeapon);
+  const oldWeaponName=await sell.locator('.menu-ui-row-label').innerText();
   await sell.click();
   await expect(sell).toHaveAttribute('aria-pressed','true');
   await registeredAction(shop,'review-sale').click();
-  const confirmSale=registeredAction(registeredPage(page,'market.sale-review'),'confirm-sale');
+  const saleReview=registeredPage(page,'market.sale-review');
+  const confirmSale=registeredAction(saleReview,'confirm-sale');
   await expect(confirmSale).toBeEnabled();
+  const proceeds=saleReview.locator('.menu-ui-dock-amount');
+  await expect(proceeds).toHaveAttribute('aria-label', /^\+[\d,]+ gold$/);
+  const gold=(await proceeds.getAttribute('aria-label')).replace(/[+,]/g,'');
   await confirmSale.click();
-  if(await shop.isVisible())await closeRegisteredPage(shop);
+  await expect(saleReview).toBeHidden();
+  await expect(shop).toBeVisible();
+  await expect(shop.getByRole('status')).toHaveText('Sold '+oldWeaponName+' for '+gold+'.');
+  await closeRegisteredPage(shop);
   await expect.poll(()=>page.evaluate(()=>__bw.S.firstDay.stage)).toBe('introduction');
   expect(await page.evaluate(({oldWeapon,gift})=>({
     oldWeaponHeld:__bw.S.inv.some(it=>it.id===oldWeapon),
