@@ -7,7 +7,7 @@ require('./learning-boundaries');
 require('./first-day-migration');
 const {screenshot,observeErrors}=require('./flow');
 const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
-const {registeredSpeech,equipStarterPole,holdFishingWater,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage}=require('./first-day-helper');
+const {registeredSpeech,equipStarterPole,holdFishingWater,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage,expectSparringOrders}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
@@ -329,7 +329,7 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Resume').click();
   for(const [i,columns] of ['order_id','order_id, order_date','*'].entries()){
-    await button('Attack').click();await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
+    await button('Attack').click();await expectSparringOrders(spar);
     await advanceVisibleStep('Write',i===0&&layout+'-spar-inspecting-openings');
     for(let chunk=0;chunk<3;chunk++){
       await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');

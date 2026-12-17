@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
-const {speech,registeredSpeech,speechText,clickWorld,readFirstSql}=require('./first-day-helper');
+const {speech,registeredSpeech,speechText,clickWorld,readFirstSql,expectSparringOrders}=require('./first-day-helper');
 const {registeredPage,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
@@ -233,7 +233,7 @@ async function firstDojoLesson(page,info) {
   for(const [turn,columns] of ['order_id','order_id, order_date','*'].entries()){
     await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
-    await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
+    await expectSparringOrders(spar);
     await spar.getByRole('button',{name:'Write',exact:true}).click();
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
@@ -250,7 +250,7 @@ async function firstDojoLesson(page,info) {
   await lesson.getByRole('button',{name:'Attack',exact:true}).click();
   await readFirstSql(page);
   await lesson.locator('#sql').fill('SELECT order_id FROM orders');
-  await lesson.locator('#kb [data-fn=run]').tap();
+  await lesson.getByRole('button',{name:'Run',exact:true}).tap();
   await expect(lesson).toContainText('Your first ability');
   await screenshot(page,info,'published-dojo-dummy');
   await lesson.locator('[data-a=qleave]').last().click();
@@ -308,7 +308,7 @@ async function learnSorting(page, info) {
   const answer = sortingAnswers.find(([pattern]) => pattern.test(question));
   expect(answer, 'Recognize the sorting task from its visible wording: ' + question).toBeDefined();
   await page.locator('#sql').fill(answer[1]);
-  await page.locator('#kb [data-fn=run]').tap();
+  await exercise.getByRole('button',{name:'Run',exact:true}).tap();
   await expect(exercise.getByRole('heading', { name: 'That worked', exact: true })).toBeVisible();
   await expect(exercise).toContainText('First to three scored exchanges; there is no time limit.');
   await expect(exercise).toContainText('No health, supplies, gold or equipment were spent. RPG skills were unchanged.');

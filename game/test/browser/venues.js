@@ -654,14 +654,14 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   else await plate.click();
   const conversation=registeredPage(frame,'dialogue.story');
   await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
-  const {advanceToPassage}=require('./first-day-helper');
+  const {advanceToPassage,expectSparringOrders}=require('./first-day-helper');
   await advanceToPassage(frame,'Go ahead and attack the practice dummy.');
   await conversation.getByRole('button',{name:'Watch Odalys',exact:true}).click();
   await frame.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
   await conversation.getByRole('button',{name:'Watch the match',exact:true}).click();
   const spar=frame.locator('#fight.lesson-spar');
   await spar.getByRole('button',{name:'Attack',exact:true}).click();
-  await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
+  await expectSparringOrders(spar);
   await spar.getByRole('button',{name:'Write',exact:true}).click();
   await expect(spar.locator('#sql')).toBeVisible();
   await screenshot(page,info,'venue-dojo-first-sql-editor');

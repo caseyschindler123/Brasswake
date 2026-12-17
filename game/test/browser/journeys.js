@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql}=require('./first-day-helper');
+const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql,expectSparringOrders}=require('./first-day-helper');
 
 const {finishNewGuidedDay}=require('./guided-gulls');
 
@@ -25,7 +25,7 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   for(const [i,columns] of [['1','order_id'],['2','order_id, order_date'],['3','*']]){
     await expect(spar.locator('.f-head b')).toContainText(i+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
-    await expect(spar.locator('[data-schema-table=orders]')).toBeVisible();
+    await expectSparringOrders(spar);
     await spar.getByRole('button',{name:'Write',exact:true}).click();
     for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');

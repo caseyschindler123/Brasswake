@@ -178,6 +178,16 @@ async function speech(f, action, preserveDialogue) {
   if(await preserveDialogue?.())return;
   throw Error('Dialogue did not expose '+action);
 }
+async function expectSparringOrders(spar) {
+  // Odalys opens Tables in the observed inspect step. Write returns to Commands.
+  const tables = spar.locator('button[data-sql-reference="tables"]');
+  await expect(tables).toBeVisible();
+  await expect(tables).toHaveAttribute('aria-pressed', 'true');
+  const schema = spar.locator('[aria-label="Tables and columns"]');
+  await expect(schema).toBeVisible();
+  await expect(schema.locator('summary')).toHaveText('orders · order_id, customer_id, order_total, order_date');
+}
+
 async function advanceToPassage(f, words) {
   const panel=registeredSpeech(f);
   const passage=speechText(f);
@@ -647,4 +657,4 @@ async function readFirstSql(page) {
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+module.exports={expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
