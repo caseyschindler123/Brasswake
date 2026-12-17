@@ -68,16 +68,41 @@ test('battle boundaries · a learned interruption delays a live attack at capped
 test('battle boundaries · exposure increases actual next-attack damage and is consumed',async({page})=>{
   const f=await fixture(page);await f.evaluate(()=>{const s=__bw.S;s.sk.swords=100;s.progression.xp=CharacterLevels.table[49].totalXp;Progression.normalize(s);Techniques.teach(s,2);__bw.Combat.equip('swords.guard-break',0);battleRiskTarget.combat.hp=battleRiskTarget.combat.max=10000;});
   const hp=await f.evaluate(()=>battleRiskTarget.combat.hp);
-  await begin(f,'basic.swords');await submit(f);
-  const ordinary=hp-await f.evaluate(()=>battleRiskTarget.combat.hp);
-  expect(ordinary).toBeGreaterThan(0);
+  await begin(f,'basic.swords');
+  await f.evaluate(()=>{
+    const combat=__bw.Combat,resolve=combat.resolve;
+    window.restoreExposureFixture=()=>{
+      combat.resolve=resolve;
+      Scene.resume();
+      delete window.restoreExposureFixture;
+    };
+    combat.resolve=function(fight,result){
+      const settled=resolve.call(this,fight,result);
+      if(fight.ent===battleRiskTarget&&fight.actionId==='basic.swords'&&fight.committed){
+        combat.resolve=resolve;
+        // Hold the next automatic decision while the harness inspects the real Stop control.
+        Scene.pause();
+      }
+      return settled;
+    };
+  });
   const active=f.locator('#combat-bar [data-id="basic.swords"]');
-  await expect(active).toHaveAttribute('aria-pressed','true');
-  // The changing countdown must leave the button in charge of the entire press.
-  await expect(active.locator('.action-meta')).toHaveCSS('pointer-events','none');
-  await active.click();
-  await expect(active).toHaveAttribute('aria-pressed','false');
-  expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence.repeating)).toBe(false);
+  let ordinary;
+  try{
+    await submit(f);
+    ordinary=hp-await f.evaluate(()=>battleRiskTarget.combat.hp);
+    expect(ordinary).toBeGreaterThan(0);
+    expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence)).toMatchObject({repeating:true,pending:false});
+    await expect(active).toHaveAttribute('aria-pressed','true');
+    // The changing countdown must leave the button in charge of the entire press.
+    await expect(active.locator('.action-meta')).toHaveCSS('pointer-events','none');
+    await active.evaluate(button=>button.addEventListener('pointerdown',()=>Scene.resume(),{once:true}));
+    await active.click();
+    await expect(active).toHaveAttribute('aria-pressed','false');
+    expect(await f.evaluate(()=>__bw.Combat.snapshot().sequence)).toMatchObject({repeating:false,pending:false});
+  }finally{
+    await f.evaluate(()=>window.restoreExposureFixture());
+  }
   await begin(f,'swords.guard-break');await submit(f);
   expect(await next(f)).toBe(true);
   const attack=f.locator('#combat-bar [data-id="basic.swords"]');

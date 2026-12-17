@@ -1482,19 +1482,40 @@ test.describe('native SQL boost playback',()=>{
     await press(attack);
     await expect(field).toBeVisible();
     await expect(page.locator('[data-menu-page="combat"]')).toContainText('Optional boost');
-    // Stop with the real basic button during recovery. Do not click until
-    // the first automatic swing has actually consumed a charge.
-    await run(page,await page.evaluate(()=>__bw.F.task.sql));
-    await expect(attack.locator('.attack-pips.gold .filled')).toHaveCount(4);
-    await expect(attack).toHaveAttribute('aria-pressed','true');
-    await expect(attack).toHaveClass(/recovering/);
-    await expect(attack).toHaveAttribute('aria-disabled','false');
-    await press(attack);
-    await expect(attack).toHaveAttribute('aria-pressed','false');
-    await expect.poll(()=>page.evaluate(()=>{
-      const {pips,bonusPercent,repeating}=__bw.Combat.snapshot().sequence;
-      return {pips,bonusPercent,repeating};
-    })).toEqual({pips:4,bonusPercent:20,repeating:false});
+    // Stop with the real basic button during recovery. Hold the scene after
+    // the first automatic swing so the harness cannot let a second swing fire.
+    await page.evaluate(()=>{
+      const combat=__bw.Combat,tick=combat.tick;
+      window.restoreBoostPlaybackFixture=()=>{
+        combat.tick=tick;
+        Scene.resume();
+        delete window.restoreBoostPlaybackFixture;
+      };
+      combat.tick=function(...args){
+        tick.apply(this,args);
+        const {pips,bonusPercent,repeating}=combat.snapshot().sequence;
+        if(pips===4&&bonusPercent===20&&repeating){
+          combat.tick=tick;
+          Scene.pause();
+        }
+      };
+    });
+    try{
+      await run(page,await page.evaluate(()=>__bw.F.task.sql));
+      await expect(attack.locator('.attack-pips.gold .filled')).toHaveCount(4);
+      await expect(attack).toHaveAttribute('aria-pressed','true');
+      await expect(attack).toHaveClass(/recovering/);
+      await expect(attack).toHaveAttribute('aria-disabled','false');
+      await attack.evaluate(button=>button.addEventListener('pointerdown',()=>Scene.resume(),{once:true}));
+      await press(attack);
+      await expect(attack).toHaveAttribute('aria-pressed','false');
+      await expect.poll(()=>page.evaluate(()=>{
+        const {pips,bonusPercent,repeating}=__bw.Combat.snapshot().sequence;
+        return {pips,bonusPercent,repeating};
+      })).toEqual({pips:4,bonusPercent:20,repeating:false});
+    }finally{
+      await page.evaluate(()=>window.restoreBoostPlaybackFixture());
+    }
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
     await expect(attack).toHaveClass(/sql-earned/);
     expect(await attack.evaluate(button=>getComputedStyle(button,'::before').animationName)).toBe('none');
