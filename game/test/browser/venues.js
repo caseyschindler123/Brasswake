@@ -1437,8 +1437,17 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
   const feedback=registeredPage(page,'ledger.exams.feedback');
   const chooseExam=async exam=>examButton(await dealer(),exam).click();
   const examArea=id=>registeredAction(areas,'open.ledger.exams.practice',id);
-  const answers=practice.locator('[data-menu-action="ledger.command"][data-menu-target^="answer-"]');
-  const answer=index=>registeredAction(practice,'ledger.command','answer-'+index);
+  const answers=practice.locator('.menu-ui-single-select-row');
+  const radios=practice.getByRole('radio');
+  const answer=index=>radios.and(practice.locator('input[value$=":answer-'+index+'"]'));
+  const submit=practice.getByRole('button',{name:'Submit answer'});
+  const select=async radio=>{
+    const point={x:80,y:18};
+    if(info.project.use.hasTouch) await radio.tap({position:point});
+    else await radio.click({position:point});
+    await expect(radio).toBeChecked();
+    await expect(submit).toBeEnabled();
+  };
   const play=registeredAction(practice,'ledger.command','play');
   async function verifyReference() {
     const reference='https://learn.microsoft.com/**';
@@ -1454,18 +1463,41 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
       await page.context().unroute(reference);
     }
   }
+  const pinQuestion = (exam, focus, id) => page.evaluate(({exam, focus, id}) => {
+    const start = ExamMastery.start;
+    ExamMastery.start = (bank, study, player, options, random) => {
+      if (options.exam !== exam || options.focus !== focus) return start(bank, study, player, options, random);
+      ExamMastery.start = start;
+      const pool = bank.filter(q => q.exam === exam && q.area === focus && q.difficulty === 'easy' &&
+        !study.recent.includes(q.id) && !study.history[q.id]);
+      const index = pool.findIndex(q => q.id === id);
+      if (index < 0) throw Error('Missing casino exam geometry fixture: ' + id);
+      const draws = [.5, (index + .5) / pool.length];
+      return start(bank, study, player, options, () => draws.shift() ?? .5);
+    };
+  }, {exam, focus, id});
   const initialGold=(await state()).gold;
   await chooseExam('800');
   await expect(areas).toContainText('5 of 5 rounds left here today');
   await screenshot(page,info,'exam-area-choice');
   await examArea('800:finance').click();
   await expect(play).toHaveText('Play free round');
+  const proseId='800-alternative-posting-1';
+  await pinQuestion('800','finance',proseId);
   await play.click();
   await expect(answers).toHaveCount(4);
   const first=await state();
   expect(first.gold).toBe(initialGold);
+  expect(first.round.id).toBe(proseId);
+  const savedAccount=()=>page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'));
+  const savedBeforeChoice=await savedAccount();
   const incorrect=await page.evaluate(()=>{const q=ExamMB800.find(x=>x.id===__bw.S.examRound.id);return (q.correct+1)%4;});
-  await answer(incorrect).click();
+  await expect(submit).toBeDisabled();
+  await select(answer(incorrect));
+  expect(await state()).toEqual(first);
+  expect(await savedAccount()).toBe(savedBeforeChoice);
+  await screenshot(page,info,'exam-prose-selected');
+  await submit.click();
   const review=id=>registeredAction(practice,'open.ledger.exams.feedback',id);
   await review(first.round.id).click();
   await expect(feedback).toContainText('Review this answer');
@@ -1475,17 +1507,83 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
   await chooseExam('820');
   await examArea('820:objects').click();
   await expect(play).toHaveText('Play · 3 gold');
+  // Replay the exact long AL identifiers from the failed desktop-to-390 CI case.
+  const questionId = '820-triggers-3';
+  await pinQuestion('820','objects',questionId);
   await play.click();
   await expect(answers).toHaveCount(4);
   const paid=await state();
+  expect(paid.round.id).toBe(questionId);
   expect(paid.gold).toBe(initialGold-3);
   await screenshot(page,info,'exam-developer-question');
-  if(!info.project.use.hasTouch){
-    await page.setViewportSize({width:390,height:720});
+  async function checkNarrowAnswers() {
+    const geometry=await answers.evaluateAll(items=>items.map(el=>{
+      const {left,right,top,bottom,width,height}=el.getBoundingClientRect();
+      const label=el.querySelector('.menu-ui-single-select-label');
+      const range=document.createRange();
+      range.selectNodeContents(label);
+      const lines=new Set(Array.from(range.getClientRects(),rect=>rect.top)).size;
+      return {label:label.textContent, scrollWidth:el.scrollWidth, clientWidth:el.clientWidth,
+        left,right,top,bottom,width,height,lines,viewport:innerWidth};
+    }));
+    const file=info.outputPath('exam-question-narrow-geometry.json');
+    await require('node:fs/promises').writeFile(file,JSON.stringify(geometry,null,2));
+    await info.attach('exam-question-narrow-geometry', {contentType:'application/json',path:file});
     expect(await answers.evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth))).toBe(true);
-    await screenshot(page,info,'exam-question-narrow');
-    await page.setViewportSize({width:1280,height:800});
+    const [first]=geometry;
+    expect(first.width).toBeGreaterThanOrEqual(first.viewport*.9);
+    expect(geometry.map(option=>[option.left,option.width,option.height,option.lines]))
+      .toEqual(Array.from({length:4},()=>[first.left,first.width,first.height,1]));
+    expect(geometry.slice(1).every((option,index)=>option.top>=geometry[index].bottom)).toBe(true);
   }
+  await expect(submit).toBeDisabled();
+  if (!info.project.use.hasTouch) {
+    await radios.first().focus();
+    await page.keyboard.press('Space');
+    await expect(radios.first()).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(1)).toBeChecked();
+    await expect(radios.nth(1)).toBeFocused();
+  } else {
+    await select(radios.nth(1));
+  }
+  expect(await state()).toEqual(paid);
+  const viewport=page.viewportSize();
+  await page.setViewportSize({width:390,height:720});
+  await checkNarrowAnswers();
+  await expect(radios.nth(1)).toBeChecked();
+  await screenshot(page,info,'exam-question-narrow');
+  for (const [width,height] of [[640,320],[720,390],[844,390]]) {
+    await page.setViewportSize({width,height});
+    const readLandscape=()=>answers.evaluateAll(items=>items.map(el=>{
+      const {left,right,height,bottom,top}=el.getBoundingClientRect();
+      const content=el.closest('.menu-ui-content');
+      const prompt=content.querySelector('.menu-ui-introduction').getBoundingClientRect();
+      const scroller=content.getBoundingClientRect();
+      return {left,height,top,bottom,promptRight:prompt.right,
+        fits:el.scrollWidth<=el.clientWidth+1&&right<=innerWidth,
+        visible:top>=scroller.top-1 && bottom<=scroller.bottom+1,
+        viewport:[innerWidth,innerHeight]};
+    }));
+    await expect.poll(async ()=>{
+      const landscape=await readLandscape();
+      return {
+        columnsFit:landscape.every(option=>option.fits&&option.height>=44&&option.left>option.promptRight),
+        answerColumns:new Set(landscape.map(option=>option.left)).size,
+        viewport:landscape[0]?.viewport,
+        enoughVisible:landscape.filter(option=>option.visible).length>=(height===320 ? 3 : 4)
+      };
+    }).toEqual({columnsFit:true,answerColumns:1,viewport:[width,height],enoughVisible:true});
+    await expect(radios.nth(1)).toBeChecked();
+    await expect(submit).toBeInViewport();
+    await screenshot(page,info,'exam-question-'+width+'x'+height);
+  }
+  await page.setViewportSize(viewport);
+  await closeRegisteredPage(practice);
+  await chooseExam('820');
+  await examArea('resume-'+paid.round.serial).click();
+  await expect(radios.and(practice.locator(':checked'))).toHaveCount(0);
+  await expect(submit).toBeDisabled();
   await page.reload();
   await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
@@ -1493,7 +1591,9 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
   await examArea('resume-'+paid.round.serial).click();
   expect((await state()).round).toEqual(paid.round);
   const correct=await page.evaluate(()=>ExamMB820.find(x=>x.id===__bw.S.examRound.id).correct);
-  await answer(correct).click();
+  await expect(submit).toBeDisabled();
+  await select(answer(correct));
+  await submit.click();
   await expect(practice.locator('.menu-ui-summary')).toHaveText('Correct');
   const saved=await state();expect(saved.study.points['820-objects']).toBe(5);expect(saved.study.towns[1]).toBe(2);
   expect(saved.gold).toBe(paid.gold+saved.round.result.gold);

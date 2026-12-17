@@ -848,3 +848,31 @@ test('touch recovery focuses the launcher and a delayed press preserves restored
   f.send('pointerdown', f.legacy, mouse);
   assert.ok(!f.send('mousedown', f.legacy).defaultPrevented);
 });
+
+test('exam radio touch replay requires the live page and the original enabled option', async () => {
+  const f = fixture();
+  f.shell.open({pageId: 'ledger.exams.practice'});
+  const page = node(f.host, ['[data-menu-page]'], {menuPage: 'ledger.exams.practice'});
+  page.parentElement = f.host;
+  const radio = node(page, ['input']);
+  Object.assign(radio, {name: 'round-1', value: 'option-a', isConnected: true,
+    matches: selector => selector === 'input.menu-ui-single-select-radio[type="radio"]',
+    getAttribute: () => null,
+    click: () => f.send('click', radio, {detail: 0, isTrusted: false})});
+  const replayed = [];
+  radio.addEventListener('click', event => replayed.push(MenuInput.isTouchReplay(event)));
+  async function tap(afterRelease = () => {}) {
+    const touch = {pointerId: 7, pointerType: 'touch'};
+    f.send('pointerdown', radio, touch);
+    f.send('pointerup', radio, touch);
+    afterRelease();
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  await tap();
+  await tap(() => { radio.value = 'option-b'; });
+  await tap(() => { radio.disabled = true; });
+  radio.disabled = false;
+  await tap(() => f.shell.open({pageId: 'bag'}));
+  assert.deepEqual(replayed, [true]);
+  f.dispose();
+});

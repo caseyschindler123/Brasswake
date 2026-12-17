@@ -1,4 +1,5 @@
 const MenuInput = (() => {
+  const examRadioSelector = 'input.menu-ui-single-select-radio[type="radio"]';
   const editorSelector = 'textarea, input, select, [contenteditable]:not([contenteditable="false"])';
   const controlSelector = 'button, a[href], input, select, textarea, label, [role="button"]';
   const practiceSelector = 'button#practice-exit, button#practice-activities, button#practice-reset';
@@ -141,7 +142,8 @@ const MenuInput = (() => {
     }
     const binding = node => node && disclosureSummary(node) === node
       ? JSON.stringify([node.textContent, node.parentElement.open])
-      : [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
+      : node?.matches?.(examRadioSelector) ? JSON.stringify([node.name, node.value])
+        : [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
     const matches = (gesture, target) => gesture.target === control(target) &&
       (!gesture.disclosure || gesture.disclosure === gesture.target.parentElement &&
         gesture.disclosureOwner === disclosureOwner(gesture.target)) &&
@@ -225,9 +227,17 @@ const MenuInput = (() => {
       return workspace?.input === 'native' && workspace.surface === owner && workspace.identity != null;
     }
 
+    function examTouchControl(ctx, radio) {
+      if (ctx?.entry.pageId !== 'ledger.exams.practice' || !ctx.area || ctx.dialog ||
+          !radio?.matches?.(examRadioSelector) || !radio.isConnected || radio.disabled ||
+          radio.closest('[hidden], [inert]')) return false;
+      const page = radio.closest('[data-menu-page]');
+      return page?.parentElement === host && page.dataset.menuPage === ctx.entry.pageId;
+    }
+
     function canReplayTouch(ctx, button) {
       return touchButton(ctx, button) || ctx?.hudButton === button ||
-        disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button);
+        disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button);
     }
 
     function finishTouch(id, gesture) {
@@ -244,7 +254,7 @@ const MenuInput = (() => {
         gesture.clickable = false;
         const outcome = route({target: button}, ctx, 'activate', {source: 'pointer', pointerId: id});
         if (!outcome?.preserveDefault) return;
-        gesture.replayedNative = disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button);
+        gesture.replayedNative = disclosureTouchControl(ctx, button) || activityTouchControl(ctx, button) || examTouchControl(ctx, button);
         focusTouchLauncher(gesture, ctx);
         replayButton = button;
         try {

@@ -200,7 +200,8 @@ test('Ledger routes tables, lessons, drills and exams through current provider r
     'ledger.lessons.reader': { rows: [{ id: 'practice', label: 'Practice', destination: 'ledger.lessons.practice', recordId: 'select' }] },
     'ledger.lessons.drillList': { rows: [{ id: 'today', label: 'Today', destination: 'ledger.lessons.drill' }] },
     'ledger.exams.areas': { rows: [{ id: 'finance', label: 'Finance', destination: 'ledger.exams.practice' }] },
-    'ledger.exams.practice': { actionLayout: 'choices', commands: [{ id: 'answer-a', label: 'A', operation: 'exam.answer', ref: 'a' }] },
+    'ledger.exams.practice': { actionLayout: 'choices', commands: [{ id: 'answer-a', label: 'A', operation: 'exam.answer', ref: { serial: 1, index: 0 } },
+      { id: 'answer-b', label: 'B', operation: 'exam.answer', ref: { serial: 1, index: 1 } }] },
     'ledger.sandbox.tables': { rows: [{ id: 'my_bag', label: 'my_bag', destination: 'ledger.sandbox.table' }] },
     'ledger.sandbox.table': { details: 'Rows for the current character.' }
   };
@@ -222,12 +223,29 @@ test('Ledger routes tables, lessons, drills and exams through current provider r
   assert.equal(open(open(lessons, 1)).pageId, 'ledger.lessons.drill');
   const exam = open(open({ ...progress, section: 'exams' }));
   assert.equal(menu.view(exam).workspace, undefined);
-  assert.equal(menu.view(exam).actionLayout, 'choices');
-  const answer = menu.view(exam).actions[0];
-  assert.equal(menu.dispatch(answer.id, answer.targetId, exam).status, 'ok');
-  assert.equal(calls.pop().operation, 'exam.answer');
-  states['ledger.exams.practice'].commands[0].reason = 'Exam closed';
-  assert.equal(menu.dispatch(answer.id, answer.targetId, exam).reason, 'Exam closed');
+  const offered = menu.view(exam);
+  const group = offered.singleSelect;
+  const submit = offered.dock.actions[0];
+  assert.equal(submit.enabled, false);
+  assert.equal(menu.dispatch(submit.id, submit.targetId, exam).status, 'rejected');
+  assert.equal(menu.dispatch('ledger.command', 'answer-a', exam).status, 'rejected');
+  assert.equal(menu.dispatch(group.actionId, group.options[0].id, exam).status, 'ok');
+  assert.equal(menu.dispatch(group.actionId, group.options[1].id, exam).status, 'ok');
+  assert.deepEqual(calls, []);
+  assert.equal(menu.view(exam).singleSelect.selected, group.options[1].id);
+  assert.equal(menu.view(exam).dock.actions[0].enabled, true);
+  assert.equal(menu.view({ ...exam, instanceId: 2 }).dock.actions[0].enabled, false);
+  assert.equal(menu.dispatch(submit.id, submit.targetId, { ...exam, instanceId: 2 }).status, 'rejected');
+  assert.equal(menu.dispatch(submit.id, submit.targetId, exam).status, 'ok');
+  assert.equal(calls[0].operation, 'exam.answer');
+  assert.deepEqual(calls.pop().ref, { serial: 1, index: 1 });
+  const offers = states['ledger.exams.practice'].commands;
+  offers[1].reason = 'Exam closed';
+  assert.equal(menu.dispatch(submit.id, submit.targetId, exam).reason, 'Exam closed');
+  offers.forEach(command => command.ref.serial++);
+  assert.equal(menu.view(exam).dock.actions[0].enabled, false);
+  assert.equal(menu.dispatch(group.actionId, group.options[0].id, exam).status, 'rejected');
+  assert.equal(menu.dispatch(submit.id, submit.targetId, exam).status, 'rejected');
 
   const original = menu.view(sandbox).workspace;
   menu.dispatch('ledger.tables', null, sandbox);

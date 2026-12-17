@@ -554,7 +554,7 @@ async function exams(page, info, helpers) {
   await run.record('M069', practice);
   const gold = await page.evaluate(() => __bw.S.gold);
   await play.click();
-  const answers = practice.active.locator('button[data-menu-action="ledger.command"][data-menu-target^="answer-"]');
+  const answers = practice.active.getByRole('radio');
   await expect(answers).toHaveCount(4);
   await run.record('M197', practice);
   const question = await page.evaluate(() => {
@@ -562,7 +562,13 @@ async function exams(page, info, helpers) {
     const item = ExamMB800.find(candidate => candidate.id === round.id);
     return {id: round.id, wrong: (item.correct + 1) % item.choices.length};
   });
-  await registeredAction(practice.active, 'ledger.command', 'answer-' + question.wrong).click();
+  const submit = practice.active.getByRole('button', { name: 'Submit answer' });
+  const answer = answers.and(practice.active.locator('input[value$=":answer-' + question.wrong + '"]'));
+  await expect(submit).toBeDisabled();
+  await answer.click();
+  await expect(answer).toBeChecked();
+  await expect(submit).toBeEnabled();
+  await submit.click();
   await expect(practice.active).toContainText('Review this answer');
   await expect.poll(() => page.evaluate(() => ({right: __bw.S.examRound?.result?.right, gold: __bw.S.gold})))
     .toEqual({right: false, gold});

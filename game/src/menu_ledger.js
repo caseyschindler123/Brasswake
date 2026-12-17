@@ -85,6 +85,8 @@ const MenuLedger = (() => {
   const ownerCommands = new Set(['lesson.learn', 'lesson.practice', 'lesson.dojo', 'drill.prepare', 'drill.begin',
     'lesson.watch', 'exam.start', 'exam.answer', 'exam.reference']);
   const linkId = pageId => 'open.' + pageId;
+  const examSelect = action('ledger.examSelect', 'Select answer');
+  const examSubmit = action('ledger.examSubmit', 'Submit answer', 'primary');
   const commandAction = action('ledger.command', 'Continue', 'primary');
 
   function create(host) {
@@ -105,10 +107,21 @@ const MenuLedger = (() => {
       }));
     }
 
+    let examSelection;
+    function examOffer(entry, model) {
+      if (entry.pageId !== 'ledger.exams.practice') return null;
+      const commands = (model?.commands ?? []).filter(command => command.operation === 'exam.answer');
+      if (!commands.length) return null;
+      const serial = commands[0].ref.serial;
+      const id = JSON.stringify([entry.instanceId, entry.params?.recordId, serial]);
+      const target = command => serial + ':' + command.id;
+      return { id, commands, target };
+    }
+
     function routeView(entry, route) {
       const model = readRoute(entry);
       if (!model) return { message: 'This SQL activity is unavailable.' };
-      const commands = (model.commands ?? []).filter(command => ownerCommands.has(command.operation));
+      const commands = (model.commands ?? []).filter(command => ownerCommands.has(command.operation) && command.operation !== 'exam.answer');
       const actions = commands.map(command => ({
         id: commandAction.id, targetId: command.id, label: command.label,
         enabled: !command.reason, reason: command.reason, primary: command.primary
@@ -117,6 +130,26 @@ const MenuLedger = (() => {
       const practicePicker = ['ledger.lessons.dojo', 'ledger.lessons.specialist'].includes(entry.pageId);
       const shortPicker = practicePicker && rows.length + actions.length <= 6;
       const choices = shortPicker || model.actionLayout === 'choices';
+      const exam = examOffer(entry, model);
+      if (exam) {
+        const selected = examSelection?.group === exam.id &&
+          exam.commands.find(command => !command.reason && exam.target(command) === examSelection.target);
+        const reason = exam.commands[0].reason;
+        return {
+          title: model.title ?? route.title, subtitle: model.subtitle, summary: model.summary,
+          surface: 'exam-answers',
+          singleSelect: {
+            key: exam.id, label: 'Choose one answer', actionId: examSelect.id,
+            selected: selected ? exam.target(selected) : undefined,
+            options: exam.commands.map(command => ({
+              id: exam.target(command), label: command.label, disabled: Boolean(command.reason)
+            }))
+          },
+          dock: { actions: [{ ...examSubmit, targetId: exam.id, enabled: Boolean(selected),
+            reason: reason || 'Choose one answer first.', showReason: Boolean(reason) }] }
+        };
+      }
+      if (entry.pageId === 'ledger.exams.practice') examSelection = undefined;
       return {
         title: model.title ?? route.title, subtitle: model.subtitle, summary: model.summary, details: model.details,
         ...(shortPicker ? { layout: 'sheet', surface: 'conversation' } : {}),
@@ -257,9 +290,24 @@ const MenuLedger = (() => {
         return host.route({ type: 'push', pageId: row.destination,
           params: { ...row.params, recordId: row.recordId ?? row.id } }, entry);
       }
+      if (actionId === examSelect.id || actionId === examSubmit.id) {
+        const exam = examOffer(entry, readRoute(entry));
+        if (!exam) return rejected('This exam answer has changed.');
+        const selecting = actionId === examSelect.id;
+        const target = selecting ? targetId :
+          exam.id === targetId && examSelection?.group === exam.id ? examSelection.target : null;
+        const command = exam.commands.find(candidate => exam.target(candidate) === target);
+        if (!command || command.reason) return rejected(command?.reason || 'This exam answer has changed.');
+        if (selecting) {
+          examSelection = { group: exam.id, target };
+          return { status: 'ok' };
+        }
+        return host.execute({ type: 'ledger.command', operation: command.operation, ref: command.ref,
+          recordId: entry.params?.recordId, returnFocusId: exam.id }, entry);
+      }
       if (actionId === commandAction.id) {
         const command = readRoute(entry)?.commands?.find(candidate => candidate.id === targetId);
-        if (!command || !ownerCommands.has(command.operation) || command.reason) {
+        if (!command || !ownerCommands.has(command.operation) || command.operation === 'exam.answer' || command.reason) {
           return rejected(command?.reason || 'This SQL action has changed.');
         }
         return host.execute({ type: 'ledger.command', operation: command.operation, ref: command.ref,
@@ -333,7 +381,7 @@ const MenuLedger = (() => {
         family: route.workspace ? 'activity' : 'report',
         inputMode: route.workspace ? 'workspace' : 'menu',
         slots: route.workspace ? ['details', 'dock', 'workspace'] : ['details', 'dock'],
-        actions: [commandAction, ...(route.next ?? []).map(destination =>
+        actions: [commandAction, ...(id === 'ledger.exams.practice' ? [examSelect, examSubmit] : []), ...(route.next ?? []).map(destination =>
           action(linkId(destination), routes[destination].title, 'secondary', destination))],
         exitPolicy: route.workspace ? { close: 'guarded', guard: (entry, request) => host.guardWorkspace(entry, request) }
           : base.exitPolicy

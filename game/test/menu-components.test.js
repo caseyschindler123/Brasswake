@@ -54,7 +54,8 @@ class Node {
     const match = {
       'button[data-menu-action]': node => node.tag === 'button' && 'menuAction' in node.dataset,
       '[data-menu-row]': node => 'menuRow' in node.dataset,
-      '[hidden]': node => node.hidden
+      '[hidden]': node => node.hidden,
+      '[hidden], [inert]': node => node.hidden || node.inert
     }[selector];
     return match(this) ? this : this.parent?.closest(selector);
   }
@@ -1145,4 +1146,31 @@ test('battle and practice use the same SQL workbench and retain activity-owned f
   assert.equal(pane('SQL commands').hidden, true);
   restored.dispose();
   battle.dispose();
+});
+
+test('single select uses persistent native radios and guards disabled and detached options', () => {
+  const calls = [];
+  const group = { key: 'round-one', label: 'Choose one answer', actionId: 'choose',
+    options: [{ id: 'a', label: 'A. First' }, { id: 'b', label: 'B. Second', disabled: true }] };
+  const { root } = fixture({ view: { singleSelect: group },
+    navigation: { onActivate: (id, target) => { calls.push([id, target]); return { status: 'ok' }; } } });
+  const fieldset = walk(root).find(node => node.tag === 'fieldset');
+  const [first, second] = walk(fieldset).filter(node => node.type === 'radio');
+  assert.equal(fieldset.firstElementChild.textContent, 'Choose one answer');
+  assert.equal(first.parent.tag, 'label');
+  assert.equal(first.name, second.name);
+  assert.equal(first.checked, false);
+  second.checked = true;
+  second.dispatch('change');
+  first.checked = true;
+  first.dispatch('change');
+  assert.deepEqual(calls, [['choose', 'a']]);
+  first.focus();
+  MenuComponents.update(root, { singleSelect: { ...group, selected: 'a' } });
+  assert.equal(walk(root).find(node => node.type === 'radio'), first);
+  assert.equal(first.doc.activeElement, first);
+  assert.equal(first.checked, true);
+  MenuComponents.update(root, {});
+  first.dispatch('change');
+  assert.deepEqual(calls, [['choose', 'a']]);
 });

@@ -205,7 +205,9 @@ const MenuShell = (() => {
         view.rows?.flatMap(row => row.inlineActions ?? []).find(matchesAction);
       const row = view.rows?.find(item => item.id === target &&
         (item.actionId === id || item.detailsActionId === id));
-      if (!bound && !row) return { status: 'stale' };
+      const selection = view.singleSelect?.actionId === id &&
+        view.singleSelect.options.some(option => option.id === target && !option.disabled);
+      if (!bound && !row && !selection) return { status: 'stale' };
       if (bound?.enabled === false || (row?.actionId === id && row.enabled === false)) {
         const reason = bound?.reason ?? row?.reason;
         feedback(reason);

@@ -1,7 +1,7 @@
 /* Shared DOM presentation. Navigation and commands belong to the caller. */
 const MenuComponents = (() => {
   const instances = new WeakMap();
-  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting']);
+  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers']);
 
   function element(doc, tag, className, text) {
     const node = doc.createElement(tag);
@@ -194,6 +194,54 @@ const MenuComponents = (() => {
       throw error;
     }
     return root;
+  }
+
+  function renderSingleSelect(state, group) {
+    if (!group) {
+      state.singleSelect?.root.remove();
+      state.singleSelect = undefined;
+      return;
+    }
+    if (state.singleSelect?.key !== group.key) {
+      state.singleSelect?.root.remove();
+      const root = region(state.doc, 'fieldset', 'single-select');
+      const legend = region(state.doc, 'legend', 'single-select-legend');
+      text(legend, group.label);
+      root.append(legend);
+      state.content.insertBefore(root, state.details);
+      const inputs = new Map();
+      for (const option of group.options) {
+        const label = region(state.doc, 'label', 'single-select-row');
+        const input = region(state.doc, 'input', 'single-select-radio');
+        input.type = 'radio';
+        input.name = 'menu-selection-' + group.key;
+        input.value = option.id;
+        const copy = region(state.doc, 'span', 'single-select-label');
+        text(copy, option.label);
+        label.append(input, copy);
+        root.append(label);
+        inputs.set(option.id, input);
+      }
+      root.addEventListener('change', event => {
+        const current = state.singleSelect;
+        const input = event.target;
+        if (current?.root !== root || current.inputs.get(input.value) !== input ||
+          !input.checked || input.disabled || root.closest('[hidden], [inert]')) return;
+        const result = state.navigation.onActivate?.(current.actionId, input.value, input);
+        if (result?.status !== 'ok') {
+          for (const [id, radio] of current.inputs) radio.checked = id === current.selected;
+        }
+      });
+      state.singleSelect = { key: group.key, root, inputs };
+    }
+    const current = state.singleSelect;
+    current.actionId = group.actionId;
+    current.selected = group.selected;
+    for (const option of group.options) {
+      const input = current.inputs.get(option.id);
+      input.disabled = option.disabled;
+      input.checked = option.id === group.selected;
+    }
   }
 
   function resolveAction(state, input) {
@@ -746,6 +794,15 @@ const MenuComponents = (() => {
         throw new TypeError('Menu entries require unique stable keys');
       }
     };
+    const group = view.singleSelect;
+    if (group) {
+      if (!group.key || !group.label || !state.declarations.has(group.actionId) ||
+        !Array.isArray(group.options) || !group.options.length) throw new TypeError('Invalid single-select group');
+      checkKeys(group.options, option => option.id);
+      if (group.selected != null && !group.options.some(option => option.id === group.selected && !option.disabled)) {
+        throw new TypeError('Invalid single-select value');
+      }
+    }
     const checkAmount = amount => {
       if (!Number.isSafeInteger(amount) || amount < 0) throw new TypeError('Invalid gold amount');
     };
@@ -862,6 +919,7 @@ const MenuComponents = (() => {
       rowsParent.insertBefore(rows, anchor);
     }
     renderRows(state, { ...view, rows: remainingRows });
+    renderSingleSelect(state, view.singleSelect);
     const actions = (view.actions ?? []).filter(action => action !== headerAction);
     const asList = view.actionLayout === 'list' || view.actionLayout !== 'bar' && actions.length > 5;
     state.actions.dataset.menuActionLayout = steppers ? 'steppers'
