@@ -118,9 +118,17 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
     const site=Scene.find(entity=>entity.fid==='f1-pier');
     if(!site?.castAt)throw Error('The guided pier has no casting stance');
     Scene.hop(...site.castAt);
-    return {x:site.x,y:site.y};
+    return {x:site.x,y:site.y,stance:site.castAt};
   });
+  // The keyboard group may still reflect the previous frame while the hop fades in.
+  await expect.poll(()=>f.evaluate(({x,y,stance})=>{
+    if(!Scene.debug().viewSettled||Scene.traveling()||!Scene.pos().every((tile,index)=>tile===stance[index]))return null;
+    const target=Scene.fishingInspectableAt(x,y);
+    return target&&Scene.fishingPracticeNear(target)?.fid;
+  },pier)).toBe('f1-pier');
   await expect(fishingControl).toBeVisible();
+  await fishingControl.focus();
+  await expect(fishingControl).toBeFocused();
   await fishingControl.press('i');
   await expect(water.getByRole('button',{name:'Tackle Box',exact:true})).toBeVisible();
   await closeRegisteredPage(water);
