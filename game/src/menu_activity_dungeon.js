@@ -1,5 +1,6 @@
 /* Dungeon notices and actions projected from the live floor. */
 const MenuActivityDungeon = (() => {
+  const mapTouches = new WeakMap();
   const pages = [
     { id:'dungeon.record', title:'Dungeon record', family:'activity', workspace:true, entryPoints:['dlore'],
       states:['ready', 'repair', 'complete'], fixtures:['dungeon.docket', 'dungeon.record'],
@@ -68,14 +69,15 @@ const MenuActivityDungeon = (() => {
     };
   }
 
-  function mapWorkspace(id, { chart, definition, progress }, at, choose) {
-    let root, syncWaypoint;
+  function mapWorkspace(id, { chart, definition, progress }, at, choose, live = () => true) {
+    let root, syncWaypoint, active = false;
     return {
       id: 'dungeon.map:' + id,
       mount(slot) {
         const document = slot.ownerDocument;
         root = document.createElement('section');
         Object.assign(root.style, { display: 'grid', gap: '8px', minInlineSize: '0' });
+        root.className = 'dungeon-map-workspace';
         const content = document.createElement('div');
         Object.assign(content.style, { display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'start' });
         const viewport = document.createElement('div');
@@ -153,6 +155,19 @@ const MenuActivityDungeon = (() => {
             entry.style.backgroundColor = selected ? '#f1d7a4' : '';
           }
         }
+        const surface = root;
+        const controls = new Set(landmarks.map(({entry}) => entry));
+        active = true;
+        mapTouches.set(surface, () => {
+          if (!active || !surface.isConnected || !live()) return null;
+          const waypoint = chart.chartWaypoint;
+          return {
+            surface, identity: waypoint ?? surface, input: 'native',
+            replayTouchControl: (_entry, button) => active && live() &&
+              chart.chartWaypoint === waypoint && controls.has(button) && surface.contains(button) &&
+              !button.disabled && !button.closest('[hidden], [inert], [aria-disabled="true"]')
+          };
+        });
         syncWaypoint = () => markWaypoint(chart.chartWaypoint?.id);
         syncWaypoint();
         const label = document.createElement('label');
@@ -189,15 +204,19 @@ const MenuActivityDungeon = (() => {
         root.append(label, content, floors);
         slot.append(root);
       },
-      suspend() {},
-      resume() { syncWaypoint?.(); },
+      suspend() { active = false; },
+      resume() { active = true; syncWaypoint?.(); },
       update() { syncWaypoint?.(); },
       requestExit: () => ({ status: 'allow' }),
-      dispose() { root?.remove(); }
+      dispose() {
+        active = false;
+        if (root) mapTouches.delete(root);
+        root?.remove();
+      }
     };
   }
 
-  return { pages, mapSites, mapPoint, readMap, mapWorkspace };
+  return { pages, mapSites, mapPoint, readMap, mapWorkspace, mapTouchInput: root => mapTouches.get(root)?.() };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityDungeon;

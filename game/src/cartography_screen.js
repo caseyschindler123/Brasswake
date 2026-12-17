@@ -567,6 +567,7 @@ const CartographyScreen = (() => {
         ? (local && includesTile(local, ...scene.pos()) ? 'town' : 'region')
         : kind;
       const handlers = new WeakMap();
+      const landmarkControls = new WeakSet();
       const events = [];
       const add = (parent, tag, cls, label) => {
         const node = parent.ownerDocument.createElement(tag);
@@ -815,6 +816,7 @@ const CartographyScreen = (() => {
             if (town) add(pin, 'span', '', siteType(site));
           }
           pin.dataset.mapPin = site.id;
+          landmarkControls.add(pin);
           pin.setAttribute('aria-expanded', 'false');
           place(pin, site.x, site.y);
           pins.push(pin);
@@ -927,6 +929,7 @@ const CartographyScreen = (() => {
               root?.querySelector('[data-map-waypoint="' + CSS.escape(site.id) + '"]')?.focus({ preventScroll: true });
             }, { text: selected ? '◆' : '◇', disabled: blocked() });
             waypoint.dataset.mapWaypoint = site.id;
+            landmarkControls.add(waypoint);
             if (kind !== 'chart' && travelAllowed(cart, site)) {
               button(commands, 'Travel to ' + label, () => travel(site.id), { text: 'Travel' });
             }
@@ -1002,6 +1005,17 @@ const CartographyScreen = (() => {
           active = true;
           root.addEventListener('click', click);
           draw();
+        },
+        landmarkInput() {
+          if (kind !== 'personal' || !active || !usable() || !root?.isConnected) return null;
+          const surface = root, waypoint = current().waypoint;
+          return {
+            surface, identity: waypoint ?? surface, input: 'native',
+            replayTouchControl: (_entry, button) => active && usable() && root === surface &&
+              current().waypoint === waypoint && landmarkControls.has(button) && handlers.has(button) &&
+              surface.contains(button) && !button.disabled &&
+              !button.closest('[hidden], [inert], [aria-disabled="true"]')
+          };
         },
         suspend() { active = false; },
         resume() { if (usable()) active = true; },

@@ -10768,7 +10768,13 @@
       if (!inputs || inputs.contextId !== id) return undefined;
       if (dungeonMapWorkspace?.id === id && dungeonMapWorkspace.chart === inputs.chart) return dungeonMapWorkspace.workspace;
       const floor = DG.f;
-      const workspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(), site => editMapWaypoint(floor, site));
+      const workspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(),
+        site => editMapWaypoint(floor, site), () => {
+          const current = registeredMenus.current();
+          const live = mapInputs(floor);
+          return current?.pageId === 'dungeon.map' && current.params.contextId === id &&
+            live?.contextId === id && live.chart === inputs.chart;
+        });
       dungeonMapWorkspace = { id, chart: inputs.chart, workspace };
       return workspace;
     }
@@ -14090,13 +14096,29 @@
     }
     const surface = page?.querySelector('.sql-workbench:not([hidden], [inert])');
     const workbench = MenuSqlWorkbench.touchInput(surface);
-    if (!workbench || !surface.isConnected) return null;
+    if (!workbench || !surface.isConnected) {
+      return ['map', 'dungeon.map'].includes(entry.pageId) ? registeredMapLandmarkInput(entry, page) : null;
+    }
     return {
       ...workbench,
       replayTouchControl(active, button) {
         return active?.instanceId === entry.instanceId && currentMenuEntry(active) &&
           registeredHost.contains(page) && page.contains(surface) &&
           workbench.replayTouchControl(active, button);
+      }
+    };
+  }
+
+  function registeredMapLandmarkInput(entry, page) {
+    const workspace = entry.pageId === 'map' ? registeredPlacesVisit(entry)?.workspace?.landmarkInput?.() :
+      entry.pageId === 'dungeon.map' ? MenuActivityDungeon.mapTouchInput(page.querySelector('.dungeon-map-workspace')) : null;
+    if (!workspace || !page.contains(workspace.surface)) return null;
+    return {
+      ...workspace,
+      replayTouchControl(active, button) {
+        return active?.instanceId === entry.instanceId && currentMenuEntry(active) &&
+          registeredHost.contains(page) && page.contains(workspace.surface) &&
+          workspace.replayTouchControl(active, button);
       }
     };
   }

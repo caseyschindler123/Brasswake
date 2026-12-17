@@ -743,6 +743,8 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   const route=await frame.evaluate(()=>__bw.CMap.guide());
   expect(route).toMatchObject({target:{id:recorded},at:[expect.any(Number),expect.any(Number)]});
 
+  // In landscape the full-width chart covers the bottom-right HUD rail.
+  if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   await openTab(frame,'map');
   const bagHud = nav(frame,'bag');
   if (info.project.use.hasTouch) await bagHud.tap();
@@ -1923,13 +1925,17 @@ test('cartography · an overlapping pair keeps separate named conversation choic
     Scene.hop(...near);
     return {reid:reid.name,tamsin:tamsin.name};
   });
-  await f.waitForFunction(()=>Scene.debug().viewSettled);
-  const feet=await f.evaluate(()=>{
-    const e=Scene.find(e=>e.lessonRole==='reid');
-    return Scene.projectGround(e.fx+.5,e.fy+.2);
-  });
-  const stage=f.locator('#stage'),position={x:feet[0],y:feet[1]};
-  const openChoices=()=>info.project.use.hasTouch?stage.tap({position}):stage.click({position});
+  const stage=f.locator('#stage');
+  const openChoices=async()=>{
+    await f.waitForFunction(()=>Scene.debug().viewSettled);
+    const [x,y]=await f.evaluate(()=>{
+      const e=Scene.find(e=>e.lessonRole==='reid');
+      return Scene.projectGround(e.fx+.5,e.fy+.2);
+    });
+    const position={x,y};
+    if(info.project.use.hasTouch)await stage.tap({position});
+    else await stage.click({position});
+  };
   const choices=f.getByRole('region',{name:'Talk to whom?',exact:true});
   const reid=choices.getByRole('button',{name:pair.reid,exact:true});
   await openChoices();
@@ -1940,14 +1946,24 @@ test('cartography · an overlapping pair keeps separate named conversation choic
 
   await openChoices();
   await expect(reid).toBeVisible();
+  // Keep the original control focused so Enter can exercise the stale chooser guard.
+  await reid.focus();
+  await expect(reid).toBeFocused();
   await f.evaluate(()=>Scene.hop(...Scene.pos()));
-  if(await reid.isVisible())await press(reid);
+  await page.keyboard.press('Enter');
   await expect(choices).toBeHidden();
+  const dialogue=require('./dungeon-helper').visibleDialogue(f);
+  await expect(dialogue).toBeHidden();
 
-  await f.waitForFunction(()=>Scene.debug().viewSettled);
   await openChoices();
   await press(reid);
-  await expect(require('./dungeon-helper').visibleDialogue(f)).toContainText(pair.reid);
+  await expect(dialogue).toContainText(pair.reid);
+  await press(dialogue.getByRole('button',{name:'Close',exact:true}));
+  await expect(dialogue).toBeHidden();
+
+  await openChoices();
+  await press(choices.getByRole('button',{name:pair.tamsin,exact:true}));
+  await expect(dialogue).toContainText(pair.tamsin);
 });
 
 test('cartography · collect a persisted corpse underneath Tamsin by tapping its feet',async({page},info)=>{

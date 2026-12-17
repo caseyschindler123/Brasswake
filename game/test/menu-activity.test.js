@@ -473,6 +473,84 @@ test('Fishing Records filters the saved journal without claiming or moving catch
 });
 
 
+test('map input leaves ship maps without landmark replay usable and checks capable maps', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../src/game.js'), 'utf8');
+  const start = source.indexOf('  function registeredMapLandmarkInput(');
+  const end = source.indexOf('\n  }', start);
+  const entry = {pageId:'map', instanceId:7};
+  const surface = {}, landmark = {};
+  let current = entry, mountedPage = true;
+  const page = {contains: node => node === surface};
+  const visit = {workspace:{mount() {}}};
+  const input = vm.runInNewContext(source.slice(start, end + 4) + '\nregisteredMapLandmarkInput', {
+    registeredPlacesVisit: candidate => candidate === entry ? visit : null,
+    currentMenuEntry: candidate => candidate === current,
+    registeredHost: {contains: candidate => candidate === page && mountedPage}
+  });
+  assert.equal(input(entry, page), null);
+  visit.workspace.landmarkInput = () => ({
+    surface, identity:surface, input:'native', replayTouchControl: (_entry, button) => button === landmark
+  });
+  const binding = input(entry, page);
+  assert.equal(binding.replayTouchControl(entry, landmark), true);
+  assert.equal(binding.replayTouchControl(entry, {}), false);
+  assert.equal(binding.replayTouchControl({...entry, instanceId:8}, landmark), false);
+  current = null;
+  assert.equal(binding.replayTouchControl(entry, landmark), false);
+  current = entry;
+  mountedPage = false;
+  assert.equal(binding.replayTouchControl(entry, landmark), false);
+});
+
+test('dungeon landmark touch belongs to the mounted floor and current waypoint', () => {
+  const {mapWorkspace, mapTouchInput} = require('../src/menu_activity_dungeon');
+  const document = {
+    createElement(tag) {
+      return {
+        tag, ownerDocument: document, style:{}, dataset:{}, attributes:new Map(), children:[], isConnected:true,
+        append(...children) { this.children.push(...children.filter(child => typeof child !== 'string')); },
+        setAttribute(name, value) { this.attributes.set(name, value); },
+        addEventListener() {},
+        remove() { this.isConnected = false; },
+        contains(node) { return node === this || this.children.some(child => child.contains(node)); },
+        closest() { return null; }
+      };
+    }
+  };
+  const chart = {r:1, f:0, w:2, h:1, discovered:[1, 0], mini:{toDataURL:() => ''},
+    ents:[{id:'exit', name:'Exit to the surface', kind:'dtravel', x:0, y:0}],
+    layout:{rooms:[]}};
+  let live = true;
+  const workspace = mapWorkspace('floor', {chart, definition:{floors:[]}, progress:{}}, [0, 0], () => {}, () => live);
+  const slot = document.createElement('div');
+  workspace.mount(slot);
+  const surface = slot.children[0];
+  const walk = node => [node, ...node.children.flatMap(walk)];
+  const exit = walk(surface).find(node => node.attributes.get('aria-label') === 'Exit to the surface');
+  const slider = walk(surface).find(node => node.type === 'range');
+  const from = mapTouchInput(surface);
+  assert.equal(from.replayTouchControl(null, exit), true);
+  assert.equal(from.replayTouchControl(null, slider), false);
+  assert.equal(from.replayTouchControl(null, document.createElement('button')), false);
+  exit.disabled = true;
+  assert.equal(from.replayTouchControl(null, exit), false);
+  exit.disabled = false;
+  chart.chartWaypoint = {id:'exit'};
+  assert.equal(from.replayTouchControl(null, exit), false);
+  assert.notEqual(mapTouchInput(surface).identity, from.identity);
+  assert.equal(mapTouchInput(surface).replayTouchControl(null, exit), true);
+  live = false;
+  assert.equal(mapTouchInput(surface), null);
+  live = true;
+  workspace.suspend();
+  assert.equal(mapTouchInput(surface), null);
+  workspace.resume();
+  assert.ok(mapTouchInput(surface));
+  workspace.dispose();
+  assert.equal(mapTouchInput(surface), undefined);
+});
+
 test('the dungeon map only lists explored landmarks and keeps rotated positions on the chart', () => {
   const { mapSites, mapPoint, readMap } = require('../src/menu_activity_dungeon');
   const chart = { r: 1, f: 0, w: 4, h: 2, discovered: [1, 1, 0, 0, 0, 0, 0, 0],
