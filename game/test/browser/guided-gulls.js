@@ -186,8 +186,9 @@ async function finishNewGuidedDay(page,info,stats,study){
   await rowTwo.click();
   await expect(page.locator('#enc #sql')).toBeVisible();
   await query(page,await page.evaluate(()=>__bw.Q.task.sql));
-  await expect(page.locator('#enc')).toContainText('Row 2 watered');
-  await page.locator('#enc [data-a=qleave]').first().click();
+  const wateringResult=page.getByRole('region',{name:'SQL work',exact:true}).locator('#enc');
+  await expect(wateringResult).toContainText('Row 2 watered');
+  await wateringResult.getByRole('button',{name:'Continue',exact:true}).click();
   expect(await page.evaluate(()=>ReidLessons.completed(__bw.S,'water'))).toBe(true);
   await expect(page.locator('#enc')).toBeHidden();
   await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
