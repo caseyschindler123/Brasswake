@@ -95,6 +95,14 @@ const speechText = frame => frame.locator('#say-text:visible').or(registeredSpee
 const contactName = (frame, name) => speechName(frame).and(frame.getByText(name, {exact:true}))
   .or(registeredSpeech(frame).locator('.menu-ui-subtitle').and(frame.getByText(name, {exact:true})));
 
+async function waitForRegisteredPassage(panel) {
+  const text = panel.getByRole('button', {name:'Conversation text', exact:true});
+  await expect.poll(() => text.evaluateAll(nodes => nodes.every(node => {
+    const normalize = value => value?.replace(/\s+/g, ' ').trim();
+    return normalize(node.textContent) === normalize(node.getAttribute('aria-description'));
+  })), {timeout:15000, message:'Wait for the visible conversation passage to finish revealing'}).toBe(true);
+}
+
 async function registeredSpeechReply(panel, selector) {
   const criteria=[...selector.matchAll(/\[data-([\w-]+)=["']?([^\]"']+)["']?\]/g)]
     .map(([,key,value])=>[key,value]);
@@ -144,6 +152,7 @@ async function speech(f, action, preserveDialogue) {
     if(action&&await f.locator(action).isVisible()){await f.locator(action).click();return;}
     if(await panel.isVisible()){
       if(!action){await panel.getByRole('button',{name:'Close',exact:true}).click();return;}
+      await waitForRegisteredPassage(panel);
       const reply=await registeredSpeechReply(panel,action);
       if(reply){await reply.click();return;}
       const primary=registeredAction(panel,'reply','primary');
@@ -173,10 +182,12 @@ async function advanceToPassage(f, words) {
   const panel=registeredSpeech(f);
   const passage=speechText(f);
   for(let i=0;i<8;i++){
+    if(await panel.isVisible())await waitForRegisteredPassage(panel);
     if((await passage.textContent()).includes(words))return;
     if(await panel.isVisible())await panel.locator('[data-menu-action="continue"]').click();
     else await passage.click();
   }
+  if(await panel.isVisible())await waitForRegisteredPassage(panel);
   await expect(passage).toContainText(words);
 }
 async function clickWorld(f,at,labelKind){
