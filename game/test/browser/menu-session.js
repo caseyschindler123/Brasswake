@@ -236,5 +236,6 @@ test('the world deletion warning keeps the original world through a rejected phr
   expect((await stored(page)).worlds[0].slots[0].name).toBe('Aster');
 });
 
-require('./menu-gallery-lanes').registerSessionCreationTest(test);
-require('./menu-gallery-places').registerTownServicesTest();
+const {checkEvidence, registerSessionCreationTest} = require('./menu-gallery-lanes');
+registerSessionCreationTest(test);
+require('./menu-gallery-places').registerTownServicesTest(checkEvidence);

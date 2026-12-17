@@ -969,8 +969,7 @@ function register({addCase, addGroup, ...helpers} = {}) {
   }
 }
 
-function registerTownServicesTest() {
-  const {checkEvidence} = require('./menu-gallery-lanes');
+function registerTownServicesTest(checkEvidence) {
   test('Town healer and tavern restore health at the quoted price', async ({page}, info) => {
     info.setTimeout(125000);
     if (info.project.use.isMobile) await page.setViewportSize({width: 390, height: 720});
