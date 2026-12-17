@@ -934,9 +934,11 @@ for(let r=1;r<=8;r++){
             gold:__bw.S.gold,queries:__bw.S.stats.q};
         },record.record);
         const form=f.locator('[data-menu-page="dungeon.record"]');
-        await expect(form).toContainText(station.visible);
+        const prompt=form.locator('.combat-query-instructions > p');
         await expect(form.getByRole('heading',{name:station.title})).toBeVisible();
-        await expect(form.locator('.menu-ui-details')).toContainText(station.ask);
+        await expect(prompt).toBeVisible();
+        await expect(prompt).toContainText(station.visible);
+        await expect(prompt).toContainText(station.ask);
         await form.getByRole('textbox',{name:'SQL query'}).fill(station.sql);
         await form.getByRole('button',{name:'Run query',exact:true}).click();
         await expect(form.getByText('SQL complete',{exact:true})).toBeVisible();
@@ -1096,8 +1098,10 @@ test('the Bilge cleat form keeps physical directions visible and preserves rewar
   const before=await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q,stats:JSON.stringify(__bw.S.sk),claimed:JSON.stringify(__bw.DP.current().claimed)}));
   await interact(f,'r1f0-docket',{fixture:true,steps:0});
   const form=f.locator('[data-menu-page="dungeon.record"]');
-  await expect(form.locator('.menu-ui-details')).toContainText('inspection and result');
-  await expect(form).toContainText('A blue coil is painted');
+  const prompt=form.locator('.combat-query-instructions > p');
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toContainText('inspection and result');
+  await expect(prompt).toContainText('A blue coil is painted');
   await form.getByRole('textbox',{name:'SQL query'}).fill('SELECT inspection FROM equipment_checks');
   await form.getByRole('button',{name:'Run query',exact:true}).click();
   await expect(form.getByRole('alert')).toContainText('column');
