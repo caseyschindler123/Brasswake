@@ -396,7 +396,7 @@ async function sandbox(page, info, helpers) {
   await run.back(browser);
   await expect(editor).toHaveValue('SELECT 42 AS gallery_proof;');
   expect(await editor.evaluate(node => [node.selectionStart, node.selectionEnd])).toEqual([7, 9]);
-  await workspace.locator('[data-a="conrun"]').click();
+  await workspace.getByRole('button',{name:'Run',exact:true}).click();
   await expect(workspace.locator('#con-out td')).toHaveText('42');
   await run.record('M065', root);
   await run.finish(root);

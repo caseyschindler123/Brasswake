@@ -45,7 +45,7 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   const sandbox = ledger.locator('[data-registered-activity="sandbox"]');
   await selectRegisteredSection(ledger, 'sandbox', 'ledger.section', sandbox);
   await sandbox.locator('#sql').fill('SELECT 42 AS canary');
-  await sandbox.locator('[data-a=conrun]').click();
+  await sandbox.getByRole('button',{name:'Run',exact:true}).click();
   await expect(sandbox.locator('#con-out td').first()).toHaveText('42');
   await closeRegisteredPage(ledger);
   await openSettings(page);

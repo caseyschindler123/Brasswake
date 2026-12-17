@@ -934,7 +934,7 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
   await backToQuery();
   await expect(sql).toHaveValue('SELECT 42 AS proof;');
   expect(await sql.evaluate(node=>[node.selectionStart,node.selectionEnd])).toEqual([7,9]);
-  await press(sandbox.locator('[data-a=conrun]'));
+  await press(sandbox.getByRole('button',{name:'Run',exact:true}));
   await expect(page.locator('#con-out td')).toHaveText('42');
   await screenshot(page,info,'shared-sandbox-result');
   if(mobile){

@@ -55,7 +55,7 @@ async function playerFlow(page, info) {
   await expect(ledger.locator('#sql,#kb')).toHaveCount(0);
   await selectRegisteredSection(ledger, 'sandbox', 'ledger.section', sandbox);
   await sandbox.locator('#sql').fill('/* release check; */ SELECT 42 AS release_check; -- finished;');
-  await sandbox.locator('[data-a="conrun"]').click();
+  await sandbox.getByRole('button',{name:'Run',exact:true}).click();
   await expect(sandbox.locator('#con-out')).toContainText('release_check');
   await expect(sandbox.locator('#con-out td').first()).toHaveText('42');
   await screenshot(page, info, 'sql-result');
