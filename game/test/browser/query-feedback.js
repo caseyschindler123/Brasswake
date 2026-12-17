@@ -328,7 +328,9 @@ test('query feedback · long queries expand safely and the second syntax failure
   await workbench.getByRole('button', { name: 'Symbols', exact: true }).click();
   await keyboard.getByRole('button', { name: '1', exact: true }).click();
   await expect(editor(f)).toHaveValue('q1');
-  await keyboard.getByRole('button', { name: 'Delete', exact: true }).click();
+  const backspace = workbench.getByRole('button', { name: /^(Delete|Delete last character)$/ });
+  await expect(backspace).toHaveCount(1);
+  await backspace.click();
   await expect(editor(f)).toHaveValue('q');
   await workbench.getByRole('button', { name: 'Hide keys', exact: true }).click();
   await editor(f).click();

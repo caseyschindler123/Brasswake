@@ -388,24 +388,43 @@ test('populated roster keeps every footer action readable and reachable as the v
   await page.goto('/index.html?visual_test=1');
   const roster=sessionPage(page,'start.world');
   await expect(roster).toBeVisible({timeout:45000});
-  const footer=roster.locator(':scope > .menu-ui-actions');
-  const actions=footer.getByRole('button');
+  const content=roster.locator('.menu-ui-content');
+  const list=content.locator(':scope > .menu-ui-actions[data-menu-action-layout="list"]');
+  const actions=list.getByRole('button');
   const labels=['Your saves','Offline play','Developer mode','Delete a character','Delete this world'];
+  await expect(actions).toHaveCount(labels.length);
   await expect(actions).toHaveText(labels);
+  for(const [index,label] of labels.entries()){
+    await expect(actions.nth(index)).toHaveAccessibleName(label);
+    await expect(actions.nth(index)).toBeEnabled();
+  }
   await actions.first().focus();
 
   for(const [width,height] of [[1280,800],[844,390],[640,320],[390,720],[320,640]]){
     await page.setViewportSize({width,height});
     await expect(actions.first()).toBeFocused();
-    await screenshot(page,info,'populated-roster-actions-'+width);
-    const layout=await actionLayout(actions,{width,height});
-    expect(new Set(layout.map(box=>box.top)).size).toBe(width===320?3:width===390?2:1);
-    if(width===640){
-      const content=roster.locator('.menu-ui-content');
-      const scrolled=await content.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;});
-      expect(scrolled).toBeGreaterThan(0);
-      expect((await actions.first().boundingBox()).y).toBe(layout[0].top);
+    const rows=await actions.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top));
+    expect(new Set(rows).size).toBe(labels.length);
+    const header=roster.getByRole('heading',{name:'Brasswake',exact:true});
+    const headerTop=(await header.boundingBox()).y;
+    const layout=[];
+    for(let index=0;index<labels.length;index++){
+      const button=actions.nth(index);
+      await button.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+      await expect(button).toBeInViewport({ratio:1});
+      const [box]=await actionLayout(button,{width,height});
+      layout.push(box);
     }
+    for(const box of layout){
+      expect(box.width).toBeCloseTo(layout[0].width,0);
+      expect(box.height).toBeCloseTo(layout[0].height,0);
+    }
+    if(width===640){
+      const scrolled=await content.evaluate(el=>el.scrollTop);
+      expect(scrolled).toBeGreaterThan(0);
+      expect((await header.boundingBox()).y).toBe(headerTop);
+    }
+    await screenshot(page,info,'populated-roster-actions-'+width);
   }
 
   await actions.first().press('Tab');
