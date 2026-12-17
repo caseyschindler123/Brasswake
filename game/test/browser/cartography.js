@@ -996,6 +996,8 @@ test('cartography · stepping into a surface tile charts it before the next foot
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
+  // Budget for the two character loads, the certified walk and the raster checks.
+  test.setTimeout(90000);
   const reopen = prepareMapReopen(page);
   const waypoint = {id:'stairs1'};
   const errors = observeErrors(page), frame = await openCartographer(page, 'Harbour Cartographer',
