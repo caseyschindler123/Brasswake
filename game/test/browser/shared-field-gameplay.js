@@ -52,7 +52,10 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
       map.reg[y*map.w+x]===1&&map.seen[y*map.w+x]&&!map.solid[y*map.w+x]&&
       map.t[y*map.w+x]!==4&&!map.occ.has(y*map.w+x)&&!Geography.inTown(x,y);
     const directions=[[1,0],[-1,0],[0,1],[0,-1]];
-    for(const e of Scene.ents()){
+    const entities=Scene.ents();
+    const pursuer=other=>['mon','rival','boss','guard','keeper'].includes(other.kind)&&
+      (other.agg||other.chase>0)&&!other.dead&&!other.hidden&&other.dying==null;
+    for(const e of entities){
       if(e.kind!=='mon'||!e.agg||!e.wander||e.r!==1||e.dead||e.hidden||e.inst?.elite||
          e.npcHunter||Geography.inTown(e.x,e.y))continue;
       for(const [dx,dy] of directions){
@@ -63,6 +66,10 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
         });
         if(!clear)continue;
         const at=[e.x+dx*4,e.y+dy*4];
+        // Use one naturally hostile creature. Another pursuer can take the
+        // contact tile first and physically block the one this test tracks.
+        if(entities.some(other=>other!==e&&pursuer(other)&&
+          Math.hypot(other.fx-at[0],other.fy-at[1])<8))continue;
         Scene.warp(...at);
         if(Scene.pos().join()!==at.join()||!Scene.sight(e))continue;
         // Hold the prepared creature's idle wait. Its aggression, sight,
@@ -73,7 +80,7 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
           reach:InteractionRules.reach,enemy:[e.fx,e.fy]};
       }
     }
-    throw Error('No eligible hostile has a clear four-tile countryside approach');
+    throw Error('No isolated hostile has a clear four-tile countryside approach');
   });
   expect(stage.tut).toBe(0);
   expect(stage.learned).toBe(false);
@@ -91,8 +98,11 @@ test('shared field · a pre-lesson hostile pursues when the player closes Settin
     const state=await pursuit();
     return state.tut===0&&Math.hypot(state.feet[0]-stage.enemy[0],state.feet[1]-stage.enemy[1])>.25;
   },{timeout:10000,message:'The eligible hostile approaches the player before SQL lessons'}).toBe(true);
-  await expect.poll(()=>page.evaluate(()=>Math.hypot(
-    window.sharedFieldHostile.fx-Scene.debug().P.fx,window.sharedFieldHostile.fy-Scene.debug().P.fy)),{timeout:10000})
+  await expect.poll(()=>page.evaluate(()=>{
+    const e=window.sharedFieldHostile;
+    const distance=Scene.debug().interactionDistance(e);
+    return __bw.S.tut===0&&__bw.Combat.selected(e)?distance:Infinity;
+  }),{timeout:10000,message:'The same pre-lesson hostile reaches contact and starts the encounter'})
     .toBeLessThanOrEqual(stage.reach);
   await screenshot(page,info,'shared-field-pre-lesson-pursuit');
   expect(errors).toEqual([]);

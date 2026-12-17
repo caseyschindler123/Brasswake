@@ -22,6 +22,12 @@ async function beginCombat(f, id) {
   await expect(combatEditor(f)).toBeVisible();
 }
 
+async function expectPausedTechnique(f, name) {
+  const ability=combatPage(f).locator('.combat-query-instructions .combat-query-ability');
+  await expect(ability).toBeVisible();
+  await expect(ability).toHaveText(name + ' · 2 Circle SQL · Paused');
+}
+
 async function coach(f) {
   const dismiss = action(f, 'coachok');
   if (await dismiss.isVisible()) await dismiss.click();
@@ -357,8 +363,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const cut = 'swords.cross-cut';
   await expect(combat(f, cut)).toContainText('Cross Cut');
   await beginCombat(f, cut);
-  await expect(combatPage(f)).toContainText('2 Circle SQL · Paused');
-  await expect(combatPage(f).getByRole('button',{name:'Cross Cut',exact:true})).toBeVisible();
+  await expectPausedTechnique(f, 'Cross Cut');
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);
@@ -474,8 +479,7 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   });
   expect(costs.mana).toBeLessThan(costs.ward);
   await beginCombat(f, 'magery.ward');
-  await expect(combatPage(f).getByRole('button',{name:'Ward',exact:true})).toBeVisible();
-  await expect(combatPage(f)).toContainText('2 Circle SQL · Paused');
+  await expectPausedTechnique(f, 'Ward');
   await screenshot(page, info, 'ward-prompt');
   await submit(f, 'F', { roll: .02 });
   await expect(f.locator('#combat-result')).toContainText('Protection holds for five seconds of active combat.');
