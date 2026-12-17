@@ -78,6 +78,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 if (selected.has('smoke')) test('a player can create, query, navigate, export, import, and reload', async ({ page }, info) => {
+  // Creation, import and reload each have their own scene-entry waits.
+  test.setTimeout(120000);
   const errors = observeErrors(page);
   await page.waitForLoadState('networkidle');
   await page.goto('/index.html?visual_test=1');
