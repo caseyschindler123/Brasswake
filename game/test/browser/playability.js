@@ -578,11 +578,17 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   const exit = activeMenu(f,'dungeon.exit');
   await expect(exit.getByRole('heading',{name:'Leave dungeon',exact:true})).toBeVisible();
   await exit.getByRole('button',{name:'Leave dungeon',exact:true}).click();
-  await expect.poll(() => f.evaluate(() => !!__bw.DG)).toBe(false);
-  if(await visibleDialogue(f).isVisible()){
-    await advanceDialogue(f);
-    await expect(visibleDialogue(f)).toBeHidden();
-  }
+  await expect.poll(() => f.evaluate(() => !__bw.DG && !Scene.inDungeonMap())).toBe(true);
+  const farewell=activeMenu(f,'dialogue.story').filter({
+    has:f.getByRole('heading',{name:'Tamsin',exact:true}),
+    hasText:'I’ll walk you to the road out of town.'
+  });
+  const finishFarewell=farewell.getByRole('button',{name:'Finish conversation',exact:true});
+  await expect(finishFarewell).toBeVisible();
+  if(info.project.use.hasTouch)await finishFarewell.tap();
+  else await finishFarewell.click();
+  await expect(visibleDialogue(f)).toBeHidden();
+  await expect.poll(() => f.evaluate(() => __bw.S.seen['guide.read.'+__bw.S.gd])).toBe(1);
   await f.evaluate(() => { __bw.ACT.gskip(); Scene.enterHall(1); });
   await f.waitForTimeout(700);
   await f.waitForFunction(() => Scene.inHall()===1);

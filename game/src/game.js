@@ -6294,6 +6294,8 @@
     if(castRuntime?.blocking() || (ReidLessons.state(S).atPier && FishingCast.recentLanding(S,A.world,now())))return;
     const step=GD[S.gd], next=FirstDay.conversation(S,step);
     if(!next){guidePresentation=null;return;}
+    // The road farewell belongs on the surface after the cellar exit.
+    if(next.action==='legacy'&&step.id==='road'&&Scene.inDungeonMap())return;
     if(guidePresentation?.actor===S&&guidePresentation.id===next.id)return;
     if(!S.firstDay && step?.id==='fish' && !ProfessionInventory.view(S,A.world,'fishing').tier &&
         farmCommit(claimReidBox)!==true)return;

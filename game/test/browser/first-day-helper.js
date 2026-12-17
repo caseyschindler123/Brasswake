@@ -98,7 +98,7 @@ const contactName = (frame, name) => speechName(frame).and(frame.getByText(name,
 async function waitForRegisteredPassage(panel) {
   const text = panel.getByRole('button', {name:'Conversation text', exact:true});
   await expect.poll(() => text.evaluateAll(nodes => nodes.every(node => {
-    const normalize = value => value?.replace(/\s+/g, ' ').trim();
+    const normalize = value => value?.replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
     return normalize(node.textContent) === normalize(node.getAttribute('aria-description'));
   })), {timeout:15000, message:'Wait for the visible conversation passage to finish revealing'}).toBe(true);
 }
@@ -608,7 +608,7 @@ async function finishLegacyGuide(f,info,stats,fish){
     const practice=registeredPage(f,'fishing.practice');
     await practice.locator('[data-menu-action="fishing.practiceCast"]').first().click();
     const cast=registeredPage(f,'fishing.practice.query');
-    const prompt=cast.locator('.menu-ui-details:visible, .menu-ui-summary:visible');
+    const prompt=cast.locator('.combat-query-instructions > p');
     await expect(prompt).toBeVisible();
     await query(f,beginnerAnswer(await prompt.innerText()));
     stats.queries++;

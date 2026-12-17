@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
-const { registeredPage, registeredAction, closeRegisteredPage } = require('./menu-helpers');
+const { registeredPage, registeredAction, closeRegisteredPage, advanceDialogueUntil } = require('./menu-helpers');
 
 async function scene(page, name) {
   await page.goto('/__visual?scene=' + name);
@@ -417,14 +417,16 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await closeRegisteredPage(panel);
   if(await odalysDirectory.isVisible())await closeRegisteredPage(odalysDirectory);
   const resident=await frame.evaluate(()=>{
-    const {world}=Scene.debug();
-    for(const actor of world.ents.filter(e=>e.kind==='folk'&&e.r===1&&!e.shipPerson&&!e.hidden&&!e.dojoStudy&&!e.venueId)){
-      const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[actor.x+dx,actor.y+dy])
-        .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
-      if(!at)continue;
-      actor.wander=0;
-      Scene.warp(...at);
-      return actor.name;
+    const {world,movementClear}=Scene.debug();
+    for(const actor of world.ents.filter(e=>e.kind==='folk'&&e.r===1&&!e.shipPerson&&!e.hidden&&!e.dojoStudy&&!e.venueId&&e.tx==null)){
+      for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+        const x=actor.x+dx,y=actor.y+dy,cell=y*world.w+x;
+        if(world.t[cell]===4||world.solid[cell]||world.occ.has(cell)||!movementClear(x,y,actor.x,actor.y))continue;
+        Scene.warp(x,y);
+        if(!Scene.farmReach(actor))continue;
+        actor.wander=0;
+        return actor.name;
+      }
     }
     throw Error('No ordinary speaker with a clear approach found');
   });
@@ -521,7 +523,7 @@ test('human examiner cards show their illustrations and retain the Grand Audit e
       await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
       const represent=card.getByRole('button',{name:'Represent Tallyport',exact:true});
       const advance=card.getByRole('button',{name:'Continue',exact:true});
-      for(let passage=0;passage<4&&!await represent.isVisible();passage++)await advance.click();
+      await advanceDialogueUntil(card,represent,advance,button=>button.click(),4);
       await represent.click();
       await card.getByRole('button',{name:'See the examination',exact:true}).click();
     }
@@ -624,9 +626,18 @@ test('world conversations page long speech and leave every reply reachable in a 
   // Constrain the panel so the shared text region must scroll while actions stay reachable.
   await panel.evaluate(el=>{el.style.maxHeight='240px';});
   expect(await scroll.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
-  await scroll.hover();
-  await page.mouse.wheel(0,150);
-  await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  // The passage has its own scroll area. Target the surrounding panel.
+  if(info.project.use.browserName==='webkit'&&info.project.use.isMobile){
+    // Playwright cannot send a wheel event to mobile WebKit.
+    await scroll.evaluate(el=>{el.tabIndex=-1;});
+    await scroll.press('PageDown');
+    await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    await scroll.evaluate(el=>el.removeAttribute('tabindex'));
+  }else{
+    await scroll.hover({position:{x:4,y:12}});
+    await page.mouse.wheel(0,150);
+    await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  }
   await expect(words).toHaveText(story.at(-1));
   await expect(choices).toBeInViewport({ratio:1});
   await panel.evaluate(el=>{el.style.maxHeight='';});

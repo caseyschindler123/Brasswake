@@ -151,24 +151,31 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   const bag=registeredPage(f,'bag.items'), kit=registeredPage(f,'bag.kit');
   const back=panel=>panel.getByRole('button',{name:'Back',exact:true});
   async function select(id){
-    if (await registeredDialogue.isVisible()) {
-      const story=f.locator('[data-menu-page="dialogue.story"]');
-      if(await story.isVisible())await expect(story.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
-      for(let attempt=0;attempt<12;attempt++){
-        const buttons=registeredDialogue.locator('button:is([data-menu-action="activity"], [data-menu-action="reply"])');
-        const position=await buttons.evaluateAll((controls,target)=>controls.findIndex(control=>{
-          if(control.dataset.menuAction==='activity')return control.dataset.menuTarget===target;
-          const [command,args]=JSON.parse(control.dataset.menuTarget);
-          return command==='reidlesson'&&args?.id===target;
-        }),id);
-        const control=position>=0?buttons.nth(position):registeredDialogue.locator('[data-menu-action="continue"]');
-        if(!await control.isVisible())break;
-        if(info.project.use.hasTouch)await control.tap();else await control.click();
-        if(position>=0)return;
+    await expect(registeredDialogue).toBeVisible();
+    const story=registeredPage(f,'dialogue.story');
+    if(await story.isVisible())await expect(story.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
+    const prefix=JSON.stringify(['reidlesson',{id}]).slice(0,-1)+',';
+    const reply=registeredAction(registeredDialogue,'activity',id)
+      .or(registeredDialogue.locator("button[data-menu-action='reply'][data-menu-target^='"+prefix+"']"));
+    const next=registeredDialogue.getByRole('button',{name:'Continue',exact:true});
+    const press=button=>info.project.use.hasTouch?button.tap():button.click();
+    await advanceDialogueUntil(registeredDialogue,reply,next,async control=>{
+      const turn=await control.getAttribute('data-menu-target');
+      try {
+        await press(control);
+      } catch(error) {
+        const match=/^(.*:)(\d+)$/.exec(turn??'');
+        if(!match||!/not attached to the DOM/.test(error.message)||await control.evaluate(node=>node.isConnected))throw error;
+        // A Continue tap can advance and replace its button before WebKit
+        // reports the action. A different control on the same turn is a redraw.
+        const replacement=registeredAction(registeredDialogue,'continue',turn);
+        const advanced=registeredAction(registeredDialogue,'previous',match[1]+(Number(match[2])+1));
+        await expect(replacement.or(advanced).or(reply).first()).toBeVisible();
+        if(!await advanced.isVisible()&&!await reply.isVisible())await press(replacement);
       }
-      throw Error('Registered lesson reply unavailable: '+id);
-    }
-    throw Error('Lesson reply unavailable: '+id);
+    },12);
+    await press(reply);
+    await expect.poll(()=>f.evaluate(()=>ReidLessons.state(__bw.S).active)).toBe(id);
   }
   const dismiss=async()=>{
     if(await registeredDialogue.isVisible()){
@@ -215,7 +222,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
       throw Error('No reachable approach for '+kind+' at '+e.x+','+e.y);
     },{kind,fields});
     const context=f.locator('#world-contact');
-    await f.waitForFunction(()=>!Scene.traveling());
+    await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.traveling());
     await expect(context).toHaveAccessibleName(target);
     if(info.project.use.hasTouch)await context.tap();
     else await context.click();
@@ -292,7 +299,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#enc')).toContainText('seed');
   expect(await f.evaluate(()=>FieldJournal.baseline(__bw.S).sources['seen:farm:1:reid-oats'])).toBeGreaterThan(0);
   await screenshot(page,info,'harvested-oats');
-  await registeredPage(f,'field.harvest').locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  const harvest=registeredPage(f,'field.harvest');
+  await harvest.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(harvest).toBeHidden();
   await contact('farmmarket',{r:1},true);
   await f.getByRole('button',{name:'Show your oats to the baker'}).click();
   await f.getByRole('button',{name:'Oat seed',exact:true}).click();
@@ -332,7 +341,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await expect(f.locator('#enc')).toContainText('Unpaid practice complete.');
   expect(await nurseryEconomy()).toEqual(beforeWater);
   await screenshot(page,info,'watered-teaching-bed');
-  await f.getByRole('region',{name:'SQL work',exact:true}).locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  const wateringResult=f.getByRole('region',{name:'SQL work',exact:true}).locator('#enc');
+  await wateringResult.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(wateringResult).toBeHidden();
   await contact('farmnursery',{r:1});
   await f.getByRole('button',{name:'Visit nursery',exact:true}).click();
   await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
@@ -631,7 +642,10 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
   const earlierMap=entry.locator('summary').filter({hasText:/^Earlier map sightings$/});
   await expect(earlierMap).toBeVisible();
   expect((await earlierMap.boundingBox()).height).toBeGreaterThanOrEqual(44);
-  if(info.project.use.hasTouch)await earlierMap.tap();else await earlierMap.click();
+  // A native disclosure accepts keyboard activation on mobile WebKit.
+  if(info.project.use.browserName==='webkit')await earlierMap.press('Enter');
+  else if(info.project.use.hasTouch)await earlierMap.tap();
+  else await earlierMap.click();
   await expect(entry.getByRole('img',{name:'Earlier world map'})).toBeVisible();
   const historicalSighting=entry.locator('.field-map .field-heat');
   await expect(historicalSighting).toHaveText('1');
