@@ -263,6 +263,9 @@ test('visible controls carry the rescued character all the way ashore',async({pa
 });
 
 test('visible rescue clears the mast at reduced frame throughput',async({page},info)=>{
+  // Match the burst case's outer budget for the whole voyage and its captures.
+  // The frame delay and each movement, contact and arrival wait stay the same.
+  test.setTimeout(90000);
   await page.addInitScript(()=>{
     const native=window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame=callback=>native(()=>setTimeout(()=>callback(performance.now()),64));

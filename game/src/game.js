@@ -4553,7 +4553,7 @@
   /* ---------- screens ---------- */
   let firstLevelCueOwner=null;
   function showFirstLevelCue() {
-    if(castRuntime?.blocking())return;
+    if(castRuntime?.blocking() || registeredMenus?.current())return;
     if(sceneOwner!==S || S?.seen?.firstLevelCue!=='pending' || document.hidden ||
         !$('#title').hidden || !$('#sheet').hidden || !$('#enc').hidden ||
         !$('#fight').hidden || !$('#combat-result').hidden)return;
@@ -17656,6 +17656,7 @@
     if (F ? !F.live || saved.fightId !== jMenuId(F) || livePaused() : legacyVisible()) return;
     if (boatActive()) boatRender();
     else Scene.resume();
+    if (S.seen?.firstLevelCue === 'pending') fitPanel();
   }
 
   function initRegisteredMenus() {

@@ -394,6 +394,38 @@ test('placement allows live pointer gestures only on the authorized surface', ()
   assert.equal(moves, 1);
 });
 
+test('the mounted Effects checkbox accepts one trusted compatibility click from its own touch', () => {
+  const f = fixture();
+  const page = Object.assign(node(f.host, ['[data-menu-page]'], {menuPage: 'settings'}),
+    {parentElement: f.host});
+  const checkbox = Object.assign(node(page, ['input']), {
+    isConnected: true,
+    matches: selector => selector === 'input[type="checkbox"][data-session-field="fx"]'
+  });
+  let clicks = 0;
+  checkbox.addEventListener('click', () => { clicks++; });
+  f.shell.open({pageId: 'settings'});
+  const release = () => {
+    f.send('pointerdown', checkbox, {...touch, timeStamp: 100});
+    f.send('pointerup', checkbox, {...touch, timeStamp: 110});
+  };
+  const click = {...mouse, isTrusted: true, timeStamp: 120};
+  assert.ok(f.send('click', checkbox, click).defaultPrevented);
+  release();
+  assert.ok(f.send('click', checkbox, {...click, isTrusted: false}).defaultPrevented);
+  assert.ok(!f.send('click', checkbox, click).defaultPrevented);
+  assert.ok(f.send('click', checkbox, click).defaultPrevented);
+  release();
+  assert.ok(f.send('click', checkbox, {...click, clientX: 35}).defaultPrevented);
+  assert.ok(f.send('click', checkbox, {...click, timeStamp: 1000}).defaultPrevented);
+  checkbox.disabled = true;
+  assert.ok(f.send('click', checkbox, click).defaultPrevented);
+  checkbox.disabled = false;
+  f.shell.open({pageId: 'bag'});
+  assert.ok(f.send('click', checkbox, click).defaultPrevented);
+  assert.equal(clicks, 1);
+});
+
 test('legacy touch fallback recognizes its compatibility click and keeps keyboard independent', () => {
   const f = fixture({fallback: true});
   let count = 0;
