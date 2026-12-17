@@ -139,11 +139,14 @@ test('menu gallery · Bag keeps the paper doll and fixed kits with independent g
   const kits = inventory.locator('[data-inventory-group="kits"]');
   for (const [width, height] of [[390, 720], [844, 390]]) {
     await page.setViewportSize({width, height});
-    await expect(inventory.locator('.menu-inventory-doll')).toBeVisible();
+    const doll = inventory.locator('.menu-inventory-doll');
+    await expect(doll).toBeVisible();
+    await expect(doll.getByRole('heading', {level: 3, name: 'Worn gear', exact: true})).toBeVisible();
     await expect(kits).toBeInViewport({ratio: 1});
     const groupIds = await groups.evaluateAll(nodes => nodes.map(node => node.dataset.inventoryGroup));
     expect(groupIds).toEqual(['gear', 'items', 'kits']);
-    const headings = inventory.getByRole('heading', {level: 3});
+    await expect(inventory.getByRole('heading', {level: 3})).toHaveCount(4);
+    const headings = groups.getByRole('heading', {level: 3});
     await expect(headings).toHaveText(['Gear', 'Items', 'Profession kits']);
     for (const heading of await headings.all()) await expect(heading).toHaveCSS('font-size', '12px');
     await expect(gear).toHaveCSS('overflow-y', 'auto');
