@@ -175,8 +175,14 @@ const MenuComponents = (() => {
       const Observer = doc.defaultView?.ResizeObserver;
       if (Observer) {
         state.observer = new Observer(() => {
-          measureTabs(state);
-          placeActions(state);
+          if (state.resizeFrame != null) return;
+          // Moving choices or changing tabs can resize the page being observed.
+          state.resizeFrame = doc.defaultView.requestAnimationFrame(() => {
+            state.resizeFrame = undefined;
+            if (!instances.has(root) || root.isConnected === false || root.hidden || root.inert) return;
+            measureTabs(state);
+            placeActions(state);
+          });
         });
         state.observer.observe(sections);
         state.observer.observe(root);
@@ -938,6 +944,7 @@ const MenuComponents = (() => {
     root.removeEventListener('click', state.click);
     state.picker.removeEventListener('change', state.change);
     state.observer?.disconnect();
+    if (state.resizeFrame != null) state.doc.defaultView.cancelAnimationFrame(state.resizeFrame);
     state.shortLandscape?.removeEventListener('change', state.reflowActions);
     state.mounted?.dispose();
     state.inventory?.dispose();

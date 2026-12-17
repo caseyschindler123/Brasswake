@@ -187,14 +187,24 @@ test('original surfaces opt in to a validated class and keep the same chrome bin
 test('intrinsic conversations place choices using the available viewport', () => {
   const view = { surface: 'conversation', layout: 'sheet', actionLayout: 'choices',
     actions: [{ id: 'choose', label: 'Board for Tallyport' }, { id: 'details', label: 'Stay ashore' }] };
-  let reflow;
+  let reflow, disconnected = false, nextFrame = 0;
+  const frames = new Map();
+  const flushFrame = () => {
+    for (const [id, callback] of [...frames]) {
+      frames.delete(id);
+      callback();
+    }
+  };
   const { root, doc } = fixture({ view, navigation: {
     attachRoot(root) {
       root.doc.defaultView = {
         visualViewport: { height: 720 },
+        requestAnimationFrame(callback) { frames.set(++nextFrame, callback); return nextFrame; },
+        cancelAnimationFrame(id) { frames.delete(id); },
         ResizeObserver: class {
           constructor(callback) { reflow = callback; }
           observe() {}
+          disconnect() { disconnected = true; }
         }
       };
       root.offsetHeight = 181;
@@ -208,6 +218,8 @@ test('intrinsic conversations place choices using the available viewport', () =>
   root.offsetHeight = 181;
   board.focus();
   reflow();
+  assert.equal(frames.size, 1);
+  flushFrame();
   assert.equal(choices.parentNode, root);
   assert.equal(doc.activeElement, board);
   board.getBoundingClientRect = () => ({ top: 50, bottom: 98 });
@@ -215,11 +227,25 @@ test('intrinsic conversations place choices using the available viewport', () =>
     () => ({ top: 44, bottom: 160 });
   doc.defaultView.visualViewport.height = 160;
   reflow();
+  assert.equal(choices.parentNode, root);
+  flushFrame();
   assert.equal(choices.parentNode.className, 'menu-ui-content');
   assert.equal(doc.activeElement, board);
   doc.defaultView.visualViewport.height = 390;
   reflow();
+  root.inert = true;
+  doc.activeElement = doc.body;
+  flushFrame();
+  assert.equal(choices.parentNode.className, 'menu-ui-content');
+  assert.equal(doc.activeElement, doc.body);
+  root.inert = false;
+  reflow();
+  flushFrame();
   assert.equal(choices.parentNode, root);
+  reflow();
+  MenuComponents.dispose(root);
+  assert.equal(disconnected, true);
+  assert.equal(frames.size, 0);
 });
 
 test('title section counts describe the existing tabs and picker without changing the action', () => {
