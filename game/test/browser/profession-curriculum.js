@@ -175,13 +175,13 @@ async function currentTask(page) {
 }
 
 async function selectContext(page, profession) {
-  const picker = board(page).getByLabel('Practice context');
-  if (!await picker.isVisible()) return;
-  const option = await picker.locator('option').evaluateAll((choices,id) =>
-    choices.find(choice => JSON.parse(choice.value)[2] === id)?.value,profession);
-  expect(option, 'This instructor offers ' + profession).toBeTruthy();
-  await picker.selectOption(option);
-  await expect(picker).toHaveValue(option);
+  await expect(board(page)).toBeVisible();
+  const choices = board(page).locator('button[data-menu-action="curriculum.context"]:visible');
+  if (!await choices.count()) return;
+  const target = await choices.evaluateAll((buttons,id) =>
+    buttons.find(button => JSON.parse(button.dataset.menuTarget)[2] === id)?.dataset.menuTarget,profession);
+  expect(target, 'This instructor offers ' + profession).toBeTruthy();
+  await registeredAction(board(page),'curriculum.context',target).click();
 }
 
 async function openBoard(page, kind = 'farmnursery') {
@@ -196,13 +196,19 @@ async function openBoard(page, kind = 'farmnursery') {
 }
 
 async function offer(page, profession, concept, mode = 'ordinary') {
-  await selectContext(page,profession);
   const circle = await page.evaluate(id => {
     const world = __bw.A.worlds[__bw.A.world];
     return Math.max(1, ProfessionLearning.catalog(world).find(group => group.concepts.some(concept => concept.id === id)).circle);
   },concept);
   const label = ['','I','II','III','IV','V','VI','VII','VIII'][circle];
-  await board(page).getByRole('button',{name:'Circle ' + label,exact:true}).click();
+  const circleButton = board(page).getByRole('button',{name:'Circle ' + label,exact:true});
+  await expect(circleButton).toBeVisible();
+  await selectContext(page,profession);
+  const binding = () => circleButton.getAttribute('data-menu-target');
+  await expect.poll(async () => JSON.parse(await binding())?.[3], {
+    message: 'The Circle opens in the requested ' + profession + ' context'
+  }).toBe(profession);
+  await registeredAction(board(page),'curriculum.circle',await binding()).click();
   const option = circlePage(page).locator('button[data-menu-action="curriculum.task"]').filter({visible:true});
   const id = await option.evaluateAll((choices,request) => choices.find(choice => {
     const action=JSON.parse(choice.dataset.menuTarget)[2];
@@ -211,7 +217,9 @@ async function offer(page, profession, concept, mode = 'ordinary') {
   expect(id,'The selected Circle offers this lesson and mode').toBeTruthy();
   await registeredAction(circlePage(page),'curriculum.task',id).click();
   await expect(professionQuery(page)).toBeVisible();
-  return currentTask(page);
+  const task = await currentTask(page);
+  expect(task.profession, 'The opened lesson uses the selected practice context').toBe(profession);
+  return task;
 }
 
 async function ledger(page, concept) {
@@ -240,12 +248,12 @@ test('profession curriculum · Tallyport customer counter offers all trades with
   expect(contact.walkedSteps).toBeGreaterThan(0);
   const evidence = [];
   for (const profession of Object.keys(coverage.professionSkills)) {
-    await expect(board(page).getByLabel('Practice context')).toBeVisible();
+    await expect(board(page).locator('button[data-menu-action="curriculum.context"]:visible').first()).toBeVisible();
     const task = await offer(page, profession, 'transaction');
     expect(task, profession).toMatchObject({mode: 'ordinary', profession, concept: 'transaction', circle: 8,
       kind: 'dml', route: 'customer-service', owner: uids[0], world: 0});
     expect(await page.evaluate(() => Scene.region())).toBe(1);
-    await expect(professionQuery(page).locator('.menu-ui-details')).toContainText(/(?:practice|disposable) copy/);
+    await expect(professionQuery(page).getByText(/(?:practice|disposable) copy/)).toBeVisible();
     await expect(encounter(page).locator('[data-lesson-example], .first-technique')).toHaveCount(0);
     expect((await history(page, 'transaction')).introduced).toBe(false);
     evidence.push({profession, datasetKey: task.datasetKey, host: contact.id || contact.kind + ':' + contact.at.join(','), route: task.route});

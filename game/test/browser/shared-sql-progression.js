@@ -123,16 +123,18 @@ test('profession curriculum · shared sorting carries from a farming lesson into
   const board = registeredPage(page,'profession.curriculum');
   const circle = registeredPage(page,'profession.curriculum.circle');
   const practice = registeredPage(page,'profession.curriculum.query');
-  const context = board.getByLabel('Practice context');
+  const circleContext = async () => JSON.parse(await board.locator(
+    'button[data-menu-action="curriculum.circle"]:visible').first().getAttribute('data-menu-target'))?.[3];
   const chooseContext = async profession => {
-    const value = await context.locator('option').evaluateAll((options,id) =>
-      options.find(option => JSON.parse(option.value)[2] === id)?.value,profession);
-    expect(value).toBeTruthy();
-    await context.selectOption(value);
-    await expect(context).toHaveValue(value);
-    return value;
+    const choices = board.locator('button[data-menu-action="curriculum.context"]:visible');
+    await expect(choices.first()).toBeVisible();
+    const target = await choices.evaluateAll((buttons,id) =>
+      buttons.find(button => JSON.parse(button.dataset.menuTarget)[2] === id)?.dataset.menuTarget,profession);
+    expect(target).toBeTruthy();
+    await registeredAction(board,'curriculum.context',target).click();
+    await expect.poll(circleContext).toBe(profession);
   };
-  const selected = await chooseContext('farming');
+  await chooseContext('farming');
   const group = await page.evaluate(id=>{
     const world=__bw.A.worlds[__bw.A.world];
     return Math.max(1,ProfessionLearning.catalog(world).find(group=>group.concepts.some(concept=>concept.id===id)).circle);
@@ -159,7 +161,7 @@ test('profession curriculum · shared sorting carries from a farming lesson into
   await practice.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(practice).toHaveCount(0);
   await circle.getByRole('button',{name:'Back',exact:true}).click();
-  await expect(context).toHaveValue(selected);
+  await expect.poll(circleContext).toBe('farming');
   await chooseContext('smith');
   await board.getByRole('button',{name:circleName,exact:true}).click();
   await expect(circle.getByRole('button',{name:/Sorting rows · Practice.*Introduced/})).toBeVisible();
