@@ -271,7 +271,13 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await expect(armorChoice).toHaveAttribute('aria-pressed','false');
   expect(await state(page)).toEqual(before);
   await armorChoice.click();
-  const confirm=registeredAction(shop,'submit');
+  const saleReview=registeredPage(page,'market.sale-review');
+  const confirm=registeredAction(saleReview,'confirm-sale');
+  await registeredAction(shop,'review-sale').click();
+  await expect(saleReview.getByRole('heading',{name:'Review sale',exact:true})).toBeVisible();
+  await expect(saleReview.locator('[data-menu-row] .menu-ui-row-label')).toHaveText([fixtures.armor.name]);
+  await expect(saleReview.locator('.menu-ui-dock-amount')).toHaveAttribute('aria-label','+'+fixtures.armorGold+' gold');
+  expect(await state(page)).toEqual(before);
   await confirm.click();
   await expect.poll(()=>state(page)).toEqual({...before,gold:before.gold+fixtures.armorGold,items:before.items.filter(id=>id!==fixtures.armor.id)});
 
@@ -295,6 +301,11 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   const ring=registeredAction(shop,'toggle',fixtures.ring.id);
   await ring.click();
   await expect(total).toHaveAttribute('aria-label','+'+fixtures.ringGold+' gold');
+  const beforeReview=await state(page);
+  await registeredAction(shop,'review-sale').click();
+  await expect(saleReview.locator('[data-menu-row] .menu-ui-row-label')).toHaveText([fixtures.ring.name]);
+  await expect(saleReview.locator('.menu-ui-dock-amount')).toHaveAttribute('aria-label','+'+fixtures.ringGold+' gold');
+  expect(await state(page)).toEqual(beforeReview);
   await expect(confirm).toBeEnabled();
   const pending=await confirm.elementHandle();
   await page.evaluate(()=>{const p=Scene.pos();Scene.hop(p[0]+8,p[1]+8);});

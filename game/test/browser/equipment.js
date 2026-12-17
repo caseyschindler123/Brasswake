@@ -497,8 +497,17 @@ test('market gear inspection returns to stock and preserves purchase and sale re
   await press(registeredAction(shop, 'clear'));
   expect(await state()).toEqual(after);
   await press(pick);
-  const confirm = registeredAction(shop, 'submit');
   const proceeds = Number((await amount.innerText()).match(/\d+/)[0]);
+  await press(registeredAction(shop, 'review-sale'));
+  const saleReview = registeredPage(page, 'market.sale-review');
+  await expect(saleReview.getByRole('heading', {name:'Review sale', exact:true})).toBeVisible();
+  await expect(saleReview.locator('[data-menu-row] .menu-ui-row-label')).toHaveText([name]);
+  await expect(saleReview.locator('.menu-ui-dock-amount')).toHaveAttribute(
+    'aria-label', '+'+proceeds.toLocaleString('en-US')+' gold'
+  );
+  expect(await state()).toEqual(after);
+  const confirm = registeredAction(saleReview, 'confirm-sale');
+  await expect(confirm).toBeEnabled();
   await confirm.evaluate(button => {
     button.click();
     button.click();
