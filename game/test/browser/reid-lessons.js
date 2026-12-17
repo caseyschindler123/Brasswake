@@ -1,7 +1,7 @@
 const {sessionAction}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {registeredPage,registeredAction,closeRegisteredPage}=require('./menu-helpers');
+const {registeredPage,registeredAction,closeRegisteredPage,advanceDialogueUntil}=require('./menu-helpers');
 const {registeredSpeech,advanceToPassage,speech,query,visit}=require('./first-day-helper');
 const {walk}=require('./dungeon-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
@@ -764,9 +764,10 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     .toEqual({id:false,route:null,lesson:'oats'});
 
   await visit(page,'reidactor',stats);
-  const pause=page.getByRole('button',{name:'Pause this lesson'});
-  const next=registeredSpeech(page).locator('[data-menu-action="continue"]');
-  for(let i=0;i<12&&!await pause.isVisible();i++)await next.click();
+  const discussion=registeredSpeech(page).and(page.getByRole('region',{name:'Reid Wagner',exact:true}));
+  const pause=discussion.getByRole('button',{name:'Pause this lesson',exact:true});
+  const next=discussion.getByRole('button',{name:'Continue',exact:true});
+  await advanceDialogueUntil(discussion,pause,next,control=>control.click(),12);
   await expect(pause).toBeVisible();
   await pause.click();
   expect(await page.evaluate(()=>ReidLessons.state(__bw.S).active)).toBeNull();
