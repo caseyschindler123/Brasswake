@@ -7,7 +7,7 @@ function node(parent, selectors = [], dataset = {}) {
   const listeners = [];
   const children = [];
   const element = {
-    parent, listeners, dataset,
+    parent, listeners, dataset, selectors,
     getBoundingClientRect() {
       return {left: 0, right: 100, top: 0, bottom: 100};
     },
@@ -140,7 +140,7 @@ function fixture({fallback = false, guarded = false, externalActivity = false, n
     return event;
   }
 
-  return {window, document, host, button, picker, editor, legacy, preview, dialog, cancel, shell,
+  return {window, document, host, menu, button, picker, editor, legacy, preview, dialog, cancel, shell,
     practiceBar, practiceButton, practiceActivities, practiceReset, practiceSibling,
     setPracticeActive: value => { practiceActive = value; },
     send, dispose, attach, newPlacement: () => { placementId = 'preview-2'; }};
@@ -534,6 +534,74 @@ test('touch replay reaches only an opted-in native control and preserves editor 
   allowed = false;
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.deepEqual(hits, [true]);
+});
+
+function journalDisclosureFixture(pageId = 'journal.active') {
+  const f = fixture();
+  f.shell.open({pageId});
+  f.menu.dataset.menuPage = pageId;
+  f.menu.parentElement = f.host;
+  f.menu.selectors.push('[data-menu-page]');
+  const details = node(f.menu, ['details.menu-ui-row-disclosure']);
+  details.matches = selector => selector === 'details.menu-ui-row-disclosure';
+  details.open = false;
+  const summary = node(details, ['summary.menu-ui-group-heading']);
+  Object.assign(summary, {parentElement: details, isConnected: true, textContent: 'Town work · 4'});
+  details.firstElementChild = summary;
+  summary.getAttribute = name => name === 'aria-disabled' && summary.ariaDisabled ? 'true' : null;
+  summary.getClientRects = () => summary.hasBox === false ? [] : [summary.getBoundingClientRect()];
+  summary.click = () => f.send('click', summary, {detail: 0, isTrusted: false});
+  const label = node(summary);
+  const clicks = [];
+  summary.addEventListener('click', event => {
+    details.open = !details.open;
+    clicks.push(MenuInput.isTouchReplay(event));
+  });
+  const press = {...touch, pointerId: 0};
+  return {f, summary, details, label, clicks, press};
+}
+
+test('a current Journal summary replays WebKit’s touch once, even on a child of the summary', async () => {
+  const {f, summary, details, label, clicks, press} = journalDisclosureFixture();
+  f.send('pointerdown', label, press);
+  f.send('pointerup', summary, {...press, hit: label});
+  const compatibilityClick = {...mouse, pointerId: 1, isTrusted: true};
+  assert.ok(f.send('click', label, compatibilityClick).defaultPrevented);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(details.open, true);
+  assert.deepEqual(clicks, [true]);
+  assert.ok(f.send('click', label, compatibilityClick).defaultPrevented);
+  assert.deepEqual(clicks, [true]);
+
+  f.send('pointerdown', summary, press);
+  f.send('pointerup', summary, press);
+  assert.ok(!f.send('click', summary, {...press, isTrusted: true}).defaultPrevented);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(details.open, false);
+  assert.deepEqual(clicks, [true, false]);
+});
+
+test('Journal summary replay rejects drag, cancellation, stale, hidden, disabled and rebound controls', async () => {
+  for (const scenario of ['drag', 'cancel', 'outside', 'other-target', 'new-route', 'hidden',
+    'disabled', 'aria-disabled', 'detached', 'rebound', 'no-box', 'non-Journal']) {
+    const {f, summary, label, clicks, press} = journalDisclosureFixture(
+      scenario === 'non-Journal' ? 'bag.items' : 'journal.active');
+    f.send('pointerdown', label, press);
+    if (scenario === 'drag') f.send('pointermove', label, {...press, clientX: 24});
+    f.send(scenario === 'cancel' ? 'pointercancel' : 'pointerup', label, {
+      ...press, clientX: scenario === 'outside' ? 100 : 4,
+      hit: scenario === 'other-target' ? f.button : label
+    });
+    if (scenario === 'new-route') f.shell.open({pageId:'journal.active'});
+    if (scenario === 'hidden') summary.hidden = true;
+    if (scenario === 'no-box') summary.hasBox = false;
+    if (scenario === 'disabled') summary.disabled = true;
+    if (scenario === 'aria-disabled') summary.ariaDisabled = true;
+    if (scenario === 'detached') summary.isConnected = false;
+    if (scenario === 'rebound') summary.textContent = 'Other work · 4';
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(clicks, [], scenario);
+  }
 });
 
 test('an activity touch replay excludes WebKit’s delayed mouse click with a different pointer id', async () => {

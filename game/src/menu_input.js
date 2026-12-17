@@ -104,14 +104,26 @@ const MenuInput = (() => {
       return { ...ctx, surface: button, identity: button, mode: 'native', hudButton: button };
     }
 
-    const control = target => actionable(target) ?? target;
+    function journalSummary(target) {
+      const summary = target?.closest?.('summary.menu-ui-group-heading');
+      const disclosure = summary?.parentElement;
+      if (!disclosure?.matches('details.menu-ui-row-disclosure') || disclosure.firstElementChild !== summary) return null;
+      const page = summary.closest('[data-menu-page]');
+      return ['journal', 'journal.active', 'journal.tasks'].includes(page?.dataset.menuPage) ? summary : null;
+    }
+
+    const heldControl = target => actionable(target) ?? journalSummary(target);
+    const control = target => heldControl(target) ?? target;
     function containsPoint(control, point) {
       const rect = control.getBoundingClientRect();
       return point.clientX >= rect.left && point.clientX < rect.right &&
         point.clientY >= rect.top && point.clientY < rect.bottom;
     }
-    const binding = node => [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
+    const binding = node => node && journalSummary(node) === node
+      ? JSON.stringify([node.textContent, node.parentElement.open])
+      : [node?.dataset?.menuAction, node?.dataset?.menuTarget].join(' ');
     const matches = (gesture, target) => gesture.target === control(target) &&
+      (!gesture.journalDisclosure || gesture.journalDisclosure === journalSummary(gesture.target)?.parentElement) &&
       gesture.binding === binding(gesture.target);
 
     const nativeArea = ctx => ctx?.mode ? ctx.mode === 'native' : Boolean(ctx?.area);
@@ -178,8 +190,17 @@ const MenuInput = (() => {
         workspace.replayTouchControl?.(ctx.entry, button);
     }
 
+    function journalTouchControl(ctx, summary) {
+      if (!ctx?.area || ctx.dialog || ctx.mode === 'pointer' || !summary?.isConnected ||
+          journalSummary(summary) !== summary || !summary.getClientRects().length ||
+          summary.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
+      const page = summary.closest('[data-menu-page]');
+      return page.parentElement === host && page.dataset.menuPage === ctx.entry.pageId;
+    }
+
     function canReplayTouch(ctx, button) {
-      return touchButton(ctx, button) || ctx?.hudButton === button || activityTouchControl(ctx, button);
+      return touchButton(ctx, button) || ctx?.hudButton === button ||
+        journalTouchControl(ctx, button) || activityTouchControl(ctx, button);
     }
 
     function finishTouch(id, gesture) {
@@ -196,7 +217,7 @@ const MenuInput = (() => {
         gesture.clickable = false;
         const outcome = route({target: button}, ctx, 'activate', {source: 'pointer', pointerId: id});
         if (!outcome?.preserveDefault) return;
-        gesture.replayedNative = activityTouchControl(ctx, button);
+        gesture.replayedNative = journalTouchControl(ctx, button) || activityTouchControl(ctx, button);
         focusTouchLauncher(gesture, ctx);
         replayButton = button;
         try {
@@ -216,7 +237,7 @@ const MenuInput = (() => {
         lastReleased = undefined;
         pointers.delete(id);
         if (!ctx) return;
-        const boundedControl = nativeArea(ctx) ? actionable(event.target) : null;
+        const boundedControl = nativeArea(ctx) ? heldControl(event.target) : null;
         const target = boundedControl ?? control(event.target);
         const outside = boundedControl && !containsPoint(boundedControl, point);
         const outcome = outside ? undefined : route(event, ctx, type, {pointerId: id});
@@ -224,6 +245,7 @@ const MenuInput = (() => {
           (outcome?.preserveDefault || (ctx.surface && ['page', 'activity'].includes(outcome?.owner))));
         pointers.set(id, {
           ctx, native, target, binding: binding(target), boundedControl, outside, startedOutside: outside,
+          journalDisclosure: journalSummary(target)?.parentElement,
           x: point.clientX, y: point.clientY, touch: point !== event,
           touchContact: event.pointerType === 'touch' || point !== event, dragged: event.isPrimary === false
         });
@@ -337,7 +359,7 @@ const MenuInput = (() => {
             // A late compatibility press can steal restored focus after the touch opened or closed a page.
             if (released?.touchContact && !released.clickable &&
               !sameContext(released.ctx, ctx)) return block(event);
-            const target = nativeArea(ctx) && actionable(event.target);
+            const target = nativeArea(ctx) && heldControl(event.target);
             if (target && (!containsPoint(target, event) ||
               (released?.outside && matches(released, target)))) return block(event);
           }
