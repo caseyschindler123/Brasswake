@@ -200,8 +200,9 @@ const MenuShell = (() => {
         feedback(error.message);
         return { status: 'unavailable' };
       }
-      const bound = [...(view.actions ?? []), ...(view.dock?.actions ?? [])].find(action =>
-        action.id === id && (action.targetId ?? null) === target);
+      const matchesAction = action => action.id === id && (action.targetId ?? null) === target;
+      const bound = [...(view.actions ?? []), ...(view.dock?.actions ?? [])].find(matchesAction) ??
+        view.rows?.flatMap(row => row.inlineActions ?? []).find(matchesAction);
       const row = view.rows?.find(item => item.id === target &&
         (item.actionId === id || item.detailsActionId === id));
       if (!bound && !row) return { status: 'stale' };

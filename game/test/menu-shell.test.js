@@ -5,7 +5,7 @@ const MenuShell = require('../src/menu_shell');
 
 const navigation = require('../src/menu_navigation');
 
-function fixture({ guarded = false, workspace = false, input, command, defaultSection, dock = false, duplicateReason = false, hideReason = false, roster = false, overflowPicker = false, dispatchSection, playActivation, nativeCallerSuspended, available = () => true } = {}) {
+function fixture({ guarded = false, workspace = false, input, command, inline = false, defaultSection, dock = false, duplicateReason = false, hideReason = false, roster = false, overflowPicker = false, dispatchSection, playActivation, nativeCallerSuspended, available = () => true } = {}) {
   const calls = [];
   const doc = { activeElement: null,
     defaultView: { getComputedStyle: node => ({ visibility: node.cssHidden ? 'hidden' : 'visible' }) } };
@@ -44,6 +44,7 @@ function fixture({ guarded = false, workspace = false, input, command, defaultSe
   doc.createElement = tag => new Element(tag);
   const host = doc.createElement('div');
   let visible = true, enabled = true, actorId = roster ? undefined : 'actor', sceneLauncher;
+  let inlineTarget = 'oats';
   let worldId = roster ? 'world-1' : 'town';
   let guard = { status: 'confirm', reason: '<Leave draft?>', key: 'draft:1' };
   const workspaceView = {
@@ -121,7 +122,9 @@ function fixture({ guarded = false, workspace = false, input, command, defaultSe
         pages,
         dispatchSection,
         view: entry => ({
-          actions: visible ? [{ id: 'trade', targetId: 'oats', enabled, reason: 'Sold out' }] : [],
+          actions: visible && !inline ? [{ id: 'trade', targetId: 'oats', enabled, reason: 'Sold out' }] : [],
+          rows: inline ? [{ id: 'skill-row', inlineActions: visible
+            ? [{ id: 'trade', targetId: inlineTarget, enabled, reason: 'Sold out' }] : [] }] : undefined,
           draftKey: entry.draftKey ?? 'draft-' + entry.section,
           workspace: workspace ? workspaceView : undefined,
           message: duplicateReason ? 'Current limit reached.' : undefined,
@@ -147,10 +150,33 @@ function fixture({ guarded = false, workspace = false, input, command, defaultSe
     shell, host, doc, calls, sceneLauncher: () => sceneLauncher,
     setVisible: value => { visible = value; },
     setEnabled: value => { enabled = value; },
+    setInlineTarget: value => { inlineTarget = value; },
     setActor: value => { actorId = value; },
     setWorld: value => { worldId = value; }
   };
 }
+
+test('dispatch authorizes only the live inline action and its exact target', () => {
+  const { shell, host, calls, setEnabled, setVisible, setInlineTarget } = fixture({ inline: true });
+  assert.equal(shell.open({ pageId: 'market' }).status, 'ok');
+  const { onAction } = host.children[0].controls;
+  assert.equal(onAction('trade', 'oats').status, 'ok');
+  assert.equal(onAction('trade', 'skill-row').status, 'stale');
+  assert.equal(onAction('trade', null).status, 'stale');
+  assert.equal(onAction('missing', 'oats').status, 'unavailable');
+
+  setEnabled(false);
+  assert.deepEqual(onAction('trade', 'oats'), { status: 'blocked', reason: 'Sold out' });
+  assert.ok(calls.some(call => Array.isArray(call) && call[0] === 'feedback' && call[1] === 'Sold out'));
+  setEnabled(true);
+  setInlineTarget('wheat');
+  assert.equal(onAction('trade', 'oats').status, 'stale');
+
+  setVisible(false);
+  assert.equal(onAction('trade', 'wheat').status, 'stale');
+  assert.deepEqual(calls.filter(call => Array.isArray(call) && call[0] === 'execute'),
+    [['execute', 'trade', 'oats', 'sell']]);
+});
 
 test('only accepted activations from available menu controls request a click', async () => {
   const played = [];
