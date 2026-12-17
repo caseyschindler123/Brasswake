@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const {prepareFishingKit}=require('./first-day-helper');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Farm=require('../../src/farm');
@@ -624,7 +624,8 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
 
 test('blackjack grades the count query without reading the shoe or changing the wager', async ({page},info) => {
   test.setTimeout(130000);
-  const errors=observeErrors(page), f=await game(page);
+  const errors=observeErrors(page), waitForRequests=waitForWorldRequests(page);
+  const f=await game(page);
   await f.evaluate(() => {
     House.seed(() => .2);
     window.__bwFast=true;
@@ -700,6 +701,7 @@ test('blackjack grades the count query without reading the shoe or changing the 
   await expect(read).toHaveText('2');
   expect(await savedHand()).toEqual(before);
   await counting.getByRole('button',{name:'Close',exact:true}).click();
+  await waitForRequests();
   const beforeReopen=errors.length;
   await page.goto('/index.html?visual_test=1');
   // Replacing the old iframe also cancels its optional town music request.
