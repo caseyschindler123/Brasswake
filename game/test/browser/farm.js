@@ -1670,7 +1670,15 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
     !!Scene.debug().world.reidLessonActor.hidden,__bw.S.gold,Object.keys(__bw.A.worlds[0].farm.stable.animals).length]);
   expect(await progress()).toEqual([true,false,false,700,0]);
   await closeFarmMenu(page,'field.lesson');
-  await approach(page,'reidactor',1,undefined,info.project.use.hasTouch,{nameplate:true});
+  await expect(registeredFarmPage(page,'field.lesson')).toBeHidden();
+  const reid=await approach(page,'reidactor',1,undefined,info.project.use.hasTouch,{nameplate:true,activate:false});
+  // The nameplate can be visible during the hop fade, before contact works.
+  await page.waitForFunction(()=>{
+    const {viewSettled,world}=Scene.debug();
+    return viewSettled&&!Scene.traveling()&&!__bw.HOST.inputBlocked()&&Scene.farmReach(world.reidLessonActor);
+  },null,{timeout:15000});
+  if(info.project.use.hasTouch)await reid.tap();
+  else await reid.click();
   const dialogue=registeredSpeech(page);
   await expect(dialogue.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
   const farewell=dialogue.getByRole('button',{name:'Safe travels, Reid.',exact:true});
