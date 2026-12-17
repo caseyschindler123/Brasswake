@@ -710,7 +710,20 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   async function track(id, action){
     await page.getByRole('button',{name:'Journal',exact:true}).click();
     await page.getByRole('button',{name:'View tasks',exact:true}).click();
-    await registeredAction(registeredPage(page,'journal.active'),'journal.inspect',id).click();
+    const tasks=registeredPage(page,'journal.active');
+    const row=tasks.locator('[data-menu-row=' + JSON.stringify(id) + ']');
+    await expect(row).toHaveCount(1);
+    if(!await row.isVisible()){
+      const group=await row.getAttribute('data-menu-disclosure-group');
+      expect(group).toBeTruthy();
+      const summary=tasks.locator('details.menu-ui-row-disclosure > summary').filter({hasText:group+' · '});
+      await expect(summary).toBeVisible();
+      await summary.click();
+      await expect(summary.locator('..')).toHaveJSProperty('open',true);
+    }
+    const inspect=registeredAction(tasks,'journal.inspect',id);
+    await expect(inspect).toBeVisible();
+    await inspect.click();
     const detail=registeredPage(page,'journal.detail');
     await registeredAction(detail,'journal.track',id).click();
     await expect(detail).toBeHidden();
