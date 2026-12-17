@@ -317,27 +317,39 @@ module.exports = ({surface}) => {
       ['1-cottage',7,true,false],['2-cottage',2,false,true],['8-homestead',8,false,false]]){
       const site=await frame.evaluate(({blueprint,region})=>{
         Scene.dropHome('climate-roof');
-        const plan=Estates.plan(blueprint),[cx,cy]=Scene.towns()[region],{world}=Scene.debug();
+        const plan=Estates.plan(blueprint),[cx,cy]=Scene.towns()[region],{world,movementTile}=Scene.debug();
+        const safeEntrance=([ex,ey])=>{
+          if(movementTile(ex,ey))return false;
+          const patrol=world.terr.some(t=>t.agg&&
+            Math.hypot(t.x-ex,t.y-ey)<(t.camp?2:(t.rad||7)+2)+8);
+          const hostile=world.ents.some(e=>!e.dead&&!e.hidden&&(e.agg||e.chase>0)&&
+            Math.hypot(e.fx-ex,e.fy-ey)<10);
+          return !patrol&&!hostile;
+        };
         const sites=[];
         for(let radius=16;radius<(region===2?205:145)&&sites.length<30;radius+=2){
           for(let off=-radius;off<=radius;off+=2)for(const [x,y] of
             [[cx-radius,cy+off],[cx+radius,cy+off],[cx+off,cy-radius],[cx+off,cy+radius]]){
             if(Scene.estateRegion(x,y)!==region)continue;
             const quote=Scene.estateFits({kind:'house',blueprint:plan,x,y});
-            if(quote.why)continue;
+            // Keep the roof observer on a walkable entrance outside hostile patrol reach.
+            const entrance=quote.why?null:Estates.xy(quote.entrance);
+            if(!entrance||!safeEntrance(entrance))continue;
             const clutter=world.props.filter(p=>p.x>=x-3&&p.x<x+plan.w+7&&p.y>=y-3&&p.y<y+plan.h+8).length;
-            sites.push({x,y,quote,clutter});
+            sites.push({x,y,quote,clutter,entrance});
           }
         }
         sites.sort((a,b)=>a.clutter-b.clutter||a.quote.price-b.quote.price);
-        if(!sites.length)throw Error('No roof proof parcel in region '+region);
-        const {x,y,quote}=sites[0];
-        Scene.hop(...Estates.xy(quote.entrance));
+        if(!sites.length)throw Error('No roof proof parcel with a safe entrance in region '+region);
+        const {x,y,quote,entrance}=sites[0];
+        const hp=__bw.S.hp;
+        Scene.hop(...entrance);
         const {P}=Scene.debug();
         Scene.FX.viewport({}, {fx:2*(x+plan.w*.51)-P.fx,fy:2*(y+plan.h*.44)-P.fy});
-        return {x,y,quote};
+        return {x,y,quote,entrance,hp};
       },{blueprint,region});
       await frame.waitForFunction(()=>Scene.debug().viewSettled);
+      expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.entrance);
       const sample=await frame.evaluate(({blueprint,site:{x,y,quote}})=>{
         const plan=Estates.plan(blueprint),{draw}=Scene.debug();
         Scene.ghost({kind:'house',blueprint:plan,x,y,w:plan.w,h:plan.h});
@@ -358,6 +370,7 @@ module.exports = ({surface}) => {
       expect(occupied).toEqual({...sample,id:'climate-roof'});
       await frame.waitForFunction(()=>Scene.debug().viewSettled);
       await screenshot(page,info,blueprint+'-region-'+region+'-built');
+      expect(await frame.evaluate(()=>__bw.S.hp)).toBe(site.hp);
     }
     await frame.evaluate(()=>{Scene.ghost(null);Scene.dropHome('climate-roof');});
     expect(errors).toEqual([]);
