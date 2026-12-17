@@ -326,20 +326,40 @@ test('Commands and Tables keep a visible Return key that inserts a new line',asy
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   await frame.evaluate(()=>{__bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.START.contract({id:'c103'});});
   if(await frame.locator('[data-a=qturn]').isVisible())await frame.locator('[data-a=qturn]').click();
-  for(const [mode,label] of [['cmd','Commands'],['tables','Tables']]){
-    await frame.locator('#sql').fill('SELECT name');
-    const tool=frame.locator('#kb').getByRole('button',{name:label,exact:true});
-    if(await tool.getAttribute('aria-pressed')!=='true')await tool.click();
-    await expect(frame.locator('#kb')).toHaveAttribute('data-view',mode);
-    await frame.locator('#klist').evaluate(el=>el.scrollTop=el.scrollHeight);
-    const key=frame.locator('#kb .combat-query-keyboard-options [aria-label="New line"]');
+  const workbench=frame.locator('#kb .sql-workbench');
+  const editor=workbench.getByRole('textbox',{name:'SQL query',exact:true});
+  const press=control=>info.project.use.hasTouch?control.tap():control.click();
+  const button=name=>workbench.getByRole('button',{name,exact:true});
+  const showKeys=button('Show keys');
+  if(await showKeys.isVisible())await press(showKeys);
+  await expect(button('Hide keys')).toHaveAttribute('aria-expanded','true');
+  for(const [mode,label,region] of [['cmd','Commands','SQL commands'],['tables','Tables','Tables and columns']]){
+    await editor.fill('SELECT name');
+    await expect(editor).toHaveAttribute('inputmode','none');
+    const tool=button(label);
+    if(await tool.getAttribute('aria-pressed')!=='true')await press(tool);
+    const pane=workbench.getByRole('region',{name:region,exact:true});
+    await expect(tool).toHaveAttribute('aria-pressed','true');
+    await expect(pane).toBeVisible();
+    const scroll=workbench.locator('.combat-query-reference');
+    await expect(scroll).toBeInViewport();
+    const position=await scroll.evaluate(el=>{
+      el.scrollTop=el.scrollHeight;
+      return {top:el.scrollTop,bottom:Math.max(0,el.scrollHeight-el.clientHeight)};
+    });
+    expect(Math.abs(position.top-position.bottom)).toBeLessThanOrEqual(1);
+    const key=button('New line');
     await expect(key).toBeVisible();
-    await expect(frame.locator('#kb').getByRole('button',{name:'Comma',exact:true})).toBeVisible();
-    await expect(frame.locator('#kb').getByRole('button',{name:'Star',exact:true})).toBeVisible();
-    await frame.locator('#sql').evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
-    await key.click();
-    await expect(frame.locator('#sql')).toHaveValue('SELECT name\n');
-    await expect(frame.locator('#kb')).toHaveAttribute('data-view',mode);
+    const common=workbench.getByRole('group',{name:'Common SQL symbols',exact:true});
+    for(const name of ['Comma','Star']){
+      await expect(common.getByRole('button',{name,exact:true})).toBeVisible();
+    }
+    await editor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
+    await press(key);
+    await expect(editor).toHaveValue('SELECT name\n');
+    await expect(editor).toHaveAttribute('inputmode','none');
+    await expect(tool).toHaveAttribute('aria-pressed','true');
+    await expect(pane).toBeVisible();
     await screenshot(page,info,'return-key-'+mode);
   }
   expect(errors).toEqual([]);

@@ -510,17 +510,24 @@ test('query feedback · a requested contract answer gives reduced pay without SQ
     __bw.START.contract({ id: 'c103' });
   });
   await f.locator('[data-a=qturn]').click();
-  await f.locator('#enc [data-a=help]').click();
-  const hint = f.locator('#kb [data-a=hint]');
+  const query = f.locator('#enc');
+  const helpToggle = query.getByRole('button', { name: 'Help', exact: true });
+  const help = query.getByRole('region', { name: 'Query help', exact: true });
+  await helpToggle.click();
+  await expect(helpToggle).toHaveAttribute('aria-pressed', 'true');
+  const hint = help.locator('[data-a=hint]');
   for (const label of ['Hint · free', 'Answer shape · 14 gold', 'Show answer · 30 gold']) {
     await expect(hint).toHaveText(label);
     await hint.click();
   }
-  const shown = f.locator('#kb .hintbox').last();
+  const shown = help.locator('.hintbox').last();
   await expect(shown).toContainText('FROM safety_drills');
   await expect(shown).toContainText('ORDER BY trials DESC, id ASC');
-  await f.locator('#kb [data-a=help]').click();
-  await expect(f.locator('#kb')).toHaveAttribute('data-view','keyboard');
+  await helpToggle.click();
+  await expect(helpToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(help).toBeHidden();
+  await expect(query.getByRole('textbox', { name: 'SQL query', exact: true })).toBeVisible();
+  await expect(query.getByRole('button', { name: 'New line', exact: true })).toBeVisible();
   const sqlPractice = () => f.evaluate(() => ({
     gold: __bw.S.gold, hints: __bw.S.hints, skills: __bw.S.skills, commands: __bw.A.cmds, completed: __bw.S.done.c103
   }));

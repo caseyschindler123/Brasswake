@@ -223,16 +223,18 @@ test('dojo learning · help preserves a draft, disclosure earns no readiness, an
   const beforeAttempts = (await practiceAttempts(page)).length;
   const draft = 'SELECT 42 AS my_draft';
   await page.locator('#sql').fill(draft);
-  await action(page, 'help', '#enc').click();
+  const helpToggle = page.locator('#enc').getByRole('button', { name: 'Help', exact: true });
+  await helpToggle.click();
   const help = page.getByRole('region', { name: 'Query help', exact: true });
-  await expect(page.locator('#kb')).toHaveAttribute('data-view', 'help');
+  await expect(helpToggle).toHaveAttribute('aria-pressed', 'true');
   await expect(help).toContainText('counts as assisted practice');
   const show = action(page, 'learnshow', '#kb');
   await expect(show).toHaveCount(1);
   await show.click();
   await expect(help.getByRole('heading', { name: 'Practice help', exact: true })).toBeVisible();
   await expectSql(help.locator('pre.code'), task.sql);
-  await action(page, 'help', '#kb').click();
+  await helpToggle.click();
+  await expect(helpToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(help).toBeHidden();
   await expect(page.locator('#sql')).toHaveValue(draft);
 

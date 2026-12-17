@@ -508,8 +508,9 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     await brew.click();
     await expect(f.locator('#enc .ask')).toContainText('product and quantity columns from clinic_supplies');
     await expect(f.locator('#q-body .workshop-pattern')).toHaveText('Healing Draught · 5 × Salt Crystal supplied');
-    await f.getByRole('button',{name:'Tables',exact:true}).click();
-    await expect(f.locator('#klist table')).toContainText('Saline');
+    const sql=f.locator('#enc .sql-workbench');
+    await sql.getByRole('button',{name:'Tables',exact:true}).click();
+    await expect(sql.getByRole('region',{name:'Tables and columns',exact:true}).getByRole('table').first()).toContainText('Saline');
     await query(f,'SELECT product, quantity FROM clinic_supplies');
     if((await getState()).lesson.tonic)break;
     await f.locator('#enc [data-a=qleave]').first().click();
