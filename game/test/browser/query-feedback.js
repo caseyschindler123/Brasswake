@@ -267,30 +267,30 @@ test('query feedback · damage scales with result progress and wrong attacks can
   expect(errors).toEqual([]);
 });
 
-test('registered combat replays WebKit SQL taps at 320px without duplicate edits', async ({ page, browserName }, info) => {
-  test.skip(browserName !== 'webkit' || !info.project.use.hasTouch, 'Exercises WebKit touch delivery');
+test('registered combat replays WebKit SQL taps at 320px without duplicate edits', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
   await page.setViewportSize({ width: 320, height: 640 });
   const f = await fixture(page, 'b101', true);
   const workbench = combat(f).getByRole('region', { name: 'Combat SQL workbench' });
   const control = name => workbench.getByRole('button', { name, exact: true });
   const input = editor(f);
   await input.fill('SELECT ');
-  await control('Tables').tap();
+  await press(control('Tables'));
   await expect(workbench.getByRole('region', { name: 'Tables and columns' })).toBeVisible();
-  await control('Commands').tap();
+  await press(control('Commands'));
   await expect(workbench.getByRole('region', { name: 'SQL commands' })).toBeVisible();
-  await control('Show keys').tap();
-  await control('Symbols').tap();
+  await press(control('Show keys'));
+  await press(control('Symbols'));
   await expect(control('Letters')).toHaveAttribute('aria-pressed', 'true');
   await input.fill('rank');
-  await control('>=').tap();
+  await press(control('>='));
   await expect(input).toHaveValue('rank>=');
-  await control('1').tap();
+  await press(control('1'));
   await expect(input).toHaveValue('rank>=1');
-  await control('Letters').tap();
+  await press(control('Letters'));
   await expect(control('q')).toBeVisible();
-  await control('Hide keys').tap();
-  await input.tap();
+  await press(control('Hide keys'));
+  await press(input);
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute('inputmode', 'text');
   await page.setViewportSize({ width: 740, height: 320 });
@@ -658,14 +658,14 @@ test('query feedback · mark a teacher without losing the SQL draft or spending 
 });
 
 test('registered combat keeps the native SQL editor and Run above the reduced viewport', async ({ page }, info) => {
-  test.skip(!info.project.use.hasTouch, 'Exercises the phone keyboard viewport');
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
   const frame = await fixture(page, 'b101', true);
   const panel = combat(frame);
   const input = editor(frame);
   const run = action(frame, 'combat.submit');
   const hideKeys = panel.getByRole('button', { name: 'Hide keys', exact: true });
-  if (await hideKeys.isVisible()) await hideKeys.tap();
-  await input.tap();
+  if (await hideKeys.isVisible()) await press(hideKeys);
+  await press(input);
   await expect(input).toBeFocused();
   await input.pressSequentially('SELECT 42');
   await input.press('ArrowLeft');
@@ -674,11 +674,15 @@ test('registered combat keeps the native SQL editor and Run above the reduced vi
       { width: 390, height: 720, visible: 265 },
       { width: 844, height: 390, visible: 138 }
     ]) {
-      await page.setViewportSize({ width, height });
-      await frame.evaluate(size => {
-        Object.defineProperty(visualViewport, 'height', { configurable: true, value: size });
-        visualViewport.dispatchEvent(new Event('resize'));
-      }, visible);
+      // Desktop window resizing reduces the layout viewport itself. A phone keyboard
+      // leaves the layout viewport in place and reduces only the visual viewport.
+      await page.setViewportSize({ width, height: info.project.use.hasTouch ? height : visible });
+      if (info.project.use.hasTouch) {
+        await frame.evaluate(size => {
+          Object.defineProperty(visualViewport, 'height', { configurable: true, value: size });
+          visualViewport.dispatchEvent(new Event('resize'));
+        }, visible);
+      }
       await expect(input).toBeFocused();
       await expect(input).toHaveValue('SELECT 42');
       expect(await input.evaluate(field => [field.selectionStart, field.selectionEnd])).toEqual([8, 8]);
