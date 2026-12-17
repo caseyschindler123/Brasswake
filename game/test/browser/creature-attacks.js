@@ -10,25 +10,45 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
   await page.goto('/__dev/game?visual_test=1');
   await page.waitForFunction(()=>window.Dev,{},{timeout:45000});
   const prepare=(specimen=null)=>page.evaluate(specimen=>{
-    const {world}=Scene.debug();
+    const {world,map}=Scene.debug();
+    if(map!==world||Scene.inHall())throw Error('Ashwing setup requires the surface world');
     const tile=(x,y)=>y*world.w+x;
-    const free=(x,y)=>!world.solid[tile(x,y)]&&!world.occ.has(tile(x,y));
+    const dry=(x,y)=>x>=0&&y>=0&&x<world.w&&y<world.h&&!world.solid[tile(x,y)];
+    const free=(x,y)=>dry(x,y)&&!world.occ.has(tile(x,y));
     const dragons=world.ents.filter(e=>e.terr?.camp==='L5a'&&e.species==='ashwing-dragon');
     const offsets=[[1,0],[-1,0],[0,1],[0,-1]];
     for(const e of world.ents)if(e.kind==='mon')e.agg=e.wander=0;
-    for(const e of dragons)for(const [dx,dy] of offsets){
+    // Reset restores the save, but camp slots can respawn at different tiles.
+    // Restore the first trial's specimen and coordinates before checking the same lane.
+    const candidates=specimen?dragons.filter(e=>e.lifeKey===specimen.lifeKey):dragons;
+    for(const e of candidates)for(const [dx,dy] of specimen?[specimen.heading]:offsets){
       const profile=Dungeons.combatProfile(e).combat?.key;
-      if(!profile||specimen&&(specimen.profile!==profile||specimen.heading[0]!==dx||specimen.heading[1]!==dy))continue;
+      if(!profile||specimen&&profile!==specimen.profile)continue;
       const attack=CreatureAttacks.select(e);
       if(attack?.type!=='shot'||attack.style!=='fire')continue;
-      // A projectile that strikes cover can still catch the sidestep in its burst.
-      // Keep both trials on a lane that is clear all the way to the fireball's endpoint.
-      const clearShot=Array.from({length:Math.ceil(attack.range)},(_,i)=>
-        !world.solid[tile(e.x+dx*(i+1),e.y+dy*(i+1))]).every(Boolean);
-      if(!clearShot)continue;
-      const start=[e.x+dx*5,e.y+dy*5];
+      const origin=specimen?.origin??[e.x,e.y];
+      const [x,y]=origin;
+      const start=[x+dx*5,y+dy*5];
       const exit=[start[0]-dy,start[1]+dx];
-      if(!Array.from({length:5},(_,i)=>free(e.x+dx*(i+1),e.y+dy*(i+1))).every(Boolean)||!free(...exit))continue;
+      const approach=Array.from({length:5},(_,i)=>[x+dx*(i+1),y+dy*(i+1)]);
+      // Cover can burst the fireball beside the sidestep. Check its entire range.
+      if(!Array.from({length:Math.ceil(attack.range)},(_,i)=>dry(x+dx*(i+1),y+dy*(i+1))).every(Boolean))continue;
+      if(!dry(x,y)||!dry(...exit))continue;
+      if(specimen){
+        const reserved=new Set([origin,...approach,exit].map(position=>tile(...position)));
+        for(const cell of reserved){
+          const occupant=world.occ.get(cell);
+          if(!occupant||occupant===e)continue;
+          // If reset rolled a different camp resident onto the lane, give it another
+          // authored spawn tile. The terrain and all non-wildlife blockers stay in place.
+          const spare=occupant.kind==='mon'&&occupant.terr?.camp==='L5a'&&
+            occupant.terr.spots.find(position=>!reserved.has(tile(...position))&&free(...position));
+          if(!spare)throw Error('Cannot restore Ashwing lane: occupied tile '+cell);
+          Scene.hallMove(occupant,...spare);
+        }
+        Scene.hallMove(e,x,y);
+      }
+      if(![...approach,exit].every(position=>free(...position)))continue;
       const state=__bw.S;
       Dev.skills({magery:86,resisting:46});
       Dev.grant({weapon:'magery'});
@@ -43,7 +63,7 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
         finally{Math.random=random;}
       };
       window.ashwingSpecimen=e;
-      return {profile,heading:[dx,dy],start,exit};
+      return {lifeKey:e.lifeKey,profile,origin,heading:[dx,dy],start,exit};
     }
     throw Error('No clear approach and sidestep at the Dragon Roost');
   },specimen);
@@ -100,6 +120,10 @@ test('Ashwing fireball hits on arrival and a real sidestep moves out of its lane
   const sidestep=await prepare(fixture);
   expect(sidestep.profile).toBe(fixture.profile);
   expect(sidestep.heading).toEqual(fixture.heading);
+  expect(sidestep.lifeKey).toBe(fixture.lifeKey);
+  expect(sidestep.origin).toEqual(fixture.origin);
+  expect(sidestep.start).toEqual(fixture.start);
+  expect(sidestep.exit).toEqual(fixture.exit);
   await start(sidestep);
   await Promise.all([
     drivePath(page,[sidestep.exit],true),
