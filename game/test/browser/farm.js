@@ -111,6 +111,52 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
   if(touch)await contact.tap();
   else await contact.click();
 }
+async function talkToResidentReid(page,touch){
+  const paused=await page.evaluateHandle(()=>{
+    const {world}=Scene.debug(),reid=world.reidLessonActor;
+    if(!reid||reid.hidden)throw Error('Missing resident Reid');
+    // Keep random wanderers from taking over the contact during scene entry.
+    return Scene.ents().filter(actor=>actor!==reid&&actor.wander&&
+      Math.hypot(actor.x-reid.x,actor.y-reid.y)<=12).map(actor=>{
+      const wander=actor.wander;
+      if(actor.tx!=null)Scene.hallMove(actor,actor.x,actor.y);
+      actor.wander=0;
+      return {actor,wander};
+    });
+  });
+  try {
+    const name=await page.evaluate(()=>{
+      const {world,interactionDistance}=Scene.debug();
+      const reid=world.reidLessonActor;
+      if(!reid||reid.hidden)throw Error('Missing resident Reid');
+      for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
+        const x=reid.x+dx,y=reid.y+dy,cell=y*world.w+x;
+        if(world.solid[cell]||world.occ.has(cell)||world.t[cell]===4)continue;
+        Scene.hop(x,y);
+        const reach=interactionDistance(reid);
+        if(!Number.isFinite(reach))continue;
+        const competing=Scene.ents().some(actor=>actor!==reid&&actor.kind!=='dojo'&&
+          Math.abs(actor.fx-x)<=reach&&Math.abs(actor.fy-y)<=reach&&interactionDistance(actor)<=reach);
+        if(!competing)return reid.name;
+      }
+      throw Error('No clear approach with Reid as the nearest contact');
+    });
+    // The contextual contact persists after the temporary nameplate expires.
+    await page.waitForFunction(()=>{
+      const {viewSettled,world,interactionTarget}=Scene.debug();
+      return viewSettled&&!Scene.traveling()&&!__bw.HOST.inputBlocked()&&interactionTarget===world.reidLessonActor;
+    },null,{timeout:15000});
+    const contact=page.locator('#world-contact').and(page.getByRole('button',{name,exact:true}));
+    if(touch)await contact.tap();
+    else await contact.click();
+  } finally {
+    try {
+      await paused.evaluate(actors=>{for(const {actor,wander} of actors)actor.wander=wander;});
+    } finally {
+      await paused.dispose();
+    }
+  }
+}
 async function home(page,options){
   const household=registeredFarmPage(page,'farm');
   if(!await household.isVisible()){
@@ -1605,7 +1651,7 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
     const slot=sessionAction(page,'play').first();
     await expect(slot).toContainText('Ada');
     await slot.click();
-    await expect(page.locator('#title')).toBeHidden({timeout:45000});
+    await waitForSavedCharacter(page);
     await expect(page.locator('#hud')).toContainText('Ada');
     // The arrival banner uses capped simulation ticks. The farm can be used
     // as soon as the character and regional map are ready.
@@ -1671,14 +1717,7 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
   expect(await progress()).toEqual([true,false,false,700,0]);
   await closeFarmMenu(page,'field.lesson');
   await expect(registeredFarmPage(page,'field.lesson')).toBeHidden();
-  const reid=await approach(page,'reidactor',1,undefined,info.project.use.hasTouch,{nameplate:true,activate:false});
-  // The nameplate can be visible during the hop fade, before contact works.
-  await page.waitForFunction(()=>{
-    const {viewSettled,world}=Scene.debug();
-    return viewSettled&&!Scene.traveling()&&!__bw.HOST.inputBlocked()&&Scene.farmReach(world.reidLessonActor);
-  },null,{timeout:15000});
-  if(info.project.use.hasTouch)await reid.tap();
-  else await reid.click();
+  await talkToResidentReid(page,info.project.use.hasTouch);
   const dialogue=registeredSpeech(page);
   await expect(dialogue.getByRole('heading',{name:'Reid Wagner',exact:true})).toBeVisible();
   const farewell=dialogue.getByRole('button',{name:'Safe travels, Reid.',exact:true});
@@ -1864,7 +1903,8 @@ test('Reid · the first pier fish waits through a reload and leads to the Vaults
     S.fishd['f1-pier']={day:[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'),n:99};
     __bw.save();
   });
-  await approach(page,'reidactor',1);
+  await talkToResidentReid(page,info.project.use.hasTouch);
+  await expect(speechName(page)).toHaveText('Reid Wagner');
   await speech(page,'#say [data-a=reidlesson][data-id=fishing]');
   await expect(speechText(page)).toContainText('free Tackle Box');
   await screenshot(page,info,'reid-first-pole');
