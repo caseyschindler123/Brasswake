@@ -162,7 +162,22 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
     await f.waitForTimeout(600);
     await expect(registeredSpeech(f)).toBeHidden();
     await screenshot(page,info,'guided-deep-cast-results');
-    await cast.getByRole('button',{name:'Leave the water',exact:true}).click();
+    const leaveWater = cast.getByRole('button', {name:'Leave the water', exact:true});
+    const leaveClick = await leaveWater.evaluateHandle(button => {
+      const witness = {trusted: false};
+      button.addEventListener('click', event => { witness.trusted = event.isTrusted; }, {once:true});
+      return witness;
+    });
+    await leaveWater.click({noWaitAfter:true});
+    expect(await leaveClick.evaluate(witness => witness.trusted)).toBe(true);
+    await leaveClick.dispose();
+    await expect(cast).toBeHidden();
+    const tamsin = registeredSpeech(f);
+    await expect(tamsin.getByRole('heading', {name:'Tamsin', exact:true})).toBeVisible();
+    await expect(tamsin.getByRole('button', {name:'Conversation text', exact:true})).toHaveText(
+      /^[“"]These are the Bilge Vaults\. A young man from town named Corin Hale died down there not long ago\. He was Tallyport’s champion\. We’re only going as far as the entrance today\.[”"]$/
+    );
+    expect(await f.evaluate(() => __bw.S.gd)).toBe(12);
   }
   expect(errors).toEqual([]);
 });
