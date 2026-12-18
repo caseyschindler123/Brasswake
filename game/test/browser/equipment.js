@@ -771,7 +771,12 @@ test('shared menus preview: gear drops, allocation draft and SQL table return', 
   await screenshot(page,info,'shared-gear-'+(mobile?'portrait':'desktop'));
   if(mobile)await page.setViewportSize({width:720,height:390});
   await expect(worn).toBeVisible();
-  if(mobile)expect((await visibleDoll()).width).toBeGreaterThanOrEqual(140);
+  if(mobile){
+    await expect.poll(()=>page.evaluate(()=>
+      matchMedia('(width: 720px) and (height: 390px) and (orientation: landscape)').matches
+    )).toBe(true);
+    await expect.poll(async()=>(await visibleDoll()).width).toBeGreaterThanOrEqual(140);
+  }
   await expect.poll(async()=>(await visibleDoll()).visibleHeight).toBeGreaterThan(110);
   const destinations=await page.locator('[data-gear-slot]').evaluateAll(buttons=>{
     const viewport=document.querySelector('.menu-inventory-doll').getBoundingClientRect();
