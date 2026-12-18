@@ -1401,15 +1401,30 @@ test.describe('native SQL boost playback',()=>{
     await expect(field).toHaveValue('SELECT draft');
     await press(page.locator('[data-menu-page="combat"] [data-menu-action="close"]'));
     await expect(firstCue).toBeHidden({timeout:6500});
-    const priorActor=await page.evaluateHandle(()=>__bw.S);
-    await reloadThroughSaveCode(page,press);
-    await require('./intro-helper').waitForSavedCharacter(page);
-    expect(await page.evaluate(old=>__bw.S!==old&&__bw.S.combatSequenceCue===true,priorActor)).toBe(true);
-    await priorActor.dispose();
-    await page.evaluate(()=>{
+    const previous=await page.evaluateHandle(()=>({actor:__bw.S,world:Scene.debug().world}));
+    try{
+      await reloadThroughSaveCode(page,press);
+      await require('./intro-helper').waitForSavedCharacter(page);
+      // Import replaces both the actor and the surface. Do not spawn into a
+      // scene that can still be discarded by the entry handoff.
+      await page.waitForFunction(old=>{
+        const {map,world,viewSettled}=Scene.debug();
+        return __bw.S!==old.actor&&world!==old.world&&map===world&&viewSettled&&
+          document.querySelector('#artload[hidden]')&&document.querySelector('#app:not([inert])');
+      },previous,{timeout:15000});
+      expect(await page.evaluate(old=>__bw.S!==old.actor&&__bw.S.combatSequenceCue===true,previous)).toBe(true);
+    }finally{
+      await previous.dispose();
+    }
+    const restoredTarget=await page.evaluate(()=>{
       const [id]=Dev.spawn({monster:'b104'}),target=Scene.find(e=>e.id===id);
-      __bw.Combat.selectTarget(target);
+      if(!target||!__bw.Combat.selectTarget(target))throw Error('Could not select the reloaded combat target');
+      return id;
     });
+    await page.waitForFunction(id=>{
+      const action=__bw.Combat.descriptor('basic.magery');
+      return action.ready&&action.targetId===id&&Boolean(Scene.find(e=>e.id===id));
+    },restoredTarget,{timeout:15000});
     await press(attack);
     await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
     await expect(firstCue).toBeHidden();
