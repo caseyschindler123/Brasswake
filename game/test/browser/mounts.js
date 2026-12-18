@@ -116,13 +116,38 @@ function stableFixture(page) {
   });
 }
 
+async function clickStableKeeper(page) {
+  const keeper = page.locator('#world-contact');
+  await expect(keeper).toHaveText('Stable keeper');
+  await expect(keeper).toBeEnabled();
+  expect(await page.evaluate(() => {
+    const target = Scene.debug().interactionTarget;
+    const pursuer = Scene.find(actor => !actor.dead &&
+      (actor.combat?.phase === 'chase' || actor.chase > 0 || actor.engaged));
+    return {
+      reachable: target?.kind === 'stablekeep' && Number.isFinite(Scene.interactionDistance(target)),
+      pursuit: pursuer ? { id: pursuer.id, name: pursuer.name } : null,
+    };
+  })).toEqual({ reachable: true, pursuit: null });
+  await keeper.click();
+}
+
 async function approachStable(page, fixture) {
   await stage(page, fixture.far);
+  await page.evaluate(route => {
+    // Keep ambient combat out of the purchase fixture. The later arena
+    // encounter has its own spawned opponent and tests the real combat rules.
+    for (const actor of Scene.ents()) {
+      if (actor.kind !== 'mon' || actor.dev || actor.dead ||
+          !route.some(([x,y]) => Math.hypot(x-actor.x,y-actor.y) <= LiveCombat.RULES.trackRange)) continue;
+      actor.agg = 0;
+      Scene.endChase(actor);
+    }
+  }, [fixture.far, ...fixture.route]);
   await drivePath(page, fixture.route, false);
   expect(await position(page)).toEqual(fixture.route.at(-1));
   await expect.poll(() => page.evaluate(() => Scene.outdoors())).toBe(false);
-  await expect(page.locator('#world-contact')).toHaveText('Stable keeper');
-  await page.locator('#world-contact').click();
+  await clickStableKeeper(page);
   await expect(registeredPage(page,'services.stable')).toContainText('Bay riding horse');
   if (await named(page, 'coachok').isVisible()) await named(page, 'coachok').click();
 }
@@ -210,7 +235,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
     return {solidRails,paintedHorses:seen.size};
   })).toEqual({solidRails:true,paintedHorses:2});
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
-  await page.locator('#world-contact').click();
+  await clickStableKeeper(page);
   const stable = registeredPage(page,'services.stable');
   await expect(registeredAction(stable,'inspect','bay')).toHaveCount(0);
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
