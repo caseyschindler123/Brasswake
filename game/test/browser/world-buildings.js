@@ -864,6 +864,7 @@ test('a painted NPC on a landmark threshold holds the physical door open',async(
 
 test('a paid legacy deed places one home with no second debit and survives reload',async({page},info)=>{
   const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
+  const waitForRequests=waitForWorldRequests(page);
   world.main=world.cur=0;
   world.estateVersion=0;
   world.slots[0]=fixtureCharacter({
@@ -925,6 +926,7 @@ test('a paid legacy deed places one home with no second debit and survives reloa
   expect(saved).toMatchObject(home.house);
   await closeDeedBag(frame);
   await screenshot(page,info,'legacy-log-cottage-placed');
+  await waitForRequests();
   await page.reload({waitUntil:'domcontentloaded'});
   await sessionAction(page,'play').click();
   const restored = await page.waitForFunction(id => {
