@@ -137,6 +137,7 @@ test('menu gallery · Bag keeps the paper doll and fixed kits with independent g
   const gear = inventory.locator('[data-inventory-group="gear"] .menu-inventory-grid');
   const items = inventory.locator('[data-inventory-group="items"] .menu-inventory-grid');
   const kits = inventory.locator('[data-inventory-group="kits"]');
+  let portraitKitsY;
   for (const [width, height] of [[390, 720], [844, 390]]) {
     await page.setViewportSize({width, height});
     const doll = inventory.locator('.menu-inventory-doll');
@@ -159,9 +160,12 @@ test('menu gallery · Bag keeps the paper doll and fixed kits with independent g
     expect(target.width).toBeGreaterThanOrEqual(44);
     expect(target.height).toBeGreaterThanOrEqual(44);
     await screenshot(page, info, 'bag-revision-5-' + width);
+    if (width === 390) portraitKitsY = (await kits.boundingBox()).y;
   }
 
   await page.setViewportSize({width: 390, height: 720});
+  await expect(kits).toBeInViewport({ratio: 1});
+  await expect.poll(async () => (await kits.boundingBox())?.y).toBeCloseTo(portraitKitsY, 0);
   const originalItems = await items.evaluate(node => node.scrollTop);
   const originalKits = await kits.boundingBox();
   await gear.evaluate(node => { node.scrollTop = node.scrollHeight; });
