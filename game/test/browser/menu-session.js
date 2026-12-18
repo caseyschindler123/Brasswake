@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs/promises');
 const { waitForSavedCharacter } = require('./intro-helper');
+const { open: openDev } = require('./dev-helper');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { chooseCreationAppearance, chooseWorld, sessionAction } = require('./session-ui');
 
@@ -71,8 +72,7 @@ test('world selection dismisses its own picker and still warns about a genuinely
 });
 
 test('keyboard Close returns to Notice board before and after saving a daily drill', async ({ page }) => {
-  await page.goto('/__dev/game?visual_test=1');
-  await page.waitForFunction(() => window.Dev);
+  await openDev(page);
   await page.evaluate(() => {
     __bw.S.stats.ok = Math.max(4, __bw.S.stats.ok);
   });
