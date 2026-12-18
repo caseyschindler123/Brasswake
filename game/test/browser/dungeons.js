@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
+const {screenshot,observeErrors,warmCharacterPickerAudio,waitForWorldRequests}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {registeredPage,registeredAction}=require('./menu-helpers');
 const {openRequiredBasic,waitForRequiredBasic,dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
@@ -535,7 +535,7 @@ test('an expedition restores its same-floor position, earned progress and live l
 });
 test('the same dungeon life preserves useful HP through reload and a partial corpse claim',async({page},info)=>{
   test.setTimeout(90000);
-  const errors=observeErrors(page);
+  const errors=observeErrors(page),settleRequests=waitForWorldRequests(page);
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   let f=page.frames().find(f=>f.url().includes('visual_test=1'));
@@ -583,14 +583,27 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   await screenshot(page,info,'dungeon-useful-hit');
   const reopen=async()=>{
     const saved=await f.evaluate(()=>{
+      // The checkpoint has been proved. Stop the scene between documents so
+      // draining existing FX cannot start another attack or advance the trial.
+      Scene.pause();
       const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')), world=account.worlds[account.world];
       return world.slots[world.cur].dungeon;
     });
     expect(saved).toMatchObject({r:1,f:0});
+    await settleRequests();
     await page.goto('/index.html?visual_test=1');f=page.mainFrame();
     await expect(f.locator('#artload')).toBeHidden({timeout:45000});
     await f.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').first().click();
-    await f.waitForFunction(()=>!!window.__bw?.DG&&Scene.inDungeonMap(),null,{polling:100,timeout:45000});
+    // The saved floor rebuilds its neighbors on both reloads. Isolate them
+    // again as soon as the dungeon is mounted, before resuming this trial.
+    await f.waitForFunction(()=>{
+      if(!window.__bw?.DG||!Scene.inDungeonMap())return false;
+      for(const creature of Scene.ents()){creature.agg=0;creature.wander=0;}
+      return true;
+    },null,{polling:100,timeout:45000});
+    expect(await f.evaluate(id=>Scene.ents()
+      .filter(e=>e.kind==='mon'&&e.id!==id&&!e.dead&&(e.agg||e.engaged))
+      .map(e=>e.id),id),'Neighbors must stay out of the restored trial').toEqual([]);
   };
   await reopen();
   expect(await f.evaluate(id=>{
@@ -600,8 +613,6 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   const finishRolls=await f.evaluateHandle(id=>{
     const encounter=Scene.find(e=>e.id===id);
     if(!encounter||!__bw.Combat.selectTarget(encounter))throw Error('The wounded dungeon life is not available');
-    // Reload restores neighboring spawns. Reapply the same isolated trial as before the reload.
-    for(const creature of Scene.ents()){creature.agg=0;creature.wander=0;}
     const host=__bw.HOST,{combatTick,combatHit}=host;
     let responses=0;
     const withRoll=(roll,fn,args)=>{
@@ -638,12 +649,18 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   const balance=await f.evaluate(()=>__bw.S.gold);
   expect(await f.evaluate(id=>__bw.DP.current().bodies[id].loot.gold,id)).toBe(0);
   await reopen();
-  const rest=await f.evaluate(id=>{
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  const {name,items:rest}=await f.evaluate(id=>{
     const body=Scene.find(e=>e.id===id&&e.kind==='corpse');
-    const items=body.loot.items.map(it=>it.id);
-    __bw.SH.corpse(body);return items;
+    if(!body)throw Error('The partially claimed corpse did not survive the reload');
+    return {name:body.name,items:body.loot.items.map(it=>it.id)};
   },id);
   expect(rest).toHaveLength(1);
+  const contact=f.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName(name);
+  if(info.project.use.hasTouch)await contact.tap();
+  else await contact.click();
+  await expect.poll(()=>f.evaluate(()=>__bw.LB?.e.id)).toBe(id);
   await f.locator('[data-menu-page="loot"]').getByRole('button',{name:'Take all',exact:true}).click();
   expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp}),rest[0]))
     .toEqual({balance,owned:1,skill:victory.skill,xp:victory.xp});
