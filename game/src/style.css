@@ -1170,25 +1170,25 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 .native-keyboard #fight .kb.sys .kbar { display:none; }
 .movement-joystick { left:16px; right:auto; bottom:100px; }
 #fight { top:auto; max-height:calc(100% - var(--hud-bottom,64px) - var(--kb,0px)); }
-#fight.lesson-spar:not([hidden]) {
+#app > .lesson-spar:not([hidden]) {
   gap:6px; overflow:auto; overscroll-behavior:contain; max-height:none;
   padding:8px 10px max(8px,env(safe-area-inset-bottom,0px));
 }
 .lesson-spar :is(.ask,.f-result p,.code) { margin:0; }
-#fight.lesson-spar:not([hidden]) .f-head { flex-direction:row; align-items:center; flex-wrap:wrap; gap:5px; }
-#fight.lesson-spar:not([hidden]) .f-head .f-btns { width:auto; flex-wrap:wrap; }
-#fight.lesson-spar:not([hidden]) .f-head > div:first-child { flex:1 1 auto; }
-#fight.lesson-spar:not([hidden]) .f-head b { font-size:17px; white-space:nowrap; }
-#fight.lesson-spar:not([hidden]) .f-head .btn { min-height:44px; font-size:12px; padding:3px 6px; }
+#app > .lesson-spar:not([hidden]) .f-head { flex-direction:row; align-items:center; flex-wrap:wrap; gap:5px; }
+#app > .lesson-spar:not([hidden]) .f-head .f-btns { width:auto; flex-wrap:wrap; }
+#app > .lesson-spar:not([hidden]) .f-head > div:first-child { flex:1 1 auto; }
+#app > .lesson-spar:not([hidden]) .f-head b { font-size:17px; white-space:nowrap; }
+#app > .lesson-spar:not([hidden]) .f-head .btn { min-height:44px; font-size:12px; padding:3px 6px; }
 .lesson-spar > .btn { align-self:flex-end; flex:none; min-height:44px; }
-#fight.lesson-spar > .combat-action {
+#app > .lesson-spar > .combat-action {
   align-self:flex-start; flex:0 0 56px; width:56px; height:56px; min-height:56px;
 }
-#fight.lesson-spar > .combat-action:not(:disabled) { outline:2px solid #ffe092; outline-offset:-4px; }
-#fight.lesson-spar > .combat-action:focus-visible { outline:3px solid #a36326; outline-offset:2px; }
-#fight.lesson-spar > :is(.f-head,.battle-question,.f-result,.spar-watch) { flex:none; min-height:0; }
+#app > .lesson-spar > .combat-action:not(:disabled) { outline:2px solid #ffe092; outline-offset:-4px; }
+#app > .lesson-spar > .combat-action:focus-visible { outline:3px solid #a36326; outline-offset:2px; }
+#app > .lesson-spar > :is(.f-head,.battle-question,.f-result,.spar-watch) { flex:none; min-height:0; }
 .lesson-spar .f-result p { font-size:15px; line-height:1.25; }
-#fight.lesson-spar .spar-sql-example {
+#app > .lesson-spar .spar-sql-example {
   padding:3px 7px;
   border:1px solid #997045;
   border-radius:5px;
@@ -1199,13 +1199,13 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   white-space:normal;
   overflow-wrap:anywhere;
 }
-#fight.odalys-first-strike > .f-result {
+#app > .lesson-spar.odalys-first-strike > .f-result {
   gap:5px;
   flex:0 1 auto;
   min-height:42px;
   overflow:auto;
 }
-#fight.odalys-first-strike > .f-result > .tw {
+#app > .lesson-spar.odalys-first-strike > .f-result > .tw {
   max-height:clamp(80px,32dvh,130px);
   overflow:auto;
 }
@@ -1213,7 +1213,7 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 .lesson-spar .res th { color:#ffe6a3; }
 .lesson-spar.st-after .res th { color:#50351b; }
 .lesson-spar .spar-watch .battle-query-editor { display:flex; flex-direction:column; gap:4px; }
-#fight.lesson-spar .spar-watch .sql-workbench {
+#app > .lesson-spar .spar-watch .sql-workbench {
   grid-template:
     'tools reference' minmax(44px,auto)
     'writing writing' minmax(46px,auto)
@@ -1221,57 +1221,57 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   flex:none;
   overflow:visible;
 }
-#fight.lesson-spar .spar-watch .combat-query-tools { grid-area:tools; }
-#fight.lesson-spar .spar-watch :is(.combat-query-reference,.query-reference) {
+#app > .lesson-spar .spar-watch .combat-query-tools { grid-area:tools; }
+#app > .lesson-spar .spar-watch :is(.combat-query-reference,.query-reference) {
   grid-area:reference; height:auto;
 }
-#fight.lesson-spar .spar-watch .combat-query-writing { grid-area:writing; }
-#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .sql-workbench {
+#app > .lesson-spar .spar-watch .combat-query-writing { grid-area:writing; }
+#app > .lesson-spar[data-spar-phase="inspect"] .spar-watch .sql-workbench {
   grid-template:'tools reference' auto / 44px minmax(0,1fr);
 }
-#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch :is(.combat-query-writing,.combat-query-shortcuts) {
+#app > .lesson-spar[data-spar-phase="inspect"] .spar-watch :is(.combat-query-writing,.combat-query-shortcuts) {
   display:none;
 }
-#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview {
+#app > .lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview {
   width:100%;
   font-size:12px;
   line-height:16px;
 }
-#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview :is(th,td) {
+#app > .lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview :is(th,td) {
   padding:1px 4px;
 }
-#fight.lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference {
+#app > .lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference {
   max-height:104px;
 }
-#fight.lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference [aria-label^="Insert table "] {
+#app > .lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference [aria-label^="Insert table "] {
   display:none;
 }
-#fight.lesson-spar .spar-watch .combat-query-controls { grid-area:controls; }
-#fight.lesson-spar .spar-watch .combat-query-field { min-height:46px; }
-#fight.lesson-spar .spar-watch .combat-query-controls:not(:has(.spar-active)) { display:none; }
-#fight.lesson-spar .spar-watch .combat-query-controls .combat-query-key:not(.spar-active) { display:none; }
-#fight.lesson-spar .spar-watch .combat-query-reference summary {
+#app > .lesson-spar .spar-watch .combat-query-controls { grid-area:controls; }
+#app > .lesson-spar .spar-watch .combat-query-field { min-height:46px; }
+#app > .lesson-spar .spar-watch .combat-query-controls:not(:has(.spar-active)) { display:none; }
+#app > .lesson-spar .spar-watch .combat-query-controls .combat-query-key:not(.spar-active) { display:none; }
+#app > .lesson-spar .spar-watch .combat-query-reference summary {
   min-height:0;
   padding:2px 0;
   font-size:14px;
   line-height:1.25;
   overflow-wrap:anywhere;
 }
-#fight.lesson-spar .spar-watch .combat-query-tools .combat-query-key { min-height:34px; }
-#fight.lesson-spar .spar-watch .combat-query-reference .combat-query-key {
+#app > .lesson-spar .spar-watch .combat-query-tools .combat-query-key { min-height:34px; }
+#app > .lesson-spar .spar-watch .combat-query-reference .combat-query-key {
   min-height:30px;
   font-size:13px;
 }
-#fight.lesson-spar > .f-result > .tw :is(th,td) {
+#app > .lesson-spar > .f-result > .tw :is(th,td) {
   font-size:13px;
   line-height:16px;
   padding:1px 7px;
 }
-#fight.lesson-spar > .f-result > .cap2 { line-height:1.2; }
+#app > .lesson-spar > .f-result > .cap2 { line-height:1.2; }
 .lesson-spar .spar-watch .spar-active { outline:2px solid #ffbf58; outline-offset:-2px; }
-#fight.lesson-spar:not([data-spar-phase=run]) .legacy-sql-actions { display:none; }
+#app > .lesson-spar:not([data-spar-phase=run]) .legacy-sql-actions { display:none; }
 @media (orientation:landscape) {
-  #fight.lesson-spar:not([hidden]) {
+  #app > .lesson-spar:not([hidden]) {
     --spar-safe-left:var(--edge-left,env(safe-area-inset-left,0px));
     --spar-safe-right:var(--edge-right,env(safe-area-inset-right,0px));
     left:auto; right:var(--spar-safe-right); top:var(--hud-bottom,32px); bottom:0;
@@ -1279,34 +1279,34 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   }
 }
 @media (orientation:landscape) and (min-width:560px) {
-  #fight.lesson-spar .spar-watch .sql-workbench {
+  #app > .lesson-spar .spar-watch .sql-workbench {
     grid-template:
       'tools reference writing' minmax(46px,auto)
       'controls controls controls' auto / 44px minmax(0,1fr) minmax(0,1.4fr);
   }
 }
 @media (orientation:landscape) and (max-height:480px) {
-  #fight.lesson-spar:not([hidden]) { gap:3px; padding-top:5px; }
-  #fight.lesson-spar:not([hidden]) > .battle-question { height:auto; min-height:0; flex:none; }
-  #fight.lesson-spar > .f-result { gap:4px; }
-  #fight.lesson-spar > .f-result p { line-height:1.2; }
-  #fight.lesson-spar .spar-watch .legacy-sql-actions { padding-block:2px 0; }
+  #app > .lesson-spar:not([hidden]) { gap:3px; padding-top:5px; }
+  #app > .lesson-spar:not([hidden]) > .battle-question { height:auto; min-height:0; flex:none; }
+  #app > .lesson-spar > .f-result { gap:4px; }
+  #app > .lesson-spar > .f-result p { line-height:1.2; }
+  #app > .lesson-spar .spar-watch .legacy-sql-actions { padding-block:2px 0; }
 }
 @media (orientation:portrait) {
-  #fight.lesson-spar:not([hidden]) {
+  #app > .lesson-spar:not([hidden]) {
     left:0; right:0; top:auto; bottom:0; height:auto;
     min-height:min(clamp(320px,47dvh,365px),calc(100% - var(--hud-bottom,64px)));
     max-height:calc(100% - var(--hud-bottom,64px));
   }
 }
-#enc.dojo-first-practice[data-dojo-practice-step] .q-head { flex-wrap:wrap; }
-#enc.dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace) > .q-body {
+#app > .dojo-first-practice[data-dojo-practice-step] .q-head { flex-wrap:wrap; }
+#app > .dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace) > .q-body {
   min-height:0;
   overscroll-behavior:contain;
 }
-#enc.dojo-first-practice[data-dojo-practice-step] .q-x { flex:none; min-width:44px; min-height:44px; }
-#enc.dojo-first-practice[data-dojo-practice-step] > .q-foot .btn { min-height:44px; }
-#enc.dojo-first-practice[data-dojo-practice-step="dummy-choose"] > .q-foot > .combat-action {
+#app > .dojo-first-practice[data-dojo-practice-step] .q-x { flex:none; min-width:44px; min-height:44px; }
+#app > .dojo-first-practice[data-dojo-practice-step] > .q-foot .btn { min-height:44px; }
+#app > .dojo-first-practice[data-dojo-practice-step="dummy-choose"] > .q-foot > .combat-action {
   box-sizing:border-box;
   flex:0 0 56px;
   width:56px;
@@ -1315,34 +1315,34 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   min-height:56px;
 }
 @media (orientation:landscape) and (max-height:480px) {
-  #enc.dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace) > .q-body {
+  #app > .dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace) > .q-body {
     gap:5px;
     padding:6px 12px;
   }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-body > :is(p,h2) { margin:0; }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-body > p { line-height:1.25; }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-body > h2 { font-size:21px; }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-body .res :is(th,td) {
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-body > :is(p,h2) { margin:0; }
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-body > p { line-height:1.25; }
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-body > h2 { font-size:21px; }
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-body .res :is(th,td) {
     font-size:13px;
     line-height:16px;
     padding:1px 7px;
   }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-head { padding-block:1px; }
-  #enc.dojo-first-practice[data-dojo-practice-step] > .q-foot {
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-head { padding-block:1px; }
+  #app > .dojo-first-practice[data-dojo-practice-step] > .q-foot {
     padding:4px 12px max(4px,env(safe-area-inset-bottom,0px));
   }
 }
 @media (orientation:landscape) {
-  #enc.dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace):not([hidden]) {
+  #app > .dojo-first-practice[data-dojo-practice-step]:not(.battle-workspace):not([hidden]) {
     left:var(--edge-left,env(safe-area-inset-left,0px));
     right:var(--edge-right,env(safe-area-inset-right,0px));
   }
-  #enc.dojo-first-practice[data-dojo-practice-step].battle-workspace:not([hidden]) {
+  #app > .dojo-first-practice[data-dojo-practice-step].battle-workspace:not([hidden]) {
     padding-left:max(var(--battle-inset),var(--edge-left,env(safe-area-inset-left,0px)));
     padding-right:max(var(--battle-inset),var(--edge-right,env(safe-area-inset-right,0px)));
   }
 }
-#app:has(#fight.lesson-spar:not([hidden])) .movement-joystick { visibility:hidden; }
+#app:has(> .lesson-spar:not([hidden])) .movement-joystick { visibility:hidden; }
 #fight.st-prompt { max-height:calc(100% - var(--hud-bottom,64px) - var(--kb,0px)); }
 #fight.st-prompt .battle-status { display:none; }
 #fight.st-prompt .qp { min-height:0; }
