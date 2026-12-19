@@ -654,9 +654,10 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   else await plate.click();
   const conversation=registeredPage(frame,'dialogue.story');
   await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
-  const {advanceToPassage,expectSparringOrders}=require('./first-day-helper');
+  const {advanceToPassage,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
   await advanceToPassage(frame,'Go ahead and attack the practice dummy.');
   await conversation.getByRole('button',{name:'Watch Odalys',exact:true}).click();
+  await watchOdalysStrike(frame);
   await frame.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
   await conversation.getByRole('button',{name:'Watch the match',exact:true}).click();
   const spar=frame.locator('#fight.lesson-spar');
@@ -807,8 +808,13 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await screenshot(page,info,'odalys-resumed-conversation');
   await conversation.getByRole('button',{name:'Try the dummy',exact:true}).click();
   await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
-  await encounter.getByRole('button',{name:'Spark',exact:true}).click();
+  await expect(encounter).toHaveAttribute('data-dojo-practice-step','dummy-choose');
+  const spark = encounter.getByRole('button',{name:'Spark',exact:true});
+  await expect(spark).toBeInViewport({ratio:1});
+  await spark.click();
   await readFirstSql(frame);
+  await expect(encounter).toHaveAttribute('data-dojo-practice-step','turn');
+  await expect(encounter.locator('#sql')).toBeInViewport({ratio:1});
   await expect(encounter.getByText('Show every receipt number in orders.',{exact:true})).toBeVisible();
   await encounter.getByRole('button',{name:'Leave'}).click();
   await frame.evaluate(()=>{__bw.S.gd=99;__bw.S.tut=3;});

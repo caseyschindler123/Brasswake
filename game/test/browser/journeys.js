@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql,expectSparringOrders}=require('./first-day-helper');
+const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
 
 const {finishNewGuidedDay}=require('./guided-gulls');
 
@@ -20,6 +20,7 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(3);await speech(page);
   await person(page,'dojo',stats);await expect.poll(()=>page.evaluate(()=>Scene.inHall())).toBe(1);
   await person(page,'odalys',stats);await speech(page,'[data-a=odx][data-n="1"]');
+  await watchOdalysStrike(page);
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [i,columns] of [['1','order_id'],['2','order_id, order_date'],['3','*']]){

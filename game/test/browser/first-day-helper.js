@@ -178,6 +178,24 @@ async function speech(f, action, preserveDialogue) {
   if(await preserveDialogue?.())return;
   throw Error('Dialogue did not expose '+action);
 }
+async function watchOdalysStrike(frame, afterStrike) {
+  const panel = frame.locator('#fight.odalys-first-strike');
+  const example = panel.locator('.spar-sql-example');
+  const explanation = panel.getByText('SELECT chooses the receipt number column. FROM names the orders table.', {exact:true});
+  await expect(example).toBeInViewport({ratio:1});
+  await expect(example).toHaveText('SELECT order_id FROM orders');
+  await expect(explanation).toBeVisible();
+  await panel.getByRole('button', {name:'Watch strike', exact:true}).click();
+  await expect(panel).toHaveAttribute('data-spar-phase', 'landed');
+  await expect(panel.locator('th')).toHaveText('order_id');
+  await expect(panel.locator('tbody tr')).toHaveCount(4);
+  await expect(example).toBeInViewport({ratio:1});
+  await expect(example).toHaveText('SELECT order_id FROM orders');
+  await expect(explanation).toBeVisible();
+  if (afterStrike) await afterStrike();
+  await panel.getByRole('button', {name:'Continue', exact:true}).click();
+}
+
 async function expectSparringOrders(spar) {
   // Odalys opens Tables in the observed inspect step. Write returns to Commands.
   const tables = spar.locator('button[data-sql-reference="tables"]');
@@ -657,4 +675,4 @@ async function readFirstSql(page) {
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+module.exports={watchOdalysStrike,expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

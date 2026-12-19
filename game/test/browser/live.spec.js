@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
-const {speech,registeredSpeech,speechText,clickWorld,readFirstSql,expectSparringOrders}=require('./first-day-helper');
+const {speech,registeredSpeech,speechText,clickWorld,readFirstSql,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
 const {registeredPage,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
@@ -228,6 +228,7 @@ async function meetDojoTeacher(page, name) {
 async function firstDojoLesson(page,info) {
   await meetDojoTeacher(page,'Odalys Brine');
   await speech(page,'[data-a=odx][data-n="1"]');
+  await watchOdalysStrike(page);
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [turn,columns] of ['order_id','order_id, order_date','*'].entries()){

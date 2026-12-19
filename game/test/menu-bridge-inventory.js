@@ -124,9 +124,9 @@ const scopedGameBridges = [
   {
     start: "  function closeLessonSpar(proceed, quiet = false) {",
     end: "  function beginFirstQuiz() {",
-    digest: 'e35da9e7e2a51e94dc18d7bdfc5f99e8e281046f1f7fef6e07e4daf2b5ea24e9',
+    digest: '4e154543e57990e756c381a199423225415e9d0983290d60ee122c00fc09f1f9',
     markers: ['1b548ff79d340acdb752'],
-    reason: "Native spar playback teardown releases the current student scene",
+    reason: "Native spar playback teardown releases the current Dojo demonstration",
   },
   {
     start: "  function masteryNavigate(d) {",

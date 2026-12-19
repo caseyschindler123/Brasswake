@@ -7,7 +7,7 @@ require('./learning-boundaries');
 require('./first-day-migration');
 const {screenshot,observeErrors}=require('./flow');
 const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
-const {registeredSpeech,equipStarterPole,holdFishingWater,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage,expectSparringOrders}=require('./first-day-helper');
+const {registeredSpeech,equipStarterPole,holdFishingWater,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,beginnerAnswer,readFirstSql,advanceToPassage,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),evidence=[];
@@ -312,8 +312,10 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   await person(f,'dojo',stats);
   await person(f,'odalys',stats);
   await speech(f,'[data-a=odx][data-n="1"]');
-  await f.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
-  await screenshot(page,info,layout+'-odalys-strike');
+  await watchOdalysStrike(f, async()=>{
+    await f.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
+    await screenshot(page,info,layout+'-odalys-strike');
+  });
   await speech(f,'[data-a=odx][data-n="2"]');
   const spar=f.locator('#fight.lesson-spar'),button=name=>spar.getByRole('button',{name,exact:true});
   const visibleStep=async name=>{
@@ -358,13 +360,17 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
       await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');
     }
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
+    await expect(spar.locator('.combat-query-highlight')).toHaveText('SELECT '+columns+' FROM orders');
+    await expect(spar.locator('#sql')).toHaveAttribute('readonly', '');
     await advanceVisibleStep('Run');
+    await expect(spar.locator('.spar-sql-example')).toHaveText('SELECT '+columns+' FROM orders');
     const headings=columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', ');
     await expect(spar.locator('th')).toHaveText(headings);
     await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
     if(i===0)await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
     if(i<2)await button('Pause').click();
     await expect(spar.locator('.f-result')).toContainText('strikes');
+    await expect(spar.locator('.spar-sql-example')).toHaveText('SELECT '+columns+' FROM orders');
     if(i===0)await screenshot(page,info,layout+'-spar-contact');
     if(i<2){
       await button('Resume').click();

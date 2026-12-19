@@ -675,7 +675,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const errors=observeErrors(page);
   const {chooseCreationAppearance}=require('./creation-helper');
   const {fullArrival}=require('./intro-helper');
-  const {person,readFirstSql}=require('./first-day-helper');
+  const {person,readFirstSql,watchOdalysStrike}=require('./first-day-helper');
   const stats={fixture:false,steps:0,queries:0,fullSurfaceJourney:true};
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -693,6 +693,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   if(await talk.isVisible())await talk.click();
   await expect(odalys).toBeVisible();
   await speech(page,'[data-a=odx][data-n="1"]');
+  await watchOdalysStrike(page);
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
   const button=name=>spar.getByRole('button',{name,exact:true});

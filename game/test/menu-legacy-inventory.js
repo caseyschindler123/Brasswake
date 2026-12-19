@@ -97,8 +97,6 @@ const groups = [
     ["d555d18f127f6f7b5f10",1,"const done = match.phase === 'done', el = $('#fight');"],
     ["f955df9ae1a318fac888",1,"const button = (action, label, solid = false, disabled = false) => '<but"],
     ["2ade4cac8ff2b5f9ea44",1,"'\" data-a=\"' + action + '\"' + (disabled ? ' disabled' : '') + '>' + labe"],
-    ["c8be3752aa0d20d095c6",1,"const input = $('#fight #sql');"],
-    ["1122220ef9460af0bb0a",1,"const sql = $('#fight #sql').value;"],
     ["1b548ff79d340acdb752",1,"$('#fight').hidden = true;"],
     ["57dd248f17e3597218b0",1,"$('#fight').replaceChildren();"],
     ["38338ab9db182db3f64c",1,"'<button class=\"btn sm\" data-a=\"'+(row===selected?'untracktask':'trackta"],

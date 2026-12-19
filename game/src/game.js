@@ -1113,7 +1113,7 @@
         if (entry && !registeredLegacy && slot.closest('.menu-ui-page')?.dataset.menuPage !== entry.pageId) return false;
         return spar ? ODX === spar : Q === question && Boolean(question);
       };
-      const draft = task.sandbox ? con.sql : question?.draft ?? '';
+      const draft = spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '';
       let selection = { start: draft.length, end: draft.length, native: KB.sys, reference: 'commands',
         ...(!cargo && !spar ? question?.nativeWorkbenchSelection : undefined) };
       const workbench = MenuSqlWorkbench.create('native:' + jMenuId(task), {
@@ -1121,9 +1121,9 @@
         columns: toColumns(tables), otherTables: toColumns(outside),
         commands: task.sparPreview || cargo ? [['Commands', task.kw ?? ['SELECT', 'FROM']]] : combatReferenceCommands(task),
         preview: name => tables.includes(name) || outside.includes(name) ? queryTableData(task, name) : null,
-        draft: () => task.sandbox ? con.sql : question?.draft ?? '',
+        draft: () => spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '',
         edit(value) {
-          if (!live()) return;
+          if (spar || !live()) return;
           if (task.sandbox) con.sql = value;
           else {
             question.draft = value;
@@ -2527,6 +2527,10 @@
       TamingView.bars(FarmField.tameState(farmState(),S,Q.req.page)||{}):
       names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
     el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'')+(Q.kind==='cargo'?' cargo-lesson':'')+(Q.guidedTechnique?' guided-technique':'');
+    if (Q.kind === 'firstpractice') {
+      el.classList.add('dojo-first-practice');
+      el.dataset.dojoPracticeStep = Q.step;
+    } else delete el.dataset.dojoPracticeStep;
     if(taming&&Q.step!=='turn')return drawTameScene(el);
     if (Q.kind === 'cargo') return drawCargoEditor(el,head);
     if (Q.guidedTechnique) return drawGuidedTechnique(el, head);
@@ -6750,6 +6754,10 @@
     if (ODX?.students) closeLessonSpar(false, true);
     closeSay();
     ODX = { owner:S, students, turn:0, phase:'action', chunks:0, paused:false };
+    openLessonSpar();
+  }
+
+  function openLessonSpar() {
     pauseSparring(true);
     Scene.FX.lock(true);
     $('#fight').hidden = false;
@@ -6759,24 +6767,27 @@
   }
 
   function drawLessonSpar() {
-    const match = ODX, [columns, question, note] = sparTurns[match.turn];
-    const [attacker, defender] = match.turn % 2 ? [...match.students].reverse() : match.students;
+    const match = ODX;
     const done = match.phase === 'done', el = $('#fight');
-    Scene.FX.lesson(match.students, match.turn % 2, true);
     const button = (action, label, solid = false, disabled = false) => '<button class="btn sm ' + (solid ? 'solid' : 'quiet') +
       '" data-a="' + action + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+    if (match.firstStrike) return drawOdalysStrike(match, el, button);
+    const [columns, question, note] = sparTurns[match.turn];
+    const [attacker, defender] = match.turn % 2 ? [...match.students].reverse() : match.students;
+    Scene.FX.lesson(match.students, match.turn % 2, true);
     const editor = ['inspect','write','run'].includes(match.phase);
     const sql = 'SELECT ' + columns + ' FROM orders';
     const chunks = ['SELECT ', columns + ' ', 'FROM orders'];
     const task = { ask:question, sql, tables:['orders'], kw:['SELECT','FROM'], schemaOnly:true,
-      sparPreview:{ cols:FirstDay.columns, rows:FirstDay.rows } };
+      columns:{ orders:FirstDay.columns }, demoDraft:chunks.slice(0, match.chunks).join(''), sparPreview:{ cols:FirstDay.columns, rows:FirstDay.rows } };
     const labels = { inspect:'Write', write:'Next SQL step', run:'Run', result:'Watch strike', landed:'Next turn' };
     el.className = 'lesson-spar ' + (editor ? 'st-prompt' : 'st-after');
     el.dataset.sparPhase = match.phase;
     const narration = match.phase === 'action' ? (match.turn===0 ? 'Watch how a query sets up the strike.' : 'Watch the next query.') :
       match.phase === 'inspect' ? 'Each row of orders is one purchase. Look at the four columns.' :
       match.phase === 'write' && match.chunks === 0 ? 'SELECT starts the query.' :
-      match.phase === 'write' && match.chunks === 2 ? 'FROM names the source table.' :
+      match.phase === 'write' && match.chunks === 1 ? note :
+      ['write', 'run'].includes(match.phase) ? 'FROM names the source table.' :
       match.phase === 'result' ? 'Now watch how the strike lands.' :
       match.phase === 'striking' ? 'Watch the defender.' : note;
     el.innerHTML = '<div class="f-head"><div><b>Sparring · ' + (match.turn+1) + '/3</b></div>' +
@@ -6784,34 +6795,28 @@
       button('sparskip',done ? (S.seen['intro.practice'] ? 'Done' : 'Try the dummy') : 'Skip',done) + button('sparexit','Leave') + '</div></div>' +
       '<div class="battle-question"><p class="ask">' + (match.phase === 'action' ? 'Start with Attack.' : question) + '</p></div>' +
       (editor ? '<div class="spar-watch" inert>' + kbHTML(task,1,'Run',null) + '</div>' : '') +
-      '<div class="f-result" aria-live="polite">' + (match.result ? tableHTML(match.result) : '') +
+      '<div class="f-result" aria-live="polite">' + (match.result ? sparSqlExample(sql) + tableHTML(match.result) : '') +
       '<p>' + (match.phase === 'landed' || done ? esc(attacker.name + ' strikes ' + defender.name + ' at the ' + sparOpening(match.turn) + '.') : '<b>Odalys</b> '+esc(narration)) + '</p></div>' +
       (match.phase === 'action' ? combatButton({ id:'attack', slot:null, name:'Attack', discipline:'swords' }, 'sparadvance', match.paused) :
         done || ['run','striking'].includes(match.phase) ? '' : button('sparadvance',labels[match.phase],true,match.paused));
     if (editor) {
-      KB.list = match.phase === 'inspect' || (match.phase === 'write' && match.chunks === 2) ? 'tables' : 'cmd';
-      task.columns = {orders:task.sparPreview.cols};
+      KB.list = match.phase === 'inspect' || (match.phase === 'write' && match.chunks === 1 && columns !== '*') ? 'tables' : 'cmd';
       kbDraw();
-      const input = $('#fight #sql');
-      input.readOnly = true;
-      input.value = chunks.slice(0, match.chunks).join('');
-      hlSync();
-      const active = match.phase === 'inspect' ? '[data-sql-demo-tables]' : match.phase === 'run' ? '[data-fn=run]' :
-        match.chunks <= 1 ? '[data-ins=SELECT]' : '[data-ins=FROM]';
-      const control = el.querySelector(active);
-      control?.classList.add('spar-active');
-      if (match.phase === 'run' && control) {
-        // Keep the real Run control in its normal location while the rest of the editor is observed.
-        const workspace = el.querySelector('.spar-watch');
-        workspace.inert = false;
-        input.tabIndex = -1;
-        for (const group of workspace.querySelectorAll('.battle-query-reference,.battle-query-symbols,.battle-query-keys')) group.inert = true;
-        control.disabled = match.paused;
+      const workspace = el.querySelector('.spar-watch');
+      const active = match.phase === 'inspect' ? '[data-sql-reference="tables"]' :
+        match.phase === 'run' ? '[data-fn=run]' :
+        match.chunks === 1 ? '.combat-query-reference [aria-label^="Insert column"]' :
+        '.combat-query-shortcuts [data-ins="' + (match.chunks === 0 ? 'SELECT' : 'FROM') + '"]';
+      for (const control of workspace.querySelectorAll(active)) {
+        if (match.chunks === 1 && match.phase === 'write' && !columns.split(', ').includes(control.textContent)) continue;
+        control.classList.add('spar-active');
       }
-      if (match.phase === 'write' && match.chunks === 2) {
-        for (const column of columns.split(', ')) el.querySelector('[data-ins="' + column + '"]')?.classList.add('spar-active');
-        const symbol = columns === '*' ? '*' : columns.includes(',') ? ',' : null;
-        if (symbol) el.querySelector('.battle-query-symbols [data-k="' + symbol + '"]')?.classList.add('spar-active');
+      if (match.phase === 'write' && match.chunks === 1 && columns === '*')
+        workspace.querySelector('[aria-label="Star"]')?.classList.add('spar-active');
+      if (match.phase === 'run') {
+        workspace.inert = false;
+        workspace.querySelector('.combat-query-tools').inert = true;
+        workspace.querySelector('[data-fn=run]').disabled = match.paused;
       }
     }
     fitPanel();
@@ -6825,6 +6830,7 @@
 
   function advanceLessonSpar() {
     const match = ODX;
+    if (match?.firstStrike) return advanceOdalysStrike(match);
     if (!match?.students || match.paused || match.phase === 'done' || match.phase === 'striking') return;
     if (S !== match.owner || !Scene.inHall()) return closeLessonSpar(false, true);
     const [attacker, defender] = match.turn % 2 ? [...match.students].reverse() : match.students;
@@ -6836,7 +6842,7 @@
     } else if (match.phase === 'write') {
       if (++match.chunks === 3) match.phase = 'run';
     } else if (match.phase === 'run') {
-      const sql = $('#fight #sql').value;
+      const sql = 'SELECT ' + sparTurns[match.turn][0] + ' FROM orders';
       match.result=Engine.readTask(FirstDay.deckTask,sql);
       match.phase = 'result';
     } else if (match.phase === 'result') {
@@ -6876,7 +6882,7 @@
     Scene.FX.lesson();
     Scene.FX.inset(0);
     if (!match.students) Scene.FX.viewport({});
-    if (match.students) {
+    if (match.students || match.firstStrike) {
       $('#fight').hidden = true;
       $('#fight').replaceChildren();
       $('#nav').hidden = false;
@@ -6904,26 +6910,59 @@
     if (!o || !dummy || ODX) return;
     closeSay();
     if (n !== 1) return startLessonSpar();
-    const demo = ODX = { owner:S };
-    pauseSparring(true);
-    Scene.FX.lock(true);
+    const demo = ODX = { firstStrike:true, owner:S, world:A.world, teacher:o, dummy, contactTarget, phase:'ready' };
     Scene.FX.lesson([o,dummy]);
-    demo.cancelStrike = playSparStrike(o, dummy, 'attack', () => {
-      if (ODX !== demo) return;
-      Scene.FX.swing(o, dummy, 'hit', null, true);
+    openLessonSpar();
+  }
+
+  const odalysStrikeSql = 'SELECT order_id FROM orders';
+
+  function sparSqlExample(sql) {
+    return '<pre class="code spar-sql-example">' + codeHL(sql) + '</pre>';
+  }
+
+  function drawOdalysStrike(demo, el, button) {
+    el.className = 'lesson-spar st-after odalys-first-strike';
+    el.dataset.sparPhase = demo.phase;
+    const landed = demo.phase === 'landed', striking = demo.phase === 'striking';
+    el.innerHTML = '<div class="f-head"><b>Odalys Brine</b><div class="f-btns">' +
+      button('sparexit','Leave') + '</div></div>' +
+      '<div class="battle-question"><p class="ask">Show the receipt numbers.</p></div>' +
+      '<div class="f-result" aria-live="polite">' + sparSqlExample(odalysStrikeSql) +
+      '<p>SELECT chooses the receipt number column. FROM names the orders table.</p>' +
+      (demo.result ? tableHTML(demo.result) : '') +
+      (landed ? '<p>Odalys strikes the dummy.</p>' : '') + '</div>' +
+      button('sparadvance', landed ? 'Continue' : striking ? 'Odalys is striking' : 'Watch strike', true, striking);
+    fitPanel();
+  }
+
+  function advanceOdalysStrike(demo) {
+    if (S !== demo.owner || A.world !== demo.world || Scene.inHall() !== 1)
+      return closeLessonSpar(false, true);
+    if (demo.phase === 'striking') return;
+    const {teacher, dummy, contactTarget} = demo;
+    if (demo.phase === 'landed') {
+      closeLessonSpar(false, true);
+      CE = teacher;
+      const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
+      const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
+      presentPlaceSpeech(teacher, '“That struck cleanly. Watch how '+(names || 'my students')+' take their turns.”',
+        [{t:'Watch the match', a:'odx', d:{n:2}}], {contactTarget});
+      return;
+    }
+    demo.result = Engine.readTask(FirstDay.deckTask, odalysStrikeSql);
+    demo.phase = 'striking';
+    drawLessonSpar();
+    demo.cancelStrike = playSparStrike(teacher, dummy, 'attack', () => {
+      if (ODX !== demo || S !== demo.owner || A.world !== demo.world) return;
+      Scene.FX.swing(teacher, dummy, 'hit', null, true);
       Scene.FX.hit(dummy, 'Crack!', '#ffe08a');
       hurtDummy(dummy, true);
-      demo.timer = setTimeout(() => {
-        if (ODX !== demo || S !== demo.owner) return;
-        closeLessonSpar(false, true);
-        CE = o;
-        const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
-        const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
-        presentPlaceSpeech(o, '“That struck cleanly. Watch how '+(names || 'my students')+' take their turns.”',
-          [{ t:'Watch the match', a:'odx', d:{ n:2 } }], {contactTarget});
-      }, FAST() ? 60 : 550);
+      demo.phase = 'landed';
+      drawLessonSpar();
     });
   }
+
 
   let trackedCache=null, taskArrow=null;
   function reidTasks(add) {
