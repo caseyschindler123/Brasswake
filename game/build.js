@@ -19,7 +19,7 @@ function walk(dir) {
 }
 // Keep the historical source banks for regression comparison only. Neither the
 // downloadable package nor the served game can select one of their images.
-const {characterAsset}=require('./tools/characters/package.cjs');
+const {characterAsset}=require('./character-package.cjs');
 const publishedArt = walk('art').filter(characterAsset);
 
 const {isRetiredArt} = require('./retired-art');

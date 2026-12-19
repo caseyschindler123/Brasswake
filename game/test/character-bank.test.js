@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {check,methods,bank,program}=require('../tools/characters/check.cjs');
+const {check,methods,bank,program}=require('./characters/check.cjs');
 test('registered character sources, design controls, placement and exact image bytes',check);
 test('missing approved movement, wrong bearing, wrong outfit and stale file are refused',()=>{
   for(const corrupt of [
@@ -35,7 +35,7 @@ test('W32 rod follows the W33 palm clock with mirrored recoil and an independent
  }
 });
 test('production selection retains only the registered character roots',()=>{
- const {characterAsset}=require('../tools/characters/package.cjs');
+ const {characterAsset}=require('../character-package.cjs');
  for(const key of Object.keys(bank.files))assert(characterAsset('art/characters/'+key));
  for(const name of ['mount','human','painted','human-actions','painted-two-body','character-poses','fishing/actions','fishing/rod-pilot','paintedgear'])assert(!characterAsset('art/'+name+'/old.webp'));
 });

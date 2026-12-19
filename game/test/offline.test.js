@@ -108,7 +108,7 @@ test('built offline manifest covers actual assets, SQL and fonts with correct in
   const sourceArt=fs.readdirSync(path.join(game,'art'),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.relative(game,path.join(e.parentPath,e.name)).split(path.sep).join('/')).sort();
   // Only the historical W34 comparison set may be excluded. Pin its exact
   // path list so extending a build filter cannot silently drop new assets.
-  const {characterAsset}=require('../tools/characters/package.cjs');
+  const {characterAsset}=require('../character-package.cjs');
   const archived=sourceArt.filter(url=>!characterAsset(url));
   assert.equal(archived.length,3552);
   assert.equal(hash(archived.join('\n')),'f448744ab61a45c5e3bc50b3a726c9fd2b54531d6b6c4e6deaefd6ac73975fc3');
