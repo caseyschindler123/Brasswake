@@ -336,10 +336,11 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
     expect(textVisible,await narration.textContent()).toBe(true);
     expect(await spar.evaluate(panel=>panel.scrollHeight-panel.clientHeight)).toBeLessThanOrEqual(1);
   };
-  async function advanceVisibleStep(name, capture) {
+  async function advanceVisibleStep(name, capture, inspect) {
     // Inspection and screenshot I/O can outlast a playing demo step.
     await button('Pause').click();
     await visibleStep(name);
+    if(inspect)await inspect();
     if(capture)await screenshot(page,info,capture);
     await button('Resume').click();
     await button(name).click();
@@ -359,14 +360,26 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
     for(let chunk=0;chunk<3;chunk++){
       await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');
     }
-    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM orders');
-    await expect(spar.locator('.combat-query-highlight')).toHaveText('SELECT '+columns+' FROM orders');
-    await expect(spar.locator('#sql')).toHaveAttribute('readonly', '');
-    await advanceVisibleStep('Run');
-    await expect(spar.locator('.spar-sql-example')).toHaveText('SELECT '+columns+' FROM orders');
-    const headings=columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', ');
-    await expect(spar.locator('th')).toHaveText(headings);
-    await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
+    const sql = 'SELECT '+columns+' FROM orders';
+    await advanceVisibleStep('Run',null,async()=>{
+      const editor = spar.locator('#sql');
+      const highlight = spar.locator('.combat-query-highlight');
+      await expect(editor).toBeVisible();
+      await expect(editor).toBeInViewport({ratio:1});
+      await expect(editor).toHaveValue(sql);
+      await expect(editor).toHaveAttribute('readonly', '');
+      await expect(highlight).toBeVisible();
+      await expect(highlight).toBeInViewport({ratio:1});
+      await expect(highlight).toHaveText(sql);
+    });
+    await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result',async()=>{
+      const example = spar.locator('.spar-sql-example');
+      await expect(example).toBeVisible();
+      await expect(example).toBeInViewport({ratio:1});
+      await expect(example).toHaveText(sql);
+      const headings=columns==='*'?['order_id','customer_id','order_total','order_date']:columns.split(', ');
+      await expect(spar.locator('th')).toHaveText(headings);
+    });
     if(i===0)await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
     if(i<2)await button('Pause').click();
     await expect(spar.locator('.f-result')).toContainText('strikes');
@@ -381,7 +394,13 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   await expect(button('Attack')).toBeVisible();
   await expect(spar).toHaveAttribute('data-spar-phase','inspect');
   await button('Skip').click();
-  await expect(f.locator('#enc')).toContainText('Training dummy');
+  const dummy = f.locator('#enc');
+  await expect(dummy).toContainText('Training dummy');
+  const starterAction = await f.evaluate(()=>__bw.S.path==='mage'?'Spark':'Attack');
+  const dummyAttack = dummy.locator('.combat-action').and(dummy.getByRole('button',{name:starterAction,exact:true}));
+  await expect(dummyAttack).toBeInViewport({ratio:1});
+  await expect(dummyAttack).toHaveCSS('width','56px');
+  await expect(dummyAttack).toHaveCSS('height','56px');
   expect(await f.evaluate(()=>({hp:__bw.S.hp,gold:__bw.S.gold}))).toEqual({hp:before.hp,gold:before.gold+25});
   expect(errors).toEqual([]);
 });
