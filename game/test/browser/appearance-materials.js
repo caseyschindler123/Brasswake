@@ -21,25 +21,27 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
     const original=CanvasRenderingContext2D.prototype.drawImage;
     const used=[];
     CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
-      if(source instanceof HTMLImageElement && source.src.includes('/painted-identities/')) {
+      if(source instanceof HTMLImageElement && source.src.includes('/characters/') && source.naturalWidth===768 && source.naturalHeight===640) {
         used.push({file:new URL(source.src).pathname.split('/').at(-1),rect:args.slice(0,4),mode:this.globalCompositeOperation});
       }
       return Reflect.apply(original,this,[source,...args]);
     };
     const checks=[];
     try {
-      if(!await PaintedGear.preload()) throw Error('Headwear atlas failed to load');
+      const hats=['leather','head-1','steel','head-3','head-4','head-5','dojo-8'];
       for(const [row,id] of rows.entries()) {
         for(const [body,combo] of [1,6].entries()) {
           for(const [column,direction] of directions.entries()) {
             const gear=id==='dojo-8'?{...PaintedGear.resolve(),relic:id}:{...PaintedGear.resolve(),head:id};
             const appearance={...current,combo,gear,hat:-1,wpn:-1,wkind:'',shield:-1,headMaterial:null,cloth:null,skinTone:'standard',
-              armorMaterial:null,hairstyle:body?'ponytail':'short',key:['quarter',combo,id,direction].join('|')};
+              armorMaterial:null,armorGear:null,hc:['#2e1c10','#8f5e34'],hairstyle:body?'ponytail':'short',key:['quarter',combo,id,direction].join('|')};
             const pose={row:5,source:direction,frame:3};
             const profile=body?'woman-standard':'man-standard';
-            const view=column<2?'southeast':'northeast';
-            const key=[profile,view,id].join('-');
-            const rectangle=ArtData.fittedIdentities.items[key].slice(0,4);
+            // W26 uses complete heads. Cell 2 is front quarter and cell 4 is rear quarter.
+            const file=profile+'-'+(body?'gathered':'short')+'-'+hats[row]+'.webp';
+            const rectangle=column<2?[512,0,256,320]:[256,320,256,320];
+            const source=await CharacterBank.load('folio/people/'+file);
+            if(!source||source.naturalWidth!==768||source.naturalHeight!==640)throw Error('Missing headwear '+file);
             const start=used.length, deadline=performance.now()+8000;
             let image;
             do{
@@ -47,16 +49,9 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
               if(image?.gait==='run'&&!image.pendingParts)break;
               await new Promise(requestAnimationFrame);
             }while(performance.now()<deadline);
-            const draws=used.slice(start).filter(({file})=>file===profile+'.webp');
-            // On clothing the coif is drawn in two adjoining slices. The upper
-            // mail is free and the lower drape follows the garment silhouette.
-            const [x0,y0,w,h]=rectangle;
-            const match=id==='head-1' ? draws.some(({rect:[x,y,width,upper],mode},i)=>{
-              const lower=draws[i+1];
-              return x===x0&&y===y0&&width===w&&upper>0&&upper<h&&mode==='source-over'&&
-                lower?.mode==='source-atop'&&lower.rect[0]===x&&lower.rect[2]===w&&
-                Math.abs(lower.rect[1]-(y+upper))<1e-5&&Math.abs(upper+lower.rect[3]-h)<1e-5;
-            }) : draws.some(({rect})=>rect.every((value,i)=>value===rectangle[i]));
+            const draws=used.slice(start).filter(draw=>draw.file===new URL(source.src).pathname.split('/').at(-1));
+            // One contiguous source-over draw includes both upper coif and lower drape.
+            const match=draws.some(({rect,mode})=>mode==='source-over'&&rect.every((value,i)=>value===rectangle[i]));
             checks.push({id,body,direction,ready:image?.gait==='run'&&!image.pendingParts,match});
             if(!image)continue;
             const x=(body*4+column)*98+49,y=row*130+103, scale=1.4;
@@ -82,28 +77,39 @@ test('all haircuts retain their face and fitted headwear on the paper doll and s
   await open(page);
   const result=await page.evaluate(async()=>{
     Scene.pause();
-    if(!await PaintedGear.preload())throw Error('Headwear did not load');
     const create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
     const styleCounts=[0,1].map(body=>PaintedTwoBody.hairstyles(body).length);
     const cellWidth=152, rowHeight=172, board=create(cellWidth*8,rowHeight*(styleCounts[0]+styleCounts[1]));
     const frame=Scene.debug(), pen=board.getContext('2d'), doll=create(300,450);
     const ctx=doll.getContext('2d',{willReadFrequently:true});
-    const art=ArtData.fittedIdentities;
+    // The W26 head includes face and hair. Recover visible strands against the registered
+    // bald cell, excluding the same codec deltas that the identity painter ignores.
     const frontMask=async(profile,style,mode)=>{
-      const image=new Image();image.src='art/'+art.pages[profile];await image.decode();
-      const key=profile+'-doll';
-      const [x,y,w,h,dx,dy,fw,fh]=art.items[key+'-'+style+'-'+mode];
-      const cell=create(192,176), g=cell.getContext('2d',{willReadFrequently:true});
-      g.drawImage(image,x,y,w,h,dx,dy,fw,fh);
-      const [cx,cy]=art.registration[key].crown;
-      const count=(ox,oy,width,height)=>g.getImageData(cx+ox,cy+oy,width,height).data
-        .filter((value,index)=>index%4===3&&value>100).length;
-      return {left:count(-35,20,18,25),right:count(16,20,18,25),face:count(-8,33,16,26)};
+      const hat=mode==='free'?'none':'steel';
+      const pixels=async cut=>{
+        const key='folio/people/'+profile+'-'+cut+'-'+hat+'.webp';
+        const image=await CharacterBank.load(key);
+        if(!image||image.width!==768||image.height!==640)throw Error('Missing '+key);
+        const g=create(256,320).getContext('2d');
+        g.drawImage(image,0,0);
+        return g.getImageData(0,0,256,320).data;
+      };
+      const [hair,base]=await Promise.all([pixels(style),pixels('bald')]);
+      function strands(x,y,w,h){
+        let count=0;
+        for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+          const k=4*(j*256+i);
+          if(hair[k+3]>100 && [0,1,2,3].some(q=>Math.abs(hair[k+q]-base[k+q])>=36))count++;
+        }
+        return count;
+      }
+      // Original paired 18×25 temple windows, projected from the W26 (128,88) crown at 2×.
+      return {left:strands(58,128,36,50),right:strands(160,128,36,50),face:strands(120,150,16,26)};
     };
     for(const profile of ['woman-standard','woman-light'])for(const style of ['loose','braid']){
       const {left,right,face}=await frontMask(profile,style,'free');
       if(Math.min(left,right)<25||Math.min(left,right)<.65*Math.max(left,right)||face!==0)
-        throw Error('The frontal hairline leaves a gap or crosses the face for '+profile+' '+style);
+        throw Error('The frontal hairline leaves a gap or crosses the face for '+profile+' '+style+' '+JSON.stringify({left,right,face}));
     }
     for(const profile of ['man-dark','woman-dark']){
       const free=await frontMask(profile,'loose','free'), covered=await frontMask(profile,'loose','compressed');
@@ -116,7 +122,7 @@ test('all haircuts retain their face and fitted headwear on the paper doll and s
       ['#1a1412','#5c4a3e'],['#2e1c10','#8f5e34'],['#3c1608','#c4602c'],['#5c4418','#ecd08a'],
       ['#3e3e3e','#cfcfcf'],['#8c8c8c','#ffffff'],['#4a2c14','#bc8c56'],
     ];
-    const initial={...__bw.HOST.app(),wpn:-1,shield:-1,hat:-1,fx:null,cloth:null};
+    const initial={...__bw.HOST.app(),armorGear:null,wpn:-1,shield:-1,hat:-1,fx:null,cloth:null};
     document.body.append(doll);doll.hidden=true;
     pen.fillStyle='#e8e1d2';pen.fillRect(0,0,board.width,board.height);
     pen.font='14px sans-serif';pen.fillStyle='#332b23';
@@ -135,7 +141,7 @@ test('all haircuts retain their face and fitted headwear on the paper doll and s
             drawn=Scene.drawDoll(doll,a);
           }
           if(!drawn)throw Error('Missing doll for '+a.key);
-          const [top,x,width]=frame.paintedDollFitting(a).head;
+          const [top,x,width]=CharacterPortrait.fitting(a).head;
           const chin=ctx.getImageData(Math.round(x),Math.round(top+width*1.28),1,1).data;
           if(chin[3]<180)throw Error('Missing jaw for '+a.key);
           pen.fillText(name,item*cellWidth+8,y+19);
@@ -167,7 +173,7 @@ test('all haircuts retain their face and fitted headwear on the paper doll and s
               drawn=Scene.drawDoll(doll,a);
             }
             if(!drawn)throw Error('Tinted doll did not draw for '+tone);
-            const [top,x,width]=frame.paintedDollFitting(a).head;
+            const [top,x,width]=CharacterPortrait.fitting(a).head;
             dyes.push(Array.from(ctx.getImageData(Math.round(x-width*.4),Math.round(top+width*.2),Math.round(width*.8),Math.round(width*1.15)).data).join(','));
           }
         }
@@ -175,22 +181,24 @@ test('all haircuts retain their face and fitted headwear on the paper doll and s
       }
     }
     const fitted={...initial,combo:10,hairstyle:'braid',build:2,skinTone:'light',hc:hues[0]};
-    const capture=(item,extras={})=>{
+    const capture=async(item,extras={})=>{
       const a={...fitted,gear:PaintedGear.resolve({head:item,...extras}),headMaterial:EquipmentRules.materialOf(item)};
+      const deadline=performance.now()+6500;
+      while(!Scene.drawDoll(doll,a)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
       if(!Scene.drawDoll(doll,a))throw Error('Named headwear doll did not draw');
       return [a.gear,doll.toDataURL()];
     };
     for(const [name,gilded,id]of [['Steel Helm','Gilded Helm','head-2'],['Silver Circlet','Gilded Circlet','head-5']]){
-      const [,source]=capture({name,slot:'head'});
-      const [gear,gold]=capture({name:gilded,slot:'head'});
+      const [,source]=await capture({name,slot:'head'});
+      const [gear,gold]=await capture({name:gilded,slot:'head'});
       if(gear.head!==id||source===gold)throw Error('Missing gilded fitting for '+name);
     }
-    const [,bare]=capture(null);
-    const [monocle,lens]=capture(null,{charm:{id:'u_b1',name:"Examiner's Monocle",slot:'charm',unique:true}});
+    const [,bare]=await capture(null);
+    const [monocle,lens]=await capture(null,{charm:{id:'u_b1',name:"Examiner's Monocle",slot:'charm',unique:true}});
     if(monocle.charm!=='relic-u_b1'||lens===bare)throw Error('Examiner’s Monocle did not fit the face');
     const helm={name:'Steel Helm',slot:'head'};
-    const [,uncovered]=capture(helm);
-    const [,covered]=capture(helm,{relic:{ic:'dz8'}});
+    const [,uncovered]=await capture(helm);
+    const [,covered]=await capture(helm,{relic:{ic:'dz8'}});
     if(uncovered!==covered)throw Error('The laurel drew through an equipped helmet');
     doll.remove();
     return {combinations,views,board:board.toDataURL()};
@@ -208,14 +216,14 @@ test('appearance · facial attachments and five visibly distinct material finish
  const result=await page.evaluate(async()=>{
   const create=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
   const draw=async a=>{a={...a,gear:PaintedGear.resolve({wpn:a.wpn,hat:a.hat,shieldIndex:a.shield})};const c=create(300,450);c.style.display='none';document.body.append(c);for(let n=0;n<100;n++){if(Scene.drawDoll(c,a))return c;await new Promise(r=>setTimeout(r,40));}throw Error('Paperdoll art not ready');};
-  const base={...__bw.HOST.app(),gear:null,combo:1,hair:-1,hat:-1,beard:-1,wpn:-1,shield:-1,glow:null,fx:null};
+  const base={...__bw.HOST.app(),armorGear:null,gear:null,combo:1,hair:-1,hat:-1,beard:-1,wpn:-1,shield:-1,glow:null,fx:null};
   const hairColours=[
     ['Black',['#1a1412','#5c4a3e']],['Brown',['#2e1c10','#8f5e34']],['Auburn',['#3c1608','#c4602c']],
     ['Blond',['#5c4418','#ecd08a']],['Grey',['#3e3e3e','#cfcfcf']],['White',['#8c8c8c','#ffffff']],
   ];
   const head=create(1080,1100),g=head.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,head.width,head.height);g.font='14px sans-serif';
   for(let combo=1;combo<=10;combo++)for(const [n,[name,hc]]of hairColours.entries()){
-    const c=await draw({...base,combo,build:1,hc}),[top,hx]=Scene.debug().paintedDollFitting({...base,combo}).head;
+    const c=await draw({...base,combo,build:1,hc}),[top,hx]=CharacterPortrait.fitting({...base,combo}).head;
     const x=n*180,y=(combo-1)*110;g.fillStyle='#302a21';g.fillText('Figure '+combo+' · '+name,x+4,y+15);
     g.drawImage(c,hx-40,top-5,80,90,x+42,y+18,82,90);c.remove();
   }
@@ -229,7 +237,7 @@ test('appearance · facial attachments and five visibly distinct material finish
   const hair=create(1200,400),h=hair.getContext('2d');h.fillStyle='#eadbbd';h.fillRect(0,0,1200,400);h.font='13px sans-serif';
   for(const [row,combo]of [1,6].entries())for(let item=0;item<12;item++){
     const [name,hc]=hairColours[item%6],hat=item<6?-1:item-6;
-    const c=await draw({...base,combo,hc,hat}),[top,hx]=Scene.debug().paintedDollFitting({...base,combo}).head;
+    const c=await draw({...base,combo,hc,hat}),[top,hx]=CharacterPortrait.fitting({...base,combo}).head;
     const x=item*100,y=row*200;h.fillStyle='#302a21';h.fillText(hat<0?name:'Hat '+hat,x+2,y+15);
     h.drawImage(c,hx-50,Math.max(0,top-30),100,150,x,y+18,100,150);c.remove();
   }
@@ -259,7 +267,7 @@ for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)for(const batch of war
   const plate=capture?make(batch.count*160,1800):null, g=plate?.getContext('2d'), failures=[];
   const {npcFrame}=Scene.debug();
   if(g){g.fillStyle='#eadbbd';g.fillRect(0,0,plate.width,plate.height);g.font='13px sans-serif';}
-  const base={...__bw.HOST.app(),gear:null,build,hair:sex?9:5,beard:-1,hat:-1,wpn:-1,shield:-1,glow:null,fx:null,cloth:null,metal:null,armorMaterial:null,handMaterial:null,footMaterial:null,weaponMaterial:null,shieldMaterial:null};
+  const base={...__bw.HOST.app(),armorGear:null,gear:null,build,hair:sex?9:5,beard:-1,hat:-1,wpn:-1,shield:-1,glow:null,fx:null,cloth:null,metal:null,armorMaterial:null,handMaterial:null,footMaterial:null,weaponMaterial:null,shieldMaterial:null};
   const cases=[['idle',-1],['walk',0],['run',5],['sit',23],['swing',10,0,'sword'],['swingtwo',10,2,'long'],['thrust',13,14,'dagger'],['thrusttwo',13,7,'long'],['bow',13,25,'bow'],['crossbow',13,27,'crossbow'],['cast',16,9,'staff'],['book',16,24,'book'],['block',22,0,'sword',20],['hit',20,0,'sword'],['fall',19,0,'sword']];
   let checked=0;
   for(let column=0;column<batch.count;column++){
@@ -276,9 +284,14 @@ for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)for(const batch of war
     const isReady=(image,frame)=>image&&image.gait===state&&image.gaitFrame===frame&&
       !image.pendingParts&&(!illustrated||image.illustratedAction);
     for(let source=0;source<ArtData.painted.directions;source++){
-     // Illustrated actions load a different page for each bearing. Wait for this
+     // The active action can use different paintings per bearing. Wait for this
      // bearing's real first cel before inspecting the rest of its playback slots.
      const pose={row,source,frame:0},deadline=performance.now()+5000;
+     if(state==='walk'||state==='run'){
+       const suit=['tunic','robe','leather','chain','plate'][outfit];
+       const sheet=CharacterBank.data('cloth').find(r=>r.key===suit&&r.body===(sex?'Woman':'Man')&&r.action.toLowerCase()===state);
+       if(!sheet||sheet.frames!==(state==='walk'?12:14))throw Error('Invalid source cadence for '+suit+' '+state);
+     }
      let first=npcFrame(a,pose);
      while(!isReady(first,0)&&performance.now()<deadline){
       await new Promise(requestAnimationFrame);
@@ -286,8 +299,13 @@ for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)for(const batch of war
      }
      if(!isReady(first,0))throw Error(`Painted frame did not load: outfit ${outfit}, ${state}, bearing ${source}`);
      for(let k=0;k<n;k++){
-      const image=k===0?first:npcFrame(a,{source,row,frame:k});checked++;
-      if(!isReady(image,k)||image.width<=0||image.width>=256||image.height<=0||image.height>=256||!image.anchor.every(Number.isFinite)||(['walk','run'].includes(state)&&image.feet.length!==2))failures.push({outfit,state,source,k});
+      let image=k===0?first:npcFrame(a,{source,row,frame:k});
+      if(!image||image.pendingParts){
+       await CharacterBank.wait();
+       image=npcFrame(a,{source,row,frame:k});
+      }
+      checked++;
+      if(!isReady(image,k)||image.width<=0||image.width>=256||image.height<=0||image.height>=256||!image.anchor.every(Number.isFinite)||(['walk','run'].includes(state)&&image.feet?.length!==2))failures.push({outfit,state,source,k});
       if(g&&[0,2,4].includes(source)&&k===Math.floor((n-1)/2)&&image?.width>0&&image.height>0){const x=column*160+[0,2,4].indexOf(source)*53+26,y=250+j*100+90;g.drawImage(image,x-image.originX,y-image.originY);}
      }
     }

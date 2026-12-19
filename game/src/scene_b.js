@@ -76,40 +76,22 @@
     }
     return files;
   }
-  function fishingActionFiles(appearance){
-    if(!appearance||!AD.illustratedHumanActions)return [];
-    const files=new Set();
-    const rest=FishingView.authoredPose({phase:'rodReady'});
-    for(let direction=0;direction<8;direction++){
-      const pose=PaintedTwoBody.illustratedAction(AD.illustratedHumanActions,appearance,rest.action,direction,rest.frame);
-      if(pose?.file)files.add(pose.file);
-    }
-    if(files.size){
-      for(const slot of PaintedCharacterView.slotSources(appearance)){
-        const file=PaintedCape.isFitted(slot)?PaintedCape.textureFile(appearance.gear?.cloak):
-          paintedSlotBank(slot).states.cast?.file;
-        if(file)files.add(file);
-      }
-    }
-    return [...files];
-  }
-
   function prepareFishingAppearance(appearance){
-    if(AD)for(const file of fishingActionFiles(appearance))img(file,false,false);
+    if(!appearance||!AD)return;
+    for(let d=0;d<8;d++)CharacterField.cast(appearance,d,{phase:'rodReady'});
   }
 
   function warmScene(appearance,progress){
     if(!AD||!map||!P)return Promise.resolve();
     size();
     const scene=map,player=P;
-    const files=[...packs(curReg),scene.paint,...actorSourceFiles(appearance)];
+    const files=[...packs(curReg),scene.paint];
     const rod=host.fishingRodArt?.();
     if(rod?.file)files.push(rod.file);
-    files.push(...fishingActionFiles(appearance));
-    if(hasRodPilot(appearance))files.push(...rodPilotCels.map(([file])=>'fishing/rod-pilot/'+file));
-    for(const e of map.ents)if(e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)files.push(...actorSourceFiles(e.npcLook));
-    const farmMount=host.farmMount?.();
-    const tasks=host.mounted?.()&&(!farmMount||farmMount.sprite==='s4')?[['Riding horse',()=>MountView.preload(true,host.mountedBreed?.()).decode().then(()=>true)]]:[];
+    const tasks=[];
+    const request=(a,e)=>tasks.push(['Character drawing',()=>CharacterField.warm(a,e).then(results=>results.every(Boolean))]);
+    if(appearance)request(appearance);
+    for(const e of map.ents)if(e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)request(e.npcLook,e);
     return preloadFiles(files,tasks,progress).then(()=>{
       if(map!==scene||P!==player)return;
       player.spr=heroArt();
@@ -119,7 +101,7 @@
   let paintedGearLoading=false;
   function paintedGearReady(){if(!PaintedGear.ready()&&!paintedGearLoading){paintedGearLoading=true;PaintedGear.preload().then(ok=>{paintedGearLoading=false;if(ok)artVer++;});}return PaintedGear.ready();}
   function dollReady(a) {
-    return Boolean(AD?.painted && a && PaintedTwoBody.supports(a) && paintedGearReady());
+    return Boolean(AD?.painted && a && PaintedTwoBody.supports(a));
   }
   const EQUIPMENT_IMAGES=new Map();
   function equipmentImage(material){
@@ -131,7 +113,8 @@
   }
   const EQUIPMENT_ICONS=new Map();
   function equipmentIcon(item){
-    if(AD.painted&&PaintedGear.itemId(item)){paintedGearReady();return PaintedGear.icon(item);}const material=EquipmentRules.materialOf(item);if(!material)return null;
+    if(typeof CharacterPortrait!=='undefined')return CharacterPortrait.equipmentIcon(item);
+    const material=EquipmentRules.materialOf(item);if(!material)return null;
     const key=[item.ic,item.v,material.id,artVer].join(':');if(EQUIPMENT_ICONS.has(key))return EQUIPMENT_ICONS.get(key);
     if(item.slot==='weapon'&&item.v!=null&&AD.body.wx[item.v]&&have('hb/wx.webp')){const W=AD.body.wx[item.v],c=mk(64,64),g=c.getContext('2d'),scale=54/Math.max(W[2],W[3]);g.drawImage(equipmentImage(material),W[0],W[1],W[2],W[3],32-W[2]*scale/2,32-W[3]*scale/2,W[2]*scale,W[3]*scale);const url=c.toDataURL();EQUIPMENT_ICONS.set(key,url);if(EQUIPMENT_ICONS.size>128)EQUIPMENT_ICONS.delete(EQUIPMENT_ICONS.keys().next().value);return url;}
     const separate=/^(dz|hq)\d/.test(item.ic||''),file=separate?'i/'+item.ic+'.webp':'icons.webp',entry=img(file);if(!entry.ok)return null;
@@ -760,23 +743,11 @@
     if(AD.painted?.directions===8&&PaintedTwoBody.supports(a))
       s.moveFrame=(source,frame,running,progress)=>npcFrame(look,{row:running?5:0,source,frame,progress});
     const ar={swing:10,thrust:13,cast:16}[a.style]||10,attacks=lazy(ar,AD.painted?.actions||4,AD.painted?.directions===8?[[0,0],[6,0],[4,0],[2,0]]:[[0,0],[2,0],[4,0],[2,1]]);[s.af,s.as,s.ab,s.al]=attacks;
+    s.attackFrame=(source,t)=>npcFrame(look,{row:ar,frame:clamp(Math.floor(t*12),0,11),source,progress:t});
     if(AD.painted){s.attack8=lazy(ar,AD.painted.actions||4);s.recoil8=lazy(20,AD.painted.actions||4);s.block8=lazy(22,AD.painted.actions||4);s.fall8=lazy(19,AD.painted.actions||4);s.seated8=lazy(23,1);}
     if(AD.painted?.directions===8){
       const rodLook={...look,key:look.key+':fishing',wpn:-1,wkind:null,gear:{...look.gear,weapon:null,shield:null},fishingPose:true};
-      prepareFishingAppearance(rodLook);
-      s.fishingFrame=(source,visual)=>{
-        const authored=FishingView.authoredPose(visual);
-        const pose=authored&&PaintedTwoBody.illustratedAction(AD.illustratedHumanActions,rodLook,authored.action,source,authored.frame);
-        if(pose && img(pose.file,false,false)?.ok){
-          const fitted=npcFrame(rodLook,{row:16,frame:authored.frame,source,drill:authored.action});
-          if(fitted?.fishingAuthored&&!fitted.pendingParts)return steppedFishingFit(fitted,visual,source);
-        }
-        if(!pose&&source===3&&hasRodPilot(a)){
-          const pilot=rodPilotFrame(visual);
-          if(pilot)return steppedFishingFit(pilot,visual,source);
-        }
-        return npcFrame(rodLook,{row:-1,frame:0,source});
-      };
+      s.fishingFrame=(source,visual)=>CharacterField.cast(rodLook,source,visual);
     }
     if(a.wkind==='bow' && a.wpn!==27 && a.gear?.weapon){
       const readied={...look,key:look.key+':draw',actionWindup:true};
@@ -843,7 +814,8 @@
       }
       if (action) {
         frame = drill?.frame ?? clamp(Math.floor((1 - (action.until - now) / action.duration) * frames), 0, frames - 1);
-        return {direction, row:action.row, frame, source, flip, scale, lean, drill:drill?.painting};
+        return {direction, row:action.row, frame, source, flip, scale, lean, drill:drill?.painting,
+          progress:drill?undefined:clamp(1-(action.until-now)/action.duration,0,.999999)};
       }
       if (e.venueSeated && !moving) row = 23;
     }
@@ -856,32 +828,8 @@
     return { direction, row, frame, source, flip, scale, lean,
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
-  function npcFrame(a, { row, frame, source, progress, drill }) {
-    const fitIndex=AD.painted&&PaintedTwoBody.supports(a)
-      ? PaintedTwoBody.indexFor(AD.twoBodyMovement,PaintedCharacterView.state(a,row),progress??frame/AD.painted.frames) : 0;
-    const key = [a.key, row, frame, source, fitIndex, drill || ''].join('|'), cached = NPC_FRAMES.get(key);
-    if (cached) { NPC_FRAMES.delete(key); NPC_FRAMES.set(key, cached); return cached; }
-    if(!dollReady(a))return null;
-    const image=paintedFrame(a,row,frame,source,fitIndex,drill);
-    if(!image || image.pendingParts){
-      if(image&&drawingNpcFrames)npcRetired.push(image);
-      // A decoded attack frame stays usable while another source sheet reloads.
-      // Never cache a held frame under the requested timing or direction.
-      if(row>=10&&row<23){
-        for(let distance=1;distance<AD.painted.actions;distance++){
-          for(const index of [frame-distance,frame+distance]){
-            if(index<0||index>=AD.painted.actions)continue;
-            const held=NPC_FRAMES.get([a.key,row,index,source,0,drill || ''].join('|'));
-            if(held)return held;
-          }
-        }
-      }
-      return image;
-    }
-    NPC_FRAMES.set(key,image);
-    npcFrameBytes += npcFrameCost(image);
-    retireNpcFrames();
-    return image;
+  function npcFrame(a,pose,actor) {
+    return CharacterField.frame(a,pose,actor);
   }
   function retireNpcFrames(){
     while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
@@ -903,6 +851,7 @@
     if (mirror) release(mirror);
     release(canvas);
   }
+  const lastHumanFrame=new WeakMap();
   function npcDraw(e, bx, by, sort, list, now) {
     const pose = npcPose(e,!!tallyView,now);
     // The world-space camera rectangle includes the corners outside a diamond view.
@@ -929,9 +878,10 @@
     const look = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
       { ...e.npcLook, wpn:1, wkind:'sword', key:e.npcLook.key+':lesson-sword' } : e.npcLook;
     const riding = e.mounted && !e.dead && !e.quarry;
-    const sourceImage = npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
-    const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true,breed:Mounts.regionalBreed(e.r)});
-    const image = horse || (!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage);
+    const sourceImage = npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
+    const horse = riding && CharacterField.mount(CharacterIdentity.resolve(look,e),Mounts.regionalBreed(e.r),pose.direction,e.tx!=null,true,e.wd||0);
+    const image = horse || sourceImage || lastHumanFrame.get(e);
+    if(horse||sourceImage)lastHumanFrame.set(e,image);
     if (!image) return false;
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor;
@@ -1079,47 +1029,13 @@
     g.restore();return true;
   }
   const HUMAN_PORTRAITS=new Map();
-  function humanPortrait(look){
-    const appearance={...look,wpn:-1,shield:-1,fx:null,
-      gear:{head:look.gear?.head||PaintedGear.resolve({hat:look.hat}).head,relic:look.gear?.relic,cloak:look.gear?.cloak}};
-    const key=JSON.stringify(appearance);
-    if(HUMAN_PORTRAITS.has(key))return HUMAN_PORTRAITS.get(key);
-    const task=(async()=>{
-      const fit=paintedDollFitting(appearance);
-      if(!fit)return '';
-      const profileFile=PaintedIdentity.file(appearance);
-      const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(appearance);
-      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[]),
-        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.textureFile(appearance.gear?.cloak):metalSlot(appearance,slot)&&registeredSlot(appearance,slot)?fittedExtremities:paintedSlotBank(slot).doll.file).p)]);
-      if(!ready.every(Boolean))return '';
-      const doll=mk(300,450);
-      if(!drawPaintedDoll(doll,appearance))return '';
-      const [top,x]=fit.head,portrait=mk(120,120),g=portrait.getContext('2d');
-      g.drawImage(doll,x-60,top-24,120,120,0,0,120,120);
-      doll.width=doll.height=0;
-      return portrait.toDataURL();
-    })();
-    HUMAN_PORTRAITS.set(key,task);
-    if(HUMAN_PORTRAITS.size>48)HUMAN_PORTRAITS.delete(HUMAN_PORTRAITS.keys().next().value);
-    task.then(url=>{if(!url)HUMAN_PORTRAITS.delete(key);});
-    return task;
-  }
-  function drawDoll(cv, a) {
-    return Boolean(AD?.painted && a && drawPaintedDoll(cv,a));
-  }
-  const previewRetried=new Set();
+  function humanPortrait(look,actor){return CharacterPortrait.humanPortrait(look,actor);}
+  function drawDoll(cv,a){return !!a && CharacterPortrait.drawDoll(cv,a);}
   function previewHuman(canvas,a,direction,movingTime,allowFallback){
     const facing=(direction||0)%8, moving=Number.isFinite(movingTime);
     const front=!moving&&facing===0;
-    if(front){
-      const file=paintedDollFitting(a)?.file;
-      if(IMG[file]?.failed&&!previewRetried.has(file)){
-        previewRetried.add(file);
-        img(file,true);
-      }
-      if(drawPaintedDoll(canvas,a))return 'ready';
-      if(!allowFallback&&!IMG[file]?.failed)return false;
-    }else DOLL_PAINT.delete(canvas);
+    const ready=CharacterPortrait.previewHuman(canvas,a,facing,movingTime,allowFallback);
+    if(ready||front)return ready;
     const sprite=dollSprite(a);if(!sprite)return false;
     const distance=moving?movingTime/1000*ActorRig.speed(false):0,frame=moving?ActorRig.phase(distance,false,AD.painted?.frames||8,paintedProfile(a)):2;
     const image=!moving&&sprite.idle8?sprite.idle8[facing][0]:sprite.moveFrame&&moving
@@ -3492,7 +3408,7 @@
     return e.kind==='stock'&&(e.st||e.tpl)==='s4'||['farmwild','estateanimal'].includes(e.kind)&&e.sprite==='s4';
   }
   function pastureFrame(e,direction,moving){
-    return MountView.horse({direction,distance:e.wd,moving,breed:e.breed||Mounts.regionalBreed(Farm.animals[e.species]?.region||e.r),saddled:false});
+    return CharacterField.mount(null,e.breed||Mounts.regionalBreed(Farm.animals[e.species]?.region||e.r),direction,moving,false,e.wd||0);
   }
   const farmRiderFrames=new WeakMap();
   function farmMountedFrame(rider,animal,direction,moving,distance){
@@ -4013,7 +3929,7 @@
     const scale=size || 1, x=ix-left, y=iy-top;
     const carry=visual.phase==="rodCarry" ? image?.fishingCarry : null;
     const palm=carry?.p || image?.fishingPalms?.rightPalm || (!image?.fishingAuthored&&image?.fishingPalms?.leftPalm);
-    const axis=FishingView.rodAxis(visual,[1,2,3,4].includes(visual.facing)?-1:1);
+    const axis=image?.fishingRodAxis||FishingView.rodAxis(visual,[1,2,3,4].includes(visual.facing)?-1:1);
     const grip=palm && [
       x+(flip?image.width-palm[0]:palm[0])*scale/K,
       y+palm[1]*scale/K
@@ -4288,20 +4204,30 @@
         if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[pictureFacing];
         else if (P.dg && s[P.dg]) fl = s[P.dg];
       }
-      const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now) : null;
+      const guardTarget=me&&!moving&&!P.falling&&!(P.atk>0)&&!fishingVisual&&host.guardTarget?.();
+      const guardBearing=guardTarget?npcFacingTarget(P,guardTarget,P.d8):null;
+      const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now) ||
+        (guardTarget?s.attackFrame?.(tallyView?tallyFacing(guardBearing):guardBearing,0):null) : null;
       const fallen=me ? P.falling?.sprites?.fall8?.[pictureFacing] : null;
       const fallImage=fallen?.[Math.max(0,Math.min(fallen.length-1,Math.floor((now-P.falling.started)*fallen.length/450)))];
-      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? s.attackFrame?s.attackFrame(pictureFacing,1-P.atk/(P.atkDuration||.3)):ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
       if(me&&fishingVisual)fishingVisual.facing=pictureFacing;
-      const rodPose=me&&(castFocus||rodReady)?s.fishingFrame?.(pictureFacing,fishingVisual):null;
+      const rodPose=me&&rodHeld&&!castFocus&&!rodReady
+        ? CharacterField.frame({...host.app(),gear:{...host.app().gear,weapon:'rod',shield:null}},{source:pictureFacing,row:P.run?5:0,progress:ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile),frame:f})
+        : me&&(castFocus||rodReady)?s.fishingFrame?.(pictureFacing,fishingVisual):null;
       let actorImage=rodPose || fallImage || baseImage;
       if(me&&baseImage&&host.mounted?.()){
-        const rider=s.idle8?.[pictureFacing]?.[0]||baseImage, animal=host.farmMount?.();
-        const direction=pictureFacing;
-        actorImage=(animal && animal.sprite!=='s4'
-          ? farmMountedFrame(rider,animal,Object.keys(FACING_D8).find(key=>FACING_D8[key]===direction)||P.dir,moving,P.wd||0)
-          : MountView.frame(rider,{direction,distance:P.wd||0,cycle:P.mountCycle,breed:host.mountedBreed?.(),moving,running:P.run}))||baseImage;
-      }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7)actorImage=shipWaterFrame(baseImage);
+        const animal=host.farmMount?.();
+        const farmKey=animal&&Object.entries(Farm.animals).find(([,v])=>v.sprite===animal.sprite)?.[0];
+        const breed=({hart:'marsh-hart',ram:'hill-ram',elk:'snow-elk',glasshorn:'glasshorn'})[farmKey]||host.mountedBreed?.()||'highwatch-black';
+        actorImage=CharacterField.mount(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run,P.wd||0,P.mountCycle)||baseImage;
+      }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
+        actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time)||shipWaterFrame(baseImage);
+      }
+      if(me){
+        if(actorImage)lastHumanFrame.set(P,actorImage);
+        else actorImage=lastHumanFrame.get(P);
+      }
       const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
       if(!actorImage)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
@@ -4395,7 +4321,7 @@
     }
     const fishingActorLayer=list.length>heroStart?list.at(-1):null;
     if(tallyView){if(!frame)tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
-    if(fishingVisual&&!frame)fishingRodLayer(list,fishingVisual,fishingActorLayer,ox0,oy0);
+    if(fishingVisual&&fishingVisual.phase!=='rodCarry'&&!frame)fishingRodLayer(list,fishingVisual,fishingActorLayer,ox0,oy0);
     householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
@@ -5954,12 +5880,17 @@
       const look=actor.npcLook,state=PaintedCharacterView.state(look,row);
       const direction=tallyFacing(npcFacingTarget(actor,partner));
       const painting=row===13?'drillJab':'drillHit';
-      const drawn=illustratedHumanPose(look,state,direction,frame,painting);
-      const action=drawn||PaintedTwoBody.actionSource(AD.twoBodyMovement,fittedBodyLook(look),state,direction,frame);
-      const bank=paintedBody(look).states[state];
-      const files=action ? [action.file] : [bank.file];
-      if(action&&!drawn&&(PaintedTwoBody.outfit(look)!=='tunic'||look.enemyFinish))files.push(bank.file);
-      return files.map(file=>paintedAsset(file).p);
+      const pose={source:direction,row,frame,drill:painting};
+      const resolve=async()=>{
+        // First the body, then the identity masks requested by that body.
+        for(let pass=0;pass<12&&actor.dojoDrill===drill;pass++){
+          if(CharacterField.frame(look,pose,actor))return true;
+          if(!CharacterBank.status().pending)return false;
+          await CharacterBank.wait();
+        }
+        return false;
+      };
+      return [resolve()];
     };
     if(AD?.painted&&attacker.npcLook&&defender.npcLook)
       Promise.all([...ready(attacker,defender,13,DOJO_DRILL_CONTACT_FRAME),...ready(defender,attacker,20,0)]).then(results=>{
@@ -5980,7 +5911,11 @@
     if(e===drill.attacker){
       // The first extension makes contact. Yield quickly so the deeper
       // frame that follows leaves room for the defender's recoil.
-      const reach=phase<contact?.155*(phase/contact)**3:.155*(1-(phase-contact)/(1-contact))**5;
+      // The painted W33 extension begins on key three. Keep the prior
+      // stance through the windup and reach the partner on that key.
+      const load=clamp((phase/contact-.8)/.2,0,1);
+      const reach=phase<contact?-.035*Math.sin(Math.PI*phase/contact)+.19*load*load*(3-2*load):
+        .19*(1-(phase-contact)/(1-contact))**5;
       return {row:13,frame:Math.floor(phase*frames),push:reach,painting:'drillJab'};
     }
     if(phase<contact)return null;
@@ -6002,9 +5937,7 @@
     if (AD?.painted) {
       const state=PaintedCharacterView.state(e.npcLook,row);
       const direction=tallyView?tallyFacing(e.npcFacing):e.npcFacing;
-      const painted=illustratedHumanPose(e.npcLook,state,direction,0);
-      const bank=paintedBody(e.npcLook).states[state];
-      if (painted || bank) paintedAsset((painted||bank).file);
+      CharacterField.frame(e.npcLook,{row,frame:0,source:direction},e);
     }
     return () => { if (e[slot] === pose) delete e[slot]; };
   }
@@ -6016,7 +5949,7 @@
     if(!AD?.painted||!e.npcLook)return;
     const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
     e.attack={row,duration:500,until:performance.now()+250};
-    paintedAsset(paintedBody(e.npcLook).states[PaintedCharacterView.state(e.npcLook,row)].file);
+    CharacterField.frame(e.npcLook,{row,frame:0,source:e.npcFacing??0},e);
   }
   function creatureImpact(flight) {
     const style=Effects.creatureSpell(flight.attack.style);
@@ -6176,7 +6109,11 @@
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentLight:phase=>{if(phase>=0&&phase<1)clock=phase;return {phase:clock,ambient:ambNow,particles:parts.length};}}),
-      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
+      forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
+      // Resolve real scene actors by their descriptor object. Synthetic
+      // comparisons may intentionally change tone, clothing or equipment.
+      npcFrame:(look,pose)=>npcFrame(look,pose,map?.ents.find(e=>e.npcLook===look)),
+      npcCache: () => CharacterField.stats() }),
     fishingStill, startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},

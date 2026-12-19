@@ -1,5 +1,9 @@
 # Brasswake: architecture and engineering practice
 
+## Character rendering in review · 19 December 2026 UTC
+
+The [W34 plan](plans/2026-12-19-character-integration.md) connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. Pending publication. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
+
 This guide covers the runtime, source layout, physical world, saves and build. The repository holds the source, packed assets, tools and master docs. [Release history](RELEASE_HISTORY.md) records published revisions and evidence.
 
 [Setup](#starting-a-new-session) · [Source layout](#source-layout-game-in-the-repo) · [Runtime](#runtime-structure) · [World presentation](#continuous-motion-and-presentation) · [Saves](#state-and-saves) · [Verification](#build-test-publish) · [Offline play](#github-pages-hosting-and-offline-play) · [Boat intro](#boat-intro) · [Decision log](#decision-log)

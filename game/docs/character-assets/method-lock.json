@@ -1,0 +1,80 @@
+{
+  "motion": {
+    "reference": "W10 and W10.1",
+    "control": "675 onward, mirrored feet, 12 and 14 keys",
+    "check": "contact projections and field samples",
+    "limits": "Elevated camera only",
+    "inputs": {
+      "src/character_data.js": "77a5cf28b9125c8935b4da652ffc285bda34eac667f074f5da9852813e5c6a14",
+      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+    }
+  },
+  "identity": {
+    "reference": "W20, W21 and W33",
+    "control": "9300–9319, whole heads, neckline, city and actor overrides",
+    "check": "character-identity.js and character-identity-visual.cjs",
+    "limits": "Shared occupations use local stable variation",
+    "inputs": {
+      "src/character_identity.js": "6af455a4432fb00b412f30be4469b23bdce822c9ff6a6341bb0d342196d9f0f1",
+      "src/character_roster.js": "0d252b4446133cabb8da8e88bdd42d05b81b79b5d2489f5f856a6a8b99709750"
+    }
+  },
+  "clothing": {
+    "reference": "W21 and W26",
+    "control": "24 families of outfits and cloaks, registered hems and hand masks",
+    "check": "character-armed.cjs and visual.cjs",
+    "limits": "Activity art uses six base cuts",
+    "inputs": {
+      "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178",
+      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+    }
+  },
+  "portrait": {
+    "reference": "W23 and W26",
+    "control": "1956–2099, 4053–4064, unarmed and paired grips",
+    "check": "character-portrait.cjs and arming.js",
+    "limits": "Universal stance, with head independent of build width",
+    "inputs": {
+      "src/character_portrait.js": "e5e92af1b16e876d4005a4e62c5c20c358991a3e1cf4d9c1f3051fbc639fd696",
+      "src/character_bank.js": "47e4d70624f653d8e6fbfef6b0117cf81a73e4c699bdfa908e255840c3b68d7c"
+    }
+  },
+  "armed": {
+    "reference": "W30-940f105eb2791a",
+    "control": "6193–6458, especially 6194, 6220, 6367 and 6402",
+    "check": "character-armed.test.js and character-armed.cjs",
+    "limits": "Acceptance is for original movement. New outfit combinations remain engineering extensions",
+    "inputs": {
+      "src/character_armed.js": "dd7cb66c3fa8edc13633056955c4cf521696807bf6587f121d51c2bd53b89df2"
+    }
+  },
+  "fishing": {
+    "reference": "W32 and W33",
+    "control": "6459–7130, field shirt, palm and line",
+    "check": "visual.cjs and fishing browser tests",
+    "limits": "Shared cuts and engine line",
+    "inputs": {
+      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac",
+      "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178"
+    }
+  },
+  "activities": {
+    "reference": "W33",
+    "control": "8200–8271 and 8500–8691, especially 8505 east frame 3",
+    "check": "visual.cjs and field audit",
+    "limits": "No new interactions implied by catalogued views",
+    "inputs": {
+      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+    }
+  },
+  "mount": {
+    "reference": "W25, W26 and W33",
+    "control": "Highwatch right profile, 9000–9119, saddle, gait and seat",
+    "check": "visual.cjs and field audit",
+    "limits": "Other angles and breeds are extensions",
+    "inputs": {
+      "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178",
+      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+    }
+  }
+}

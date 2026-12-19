@@ -1171,13 +1171,17 @@ test('a queued trade cannot mutate an identically named world on a replaced acco
 });
 
 test('Bag capacity counts inventory instances, including equipped gear and trophies', () => {
-  const equipped = { id: 'coat', slot: 'armor', name: 'Coat', ic: 'coat' };
+  const portrait = fs.readFileSync(path.join(__dirname, '../src/character_portrait.js'), 'utf8');
+  const inventoryArt = vm.runInNewContext(portrait + '\nCharacterPortrait.iconKey', {
+    CharacterIdentity: require('../src/character_identity')
+  });
+  const equipped = { id: 'coat', slot: 'armor', name: 'Leather Coat', ic: 'coat' };
   const trophy = { id: 'trophy', name: 'Trophy', ic: 'trophy', trophy: true };
   const rod = { id: 'rod', name: 'Loan rod', ic: 'rod', rarity: 'common' };
   const bag = loadHostFunction('registeredBag', {
     S: { inv: [equipped, trophy], eq: { armor: 'coat' }, gold: 17, scr: {}, bandages: 9 },
     SLOTS: ['armor'], FOOD: {}, SPECIAL: [], RAR: ['common'],
-    bagGear: () => [equipped, trophy, rod],
+    inventoryArt, bagGear: () => [equipped, trophy, rod],
     bagSlotName: slot => slot, bagGearRecord: () => ({}), bagReviewRow: row => row, bagSupplyRecord: () => ({}),
     progressionView: () => ({ level: 2 }), equipmentRequirement: () => 1,
     have: () => 0, farmScreen: { bagStacks: () => [] },
@@ -1187,6 +1191,9 @@ test('Bag capacity counts inventory instances, including equipped gear and troph
   assert.equal(bag.capacity.used, 2);
   assert.equal(bag.capacity.max, 60);
   assert.equal(bag.equipment[0].id, 'coat');
+  assert.equal(bag.equipment[0].icon, 'gear/armor-leather');
+  assert.equal(bag.otherItems.find(item => item.id === 'bandages').icon, 'bandages');
+  assert.equal(bag.spareGear.find(item => item.id === 'trophy').icon, 'trophy');
   assert.deepEqual(Array.from(bag.spareGear, item => item.id), ['rod', 'trophy']);
   assert.ok(bag.otherItems.some(item => item.id === 'bandages' && item.count === 9));
 });

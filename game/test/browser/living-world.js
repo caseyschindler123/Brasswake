@@ -305,39 +305,45 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
           const read=(running,k)=>{
             let dressed,gearWidth=0,registeredWidth=0;
             if(gear.hat>=0){
-              // Record the actual fitted item draw separately from the
-              // underlying hair pixels removed by compression.
-              const draw=PaintedGear.drawWorld;
-              PaintedGear.drawWorld=(context,appearance,fit,options)=>{
-                draw(context,appearance,fit,options);
-                if(options.layer!=='front')return;
-                const item=document.createElement('canvas');item.width=context.canvas.width;item.height=context.canvas.height;
-                const g=item.getContext('2d',{willReadFrequently:true});
-                draw(g,appearance,fit,options);
-                const neck=fit.identity;
-                const visibleRows=gear.hat===3&&neck
-                  ? Math.max(1,Math.min(item.height,Math.floor(neck.top+(neck.source.neckTop-neck.source.crown[1])*neck.scale)))
-                  : item.height;
-                function inkWidth(rows){
-                  const pixels=g.getImageData(0,0,item.width,rows).data;
-                  let left=item.width,right=-1;
-                  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>16){
-                    const x=(i-3)/4%item.width;
-                    left=Math.min(left,x);right=Math.max(right,x);
-                  }
-                  return Math.max(0,right-left+1);
-                }
-                // The worn hood below the neck follows the moving shoulders. Its crown and
-                // the complete registered shell must keep their width across gait phases.
-                gearWidth=inkWidth(visibleRows);
-                g.clearRect(0,0,item.width,item.height);
-                draw(g,appearance,fit,{...options,shoulderClip:null,drapeClip:null});
-                registeredWidth=inkWidth(item.height);
+              // W26 fits an entire painted head. Isolate the live draw at
+              // the same transform as the body, including its shoulder drape.
+              const apply=CharacterIdentity.apply;
+              CharacterIdentity.apply=(body,...args)=>{
+                const ctx=body.getContext('2d'),draw=ctx.drawImage;
+                ctx.drawImage=function(...image){
+                  draw.apply(ctx,image);
+                  const item=document.createElement('canvas');item.width=body.width;item.height=body.height;
+                  const g=item.getContext('2d',{willReadFrequently:true});
+                  const fit=ctx.getTransform();g.setTransform(fit);g.drawImage(...image);
+                  // Measure the hood crown above the chin separately from
+                  // the complete shell, including the shoulder drape.
+                  const chin=fit.f+image.at(-1)*(args[0].sex==='w'?134:144)/320;
+                  const inkWidth=rows=>{
+                    const pixels=g.getImageData(0,0,item.width,rows).data;
+                    let left=item.width,right=-1;
+                    for(let i=3;i<pixels.length;i+=4)if(pixels[i]>16){
+                      const x=(i-3)/4%item.width;
+                      left=Math.min(left,x);right=Math.max(right,x);
+                    }
+                    return Math.max(0,right-left+1);
+                  };
+                  gearWidth=inkWidth(gear.hat===3?Math.floor(chin):item.height);
+                  registeredWidth=inkWidth(item.height);
+                };
+                try{return apply(body,...args);}finally{delete ctx.drawImage;}
               };
               try{
-                dressed=debug.npcFrame({...worn,key:['fitting',combo,hairstyle,gear.hat].join('|')},
-                  {row:running?5:0,source:direction,frame:k});
-              } finally { PaintedGear.drawWorld=draw; }
+                dressed=(running?s.r8:s.w8)[direction][k];
+                const look=dressed.riderAppearance;
+                if(look.hat!==(gear.hat===3?'head-3':'leather'))throw Error('Missing equipped headwear');
+                // readySprite warmed the first south-facing pose before this
+                // observation. Reproduce a cached fitting and check exact pixels.
+                if(!registeredWidth){
+                  const heading={0:'S',6:'E',7:'SE'}[direction];
+                  const fresh=CharacterField.travel(look,running?'Run':'Walk',heading,k/24);
+                  if(fresh?.toDataURL()!==dressed.toDataURL())throw Error('Equipped fitting and live frame disagree');
+                }
+              } finally { CharacterIdentity.apply=apply; }
             } else dressed=(running?s.r8:s.w8)[direction][k];
             const plain=(running?plainSprite.r8:plainSprite.w8)[direction][k];
             const canvases=[dressed,plain].map(im=>{
@@ -358,7 +364,7 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
             }
             return {width:gearWidth,registeredWidth,crown,ink,unit,integrated:dressed.integratedHair};
           };
-          const walk=read(false,16),run=s.r8[direction].map((_,k)=>read(true,k));
+          const walk=read(false,16),run=Array.from({length:s.r8[direction].length},(_,k)=>read(true,k));
           // Equipped gear has a rigid footprint. The painted hair can move,
           // so check colored visible crown pixels and the registered skull instead.
           if(gear.hat>=0&&(['width','registeredWidth'].some(field=>walk[field]<=0||run.some(r=>r[field]<=0||Math.abs(r[field]-walk[field])>2))))
@@ -375,7 +381,13 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
       const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
       const g=canvas.getContext('2d',{willReadFrequently:true});
       g.drawImage(im,32-im.anchor[1],16-im.anchor[0]);
-      const pixels=g.getImageData(20,28,9,10).data;
+      // W26's anchor follows the feet. Locate the moving crown from
+      // the painted pixels so the same 9 × 10 probe follows the nape.
+      const crest=g.getImageData(0,17,64,4).data;
+      let total=0,count=0;
+      for(let i=3;i<crest.length;i+=4)if(crest[i]>127){total+=((i-3)/4)%64;count++;}
+      if(!count)return 0;
+      const pixels=g.getImageData(Math.round(total/count)-9,25,9,10).data;
       let strands=0;
       for(let i=0;i<pixels.length;i+=4){
         const r=pixels[i],green=pixels[i+1],b=pixels[i+2];

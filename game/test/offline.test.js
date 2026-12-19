@@ -106,7 +106,17 @@ test('built offline manifest covers actual assets, SQL and fonts with correct in
   assert.equal(size,manifest.bytes);assert.ok(manifest.files.some(f=>/^art\/mu\/.+\.mp3$/.test(f.url)));
   const game=path.resolve(__dirname,'..');
   const sourceArt=fs.readdirSync(path.join(game,'art'),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.relative(game,path.join(e.parentPath,e.name)).split(path.sep).join('/')).sort();
-  assert.deepEqual(manifest.files.filter(f=>f.url.startsWith('art/')).map(f=>f.url).sort(),sourceArt,'Every current art file is available offline');
+  // Only the historical W34 comparison set may be excluded. Pin its exact
+  // path list so extending a build filter cannot silently drop new assets.
+  const {characterAsset}=require('../tools/characters/package.cjs');
+  const archived=sourceArt.filter(url=>!characterAsset(url));
+  assert.equal(archived.length,3552);
+  assert.equal(hash(archived.join('\n')),'f448744ab61a45c5e3bc50b3a726c9fd2b54531d6b6c4e6deaefd6ac73975fc3');
+  const current=sourceArt.filter(characterAsset);
+  const installed=fs.readdirSync(path.join(dist,'art'),{recursive:true,withFileTypes:true})
+    .filter(e=>e.isFile()).map(e=>path.relative(dist,path.join(e.parentPath,e.name)).split(path.sep).join('/')).sort();
+  assert.deepEqual(installed,current,'Only active art may ship');
+  assert.deepEqual(manifest.files.filter(f=>f.url.startsWith('art/')).map(f=>f.url).sort(),current,'Every current art file is available offline');
   const {isRetiredArt}=require('../retired-art');
   assert.deepEqual(sourceArt.filter(isRetiredArt),[]);
   for(const url of ['art/p/DG01_1.webp','art/p/G18_1.webp','art/mount/horse.webp','art/heads/man.webp']){

@@ -1,0 +1,299 @@
+// Direction indices belong to the scene. The painted sources start at south and turn east.
+const CharacterField=(()=>{
+  const headings=['S','SW','W','NW','N','NE','E','SE'];
+  const source=['S','SE','E','NE','N','NW','W','SW'];
+  const cloth=new Map(CharacterBank.data('cloth').map(r=>[[r.key,r.body,r.action].join('/'),r]));
+  const daily=new Map(CharacterBank.data('activity').map(r=>[[r.key,r.body,r.activity].join('/'),r]));
+  const combat=CharacterBank.data('combat'),rides=CharacterBank.data('mounts');
+  const body=l=>l.sex==='w'?'Woman':'Man';
+  const clothRow=(look,action,key=look.suit)=>cloth.get([key,body(look),action].join('/'));
+  const family=suit=>({work:'tunic',courier:'tunic',embroidered:'tunic',studded:'leather',sunburst:'plate',gothic:'plate',milanese:'plate',death:'robe',hood:'robe'})[suit]||suit;
+  const create=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const context=c=>c.getContext('2d',{willReadFrequently:true});
+  const clamp=(i,len)=>Math.min(len-1,Math.max(0,Math.floor(i)));
+  const crop=(im,u,v,w,h,flip=false)=>{
+    if(!im)return null;
+    const c=create(w,h),g=context(c);
+    if(flip){g.translate(w,0);g.scale(-1,1)}
+    g.drawImage(im,u,v,w,h,0,0,w,h);g.resetTransform();
+    return c;
+  };
+  function bounds(c){
+    const w=c.width,h=c.height,p=context(c).getImageData(0,0,w,h).data;
+    let l=w,r=0,t=h,b=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(p[(y*w+x)*4+3]<52)continue;
+      l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+    }
+    return b>t?{l,r,t,b,h:b-t+1,w:r-l+1}:null;
+  }
+  // Separate fully composed frames from reusable, uncoloured cloth cells.
+  const cache=new Map(),cells=new Map();
+  const limit=768,budgetBytes=16*1024*1024,materialLimit=32,assetLimit=48*1024*1024;
+  let bytes=0,assetBytes=0;
+  const size=im=>im.width*im.height*4;
+  function stats(){return {limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
+  function keep(key,image){
+    if(!image)return null;
+    if(cache.has(key))bytes-=size(cache.get(key));
+    cache.set(key,image);bytes+=size(image);
+    while(cache.size>limit||bytes>budgetBytes){
+      const [k,old]=cache.entries().next().value;
+      cache.delete(k);bytes-=size(old);
+    }
+    return image;
+  }
+  function rememberCell(id,c){
+    cells.set(id,c);assetBytes+=size(c);
+    while(cells.size>materialLimit||assetBytes>assetLimit){
+      const [k,old]=cells.entries().next().value;
+      cells.delete(k);assetBytes-=size(old);
+    }
+  }
+  function finish(c,look,action,scale,x,y,anchor){
+    const b=bounds(c);if(!b)return null;
+    const l=Math.max(0,b.l-2),t=Math.max(0,b.t-2);
+    const w=Math.min(c.width-l,b.w+4),h=Math.min(c.height-t,b.h+4);
+    const o=create(Math.ceil(w*scale),Math.ceil(h*scale)),g=context(o);
+    g.imageSmoothingQuality='high';g.drawImage(c,l,t,w,h,0,0,w*scale,h*scale);
+    o.hr=o.human=1;
+    o.originX=(x-l)*scale;o.originY=(y-t)*scale;
+    o.anchor=[((anchor?.[1]??b.t)-t)*scale,((anchor?.[0]??x)-l)*scale,9];
+    o.gait=action;o.riderAppearance=look;o.paintedTwoBody=true;o.integratedHair=true;o.characterStudy=true;
+    return o;
+  }
+  function clothCell(look,action,dir,phase,suit){
+    const r=clothRow(look,action,suit);if(!r)return null;
+
+    const turn=r.layout==='turn',n=source.indexOf(dir),j=Math.min(n,8-n);
+    const step=clamp(phase*r.frames,r.frames);
+    const key=r.layout==='cut'?r.sequence[step]:(step+(n>4&&!turn?r.frames/2:0))%r.frames;
+    const u=turn?j:key%r.cols,v=turn?+(look.sex==='w'):j*(r.layout==='cut'?1:Math.ceil(r.frames/r.cols))+Math.floor(key/r.cols);
+    const id=[r.file,u,v,dir,suit].join('/');
+    const cell=cells.get(id);
+    if(cell){cells.delete(id);cells.set(id,cell);return crop(cell,0,0,cell.width,cell.height)}
+    const im=CharacterBank.image('folio/cloth/'+r.file);if(!im)return null;
+    const c=crop(im,u*r.width,v*r.height,r.width,r.height,n>4);
+    if(suit==='knight'||r.file.startsWith('cape-')){
+      const g=context(c),p=g.getImageData(0,0,c.width,c.height);
+      CharacterSources.finish(p,c.width,c.height,r,j);g.putImageData(p,0,0);
+    }
+    rememberCell(id,c);
+    return crop(c,0,0,c.width,c.height);
+  }
+  function travel(look,action,dir,phase){
+    const suit=look.cloak&&look.suit==='tunic'?look.cloak:look.suit;
+    const c=clothCell(look,action,dir,phase,suit);
+    if(!c)return null;
+    const turn=action==='Turn',h=turn?330:182;
+    if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,clamp(phase*(action==='Run'?14:12),action==='Run'?14:12)))return null;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:(clamp(phase*(action==='Run'?14:12),action==='Run'?14:12)+(dir.includes('W')?(action==='Run'?7:6):0))%(action==='Run'?14:12),cut:suit}))return null;
+    return finish(c,look,action,turn?72/330:72/182,c.width/2,turn?358:219);
+  }
+  function activity(look,name,dir,phase){
+    const r=daily.get([family(look.suit),body(look),name].join('/'));if(!r)return null;
+    const {width:w,height:h,seq}=r,a=source.indexOf(dir),i=seq[clamp(phase*seq.length,seq.length)];
+    const c=crop(CharacterBank.image('activity/'+r.file),Math.min(a,8-a)*w,i*h,w,h,a>4);
+    if(!c)return null;
+    const b=bounds(c);if(!b)return null;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:Math.max(b.h,230),activity:name,phase:i}))return null;
+    const ref=name==='fall'||name==='recover'?290:Math.max(220,b.h);
+    return finish(c,look,name,72/ref,w/2,b.b-3);
+  }
+  function strike(look,dir,phase,hit,drilling){
+    const row=combat.rows.find(r=>r.sex===body(look)&&r.heading===dir);
+    const suit=drilling?'tunic':family(look.suit);
+    const sheet=combat.atlas[hit?'hit':(suit==='tunic'?'':suit+'-')+row.bank];
+    const len=sheet.cells.length/2,k=hit?clamp(phase*len,len):row.frames[clamp(phase*12,12)];
+    const f=sheet.cells[k+(look.sex==='w'?len:0)];
+    const im=CharacterBank.image('combat/'+sheet.file);if(!im)return null;
+    const c=create(560,428),g=context(c);
+    g.save();g.translate(280,374);if(row.flip)g.scale(-1,1);
+    g.drawImage(im,f.sx,f.sy,f.width,f.height,f.x,f.y,f.w,f.h);g.restore();
+    const height=look.sex==='w'?282:300;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:height,activity:hit?'hit':'jab',phase:k,cut:suit}))return null;
+    return finish(c,look,'jab',72/300,280,374);
+  }
+  function fish(look,dir,k){
+    const suit=family(look.suit),cut=suit==='knight'?'plate':suit;
+    const prefix=cut==='tunic'?'folio/force28/':'fishing/fish/'+cut+'/';
+    const d=source.indexOf(dir),facing=source[Math.min(d,8-d)];
+    const {frames,C,file}=CharacterBank.data(prefix+'motion.json')['cast-'+look.sex][facing];
+    const f=frames[k],im=CharacterBank.image(prefix+file);if(!im)return null;
+    const c=crop(suit==='knight'?CharacterSources.knight(im,frames,C):im,f.sx,f.sy,C,C,d>4);
+    const x=q=>d>4?C-(q-f.left):q-f.left,sole=f.floor-f.top;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:190,activity:'cast',phase:k,cut}))return null;
+    const origin=x((frames[0].foot[0]+frames[0].front[0])/2),z=72/194;
+    const o=finish(c,look,'cast',z,origin,sole);
+    if(!o)return null;
+    const pt=([px,py])=>[o.originX+(x(px)-origin)*z,o.originY+(py-f.floor)*z];
+    o.fishingPalms={rightPalm:pt([f.x,f.y])};
+    o.wristAngles=dir==='S'?[-31,-21,-10,21,-19,-24,-35,-32]:dir==='N'?[12,9,5,3,11,15,17,12]:frames.map(k=>k.a);
+    o.supports=[pt(f.foot),pt(f.front)];o.fishingAuthored=true;o.illustratedAction=true;
+    return o;
+  }
+  // W32 field-shirt timing and the W33 axial corrections. The simulation
+  // controls bite/reel durations. Only the artwork clock is normalised.
+  function castClock({phase,time=0,duration=1500,reduced,status,outcome=status==='landed'?'land':status==='break'||status==='broken'?'break':'miss'}={}){
+    const launch=[[0,0],[143,1],[290,2],[395,3],[551,4],[649,5],[803,6]];
+    const land=[[5750,5],[5860,4],[5950,2],[6100,1],[6430,2],[6700,1],[7030,2],[7270,1],[7350,6],[7510,7],[8200,0]];
+    const miss=[[6500,1],[6800,7],[7200,0]];
+    const broken=[...land.slice(0,6),[6750,4],[6850,2],[6990,1],[7200,7],[7700,0]];
+    const recovery=outcome==='miss'?miss:outcome==='break'?broken:land;
+    const start=recovery[0][0],end=recovery.at(-1)[0];
+    const t=phase==='waiting'?reduced?803:Math.min(time,5600):
+      phase==='bite'?5600:phase==='hooked'?start:
+      phase==='reel'?start+(end-start)*Math.min(1,time/Math.max(1,duration)):0;
+    const seq=launch.concat(recovery),i=seq.findLastIndex(([at])=>at<=t);
+    const [at,k]=seq[Math.max(i,0)],[until,next]=seq[i+1]||[at+1,k];
+    return {t,at,k,until,next};
+  }
+  function castAxis(dir,angles,{t,at,k,until,next}){
+    const sign=dir.includes('W')?-1:1,angle=i=>sign*angles[i];
+    const smooth=x=>x*x*(3-2*x);
+    const u=Math.min(1,Math.max(0,(t-Math.max(at,until-145))/Math.min(until-at,145)));
+    let a=angle(k)+(angle(next)-angle(k))*smooth(u);
+    if((dir==='E'||dir==='W')&&t>=290&&t<649){
+      const knots=[[290,angle(2)],[415,-37*sign],[467,-37*sign],[551,-7*sign],[649,angle(5)]];
+      const j=knots.findIndex(([time])=>time>t);
+      const [t0,a0]=knots[j-1],[t1,a1]=knots[j],v=(t-t0)/(t1-t0);
+      a=a0+(a1-a0)*(j===1?smooth(v):v);
+    }
+    const reach=dir==='S'||dir==='N'?.74:dir.length===2?.88:1;
+    return [Math.sin(a*Math.PI/180)*reach,-Math.cos(a*Math.PI/180)*reach];
+  }
+  function cast(a,source,visual){
+    const look=CharacterIdentity.resolve({...a,fishingPose:true}),dir=headings[source];
+    const clock=castClock(visual),key='fish/'+look.key+'/'+dir+'/'+clock.k;
+    const c=cache.get(key)||keep(key,fish(look,dir,clock.k));
+    if(c)c.fishingRodAxis=castAxis(dir,c.wristAngles,clock);
+    return c;
+  }
+  function frame(a,pose,e){
+    const {row,frame:k,source:d,progress,drill}=pose;
+    const look=CharacterIdentity.resolve(a,e),dir=headings[d],moving=row>=0&&row<10;
+    const action=row<0?'hold':moving?row<5?'walk':'run':'attack';
+    const p=progress??k/(moving?24:12);
+    const held=row===22?{...look,right:null}:look;
+    const bearing=drill||row===19||row===20||row===23?null:CharacterArmed.lookup(held,action);
+    const key=[look.key,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
+      bearing?CharacterArmed.keyAt(bearing,p):''].join('|');
+    if(cache.has(key))return cache.get(key);
+    let c;
+    if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p);
+    else if(drill)c=strike(look,dir,p,drill==='drillHit',true);
+    else {
+      if(bearing){
+        const canvas=create(272,252),g=context(canvas);
+        if(!CharacterArmed.draw(g,held,action,dir,p,136,177,72))return null;
+        c=finish(canvas,look,action,1,136,177,[136,look.sex==='w'?109:105]);
+        const {audit,scale,x,y,row:r,key:cell}=g.characterAudit;
+        if(c){
+          c.weaponPose={n:r.n,cell,direction:dir,gripY:audit.y,tipY:audit.tipY};
+          c.supports=[audit.foot,audit.front].filter(Boolean).map(([u,v])=>[c.originX+x+u*scale-136,c.originY+y+v*scale-177]);
+        }
+      }else if(action==='attack')c=strike(look,dir,p,false,false);
+      else c=travel(look,row<0?'Turn':row<5?'Walk':'Run',dir,p);
+    }
+    if(c){
+      c.gait=PaintedCharacterView.state(a,row);c.gaitFrame=k;c.illustratedAction=row>=10;
+      if(moving){
+        const j=source.indexOf(dir),n=row<5?12:14,s=72/182;
+        const i=(clamp(p*n,n)+(j>4?n/2:0))%n;
+        const steps=CharacterBank.data('contact')[c.gait+source[Math.min(j,8-j)]][i];
+        c.motionKey=i;
+        // W10 uses projected heels, balls and toes. Resolve to painted
+        // soles locally because the two bodies have different boot widths.
+        const w=c.width,h=c.height,rgba=context(c).getImageData(0,0,w,h).data;
+        // Ground height is local to each foot in the elevated camera.
+        // A forefoot closer to the camera can project below the root plane.
+        const height=CharacterBank.data('elevation')[c.gait][i];
+        const run=row>=5;
+        const lowest=Math.min(...height);
+        c.flight=run&&lowest>=.06;
+        c.projectedFeet=[];
+        c.feet=steps.map((points,foot)=>{
+          const [x,y]=points.reduce((a,b)=>a[1]>b[1]?a:b);
+          const tx=c.originX+(x-112)*(j>4?-s:s),ty=c.originY+(y-219)*s;
+          c.projectedFeet.push([tx,ty]);
+          let px=tx,py=ty,best=Infinity;
+          // When boots overlap, seek the nearest surviving painted edge.
+          for(const radius of [7,14,Math.max(w,h)]){
+            for(let col=Math.max(0,Math.floor(tx)-radius);col<=Math.min(w-1,Math.ceil(tx)+radius);col++){
+              for(let v=Math.min(h-1,Math.ceil(ty)+radius);v>=Math.max(0,Math.floor(ty)-radius);v--){
+                if(rgba[(v*w+col)*4+3]<190)continue;
+                const score=Math.abs(col+.5-tx)+Math.abs(v+.5-ty)*1.35;
+                if(score<best){best=score;px=col+.5;py=v+.5}
+                break;
+              }
+            }
+            if(Number.isFinite(best))break;
+          }
+          const lift=height[foot]*Math.cos(Math.PI/6)*106.5*s;
+          return [px,py,py+lift,height[foot]];
+        });
+        c.supports=c.flight?[]:c.feet.filter((pt,f)=>run?f===height.indexOf(lowest):pt[3]<=lowest+.012).map(pt=>pt.slice(0,2));
+      }
+    }
+    return keep(key,c);
+  }
+  function mount(look,breed,direction,moving,running,travel,cycle,saddled=false){
+    const gait=moving?running?'gallop':'walk':'idle',mode=look?(look.sex==='w'?'f':'m'):saddled?'tack':'wild';
+    const r=rides.find(r=>r.key===breed&&r.mode===mode&&r.gait===gait);
+    if(!r)return null;
+    const dir=headings[direction],phase=Number.isFinite(cycle)?cycle%1:travel/(running?MountArt.stride.gallop:MountArt.stride.walk)%1,k=moving?clamp(phase*r.frames,r.frames):0;
+    const id=[look?.key,breed,mode,dir,gait,k].join(':');
+    if(cache.has(id))return cache.get(id);
+    let missing=false;
+    const suit=family(look?.suit||'tunic');
+    const render=CharacterSources.prepare({...r,custom:!!look,look},dir,file=>{
+      if(file==='riders.webp'&&suit!=='tunic')file='rider-'+suit+'.webp';
+      const im=CharacterBank.image((r.farm!==undefined&&!file.startsWith('rider')?'folio/mounts/':'horses/')+file);
+      if(!im)missing=true;
+      return im;
+    });
+    if(missing)return null;
+    const c=create(564,516);
+    try{render(context(c),k)}catch(error){if(error===CharacterIdentity)return null;throw error}
+    const b=bounds(c);if(!b)return null;
+    const m=finish(c,look,gait,.46,282,3*[121,129,136,127,127,127,136,129][direction],[282,b.t]);
+    if(m)m.mounted=true;
+    return keep(id,m);
+  }
+  async function warm(a,e){
+    const l=CharacterIdentity.resolve(a,e);
+    const keys=[...CharacterIdentity.paths(l)];
+    for(const act of e?['Turn']:['Turn','Walk','Run']){
+      const r=clothRow(l,act,l.suit==='tunic'&&l.cloak||l.suit);if(r)keys.push('folio/cloth/'+r.file);
+    }
+    const assets=await Promise.all(keys.map(CharacterBank.load));
+    if(!e)await warmContacts(a);
+    return assets;
+  }
+  async function warmContacts(a){
+    // Resolve the catalogue entry followed by any secondary equipment and
+    // identity layers before releasing the movement controls.
+    for(const row of [-1,0,5]){
+      // Distance-based footfall notifications can straddle a slot boundary.
+      // Keep both contacts ready when camera and world headings differ.
+      const count=24;
+      const slots=row<0?[0]:ActorRig.gait(row===5).contacts.flatMap(phase=>
+        [-1,0,1,2].map(delta=>(Math.round(phase*count)+count+delta)%count));
+      const requests=headings.flatMap((_,source)=>slots.map(frame=>({source,row,frame})));
+      for(let pass=0;pass<12;pass++){
+        const missing=requests.filter(pose=>!frame(a,pose));
+        if(!missing.length||!CharacterBank.status().pending)break;
+        await CharacterBank.wait();
+      }
+    }
+  }
+  function rescue(a,d,t){
+    const look=CharacterIdentity.resolve(a),dir=headings[d],name=t<2.2?'swim':'rescue';
+    const phase=t<2.2?t%1:Math.min(.999,(t-2.2)/1.5);
+    const r=daily.get([family(look.suit),body(look),name].join('/'));
+    if(!r)return null;
+    const key=[look.key,dir,name,Math.floor(phase*r.seq.length)].join('|');
+    return cache.get(key)||keep(key,activity(look,name,dir,phase));
+  }
+  return {stats,warmContacts,frame,cast,fish,castClock,castAxis,warm,mount,travel,activity,strike,rescue};
+})();

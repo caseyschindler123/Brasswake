@@ -9,7 +9,7 @@ const {nameAboard,shipApproach,walkAshore,deckSteps,waitForCharacterEntry,waitFo
 for(const permanent of [false,true]){
   test(`creation · artwork ${permanent?'falls back if the detailed portrait is unavailable':'recovers after one interrupted download'}`,async({page})=>{
     let attempts=0;
-    await page.route('**/art/painted-two-body/doll-tunic-0.webp',route=>{
+    await page.route('**/art/characters/portraits/cloth/tunic-doll.webp',route=>{
       attempts++;
       return permanent||attempts===1?route.abort('failed'):route.continue();
     });
@@ -31,7 +31,7 @@ for(const permanent of [false,true]){
 }
 
 test('creation · unavailable preview art leaves the creation controls usable',async({page})=>{
-  await page.route('**/art/painted-two-body/**',route=>route.abort('failed'));
+  await page.route('**/art/characters/**',route=>route.abort('failed'));
   await page.goto('/index.html?visual_test=1');
   await sessionAction(page,'new').first().click();
   await chooseCreationAppearance(page,'Preview Reader','warrior');

@@ -1,5 +1,7 @@
 # Character art master register
 
+[Detailed W34 checklist](W34_CHECKLIST.md) · [W34 approved methods and required controls](w34-methods.md) · [Integration status](../plans/2026-12-19-character-integration.md)
+
 Use this register when planning, generating, fitting, packing, changing or reviewing any human image, movement, wearable or mount in Brasswake. It defines the visual requirements and identifies the measurement set for each build. [Search the phone register](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/assets.html) · [Open the approval ledger](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html)
 
 | Subject | Records |

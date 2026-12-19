@@ -1,5 +1,9 @@
 # Brasswake: gameplay reference
 
+## Character equipment in review · 19 December 2026 UTC
+
+Pending publication. On foot, armor scales running travel once. Cloth and robes retain full pace, leather and studded sets use 93%, chain mail 85% and full plate variants 73%. These are balance targets from the plate study. Walking, stamina, mounted speed and NPC pace stay unchanged. The current outfit supplies the pictured gloves and boots. Existing gear slots, inventory, item statistics and save ownership remain intact. Engagement uses the registered ready pose and releases it on exit. See the [integration plan](plans/2026-12-19-character-integration.md).
+
 This guide covers the current rules, progression and player controls. See the [story bible](STORY_BIBLE.md) for continuity, [writing rules](04_WRITING_STYLE.md) for player-facing copy and [release history](RELEASE_HISTORY.md) for verified builds and limitations.
 
 [Characters](#2-accounts-and-characters) · [World](#3-world) · [Dungeons](#dungeons) · [Skills](#4-characters-skills-and-paths) · [Combat](#5-combat-and-covert-work) · [Housing](#10-houses) · [Farming](#household-farming-foraging-and-taming) · [Boat intro](#boat-intro) · [Planned work](#13-planned-not-built) · [Decision log](#decision-log)

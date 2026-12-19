@@ -8,7 +8,7 @@ test('painted release · hair fits the six bodies on dolls and directional poses
   await open(page);
   const result = await page.evaluate(async () => {
     Scene.pause();
-    await PaintedGear.preload();
+    await CharacterBank.wait();
     const view = Scene.debug();
     const canvas = (width, height) => Object.assign(document.createElement('canvas'), {width, height});
     const doll = canvas(300, 450);
@@ -134,13 +134,13 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
    let frame;
    const deadline=performance.now()+5000;
    do {
-    frame=view.npcFrame(look,{row,source:6,frame:0});
+    frame=view.npcFrame(look,{row,source:6,frame:0},e);
     if(frame?.paintedTwoBody&&frame.gait===gait&&!frame.pendingParts)break;
     await new Promise(requestAnimationFrame);
    } while(performance.now()<deadline);
    if(!frame?.paintedTwoBody||frame.pendingParts||frame.gait!==gait)throw Error('Missing fitted '+e.name);
    const portrait=new Image();
-   portrait.src=await Scene.humanPortrait(look);
+   portrait.src=await Scene.humanPortrait(look,e);
    await portrait.decode();
    return portrait.src;
   };
@@ -165,7 +165,7 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
 });
 
 async function captureSwordSwing(){
-  await PaintedGear.preload();
+  await CharacterBank.wait();
   const view=Scene.debug(),actor=view.P,appearance=__bw.HOST.app();
   const nextFrame=()=>new Promise(requestAnimationFrame);
   async function waitForFit(read,label){
@@ -185,6 +185,36 @@ async function captureSwordSwing(){
   },'the standing hero');
   const attack=actor.spr.attack8[direction];
   await waitForFit(()=>attack.every((image,phase)=>image?.gait==='swing'&&image.gaitFrame===phase&&!image.pendingParts)||null,'the sword frames');
+  // Derive both supports directly from W30's original, unscaled pose bank.
+  // Scene directions count through west. Western cuts are independent keys.
+  const heading=['S','SW','W','NW','N','NE','E','SE'][direction];
+  const weapon=appearance.gear?.weapon;
+  const key=({w28:'arming',w29:'rapier',w30:'falchion',w31:'halberd'})[weapon]||weapon;
+  const sex=Number(appearance.combo>5);
+  const row=CharacterBank.data('bearing').rows.find(r=>r.sex===sex&&r.key===key&&r.act==='action');
+  if(row?.part!=='edge29'||attack.length!==12||row.frames!==12)throw Error('Missing W30 sword slots');
+  const poseId=(row.family==='cut'?'c':'')+(sex?'w':'m')+heading;
+  const newer=CharacterBank.data('folio/edge29/poses.json')[poseId];
+  const keys=newer||CharacterBank.data('folio/edge28/keys.json')[row.bank][heading];
+  const total=row.ms.reduce((sum,n)=>sum+n,0);
+  function verifySword(image,phase,progress=phase/12){
+    let elapsed=0;
+    // A positive sub-frame remainder can round 1 - remaining / duration
+    // to exactly 1. The last painted hold includes that single endpoint.
+    if(!Number.isFinite(progress)||progress<0||progress>1)throw Error('Invalid attack progress '+progress);
+    const slot=progress===1?row.frames-1:row.ms.findIndex(ms=>(elapsed+=ms)>progress*total);
+    const source=keys[slot],tag=image.weaponPose;
+    if(!source||!image.characterStudy||tag?.n!==row.n||tag.cell!==slot)
+      throw Error('Wrong W30 sword key at phase '+phase+' expected '+row.n+'/'+slot+' got '+JSON.stringify(tag));
+    const expected=[source.foot,source.front].map(([x,y])=>[(x-row.width/2)*72/174,(y-source.floor)*72/174]);
+    const supports=image.supports.map(([x,y])=>[x-image.originX,y-image.originY]);
+    if(supports.length!==2||supports.some(([x,y],index)=>!Number.isFinite(x+y)||
+      Math.hypot(x-expected[index][0],y-expected[index][1])>1e-9))
+      throw Error('Sword swing changed the packed foot contact at phase '+phase);
+    return {phase,source:source.file||source.id,view:row.n,slot,supports};
+  }
+  const slots=attack.map((image,phase)=>verifySword(image,phase));
+  verifySword(actor.spr.attackFrame(direction,1),11,1);
   const start=[actor.fx,actor.fy],samples=new Map();
   const deadline=performance.now()+6000;
   let contactImage;
@@ -199,22 +229,18 @@ async function captureSwordSwing(){
     const drift=Math.hypot(actor.fx-start[0],actor.fy-start[1],actor.ax||0,actor.ay||0);
     if(drift>1e-9)throw Error('Sword swing added a second whole-body lunge at phase '+phase);
     if(image?.gait!=='swing'||image.pendingParts||image.fishingAuthored)throw Error('Expected a fitted sword swing at phase '+phase);
-    const source=PaintedTwoBody.illustratedAction(ArtData.illustratedHumanActions,appearance,'swing',direction,phase);
-    const original=source&&PaintedTwoBody.widen(source,appearance.build,ArtData.twoBodyMovement.origin[0]);
-    const supports=image.supports.map(([x,y])=>[x-image.originX,y-image.originY]);
-    if(!original?.supports.length||supports.length!==original.supports.length||supports.some(([x,y],index)=>
-      Math.hypot(x-(original.supports[index][0]-original.origin[0]),y-(original.supports[index][1]-original.origin[1]))>1e-9))
-      throw Error('Sword swing changed the packed foot contact at phase '+phase);
-    samples.set(phase,{phase,source:source.file,supports,drift});
+    const progress=1-actor.atk/actor.atkDuration;
+    samples.set(phase,{...verifySword(image,phase,progress),drift});
     if(!contactImage&&phase>=4&&phase<=8)contactImage=image.toDataURL();
   }
   if(actor.atk>0||samples.size<2||!contactImage)throw Error('The fitted sword swing did not reach contact and finish');
-  return {direction,weapon:appearance.gear?.weapon,phases:[...samples.values()],contactImage};
+  return {direction,weapon,slots,phases:[...samples.values()],contactImage};
 }
 
 test('painted release · representative equipment and battle attachments survive play',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const {contactImage,...attack}=await page.evaluate(captureSwordSwing);
+ expect(attack.slots).toHaveLength(12);
  expect(attack.weapon).toMatch(/^w\d+$/);
  await info.attach('painted-sword-contact',{body:Buffer.from(contactImage.split(',')[1],'base64'),contentType:'image/png'});
  await info.attach('painted-sword-phases',{body:JSON.stringify(attack),contentType:'application/json'});
@@ -230,9 +256,30 @@ test('painted release · representative equipment and battle attachments survive
    const [state,row,frame]=states[i],pose={row,source,frame},end=performance.now()+6000;let im;
    while(((im=Scene.debug().npcFrame(a,pose))?.gait!==state||im?.pendingParts)&&performance.now()<end)await new Promise(requestAnimationFrame);
    if(!im||im.gait!==state||!im.anchor.every(Number.isFinite)||im.width>=256||im.height>=256)throw Error('Invalid fitted action '+state+'/'+source);
+   if(!im.characterStudy||!im.integratedHair)throw Error('Missing integrated fitted art '+state+'/'+source);
+   if(['walk','run','crossbow'].includes(state)){
+    const expected=CharacterBank.data('bearing').rows.find(r=>r.key==='w27'&&!r.sex&&r.act===(state==='crossbow'?'action':state));
+    if(!expected||im.weaponPose?.n!==expected.n)throw Error('Expected W30 crossbow in '+state+'/'+source);
+    if(state==='crossbow'&&source===4){
+     // At rear full draw both grips are behind the skull. The closed
+     // helmet and collar must remain connected through the neck.
+     const p=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
+     const x=Math.round(im.originX),floor=Math.round(im.originY);
+     for(let y=floor-65;y<floor-42;y++){
+      let filled=0;
+      for(let u=x-9;u<=x+9;u++)if(p[(y*im.width+u)*4+3]>128)filled++;
+      if(filled<3)throw Error('Interrupted rear crossbow neck at '+(floor-y));
+     }
+    }
+   }
    g.drawImage(im,350+i*85-im.originX,115+j*125-im.originY);frames++;
   }
-  const missing=Object.entries(ArtData.paintedGear.entries).filter(([id])=>!id.endsWith('-side')&&!id.endsWith('-back')).filter(([id,e])=>!PaintedGear.icon({name:e.name,slot:id.startsWith('w')?'weapon':undefined,v:/^w\d+$/.test(id)?Number(id.slice(1)):undefined})).map(([id])=>id);
+  const catalog=Object.entries({...ArtData.paintedGear.entries,...ArtData.reviewedArmory.entries})
+    .filter(([id])=>!id.endsWith('-side')&&!id.endsWith('-back'))
+    .map(([id,e])=>[id,{name:e.name,slot:id.startsWith('w')?'weapon':undefined,v:/^w[0-9]+$/.test(id)?Number(id.slice(1)):undefined}]);
+  for(const [,item] of catalog)CharacterPortrait.equipmentIcon(item);
+  await CharacterBank.wait();
+  const missing=catalog.filter(([,item])=>!CharacterPortrait.equipmentIcon(item)).map(([id])=>id);
   const gloves=ArtData.painted.slots[1].hands,feet=ArtData.painted.slots[1].feet;
   for(const id of ['hands-leather','hands-thief','hands-plated','hands-gilded','dojo-5'])if(!gloves[id])throw Error('Missing fitted gloves '+id);
   for(const id of ['feet-leather','feet-riding','feet-steel','feet-gilded'])if(!feet[id])throw Error('Missing fitted boots '+id);
@@ -266,7 +313,7 @@ test('painted release · representative equipment and battle attachments survive
 test('painted release · all hairstyles render the six outfits and equipped actions',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{
-  Scene.pause();await PaintedGear.preload();
+  Scene.pause();await CharacterBank.wait();
   const view=Scene.debug(),create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
   const styleCounts=[0,1].map(body=>PaintedTwoBody.hairstyles(body).length);
   const board=create(1080,(styleCounts[0]+styleCounts[1])*490),g=board.getContext('2d');
@@ -287,13 +334,19 @@ test('painted release · all hairstyles render the six outfits and equipped acti
     const doll=create(300,450);doll.hidden=true;document.body.append(doll);
     const deadline=performance.now()+6000;
     while(!Scene.drawDoll(doll,appearance)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-    if(!view.paintedDollFitting(appearance).embeddedHead||!doll.getContext('2d').getImageData(150,110,1,1).data[3])throw Error('Missing doll for '+label);
+    const fit=view.paintedDollFitting(appearance),[headY,headX]=fit.head;
+    if(!Scene.drawDoll(doll,appearance)||fit.source!==CharacterIdentity.paths(CharacterIdentity.resolve(appearance))[0]||
+       !CharacterBank.image(fit.source)||!doll.getContext('2d').getImageData(headX,headY+12,1,1).data[3]||
+       !doll.getContext('2d').getImageData(150,110,1,1).data[3])throw Error('Missing doll for '+label+' '+hairstyle);
     if(col===2&&(hairstyle==='shoulder'||hairstyle==='long')){
       const silver={...appearance,hc:['#676767','#e5e5e5']},context=doll.getContext('2d');
-      const leather=[actor?94:96,actor?124:110,16,13];
+      // The W26 clasp sits above the leather shoulder. Both former crops
+      // fell outside the fitted 300 x 450 W23 body, with no opaque pixels.
+      const leather=[actor?106:100,actor?180:165,16,13];
       const uncolored=context.getImageData(...leather).data;
       const crown=view.paintedDollFitting(appearance).head[0];
       const chestnut=context.getImageData(139,crown+3,22,10).data;
+      await Promise.all(CharacterIdentity.paths(CharacterIdentity.resolve(silver)).map(CharacterBank.load));
       if(!Scene.drawDoll(doll,silver))throw Error('Missing tinted leather doll for '+hairstyle);
       const colored=context.getImageData(...leather).data;
       if(!uncolored.some((value,i)=>i%4===3&&value>230)||uncolored.some((value,i)=>value!==colored[i]))
@@ -313,6 +366,7 @@ test('painted release · all hairstyles render the six outfits and equipped acti
       if(image?.gait!==state||!image.paintedTwoBody||!image.integratedHair||image.pendingParts)throw Error('Missing '+hairstyle+' '+label+' '+state);
       if(hairstyle==='braid'&&col===2&&state==='run'){
         const control={...appearance,hairstyle:'ponytail',key:appearance.key+'-cloak-control'};
+        await Promise.all(CharacterIdentity.paths(CharacterIdentity.resolve(control)).map(CharacterBank.load));
         const ponytail=view.npcFrame(control,{row,source,frame});
         if(!ponytail?.paintedTwoBody||ponytail.pendingParts)throw Error('Missing ponytail cloak control');
         const nape=sprite=>{

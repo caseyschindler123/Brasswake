@@ -540,25 +540,52 @@ test('joystick · painted bodies and fitted gear face the direction of travel',a
   const errors=observeErrors(page),{frame}=await adventure(page);
   const result=await frame.evaluate(async()=>{
     const base={...__bw.HOST.app(),combo:5,build:0,wpn:-1,shield:-1,hat:-1,gear:{cloak:'cloak-wool',hands:'hands-plated',feet:'feet-steel'}},
-      art=ArtData.twoBodyMovement,canvas=document.createElement('canvas');
+      contact=CharacterBank.data('contact'),canvas=document.createElement('canvas');
     canvas.width=960;canvas.height=PaintedTwoBody.hairstyles(0).length*400;const g=canvas.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,canvas.width,canvas.height);g.font='15px sans-serif';g.fillStyle='#302a21';
     const failures=[];let checked=0;
     for(const [i,[hairstyle]]of PaintedTwoBody.hairstyles(0).entries()){
-      const look={...base,hairstyle},plate=art.cuts.short.banks.plate;
+      const look={...base,hairstyle};
       let sprite;for(let n=0;n<100;n++){sprite=Scene.debug().humanSprite(look);if(sprite)break;await new Promise(r=>setTimeout(r,30));}if(!sprite)throw Error('Facing sprite unavailable for '+hairstyle);
       for(const [row,state]of ['walk','run'].entries())for(let direction=0;direction<8;direction++){
         const images=state==='run'?sprite.r8:sprite.w8;
         for(const k of [0,6,12,18]){
           let image;for(let n=0;n<100;n++){image=images[direction][k];if(image?.gait===state&&image.paintedTwoBody&&!image.pendingParts)break;await new Promise(r=>setTimeout(r,30));}
           if(image?.gait!==state||!image.paintedTwoBody||image.pendingParts)throw Error('Facing frame unavailable');
-          const phase=PaintedTwoBody.indexFor(art,state,k/ArtData.painted.frames);
-          const [source,mirror]=art.frames['man/'+state+'/'+art.heading[direction]][phase];
-          const soles=(plate?.[source]||art.banks.plate[source]).soles;
-          for(let foot=0;foot<2;foot++)for(let axis=0;axis<2;axis++){
-            const actual=image.feet[foot][axis]-(axis?image.originY:image.originX);
-            const coordinate=soles[mirror?1-foot:foot][axis];
-            const wanted=(coordinate-(axis?art.ground:art.cell/2))*art.scale*(!axis&&mirror?-1:1);
-            if(Math.abs(actual-wanted)>.001)failures.push({hairstyle,state,direction,k,foot,axis,actual,wanted});
+          // W10 records 224×272 cells at a ground point of (112,219).
+          // West views reflect the east key half a stride later.
+          const facing=['S','SE','E','NE','N','NE','E','SE'][direction];
+          const west=direction>=1&&direction<=3;
+          const count=state==='walk'?12:14;
+          const phase=Math.floor(((k/24+(west ? .5 : 0))%1)*count);
+          const registration=contact[state+facing][phase];
+          const sample={hairstyle,state,direction,k};
+          if(image.motionKey!==phase||image.gaitFrame!==k)failures.push({...sample,phase,actual:image.motionKey,frame:image.gaitFrame});
+          const {width,height}=image;
+          const rgba=image.getContext('2d').getImageData(0,0,width,height).data;
+          const opaque=(x,y)=>x>=0&&x<width&&y>=0&&y<height&&rgba[(y*width+x)*4+3]>=190;
+          for(let foot=0;foot<2;foot++){
+            // Choose the lowest of the heel, ball and toe in camera space.
+            const points=registration[foot],bottom=Math.max(...points.map(p=>p[1]));
+            const [x,y]=points.findLast(p=>p[1]===bottom);
+            const wanted=[image.originX+(west?112-x:x-112)*72/182,image.originY+(y-219)*72/182];
+            const actual=image.projectedFeet[foot];
+            if(wanted.some((value,axis)=>!Number.isFinite(value)||!Number.isFinite(actual[axis])||Math.abs(actual[axis]-value)>.001))
+              failures.push({...sample,foot,actual,wanted});
+            // Inspect the bottom of each solid column in the registered
+            // seven-pixel search radius. Require an exact pixel centre,
+            // an exposed edge, and the closest fit by the sole metric.
+            const [px,py]=image.feet[foot],col=Math.floor(px),line=Math.floor(py);
+            const [cx,cy]=wanted.map(Math.floor);
+            const gap=(u,v)=>Math.abs(u-wanted[0])+1.35*Math.abs(v-wanted[1]);
+            let nearest=Infinity;
+            for(let u=cx-7;u<=Math.ceil(wanted[0])+7;u++){
+              let bottom=-1;
+              for(let v=cy-7;v<=Math.ceil(wanted[1])+7;v++)if(opaque(u,v))bottom=v;
+              if(bottom>=0&&!opaque(u,bottom+1))nearest=Math.min(nearest,gap(u+.5,bottom+.5));
+            }
+            if(px!==col+.5||py!==line+.5||!opaque(col,line)||opaque(col,line+1)||
+              !Number.isFinite(nearest)||Math.abs(gap(px,py)-nearest)>.001)
+              failures.push({...sample,foot,paint:[px,py],wanted,nearest,solid:opaque(col,line),below:opaque(col,line+1)});
           }
           if(k===6){const top=(2*i+row)*200,x=direction*120+60,y=top+180;g.fillText(state+' '+['S','SW','W','NW','N','NE','E','SE'][direction],direction*120+15,top+20);g.drawImage(image,x-image.originX*2,y-image.originY*2,image.width*2,image.height*2);}
           checked++;

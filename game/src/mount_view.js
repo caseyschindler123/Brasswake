@@ -18,6 +18,7 @@ const MountView = (() => {
 
   function preload(retry=false, breed) {
     if (typeof Image === 'undefined') return null;
+    if (typeof CharacterBank !== 'undefined') return CharacterBank.image('horses/stride-'+(breed||'highwatch-black')+'.webp');
     if (breed) {
       if (!Object.hasOwn(catalog, breed)) return null;
       const now=performance.now();
@@ -109,6 +110,8 @@ const MountView = (() => {
   }
 
   function unridden(options={}) {
+    if (typeof CharacterField !== 'undefined') return CharacterField.mount(null,options.breed||'highwatch-black',
+      options.direction||0,!!options.moving,!!options.running,options.distance||0,options.cycle,options.saddled!==false);
     const position = drawable(options);
     if (!position) return null;
     let frames = standingFrames.get(position.sheet);
@@ -196,6 +199,9 @@ const MountView = (() => {
 
   function frame(rider, options) {
     if (!rider || rider.height < 2) return null;
+    if (typeof CharacterField !== 'undefined' && rider.riderAppearance)
+      return CharacterField.mount(rider.riderAppearance,options?.breed||'highwatch-black',options?.direction||0,
+        !!options?.moving,!!options?.running,options?.distance||0,options?.cycle);
     const position = drawable(options || {});
     if (!position) return null;
     let frames = riderFrames.get(rider);

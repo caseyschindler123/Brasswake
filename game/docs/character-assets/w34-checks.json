@@ -1,0 +1,66 @@
+{
+  "player/armor-speed": {
+    "verified": true,
+    "evidence": "ActorRig on-foot full-set factors and distance checks"
+  },
+  "player/bundle": {
+    "verified": true,
+    "evidence": "343.1 MB local offline manifest and restart checks"
+  },
+  "player/creation": {
+    "verified": true,
+    "evidence": "Creation interruptions and recovery on all three profiles"
+  },
+  "player/equip": {
+    "verified": true,
+    "evidence": "Equipment and Bag interactions, cold orb, swap and inventory reload"
+  },
+  "player/phone": {
+    "verified": false,
+    "evidence": "Physical handset pending. Chromium and WebKit emulation only."
+  },
+  "player/ready": {
+    "verified": true,
+    "evidence": "Engagement stance and live combat. Check transition in hosted build."
+  },
+  "player/runtime": {
+    "verified": true,
+    "evidence": "Frame cache and decoded sheet budget. Device profiling remains open."
+  },
+  "player/set-slots": {
+    "verified": true,
+    "evidence": "Integral gloves and boots, optional head and cloak. Existing save and item slots retained."
+  },
+  "player/transition": {
+    "verified": true,
+    "evidence": "W10 distance and phase tests"
+  },
+  "player/travel-walk": {
+    "verified": true,
+    "evidence": "W10 contact tracks and collision-limited distance"
+  },
+  "player/travel-run": {
+    "verified": true,
+    "evidence": "W10 two flight intervals and boot positions"
+  },
+  "surface/creation": {
+    "verified": true,
+    "evidence": "All three browser profiles, repeated appearance selection"
+  },
+  "surface/paper-doll": {
+    "verified": true,
+    "evidence": "W23 universal hands, W26 fittings and inventory"
+  },
+  "surface/profession": {
+    "verified": true,
+    "evidence": "Field, workshop, fishing kit and occupation icon tests"
+  },
+  "surface/rider": {
+    "verified": true,
+    "evidence": "Stable, ownership, reload, import and mount render sweep"
+  },
+  "surface/ship": {
+    "verified": true,
+    "evidence": "Ship crew, W33 recovery frames and phone Chromium rescue through arrival ashore"
+  }
+}

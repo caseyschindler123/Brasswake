@@ -817,7 +817,7 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       const ordinary={...e.attack};
       const readSamples=()=>{
         const now=performance.now();
-        return [0,3,6,9,11].map(frame=>{
+        return [0,3,6,9,11,1,2,4,5,7,8,10].map(frame=>{
           const until=now+duration*(1-(frame+.5)/ArtData.painted.actions);
           const pose=npcPose({...e,react:null,attack:{...ordinary,until}},projected,now);
           const image=npcFrame(look,pose);
@@ -842,8 +842,15 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   expect(poses.first).not.toBeNull();
   expect(poses.sameOutfit).toBeTruthy();
   expect(poses.headings).toEqual([0,1,2,3,4,5,6,7]);
-  expect(poses.samples.map(([frame,drawn]) => [frame,drawn])).toEqual([0,3,6,9,11].map(f=>[f,f]));
+  expect(poses.samples.slice(0,5).map(([frame,drawn]) => [frame,drawn])).toEqual([0,3,6,9,11].map(f=>[f,f]));
   expect(new Set(poses.samples.map(sample=>sample[2])).size).toBeGreaterThan(3);
+  // W33's six painted jab keys include a held contact and settle. Sample
+  // the full cycle because the last two legacy samples are both at rest.
+  const cycle=poses.samples.slice().sort(([a],[b])=>a-b);
+  const keys=[...new Set(cycle.map(sample=>sample[2]))];
+  expect(cycle.map(([frame,drawn])=>[frame,drawn])).toEqual(Array.from({length:12},(_,i)=>[i,i]));
+  expect(keys).toHaveLength(6);
+  expect(cycle.map(sample=>keys.indexOf(sample[2]))).toEqual([0,1,2,3,3,4,2,5,5,0,0,0]);
   expect(poses.row).toBeGreaterThanOrEqual(10);
   expect(poses.canceled && poses.stationary).toBeTruthy();
   await info.attach('cold-ordinary-dojo-attack',{body:JSON.stringify(poses.first),contentType:'application/json'});

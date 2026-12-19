@@ -9,7 +9,8 @@ function encodeSelection(plan) {
   const json = JSON.stringify(plan);
   if (typeof json !== 'string' || Buffer.byteLength(json) > MAX_DECODED_BYTES)
     throw Error('Verification plan exceeds the uncompressed size limit.');
-  const encoded = PREFIX + deflateSync(json).toString('base64');
+  // Retain the full path and reason lists, including the character bank.
+  const encoded = PREFIX + deflateSync(json, {level: 9}).toString('base64');
   if (encoded.length > MAX_ENCODED_BYTES)
     throw Error('Verification plan exceeds the Actions transport size limit.');
   return encoded;

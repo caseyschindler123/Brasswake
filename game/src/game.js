@@ -581,7 +581,14 @@
   const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
   const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
-  const itemIcon=it=>{if(it.fieldTool)return '<span class="field-tool-mark" aria-hidden="true">'+(it.fieldTool==='hoe'?'Hoe':'Crook')+'</span>';if(it.fishingTool)return ico(it.ic);if(it.advancement)return ico('scroll');const url=sceneUp&&Scene.equipmentIcon(it);return url?'<i class="ico material-icon" style="background-image:url('+url+');background-size:contain;background-position:center"></i>':ico(it.ic);};
+  const inventoryArt = (store, id, fallback, item) =>
+    ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.iconKey(store, id, fallback, item) : fallback;
+  const inventoryPainting = key =>
+    ART && typeof CharacterPortrait !== 'undefined' ? CharacterPortrait.icon(key) : '';
+  const itemIcon=(it, materialPreview=false)=>{
+    const painting = !materialPreview && inventoryPainting(inventoryArt('gear', it.id, it.ic, it));
+    if (painting) return painting;
+    if(it.fieldTool)return '<span class="field-tool-mark" aria-hidden="true">'+(it.fieldTool==='hoe'?'Hoe':'Crook')+'</span>';if(it.fishingTool)return ico(it.ic);if(it.advancement)return ico('scroll');const url=sceneUp&&Scene.equipmentIcon(it);return url?'<i class="ico material-icon" style="background-image:url('+url+');background-size:contain;background-position:center"></i>':inventoryPainting(inventoryArt('gear',it.id,it.ic,it))||ico(it.ic);};
   const gearMassRef = item => item.fishingTool ? {store:'fishingRod', key:item.id} : {store:'inv', value:item};
   const formatWeight = (mg,resolution) => ItemMass.formatMg(mg,weightPrefs.current(),resolution);
   function formatFishWeight(id, mg) {
@@ -5028,7 +5035,7 @@
       queueMicrotask(async()=>{
         const image=document.getElementById(id);
         if(!image)return;
-        const url=await Scene.humanPortrait(look);
+        const url=await Scene.humanPortrait(look,entity);
         if(image.isConnected&&url)image.src=url;
       });
       return `<img class="${className}" id="${id}" alt="" data-painted-portrait>`;
@@ -7656,12 +7663,13 @@
     } else value = MenuActivityGames.pokerWorkspace(id, {
       portrait(doc, name, seat) {
         if (!ART) return null;
-        const look = NpcAppearance.describe({kind:'venuefolk', r:session.r, name, venueId:'casino-seat-'+seat});
+        const actor = {kind:'venuefolk', r:session.r, name, venueId:'casino-seat-'+seat};
+        const look = NpcAppearance.describe(actor);
         if (!look) return null;
         const image = doc.createElement('img');
         image.className = 'tally-avatar';
         image.alt = '';
-        Scene.humanPortrait(look).then(url => { if (url && image.isConnected) image.src = url; });
+        Scene.humanPortrait(look,actor).then(url => { if (url && image.isConnected) image.src = url; });
         return image;
       },
       chip(doc, kind) {
@@ -9222,7 +9230,8 @@
     fishingCounterInvitation=null;
   }
   function shopGearFacts(item) {
-    return { weight: weightLabel(gearMassRef(item), 1, true), details: bagGearRecord(item, false, false).description };
+    return { weight: weightLabel(gearMassRef(item), 1, true), details: bagGearRecord(item, false, false).description,
+      icon: inventoryArt('gear', item.id, item.icon ?? item.ic, item) };
   }
   function merchantContext() {
     return {actor:S,world:A?.world,vendor:CE,inReach:!!CE&&tab==='world'&&!F&&!Q&&!DU&&
@@ -9879,6 +9888,7 @@
             mass = { kind: 'catch', item };
             break;
         }
+        if (typeof CharacterPortrait !== 'undefined') icon = inventoryArt(store, id, icon, item);
         const individual = store === 'pscr' && count > 1 ? ItemMass.measureMg(mass) : null;
         const total = individual && individual * count;
         const weight = total && Number.isSafeInteger(total) ?
@@ -11851,6 +11861,7 @@
       const day=S.firstDay;
       if(day?.stage==='hunt'&&day.approachOffered&&!day.approach)fitPanel();
     },
+    guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
     combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
@@ -11901,7 +11912,7 @@
     mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
       const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
       return a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext());
-    }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
+    }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => DUNGEONS[r - 1].name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
@@ -12551,7 +12562,7 @@
     let wi = -1, wk = '', st = 'swing';
     if (wp) { const V = wp.v != null && WV.find(x => x.v === wp.v); if (V) { wi = V.v; wk = V.k; st = V.s; } else { const ix = (WN[wp.w] || []).findIndex(n => wp.name.indexOf(n) >= 0); wi = (WPN[wp.w] || WPN.swords)[Math.min(3, ix < 0 ? g(wp) : ix)]; wk = wp.w === 'magery' ? 'staff' : wp.w === 'archery' ? 'bow' : wi === 2 ? 'long' : wi === 14 || wi === 15 ? 'dagger' : 'sword'; st = wp.w === 'magery' ? 'cast' : wp.w === 'swords' ? 'swing' : 'thrust'; } }
     const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : -1;
-    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: (cl?.farmViolet||arm?.farmViolet)?'#8657b3':sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
+    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:typeof CharacterIdentity!=='undefined'?CharacterIdentity.item(arm):/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: (cl?.farmViolet||arm?.farmViolet)?'#8657b3':sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:{...PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),...(held?.fieldTool&&typeof CharacterIdentity!=='undefined'?{weapon:CharacterIdentity.item(held)}:{})},weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
       wpn: wi, wkind: wk, style: st, glow: wg ? wg.c || '#e0d8ff' : wp?.equipment?.enchantment?({embers:'#e89143',power:'#83b8dd',slaying:'#d2d8c2',focus:'#b49bd4',precision:'#a8b77c'}[wp.equipment.enchantment.id]||null):null, shield: sh ? (sh.off != null ? sh.off : SHD[Math.min(3, g(sh))]) : -1, gl: hn && /Thief/.test(hn.name) ? 1 : 0 };
   }
   let APPK = '', APPV = null; const app = () => { const a = appNow(), k = JSON.stringify(a); if (k !== APPK) { APPK = k; APPV = a; } return APPV; };
@@ -12833,10 +12844,10 @@
   }
   const farmAnimalPortrait=(animal,label)=>{
       if(animal.sprite==='s4'){
-        const breed=Mounts.regionalBreed(animal.region), [width,height]=MountArt.size;
-        const row=MountView.pose({direction:6}).row;
+        const profile=CharacterPortrait.mountProfile(Mounts.regionalBreed(animal.region));
+        if(!profile)return '';
         const accessibility=label?' role="img" aria-label="'+esc(label)+'"':' aria-hidden="true"';
-        return '<svg class="'+(label?'field-plate':'farm-portrait')+'"'+accessibility+' viewBox="0 '+(row*height)+' '+width+' '+height+'"><image href="art/mount/herd/'+breed+'.webp"/></svg>';
+        return '<svg class="'+(label?'field-plate':'farm-portrait')+'"'+accessibility+' viewBox="'+profile.viewBox+'"><image href="'+profile.src+'"/></svg>';
       }
       const src=Scene.farmPortrait(animal.sprite);
       return src?'<img class="'+(label?'field-plate':'farm-portrait')+'" src="'+esc(src)+'" alt="'+esc(label||'')+'">':'';
@@ -12868,7 +12879,7 @@
         item = S?.inv.find(candidate => candidate.id === id) ?? stock?.find(candidate => candidate.id === id);
       }
       if (!item) return false;
-      slot.innerHTML = itemIcon(item);
+      slot.innerHTML = itemIcon(item, true);
       if (key.startsWith('craft-output:') && item.slot === 'weapon') {
         slot.firstElementChild?.classList.add('craft-weapon-art');
       }
@@ -12882,24 +12893,22 @@
       slot.append(art);
       return true;
     }
-    let source;
+    let profile;
     if (key.startsWith('horse-')) {
       const breed = key.slice('horse-'.length);
-      if (breed === 'bay') source = 'art/' + MountArt.image;
-      else if (Object.hasOwn(Mounts.breeds, breed)) source = 'art/mount/herd/' + breed + '.webp';
+      if (breed === 'bay' || Object.hasOwn(Mounts.breeds, breed)) profile = CharacterPortrait.mountProfile(breed);
     } else if (key.startsWith('farm-mount-')) {
       const id = key.slice('farm-mount-'.length);
       const animal = Object.hasOwn(Farm.animals, id) ? Farm.animals[id] : null;
-      if (animal?.sprite === 's4') source = 'art/mount/herd/' + Mounts.regionalBreed(animal.region) + '.webp';
+      if (animal?.sprite === 's4') profile = CharacterPortrait.mountProfile(Mounts.regionalBreed(animal.region));
     }
-    if (!source) return false;
-    const [width, height] = MountArt.size, { row } = MountView.pose({direction:6});
+    if (!profile) return false;
     const ns = 'http://www.w3.org/2000/svg';
     const svg = slot.ownerDocument.createElementNS(ns, 'svg');
     const image = slot.ownerDocument.createElementNS(ns, 'image');
-    svg.setAttribute('viewBox', '0 ' + row * height + ' ' + width + ' ' + height);
+    svg.setAttribute('viewBox', profile.viewBox);
     svg.setAttribute('aria-hidden', 'true');
-    image.setAttribute('href', source);
+    image.setAttribute('href', profile.src);
     svg.append(image);
     slot.append(svg);
     return true;
@@ -16398,7 +16407,7 @@
 
   function registeredBag(entry) {
     const row = (container, id, name, icon, count, operation, ref) => ({
-      container, id: String(id), name, icon, count,
+      container, id: String(id), name, icon: inventoryArt(container, id, icon), count,
       inspect: operation ? { id: operation, ref } : undefined
     });
     const capacity = { used: S.inv.length, max: 60 };
@@ -16407,7 +16416,7 @@
       Object.values(item.stats || {}).reduce((total, stat) => total + stat, 0);
     const gear = bagGear().slice().sort((a, b) => gearOrder(a) - gearOrder(b)).map(item => {
       const worn = S.eq[item.slot] === item.id;
-      const inspect = row('gear', item.id, item.name, item.ic, worn ? 'Equipped' : undefined);
+      const inspect = row('gear', item.id, item.name, inventoryArt('gear',item.id,item.ic,item), worn ? 'Equipped' : undefined);
       return {
         ...inspect, ...bagGearRecord(item, worn, entry?.pageId === 'bag.item' &&
           entry.params?.rowId === JSON.stringify([entry.params.sourceSection === 'equipment' ? 'equipment' : 'items', 'gear', String(item.id)])), trophy: Boolean(item.trophy),
@@ -16457,7 +16466,7 @@
         const plan = Estates.plan(deed.blueprint);
         const title = plan ? blueprintName(plan) + ' blueprint' :
           HOUSES[deed.shape] && HMAT[deed.mat] && hName(deed.shape,deed.mat);
-        return title && deed.uid ? [row('deed',deed.uid,title,'deed',null,'bagdeed',{k:deed.uid})] : [];
+        return title && deed.uid ? [row('deed',deed.uid,title,inventoryArt('deed',deed.uid,'deed',deed),null,'bagdeed',{k:deed.uid})] : [];
       })
     ];
     const equipment = SLOTS.map(slot => {
@@ -17984,6 +17993,8 @@
         return view;
       },
       renderArt(slot,key) {
+        const painting = inventoryPainting(key);
+        if (painting) { slot.innerHTML = painting; return; }
         if (renderShopFeatureArt(slot, key)) return;
         if (typeof key === 'string' && key.startsWith('named-portrait:') &&
             illustratedSpeakers.has(key.slice('named-portrait:'.length))) {
@@ -17997,7 +18008,7 @@
           hoe.setAttribute('aria-hidden', 'true');
           slot.append(hoe);
         } else if (key === 'crook' && !ArtData.icons?.at?.crook) {
-          slot.innerHTML = itemIcon(FarmField.tools.crook);
+          slot.innerHTML = itemIcon(FarmField.tools.crook, true);
         } else if (key === 'oat-bundle' ||
           /^plant-(barley|carrot|clover|duskflower|glassbell|pear|silverthorn)$/.test(key)) {
           const crop = key === 'oat-bundle' ? 'oats' : key.slice(6);

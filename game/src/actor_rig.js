@@ -16,6 +16,15 @@ const ActorRig = (() => {
   ]);
   const gait = (running,profile) => baked.profileGaits?.[profile]?.[running?'run':'walk']||GAITS[running ? 1 : 0];
   const speed = running => gait(running).stride*gait(running).cadence/120;
+  // Full outfits, including boots and gloves. Gear in other slots is
+  // cosmetic for speed. Apply once, before movement is collision-limited.
+  function armorRunScale(key){
+    const suit=(key||'').replace(/^gear\//,'').replace(/^(?:armor|ensemble)-/,'');
+    if(['plate','knight','knights-plate','gothic','sunburst','milanese'].includes(suit))return .73;
+    if(suit==='chain')return .85;
+    if(suit==='leather'||suit==='studded')return .93;
+    return 1;
+  }
   const paceScale = running => speed(running)/gait(running).referenceSpeed;
   function contacts(from,to,running,profile) {
     if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from)return 0;
@@ -68,6 +77,6 @@ const ActorRig = (() => {
     if(!Number.isInteger(look.build)||look.build<0||look.build>2)look.build=0;
     return look;
   }
-  return {headAnchor,headProfile,pose,phase,strideProgress,gait,speed,paceScale,contacts,distance,advance,normalizeLook};
+  return {headAnchor,headProfile,pose,phase,strideProgress,gait,speed,paceScale,armorRunScale,contacts,distance,advance,normalizeLook};
 })();
 if(typeof module!=='undefined')module.exports=ActorRig;

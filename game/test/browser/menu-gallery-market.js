@@ -220,8 +220,22 @@ function journeys({openGallery, inspectMenu, captureMenu, installRouteProbe, rea
     const product = registeredAction(menu, 'inspect', item);
     await expect(product).toBeEnabled();
     if (route === 'services.stable') {
-      await expect(menu.locator('[data-art-key="horse-bay"] svg image')).toHaveAttribute('href', 'art/mount/painted-bay.webp');
-      await expect(menu.locator('[data-art-key="horse-tideglass-grey"] svg image')).toHaveAttribute('href', 'art/mount/herd/tideglass-grey.webp');
+      for (const key of ['horse-bay', 'horse-tideglass-grey']) {
+        const profile = menu.locator('[data-art-key="' + key + '"] svg');
+        await expect(profile).toHaveAttribute('viewBox', '1344 704 336 352');
+        const painted = await profile.evaluate(async svg => {
+          const image = new Image();
+          image.src = svg.querySelector('image').getAttribute('href');
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          const g = canvas.getContext('2d');
+          g.drawImage(image,1344,704,336,352,0,0,48,50);
+          return g.getImageData(0,0,48,50).data.some((channel,i)=>i%4===3&&channel>128);
+        });
+        expect(painted).toBe(true);
+      }
+      await expect(menu.locator('[data-art-key="horse-bay"] svg image')).toHaveAttribute('href', 'art/characters/mounts/mounts/stride-brine-coast-cob.webp');
+      await expect(menu.locator('[data-art-key="horse-tideglass-grey"] svg image')).toHaveAttribute('href', 'art/characters/mounts/mounts/stride-tideglass-grey.webp');
     }
     const opened = await snapshot(page, info, id, menu, caller);
     const gold = await page.evaluate(() => __bw.S.gold);
@@ -229,7 +243,7 @@ function journeys({openGallery, inspectMenu, captureMenu, installRouteProbe, rea
     const offer = registeredPage(page, 'shop.offer');
     await expect(offer.getByRole('heading')).toBeVisible();
     if (route === 'services.stable') {
-      await expect(offer.locator('[data-art-key="horse-bay"] svg image')).toHaveAttribute('href', 'art/mount/painted-bay.webp');
+      await expect(offer.locator('[data-art-key="horse-bay"] svg image')).toHaveAttribute('href', 'art/characters/mounts/mounts/stride-brine-coast-cob.webp');
     }
     await expect(registeredAction(offer, 'confirm')).toBeVisible();
     await button(offer, 'Back').click();
