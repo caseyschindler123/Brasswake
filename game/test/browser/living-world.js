@@ -787,7 +787,10 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
     person.wander=0;Scene.hallMove(person,x+1,y);
     const [id]=Dev.spawn({monster:'b401'});
     const foe=Scene.find(e=>e.id===id);
-    Scene.hallMove(foe,x+2,y+1);foe.unseen=true;
+    // Keep the selected bandit in theft range, clear of the civilian’s
+    // projected silhouette and the nameplate above it on both layouts.
+    foe.agg=foe.wander=0;
+    Scene.hallMove(foe,x,y+1);foe.unseen=true;
     if(!__bw.Combat.selectTarget(foe)||!__bw.Combat.descriptor('steal').ready)throw Error('Initial creature needs a valid theft opening');
     return {resident:person.name,foeId:id};
   });

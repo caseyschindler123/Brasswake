@@ -771,17 +771,16 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     const look=e.npcLook, outfit=PaintedTwoBody.outfit(look);
     const row={swing:10,thrust:13,cast:16}[look.style]||10;
     const gait=PaintedCharacterView.state(look,row);
-    const action=gait==='swing'&&look.wpn<0&&!look.gear?.weapon?'unarmed':gait;
     const projected=Boolean(map.blds.find(building=>building.townLandmark==='dojo'&&building.r===1)?.measured);
     const rAF=()=>new Promise(resolve=>requestAnimationFrame(resolve));
     const directions = [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
     const play=([dx,dy],milliseconds)=>Scene.playHumanAction(e,{fx:e.fx+dx,fy:e.fy+dy},'attack',milliseconds);
-    const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
+    // Probe the actual registered renderer. Start the attack in the same turn,
+    // before an uncached sheet can finish decoding.
     const coldDirection=directions.findIndex((_,facing)=>{
       const attack={row,facing,duration,until:performance.now()+duration};
-      const source=npcPose({...e,react:null,attack},projected).source;
-      const fit=PaintedTwoBody.illustratedAction(ArtData.illustratedHumanActions,look,action,source,0);
-      return fit&&!resources.some(url=>url.endsWith('/'+fit.file));
+      const pose=npcPose({...e,react:null,attack},projected);
+      return !npcFrame(look,pose);
     });
     if(coldDirection<0)throw Error('No cold ordinary dojo action heading was available');
     __bw.pauseSparring(true);
@@ -872,24 +871,30 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   });
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
-    d.draw();
-    const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
-    const mats = room.measured ? [d.measuredBuildingCache().lastInterior.floorLayer]
-      : room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
-    const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
-      const pose=d.npcPose(e,!!room.measured);
-      return Array.from({length:ArtData.painted.actions}, (_,frame) =>
-        d.npcFrame(e.npcLook,{...pose,frame}));
-    });
-    const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
-    const order = [];
-    context.drawImage = function (image, ...args) {
-      if (mats.includes(image)) order.push(room.measured?'floor':'mat');
-      if (fighters.includes(image)) order.push('fighter');
-      return original.call(this, image, ...args);
-    };
-    try { d.draw(); } finally { context.drawImage = original; }
-    return {order,measured:!!room.measured,mats:room.measured?d.measuredBuildingCache().lastInterior.paintedTrainingMats:mats.length};
+    // Measure a single instant. W34 has weighted attack keys and both
+    // fighters can change poses between enumeration and the draw.
+    const clock=performance.now, instant=clock.call(performance);
+    try {
+      performance.now=()=>instant;
+      d.draw();
+      const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
+      const mats = room.measured ? [d.measuredBuildingCache().lastInterior.floorLayer]
+        : room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
+      const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
+        const pose=d.npcPose(e,!!room.measured);
+        return Array.from({length:ArtData.painted.actions}, (_,frame) =>
+          d.npcFrame(e.npcLook,{...pose,frame}));
+      });
+      const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
+      const order = [];
+      context.drawImage = function (image, ...args) {
+        if (mats.includes(image)) order.push(room.measured?'floor':'mat');
+        if (fighters.includes(image)) order.push('fighter');
+        return original.call(this, image, ...args);
+      };
+      try { d.draw(); } finally { context.drawImage = original; }
+      return {order,measured:!!room.measured,mats:room.measured?d.measuredBuildingCache().lastInterior.paintedTrainingMats:mats.length};
+    } finally {performance.now=clock;}
   });
   expect(order.mats).toBe(2);
   expect(order.order).toEqual(order.measured?['floor','fighter','fighter']:['mat','mat','fighter','fighter']);

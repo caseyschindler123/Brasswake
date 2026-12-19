@@ -91,7 +91,7 @@ module.exports = ({surface}) => {
         P.fx=side==='east'?x+w+.6:fx;P.fy=side==='south'?y+h+.6:fy;
         return {edges:{top:66},focus:{fx:2*fx-P.fx,fy:2*fy-P.fy}};
       },{side,...site}):{edges:{},focus:site.look};
-      const motion=await frame.evaluate(({side,site:{x,y,w,h},phone,view})=>{
+      const motion=await frame.evaluate(async ({side,site:{x,y,w,h},phone,view})=>{
         Scene.FX.viewport(view.edges,view.focus);
         const {world,draw,zoom}=Scene.debug(),template=world.ents.find(e=>e.npcLook&&!e.hidden);
         const stage=document.querySelector('#stage');
@@ -103,6 +103,12 @@ module.exports = ({surface}) => {
         const actor={...template,id:'window-resident',kind:'folk',solid:0,sv:0,hidden:false,ax:0,ay:0,
           venueFloor:null,tx:null,ty:null,busy:false,wander:0,chase:0};
         world.ents.push(actor);
+        // The synchronous search cannot load a cold outfit between poses.
+        const {npcPose,npcFrame}=Scene.debug();
+        const pose=npcPose(actor,true);
+        for(let i=0;i<12&&!npcFrame(actor.npcLook,pose);i++)await CharacterBank.wait();
+        if(!npcFrame(actor.npcLook,pose))throw Error('Window resident did not load');
+        Scene.FX.viewport(view.edges,view.focus);
         const inspectPose=(floor,dx,dy)=>{
           const flight=floor?b.estateStairs[floor-1]:null;
           if(flight&&!flight.room)return null;
@@ -122,10 +128,9 @@ module.exports = ({surface}) => {
           draw();
           return {from:[ax,ay],next,bounds:opening.bounds,floor,blocked:!Scene.debug().householdWindowReach(actor)};
         };
-        // These relative poses are the exhaustive search's first matches for
-        // this manor in the phone framing. Still verify them on the live scene.
-        if(phone){
-          const offset=side==='east'?[10.2,1.1]:[6,6.35];
+        // Include sub-tile positions close to each sill. The W34 torso
+        // can miss the aperture between the coarse grid's last two samples.
+        for(const offset of side==='east'?[[10.4,1.16],[10.2,1.1]]:[[6.1,6.46],[6,6.35]]){
           const pose=inspectPose(1,...offset);
           if(pose)return pose;
         }

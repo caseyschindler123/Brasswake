@@ -77,3 +77,18 @@ test('a cold doll can use the first sheet after the last one evicts it',async()=
  await bank.wait();
  assert.equal(bank.status().loaded,1);
 });
+
+test('browser fixtures point to current registered character sheets',()=>{
+ const {characterAsset}=require('../character-package.cjs');
+ const dir=path.join(__dirname,'browser'),files=Object.keys(bank.files);
+ for(const name of fs.readdirSync(dir,{recursive:true}).filter(n=>n.endsWith('.js'))){
+   const source=fs.readFileSync(path.join(dir,name),'utf8');
+   for(const [link] of source.matchAll(/\bart\/[a-zA-Z0-9_.\/-]+/g)){
+     assert(characterAsset(link),name+' references archived art '+link);
+     if(!link.startsWith('art/characters/'))continue;
+     const key=link.slice('art/characters/'.length);
+     if(/\.(webp|png)$/i.test(key))assert(Object.hasOwn(bank.files,key),name+' missing '+key);
+     else assert(files.some(p=>p.startsWith(key)),name+' missing character folder or prefix '+key);
+   }
+ }
+});

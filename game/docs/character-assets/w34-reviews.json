@@ -372,6 +372,7 @@
       "W33 regional side profiles replace removed stable and farm URLs. A legacy generic bay resolves to the regional Tallyport breed. The unassigned legacy player placeholder keeps Highwatch Black."
     ],
     "checks": [
+      "W34 release repair, 19 December. Creation only centers the unhelmeted body within the existing canvas. Retained full equipped head allowance and hand placement. All 168 W23 controls including W26 grip comparisons passed, as did 9 preview and Bag checks across three profiles. Inspected phone and desktop captures.",
       "node game/tools/character-portrait/index.cjs STUDY --check confirms 1,088 stable keys, 808 cells, 48 grip offsets, six paired masks and 27 accessories.",
       "node game/test/character-portrait.cjs W32_DIST work/portrait verifies all 168 body, cloak, accessory and handheld cases, each W26 alias and icon position, stale-load cancellation and 120×120 PNG portraits. Paired 4053–4064 captures compare 24 hand areas on the same figure coordinates. Mean absolute channel errors 1.99–5.98 on 0–255. See checks.json, desktop.png and phone.png.",
       "First visual pass found shoulder hair remnants and doubled hoods. Corrected the separation and reviewed the revised sheet. Initial bank host fixture failed because a scoped art helper was unavailable. Restored the no-art host path, all 60 focused tests pass.",

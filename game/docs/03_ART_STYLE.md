@@ -355,6 +355,8 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 
 ## Decision log
 
+- 2026-12-19. W34 release review. Split the reserved headgear space above and below the unhelmeted creation figure. Keep the original canvas scale and the equipped W23 pose. Verify the opening frame before any turn, and check all browser image fixtures against the [registered bank](character-assets/character-bank.json).
+
 - 2026-12-19 UTC. W34 in review. Use the [character method register](character-assets/w34-methods.md), locked source inputs and [checklist](character-assets/W34_CHECKLIST.md) before extending a fit. Reuse the whole W30 grip motion across garments. Keep W23 hands, the directional W26 clothing sequence and W10 planted contacts. Archive excluded art outside the runtime package. The private study retains the earlier review history.
 
 - 2026-12-14 · Enlarge existing dialogue portraits and keep the teacher’s plate above her rendered head. Use the existing run cycle for Reid. Preserve the vertical reference controls beside battle SQL text.

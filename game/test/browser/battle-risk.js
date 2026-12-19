@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { registeredSpeech, speech } = require('./first-day-helper');
 const { waitForSavedCharacter } = require('./intro-helper');
 const {openRequiredBasic}=require('./dungeon-helper');
@@ -360,6 +360,7 @@ test('battle risk · a shape hint carries reduced power when switching live acti
 
 test('battle risk · ignoring Examiner attacks causes death with the existing recovery rules', async ({ page }, info) => {
   // Exercise both native recovery and a fresh saved-slot entry.
+  const settleArt=waitForWorldRequests(page);
   test.setTimeout(150000);
   const errors = observeErrors(page), f = await fixture(page);
   await f.evaluate(()=>{
@@ -461,6 +462,8 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await expectOwnedItems(f);
   const actorId=await f.evaluate(()=>__bw.S.uid);
   await closeRegisteredPage(bag(f));
+  await f.evaluate(()=>Scene.pause());
+  await settleArt();
   await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
   await registeredAction(registeredPage(page,'start.world'),'session.play',actorId).click();
   await waitForSavedCharacter(page);

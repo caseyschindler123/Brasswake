@@ -876,7 +876,7 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     await farmMenuAction(page,'bag.guides','guide.open',id).click();
     const portrait=entry.getByRole('img',{name:/illustration$/});
     const painting=portrait.locator('image');
-    await expect(painting).toHaveAttribute('href','art/mount/herd/'+art);
+    await expect(painting).toHaveAttribute('href','art/characters/mounts/mounts/stride-'+art);
     await expect.poll(()=>painting.evaluate(node=>node.getBBox().height)).toBeGreaterThan(152);
     await expect.poll(async()=>(await portrait.boundingBox())?.height??0).toBeGreaterThan(152);
     await screenshot(page,info,'creature-guide-'+id);
@@ -929,6 +929,14 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     return !__bw.Q&&before===JSON.stringify(S.farmGoods);
   });
   expect(outOfReach).toBe(true);
+  // Forage placement allows a wandering animal on the crop. Contact
+  // correctly rejects an occupied endpoint from every adjacent tile.
+  // Wait for a free endpoint while keeping this exact patch and all reach checks.
+  await page.waitForFunction(()=>{
+    const {world}=Scene.debug();
+    const patch=world.ents.find(e=>e.kind==='farmplant'&&e.farmKey==='2:0'&&e.crop==='clover');
+    return patch&&!world.occ.has(patch.y*world.w+patch.x);
+  });
   const ripePlant=await approach(page,'farmplant',2,'clover',false,{activate:false,farmKey:'2:0'});
   const {x,y,width,height}=await ripePlant.boundingBox();
   const [px,py]=[x+width/2,y+height/2];
@@ -1030,7 +1038,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   await page.waitForFunction(()=>Scene.debug().world.ents.some(e=>e.kind==='farmwild'&&e.species==='pony'));
   await approach(page,'farmwild',4,'pony');
   await expect(registeredFarmPage(page,'field.taming').locator('.menu-ui-detail-art svg image'))
-    .toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+    .toHaveAttribute('href','art/characters/mounts/mounts/stride-'+breed+'.webp');
   await page.evaluate(b=>MountView.preload(false,b).decode(),breed);
   async function expectHorse(ridden){
     await expect.poll(()=>page.evaluate(({ridden,breed})=>{
@@ -1074,7 +1082,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   const ponyName=Object.values((await state(page)).stable.animals)[0].name;
   await home(page);await openAnimal(page,ponyName);
   await expect(registeredFarmPage(page,'farm.animal').locator('.menu-ui-detail-art svg image'))
-    .toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+    .toHaveAttribute('href','art/characters/mounts/mounts/stride-'+breed+'.webp');
   await farmButton(page,'farm.animal','Ride').scrollIntoViewIfNeeded();
   await screenshot(page,info,'farm-pony-in-stall');
   await farmButton(page,'farm.animal','Ride').click();
@@ -1157,6 +1165,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   expect(pending.worlds[0].farm.parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
   await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
   expect(await page.evaluate(()=>[__bw.S.deathPending,__bw.S.stats.falls,__bw.S.farmGoods||{}])).toEqual([null,1,{}]);
   expect(await page.evaluate(()=>__bw.S.deeds.map(deed=>deed.uid))).toEqual(['protected-a','protected-b']);

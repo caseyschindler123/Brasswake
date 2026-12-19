@@ -28,3 +28,15 @@ Local integration is in review and remains unshipped. Existing poses and equipme
 ## W34 package verification repair
 
 The [first full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50470298311) failed in package before browser or core execution. Its sparse checkout excludes game/tools. Keep the production filter beside build.js, and the bank assertions and checklist renderer together under game/test/characters. Recreate package and core checkout paths, compare every output hash to the original full local build and repeat the full verification. No source art, painting controls, game behavior or CI selection changes. Publication remains pending.
+
+## W34 browser checks
+
+[Full run 50471880062](https://github.com/caseyschindler123/Brasswake/actions/runs/50471880062) passed packaging and core. The 22 browser failures cover 11 scenarios. Keep the failed logs. Validate all eleven on desktop Chromium, phone Chromium and phone WebKit before submitting the successor.
+
+- Compare literal browser paths with the current bank and archive policy. Check the exact stride sheet for each breed, both shop material previews and the actual cold dojo renderer.
+- Keep the equipped paper doll fixed. Center the creation preview vertically. Inspect both captures and repeat W23 and W26 controls.
+- Exercise the window apertures with the registered body. Keep the bandit in range on a separate sightline. Retain floor, visible-body, combat selection and dialogue checks.
+- Wait for playable saves and completed world requests before input or navigation. Preserve all network failure checks. Use the action slot as the explicit menu launcher to restore WebKit focus.
+- Full verification remains required for the changed game bundle. Publication awaits the verified archive and Casey’s approval.
+
+Repair review on 19 December UTC. The interim browser suite recorded 32/33 when WebKit could not approach clover. Wait for the selected tile to be free and preserve the out-of-range and harvesting checks. The full farming journey passed six consecutive repetitions, two per profile. The final run passed all 33 cases together with no retries. The local core run reported 1,727 passing tests. The [portrait review](../character-assets/w34-reviews.json) records all 168 controls and the unchanged hand alignment. The new bank check scans literal browser paths and character prefixes. Dynamic selections still require the in-game checks. Physical phones remain untested.

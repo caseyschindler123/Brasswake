@@ -545,6 +545,8 @@ test('a coastal castle keeps its physical footprint and stairs on the surface',a
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await sessionAction(page,'play').first().click();
+  // The floor is restored before controls are enabled on a cold load.
+  await waitForSavedCharacter(page);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor()),{timeout:45000}).toBe(2);
   expect(await page.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
   await walkCastle(page,[second.stair,second.street]);

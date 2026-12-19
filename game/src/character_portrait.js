@@ -372,14 +372,17 @@ const CharacterPortrait = (() => {
     return out;
   }
 
-  function paint(cv,p) {
+  function paint(cv,p,creation) {
     const body=figure(p);
     if (!body) return false;
     const ctx=cv.getContext('2d'), offset=masks[offsets[p.base][p.sex][0]][0];
     const unit=Math.min(cv.width/1000,cv.height/(1254+pad/ratio));
     ctx.clearRect(0,0,cv.width,cv.height);
     ctx.save();
-    ctx.translate(cv.width/2-440*unit,(cv.height-(1254-pad/ratio)*unit)/2);
+    // Creation has no headgear. Split the hat allowance between hair and boots
+    // while preserving the equipped paper doll’s scale, grip and placement.
+    const crown=creation?0:pad/ratio;
+    ctx.translate(cv.width/2-440*unit,(cv.height-(1254-crown)*unit)/2);
     ctx.scale(unit,unit);
     ctx.imageSmoothingQuality='high';
     const width=bodyWidth(p.look);
@@ -394,15 +397,15 @@ const CharacterPortrait = (() => {
   }
 
   const requests=new WeakMap(), portraits=new Map();
-  function drawDoll(cv,a) {
+  function drawDoll(cv,a,creation=false) {
     if (!a || !cv) return false;
-    const key=JSON.stringify([a,cv.width,cv.height]), prior=requests.get(cv);
+    const key=JSON.stringify([a,cv.width,cv.height,creation]), prior=requests.get(cv);
     if (prior?.key===key) return prior.ready;
     const p=plan(a,false), request={key,ready:false};
     requests.set(cv,request);
     const complete = () => {
       if (requests.get(cv)!==request) return false;
-      request.ready=p.files.every(file=>CharacterBank.image(file)) && paint(cv,p);
+      request.ready=p.files.every(file=>CharacterBank.image(file)) && paint(cv,p,creation);
       if (!request.ready) requests.delete(cv);
       return request.ready;
     };
@@ -416,7 +419,7 @@ const CharacterPortrait = (() => {
       requests.delete(cv);
       return false;
     }
-    if (drawDoll(cv,a)) return 'ready';
+    if (drawDoll(cv,a,true)) return 'ready';
     if (!allowFallback) return false;
     // Preserve the detailed request's retry. The independent elevated idle frame is a
     // temporary preview when only the level portrait failed to arrive.

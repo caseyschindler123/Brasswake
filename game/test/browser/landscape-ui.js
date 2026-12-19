@@ -1,7 +1,7 @@
 const {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const {chooseCreationAppearance, sessionAction, sessionField, sessionPage, backSession}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
-const {observeErrors,screenshot}=require('./flow');
+const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {openRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
 
@@ -574,6 +574,7 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
 });
 
 test('an optional Hide shortcut survives a device reload beside an existing Technique',async({page},info)=>{
+  const settleArt=waitForWorldRequests(page);
   const errors=observeErrors(page);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -604,10 +605,13 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   await expect(hudSlot).toBeFocused();
   await expect(page.locator('#combat-bar [data-slot="0"][data-id=hide]')).toBeVisible();
   await expect(page.locator('#combat-bar [data-slot="2"][data-id="swords.cross-cut"]')).toBeVisible();
+  await page.evaluate(()=>Scene.pause());
+  await settleArt();
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.getByRole('button',{name:/Shortcut Reader/}).click();
+  await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#combat-bar [data-slot="0"][data-id=hide]')).toBeVisible();
   await expect(page.locator('#combat-bar [data-slot="2"][data-id="swords.cross-cut"]')).toBeVisible();
   await screenshot(page,info,'retained-action-slots');

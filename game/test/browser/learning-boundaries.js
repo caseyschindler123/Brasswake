@@ -454,9 +454,9 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
     s.gold = 30;
     s.seen.trade = s.seen.shop = 1;
   });
-  // The material renderer lazily loads the icon atlas. Verify the material
+  // W34 armor and jewelry can use different sheets. Verify both material
   // presentation once its art is ready. Pages below retain atlas coverage.
-  await page.waitForFunction(() => !!Scene.equipmentIcon(__bw.S.stall.stock[0]), null, { timeout: 5000 });
+  await page.waitForFunction(() => __bw.S.stall.stock.every(item=>!!Scene.equipmentIcon(item)), null, { timeout: 5000 });
   await openVendor(page, 'stallkeep');
   const stall = registeredPage(page, 'shop.stallkeeper');
   await expect(stall.locator('[data-menu-row]')).toHaveCount(2);

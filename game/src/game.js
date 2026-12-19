@@ -4728,7 +4728,7 @@
   $('#combat-bar').addEventListener('click', event => {
     const slot = event.target.closest('button[data-slot][data-id=""]');
     if (slot && slot.closest('#combat-bar') && !slot.closest('[hidden], [inert]')) {
-      withMenuLauncher(slot, () => openCharacterLoadout(slot.dataset.slot));
+      registeredMenus.withLauncher(slot, () => openCharacterLoadout(slot.dataset.slot));
     }
   });
   function techniqueDiscipline() {

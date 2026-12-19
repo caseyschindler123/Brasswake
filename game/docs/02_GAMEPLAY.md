@@ -603,6 +603,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-19. Pending W34 verification. When an empty combat slot opens the loadout, remember the actual button so closing the menu returns focus to that slot after assignment. WebKit can leave the page body focused during a tap.
+
 - 2026-12-19. [Published correction after the menu release](RELEASE_HISTORY.md#odalys-lesson-and-skills-groups). Restore visible SQL throughout the opening dojo lesson and the four Skills headings. Check the text players see during the lesson, including on phones in landscape.
 - 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) includes multi-item transfers, quantity selection, shared SQL controls and separate answer selection and submission in MB-800 and MB-820.
 

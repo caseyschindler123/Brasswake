@@ -35,7 +35,7 @@
     "check": "character-portrait.cjs and arming.js",
     "limits": "Universal stance, with head independent of build width",
     "inputs": {
-      "src/character_portrait.js": "e5e92af1b16e876d4005a4e62c5c20c358991a3e1cf4d9c1f3051fbc639fd696",
+      "src/character_portrait.js": "068afb740aace4b06e7edaee1e5b746e895fa8ff79b5725c94a241e71584e15d",
       "src/character_bank.js": "47e4d70624f653d8e6fbfef6b0117cf81a73e4c699bdfa908e255840c3b68d7c"
     }
   },
