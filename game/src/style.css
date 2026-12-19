@@ -1192,8 +1192,8 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   padding:3px 7px;
   border:1px solid #997045;
   border-radius:5px;
-  background:#24170e;
-  color:#fff3d0;
+  background:#f8f0dd;
+  color:#372818;
   font-size:15px;
   line-height:1.35;
   white-space:normal;
@@ -1226,6 +1226,26 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   grid-area:reference; height:auto;
 }
 #fight.lesson-spar .spar-watch .combat-query-writing { grid-area:writing; }
+#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .sql-workbench {
+  grid-template:'tools reference' auto / 44px minmax(0,1fr);
+}
+#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch :is(.combat-query-writing,.combat-query-shortcuts) {
+  display:none;
+}
+#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview {
+  width:100%;
+  font-size:12px;
+  line-height:16px;
+}
+#fight.lesson-spar[data-spar-phase="inspect"] .spar-watch .combat-query-preview :is(th,td) {
+  padding:1px 4px;
+}
+#fight.lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference {
+  max-height:104px;
+}
+#fight.lesson-spar[data-spar-phase="write"] .spar-watch .combat-query-reference [aria-label^="Insert table "] {
+  display:none;
+}
 #fight.lesson-spar .spar-watch .combat-query-controls { grid-area:controls; }
 #fight.lesson-spar .spar-watch .combat-query-field { min-height:46px; }
 #fight.lesson-spar .spar-watch .combat-query-controls:not(:has(.spar-active)) { display:none; }
@@ -1267,7 +1287,10 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 }
 @media (orientation:landscape) and (max-height:480px) {
   #fight.lesson-spar:not([hidden]) { gap:3px; padding-top:5px; }
-  #fight.lesson-spar > .battle-question { height:auto; flex:none; }
+  #fight.lesson-spar:not([hidden]) > .battle-question { height:auto; min-height:0; flex:none; }
+  #fight.lesson-spar > .f-result { gap:4px; }
+  #fight.lesson-spar > .f-result p { line-height:1.2; }
+  #fight.lesson-spar .spar-watch .legacy-sql-actions { padding-block:2px 0; }
 }
 @media (orientation:portrait) {
   #fight.lesson-spar:not([hidden]) {
