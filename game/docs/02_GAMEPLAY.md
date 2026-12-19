@@ -156,7 +156,7 @@ New Character starts with a name field and one text option for each class. Next 
 
 - **Character development.** A new character starts at level 1 with 70 skill points and 120 attribute points already allocated by its starting path. The initial level cap is 50. Defeating an eligible enemy, completing eligible professional work and earning a first-time story milestone award RPG XP. Spend the points earned from levels on any eligible skill or attribute. Using a skill leaves its rank unchanged until you invest or reclaim points. Correct SQL followed by failed work can still contribute to the household’s SQL record.
 - **Budgets.** Level 50 grants 490 ordinary skill points and 225 attribute points at 93,000 cumulative XP. Level 70 grants 570 and 245 at 235,500 XP. An unused allocation stays available. Individual skill and attribute ceilings also rise with level. [Per-level table](plans/2026-12-07-progression-level-table.md)
-- **Skills view (planned hotfix).** The 23 skills appear under Combat, Magic, Crafting & Gathering, and Thievery, in that order. Grouping leaves point costs and retraining unchanged.
+- **Skills view.** The 23 skills appear under Combat, Magic, Crafting & Gathering, and Thievery, in that order. Grouping leaves point costs and retraining unchanged.
 - **Spending and retraining.** Open Character development from Skills or the level badge to preview and confirm whole-point changes. A new character has a ten-skill-point correction. A retraining scroll reclaims up to ten skill points or two attribute points into the corresponding pool. A partially used scroll keeps its mode and remaining charges with that character. A save that leaves progression unchanged keeps a point-only review valid. If you spend points elsewhere, review the change again. Using an unbound scroll requires that same scroll in your bag at confirmation.
 - **First earned level.** The level badge gives one slow pulse once it is available to the character, with a steady outline for reduced motion. Character development shows how to choose where to invest and confirm the points until the first investment is saved. The player can keep playing and spend them later.
 - **Titles:** Neophyte 30, Novice 40, Apprentice 50, Journeyman 60, Expert 70, Adept 80, Master 90, Grandmaster 100, then Grandmaster+ 110, Elder 115, Legendary 120.
@@ -436,7 +436,7 @@ The [planned story update](plans/2026-12-08-still-hand-and-dojo-progression.md) 
 
 Each town’s master offers a ranked live bout. A character earns the next bout by winning the previous town’s rank, starting with Hesper Coyle in Tallyport. The character starts at full strength, uses equipped attacks and carried healing supplies, and regains their original resources on leaving. The first victory records a personal rank. The main character presents the first seven Trial marks and the Aldermoot rank to enter the Grand Audit. Existing Council winners keep their record. The SQL tournament and its household prizes use their own qualification. [Regional progression and release checks](plans/2026-12-01-eight-region-hunting-release.md)
 
-- **Opening demonstration (planned hotfix).** Odalys shows the SQL behind her first hit. Each student’s example stays visible through the result and strike so the player can compare the columns with the explanation. The first dummy uses the battle query controls. In landscape, the lesson keeps text and actions clear of the screen cutout on either side.
+- **Opening demonstration.** Odalys shows the SQL behind her first hit. Each student’s example stays visible through the result and strike so the player can compare the columns with the explanation. The first dummy uses the battle query controls. In landscape, the lesson keeps text and actions clear of the screen cutout on either side.
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
 - **Tournament:** 16 seats, 15 × circle gold to enter, 4 bouts, then the master spars you for the prize.
   - Opponents answer in (22,000 + 900 × answer length) ms × [1.6, 1.4, 1.25, 1.1, 0.95] by bout.
@@ -599,7 +599,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-19. Planned correction after the menu release. Restore visible SQL throughout the opening dojo lesson and the four Skills headings. Check the text players see during the lesson, including on phones in landscape.
+- 2026-12-19. [Published correction after the menu release](RELEASE_HISTORY.md#odalys-lesson-and-skills-groups). Restore visible SQL throughout the opening dojo lesson and the four Skills headings. Check the text players see during the lesson, including on phones in landscape.
 - 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) includes multi-item transfers, quantity selection, shared SQL controls and separate answer selection and submission in MB-800 and MB-820.
 
 - 2026-12-17. Casey chose a separate submission step for both exams in this release. Wrap long answers beside a single-choice indicator and reserve the action button for grading. Preserve the saved question, shuffled order, fees and rewards.

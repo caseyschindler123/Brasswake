@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Odalys lesson and Skills groups
+
+**Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`482abce08ab14651701aa58109c0e28dde93fded`](https://github.com/caseyschindler123/Brasswake/commit/482abce08ab14651701aa58109c0e28dde93fded). Odalys shows her opening query during the strike and keeps each student’s query visible with the result. The lesson allows for landscape cutouts, the first dummy uses the battle controls and Skills again has four headings.
+
+[Verification run 50454916337, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/50454916337/attempts/2) passed all 16 jobs. The phone Chromium retry passed the single previously failed case after a fishing spot changed during the original attempt. A clock-controlled replay reproduced that interruption on the existing pier path. This release leaves that limitation in place. Local browser checks covered phone WebKit, phone and desktop Chromium, and simulated cutouts on both sides. No physical iPhone was tested.
+
+[Publication attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/50466174613/attempts/1) deployed the game. Two hosted checks failed when an image request returned HTTP 503 and Davy’s temporary nameplate expired during a tap. [Verification without republishing](https://github.com/caseyschindler123/Brasswake/actions/runs/50466174613/attempts/2) passed all 8 hosted checks, including the guided arrival and first dummy lesson. Public HTML SHA-256 `e5bdaca0287f473298c98659f627cfc4716a725190d28fdd67c505f44e7910e6`. Verified archive SHA-256 `90e07d64479b237989e9deb60bd01b2e1c17e5ab33aec58f8453711067e6855a`.
+
 ## Shared menus and exam controls
 
 **Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`d2b891a653c1650f33a7a2f0d4e06c91f5f9b296`](https://github.com/caseyschindler123/Brasswake/commit/d2b891a653c1650f33a7a2f0d4e06c91f5f9b296). Casey approved the exact package from [full verification, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/50420852794/attempts/2). [Publication, attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/50447523388/attempts/1) deployed the approved archive and passed 8 hosted checks.
