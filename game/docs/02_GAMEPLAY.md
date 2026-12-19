@@ -1,8 +1,8 @@
 # Brasswake: gameplay reference
 
-## Character equipment in review · 19 December 2026 UTC
+## Character equipment · 19 December 2026 UTC
 
-Pending publication. On foot, armor scales running travel once. Cloth and robes retain full pace, leather and studded sets use 93%, chain mail 85% and full plate variants 73%. These are balance targets from the plate study. Walking, stamina, mounted speed and NPC pace stay unchanged. The current outfit supplies the pictured gloves and boots. Existing gear slots, inventory, item statistics and save ownership remain intact. Engagement uses the registered ready pose and releases it on exit. See the [integration plan](plans/2026-12-19-character-integration.md).
+On foot, armor scales running travel once. Cloth and robes retain full pace, leather and studded sets use 93%, chain mail 85% and full plate variants 73%. These are balance targets from the plate study. Walking, stamina, mounted speed and NPC pace stay unchanged. The current outfit supplies the pictured gloves and boots. Existing gear slots, inventory, item statistics and save ownership remain intact. Engagement uses the registered ready pose and releases it on exit. See the [integration plan](plans/2026-12-19-character-integration.md).
 
 This guide covers the current rules, progression and player controls. See the [story bible](STORY_BIBLE.md) for continuity, [writing rules](04_WRITING_STYLE.md) for player-facing copy and [release history](RELEASE_HISTORY.md) for verified builds and limitations.
 
@@ -603,7 +603,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-19. Pending W34 verification. When an empty combat slot opens the loadout, remember the actual button so closing the menu returns focus to that slot after assignment. WebKit can leave the page body focused during a tap.
+- 2026-12-19. [W34 release](RELEASE_HISTORY.md#w34-player-and-npc-art). When an empty combat slot opens the loadout, remember the actual button so closing the menu returns focus to that slot after assignment. WebKit can leave the page body focused during a tap.
 
 - 2026-12-19. [Published correction after the menu release](RELEASE_HISTORY.md#odalys-lesson-and-skills-groups). Restore visible SQL throughout the opening dojo lesson and the four Skills headings. Check the text players see during the lesson, including on phones in landscape.
 - 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) includes multi-item transfers, quantity selection, shared SQL controls and separate answer selection and submission in MB-800 and MB-820.

@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## W34 player and NPC art
+
+**Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`f12c5f923a257c2d357cd4e6f77fef6eed38851a`](https://github.com/caseyschindler123/Brasswake/commit/f12c5f923a257c2d357cd4e6f77fef6eed38851a). The [integration plan](plans/2026-12-19-character-integration.md) covers player and NPC appearances, movement, equipment, portraits, mounts and fishing. The approved archive matched the local build byte for byte, including all 1,189 registered character images. It excludes the retired character paths.
+
+[Full verification, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/50525269553/attempts/2) passed all 16 jobs with 1,701 browser passes and 24 scheduled skips. Only three phone WebKit cases ran again after [attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/50525269553/attempts/1). In both farm reloads, the correct character appeared while image requests continued at the timeout. The cloud world switch missed its selection during loading. Its cause remains unconfirmed. No physical phone was tested.
+
+[Publication run 50537234778, attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/50537234778/attempts/1) passed all eight hosted checks, including offline recovery, save restoration and the first dojo lesson. Independent checks matched the public script, offline manifest, service worker and one image from each of the twelve character folders. Public HTML SHA-256 `e3e2a81d593839867c8ce74547f583520feebd780bcb00ad5e5b846b3f50cdb6`. Verified archive SHA-256 `976b69a8c2e3652065b2db03b6a2a7046c9feaf520fefadfefcd06dbaa0b4326`.
+
 ## Odalys lesson and Skills groups
 
 **Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`482abce08ab14651701aa58109c0e28dde93fded`](https://github.com/caseyschindler123/Brasswake/commit/482abce08ab14651701aa58109c0e28dde93fded). Odalys shows her opening query during the strike and keeps each student’s query visible with the result. The lesson allows for landscape cutouts, the first dummy uses the battle controls and Skills again has four headings.

@@ -7,9 +7,9 @@
 - [x] Assemble the shared appearance loader. Test W10 gait, W20/21 identity, W23 doll, W26 cloth and icons, W30 weapons, W32 cast and W33 studies using known references and real game angles.
 - [x] Check each appearance and pose family. Distinguish tested studies, confirmed approvals and extensions. Compare the original images at contact, reversal and loop closure. Review held gear, color, seat, boots and identity with all three owners.
 - [x] Verify in game with both bodies, directions, outfit changes, named actors, travel, riding, casting, activities, drills, attacks, Bag and Bank on desktop and at 390 × 720. Verify build, inventories, offline operation, startup and save continuity. Resolve any coverage gaps before signoff.
-- [ ] Exact source handoff and combined testing. Keep full browser and core scope. Release requires final exact-package approval, hosted verification and dated closure.
+- [x] Completed the source handoff, combined checks, full verification, exact package approval, hosted verification and release record.
 
-Local integration is in review and remains unshipped. Existing poses and equipment approvals stay scoped. No inferred approval for a new combination. No paid generation.
+Published and verified on 19 December 2026 UTC. See the [W34 release record](../RELEASE_HISTORY.md#w34-player-and-npc-art) for the approved source, Actions runs, hashes and device limits. Existing poses and equipment approvals stay scoped. No inferred approval for a new combination. No paid generation.
 
 ## Local evidence
 
@@ -23,11 +23,11 @@ Local integration is in review and remains unshipped. Existing poses and equipme
 - Final controls covered 256 exact direction/sole samples per profile, contact windows on cold staff movement, phone rescue through arrival ashore, three-profile outfit checks and the creation color mask. The original cadence probe exposed an evicted steering direction. Warm both contacts for all eight headings when preparing the player. Physical phone confirmation stays open.
 - The first exact-source pass at 522b733d exposed two additional failures. A sword and shield Bag reload could evict an earlier image before painting finished. Hold all resolved images through one synchronous composition and release the references immediately. The three cold browser cases then passed. The complete-tree test exceeded the existing 96 KiB transport cap. Deflate level 9 kept all 7,521 paths and individual reasons with the same transport, decoder, size caps and failure routing. Complete-tree, invalid-input and deployment-size tests passed.
 - Exact pass 786d6949 cleared Bag reload and transport. The independent sword probe treated a final progress value of 1 as slot −1. Check that exact endpoint against the last registered pose, reject out-of-range values and retain all twelve support tests, movement tolerances and contact assertions. The focused phone test passed unchanged gameplay.
-- Developer checks at 6886e7d6 passed. The separate full offline test still counted 3,552 historical paths as downloadable. It now pins the exact archive list by count and SHA-256 and compares both the installed tree and the manifest to the full current set. All source art remains subject to the existing packed checks. All twelve offline, server and creature checks passed. Menus hotfix 482abce0 has release priority. Verify its closure before selecting W34.
+- Developer checks at 6886e7d6 passed. The separate full offline test still counted 3,552 historical paths as downloadable. It now pins the exact archive list by count and SHA-256 and compares both the installed tree and the manifest to the full current set. All source art remains subject to the existing packed checks. All twelve offline, server and creature checks passed. The menus coordinator verified hotfix 482abce0 before W34 selection.
 
 ## W34 package verification repair
 
-The [first full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50470298311) failed in package before browser or core execution. Its sparse checkout excludes game/tools. Keep the production filter beside build.js, and the bank assertions and checklist renderer together under game/test/characters. Recreate package and core checkout paths, compare every output hash to the original full local build and repeat the full verification. No source art, painting controls, game behavior or CI selection changes. Publication remains pending.
+The [first full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50470298311) failed in package before browser or core execution. Its sparse checkout excludes game/tools. Keep the production filter beside build.js, and the bank assertions and checklist renderer together under game/test/characters. Recreate package and core checkout paths, compare every output hash to the original full local build and repeat the full verification. No source art, painting controls, game behavior or CI selection changes. The repaired build passed packaging and core tests.
 
 ## W34 browser checks
 
@@ -37,6 +37,6 @@ The [first full verification](https://github.com/caseyschindler123/Brasswake/act
 - Keep the equipped paper doll fixed. Center the creation preview vertically. Inspect both captures and repeat W23 and W26 controls.
 - Exercise the window apertures with the registered body. Keep the bandit in range on a separate sightline. Retain floor, visible-body, combat selection and dialogue checks.
 - Wait for playable saves and completed world requests before input or navigation. Preserve all network failure checks. Use the action slot as the explicit menu launcher to restore WebKit focus.
-- Full verification remains required for the changed game bundle. Publication awaits the verified archive and Casey’s approval.
+- The changed game bundle went through full verification. Casey approved the exact archive after the three failed WebKit cases passed on the same package.
 
 Repair review on 19 December UTC. The interim browser suite recorded 32/33 when WebKit could not approach clover. Wait for the selected tile to be free and preserve the out-of-range and harvesting checks. The full farming journey passed six consecutive repetitions, two per profile. The final run passed all 33 cases together with no retries. The local core run reported 1,727 passing tests. The [portrait review](../character-assets/w34-reviews.json) records all 168 controls and the unchanged hand alignment. The new bank check scans literal browser paths and character prefixes. Dynamic selections still require the in-game checks. Physical phones remain untested.
