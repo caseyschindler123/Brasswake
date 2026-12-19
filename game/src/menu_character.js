@@ -121,6 +121,7 @@ const MenuCharacter = (() => {
         listKind: 'progress',
         rows: detail ? [] : rows.map(row => ({
           id: row.id, label: row.label, count: row.count, note: row.note, icon: row.icon, selected: row.selected,
+          group: row.group,
           actionId: validSlot(row.slot) ? 'character.loadout' : 'character.inspect',
           inlineActions: !picker && !model.retraining && model.inlinePoints ? inlineCommands(row) : undefined
         })),

@@ -17,6 +17,47 @@ function loadHostFunction(name, context, closing = "\n  }") {
   return vm.runInNewContext('(' + source.slice(start, end + closing.length) + '\n)', context);
 }
 
+test('registered Character Skills exposes the original ordered groups', () => {
+  const MenuCharacter = require('../src/menu_character');
+  const Progression = require('../src/progression');
+  const declaration = name => {
+    const match = source.match(new RegExp('  const ' + name + ' = (\\[[\\s\\S]*?\\n  \\]);'));
+    assert.ok(match, name + ' exists');
+    return vm.runInNewContext(match[1]);
+  };
+  const readCharacter = loadHostFunction('registeredCharacter', {
+    RPG: Progression.skills,
+    SKILL_GROUPS: declaration('SKILL_GROUPS'),
+    STAT_ROWS: declaration('STAT_ROWS'),
+    S: { sk: { magery: 30 }, attr: {} },
+    progressionView: () => ({ skill: { unspent: 3, caps: { magery: 45 } } }),
+    characterDraft: () => null,
+    characterRetrainSelection: () => null,
+    characterReviewForEntry: () => null,
+    SqlMastery: { title: () => ({ current: 'Apprentice' }) },
+    activeLearningWorld: () => null,
+  });
+  const menu = MenuCharacter.create({ readCharacter });
+  const entry = { pageId: 'character', section: 'skills' };
+  const skills = menu.view(entry).rows;
+  const groups = [
+    ['Combat', ['swords', 'fencing', 'archery', 'tactics', 'parrying', 'anatomy', 'healing']],
+    ['Magic', ['magery', 'eval', 'meditation', 'resisting']],
+    ['Crafting & Gathering', ['smith', 'alchemy', 'carpentry', 'inscription', 'fishing', 'farming', 'harvesting', 'taming']],
+    ['Thievery', ['hiding', 'stealth', 'stealing', 'lockpicking']],
+  ];
+  assert.deepEqual(Array.from(skills, row => [row.group, row.id]),
+    groups.flatMap(([group, ids]) => ids.map(id => [group, id])));
+  const magery = skills.find(row => row.id === 'magery');
+  assert.equal(magery.count, 30);
+  assert.equal(magery.inlineActions[0].label, '+');
+  assert.equal(menu.view({ pageId: 'character.detail',
+    params: { sourceSection: 'skills', recordId: 'magery' } }).subtitle, 'Magic');
+  const attributes = menu.view({ ...entry, section: 'attributes' }).rows;
+  assert.deepEqual(Array.from(attributes, row => [row.id, row.group]),
+    [['str', undefined], ['dex', undefined], ['int', undefined]]);
+});
+
 test('HUD sync defers and coalesces resize writes while tracking live menu changes immediately', () => {
   const frames = [], writes = [], observed = new Set();
   const map = {}, placement = {};

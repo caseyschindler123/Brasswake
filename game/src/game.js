@@ -16768,6 +16768,12 @@
       return loadout;
     }
     const stat = section === 'attributes', kind = stat ? 'stats' : 'skills';
+    const records = stat ? STAT_ROWS : SKILL_GROUPS.flatMap(([group, ids]) =>
+      ids.map(id => {
+        const [, label, details] = RPG.find(([skillId]) => skillId === id);
+        return [id, label, details, group];
+      })
+    );
     const values = draft?.kind === kind ? draft.values : {};
     const allocated = Object.values(values).reduce((total, value) => total + value, 0);
     const budget = stat ? progress?.stat : progress?.skill;
@@ -16782,7 +16788,7 @@
       review: characterReviewForEntry(draft, kind, entry),
       message: entry.params?.development && S.seen?.firstLevelCue && !S.seen.firstPointInvested &&
         (budget?.unspent ?? 0) > 0 ? 'Stage points, then review your changes.' : undefined,
-      rows: [...(stat ? STAT_ROWS : RPG).map(([id, label, details]) => {
+      rows: [...records.map(([id, label, details, group]) => {
         const count = (stat ? S.attr : S.sk)[id] ?? 0;
         const staged = values[id] ?? 0;
         const cap = stat ? budget?.ceiling : budget?.caps?.[id];
@@ -16808,7 +16814,7 @@
           points: { label: charge ? 'Points to reclaim' : 'Points to invest', staged,
             max: charge?.ok && retrain.mode === kind ? Math.min(charge.chargeBefore,Math.max(0,count - (stat ? budget?.floor ?? 10 : 0))) : 0 },
           summary: staged ? staged + ' staged' : undefined,
-          subtitle: stat ? undefined : SKILL_GROUPS.find(([, ids]) => ids.includes(id))?.[0],
+          group, subtitle: group,
           note: staged ? count + ' → ' + (count + (charge ? -staged : staged)) + ' · ' +
             (charge ? '−' : '+') + staged + ' staged' : cap == null ? undefined : 'Cap ' + cap };
       })]
