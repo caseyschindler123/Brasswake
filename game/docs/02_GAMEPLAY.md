@@ -578,9 +578,9 @@ The Tallyport skiff charter charges 15 gold on each successful launch and includ
 
 The Hoe tills and plants through field taps on eligible plots. At the farmhouse, one SQL answer settles a selected group of ready crops from the same Circle. Each crop retains its own result and receipt. A Shepherd’s crook starts eligible taming with the appropriate bait, skill and stall requirements. The card room offers single-zero roulette and standard blackjack. Separate SQL practice does not use a live wager.
 
-## Universal menus and navigation (planned)
+## Universal menus and navigation
 
-The [menu project](plans/2026-12-15-universal-ui-framework.md) is in local development. These rules describe the intended experience. They do not change the published game.
+The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities shared controls while keeping their own layouts.
 
 - Open Bag for possessions, Character for skills and attributes, Journal for tasks and Ledger for household SQL mastery. Ledger opens on Progress. Open Character SQL skills there to inspect personal proficiency, training bonuses and learned commands. Household rank stays on the main Progress page. Lessons, Sandbox with table reference, and Exams share the same navigation. A specific task or practice link opens its destination directly.
 - Back returns to the caller with its selected item, scroll position and work intact. Close dismisses the menu stack when safe. Confirmations, active encounters and unsaved work retain their guards. The compact header and centered red seal keep the same touch targets in both orientations.
@@ -596,6 +596,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) is in local devel
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) includes multi-item transfers, quantity selection, shared SQL controls and separate answer selection and submission in MB-800 and MB-820.
 
 - 2026-12-17. Casey chose a separate submission step for both exams in this release. Wrap long answers beside a single-choice indicator and reserve the action button for grading. Preserve the saved question, shuffled order, fees and rewards.
 - 2026-12-17. Planned fixes from the first full menu review. Leave room for long exam answers, the paper doll after rotation and separate Sandbox controls. On touch screens, a single tap on a map landmark or worn slot should activate its current target once. Keep the SQL keyboard from starting a browser gesture.

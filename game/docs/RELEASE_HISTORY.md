@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Shared menus and exam controls
+
+**Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`d2b891a653c1650f33a7a2f0d4e06c91f5f9b296`](https://github.com/caseyschindler123/Brasswake/commit/d2b891a653c1650f33a7a2f0d4e06c91f5f9b296). Casey approved the exact package from [full verification, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/50420852794/attempts/2). [Publication, attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/50447523388/attempts/1) deployed the approved archive and passed 8 hosted checks.
+
+The [menu project](plans/2026-12-15-universal-ui-framework.md) brought shared navigation and SQL controls to the game. Market lists support quantities and multi-selection. Bag keeps worn equipment, independently scrolling Gear and Items, and profession kits together. Bank and Bag tabs handle transfers, including gold. Fishing stays on the water until a query is needed. MB-800 and MB-820 let players change a selection before submitting it for grading.
+
+Local verification passed 348 contract checks, 358 browser cases and eight release journeys. GitHub passed all 16 jobs with 1,701 browser passes and 24 scheduled skips. The [first attempt](https://github.com/caseyschindler123/Brasswake/actions/runs/50420852794/attempts/1) hit network timeouts fetching historical source files and setting up Node.js. The retry kept 11 passing browser jobs, completed Core and WebKit 2/4, then verified overall coverage. Phone checks used emulated Chromium and WebKit. Physical devices were not tested.
+
+The approved game archive SHA-256 was `24bc78c8f0d5990707fe8e519a10c99da64a7af08d0bdfd1d6309f9030248c45`. The hosted HTML SHA-256 was `5c173fc3c94600df1e8b996a986cfce0980ebf38e947ab4be19c438834e8895f`.
+
 ## Dojo lessons and field controls
 
 **Published and verified on 2026-12-15 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`7ee5658bf61e1058bcc4c2588ec056c6eda2ff7e`](https://github.com/caseyschindler123/Brasswake/commit/7ee5658bf61e1058bcc4c2588ec056c6eda2ff7e). Casey approved the exact archive from [full verification, attempt 2](https://github.com/caseyschindler123/Brasswake/actions/runs/49625254438/attempts/2). [Publication, attempt 1](https://github.com/caseyschindler123/Brasswake/actions/runs/49651376184/attempts/1) deployed the package. Seven hosted cases passed. The rescue journey reached the sorting lesson but checked a table inside the closed source section. The job failed and the automatic record step was skipped.

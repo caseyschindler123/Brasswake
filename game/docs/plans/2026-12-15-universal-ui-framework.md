@@ -1,6 +1,6 @@
 # Universal UI and navigation implementation plan
 
-15 December 2026 · Complex · Isolated development underway · Publication held
+15 December 2026 · Complex · Closed 2026-12-19 UTC · [verified release](../RELEASE_HISTORY.md#shared-menus-and-exam-controls)
 
 [Route and interaction register](2026-12-15-ui-routes.md) · [Implementation handoff and browser test audit](2026-12-15-ui-preflight.md)
 
@@ -295,4 +295,4 @@ Keep the project record and this plan current at each gate. For each milestone r
 | 2026-12-17 · Guided day | The earlier local package `c871cc28` passed 256 of 257 browser cases. Stabilized the pier shortcut check by waiting for arrival and keyboard focus. The corrected case passed on `64f8cf93`. A separate WebKit failure in the warrior journey exposed a passerby blocking the teaching nursery. Keep the original interaction test and check that the nursery stays accessible while nearby NPCs can move. Repeat the combined checks before GitHub review. |
 | 2026-12-17 · First full menu review | Local package `6634e516` passed 257 browser cases and eight release journeys. [GitHub verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50065780762) passed scope, package and core. Browser jobs reported 1,632 passes, 66 failures and 27 skips. Reproduce all 30 distinct failing scenarios. Preserve the original checks and add the 66 failed browser and scenario combinations to local verification. Shared input, layout, gameplay and test changes require another full run. The public game is unchanged. |
 | 2026-12-17 · Exam interaction | Casey requested select-then-submit for MB-800 and MB-820 in this release. Verify readable answer rows, changing a choice, one submission, correct and incorrect results, and reopening a paid round. Include phone touch, desktop keyboard and stale-round checks in the corrected build. |
-| Publication and closure | Held. Record candidate, run, attempt, archive digest, approval, publication run, verified date, hosted hash and limitations here at closure. |
+| 2026-12-19 · Publication and closure | Casey approved the exact package. The local checks, GitHub review, publication and hosted checks passed. See the [verified release](../RELEASE_HISTORY.md#shared-menus-and-exam-controls) for the source, runs, hashes and device coverage. |

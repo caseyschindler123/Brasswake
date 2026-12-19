@@ -351,9 +351,9 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 
 Dojo students use the shared painted human attack, recoil and recovery poses. The roster still owns names and appearances. Lessons pause ambient sparring and frame the active participants. The packed fighter sheet was retired. [Dojo animation plan](plans/2026-12-06-first-steps-npc-animation.md)
 
-## Registered menus (planned)
+## Registered menus
 
-The [universal menu project](plans/2026-12-15-universal-ui-framework.md) is migrating game menus in an isolated build. Follow the [route inventory](plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
+The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved game menus into a shared registry. Follow the [route inventory](plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
 
 - Declare each page and its owner in the menu manifest and registry. Route launchers through the navigation and input owners. The active entry owns the caller, selected section, focus identity and scroll state. Restore presentation only for the same valid session and destination. Discard stale actions on world, character and encounter changes.
 - The shared shell and component renderer own the compact header, Back and Close, section selection, action sizing, focus handling, money display and disabled states. Use the inventory renderer for slots. Embedded editors, maps and activity boards keep their specialized input and drawing inside the shared frame.
@@ -361,6 +361,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) is migr
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) uses shared navigation and input handling. Each activity owns its gameplay state and validates actions against the current character, world and interaction.
 
 - 2026-12-16. Planned SQL consistency rule. Share the editing layout and input behavior wherever players compose SQL. Activity code owns task data, allowed help, clocks, state and grading. A new activity must satisfy the same editor checks.
 - 2026-12-16. For planned menu migrations, compare the action, available choices, defaults, cancellation and resulting game state with the original. A successful render can still hide a choice, obscure a timed event or commit a purchase during inspection. Check the actual sequence and inspect controls at phone and desktop widths.
