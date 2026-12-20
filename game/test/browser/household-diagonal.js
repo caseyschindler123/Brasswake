@@ -4,9 +4,15 @@ const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 
 module.exports = ({surface}) => {
+  // Compare entire windows and rooflines on the original fixed-scale canvas.
+  // Only these composition tests opt out of the player's default zoom.
+  async function useCatalogScale(page) {
+    await page.addInitScript(()=>localStorage.setItem('brasswake.visibility', JSON.stringify({zoom:100})));
+  }
   test('household windows show moving residents on the actual furnished floor',async({page},info)=>{
     test.setTimeout(125000);
     const phone=info.project.name.startsWith('phone');
+    await useCatalogScale(page);
     // The desktop frame checks all three floors together. Keep enough height
     // for the top windows when the exploration HUD is present.
     if(!phone)await page.setViewportSize({width:1280,height:1050});
@@ -502,6 +508,7 @@ module.exports = ({surface}) => {
     test.skip(info.project.name!=='desktop-chromium','The catalog uses a fixed desktop canvas and scale.');
     test.setTimeout(process.env.BW_HOUSEHOLD_EVIDENCE==='1'?420000:240000);
     const errors=observeErrors(page);
+    await useCatalogScale(page);
     const frame=await surface(page);
     await page.setViewportSize({width:3150,height:2500});
     const {catalog,site}=await frame.evaluate(()=>{
@@ -534,6 +541,7 @@ module.exports = ({surface}) => {
       },{site,width:record.width,depth:record.depth});
       const clip=await frame.evaluate(({site:[x,y],width,depth,floors})=>{
         const zoom=Scene.debug().zoom, viewport=document.querySelector('#stage').getBoundingClientRect();
+        if(zoom!==3)throw Error('The estate catalog needs the 100% desktop camera.');
         const points=[[x,y],[x+width,y],[x+width,y+depth],[x,y+depth]].map(p=>Scene.projectGround(...p));
         const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
         const left=Math.floor(viewport.left+Math.min(...xs)-5*zoom);

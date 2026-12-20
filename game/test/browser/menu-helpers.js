@@ -77,4 +77,25 @@ async function useWorldName(control, touch=false, timeout=10000) {
   await press();
 }
 
-module.exports = {useWorldName, registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage, advanceDialogueUntil};
+async function useActorName(frame, target, touch) {
+  const index = await frame.waitForFunction(({kind,name,x,y}) => {
+    const {viewSettled,cam,zoom} = Scene.debug();
+    if (!viewSettled) return false;
+    const body = Scene.ents().find(e => e.kind === kind && e.x === x && e.y === y)?.rendered;
+    if (!body) return false;
+    // Two Bankers can be visible at once. Match the label to the intended actor's head.
+    const names = Array.from(document.querySelectorAll('#npc-nameplates button'))
+      .filter(button => button.getAttribute('aria-label') === name);
+    const plate = names.findIndex(button =>
+      Math.abs(parseFloat(button.style.left) - (body.headX-cam.x)*zoom) <= 3 &&
+      Math.abs(parseFloat(button.style.top) - ((body.headY??body.topY)-cam.y)*zoom) <= 3);
+    return plate < 0 ? false : {plate};
+  }, target);
+  const {plate} = await index.jsonValue();
+  await index.dispose();
+  const nameplate = frame.locator('#npc-nameplates button')
+    .and(frame.getByRole('button',{name:target.name,exact:true})).nth(plate);
+  await useWorldName(nameplate, touch, 15000);
+}
+
+module.exports = {useActorName, useWorldName, registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage, advanceDialogueUntil};

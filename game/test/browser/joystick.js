@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { prepareOpeningDojo } = require('./intro-helper');
-const { registeredPage } = require('./menu-helpers');
+const { registeredPage, useActorName } = require('./menu-helpers');
 
 async function adventure(page, { readyForInput = false } = {}) {
   await page.goto('/__visual?scene=tallyport'+(readyForInput?'&ready=input':''));
@@ -256,16 +256,9 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
 async function tapCanvas(frame, coords, touch) {
   // A scene hop starts an input-blocking fade. Slow frames advance that fade
   // in capped simulation steps, so elapsed wall time cannot guarantee a live tap.
-  const point = await frame.waitForFunction(({ x, y, banker }) => {
-    const { viewSettled, cam, zoom } = Scene.debug();
+  const point = await frame.waitForFunction(({ x, y }) => {
+    const { viewSettled } = Scene.debug();
     if (!viewSettled) return false;
-    if (banker) {
-      const body = Scene.find(e => e.kind === 'banker' && e.r === 1)?.rendered;
-      if (!body) return false;
-      const bottom = body.bottomY ?? body.bottom;
-      if (!Number.isFinite(body.headX) || !(bottom > body.topY)) return false;
-      return { x: (body.headX - cam.x) * zoom, y: ((body.topY + bottom) / 2 - cam.y) * zoom };
-    }
     const [px, py] = Scene.projectGround(x, y);
     return { x: px, y: py };
   }, coords);
@@ -292,17 +285,17 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
     const close=at(1);
     const [keys,target]=[[['ArrowRight','ArrowDown'],1,0],[['ArrowLeft','ArrowUp'],-1,0],[['ArrowLeft','ArrowDown'],0,1],[['ArrowRight','ArrowUp'],0,-1]]
       .map(([keys,dx,dy])=>[keys,[close[0]+dx,close[1]+dy]]).find(([,tile])=>inside(tile)&&legal(tile));
-    return { distant:at(3),close,keys,target,tap:{banker:true} };
+    return { distant:at(3),close,keys,target,tap:{kind:actor.kind,name:actor.name,x:actor.x,y:actor.y} };
   });
   await frame.evaluate(at => Scene.hop(...at), distant);
-  await tapCanvas(frame, tap, touch);
+  await useActorName(frame, tap, touch);
   await expect(frame.locator('#toast')).toContainText('Move closer to interact.');
   await settled(frame);
   expect(await position(frame)).toEqual(distant);
   await expect(frame.locator('#registered-menu [data-menu-page]:visible:not([inert])')).toHaveCount(0);
 
   await frame.evaluate(at => Scene.hop(...at), close);
-  await tapCanvas(frame, tap, touch);
+  await useActorName(frame, tap, touch);
   const bank = registeredPage(frame,'services.bank');
   await expect(bank).toBeVisible();
   await expect(bank.getByRole('heading',{name:'Bank',exact:true})).toBeVisible();

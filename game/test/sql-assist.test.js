@@ -139,6 +139,34 @@ test('a carried combat tier prices a fresh local guide and binds its drafts acro
   }
 });
 
+test('a stale device warns the mounted editor without retiring an unrelated question',()=>{
+  for(const kind of ['town-quest','skillwork']){
+    const {host,open}=helpHost();
+    const task={sql:solution};
+    const question=host.Q={kind,task,owner:host.S,world:0,work:kind==='skillwork'?'recover':undefined};
+    const notices=[];
+    host.toast=text=>notices.push(text);
+    host.closeQ=()=>{host.Q=null;};
+    let mounted=true;
+    const help=open(question,task,()=>mounted);
+    host.stale=true;
+    const draft=editorDraft('SELECT 1');
+    mounted=false;
+    assert.equal(help.beforeRun(draft),false);
+    assert.equal(host.Q,question);
+    mounted=true;
+    const replacement=host.Q={...question};
+    assert.equal(help.beforeRun(draft),false);
+    assert.equal(host.Q,replacement);
+    assert.deepEqual(notices,[]);
+    host.Q=question;
+    assert.equal(help.beforeRun(draft),false);
+    assert.deepEqual(notices,['A newer save is open. Reload before continuing.']);
+    assert.equal(host.Q,kind==='town-quest'?null:question);
+    assert.equal(host.saves,0);
+  }
+});
+
 test('work drafts follow their receipt and fishing drafts follow an active cast',()=>{
   const circle={next:4,pending:{}};
   const {host,open}=helpHost({uid:'hero',seen:{},sqlWork:{circles:{1:circle}}});

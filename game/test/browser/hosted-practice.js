@@ -364,29 +364,32 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   if(touch){
     await page.setViewportSize({width:390,height:720});
     await press(page.locator('#enc').getByRole('button',{name:'Hide keys',exact:true}));
+    const viewport=()=>page.evaluate(()=>[visualViewport.width,visualViewport.height,visualViewport.offsetTop,visualViewport.scale]);
+    const beforeTap=await viewport();
     await press(editor);
     await expect(editor).toBeFocused();
+    await expect(editor).toHaveAttribute('inputmode','none');
+    await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
+    await expect.poll(viewport).toEqual(beforeTap);
     // The editor tap places the caret on the touched line, so End alone can stop there.
     await editor.press('Control+End');
     expect(await editor.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([draft.length,draft.length]);
     await editor.pressSequentially(' -- draft');
-    const nativeDraft=await editor.inputValue();
-    expect(nativeDraft).toBe(draft+' -- draft');
+    const typedDraft=await editor.inputValue();
+    expect(typedDraft).toBe(draft+' -- draft');
     await editor.press('ArrowLeft');
     const caret=await editor.evaluate(el=>el.selectionStart);
-    for(const [width,height,visible,top] of [[390,720,265,0],[844,390,138,17]]){
+    for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
-      await page.evaluate(({visible,top})=>{
-        Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
-        Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:top});
-        visualViewport.dispatchEvent(new Event('resize'));
-      },{visible,top});
-      await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+      await expect(editor).toHaveAttribute('inputmode','none');
+      await expect(page.locator('#enc .combat-query-keys')).toBeHidden();
+      await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
       const heights=await Promise.all([question,editor,tables,run,fill,exit].map(visibleHeight));
       expect.soft(Math.min(...heights),`Prompt, editor, Tables, Run, Fill and Exit at ${width}×${height}: ${heights}`).toBeGreaterThanOrEqual(24);
-      expect.soft(await visibleHeight(prompt),`Prompt text with phone keyboard at ${width}×${height}`).toBeGreaterThanOrEqual(16);
-      await info.attach(`native-workspace-${width}x${height}`,{body:JSON.stringify({heights,prompt:await visibleHeight(prompt)}),contentType:'application/json'});
-      await screenshot(page,info,`practice-native-${width}x${height}`);
+      const promptHeight=await visibleHeight(prompt);
+      expect.soft(promptHeight,`Prompt text at ${width}×${height} with game keys closed`).toBeGreaterThanOrEqual(16);
+      await info.attach(`workspace-keys-closed-${width}x${height}`,{body:JSON.stringify({heights,prompt:promptHeight}),contentType:'application/json'});
+      await screenshot(page,info,`practice-keys-closed-${width}x${height}`);
       await press(disclosure);
       await expect(instructions).toHaveJSProperty('open',false);
       await expect(prompt).toBeHidden();
@@ -396,20 +399,13 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
       expect(await editor.evaluate(el=>el.selectionStart)).toBe(caret);
       await press(page.getByRole('button',{name:'Help',exact:true}));
       await expect(editor).toBeFocused();
-      await expect(editor).toHaveValue(nativeDraft);
+      await expect(editor).toHaveValue(typedDraft);
       expect(await editor.evaluate(el=>el.selectionStart)).toBe(caret);
       await expect(page.locator('#enc #sqlhl .caret')).toBeInViewport({ratio:.95});
     }
   }
   await press(run);
-  if(touch){
-    await page.evaluate(()=>{
-      delete visualViewport.height;
-      delete visualViewport.offsetTop;
-      visualViewport.dispatchEvent(new Event('resize'));
-    });
-    await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
-  }
+  if(touch) await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
   const grade=page.locator('#q-out .practice-grade-result');
   await expect(grade).toHaveText('Wrong SQL');
   await grade.scrollIntoViewIfNeeded();

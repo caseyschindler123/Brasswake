@@ -1251,7 +1251,14 @@
         if(persist(SqlAssist.toggle(SqlAssist.update(state,snapshot))))return SqlAssist.draft(state);
       },
       beforeRun(snapshot) {
-        if(!valid())return false;
+        if(!valid()){
+          // Run can fail here before the submitter gets to explain its save guard.
+          if(session===Q && current() && actor===S && world===A.world && session.task===task && staleDevice()){
+            if(session.kind==='town-quest')closeQ();
+            toast('A newer save is open. Reload before continuing.');
+          }
+          return false;
+        }
         if(incompleteSql(snapshot.sql))return false;
         if(teachComma)(actor.seen||={})['sql.comma']=1;
         return true;
@@ -1402,7 +1409,8 @@
         applyEdit(editor, value, kind) { if (live()) editCombatQuery(editor, value, kind); },
         highlight: (value, names) => SqlEd.hl(value, names),
         instructions: () => lesson ? lessonInstructions(question) : '',
-        ability: () => question?.teachingRow ? 'Water · Free practice' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run,
+        ability: () => question?.teachingRow ? 'Water · Free practice' :
+          lesson && question.kind==='learning' ? (question.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run,
         repair: () => null
       });
       workbench.mount(slot);
@@ -1734,9 +1742,12 @@
   document.addEventListener('pointerup', e => { if (!LT) return; const it = LT.it; LT = null; it.classList.add('dn'); setTimeout(() => it.classList.remove('dn'), 120); kbPress(it); }, true);
   document.addEventListener('pointercancel', () => { LT = null; }, true);
   document.addEventListener('pointerdown', e => {
-    // Keep instructions, reference and example taps from dismissing the phone keyboard before
-    // the click is delivered. Leave table text selectable.
-    if (e.pointerType === 'touch' && KB.sys && document.activeElement?.id === 'sql' &&
+    // Keep the caret in the current editor when toggling its own controls.
+    // Touch SQL uses the game keys, so keyboard mode cannot identify focus.
+    const editor=document.activeElement;
+    if(e.pointerType!=='touch'||editor?.id!=='sql'||editor.readOnly||editor.disabled)return;
+    const surface=editor.closest('.battle-workspace');
+    if(surface && surface.contains(e.target) && !surface.closest('[hidden], [inert]') &&
         e.target.closest?.('.query-instructions > summary, .battle-query-reference :is(button,summary), .practice-sql button')) e.preventDefault();
   }, true);
   function nativeQueryRun(target) {
@@ -1906,9 +1917,10 @@
     fitMenuEditor(editingMenuField ? field : null, vv);
     fitTitleEditor(vv);
     fitPanel();
-    if (editingSql && keyboardVisible && field.closest('.battle-query-editor')) {
+    const editorHost = field?.id==='sql' && !field.readOnly && !field.disabled && field.closest('.battle-query-editor');
+    if (editorHost && (phoneShell.matches || (editingSql && keyboardVisible))) {
       // Resizing the workspace can clip the existing selection without scrolling the textarea.
-      const highlight = $('#sqlhl'), caret = highlight?.querySelector('.caret');
+      const highlight = editorHost.querySelector('#sqlhl'), caret = highlight?.querySelector('.caret');
       if (caret) {
         const box = field.getBoundingClientRect(), cursor = caret.getBoundingClientRect();
         const top = box.top + field.clientTop, bottom = top + field.clientHeight;
@@ -4995,13 +5007,13 @@
     if(sequence.pending)sqlControl.removeAttribute('aria-pressed');
     else sqlControl.setAttribute('aria-pressed',String(sequence.armed));
     sqlControl.setAttribute('aria-disabled',String(!sequence.sqlEnabled));
-    const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+' attacks until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
+    const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks')+' until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
     sqlTools.querySelector('.combat-first-cue').hidden=sequence.armed||!(sequence.pending||sequence.repeating)||
       !(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
     sqlControl.setAttribute('aria-label',sequence.pending?'Open required SQL':sequence.armed?'Cancel SQL boost':
-      sequence.retry?'SQL boost available after '+sequence.retry+' attacks':'SQL boost');
+      sequence.retry?'SQL boost available after '+sequence.retry+(sequence.retry===1?' attack':' attacks'):'SQL boost');
     sqlControl.setAttribute('aria-description',sequence.pending?'Answer to continue basic attacks.':
       sequence.assisted?'Finish the remaining assisted attacks first.':
       sequence.canArm||sequence.armed?'An independent answer boosts five basic attacks.':'');
@@ -13234,6 +13246,8 @@
     if(oldLearning)world.learning=structuredClone(oldLearning);
     if(oldCommands)world.cmds=structuredClone(oldCommands);
     world.farm=structuredClone(farmState());
+    const pendingCircle=Q?.workDecision?.circle;
+    const pendingWork=S.sqlWork?.circles?.[pendingCircle];
     function restore(){
       A.rev=revision;A.at=savedAt;
       world.homes.splice(0,world.homes.length,...homes);
@@ -13250,6 +13264,13 @@
       if(previousWater===undefined)delete world.fishingWater;
       else world.fishingWater=previousWater;
       for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
+      // A failed save returns to the same editor. Restore that exact pending
+      // object in place so its binding survives, even after commitWorkSql.
+      if(pendingWork){
+        const snapshot=actor.sqlWork.circles[pendingCircle];
+        for(const key of Object.keys(pendingWork))if(!Object.hasOwn(snapshot,key))delete pendingWork[key];
+        actor.sqlWork.circles[pendingCircle]=Object.assign(pendingWork,snapshot);
+      }
       Object.assign(S,actor);
     }
     const dungeon=DG;
@@ -15260,7 +15281,7 @@
       case 'townaccept': townAccept(); break;
       case 'townwork':
         townStart(d.id);
-        if (Q) registeredMenus.invalidate();
+        if (Q?.kind==='town-quest' && Q.owner===S && Q.world===A.world) registeredMenus.invalidate('');
         else return menuRejected('This work is unavailable.');
         break;
       case 'townclaim': townClaim(); break;

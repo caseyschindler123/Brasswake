@@ -80,7 +80,7 @@ async function explain(page, specialist) {
     const c = Learning.CONCEPTS.find(c => c.id === id);
     const { task, specialist } = __bw.Q;
     return { title: c.title, code: c.code, exampleRead: /^\s*(SELECT|WITH)\b/i.test(c.code),
-      specialist, task: { sql: task.sql, kind: task.kind, concepts: task.concepts, ask: task.ask } };
+      specialist, task: { sql: task.sql, kind: task.kind, concepts: task.concepts, ask: task.ask, ret: task.ret, tip: task.tip } };
   }, concept);
   expect(expected.specialist).toBe(specialist.id);
   expect(expected.task.concepts).toContain(concept);
@@ -96,8 +96,12 @@ async function explain(page, specialist) {
 
 async function tryQuestion(page, task) {
   await action(page, 'qturn', '#enc').click();
-  await expect(lesson(page).locator('.ask')).toHaveText(task.ask);
-  await expect(lesson(page).locator('.practice-safety')).toHaveText('Dojo practice · no resources or RPG rewards');
+  const question = page.locator('#enc .combat-query-instructions:visible, #enc .q-body:visible');
+  const prompt = await question.evaluate(node => node.matches('.combat-query-instructions'))
+    ? [task.ask, task.ret && 'Return ' + task.ret, task.tip].filter(Boolean).join('\n')
+    : task.ask;
+  await expect(question.locator('.ask')).toHaveText(prompt);
+  await expect(question.locator('.practice-safety, .combat-query-ability')).toHaveText('Dojo practice · no resources or RPG rewards');
 }
 
 async function answer(page, sql) {
@@ -106,7 +110,7 @@ async function answer(page, sql) {
 }
 
 async function leavePractice(page) {
-  await action(page, 'qleave', '#enc .q-head').click();
+  await action(page, 'qleave', '#enc header').click();
   await expect(page.locator('#enc')).toBeHidden();
 }
 

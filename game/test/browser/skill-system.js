@@ -25,7 +25,8 @@ async function beginCombat(f, id) {
 async function expectPausedTechnique(f, name) {
   const ability=combatPage(f).locator('.combat-query-instructions .combat-query-ability');
   await expect(ability).toBeVisible();
-  await expect(ability).toHaveText(name + ' · 2 Circle SQL · Paused');
+  await expect(ability).toHaveText(name + ' · Circle 2 · SQL required');
+  expect(await f.evaluate(() => __bw.Combat.snapshot().worldPaused)).toBe(true);
 }
 
 async function coach(f) {

@@ -4,7 +4,7 @@ const {sessionAction,sessionPage,backSession}=require('./session-ui');
 const {registeredAction,advanceDialogueUntil}=require('./menu-helpers');
 const Farm=require('../../src/farm');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
-const {observeErrors,screenshot}=require('./flow');
+const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {holdFishingWater,query,speech,registeredSpeech,speechText,speechName}=require('./first-day-helper');
 const {findShoreFish,fishingPoint,hookNativeFish,submitHookedFish}=require('./fishing-fixture');
 const {waitForSavedCharacter}=require('./intro-helper');
@@ -1708,7 +1708,7 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
 
 test('Reid · free Dock Cat practice completes the fifth lesson before his farewell',async({page},info)=>{
   test.setTimeout(180000);
-  const errors=observeErrors(page);
+  const errors=observeErrors(page), waitForRequests=waitForWorldRequests(page);
   await boot(page,{skills:{taming:1}});
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await page.evaluate(()=>{
@@ -1745,6 +1745,7 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
   await screenshot(page,info,'reid-farewell');
   await farewell.click();
   await expect.poll(progress).toEqual([true,true,true,700,0]);
+  await waitForRequests();
   await page.reload();
   await sessionAction(page,'play').first().click({timeout:45000});
   await waitForSavedCharacter(page);

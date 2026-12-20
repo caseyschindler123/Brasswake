@@ -1326,6 +1326,7 @@ test.describe('native SQL boost playback',()=>{
     });
     const attack=page.locator('#combat-bar [data-id="basic.magery"]');
     const sql=page.locator('#combat-bar .combat-sql-control');
+    const sqlState=page.locator('#combat-bar .combat-sql-state');
     const field=page.locator('[data-menu-page="combat"] textarea');
     const press=(button,options)=>mobile?button.tap(options):button.click(options);
     const capture=async name=>{
@@ -1362,10 +1363,14 @@ test.describe('native SQL boost playback',()=>{
       const task=document.querySelector('#tracked-task'),target=document.querySelector('#combat-target');
       const separated=!beside||!task||getComputedStyle(task).visibility==='hidden'||target.hidden||
         task.getBoundingClientRect().right<=target.getBoundingClientRect().left;
-      return separated&&r.width>=44&&r.height>=44&&face.width<=70&&face.height<=30&&
-        node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&
-        (beside?r.right<=attack.left&&attack.left-r.right<=16&&Math.abs(r.top-attack.top)<8:r.bottom<=attack.top);
-    })).toBe(true);
+      return {
+        compactSquare:r.width>=44&&r.width<=48&&Math.abs(r.width-r.height)<0.5&&r.height>=44,
+        fullFace:Math.abs(face.width-r.width)<0.5&&Math.abs(face.height-r.height)<0.5,
+        hitTarget:node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+        aligned:beside?r.right<=attack.left&&attack.left-r.right<=16&&Math.abs(r.top-attack.top)<8:r.bottom<=attack.top,
+        separated,
+      };
+    })).toEqual({compactSquare:true,fullFace:true,hitTarget:true,aligned:true,separated:true});
     await checkBoost();
     await capture('resting');
     if(mobile){
@@ -1375,7 +1380,7 @@ test.describe('native SQL boost playback',()=>{
       await page.setViewportSize({width:390,height:720});
     }
     await press(attack);
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    await expect(sqlState).toHaveText('SQL required');
     const firstCue=page.locator('#combat-bar .combat-first-cue');
     await expect(firstCue).toHaveText('Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.');
     await expect(firstCue).toBeInViewport({ratio:1});
@@ -1392,7 +1397,10 @@ test.describe('native SQL boost playback',()=>{
     await expect(page.locator('#combat-bar .combat-stop')).toHaveCount(0);
     await expect(attack).toHaveAttribute('aria-pressed','false');
     await expect(sql).toHaveClass(/required/);
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    await expect(sql).toHaveAccessibleName('Open required SQL');
+    await expect(sql).toHaveAccessibleDescription('Answer to continue basic attacks.');
+    await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
+    expect(await sql.locator('span').evaluate(node=>getComputedStyle(node,'::before').content)).toBe('"!"');
     await press(sql);
     await expect(field).toBeVisible();
     await field.fill('SELECT draft');
@@ -1426,7 +1434,7 @@ test.describe('native SQL boost playback',()=>{
       return action.ready&&action.targetId===id&&Boolean(Scene.find(e=>e.id===id));
     },restoredTarget,{timeout:15000});
     await press(attack);
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required');
+    await expect(sqlState).toHaveText('SQL required');
     await expect(firstCue).toBeHidden();
     await page.evaluate(()=>{
       // Keep the verified reloaded actor. Only the next fixture's pending
@@ -1450,14 +1458,15 @@ test.describe('native SQL boost playback',()=>{
     await expect(sql).toHaveAccessibleName('Cancel SQL boost');
     await expect(sql).toHaveText('SQL');
     await expect(firstCue).toBeHidden();
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveCSS('clip-path','inset(50%)');
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('+20% damage · 5 attacks');
+    await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
+    await expect(sqlState).toHaveText('+20% damage · 5 attacks');
     await expect(page.locator('#combat-bar [data-sql-bonus]')).toHaveCount(1);
     const movement=await attack.evaluate(async button=>{
       const read=()=>({name:getComputedStyle(button,'::before').animationName,
         x:parseFloat(getComputedStyle(button,'::before').backgroundPositionX)});
       const values=[read()];
-      for(let i=0;i<20;i++){
+      // Include one complete sweep, even when armed during the pause between passes.
+      for(let i=0;i<40;i++){
         await new Promise(resolve=>setTimeout(resolve,70));
         values.push(read());
       }
@@ -1497,6 +1506,7 @@ test.describe('native SQL boost playback',()=>{
     await press(attack);
     await expect(field).toBeVisible();
     await expect(page.locator('[data-menu-page="combat"]')).toContainText('Optional boost');
+    expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana);
     // Stop with the real basic button during recovery. Hold the scene after
     // the first automatic swing so the harness cannot let a second swing fire.
     await page.evaluate(()=>{
@@ -1520,6 +1530,7 @@ test.describe('native SQL boost playback',()=>{
       await expect(attack.locator('.attack-pips.gold .filled')).toHaveCount(4);
       await expect(attack).toHaveAttribute('aria-pressed','true');
       await expect(attack).toHaveClass(/recovering/);
+      expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana-3);
       await expect(attack).toHaveAttribute('aria-disabled','false');
       await attack.evaluate(button=>button.addEventListener('pointerdown',()=>Scene.resume(),{once:true}));
       await press(attack);
@@ -1541,12 +1552,21 @@ test.describe('native SQL boost playback',()=>{
     await press(sql);
     await expect(field).toBeVisible();
     await run(page,'SELECT 999 AS wrong');
-    await expect(page.locator('#combat-bar .combat-sql-state')).toHaveText('5 attacks until boost');
+    await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
+    await expect(sqlState).toHaveText('5 attacks until boost');
+    await expect(sql).toHaveAccessibleName('SQL boost available after 5 attacks');
+    await expect(sql).toHaveAttribute('aria-disabled','true');
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
     await capture('failed-refresh-keeps-gold');
     await press(attack);
-    await expect.poll(()=>page.evaluate(()=>__bw.Combat.snapshot().sequence.bonusPercent),{timeout:15000}).toBe(0);
+    await expect.poll(()=>page.evaluate(()=>{
+      const {bonusPercent,retry}=__bw.Combat.snapshot().sequence;
+      return {bonusPercent,retry};
+    }),{timeout:15000}).toEqual({bonusPercent:0,retry:1});
     await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    await expect(sqlState).toHaveText('1 attack until boost');
+    await expect(sql).toHaveAccessibleName('SQL boost available after 1 attack');
+    await expect(sql).toHaveAttribute('aria-disabled','true');
     await capture('gold-expired');
     expect(errors).toEqual([]);
   });

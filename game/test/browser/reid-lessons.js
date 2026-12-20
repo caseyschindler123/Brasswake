@@ -836,16 +836,17 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     await page.setViewportSize({width:844,height:390});
     const hideKeys=field.getByRole('button',{name:'Hide keys',exact:true});
     if(await hideKeys.isVisible()) await hideKeys.tap();
-    await editor.tap();
-    await editor.fill(sql);
-    await editor.evaluate(el=>el.setSelectionRange(8,13));
-    await page.evaluate(()=>{
-      Object.defineProperty(visualViewport,'height',{configurable:true,value:138});
-      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:17});
-      visualViewport.dispatchEvent(new Event('resize'));
-    });
     try {
-      await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+      const viewport=()=>page.evaluate(()=>[visualViewport.width,visualViewport.height,visualViewport.offsetTop,visualViewport.scale]);
+      const beforeTap=await viewport();
+      await editor.tap();
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveAttribute('inputmode','none');
+      await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
+      await expect(field.locator('.combat-query-keys')).toBeHidden();
+      await expect.poll(viewport).toEqual(beforeTap);
+      await editor.fill(sql);
+      await editor.evaluate(el=>el.setSelectionRange(8,13));
       await expect(details).toHaveAttribute('open','');
       const toggle=details.locator(':scope > summary');
       const close=activity.getByRole('button',{name:'Close',exact:true});
@@ -869,18 +870,15 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
       await expect(details).not.toHaveAttribute('open','');
       await toggle.tap();
       await expect(details).toHaveAttribute('open','');
-      expect(await details.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
-      await expect(details.locator('.needs')).toContainText('rows in any order');
+      const requirements=details.locator('.needs');
+      await expect(requirements).toContainText('rows in any order');
+      await requirements.scrollIntoViewIfNeeded();
+      expect(await visibleHeight(requirements)).toBeGreaterThanOrEqual(12);
       await expect(editor).toBeFocused();
       expect(await editor.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd])).toEqual([sql,8,13]);
-      await screenshot(page,info,'native-oats-query-844x390');
+      await screenshot(page,info,'oats-query-844x390');
       await run.tap();
     } finally {
-      await page.evaluate(()=>{
-        delete visualViewport.height;
-        delete visualViewport.offsetTop;
-        visualViewport.dispatchEvent(new Event('resize'));
-      });
       await page.setViewportSize(originalViewport);
     }
   }else await query(page,sql);

@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const {prepareFishingKit}=require('./first-day-helper');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
+const {useActorName}=require('./menu-helpers');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Farm=require('../../src/farm');
 const {
@@ -21,7 +22,7 @@ function activeMenu(frame, id) {
   return frame.locator('#registered-menu [data-menu-page="' + id + '"]:visible:not([inert])');
 }
 
-async function contactThroughStage(frame, info, {kind, region, station}) {
+async function contactThroughNameplate(frame, info, {kind, region, station}) {
   const target = await frame.evaluate(({kind, region, station}) => {
     const entity = Scene.ents().find(e => e.kind === kind && e.r === region &&
       (e.station ?? null) === station);
@@ -32,23 +33,11 @@ async function contactThroughStage(frame, info, {kind, region, station}) {
         movementClear(x,y,entity.x,entity.y));
     if (!at) throw new Error('No clear tile beside ' + entity.name);
     Scene.hop(...at);
-    return {x:entity.x, y:entity.y};
+    return {name:entity.name, x:entity.x, y:entity.y};
   }, {kind, region, station});
-  const point = await frame.waitForFunction(({kind,x,y}) => {
-    const {viewSettled,cam,zoom} = Scene.debug();
-    if (!viewSettled) return false;
-    const body = Scene.ents().find(e => e.kind === kind && e.x === x && e.y === y)?.rendered;
-    const bottom = body?.bottomY ?? body?.bottom;
-    if (!body || !Number.isFinite(body.headX) || !(bottom > body.topY)) return false;
-    return {x:(body.headX-cam.x)*zoom, y:((body.topY+bottom)/2-cam.y)*zoom};
-  }, {kind,...target});
-  const position = await point.jsonValue();
-  await point.dispose();
-  const stage = frame.locator('#stage');
   // An activity's deferred coaching prompt may resume as its menu closes.
   await coach(frame);
-  if (info.project.use.hasTouch) await stage.tap({position});
-  else await stage.click({position});
+  await useActorName(frame, {kind,...target}, info.project.use.hasTouch);
 }
 
 async function coach(frame) {
@@ -350,7 +339,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(viewMap).toBeFocused();
   await screenshot(page,info,'rare-field-page');
   await closeView();
-  await contactThroughStage(f, info, {kind:'banker', region:1, station:null});
+  await contactThroughNameplate(f, info, {kind:'banker', region:1, station:null});
   const bank = activeMenu(f, 'services.bank');
   const openBank = f.getByRole('button',{name:'Open the bank',exact:true});
   await expect(bank.or(openBank)).toBeVisible();
@@ -638,7 +627,7 @@ test('blackjack grades the count query without reading the shoe or changing the 
     __bw.S.gold=500;
     __bw.save();
   });
-  const visitDealer = frame => contactThroughStage(frame, info, {kind:'casino', region:1, station:'blackjack'});
+  const visitDealer = frame => contactThroughNameplate(frame, info, {kind:'casino', region:1, station:'blackjack'});
   await visitDealer(f);
   await coach(f);
   const table = activeMenu(f,'games.blackjack');
@@ -736,7 +725,7 @@ test('poker grades a commented rehearsal and keeps private cards outside SQL', a
     Poker.seed(() => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296));
     __bw.S.gold = 500;
   });
-  await contactThroughStage(f, info, {kind:'casino', region:1, station:'poker'});
+  await contactThroughNameplate(f, info, {kind:'casino', region:1, station:'poker'});
   const directory = activeMenu(f,'games.directory');
   await directory.locator('[data-menu-action="games.directoryPoker"]').click();
   const rules = activeMenu(f,'games.poker.rules');
@@ -944,6 +933,8 @@ test('optional town work retries, switches route, reloads and pays once',async({
   await chooseReply(f,'townquest');
   await chooseReply(f,'townwork',{id:'brace'});
   const townEditor=f.locator('#enc:visible');
+  await expect(townEditor).toBeVisible();
+  await expect(f.locator('#toast')).not.toContainText('This menu is no longer available.');
   await townEditor.getByRole('textbox',{name:'SQL query',exact:true}).fill('SELECT FROM');
   await townEditor.getByRole('button',{name:'Run',exact:true}).click();
   await expect(townEditor.getByRole('heading',{name:'That query didn’t run',exact:true})).toBeVisible();
@@ -965,6 +956,7 @@ test('optional town work retries, switches route, reloads and pays once',async({
   });
   await query(f,'SELECT sample FROM examples ORDER BY sequence');
   await expect(f.locator('#enc')).toBeHidden();
+  await expect(f.locator('#toast')).toContainText('A newer save is open. Reload before continuing.');
   await expect.poll(phase).toBe('accepted');
   await f.evaluate(()=>{window.restoreQuestTestSave();});
   await contact(1);

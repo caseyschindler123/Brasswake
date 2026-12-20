@@ -4471,7 +4471,8 @@
       }
       if(e.kind==='estatestall'&&e!==near)continue;
       if(['roadsign','board','farmnursery','bracket'].includes(e.kind)&&e!==near&&d>2.3)continue;
-      if(e.entrance||['door','doorway','hallexit','venueexit','exit','dojo'].includes(e.kind))continue;
+      // Dungeon stairs carry entrance geometry too. Keep their destination and danger sign.
+      if((e.entrance && e.kind!=='stairs')||['door','doorway','hallexit','venueexit','exit','dojo'].includes(e.kind))continue;
       if(e.kind==='dummy'&&(e!==near||host.dojoCall?.()))continue;
       const loot=e.kind==='corpse', gather=e.kind==='farmplant'||e.kind==='node';
       if(loot||gather){
