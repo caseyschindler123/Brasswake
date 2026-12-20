@@ -61,13 +61,15 @@
 
   function initWorldPinch(el,canvas,overlay,tap,fishingAt,fish){
     const touches=new Map(), HOLD_MS=500, TAP_SLOP=12;
-    let consumed=false,suppressClickUntil=0,suppressBoatClickUntil=0,waterPress=null;
+    let consumed=false,suppressClickUntil=0,suppressOverlayClickUntil=0,waterPress=null;
     const isCanvas=target=>target===canvas||target===overlay;
     const boatButton=target=>target.closest?.('.boat-controls button');
-    // Chromium can target a nearby boat button even when the finger is on water.
-    const adjustedBoatTouch=e=>e.pointerType==='touch'&&boatButton(e.target)&&
+    const worldButton=target=>boatButton(target)||target.closest?.('.npc-nameplate,.creature-plate');
+    // Chromium can snap a canvas touch to a nearby boat control or name.
+    // Use the original touch position before the compatibility click moves it.
+    const adjustedWorldTouch=e=>e.pointerType==='touch'&&worldButton(e.target)&&
       isCanvas(el.ownerDocument.elementFromPoint(e.clientX,e.clientY));
-    const waterSurface=e=>isCanvas(e.target)||adjustedBoatTouch(e)||e.target.closest?.('#world-contact');
+    const waterSurface=e=>isCanvas(e.target)||adjustedWorldTouch(e)||e.target.closest?.('#world-contact');
 
     function cancelWaterPress() {
       if(!waterPress)return;
@@ -107,16 +109,16 @@
       return {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),
         midpoint:[(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top]};
     }
-    const reset=()=>{cancelWaterPress();waterPress=null;touches.clear();pinch=null;consumed=false;suppressBoatClickUntil=0;};
+    const reset=()=>{cancelWaterPress();waterPress=null;touches.clear();pinch=null;consumed=false;suppressOverlayClickUntil=0;};
     el.addEventListener('pointerdown',e=>{
-      const adjusted=adjustedBoatTouch(e);
+      const adjusted=adjustedWorldTouch(e);
       const surface=isCanvas(e.target)||adjusted;
       if(GHOST?.kind||!inputAvailable())return;
       if(e.pointerType!=='touch'){
         armWaterPress(e);
         return;
       }
-      if(!adjusted&&boatButton(e.target))suppressBoatClickUntil=0;
+      if(!adjusted&&worldButton(e.target))suppressOverlayClickUntil=0;
       if(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.creature-plate'))return;
       if(adjusted&&e.cancelable)e.preventDefault();
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
@@ -158,8 +160,8 @@
       if(!finger)return;
       const ignored=consumed||finger.moved||performance.now()-finger.startedAt>=HOLD_MS;
       if(ignored)suppressClickUntil=performance.now()+500;
-      // The synthetic click can snap to a control after the water tap moved the camera.
-      if(finger.surface&&e.type==='pointerup')suppressBoatClickUntil=performance.now()+500;
+      // The synthetic click can snap to a control after the camera or an actor moves.
+      if(finger.surface&&e.type==='pointerup')suppressOverlayClickUntil=performance.now()+500;
       const singleTap=e.type==='pointerup'&&!waterHandled&&!ignored&&finger.surface&&inputAvailable();
       touches.delete(e.pointerId);
       if(touches.size<2)pinch=null;
@@ -176,8 +178,9 @@
     for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, releaseWaterOutsideScene, true);
     el.addEventListener('click',e=>{
       const fromTouch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
-      const afterWorldTouch=boatButton(e.target)&&fromTouch&&performance.now()<suppressBoatClickUntil;
-      if(e.detail&&(afterWorldTouch||adjustedBoatTouch(e)||performance.now()<suppressClickUntil&&
+      const afterWorldTouch=worldButton(e.target)&&fromTouch&&performance.now()<suppressOverlayClickUntil;
+      const snappedBoatClick=boatButton(e.target)&&adjustedWorldTouch(e);
+      if(e.detail&&(afterWorldTouch||snappedBoatClick||performance.now()<suppressClickUntil&&
         (isCanvas(e.target)||e.target.closest('#world-contact,.npc-nameplate,.creature-plate')))){
         e.preventDefault();e.stopImmediatePropagation();
       }

@@ -71,4 +71,6 @@ The first assembly caught two clarity problems. Recover and the other self-direc
 
 Late phone timers also stretched the longest speech. Measure the two-character reveal against active elapsed time and restart that clock at the saved position on resume. Keep the original text, tap-to-finish, manual scrolling and reduced motion. The long WebKit passage is a regression case.
 
+GitHub phone Chromium moved a canvas tap on Tamsin at (387, 217) to a click at (384, 224) on Dregan’s name beside the sign. Replaying the recorded geometry reproduced the wrong selection. Use the original canvas gesture for a touch outside a name. The same tap now opens Tamsin, and a fresh touch on the name remains a selection. Keep the full sign, name, overlap and zoom assertions.
+
 The initial local rehearsal used localhost, which intentionally enables the test interface. Hosted assertions caught that configuration. Use the same built bytes on the numeric loopback origin for the release rehearsal. The exact protected run and hosted checks determine publication.

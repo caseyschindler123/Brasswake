@@ -202,3 +202,38 @@ test('conversation reach includes a free diagonal without extending fixture or c
   map.solid[3*w+4]=1;
   assert.equal(InteractionRules.distance(player,person,map,null,talk),Infinity);
 });
+
+test('a canvas touch beside a name stays in the world even if the browser shifts the click onto the label',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_controls.js'),'utf8');
+  for(const selector of ['.npc-nameplate','.creature-plate']){
+    const listeners=new Map(),taps=[];
+    const canvas={closest:()=>null},name={closest:s=>s.split(',').includes(selector)?name:null};
+    let hit=canvas;
+    const stage={ownerDocument:{elementFromPoint:()=>hit},addEventListener(type,fn){
+      if(!listeners.has(type))listeners.set(type,[]);
+      listeners.get(type).push(fn);
+    }};
+    const init=require('node:vm').runInNewContext(source+'\ninitWorldPinch;',{
+      GHOST:null,pinch:null,running:true,map:{},P:{},locked:false,host:{},performance:{now:()=>100},
+      window:{addEventListener(){}},document:{addEventListener(){}}
+    });
+    init(stage,canvas,{},e=>taps.push([e.clientX,e.clientY]),()=>null,()=>{});
+    function send(type,x=387,y=217){
+      const event={type,target:name,button:0,pointerId:1,pointerType:'touch',clientX:x,clientY:y,detail:1,
+        cancelable:true,preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}};
+      for(const fn of listeners.get(type))fn(event);
+      return event;
+    }
+    send('pointerdown');send('pointerup');
+    assert.deepEqual(taps,[[387,217]]);
+    hit=name;
+    assert.equal(send('click',384,224).stopped,true);
+    send('pointerdown',384,224);send('pointerup',384,224);
+    assert.equal(send('click',384,224).stopped,undefined);
+    assert.equal(taps.length,1);
+    hit=canvas;
+    send('pointerdown');send('pointermove',410,222);send('pointerup',410,222);
+    assert.equal(taps.length,1);
+    assert.equal(send('click',384,224).stopped,true);
+  }
+});
