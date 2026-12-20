@@ -578,7 +578,7 @@ The existing prologue phase and first-day facts identify eligible conversations.
 
 ## Shared menus and field changes
 
-New fishing casts use a silent 1,500 ms hook sweep. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage.
+New fishing casts use a silent 1,500 ms hook sweep. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage. A passing school cannot interrupt a station lesson or its result. A live cast still requires the original patch.
 
 A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
 

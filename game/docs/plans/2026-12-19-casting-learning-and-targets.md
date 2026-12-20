@@ -73,4 +73,6 @@ Late phone timers also stretched the longest speech. Measure the two-character r
 
 GitHub phone Chromium moved a canvas tap on Tamsin at (387, 217) to a click at (384, 224) on Dregan’s name beside the sign. Replaying the recorded geometry reproduced the wrong selection. Use the original canvas gesture for a touch outside a name. The same tap now opens Tamsin, and a fresh touch on the name remains a selection. Keep the full sign, name, overlap and zoom assertions.
 
+The guided pier replay in phone Chromium crossed a school change between the result and Leave the water. The new patch invalidated the underlying inspection and raised a stale warning. Key a named station by its location, water body, boat and station. Recheck live patch offers separately. At the recorded clock boundary the original trusted click, result dismissal, guide stage and Tamsin passage now pass.
+
 The initial local rehearsal used localhost, which intentionally enables the test interface. Hosted assertions caught that configuration. Use the same built bytes on the numeric loopback origin for the release rehearsal. The exact protected run and hosted checks determine publication.

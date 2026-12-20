@@ -8812,9 +8812,9 @@
         castRuntime?.blocking()) return null;
     const water = Scene.fishingInspectableAt(target.x,target.y);
     if (!water || water.boatId !== target.boatId) return null;
-    const contextId = JSON.stringify([target.x, target.y, water.boatId, water.bodyId, water.patchId]);
+    const named = water.reidGuide ? null : Scene.fishingPracticeNear(water);
+    const contextId = MenuActivityFishing.waterContext(target, water, named);
     if (water.reidGuide) return { contextId, message:'Reid’s lesson · Harbor Sprat', details:reidPierInstruction() };
-    const named = Scene.fishingPracticeNear(water);
     const context = localFishContext(water);
     const knownLegends = FishingCatalog.species.filter(row => row.denominator &&
       FieldJournal.page(S,'fishing',row.id).status !== 'unrecorded').map(row => row.id);
@@ -8855,7 +8855,7 @@
       ],
       actions:[
         { id:'fishing.waterTackle' },
-        ...(boost ? [{ id:'fishing.waterBoost', label:'SQL Boost · '+(isWorkSqlArmed()?'On':'Off') }] : []),
+        ...(boost ? [{ id:'fishing.waterBoost', revision:water.patchId, label:'SQL Boost · '+(isWorkSqlArmed()?'On':'Off') }] : []),
         ...(named ? [{ id:'fishing.waterPractice', target:named.fid }] : []),
         ...(named && hasInspection(named) ? [{ id:'fishing.waterOrder', target:named.fid }] : [])
       ]

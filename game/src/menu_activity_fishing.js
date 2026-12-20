@@ -92,6 +92,13 @@ const MenuActivityFishing = (() => {
     actions: [{ id: 'fishing.filter', label: 'Filter catches', role: 'secondary', command: 'fishing.filter' }]
   }];
 
+  // A named lesson belongs to the station even as nearby schools come and go.
+  // Open water and Reid's lesson keep their original patch identity.
+  function waterContext(target, water, station) {
+    const anchor = !water.reidGuide && station?.fid ? { station: station.fid } : water.patchId;
+    return JSON.stringify([target.x, target.y, water.boatId, water.bodyId, anchor]);
+  }
+
   function readRecords({ actor, worldId, contextId, formatWeight, filter = 'caught' }) {
     if (!actor || contextId == null) return null;
     const rows = Records.report(actor, worldId, filter).map(record => ({
@@ -136,7 +143,7 @@ const MenuActivityFishing = (() => {
       actions: [...actions, { id: 'fishing.releasePending', revision, label: releaseLabel }] };
   }
 
-  return { pages, readRecords, readCast, readLanding, readPending };
+  return { pages, waterContext, readRecords, readCast, readLanding, readPending };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityFishing;

@@ -987,3 +987,21 @@ test('combat chips update the registered battle log and retain escaped live resu
   assert.equal(fight.battleLog.length,2);
   assert.equal(updates,2);
 });
+
+test('named pier practice survives a passing school while casts remain bound to live water', () => {
+  const { waterContext } = require('../src/menu_activity_fishing');
+  const pier = { x: 903, y: 2112 };
+  const site = { fid: 'f1-pier' };
+  const water = { bodyId: 'outer-sea' };
+  const school = { ...water, patchId: 'new-school' };
+  const lesson = waterContext(pier, water, site);
+  assert.equal(lesson, waterContext(pier, school, site));
+  assert.notEqual(lesson, waterContext(pier, school, { fid: 'another' }));
+  assert.notEqual(lesson, waterContext(pier, school, null));
+  assert.notEqual(lesson, waterContext({ ...pier, x: 904 }, water, site));
+  assert.notEqual(lesson, waterContext(pier, { ...water, boatId: 1 }, site));
+  assert.notEqual(lesson, waterContext(pier, { bodyId: 'lake' }, site));
+  assert.notEqual(waterContext(pier, water), waterContext(pier, school));
+  assert.notEqual(waterContext(pier, { ...water, reidGuide: true }, site),
+    waterContext(pier, { ...school, reidGuide: true }, site));
+});
