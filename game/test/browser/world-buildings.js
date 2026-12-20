@@ -1568,12 +1568,18 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
               throw Error('Untouched paint changed '+phase+' at '+at+' zoom '+Scene.debug().zoom);
           };
           checkUntouched('before suppressing either face');
+          // Keep the same transformed image calls in both frames. Removing a draw
+          // entirely can change how WebKit samples a later, unrelated sprite.
+          const clearTimber=document.createElement('canvas');
+          clearTimber.width=WorldArt.at.pier_edge.r[2];
+          clearTimber.height=WorldArt.at.pier_edge.r[3];
+          clearTimber.getContext('2d').clearRect(0,0,clearTimber.width,clearTimber.height);
           for(const side of ['east','south']){
             let skipped=0;
             ctx.drawImage=function(img,...args){
               if(img.width===WorldArt.at.pier_edge.r[2]&&img.height===WorldArt.at.pier_edge.r[3]&&
                 args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1&&
-                (this.getTransform().b<0?'east':'south')===side){skipped++;return;}
+                (this.getTransform().b<0?'east':'south')===side){skipped++;return drawImage.call(this,clearTimber,...args);}
               return drawImage.call(this,img,...args);
             };
             drawStill();
