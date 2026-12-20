@@ -85,11 +85,11 @@ test('creature nameplates stay selectable and players cross occupied actor cells
     for(let dx=4;dx<32;dx++)for(let dy=-8;dy<=8;dy++){
       const x=dock[0]+dx,y=dock[1]+dy;
       const clear=(a,b)=>!map.solid[b*map.w+a]&&!map.occ.has(b*map.w+a)&&map.seen[b*map.w+a]&&map.t[b*map.w+a]!==4;
-      if(![0,1,2,3,4].every(i=>clear(x+i,y))||!clear(x+2,y+1))continue;
+      if(![0,1,2,3,4].every(i=>clear(x+i,y))||!clear(x+2,y+1)||!clear(x+2,y+4))continue;
       Scene.hop(x,y);
       Scene.hallAdd({kind:'folk',name:'Lane Walker',x:x+1,y});
       Scene.hallAdd({kind:'mon',name:'Lane Rat',inst:{tpl:'b101'},x:x+2,y});
-      Scene.hallAdd({kind:'mon',name:'Lane Gull',inst:{tpl:'b102'},x:x+2,y:y+1});
+      Scene.hallAdd({kind:'mon',name:'Lane Gull',inst:{tpl:'b102'},x:x+2,y:y+4});
       Scene.hallAdd({kind:'node',name:'Solid post',x:x+4,y,ok:'pillar'});
       return [x,y];
     }
@@ -131,7 +131,50 @@ test('creature nameplates stay selectable and players cross occupied actor cells
   await gull.press('Enter');await expect(gull).toHaveAttribute('aria-pressed','true');
   if(info.project.use.hasTouch)await rat.tap();else await rat.click();
   await expect(rat).toHaveAttribute('aria-pressed','true');await expect(gull).toHaveAttribute('aria-pressed','false');
+  await expect(rat.locator('.creature-health')).toBeVisible();
+  await expect(gull.locator('.creature-health')).toBeHidden();
+  expect(await page.evaluate(()=>{
+    const {target,active}=__bw.Combat.snapshot();
+    return {active,approaching:Scene.approaching(target.id),fight:!!__bw.F,full:target.hp===target.max};
+  })).toEqual({active:false,approaching:false,fight:false,full:true});
   await screenshot(page,info,'landscape-selected-creature');
+  const anchors=await page.evaluate(([x,y])=>{
+    const a=Scene.find(e=>e.name==='Lane Rat'), b=Scene.find(e=>e.name==='Lane Gull');
+    Scene.hallMove(b,x+2,y+1);
+    // Use fractional world movement to place the two living labels in a crowd.
+    b.fy=a.fy+.25;
+    Scene.debug().draw();
+    const {cam,zoom}=Scene.debug(),stage=document.querySelector('#stage').getBoundingClientRect();
+    const metrics=e=>{
+      const button=document.querySelector('.creature-plate[data-creature-id="'+e.id+'"]');
+      const rect=button.getBoundingClientRect();
+      return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,
+        dx:(rect.left+rect.right)/2-stage.left-(e.rendered.headX-cam.x)*zoom,
+        dy:rect.bottom-stage.top-(e.rendered.topY-cam.y)*zoom,
+        weight:getComputedStyle(button).fontWeight};
+    };
+    return [metrics(a),metrics(b)];
+  },lane);
+  expect(anchors[0].left).toBeLessThan(anchors[1].right);
+  expect(anchors[1].left).toBeLessThan(anchors[0].right);
+  expect(anchors[0].top).toBeLessThan(anchors[1].bottom);
+  expect(anchors[1].top).toBeLessThan(anchors[0].bottom);
+  for(const label of anchors){
+    expect(Math.abs(label.dx)).toBeLessThanOrEqual(1);
+    expect(Math.abs(label.dy)).toBeLessThanOrEqual(1);
+  }
+  expect(anchors.map(label=>label.weight)).toEqual(['700','400']);
+  await gull.press('Enter');await expect(gull).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(([x,y])=>Scene.hallMove(Scene.find(e=>e.name==='Lane Gull'),x+2,y+4),lane);
+  await expect(gull).toHaveAttribute('aria-pressed','true');
+  await rat.press('Enter');await expect(rat).toHaveAttribute('aria-pressed','true');
+  // Ignore a stale button activation after its creature leaves visibility.
+  await gull.evaluate(button=>{
+    const actor=Scene.find(e=>e.id===button.dataset.creatureId);
+    actor.hidden=true;
+    try{button.click();}finally{actor.hidden=false;}
+  });
+  await expect(rat).toHaveAttribute('aria-pressed','true');
   await page.keyboard.down('ArrowDown');await page.keyboard.down('ArrowRight');
   try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowDown');}
   await expect(page.locator('#combat-bar [data-id="basic.swords"]')).toHaveAttribute('aria-disabled','false');
@@ -645,6 +688,7 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
   await sql.fill(draft);
   await sql.evaluate(el=>el.setSelectionRange(27,31));
   const context=await queryState();
+  await expect(combat.locator('.sql-assist-status')).toHaveText('If assisted · No SQL mastery');
   for(const size of [
     {width:844,height:390},
     ...(info.project.use.hasTouch?[{width:390,height:720}]:[]),
@@ -671,7 +715,27 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
     await expect(combat.getByRole('region',{name:'Tables and columns',exact:true})).toBeHidden();
     await expectDraft();
     expect(await queryState()).toEqual(context);
+    if (size.width === 812 || size.width === 740) {
+      const left = size.width === 812 ? 44 : 8;
+      const right = size.width === 740 ? 44 : 8;
+      // Emulate each notch at the live safe-area boundary. The registered host
+      // now owns these insets so the SQL page does not charge them a second time.
+      await combat.evaluate((panel, {left, right}) => {
+        panel.closest('.menu-ui-host').style.setProperty('--edge-left', left + 'px');
+        panel.closest('.menu-ui-host').style.setProperty('--edge-right', right + 'px');
+      }, {left, right});
+      for (const control of [sql, tables, commands, help, run, combat.getByRole('button',{name:'Show keys',exact:true})]) {
+        await expect(control).toBeInViewport({ratio:1});
+        const bounds = await control.boundingBox();
+        expect(bounds.x).toBeGreaterThanOrEqual(left);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(size.width - right + 0.5);
+      }
+    }
     await screenshot(page,info,'registered-sql-'+size.width+'x'+size.height);
+    await combat.evaluate(panel => {
+      panel.closest('.menu-ui-host').style.removeProperty('--edge-left');
+      panel.closest('.menu-ui-host').style.removeProperty('--edge-right');
+    });
   }
   await sql.fill('SELECT name replace_me items');
   await sql.evaluate(el=>el.setSelectionRange(12,22));
@@ -745,11 +809,14 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   const select=commands.getByRole('button',{name:'SELECT',exact:true});
   await expect(select).toBeVisible();
   await expect(commands.getByRole('button',{name:/^(Symbols|=|,|\*|')$/})).toHaveCount(0);
-  await expect(rail.getByRole('button')).toHaveCount(5);
   const common=rail.getByRole('group',{name:'Common SQL symbols',exact:true});
   await expect(common.getByRole('button')).toHaveText([',','*',"'"]);
-  const keyToggle=rail.getByRole('button',{name:/^(Show|Hide) keys$/});
+  const keyboardTools=rail.locator('.combat-query-keyboard-tools');
+  const keyToggle=keyboardTools.getByRole('button',{name:/^(Show|Hide) keys$/});
+  const symbolToggle=keyboardTools.getByRole('button',{name:/^(Symbols|Letters)$/});
   await expect(keyToggle).toHaveAccessibleName('Show keys');
+  await expect(keyboardTools.getByRole('button')).toHaveCount(1);
+  await expect(symbolToggle).toBeHidden();
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await press(select);
   await expect(sql).toHaveValue(/^SELECT\s*$/);
@@ -762,11 +829,15 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
   await sql.press('End');
   await sql.pressSequentially('x');
+  await expect(sql).toHaveAttribute('inputmode','none');
   await expect(sql).toHaveValue(/^SELECT \* +FROM itemsx$/);
   await press(fight.getByRole('button',{name:'Delete last character',exact:true}));
   await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
   await press(keyToggle);
   await expect(keyToggle).toHaveAccessibleName('Hide keys');
+  await expect(keyboardTools.getByRole('button')).toHaveCount(2);
+  await expect(symbolToggle).toHaveAccessibleName('Symbols');
+  await expect(symbolToggle).toBeInViewport({ratio:1});
   await expect(keyToggle).toBeInViewport({ratio:1});
   const position=await keys.boundingBox(), side=await rail.boundingBox();
   expect(side.x+side.width).toBeLessThan(position.x);
@@ -783,7 +854,8 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
     expect(Math.max(...boxes.map(box=>box.top))-Math.min(...boxes.map(box=>box.top))).toBeLessThan(2);
     expect(Math.abs((boxes[0].left+boxes.at(-1).right)/2-370)).toBeLessThan(2);
   }
-  await press(rail.getByRole('button',{name:'Symbols',exact:true}));
+  await press(symbolToggle);
+  await expect(symbolToggle).toHaveAccessibleName('Letters');
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   await expect(keys.getByRole('button',{name:'||',exact:true})).toBeVisible();
   expect(await keys.boundingBox()).toEqual(position);
@@ -792,12 +864,14 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   await press(keys.getByRole('button',{name:'1',exact:true}));
   await expect(sql).toHaveValue('rank>=1');
   await press(fight.getByRole('button',{name:'Tables',exact:true}));
-  await press(rail.getByRole('button',{name:'Letters',exact:true}));
+  await press(symbolToggle);
+  await expect(symbolToggle).toHaveAccessibleName('Symbols');
   await expect(keys.getByRole('button',{name:'q',exact:true})).toBeVisible();
   await expect(fight.getByRole('button',{name:'Tables',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(sql).toHaveValue('rank>=1');
   await press(keyToggle);
   await expect(keyToggle).toHaveAccessibleName('Show keys');
+  await expect(symbolToggle).toBeHidden();
   await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -851,10 +925,10 @@ test('battle Tables browse columns and insert at the selected range',async({page
   expect(await center()).toBeCloseTo(initialCenter,1);
   const sql=fight.locator('#sql');
   const hideKeys=fight.getByRole('button',{name:'Hide keys',exact:true});
-  const gameKeys=fight.getByRole('button',{name:'Return to game keys',exact:true});
+  const gameKeys=fight.getByRole('button',{name:'Show keys',exact:true});
   await hideKeys.click();
   await sql.click();
-  await expect(sql).toHaveAttribute('inputmode','text');
+  await expect(sql).toHaveAttribute('inputmode','none');
   await expect(preview).toHaveAttribute('open','');
   if(info.project.use.hasTouch){
     await gameKeys.tap();
@@ -875,43 +949,20 @@ test('battle Tables browse columns and insert at the selected range',async({page
     await expect(page.locator('#sql')).toHaveValue('aa');
     await hideKeys.tap();
     await sql.tap();
-    await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
-    await expect(page.locator('#sql')).toBeFocused();
-    await page.evaluate(()=>{
-      Object.defineProperty(visualViewport,'height',{configurable:true,value:160});
-      visualViewport.dispatchEvent(new Event('resize'));
-    });
-    await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
-    const run=await fight.getByRole('button',{name:'Run',exact:true}).boundingBox();
-    expect(run.y+run.height).toBeLessThanOrEqual(160);
-    await expect(fight.getByRole('button',{name:'Tables',exact:true})).toBeVisible();
-    await screenshot(page,info,'native-keyboard-space');
-    const keyboardPan=await page.evaluate(()=>{
-      const spacer=document.createElement('div');
-      spacer.id='keyboard-pan-spacer';spacer.style.cssText='position:absolute;top:120vh;height:180px;width:1px;pointer-events:none';
-      document.body.append(spacer);
-      document.scrollingElement.scrollTop=64;
-      return window.scrollY;
-    });
-    expect(keyboardPan).toBe(64);
-    await expect.poll(()=>page.locator('#app').boundingBox()).toMatchObject({y:0,height:160});
-    expect(await page.evaluate(()=>window.scrollY)).toBe(64);
-    await page.evaluate(()=>{
-      delete visualViewport.height;
-      visualViewport.dispatchEvent(new Event('resize'));
-    });
-    await expect(page.locator('#sql')).toHaveValue('aa');
-    await expect(preview).toHaveAttribute('open','');
-    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
-    await page.evaluate(()=>document.querySelector('#keyboard-pan-spacer').remove());
-    await gameKeys.tap();
     await expect(page.locator('#sql')).toHaveAttribute('inputmode','none');
+    await expect(page.locator('#sql')).toBeFocused();
+    await expect(keyboard).toBeHidden();
+    await sql.press('End');
+    await sql.pressSequentially('b');
+    await expect(sql).toHaveValue('aab');
+    await expect(preview).toHaveAttribute('open','');
+    await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
   }
   await expect(fight.getByRole('button',{name:'Run',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('native SQL keyboard leaves the question, editor and reference controls usable at phone sizes', async ({page}, info) => {
+test('SQL touch and hardware input leave the question and reference controls usable at phone sizes', async ({page}, info) => {
   test.skip(!info.project.use.hasTouch, 'Exercises the coarse-pointer phone shell');
   test.setTimeout(120000);
   const fight=await openPracticeSql(page,true);
@@ -922,18 +973,15 @@ test('native SQL keyboard leaves the question, editor and reference controls usa
   await expect(sql).toBeFocused();
   await sql.pressSequentially('SELECT 17');
   await sql.press('ArrowLeft');
-  for(const {width,height,visible,top} of [
-    {width:390,height:844,visible:320,top:35},
-    {width:844,height:390,visible:138,top:17},
-    {width:390,height:720,visible:265,top:0}
+  for(const {width,height} of [
+    {width:390,height:844},
+    {width:844,height:390},
+    {width:390,height:720}
   ]) {
     await page.setViewportSize({width,height});
-    await page.evaluate(({visible,top})=>{
-      Object.defineProperty(visualViewport,'height',{configurable:true,value:visible});
-      Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:top});
-      visualViewport.dispatchEvent(new Event('resize'));
-    },{visible,top});
-    await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+    await expect(sql).toHaveAttribute('inputmode', 'none');
+    await expect(fight.locator('.combat-query-keys')).toBeHidden();
+    await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
     const control = label => fight.getByRole('button',{name:label,exact:true});
     const selectors = [fight.locator('.battle-question'),sql,control('Commands'),control('Tables'),control('Help'),control('Run')];
     const visibleHeight = async locator => locator.evaluate(el=>{
@@ -947,22 +995,22 @@ test('native SQL keyboard leaves the question, editor and reference controls usa
       return Math.max(0,Math.round(bottom-top));
     });
     const reach=await Promise.all(selectors.map(visibleHeight));
-    await screenshot(page,info,`native-sql-${width}x${height}`);
+    await screenshot(page,info,`phone-sql-${width}x${height}`);
     expect.soft(Math.min(...reach),`Question, editor, Commands, Tables, Help and Run at ${width}×${height}: ${reach}`).toBeGreaterThanOrEqual(24);
     await control('Tables').tap();
     await expect(fight.getByRole('region',{name:'Tables and columns'})).toBeVisible();
     await expect(sql).toBeFocused();
+    const helpReceivesTap=await control('Help').evaluate(button=>{
+      const {x,y,width,height}=button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(x+width/2,y+height/2));
+    });
+    expect(helpReceivesTap, `Help receives the center tap at ${width}×${height}`).toBe(true);
     await control('Help').tap();
     await expect(fight.getByRole('region',{name:'Query help'})).toBeVisible();
     await expect(sql).toBeFocused();
     await expect(sql).toHaveValue('SELECT 17');
     expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([8,8]);
   }
-  await page.evaluate(()=>{
-    delete visualViewport.height;
-    delete visualViewport.offsetTop;
-    visualViewport.dispatchEvent(new Event('resize'));
-  });
   await expect(page.locator('#app')).not.toHaveClass(/native-keyboard/);
 });
 

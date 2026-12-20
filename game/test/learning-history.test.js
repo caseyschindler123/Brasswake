@@ -31,3 +31,20 @@ test('a correct smith query and failed craft share one stored attempt', () => {
   assert.equal(world.history[0].sql,event.sql);
   assert.equal(world.history[0].rpg,'failure');
 });
+
+test('progressive assistance is stored without mastery or readiness evidence, independently of work success',()=>{
+  const Learning=require('../src/profession_learning');
+  const world={};
+  const scope={actorId:'smith-1',worldId:0};
+  const identity={...scope,presentationId:'forge:1',attempt:1,sequence:1};
+  const task=Learning.buildTask({conceptId:'sort',profession:'smith',variantId:'dispatch',seed:42});
+  const result=Learning.recordSubmission(world,{scope,identity,task,sql:task.sql,at:86400000,
+    grade:{ok:true,demonstratedConceptIds:['sort']},assistTier:2,awaitsRpg:true});
+  assert.equal(result.accepted,true);
+  assert.equal(result.masteryRecorded,false);
+  assert.deepEqual(result.newlyReady,[]);
+  assert.deepEqual(result.applied,[]);
+  assert.equal(Learning.resolveRpg(world,{scope,identity,result:'success'}),true);
+  const row=History.normalize(JSON.parse(JSON.stringify(world.learningHistory))).history[0];
+  assert.deepEqual([row.verdict,row.assisted,row.assistTier,row.rpg],['correct',true,2,'success']);
+});

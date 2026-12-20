@@ -66,4 +66,15 @@ async function advanceDialogueUntil(panel, target, next, press, maxPassages) {
   await expect(target).toBeVisible();
 }
 
-module.exports = {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage, advanceDialogueUntil};
+// A callout invites direct contact. Plain names select, then interact.
+async function useWorldName(control, touch=false, timeout=10000) {
+  const press=()=>touch?control.tap({timeout}):control.click({timeout});
+  const needsSelection=await control.evaluate(el=>el.matches('.npc-nameplate[aria-pressed="false"]:not(.dojo-call)'),undefined,{timeout});
+  if(needsSelection){
+    await press();
+    await expect(control).toHaveAttribute('aria-pressed','true',{timeout});
+  }
+  await press();
+}
+
+module.exports = {useWorldName, registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage, advanceDialogueUntil};

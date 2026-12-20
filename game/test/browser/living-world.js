@@ -982,7 +982,7 @@ test('regional adventurer and hero cannot share a monster target',async({page})=
   expect(errors).toEqual([]);
 });
 
-test('the active guide body stays tappable beside a sign after her name expires',async({page},info)=>{
+test('the active guide body stays tappable beside a sign while her name remains visible',async({page},info)=>{
   const errors=observeErrors(page);
   await require('./dev-helper').open(page);
   const signAt=await page.evaluate(()=>{
@@ -998,7 +998,7 @@ test('the active guide body stays tappable beside a sign after her name expires'
     __bw.S.firstDay={version:1,stage:'meet',gulls:3};
     return [sign.x,sign.y];
   });
-  // Start the real five-second nameplate lifetime after the entry fade.
+  // Keep the player stationary beyond the former five-second timeout.
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await page.evaluate(([x,y])=>{
     const guide=Scene.guidePut(x,y);
@@ -1008,7 +1008,8 @@ test('the active guide body stays tappable beside a sign after her name expires'
   await page.waitForFunction(()=>Scene.guideEnt()?.rendered);
   const plate=page.locator('#npc-nameplates').getByRole('button',{name:'Tamsin',exact:true});
   await expect(plate).toBeVisible();
-  await expect(plate).toHaveCount(0,{timeout:6500});
+  await page.waitForTimeout(5300);
+  await expect(plate).toBeVisible();
   const dialogue=registeredPage(page,'dialogue.story');
   await expect(dialogue).toHaveCount(0);
   await expect(page.locator('#world-contact')).toHaveAccessibleName('Architect directions');
@@ -1023,7 +1024,7 @@ test('the active guide body stays tappable beside a sign after her name expires'
     await choices.getByRole('button',{name:'Tamsin',exact:true}).click();
   await expect(dialogue.getByRole('heading',{name:'Tamsin',exact:true})).toBeVisible();
   await closeRegisteredPage(dialogue);
-  await expect(plate).toHaveCount(0,{timeout:6500});
+  await expect(plate).toBeVisible();
   const sign=await page.waitForFunction(()=>{
     if(!Scene.debug().viewSettled)return false;
     const label=Scene.debug().labels.find(({e})=>e.kind==='roadsign'&&e.name==='Architect directions');

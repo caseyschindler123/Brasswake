@@ -53,12 +53,17 @@ const MenuActivityLoot = (() => {
         node.setAttribute('aria-label', model?.solution ? 'Query comparison' : 'Query feedback');
         const power = document.createElement('p');
         power.className = 'query-power';
-        power.textContent = percent + '% power · ' + (victory.note || (percent === 100 ? 'Full strength' : percent ? 'Reduced strength' : 'No useful effect'));
+        const tier=victory.attackTier||0;
+        const share=victory.xpShare;
+        const damage=Math.round(percent*(1-tier*.05));
+        power.textContent = tier||share<1
+          ? [(tier?'Assist '+tier+' · ':'')+damage+'% damage',share<1?Math.round(100*share)+'% kill XP (rounded)':''].filter(Boolean).join(' · ')
+          : percent + '% power · ' + (victory.note || (percent === 100 ? 'Full strength' : percent ? 'Reduced strength' : 'No useful effect'));
         const meter = document.createElement('meter');
         meter.min = 0;
         meter.max = 100;
-        meter.value = percent;
-        meter.setAttribute('aria-label', 'Query power');
+        meter.value = damage;
+        meter.setAttribute('aria-label', tier?'Attack damage':'Query power');
         node.append(power, meter);
         if (model) {
           const explanation = document.createElement('p');

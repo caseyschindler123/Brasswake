@@ -110,7 +110,7 @@ const back = (f, id) => menu(f, id).getByRole('button', {name: 'Back', exact: tr
 const resources = f => f.evaluate(() => {
   const s = __bw.S, fight = __bw.F;
   return {
-    round: fight.round, foe: fight.foe.hp, shown: fight.shown, hint: fight.hint,
+    round: fight.round, foe: fight.foe.hp, shown: fight.shown, hint: fight.hint, assistTier: fight.assistTier,
     hp: s.hp, mana: s.mana, stamina: s.stamina, bandages: s.bandages, prepared: s.prepared, tonics: s.tonics,
     streak: s.streak, correct: s.stats.ok, sk: s.sk, attr: s.attr, skills: s.skills
   };
@@ -292,7 +292,7 @@ test('registered combat replays WebKit SQL taps at 320px without duplicate edits
   await press(control('Hide keys'));
   await press(input);
   await expect(input).toBeFocused();
-  await expect(input).toHaveAttribute('inputmode', 'text');
+  await expect(input).toHaveAttribute('inputmode', 'none');
   await page.setViewportSize({ width: 740, height: 320 });
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('rank>=1');
@@ -311,7 +311,6 @@ test('query feedback · long queries expand safely and the second syntax failure
   await questionSummary.press('Enter');
   await expect(questionPanel).toHaveAttribute('open', '');
   const keyboard = workbench.locator('.combat-query-keys');
-  const returnToGame = workbench.getByRole('button', { name: 'Return to game keys', exact: true });
   await expect(workbench.getByRole('region', { name: 'SQL commands' })).toBeVisible();
   await workbench.getByRole('button', { name: 'Show keys', exact: true }).click();
   const letter = keyboard.getByRole('button', { name: 'q', exact: true });
@@ -334,11 +333,12 @@ test('query feedback · long queries expand safely and the second syntax failure
   await expect(editor(f)).toHaveValue('q');
   await workbench.getByRole('button', { name: 'Hide keys', exact: true }).click();
   await editor(f).click();
-  await expect(editor(f)).toHaveAttribute('inputmode', 'text');
-  await expect(editor(f)).toBeFocused();
-  await returnToGame.click();
   await expect(editor(f)).toHaveAttribute('inputmode', 'none');
-  await workbench.getByRole('button', { name: 'Hide keys', exact: true }).click();
+  await expect(editor(f)).toBeFocused();
+  await expect(keyboard).toBeHidden();
+  await editor(f).press('End');
+  await editor(f).pressSequentially('w');
+  await expect(editor(f)).toHaveValue('qw');
   await workbench.getByRole('button', { name: 'Tables', exact: true }).click();
   const instructions=combat(f).getByRole('region', {name: 'Tables and columns'}).locator('details').first();
   const toggle=instructions.locator(':scope > summary');
@@ -392,61 +392,155 @@ test('query feedback · long queries expand safely and the second syntax failure
   expect(errors).toEqual([]);
 });
 
-test('query feedback · equivalent SQL gets full power and shape/shown answers retain protections', async ({ page }) => {
+async function useAssist(f, tiers) {
+  for (let tier = 1; tier <= tiers; tier++) {
+    await action(f, 'combat.assist').click();
+    await expect.poll(() => f.evaluate(() => __bw.F.assistTier)).toBe(tier);
+    await expect(combat(f)).toContainText('Assist ' + tier);
+  }
+}
+
+test('query feedback · equivalent SQL gets full power on an independent prompt', async ({ page }) => {
   const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => { __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000; __bw.F.ent.combat.profile.attackTime=100; });
   const reference = await f.evaluate(() => __bw.F.task.sql);
   const equivalent = 'SELECT * FROM (' + reference + ') AS chosen_items';
   await editor(f).fill(equivalent);
-  const unassisted = await resources(f);
-  const confirm = action(f, 'combat.confirmAnswer');
-  const answer = menu(f, 'combat.answer');
-  await expect(action(f, 'combat.answer')).toHaveCount(1);
-  await action(f, 'combat.answer').click();
-  await expect(confirm).toBeVisible();
-  await expect(answer).toContainText('only 5% power');
-  await expect(answer).toContainText('no skill or attribute practice');
-  await expect(answer).not.toContainText(reference);
-  await page.keyboard.press('Control+Enter');
-  await expect(confirm).toBeVisible();
-  expect(await resources(f)).toEqual(unassisted);
-  await expect(answer).not.toContainText(reference);
-  await back(f, 'combat.answer').click();
-  await expect(confirm).toBeHidden();
-  await expect(editor(f)).toHaveValue(equivalent);
-  expect(await resources(f)).toEqual(unassisted);
+  await expect(action(f, 'combat.answer')).toHaveCount(0);
   await submit(f);
   await settled(f);
-  expect(await f.evaluate(() => __bw.F.queryPower)).toBe(1);
+  expect(await f.evaluate(() => [__bw.F.res.ok, __bw.F.queryPower, __bw.F.attackAssistTier])).toEqual([true, 1, 0]);
   await expect(menu(f, 'combat.details').getByRole('region', {name: 'Query comparison'})).toHaveCount(0);
-  await next(f);
-  for (let level = 1; level <= 2; level++) {
-    await action(f, 'combat.help').click();
-    await action(f, 'combat.hint').click();
-    await expect.poll(() => f.evaluate(() => __bw.F.hint)).toBe(level);
-    await back(f, 'combat.help').click();
-    await expect(action(f, 'combat.answer')).toHaveCount(1);
-  }
-  await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
-  expect(await f.evaluate(() => __bw.F.queryPower)).toBe(.6);
-  await next(f);
-  await action(f, 'combat.answer').click();
-  await confirm.click();
-  await expect(confirm).toBeHidden();
-  await expect(combat(f)).toContainText('Shown answer · no practice');
-  await expect(combat(f)).toContainText(await f.evaluate(() => __bw.F.task.sql));
-  const before = await f.evaluate(() => JSON.stringify([__bw.S.sk, __bw.S.attr, __bw.S.skills]));
-  await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
-  expect(await f.evaluate(() => __bw.F.queryPower)).toBe(.05);
-  expect(await f.evaluate(() => JSON.stringify([__bw.S.sk, __bw.S.attr, __bw.S.skills]))).toBe(before);
   expect(errors).toEqual([]);
 });
 
-test('query feedback · a shown attack cannot switch into theft before committing the exchange', async ({ page }) => {
+for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .85, .55]]) {
+  test(`query feedback · Assist ${tier} preserves the full grade and settles five attacks with the stated damage and XP`, async ({ page }) => {
+    const errors = observeErrors(page), f = await fixture(page, 'b101', true);
+    const reference = await f.evaluate(() => __bw.F.task.sql);
+    await expect(action(f, 'combat.answer')).toHaveCount(0);
+    await action(f, 'combat.help').click();
+    await expect(action(f, 'combat.hint')).toHaveCount(0);
+    await back(f, 'combat.help').click();
+    const beforeAssist = await resources(f);
+    await useAssist(f, Math.min(tier, 2));
+    if (tier === 3) {
+      const assist = action(f, 'combat.assist');
+      const confirm = action(f, 'combat.confirmAnswer');
+      const answer = menu(f, 'combat.answer');
+      const draft = await editor(f).inputValue();
+      expect(draft).not.toBe(reference);
+      const beforeConfirm = await resources(f);
+      await assist.click();
+      await expect(confirm).toBeVisible();
+      await expect(answer).toContainText('85% damage');
+      await expect(answer).toContainText('55% XP');
+      await expect(answer).toContainText('No SQL mastery. Normal skill and attribute practice rules apply.');
+      await expect(answer).not.toContainText(reference);
+      await page.keyboard.press('Control+Enter');
+      await expect(confirm).toBeVisible();
+      expect(await resources(f)).toEqual(beforeConfirm);
+      await expect(answer).not.toContainText(reference);
+      await back(f, 'combat.answer').click();
+      await expect(confirm).toBeHidden();
+      await expect(assist).toBeFocused();
+      await expect(editor(f)).toHaveValue(draft);
+      expect(await resources(f)).toEqual(beforeConfirm);
+      await assist.click();
+      await confirm.click();
+      await expect(confirm).toBeHidden();
+      await expect(combat(f)).toContainText('Assist 3');
+      await expect(editor(f)).toHaveValue(reference);
+    }
+    expect(await resources(f)).toEqual({...beforeAssist, assistTier: tier});
+
+    const setup = await f.evaluate(({damageShare, xpShare}) => {
+      const fight = __bw.F, enemy = fight.ent, state = enemy.combat, s = __bw.S;
+      const world = __bw.A.worlds[__bw.A.world], circle = fight.kc;
+      const w = BattleRules.WEAPONS.swords;
+      // Fix the roll and remove equipment bonuses. Native mitigation and rounding still apply.
+      s.eq = {weapon: s.eq.weapon};
+      s.inv.find(item => item.id === s.eq.weapon).stats = {};
+      s.boost = s.rest = s.ecologyStudyUntil = 0;
+      const intent = BattleRules.intent({role: fight.drole, boss: false, magic: state.profile.magic, circle: fight.r}, state.round);
+      const armor = fight.opponent.combat;
+      const physicalFactor = armor ? (1 - BattleRules.rankMitigation(armor.armor, armor.ward, false)) * intent.physicalArmor
+        : (fight.drole === 'armored' ? .8 : 1) * intent.physicalArmor;
+      const strike = EquipmentRules.attack({skillId:'swords', skill:s.sk.swords, range:w.dmg, swings:w.swings,
+        attributeFactor:Progression.physicalFactor(s), physicalFactor});
+      const hit = strike.boostedDamage(w.dmg[0], damageShare);
+      const hp = hit * w.swings * 4 + 1;
+      Object.assign(state, {hp, max:hp, cooldown:120, windup:0});
+      Object.assign(fight.foe, {hp, max:hp});
+      // Use enough danger XP to make each percentage observable after rounding.
+      const danger = 60;
+      fight.opponent.diff = danger;
+      const full = AdvancementRewards.killXP(danger);
+      const random = Math.random, swing = Scene.FX.swing, remainingHp = [], queryCounts = [];
+      Math.random = () => .01;
+      Scene.FX.swing = function(from, to, ...args) {
+        if(from === 'me' && to === enemy) { remainingHp.push(state.hp); queryCounts.push(state.queries); }
+        return swing.call(this, from, to, ...args);
+      };
+      window.feedbackAssistCombat = {remainingHp, queryCounts, state, restore(){
+        Math.random = random;
+        Scene.FX.swing = swing;
+      }};
+      return {circle, hit, swings:w.swings, hp, xp:s.progression.xp, kills:s.stats.kills,
+        xpAward:Math.round(full * xpShare), queries:state.queries,
+        mastery:SqlMastery.summary(world, circle),
+        practice:JSON.stringify([s.sk,s.attr,s.skills])};
+    }, {damageShare, xpShare});
+    try {
+      if (tier < 3) await editor(f).fill(reference);
+      await action(f, 'combat.submit').click();
+      const first = await f.evaluate(() => {
+        const fight = __bw.F, {sequence} = __bw.Combat.snapshot();
+        return {ok:fight.res.ok, power:fight.queryPower, tier:fight.attackAssistTier,
+          strikes:fight.strikes, pips:sequence.pips, bonus:sequence.bonusPercent};
+      });
+      expect(first).toEqual({ok:true, power:1, tier, strikes:Array(setup.swings).fill(setup.hit), pips:4, bonus:0});
+      await expect(loot(f)).toBeVisible({timeout:15000});
+      await expect(feedback(f)).toContainText('Assist '+tier+' · '+Math.round(100*damageShare)+'% damage · '+Math.round(100*xpShare)+'% kill XP');
+      await expect(loot(f).locator('.sql-explain summary').first()).toHaveText('Explain my SQL');
+      await expect(loot(f).locator('.sql-worked pre')).toHaveText(reference);
+      const settlement = () => f.evaluate(circle => {
+        const {remainingHp, queryCounts, state} = window.feedbackAssistCombat;
+        const s = __bw.S, world = __bw.A.worlds[__bw.A.world];
+        // Scene.endChase resets queries at death. Check every swing and the reset.
+        return {remainingHp, damage:state.damageByAssist, queryCounts, afterDeath:state.queries,
+          xp:s.progression.xp, kills:s.stats.kills, mastery:SqlMastery.summary(world, circle),
+          practice:JSON.stringify([s.sk,s.attr,s.skills])};
+      }, setup.circle);
+      const damage = [0, 0, 0, 0]; damage[tier] = setup.hp;
+      const perAttack = setup.hit * setup.swings;
+      const final = await settlement();
+      expect(final).toEqual({
+        remainingHp:[setup.hp-perAttack,setup.hp-2*perAttack,setup.hp-3*perAttack,1,0],
+        damage, queryCounts:Array(5).fill(setup.queries+1), afterDeath:0, xp:setup.xp+setup.xpAward, kills:setup.kills+1,
+        mastery:setup.mastery, practice:setup.practice
+      });
+      await action(f, 'loot.takeAll').click();
+      await expect(loot(f)).toBeHidden();
+      expect(await settlement()).toEqual(final);
+    } finally {
+      await f.evaluate(() => {
+        window.feedbackAssistCombat.restore();
+        delete window.feedbackAssistCombat;
+      });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('query feedback · a fully assisted attack cannot switch into theft before committing the exchange', async ({ page }) => {
   const errors = observeErrors(page), f = await fixture(page, 'b104', true, { theft: true });
-  await action(f, 'combat.answer').click();
+  await useAssist(f, 2);
+  await action(f, 'combat.assist').click();
   await action(f, 'combat.confirmAnswer').click();
-  const before=await resources(f);expect(before.shown).toBe(1);
+  const before=await resources(f);
+  expect(before.assistTier).toBe(3);
+  expect(Boolean(before.shown)).toBe(false);
   // Back resumes the world. Attribute only real hits from other creatures while the prompt is closed.
   const ambient = await f.evaluateHandle(()=>{
     const host=__bw.HOST, combatHit=host.combatHit, target=__bw.F.ent;
@@ -571,9 +665,10 @@ test('query feedback · mark a teacher without losing the SQL draft or spending 
   const helpPage = menu(f, 'combat.help');
   const content = helpPage.locator('.menu-ui-content');
   const teachers = content.getByRole('button', { name: /^Mark teacher/ });
-  const hint = helpPage.locator('.menu-ui-dock').getByRole('button', { name: /^Hint/ });
+  const returnToQuery = back(f, 'combat.help');
   await expect(teachers).toHaveCount(5);
-  await expect(helpPage.locator('.menu-ui-dock button:visible')).toHaveCount(1);
+  await expect(returnToQuery).toHaveCount(1);
+  await expect(action(f, 'combat.hint')).toHaveCount(0);
   await expect(content.getByRole('heading', { name: 'Sorting rows' })).toBeVisible();
   await expect(content.locator('.menu-ui-group-details').filter({ hasText: 'ORDER BY' }).first())
     .toContainText('Practice example');
@@ -582,10 +677,10 @@ test('query feedback · mark a teacher without losing the SQL draft or spending 
   for (const [width, height] of [[320, 640], [390, 720], [844, 390], [1280, 800]]) {
     await page.setViewportSize({ width, height });
     await content.evaluate(node => { node.scrollTop = 0; });
-    const footer = await hint.boundingBox();
-    expect(footer.width).toBeGreaterThanOrEqual(44);
-    expect(footer.height).toBeGreaterThanOrEqual(44);
-    expect(footer.x + footer.width).toBeLessThanOrEqual(width);
+    const backTarget = await returnToQuery.boundingBox();
+    expect(backTarget.width).toBeGreaterThanOrEqual(44);
+    expect(backTarget.height).toBeGreaterThanOrEqual(44);
+    expect(backTarget.x + backTarget.width).toBeLessThanOrEqual(width);
     for (const teacher of await teachers.all()) {
       await teacher.scrollIntoViewIfNeeded();
       await expect(teacher).toBeInViewport();
@@ -606,7 +701,7 @@ test('query feedback · mark a teacher without losing the SQL draft or spending 
       expect(geometry.labelFits).toBe(true);
       expect(geometry.scrollsHorizontally).toBe(false);
     }
-    expect(await hint.boundingBox()).toEqual(footer);
+    expect(await returnToQuery.boundingBox()).toEqual(backTarget);
     await content.evaluate(node => { node.scrollTop = 0; });
     await screenshot(page, info, 'query-help-' + width);
   }

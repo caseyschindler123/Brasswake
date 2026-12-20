@@ -185,7 +185,7 @@ async function meetDojoTeacher(page, name) {
   },name);
   const activate=async()=>{
     await dismissTravelTalk(page);
-    await contact.tap();
+    await require('./menu-helpers').useWorldName(contact,true);
     if(await chooser.isVisible())await chooser.getByRole('button',{name,exact:true}).tap();
   };
   for(let attempt=0;attempt<4;attempt++){
@@ -250,8 +250,7 @@ async function firstDojoLesson(page,info) {
   await expect(lesson.locator('#sql')).toHaveCount(0);
   await lesson.getByRole('button',{name:'Attack',exact:true}).click();
   await readFirstSql(page);
-  await lesson.locator('#sql').fill('SELECT order_id FROM orders');
-  await lesson.getByRole('button',{name:'Run',exact:true}).tap();
+  await require('./first-day-helper').finishFirstSql(page);
   await expect(lesson).toContainText('Your first ability');
   await screenshot(page,info,'published-dojo-dummy');
   await lesson.locator('[data-a=qleave]').last().click();

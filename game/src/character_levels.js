@@ -252,9 +252,11 @@ const CharacterLevels = (() => {
     } else {
       return refusal('invalid-xp-source');
     }
-    const awardedXp = rewards.award(baseXp, breakdown.total);
+    const share = operation.eligibleXpShare ?? 1;
+    if (!Number.isFinite(share) || share < .55 || share > 1) return refusal('invalid-xp-share');
+    const awardedXp = rewards.award(baseXp, breakdown.total, share);
     if (!integer(awardedXp, 1)) return refusal('invalid-xp');
-    return {baseXp, awardedXp, bonus: breakdown};
+    return {baseXp, awardedXp, bonus: breakdown, ...(share < 1 ? {eligibleXpShare:share} : {})};
   }
 
   function settleSequence(state, source, stream, sequence) {
@@ -310,7 +312,7 @@ const CharacterLevels = (() => {
     const ordinarySkillPoints = after.ordinarySkills - before.skill.ordinary;
     return {
       receipt: {
-        type: operation.type, actorId: character.uid, ...event, ...award, bonusXp: award.awardedXp - award.baseXp, acceptedXp,
+        type: operation.type, actorId: character.uid, ...event, ...award, bonusXp: award.awardedXp - Math.round(award.baseXp * (award.eligibleXpShare ?? 1)), acceptedXp,
         overflowXp: award.awardedXp - acceptedXp, xpBefore: before.xp, xpAfter: state.xp,
         levelBefore: before.level, levelAfter: after.level, ordinarySkillPoints, skillPoints,
         replacedSkillPoints: ordinarySkillPoints - skillPoints, statPoints: after.totalStats - before.stat.entitlement, levelUps

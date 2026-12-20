@@ -50,9 +50,14 @@ const MenuDialogue = (() => {
         body.ownerDocument.defaultView.queueMicrotask(() => { if (active) finish(); });
         return;
       }
+      // Count elapsed active time so a delayed phone timer cannot stretch a
+      // passage. A resumed conversation starts its own clock at the saved letter.
+      const clock=body.ownerDocument.defaultView.performance;
+      const start=clock?.now(), from=count;
       timer = body.ownerDocument.defaultView.setInterval(() => {
         if (!active) return;
-        count = Math.min(characters.length, count + 2);
+        const due=clock ? from+2*Math.floor((clock.now()-start)/18) : 0;
+        count = Math.min(characters.length, Math.max(count + 2, due));
         if (count === characters.length || motion?.matches) finish();
         else body.textContent = characters.slice(0, count).join('');
       }, 18);
@@ -131,11 +136,18 @@ const MenuDialogue = (() => {
         project(live, entry) {
           const lines = live.passages ?? [];
           const passage = live.passage ?? 0;
-          const actions = passage > 0 ? [{ id: 'previous', targetId: live.turnId }] : [];
+          const actions = passage > 0 ? [{ id: 'previous', targetId: live.turnId,
+            passageControl: true, label: '↶', accessibleLabel: 'Previous passage' }] : [];
           const notes = [live.note];
           if (passage < lines.length - 1) actions.push({ id: 'continue', targetId: live.turnId });
           else if (!live.paced || live.read) {
             for (const option of live.replies ?? []) {
+              if (option.payload?.a === 'gskip' && !option.payload.d?.choice) {
+                actions.push({ id: 'reply', targetId: option.id, label: 'Skip guide',
+                  accessibleLabel: option.label, passageControl: true,
+                  enabled: !option.reason, reason: option.reason });
+                continue;
+              }
               if (option.note) notes.push(option.label + ' · ' + option.note);
               actions.push({ id: 'reply', targetId: option.id, label: option.label, icon: option.icon,
                 ...(option.accessibleLabel ? { accessibleLabel: option.accessibleLabel } : {}),
@@ -151,7 +163,8 @@ const MenuDialogue = (() => {
           }
           const list = serviceList || live.contactList;
           const speech = !list && lines.length > 0;
-          const docked = speech && actions.length > 0 && actions.length <= 2 &&
+          const replies = actions.filter(action => !action.passageControl);
+          const docked = speech && replies.length > 0 && replies.length <= 2 &&
             actions.every(action => action.enabled !== false);
           const workspace = speech && live.paced && lines[passage] != null
             ? speechWorkspace({ line: lines[passage], turn: live.turnId, read: live.read, entry,

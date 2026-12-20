@@ -187,6 +187,13 @@ const MenuLedger = (() => {
         };
       }
       const mastery = host.readMastery(entry);
+      if (!mastery.available && section==='progress' && sections.every(item =>
+        item.id==='progress' || !host.available({ ...entry, section:item.id }))) {
+        return { section, overviewOnly:true, subtitle:'Your first spell',
+          summary:'Tamsin will show you how to cast a spell on deck.',
+          details:'After that, open Lessons to review what you learned or Sandbox to try a spell of your own.',
+          message:'Tap × to return to the deck.' };
+      }
       if (!mastery.available) return { ...(section === 'progress' ? { section } : {}), message: mastery.reason || locked };
       if (section === 'titles') {
         return {
@@ -240,7 +247,7 @@ const MenuLedger = (() => {
       return {
         section: 'progress', listKind: 'progress', itemLabel: 'Circle', countLabel: 'Automatic',
         subtitle: 'SQL mastery · ' + title.current + ' · ' + title.count + '/9 mastered',
-        summary: titleProgress,
+        summary: titleProgress+(!title.count && !mastery.circles[0]?.started?' Guided lessons teach SQL. Independent answers count toward mastery.':''),
         rows: mastery.circles.map(record => {
           const status = record.mastered ? 'Mastered' : record.started ? 'In progress' : 'Unattempted';
           return {

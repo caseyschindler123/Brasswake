@@ -48,7 +48,10 @@ async function captureMenu(menu, inspection, page, info, identity, nativePanel =
     const region = menu.getByRole('region', {name: 'Tables and columns', exact: true});
     await expect(region.getByRole('table').first()).toBeVisible();
   } else if (workspaceEvidence === 'shown-answer') {
-    await expect(menu.getByRole('status').filter({ hasText: /^Shown answer · no practice$/ })).toBeVisible();
+    const price = menu.locator('.sql-assist-status');
+    await expect(price).toBeVisible();
+    await expect(price).toHaveAttribute('aria-live', 'polite');
+    await expect(price).toHaveText('Assist 3 · −45% XP · −15% damage');
   }
   const sampled = await menu.evaluate((root, nativePanel) => {
     const rect = node => {

@@ -338,23 +338,35 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   expect(errors).toEqual([]);
 });
 
-test('battle risk · a shape hint carries reduced power when switching live actions', async ({ page }) => {
+test('battle risk · Assist II carries its costs when switching live basic actions', async ({ page }) => {
   const errors = observeErrors(page), f = await fixture(page);
   await begin(f);
   const sql = await f.evaluate(() => __bw.F.task.sql);
   await combatAction(f,'help').click();
-  await f.locator('[data-menu-action="combat.hint"]').click();
-  await f.locator('[data-menu-action="combat.hint"]').click();
+  await expect(f.locator('[data-menu-action="combat.hint"]')).toHaveCount(0);
   await f.locator('[data-menu-page="combat.help"]').getByRole('button',{name:'Back',exact:true}).click();
-  expect(await f.evaluate(() => __bw.F.hint)).toBe(2);
+  for (const tier of [1, 2]) {
+    await combatAction(f,'assist').click();
+    await expect.poll(() => f.evaluate(() => __bw.F.assistTier)).toBe(tier);
+  }
+  await expect(combat(f)).toContainText('Assist 2');
   await expect(combat(f).getByRole('textbox',{name:'SQL query'})).toBeVisible();
   await f.locator('[data-menu-page="combat"]').getByRole('button',{name:'Close',exact:true}).click();
   await equipStaff(f);
   await begin(f, 'basic.magery');
-  expect(await f.evaluate(()=>__bw.F.hint)).toBe(2);
+  expect(await f.evaluate(()=>[__bw.F.assistTier,__bw.F.hint,Boolean(__bw.F.shown)])).toEqual([2,0,false]);
   expect(await f.evaluate(()=>__bw.F.task.sql)).not.toBe(sql);
+  await expect(combat(f)).toContainText('Assist 2');
+  const hp = await f.evaluate(() => __bw.F.foe.hp);
   await submit(f);
-  expect(await f.evaluate(() => [__bw.F.res.ok, __bw.F.queryPower])).toEqual([true, .6]);
+  const result = await f.evaluate(hp => {
+    const fight = __bw.F, {sequence} = __bw.Combat.snapshot();
+    return {ok:fight.res.ok, power:fight.queryPower, tier:fight.attackAssistTier,
+      damage:hp-fight.foe.hp, byTier:fight.ent.combat.damageByAssist,
+      pips:sequence.pips, bonus:sequence.bonusPercent};
+  }, hp);
+  expect(result.damage).toBeGreaterThan(0);
+  expect(result).toEqual({ok:true, power:1, tier:2, damage:result.damage, byTier:[0,0,result.damage,0], pips:4, bonus:0});
   expect(errors).toEqual([]);
 });
 

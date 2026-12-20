@@ -1484,18 +1484,6 @@
     return {sill:b.y+(edge.a[1]+edge.b[1])/2,
       left:b.x+Math.min(edge.a[0],edge.b[0]),right:b.x+Math.max(edge.a[0],edge.b[0])};
   }
-  function householdBrackwaterApproach(){
-    if(!tallyView?.focus)return null;
-    for(const b of map.blds){
-      const lift=b.householdEntry?.deck;
-      if(!lift||P.fy<b.y+b.h-1||P.fy>b.y+b.h+4.1)continue;
-      const {left,right,sill}=householdSill(b),x=(left+right)/2;
-      if(Math.abs(P.fx+.5-x)>2.4)continue;
-      const [px,py]=tallyView.project(x,sill,lift+.93);
-      return {x:px,y:py,r:31,depth:x+sill,transparency:.91};
-    }
-    return null;
-  }
   function householdGroundElevation(actor){
     if(!actor||!world||map!==world)return 0;
     const px=actor.fx+.5,py=actor.fy+.5;

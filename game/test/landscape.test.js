@@ -110,11 +110,15 @@ function renderer(){
     ';globalThis.api={landscapePiece,landscapeEntry,landscapePaint,landscapeLayers,landscapeActors};',state);return state;
 }
 
-test('foreground reveal includes nearby usable entrances and world objects while ignoring distant doors',()=>{
-  const s=renderer();s.P={fx:10,fy:10};s.map={ents:[{kind:'stairs',fx:10,fy:12}],blds:[
+test('foreground trees reveal the player alone, even beside a plant, person or entrance',()=>{
+  const s=renderer();s.P={fx:10,fy:10};s.map={ents:[{kind:'stairs',fx:10,fy:12},{kind:'npc',fx:12,fy:10},{kind:'farmplant',fx:9,fy:9},{kind:'npc',fx:16,fy:10}],blds:[
     {x:8,y:8,plan:{doors:[{x:2,y:1}]}},{x:80,y:80,plan:{doors:[{x:2,y:1}]}}]};
-  const points=s.api.landscapeActors();assert.equal(points.length,3);
-  assert.ok(points.some(a=>a.x===168&&a.y===138&&a.foot===159));
+  const points=s.api.landscapeActors();assert.equal(points.length,1);
+  assert.deepEqual({...points[0]},{x:168,y:157,foot:175});
+  const behind={x:156,y:147,w:24,h:48,foot:195};
+  assert.ok(Landscape.alpha(behind,points)<1);
+  s.P.fx=20;
+  assert.equal(Landscape.alpha(behind,s.api.landscapeActors()),1);
 });
 
 test('late vegetation loads never cache a missing frame, and wind keeps the trunk foot fixed',()=>{

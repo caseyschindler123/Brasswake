@@ -3,7 +3,7 @@ const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPa
 const {screenshot}=require('./flow');
 const {walk}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
-const {speech,speechPanel,speechName,speechText,registeredSpeech,visit,beginnerFight,query,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
+const {speech,speechPanel,speechName,speechText,registeredSpeech,visit,beginnerFight,earnedDojoReadiness,advanceToPassage}=require('./first-day-helper');
 
 const acknowledge='#say [data-a=firstdayadvance]';
 
@@ -93,8 +93,13 @@ async function finishNewGuidedDay(page,info,stats,study){
   await expect(page.locator('#enc')).toBeHidden();
   const hearDirections=async()=>{
     await expect(speaker).toContainText('Tamsin');
-    await advanceToPassage(page,'Tap a gull to select it, then tap Attack.');
-    await expect(speechText(page)).toContainText('Tap a gull to select it, then tap Attack.');
+    const action=await page.evaluate(()=>__bw.Combat.snapshot().actions[0].name);
+    expect(['Attack','Spark']).toContain(action);
+    const direction='Tap a gull to select it, then tap '+action+'.';
+    await advanceToPassage(page,direction);
+    const route=await page.evaluate(()=>Scene.inHall())?'Leave the dojo and follow the arrow to the waterfront.':'Follow the arrow to the waterfront.';
+    await expect(speechText(page)).toContainText(route+' '+direction);
+    await expect(speechText(page)).toContainText(direction);
     await speech(page,acknowledge);
   };
   if(await speaker.isVisible()){
@@ -184,7 +189,8 @@ async function finishNewGuidedDay(page,info,stats,study){
   });
   await speech(page,'#say [data-a=reidlesson][data-id=water]');
   await advanceToPassage(page,'Follow me into the garden');
-  await speech(page);
+  await expect(speechText(page)).toContainText('Visit nursery. Pick the row marked Water due.');
+  await registeredSpeech(page).getByRole('button',{name:'Follow Reid',exact:true}).click();
   await expect(speechPanel(page)).toBeHidden();
   await followReidToNursery(page,stats,nurseryRoute);
   await openTeachingBeds(page,info,stats);
@@ -193,7 +199,13 @@ async function finishNewGuidedDay(page,info,stats,study){
   await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Water due');
   await rowTwo.click();
   await expect(page.locator('#enc #sql')).toBeVisible();
-  await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+  const watering = page.locator('#enc .sql-workbench');
+  const runWater = watering.locator('.combat-query-field [data-fn=run]');
+  await expect(watering.getByRole('button',{name:'Assist',exact:true})).toBeVisible();
+  await expect(runWater).toBeInViewport({ratio:1});
+  await watering.locator('textarea').fill(await page.evaluate(()=>__bw.Q.task.sql));
+  if(info.project.use.hasTouch)await runWater.tap();
+  else await runWater.click();
   const wateringResult=page.getByRole('region',{name:'SQL work',exact:true}).locator('#enc');
   await expect(wateringResult).toContainText('Row 2 watered');
   await wateringResult.getByRole('button',{name:'Continue',exact:true}).click();
@@ -235,10 +247,11 @@ async function huntQuayGulls(page,info,stats){
   stats.onConversation=async()=>{
     if(await page.evaluate(()=>__bw.S.firstDay.approach))return;
     await expect(speechName(page)).toContainText('Tamsin');
-    await advanceToPassage(page,'Attack');
+    const action=await page.evaluate(()=>__bw.Combat.snapshot().actions[0].name);
+    expect(['Attack','Spark']).toContain(action);
+    await advanceToPassage(page,'then tap '+action);
     const instructions=speechText(page);
-    await expect(instructions).toContainText(/tap Attack/i);
-    await expect(instructions).toContainText(/close/i);
+    await expect(instructions).toHaveText('“There’s one! Move closer, tap the gull to select it, then tap '+action+'.”');
     await expect(page.locator('#fight')).toBeHidden();
     await expectGulls(page,0);
     await screenshot(page,info,'harbor-gull-approach');

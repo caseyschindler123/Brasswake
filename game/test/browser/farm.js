@@ -108,8 +108,7 @@ async function approach(page,kind,region,species,touch=false,{activate=true,farm
     : page.locator('#world-contact');
   await expect(contact).toHaveAccessibleName(dest.name);
   if(!activate)return contact;
-  if(touch)await contact.tap();
-  else await contact.click();
+  await require('./menu-helpers').useWorldName(contact,touch);
 }
 async function talkToResidentReid(page,touch){
   const paused=await page.evaluateHandle(()=>{
@@ -141,7 +140,7 @@ async function talkToResidentReid(page,touch){
       }
       throw Error('No clear approach with Reid as the nearest contact');
     });
-    // The contextual contact persists after the temporary nameplate expires.
+    // Exercise direct contact independently of the selectable nameplate.
     await page.waitForFunction(()=>{
       const {viewSettled,world,interactionTarget}=Scene.debug();
       return viewSettled&&!Scene.traveling()&&!__bw.HOST.inputBlocked()&&interactionTarget===world.reidLessonActor;
@@ -535,8 +534,18 @@ test('nursery · registered teaching bed waters row two with the native SQL edit
   await bed.getByRole('button',{name:/^Row 2 · Oats · Water due/}).click();
   const editor=page.locator('#enc');
   await expect(editor.locator('#sql')).toBeVisible();
-  await query(page,'SELECT batch_id, supplier, pack_size FROM seed_batches');
+  await editor.getByRole('button',{name:'Assist',exact:true}).click();
+  const sql=editor.locator('#sql');
+  for(const name of ['batch_id','supplier','pack_size']){
+    if(name!=='batch_id')await editor.getByRole('button',{name:'Comma',exact:true}).click();
+    await editor.getByRole('button',{name:'Insert column '+name,exact:true}).click();
+  }
+  await editor.getByRole('button',{name:'Insert table seed_batches',exact:true}).click();
+  expect((await sql.inputValue()).trim().replace(/\s+/g,' ')).toBe('SELECT batch_id, supplier, pack_size FROM seed_batches');
+  await editor.locator('.combat-query-field [data-fn=run]').click();
   await expect(editor).toContainText('Row 2 watered');
+  await expect(editor.getByRole('button',{name:'Continue',exact:true})).toBeInViewport({ratio:1});
+  await screenshot(page,info,'teaching-spell-complete');
   await expect(editor).toContainText('Unpaid practice complete.');
   expect(await progress()).toEqual({...before,active:null,water:{row:2,care:1}});
 });

@@ -117,14 +117,19 @@ test('joystick · two fingers zoom the scene without activating the street sign 
       window.__zoomPoints=points;
     },{type,points});
   }
+  const fit=bounds.width>=1100?3:2;
+  expect(base).toBeCloseTo(1.1*fit,5);
   const dir=sign[0]<bounds.width/2?1:-1;
   const mid=[sign[0]+24*dir,sign[1]],pair=span=>[[mid[0]-span*dir,mid[1]],[mid[0]+span*dir,mid[1]]];
   await touch('touchStart',[sign]);
   await touch('touchStart',pair(24));
   await touch('touchMove',pair(51));
-  await frame.waitForFunction(base=>Scene.debug().zoom===2*base,base);
+  await frame.waitForFunction(fit=>Scene.debug().zoom===2*fit,fit);
+  const magnification=2*fit/base;
+  // size() changes scale synchronously. The next drawn frame updates the ground projection.
+  await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const after=await frame.evaluate(point=>Scene.projectGround(...point),point);
-  expect(Math.hypot(...after.map((n,i)=>n-(mid[i]+2*(anchor[i]-mid[i]))))).toBeLessThan(5);
+  expect(Math.hypot(...after.map((n,i)=>n-(mid[i]+magnification*(anchor[i]-mid[i]))))).toBeLessThan(5);
   const activeMenu=frame.locator('#registered-menu [data-menu-page]:visible:not([inert])');
   await expect(activeMenu).toHaveCount(0);
   expect(await stick.boundingBox()).toEqual(control);
@@ -158,10 +163,10 @@ test('joystick · two fingers zoom the scene without activating the street sign 
   if(info.project.use.hasTouch)await closeSign.tap();
   else await closeSign.click();
   await expect(signNotice).toBeHidden();
-  expect(await frame.evaluate(()=>Scene.debug().zoom)).toBe(2*base);
+  expect(await frame.evaluate(()=>Scene.debug().zoom)).toBe(2*fit);
   await touch('touchStart',pair(48));
   await touch('touchMove',pair(8));
-  await frame.waitForFunction(base=>Scene.debug().zoom===base,base);
+  await frame.waitForFunction(fit=>Scene.debug().zoom===fit,fit);
   await touch('touchEnd',[]);
   expect(await stick.boundingBox()).toEqual(control);
   await expect(activeMenu).toHaveCount(0);
@@ -172,9 +177,18 @@ test('joystick · two fingers zoom the scene without activating the street sign 
       await page.mouse.wheel(0,-90);
       await frame.waitForFunction(base=>Scene.debug().zoom>base,base);
       await page.mouse.wheel(0,200);
-      await frame.waitForFunction(base=>Scene.debug().zoom===base,base);
+      await frame.waitForFunction(fit=>Scene.debug().zoom===fit,fit);
     }finally{await page.keyboard.up('Control');}
   }
+  // Pinching is temporary. Editing the preference is an explicit device change.
+  expect(await frame.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.visibility'))?.zoom)).toBeUndefined();
+  await frame.getByRole('button',{name:'Settings',exact:true}).click();
+  const slider=frame.getByRole('slider',{name:'Default camera zoom',exact:true});
+  await expect(slider).toHaveValue('110');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuetext','111%');
+  await expect.poll(()=>frame.evaluate(()=>Scene.debug().zoom)).toBeCloseTo(1.11*fit,5);
+  expect(await frame.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.visibility')).zoom)).toBe(111);
   expect(errors).toEqual([]);
 });
 
@@ -374,13 +388,10 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   const errors=observeErrors(page),{frame,stick}=await adventure(page,{readyForInput:true});
   await prepareOpeningDojo(frame,false);
   await frame.evaluate(()=>Scene.enterHall(1));
-  const welcome=registeredPage(frame,'dialogue.story');
-  await expect(welcome.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
-  await expect(welcome.locator('.menu-ui-summary')).toHaveText('“Over here. Let’s have a look at you.”');
-  const finish=welcome.getByRole('button',{name:'Finish conversation',exact:true});
-  if(info.project.use.hasTouch)await finish.tap();
-  else await finish.click();
-  await expect(welcome).toBeHidden();
+  const welcome=frame.locator('.npc-nameplate.dojo-call[aria-label="Odalys Brine"]');
+  await expect(welcome).toBeVisible();
+  await expect(welcome.locator('small')).toHaveText('Over here!');
+  await expect(registeredPage(frame,'dialogue.story')).toBeHidden();
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const dummy=await frame.evaluate(()=>{
     const actor=Scene.find(e=>e.kind==='dummy'&&e.i===9),{world}=Scene.debug();

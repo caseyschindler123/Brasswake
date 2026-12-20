@@ -73,6 +73,20 @@ test('Sandbox shortcuts run only the five declared read queries and mastery show
   assert.ok(menu.view(circle).details.includes(new Date(earned).toLocaleDateString()));
 });
 
+test('on deck the Ledger previews the first spell without advertising blocked sections', () => {
+  const {menu,gate}=fixture();
+  gate.available=false;
+  gate.blockedSections=['lessons','sandbox','exams'];
+  const preview=menu.view(progress);
+  assert.equal(preview.overviewOnly,true);
+  assert.match(preview.summary,/Tamsin/);
+  assert.match(preview.message,/return to the deck/);
+  for(const section of gate.blockedSections)assert.equal(menu.dispatch('ledger.section',section,progress).status,'rejected');
+  gate.blockedSections=[];
+  assert.equal(menu.view(progress).overviewOnly,undefined);
+  assert.equal(menu.dispatch('ledger.section','sandbox',progress).status,'ok');
+});
+
 test('fresh Ledger starts with real household mastery and distinct introductory work', () => {
   const { menu, world } = fixture();
   const data = menu.view(progress);
@@ -84,7 +98,7 @@ test('fresh Ledger starts with real household mastery and distinct introductory 
   const title = Mastery.title(world);
   const next = Mastery.nextImprovement(world, 0);
   assert.equal(data.subtitle, 'SQL mastery · ' + title.current + ' · 0/9 mastered');
-  assert.equal(data.summary, 'Next: ' + title.next + ' with one qualifying answer.');
+  assert.equal(data.summary, 'Next: ' + title.next + ' with one qualifying answer. Guided lessons teach SQL. Independent answers count toward mastery.');
   assert.equal(data.listKind, 'progress');
   assert.match(data.rows[0].accessibleLabel, /Circle 0 · Topic 0 · 0% automatic · Unattempted/);
   assert.equal(data.dock.actions[0].label, 'Practice');

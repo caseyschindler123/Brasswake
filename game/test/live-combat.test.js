@@ -93,3 +93,16 @@ test('a sequence charges one pip and one retry per committed basic while preserv
   LiveCombat.bindSequence(bar, 1);
   assert.deepEqual(bar, {circle: 1, pips: 0, bonusPercent: 0, retry: 2});
 });
+
+test('combat contribution retains a partial assisted share and settlements reset with the enemy',()=>{
+  for(const [tier,factor,share] of [[0,1,1],[1,.95,.85],[2,.90,.70],[3,.85,.55]]){
+    assert.equal(LiveCombat.assistDamage(tier),factor);
+    assert.equal(LiveCombat.assistXpShare(tier),share);
+  }
+  const enemy={};
+  LiveCombat.recordDamage(enemy,50,2);
+  LiveCombat.recordDamage(enemy,0,3);
+  LiveCombat.recordDamage(enemy,50,0);
+  assert.equal(LiveCombat.killXpShare(enemy),.85);
+  assert.equal(LiveCombat.killXpShare({}),1);
+});

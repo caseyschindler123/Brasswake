@@ -289,15 +289,15 @@ test('native SQL workbench reuses the mounted editor and guards draft and Run by
     textarea: input, '.combat-query-highlight': highlight, '.combat-query-controls': controls,
     '.combat-query-tools': tools, '.combat-query-writing': keyboard
   })[selector] ?? null;
-  let mounts = 0, submits = 0, session;
+  let mounts = 0, submits = 0, session, canRun = true;
   const ctx = {
     KB: { task: { schemaOnly: true }, tables: ['clinic'], run: 'Run', list: 'cmd' },
     Q: { kind: 'work', draft: 'SELECT ' }, S: {}, A: { world: 1 }, COLS: { clinic: ['id'] },
     registeredMenus: { current: () => null }, registeredLegacy: undefined,
-    ready: true, document: { createElement: element },
+    ready: true, document: { createElement: element }, sqlHelp: () => null,
     MenuSqlWorkbench: { create(_id, model) {
       session = model;
-      return { mount(node) { assert.equal(node, slot); mounts++; }, update() {} };
+      return { mount(node) { assert.equal(node, slot); mounts++; }, update() {}, beforeRun: () => canRun };
     } },
     jMenuId: () => 1, combatReferenceCommands: () => [['Core', ['SELECT']]],
     editCombatQuery() {}, saveLessonDraft() {}, runNativeSql() { submits++; }
@@ -314,6 +314,10 @@ test('native SQL workbench reuses the mounted editor and guards draft and Run by
   run.listeners.click({ stopPropagation() {} });
   assert.equal(submits, 1);
   assert.equal(ctx.Q.draft, 'SELECT id');
+  canRun = false;
+  run.listeners.click({ stopPropagation() {} });
+  assert.equal(submits, 1);
+  canRun = true;
   ctx.A.world = 2;
   session.edit('stale');
   run.listeners.click({ stopPropagation() {} });

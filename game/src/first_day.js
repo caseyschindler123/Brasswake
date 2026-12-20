@@ -36,7 +36,22 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
   }];
   const deckTask = tasks[0];
   const techniqueRound = wins => techniqueRounds[wins] || null;
-  const dummyTask = () => techniqueRound(0);
+  // A saved receipt-number draft from the previous lesson must still be usable.
+  const dummyTask = (round = -1) => {
+    const task = [
+      {...tasks[1], ask:'Show every purchase date from orders.',tip:'Tap Assist for a free example.'},
+      {...tasks[0], ask:'Show every purchase total from orders.',sql:'SELECT order_total FROM orders',ret:'order_total'},
+      {...tasks[3], tip:'Use * in place of a column name to select them all.'}
+    ][round];
+    return task ? {...task,learningPrepared:true} : techniqueRound(0);
+  };
+  function tableChoice(kind, value) {
+    const column = kind === 'row' ? 2 : 1;
+    const data = rows.map(row=>row[column]);
+    if(kind==='column')return value==='order_date';
+    if(!['row','repeat'].includes(kind)||!data.includes(Number(value)))return false;
+    return kind==='row' ? Number(value)===Math.max(...data) : data.filter(v=>v===Number(value)).length>1;
+  }
 
   function grade(db, task, sql, engine) {
     const got = db.read(sql), want = db.read(task.sql);
@@ -125,8 +140,8 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     const ship=actor.prologue;
     if(actor.gd<0 && actor.tut===0 && ship && Prologue.active(ship)) {
       const phase=ship.phase, tool=Prologue.toolFor[phase], viewed=ship.tools?.includes(tool);
-      const actions={rescue:'Hold on for Tamsin’s rescue',name:'Tell Tamsin your name',home:'Tell Tamsin where you are from',walk:'Walk over to Tamsin on deck',cargo:'Open the cargo manifest',arrival:'Walk down the gangplank'};
-      const names={map:'the map',bag:'your Bag',hero:'Skills',ledger:'the Ledger'};
+      const actions={rescue:'Hold on for Tamsin’s rescue',name:'Tell Tamsin your name',home:'Tell Tamsin where you are from',walk:'Walk over to Tamsin on deck',cargo:'Help with the rope',arrival:'Walk down the gangplank'};
+      const names={map:'the map',bag:'your Bag',hero:'Character',ledger:'the Ledger'};
       task('ship-'+phase,tool&&!viewed?'Open '+names[tool]:actions[phase]||'Speak to Tamsin aboard the Marigold',context.guideStep?.target||null);
     } else if((!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
       const legacy=context.guideStep;
@@ -176,6 +191,6 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep)};
   }
-  return { begin, gull, victory, reidActivity, step, beginVaultIntro, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, beginVaultIntro, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

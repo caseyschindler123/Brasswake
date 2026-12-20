@@ -4,6 +4,119 @@ const MenuSqlWorkbench = (() => {
   const Feedback = typeof module !== 'undefined' && module.exports ? require('./query_feedback') : QueryFeedback;
 
   const mountedTouch = new WeakMap();
+  const scrollByDocument = new WeakMap();
+
+  function scrollSurface(root) {
+    return root.closest('.sql-lesson-surface, .menu-ui-surface-workbench, .battle-workspace') ?? root;
+  }
+
+  function playScroll(surface, outcome, state) {
+    const doc = surface.ownerDocument;
+    const win = doc.defaultView;
+    const reduced = win?.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!doc.body || !reduced || reduced.matches || doc.hidden ||
+        !surface.isConnected || surface.closest('[hidden], [inert]')) return;
+    const rect = surface.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const layer = doc.createElement('div');
+    layer.className = 'sql-scroll-motion';
+    layer.dataset.scrollMotion = outcome;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.inert = true;
+    Object.assign(layer.style, {
+      left: rect.left + 'px', top: rect.top + 'px',
+      width: rect.width + 'px', height: rect.height + 'px'
+    });
+    for (let edge = 0; edge < 2; edge++) {
+      const seam = doc.createElement('span');
+      seam.className = 'sql-scroll-seam';
+      for (let stone = 0; stone < 3; stone++) seam.append(doc.createElement('i'));
+      layer.append(seam);
+    }
+    let timeout;
+    const viewport = win.visualViewport;
+    const observer = outcome === 'open' && win.MutationObserver ? new win.MutationObserver(() => {
+      const root = state.entry?.root.deref();
+      if (!root?.isConnected || root.closest('[hidden], [inert]')) stop();
+    }) : null;
+    const stop = () => {
+      if (state.stop !== stop) return;
+      state.stop = null;
+      layer.remove();
+      if (outcome === 'open') surface.classList.remove('sql-scroll-opening');
+      observer?.disconnect();
+      win.clearTimeout(timeout);
+      win.removeEventListener('resize', stop);
+      win.removeEventListener('scroll', stop);
+      win.removeEventListener('pagehide', stop);
+      viewport?.removeEventListener('resize', stop);
+      viewport?.removeEventListener('scroll', stop);
+      reduced.removeEventListener('change', stop);
+      doc.removeEventListener('visibilitychange', stop);
+      doc.removeEventListener('pointerdown', stop, true);
+      doc.removeEventListener('keydown', stop, true);
+    };
+    state.stop = stop;
+    win.addEventListener('resize', stop);
+    win.addEventListener('scroll', stop, { passive: true });
+    win.addEventListener('pagehide', stop);
+    viewport?.addEventListener('resize', stop);
+    viewport?.addEventListener('scroll', stop);
+    reduced.addEventListener('change', stop);
+    doc.addEventListener('visibilitychange', stop);
+    doc.addEventListener('pointerdown', stop, true);
+    doc.addEventListener('keydown', stop, true);
+    layer.addEventListener('animationend', event => {
+      if (event.target === layer && !event.pseudoElement) stop();
+    });
+    timeout = win.setTimeout(stop, 340);
+    observer?.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'inert'] });
+    if (outcome === 'open') surface.classList.add('sql-scroll-opening');
+    doc.body.append(layer);
+  }
+
+  function enterScroll(root, key, reveal = true) {
+    const doc = root.ownerDocument;
+    if (!doc.defaultView?.matchMedia) return;
+    let state = scrollByDocument.get(doc);
+    if (!state) scrollByDocument.set(doc, state = {});
+    const surface = scrollSurface(root);
+    if (state.entry?.root.deref() === root) return;
+    const entry = { root: new WeakRef(root), surface: new WeakRef(surface), key: new WeakRef(key) };
+    // The renderer can replace a writer during a repaint or move between SQL modes.
+    const previous = state.entry?.root.deref();
+    const switching = state.exiting || (state.entry &&
+      (state.entry.key.deref() === key || (previous?.isConnected && !previous.closest('[hidden], [inert]'))));
+    state.stop?.();
+    state.entry = entry;
+    if (reveal) queueMicrotask(() => {
+      if (!switching && state.entry === entry && root.isConnected &&
+          !root.closest('[hidden], [inert]')) playScroll(surface, 'open', state);
+    });
+  }
+
+  function interruptScroll(root) {
+    const state = root && scrollByDocument.get(root.ownerDocument);
+    if (!root || state?.entry?.root.deref() !== root) return;
+    state.stop?.();
+    state.entry = null;
+  }
+
+  function exitScroll(root, outcome) {
+    const state = root && scrollByDocument.get(root.ownerDocument);
+    const entry = state?.entry;
+    if (!entry || entry.root.deref() !== root) return;
+    state.stop?.();
+    state.entry = null;
+    state.exiting = entry;
+    // Measure before the renderer removes or hides the workbench. The layer
+    // contains only ornament and never retains editor controls, text or drafts.
+    const surface = entry.surface.deref();
+    if (surface) playScroll(surface, outcome, state);
+    queueMicrotask(() => {
+      if (state.exiting === entry) state.exiting = null;
+    });
+  }
 
   function editQuery(editor, value, kind) {
     let start = editor.selectionStart;
@@ -33,9 +146,12 @@ const MenuSqlWorkbench = (() => {
   function create(id, session) {
     let root, editor, highlight, feedback, references, keys, symbols, gameKeys, shortcuts, switchSymbols, commands, tables;
     let instructions, prompt, ability, shownRepair, deleteTimer, active = false;
-    let highlightedText, highlightedCaret, viewport, viewportFrame;
-    let modifiers = { expanded: false, symbols: false, shift: false, native: false, reference: 'commands' };
+    let highlightedText, highlightedCaret;
+    let panelOpen = false, status, draftTools;
+    let helpControls, assistButton, restoreButton, explainButton, assistDetail, explanation, gapHelp;
+    let modifiers = { expanded: false, symbols: false, shift: false, reference: 'commands' };
     const authoredKeys = new WeakSet();
+    const scrollKey = session.motionKey ?? {};
     const commonSymbols = [[',', 'Comma'], ['*', 'Star'], ["'", 'Single quote']];
     const letterRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(row => [...row]);
     const symbolRows = [[...'1234567890'], ['(', ')', '=', '<', '>', '<=', '>=', '<>', '!=', '_'], ['-', '+', '/', '%', ';', '.', '|', '||', '!']];
@@ -58,7 +174,7 @@ const MenuSqlWorkbench = (() => {
       authoredKeys.add(button);
       if (label) button.setAttribute('aria-label', label);
       button.addEventListener('pointerdown', event => {
-        if (modifiers.native && root.ownerDocument.activeElement === editor) event.preventDefault();
+        if (event.button === 0 && root.ownerDocument.activeElement === editor) event.preventDefault();
       });
       button.addEventListener('click', event => {
         if (active && root?.contains(button)) action(event);
@@ -88,8 +204,9 @@ const MenuSqlWorkbench = (() => {
     }
 
     function remember() {
+      if(active && editor && !editor.readOnly) session.help?.remember?.(snapshot());
       session.remember?.({
-        start: editor.selectionStart, end: editor.selectionEnd, scroll: editor.scrollTop, ...modifiers
+        start: editor.selectionStart, end: editor.selectionEnd, scroll: editor.scrollTop, native: false, ...modifiers
       });
       const caret = root.ownerDocument.activeElement === editor ? editor.selectionEnd : null;
       if (editor.value !== highlightedText || caret !== highlightedCaret) {
@@ -101,27 +218,115 @@ const MenuSqlWorkbench = (() => {
       highlight.scrollLeft = editor.scrollLeft;
     }
 
-    function revealNativeEditor() {
-      if (!active || !modifiers.native || root.ownerDocument.activeElement !== editor) return;
-      const win = root.ownerDocument.defaultView;
-      win.cancelAnimationFrame(viewportFrame);
-      viewportFrame = win.requestAnimationFrame(() => {
-        if (!active || !modifiers.native || root.ownerDocument.activeElement !== editor) return;
-        const body = root.closest('.menu-ui-content');
-        if (!body) return;
-        const panel = body.getBoundingClientRect();
-        const box = editor.getBoundingClientRect();
-        if (box.top < panel.top) body.scrollTop += box.top - panel.top;
-        else if (box.bottom > panel.bottom) body.scrollTop += box.bottom - panel.bottom;
-      });
+    function snapshot() {
+      return {
+        sql: editor.value, start: editor.selectionStart, end: editor.selectionEnd,
+        scrollTop: editor.scrollTop, scrollLeft: editor.scrollLeft, direction: editor.selectionDirection
+      };
+    }
+
+    function applySnapshot(draft) {
+      if (typeof draft?.sql !== 'string') return;
+      editor.value = draft.sql;
+      editor.setSelectionRange(draft.start ?? draft.sql.length, draft.end ?? draft.start ?? draft.sql.length, draft.direction);
+      editor.scrollTop = draft.scrollTop ?? 0;
+      editor.scrollLeft = draft.scrollLeft ?? 0;
+    }
+
+    function replaceDraft(operation) {
+      const previous=snapshot();
+      const replacement = session.help[operation]?.(previous);
+      if (replacement) {
+        editor.focus({ preventScroll: true });
+        applySnapshot(replacement);
+        session.edit(editor.value);
+        remember();
+      }
+      if(replacement)panelOpen=operation==='assist'&&previous.sql===replacement.sql&&!!session.help.state().clue;
+      update();
+      if(replacement?.gaps?.length&&!panelOpen)showReference('tables');
+      helpControls?.parentElement?.scrollTo?.(0,0);
+    }
+
+    function toggleTools() {
+      session.help.cancel?.();
+      panelOpen=!panelOpen;
+      updateHelp();
+      helpControls.parentElement.scrollTop=0;
+    }
+
+    function useAssist() {
+      const current=session.help.state();
+      if(panelOpen||!current.assistLabel)toggleTools();
+      else if(current.full){
+        if(session.confirmReveal)return session.confirmReveal();
+        session.help.preview(snapshot());
+        panelOpen=true;
+        updateHelp();
+        helpControls.parentElement.scrollTop=0;
+      }else replaceDraft('assist');
+      return true;
+    }
+
+    function draftChanged() {
+      session.edit(editor.value);
+      if(session.help){
+        const next=/⟦[^⟧]+⟧/.exec(editor.value.slice(editor.selectionEnd));
+        if(next && editor.selectionStart===editor.selectionEnd && editor.value.slice(editor.selectionEnd,editor.selectionEnd+next.index).trim()==='FROM' &&
+            session.help.readyForTable?.(editor.value.slice(0,editor.selectionEnd))!==false){
+          const start=editor.selectionEnd+next.index;
+          editor.setSelectionRange(start,start+next[0].length);
+        }
+        session.help.changed?.(snapshot());
+      }
+      remember();
+      panelOpen=false;
+      updateHelp();
+    }
+
+    function updateHelp() {
+      if (!helpControls) return;
+      const state = session.help.state?.() ?? {};
+      const buttons = [[assistButton, state.assistLabel], [restoreButton, state.restoreLabel],
+        [explainButton, state.explainLabel]];
+      for (const [button, label] of buttons) {
+        button.hidden = !label;
+        if (label && button.textContent !== label) button.textContent = label;
+      }
+      assistButton.disabled = Boolean(state.assistDisabled);
+      const messages = [
+        [assistDetail, [state.assistDetail, state.clue].filter(Boolean).join(' ')],
+        [explanation, state.explanation],
+        [gapHelp, state.gaps?.map(gap => typeof gap === 'string' ? gap : gap.label).filter(Boolean).join(' · ')]
+      ];
+      for (const [message, value] of messages) {
+        message.hidden = !value;
+        if (message.textContent !== (value ?? '')) message.textContent = value ?? '';
+      }
+      explainButton.setAttribute('aria-expanded', String(!explanation.hidden));
+      helpControls.hidden = session.dockAssist ? !panelOpen : [...buttons, ...messages].every(([element]) => element.hidden);
+      if(session.dockAssist){
+        if(session.firstCast) {
+          const sql=editor.value.trim();
+          const next=!panelOpen&&!sql&&!commands.hidden ? commands.querySelector('button') : null;
+          for(const button of commands.querySelectorAll('button'))button.classList.toggle('sql-next-key',button===next);
+          references.querySelector('[data-sql-reference="tables"]').classList.toggle('sql-next-key',
+            !panelOpen&&tables.hidden&&/^SELECT(?:\s+.+\s+FROM)?$/i.test(sql));
+        }
+        status.hidden=!state.status;
+        status.textContent=state.status||'';
+        status.title=state.cost||'';
+        draftTools.hidden=!(state.restoreLabel||state.explainLabel)||panelOpen;
+        const section=helpControls.parentElement;
+        if(section)section.classList.toggle('assist-open',panelOpen);
+      }
     }
 
     function edit(value, kind) {
       if (editor.readOnly) return;
       (session.applyEdit ?? editQuery)(editor, value, kind);
-      session.edit(editor.value);
+      draftChanged();
       if (kind === 'word' || kind === 'clause') editor.focus({ preventScroll: true });
-      remember();
     }
 
     function stopDelete() {
@@ -152,11 +357,11 @@ const MenuSqlWorkbench = (() => {
 
     function rebuildKeys() {
       keys.replaceChildren();
-      keys.hidden = !modifiers.expanded || modifiers.native;
-      shortcuts.hidden = switchSymbols.hidden = modifiers.native;
-      gameKeys.title = modifiers.native ? 'Return to game keys' : modifiers.expanded ? 'Hide keys' : 'Show keys';
+      keys.hidden = !modifiers.expanded;
+      switchSymbols.hidden = keys.hidden;
+      gameKeys.title = modifiers.expanded ? 'Hide keys' : 'Show keys';
       gameKeys.setAttribute('aria-label', gameKeys.title);
-      gameKeys.setAttribute('aria-expanded', String(modifiers.expanded && !modifiers.native));
+      gameKeys.setAttribute('aria-expanded', String(modifiers.expanded));
       if (keys.hidden) return;
       const rows = modifiers.symbols ? symbolRows : letterRows;
       for (const [index, row] of rows.entries()) {
@@ -189,8 +394,13 @@ const MenuSqlWorkbench = (() => {
       tables.hidden = name !== 'tables';
       commands.hidden = name !== 'commands';
       for (const button of references.children)
-        button.setAttribute('aria-pressed', String(button.dataset.sqlReference === name));
+        if(button.dataset.sqlReference)button.setAttribute('aria-pressed', String(button.dataset.sqlReference === name));
       remember();
+      if(session.dockAssist){
+        if(panelOpen)session.help.cancel?.();
+        panelOpen=false;
+        updateHelp();
+      }
     }
 
     function preview(sample) {
@@ -219,6 +429,7 @@ const MenuSqlWorkbench = (() => {
       ability.textContent = session.ability?.() ?? '';
       ability.hidden = !ability.textContent;
       instructions.hidden = !question && (ability.hidden || !instructions.contains(ability));
+      updateHelp();
       if (repair && repair === shownRepair) return;
       shownRepair = repair;
       if (repair) {
@@ -253,12 +464,13 @@ const MenuSqlWorkbench = (() => {
           if (selection?.[option] !== undefined) modifiers[option] = selection[option];
         }
         root = slot.ownerDocument.createElement('section');
+        if (session.submitControl) authoredKeys.add(session.submitControl);
         const surface = root;
         mountedTouch.set(surface, {
           surface, identity: surface, input: 'native',
           replayTouchControl(_entry, button) {
             return active && root === surface && surface.isConnected && authoredKeys.has(button) &&
-              !(button === gameKeys && touchSwitched) && surface.contains(button) && !button.disabled &&
+              surface.contains(button) && !button.disabled &&
               button.getAttribute('aria-disabled') !== 'true' && !button.closest('[hidden], [inert]');
           }
         });
@@ -289,7 +501,9 @@ const MenuSqlWorkbench = (() => {
           const shortcuts = node('div', 'combat-query-shortcuts');
           shortcuts.append(key(name, () => edit(name, 'word'), 'Insert table ' + name));
           for (const column of columns) shortcuts.append(key(column, () => edit(column, 'word'), 'Insert column ' + column));
-          detail.append(node('summary', '', name + ' · ' + columns.join(', ')), shortcuts);
+          const heading=node('summary','',session.dockAssist?name:name+' · '+columns.join(', '));
+          if(session.dockAssist)heading.setAttribute('aria-label', name+' · '+columns.join(', '));
+          detail.append(heading,shortcuts);
           let loaded = false;
           function showRows() {
             if (!detail.open || loaded) return;
@@ -314,6 +528,7 @@ const MenuSqlWorkbench = (() => {
         if (!tables.childElementCount) tables.append(node('p', '', 'This action has no source tables.'));
         commands = node('section');
         commands.setAttribute('aria-label', 'SQL commands');
+        if(session.help?.columnCue)commands.append(node('p','sql-column-cue',session.help.columnCue));
         for (const [group, tokens] of groups) {
           const shortcuts = node('div', 'combat-query-shortcuts');
           for (const token of tokens) shortcuts.append(key(token, () => edit(token, 'clause')));
@@ -329,8 +544,7 @@ const MenuSqlWorkbench = (() => {
             key('Use example query', () => {
               if (editor.readOnly) return;
               editor.value = session.example.sql;
-              session.edit(editor.value);
-              remember();
+              draftChanged();
               editor.focus();
             }));
           const sample = session.example.read?.();
@@ -351,7 +565,8 @@ const MenuSqlWorkbench = (() => {
         editor.autocapitalize = 'off';
         editor.autocomplete = 'off';
         editor.setAttribute('autocorrect', 'off');
-        editor.inputMode = modifiers.native ? 'text' : 'none';
+        editor.inputMode = 'none';
+        editor.setAttribute('virtualkeyboardpolicy', 'manual');
         editor.value = session.draft() ?? '';
         for (const name of ['select', 'scroll', 'focus', 'blur', 'keyup', 'pointerup']) {
           editor.addEventListener(name, event => {
@@ -360,8 +575,7 @@ const MenuSqlWorkbench = (() => {
         }
         editor.addEventListener('input', event => {
           if (!active || event.target !== editor || editor.readOnly) return;
-          session.edit(editor.value);
-          remember();
+          draftChanged();
         });
         editor.addEventListener('keydown', event => {
           if (!active || event.target !== editor || event.defaultPrevented || event.isComposing || event.repeat ||
@@ -387,7 +601,6 @@ const MenuSqlWorkbench = (() => {
         symbols = node('div', 'combat-query-symbols');
         symbols.setAttribute('aria-label', 'SQL symbols');
         switchSymbols = key('Symbols', () => {
-          modifiers.expanded = true;
           modifiers.symbols = !modifiers.symbols;
           modifiers.shift = false;
           switchSymbols.textContent = modifiers.symbols ? 'Letters' : 'Symbols';
@@ -401,87 +614,17 @@ const MenuSqlWorkbench = (() => {
         shortcuts.setAttribute('role', 'group');
         shortcuts.setAttribute('aria-label', 'Common SQL symbols');
         for (const [value, label] of commonSymbols) shortcuts.append(key(value, () => edit(value, 'character'), label));
-        let touchSwitched = false;
-        function toggleGameKeys() {
-          const returnToGame = modifiers.native;
-          modifiers.expanded = returnToGame || !modifiers.expanded;
+        gameKeys = iconKey('Show keys', 'M2.5 5.5h19v13h-19zM6 9h1m4 0h1m4 0h2M6 12h1m4 0h1m4 0h2M7 15h10', () => {
+          modifiers.expanded = !modifiers.expanded;
           modifiers.symbols = modifiers.shift = false;
           switchSymbols.textContent = 'Symbols';
           switchSymbols.setAttribute('aria-pressed', 'false');
-          if (returnToGame) setNativeKeyboard(false);
-          else {
-            rebuildKeys();
-            remember();
-          }
-        }
-        gameKeys = iconKey('Show keys', 'M2.5 5.5h19v13h-19zM6 9h1m4 0h1m4 0h2M6 12h1m4 0h1m4 0h2M7 15h10', toggleGameKeys);
+          rebuildKeys();
+          remember();
+        });
         const keyboardTools = node('div', 'combat-query-keyboard-tools');
         keyboardTools.append(switchSymbols, gameKeys);
         symbols.append(shortcuts, keyboardTools);
-        const isPointerClick = event => event.pointerType === 'touch' || event.detail > 0 ||
-          event.sourceCapabilities?.firesTouchEvents;
-        const canOpenNative = () => active && !modifiers.native && !modifiers.expanded && !editor.readOnly &&
-          root?.contains(editor) && !editor.closest('[hidden], [inert]');
-
-        function setNativeKeyboard(native) {
-          const { selectionStart, selectionEnd, selectionDirection, scrollTop } = editor;
-          modifiers.native = native;
-          editor.inputMode = native ? 'text' : 'none';
-          editor.blur();
-          editor.focus({ preventScroll: true });
-          editor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
-          editor.scrollTop = scrollTop;
-          rebuildKeys();
-          remember();
-        }
-
-        root.addEventListener('pointerdown', () => { touchSwitched = false; }, true);
-        root.addEventListener('mousedown', event => {
-          if (touchSwitched && event.target !== editor && isPointerClick(event)) event.preventDefault();
-        }, true);
-        root.addEventListener('click', event => {
-          if (!touchSwitched || !isPointerClick(event)) return;
-          touchSwitched = false;
-          if (event.target === editor) return;
-          event.preventDefault();
-          event.stopPropagation();
-        }, true);
-        editor.addEventListener('click', () => {
-          if (canOpenNative()) setNativeKeyboard(true);
-        });
-        function keyboardTouch(control, eligible, switchMode) {
-          let press;
-          control.addEventListener('pointerdown', event => {
-            press = eligible() && event.pointerType === 'touch' && event.isPrimary && event.button === 0
-              ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
-          });
-          for (const name of ['pointercancel', 'lostpointercapture']) {
-            control.addEventListener(name, () => { press = undefined; });
-          }
-          control.addEventListener('pointerup', event => {
-            const start = press;
-            press = undefined;
-            if (!start || !eligible() || event.pointerId !== start.id ||
-                Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10 ||
-                !control.contains(root.ownerDocument.elementFromPoint(event.clientX, event.clientY))) return;
-            // WebKit may drop the click. Change keyboard mode inside the trusted touch gesture.
-            touchSwitched = true;
-            switchMode();
-          });
-        }
-        keyboardTouch(gameKeys, () => active && modifiers.native && root?.contains(gameKeys) &&
-          !gameKeys.closest('[hidden], [inert]'), toggleGameKeys);
-        keyboardTouch(editor, canOpenNative, () => {
-          setNativeKeyboard(true);
-          const field = editor, doc = root.ownerDocument;
-          doc.defaultView?.requestAnimationFrame(() => {
-            if (active && editor === field && modifiers.native &&
-                root?.contains(field) && !root.closest('[hidden], [inert]') &&
-                doc.activeElement === doc.body) {
-              field.focus({ preventScroll: true });
-            }
-          });
-        });
         const space = key('Space', () => edit(' ', 'character'));
         const enter = key('↵', () => edit('', 'return'), 'New line');
         const backspace = deleteKey('Delete last character');
@@ -492,35 +635,99 @@ const MenuSqlWorkbench = (() => {
         controls.append(symbols, keys, mode);
         if (!instructions.contains(ability)) controls.append(ability);
         root.append(references, browser, writing, controls);
+        if (session.help) {
+          helpControls = node('div', 'sql-workbench-help');
+          const actions = node('div', 'sql-workbench-help-actions');
+          assistButton = key('Assist', () => {
+            if(session.confirmReveal && session.help.state().full)return session.confirmReveal();
+            replaceDraft('assist');
+          });
+          restoreButton = key('Restore my SQL', () => replaceDraft('restore'));
+          explainButton = key('Explain SQL', () => {
+            session.help.explain?.(snapshot());
+            updateHelp();
+          });
+          assistDetail = node('p');
+          gapHelp = node('p');
+          explanation = node('p');
+          gapHelp.setAttribute('aria-live', 'polite');
+          explanation.setAttribute('aria-live', 'polite');
+          actions.append(assistButton, restoreButton, explainButton);
+          helpControls.append(actions, assistDetail, gapHelp, explanation);
+          browser.prepend(helpControls);
+        }
+        if(session.dockAssist && helpControls){
+          status=node('span','sql-assist-status');
+          status.setAttribute('aria-live','polite');
+          summary.append(status);
+          draftTools=key('Drafts',toggleTools,'Drafts and SQL help');
+          draftTools.classList.add('sql-draft-tools');
+          browser.prepend(draftTools);
+          if(session.submitAction!=='combat.submit'){
+            const assist=key('Assist',useAssist);
+            assist.classList.add('sql-assist-key');
+            references.append(assist);
+          }
+          const dismiss=key('Back to SQL',()=>{session.help.cancel?.();panelOpen=false;updateHelp();editor.focus({preventScroll:true});});
+          const actions=helpControls.querySelector('.sql-workbench-help-actions');
+          actions.append(dismiss);
+          if(session.openReference)actions.append(key('Reference',session.openReference));
+          else {
+            const basics=node('details');
+            basics.append(node('summary','','SQL reference'),node('p','','SELECT chooses columns. Separate names with commas. FROM names the table. Use * for every column.'));
+            helpControls.append(basics);
+          }
+          helpControls.setAttribute('role','region');helpControls.setAttribute('aria-label','SQL Assist');
+        }
         slot.append(instructions, root);
-        viewport = slot.ownerDocument.defaultView?.visualViewport;
-        viewport?.addEventListener('resize', revealNativeEditor);
         if (selection) {
           editor.setSelectionRange(selection.start ?? selection.selectionStart ?? 0, selection.end ?? selection.selectionEnd ?? 0);
           editor.scrollTop = selection.scroll ?? 0;
         }
+        applySnapshot(session.help?.initial?.());
         showReference(modifiers.reference);
         rebuildKeys();
         update();
+        if (!session.readOnly) enterScroll(root, scrollKey);
       },
       update,
+      settleMotion(outcome) {
+        if (active && session.motionLive?.() !== false) {
+          exitScroll(root, outcome === 'success' || outcome === 'wrong' ? outcome : 'cancel');
+        }
+      },
+      confirmAssist() {
+        if(!active||!session.confirmReveal||!session.help?.state().full)return false;
+        session.help.preview(snapshot());
+        session.help.state();
+        replaceDraft('assist');
+        return !session.help.state().full;
+      },
+      openAssist() {
+        if(!active||!session.help||!session.dockAssist)return false;
+        return useAssist();
+      },
+      beforeRun: () => active && session.help?.beforeRun?.(snapshot()) !== false,
       focusEditor({ revealFeedback = false } = {}) {
         update();
         if (revealFeedback) feedback?.scrollIntoView({ block: 'nearest' });
         editor?.focus({ preventScroll: true });
       },
-      suspend() { stopDelete(); if (editor) remember(); active = false; },
-      resume() { active = true; update(); },
+      suspend() { stopDelete(); if (editor) remember(); interruptScroll(root); active = false; },
+      resume() {
+        active = true;
+        update();
+        if (!session.readOnly && root) enterScroll(root, scrollKey, false);
+      },
       requestExit: () => ({ status: 'allow' }),
       dispose() {
+        if (active) exitScroll(root, 'cancel');
         active = false;
-        viewport?.removeEventListener('resize', revealNativeEditor);
-        root?.ownerDocument.defaultView?.cancelAnimationFrame(viewportFrame);
         stopDelete();
         instructions?.remove();
         if (root) mountedTouch.delete(root);
         root?.remove();
-        root = editor = feedback = shownRepair = undefined;
+        root = editor = feedback = shownRepair = helpControls = undefined;
       }
     };
   }

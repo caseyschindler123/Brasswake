@@ -52,7 +52,7 @@ for(const skip of [true,false]){
       return {phase:prologue.phase,gd,tut,pos};
     });
     const land=async()=>{
-      if(skip)await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
+      if(skip){await page.locator('[data-a=skipguide]').click();await page.locator('[data-confirm-skip]').click({noWaitAfter:true});}
       else{
         await shipApproach(page,'shipExit');
         await walkAshore(page,info);

@@ -127,6 +127,8 @@ async function registeredSpeechReply(panel, selector) {
   if(command==='reidlesson'){
     const lesson=criteria.find(([key])=>key==='id')?.[1];
     if(lesson){
+      const choose=panel.getByRole('button',{name:'Choose an activity',exact:true});
+      if(await choose.isVisible())await choose.click();
       const activity=registeredAction(panel,'activity',lesson);
       if(await activity.isVisible())return activity;
     }
@@ -159,11 +161,6 @@ async function speech(f, action, preserveDialogue) {
       if(await primary.isVisible()){await primary.click();continue;}
       const next=panel.locator('[data-menu-action="continue"]');
       if(await next.isVisible()){await next.click();continue;}
-      const welcome=panel.locator('.menu-ui-summary').filter({hasText:'Over here. Let’s have a look at you.'});
-      if(retryPractice&&await welcome.isVisible()){
-        await panel.getByRole('button',{name:'Finish conversation',exact:true}).click();
-        if(await reopenPractice())continue;
-      }
       throw Error('Registered dialogue did not offer '+action);
     }
     const bye=f.locator('#say [data-a=closesheet]');
@@ -179,6 +176,8 @@ async function speech(f, action, preserveDialogue) {
   throw Error('Dialogue did not expose '+action);
 }
 async function watchOdalysStrike(frame, afterStrike) {
+  await readOrders(frame);
+  await frame.locator('#enc').getByRole('button',{name:'Watch Odalys',exact:true}).click();
   const panel = frame.locator('#fight.odalys-first-strike');
   const example = panel.locator('.spar-sql-example');
   const explanation = panel.getByText('SELECT chooses the receipt number column. FROM names the orders table.', {exact:true});
@@ -324,7 +323,7 @@ async function tapPerson(f,person,kind) {
     let clicked=false;
     if(await named.first().isVisible()) {
       try {
-        await named.first().click({timeout:1500});
+        await require('./menu-helpers').useWorldName(named.first(),false,1500);
         clicked=true;
       } catch(error) {
         if(error.name!=='TimeoutError')throw error;
@@ -661,18 +660,38 @@ async function finishLegacyGuide(f,info,stats,fish){
 }
 
 
-async function readFirstSql(page) {
+async function readOrders(page) {
   const lesson=page.locator('#enc');
   const next=()=>lesson.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(lesson.getByRole('heading',{name:'Tables',exact:true})).toBeVisible();
   await next();
-  await lesson.getByRole('button',{name:'101',exact:true}).click();
+  await lesson.getByRole('button',{name:'125',exact:true}).click();
+  await expect(lesson.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();
+  await lesson.getByRole('button',{name:'850',exact:true}).click();
   await next();
   await lesson.getByRole('button',{name:'order_date',exact:true}).click();
   await next();
-  await expect(lesson.locator('pre')).toContainText('SELECT order_date FROM orders');
+  await lesson.getByRole('button',{name:'8',exact:true}).last().click();
+}
+async function readFirstSql(page) {
+  const lesson=page.locator('#enc');
+  if(await lesson.getByRole('heading',{name:'Tables',exact:true}).isVisible()){
+    await readOrders(page);
+    await lesson.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await expect(lesson.locator('pre')).toContainText('SELECT order_id FROM orders');
   await lesson.getByRole('button',{name:'Write your query',exact:true}).click();
   await expect(lesson.locator('#sql')).toBeEditable();
 }
 
-module.exports={watchOdalysStrike,expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+async function finishFirstSql(page) {
+  const lesson=page.locator('#enc');
+  for(const [field,heading] of [['order_date','Purchase dates'],['order_total','Purchase totals'],['*','Your first ability']]){
+    await expect(lesson.locator('#sql')).toBeEditable();
+    await lesson.locator('#sql').fill('SELECT '+field+' FROM orders');
+    await lesson.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(lesson.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+    if(field!=='*')await lesson.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+}
+module.exports={finishFirstSql,watchOdalysStrike,expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

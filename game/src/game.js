@@ -38,6 +38,7 @@
   const weightPrefs = ItemMass.preferences(practiceStorage, PracticeBoot.active ?
     () => window.localStorage.getItem(ItemMass.preferenceKey) : undefined);
   const revealControls = {
+    zoom: {label:'Default camera zoom', min:100, max:200, initial:110, unit:'%'},
     radius: {label:'Reveal radius', min:16, max:64, initial:32, unit:' px'},
     transparency: {label:'Obstruction transparency', min:0, max:95, initial:80, unit:'%'}
   };
@@ -340,11 +341,13 @@
       : 0;
     const stream = options.stream || options.source;
     const owner=options.opportunity;
+    const eligibleXpShare=options.eligibleXpShare ?? (options.source==='profession'
+      ? LiveCombat.assistXpShare(SqlAssist.workTier(owner)) : 1);
     const sequenceKey=options.source+":"+stream;
     const next = owner?.progressionSequences?.[sequenceKey] || (actor.xpSequences?.[sequenceKey] || 0) + 1;
     if(owner)(owner.progressionSequences ||= {})[sequenceKey]=next;
     const advance = CharacterLevels.apply(actor, {
-      type:'award-xp', ...options, stream, sequence:next, ...progressionContext(actor),
+      type:'award-xp', ...options, eligibleXpShare, stream, sequence:next, ...progressionContext(actor),
       bonuses:{ learn:gearLearn, study:actor.boost>time||actor.ecologyStudyUntil>time, rested:actor.rest>time },
     });
     if (!advance.ok) return 0;
@@ -1103,14 +1106,257 @@
     el.classList.add('battle-workspace');
   }
   const nativeWorkbenchBySlot = new WeakMap();
+  function settleNativeSqlMotion(result) {
+    const record = nativeWorkbenchBySlot.get($('#sql')?.closest('.legacy-sql-workbench'));
+    if (Q && record?.motionQuestion === Q) record.workbench.settleMotion(result ? (result.ok ? 'success' : 'wrong') : 'cancel');
+  }
+  // The same assistance contract is mounted by both registered and legacy hosts.
+  // A draft is local to one opportunity. Only resumable prompts persist both copies.
+  function sqlHelp(session,task,current) {
+    if(!SqlAssist.offersHelp(session,task))return;
+    const actor=S,world=A.world,decision=session.decision||session.workDecision;
+    const dummy=session.kind==='firstpractice';
+    const practice=SqlAssist.isPractice(session);
+    const teachComma=(session.teachingRow!=null||!actor.seen?.['sql.comma'])&&SqlAssist.multipleColumns(task.sql);
+    const mode=practice?'practice':decision?.reason==='voluntary'?'voluntary':session!==F?'work':
+      session.definition?.target!=='self'?'combat':session.definition.effect==='riposte'?'counter':'support';
+    const options={free:!!practice,mode};
+    const liveCombat=session===F&&session.live;
+    const workDecision=session.workDecision;
+    const castId=session.timed;
+    const cast=castId?castingState():null;
+    const work=!castId&&workDecision?actor.sqlWork?.circles?.[workDecision.circle]:null;
+    const workNext=work?.next;
+    const store=dummy?actor.seen:castId?cast:work;
+    const key=dummy?'intro.dummyAssist':'sqlAssist';
+    const bindingCurrent=()=>actor===S&&world===A.world&&session.task===task&&!session.shown&&
+      !staleDevice()&&(!liveCombat||Combat.questionCurrent(session))&&
+      (castId?(cast?.id===castId&&cast.phase==='sql'&&castingState()===cast):
+        (!workDecision||(session.workDecision===workDecision&&work?.pending&&
+        actor.sqlWork?.circles?.[workDecision.circle]===work&&work.next===workNext&&
+        workDecision.receipt?.startsWith('work:'+workDecision.circle+':'+workNext+':'))));
+    const valid=()=>bindingCurrent()&&current()&&!session.busy;
+    if(!bindingCurrent())return;
+    const stableCombat=liveCombat&&session.decision;
+    const identity=decision?.receipt||castId||session.kind||session.actionId;
+    const scope=JSON.stringify([world,actor.uid,identity,stableCombat?null:session.round,task.sql]);
+    let local=session.assistState;
+    if(stableCombat&&local?.scope!==scope&&typeof local?.scope==='string'){
+      // Earlier saves used the encounter round, which can change on reload.
+      let legacy;
+      try { legacy=JSON.parse(local.scope); } catch(_) {}
+      if(Array.isArray(legacy)&&legacy.length===5&&legacy[0]===world&&legacy[1]===actor.uid&&
+        legacy[2]===identity&&Number.isInteger(legacy[3])&&legacy[4]===task.sql)local={...local,scope};
+    }
+    const scopedLocal=local?.scope===scope;
+    const savedState=work?SqlAssist.storedDraft(store?.[key],scope):store?.[key];
+    let state=SqlAssist.restore(scopedLocal?local:savedState,scope);
+    if(!liveCombat&&local&&!scopedLocal){
+      delete session.assistState;
+      delete session.assistTier;
+    }
+    let confirm=false,detail='',offer,explanation='';
+    const offerOptions=()=>({...options,minimumTier:LiveCombat.assistTier(session.assistTier)});
+    function use(next) {
+      session.assistTier=Math.max(LiveCombat.assistTier(session.assistTier),next.tier);
+      session.assistState=next;
+      if(next.tier)session.assisted=true;
+    }
+    if(state.tier)use(state);
+    function persist(next) {
+      if(!valid())return false;
+      const fields=['assistState','assistTier','assisted'];
+      const old=Object.fromEntries(fields.filter(field=>Object.hasOwn(session,field)).map(field=>[field,session[field]]));
+      const saved=store?.[key];
+      const hadSaved=store&&Object.hasOwn(store,key);
+      use(next);
+      if(store)store[key]=work?SqlAssist.storeDraft(saved,next):next;
+      const ok=liveCombat ? Combat.rememberQuestion() : store?save():true;
+      if(ok===false){
+        for(const field of fields)if(!Object.hasOwn(old,field))delete session[field];
+        Object.assign(session,old);
+        if(hadSaved)store[key]=saved;
+        else if(store)delete store[key];
+        toast('Could not save the guided copy. Your SQL is still here.');
+        return false;
+      }
+      state=next;
+      return true;
+    }
+    return {
+      readyForTable:prefix=>SqlAssist.readyForTable(task.sql,prefix),
+      columnCue:teachComma?'Use a comma between column names.':'',
+      preview(snapshot){
+        if(!valid())return;
+        state=SqlAssist.update(state,snapshot);
+        confirm=true;explanation='';
+      },
+      cancel(){confirm=false;explanation='';},
+      initial:()=>valid()&&state.tier?SqlAssist.draft(state):null,
+      remember(snapshot) {
+        if(!valid()||!state.tier||snapshot.sql!==state[state.active].sql)return;
+        const next=SqlAssist.update(state,snapshot);
+        if(next!==state)persist(next);
+      },
+      changed(snapshot) {
+        if(!valid())return;
+        confirm=false;explanation='';detail='';
+        const next=SqlAssist.update(state,snapshot);
+        if(!state.tier)state=next;
+        else if(next!==state)persist(next);
+      },
+      state() {
+        const active=bindingCurrent()&&current();
+        offer=active&&!session.busy?SqlAssist.preview(state,task.sql,offerOptions()):null;
+        const guided=active&&state.active==='assisted', last=session.sqlReview;
+        const effectiveTier=Math.max(state.tier,LiveCombat.assistTier(session.assistTier));
+        const rates=SqlAssist.consequence(effectiveTier||offer?.tier,options);
+        const cost=practice?'Free':mode==='voluntary'?'No boost':mode==='support'?'No SQL mastery':[
+          '−'+(100-rates.xp)+'% XP',rates.damage<100?'−'+(100-rates.damage)+'% damage':''
+        ].filter(Boolean).join(' · ');
+        return {
+          status:active&&effectiveTier?'Assist '+effectiveTier+(effectiveTier>state.tier?' already used':'')+' · '+cost+
+            (effectiveTier===1&&offer?.tier===2&&!practice&&mode!=='voluntary'&&mode!=='support'?
+              ' · Next −'+(100-offer.xp)+'% XP'+(offer.damage<100?' −'+(100-offer.damage)+'% damage':''):''):dummy&&session.round===0?'Tap Assist for a free example.':offer&&!practice?'If assisted · '+cost:'',
+          full:offer?.full, cost:offer?.cost,
+          assistLabel:offer?(confirm?(offer.full?'Reveal answer':'Use Assist'):'Assist'+['',' I',' II',' III'][offer.tier]):'',
+          restoreLabel:active&&state.tier?(guided?'Restore my SQL':'Guided copy'):'',
+          explainLabel:active&&last?.task===task?(explanation?'Hide explanation':'Explain SQL'):'',
+          assistDetail:confirm&&offer?(offer.tier===1?'Open a guided copy. Your SQL is saved. ':offer.full?'Reveal the full solution. ':'Fill another part. ')+offer.cost:detail,
+          clue:guided?state.clue:'',explanation:active&&last?.task===task?explanation:'',
+          gaps:[]
+        };
+      },
+      assist(snapshot) {
+        if(!valid()||!offer)return;
+        const next=SqlAssist.update(state,snapshot);
+        if(offer.full&&!confirm){
+          state=next;confirm=true;explanation='';
+          return;
+        }
+        confirm=false;
+        if(next.revision!==offer.revision) {
+          if(offer.full)return;
+          offer=SqlAssist.preview(next,task.sql,offerOptions());
+          if(!offer||offer.full)return;
+        }
+        const revealed=SqlAssist.reveal(next,task.sql,offer,{...offerOptions(),confirmFull:true});
+        if(!revealed||!persist(revealed))return;
+        detail='';explanation='';
+        return SqlAssist.draft(state);
+      },
+      restore(snapshot) {
+        if(!valid()||!state.tier)return;
+        detail='';confirm=false;explanation='';
+        if(persist(SqlAssist.toggle(SqlAssist.update(state,snapshot))))return SqlAssist.draft(state);
+      },
+      beforeRun(snapshot) {
+        if(!valid())return false;
+        if(incompleteSql(snapshot.sql))return false;
+        if(teachComma)(actor.seen||={})['sql.comma']=1;
+        return true;
+      },
+      explain() {
+        const review=session.sqlReview;
+        if(!valid()||review?.task!==task)return;
+        explanation=explanation?'':[
+          'Your query',review.sql,review.reason,review.text,
+          state.tier===3&&state.assisted.sql===task.sql?'The worked solution is available in your guided copy.':''
+        ].filter(Boolean).join('\n');
+      }
+    };
+  }
+  function incompleteSql(sql) {
+    if(!/[⟦⟧]/.test(sql))return false;
+    toast('Fill the highlighted gaps before you tap Run.');
+    return true;
+  }
+  function rememberSqlResult(session,sql,result) {
+    const task=session?.task;
+    if(!task||!result||typeof sql!=='string'||!sql.trim())return;
+    if(task.sandbox||task.sparPreview||session.kind==='cargo'||session.kind==='rumor'||
+      session.ent?.rankedOpponent||session.kind==='contract'||session.mode==='duel'||session.mode==='watch'||
+      session.opponent?.trial||session.shown||session.orderId||session.sponsor||session.inspection)return;
+    const view=SqlAssist.explain(sql,{grade:result,writes:task.kind==='dml'});
+    const reason=session.kind==='firstpractice'&&session.round===0&&!result.ok&&result.got?.cols?.[0]==='order_total'
+      ?'You chose totals. Try the date column.':view.reason;
+    const table=Array.isArray(result.got?.rows)&&Array.isArray(result.got?.cols)
+      ?result.got:null;
+    const review={task,sql,reason,summary:result.err?'':view.summary,steps:view.steps,ok:!!result.ok,
+      text:[result.err?'':view.summary,...view.steps].filter(Boolean).join(' '),table,
+      allowWorked:!session.noHint||session.kind==='circle-lesson'||session.kind==='farm'&&session.req?.op!=='masterystudy'};
+    session.sqlReview=review;
+    session.activityWorkspace?.update?.();
+    if(session===Q)nativeWorkbenchBySlot.get($('#sql')?.closest('.legacy-sql-workbench'))?.workbench.update();
+    return review;
+  }
+  function resultExplanation(session,settled=true){
+    const review=session?.sqlReview;
+    return review?.task===session?.task?sqlReviewHTML(review,settled&&session?.sqlReviewSettled!==false):'';
+  }
+  function sqlRetryReview(session){
+    let openReview;
+    const recent=()=>session.sqlReview?.task===session.task?session.sqlReview:null;
+    return {
+      changed(){openReview=null;},
+      explain(){openReview=openReview?null:recent();},
+      state(){
+        const review=recent();
+        const open=review&&openReview===review;
+        return {explainLabel:review?(open?'Hide explanation':'Explain SQL'):'',
+          explanation:open?[review.reason,review.sql,review.text].filter(Boolean).join('\n'):''};
+      }
+    };
+  }
+  function sqlReviewHTML(review,settled){
+    if(!review)return '';
+    const {sql,reason,summary,steps,table,task,ok}=review;
+    const list=items=>items.length?'<ul class="sql-review-steps">'+items.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ul>':'';
+    const explanation=list(steps);
+    const verdict='<p>'+esc(reason)+'</p>';
+    const worked=settled&&review.allowWorked?SqlAssist.explain('',{reference:task.sql,final:true}).worked:null;
+    return '<details class="lesson sql-explain"><summary>Explain my SQL</summary>'+
+      (ok&&explanation?explanation:verdict+explanation)+
+      '<pre class="code">'+esc(sql)+'</pre>'+(summary?'<p>'+esc(summary)+'</p>':'')+
+      (table?.cols.length?'<details><summary>Returned rows</summary>'+tableHTML(table,6)+'</details>':'')+'</details>'+
+      (worked?'<details class="lesson sql-worked"><summary>Worked solution</summary><pre class="code">'+
+        esc(worked.sql)+'</pre>'+list(worked.steps)+'</details>':'');
+  }
+  function clearEditedSqlFeedback(question,sql,feedback){
+    if(!feedback||question.sqlReview?.sql===sql)return;
+    delete question.sqlReview;
+    feedback.replaceChildren();
+  }
+  function revealSqlFeedback(scrollBox,feedback){
+    const offset=feedback.getBoundingClientRect().top-scrollBox.getBoundingClientRect().top;
+    scrollBox.scrollTop+=offset-scrollBox.clientTop-4;
+  }
+  function sqlReviewWorkspace(id,review,base,settled=true){
+    if(!review)return base;
+    let node;
+    return {
+      ...base,id:(base?.id||id)+':sql-review',
+      mount(slot){
+        base?.mount(slot);
+        node=slot.ownerDocument.createElement('section');
+        node.innerHTML=sqlReviewHTML(review,settled);
+        slot.append(node);
+      },
+      requestExit:(...args)=>base?.requestExit?.(...args)||{status:'allow'},
+      dispose(){node?.remove();base?.dispose?.();}
+    };
+  }
+
   function drawNativeWorkbench(slot) {
     let record = nativeWorkbenchBySlot.get(slot);
     if (!record) {
       const task = KB.task, question = Q, actor = S, world = A?.world;
       const spar = task.sparPreview ? ODX : null;
       const cargo = question?.kind === 'cargo';
+      const lesson=slot.closest('.sql-lesson-surface');
+      const run = document.createElement('button');
       const tables = [...KB.tables];
-      const columns = name => task.columns?.[name] ?? COLS[name] ?? [];
+      const columns = name => task.columns?.[name] ?? task.patterns?.[name]?.cols ?? COLS[name] ?? [];
       const outside = task.schemaOnly || task.sandbox ? [] : World.ORDER.filter(name => !tables.includes(name));
       const toColumns = names => Object.fromEntries(names.map(name => [name, columns(name)]));
       const live = () => {
@@ -1121,9 +1367,14 @@
         return spar ? ODX === spar : Q === question && Boolean(question);
       };
       const draft = spar ? task.demoDraft : task.sandbox ? con.sql : question?.draft ?? '';
-      let selection = { start: draft.length, end: draft.length, native: KB.sys, reference: 'commands',
+      let selection = { start: draft.length, end: draft.length, reference: 'commands',
         ...(!cargo && !spar ? question?.nativeWorkbenchSelection : undefined) };
       const workbench = MenuSqlWorkbench.create('native:' + jMenuId(task), {
+        motionKey: spar || (task.sandbox ? task : question) || task,
+        motionLive: live,
+        submitControl:lesson ? run : undefined,
+        firstCast:question?.kind==='firstpractice'&&question.round===0,
+        dockAssist:!!lesson,help: sqlHelp(question,task,live),
         label: 'SQL workbench', readOnly: Boolean(spar || cargo),
         columns: toColumns(tables), otherTables: toColumns(outside),
         commands: task.sparPreview || cargo ? [['Commands', task.kw ?? ['SELECT', 'FROM']]] : combatReferenceCommands(task),
@@ -1133,6 +1384,7 @@
           if (spar || !live()) return;
           if (task.sandbox) con.sql = value;
           else {
+            if (lesson) clearEditedSqlFeedback(question,value,slot.querySelector('#q-out'));
             question.draft = value;
             saveLessonDraft(slot.querySelector('textarea'));
           }
@@ -1149,8 +1401,8 @@
         },
         applyEdit(editor, value, kind) { if (live()) editCombatQuery(editor, value, kind); },
         highlight: (value, names) => SqlEd.hl(value, names),
-        instructions: () => '',
-        ability: () => KB.run === 'Run' ? '' : KB.run,
+        instructions: () => lesson ? lessonInstructions(question) : '',
+        ability: () => question?.teachingRow ? 'Water · Free practice' : lesson ? [question.practicePage||'Practice',question.kind==='firstpractice'?'Circle 0 · Free':'Free practice'].join(' · ') : KB.run === 'Run' ? '' : KB.run,
         repair: () => null
       });
       workbench.mount(slot);
@@ -1162,7 +1414,7 @@
       for (const event of ['select', 'scroll', 'focus', 'blur', 'input']) input.addEventListener(event, syncCaret);
       const controls = slot.querySelector('.combat-query-controls');
       const keyboard = controls.closest('.sql-workbench');
-      slot.id = 'kb';
+      (lesson || slot).id = 'kb';
       const newLine = keyboard.querySelector('[aria-label="New line"]');
       if (newLine) newLine.dataset.fn = 'ret';
       const gameKeys = controls.querySelector('.combat-query-symbols button[aria-expanded]');
@@ -1194,27 +1446,31 @@
         }
       });
       const instruction = slot.querySelector('.combat-query-instructions');
-      if (instruction) instruction.hidden = true;
-      const run = document.createElement('button');
+      if (instruction && !lesson) instruction.hidden = true;
+      if(lesson){
+        instruction.querySelector('p').classList.add('ask');
+        const feedback=document.createElement('div');
+        feedback.id='q-out';
+        feedback.setAttribute('aria-live','polite');
+        feedback.addEventListener('toggle',event=>{
+          const note=event.target;
+          if(live()&&note.open&&note.matches('details.sql-explain, .sql-explain details'))
+            revealSqlFeedback(instruction,note);
+        },true);
+        instruction.append(feedback);
+      }
       run.type = 'button';
       run.className = 'btn solid legacy-sql-run';
       run.dataset.fn = 'run';
-      const nativeFocused = () => input.inputMode === 'text' && document.activeElement === input;
-      const keepNativeFocus = event => {
-        if (event.button === 0 && nativeFocused()) event.preventDefault();
-      };
       const submit = () => {
-        if (run.disabled || !ready || !live()) return false;
+        if (run.disabled || !ready || !live() || !workbench.beforeRun()) return false;
         if (task.sandbox) runSandboxQuery(activeSandboxView());
         else runNativeSql();
         return true;
       };
-      // Blurring before the click can move Run when the phone keyboard closes.
-      run.addEventListener('pointerdown', keepNativeFocus);
       run.addEventListener('click', event => {
         event.stopPropagation();
-        const dismiss = nativeFocused();
-        if (submit() && dismiss && document.activeElement === input) input.blur();
+        submit();
       });
       input.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.isComposing || event.repeat ||
@@ -1225,7 +1481,7 @@
       });
       const addons = document.createElement('div');
       addons.className = 'legacy-sql-actions';
-      if (!spar && !cargo) {
+      if (!spar && !cargo && !lesson) {
         const format = document.createElement('button');
         format.type = 'button';
         format.className = 'combat-query-key';
@@ -1246,13 +1502,21 @@
       help.type = 'button';
       help.className = 'combat-query-key';
       help.textContent = 'Help';
-      help.addEventListener('pointerdown', keepNativeFocus);
+      help.addEventListener('pointerdown', event => {
+        if (event.button === 0 && document.activeElement === input) event.preventDefault();
+      });
       help.addEventListener('click', () => {
         if (!live()) return;
+        const keepFocus = document.activeElement === input;
         queryHelpForNative();
-        if (input.inputMode === 'text' && input.isConnected) input.focus({ preventScroll: true });
+        if (keepFocus && input.isConnected) input.focus({ preventScroll: true });
       });
       if (spar || cargo) tools.inert = true;
+      else if(lesson){
+        slot.classList.add('menu-ui-content');
+        slot.querySelector('.combat-query-field').append(run);
+        if(!addons.childElementCount)addons.remove();
+      }
       else if (!task.sandbox) tools.append(help);
       if (spar || cargo) {
         const tableTool = [...tools.querySelectorAll('button')].find(tool => tool.dataset.sqlReference === 'tables');
@@ -1268,6 +1532,7 @@
       helpContent.hidden = true;
       keyboard.append(helpContent);
       record = { workbench, run, helpContent, help, tools, keyboard, cargo, spar };
+      if (!spar && !task.sandbox) record.motionQuestion = question;
       nativeWorkbenchBySlot.set(slot, record);
     }
     record.run.disabled = !ready || (record.cargo && !Q.demoReady);
@@ -1415,18 +1680,6 @@
   }
   function listIns(ta, v, cl) { insertListedQuery(ta, v, cl.contains('sy')); if (cl.contains('tb')) KB.tbl = v; }
   const fitAll = () => fitPanel();
-  function setKeyboardMode(ta, native) {
-    const start = ta.selectionStart, end = ta.selectionEnd;
-    KB.sys = native;
-    ta.inputMode = native ? 'text' : 'none';
-    if (document.activeElement === ta) ta.blur();
-    kbDraw();
-    // iOS requires focus during the user gesture to open its keyboard.
-    ta.focus({preventScroll:true});
-    ta.setSelectionRange(start, end);
-    kbGrow();
-    vvFit();
-  }
   function kbPress(b) {
     const ta = $('#sql'), d = b.dataset; if (!ta) return;
     if (d.fn === 'run') return runNativeSql();
@@ -1451,7 +1704,6 @@
       return;
     }
     if (d.fn === 'lsym') { KB.lsym = !KB.lsym; return kbDraw(); }
-    if (d.fn === 'sys') return setKeyboardMode(ta, !KB.sys);
     if (d.fn === 'del') { const s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); return kbGrow(); }
     if (d.tb != null) { if (d.tb === '+') KB.tables = World.ORDER.slice(); else { if (!new RegExp('\\b' + d.tb + '\\s*$', 'i').test(ta.value.slice(0, ta.selectionStart))) insert(d.tb, true); KB.tbl = d.tb; } kbDraw(); return kbGrow(); }
     if (d.k == null) return; // Action buttons such as Sandbox Run have their own click handler.
@@ -1723,7 +1975,7 @@
       attempt:(question.historyAttempt||0)+1,sequence:ProfessionLearning.nextSequence(world,S.uid)};
     return {...ProfessionLearning.recordSubmission(world,{scope,identity,task:question.task,grade,sql,
       at:now(),actorName:S.name,profession:question.profession,activity,
-      assisted:question.hint>0||question.shown||PracticeBoot.active,teach:question.mode==='guided',awaitsRpg,
+      assisted:question.hint>0||question.shown||question.syntaxError||PracticeBoot.active,assistTier:question.assistTier,teach:question.mode==='guided',awaitsRpg,
       masteryCircle:question.task.masteryCircle ?? question.task.r}),scope,identity};
   }
   function acceptSharedSubmission(question, receipt) {
@@ -1772,11 +2024,11 @@
   function commitWorkSql(decision){
     if(!decision)return;
     const sequence=S.sqlWork.circles[decision.circle];
-    sequence.next++;delete sequence.pending;
+    sequence.next++;delete sequence.pending;delete sequence.sqlAssist;
   }
   const automaticWork=Object.freeze({origin:'automatic'});
   const effectiveWorkGrade=res=>res===automaticWork?'correct':res.grade;
-  const independentlyBoosted=(question,res)=>res?.ok&&!question.syntaxError&&!question.hint&&!question.shown&&
+  const independentlyBoosted=(question,res)=>res?.ok&&!LiveCombat.assistTier(question.assistTier)&&!question.syntaxError&&!question.hint&&!question.shown&&
     !question.task?.newTeaching&&!PracticeBoot.active?(question.workDecision?.bonusPercent||0):0;
   const workGrade=(question,res)=>question.workDecision?.reason==='voluntary'&&!independentlyBoosted(question,res)?automaticWork:res;
   function workBoostFeedback(base,raised){return raised>base?'<p class="gold">SQL boost · '+formatOdds(raised-base)+' percentage points</p>':'';}
@@ -1800,10 +2052,12 @@
     const receipt=ProfessionLearning.recordSubmission(world,{scope,identity,task,sql,
       grade:{...verdict,demonstratedConceptIds:demonstrated},at:now(),actorName:S.name,
       profession:options.profession||session.profession,activity:options.activity||session.kind||'combat',
-      role:options.role||task.role||'ordinary',assisted:options.assisted||PracticeBoot.active,
+      role:options.role||task.role||'ordinary',assisted:options.assisted||PracticeBoot.active,assistTier:session.assistTier,
       awaitsRpg:!verdict.err&&Boolean(options.awaitsRpg||options.rpg),
       masteryCircle:options.masteryCircle??task.masteryCircle??task.r,masteryExcluded:options.masteryExcluded});
     if(!receipt.accepted)return receipt;
+    if(!S.seen?.['sql.comma']&&SqlAssist.offersHelp(session,task)&&SqlAssist.multipleColumns(task.sql))
+      (S.seen||={})['sql.comma']=1;
     session.historyTask=task;session.historyPresentation=presentation;session.historyAttempt=attempt;
     session.historyScope=scope;session.historyIdentity=identity;
     if(options.rpg)settleAttempt(session,options.rpg);
@@ -1973,8 +2227,9 @@
     if (!question || key !== question.id + ':' + question.step) return;
     const {task} = question;
     if (question.step !== 'turn') {
-      return ProfessionCurriculum.menuQueryEvidence(key, question.step==='learn' ?
+      const evidence=ProfessionCurriculum.menuQueryEvidence(key, question.step==='learn' ?
         {example:task.lesson.code, table:ProfessionCurriculum.target(task,curriculumSQL)} : {table:question.result});
+      return sqlReviewWorkspace(key,question.step==='result'?question.sqlReview:null,evidence);
     }
     return question.workspace ||= MenuActivityGames.sqlPracticeWorkspace('curriculum:' + key, {
       instructions:()=>curriculumSqlInstructions(question), ability:()=>task.title || concept(task.conceptId)?.title,
@@ -1984,7 +2239,7 @@
       draft:()=>question.draft, edit:value=>{question.draft=value;},
       selection:()=>question.selection, remember:selection=>{question.selection=selection;},
       preview:name=>ProfessionCurriculum.preview(task,name,curriculumSQL),
-      error:()=>question.error, result:()=>null
+      error:()=>question.error, result:()=>null, help:sqlRetryReview(question)
     });
   }
 
@@ -1999,6 +2254,7 @@
   function runCurriculum(sql) {
     if(Q.owner!==S||Q.world!==A.world)return closeQ();
     const grade=ProfessionCurriculum.grade(Q.task,sql,curriculumSQL);
+    rememberSqlResult(Q,sql,grade);
     const role=Q.mode==='ordinary'?'ordinary':Q.mode, assisted=Q.hint>0||Q.shown||Q.mode==='guided';
     recordAttempt(Q,Q.task,grade,sql,{role,assisted,activity:'profession-desk',
       awaitsRpg:grade.ok&&Q.inspection,masteryExcluded:true});
@@ -2010,7 +2266,7 @@
     }
     if(!grade.ok){
       save();
-      const output=$('#q-out');if(output)output.innerHTML='<div class="verdict bad">'+practiceGradeCaption(grade)+'<p>'+esc(grade.msg||grade.err||'Review the result and try another query.')+'</p></div>';
+      const output=$('#q-out');if(output)output.innerHTML='<div class="verdict bad">'+practiceGradeCaption(grade)+'<p>'+esc(grade.msg||grade.err||'Review the result and try another query.')+'</p></div>'+resultExplanation(Q,false);
       return showOut();
     }
     if(Q.inspection&&grade.demonstratedConceptIds?.includes(Q.courseConcept)){
@@ -2021,6 +2277,7 @@
     if(Q.orderId&&!assisted&&grade.demonstratedConceptIds?.includes(Q.courseConcept)){
       const active=orderState().active[S.uid];if(active?.id===Q.orderId)active.review=true;
     }
+    settleNativeSqlMotion(grade);
     Q.step='result';Q.result='<h2>Query complete</h2>'+practiceGradeCaption(grade)+
       (grade.demonstratedConceptIds?.includes(Q.courseConcept)?'<p>You demonstrated the target concept.</p>':'<p>Your result solves the task. The Ledger records the target concept when your query demonstrates it.</p>')+
       (grade.got?.rows?tableHTML(grade.got,6):'');
@@ -2052,12 +2309,14 @@
     const result = question.sponsor ? settleIssuedQuestion(question,question.draft) : settleSharedCurriculum(question,question.draft);
     if (!result.grade) return menuRejected(result.reason || 'The query could not be saved.');
     const {grade,outcome,feedback} = result, model = SqlPresentation.result(grade);
+    rememberSqlResult(question,question.draft,grade);
     if (!grade.ok) {
       question.error = [model.sql.label,model.message || 'Review the result and try another query.'].join(' · ');
       question.workspace?.update();
       question.workspace?.focusEditor({revealFeedback:true});
       return menuOk();
     }
+    question.workspace?.settleMotion('success');
     question.step = 'result';
     question.outcome = outcome;
     question.feedback = model.sql.label + ' · ' + feedback;
@@ -2407,12 +2666,12 @@
   }
   function runLearning(sql) {
     if(!Q||Q.kind!=='learning'||Q.owner!==S||Q.world!==A.world)return;
-    const res=Engine.grade(Q.task,sql),o=$('#q-out');Q.draft=sql;
+    const res=Engine.grade(Q.task,sql),o=$('#q-out');rememberSqlResult(Q,sql,res);Q.draft=sql;
     const guided=Boolean(Q.guidedTechnique||Q.lesson||Q.task.newTeaching);
     const receipt=recordAttempt(Q,Q.task,res,sql,{assisted:Q.assisted||guided,role:guided?'guided':'ordinary',
       profession:Q.independent?'ledger':'dojo',activity:Q.independent?'mastery-practice':'dojo-practice',
       masteryCircle:Q.practiceSelection?.circle>8 ? Q.practiceSelection.circle : Q.task.r});
-    if(res.err){Q.first=false;o.innerHTML=`<div class="verdict err"><h3>That query did not run</h3><p>${esc(res.err)}</p><p>Fix it and try again. Practice costs no resources.</p></div>`;save();return showOut();}
+    if(res.err){Q.first=false;o.innerHTML=`<div class="verdict err"><h3>That query did not run</h3><p>${esc(res.err)}</p><p>Fix it and try again. Practice costs no resources.</p></div>`+resultExplanation(Q,false);save();return showOut();}
     const assisted=!!Q.assisted,first=Q.first;
     if(Q.independent){
       const progress=SqlMastery.summary(activeLearningWorld(),Q.r);
@@ -2420,7 +2679,8 @@
         assisted||!first||PracticeBoot.active?'This answer is practice only.':'Try a different question to add mastery evidence.';
       Q.result='<h2>'+(res.ok?'That worked':'Keep practicing')+'</h2>'+practiceGradeCaption(res)+
         '<p>'+status+' '+progress.attempts+' qualifying attempts in Circle '+masteryNumerals[Q.r]+'.</p>'+
-        (res.got?tableHTML(res.got,6):'')+(res.ok?'':answerHTML(Q.task));
+        (res.got?tableHTML(res.got,6):'')+(res.ok||Q.sqlReview?'':answerHTML(Q.task));
+      settleNativeSqlMotion(res);
       Q.step='result';save();drawQ();return;
     }
     if(res.ok&&!assisted){
@@ -2433,7 +2693,7 @@
     if (Q.guidedTechnique) {
       Q.result = '<h2>' + (res.ok?'That worked':'Keep practicing') + '</h2>' + practiceGradeCaption(res) + '<p>' + esc(message) + '</p>' +
         (res.got ? tableHTML(res.got,6) : '') +
-        (!res.ok ? '<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">'+codeHL(Q.task.sql)+'</pre></div></details>' : '') +
+        (!res.ok&&!Q.sqlReview ? '<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">'+codeHL(Q.task.sql)+'</pre></div></details>' : '') +
         '<p>You '+Q.practiceScore[0]+' · Odalys '+Q.practiceScore[1]+'. '+(done?'The bout is finished.':'First to three scored exchanges.')+'</p>';
     } else {
       Q.result=`<h2>${res.ok?'That worked':'Keep practicing'}</h2>${practiceGradeCaption(res)}<p>${esc(message)}</p>${res.got?tableHTML(res.got,6):''}${!res.ok?`<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">${codeHL(Q.task.sql)}</pre></div></details>`:''}<p>You ${Q.practiceScore[0]} · specialist ${Q.practiceScore[1]}. ${done?'The bout is finished. You can start another whenever you like.':'First to three scored exchanges; there is no time limit.'}</p><p>No health, supplies, gold or equipment were spent. RPG skills were unchanged.</p>${learningSummary(Q.r)}<button class="btn solid" data-a="learnnext">${done?'Start another bout':'Next question'}</button>`;
@@ -2449,6 +2709,7 @@
         toast('Dojo training completed. Techniques added to your book.');
       }
     }
+    settleNativeSqlMotion(res);
     Q.boutDone=done;Q.step='result';save();drawQ();
   }
 
@@ -2512,7 +2773,12 @@
     const sharedLesson=Q.kind==='curriculum'&&!Q.orderId&&!Q.sponsor&&!Q.inspection;
     if(Q.lesson&&!sharedLesson)introduceConcepts(Learning.conceptsFor(Q.lesson.code)); if (!Q.step) Q.step = Q.lesson && Q.first ? 'learn' : 'turn'; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; drawQ(); }
   function closeQ(refresh = true) { const then = Q && Q.then; Q = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); if (refresh) render(); if (then) then(); }
-  const showOut = () => { const o = $('#q-out'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start', behavior: FAST() ? 'auto' : 'smooth' }); };
+  const showOut = () => {
+    const output=$('#q-out');
+    const prompt=output?.closest('.sql-lesson-surface .combat-query-instructions');
+    if(prompt)revealSqlFeedback(prompt,output);
+    else output?.scrollIntoView?.({block:'start',behavior:FAST()?'auto':'smooth'});
+  };
   function introTaskLesson() {
     const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT order_id, order_total FROM orders;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM orders;'],4:['Identify repeat customers','A customer can place several orders. Each receipt has its own number.','SELECT customer_id FROM orders;']};
     const l = lessons[Q.i]; return l ? `<details class="lesson" open><summary>${l[0]}</summary><div class="lb"><p>${l[1]}</p><pre class="code">${codeHL(l[2])}</pre></div></details>` : '';
@@ -2527,7 +2793,15 @@
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
   const queryInstructions = content => '<details class="query-instructions" open><summary>Query instructions</summary><div class="query-instructions-content">'+content+'</div></details>';
+  function lessonInstructions(q) {
+    const task=q.task;
+    if(q.teachingRow)return task.ask;
+    if(q.kind==='firstpractice')return [task.ask,q.round===0?'':task.tip].filter(Boolean).join('\n');
+    return [task.ask,task.ret&&'Return '+task.ret,task.tip].filter(Boolean).join('\n');
+  }
+
   function drawQ() {
+    if (Q.step !== 'turn') settleNativeSqlMotion(null);
     if(Q.task&&Q.workDecision?.prompt!==false)Q.task=prepareLearning(Q.task);
     const el = $('#enc'), t = Q.task, taming=Q.req?.op==='offer', hasL = !!Q.lesson || Q.step==='sort-demo' || ['intro','cargo','firstpractice'].includes(Q.kind), names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
     const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${taming?
@@ -2543,7 +2817,7 @@
     if (Q.guidedTechnique) return drawGuidedTechnique(el, head);
     if (Q.step === 'dummy-choose') return drawLessonStep(el, head);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
-    if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
+    if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}${resultExplanation(Q)}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
     if (Q.step === 'learn') {
       if (Q.kind==='learning' && Q.lesson?.change && ready) {
         const c=Q.lesson, prior=Q.prerequisites||[];
@@ -2558,66 +2832,77 @@
       el.innerHTML = head('Learn') + `<div class="q-body">${Q.prerequisites?.length?`<section class="sec"><h3>Earlier SQL concepts</h3><p>Read these examples first, or choose one to practice it before continuing.</p>${Q.prerequisites.map(id=>conceptHTML(id,true)).join('' )}</section>`:''}<p class="eyebrow">${CIRCLE[Q.r]} Circle</p><h2>${esc(l.title)}</h2><p>${esc(lead)}</p><p class="lab">Example</p><pre class="code" data-lesson-example>${codeHL(l.code)}</pre>${ex ? `<p class="lab">What it returns</p>${tableHTML(ex, 5)}` : ''}${rest ? `<details class="lesson"><summary>More</summary><div class="lb"><p>${esc(rest)}</p></div></details>` : ''}</div><footer class="q-foot"><button class="btn solid big" data-a="qturn">Try it</button></footer>`; return;
     }
     if (Q.step === 'turn') {
-      const workDecision=Q.workDecision;
-      const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workDecision.required?'SQL required':'Optional SQL boost'}${workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workDecision.component:''}</p>`:'';
-      const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
-      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
-        ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run')}`;
-      if(taming){
-        const state=FarmField.tameState(farmState(),S,Q.req.page);
-        if(state){
-          const cost=state.attempt?'':`<p class="farm-risk">First submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())} and reserves a stall.</p>`;
-          const lead=document.createElement('div'), instructions=document.createElement('div'), ask=$('#q-body .ask');
-          lead.className='taming-query-lead';
-          ask.before(lead);
-          if(cost)instructions.insertAdjacentHTML('afterbegin',cost);
-          instructions.append(ask);
-          lead.append(instructions);
-          lead.insertAdjacentHTML('beforeend',`<section class="taming-query-preview"><h2>${esc(state.animal.name)}</h2>${TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')}</section>`);
-          TamingView.fitGround(el);
+      const editor=kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run');
+      if(Q.teachingRow||Q.kind==='firstpractice'||Q.kind==='learning'&&!Q.lesson?.change){
+        const bar=head('Your turn').replace('class="q-head"','class="menu-ui-header"');
+        el.innerHTML='<section class="menu-ui-surface-workbench sql-lesson-surface">'+bar+editor+'</section>';
+      } else {
+        const workDecision=Q.workDecision;
+        const workNotice=workDecision?.prompt?`<p class="cap2">Circle ${masteryNumerals[workDecision.circle]} · ${workDecision.required?'SQL required':'Optional SQL boost'}${workDecision.bonusPercent?' · +'+workDecision.bonusPercent+'% to '+workDecision.component:''}</p>`:'';
+        const patternHTML=Q.reidBench?`<p class="workshop-pattern"><b>${esc(Q.recipe.name)}</b> · ${Q.recipe.mats} × ${esc(MATS[Q.r])} supplied</p>`:'';
+        el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${queryInstructions(`${patternHTML}${workNotice}${Q.station?'<p>'+esc(Q.station.visible)+'</p>':''}${Q.kind==='town-quest'?townOddsHTML():''}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">'+(Q.independent?'Independent practice':'Dojo practice')+' · no resources or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}`)}<div id="q-out"></div></div></div>
+          ${editor}`;
+        if(taming){
+          const state=FarmField.tameState(farmState(),S,Q.req.page);
+          if(state){
+            const cost=state.attempt?'':`<p class="farm-risk">First submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())} and reserves a stall.</p>`;
+            const lead=document.createElement('div'), instructions=document.createElement('div'), ask=$('#q-body .ask');
+            lead.className='taming-query-lead';
+            ask.before(lead);
+            if(cost)instructions.insertAdjacentHTML('afterbegin',cost);
+            instructions.append(ask);
+            lead.append(instructions);
+            lead.insertAdjacentHTML('beforeend',`<section class="taming-query-preview"><h2>${esc(state.animal.name)}</h2>${TamingView.art(state.animal,state.plate,farmAnimalPortrait,'idle')}</section>`);
+            TamingView.fitGround(el);
+          }
+          KB.run='Tame';
         }
-        KB.run='Tame';
       }
       kbDraw(); kbFocus(); return;
     }
-    el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
+    el.innerHTML = head('Result') + `<div class="q-body">${Q.result}${resultExplanation(Q)}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
   }
   function introTableHTML(mode) {
-    return `<div class="tw"><table class="res"><caption>orders · 4 purchases</caption><thead><tr>${FirstDay.columns.map(c => `<th>${mode==='column'?`<button class="table-pick" data-a="introcheck" data-kind="column" data-v="${c}">${c}</button>`:esc(c)}</th>`).join('')}</tr></thead><tbody>${FirstDay.rows.map((row,i)=>`<tr>${row.map((v,j)=>`<td>${mode==='row'&&j===0?`<button class="table-pick" data-a="introcheck" data-kind="row" data-v="${i}">${esc(v)}</button>`:esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const pick = (kind,value) => mode===kind
+      ? '<button class="table-pick" data-a="introcheck" data-kind="'+kind+'" data-v="'+esc(value)+'">'+esc(value)+'</button>' : esc(value);
+    const headings=FirstDay.columns.map(c=>'<th scope="col">'+pick('column',c).replace(/_(?=[a-z]+(?:<\/button>|$))/,'_<wbr>')+'</th>').join('');
+    const rows=FirstDay.rows.map(row=>'<tr>'+row.map((v,j)=>'<td>'+(j===1?pick('repeat',v):j===2?pick('row',v):esc(v))+'</td>').join('')+'</tr>').join('');
+    return '<div class="tw lesson-orders"><table class="res"><caption>orders · 4 purchases</caption><thead><tr>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
 
+  const tableSteps={
+    i1:['Tables','Each row in orders is one purchase. Each column tells you one thing about it.',null,'irow'],
+    irow:['Rows','Tap the largest purchase total.','row','icol'],
+    icol:['Columns','Tap the heading above the dates.','column','irepeat'],
+    irepeat:['Repeated values','Which customer bought twice? Tap either of their customer numbers.','repeat','i2']
+  };
   function drawIntro(el, head) {
-    let title, body, next;
-    const feedback=Q.bout||'';
-    if(Q.step==='i1'){
-      title='Tables'; next='irow';
-      body='<p>An online store keeps its purchases in a <b>table</b> called <code>orders</code>. Each receipt has a number, a customer number, a total in dollars and a date.</p>'+introTableHTML();
-    }else if(Q.step==='irow'){
-      title='Rows'; next='icol';
-      body='<p>One <b>row</b> is one purchase. Find the $125 purchase on February 8. Tap receipt number <b>101</b>.</p>'+introTableHTML('row')+feedback;
-    }else if(Q.step==='icol'){
-      title='Columns'; next='i2';
-      body='<p>A <b>column</b> holds one kind of value. Tap the heading above the purchase dates. Dates show year, month and day.</p>'+introTableHTML('column')+feedback;
-    }else{
-      title='Read a table with SQL'; next='write';
-      const example='SELECT order_date FROM orders';
-      body='<p><b>SELECT</b> chooses the column. <b>FROM</b> names the table.</p><pre class="code">'+codeHL(example)+'</pre>'+
-        tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Each row shows the date of one purchase. Try another column to look up receipt numbers. The field order_id means receipt number.</p>';
-    }
-    const needed={irow:'row',icol:'column'}[Q.step];
-    const unlocked=!needed||S.seen['intro.'+needed];
-    el.innerHTML=head+`<div class="q-body"><p class="eyebrow">Your first SQL lesson · Odalys Brine</p><h2>${title}</h2>${body}</div><footer class="q-foot"><button class="btn solid big" data-a="qstep" data-s="${next}"${unlocked?'':' disabled'}>${next==='write'?'Write your query':'Continue'}</button></footer>`;
+    const step=tableSteps[Q.step], kind=step?.[2], study=Q.tableStudy;
+    const unlocked=!kind||S.seen['intro.table.'+kind];
+    const next=Q.step==='irepeat'&&study?'strike':step?.[3]||'write';
+    const example='SELECT order_id FROM orders';
+    const title=step?.[0]||'Choose a column';
+    const body=step?'<p>'+step[1]+'</p>'+introTableHTML(kind)+(Q.bout||''):
+      '<p><b>SELECT</b> chooses a column. <b>FROM</b> names its table.</p><pre class="code">'+codeHL(example)+'</pre>'+
+      tableHTML(Engine.readTask(FirstDay.deckTask,example))+'<p>Those are receipt numbers. Try a different column on the dummy.</p>';
+    el.innerHTML=head+'<div class="q-body"><p class="eyebrow">Odalys Brine</p><h2>'+title+'</h2>'+body+
+      '</div><footer class="q-foot"><button class="btn solid big" data-a="qstep" data-s="'+next+'"'+(unlocked?'':' disabled')+'>'+
+      (next==='write'?'Write your query':next==='strike'?'Watch Odalys':'Continue')+'</button></footer>';
   }
-
   function introCheck(d) {
-    const expected={row:['irow','0'],column:['icol','order_date']}[d.kind];
-    if(!Q||!expected||Q.step!==expected[0])return;
-    const ok=d.v===expected[1];
-    if(ok)S.seen['intro.'+d.kind]=1;
-    const feedback=ok?d.kind==='row'?'Receipt 101 belongs to customer 8. They also placed order 102.':'The order_date column holds one date per purchase.':
-      d.kind==='row'?'Find 101 in the first column.':'Look for dates like 2026-02-08.';
-    Q.bout=`<p class="verdict ${ok?'good':'bad'}">${feedback}</p>`;
+    if(!Q||!d.kind||tableSteps[Q.step]?.[2]!==d.kind)return;
+    const ok=FirstDay.tableChoice(d.kind,d.v);
+    const notes={
+      row:['The largest total is 850. Read across that row to see the whole purchase.','Compare the four numbers under order_total.'],
+      column:['Each date is in the order_date column.','Look above the values that start with 2026.'],
+      repeat:['Customer 8 placed two orders. Each purchase still gets its own row.','Read down customer_id. Look for the same number twice.']
+    };
+    S.seen['intro.table.'+d.kind]=ok;
+    Q.bout='<p class="verdict '+(ok?'good':'bad')+'" role="status">'+notes[d.kind][ok?0:1]+'</p>';
     save();drawQ();
+    const control=[...document.querySelectorAll('.lesson-orders .table-pick')].find(button=>button.dataset.v===d.v);
+    control?.focus({preventScroll:true});
+    $('.lesson-orders + .verdict')?.scrollIntoView({block:'nearest'});
   }
 
   function runQ() {
@@ -2628,6 +2913,7 @@
     }
     const input = $('#sql'), sql = input.value;
     if (Q.kind === 'cargo') return runCargoLesson();
+    if(incompleteSql(sql))return;
     if (!sql.trim()) return toast('Write a query first');
     saveLessonDraft(input);
     if(Q.kind==='learning')return runLearning(sql);
@@ -2639,25 +2925,43 @@
     if(Q.kind==='farm')return runFarmQuery(sql);
     if(Q.kind==='town-quest')return runTownWork(sql);
     if(Q.kind==='circle-lesson')return runCircleLesson(sql);
-    const res = practiceGrade(Q.task, sql), o = $('#q-out'); S.stats.q++;
+    const res = practiceGrade(Q.task, sql);rememberSqlResult(Q,sql,res);const o = $('#q-out'); S.stats.q++;
     const guided=Q.kind==='intro'||Q.kind==='firstpractice'||Q.reidBench;
     recordAttempt(Q,Q.task,res,sql,{assisted:Q.hint>0||Q.shown||guided,role:guided?'guided':'ordinary',
       profession:Q.csk||'adventure',activity:Q.work||Q.kind,awaitsRpg:Q.roll,masteryReceipt:Q.workDecision?.receipt,
       masteryExcluded:!['craft','recover'].includes(Q.work||Q.kind)||Boolean(guided)});
-    if (res.err) { Q.syntaxError=true;o.innerHTML = `<div class="verdict err"><h3>That query didn’t run</h3><p>${esc(res.err)}</p><p class="cap2">Errors cost nothing. Fix it and run it again.</p></div>`; save(); return showOut(); }
-    if (res.ok) { S.stats.ok++; if (Q.tries === 0 && Q.kind!=='intro' && Q.kind!=='firstpractice') { S.streak++; S.best = Math.max(S.best, S.streak); } if(Q.hint<3){if(Q.kind==='intro'||Q.kind==='firstpractice')cmdLearn(sql);else trainSql(res.used || [], Q.r, sql);} } else { Q.tries++; if(Q.kind!=='intro'&&Q.kind!=='firstpractice')S.streak = 0; }
+    if (res.err) { Q.syntaxError=true;o.innerHTML = `<div class="verdict err"><h3>That query didn’t run</h3><p>${esc(res.err)}</p><p class="cap2">Errors cost nothing. Fix it and run it again.</p></div>`+resultExplanation(Q,false); save(); return showOut(); }
+    if (res.ok) { S.stats.ok++; if (Q.tries === 0 && Q.kind!=='intro' && Q.kind!=='firstpractice') { S.streak++; S.best = Math.max(S.best, S.streak); } if(!LiveCombat.assistTier(Q.assistTier)&&Q.hint<3){if(Q.kind==='intro'||Q.kind==='firstpractice')cmdLearn(sql);else trainSql(res.used || [], Q.r, sql);} } else { Q.tries++; if(Q.kind!=='intro'&&Q.kind!=='firstpractice')S.streak = 0; }
+    if (Q.roll) settleNativeSqlMotion(res);
     if (Q.roll) return craftRoll(res);
-    if (!res.ok) { const d = res.diff ? tableHTML({ cols: ['', ...res.want.cols], rows: [['yours', ...res.diff.yours], ['wanted', ...res.diff.target]] }) : ''; o.innerHTML = `<div class="verdict bad"><h3>Not yet</h3>${Q.kind==='firstpractice'?'<p>Odalys says, “You missed it. Take a breath and try again.”</p>':''}${practiceGradeCaption(res)}<p>${esc(res.msg)}</p>${d}</div>${res.got ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 6) : ''}`; save(); return showOut(); }
+    if (!res.ok && Q.kind==='firstpractice') {
+      o.innerHTML='<div class="verdict bad" role="alert"><b>Not yet.</b> '+esc(Q.sqlReview?.reason||res.msg)+'</div>'+
+        (res.got?'<details><summary>What your query returned</summary>'+tableHTML(res.got,6)+'</details>':'')+resultExplanation(Q,false);
+      save();return showOut();
+    }
+    if (!res.ok) { const d = res.diff ? tableHTML({ cols: ['', ...res.want.cols], rows: [['yours', ...res.diff.yours], ['wanted', ...res.diff.target]] }) : ''; o.innerHTML = `<div class="verdict bad"><h3>Not yet</h3>${practiceGradeCaption(res)}<p>${esc(res.msg)}</p>${d}</div>${res.got ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 6) : ''}`+resultExplanation(Q,false); save(); return showOut(); }
+    if (Q.kind === 'intro' || !Q.tasks || Q.i >= Q.tasks.length - 1) settleNativeSqlMotion(res);
+    if(Q.kind==='firstpractice' && Q.round>=0 && Q.round<2){
+      const round=Q.round;
+      Q.result='<h2>'+(round===0?'Purchase dates':'Purchase totals')+'</h2>'+tableHTML(res.got,8)+
+        '<p>'+(round===0?'You selected the dates. Now try the totals on your own.':'You selected one column. Use * to choose every column at once.')+'</p>';
+      Q.step='practice-result';
+      S.seen['intro.dummyRound']=round+1;
+      delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];
+      save();return drawQ();
+    }
     if (Q.kind === 'intro' && Q.tasks && Q.i < Q.tasks.length - 1) { S.seen['intro.rep.' + Q.i] = 1; Q.result = `<h2>That query worked</h2><p>Each row still represents one purchase.</p>${tableHTML(res.got, 8)}<p>Read the column headings and one row before continuing.</p>`; Q.step = 'practice-result'; save(); return drawQ(); }
-    if (Q.tasks && Q.i < Q.tasks.length - 1) { Q.i++; Q.task = Q.tasks[Q.i]; Q.tries = 0; toast('Correct'); save(); return drawQ(); }
+    if (Q.tasks && Q.i < Q.tasks.length - 1) { Q.i++; Q.task = Q.tasks[Q.i]; delete Q.assistTier; delete Q.assistState; Q.tries = 0; toast('Correct'); save(); return drawQ(); }
     finishQ(res);
   }
   function runDungeonForm(sql) {
     const grade = Engine.grade(Q.task,sql);
+    rememberSqlResult(Q,sql,grade);
     if (!grade.ok) {
-      $('#q-out').innerHTML='<p class="tip">'+esc(grade.err||grade.msg||'Check your SQL and try again.')+'</p>';
+      $('#q-out').innerHTML='<p class="tip">'+esc(grade.err||grade.msg||'Check your SQL and try again.')+'</p>'+resultExplanation(Q,false);
       return showOut();
     }
+    settleNativeSqlMotion(grade);
     Q.result='<h2>SQL complete</h2><p>'+esc(Q.station.outcome)+'</p>'+tableHTML(grade.got,8);
     Q.step='result';
     drawQ();
@@ -2665,7 +2969,7 @@
   const starterAction = () => S.path === 'mage' ? 'Spark' : 'Attack';
 
   function drawLessonStep(el, head) {
-    el.innerHTML=head('Your turn')+'<div class="q-body"><h2>Training dummy</h2><p>Choose your attack.</p></div><footer class="q-foot">'+
+    el.innerHTML=head('Your turn')+'<div class="q-body"><h2>Training dummy</h2><p>Tap '+starterAction()+' to start a free lesson.</p>'+(S.seen['intro.earnedGold']?'<p>Odalys gave you 25 gold.</p>':'')+'</div><footer class="q-foot">'+
       combatButton({id:starterAction()==='Spark'?'spark':'attack',slot:null,name:starterAction(),
         discipline:starterAction()==='Spark'?'magery':'swords'},'practicepage')+'</footer>';
   }
@@ -2739,7 +3043,7 @@
     if (Q.step === 'result') {
       const advanced=Q.boutDone&&wins>=3;
       const label=advanced?'Continue with Tamsin':Q.boutDone?'Start another bout':'Next question';
-      el.innerHTML=head('Result') + '<div class="q-body">' + Q.result + '</div>' +
+      el.innerHTML=head('Result') + '<div class="q-body">' + Q.result + resultExplanation(Q) + '</div>' +
         '<footer class="q-foot"><button class="btn solid big" data-a="'+(advanced?'qleave':'learnnext')+'">'+label+'</button></footer>';
       return;
     }
@@ -2770,11 +3074,11 @@
   }
 
   const deckQuerySteps = [
-    { view:'cmd', control:'[data-ins=SELECT]', label:'Choose SELECT.', text:'SELECT' },
-    { view:'tables', control:'[data-ins=order_id]', label:'Choose receipt numbers with order_id.', text:' order_id' },
-    { view:'tables', control:'[data-fn=ret]', label:'Start a new line.', text:'\n' },
-    { view:'cmd', control:'[data-ins=FROM]', label:'Choose FROM.', text:'FROM' },
-    { view:'tables', control:'[data-ins=orders]', label:'Use the store’s orders table.', text:' orders' }
+    { view:'cmd', control:'[data-ins=SELECT]', label:'Watch Tamsin start with SELECT.', text:'SELECT' },
+    { view:'tables', control:'[data-ins=order_id]', label:'Tamsin chooses order_id.', text:' order_id' },
+    { view:'tables', control:'[data-fn=ret]', label:'She starts a new line.', text:'\n' },
+    { view:'cmd', control:'[data-ins=FROM]', label:'She adds FROM.', text:'FROM' },
+    { view:'tables', control:'[data-ins=orders]', label:'She names the orders table.', text:' orders' }
   ];
   const deckQuery=deckQuerySteps.map(step=>step.text).join('');
 
@@ -2862,9 +3166,10 @@
     if (Q) return;
     const practicePage = S.seen['intro.dummyAction'] === starterAction() ? starterAction() : null;
     const started=S.seen['intro.dummyLesson']||S.seen['intro.dummyDraft']!=null;
-    openQ({ kind:'firstpractice', r:1, step:practicePage?(started?'turn':'i1'):'dummy-choose', practicePage,
+    const round=S.seen['intro.dummyRound']??(started?-1:0);
+    openQ({ kind:'firstpractice', r:1, round, step:practicePage?(started?'turn':S.seen['intro.table.repeat']?'i2':'i1'):'dummy-choose', practicePage,
       draft:S.seen['intro.dummyDraft'] ?? '', title:practicePage || 'Training dummy',
-      task:FirstDay.dummyTask() });
+      task:FirstDay.dummyTask(round) });
   }
 
   function introAfter() {
@@ -2885,10 +3190,10 @@
     else if (k === 'firstpractice') {
       S.seen['intro.practice'] = 1;
       S.tut = Math.max(1, S.tut);
-      delete S.seen['intro.dummyDraft'];
+      delete S.seen['intro.dummyDraft'];delete S.seen['intro.dummyAssist'];delete S.seen['intro.dummyRound'];delete S.seen['intro.earnedGold'];
       if (gid() === 'odalys') { const day=FirstDay.begin(S); day.stage='hunt'; day.dojoReturn=true; S.gd=gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = 'Odalys catches the dummy before it hits the floor. “Good! You knocked it right over. Come back here to practice for free. When you’re ready for a ranked bout, ask Hesper Coyle here on the dojo floor. Your first bout is open now. Each win opens the next town’s bout.” Tamsin is waiting outside.';
+      note = '“Good! You can use '+starterAction()+' in a fight now.” Tamsin is waiting outside. Tap Continue, then walk out of the dojo to meet her.';
       if(S.firstDay?.dojoReturn && S.dj?.[1]?.ranked){ const objective=FirstDay.trackedObjectives(S,{isMain:isMain()}).tasks.find(task=>task.taskId==='dojo-return'); note='Odalys catches the dummy. “Good! You can always come back here for free practice.”'+(objective?' '+esc(objective.action)+'.':'')+' Tamsin is waiting outside.'; }
       if (isMain()) note = IlvaText.firstPractice + ' ' + note;
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
@@ -2899,7 +3204,7 @@
     }
     else if (k === 'intro') { const first = !S.met['1.0']; S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; o.gold = first ? 25 : 0; S.tut = Math.max(1, S.tut); S.seen['intro.rep.' + (REPS.length - 1)] = 1; if (gOn() && S.gd <= gix('odalys')) { S.gd = gix('odalys'); gEnter(); } head = 'First lesson done'; note = 'You used the same SQL on two practice tables. You can revisit the examples in Lessons.'; Q.then = introAfter; }
     const g = grant(o), clean = Q.tries === 0 && Q.hint === 0 && k !== 'intro' && k !== 'firstpractice' ? '<p><span class="pill ok">first try, no hints +20%</span></p>' : ''; tick(); save(); renderHud();
-    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
+    Q.result = `<p class="eyebrow">Result</p><h2 class="good">${esc(head)}</h2>${practiceGradeCaption(res)}${note ? `<p class="story">${esc(note)}</p>` : ''}${k==='firstpractice'&&!S.dj?.[1]?.ranked?'<details class="lesson"><summary>Later · Ranked bouts and Hint Keys</summary><p>Your first bout is open. Ask Hesper Coyle in the dojo when you’re ready. A win opens the next town’s bout. You can always practise here for free.</p><p>A Hint Key pays for a hint where a price is shown.</p></details>':''}${clean}${spoilsHTML(g)}${res && res.got && Q.task.kind !== 'dml' ? '<p class="lab">What your query returned</p>' + tableHTML(res.got, 8) : ''}`; Q.step = 'result'; drawQ();
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
@@ -2940,7 +3245,7 @@
       if(res.ok){
         S.stats.ok++;
         if(question.tries===0){S.streak++; S.best=Math.max(S.best,S.streak);}
-        if(question.hint<3)trainSql(res.used||[],r,sql);
+        if(!LiveCombat.assistTier(question.assistTier)&&question.hint<3)trainSql(res.used||[],r,sql);
       }else S.streak=0;
       if(!settleAttempt(question,won?'success':'failure'))return 'The brew result could not be recorded.';
       gained=gain('alchemy',diff,queryQuality(res));
@@ -2955,15 +3260,17 @@
       return true;
     });
     if(saved!==true){Object.assign(question,previous);return toast(saved);}
+    rememberSqlResult(question,sql,res);
     notifySqlProgress(receipt);
-    if(res.err){question.syntaxError=true; $('#q-out').innerHTML=sharedSqlResult(res,null);return showOut();}
+    if(res.err){question.syntaxError=true; $('#q-out').innerHTML=sharedSqlResult(res,null)+resultExplanation(question,false);return showOut();}
+    if (Q === question) settleNativeSqlMotion(res);
     if(!res.ok)question.tries++;
     Sound.sfx(won?'alchemy':'craftFail');
     if(xp>0)showExperience(before,progressionView(),xp,'profession');
     question.result='<p class="rollline">'+esc(GRADE_N[res.grade])+' query · '+chance+'% chance</p>'+
       (won?'<h2 class="good">A Healing Draught</h2>':
         '<h2 class="bad">Ruined</h2><p>The workshop has fresh supplies. Return to the bench to try again.</p>')+
-      gainsHTML(gained?[gained]:[])+(res.ok?'':answerHTML(question.task));
+      gainsHTML(gained?[gained]:[])+(res.ok||question.sqlReview?'':answerHTML(question.task));
     question.step='result';
     drawQ();
   }
@@ -3081,7 +3388,7 @@
         if(grade.ok){
           S.stats.ok++;
           if(question.tries===0){S.streak++;S.best=Math.max(S.best,S.streak);}
-          if(question.hint<3)trainSql(grade.used||[],r,sql);
+          if(!LiveCombat.assistTier(question.assistTier)&&question.hint<3)trainSql(grade.used||[],r,sql);
         }else S.streak=0;
       }
       if(!commits)return true;
@@ -3112,7 +3419,9 @@
     if(saved!==true)return toast(saved);
     if(receipt)acceptSharedSubmission(question,receipt);
     if(grade?.err){question.forgeRoll=priorRoll;question.syntaxError=true;}
-    if(!commits){$('#q-out').innerHTML=sharedSqlResult(grade,null);return showOut();}
+    rememberSqlResult(question,sql,grade);
+    if(!commits){$('#q-out').innerHTML=sharedSqlResult(grade,null)+resultExplanation(question,false);return showOut();}
+    if (grade && Q === question) settleNativeSqlMotion(grade);
     if(question.workDecision?.consumesArm)clearWorkSql();
     Sound.sfx(crafted?(csk==='alchemy'?'alchemy':'smith'):'craftFail');
     if(xp>0)showExperience(levelBefore,progressionView(),xp,'profession');
@@ -3122,7 +3431,7 @@
       '<h2>'+(crafted?'Craft succeeded':'Craft failed')+'</h2><p>'+esc(spent)+'</p>')+
       (crafted?'<h3>'+esc(crafted.title)+'</h3>'+(crafted.item?lootHTML(crafted.item):''):'')+
       (benefit?workBoostFeedback(work.baseChance,work.chance):'')+
-      gainsHTML(gained?[gained]:[])+(grade&&!grade.ok?answerHTML(question.task):'');
+      gainsHTML(gained?[gained]:[])+(grade&&!grade.ok&&!question.sqlReview?answerHTML(question.task):'');
     question.step='result';
     drawQ();
   }
@@ -3174,7 +3483,7 @@
         if(!receipt.accepted)return 'That submission was already recorded.';
         S.stats.q++;
         if(grade.err)return true;
-        if(grade.ok){S.stats.ok++;trainSql(grade.used||[],r,sql);}
+        if(grade.ok){S.stats.ok++;if(!LiveCombat.assistTier(question.assistTier))trainSql(grade.used||[],r,sql);}
       }
       question.craftRoll ??= rnd();
       ok=quality>0&&question.craftRoll*100<chance;
@@ -3197,7 +3506,9 @@
     });
     if(saved!==true)return toast(saved);
     if(receipt)acceptSharedSubmission(question,receipt);
-    if(grade?.err){question.syntaxError=true;$('#q-out').innerHTML=sharedSqlResult(grade,null);return showOut();}
+    rememberSqlResult(question,sql,grade);
+    if(grade?.err){question.syntaxError=true;$('#q-out').innerHTML=sharedSqlResult(grade,null)+resultExplanation(question,false);return showOut();}
+    if (grade && Q === question) settleNativeSqlMotion(grade);
     if(workDecision.consumesArm)clearWorkSql();
     if(xp>0)showExperience(before,progressionView(),xp,'profession');
     const note=ok?recipe.name+' crafted. '+recipe.note:'The work is spoiled. Half the materials are lost.';
@@ -3508,7 +3819,7 @@
         ? Progression.practiceMatch(skill,profile.trainingDifficulty).hit*100 : null;
       const opponentCombat=profile?.combat;
       if (!opposed && !opponentCombat && matched===0) return {damage:0,hits:[],accuracy:0};
-      const accuracyModifier=-(f.hint===1?15:0)+(d.effect==='precision'?20:0);
+      const accuracyModifier=-(!f.attackAssistTier&&f.hint===1?15:0)+(d.effect==='precision'?20:0);
       const acc=opponentCombat?BattleRules.rankAccuracy(skill,opponentCombat.rank,profile.dangerCircle,accuracyModifier):
         Math.min(95,(opposed?.accuracy??matched??odds(skill,f.diff,'correct').p)+accuracyModifier);
       const intent=BattleRules.intent({role:f.drole,boss:!!f.boss,magic:es.profile.magic,circle:f.r},es.round),armor=spell?1:(f.drole==='armored'?.8:1)*intent.physicalArmor;
@@ -3518,6 +3829,7 @@
         : piercing?1:spell?(es.profile.magic?.85:1):armor;
       const depthPower=!opponentCombat&&SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const masteryPower=1+(d.id?.startsWith('basic.')?(f.damageBonusPct||0):0)/100;
+      const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier);
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
         accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:depthPower*defense*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;
@@ -3527,7 +3839,7 @@
         let hit=0;
         if(rnd()*100<strike.accuracy){
           const roll=rint(...W.dmg);
-          hit=strike.boostedDamage(roll,masteryPower);
+          hit=strike.boostedDamage(roll,strikePower);
           if(masteryPower>1)bonusDamage+=hit-strike.damage(roll);
         }
         hits.push(hit);damage+=hit;
@@ -3595,7 +3907,8 @@
     if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=provided ?? fightDraft();if(!sql.trim())return toast('Write a query first.');
-    const res=Engine.grade(F.task,sql);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
+    if(incompleteSql(sql))return;
+    const res=Engine.grade(F.task,sql);rememberSqlResult(F,sql,res);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if(!F.ent?.rankedOpponent&&!F.guidedGull)recordAttempt(F,F.task,res,sql,{
       assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,profession:'combat',
       masteryCircle:F.kc,masteryReceipt:F.decision?.receipt,
@@ -3603,11 +3916,12 @@
     });
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;Combat.rememberQuestion();save();return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
+    F.activityWorkspace?.settleMotion(result.ok ? 'success' : 'wrong');
     if(!F.ent?.rankedOpponent){
       if(!F.guidedGull&&typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
-      if(result.ok){S.stats.ok++;S.streak++;if(!F.shown&&!F.guidedGull)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
+      if(result.ok){S.stats.ok++;S.streak++;if(!LiveCombat.assistTier(F.assistTier)&&!F.shown&&!F.guidedGull)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
     }
-    F.queryPower=F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
+    F.queryPower=LiveCombat.assistTier(F.assistTier)?QueryFeedback.power(result):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
   }
   const trialMarkCount = () => Object.values(S.boss||{}).filter(Boolean).length;
@@ -3959,6 +4273,9 @@
       ? 'Return ' + task.ret + (task.order ? ' · sorted as asked' : '') : '', ...hints].filter(Boolean).join('\n');
   }
 
+  function combatAssistAvailable(fight) {
+    return !!(fight?.live && fight.actionId!=='backstab' && SqlAssist.offersHelp(fight,fight.task));
+  }
   function registeredFightInput(pageId, subject) {
     const fight = F;
     if (!fight || jMenuId(fight) !== subject || staleDevice()) return null;
@@ -3995,9 +4312,11 @@
           reason: fight.act !== 'fight' ? 'Teacher marking is available during battle.' : undefined }
       };
     });
+    const assistAvailable=combatAssistAvailable(fight);
+    const confirmAssist=assistAvailable && fight.assistState?.tier===2;
     const helpTip = !fight.noHint && task?.tip && !fight.readinessHelp;
     const helpActions = [];
-    if (!fight.noHint && !fight.shown && fight.act === 'fight' && fight.hint < 2)
+    if (!assistAvailable && !fight.noHint && !fight.shown && fight.act === 'fight' && fight.hint < 2)
       helpActions.push({ id: 'combat.hint', label: fight.hint ? 'Shape hint · reduced power' : 'Hint · reduced power' });
     const hints = fightQueryHints(fight, task);
     const rivalPrize = fight.kind === 'rival' ? S.rival[fight.r]?.item : undefined;
@@ -4012,13 +4331,21 @@
       revision: JSON.stringify([fight.round, fight.hint, fight.shown, fight.fixed, fight.readinessHelp, fight.prize]),
       workspaceId: task ? subject + '-' + jMenuId(task) : undefined, submitLabel: fight.kick ? 'Wake up' : fight.live ? 'Run' : fight.verb,
       question: fightQueryInstructions(task, hints),
-      helpText: [fight.noHint ? 'No hints are available for this opponent.' : 'Hints can reduce action power and practice credit.',
+      helpText: [fight.noHint ? 'No hints are available for this opponent.' : 'Reference examples are free. Hints can reduce action power and practice credit.',
         ...hints].join('\n'),
       helpTopics, helpTip, helpActions, prizes,
       selection: fight.act === 'steal' && fight.prize === 'prize' ? 'Selected prize' : undefined,
-      shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown,
+      assistAvailable,
+      shownAnswer: fight.noHint || fight.act !== 'fight' || fight.shown || (assistAvailable && !confirmAssist) ||
+        !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
       answerRevealed: !!fight.shown,
-      answerConsequence: (fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
+      answerConsequence: confirmAssist
+        ? (fight.decision?.reason==='voluntary' ? 'Base damage and XP. No Boost for this attempt.' :
+          fight.definition?.target==='self' ? (fight.definition.effect==='riposte' ?
+            'Assist III · 55% kill XP on counter hits.' : 'Assist III · Normal support effect.') :
+          'Assist III · 85% damage and 55% XP on eligible hits.') +
+          ' No SQL mastery. Normal skill and attribute practice rules apply. You can still restore your draft.'
+        : (fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
         ' It grants no skill or attribute practice. The penalty lasts for this exchange, including if you change actions.',
       result: fight.activityResult || (fight.res ? (GRADE_N[fight.res.grade] ?? 'Action resolved') : ''),
       feedbackId: fight.res ? subject : undefined, finishLabel: fight.kick ? 'Wake up' : fight.over ? 'Continue' : fight.live ? 'Continue moving' : 'Choose next action'
@@ -4065,6 +4392,11 @@
     if (fight.activityWorkspace?.id === 'combat-query:' + id) return fight.activityWorkspace;
     const otherTables = task.schemaOnly ? [] : World.ORDER.filter(table => !tables.includes(table));
     const workspace = MenuActivityCombat.queryWorkspace(id, {
+      motionLive: () => F === fight && fight.task === task && fight.st === 'prompt',
+      openReference:()=>{if(F===fight&&fight.task===task&&fight.st==='prompt')openJActivity('combat.help',jMenuId(fight),true);},
+      confirmReveal:()=>F===fight && fight.task===task && fight.st==='prompt' && combatAssistAvailable(fight) &&
+        fight.assistState?.tier===2 && openJActivity('combat.answer',jMenuId(fight),true),
+      dockAssist:true,help:combatAssistAvailable(fight)?sqlHelp(fight,task,()=>F===fight&&fight.st==='prompt'):null,
       columns: Object.fromEntries(tables.map(table => [table, task.columns?.[table] ?? COLS[table] ?? []])),
       otherTables: Object.fromEntries(otherTables.map(table => [table, COLS[table] ?? []])),
       commands: combatReferenceCommands(task),
@@ -4101,7 +4433,12 @@
     if (!F) return;
     $('#fight').hidden = true;
     if (F.st === 'prompt') {
-      if (F.task) F.task = prepareLearning(F.task);
+      if (F.task) {
+        const lesson=prepareLearning(F.task);
+        // A resumed live question is owned by the exact prepared opportunity.
+        if (F.live && lesson!==F.task) Object.assign(F.task,lesson);
+        else F.task=lesson;
+      }
       renderCombatUI(true);
       return openFightActivity();
     }
@@ -4132,9 +4469,10 @@
     if(F.live){
       const focused=F.actionId==='recover'&&[1,2].includes(S.region)&&safeRecovery();
       const decision=F.decision;
-      const reason=decision?(decision.required?' · Required':' · Optional boost'):'';
-      const bonus=decision?.bonusPercent>0?' · +'+decision.bonusPercent+'% attack damage':'';
-      return F.kc+' Circle SQL · Paused'+reason+bonus+(focused?' · Double mana in safety':'');
+      const reason=decision?.reason==='voluntary'?'Optional boost':'SQL required';
+      const canEarn=!F.assistTier&&!F.hint&&!F.shown&&!F.fixed&&!F.readinessHelp&&!F.syntaxError&&!F.task?.newTeaching;
+      const bonus=canEarn&&decision?.bonusPercent>0?' · +'+decision.bonusPercent+'% basic attack damage with an independent answer':'';
+      return 'Circle '+F.kc+' · '+reason+bonus+(focused?' · Double mana in safety':'');
     }
     if(F.utility)return 'Query quality · 1 response round';
     return F.act==='fight'?`${Math.round(fPct('correct'))}% to hit`:`${fPct('correct')}% if right · one try`;
@@ -4205,12 +4543,13 @@
     if(F.act==='fight'&&!F.utility&&!F.backstab&&F.page.book!=='spell'&&S.stamina<BattleRules.maneuver(F.stance,rv('tactics')).stamina){toast('Not enough stamina for that maneuver.');return;}
     if(F.utility==='bandage'&&!(S.bandages>0))return toast('You need a bandage. The healer sells them.');
     F.activityResult = '';
-    let res = Engine.grade(F.task, sql); S.stats.q++; F.compareOpen=false; F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
+    let res = Engine.grade(F.task, sql); rememberSqlResult(F,sql,res); S.stats.q++; F.compareOpen=false; F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if (res.err) { F.syntaxError=true;if (!F.fixed) { F.fixed = 1; return drawFightRepair(); }
       res = { ok: false, grade: 'wrong', share: 0, msg: 'It did not run: ' + res.err, used: [] }; }
-    recordLearning(F.task,{ok:res.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});F.syntaxError=false;
-    if (res.ok) { S.stats.ok++; S.streak++; S.best = Math.max(S.best, S.streak); if(!F.shown)trainSql(res.used || [], F.kc, sql); } else S.streak = 0;
-    F.queryPower=F.utility?(F.shown?0:QueryFeedback.power(res,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(res,{shown:F.shown,hint:F.hint}); F.res = res; F.chips = ''; F.battleLog = [];if(F.act==='fight'){F.intent=nextEnemyIntent();F.engaged=true;if(F.ent)F.ent.engaged=true;} F.round++; resolveF(res);
+    F.activityWorkspace?.settleMotion(res.ok ? 'success' : 'wrong');
+    recordLearning(F.task,{ok:res.ok,assisted:!!LiveCombat.assistTier(F.assistTier)||!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});F.syntaxError=false;
+    if (res.ok) { S.stats.ok++; S.streak++; S.best = Math.max(S.best, S.streak); if(!LiveCombat.assistTier(F.assistTier)&&!F.shown)trainSql(res.used || [], F.kc, sql); } else S.streak = 0;
+    F.queryPower=LiveCombat.assistTier(F.assistTier)?QueryFeedback.power(res):F.utility?(F.shown?0:QueryFeedback.power(res,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(res,{shown:F.shown,hint:F.hint}); F.res = res; F.chips = ''; F.battleLog = [];if(F.act==='fight'){F.intent=nextEnemyIntent();F.engaged=true;if(F.ent)F.ent.engaged=true;} F.round++; resolveF(res);
   }
   function chip(kind,text,actor) {
     const who = actor || (kind==='ouch'?F.title:'You');
@@ -4321,7 +4660,8 @@
       if(f.hp<=0||S.hp<=0)return false;
       Scene.FX.swing('me',e,spell?'spell':sid,spell?Effects.spell(p.c,p.rare):null);
       if(rnd()*100<strike.accuracy){
-        const d=Math.min(f.hp,strike.damage(rint(W.dmg[0],W.dmg[1])));
+        const d=Math.min(f.hp,strike.boostedDamage(rint(W.dmg[0],W.dmg[1]),LiveCombat.assistDamage(F.assistTier)));
+        LiveCombat.recordDamage(f,d,F.assistTier);
         creditCombatHit(F,sid,quality,f.hp,d,gl,!creditedAttribute);
         creditedAttribute ||= d>0;
         f.hp-=d;chip('hit',d);Scene.FX.hit(e,d,'#ffe9a0');
@@ -4348,6 +4688,8 @@
       return reportWithoutOpeningLoot();
     }
     lootOpen(body, {finalHp:f.foe.hp,feedback:!f.instant,comparison:f.comparison,power:f.queryPower,
+      attackTier:f.attackAssistTier, xpShare:f.killXpShare,
+      sqlReview:f.sequenceReview || (f.sqlReview?.task===f.task?f.sqlReview:null),
       compareOpen:f.compareOpen,note:f.shown?'Shown answer · no practice':f.hint>=2?'Shape hint':'',
       gains:gainEntries(gains).map(gain => rpgName(gain.id) + ' ' + (gain.capped ? capText(gain) : gainValue(gain)))});
     fitPanel();
@@ -4372,8 +4714,8 @@
       const st=f.act==='steal',dn=k==='dungeon',life=combatLife(f.ent);
       if(st?f.ent.pocketsEmpty:dn&&!DP.victory(f.ent)){if(f===F)closeF();return;}
       if(!st&&dn)FirstDay.recordVaultSeal(S,DG,f.ent);
-      if(st){S.stats.steals++;experience(S,{source:'profession',activity:'theft',tier:t,stream:'creature-theft',opportunity:life});}
-      else{S.stats.kills++;experience(S,{source:'kill',danger,opportunity:life});}
+      if(st){S.stats.steals++;experience(S,{source:'profession',activity:'theft',tier:t,stream:'creature-theft',opportunity:life,eligibleXpShare:LiveCombat.assistXpShare(f.assistTier)});}
+      else{S.stats.kills++;f.killXpShare=LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe);experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:f.killXpShare});}
       o=monsterSpoils(f,lk);
       if(!st&&(f.inst?.elite||f.ent?.lieutenant||f.ent?.storyKeeper))combatReceipt(t,life,o);
       head=st?'Clean lift':f.title+' falls';
@@ -4401,7 +4743,7 @@
     }
     else if (k === 'rival') { const v = S.rival[t];
       if (f.act === 'steal') { o.gold = f.prize==='prize'?Math.round(v.gold/2):v.gold; if(f.prize==='prize')o.items.push(v.item); o.sigils = 1; o.scrolls.push('h' + t + 'r'); S.stats.steals++; head = f.prize==='prize'?'Prize lifted':'Purse lifted'; note = `${f.title} will not notice until morning.`; } else { o.gold = Math.round(v.gold / 2); head = 'Duel won'; note = TownDialogue.towns[t-1].rival[2]||`${f.title} pays the wager and leaves town for a while.`; } v.taken = true; v.away = 4; }
-    else { const first = !S.boss[t], b = f.boss, life=combatLife(f.ent); S.boss[t] = S.boss[t] || now(); (S.examinerWins ||= {})[t]=(S.examinerWins[t]||0)+1; S.stats.kills++; experience(S,{source:'kill',danger,opportunity:life});if(first&&isMain())experience(S,{source:'story',milestone:t,isMain:true}); o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (!first)combatReceipt(t,life,o); if (rnd() < .5) o.gscr = 1; head = first ? `${tName(t)}’s mark` : b.name + ' yields again'; note = first?b.win:`${b.name} yields. Your mark is already held.`; if (t === 8 && first) S.won = now(); }
+    else { const first = !S.boss[t], b = f.boss, life=combatLife(f.ent); S.boss[t] = S.boss[t] || now(); (S.examinerWins ||= {})[t]=(S.examinerWins[t]||0)+1; S.stats.kills++; experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe)});if(first&&isMain())experience(S,{source:'story',milestone:t,isMain:true}); o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (!first)combatReceipt(t,life,o); if (rnd() < .5) o.gscr = 1; head = first ? `${tName(t)}’s mark` : b.name + ' yields again'; note = first?b.win:`${b.name} yields. Your mark is already held.`; if (t === 8 && first) S.won = now(); }
     S.hp=Math.min(S.hp,maxHp()); S.mana=Math.min(S.mana,Progression.maxMana(S)); S.stamina=Math.min(S.stamina,maxStamina()); const g = grant(body ? {} : o); f.over = true; tick(); save(); renderHud();
     if (body) return finishCorpseVictory(f, body, gl);
     barsF();
@@ -4649,21 +4991,27 @@
     const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided||!!speakingTheft;
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
-    const full=sequence.pips===LiveCombat.BASIC_COMMITMENTS&&sequence.bonusPercent>=sequence.potentialBonus;
     sqlControl.classList.toggle('required',sequence.pending);
-    sqlControl.setAttribute('aria-pressed',String(sequence.armed));
-    sqlControl.setAttribute('aria-disabled',String(!sequence.pending&&!sequence.armed&&(!sequence.canArm||sequence.retry>0||full)));
+    if(sequence.pending)sqlControl.removeAttribute('aria-pressed');
+    else sqlControl.setAttribute('aria-pressed',String(sequence.armed));
+    sqlControl.setAttribute('aria-disabled',String(!sequence.sqlEnabled));
     const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+' attacks until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
-    sqlTools.querySelector('.combat-first-cue').hidden=sequence.armed||!(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
+    sqlTools.querySelector('.combat-first-cue').hidden=sequence.armed||!(sequence.pending||sequence.repeating)||
+      !(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
     sqlControl.setAttribute('aria-label',sequence.pending?'Open required SQL':sequence.armed?'Cancel SQL boost':
       sequence.retry?'SQL boost available after '+sequence.retry+' attacks':'SQL boost');
+    sqlControl.setAttribute('aria-description',sequence.pending?'Answer to continue basic attacks.':
+      sequence.assisted?'Finish the remaining assisted attacks first.':
+      sequence.canArm||sequence.armed?'An independent answer boosts five basic attacks.':'');
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
       button.inert=!!speakingTheft&&a.id!=='steal';
       const ready=!!a.ready,canApproach=!!a.canApproach;
+      button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
+        !a.repeating && !F && (ready || canApproach));
       const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
       if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!!a.repeating));
       button.setAttribute('aria-disabled',String(!!a.id&&!a.repeating&&!ready&&!canApproach));
@@ -5510,6 +5858,7 @@
             if(targetId==='muVolume'||targetId==='fxVolume')Sound.setVolume(targetId.slice(0,2),Math.max(0,Math.min(100,value)));
             else if(reveal){
               revealPrefs[targetId]=Math.max(reveal.min,Math.min(reveal.max,Math.round(value)));
+              if(targetId==='zoom'&&sceneUp)Scene.resetCameraZoom();
               try{practiceStorage.setItem('brasswake.visibility',JSON.stringify(revealPrefs));}catch{}
             }else return menuRejected('Unknown preference.');
           }
@@ -5711,6 +6060,20 @@
     }else{
       panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${paragraphs}${instruction}</div>${free?'':'<div class="boat-actions"><button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button></div>'}`;
     }
+    const skip=panel.querySelector('.boat-menu button');
+    if(skip)skip.addEventListener('click',event=>{
+      event.stopPropagation();
+      const menu=skip.parentElement;
+      if(!boatActive()||!menu?.isConnected)return;
+      const back=document.createElement('button'),leave=document.createElement('button');
+      back.type=leave.type='button';
+      back.textContent='Keep learning';leave.textContent='Skip and go ashore';
+      back.className='btn solid';leave.className='btn quiet';
+      leave.dataset.confirmSkip='';
+      back.onclick=()=>{menu.replaceChildren(skip);skip.focus();};
+      leave.onclick=()=>{if(menu.isConnected&&boatActive()&&S.prologue===p)boatLand(true);};
+      menu.replaceChildren(back,leave);back.focus({preventScroll:true});
+    });
     const name=$('#boat-name');if(name)name.addEventListener('keydown',e=>{if(e.key==='Enter')boatName();});
     fitPanel();
   }
@@ -5846,7 +6209,7 @@
   function readDungeonRecord(subject) {
     const entry = dungeonRecordSession(subject);
     if (!entry) return null;
-    return { contextId:subject, title:entry.station.title, workspaceId:subject,
+    return { contextId:subject, title:entry.result?'SQL complete':entry.station.title, workspaceId:subject,
       surface:entry.result ? undefined : 'workbench',
       details:entry.result ? entry.station.outcome : undefined,
       actions:entry.result?[]:[{ id:'dungeon.submitRecord' }] };
@@ -5855,6 +6218,8 @@
   function dungeonRecordWorkspace(subject) {
     const entry = dungeonRecordSession(subject);
     if (!entry) return undefined;
+    if (entry.result) return sqlReviewWorkspace(subject,entry.sqlReview,
+      ProfessionCurriculum.menuQueryEvidence(subject,{table:entry.result}));
     if (entry.workspace) return entry.workspace;
     const tables = entry.task.tables ?? tablesIn(entry.task.sql);
     return entry.workspace = MenuActivityGames.sqlPracticeWorkspace('dungeon-record:'+subject, {
@@ -5865,7 +6230,7 @@
       columns:Object.fromEntries(tables.map(name => [name,entry.task.columns?.[name] ?? COLS[name] ?? []])),
       commands:entry.task.kw ?? HKW, draft:()=>entry.draft, edit:value=>{entry.draft=value;},
       preview:table=>tables.includes(table)?queryTableData(entry.task,table):null,
-      error:()=>entry.error, result:()=>entry.result, resultLabel:'SQL complete'
+      error:()=>entry.error, result:()=>entry.result, resultLabel:'SQL complete', help:sqlRetryReview(entry)
     });
   }
 
@@ -6064,6 +6429,7 @@
   function runCircleLesson(sql) {
     if(Q.owner!==S||Q.world!==A.world||staleDevice())return closeQ();
     const res=Engine.grade(Q.task,sql), [right,wrong]=TownDialogue.towns[Q.r-1].circle.practice;
+    rememberSqlResult(Q,sql,res);
     recordAttempt(Q,Q.task,res,sql,{role:'guided',profession:'adventure',activity:'circle-lesson'});
     if(!res.err){
         if(res.ok){trainSql(res.used||[],Q.r,sql,{practice:true});ilvaWork(S,Q.r);}
@@ -6071,9 +6437,10 @@
     Q.tries++;
     save();
     if(!res.ok){
-      $('#q-out').innerHTML='<div class="verdict bad"><p>“'+esc(wrong)+'”</p><p>'+esc(res.err||res.msg||'Check your query.')+'</p></div>';
+      $('#q-out').innerHTML='<div class="verdict bad"><p>“'+esc(wrong)+'”</p><p>'+esc(res.err||res.msg||'Check your query.')+'</p></div>'+resultExplanation(Q,false);
       return showOut();
     }
+    settleNativeSqlMotion(res);
     Q.result='<h2 class="good">That worked</h2><p>“'+esc(right)+'”</p>'+tableHTML(res.got,6);
     Q.step='result';
     drawQ();
@@ -6137,15 +6504,16 @@
     if(staleDevice()){closeQ();return toast('A newer save is open. Reload before continuing.');}
     const {task,quest,path,rating:{skill,diff}}=Q;
     const result=TownQuests.grade(task,sql,Engine);
+    rememberSqlResult(Q,sql,result);
     S.stats.q++;
     recordAttempt(Q,task,result,sql,{assisted:Q.hint>0||Q.shown,profession:skill,activity:'town-quest',awaitsRpg:true,masteryExcluded:true});
     if(result.err){
       Q.syntaxError=true;
-      $('#q-out').innerHTML='<div class="verdict err"><h3>That query didn’t run</h3><p>'+esc(result.err)+'</p><p>Fix it and run it again.</p></div>';
+      $('#q-out').innerHTML='<div class="verdict err"><h3>That query didn’t run</h3><p>'+esc(result.err)+'</p><p>Fix it and run it again.</p></div>'+resultExplanation(Q,false);
       save();
       return showOut();
     }
-    if(result.ok){S.stats.ok++;trainSql(result.used||[],Q.r,sql);}
+    if(result.ok){S.stats.ok++;if(!LiveCombat.assistTier(Q.assistTier))trainSql(result.used||[],Q.r,sql);}
     const chance=townWorkChance(skill,diff,result.grade,result.share);
     const success=rnd()*100<chance;
     const quality={correct:1,close:.6,partial:.4,wrong:0}[result.grade];
@@ -6156,12 +6524,14 @@
     save();
     renderHud();
     const [narration,...replies]=success?path.success:path.retry;
+    Q.sqlReviewSettled=success;
+    settleNativeSqlMotion(result);
     Q.result='<p class="rollline"><b class="g-'+result.grade+'">'+GRADE_N[result.grade]+'</b> query · '+chance+'% chance</p>'+
       '<h2 class="'+(success?'good':'bad')+'">'+(success?'Work done':'Try again')+'</h2>'+
       '<p>'+esc(narration)+'</p>'+
       conversationMarkup(Q.speaker,{body:replies.map(line=>conversationPassage(line)).join('')})+
       '<p>'+(success?'Report back to '+esc(FOLK[quest.r-1][quest.giver][0])+'.':'Speak to '+esc(FOLK[quest.r-1][quest.worker][0])+' to retry or choose the other route.')+'</p>'+
-      gainsHTML(skillGain?[skillGain]:[])+(result.ok?'':'<p>'+esc(result.msg||'Revise the query and try again.')+'</p>'+answerHTML(task));
+      gainsHTML(skillGain?[skillGain]:[])+(result.ok?'':'<p>'+esc(result.msg||'Revise the query and try again.')+'</p>');
     Q.step='result';
     drawQ();
   }
@@ -6190,7 +6560,7 @@
     { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome to Tallyport! Take it easy while you get your land legs back. I’ll walk with you."' },
     { id: 'run', ob: 'Push the joystick toward its rim to run. Release it to stop.', at: () => off(SP('dock'), 11, 0), say: '"You look steadier already."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people on the dock were asking how you’re doing. Go and say hello. I’ll wait here."' },
-    { id: 'odalys', ob: 'Enter the dojo and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. The dojo’s just up the street."' },
+    { id: 'odalys', ob: 'Enter the dojo and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Walk through the open dojo door."' },
     { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to try that for real? There are some crabs and rats down by the water. They’re harmless, mostly."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Choose an item or tap Take all.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
@@ -6207,12 +6577,12 @@
   const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
   let guidePresentation=null;
   const firstDayLines={
-    hunt:'“Tap a gull to select it, then tap Attack. One correct query without help gives you five basic attacks, including the first. Watch the dots under Attack. If a gull falls, select the next one and tap Attack to use any attacks you have left. Try it on three Harbor Gulls down by the water.”',
-    approach:'“There’s one. Move close enough to reach it, then tap Attack.”',
+    hunt:'“{route} Tap a gull to select it, then tap {attack}. One correct query gives you five basic attacks. They repeat automatically. Dots show attacks left. Tap the next gull to keep going. Assist can help, but casting on your own hits harder and earns more XP.”',
+    approach:'“There’s one! Move closer, tap the gull to select it, then tap {attack}.”',
     reward:'“That makes three! I brought a spare weapon and some bread from the Marigold. Here, take them.”',
     equip:'“Open your Bag and equip the weapon I gave you. Keep the bread for when you need it.”',
     sell:'“The stallkeeper buys used gear. Take your old weapon to the stall, choose it and confirm the sale.”',
-    introduction:'“Let’s find Reid Wagner at the town nursery. Ask him about fishing and he’ll give you your first pole.”',
+    introduction:'“Let’s find Reid Wagner at the town nursery. Pick any one of his lessons, then come and find me.”',
     meet:'“Reid works at the town nursery. Let’s go say hello.”',
     activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
     farewell:'“The Bilge Vaults are under the harbor. Take the stairs down to Floor 1 and recover the first seal from the Drowned Knight. The Admiral of the Wrecks holds the deepest vault. The starter cellar and dojo are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
@@ -6220,6 +6590,27 @@
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
     return [{t:labels[step],a:'firstdayadvance',d:{step}}, {t:'Skip the rest of the guide',a:'gskip'}];
+  }
+  // Confirmation lives only in this conversation. Closing or cancelling it never advances the guide.
+  function guideSkipReply({choice, turn}) {
+    const speech = SB, offer = speech?.guideSkip;
+    if (!speech?.done || !gOn() || staleDevice() || speech.speaker !== CE ||
+        !(CE?.kind === 'guide' || CE?.lessonRole === 'tamsin') ||
+        !speech.opts.some(option => option.a === 'gskip' && !option.off)) {
+      return menuRejected('This guide is unavailable.');
+    }
+    if (!choice && !offer) {
+      speech.guideSkip = { actor: S, step: gid(), index: S.gd, turn: ++speech.turn };
+    } else if (offer && turn === offer.turn && offer.actor === S &&
+        offer.step === gid() && offer.index === S.gd && (choice === 'stay' || choice === 'leave')) {
+      delete speech.guideSkip;
+      speech.turn++;
+      if (choice === 'leave') {
+        gSkip();
+        return menuOk();
+      }
+    } else return menuRejected('This guide is unavailable.');
+    return registeredMenus.refresh();
   }
   function firstDayEquipped(item) {
     if(gid()!=='equip' || item.id!==S.gk)return false;
@@ -6244,10 +6635,13 @@
       line='“If you put the new weapon away, you can fetch it or carry on with the gear you have.”';
       options=firstDayOptions('storedGift');
     }else if(FirstDay.pending(S)){
-      if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Choose your '+day.oldName+' at the stall, then confirm the sale.”';
+      if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Tap Sell, choose your '+day.oldName+', then tap Review sale and confirm.”';
       options=firstDayOptions(stage);
     }
     else options=[{t:'Skip the rest of the guide',a:'gskip'},bye];
+    if(stage==='hunt')line=line
+      .replace('{route}',Scene.inHall()?'Leave the dojo and follow the arrow to the waterfront.':'Follow the arrow to the waterfront.')
+      .replace('{attack}',Techniques.basic(itemById(S.eq.weapon)?.w||'swords')?.name||'Attack');
     CE=e; dlg(e,line,options,{automaticGuide});
   }
   function claimReidBox() {
@@ -6378,19 +6772,13 @@
     return out;
   }
   function dojoEntered(r) {
+    if(r===1 && gid()==='odalys'){trackedCache=null;renderTrackedHud();}
     clearInterval(SPT);
     SPN = 0;
     SPT = setInterval(sparTick, 140);
-    if (r !== 1 || gid() !== 'odalys') return;
-    const owner = S;
-    setTimeout(() => {
-      if (S !== owner || Scene.inHall() !== r || gid() !== 'odalys' ||
-          SB || ODX || Q || F || DU || HOST.inputBlocked()) return;
-      const teacher = Scene.find(actor => actor.kind === 'odalys');
-      if (teacher) presentPlaceSpeech(teacher, '“Over here. Let’s have a look at you.”', [], {sceneSpeech:true});
-    }, 600);
   }
   function dojoLeft() {
+    if(gid()==='odalys'){trackedCache=null;renderTrackedHud();}
     clearInterval(SPT); SPT = 0; pauseSparring(false); if (ODX) closeLessonSpar(false, true); if (DU) duClose(true);
     if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
   }
@@ -6614,8 +7002,10 @@
     if (!DU || DU.st !== 'prompt' || DU.mode === 'watch' || DU.owner !== S || DU.world !== A.world) return;
     const sql = provided ?? DU.draft;
     if (!sql.trim()) return toast('Write a query first');
-    const res = Engine.grade(DU.task, sql); S.stats.q++;
-    if (res.ok) { S.stats.ok++; trainSql(res.used || [], DU.c, sql); if (DU.mode === 'practice') { const d = DU.dummy; Scene.FX.swing('me', d, S.path === 'mage' ? 'spell' : 'hit'); hurtDummy(d); Scene.FX.hit(d, '✓', '#ffe9a0'); DU.n = (DU.n || 0) + 1; DU.task = djTask(DU.c); DU.draft = ''; DU.feedbackError = ''; DU.feedback = 'Clean hit. ' + DU.n + ' so far. Here’s another.'; save(); return duDraw(); } save(); return duEnd(0, sql); }
+    if(incompleteSql(sql))return;
+    const res = Engine.grade(DU.task, sql);rememberSqlResult(DU,sql,res); S.stats.q++;
+    if (res.ok && DU.mode !== 'practice') DU.activityWorkspace?.settleMotion('success');
+    if (res.ok) { S.stats.ok++; if(!LiveCombat.assistTier(DU.assistTier))trainSql(res.used || [], DU.c, sql); if (DU.mode === 'practice') { const d = DU.dummy; Scene.FX.swing('me', d, S.path === 'mage' ? 'spell' : 'hit'); hurtDummy(d); Scene.FX.hit(d, '✓', '#ffe9a0'); DU.n = (DU.n || 0) + 1; DU.completedSqlReview=DU.sqlReview; DU.task = djTask(DU.c); delete DU.assistTier; delete DU.assistState; DU.draft = ''; DU.feedbackError = ''; DU.feedback = 'Clean hit. ' + DU.n + ' so far. Here’s another.'; save(); return duDraw(); } save(); return duEnd(0, sql); }
     DU.feedbackError = res.err || res.msg || 'Not the answer yet.';
     DU.activityWorkspace?.update();
   }
@@ -6669,6 +7059,7 @@
       return bout.activityWorkspace = MenuActivityDojo.practiceWorkspace(id, { opponent });
     let selection;
     const editor = MenuActivityGames.sqlPracticeWorkspace('dojo:' + id, {
+      dockAssist:true,help:bout.mode==='practice'?sqlHelp(bout,task,()=>DU===bout):null,
       instructions: () => task.ask,
       ability() {
         const progress = opponent();
@@ -6685,7 +7076,8 @@
       preview: table => tables.includes(table) ? queryTableData(task, table) : null,
       error: () => bout.feedbackError, result: () => null
     });
-    return bout.activityWorkspace = { ...editor, id: 'dojo.practice:' + id };
+    const workspace=sqlReviewWorkspace(id,bout.completedSqlReview,editor,false);
+    return bout.activityWorkspace = { ...workspace, id: 'dojo.practice:' + id };
   }
 
   function duDraw() {
@@ -6905,7 +7297,7 @@
       for (const id of ['c101','c102']) S.done[id] ||= { t:now(), tries:0, hint:0 };
       S.gold += 25;
       renderHud();
-      toast('Odalys gives you 25 gold.');
+      S.seen['intro.earnedGold']=true;
     }
     cmdTeach('intro');
     save();
@@ -6917,6 +7309,10 @@
     if (!o || !dummy || ODX) return;
     closeSay();
     if (n !== 1) return startLessonSpar();
+    if(!S.seen['intro.table.repeat']){
+      const step=!S.seen['intro.table.row']?'i1':!S.seen['intro.table.column']?'icol':'irepeat';
+      return openQ({kind:'firstpractice',step,tableStudy:{target:contactTarget},r:1,task:FirstDay.deckTask});
+    }
     const demo = ODX = { firstStrike:true, owner:S, world:A.world, teacher:o, dummy, contactTarget, phase:'ready' };
     Scene.FX.lesson([o,dummy]);
     openLessonSpar();
@@ -6953,8 +7349,8 @@
       CE = teacher;
       const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
       const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
-      presentPlaceSpeech(teacher, '“That struck cleanly. Watch how '+(names || 'my students')+' take their turns.”',
-        [{t:'Watch the match', a:'odx', d:{n:2}}], {contactTarget});
+      presentPlaceSpeech(teacher, '“The words power the strike. The numbers are just for practice. Watch how '+(names || 'my students')+' take their turns.”',
+        [{t:'Watch the match', a:'odx', d:{n:2}}, {t:'Try the dummy',a:'firstattack'}], {contactTarget});
       return;
     }
     demo.result = Engine.readTask(FirstDay.deckTask, odalysStrikeSql);
@@ -7108,6 +7504,7 @@
     }
   }
   function legacyObjective() {
+    if(gid()==='odalys' && !S.met['1.0'] && Scene.inHall()===1)return 'Walk over and tap Odalys';
     if(gid()==='chest'&&S.dungeons?.[DG?.r]?.day===dayKey() && S.dungeons[DG.r].claimed?.tutorialKey)return 'Guardian defeated · open the starter chest';
     return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practice your first ability with Odalys in the dojo' : GD[S.gd].ob;
   }
@@ -7585,6 +7982,9 @@
     const answer=Engine.grade(task,sql);
     const grade=answer.grade||'wrong';
     const tell=Poker.readTell({street:hand.street,moves:PK.moves,names:PK.names},grade);
+    if (pokerMenuWorkspace?.key === jMenuId(session) + ':' + jMenuId(hand) + ':true') {
+      pokerMenuWorkspace.value?.settleMotion(answer.ok ? 'success' : 'wrong');
+    }
     PK.readSt=hand.street;
     PK.reads.unshift({sql,grade,tell,err:answer.err,st:hand.street});
     PK.reading=false;
@@ -7836,7 +8236,11 @@
     return openShopFeature(e, e.kind === 'specialist' ? 'shop.specialist' : 'shop.resident');
   }
   const fishLeft = fid => { const d = S.fishd[fid]; return d && d.day === dayKey() ? Math.max(0, 4 - d.n) : 4; };
-  let castRuntime;
+  let castRuntime, timedSqlReview;
+  function timedFishingReview(castId){
+    return timedSqlReview?.castId===castId&&timedSqlReview.owner===S&&timedSqlReview.world===A?.world
+      ?timedSqlReview.review:null;
+  }
   const castingState = () => S && A && FishingCast.get(S,A.world);
   const supportsTimedFishing = () => PracticeBoot.active || FishingCast.canLock();
   function castWorldVisible() {
@@ -7859,6 +8263,7 @@
     if(!castRuntime)castRuntime=FishingCast.createRuntime({
       state:castingState, available:timedFishingVisible, supported:supportsTimedFishing,
       sqlScene:()=>FI?.timed===castingState()?.id && FI?.owner===S && FI.world===A.world,
+      resultReview:id=>sqlReviewHTML(timedFishingReview(id),true),
       landing:at=>{
         const ended=sceneUp&&sceneOwner===S&&S&&A&&FishingCast.recentLanding(S,A.world,at);
         if(!ended||ended.context.boatId!==(PersonalBoats.active(S,A.world)?.id || undefined))return null;
@@ -8622,7 +9027,7 @@
     if(FI || !timedFishingVisible())return false;
     const row=FishingCatalog.get(cast.candidate.id);
     const decision=cast.workDecision, presentation=decision?.receipt||'landing-'+Math.floor(SqlMastery.actionRoll(cast.id)*4294967296).toString(36);
-    FI={timed:cast.id,owner:S,world:A.world,task:FishingCast.landingTask(cast),c:row.sqlCircle,workDecision:decision,
+    FI={timed:cast.id,guidedWork:cast.context.fid==='f1-pier'&&gid()==='fish',owner:S,world:A.world,task:FishingCast.landingTask(cast),c:row.sqlCircle,workDecision:decision,
       historyPresentation:presentation,historyAttempt:cast.sqlError?1:0,
       draft:cast.draft||'',err:cast.sqlError||'',res:null,busy:false};
     closeSay();
@@ -8655,6 +9060,7 @@
     if (extra.length) commands.push(['Fishing commands', extra]);
     return MenuSqlWorkbench.create(id, {
       ...options,
+      dockAssist:true,help:sqlHelp(session,task,current),
       columns: Object.fromEntries(tables.map(table => [table, task.columns?.[table] ?? COLS[table] ?? []])),
       otherTables: {}, commands,
       preview: table => tables.includes(table) ? queryTableData(task, table) : null,
@@ -8711,9 +9117,10 @@
     const session=FI, cast=castingState();
     if(!session?.timed || session.busy || cast?.id!==session.timed || session.owner!==S || session.world!==A.world)return;
     const sql=provided ?? session.draft;
-    if(!release&&!automatic&&!sql.trim())return;
+    if(!release&&!automatic&&(!sql.trim()||incompleteSql(sql)))return;
     const landingEntry=registeredMenus.current();
     const historyAttempt=session.historyAttempt;
+    let motionVerdict;
     session.busy=true;
     return castTransaction(()=>{
       const active=castingState();
@@ -8726,7 +9133,7 @@
         active.sqlError=verdict.err;active.draft=sql;
         recordAttempt(session,active.task,verdict,sql,{profession:'fishing',activity:'landing',masteryCircle:session.c,
           masteryReceipt:session.historyPresentation,masteryExcluded:excluded});
-        return {syntax:verdict.err};
+        return {syntax:verdict.err,sqlGrade:verdict};
       }
       if(verdict?.err)verdict={...verdict,ok:false,grade:'wrong',quality:0,share:0,used:[]};
       session.syntaxError=Boolean(active.sqlError);
@@ -8742,13 +9149,15 @@
       const collectorOpportunity=ordinaryWin&&FishingRecords.collectorAvailable(S,A.world,active.candidate.id,
         active.context.region,active.candidate.day);
       if(landed&&!ordinaryWin){delete active.candidate.find;delete active.candidate.bonusRig;}
-      const ended=FishingCast.land(S,A.world,active.id,{landed,now:now(),collectorOpportunity,quality});
+      const ended=FishingCast.land(S,A.world,active.id,{landed,now:now(),collectorOpportunity,quality,
+        assistTier:SqlAssist.workTier(session)});
       if(!ended)return null;
+      motionVerdict = verdict;
       if(!release)commitWorkSql(decision);
       if(power)Object.assign(S.fishingCast.last,{grade:verdict?.grade,chance,draw:active.candidate.landingDraw});
       if(verdict){
         S.stats.q++;
-        if(verdict.ok){S.stats.ok++;trainSql(verdict.used||[],session.c,sql);}
+        if(verdict.ok){S.stats.ok++;if(!LiveCombat.assistTier(session.assistTier))trainSql(verdict.used||[],session.c,sql);}
         recordAttempt(session,active.task,verdict,sql,{profession:'fishing',activity:'landing',assisted:guided,
           masteryCircle:session.c,masteryReceipt:session.historyPresentation,masteryExcluded:excluded,rpg:landed?'success':'failure'});
       }
@@ -8764,14 +9173,20 @@
       result.text+=(label?' · '+label+' SQL':'')+' · '+formatOdds(chance)+'% landing chance'+
         (chance>base?' · SQL boost +'+formatOdds(chance-base)+' points':'');
       if(landed&&!FishingCast.rememberLanding(S,A.world,result))throw new Error('The fishing result could not be saved');
-      return result;
+      return {...result,sqlGrade:verdict};
     }).then(out=>{
       session.busy=false;
       if(FI!==session || S!==session.owner || A.world!==session.world)return;
       if(!out){session.historyAttempt=historyAttempt;if(automatic){fiClose(true);wakeFishing();}return toast('The query could not be saved. Try again.');}
+      const {sqlGrade,...settled}=out;
+      const review=rememberSqlResult(session,sql,sqlGrade);
       if(out.syntax){session.draft=sql;session.err=out.syntax;return drawHookedQuery();}
+      if(review)timedSqlReview={castId:out.id,owner:session.owner,world:session.world,review};
       if(!release&&session.workDecision?.consumesArm)clearWorkSql();
       const closeLanding = () => {
+        if (motionVerdict && FI === session && currentMenuEntry(landingEntry)) {
+          session.activityWorkspace?.settleMotion(motionVerdict.ok ? 'success' : 'wrong');
+        }
         if (landingEntry?.pageId === 'fishing.landing' && landingEntry.params?.subject === out.id &&
             out.id === session.timed && currentMenuEntry(landingEntry)) registeredMenus.invalidate('');
         fiClose(true);
@@ -8779,7 +9194,7 @@
       // Landed fish already have a saved reel receipt. Other outcomes need a
       // result in the runtime before the caller is resumed.
       if (out.status === 'landed') closeLanding();
-      else castRuntime.finish(out, closeLanding);
+      else castRuntime.finish(settled, closeLanding);
       wakeFishing();
     }).catch(()=>{session.busy=false;toast('The landing could not be saved. Try again.');});
   }
@@ -8876,7 +9291,8 @@
         ended.text+=' · Find waiting';
     }
     const tier=FishingCatalog.rewardTier(context.region,ended.skill), before=progressionView();
-    ended.xp=experience(S,{source:'profession',activity:'fish',tier,opportunity:ended,notify:false});
+    ended.xp=experience(S,{source:'profession',activity:'fish',tier,opportunity:ended,notify:false,
+      eligibleXpShare:LiveCombat.assistXpShare(receipt.assistTier)});
     if(ended.xp>0&&before){
       ended.beforeXp={level:before.level,skill:{entitlement:before.skill.entitlement,levelCeiling:before.skill.levelCeiling},
         stat:{entitlement:before.stat.entitlement,ceiling:before.stat.ceiling}};
@@ -8975,8 +9391,10 @@
     const sql=provided ?? FI.draft;
     if(!sql.trim())return;
     FI.draft=sql;
+    if(incompleteSql(sql))return;
     const res=Engine.grade(FI.task,sql);
     if(res.err){
+      rememberSqlResult(FI,sql,res);
       recordAttempt(FI,FI.task,res,sql,{profession:'fishing'});
       FI.err=res.err;FI.syntaxError=true;save();return fiDraw();
     }
@@ -8995,7 +9413,7 @@
     if(context.boatId && !BoatCharters.reserveCast(S,A.world,context.boatId,namedSalvageId(context,attempt)).ok)
       return 'Your charter casts are used. Return to Tallyport.';
     S.fishd[fid]=attempt;
-    S.stats.q++; if (res.ok) { S.stats.ok++; trainSql(res.used || [], FI.c, sql); }
+    S.stats.q++; if (res.ok) { S.stats.ok++; if(!LiveCombat.assistTier(FI.assistTier))trainSql(res.used || [], FI.c, sql); }
     const fs = rv('fishing'), r = FI.r, deep = FI.i, diff = FI.c * 10 + deep * 6, o = odds(fs + 25, diff, res.grade, res.share), u = rnd(), index = OutdoorEcology.fishingIndex(deep,fs,u,FISHNEED), G = { gold: 0, items: [], scrolls: [], food: {} }; let t, ic = '';
     if (rnd() * 100 >= o.p) { const junk = !res.ok && rnd() < .35 ? pick(JUNK) : ''; t = res.ok ? 'Right answer, but nothing’s biting. Try another cast.' : junk ? `You pull up ${junk}.` : 'Nothing bites.'; if (junk) ic = /boot/.test(junk) ? 'boot' : /weed|reed/.test(junk) ? 'weed' : /key/.test(junk) ? 'rustkey' : ''; }
     else if (index===-1) { const k = pick(['chest', 'pearl', 'coin', 'bottle']); ic = { chest: 'sunkchest', pearl: 'pearl', coin: 'oldcoin', bottle: 'bottle' }[k];
@@ -9023,7 +9441,9 @@
     session.busy=false;
     if(FI!==session)return;
     if(committed!==true){Object.assign(FI,historyBefore);delete FI.progressionSequences;return toast(committed||'The fishing spot changed. Try again.');}
+    rememberSqlResult(FI,sql,res);
     Sound.sfx(settlement.caught?'fishCatch':'fishEmpty');
+    session.activityWorkspace?.settleMotion(res.ok ? 'success' : 'wrong');
     FI.res=res;FI.out=settlement;
     finishGuidedPier(FI.e.targetFid,context.access);
     fiDraw();
@@ -9047,7 +9467,8 @@
     const verdict = res.ok?'A clean cast':res.grade==='close'?'Close':res.grade==='partial'?'Part of the way':'Not the answer';
     const rewards = [...bitsOf(out.got),...out.got.items.map(item=>item.name),
       ...(out.got.scrolls||[]).map(page=>page.name||pageById(page)?.name)];
-    return { ...facts, details:activityFightResult([verdict,!res.ok&&(res.why||res.msg),out.t,...rewards].filter(Boolean).join('\n'),out.gn?[out.gn]:[]),
+    return { ...facts, workspaceId:session.sqlReview?subject:undefined,
+      details:activityFightResult([verdict,!res.ok&&res.msg,out.t,...rewards].filter(Boolean).join('\n'),out.gn?[out.gn]:[]),
       actions:[{ id:'fishing.leavePractice' },
         ...(left?[{ id:'fishing.repeatPractice', label:'Cast again ('+left+' left)' }]:[]),
         ...(FishingCast.pendingLanding(S,A.world)?[{ id:'fishing.reviewPending',
@@ -9057,7 +9478,8 @@
 
   function fishingPracticeWorkspace(subject) {
     const session = liveFishingPractice(subject);
-    if (!session || session.res) return undefined;
+    if (!session) return undefined;
+    if (session.res) return sqlReviewWorkspace(subject,session.sqlReview);
     const task = session.task;
     return session.activityWorkspace ||= fishingSqlWorkbench('fishing-practice:' + subject, session, {
       submitAction: 'fishing.submitPractice',
@@ -9691,7 +10113,7 @@
       if(result!==true)return toast(result);
       Q.req=req.practice?DockCatPractice.request(S,A.world,req.page):
         FarmField.taskRequest(farmState(),S,'offer',req.page,req.key,fieldContext('taming'));
-      Q.nextFarm=null;Q.tameOutcome=null;
+      Q.nextFarm=null;Q.tameOutcome=null;delete Q.sqlReview;
       Q.result='<p>Patience restored.</p>';Q.step='tame-ready';drawQ();
   }
   function shopTameEnd(d) {
@@ -11042,7 +11464,8 @@
         'fishing.landing': readHookedFishing,
         'fishing.pending': castId => {
           const offer = pendingFacts(castId);
-          return offer ? MenuActivityFishing.readPending(offer) : null;
+          return offer ? {...MenuActivityFishing.readPending(offer),
+            workspaceId:timedFishingReview(castId)?castId:undefined} : null;
         },
         'games.poker.rules': readPokerRules,
         'games.tournament': subject => subject === 'capital' ? readCapitalRoom(false) : null,
@@ -11065,13 +11488,16 @@
         'fishing.cast': castId => castRuntime?.activityWorkspace(castId),
         'boats.cargo.item': cargoQuantity,
         'fishing.landing': hookedFishingWorkspace,
+        'fishing.pending': castId => sqlReviewWorkspace(castId,timedFishingReview(castId)),
         'fishing.practice.query': fishingPracticeWorkspace,
         'games.poker': registeredPokerWorkspace,
         'games.blackjack': (id, facts) => MenuActivityGames.blackjackWorkspace(id, facts.blackjack),
-        'combat.details': subject => F && jMenuId(F) === subject ? MenuActivityLoot.feedbackWorkspace(subject, {
-          comparison: F.comparison, power: F.queryPower, compareOpen: F.detailsExpanded !== false
-        }) : undefined,
-        loot: subject => LB && jMenuId(LB) === subject ? MenuActivityLoot.feedbackWorkspace(subject, LB.victory) : undefined,
+        'combat.details': subject => F && jMenuId(F) === subject ? sqlReviewWorkspace(subject,
+          F.st==='after'&&F.sqlReview?.task===F.task?F.sqlReview:null,MenuActivityLoot.feedbackWorkspace(subject, {
+            comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
+          })) : undefined,
+        loot: subject => LB && jMenuId(LB) === subject ? sqlReviewWorkspace(subject,LB.victory?.sqlReview,
+          LB.victory?MenuActivityLoot.feedbackWorkspace(subject,LB.victory):undefined) : undefined,
         'loot.item': (id, facts) => MenuBag.equipmentWorkspace(id, facts.equipment)
       },
       requestExit: {
@@ -11263,7 +11689,9 @@
         'combat.confirmAnswer'() {
           const result = registeredMenus.back();
           if (result.status !== 'ok') return result;
-          fShowConfirmed();
+          if(combatAssistAvailable(F)){
+            if(!F.activityWorkspace?.confirmAssist?.())return menuRejected('The guided copy could not be saved.');
+          }else fShowConfirmed();
           registeredMenus.refresh();
           F?.activityWorkspace?.focusEditor();
           return menuOk();
@@ -11296,6 +11724,9 @@
         'combat.draught'() { combatDraught(); return menuOk(); },
         'combat.scroll'() { F.scroll = !F.scroll; return menuOk(); },
         'combat.flee'() { flee(); return menuOk(); },
+        'combat.assist'() {
+          return F?.activityWorkspace?.openAssist?.()?menuOk():menuRejected('This question is no longer active.');
+        },
         'combat.submit'() {
           const sql = fightDraft();
           if (!sql.trim()) return menuRejected('Write a query first.');
@@ -11393,11 +11824,13 @@
           const entry = dungeonRecordSession(subject);
           if (!entry?.draft.trim() || entry.result) return menuRejected('Write a query first.');
           const grade = Engine.grade(entry.task,entry.draft);
+          rememberSqlResult(entry,entry.draft,grade);
+          if (grade.ok) entry.workspace?.settleMotion('success');
           entry.error = grade.ok?'':grade.err||grade.msg||'Check your SQL and try again.';
           entry.result = grade.ok?grade.got:null;
           entry.workspace?.update();
           if (entry.error) entry.workspace?.focusEditor();
-          return menuOk();
+          return entry.result?registeredMenus.refresh():menuOk();
         },
         'dungeon.enter'(_subject,_revision,target) {
           const entrance = CE;
@@ -11921,6 +12354,7 @@
     services:()=>S.services||(S.services={}), discoverService:id=>{if(!S.services)S.services={};if(!S.services[id]){S.services[id]=1;save();}},
     relocated: () => Sneaking.reveal(CONCEAL),
     visibility: () => ({hidden:CONCEAL.hidden,stealth:rv('stealth')}),
+    cameraDefault: () => revealPrefs.zoom / 100,
     visibilitySettings: () => ({radius:revealPrefs.radius, transparency:revealPrefs.transparency / 100}),
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
@@ -11933,6 +12367,9 @@
     lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn(),
     guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
+    dojoCall:()=>S && Scene.inHall()===1 && gid()==='odalys' && !S.met['intro.odalys'] &&
+      !S.met['1.0'] && !S.seen['intro.practice'] && !SB && !ODX && !Q && !F && !DU,
+    guideGull:e=>S?.firstDay?.stage==='hunt' && S.firstDay.approach && !F && !SB && FirstDay.gull(e),
     chooseTaskContact(contacts, scene){
       if (registeredMenus.current() || !scene.current()) return;
       const choices = contacts.map((entity, index) => ({ id: 'contact-' + index, entity }));
@@ -13131,6 +13568,7 @@
       return true;
     });
     if(result!==true)return toast(result);
+    settleNativeSqlMotion(verdict);
     closeQ();
     toast('Fishing mastery unlocked at 105.');
   }
@@ -13213,7 +13651,7 @@
         'Today’s paid jobs are finished. You can still water the teaching bed as unpaid practice.':
         'Choose the row with dry soil.';
       return { done, note, rows: ReidLessons.bed(S).map(({row,crop,damp})=>({
-        row, note: damp?'Damp after watering':Farm.chore(crop).kind+' due'
+        row, damp, note: damp?'Damp after watering':Farm.chore(crop).kind+' due'
       })) };
     },
     lesson(entity) {
@@ -13338,7 +13776,7 @@
     const canSoothe=Boolean(tame);
     const task=teachingRow?ReidLessons.careTask(Farm):canSoothe?undefined:farmTask(req);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
-    openQ({kind:'farm',r:req.circle,title:req.label,task,req,teachingRow,owner:S,world:A.world,noHint:true,
+    openQ({kind:'farm',r:req.circle,title:req.label,task,req,teachingRow,guidedWork:farmTutorial(req),owner:S,world:A.world,noHint:!teachingRow,
       workDecision,step:canSoothe?'tame-ready':undefined});
     if(workDecision&&!workDecision.prompt)return runFarmQuery(null);
   }
@@ -13351,7 +13789,7 @@
       task:{...task,ask:task.ask+' '+group.risk},owner:S,world:A.world,profession:'farming',noHint:true,workDecision});
     if(workDecision&&!workDecision.prompt)return runHarvestBatch(null);
   }
-  function creditFarmProgress(result,req,opportunity) {
+  function creditFarmProgress(result,req,opportunity,question=opportunity) {
     if(!result.progress)return;
     const {activity,tier,carer,specimen}=result.progress;
     const entity=req.page.entity;
@@ -13371,7 +13809,8 @@
     const i=carer?A.slots.findIndex(c=>c?.uid===carer):-1;
     const actor=i>=0&&i!==A.cur?structuredClone(A.slots[i]):S;
     if(actor===S)result.before=progressionView();
-    result.xp=experience(actor,{source:'profession',activity,tier,opportunity,notify:false});
+    result.xp=experience(actor,{source:'profession',activity,tier,opportunity,notify:false,
+      eligibleXpShare:LiveCombat.assistXpShare(SqlAssist.workTier(question))});
     if(activity==='nursery')S.nurseryXP={day,count:nursery+1};
     if(actor!==S)A.slots[i]=actor;
     result.xpOwner=actor.uid;
@@ -13388,9 +13827,11 @@
       });
       if(recorded!==true)return toast('The submission could not be saved.');
       acceptSharedSubmission(question,receipt);
-      $('#q-out').innerHTML=sharedSqlResult(grade,null);return showOut();
+      rememberSqlResult(question,sql,grade);
+      $('#q-out').innerHTML=sharedSqlResult(grade,null)+resultExplanation(question,false);return showOut();
     }
-    const quality=grade?QueryFeedback.power(grade,{hint:question.hint,shown:question.shown}):1;
+    const power=grade?workGrade(question,grade):automaticWork;
+    const quality=power===automaticWork?1:QueryFeedback.power(power,LiveCombat.assistTier(question.assistTier)?undefined:{hint:question.hint,shown:question.shown});
     const rolls=question.harvestRolls ||= new Map();
     const rollFor=req=>{
       if(!rolls.has(req.life))rolls.set(req.life,rnd());
@@ -13407,7 +13848,7 @@
       }
       commitWorkSql(question.workDecision);
       for(const {req,result} of batch.results){
-        creditFarmProgress(result,req,req);
+        creditFarmProgress(result,req,req,question);
         if(result.progress)successes++;
         damage+=result.hit||0;
       }
@@ -13422,6 +13863,7 @@
     });
     if(committed!==true)return toast(committed);
     if(receipt)acceptSharedSubmission(question,receipt);
+    rememberSqlResult(question,sql,grade);
     const after=progressionView(), xp=after.xp-before.xp;
     if(xp>0)showExperience(before,after,xp,'profession');
     const settled=batch.results.length;
@@ -13433,6 +13875,7 @@
       question.result='<h2>Poison overcame you</h2>'+question.result;
       question.then=wakeFromDeath;
     }
+    if (grade && Q === question) settleNativeSqlMotion(grade);
     question.step='result';
     drawQ();Scene.refresh();
   }
@@ -13445,7 +13888,7 @@
     el.innerHTML='<header class="q-head"><button class="q-x" data-a="farmleave">‹ Leave</button><div class="q-steps"><span class="on">Taming</span></div></header>'+
       '<div class="taming-body">'+TamingView.scene({req,state:view,stock:req.practice?Number(DockCatPractice.canSoothe(state)):FieldKits.foodRefs(fieldContext('taming'),req.key).length,
         offerings:req.practice?[]:FieldKits.foodRefs(fieldContext('taming'),req.key),esc,
-        region:r=>region(r).name,portrait:farmAnimalPortrait,answer:Q.result||'',outcome})+'</div>';
+        region:r=>region(r).name,portrait:farmAnimalPortrait,answer:(Q.result||'')+resultExplanation(Q,Q.step==='result'),outcome})+'</div>';
     TamingView.fitGround(el);
   }
   function currentTame() {
@@ -13487,12 +13930,13 @@
     }else verdict=Engine.grade(Q.task,sql);
     if(verdict?.err?.startsWith('Internal:'))return toast(verdict.err);
     if(verdict?.err&&Q.workDecision&&!Q.syntaxError){
+      rememberSqlResult(Q,sql,verdict);
       recordAttempt(Q,Q.task,verdict,sql,{profession,activity:action,masteryReceipt:Q.workDecision.receipt});
       Q.syntaxError=true;
-      $('#q-out').innerHTML='<p class="verdict err">'+esc(verdict.err)+' Fix it and try again.</p>';save();return showOut();
+      $('#q-out').innerHTML='<p class="verdict err">'+esc(verdict.err)+' Fix it and try again.</p>'+resultExplanation(Q,false);save();return showOut();
     }
     const power=verdict?workGrade(Q,verdict):automaticWork;
-    const quality=power===automaticWork?1:power.err?0:QueryFeedback.power(power,{hint:Q.hint,shown:Q.shown});
+    const quality=power===automaticWork?1:power.err?0:QueryFeedback.power(power,LiveCombat.assistTier(Q.assistTier)?undefined:{hint:Q.hint,shown:Q.shown});
     const bonus=independentlyBoosted(Q,verdict);
     const boost=bonus?(amount,cap)=>SqlMastery.quantity(amount,bonus,SqlMastery.actionRoll(Q.workDecision.receipt+':yield'),cap):null;
     Q.farmRoll ??= rnd();
@@ -13510,6 +13954,7 @@
           fieldContext(isTame?'taming':'field',Q.req.offering));
       }
       if(!result)return Q.req.op==='harvest'?'Check space in your Field Satchel and that the plant is still ready.':'This attempt has already changed.';
+      if(teachingCrop&&!result.progress&&!result.practice)result.message='The soil is still dry. Choose Row '+Q.teachingRow+' again for a free retry.';
       if(teachingCrop&&(result.progress||result.practice)){
         if(!Farm.tend(teachingCrop,S.uid)||!ReidLessons.record(S,{type:'water',row:Q.teachingRow,care:teachingCrop.care}))
           return 'This teaching row has already changed.';
@@ -13521,7 +13966,7 @@
         const guided=Boolean(Q.teachingRow||Q.req.unpaid||Q.req.practice||farmTutorial(Q.req));
         recordAttempt(Q,Q.task,verdict,sql,{assisted:guided||Q.hint>0||Q.shown,role:guided?'guided':'ordinary',
           profession,activity:action,rpg:result.progress||result.practice?'success':'failure',masteryReceipt:Q.workDecision?.receipt});
-        if(verdict.ok&&!guided)trainSql(verdict.used||[],Q.r,sql);
+        if(verdict.ok&&!guided&&!LiveCombat.assistTier(Q.assistTier))trainSql(verdict.used||[],Q.r,sql);
       }
       if(result.hit){
         S.hp=Math.max(0,S.hp-result.hit);
@@ -13533,6 +13978,7 @@
       Object.assign(Q,historyBefore);
       return toast(committed);
     }
+    rememberSqlResult(Q,sql,verdict);
     if(Q.workDecision?.consumesArm)clearWorkSql();
     if(result.xp>0&&result.xpOwner===S.uid&&result.before?.ok)showExperience(result.before,progressionView(),result.xp,'profession');
     if(S.deathPending){DG=null;surfaceBodies();Q.result=`<h2>Poison overcame you</h2><p>${esc(result.message)}</p>`;Q.then=wakeFromDeath;}
@@ -13544,6 +13990,7 @@
         (result.extra>0?'<p class="gold">SQL boost · +'+result.extra+(isTame?' trust':' samples')+'</p>':'')+sqlResult;
     }
     if(isTame)Q.tameOutcome={...result,startled:quality<.7};
+    if (verdict) settleNativeSqlMotion(verdict);
     Q.nextFarm=result.next;Q.step='result';drawQ();Scene.refresh();
   }
   let farmFraction=0,farmSavedAt=0,farmTickWorld;
@@ -13614,7 +14061,7 @@
   function reidButton(label, action, attrs='') {
     return '<button class="btn" data-a="'+action+'" '+attrs+'>'+esc(label)+'</button>';
   }
-  const reidWelcome = 'Whenever you want, I can show you where the wild oats grow, how to fish off the pier, how to look after a seed bed, how to brew a Healing Draught, or how to win the Dock Cat’s trust. Do them in any order you like, and if you want to stop halfway through, that’s totally fine.';
+  const reidWelcome = 'What would you like to try? We can start anywhere.';
   const reidRepeat = [
     'Hey, there you are! What are we doing?',
     'Good timing. I’ve been talking to seedlings for an hour.',
@@ -13653,20 +14100,11 @@
         'I’m packing up for a long walk. If we cross paths out there, I’ll tell you what I’ve found.'],
         [{t:'Safe travels, Reid.',a:'reidfarewell'}]);
     }
-    const options=Object.entries(ReidLessons.titles).map(([id,t])=>({
-      t,n:ReidLessons.completed(S,id)?'Completed':progress.active===id?'In progress':'',a:'reidlesson',d:{id}
-    }));
-    if(progress.active==='fishing')options.unshift({t:'Open Tackle Box',a:'reidtackle'});
-    if(progress.active || progress.atPier)options.push({t:'Pause this lesson',a:'reidlesson'});
     if(!line && e.atLessonPier && progress.active==='fishing')line=reidPierInstruction();
     if(!line && reidSeen('welcome')){
       const returned=progress.seen?.early;
       line=[returned?'You came back! Did Odalys go easy on you?':'Hey! I’m Reid. Reid Wagner. I help out here at the nursery. Welcome to Tallyport!',
-        'So what do you like? Being outside? Fish? Dirt? I’m good with any of those.',
-        progress.cat?'And I saw you saying hi to the cat on the quay. Good! You have your priorities right.':
-          'Oh! Before anything else, have you met the cat down on the quay? Go and take a good look at her. She’s the best.',
         reidWelcome];
-      if(!progress.cat)objective='Meet the Dock Cat on the quay. Find her free guide page inside your Tamer’s Kit.';
       replies=returned?['rough','fine','unsure','new','why']:['unsure','new','why'];
     }
     if(!line && progress.cat && reidSeen('cat')){
@@ -13698,11 +14136,14 @@
     }
     if (!line && !objective && !progress.active && gid() === 'activity' &&
         registeredPlacesOpen('dialogue.activity', { vendor: e })) return;
-    dlg(e,line||reidRepeat[Math.floor((S.mv||0)/3)%reidRepeat.length],
-      [...options,...reidReplyOptions(replies),bye],{note:objective});
+    const options=[{t:'Choose an activity',a:'reidpicker',d:{replies}}];
+    if(progress.active==='fishing')options.unshift({t:'Open Tackle Box',a:'reidtackle'});
+    if(progress.active || progress.atPier)options.push({t:'Pause this lesson',a:'reidlesson'});
+    dlg(e,line||reidRepeat[Math.floor((S.mv||0)/3)%reidRepeat.length],options,{note:objective});
   }
   const reidDirections={
-    taming:{line:'Meet me by the cat on the quay. I’ve brought a little fish. Let her come to you, then try an offering.',
+    taming:{line:['Have you met the Dock Cat on the quay? She’s the best. Find her free guide page in your Tamer’s Kit.',
+      'Meet me by the cat on the quay. I’ve brought a little fish. Let her come to you, then try an offering.'],
       objective:'Choose the Dock Cat on the quay and earn her trust.'},
     oats:{
       line:['Wild oats grow all over the place just outside town. Look for the patches that are ready to pick. They’re golden and a bit droopy, and — oh! Oh, is that a chanterelle by the fence? Hang on. Nope. Poisonous. Don’t eat that one. Anyway. Oats. Golden and droopy.',
@@ -13715,8 +14156,7 @@
        'Open your Tackle Box, choose a pole and tap Equip pole. I’ll run with you to the end of the pier.'],
       objective:'Bag → Tackle Box → Poles. Equip a pole and a lure, then meet Reid at the end of the pier.'},
     water:{line:['We’ve got a seed bed here that’s just for learning, so don’t worry about messing anything up.',
-      'Follow me into the garden. The care sheet at the end of the path tells you which row needs water.'],
-      objective:'Open the care sheet at the nursery, then choose the row marked Water.'},
+      'Follow me into the garden. Tap the nursery and choose Visit nursery. Pick the row marked Water due.']},
     tonic:{line:['Okay, this one’s indoors. Can we do it fast? It’s sunny out. I can feel the sun happening without me.',
       'The Harbour Workshop has everything you need to brew a Healing Draught. If it goes wrong, they’ve got plenty more supplies. The first bottle you get right is yours to keep.'],
       objective:'Use the indoor bench at the Harbour Workshop and choose Brew with the workshop’s supplies.'}
@@ -13736,7 +14176,11 @@
     delete CE.lessonHint;
     Scene.farmRefresh();
     const directions=reidDirections[id];
-    if(directions)return reidMenu(CE,typeof directions.line==='function'?directions.line(gift):directions.line,[],directions.objective);
+    if(directions){
+      const next=id==='fishing'&&ReidLessons.ownsRod(S)
+        ?{t:'Open Tackle Box',a:'reidtackle'}:{t:id==='water'?'Follow Reid':'Got it',a:'reidgo'};
+      return dlg(CE,typeof directions.line==='function'?directions.line(gift):directions.line,[next],{note:directions.objective});
+    }
     reidMenu(CE,'Hey, there you are! What are we doing?');
   }
   function reidReview(id) {
@@ -13957,7 +14401,7 @@
     practicepage: () => {
       if (Q?.step !== 'dummy-choose') return;
       Q.title = Q.practicePage = S.seen['intro.dummyAction'] = starterAction();
-      Q.step = 'i1';
+      Q.step = S.seen['intro.table.repeat']?'i2':'i1';
       cmdTeach('intro');
       save();
       drawQ();
@@ -13965,12 +14409,24 @@
     intropractice: openDummyQuiz, firstattack: beginFirstQuiz,
     sparpause: toggleLessonSpar, sparadvance: advanceLessonSpar, sparreplay: startLessonSpar,
     sparskip: () => closeLessonSpar(true), sparexit: () => closeLessonSpar(false),
-    introcheck: d => introCheck(d), introcontinue: () => { if (!Q || Q.step !== 'practice-result') return; Q.i++; Q.task = REPS[Q.i]; Q.tries = 0; Q.step = 'turn'; drawQ(); },
+    introcheck: d => introCheck(d), introcontinue: () => { if (!Q || Q.step !== 'practice-result') return;
+      if(Q.kind==='firstpractice'){
+        Q.round++; Q.task=FirstDay.dummyTask(Q.round); Q.step='turn';
+        Q.draft='';Q.tries=0;Q.hint=0;Q.hints=[];Q.assistTier=0;Q.assisted=false;
+        delete Q.assistState;delete Q.nativeWorkbenchSelection;delete Q.syntaxError;delete Q.shown;
+        return drawQ();
+      }
+      Q.i++; Q.task = REPS[Q.i]; delete Q.assistTier; delete Q.assistState; Q.tries = 0; Q.step = 'turn'; drawQ(); },
     qstep: d => {
       if(!Q)return;
       Q.bout='';
+      if(d.s==='strike'){
+        if(!Q.tableStudy||Q.step!=='irepeat'||!S.seen['intro.table.repeat'])return;
+        const target=Q.tableStudy.target;
+        closeQ(false);return odx(1,target);
+      }
       if(d.s==='write'){
-        if(Q.kind==='firstpractice')S.seen['intro.dummyLesson']=1;
+        if(Q.kind==='firstpractice'){S.seen['intro.dummyLesson']=1;S.seen['intro.dummyRound']=Q.round;}
         else if(Q.kind==='intro'){S.seen['intro.assembled']=1;Q.tasks=REPS;}
         Q.step='turn';cmdTeach('intro');save();
       }else Q.step=d.s;
@@ -14749,13 +15205,18 @@
       case 'learninghub': return CE?.kind === 'odalys' && Scene.inHall() === 1
         ? openDojoLessons(1) : menuRejected('Return to the dojo.');
 
-      case 'gskip': gSkip(); break;
+      case 'gskip': return guideSkipReply(d);
       case 'gnext': closeSay(); if (gid() === 'fish') gDone('fish'); break;
       case 'guidefarewell': guideFarewell(d.reply); break;
       case 'fieldask':
         if (!CE?.fieldId || currentTraveler?.e !== CE) return menuRejected('Ask the traveler for a fresh report.');
         askTraveler();
         break;
+      case 'reidpicker':
+        return CE?.lessonRole==='reid' && farmReach(CE) &&
+          registeredPlacesOpen('dialogue.activity',{vendor:CE,replies:d.replies})
+          ? menuOk() : menuRejected('Talk to Reid at the nursery.');
+      case 'reidgo': return registeredMenus.close();
       case 'reidlesson': reidSelect(d.id); break;
       case 'reidfarewell': leaveNursery(); break;
       case 'reidreply':
@@ -14819,7 +15280,7 @@
   }
 
   const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
-    'cargostep', 'fieldask', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
+    'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
   function registeredPlacesSpeak(speech, note, ordinaryContact = false) {
@@ -14905,6 +15366,16 @@
     const speech = visit.speech;
     if (!speech) return null;
     const speaker = speech.speaker;
+    if (speech.guideSkip) {
+      const turn = speech.guideSkip.turn;
+      return { available: true, speaker: { name: speaker.name, sub: speaker.sub,
+        portrait: visit.vendor ? 'speaker-' + entry.npcId : 'speaker-scene' },
+        passages: ['“Ready to go on alone? If we say goodbye now, the guide ends here. You can still ask the townsfolk for help.”'],
+        replies: MenuDialogue.replies([
+          { t: 'Keep guiding me', a: 'gskip', d: { choice: 'stay', turn } },
+          { t: 'End guide', a: 'gskip', d: { choice: 'leave', turn } }
+        ]) };
+    }
     const job = speaker.kind === 'home' ? S.er.a[speaker.hid] : null;
     const accepted = job && activeErrand(job, dayKey());
     if (accepted && speech.opts.some(option => option.a === 'eraccept')) return null;
@@ -15016,8 +15487,8 @@
         if(S.met['1.0'])return presentPlaceSpeech(e,'“The practice dummy is ready whenever you are.”',[{t:'Try the dummy',a:'intropractice'}],{contactTarget});
         S.met['intro.odalys']=1;save();
         return presentPlaceSpeech(e,[...(S.seen['intro.cargo']?['Tamsin says, “Odalys, this is the person we found in the water three days ago. I told them you’d help.”']:[]),
-          '“Welcome to Tallyport. Let’s start with the basics. Go ahead and attack the practice dummy.”'],
-          [{t:'Try the dummy',a:'firstattack'},{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
+          '“Welcome to Tallyport. Watch what happens when I cast.”'],
+          [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
       const letter=isMain()&&!S.letter&&(S.seen['intro.practice']||haveT(1)||S.boss[1]||S.dj?.[1]?.ranked);
       const first=!S.met['1.0'];
@@ -15538,10 +16009,14 @@
     if (!visit || F || Q || DU || S.deathPending) return null;
     if (entry.pageId === 'dialogue.activity') {
       if (visit.vendor !== CE || CE?.lessonRole !== 'reid' || !farmReach(CE) || ReidLessons.departed(S)) return null;
-      return { available: true, title: 'Choose an activity', prompt: 'What would you like to try with Reid?',
-        speaker: { sub: CE.name, portrait: 'speaker-' + entry.npcId },
-        activities: Object.entries(ReidLessons.titles).map(([id, name]) => ({ id,
-          name: ReidLessons.completed(S, id) ? name + ' · Completed' : name })) };
+      const activities = [
+        ['oats', 'Foraging', 'oat-bundle'], ['fishing', 'Fishing', 'rod'],
+        ['water', 'Farming', 'hoe'], ['tonic', 'Alchemy', 'draught'], ['taming', 'Taming', 'dock-cat']
+      ].map(([id, name, icon]) => ({
+        id, name, icon, done: ReidLessons.completed(S, id), active: ReidLessons.state(S).active === id
+      }));
+      activities.push({ id:'talk', name:'Talk to Reid', icon:'speaker-' + entry.npcId });
+      return { available: true, title: 'Choose an activity', activities };
     }
     if (entry.pageId !== 'journal.letter' || !visit.letter || S.letter) return null;
     const card = visit.letter[visit.passage];
@@ -15556,7 +16031,17 @@
       return registeredMenus.refresh();
     }
     return {
-      activity: (entry, id) => { reidSelect(id); return menuOk(); },
+      activity(entry, id) {
+        if (id === 'talk') {
+          const replies = registeredPlacesVisit(entry).replies;
+          const topics = replies?.length ? replies : ['unsure','new','why'];
+          const question = topics.includes('catGood') ? 'What did you think of the Dock Cat?' :
+            topics.includes('rough') ? 'Did Odalys go easy on you?' : 'So what do you like? Being outside? Fish? Dirt? I’m good with any of those.';
+          return dlg(CE,question,reidReplyOptions(topics)) ? menuOk() : menuRejected('Talk to Reid again.');
+        }
+        reidSelect(id);
+        return menuOk();
+      },
       previous: entry => turn(entry, -1),
       continue: entry => turn(entry, 1),
       acknowledge() {
@@ -18002,6 +18487,11 @@
         } else if (typeof key === 'string' && key.startsWith('speaker-') && CE) {
           slot.innerHTML = speakerPortrait(CE, 'menu-ui-portrait-image') ||
             portraitHTML(CE, 'menu-ui-portrait-image');
+        } else if (key === 'dock-cat') {
+          const cat = document.createElement('img');
+          cat.src = Scene.farmPortrait('a11');
+          cat.alt = '';
+          slot.append(cat);
         } else if (key === 'hoe' && !ArtData.icons?.at?.hoe) {
           const hoe = document.createElement('span');
           hoe.className = 'field-hoe-icon';

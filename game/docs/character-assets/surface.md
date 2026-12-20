@@ -1,5 +1,9 @@
 # surface records
 
+**Casting and selection · 19 December 2026.** The [combined build](../plans/2026-12-19-casting-learning-and-targets.md) retains W34 player and NPC sprites, head anchors and the ground ring. Creature labels identify a target without starting an attack. Inspected battle and selected target captures at 390 and 1280 pixels and phone play at 844 × 390. Emulated viewports only. No generated frames changed. Local candidate pending release.
+
+**W34 names and calls · 19 December 2026.** Local [world preview](../plans/2026-12-19-world-labels.md#w34-names-and-calls) with unchanged W34 art. Checked the idle and selected labels, the ground ring behind Pim’s boots and the invitation directly above Odalys in front of a pupil. Inspected 390 × 720, 844 × 390 and 1280 × 800 Chromium captures. Phone checks use emulation. Review revision `game/src` tree `72599ff77f570eae266a23bf2667a7acff1f31ce`.
+
 **Traveling speakers · 14 December 2026.** NPC nameplates avoid interactive location labels as well as combat plates. The current art and poses are unchanged. Verified the Harbor Tower tap while Ada Vale passes behind the tower. Reviewed 390 × 720 speaker placement, both landscape phone profiles and the desktop tower capture on `game/src` tree `613049f992b98139473007a21320133bcec5e92b`. The phone checks use emulation.
 
 **Profession update · 14 December 2026.** The lesson retains the existing pole poses and angling animation. Inspected green water, the centered hook cue and resumed pier presentation at 390 × 720. The interface hides nearby nameplates during the hook cue. The character sheets remain unchanged. Review revision `game/src` tree `57e43fa0c3e44d16614b6318a694638519e1624b`. See the [first-day checks](../plans/2026-12-14-profession-containers.md#arrival-and-first-day-revision--14-december). Phone checks use emulation.

@@ -73,7 +73,7 @@ const MenuActivityFishing = (() => {
       { id: 'fishing.releaseHook', label: 'Release fish', role: 'secondary', command: 'fishing.releaseHook' }
     ]
   }, {
-    id: 'fishing.pending', title: 'Waiting catch', family: 'inventory', entryPoints: ['fishing.pending', 'boats.pending'],
+    id: 'fishing.pending', title: 'Waiting catch', family: 'inventory', workspace: true, entryPoints: ['fishing.pending', 'boats.pending'],
     states: ['ready', 'full', 'unreachable'], fixtures: ['fishing.pending.shore', 'fishing.pending.boat'],
     actions: [
       { id: 'fishing.keepPending', label: 'Keep', role: 'primary', command: 'fishing.keepPending' },

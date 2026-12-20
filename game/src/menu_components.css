@@ -880,12 +880,12 @@ button.btn[aria-label="Dismiss healing result"]:active {
   --combat-workbench-gap: 6px;
   --menu-focus: #f4d794;
   --menu-ink: #f7e8c9;
-  --combat-instruction-height: clamp(74px, 31dvh, 176px);
+  --combat-instruction-height: clamp(96px, 33dvh, 208px);
   --combat-prompt-height: 44px;
   --combat-status-height: 0px;
   --combat-top: max(4px, env(safe-area-inset-top));
-  --combat-left: max(8px, env(safe-area-inset-left));
-  --combat-right: max(8px, env(safe-area-inset-right));
+  --combat-left: max(8px, env(safe-area-inset-left, 0px));
+  --combat-right: max(8px, env(safe-area-inset-right, 0px));
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1138,6 +1138,21 @@ button.btn[aria-label="Dismiss healing result"]:active {
   max-block-size: min(43dvh, 230px);
   overflow: auto;
 }
+.sql-workbench-help {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.sql-workbench-help[hidden] { display: none; }
+.sql-workbench-help-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.sql-workbench-help-actions > .combat-query-key { min-block-size: 36px; }
+.sql-workbench-help p {
+  margin: 0;
+  color: #f7e8c9;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .combat-query-symbols {
   grid-row: span 2;
   display: flex;
@@ -1206,6 +1221,13 @@ button.btn[aria-label="Dismiss healing result"]:active {
   .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) {
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "symbols letters options" "symbols letters options";
+  }
+  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])):has(.sql-workbench-help:not([hidden])) {
+    grid-template-rows: max-content repeat(2, minmax(0, 1fr));
+    grid-template-areas: "help help help" "symbols letters options" "symbols letters options";
+  }
+  .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .sql-workbench-help {
+    grid-area: help;
   }
   .menu-ui-surface-workbench .combat-query-controls:has(.combat-query-keys:not([hidden])) > .combat-query-symbols {
     grid-area: symbols;
@@ -1287,14 +1309,14 @@ button.btn[aria-label="Dismiss healing result"]:active {
 }
 @media (orientation: landscape) and (max-height: 360px) {
   .menu-ui-surface-workbench {
-    --combat-instruction-height: clamp(66px, 25dvh, 90px);
+    --combat-instruction-height: clamp(90px, 32dvh, 118px);
     --combat-workbench-gap: 5px;
   }
   .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) { max-block-size: 66px; }
 }
 @media (orientation: landscape) and (max-height: 460px) {
   .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open] > p:not([hidden])):has(.combat-query-keys:not([hidden])) {
-    --combat-instruction-height: clamp(54px, calc(100cqh - 192px - var(--combat-status-height)), 112px);
+    --combat-instruction-height: clamp(78px, calc(100cqh - 178px - var(--combat-status-height)), 136px);
     --combat-prompt-height: var(--combat-instruction-height);
   }
   .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) {
@@ -1321,11 +1343,11 @@ button.btn[aria-label="Dismiss healing result"]:active {
 }
 @media (orientation: portrait) {
   .menu-ui-surface-workbench {
-    --combat-instruction-height: clamp(74px, 24dvh, 176px);
+    --combat-instruction-height: clamp(104px, 28dvh, 204px);
     --combat-empty-prompt-height: 52px;
   }
   .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open] > p:not([hidden])):has(.combat-query-keys:not([hidden])) {
-    --combat-instruction-height: clamp(88px, calc(100cqh - 394px - var(--combat-status-height)), 152px);
+    --combat-instruction-height: clamp(108px, calc(100cqh - 360px - var(--combat-status-height)), 184px);
     --combat-prompt-height: var(--combat-instruction-height);
   }
   .menu-ui-surface-workbench .combat-query-instructions > summary {
@@ -1352,54 +1374,54 @@ button.btn[aria-label="Dismiss healing result"]:active {
   }
 }
 
-/* The registered panel shrinks with the visible viewport when the phone keyboard opens. */
-@container sql-surface (max-height: 370px) {
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) > .menu-ui-content {
+/* A reduced visual viewport can cover the editor even with device input disabled. */
+@container sql-surface (max-height: 280px) {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) > .menu-ui-content {
     --combat-instruction-height: clamp(80px, 54cqh, 116px);
     padding-block-start: 0;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .sql-workbench {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .sql-workbench {
     block-size: auto;
     min-block-size: 0;
     grid-template-columns: var(--combat-tool-width) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-writing {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-writing {
     grid-area: 1 / 1 / 2 / -1;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-field {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-field {
     min-block-size: 60px;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-writing > .activity-sql-feedback {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-writing > .activity-sql-feedback {
     max-block-size: 64px;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-tools { grid-area: 2 / 1; }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-reference {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-tools { grid-area: 2 / 1; }
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-reference {
     grid-area: 2 / 2;
     max-block-size: 120px;
   }
 }
 
 @container sql-surface (max-height: 190px) {
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) > .menu-ui-content { --combat-instruction-height: max(46px, 100cqh); }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .menu-ui-workspace:has(> .combat-query-instructions:not([hidden])) {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) > .menu-ui-content { --combat-instruction-height: max(46px, 100cqh); }
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .menu-ui-workspace:has(> .combat-query-instructions:not([hidden])) {
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
     align-items: start;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-instructions { padding-inline: 8px; }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-writing {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-instructions { padding-inline: 8px; }
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-writing {
     /* Use the same editor width with one or both chrome controls present. */
     padding-inline-end: calc(2 * var(--menu-target) + 12px);
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-reference {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-reference {
     max-block-size: max(44px, 100cqh);
     overscroll-behavior-block: auto;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) :is(.combat-query-tools button, .combat-query-reference button, .combat-query-reference summary) {
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) :is(.combat-query-tools button, .combat-query-reference button, .combat-query-reference summary) {
     scroll-margin-block: 4px;
   }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-field { min-block-size: 48px; }
-  .menu-ui-surface-workbench:has(.combat-query-text[inputmode="text"]) .combat-query-writing > .activity-sql-feedback { max-block-size: 32px; }
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-field { min-block-size: 48px; }
+  .menu-ui-surface-workbench:has(.combat-query-text:not([readonly])) .combat-query-writing > .activity-sql-feedback { max-block-size: 32px; }
 }
 .sql-workbench:has(.combat-query-text[inputmode="text"]:focus) .combat-query-highlight .caret {
   opacity: 0;
@@ -2280,5 +2302,351 @@ button.btn[aria-label="Dismiss healing result"]:active {
   .menu-ui-workspace .menu-session-field[data-session-control="checkbox"] > input::before,
   .menu-ui-workspace .menu-session-field[data-session-control="checkbox"] > input::after {
     display: none;
+  }
+}
+
+/* Lesson hosts use the very same workbench grid, safe area and control rows as combat. */
+#app > .q.battle-workspace:has(.sql-lesson-surface):not([hidden]) {
+  display:block; position:absolute; inset:0; padding:0; border:none; margin:0; height:100%; max-height:none; background:#1d140e;
+}
+.sql-lesson-surface {
+  block-size:100%; inline-size:min(100%,880px); margin:auto;
+  --combat-left:max(var(--edge-left,0px),env(safe-area-inset-left,0px));
+  --combat-right:max(var(--edge-right,0px),env(safe-area-inset-right,0px));
+  padding:var(--combat-top) var(--combat-right) env(safe-area-inset-bottom,0px) var(--combat-left);
+}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine) {
+  .sql-lesson-surface {inline-size:min(100%,90vw)}
+}
+.sql-lesson-surface > .menu-ui-header {pointer-events:auto}
+.sql-lesson-surface .q-x {pointer-events:auto}
+.sql-lesson-surface .q-steps {display:none}
+#app .q.battle-workspace .sql-lesson-surface > .legacy-sql-workbench {
+  display:grid;gap:6px;grid-template-rows:var(--combat-prompt-height) 1fr;align-content:start;
+  margin:0;padding:0;overflow:auto;min-height:0;max-height:none; height:auto; background:none;border:0;
+}
+.sql-lesson-surface .combat-query-instructions .ask { font-size:17px;line-height:1.35;margin:0; }
+.sql-lesson-surface .combat-query-instructions #q-out {font-size:15px;line-height:1.15;}
+.sql-lesson-surface #q-out .verdict {padding:4px 8px;margin:2px 0}
+.sql-lesson-surface #q-out .verdict :is(p,h3) {margin:0;}
+.sql-lesson-surface #q-out .verdict > .cap2 { margin-block-start: 4px; color: #ead1a4; }
+.sql-lesson-surface .combat-query-instructions { overscroll-behavior-y: contain; }
+details.lesson:is(.sql-explain,.sql-worked) {
+  background: #332416;
+  color: #fff1d1;
+}
+details.lesson:is(.sql-explain,.sql-worked) summary,
+details.lesson:is(.sql-explain,.sql-worked) summary::after { color: #ffe1a4; }
+details.lesson:is(.sql-explain,.sql-worked) summary:focus-visible {
+  outline: 2px solid #ffe1a4;
+  outline-offset: -2px;
+}
+.sql-explain :is(p,.cap2) { margin: 6px 12px; color: inherit; }
+.sql-review-steps {
+  margin: 0;
+  padding: 0 12px 4px 28px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sql-review-steps > li + li { margin-block-start: 4px; }
+details.lesson:is(.sql-explain,.sql-worked) > pre {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sql-lesson-surface .legacy-sql-workbench .sql-workbench {
+  overflow:visible;flex:none;
+}
+.sql-lesson-surface .legacy-sql-workbench .combat-query-controls {grid-row:auto;overflow:auto;align-self:stretch;}
+.sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options .combat-query-key {padding-inline:4px}
+.sql-workbench .combat-query-reference .sql-workbench-help {margin-block:0 5px; padding:0 0 4px;border-bottom:1px solid #9f7a4a66; }
+.sql-workbench .combat-query-reference .sql-workbench-help p {font-size:15px;line-height:1.15;color:#3f260e}
+.sql-workbench-help-actions .combat-query-key {font-size:15px;}
+.sql-workbench-help-actions .combat-query-key:first-child { background:linear-gradient(#24534c,#14322c);color:#ffedb5; }
+#app .dojo-first-practice .lesson-orders .res th {font-size:clamp(11px,3.15vw,16px);padding:2px 0;overflow-wrap:normal;}
+#app .dojo-first-practice .lesson-orders .res th:first-child {width:19%}
+#app .dojo-first-practice .lesson-orders .res th:last-child {width:28%}
+#app .dojo-first-practice .lesson-orders .res th .table-pick {padding:0;overflow-wrap:normal;}
+#onboard.boat-dialogue .boat-replies {display:flex;flex-direction:column;}
+#onboard.boat-dialogue .boat-menu {order:-1;align-self:flex-end;}
+@media(orientation:portrait) {
+  .sql-lesson-surface .legacy-sql-workbench .combat-query-reference {grid-area:1 / 2 / 2 / -1;}
+  .sql-lesson-surface .legacy-sql-workbench .combat-query-writing {grid-area:2 / 1 / 3 / -1;}
+}
+
+.sql-workbench .combat-query-reference.assist-open > :not(.sql-workbench-help) {display:none;}
+.sql-workbench .combat-query-reference.assist-open .sql-workbench-help {display:flex;flex-direction:column;gap:6px}
+.sql-workbench .combat-query-reference.assist-open .sql-workbench-help-actions {order:2;}
+.sql-workbench .combat-query-reference.assist-open .sql-workbench-help-actions button {min-height:44px}
+.sql-workbench .combat-query-reference:not(.assist-open) > .sql-workbench-help[hidden] {display:none}
+.sql-lesson-surface .sql-workbench:has(.combat-query-keys:not([hidden])) {--combat-tool-width:44px;}
+.sql-lesson-surface .legacy-sql-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) > .combat-query-tools {display:grid;}
+.sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options .combat-query-key {padding-inline:4px;}
+.sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options .combat-query-space {min-inline-size:48px;}
+@media(orientation:landscape) and (max-height:480px) {
+  .menu-ui-surface-workbench .combat-query-reference h3 {font-size:14px;line-height:16px;margin:0 0 3px;}
+  .menu-ui-surface-workbench .combat-query-reference .combat-query-shortcuts {margin-block:1px}
+  .menu-ui-surface-workbench .combat-query-reference summary {min-height:22px;min-block-size:22px;}
+}
+.sql-explain p {padding:6px;}
+@media (orientation:portrait) and (min-height:481px) {
+  .sql-lesson-surface .legacy-sql-workbench .combat-query-keys {--query-key-gap:3px;}
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .sql-lesson-surface .legacy-sql-workbench .combat-query-keyboard-options {gap:4px;}
+  .menu-ui-surface-workbench .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) .combat-query-keyboard-options {flex-wrap:wrap;gap:4px;}
+  .menu-ui-surface-workbench .combat-query-controls:not(:has(.combat-query-keys:not([hidden]))) .combat-query-keyboard-options .combat-query-space {flex:0 0 55px;}
+}
+
+/* Fit all four fields of the first full-table result on a phone. */
+@media(max-width:500px) {
+  #app .dojo-first-practice[data-dojo-practice-step="result"] .res:has(th:nth-child(4)) {table-layout:fixed;width:100%}
+  #app .dojo-first-practice[data-dojo-practice-step="result"] .res:has(th:nth-child(4)) :is(th,td) {
+    padding:3px 1px;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,3vw,14px);text-align:center
+  }
+  #app .dojo-first-practice[data-dojo-practice-step="result"] .res th:first-child {width:18%}
+  #app .dojo-first-practice[data-dojo-practice-step="result"] .res th:last-child {width:28%}
+}
+
+/* Keep the 44px touch target, with a quieter treatment than the speaker's replies. */
+.menu-ui-header .menu-ui-passage-buttons:not([hidden]) { display: flex; gap: 4px; flex: none; }
+.menu-ui-header .menu-ui-passage-buttons .menu-ui-action { display: block; }
+.menu-ui-header .menu-ui-passage-buttons .menu-ui-button {
+  padding: 0 6px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: 700 14px/1 var(--title, serif);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.menu-ui-header .menu-ui-passage-buttons .menu-ui-reread {
+  font: 24px/1 system-ui, sans-serif;
+  text-decoration: none;
+}
+.menu-ui-header .menu-ui-passage-buttons .menu-ui-button:active {
+  background: #b48a582b;
+  transform: translateY(1px);
+}
+
+/* An activity picker keeps the character's surroundings visible behind six illustrated choices. */
+.menu-ui-host:has(> .menu-ui-surface-activities:not([hidden], [inert]))::before {
+  background: none;
+}
+.menu-ui-page.menu-ui-surface-activities {
+  max-inline-size: 610px;
+}
+.menu-ui-surface-activities > .menu-ui-header {
+  margin-inline: 0;
+  padding-inline: 8px;
+  color: #fff1ca;
+  background: linear-gradient(#653425, #492218);
+}
+.menu-ui-page.menu-ui-surface-activities .menu-ui-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  max-block-size: none;
+  gap: 5px;
+  padding-block: 8px;
+  overflow: auto;
+}
+.menu-ui-surface-activities .menu-ui-choices .menu-ui-action {
+  grid-row: auto;
+  grid-template-rows: 1fr auto;
+}
+.menu-ui-page.menu-ui-surface-activities .menu-ui-actions .menu-ui-button {
+  flex-direction: column;
+  min-block-size: 76px;
+  gap: 3px;
+  overflow-wrap: normal;
+}
+.menu-ui-surface-activities .menu-ui-icon {
+  background:radial-gradient(ellipse,#ffeab7 14%,#f8dfa788 52%,transparent 73%);
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 6px;
+}
+.menu-ui-surface-activities .menu-ui-icon > .ico {
+  transform: translate(-50%, -50%) scale(.91);
+}
+.menu-ui-surface-activities .menu-ui-icon > img {
+  object-fit: contain;
+}
+@container (min-width: 432px) {
+  .menu-ui-page.menu-ui-surface-activities .menu-ui-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Keep writing, help and submission together even inside the nursery's activity host. */
+.menu-ui-surface-workbench:has(.sql-inline-run):has(> .menu-ui-dock[hidden]),
+.sql-lesson-surface {grid-template-rows:minmax(0,1fr);gap:0}
+.menu-ui-surface-workbench .combat-query-field:has(.sql-inline-run,.legacy-sql-run) :is(.combat-query-text,.combat-query-highlight) {
+  inline-size:calc(100% - 76px);
+}
+.menu-ui-surface-workbench .combat-query-field > :is(.sql-inline-run,.legacy-sql-run) {
+  position:absolute; inset:auto 4px 4px auto; inline-size:68px; min-inline-size:0;
+  margin:0; min-height:44px; height:44px; padding:0; z-index:1;
+}
+.menu-ui-surface-workbench .sql-inline-run .menu-ui-button,
+.sql-lesson-surface .combat-query-field > .legacy-sql-run {
+  display:grid; place-items:center; inline-size:68px; block-size:44px; min-block-size:44px;
+  border:10px solid transparent; border-image:url(art/ui/b_leather.webp) 40% 14% fill / 10px stretch;
+  color:#fff1cf; background:none; padding:0; font:700 16px/1 var(--title,serif); letter-spacing:normal;
+}
+.sql-workbench .combat-query-tools :is(.sql-assist-key,.sql-inline-assist .menu-ui-button) {
+  display:grid;place-items:center;min-inline-size:44px;inline-size:44px;min-block-size:44px;
+  font:700 14px/1 var(--body,serif);padding:0;text-transform:none;letter-spacing:0;
+  border:1px solid #c59b58;border-radius:5px;background:linear-gradient(#305e56,#12362f);color:#fff0be;
+}
+/* The concept reference stays free even before the first guided draft. */
+.combat-query-field:has(> .sql-inline-help) {container: sql-writing / size}
+.combat-query-field > .sql-inline-help {position:absolute;inset:4px 4px auto auto;z-index:1}
+.menu-ui-page .sql-inline-help .menu-ui-button {
+  display:grid;place-items:center;inline-size:44px;block-size:44px;min-inline-size:0;
+  margin:0;padding:0;color:#532e12;background:#f8e2b9;font:700 22px Georgia,serif;
+}
+.sql-inline-help .menu-ui-action-label {
+  position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden
+}
+.sql-inline-help .menu-ui-button::before {content:'?' / ''}
+@container sql-writing (max-height: 98px) {
+  .menu-ui-surface-workbench .combat-query-field > .sql-inline-help {inset:auto 76px 4px auto}
+  .menu-ui-surface-workbench .combat-query-field:has(> .sql-inline-help) :is(.combat-query-text,.combat-query-highlight) {
+    inline-size:calc(100% - 124px);
+  }
+}
+.sql-inline-help .menu-ui-action,.sql-inline-assist .menu-ui-action,.sql-inline-run .menu-ui-action {display:block;min-width:0}
+.sql-workbench .combat-query-key.sql-next-key {
+  background:linear-gradient(#2b6751,#174735);
+  box-shadow:inset 0 0 0 2px #ffda76;
+}
+.sql-workbench .sql-draft-tools:not([hidden]) {float:right;min-block-size:32px;margin-left:4px}
+.sql-workbench .sql-column-cue {margin:0 0 4px;color:#502e12;font:600 14px/1.1 var(--body,serif)}
+.sql-assist-status {color:#ffd88e;font:14px/1.2 var(--body,serif)}
+@media(orientation:portrait){.sql-assist-status:not([hidden]) {display:block;margin:0 0 4px 17px}}
+@media(orientation:landscape) and (max-height:480px) {
+  .menu-ui-surface-workbench .sql-workbench:has(.combat-query-keys:not([hidden])) .combat-query-tools :is(.sql-inline-assist .menu-ui-button,.sql-assist-key) {min-block-size:32px;block-size:32px}
+  .menu-ui-surface-workbench > .menu-ui-content:has(.combat-query-instructions[open]):has(.combat-query-keys:not([hidden])) {--combat-instruction-height:clamp(76px,calc(100cqh - 230px - var(--combat-status-height)),136px)}
+}
+.menu-ui-page:has(.battle-workspace .sql-lesson-surface) {position:absolute;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#1d140e;display:block}
+.menu-ui-page:has(.battle-workspace .sql-lesson-surface) > .menu-ui-header {display:none}
+.menu-ui-page:has(.battle-workspace .sql-lesson-surface) > .menu-ui-content,
+.menu-ui-page:has(.battle-workspace .sql-lesson-surface) :is(.menu-ui-workspace-disclosure,.menu-ui-workspace):has(.battle-workspace),
+#app .menu-ui-page .q.battle-workspace:not([hidden]):has(.sql-lesson-surface) {display:block;overflow:hidden;height:100%;max-height:none;width:100%;margin:0;padding:0;border:0}
+.menu-ui-page:has(.sql-lesson-surface) .menu-ui-workspace:has(> .battle-workspace) {
+  position:absolute;inset:0;block-size:auto;inline-size:auto;
+}
+.menu-ui-page:has(.sql-lesson-surface) .menu-ui-workspace-inline::details-content {display:contents}
+
+/* The mask reveals the live writer without changing its hit region. */
+@media (prefers-reduced-motion: no-preference) {
+  .sql-scroll-opening {
+    mask: linear-gradient(#fff, #fff) center / 100% 100% no-repeat;
+    animation: sql-scroll-reveal 300ms ease-out both;
+  }
+  .sql-scroll-motion {
+    --scroll-metal: #ffc360;
+    --scroll-glint: #fff3bf;
+    --scroll-shadow: #563014;
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    overflow: hidden;
+    animation: sql-scroll-open-light 300ms ease both;
+  }
+  .sql-scroll-motion:not([data-scroll-motion="open"]) {
+    animation-name: sql-scroll-close-light;
+  }
+  .sql-scroll-motion:not([data-scroll-motion="open"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #27170d, #493017 50%, #27170d);
+    animation: sql-scroll-collapse 300ms cubic-bezier(.55, 0, .44, 1) both;
+  }
+  .sql-scroll-motion[data-scroll-motion="wrong"] {
+    --scroll-metal: #db6742;
+    --scroll-glint: #ffd09a;
+    --scroll-shadow: #602a1b;
+  }
+  .sql-scroll-motion[data-scroll-motion="wrong"]::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 10px) 10% auto;
+    height: 25px;
+    background:
+      radial-gradient(circle at 17% 24%, #ffad69 0 1px, transparent 2.2px),
+      radial-gradient(circle at 29% 64%, #ff8755 0 1px, transparent 2.2px),
+      radial-gradient(circle at 47% 41%, #ffad69 0 1.3px, transparent 2.5px),
+      radial-gradient(circle at 57% 86%, #ff8755 0 1px, transparent 2.2px),
+      radial-gradient(circle at 73% 37%, #ffad69 0 1px, transparent 2.2px),
+      radial-gradient(circle at 87% 63%, #ff8755 0 1px, transparent 2.2px);
+    animation: sql-scroll-embers 300ms ease-in both;
+  }
+  .sql-scroll-motion[data-scroll-motion="cancel"] {
+    --scroll-metal: #9a7249;
+    --scroll-glint: #c6a67d;
+  }
+  .sql-scroll-motion[data-scroll-motion="cancel"]::before { opacity: .45; }
+  .sql-scroll-seam {
+    position: absolute;
+    inset: 50% 4% auto;
+    height: 3px;
+    background: linear-gradient(var(--scroll-shadow), var(--scroll-glint), var(--scroll-metal));
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--scroll-metal), 0 0 1px 2px var(--scroll-shadow);
+    animation: sql-scroll-edge 300ms ease-out both;
+  }
+  .sql-scroll-seam:nth-child(2) { top: auto; bottom: 50%; animation-name: sql-scroll-lower-edge; }
+  .sql-scroll-motion:not([data-scroll-motion="open"]) .sql-scroll-seam { animation-direction: reverse; }
+  .sql-scroll-seam i {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translateY(-50%) rotate(45deg);
+    border: 1px solid var(--scroll-shadow);
+    box-shadow: inset 0 0 0 2px var(--scroll-metal), 0 0 8px var(--scroll-metal);
+    background: var(--scroll-glint);
+  }
+  .sql-scroll-seam i:nth-child(2) { left: calc(50% - 4px); width: 10px; height: 10px; }
+  .sql-scroll-seam i:nth-child(3) { left: auto; right: 0; }
+  @keyframes sql-scroll-reveal {
+    from { mask-size: 100% 2%; }
+    18% { mask-size: 100% 7%; }
+    to { mask-size: 100% 100%; }
+  }
+  @keyframes sql-scroll-edge {
+    from { top: 50%; transform: scaleX(.12); }
+    18% { top: 46.5%; transform: scaleX(.88); }
+    to { top: 0%; transform: scaleX(1); }
+  }
+  @keyframes sql-scroll-lower-edge {
+    from { bottom: 50%; transform: scaleX(.12); }
+    18% { bottom: 46.5%; transform: scaleX(.88); }
+    to { bottom: 0%; transform: scaleX(1); }
+  }
+  @keyframes sql-scroll-collapse {
+    from { clip-path: inset(0 0); }
+    82% { clip-path: inset(46.5% 0); }
+    to { clip-path: inset(50% 0); }
+  }
+  @keyframes sql-scroll-open-light {
+    from { opacity: 0; }
+    20%, 42% { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes sql-scroll-close-light {
+    from { opacity: .14; }
+    56% { opacity: .68; }
+    82% { opacity: .95; }
+    to { opacity: 0; }
+  }
+  @keyframes sql-scroll-embers {
+    0%, 38% { transform: translateY(-9px) scaleX(.5); opacity: 0; }
+    66% { opacity: .86; }
+    to { transform: translateY(39px); opacity: 0; }
   }
 }

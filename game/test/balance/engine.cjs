@@ -39,7 +39,7 @@ function section(source, first, next) {
   return source.slice(a, b);
 }
 const g = (a,b) => section(game,a,b);
-const dependencies = { LiveCombat, Techniques, Progression, CharacterLevels, AdvancementRewards, AdvancementOrders, Farm, BattleRules, EquipmentRules,
+const dependencies = { SqlAssist:runtime('sql_assist'), LiveCombat, Techniques, Progression, CharacterLevels, AdvancementRewards, AdvancementOrders, Farm, BattleRules, EquipmentRules,
   FirstDay:runtime('first_day'), CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), IlvaStory:runtime('ilva_story'), Dojo:runtime('dojo'),
   PracticeBank:runtime('practice_bank'), PracticeBoot:Object.freeze({active:false}),
   Backstab:runtime('backstab'), FieldJournal:runtime('field_journal'), Content, SliceTrials,
@@ -49,7 +49,7 @@ const controller = new Function('LiveCombat','Techniques','BattleRules',
 
 const createRuntime = new Function('lib','S','rnd','io',[
   '"use strict";',
-  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,FirstDay,CreatureLoot,Dungeons,IlvaStory,Dojo,PracticeBank,PracticeBoot,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
+  'const {SqlAssist,LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,FirstDay,CreatureLoot,Dungeons,IlvaStory,Dojo,PracticeBank,PracticeBoot,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
   'const {BOSSES,UNIQUES,CIRCLE,REGIONS}=Content; const tName=r=>REGIONS[r-1].name; let F=null,DG=null,CE=io.entity,rankedBout=null,combatSequenceCue=null; const ready=true,Q=null,DU=null;',
   'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
   'const SqlMastery=io.mastery;',
@@ -82,6 +82,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('function maybeDye(chance)','function dyeActions'),
   g('const Combat=CombatController.create','const combatUiState'),
   g('function fightDraft(', 'function activityFightPage('),
+  g('function incompleteSql(', 'function resultExplanation('),
   g('function runLiveSQL(', 'function bossAccess'),
   g('function bossAccess(e)','function backstabReason'),
   g('function isCreatureVictory(f)','function finishCorpseVictory'),

@@ -106,13 +106,8 @@
     }
   }
   function landscapeActors() {
-    const actors=[{x:P.fx*T+8,y:P.fy*T-3,foot:P.fy*T+15}];
-    for(const e of map.ents)if(!e.hidden&&!e.dead&&e.fx!=null&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<7&&['mon','npc','adventurer','folk','rival','guard','boss','banker','guide','shopkeep','healer','stallkeep','specialist','home','poi','stairs','page','camp','cache','chest','node','ferry','landmark','cartographer'].includes(e.kind))
-      actors.push({x:e.fx*T+8,y:e.fy*T-3,foot:e.fy*T+15});
-    for(const b of map.blds||[])if(b.plan)for(const d of b.plan.doors){
-      const x=b.x+d.x,y=b.y+d.y;if(Math.hypot(x-P.fx,y-P.fy)<7)actors.push({x:x*T+8,y:y*T-6,foot:y*T+15});
-    }
-    return actors;
+    // Only the player can ask a foreground canopy to reveal a silhouette.
+    return [{x:P.fx*T+8,y:P.fy*T-3,foot:P.fy*T+15}];
   }
   function landscapeLayers(list,now,x0,y0,x1,y1,actors) {
     if(map!==world||!map.landscape)return;
@@ -204,12 +199,12 @@
     }
     return false;
   }
-  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false,householdApproach=null,fieldFocus=null) {
+  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false) {
     const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
     const base=tallyView?.focus;
     const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
-    const focus=[actor,householdApproach,fieldFocus].find(f=>f&&depth>f.depth&&
-      (householdCrossing||plant.key.startsWith('tree'))&&canopyOverHero(im,x,y,plant,flip,shear,f));
+    const focus=actor&&depth>actor.depth&&(householdCrossing||plant.key.startsWith('tree'))&&
+      canopyOverHero(im,x,y,plant,flip,shear,actor)?actor:null;
     if(focus){
       const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear);
       const margin=Math.abs(shear)*h+1;

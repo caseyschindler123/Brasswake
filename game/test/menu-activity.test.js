@@ -397,6 +397,17 @@ test('blackjack keeps the dealer card hidden and uses the live turn for decision
   assert.ok(ended.actions.some(action => action.id === 'games.blackjackPractice' && action.revision === 10));
 });
 
+test('eligible battle prompts have one Assist action and Run and no immediate answer action', () => {
+  const {readFight,pages}=require('../src/menu_activity_combat');
+  const prompt={contextId:'fight',revision:'turn-1',stage:'prompt',workspaceId:'battle',
+    question:'Show the dates.',helpText:'Reference',answerConsequence:'Reduced power',assistAvailable:true};
+  const actions=readFight('combat',prompt).actions;
+  assert.deepEqual(actions.map(action=>action.id),['combat.help','combat.assist','combat.submit']);
+  assert.equal(pages.find(page=>page.id==='combat').actions.find(action=>action.id==='combat.assist').label,'Assist');
+  assert.deepEqual(readFight('combat',{...prompt,assistAvailable:false,shownAnswer:true}).actions.map(a=>a.id),
+    ['combat.help','combat.submit']);
+});
+
 test('a combat answer requires a current prompt and an explicit confirmation command', () => {
   const { readFight } = require('../src/menu_activity_combat');
   const prompt = { contextId: 'fight', revision: 'round-1', stage: 'prompt',
@@ -791,12 +802,12 @@ test('each regional Floor Manager supplies the contact name and Games heading', 
     });
     assert.equal(contact.kind, 'casino');
     assert.equal(contact.spr, 'croup' + r);
-    const label = {style: {}, addEventListener() {}, append(name) { visibleName = name.textContent; },
+    const label = {style: {}, classList:{toggle(){}}, addEventListener() {}, append(name) { visibleName = name.textContent; },
       setAttribute(key, value) { if (key === 'aria-label') accessibleName = value; }};
     loadFunction(scene, 'renderNpcLabel', {
-      npcLabels: new Map(), npcLabelTimes: new Map([[contact, 1000]]), npcJob: () => null,
+      npcLabels: new Map(), npcJob: () => null,
       npcLabelLayer: {append() {}}, document: {createElement: tag => tag === 'button' ? label : {}}
-    })(contact, 0, 0, 900);
+    })(contact, 0, 0, false);
     assert.equal(visibleName, 'Floor Manager');
     assert.equal(accessibleName, 'Floor Manager');
 

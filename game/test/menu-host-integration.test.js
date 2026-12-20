@@ -17,6 +17,67 @@ function loadHostFunction(name, context, closing = "\n  }") {
   return vm.runInNewContext('(' + source.slice(start, end + closing.length) + '\n)', context);
 }
 
+test('SQL reviews only show the reference on an eligible settled receipt', () => {
+  const context = {
+    SqlAssist: require('../src/sql_assist'),
+    esc: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    Q: null
+  };
+  for (const name of ['rememberSqlResult', 'sqlReviewHTML', 'resultExplanation', 'sqlRetryReview']) {
+    context[name] = loadHostFunction(name, context);
+  }
+  const task = { sql: 'SELECT reference_answer FROM lesson' };
+  const session = { task };
+  const draft = 'SELECT <submitted>';
+  const grade = { err: 'Syntax near <submitted>' };
+  context.rememberSqlResult(session, draft, grade);
+  const retry = context.sqlRetryReview(session);
+  retry.explain();
+  assert.match(retry.state().explanation, /Syntax near <submitted>/);
+  assert.doesNotMatch(retry.state().explanation, /reference_answer/);
+  assert.doesNotMatch(context.resultExplanation(session, false), /reference_answer/);
+  assert.match(context.resultExplanation(session, true), /Worked solution.*reference_answer/);
+  assert.match(context.resultExplanation(session, true), /&lt;submitted&gt;/);
+
+  session.sqlReviewSettled = false;
+  assert.doesNotMatch(context.resultExplanation(session), /reference_answer/);
+  session.task = { ...task };
+  assert.equal(context.resultExplanation(session), '');
+  assert.equal(retry.state().explainLabel, '');
+  for (const restricted of [
+    { mode: 'duel' }, { mode: 'watch' }, { ent: { rankedOpponent: true } },
+    { opponent: { trial: true } }, { kind: 'contract' }, { orderId: '12' }, { sponsor: {} }, { inspection: {} }
+  ]) {
+    const opportunity = { ...restricted, task };
+    assert.equal(context.rememberSqlResult(opportunity, draft, grade), undefined);
+    assert.equal(context.resultExplanation(opportunity), '');
+  }
+  const successful = { task };
+  context.rememberSqlResult(successful,'SELECT number FROM orders',{ok:true});
+  const explanation = context.resultExplanation(successful);
+  assert.ok(explanation.indexOf('FROM orders reads rows') < explanation.indexOf('<pre'));
+  assert.match(explanation, /SELECT number keeps only that column/);
+});
+
+test('a lesson draft replacement clears feedback and leaves the attempted grade intact', () => {
+  const clear = loadHostFunction('clearEditedSqlFeedback', {});
+  const reveal = loadHostFunction('revealSqlFeedback', {});
+  const question = { sqlReview: { sql: 'SELECT order_date FROM orde' }, syntaxError: true, assistTier: 3 };
+  let cleared = 0;
+  const feedback = { replaceChildren() { cleared++; }, getBoundingClientRect: () => ({top:174}) };
+  clear(question, question.sqlReview.sql, feedback);
+  assert.equal(cleared, 0);
+  clear(question, 'SELECT order_date FROM orders', feedback);
+  assert.equal(cleared, 1);
+  assert.equal(question.sqlReview, undefined);
+  assert.equal(question.syntaxError, true);
+  assert.equal(question.assistTier, 3);
+
+  const pane = { scrollTop: 26, clientTop: 1, getBoundingClientRect: () => ({top:6}) };
+  reveal(pane, feedback);
+  assert.equal(pane.scrollTop, 189);
+});
+
 test('registered Character Skills exposes the original ordered groups', () => {
   const MenuCharacter = require('../src/menu_character');
   const Progression = require('../src/progression');
@@ -204,7 +265,7 @@ test('only a mounted current live SQL prompt resumes scene rendering', () => {
   const calls = [];
   let paused = true;
   const context = {
-    F: fight, sceneUp: true, jMenuId: value => value.id,
+    F: fight, sceneUp: true, sqlHelp: () => null, combatAssistAvailable:loadHostFunction('combatAssistAvailable', {SqlAssist:require('../src/sql_assist')}), jMenuId: value => value.id,
     combatReferenceCommands: () => [],
     editCombatQuery() {},
     QueryFeedback: { repairView() {} },
@@ -273,6 +334,51 @@ test('world contact uses the registered directory or the named scene action', ()
   assert.equal(interact({ kind: 'unrelated' }), undefined);
   assert.equal(interact(undefined), undefined);
   assert.deepEqual(visits, [['directory', contact], ...actors.map(actor => [actor.kind, actor]), ['dungeon', gate]]);
+});
+
+test('guide departure requires a fresh confirmation from the same conversation and guide step', () => {
+  const guide = { kind: 'guide', name: 'Tamsin' };
+  const actor = { gd: 6, firstDay: { stage: 'hunt' } };
+  const speech = { speaker: guide, turn: 1, done: true, read: true, i: 1, parts: ['Look', 'There'],
+    opts: [{ a: 'gskip', t: 'Skip the rest of the guide' }] };
+  let skips = 0, stale = false;
+  const ok = () => ({ status: 'ok' });
+  const context = {
+    S: actor, CE: guide, SB: speech, staleDevice: () => stale, gOn: () => true, gid: () => actor.firstDay.stage,
+    menuRejected: () => ({ status: 'rejected' }), menuOk: ok, registeredMenus: { refresh: ok },
+    Q: null, F: null, DU: null, registeredPlacesVisit: () => ({ speech, id: 'test' }),
+    registeredRivalTheft: () => null, MenuDialogue: require('../src/menu_dialogue'),
+    gSkip() { skips++; context.SB = null; }
+  };
+  context.guideSkipReply = loadHostFunction('guideSkipReply', context);
+  const reply = loadHostFunction('registeredPlacesReply', context);
+  const project = loadHostFunction('registeredPlacesConversation', context);
+  const choose = (choice, turn) => reply({ a: 'gskip', d: { choice, turn } }).status;
+  assert.equal(choose('leave', 1), 'rejected');
+  assert.equal(choose(), 'ok');
+  const original = speech.turn;
+  const confirmation = project({});
+  assert.match(confirmation.passages[0], /guide ends here/);
+  assert.deepEqual(confirmation.replies.map(option => option.label), ['Keep guiding me', 'End guide']);
+  assert.equal(confirmation.replies[1].payload.d.turn, original);
+  assert.equal(choose(), 'rejected');
+  assert.equal(reply(confirmation.replies[0].payload).status, 'ok');
+  assert.equal(project({}).passages[1], 'There');
+  assert.equal(speech.i, 1);
+  assert.equal(speech.guideSkip, undefined);
+  assert.deepEqual(actor, { gd: 6, firstDay: { stage: 'hunt' } });
+  assert.equal(choose(), 'ok');
+  assert.equal(choose('leave', original), 'rejected');
+  stale = true;
+  assert.equal(choose('leave', speech.turn), 'rejected');
+  stale = false;
+  actor.firstDay.stage = 'sell';
+  assert.equal(choose('leave', speech.turn), 'rejected');
+  actor.firstDay.stage = 'hunt';
+  assert.equal(skips, 0);
+  assert.equal(choose('leave', speech.turn), 'ok');
+  assert.equal(choose('leave', speech.turn), 'rejected');
+  assert.equal(skips, 1);
 });
 
 test('explicit Close dismisses an automatic guide prompt while invalidation lets it retry', () => {
@@ -644,6 +750,43 @@ test('ranked Hesper’s actual offer stays registered and stale characters canno
   assert.equal(context.SB, null);
 });
 
+test('Reid separates five illustrated activities from conversation and rechecks reach', () => {
+  const ReidLessons = require('../src/reid_lessons');
+  const MenuGuidance = require('../src/menu_guidance');
+  const CE = {lessonRole:'reid', name:'Reid Wagner'};
+  const actor = {tut:1,reidLessons:{v:1,oats:true,active:'water'}};
+  const entry = {pageId:'dialogue.activity',npcId:'reid-1'};
+  const visit = {vendor:CE,replies:['catGood','catOnly']};
+  const calls = [];
+  let reachable = true;
+  const context = {
+    CE, S:actor, F:null, Q:null, DU:null, ReidLessons,
+    farmReach:e=>e===CE && reachable,
+    registeredPlacesVisit:e=>e===entry?visit:null,
+    reidSelect:id=>calls.push(['lesson',id]),
+    reidReplyOptions:ids=>ids, dlg:(e,line,ids)=>calls.push(['talk',e,ids]),
+    menuOk:()=>({status:'ok'})
+  };
+  const read = loadHostFunction('registeredPlacesGuidance',context);
+  const commands = loadHostFunction('registeredPlacesGuidanceCommands',context)();
+  const [picker] = MenuGuidance.create({bind:(_,pages)=>pages});
+  const view = picker.project(read(entry));
+  assert.equal(view.layout,'sheet');
+  assert.equal(view.surface,'activities');
+  assert.deepEqual(Array.from(view.actions,action=>action.targetId),[...Object.keys(ReidLessons.titles),'talk']);
+  assert.ok(view.actions.every(action=>action.icon));
+  assert.equal(view.actions[0].label,'Foraging ✓');
+  assert.equal(view.actions[2].accessibleLabel,'Farming, in progress');
+  assert.equal(view.actions[5].label,'Talk to Reid');
+  assert.deepEqual(calls,[]);
+  commands.activity(entry,'talk');
+  assert.deepEqual(calls,[['talk',CE,visit.replies]]);
+  commands.activity(entry,'water');
+  assert.deepEqual(calls[1],['lesson','water']);
+  reachable=false;
+  assert.equal(read(entry),null);
+});
+
 test('the live letter resolves authored portraits for each passage independently', () => {
   const vmContext = {
     S: { letter:0 }, F:null, Q:null, DU:null,
@@ -759,12 +902,13 @@ function nativeWorkbenchFixture({ sandbox = false, submitted = [], focus = [] } 
       editor.setRangeText(text, editor.selectionStart, editor.selectionEnd);
     },
     hlTables: () => new Set(), SqlEd: require('../src/sqled'), vvFit() {},
-    saveLessonDraft() {}, runTownWork: sql => submitted.push(['work', sql]),
+    sqlHelp: () => null, saveLessonDraft() {}, runTownWork: sql => submitted.push(['work', sql]),
     runLearning: sql => submitted.push(['lesson', sql])
   };
   const start = source.indexOf('  function runNativeSql(');
   const end = source.indexOf('  function handleNativeSqlKey(', start);
   vm.runInNewContext(source.slice(start, end), context);
+  context.incompleteSql = loadHostFunction('incompleteSql', context);
   context.runQ = loadHostFunction('runQ', context);
   context.hlSync = loadHostFunction('hlSync', context);
   const mount = loadHostFunction('drawNativeWorkbench', context);
@@ -785,14 +929,13 @@ test('native Run click submits town work and Ledger practice through the real qu
   const submitted = [];
   const { context, open } = nativeWorkbenchFixture({ submitted });
   let controls = open('town-quest', 'SELECT FROM');
-  controls.editor.inputMode = 'text';
   controls.editor.focus();
   const press = controls.button('Run').dispatch('pointerdown', { button: 0, detail: 1 });
-  assert.equal(press.defaultPrevented, true);
+  assert.equal(press.defaultPrevented, false);
   assert.equal(context.document.activeElement, controls.editor);
   assert.deepEqual(submitted, []);
   controls.button('Run').dispatch('click', { detail: 1 });
-  assert.equal(context.document.activeElement, null);
+  assert.equal(context.document.activeElement, controls.editor);
   controls = open('learning', 'SELECT role FROM sales_staff');
   controls.button('Run').click();
   controls.button('Run').disabled = true;
@@ -839,8 +982,9 @@ test('native SQL Help exposes a named region without changing the focused draft'
   const draw = loadHostFunction('drawNativeWorkbench', context);
   context.kbDraw = () => draw(slot);
   context.fitAll = () => {};
+  context.kbFocus = () => editor.focus({ preventScroll: true });
   context.queryReferenceHTML = () => '<h3>Help with this query</h3>';
-  editor.click();
+  editor.focus();
   editor.setSelectionRange(8, 8);
   button('Help').click();
   assert.equal(help.hidden, false);
@@ -877,6 +1021,7 @@ test('the registered SQL owner only replays live authored controls from its curr
   tables.setAttribute('aria-disabled', 'true');
   assert.equal(binding.replayTouchControl(entry, tables), false);
   tables.setAttribute('aria-disabled', 'false');
+  button('Show keys').click();
   button('Symbols').click();
   const prior = button('>=');
   assert.equal(binding.replayTouchControl(entry, prior), true);
@@ -889,36 +1034,86 @@ test('the registered SQL owner only replays live authored controls from its curr
   assert.equal(binding.replayTouchControl(entry, tables), false);
 });
 
-test('a collapsed SQL editor opens the device keyboard on touch release and rejects retargeted clicks', () => {
-  const { context, open } = nativeWorkbenchFixture();
+test('SQL focus preserves the selection and the game keyboard only opens explicitly', () => {
+  const { open } = nativeWorkbenchFixture();
   const { editor, button } = open('town-quest', 'SELECT 42');
+  const keyboard = editor.closest('.sql-workbench').querySelector('.combat-query-keys');
   const press = { pointerType: 'touch', pointerId: 2, isPrimary: true, button: 0, clientX: 30, clientY: 40 };
-  context.document.elementFromPoint = () => editor;
+  editor.focus();
   editor.setSelectionRange(7, 9);
-  editor.dispatch('pointerdown', press);
-  editor.dispatch('pointerup', { ...press, clientX: 46 });
-  assert.equal(editor.inputMode, 'none');
-  editor.dispatch('pointerdown', press);
-  editor.dispatch('pointerup', press);
-  assert.equal(editor.inputMode, 'text');
-  assert.equal(context.document.activeElement, editor);
-  button('Space').dispatch('click', { detail: 1 });
-  assert.equal(editor.value, 'SELECT 42');
-  assert.equal(editor.inputMode, 'text');
-  assert.deepEqual([editor.selectionStart, editor.selectionEnd], [7, 9]);
-  const gameKeys = button('Return to game keys');
-  context.document.elementFromPoint = () => gameKeys;
-  gameKeys.dispatch('pointerdown', press);
-  gameKeys.dispatch('pointerup', press);
-  gameKeys.dispatch('click', { detail: 1 });
-  assert.equal(editor.inputMode, 'none');
-  assert.ok(button('q'));
-  context.document.elementFromPoint = () => editor;
   editor.dispatch('pointerdown', press);
   editor.dispatch('pointerup', press);
   editor.dispatch('click', { detail: 1 });
   assert.equal(editor.inputMode, 'none');
+  assert.equal(keyboard.hidden, true);
+  assert.equal(button('Symbols').hidden, true);
   assert.deepEqual([editor.selectionStart, editor.selectionEnd], [7, 9]);
+  button('Show keys').click();
+  assert.equal(keyboard.hidden, false);
+  assert.equal(button('Symbols').hidden, false);
+  button('q').click();
+  assert.equal(editor.value, 'SELECT q');
+  assert.equal(editor.inputMode, 'none');
+  button('Hide keys').click();
+  assert.equal(keyboard.hidden, true);
+});
+
+test('the shared SQL workbench hands Assist the exact draft and rejects unfilled guided SQL before Run', () => {
+  const { open } = nativeWorkbenchFixture();
+  const { editor: fixtureEditor } = open('town-quest', '');
+  const doc = fixtureEditor.ownerDocument;
+  const slot = fixtureEditor.closest('.legacy-sql-workbench');
+  const original = { sql: '  SELECT 42 ', start: 7, end: 10, scrollTop: 4, scrollLeft: 5 };
+  const guided = { sql: 'SELECT ⟦field⟧ FROM orders', start: 7, end: 14, scrollTop: 0 };
+  let originalDraft, changed, showingGuide = false, explaining = false;
+  const workbench = require('../src/menu_sql_workbench').create('test-assist', {
+    draft: () => '',
+    edit() {},
+    help: {
+      initial: () => original,
+      state: () => ({
+        assistLabel: 'Assist I', assistDetail: 'Show a starting point',
+        restoreLabel: showingGuide ? 'Restore my SQL' : null,
+        gaps: showingGuide ? [{ label: 'Choose a field' }] : [],
+        explainLabel: 'Explain SQL',
+        explanation: explaining ? 'SELECT chooses columns.' : null
+      }),
+      assist(draft) {
+        originalDraft = draft;
+        showingGuide = true;
+        return guided;
+      },
+      restore() {
+        showingGuide = false;
+        return originalDraft;
+      },
+      changed(draft) { changed = draft; },
+      beforeRun: draft => !draft.sql.includes('⟦'),
+      explain() { explaining = true; }
+    }
+  });
+  const host = doc.createElement('div');
+  slot.append(host);
+  workbench.mount(host);
+  const editor = host.querySelector('textarea');
+  const button = name => host.querySelectorAll('button').find(button => button.textContent === name);
+  button('Assist I').click();
+  assert.deepEqual(
+    [originalDraft.sql, originalDraft.start, originalDraft.end, originalDraft.scrollTop, originalDraft.scrollLeft],
+    [original.sql, original.start, original.end, original.scrollTop, original.scrollLeft]
+  );
+  assert.equal(editor.value, guided.sql);
+  assert.equal(editor.selectionStart, guided.start);
+  assert.equal(editor.selectionEnd, guided.end);
+  assert.equal(workbench.beforeRun(), false);
+  editor.value = 'SELECT id FROM orders';
+  editor.dispatch('input');
+  assert.equal(changed.sql, editor.value);
+  assert.equal(workbench.beforeRun(), true);
+  button('Explain SQL').click();
+  assert.equal(button('Explain SQL').getAttribute('aria-expanded'), 'true');
+  button('Restore my SQL').click();
+  assert.deepEqual([editor.value, editor.selectionStart, editor.selectionEnd], [original.sql, original.start, original.end]);
 });
 
 test('craft output art uses the existing item renderer and never draws live randomness', () => {
@@ -1806,7 +2001,7 @@ test('a saved fishing outcome resumes its own cast without dismissing another me
   ]) {
     const castId = '0:angler:cast:1';
     const S = {uid:'angler'}, A = {world:0};
-    const FI = {owner:S, world:A.world, timed:castId, draft:'SELECT 42'};
+    const FI = {owner:S, world:A.world, timed:castId, draft:'SELECT 42', task:{sql:'SELECT 42'}};
     const scope = {actorId:S.uid, worldId:A.world, sessionId:'save'};
     const ending = {id:castId, status:outcome.status, text:outcome.text};
     const notices = [], dismissed = [];
@@ -1827,7 +2022,8 @@ test('a saved fishing outcome resumes its own cast without dismissing another me
       dispose: entry => dismissed.push(entry.pageId)
     });
     const context = {
-      S, A, FI, castRuntime, registeredMenus: navigation,
+      S, A, FI, Q:null, timedSqlReview:null, castRuntime, registeredMenus: navigation,
+      SqlAssist: require('../src/sql_assist'),
       castingState: () => cast,
       castTransaction: () => new Promise(resolve => { resolveSave = resolve; }),
       currentMenuEntry: entry => entry.instanceId === navigation.current()?.instanceId,
@@ -1840,6 +2036,8 @@ test('a saved fishing outcome resumes its own cast without dismissing another me
     };
     navigation.open({pageId:'fishing.cast', params:{subject:castId}});
     navigation.push({pageId:'fishing.landing', params:{subject:castId}});
+    context.incompleteSql = loadHostFunction('incompleteSql', context);
+    context.rememberSqlResult = loadHostFunction('rememberSqlResult', context);
     const settle = loadHostFunction('runHookedQuery', context)(outcome.release);
     if (outcome.switchesMenu) {
       navigation.open({pageId:'journal'});
@@ -1847,9 +2045,11 @@ test('a saved fishing outcome resumes its own cast without dismissing another me
     }
     cast = null;
     if (outcome.status === 'landed') receipt = ending;
-    resolveSave(ending);
+    resolveSave({...ending,sqlGrade:outcome.release?null:{ok:true,got:{cols:['value'],rows:[[42]]}}});
     await settle;
     assert.equal(castRuntime.currentResult().text, outcome.text);
+    assert.equal(castRuntime.currentResult().sqlGrade, undefined);
+    assert.equal(context.timedSqlReview?.review.sql, outcome.release?undefined:'SELECT 42');
     assert.equal(FI.busy, false);
     assert.equal(context.FI, null);
     assert.deepEqual(notices, []);

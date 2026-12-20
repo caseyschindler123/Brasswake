@@ -28,9 +28,9 @@ const AdvancementRewards = (() => {
   const boost = ({ rawLearn, studyUntil, restUntil, now }) =>
     outcomeBoost({ rawLearn, studyActive: studyUntil > now, restedActive: restUntil > now });
 
-  function award(base, bonus = 0) {
+  function award(base, bonus = 0, eligibleShare = 1) {
     if (!Number.isSafeInteger(base) || base < 1) return 0;
-    return Math.round(base * (1 + Math.max(0, Math.min(.125, finiteNumber(bonus)))));
+    return Math.round(base * (1 + Math.max(0, Math.min(.125, finiteNumber(bonus)))) * eligibleShare);
   }
 
   function roll(source, circle, draw) {

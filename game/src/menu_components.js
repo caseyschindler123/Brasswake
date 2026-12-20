@@ -1,7 +1,7 @@
 /* Shared DOM presentation. Navigation and commands belong to the caller. */
 const MenuComponents = (() => {
   const instances = new WeakMap();
-  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers']);
+  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'activities', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers']);
 
   function element(doc, tag, className, text) {
     const node = doc.createElement(tag);
@@ -62,6 +62,7 @@ const MenuComponents = (() => {
 
   function setAction(state, button, action, label = button) {
     button.className = 'menu-ui-button' + (action.role ? ' menu-ui-' + action.role : '');
+    if (action.passageControl && action.id === 'previous') button.className += ' menu-ui-reread';
     if (action.primary || action.role === 'primary') button.className += ' menu-ui-leather';
     button.hidden = false;
     bind(state, button, action.id, action.targetId, action.enabled !== false);
@@ -710,13 +711,29 @@ const MenuComponents = (() => {
     }
   }
 
-  function placeWorkbenchSubmit(state) {
+  // Keep the declared action and its live token when placing it in the editor.
+  function placeWorkbenchActions(state, inputs) {
     const editor = state.workspace.querySelector('.sql-workbench[data-sql-submit]:not([hidden])');
     const submit = editor?.dataset.sqlSubmit;
-    if (!submit || state.declarations.get(submit)?.role !== 'primary') return;
-    const actions = [...state.dockActions.children];
-    const matches = actions.filter(action => state.bindings.get(action.firstElementChild)?.id === submit);
-    if (matches.length === 1 && matches[0] !== actions.at(-1)) state.dockActions.append(matches[0]);
+    if (!submit || state.declarations.get(submit)?.role !== 'primary') return inputs;
+    const remaining = [...inputs];
+    for (const [id, selector, name] of [[submit, '.combat-query-field', 'sql-inline-run'],
+      ['combat.help', '.combat-query-field', 'sql-inline-help'],
+      ['combat.assist', '.combat-query-tools', 'sql-inline-assist']]) {
+      const parent = editor.querySelector(selector);
+      if (!parent) continue;
+      const index = remaining.findIndex(action => action.id === id);
+      let holder = parent.querySelector('.' + name);
+      if (!holder && index >= 0) {
+        holder = element(state.doc, 'div', name);
+        parent.append(holder);
+      }
+      if (holder) renderActions(state, holder, index < 0 ? [] : remaining.splice(index, 1));
+    }
+    // A read-only or custom workspace can have no field. Keep its primary action last.
+    const fallback = remaining.findIndex(action => action.id === submit);
+    if (fallback >= 0) remaining.push(...remaining.splice(fallback, 1));
+    return remaining;
   }
 
   function placeWorkspace(state) {
@@ -901,7 +918,8 @@ const MenuComponents = (() => {
       if (!show) hideAction(state, button);
       else setAction(state, button, { id, label: glyph, accessibleLabel: label, role: 'chrome' });
     }
-    renderSections(state, view.section, view.inventory?.layout === 'bag', view.sectionCounts);
+    renderSections(state, view.section, view.inventory?.layout === 'bag' ||
+      (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts);
     const headerAction = capacityAction(view);
     const kitLayout = view.inventory?.layout === 'kit';
     const subtitleParent = kitLayout ? state.header : state.content;
@@ -920,7 +938,14 @@ const MenuComponents = (() => {
     }
     renderRows(state, { ...view, rows: remainingRows });
     renderSingleSelect(state, view.singleSelect);
-    const actions = (view.actions ?? []).filter(action => action !== headerAction);
+    // Rereading a passage and leaving a guide are separate from answering the speaker.
+    const passageControls = [...(view.actions ?? []), ...(view.dock?.actions ?? [])].filter(action => action.passageControl);
+    if (passageControls.length && !state.passageButtons) {
+      state.passageButtons = region(doc, 'div', 'passage-buttons', 'header');
+      state.header.insertBefore(state.passageButtons, state.headerGroup);
+    }
+    if (state.passageButtons) renderActions(state, state.passageButtons, passageControls);
+    const actions = (view.actions ?? []).filter(action => action !== headerAction && !action.passageControl);
     const asList = view.actionLayout === 'list' || view.actionLayout !== 'bar' && actions.length > 5;
     state.actions.dataset.menuActionLayout = steppers ? 'steppers'
       : view.actionLayout === 'choices' ? 'choices' : asList ? 'list' : 'bar';
@@ -931,7 +956,7 @@ const MenuComponents = (() => {
     if (steppers) renderSteppers(state, state.actions, steppers);
     else renderActions(state, state.actions, actions);
     const tableHeader = view.surface === 'poker-table';
-    const dockInputs = view.dock?.actions ?? [];
+    const dockInputs = (view.dock?.actions ?? []).filter(action => !action.passageControl);
     const headerIds = ['games.pokerHistory', 'games.pokerLeave'];
     if (tableHeader && !state.tableButtons) {
       state.tableMeta = region(doc, 'div', 'table-meta');
@@ -945,7 +970,10 @@ const MenuComponents = (() => {
         ...(view.tableHeader ?? []).filter(Boolean).map(item => element(doc, 'span', 'menu-ui-table-fact', item)));
       renderActions(state, state.tableButtons, tableHeader ? dockInputs.filter(action => headerIds.includes(action.id)) : []);
     }
-    const dockActions = tableHeader ? dockInputs.filter(action => !headerIds.includes(action.id)) : dockInputs;
+    const workbench = view.surface === 'workbench';
+    if (workbench) updateWorkspace(state, view.workspace, view.workspaceLabel);
+    const dockActions = tableHeader ? dockInputs.filter(action => !headerIds.includes(action.id))
+      : workbench ? placeWorkbenchActions(state, dockInputs) : dockInputs;
     renderActions(state, state.dockActions, dockActions);
     if (tableHeader) Array.from(state.dockActions.children).forEach((wrapper, index) => {
       const placement = dockActions[index].tableAction;
@@ -974,7 +1002,7 @@ const MenuComponents = (() => {
     money(state, state.dockAmount, view.dock?.amount, false, true);
     state.dockInfo.hidden = state.total.hidden && state.dockAmount.hidden;
     state.dock.hidden = state.dockInfo.hidden && state.dockActions.hidden;
-    updateWorkspace(state, view.workspace, view.workspaceLabel);
+    if (!workbench) updateWorkspace(state, view.workspace, view.workspaceLabel);
     const tableSide = tableHeader ? state.workspace.querySelector('.tally-side') : null;
     const dockParent = tableSide ?? root;
     if (state.dock.parentNode !== dockParent) dockParent.append(state.dock);
@@ -983,7 +1011,6 @@ const MenuComponents = (() => {
       detailParent.insertBefore(state.details, tableSide ? state.dock : state.note);
     }
     placeWorkspace(state);
-    placeWorkbenchSubmit(state);
     const visible = node => root.contains(node) && !node.closest('[hidden]');
     if (focused && (!visible(focused) || doc.activeElement !== focused)) {
       const remaining = rowNodes();

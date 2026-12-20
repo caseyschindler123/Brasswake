@@ -314,12 +314,13 @@ test('paced final speech gates the same registered replies until the passage is 
 
 test('speech reveals two characters per tick at normal speed, with pause, scroll and reduced motion', async () => {
   for (const reduced of [false, true]) {
-    let tick;
+    let tick, time=0;
     const commands = [];
     const body = new EventTarget();
     Object.assign(body, {
       isConnected: true, classList: { add() {}, remove() {} },
       ownerDocument: { defaultView: {
+        performance:{now:()=>time},
         setInterval(fn, ms) { assert.equal(ms, 18); tick = fn; return 1; },
         clearInterval() { tick = undefined; },
         matchMedia: () => ({matches:reduced}), queueMicrotask
@@ -347,7 +348,11 @@ test('speech reveals two characters per tick at normal speed, with pause, scroll
       assert.equal(tick, undefined);
       body.dispatchEvent(new Event('click'));
       assert.deepEqual(commands, []);
+      time+=5000;
       workspace.resume();
+      time+=54;
+      tick();
+      assert.equal(body.textContent,'Hi! Welc');
       while (tick) tick();
     }
     assert.equal(body.textContent, 'Hi! Welcome.');

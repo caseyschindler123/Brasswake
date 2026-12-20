@@ -20,7 +20,7 @@ async function answerAboard(page,name){
 }
 async function skipArrival(page,name){
   await nameAboard(page,name);
-  await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
+  {await page.locator('[data-a=skipguide]').click();await page.locator('[data-confirm-skip]').click({noWaitAfter:true});}
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
 }
 async function waitForCharacterEntry(page) {
@@ -153,6 +153,9 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await page.locator('[data-a=boatnext]').click();
   await orientAboard(page,info,screenshot);
   await expect(page.locator('#onboard')).toContainText('three days later');
+  const arrivalText=page.locator('#onboard .boat-content');
+  await expect(arrivalText).toContainText('Walk down the gangplank');
+  await expect.poll(()=>arrivalText.evaluate(node=>node.scrollHeight-node.clientHeight)).toBeLessThanOrEqual(1);
   await shipApproach(page,'shipExit');
   if(screenshot)await screenshot(page,info,'gangplank-arrival');
   await walkAshore(page,info);
@@ -226,6 +229,10 @@ async function orientAboard(page,info,screenshot,reopen){
     await expect(menu).toBeVisible();
     await expect(onboard.locator('.say-name')).toContainText('Tamsin');
     await expect(onboard.locator('.say-port')).toBeVisible();
+    if(tab==='ledger'){
+      await expect(menu).toContainText('Tap × to return to the deck.');
+      await expect(menu.getByRole('button',{name:'Lessons',exact:true})).toHaveCount(0);
+    }
     if(tab==='hero'){
       await expect(menu.getByRole('heading',{name:'Character',exact:true})).toBeVisible();
       const picker=menu.getByRole('combobox',{name:'Section',exact:true});

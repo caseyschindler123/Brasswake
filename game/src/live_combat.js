@@ -22,20 +22,40 @@ const LiveCombat = (() => {
     return { ...state, ready: !(state.remaining > .00001), fraction: state.total > 0 ? clamp(1 - state.remaining / state.total, 0, 1) : 1 };
   }
   const BASIC_COMMITMENTS = 5;
+  const assistTier = tier => Number.isInteger(tier) && tier >= 1 && tier <= 3 ? tier : 0;
+  const assistDamage = tier => (100 - 5 * assistTier(tier)) / 100;
+  const assistXpShare = tier => (100 - 15 * assistTier(tier)) / 100;
+  function recordDamage(enemy, amount, tier) {
+    if (!(amount > 0)) return;
+    const damage = enemy.damageByAssist ||= [0, 0, 0, 0];
+    damage[assistTier(tier)] += amount;
+  }
+  function killXpShare(enemy) {
+    const damage = enemy?.damageByAssist;
+    const total = damage?.reduce((sum, amount) => sum + amount, 0);
+    return total ? clamp(damage.reduce((sum, amount, tier) => sum + amount * assistXpShare(tier), 0) / total, .55, 1) : 1;
+  }
   const HEALING_RECOVERY = 5;
   const basicSequence = () => ({ circle: null, pips: 0, bonusPercent: 0, retry: 0 });
   function bindSequence(sequence, circle) {
     if (sequence.circle === circle) return;
     Object.assign(sequence, { circle, pips: 0, bonusPercent: 0 });
+    delete sequence.assistTier;
   }
-  function fillSequence(sequence, bonusPercent = 0) {
+  function fillSequence(sequence, bonusPercent = 0, tier = 0) {
     sequence.pips = BASIC_COMMITMENTS;
-    sequence.bonusPercent = bonusPercent;
+    const assisted = assistTier(tier);
+    if (assisted) sequence.assistTier = assisted;
+    else delete sequence.assistTier;
+    sequence.bonusPercent = assisted ? 0 : bonusPercent;
   }
   function commitBasic(sequence) {
     const bonusPercent = sequence.pips > 0 ? sequence.bonusPercent : 0;
     if (sequence.retry > 0) sequence.retry--;
-    if (sequence.pips > 0 && --sequence.pips === 0) sequence.bonusPercent = 0;
+    if (sequence.pips > 0 && --sequence.pips === 0) {
+      sequence.bonusPercent = 0;
+      delete sequence.assistTier;
+    }
     return bonusPercent;
   }
   function sqlCircle(e, regionalTier) {
@@ -188,6 +208,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { attacks, RULES, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { attacks, RULES, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

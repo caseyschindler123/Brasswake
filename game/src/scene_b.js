@@ -852,11 +852,22 @@
     release(canvas);
   }
   const lastHumanFrame=new WeakMap();
+  // Depth-sort both arcs below the actor so legs occlude the far edge.
+  let npcRingImage;
+  function npcSelectionRing(){
+    if(npcRingImage)return npcRingImage;
+    const c=mk(16*K,8*K);c.hr=1;
+    const g=c.getContext('2d');g.scale(K,K);
+    g.beginPath();g.ellipse(8,4,7,2.8,0,0,Math.PI*2);
+    g.strokeStyle='#583610';g.lineWidth=1.25;g.stroke();
+    g.strokeStyle='#ffe391';g.lineWidth=.72;g.stroke();
+    return npcRingImage=c;
+  }
   function npcDraw(e, bx, by, sort, list, now) {
     const pose = npcPose(e,!!tallyView,now);
     // The world-space camera rectangle includes the corners outside a diamond view.
     // Test the entire uncropped costume cell before requesting an animated pose.
-    if(tallyView&&AD.painted&&!e.mounted&&!(npcLabelTimes.get(e)>performance.now())&&!bars.some(b=>b.e===e)){
+    if(tallyView&&AD.painted&&!e.mounted&&e!==selectedNpc&&!bars.some(b=>b.e===e)){
       const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
       const estate=tallyView.householdWindows?householdActorHome(e):null;
       const elevation=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
@@ -891,6 +902,7 @@
       leftX:px+(flip?image.width-bounds.right:bounds.left)*scale/K,
       rightX:px+(flip?image.width-bounds.left:bounds.right)*scale/K,bottomY:py+bounds.bottom*scale/K};
     if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
+    if(e===selectedNpc&&!locked&&!lessonFrame)list.push([sort-.5,npcSelectionRing(),bx-8,by-3.5]);
     list.push([sort, image, px, py, flip, scale, e.flash > 0 ? 1 : 0]);
     return true;
   }
@@ -1167,7 +1179,7 @@
     boatGuide=null;
     pause();clearSceneControls();
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
-    world=null;map=null;P=null;lastPlace='';near=null;labelTargets=[];GUIDE=null;GHOST=null;
+    world=null;map=null;P=null;lastPlace='';selectedNpc=null;near=null;labelTargets=[];GUIDE=null;GHOST=null;
     parts=[];flies=[];anims=[];floats=[];slashes=[];shots=[];bars=[];
   }
   function heroArt() {
@@ -2941,88 +2953,103 @@
   let labelTargets = [];
   const visibleTarget = e => e.kind!=='fish' && !host.lessonActorHidden?.(e) && !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e) && householdWindowReach(e);
   const interactionAvailable = () => inputAvailable() && fade <= .3;
-  const npcLabelDuration = 5000;
-  let npcLabelLayer, npcLabelTimes = new WeakMap(), nearbyNpcs = new Set();
+  let npcLabelLayer, selectedNpc=null;
   const npcLabels = new Map();
   const npcIdentity = e => !e.dead && !e.empty && !combatEntity(e) &&
     (NpcAppearance.isHuman(e) || e.lessonRole==='reid' || e.lessonRole==='tamsin');
   const npcJob = e => e.job || (e.shipPerson || ['npc','home','guide','master','odalys'].includes(e.kind) ? e.sub : null) ||
     ({student:'Student', adventurer:e.sub||'Adventurer'}[e.kind]);
-  function showNpcLabel(e, now) {
-    npcLabelTimes.set(e, now + npcLabelDuration);
+  function activateNpcPlate(e,label) {
+    const plate=npcLabels.get(e);
+    if(plate?.label!==label||!label.isConnected||label.style.visibility==='hidden'||
+      !interactionAvailable()||!sceneEntities().includes(e)||!npcIdentity(e)||!visibleTarget(e))return;
+    // A spoken invitation is already an explicit action. A plain name selects first.
+    if(plate.calling||(plate.selected&&selectedNpc===e)){
+      if(Number.isFinite(interactionDistance(e)))selectedNpc=null;
+      return interactNear(e);
+    }
+    stopCombatApproach();
+    selectedNpc=e;
+    host.selectContact?.(e);
   }
-  function renderNpcLabel(e, x, y, now) {
+  function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
     let plate = npcLabels.get(e);
     if (!plate) {
       const label = document.createElement('button');
       label.type = 'button';
       label.className = 'npc-nameplate';
       label.setAttribute('aria-label', e.name);
-      label.addEventListener('click', () => interactNear(e));
-      const name = document.createElement('b'), job = npcJob(e);
+      label.addEventListener('click', () => activateNpcPlate(e,label));
+      const name = document.createElement('b'), title=document.createElement('small');
       name.textContent = e.name;
-      label.append(name);
-      if (job && job !== e.name) {
-        const title = document.createElement('small');
-        title.textContent = job;
-        label.append(title);
-      }
+      title.hidden=true;
+      label.append(name,title);
       npcLabelLayer.append(label);
-      plate = {label, width:label.offsetWidth, height:label.offsetHeight};
+      plate = {label,name,title};
       npcLabels.set(e, plate);
     }
+    const glyph=mark?.[0]||'',color=mark?.[1]||'';
+    if(plate.calling!==calling||plate.selected!==selected||plate.glyph!==glyph||plate.color!==color){
+      if(glyph||plate.glyph){
+        plate.name.setAttribute('data-mark',glyph);
+        plate.name.style.setProperty('--mark-color',color);
+      }
+      plate.glyph=glyph;
+      plate.color=color;
+      plate.calling=calling;
+      plate.selected=selected;
+      plate.label.classList.toggle('dojo-call',calling);
+      plate.label.setAttribute('aria-pressed',String(selected));
+      const job=npcJob(e);
+      const subtitle=calling?'Over here!':selected&&job&&job!==e.name?job:'';
+      plate.title.textContent=subtitle;
+      plate.title.hidden=!subtitle;
+      plate.label.setAttribute('aria-description',calling?'Over here! Walk over and tap Odalys.':
+        selected?(subtitle?subtitle+'. ':'')+'Tap again to interact.':'Select character.');
+      plate.width=plate.label.offsetWidth;
+      plate.height=plate.label.offsetHeight;
+    }
     plate.x=x;plate.y=y;
-    plate.label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
   }
 
-  function placeNpcLabels(drawn, visibleActors, ox0, oy0, status) {
-    if (!drawn.size) return;
-    // Talk buttons sit above the canvas. Reserve the full tap band of a
-    // fixture (including multiline captions) as well as combat plates.
-    const placed=labelTargets.map(t=>({
-      left:t.x-t.width/2,right:t.x+t.width/2,
-      top:t.plate?t.y-13:(t.band?.top??t.y-12),
-      bottom:t.plate?t.y+13:(t.band?.bottom??t.y+3)
-    }));
-    const width=ov.width/dpr, height=ov.height/dpr;
-    // Keep mobile hit slop around each painted actor free of other talk buttons.
-    // A passing resident's label can otherwise steal a tap on the banker.
-    const bodyClearance=10, bodies=[];
-    for (const e of visibleActors) {
-      const r=e.rendered;
-      if (!r || !npcIdentity(e) || !visibleTarget(e)) continue;
-      const x=(r.headX-ox0)*zoom, y=((r.topY+(r.bottomY??r.bottom))/2-oy0)*zoom;
-      if (x>=0 && x<=width && y>=0 && y<=height) bodies.push({e,x,y});
-    }
-    // Reserve the teacher's head-aligned plate before other speakers.
-    const teacher=e=>e.kind==='odalys'&&e.r===1&&e.venueId;
-    const speakers=[...drawn].sort((a,b)=>Number(teacher(b))-Number(teacher(a))||Number(b===near)-Number(a===near)||
-      Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
-    for(const speaker of speakers){
+  function placeNpcLabels(drawn, status, fixtureAt) {
+    let obstructed=false;
+    const width=ov.width/dpr;
+    for(const speaker of drawn){
       const plate=npcLabels.get(speaker);
-      const {label,x,y,width:w,height:h}=plate;
-      const teaching=teacher(speaker);
-      const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
-      const leftAt=column=>clamp(center+column*w-w/2,4,width-w-4);
-      const topAt=row=>bottom-h+row*(h+3);
-      const position=Effects.labelSlot(teaching?[0,-.25,-.5,-.75,-1,-1.5,-2]:[0,-1,-2,-3,1,2],
-        teaching?[0]:[0,-.55,.55,-1,1],teaching?null:plate.placement,(row,column,gap)=>{
-        const l=leftAt(column),t=topAt(row);
-        const overlaps=r=>l<r.right+gap&&l+w>r.left-gap&&t<r.bottom+gap&&t+h>r.top-gap;
-        return t>=4&&t+h<=height-4&&(!status||!overlaps(status))&&!placed.some(overlaps)&&
-          !bodies.some(({e,x,y})=>e!==speaker&&x>=l-bodyClearance&&x<=l+w+bodyClearance&&
-            y>=t-bodyClearance&&y<=t+h+bodyClearance);
-      });
-      label.style.visibility=position?'':'hidden';
-      if(!position)continue;
-      plate.placement=position;
-      const left=leftAt(position.column),top=topAt(position.row);
-      placed.push({left,top,right:left+w,bottom:top+h});
-      label.style.left=Math.round(left+w/2)+'px';
-      label.style.top=Math.round(top+h)+'px';
+      const {label,width:w,height:h}=plate;
+      // Overlap never moves or removes a name. Only the viewport edges may
+      // constrain the anchor. Draw the caller above the other names.
+      const x=Math.round(clamp(plate.x,w/2+3,width-w/2-3));
+      const bottom=Math.round(plate.y);
+      const top=bottom-h,left=x-w/2,right=x+w/2;
+      label.style.left=x+'px';
+      label.style.top=bottom+'px';
+      label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
+      // Keep existing fixture and combat taps reachable under visible text.
+      const covered=(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
+        labelTargets.some(t=>left<t.x+t.width/2&&right>t.x-t.width/2&&
+          top<(t.plate?t.y+13:(t.band?.bottom??t.y+3))&&
+          bottom>(t.plate?t.y-13:(t.band?.top??t.y-12)));
+      label.style.pointerEvents=covered?'none':'';
+      if(!covered && fixtureAt && fixtureAt.x>=left-2 && fixtureAt.x<=right+2 &&
+          fixtureAt.y>=top-2 && fixtureAt.y<=bottom+2)obstructed=true;
     }
+    return obstructed;
   }
 
+  function discoveryGlimmer(o,x,y,now,loot) {
+    const wave=landscapeReduced?.matches?1:.78+.22*Math.sin(now/380+x*.05);
+    o.save();o.translate(x,y);o.scale(dpr,dpr);
+    const glow=o.createRadialGradient(0,0,0,0,0,9);
+    glow.addColorStop(0,loot?'#ffca47':'#fff5ad');glow.addColorStop(1,'#ffdf7100');
+    o.fillStyle=glow;o.globalAlpha=wave*.8;o.fillRect(-9,-9,18,18);
+    o.globalAlpha=wave;o.lineWidth=1.4;o.strokeStyle='#714010';
+    o.fillStyle=loot?'#ffce59':'#fffbd2';
+    o.beginPath();o.moveTo(0,-6);o.lineTo(1.5,-1.4);o.lineTo(5,0);o.lineTo(1.5,1.4);
+    o.lineTo(0,6);o.lineTo(-1.5,1.4);o.lineTo(-5,0);o.lineTo(-1.5,-1.4);
+    o.closePath();o.stroke();o.fill();o.restore();
+  }
   function drawTaskBearing(ctx, heading, scale, cameraX, cameraY) {
     if (!heading) return;
     const [sx,sy] = heading;
@@ -3097,6 +3124,7 @@
   }
   function tapAt(px, py, body=null) {
     if (!interactionAvailable()) return;
+    selectedNpc=null;
     stopCombatApproach();
     const [wx,wy]=tallyGroundTap(px,py);
     if(castInScene(fishingTargetAtPoint(px,py,body)))return;
@@ -3118,7 +3146,7 @@
     // A named fixture control already identifies the intended target, even
     // when nearby people's feet or painted bodies overlap its ground point.
     if(body && !npcIdentity(body))return interactNear(body);
-    // Nameplates can be offset from the body when nearby people share a tile.
+    // A fixture caption can overlap the head of a nearby person.
     const label=labelTargets.findLast(t=>!t.plate && Math.abs(px-t.x)<=t.width/2 &&
       py>=(t.band?.top??t.y-12) && py<=(t.band?.bottom??t.y+3) && visibleTarget(t.e))?.e;
     if(label && combatEntity(label) && host.combatEnabled?.() && sight(label))return combatTarget(label);
@@ -3146,7 +3174,7 @@
       return;
     }
     const person=contacts.find(hitPerson);
-    if(person){showNpcLabel(person,performance.now());return interactNear(person);}
+    if(person)return interactNear(person);
     if(body===GUIDE && GUIDE)return interactNear(GUIDE);
     if (tallyInspectSign(px, py)) return;
     if(tallyView){
@@ -3156,7 +3184,6 @@
       if(fixture)return interactNear(fixture);
     }
     if(body) {
-      if(npcIdentity(body))showNpcLabel(body,performance.now());
       return interactNear(body);
     }
     if(tapVenueStair(px,py))return;
@@ -3180,7 +3207,6 @@
       if (d < closest) { closest = d; best = e; }
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
-    if (best && npcIdentity(best)) showNpcLabel(best, performance.now());
     if (!label && !best && tallyInspectSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);
@@ -3190,6 +3216,7 @@
     if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
     if (interactionDistance(e) === Infinity) { if(e.entrance)return;host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
+    selectedNpc=null;
     if(host.beforeInteract)host.beforeInteract(e);
     clearSceneControls();
     P.dg = null;
@@ -4035,7 +4062,6 @@
     }
     if(map.layout?.diagonal)diagonalRipples(g,map,x0,y0,x1,y1,ox0,oy0,now);
     const diagonalHouseholds=!!tallyView&&map===world;
-    const householdApproach=diagonalHouseholds?householdBrackwaterApproach():null;
     const householdCrossing=diagonalHouseholds&&map.blds.some(b=>{
       if(!b.walkInEstate||Math.abs(b.y+b.h-P.fy)>2)return false;
       return Math.abs(b.x+estateDoorOffset(b.home)-P.fx)<1.2;
@@ -4167,6 +4193,9 @@
         return;
       }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
+      if (!me && !locked && !frame && combatEntity(e) && host.combatSelected?.(e) && visibleTarget(e) && sight(e)) {
+        list.push([depth-.5, npcSelectionRing(), bx-8, by-3.5]);
+      }
       if(e.kind==='estateanimal'){
         const shadow=humanShadow();
         list.push([depth-.1,shadow,bx-lw(shadow)/2,by-2]);
@@ -4262,7 +4291,6 @@
       if(me)heroPaintImage=im;
       list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
     };
-    let fieldFocus;
     drawingNpcFrames = true;
     const actors=vFloor?map.ents.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
@@ -4298,14 +4326,6 @@
         householdCropLayers(e,list,ox0,oy0);continue;
       }
       ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);}
-      if(tallyView&&e.kind==='farmplant'&&e.rendered&&list.length>start){
-        const lesson=e.farmKey===FarmField.lessonOatsKey&&Math.hypot(e.x-P.x,e.y-P.y)<=7;
-        if(e===near||lesson&&!fieldFocus){
-          // Reveal the approach to a real harvest contact through foreground foliage.
-          const {headX,topY,bottom}=e.rendered;
-          fieldFocus={x:headX-ox0,y:(topY+bottom)/2-oy0,r:23,depth:list[start][0],transparency:.97};
-        }
-      }
       if(!frame&&!locked&&list.length>start&&(e.farmEntity||e.kind==='fieldcat')&&
         observedFieldActors.get(e)!==host.fieldOwner?.()){
         const [sx,sy]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
@@ -4328,7 +4348,7 @@
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
-      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing,householdApproach,fieldFocus);
+      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
       g.restore();continue;
     }
@@ -4344,7 +4364,7 @@
     }
     if(layer.tallyShear){
       g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;
-    }if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing,householdApproach,fieldFocus);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    }if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -4395,7 +4415,7 @@
       g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const [x,y]=sceneGroundPoint(l.x,l.y), gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
-    const o = ox, z = zoom * dpr, plates=[], closeNpcs=new Set(), drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     if (!frame) drawRoadDirections(o,z,ox0,oy0);
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
     if (frame) {
@@ -4418,6 +4438,11 @@
       }
       o.restore();
     }
+    function drawQuestMark(mark,sx,sy){
+      const y=sy+(-2+Math.sin(now/300)*2)*dpr;
+      o.save();o.font='700 '+15*dpr+'px Georgia, serif';o.fillStyle='#0a0c0e';
+      o.fillText(mark[0],sx+dpr,y+dpr);o.fillStyle=mark[1];o.fillText(mark[0],sx,y);o.restore();
+    }
     for (const e of frame ? [] : visibleActors) {
       if (e.kind==='fish'||e.hidden||e.dying!=null||e.kind==='dojo'&&currentDojo()) continue;
       const sx = (e.rendered ? e.rendered.headX-ox0 : tallyView ? tallyView.projectX(e.fx+.5,e.fy+.5) : (e.fx+.5)*T-ox0)*z;
@@ -4425,24 +4450,18 @@
       const sy = top(e);
       if (sy < -30 || sy > ov.height) continue;
       const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' && e.lessonRole!=='tamsin' ? null : host.mark(e);
-      if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
+      const person=npcIdentity(e);
+      const named=person&&!locked&&visibleTarget(e)&&sx>=0&&sx<=ov.width&&sy>=0&&(e.rendered||d<3);
+      if(mark&&!named)drawQuestMark(mark,sx,sy);
       if(diagonalHouseholds&&e.kind==='myhome'&&d<2.3)continue;
       const selected = !locked && host.combatSelected?.(e);
-      const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
-      if (npcIdentity(e)) {
-        if (!locked && visibleTarget(e)) {
-          if(e.kind==='odalys'&&d<5)showNpcLabel(e,now);
-          if (d < 2.6 || (d < 3.1 && nearbyNpcs.has(e))) {
-            closeNpcs.add(e);
-            if (!nearbyNpcs.has(e)) showNpcLabel(e, now);
-          }
-          if ((npcLabelTimes.get(e) || 0) > now) {
-            const teaching=e.kind==='odalys'&&e.r===1&&e.venueId&&e.rendered;
-            const y=teaching ? ((e.rendered.headY??e.rendered.topY)-oy0)*z-(mark?17:6)*dpr :
-              tallyLabelY(sx,sy-(mark?16:5)*dpr,110*dpr,z);
-            renderNpcLabel(e, sx/dpr, y/dpr, now);
-            drawnNpcs.add(e);
-          }
+      const plate = !locked && combatEntity(e) && visibleTarget(e) && sight(e);
+      if (person) {
+        if (named) {
+          const calling=e.kind==='odalys'&&e.r===1&&!!host.dojoCall?.();
+          const y=e.rendered?.headY!=null?(e.rendered.headY-oy0)*z:sy;
+          renderNpcLabel(e,sx/dpr,y/dpr,e===selectedNpc,calling,mark);
+          drawnNpcs.add(e);
         }
         if (e.kind === 'rival' && e.alert > 0 && host.thief() && !locked) {
           o.fillStyle = '#e06a50';
@@ -4451,8 +4470,17 @@
         continue;
       }
       if(e.kind==='estatestall'&&e!==near)continue;
-      if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
-        let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
+      if(['roadsign','board','farmnursery','bracket'].includes(e.kind)&&e!==near&&d>2.3)continue;
+      if(e.entrance||['door','doorway','hallexit','venueexit','exit','dojo'].includes(e.kind))continue;
+      if(e.kind==='dummy'&&(e!==near||host.dojoCall?.()))continue;
+      const loot=e.kind==='corpse', gather=e.kind==='farmplant'||e.kind==='node';
+      if(loot||gather){
+        if(e.empty||(!loot&&e.dead)||locked||!visibleTarget(e))continue;
+        if(loot||d<=7)discoveryGlimmer(o,sx,sy-8*dpr,now,loot);
+        if(e!==near&&d>1.8)continue;
+      }
+      if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && (plate||!bars.some(b => b.e === e))) {
+        let y = sy - (gather||loot?17:plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         let labelX=sx,captionBand;
         const danger = !plate && !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
           HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
@@ -4464,8 +4492,10 @@
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
           const circle=host.encounterCircle(e), numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
           const readiness=!dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
-          width = Math.max(48 * dpr, o.measureText(txt).width + (numeral?37:22) * dpr);
-          plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
+          const text=(e.inst?.elite?'Gilded ':'')+e.name;
+          const markWidth=combatLabelTraits(e).mark?19:0;
+          width = Math.max(48 * dpr, o.measureText(text).width + (numeral?32:12) * dpr + markWidth*dpr);
+          plates.push({e,text,number:numeral||'',readiness,d,selected,x:sx/dpr,y:sy/dpr,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
           y=tallyLabelY(sx,y,width,z);
@@ -4508,11 +4538,20 @@
           labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
-    nearbyNpcs = closeNpcs;
+    if(selectedNpc&&!drawnNpcs.has(selectedNpc))selectedNpc=null;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
     // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
-    if (!locked && host.taskTarget) drawTaskBearing(o, taskHeading(host.taskTarget()), z, ox0, oy0);
+    if (!locked && host.taskTarget) {
+      const target=host.taskTarget();
+      const call=target?.role==='odalys' && [...drawnNpcs].some(e=>{
+        const plate=npcLabels.get(e);
+        return plate?.calling && plate.label.style.visibility!=='hidden';
+      });
+      const selected=target?.starterGulls && plates.some(p=>p.selected && host.guideGull?.(p.e) &&
+        p.x>=0 && p.x<ov.width/dpr && p.y>=0 && p.y<ov.height/dpr);
+      if(!call && !selected)drawTaskBearing(o, taskHeading(target), z, ox0, oy0);
+    }
     else { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
       o.save(); if (inside) { o.translate(gx, gy); o.rotate(Math.PI / 2); } else { const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(gy - cy, gx - cx), k = Math.min((W2 / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H2 / 2 - m) / Math.abs(Math.sin(a) || 1e-6)); o.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); o.rotate(a); }
       const L = 22 * dpr; o.beginPath(); o.moveTo(L * .55, 0); o.lineTo(-L * .45, -L * .42); o.lineTo(-L * .2, 0); o.lineTo(-L * .45, L * .42); o.closePath(); o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(20,12,4,.9)'; o.stroke(); o.fillStyle = '#f2c94c'; o.fill(); o.restore(); } }
@@ -4590,14 +4629,24 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     const dungeonStatus=drawDungeonAreaStatus(o);
-    renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus);
-    placeNpcLabels(drawnNpcs,visibleActors,ox0,oy0,dungeonStatus);
+    renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus,drawnNpcs);
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
-    combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
       y:((contact.pool?.y!=null ? contact.pool.y*T : contact.fy*T+6-lift)-oy0)*zoom};
+    // Never turn a person's visible name into a fixture button. If the named
+    // fixture's ground point is under a plate, use its painted caption instead.
+    const fixture=contact && !npcIdentity(contact) && !combatEntity(contact);
+    if(placeNpcLabels(drawnNpcs,dungeonStatus,fixture && at)){
+      const caption=labelTargets.find(t=>t.e===contact && !t.plate);
+      if(caption){
+        const cy=caption.band?(caption.band.top+caption.band.bottom)/2:caption.y-4;
+        if(caption.x>=11 && caption.x<=ov.width/dpr-11 && cy>=11 && cy<=ov.height/dpr-11){
+          at.x=caption.x;at.y=cy;
+        }
+      }
+    }
     host.hud(contact,at);host.combatUi?.();
     } finally { WORLD_BUILDING_CACHE.endFrame(); }
   }
@@ -5103,6 +5152,13 @@
     draw();raf=requestAnimationFrame(loop);
   }
   let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
+  function resetCameraZoom() {
+    cameraScale=clamp(host.cameraDefault?.() ?? 1.1,1,2);
+    cameraShift=[0,0];
+    pinch=null;
+    wheelZoomUntil=0;
+    size();
+  }
   function lessonZoom(w,h) {
     const [a,b]=lessonFrame.actors, dx=a.fx-b.fx, dy=a.fy-b.fy;
     const width=w-viewportInsets.left-viewportInsets.right;
@@ -5138,11 +5194,11 @@
     boatControls=document.createElement('div');
     boatControls.className='boat-controls';
     el.append(boatControls);
-    host = h; wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
+    host = h; cameraScale=clamp(h.cameraDefault?.() ?? 1.1,1,2); wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
-    combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.append(combatPlateLayer);
+    combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.prepend(combatPlateLayer);
     npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);
     initSceneControls(el);
     initFishingControls(el);
@@ -5236,8 +5292,7 @@
     near=null;
     labelTargets=[];
     renderCombatPlates([]);
-    npcLabelTimes=new WeakMap();
-    nearbyNpcs.clear();
+    selectedNpc=null;
     npcLabels.clear();
     npcLabelLayer?.replaceChildren();
     if(map.marketDrawbridge)[x,y]=restoreMarketBridge(map,x,y,onBoat);
@@ -5263,7 +5318,7 @@
   let SHOWB = false;
   function go(m, x, y, resumeBoat=null) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r, restorePilot=false) {
-    if (!world) world = genWorld();
+    if (!world) { resetCameraZoom(); world = genWorld(); }
     const fleet=restorePilot?boatFleet():[];
     let boatsMoved=restorePilot&&BoatRoutes.repairFleet(world,fleet);
     const resume=restorePilot&&host.activeBoat?.();
@@ -6082,7 +6137,7 @@
         return flow && BoatRoutes.castWater(world,tx,ty) ? flow : null;
       },sites);
   }
-  return { syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,

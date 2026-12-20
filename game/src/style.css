@@ -40,6 +40,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; 
 #onboard .boat-menu { flex: none; display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; }
 #onboard .boat-menu button { min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
 #onboard.boat-hint { inset: 10px 65px auto 10px; max-height: 30%; font-size: 16px; padding: 10px 13px; }
+#onboard.boat-hint[data-phase=arrival] .boat-paragraph {margin-bottom:4px;line-height:1.2}
+#onboard.boat-hint[data-phase=arrival] .boat-instruction {margin:0;line-height:1.2;font-weight:700;color:#452706}
 #onboard.boat-hint h2 { font-size: 21px; margin: 0 0 4px; }
 #onboard.boat-hint .boat-menu { margin: 2px 0 0; }
 #onboard .boat-error { color: #9c311b; font-weight: 700; margin: 8px 0; }
@@ -262,18 +264,64 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #stage canvas { position: absolute; left: 0; top: 0; }
 #stage canvas.game { image-rendering: pixelated; image-rendering: crisp-edges; }
 #stage canvas.over { width: 100%; height: 100%; }
-#combat-nameplates { position:absolute; inset:0; z-index:2; pointer-events:none; }
+#combat-nameplates { position:absolute; inset:0; z-index:1; pointer-events:none; }
 #npc-nameplates { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
-.npc-nameplate { position:absolute; transform:translate(-50%,-100%); padding:3px 6px; border:1px solid #8e7653; border-radius:4px; background:#15191be8; color:#fff2d6; text-align:center; white-space:nowrap; font:600 13px/1.03 var(--body); }
-.npc-nameplate small { display:block; margin-top:2px; color:#dbc398; font-size:11px; }
+.npc-nameplate {
+  position:absolute;transform:translate(-50%,-100%);padding:4px 5px;min-height:24px;
+  border:0;background:transparent;color:#fff2ce;text-align:center;white-space:nowrap;
+  font:400 14px/1.05 var(--body);text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
+  -webkit-text-stroke:2px #241609;paint-order:stroke fill;
+}
+.npc-nameplate b {font-weight:inherit;paint-order:stroke fill}
+.npc-nameplate[aria-pressed=true] {color:#ffde77;font-weight:700}
+.npc-nameplate b[data-mark]:not([data-mark=""])::before {
+  content:attr(data-mark);margin-right:4px;
+  font:700 15px/1 Georgia,serif;color:var(--mark-color);paint-order:stroke fill;
+}
+.npc-nameplate small {display:block;margin-top:2px;color:#ffefcb;font:600 12px/1.05 var(--body);paint-order:stroke fill}
+.npc-nameplate small[hidden] {display:none}
+.npc-nameplate.dojo-call small {
+  font:italic 700 15px/1.1 Georgia,serif;color:#ffdf88;
+}
+.npc-nameplate.dojo-call small::before {content:"“"}
+.npc-nameplate.dojo-call small::after {content:"”"}
+.combat-action.guided-strike {
+  outline:2px solid #ffe294; outline-offset:1px; box-shadow:0 0 9px 2px #e9a238bb;
+}
 #app:has(#fight:not([hidden]),#enc:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
-.creature-plate { position:absolute; left:0; top:0; height:26px; padding:0 4px; border:1px solid #e4d1a5; border-radius:5px; background:#1a1712d9; color:#fff2d8; font:700 14px/1 var(--body); text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; }
-.creature-plate[aria-pressed=true] { background:#a73c34c2; border-color:#ffc1ad; }
+.creature-plate {
+  position:absolute; transform:translate(-50%,-100%); height:26px; padding:0 4px;
+  border:0; background:transparent; color:#e5ecd4; font:400 14px/1.05 var(--body);
+  text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; cursor:pointer;
+  text-shadow:0 1px 2px #130a04,0 1px 4px #130a04;
+}
+.creature-name { -webkit-text-stroke:2px #241609; paint-order:stroke fill; }
+.creature-name[data-mark]:not([data-mark=""])::before {
+  content:attr(data-mark); margin-right:4px; font-weight:700;
+}
+.creature-plate[data-tone="hostile"] { color:#ffc1a9; }
+.creature-plate[data-tone="boss"] { color:#efc1fa; }
+.creature-plate[aria-pressed=true] { color:#ffde77; font-weight:700; }
+.creature-plate:focus-visible { outline:2px solid #ffe294; }
+.creature-plate.guided-gull .creature-name { color:#ffeaab; text-decoration:underline; text-underline-offset:2px; }
+.creature-plate.guided-gull .creature-circle { box-shadow:0 0 6px 2px #e9a238bb; }
 .creature-circle { display:inline-grid; place-items:center; min-width:19px; height:19px; margin-right:4px; padding:0 2px; vertical-align:middle; border:1px solid currentColor; border-radius:50%; background:#191710; color:#dfd8c4; font:700 10px/1 var(--body); }
 .creature-circle[hidden] { display:none; }
 .creature-circle[data-readiness="below"] { color:#b5ecad; }
 .creature-circle[data-readiness="equal"] { color:#fae587; }
 .creature-circle[data-readiness="above"] { color:#ffada2; }
+.creature-health {
+  position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:34px; height:4px;
+  border:1px solid #101b24; background:linear-gradient(to right,#e06a50 var(--creature-health),#3a1c18 0);
+  pointer-events:none;
+}
+.creature-health[hidden] { display:none; }
+.creature-health[data-activity]:not([data-activity=""])::after {
+  content:""; position:absolute; left:0; top:100%; width:100%; height:2px;
+  background:linear-gradient(to right,#d7b15b var(--creature-activity),#101b24 0);
+}
+.creature-health[data-activity="chase"]::after { background:linear-gradient(to right,#ed844f var(--creature-activity),#101b24 0); }
+.creature-health[data-activity="recover"]::after { background:linear-gradient(to right,#9bd9f2 var(--creature-activity),#101b24 0); }
 #app:has(#fight:not([hidden]),#enc:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) #combat-nameplates { display:none; }
 .movement-joystick { position: absolute; right: 16px; bottom: 18px; width: 84px; height: 84px; z-index: 3; border: 2px solid #c9a255; border-radius: 50%; background: radial-gradient(circle, #263e46a8 0 38%, #15232ba8 40% 66%, #7e603cbd 68% 100%); box-shadow: inset 0 0 0 3px #221b1a88, 0 2px 8px #0006; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .movement-joystick::before { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; color: #e4c48080; font-size: 76px; line-height: 1; pointer-events: none; }
@@ -538,6 +586,8 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .q-steps i { font-style: normal; opacity: .6; } .q-steps .on { color: #fff3d0; font-weight: 700; border-bottom: 2px solid var(--gold); }
 .q-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 .q-body h2 { font-size: 26px; line-height: 1.12; } .q-body h2.good { color: var(--verd); } .q-body h2.bad { color: var(--wax); }
+/* Let players leave a completed spell without scrolling past the rows. */
+.q:has(> .q-body > .sql-explain) > .q-foot { position:sticky; bottom:0; z-index:1; }
 .q-foot { flex: none; display: flex; gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--ink2); }
 .btn.big { flex: 1; min-height: 54px; font-size: 18px; }
 .lab { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-bottom: -6px; }
@@ -1704,7 +1754,7 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   color:#fff1cf; background:#412818; font:500 26px/1 var(--body);
 }
 :is(#fight,#enc,#view).battle-workspace > .battle-question {
-  max-height:clamp(64px,26dvh,155px); min-height:40px; padding:5px 46px 5px 9px;
+  max-height:clamp(96px,33dvh,208px); min-height:40px; padding:5px 46px 5px 9px;
   border:1px solid #997045; border-radius:6px; background:#24170e;
 }
 :is(#fight,#enc,#view).battle-workspace .ask { padding:0; border:0; background:none; }
@@ -1783,6 +1833,14 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   }
 }
 @media (max-height: 460px) and (orientation: landscape) {
+  /* Keep all three reference buttons above the punctuation row in short encounters. */
+  .q.battle-workspace > .legacy-sql-workbench > .sql-workbench:has(> .combat-query-tools > :nth-child(3)):not(:has(.combat-query-keys:not([hidden]))) {
+    --combat-tool-width: max-content;
+  }
+  .q.battle-workspace > .legacy-sql-workbench > .sql-workbench:has(> .combat-query-tools > :nth-child(3)):not(:has(.combat-query-keys:not([hidden]))) > .combat-query-tools {
+    display: flex;
+    align-items: start;
+  }
   .legacy-sql-workbench > .sql-workbench:has(.combat-query-keys:not([hidden])) {
     --combat-tool-width: 140px;
     grid-template-rows: minmax(48px, 1fr) max-content;
@@ -3896,3 +3954,25 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
     max-block-size: 5.75rem;
   }
 }
+
+/* Odalys's practice purchases stay together even on narrow phones. */
+#app .dojo-first-practice .lesson-orders { max-width:100%;align-self:center;width:min(100%,560px);margin:4px auto; }
+#app .dojo-first-practice .lesson-orders .res { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
+#app .dojo-first-practice .lesson-orders .res :is(th,td) { padding:2px;text-align:center;font-size:clamp(12px,3.45vw,16px);white-space:normal;overflow-wrap:anywhere; }
+#app .dojo-first-practice .lesson-orders .res th:first-child {width:18%}
+#app .dojo-first-practice .lesson-orders .res th:last-child {width:30%}
+#app .dojo-first-practice .lesson-orders .table-pick { width:100%;padding:4px 1px;min-height:44px;font:inherit;white-space:normal;overflow-wrap:anywhere; }
+#app .dojo-first-practice .lesson-orders .table-pick:focus-visible { outline:2px solid #ffe395;outline-offset:-3px }
+#app .dojo-first-practice .lesson-orders + .verdict { padding:5px 10px;margin:0; }
+@media(orientation:landscape) and (max-height:480px) {
+ #app .dojo-first-practice:is([data-dojo-practice-step="irow"],[data-dojo-practice-step="icol"],[data-dojo-practice-step="irepeat"]) > .q-body {
+   display:grid;grid-template-columns:minmax(155px,32%) minmax(340px,1fr);grid-auto-rows:min-content;align-content:center;
+ }
+ #app .dojo-first-practice .lesson-orders {grid-column:2;grid-row:1/span 6;margin:0}
+ #app .dojo-first-practice .lesson-orders .res :is(th,td) {padding:1px 3px;}
+ #app .dojo-first-practice .lesson-orders .table-pick {min-height:38px}
+}
+#combat-bar .combat-sql-control { width:46px;height:46px;box-sizing:border-box;padding:0; }
+#combat-bar .combat-sql-control span { display:grid;gap:2px;align-content:center;width:100%;height:100%;box-sizing:border-box;font-size:13px; }
+#combat-bar .combat-sql-control.required span::before {content:"!"; font:bold 18px/16px var(--body);}
+#combat-bar .combat-sql-control + .combat-sql-state {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;padding:0;}

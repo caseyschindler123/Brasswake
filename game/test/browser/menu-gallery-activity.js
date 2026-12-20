@@ -166,7 +166,7 @@ async function firstAbility(page, info, helpers) {
   expect(writing).toEqual({...tutorial,step:'turn'});
   await expect(panel.locator('#sql')).toHaveValue('');
   const writingCapture = await helpers.captureNative(page, info, 'M088', panel);
-  await query(page,'SELECT order_id FROM orders');
+  await require('./first-day-helper').finishFirstSql(page);
   await expect(panel).toContainText('Your first ability');
   expect(await page.evaluate(()=>Boolean(__bw.S.seen['intro.practice']))).toBe(true);
   await panel.getByRole('button',{name:'Continue',exact:true}).click();
@@ -174,7 +174,7 @@ async function firstAbility(page, info, helpers) {
   expect(await page.evaluate(() => ({hall: Scene.inHall(), encounter: __bw.Q})))
     .toEqual({hall: 1, encounter: null});
   const guidance = page.getByRole('region', {name: 'Tamsin', exact: true});
-  await expect(guidance).toContainText('One correct query without help gives you five basic attacks');
+  await expect(guidance).toContainText('One correct query gives you five basic attacks');
   await expect(guidance.getByRole('button', {name: 'Show me the gulls', exact: true})).toBeVisible();
   await expect(guidance.getByRole('button', {name: 'Skip the rest of the guide', exact: true})).toBeVisible();
   const hunt = page.getByRole('button', {name: /^Current task\. Defeat three Harbor Gulls/});
@@ -322,31 +322,48 @@ async function combatQuery(page,info,helpers) {
   const tableEntry=await readRouteEvidence(page);
   const tableCapture=await helpers.capture(page,info,'M095',combat);
 
-  const answerButton=action(combat,'combat.answer');
-  await answerButton.click();
+  const assist=action(combat,'combat.assist');
+  await expect(action(combat,'combat.answer')).toHaveCount(0);
+  for (const tier of [1, 2]) {
+    await assist.click();
+    await expect.poll(() => page.evaluate(() => __bw.F.assistTier)).toBe(tier);
+  }
+  const draft=await editor.inputValue();
+  const sql=await page.evaluate(()=>__bw.F.task.sql);
+  const beforeAnswer=await readRouteEvidence(page);
+  await assist.click();
   const answer=registeredPage(page,'combat.answer');
-  await expect(answer).toContainText('5% power');
+  await expect(answer).toContainText('85% damage');
+  await expect(answer).toContainText('55% XP');
+  await expect(answer).toContainText('No SQL mastery. Normal skill and attribute practice rules apply.');
+  await expect(answer).not.toContainText(sql);
   const answerEntry=await readRouteEvidence(page);
+  expect(answerEntry.entry.callerInstanceId).toBe(beforeAnswer.entry.instanceId);
+  expect(answerEntry.actions.slice(beforeAnswer.actions.length)).toContainEqual(expect.objectContaining({
+    pageId:'combat', actionId:'combat.assist', command:'combat.assist', enabled:true
+  }));
   const answerCapture=await helpers.capture(page,info,'M096',answer);
   await answer.getByRole('button',{name:'Back',exact:true}).click();
-  await expect(answerButton).toBeFocused();
+  await expect(assist).toBeFocused();
+  await expect(editor).toHaveValue(draft);
+  expect(await page.evaluate(()=>__bw.F.assistTier)).toBe(2);
   const answerBack=(await readRouteEvidence(page)).entry;
-  await answerButton.click();
+  await assist.click();
   await action(answer,'combat.confirmAnswer').click();
-  const sql=await page.evaluate(()=>__bw.F.task.sql);
-  await expect(combat).toContainText('Shown answer · no practice');
-  await expect(combat.getByRole('status').filter({hasText:'Shown answer · no practice'})).toBeVisible();
-  await expect(combat).toContainText(sql);
-  expect(await page.evaluate(()=>Boolean(__bw.F.shown))).toBe(true);
+  const status=combat.locator('.sql-assist-status');
+  await expect(status).toContainText('Assist 3');
+  await expect(status).toHaveAttribute('aria-live','polite');
+  await expect(editor).toHaveValue(sql);
+  expect(await page.evaluate(()=>[__bw.F.assistTier,Boolean(__bw.F.shown)])).toEqual([3,false]);
   const shownEntry=await readRouteEvidence(page);
   const shownCapture=await helpers.capture(page,info,'M097',combat);
-  await submitCombatQuery(page,sql);
+  await run.click();
   const outcome=page.locator('#combat-result');
   await expect(outcome).toBeVisible();
-  expect(await page.evaluate(()=>__bw.F.queryPower)).toBe(.05);
+  expect(await page.evaluate(()=>[__bw.F.res.ok,__bw.F.queryPower,__bw.F.attackAssistTier])).toEqual([true,1,3]);
   await helpers.record(page,info,'M093',fixture,prompt,before,entered);
   await helpers.record(page,info,'M094',fixture,helpCapture,entered,helpEntry,helpBack);
-  await helpers.record(page,info,'M096',fixture,answerCapture,entered,answerEntry,answerBack);
+  await helpers.record(page,info,'M096',fixture,answerCapture,beforeAnswer,answerEntry,answerBack);
 
   await helpers.record(page,info,'M095',fixture,tableCapture,before,tableEntry);
   await helpers.record(page,info,'M097',fixture,shownCapture,before,shownEntry);
@@ -355,7 +372,8 @@ async function combatQuery(page,info,helpers) {
   await outcome.getByRole('button',{name:'Details',exact:true}).click();
   const details=registeredPage(page,'combat.details');
   await expect(details.getByRole('heading',{name:'Last action',exact:true})).toBeVisible();
-  await expect(details).toContainText('5% power');
+  await expect(details).toContainText('Assist 3 · 85% damage');
+  expect(await page.evaluate(()=>__bw.F.queryPower)).toBe(1);
   const detailEntry=await readRouteEvidence(page);
   const detailCapture=await helpers.capture(page,info,'M099',details);
   await closeRegisteredPage(details);

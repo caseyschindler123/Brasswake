@@ -117,7 +117,7 @@
         return;
       }
       if(!adjusted&&boatButton(e.target))suppressBoatClickUntil=0;
-      if(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate'))return;
+      if(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.creature-plate'))return;
       if(adjusted&&e.cancelable)e.preventDefault();
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
         startedAt:performance.now(),surface,moved:false});
@@ -178,7 +178,7 @@
       const fromTouch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
       const afterWorldTouch=boatButton(e.target)&&fromTouch&&performance.now()<suppressBoatClickUntil;
       if(e.detail&&(afterWorldTouch||adjustedBoatTouch(e)||performance.now()<suppressClickUntil&&
-        (isCanvas(e.target)||e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate')))){
+        (isCanvas(e.target)||e.target.closest('#world-contact,.npc-nameplate,.creature-plate')))){
         e.preventDefault();e.stopImmediatePropagation();
       }
     },true);

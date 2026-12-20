@@ -598,9 +598,8 @@ test('venues · the second beginner student has an open teaching approach beside
     return [b.x+8,b.y+4];
   });
   await stage(frame,start); // Recreate the point reached after the first student's lesson.
-  const welcome=registeredPage(frame,'dialogue.story');
-  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
-  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
+  await expect(frame.locator('.npc-nameplate.dojo-call[aria-label="Odalys Brine"]')).toBeVisible();
+  await expect(registeredPage(frame,'dialogue.story')).toBeHidden();
   const layout=await frame.evaluate(()=>{
     const {world}=Scene.debug(),b=world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
     const student=world.ents.find(e=>e.venueId===b.plan.id&&e.kind==='student'&&e.i===1);
@@ -627,14 +626,26 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   await prepareOpeningDojo(frame,false);
   const door=await frame.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];return [d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);});
   await stage(frame,door[0]);
-  // Odalys greets the player as soon as their feet cross the drum, which may
-  // interrupt the inward walking leg before its second tile boundary.
+  // The teacher calls out in the world without interrupting the walk inside.
   await drivePath(frame,door.slice(1),false);
   await expect.poll(() => frame.evaluate(() => Scene.inHall())).toBe(1);
-  const welcome=registeredPage(frame,'dialogue.story');
-  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
-  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
-  await expect(welcome).toBeHidden();
+  const welcome=frame.locator('.npc-nameplate.dojo-call[aria-label="Odalys Brine"]');
+  await expect(welcome).toBeVisible();
+  await expect(welcome.locator('small')).toHaveText('Over here!');
+  const anchors=await welcome.evaluate(label=>{
+    const {cam,zoom}=Scene.debug(),stage=document.querySelector('#stage').getBoundingClientRect();
+    const actor=Scene.find(e=>e.kind==='odalys'&&e.r===1),box=label.getBoundingClientRect();
+    const head=(actor.rendered.headY-cam.y)*zoom+stage.top;
+    return {dx:Math.abs(box.left+box.width/2-((actor.rendered.headX-cam.x)*zoom+stage.left)),
+      dy:Math.abs(box.bottom-head),speechBottom:label.querySelector('small').getBoundingClientRect().bottom-head};
+  });
+  expect(anchors.dx).toBeLessThanOrEqual(1);
+  expect(anchors.dy).toBeLessThanOrEqual(1);
+  expect(anchors.speechBottom).toBeLessThan(0);
+  expect(await frame.evaluate(()=>Scene.debug().labels.some(label=>label.e.kind==='dummy'))).toBe(false);
+  await expect(frame.locator('#tracked-task')).toContainText('Walk over and tap Odalys');
+  await frame.waitForTimeout(650);
+  await expect(registeredPage(frame,'dialogue.story')).toBeHidden();
   await drive(frame,[door[2]]);
   const hall = await frame.evaluate(() => {
     const { map,world } = Scene.debug(), room = map.blds.find(b => b.townLandmark==='dojo'&&b.r===1);
@@ -650,12 +661,13 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   await frame.waitForTimeout(650); // Capture the hall after the scene fade.
   await screenshot(page, info, 'venue-dojo-modular-hall');
   const plate=frame.locator('.npc-nameplate[aria-label="Odalys Brine"]');
-  if(info.project.use.hasTouch)await plate.tap();
-  else await plate.click();
+  await require('./menu-helpers').useWorldName(plate,info.project.use.hasTouch);
   const conversation=registeredPage(frame,'dialogue.story');
   await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
   const {advanceToPassage,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
-  await advanceToPassage(frame,'Go ahead and attack the practice dummy.');
+  await advanceToPassage(frame,'Watch what happens when I cast.');
+  await expect(conversation.locator('[data-menu-action="reply"]')).toHaveCount(1);
+  await expect(conversation.getByRole('button',{name:'Try the dummy',exact:true})).toHaveCount(0);
   await conversation.getByRole('button',{name:'Watch Odalys',exact:true}).click();
   await watchOdalysStrike(frame);
   await frame.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
@@ -786,9 +798,8 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await stage(frame,door.unit[0]);
   await drivePath(frame,door.unit.slice(1),false);
   await expect.poll(()=>frame.evaluate(()=>Scene.inHall())).toBe(1);
-  const welcome=registeredPage(frame,'dialogue.story');
-  await expect(welcome.locator('.menu-ui-summary')).toContainText('have a look at you.');
-  await welcome.getByRole('button',{name:'Finish conversation',exact:true}).click();
+  await expect(frame.locator('.npc-nameplate.dojo-call')).toHaveCount(0);
+  await expect(registeredPage(frame,'dialogue.story')).toBeHidden();
   await approach(frame,'odalys');
   expect(await frame.evaluate(()=>Scene.ents().filter(e=>e.name==='Odalys Brine').map(e=>e.kind))).toEqual(['odalys']);
   await expect(plate).toHaveCount(1);
@@ -796,8 +807,7 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await frame.waitForTimeout(5200);
   await expect(plate).toBeVisible();
   await screenshot(page,info,'odalys-dojo');
-  if(info.project.use.hasTouch)await plate.tap();
-  else await plate.click();
+  await require('./menu-helpers').useWorldName(plate,info.project.use.hasTouch);
   const {readFirstSql}=require('./first-day-helper');
   const conversation=registeredPage(frame,'dialogue.story');
   await expect(conversation.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
@@ -815,11 +825,10 @@ test('venues · Odalys teaches from one place inside the dojo',async({page},info
   await readFirstSql(frame);
   await expect(encounter).toHaveAttribute('data-dojo-practice-step','turn');
   await expect(encounter.locator('#sql')).toBeInViewport({ratio:1});
-  await expect(encounter.getByText('Show every receipt number in orders.',{exact:true})).toBeVisible();
+  await expect(encounter.getByText('Show every purchase date from orders.',{exact:true})).toBeVisible();
   await encounter.getByRole('button',{name:'Leave'}).click();
   await frame.evaluate(()=>{__bw.S.gd=99;__bw.S.tut=3;});
-  if(info.project.use.hasTouch)await plate.tap();
-  else await plate.click();
+  await require('./menu-helpers').useWorldName(plate,info.project.use.hasTouch);
   const services=registeredPage(frame,'services.town');
   await expect(services.getByRole('heading',{name:'Odalys Brine',exact:true})).toBeVisible();
   await services.getByRole('button',{name:'Talk to Odalys',exact:true}).click();
@@ -1082,23 +1091,12 @@ async function verifyTownWalk(page,info,{region,landmarks,floor,dojoRoundTrip},{
           }
           expect(visited,'Gallery walking tiles').toEqual([origin,...path]);
         }
-        // The five-second nameplate can appear across the open gallery before
-        // the player finishes walking around the well to the scribe's desk.
-        const nameplate=await frame.evaluateHandle(name=>{
-          const layer=document.getElementById('npc-nameplates');
-          const found=()=>Array.from(layer.querySelectorAll('.npc-nameplate')).find(el=>
-            el.textContent.includes(name)&&el.textContent.includes('Dojo scribe'))?.textContent;
-          const sighting={text:found()};
-          const observer=new MutationObserver(()=>{
-            sighting.text||=found();
-            if(sighting.text)observer.disconnect();
-          });
-          if(!sighting.text)observer.observe(layer,{subtree:true,childList:true});
-          return sighting;
-        },gallery.scribe);
         await walkGallery(approach);
-        await expect.poll(()=>nameplate.evaluate(sighting=>sighting.text)).toContain('Dojo scribe');
-        await nameplate.dispose();
+        const scribe=frame.locator('.npc-nameplate').and(frame.getByRole('button',{name:gallery.scribe,exact:true}));
+        await expect(scribe).toBeVisible();
+        await scribe.click();
+        await expect(scribe).toHaveAttribute('aria-pressed','true');
+        await expect(scribe.locator('small')).toHaveText('Dojo scribe');
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
           await page.setViewportSize({width:390,height:720});

@@ -189,13 +189,6 @@ async function openOdalysDialogue(page) {
   await expect.poll(async()=>await talk.isVisible()||await odalys.isVisible()).toBe(true);
   if(await talk.isVisible())await talk.click();
   await expect(odalys).toBeVisible();
-  const welcome=dialogue.locator('.menu-ui-summary').filter({hasText:'Over here. Let’s have a look at you.'});
-  if(await welcome.isVisible()){
-    await dialogue.getByRole('button',{name:'Finish conversation',exact:true}).click();
-    await person(page,'odalys',{fixture:false,steps:0,queries:0});
-    if(await talk.isVisible())await talk.click();
-    await expect(odalys).toBeVisible();
-  }
 }
 
 test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page},info)=>{
@@ -209,7 +202,8 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   expect(await f.evaluate(()=>({hall:Scene.inHall(),sameView:Scene.debug().map===Scene.debug().world}))).toEqual({hall:1,sameView:true});
   await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
   await f.evaluate(()=>Scene.enterHall(1));
-  await f.evaluate(()=>{__bw.S.pages={};__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+  await f.evaluate(()=>{__bw.S.pages={};});
+  await person(f,'odalys',{fixture:false,steps:0,queries:0});
   await expect(f.locator('#sql')).toHaveCount(0);
   await openOdalysDialogue(f);
   await speech(f,'[data-a=intropractice]');
@@ -219,6 +213,12 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await screenshot(page,info,'odalys-first-typed-query');
   await query(f,'SELEC order_id FROM orders');
   await expect(f.locator('#q-out')).toContainText('That query didn’t run');
+  const explanation=f.locator('#q-out .sql-explain');
+  await explanation.locator('summary').first().click();
+  await expect(explanation.locator('p').first()).toBeInViewport();
+  await screenshot(page,info,'dummy-try-again');
+  await f.locator('#sql').fill('SELECT');
+  await expect(f.locator('#q-out')).toBeEmpty();
   await query(f,'SELECT order_total FROM orders');
   await expect(f.locator('#q-out')).toContainText('Not yet');
   await f.locator('#enc [data-a=qleave]').click();
@@ -227,11 +227,12 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await returnToCharacters(f);
   await sessionAction(f,'play').first().click();
   await waitForSavedCharacter(f);
-  await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+  await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);});
+  await person(f,'odalys',{fixture:false,steps:0,queries:0});
   await openOdalysDialogue(f);
   await speech(f,'[data-a=intropractice]');
   await expect(f.locator('#sql')).toHaveValue('SELECT order_total FROM orders');
-  await query(f,'SELECT order_id FROM orders');await expect(f.locator('#enc')).toContainText('Your first ability');
+  await require('./first-day-helper').finishFirstSql(f);await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});

@@ -68,6 +68,7 @@ const ProfessionLearning = (() => {
         id: row.id, at: row.at, actor: row.actor, actorName: row.actorName,
         profession: row.profession, activity: row.activity, kind: row.kind,
         verdict: row.verdict, rpg: row.rpg, retry: Boolean(row.retry), assisted: Boolean(row.assisted),
+        ...(row.assistTier ? {assistTier:row.assistTier} : {}),
         demonstrated: row.demonstrated?.includes(conceptId) === true, sql: row.sql, sqlTruncated: row.sqlTruncated
       }))
     };
@@ -92,7 +93,7 @@ const ProfessionLearning = (() => {
 
   function recordSubmission(world, {
     scope, identity, task, grade: result, sql, at, actorName, profession, activity,
-    role = task?.role || 'ordinary', assisted = false, teach = false, awaitsRpg = false,
+    role = task?.role || 'ordinary', assisted = false, assistTier = 0, teach = false, awaitsRpg = false,
     priorApplications = [], masteryCircle = task?.r, masteryExcluded = false
   } = {}) {
     if (!world || !sameScope(scope, identity) || typeof task?.sql !== 'string' || !result) {
@@ -107,13 +108,14 @@ const ProfessionLearning = (() => {
       row.presentation === presentationId || row?.actor === actorId && row?.id?.startsWith(presentationId + ':')) && row.role === 'ordinary' && !row.assisted && row.verdict === 'correct');
     const appliedTargets = demonstrated.filter(id => priorApplications.includes(id) ||
       previouslyApplied.some(row => row.demonstrated?.includes(id)));
-    const assistedRun = Boolean(assisted || task.newTeaching || role === 'guided');
+    const tier = [1, 2, 3].includes(assistTier) ? assistTier : 0;
+    const assistedRun = Boolean(assisted || tier || task.newTeaching || role === 'guided');
     const verdict = verdictOf(result);
     const accepted = history.acceptSubmission(journal, {
       presentation: presentationId, attempt, sequence, awaitsRpg, event: {
         actor: actorId, actorName, profession: profession || task.profession || 'adventure',
         activity: activity || task.activity || 'practice', targets, demonstrated, at, sql,
-        verdict, role, assisted: assistedRun, retry: attempt > 1, appliedTargets
+        verdict, role, assisted: assistedRun, ...(tier ? {assistTier:tier} : {}), retry: attempt > 1, appliedTargets
       }
     });
     if (!accepted.accepted) return accepted;

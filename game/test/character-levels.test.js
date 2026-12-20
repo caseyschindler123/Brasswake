@@ -477,3 +477,16 @@ test('browser concatenation uses the same policies without CommonJS, DOM or a cl
   assert.equal(model.view(character).level, 1);
   assert.equal(model.apply(character, kill(1)).receipt.acceptedXp, 98);
 });
+
+test('eligible kill and work XP apply one final rounding without touching story awards',()=>{
+  const actor=hero();
+  const first=accepted(C.apply(actor,kill(1,dangerFor(100),{eligibleXpShare:.85})));
+  assert.equal(first.receipt.acceptedXp,85);
+  const settled={...actor,...first.delta};
+  assert.equal(C.apply(settled,kill(1,dangerFor(100),{eligibleXpShare:1})).ok,false);
+  const operation=profession('craft',2);
+  const baseline=accepted(C.apply(actor,operation)).receipt.baseXp;
+  const partial=accepted(C.apply(actor,{...operation,eligibleXpShare:.7,bonuses:{rested:true}}));
+  assert.equal(partial.receipt.acceptedXp,Math.round(baseline*1.025*.7));
+  assert.equal(accepted(C.apply(actor,story(1,{eligibleXpShare:.55}))).receipt.acceptedXp,50);
+});

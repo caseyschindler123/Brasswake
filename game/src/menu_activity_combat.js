@@ -17,7 +17,7 @@ const MenuActivityCombat = (() => {
       actions: [
         button('combat.choose', 'Choose action', 'primary'), button('combat.utility','Support action'),
         button('combat.backstab','Backstab'), button('combat.draught','Use healing draught'),
-        button('combat.scroll','Toggle prepared scroll'), help, show, submit,
+        button('combat.scroll','Toggle prepared scroll'), help, show, button('combat.assist','Assist'), submit,
         button('combat.flee', 'Flee', 'destructive'), button('combat.prize', 'Choose target'), finish] },
     { id: 'combat.help', title: 'Query help', family: 'fieldGuide', entryPoints: ['combat.help'],
       states: ['ready'], fixtures: ['combat.help'], actions: [
@@ -31,7 +31,7 @@ const MenuActivityCombat = (() => {
   ];
 
   function readFight(pageId, { contextId, revision, stage, title, question, helpText, answerConsequence, result, workspaceId,
-    options = [], helpTopics = [], helpTip, helpActions = [], prizes = [], selection, submitLabel, feedbackId, finishLabel, shownAnswer, answerRevealed, busy, canFlee, fleeLabel }) {
+    options = [], helpTopics = [], helpTip, helpActions = [], prizes = [], selection, submitLabel, feedbackId, finishLabel, assistAvailable, shownAnswer, answerRevealed, busy, canFlee, fleeLabel }) {
     if (contextId == null) return null;
     const facts = { contextId, title };
     const action = (id, label, target, reason) => ({ id, label, target, reason, revision });
@@ -65,7 +65,7 @@ const MenuActivityCombat = (() => {
       ...facts, surface: 'workbench', workspaceId, message: answerRevealed ? 'Shown answer · no practice' : selection, details: question,
       actions: [
         ...(helpText ? [action('combat.help')] : []),
-        ...(!shownAnswer && answerConsequence ? [action('combat.answer')] : []),
+        ...(assistAvailable ? [action('combat.assist')] : !shownAnswer && answerConsequence ? [action('combat.answer')] : []),
         ...prizes.map(option => action('combat.prize', option.label, option.id, option.reason)),
         action('combat.submit', submitLabel, undefined, busy ? 'The query is still running.' : undefined)
       ]

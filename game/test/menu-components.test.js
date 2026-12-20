@@ -110,6 +110,41 @@ function fixture({ view = {}, navigation = {}, slots = ['details', 'dock'], coun
   return { root, doc };
 }
 
+test('Tamsin keeps navigation in the header and her actual reply in the dock', () => {
+  const dialogue = require('../src/menu_dialogue');
+  const definition = dialogue.create({ bind: (_, pages) => pages })[0];
+  const page = { ...definition, sections: [], actions: definition.actions.map(([id, label]) => ({ id, label })) };
+  const prompt = { speaker: { name: 'Tamsin' }, passages: ['Welcome', 'Look over there.'], passage: 1,
+    turnId: 'turn-1', replies: dialogue.replies([
+      { t: 'Show me the gulls', a: 'firstdayadvance' },
+      { t: 'Skip the rest of the guide', a: 'gskip' }
+    ]) };
+  const doc = document(), calls = [];
+  const root = MenuComponents.render(doc, page, definition.project(prompt), {
+    onActivate: (id, target) => calls.push([id, target]), onClose() {}
+  });
+  doc.body.append(root);
+  const previous = byAction(root, 'previous', 'turn-1');
+  const skip = byAction(root, 'reply', prompt.replies[1].id);
+  assert.equal(previous.getAttribute('aria-label'), 'Previous passage');
+  assert.match(previous.className, /\bmenu-ui-reread\b/);
+  assert.equal(previous.textContent, '↶');
+  assert.equal(skip.textContent, 'Skip guide');
+  assert.equal(skip.getAttribute('aria-label'), 'Skip the rest of the guide');
+  assert.ok(root.firstElementChild.contains(previous) && root.firstElementChild.contains(skip));
+  const dock = walk(root).find(node => node.className === 'menu-ui-dock');
+  assert.equal(dock.textContent, 'Show me the gulls');
+  skip.dispatch('click');
+  const leave = dialogue.replies([{ t: 'Keep guiding me', a: 'gskip', d: { choice: 'stay', turn: 2 } },
+    { t: 'End guide', a: 'gskip', d: { choice: 'leave', turn: 2 } }]);
+  MenuComponents.update(root, definition.project({ passages: ['Ready?'], replies: leave }));
+  assert.equal(root.contains(skip), false);
+  assert.equal(root.contains(previous), false);
+  assert.equal(dock.textContent, 'Keep guiding meEnd guide');
+  skip.dispatch('click');
+  assert.deepEqual(calls, [['reply', prompt.replies[1].id]]);
+});
+
 test('Poker places live actions by the felt and restores the normal dock for SQL', () => {
   const calls = [];
   let side;

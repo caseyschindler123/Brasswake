@@ -456,6 +456,130 @@ test('a voluntary opening resumes the loop after settling the bar',()=>{
   assert.deepEqual(m.attacks,[{bonus:20,origin:'automatic'}]);
 });
 
+test('canceling an optional opening or refresh stops the loop without spending or redrawing',()=>{
+  for(const refreshing of [false,true]){
+    const x=setup(),m=masteryFixture(x,40,12);
+    if(refreshing)x.c.begin('basic.magery');
+    assert.equal(x.c.toggleSQL(),true);
+    if(!refreshing)x.c.begin('basic.magery');
+    const canceled=x.f,{receipt}=canceled.decision,task=canceled.task.sql;
+    const {pips,retry}=x.c.snapshot().sequence,mana=x.s.mana,attacks=m.attacks.length;
+    assert.equal(canceled.decision.reason,'voluntary');
+    assert.equal(x.c.cancel(),true);
+    x.c.tick(10,false);
+    x.c.resolve(canceled,{ok:true,quality:1});
+    const stopped=x.c.snapshot().sequence;
+    assert.deepEqual([stopped.pips,stopped.retry,stopped.repeating,x.s.mana,m.attacks.length],[pips,retry,false,mana,attacks]);
+    assert.equal(refreshing?x.c.toggleSQL():x.c.begin('basic.magery'),true);
+    assert.equal(x.f.decision.receipt,receipt);
+    assert.equal(x.f.task.sql,task);
+    assert.equal(m.draws,1);
+  }
+});
+
+test('an optional answer cannot settle on a blocked or stale action',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  x.c.toggleSQL();
+  x.c.begin('basic.magery');
+  const f=x.f,facts=x.host.facts;
+  x.host.facts=e=>({...facts(e),lineOfFire:false});
+  x.c.resolve(f,{ok:true,quality:1});
+  assert.equal(f.st,'prompt');
+  x.host.facts=facts;
+  x.host.stale=()=>true;
+  x.c.resolve(f,{ok:true,quality:1});
+  assert.equal(f.st,'prompt');
+  assert.deepEqual([x.s.mana,x.c.snapshot().sequence.pips,x.c.snapshot().sequence.retry,m.attacks.length],[100,0,0,0]);
+  x.host.stale=()=>false;
+  x.c.resolve(f,{ok:true,quality:1});
+  assert.deepEqual([x.s.mana,x.c.snapshot().sequence.pips,m.attacks.length],[100,5,0]);
+});
+
+test('arming a basic leaves supplies, Recover, Hide, Steal and authored techniques at native settlement',()=>{
+  const x=setup(),m=masteryFixture(x,40,12);
+  m.roll=.1;
+  x.host.hideUnlocked=()=>true;
+  x.host.theftUnlocked=()=>true;
+  let hides=0,steals=0;
+  x.host.hide=()=>{hides++;return true;};
+  x.host.steal=()=>{steals++;return true;};
+  x.s.mana=50;
+  Techniques.learn(x.s,'magery.frost-dart');
+  x.c.equip('magery.frost-dart',0);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('hide'),true);
+  assert.equal(x.c.begin('steal'),true);
+  assert.equal(x.c.begin('supply'),true);
+  assert.deepEqual([hides,steals,x.s.bandages,x.s.hp],[1,1,2,60]);
+  assert.equal(x.c.begin('recover'),true);
+  assert.equal(x.f.decision.component,null);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.s.mana,75);
+  x.c.tick(10,false);
+  assert.equal(x.c.begin('magery.frost-dart'),true);
+  assert.equal(x.f.decision,undefined);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  const view=x.c.snapshot();
+  assert.deepEqual([view.sequence.armed,view.sequence.pips,view.sequence.retry],[true,0,0]);
+  assert.deepEqual(m.attacks,[{bonus:undefined,origin:undefined}]);
+});
+
+test('one eligible basic advertises and earns required Boost on every weapon path',()=>{
+  for(const [discipline,mana,stamina] of [['swords',100,97],['fencing',100,97],['archery',100,97],['magery',97,100]]){
+    const x=setup(),m=masteryFixture(x,40,12),id='basic.'+discipline;
+    m.roll=.1;
+    x.host.weapon=()=>({w:discipline});
+    x.host.hideUnlocked=()=>true;
+    x.host.theftUnlocked=()=>true;
+    assert.equal(x.c.toggleSQL(),true);
+    const armed=x.c.snapshot();
+    assert.deepEqual(armed.actions.filter(a=>a.bonusPercent>0).map(a=>a.id),[id]);
+    assert.equal(x.c.begin(id),true);
+    const f=x.f;
+    assert.equal(f.decision.reason,'required');
+    assert.equal(x.c.snapshot().actions[0].bonusPercent,0);
+    f.queryPower=1;
+    x.c.resolve(f,{ok:true,quality:1});
+    x.c.resolve(f,{ok:true,quality:1});
+    assert.deepEqual(m.attacks,[{bonus:12,origin:undefined}]);
+    assert.deepEqual([x.c.snapshot().sequence.pips,x.s.mana,x.s.stamina,m.draws,x.tasks()],[4,mana,stamina,1,1]);
+  }
+});
+
+test('an assisted first-teaching answer grants all five basics with no gold or legacy practice penalty',()=>{
+  const x=setup(),m=masteryFixture(x,40,12),practice=[];
+  m.roll=.1;
+  x.host.credit=(f,_discipline,quality)=>practice.push({tier:f.attackAssistTier,quality});
+  x.c.toggleSQL();
+  x.c.begin('basic.magery');
+  Object.assign(x.f,{assistTier:2,hint:1,shown:1,queryPower:1});
+  x.f.task.newTeaching=true;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.deepEqual(practice,[{tier:2,quality:1}]);
+  const view=x.c.snapshot();
+  assert.deepEqual([view.sequence.pips,view.sequence.bonusPercent,view.sequence.assisted,view.sequence.sqlEnabled],[4,0,true,false]);
+  assert.equal(x.c.toggleSQL(),false);
+  for(let i=0;i<4;i++)x.c.tick(10,false);
+  assert.equal(m.attacks.length,5);
+  assert.ok(m.attacks.every(a=>a.bonus===0));
+  assert.ok(practice.every(gain=>gain.tier===2&&gain.quality===1));
+});
+
+test('the first sequence cue waits until the player sees required SQL or automatic attacks',()=>{
+  const x=setup();masteryFixture(x,0,20);
+  let cues=0;
+  x.host.sequenceCue=()=>{cues++;x.s.combatSequenceCue=true;};
+  x.c.toggleSQL();
+  x.c.begin('basic.magery');
+  assert.equal(cues,0);
+  x.c.resolve(x.f,{ok:true,quality:1});
+  x.c.tick(10,false);
+  x.c.tick(10,false);
+  assert.equal(cues,1);
+});
+
 test('an authored overflow Circle and a teaching presentation never generate a bank of attacks',()=>{
   const expert=setup(),m=masteryFixture(expert,0,20);
   expert.e.inst={c:9};
@@ -548,4 +672,170 @@ test('guided wrong, hinted, shown, repaired and readiness-assisted answers do no
     x.c.tick(10,false);
     assert.equal(x.tasks(),1);
   }
+});
+
+test('a required assisted answer carries exactly five attacks through cancellation, a kill and reload',()=>{
+  for(const tier of [1,2,3]){
+    const x=setup(),m=masteryFixture(x,100,12), attacks=[];
+    const second={...x.e,id:'second',combat:undefined};
+    x.host.scope=()=> 'world:hero';
+    x.host.entities=()=>[x.e,second];
+    x.host.attack=(d,e,power,f)=>{
+      attacks.push([e.id,f.attackAssistTier,f.damageBonusPct,power]);
+      return {damage:20};
+    };
+    x.host.victory=()=>{x.e.dead=true;x.host.retire();};
+    x.e.combat.hp=10;
+    assert.equal(x.c.toggleSQL(),true);
+    assert.equal(x.c.begin('basic.magery'),true);
+    assert.equal(x.f.decision.required,true);
+    x.f.assistTier=tier;
+    x.f.assistState={version:1,assisted:{sql:'guided'}};
+    assert.equal(x.c.rememberQuestion(),true);
+    x.c.cancel();
+    x.replace();
+    x.s.combatDecisions=JSON.parse(JSON.stringify(x.s.combatDecisions));
+    x.c.selectTarget(x.e);
+    x.c.begin('basic.magery');x.c.toggleSQL();
+    assert.equal(x.f.assistTier,tier);
+    assert.equal(x.f.assistState.assisted.sql,'guided');
+    x.f.queryPower=1;
+    x.c.resolve(x.f,{ok:true,quality:1});
+    assert.deepEqual(x.e.combat.damageByAssist,
+      [0,0,0,0].map((damage,i)=>i===tier?10:0));
+    assert.equal(x.s.assistedAttackSequence.pips,4);
+    x.replace();
+    x.s.assistedAttackSequence=JSON.parse(JSON.stringify(x.s.assistedAttackSequence));
+    assert.equal(x.c.selectTarget(second),true);
+    assert.equal(x.c.begin('basic.magery'),true);
+    for(let i=0;i<3;i++)x.c.tick(10,false);
+    assert.deepEqual(attacks,[[x.e.id,tier,0,1],...Array(4).fill([second.id,tier,0,1])]);
+    assert.equal(x.s.assistedAttackSequence,undefined);
+    x.c.tick(10,false);
+    assert.equal(x.c.snapshot().sequence.pending,true);
+    assert.equal(attacks.length,5);
+    assert.equal(m.draws,0);
+  }
+});
+
+test('retargeting and reload preserve the opportunity tier and keep each question draft private',()=>{
+  const x=setup();masteryFixture(x,100,4);
+  const second={...x.e,id:'second',combat:undefined};
+  x.host.entities=()=>[x.e,second];
+  const open=e=>{
+    assert.equal(x.c.selectTarget(e),true);
+    assert.equal(x.c.begin('basic.magery'),true);
+    assert.equal(x.c.toggleSQL(),true);
+  };
+  open(x.e);
+  const originalTask=x.f.task.sql;
+  x.f.assistTier=3;
+  x.f.assistState={tier:3,active:'original',original:{sql:''},assisted:{sql:'first guided copy'}};
+  assert.equal(x.c.cancel(),true);
+  open(second);
+  assert.notEqual(x.f.task.sql,originalTask);
+  assert.equal(x.f.assistTier,3);
+  assert.equal(x.f.assistState,null);
+  x.f.assistState={tier:1,active:'assisted',assisted:{sql:'second guided copy'}};
+  assert.equal(x.c.cancel(),true);
+  x.s.combatDecisions=JSON.parse(JSON.stringify(x.s.combatDecisions));
+  x.replace();
+  open(x.e);
+  assert.equal(x.f.task.sql,originalTask);
+  assert.equal(x.f.assistTier,3);
+  assert.deepEqual(x.f.assistState,{tier:3,active:'original',original:{sql:''},assisted:{sql:'first guided copy'}});
+  assert.equal(x.c.cancel(),true);
+  open(second);
+  assert.equal(x.f.assistTier,3);
+  assert.equal(x.f.assistState.assisted.sql,'second guided copy');
+});
+
+test('guided gull assistance follows only the same question in memory',()=>{
+  const x=setup();
+  const other={...x.e,id:'other-gull',combat:undefined};
+  x.host.entities=()=>[x.e,other];
+  x.host.guidedGull=()=>true;
+  x.host.save=()=>assert.fail('A guided prompt must stay in memory');
+  assert.equal(x.c.begin('basic.magery'),true);
+  const original=x.f.task;
+  x.f.assistTier=3;
+  x.f.assistState={tier:3,original:{sql:'my draft'},assisted:{sql:'guided copy'}};
+  x.c.cancel();
+  x.c.selectTarget(other);
+  x.c.begin('basic.magery');
+  assert.notEqual(x.f.task,original);
+  assert.equal(x.f.assistTier,0);
+  assert.equal(x.f.assistState,null);
+  x.c.cancel();
+  x.c.selectTarget(x.e);
+  x.c.begin('basic.magery');
+  assert.equal(x.f.task,original);
+  assert.equal(x.f.assistTier,3);
+  assert.equal(x.f.assistState.original.sql,'my draft');
+  assert.equal(x.s.combatDecisions,undefined);
+  x.c.cancel();
+  x.replace();
+  x.c.selectTarget(x.e);
+  x.c.begin('basic.magery');
+  assert.equal(x.f.assistTier,0);
+  assert.equal(x.f.assistState,null);
+});
+
+test('a stale combat prompt cannot write a replacement opportunity or another world',()=>{
+  const x=setup();masteryFixture(x,100,4);
+  let world='one';
+  x.host.scope=()=>world;
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.c.toggleSQL(),true);
+  const ledger=x.s.combatDecisions.pending;
+  x.f.assistTier=3;
+  x.f.assistState={tier:3};
+  const initial=JSON.stringify(ledger);
+  x.host.save=()=>false;
+  assert.equal(x.c.rememberQuestion(),false);
+  assert.equal(JSON.stringify(ledger),initial);
+  world='two';
+  assert.equal(x.c.questionCurrent(x.f),false);
+  assert.equal(x.c.rememberQuestion(),false);
+  world='one';
+  ledger.basic={...ledger.basic};
+  assert.equal(x.c.questionCurrent(x.f),false);
+  assert.equal(x.c.rememberQuestion(),false);
+  assert.equal(JSON.stringify(ledger),initial);
+});
+
+test('voluntary assistance keeps baseline damage and the retry interval, while a partial required answer does not refill',()=>{
+  const x=setup(),m=masteryFixture(x,0,20);
+  x.c.toggleSQL();x.c.begin('basic.magery');
+  assert.equal(x.f.decision.reason,'voluntary');
+  x.f.assistTier=3;x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(m.attacks.length,0);
+  assert.equal(x.c.snapshot().sequence.retry,5);
+  x.c.tick(10,false);
+  assert.deepEqual(m.attacks,[{origin:'automatic',bonus:0}]);
+  assert.deepEqual(x.e.combat.damageByAssist,[2,0,0,0]);
+  m.required=100;
+  for(let i=0;i<5;i++)x.c.tick(10,false);
+  x.c.toggleSQL();
+  assert.equal(x.f.decision.reason,'required');
+  x.f.assistTier=2;x.f.queryPower=.4;
+  x.c.resolve(x.f,{ok:false,quality:.4});
+  assert.equal(x.c.snapshot().sequence.pips,0);
+  assert.deepEqual(x.e.combat.damageByAssist,[10,0,2,0]);
+});
+
+test('delayed assisted damage counts only remaining health before a once-only victory',()=>{
+  const x=setup();
+  const enemy=x.e.combat;
+  enemy.hp=50;
+  LiveCombat.recordDamage(enemy,50,0);
+  enemy.bleedSource={skill:'swords',quality:1,assistTier:2};
+  let victories=0;
+  x.host.effectVictory=()=>victories++;
+  x.c.bleed(x.e,100);
+  x.c.bleed(x.e,100);
+  assert.deepEqual(enemy.damageByAssist,[50,0,50,0]);
+  assert.equal(LiveCombat.killXpShare(enemy),.85);
+  assert.equal(victories,1);
 });

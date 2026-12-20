@@ -82,7 +82,7 @@ const Prologue = (() => {
       recognition: { title: 'A familiar name', text: '“' + recognition(path, who, realm) + '”' },
       question: { title: 'An impossible journey', text: `“But how did you end up all the way out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
       where: { title: 'Bound for Tallyport', text: '“Yesterday?” Tamsin looks out to sea. “I’m glad we found you.”\n\n“You’re off the coast of Brasswake. We should reach Tallyport in another three days if the weather holds. Try to get some rest.”' },
-      walk: { title: 'Find your feet', text: 'Push the movement stick or press the arrow keys to walk over to Tamsin. Tap her name when you get close.' },
+      walk: { title: 'Find your feet', text: 'Use the movement stick or arrow keys to walk around the mast. Tap Tamsin when you reach her.' },
       decktalk: { title: 'Feeling better', text: '“Look at you, walking around already! How are you feeling?”' },
       chart: { title: 'A map for the journey', text: '“I drew you a map of the coast. It’s not very good, but it shows where we’re landing.”',
         instruction: 'Tap Map. It fills in as you explore. Tap × to come back to the deck.' },
@@ -90,10 +90,10 @@ const Prologue = (() => {
         instruction: 'Tap Bag. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.' },
       hero: { title: 'Find your strength', text: '“You’ll get stronger the more you do. Everyone does.”',
         instruction: 'Open Character. You earn XP from battles and work. Choose Skills or Attributes to spend the points you earn as you level up.' },
-      ledger: { title: 'Your book', text: '“That book’s yours too. You can keep notes in it.”',
-        instruction: 'Open the Ledger. Close it with × when you’re ready.' },
+      ledger: { title: 'Your book', text: '“That book’s yours too. It keeps track of the spells you learn.”',
+        instruction: 'Open the Ledger to see your progress. Tap × to return to the deck.' },
       cargo: { title: 'Help with the rope', text: '“Before we land, can you help me tie this rope to the cleat? That’s the metal hook on the rail.”' },
-      arrival: { title: 'Tallyport · three days later', text: 'Three days later, the Marigold ties up at Tallyport.\n\nBram says, “We’re tied up, Tamsin. I saw Odalys heading to the dojo a little while ago.”\n\n“Thanks, Bram. Come on, I’ll walk you over and introduce you.”', instruction: 'Walk across the gangplank onto the pier.' }
+      arrival: { title: 'Tallyport · three days later', text: 'Bram says, “I saw Odalys heading to the dojo.”', instruction: 'Walk down the gangplank to meet Tamsin on the pier.' }
     };
     return beats[p.phase] || null;
   }

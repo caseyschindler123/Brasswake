@@ -2,77 +2,111 @@
   const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null);
   let combatPlateLayer;
   const combatPlates=new Map();
-  function renderCombatPlates(plates, status) {
-    if(!combatPlateLayer)return;
-    const width=ov.width/dpr,height=ov.height/dpr,placed=[];
-    const stage=plates.length?wrap.getBoundingClientRect():null;
-    const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #world-contact'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
-    const reserved=status?[[status.left,status.top,status.right,status.bottom]]:[], adventurers=[];
-    if(stage){
-      const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
-      for(const {e,x,y,width} of labelTargets){
-        reserved.push([x-width/2,y-12,x+width/2,y+3]);
-        if(e.kind==='adventurer' && e.rendered) {
-          const r=e.rendered;
-          adventurers.push([(r.leftX-ox)*zoom,(r.topY-oy)*zoom,(r.rightX-ox)*zoom,(r.bottomY-oy)*zoom]);
+  let combatTapRegions = [];
+  function combatLabelTraits(e) {
+    if (e.kind === 'boss' || e.kind === 'keeper' || e.deepBoss || e.mastery) {
+      return { tone:'boss', mark:'◆', description:'Boss' };
+    }
+    if (e.agg || e.engaged || e.combat?.phase === 'chase') {
+      return { tone:'hostile', mark:'⚠', description:'Hostile creature' };
+    }
+    return { tone:'neutral', mark:'', description:'Neutral creature' };
+  }
+  function pickCombatLabel(e, button, event) {
+    if (combatPlates.get(e) !== button || !interactionAvailable() ||
+        !combatEntity(e) || !sceneEntities().includes(e) || !visibleTarget(e) || !sight(e)) return;
+    if (event.detail) {
+      const stage = wrap.getBoundingClientRect();
+      const x = event.clientX - stage.left, y = event.clientY - stage.top;
+      const region = combatTapRegions.find(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+      if (region) {
+        tapAt(x, y, region.fixture);
+        return;
+      }
+    }
+    combatTarget(e);
+  }
+  function renderCombatPlates(plates, status, namedPeople) {
+    if (!combatPlateLayer) return;
+    const screenWidth = ov.width / dpr;
+    const fixtures = [], captions = [], people = [];
+    if (plates.length) {
+      const ox = Math.round(cam.x * K) / K, oy = Math.round(cam.y * K) / K;
+      for (const e of namedPeople) {
+        if (e.kind === 'adventurer' && e.rendered && Number.isFinite(interactionDistance(e))) {
+          const r = e.rendered;
+          people.push({left:(r.leftX-ox)*zoom, top:(r.topY-oy)*zoom,
+            right:(r.rightX-ox)*zoom, bottom:(r.bottomY-oy)*zoom});
         }
-        if(actorFootprint(e))continue;
-        // Protect the world tap points for fixtures beside a creature.
-        for(const [px,py] of InteractionRules.faces(e)||[[e.fx,e.fy]]){
-          const [sx,sy]=projectGround(px+.5,py+.5);
-          reserved.push([sx-12,sy-12,sx+12,sy+12]);
+      }
+      for (const {e,x,y,width,band} of labelTargets) {
+        if (actorFootprint(e) || !visibleTarget(e) || !Number.isFinite(interactionDistance(e))) continue;
+        captions.push({left:x-width/2, top:band?.top??y-12, right:x+width/2, bottom:band?.bottom??y+3, fixture:e});
+        for (const [px,py] of InteractionRules.faces(e) || [[e.fx,e.fy]]) {
+          const [sx,sy] = projectGround(px+.5,py+.5);
+          fixtures.push({left:sx-12, top:sy-12, right:sx+12, bottom:sy+12, fixture:e});
         }
       }
     }
-    const overlaps=(x,y,w,h,left,top,right,bottom,gap)=>x+w/2>left-gap&&x-w/2<right+gap&&y+h/2>top-gap&&y-h/2<bottom+gap;
-    plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(!!b.e.engaged)-Number(!!a.e.engaged)||a.d-b.d);
-    for(const plate of plates){
-      const {e}=plate;
-      let button=combatPlates.get(e);
-      const columns=[0,-.55,.55,-1,1], rows=[0,-30,30,-60,60,-90,90];
-      const left=8+plate.width/2, right=width-8-plate.width/2;
-      const fit=(row,column,gap,bodies)=>{
-        const x=clamp(plate.x+column*plate.width,left,right), y=plate.y+row;
-        const blocked=(...rect)=>overlaps(x,y,plate.width,26,...rect,gap);
-        return y>=16&&y<=height-16&&
-          !chrome.some(r=>blocked(r.left-stage.left,r.top-stage.top,r.right-stage.left,r.bottom-stage.top))&&
-          !reserved.some(rect=>blocked(...rect))&&!bodies.some(rect=>blocked(...rect))&&
-          !placed.some(p=>blocked(p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13));
-      };
-      const position=Effects.labelSlot(rows,columns,button?.placement,
-        (row,column,gap)=>fit(row,column,gap,adventurers)) ||
-        ((plate.selected || e.engaged) && Effects.labelSlot(rows,columns,button?.placement,
-          (row,column,gap)=>fit(row,column,gap,[])));
-      if (!position) continue;
-      const x=clamp(plate.x+position.column*plate.width,left,right), y=plate.y+position.row;
-      if(!button){
-        button=document.createElement('button');button.type='button';button.className='creature-plate';
-        const badge=document.createElement('span');badge.className='creature-circle';
-        const name=document.createElement('span');button.append(badge,name);
-        if(e.id)button.dataset.creatureId=e.id;
-        button.addEventListener('click',()=>{
-          if(!interactionAvailable()||!visibleTarget(e)||!sight(e))return;
-          if(host.combatEnabled?.())combatTarget(e);
-          else interactNear(e);
-        });
-        combatPlateLayer.append(button);combatPlates.set(e,button);
+    combatTapRegions = [...captions, ...people, ...fixtures];
+    plates.sort((a,b) => Number(b.selected)-Number(a.selected) || Number(!!b.e.engaged)-Number(!!a.e.engaged) || a.d-b.d);
+    let suggestGull = !plates.some(plate => plate.selected);
+    const drawn = new Set();
+    for (const plate of plates) {
+      const {e,text,number,width,selected} = plate;
+      if (plate.y <= 0) continue;
+      const x = Math.round(clamp(plate.x, width/2+3, screenWidth-width/2-3));
+      const bottom = Math.round(plate.y), y = bottom-13;
+      const left = x-width/2, right = x+width/2, top = bottom-26;
+      // Keep the status caption legible if the head anchor falls under it.
+      if (status && left < status.right && right > status.left && top < status.bottom && bottom > status.top) continue;
+      let button = combatPlates.get(e);
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'creature-plate';
+        const badge = document.createElement('span');
+        badge.className = 'creature-circle';
+        const name = document.createElement('span');
+        name.className = 'creature-name';
+        const health = document.createElement('span');
+        health.className = 'creature-health';
+        health.setAttribute('aria-hidden', 'true');
+        button.append(badge, name, health);
+        button.addEventListener('click', event => pickCombatLabel(e, button, event));
+        combatPlateLayer.append(button);
+        combatPlates.set(e, button);
       }
-      button.placement=position;
-      const [badge,name]=button.children;
-      if(name.textContent!==plate.text)name.textContent=plate.text;
-      const numeral=plate.number||'';
-      if(badge.textContent!==numeral)badge.textContent=numeral;
-      badge.hidden=!numeral;
-      badge.dataset.readiness=plate.readiness;
-      const label=numeral?`${plate.text}, Circle ${numeral}`:plate.text;
-      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
-      const pressed=String(!!plate.selected);
-      if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
-      button.style.width=plate.width+'px';button.style.transform=`translate(${Math.round(x-plate.width/2)}px,${Math.round(y-13)}px)`;
-      placed.push({e,x,y,width:plate.width,plate:true});
+      const guided = suggestGull && !!host.guideGull?.(e);
+      if (guided) suggestGull = false;
+      button.classList.toggle('guided-gull', guided);
+      const [badge,name,health] = button.children;
+      const traits = combatLabelTraits(e);
+      button.dataset.tone = traits.tone;
+      name.dataset.mark = traits.mark;
+      if (name.textContent !== text) name.textContent = text;
+      if (badge.textContent !== number) badge.textContent = number;
+      badge.hidden = !number;
+      badge.dataset.readiness = plate.readiness;
+      const label = number ? text + ', Circle ' + number : text;
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+      const pressed = String(!!selected);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+      combatLabels(button, health, e, selected,
+        traits.description + (guided ? ', First Day target' : ''));
+      if (e.id && button.dataset.creatureId !== e.id) button.dataset.creatureId = e.id;
+      button.style.width = width + 'px';
+      button.style.left = x + 'px';
+      button.style.top = bottom + 'px';
+      button.style.zIndex = selected ? '2' : guided ? '1' : '0';
+      drawn.add(e);
+      labelTargets.push({e,x,y,width,plate:true});
     }
-    for(const [e,button] of combatPlates)if(!placed.some(item=>item.e===e)){button.remove();combatPlates.delete(e);}
-    labelTargets.push(...placed);
+    for (const [e,button] of combatPlates) {
+      if (drawn.has(e)) continue;
+      button.remove();
+      combatPlates.delete(e);
+    }
   }
   function combatState(e) { return combatEntity(e) && host.combatEnemy ? host.combatEnemy(e) : null; }
   function combatOpaque(x,y) {
@@ -143,7 +177,9 @@
     const e=typeof value==='string'?map?.ents.find(x=>x.id===value):value;
     if(!combatFacts(e))return false;
     if(e.kind==='mon')e.unseen=!e.alert;
-    return host.combatSelect?.(e)??false;
+    const accepted=host.combatSelect?.(e)??false;
+    if(accepted)selectedNpc=null;
+    return accepted;
   }
   function endDungeonPursuit(e) {
     delete e.dungeonPursuit;
@@ -325,23 +361,18 @@
       }
     }
   }
-  function combatLabels(o,ox0,oy0,z){
-    if(!host.combatEnabled?.())return;
-    const w=34*dpr,h=3*dpr;
-    for(const e of map.ents){
-      if(!combatEntity(e))continue;
-      const screenX=(tallyView ? tallyView.projectX(e.fx+.5,e.fy+.5) : e.fx*T+8-ox0)*z;
-      if(screenX<0||screenX>ov.width)continue;
-      const [sx,sy]=tallyEffectPoint(e.fx,e.fy,36,ox0,oy0);
-      const x=sx*z,y=sy*z;
-      if(y<0||y>ov.height||!sight(e))continue;
-      const s=combatState(e);if(!s||(!e.agg&&!s.awareness&&s.hp===s.max))continue;
-      o.fillStyle='#101b24';o.fillRect(x-w/2-1,y-1,w+2,h*3+3);
-      o.fillStyle='#b54646';o.fillRect(x-w/2,y,w*Math.max(0,s.hp/s.max),h);
-      if(s.manaRecovery>0){
-        o.fillStyle='#9bd9f2';o.fillRect(x-w/2,y+h*2,w*(1-s.manaRecovery/3),h);
-      }else{
-        o.fillStyle=s.phase==='chase'?'#ed844f':'#d7b15b';o.fillRect(x-w/2,y+h*2,w*s.awareness/100,h);
-      }
+  function combatLabels(button, health, e, selected, description) {
+    const state = host.combatEnabled?.() && combatState(e);
+    const show = !!(state?.max && (selected || e.engaged || state.awareness || state.hp < state.max));
+    health.hidden = !show;
+    if (show) {
+      const ratio = clamp(state.hp / state.max, 0, 1);
+      const activity = state.manaRecovery > 0 ? 'recover' : state.awareness ? state.phase : '';
+      const progress = activity === 'recover' ? 1-state.manaRecovery/3 : state.awareness/100;
+      health.style.setProperty('--creature-health', Math.round(ratio * 100) + '%');
+      health.dataset.activity = activity;
+      if (activity) health.style.setProperty('--creature-activity', Math.round(clamp(progress, 0, 1) * 100) + '%');
+      description += ', ' + Math.round(ratio * 100) + '% health';
     }
+    if (button.getAttribute('aria-description') !== description) button.setAttribute('aria-description', description);
   }

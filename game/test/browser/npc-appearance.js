@@ -8,7 +8,7 @@ async function scene(page, name) {
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
 
-test('nearby NPC nameplates expire and a tap reveals the name and job again', async ({page},info) => {
+test('NPC names stay anchored and a tap selects the speaker and reveals the job', async ({page},info) => {
   if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page), frame=await scene(page,'tallyport');
   const npc=await frame.evaluate(()=>{
@@ -26,29 +26,32 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
     return {name:e.name, job:e.sub, path:lane.slice(1)};
   });
   await frame.waitForFunction(()=>!Scene.debug().map.pending);
-  await frame.evaluate(name=>{
-    const layer=document.querySelector('#npc-nameplates');
-    window.npcLabelTiming=new Promise(resolve=>{
-      let started;
-      const observer=new MutationObserver(()=>{
-        const present=[...layer.querySelectorAll('b')].some(label=>label.textContent===name);
-        if(present)started??=performance.now();
-        else if(started){observer.disconnect();resolve(performance.now()-started);}
-      });
-      observer.observe(layer,{childList:true});
-    });
-  },npc.name);
   const plate=frame.locator('.npc-nameplate').filter({hasText:npc.name});
-  await expect(plate).toHaveCount(0);
   await require('./movement').drivePath(frame,npc.path,false);
   await expect(plate).toBeVisible();
   await expect(plate.locator('b')).toHaveText(npc.name);
+  await expect(plate.locator('small')).toBeHidden();
+  const checkName=async weight=>{
+    const geometry=await plate.evaluate(button=>{
+      const actor=Scene.find(e=>e.name===button.getAttribute('aria-label'));
+      const {cam,zoom}=Scene.debug(),stage=document.querySelector('#stage').getBoundingClientRect();
+      return {weight:getComputedStyle(button.querySelector('b')).fontWeight,
+        gap:(actor.rendered.headY-cam.y)*zoom+stage.top-button.getBoundingClientRect().bottom};
+    });
+    expect(geometry.weight).toBe(weight);
+    expect(geometry.gap).toBeGreaterThanOrEqual(-1);
+    expect(geometry.gap).toBeLessThanOrEqual(1);
+  };
+  await checkName('400');
+  await frame.waitForTimeout(5300);
+  await expect(plate).toBeVisible();
+  if(info.project.use.hasTouch)await plate.tap();else await plate.click();
+  await expect(plate).toHaveAttribute('aria-pressed','true');
+  await expect(registeredPage(frame,'dialogue.town')).toBeHidden();
+  await expect(plate.locator('small')).toBeVisible();
   await expect(plate.locator('small')).toHaveText(npc.job);
+  await checkName('700');
   await screenshot(page,info,'npc-name-and-job');
-  await expect(plate).toHaveCount(0,{timeout:6500});
-  const duration=await frame.evaluate(()=>window.npcLabelTiming);
-  expect(duration).toBeGreaterThan(4500);
-  expect(duration).toBeLessThan(5500);
   const point=await frame.evaluate(name=>{
     const e=Scene.find(a=>a.name===name), {cam,zoom}=Scene.debug();
     const [x,y]=Scene.projectGround(e.fx+.5,e.fy+.5);
@@ -358,7 +361,6 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       }
       observationFrame=requestAnimationFrame(observeNameplate);
     }
-    // The nameplate can expire while a slow browser is still settling the view.
     observationFrame=requestAnimationFrame(observeNameplate);
     Scene.hop(e.x + dx, e.y + dy);
     return {
@@ -377,7 +379,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     await approachProof.dispose();
   }
   const speaker=frame.getByRole('button',{name:staff.name,exact:true});
-  // Tap Odalys's painted actor. The timed nameplate can move as residents pass.
+  // Tap Odalys's painted actor. Verify direct contact independently of the name.
   const contact=speaker.and(frame.locator('#world-contact'));
   await contact.evaluate((button,name)=>{
     window.npcFacingClick=null;

@@ -157,7 +157,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const prefix=JSON.stringify(['reidlesson',{id}]).slice(0,-1)+',';
     const reply=registeredAction(registeredDialogue,'activity',id)
       .or(registeredDialogue.locator("button[data-menu-action='reply'][data-menu-target^='"+prefix+"']"));
-    const next=registeredDialogue.getByRole('button',{name:'Continue',exact:true});
+    const next=registeredDialogue.getByRole('button',{name:/^(Continue|Choose an activity)$/});
     const press=button=>info.project.use.hasTouch?button.tap():button.click();
     await advanceDialogueUntil(registeredDialogue,reply,next,async control=>{
       const turn=await control.getAttribute('data-menu-target');
@@ -174,6 +174,22 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
         if(!await advanced.isVisible()&&!await reply.isVisible())await press(replacement);
       }
     },12);
+    const picker=registeredPage(f,'dialogue.activity');
+    await expect(picker).toBeVisible();
+    const choices=picker.locator('button[data-menu-action="activity"]');
+    await expect(choices).toHaveCount(6);
+    await expect(choices.locator('.menu-ui-icon:not([hidden])')).toHaveCount(6);
+    const sizes=await choices.evaluateAll(buttons=>buttons.map(button=>{
+      const {width,height}=button.getBoundingClientRect();
+      return {width,height};
+    }));
+    for(const size of sizes){
+      expect(size.height).toBeGreaterThanOrEqual(44);
+      expect(size.width).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(size.width-sizes[0].width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(size.height-sizes[0].height)).toBeLessThanOrEqual(1);
+    }
+    await expect(registeredAction(picker,'activity','talk')).toHaveAccessibleName('Talk to Reid');
     await press(reply);
     await expect.poll(()=>f.evaluate(()=>ReidLessons.state(__bw.S).active)).toBe(id);
   }
@@ -348,6 +364,8 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await f.getByRole('button',{name:'Visit nursery',exact:true}).click();
   await expect(rowTwo).toHaveAccessibleName('Row 2 · Oats · Damp after watering · Watered');
   await expect(rowTwo).toBeDisabled();
+  await expect(rowOne).toHaveAccessibleName('Row 1 · Oats · Weed due · Lesson complete');
+  await expect(rowOne).toBeDisabled();
   await screenshot(page,info,'teaching-bed-review');
   await dismiss();
   // Reid stops within two tiles of his usual post after the Water lesson.
@@ -708,7 +726,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await button('Try the dummy').click();
   await page.locator('[data-a=practicepage]').click();
   await readFirstSql(page);
-  await query(page,'SELECT order_id FROM orders');
+  await require('./first-day-helper').finishFirstSql(page);
   await expect(page.locator('#enc')).toContainText('Your first ability');
   await page.locator('#enc [data-a=qleave]').last().click();
   const expectedStep=await page.evaluate(()=>__bw.S.gd);

@@ -55,6 +55,7 @@ frame.onload = async () => {
       if(visible('[data-a=boatskiprescue]')) await click('[data-a=boatskiprescue]');
       await until(()=>d.querySelector('[data-a=boatname]'), 'name aboard');
       await click('[data-a=boatname]');await click('[data-a=skipguide]');
+      await click('[data-confirm-skip]');
       await until(()=>d.querySelector('#artload')?.hidden, 'landing art');
       const bw=w.__bw;
       bw.ACT.closesheet(); bw.S.tut=3; bw.S.tabs={bag:1,hero:1,map:1,ledger:1};

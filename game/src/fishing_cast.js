@@ -311,7 +311,7 @@ const FishingCast = (() => {
     return {version,roll,seed};
   }
 
-  function land(actor, world, id, {landed, now, collectorOpportunity, quality} = {}) {
+  function land(actor, world, id, {landed, now, collectorOpportunity, quality, assistTier} = {}) {
     const cast = get(actor, world);
     if (cast?.id !== id || cast.phase !== 'sql' || typeof landed !== 'boolean' || !instant(now) || now < cast.hookedAt)
       return null;
@@ -330,6 +330,7 @@ const FishingCast = (() => {
         ...(context?.school ? {school:{...context.school}} : {}),
         ...(typeof collectorOpportunity === 'boolean' ? {collectorOpportunity} : {}),
         ...(Number.isFinite(quality) ? {quality} : {}),
+        ...([1, 2, 3].includes(assistTier) ? {assistTier} : {}),
         ...(point(context?.waterTile) ? {waterTile:[...context.waterTile], fid:context.fid} : {}),
         ...(typeof candidate.bonusRig === 'string' ? {bonusRig:candidate.bonusRig} : {}),
         ...(destination ? {destination} : {}),

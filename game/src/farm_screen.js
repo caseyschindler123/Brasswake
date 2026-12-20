@@ -594,7 +594,7 @@ const FarmScreen = (() => {
           const lesson = host.teachingRows(entity);
           if (!lesson) return null;
           for (const row of lesson.rows) rows.push({ ...liveBinding(String(row.row), 'Row ' + row.row + ' · Oats',
-            'teaching-water', row.row, { kind: 'teaching', reason: lesson.done ? 'Watered' : null }), note: row.note });
+            'teaching-water', row.row, { kind: 'teaching', reason: lesson.done ? (row.damp ? 'Watered' : 'Lesson complete') : null }), note: row.note });
           actions.push(farmLink('practice', 'Other nursery jobs', 'practice'));
           return { title: 'Teaching bed care sheet', note: lesson.note, rows, actions };
         }
