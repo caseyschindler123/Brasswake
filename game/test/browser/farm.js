@@ -1357,6 +1357,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await sessionAction(page,'play').nth(1).click();
+  await waitForSavedCharacter(page);
   await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
   await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
   await talk();
@@ -1366,6 +1367,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
   await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
   await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
   await talk();await farmButton(page,'field.taming','Continue tame').click();

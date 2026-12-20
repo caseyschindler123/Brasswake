@@ -250,7 +250,13 @@ async function restAtTavern(page,region){
   await expect(contact).toHaveAccessibleName('Tavern keeper');
   await contact.click();
   await dismiss(page);
-  await registeredPage(page,'services.town').getByRole('button',{name:/^A meal and a bed/}).click();
+  // A resident can walk across the keeper while the world contact is tapped.
+  const keeper=page.getByRole('region',{name:'Talk to whom?',exact:true})
+    .getByRole('button',{name:'Tavern keeper',exact:true});
+  const rest=registeredPage(page,'services.town').getByRole('button',{name:/^A meal and a bed/});
+  await expect(keeper.or(rest)).toBeVisible();
+  if(await keeper.isVisible())await keeper.click();
+  await rest.click();
   await expect.poll(()=>actual(page)).toMatchObject({hp:state.maxHp,gold:state.gold-4*region});
   await expect(registeredPage(page,'services.town')).toBeHidden();
 }
