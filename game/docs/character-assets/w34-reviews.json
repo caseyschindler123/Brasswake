@@ -293,11 +293,13 @@
       "W26 turn paintings, moving robe hems, W26 cape gait projections and finish ramps, CharacterIdentity heads and PaintedCharacterView dyes."
     ],
     "changes": [
+      "20 December 2026 UTC. Defer an empty armed body before fitting, discard interrupted drawing contexts and defer an unreadable field cloak. Preserve all successful W30 painter operations, measurements, source cells and art.",
       "Adapted the original painters to synchronous CharacterBank and native pose cells. Added stable game item aliases for the four reviewed weapons.",
       "New clothing fits use W26 painted panels over connected W30 bodies with fitted sleeves and leg materials. Old arms and the original closed grips stay in place. Raised attack wrists are protected against head overlap.",
       "The combined second shield, book or orb uses a projected left-arm site. The shield stows during two-handed attacks. This combination was absent in single-item W30."
     ],
     "checks": [
+      "20 December 2026 UTC. Against the registered dd7cb66c runtime at f0fdb6c3, 662 tunic frames per browser in Chromium and WebKit matched pixels and pose audits. Sampled each of 6193–6458 and checked all keys and directions for 6194, 6220, 6367 and 6402. Reviewed 390 × 720 and 1280 × 800 boards. An independent simulated-canvas check matched 148 measurements using tunic and plate with royal cloak. Repeated blank reads deferred, then recovered. Reviewed runtime c6aafa41. The original private study was not regenerated.",
       "Native browser comparison of all 20,080 frames from 266 views and 2,128 direction choices against private W30 renderers, matching every RGBA pixel before fitting and comparing audit data after fitting.",
       "20,080 dressed renders through CharacterIdentity, rotating all 15 W26 outfit keys across rows and directions. Inspected the 390 × 720 and 1280 × 820 Chromium proof boards, the open and wrap keys in cycles.png and nine cloak finishes in cloaks.png.",
       "Rebuild and syntax checks with the original private source and node game/tools/character-armed/build.cjs DIST --check.",

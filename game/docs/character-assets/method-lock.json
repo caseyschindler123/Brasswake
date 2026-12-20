@@ -45,7 +45,7 @@
     "check": "character-armed.test.js and character-armed.cjs",
     "limits": "Acceptance is for original movement. New outfit combinations remain engineering extensions",
     "inputs": {
-      "src/character_armed.js": "dd7cb66c3fa8edc13633056955c4cf521696807bf6587f121d51c2bd53b89df2"
+      "src/character_armed.js": "c6aafa415ed975c4fb15691d90899e73930f5fbce8090679edd19d1a8b6913b7"
     }
   },
   "fishing": {

@@ -2,22 +2,52 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 
-function createRenderer(){
+function createRenderer({emptyFirstCell=false}={}){
   const source=name=>fs.readFileSync(path.join(__dirname,'../src',name+'.js'),'utf8');
   const bank=vm.runInNewContext(source('character_data')+';CharacterData.data');
   // This fixture isolates timing and projected coordinates. The independent
   // browser comparison exercises real image bytes, masks and clothing.
   const noop=()=>{};
+  let created=0;
   const document={createElement(){
+    created++;
     const g={save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,drawImage:noop,
       clearRect:noop,beginPath:noop,clip:noop,rect:noop,getTransform:()=>({a:1,d:1,e:0,f:0}),
-      getImageData:(x,y,width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4).fill(255)})};
+      ellipse:noop,arc:(x,y,r)=>assert.ok(r>0,'a grip needs a positive radius'),
+      getImageData:(x,y,width,height)=>{
+        const data=new Uint8ClampedArray(width*height*4);
+        if(emptyFirstCell)emptyFirstCell=false;
+        else data.fill(255);
+        return {width,height,data};
+      }};
     return {getContext:()=>g};
   }};
   const CharacterBank={data:k=>bank[k==='bearing'?'bearing.json':k],image:()=>({})};
   const api=vm.runInNewContext(source('character_armed')+';CharacterArmed',{document,CharacterBank});
-  return {api,bank};
+  return {api,bank,countCanvases:()=>created};
 }
+
+test('an empty armed body cell stays pending and the same pose paints on the next frame',()=>{
+  const {api,countCanvases}=createRenderer({emptyFirstCell:true});
+  const look={sex:'m',right:'gear/w0'};
+  let paints=0;
+  const target={drawImage(){paints++;}};
+  const draw=()=>api.draw(target,look,'hold','E',0,136,177,72);
+  assert.equal(draw(),false);
+  assert.equal(target.characterAudit,null);
+  assert.equal(paints,0);
+  const before=countCanvases();
+  assert.equal(draw(),true);
+  assert.ok(countCanvases()>=before+2,'retry both the missing body cell and interrupted scratch canvas');
+  assert.ok(target.characterAudit);
+  assert.equal(paints,1);
+});
+
+test('a blank field body defers the cloak until its silhouette is available',()=>{
+  const {api}=createRenderer();
+  const canvas={width:20,height:20,getContext:()=>({getImageData:()=>({data:new Uint8ClampedArray(1600)})})};
+  assert.equal(api.overcoat(canvas,{cloak:'blue'},'Walk','SE',1),false);
+});
 
 test('reviewed equipped weapon aliases retain W30 rows and W10 step timing',()=>{
   const {api}=createRenderer();

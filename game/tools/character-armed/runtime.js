@@ -107,6 +107,9 @@ function measure(p,w,h,hands){
    }
   }
  }
+ // An empty sheet read has no body to fit. Retry on the next frame
+ // before deriving a negative grip radius or caching an invisible actor.
+ if(bottom<top)throw pending;
  const height=bottom-top+1;
  // The center of the waist is more stable than the bounds of a swinging arm.
  let cx=head,count=0;
@@ -375,6 +378,10 @@ function frame(row,dir,i,look,identity=typeof CharacterIdentity==='undefined'?nu
   draw(g,i);
   state.secondary=secondary(g,state);
   return {canvas:scratch,body:state.body,audit:state.audit,secondary:state.secondary};
+ }catch(error){
+  // A painter interrupted between nested saves cannot reuse this context.
+  scratch=null;
+  throw error;
  }finally{g.restore();current=null;delete g.audit}
 }
 function draw(g,look,action,dir,phase,x,y,height){
@@ -399,8 +406,8 @@ function overcoat(c,look,action,dir,index){
  const mode={Turn:0,Walk:1,Run:2}[action];
  if(!look.cloak||mode===undefined)return true;
  const g=c.getContext('2d'),pic=g.getImageData(0,0,c.width,c.height);
- const seat=measure(pic.data,c.width,c.height,[]);
  try{
+  const seat=measure(pic.data,c.width,c.height,[]);
   mantle(pic,seat,{look,row:{mode,frames:[1,12,14][mode]},index},dir);
   g.putImageData(pic,0,0);
   return true;
