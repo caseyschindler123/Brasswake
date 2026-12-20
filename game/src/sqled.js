@@ -7,10 +7,16 @@ const SqlEd = (() => {
   const FN = new Set('count sum avg min max round coalesce ifnull nullif length upper lower substr substring trim ltrim rtrim replace instr abs cast strftime date datetime julianday time printf total group_concat row_number rank dense_rank ntile lag lead first_value last_value cume_dist percent_rank iif typeof random'.split(' '));
   // a SQL word that becomes capitals as soon as it is finished; functions only when a bracket follows, so a column called "date" or "count" is left alone
   const UPWORD = new Set([...KW].filter(w => !['key', 'row', 'rows', 'range', 'current', 'text', 'real', 'integer', 'check', 'default', 'index', 'view', 'set', 'values'].includes(w)).concat(['set', 'values']));
-  function tokens(s) {
+  function tokens(s, showSlots = false) {
     const out = []; let i = 0;
     while (i < s.length) {
       const c = s[i], rest = s.slice(i); let m;
+      // A guided field is one visual token. Normal SQL tokenization stays unchanged.
+      if (showSlots && c === '⟦' && (m = /^⟦[^⟦⟧]*⟧/.exec(rest))) {
+        out.push(['gap', m[0]]);
+        i += m[0].length;
+        continue;
+      }
       if (c === "'") { let j = i + 1; while (j < s.length) { if (s[j] === "'") { if (s[j + 1] === "'") { j += 2; continue; } j++; break; } j++; } out.push(['str', s.slice(i, j)]); i = j; continue; }
       if (c === '"' || c === '`' || c === '[') { const end = c === '[' ? ']' : c; let j = i + 1; while (j < s.length) { if (s[j] === end) { if (end !== ']' && s[j + 1] === end) { j += 2; continue; } j++; break; } j++; } out.push(['id', s.slice(i, j)]); i = j; continue; }
       if (rest.startsWith('--')) { const j = s.indexOf('\n', i); const e = j < 0 ? s.length : j; out.push(['cm', s.slice(i, e)]); i = e; continue; }
@@ -26,9 +32,10 @@ const SqlEd = (() => {
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // tables: the names to colour as tables
   function hl(s, tables, caret) {
-    const T = tables || new Set(), tk = tokens(s); let h = '', at = 0; const CAR = '<span class="caret"></span>';
+    const T = tables || new Set(), tk = tokens(s, true); let h = '', at = 0; const CAR = '<span class="caret"></span>';
     for (let k = 0; k < tk.length; k++) { const [t, v] = tk[k]; let cls = null;
       if (t === 'w') { const lw = v.toLowerCase(), next = tk.slice(k + 1).find(x => x[0] !== 'ws'); if (FN.has(lw) && next && next[1] === '(') cls = 'fn'; else if (KW.has(lw)) cls = 'kw'; else if (T.has(lw)) cls = 'tb'; }
+      else if (t === 'gap') cls = 'gap';
       else if (t === 'str') cls = 'st'; else if (t === 'num') cls = 'nu'; else if (t === 'cm') cls = 'cm'; else if (t === 'op' || t === 'com' || t === 'par') cls = 'op';
       const wrap = x => cls ? `<span class="s-${cls}">${esc(x)}</span>` : esc(x);
       if (caret != null && caret >= at && caret < at + v.length) { h += (caret > at ? wrap(v.slice(0, caret - at)) : '') + CAR + wrap(v.slice(caret - at)); caret = null; } else h += wrap(v); at += v.length; }

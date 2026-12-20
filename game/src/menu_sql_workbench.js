@@ -69,7 +69,7 @@ const MenuSqlWorkbench = (() => {
     layer.addEventListener('animationend', event => {
       if (event.target === layer && !event.pseudoElement) stop();
     });
-    timeout = win.setTimeout(stop, 340);
+    timeout = win.setTimeout(stop, outcome === 'open' ? 550 : 700);
     observer?.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'inert'] });
     if (outcome === 'open') surface.classList.add('sql-scroll-opening');
     doc.body.append(layer);
@@ -146,7 +146,7 @@ const MenuSqlWorkbench = (() => {
   function create(id, session) {
     let root, editor, highlight, feedback, references, keys, symbols, gameKeys, shortcuts, switchSymbols, commands, tables;
     let instructions, prompt, ability, shownRepair, deleteTimer, active = false;
-    let highlightedText, highlightedCaret;
+    let highlightedText, highlightedCaret, runMessage;
     let panelOpen = false, status, draftTools;
     let helpControls, assistButton, restoreButton, explainButton, assistDetail, explanation, gapHelp;
     let modifiers = { expanded: false, symbols: false, shift: false, reference: 'commands' };
@@ -208,7 +208,7 @@ const MenuSqlWorkbench = (() => {
       session.remember?.({
         start: editor.selectionStart, end: editor.selectionEnd, scroll: editor.scrollTop, native: false, ...modifiers
       });
-      const caret = root.ownerDocument.activeElement === editor ? editor.selectionEnd : null;
+      const caret = root.ownerDocument.activeElement === editor && editor.selectionStart === editor.selectionEnd ? editor.selectionEnd : null;
       if (editor.value !== highlightedText || caret !== highlightedCaret) {
         highlightedText = editor.value;
         highlightedCaret = caret;
@@ -238,6 +238,7 @@ const MenuSqlWorkbench = (() => {
       const replacement = session.help[operation]?.(previous);
       if (replacement) {
         editor.focus({ preventScroll: true });
+        clearRunMessage();
         applySnapshot(replacement);
         session.edit(editor.value);
         remember();
@@ -268,11 +269,54 @@ const MenuSqlWorkbench = (() => {
       return true;
     }
 
-    function draftChanged() {
+    // Keep the full token selected even when touch selection puts the caret inside it.
+    function selectGap(backspace = false) {
+      if (!active || !session.help || editor.readOnly) return;
+      let start = editor.selectionStart, end = editor.selectionEnd;
+      for (const gap of editor.value.matchAll(/⟦[^⟦⟧]*⟧/g)) {
+        const after = gap.index + gap[0].length;
+        const inside = start === end
+          ? start >= gap.index && start <= after && (!backspace || start > gap.index)
+          : start < after && end > gap.index;
+        if (inside) {
+          start = Math.min(start, gap.index);
+          end = Math.max(end, after);
+        }
+      }
+      if (start !== editor.selectionStart || end !== editor.selectionEnd) editor.setSelectionRange(start, end);
+    }
+
+    function clearRunMessage() {
+      if (!runMessage || runMessage.hidden) return;
+      runMessage.hidden = true;
+      editor.setAttribute('aria-invalid', 'false');
+    }
+
+    function validateDraft() {
+      if (editor.readOnly) return;
+      const gap = /⟦([^⟦⟧]*)⟧|[⟦⟧]/.exec(editor.value);
+      if (!gap && editor.value.trim()) return;
+      const field = gap?.[1] ?? '';
+      const text = !gap ? 'Write a query first.' :
+        /^table( [0-9]+)?$/.test(field) ? 'Choose a table.' :
+        /^columns?( [0-9]+)?$/.test(field) ? 'Choose your columns.' :
+        gap[1] == null ? 'Remove the extra bracket.' : 'Fill the selected gap.';
+      if (gap && /^(table|columns?)( [0-9]+)?$/.test(field)) showReference('tables');
+      editor.focus({ preventScroll: true });
+      if (gap) editor.setSelectionRange(gap.index, gap.index + gap[0].length);
+      remember();
+      editor.setAttribute('aria-invalid', 'true');
+      runMessage.hidden = false;
+      runMessage.textContent = text;
+      return text;
+    }
+
+    function draftChanged(advance = false) {
+      clearRunMessage();
       session.edit(editor.value);
       if(session.help){
         const next=/⟦[^⟧]+⟧/.exec(editor.value.slice(editor.selectionEnd));
-        if(next && editor.selectionStart===editor.selectionEnd && editor.value.slice(editor.selectionEnd,editor.selectionEnd+next.index).trim()==='FROM' &&
+        if(advance && next && editor.selectionStart===editor.selectionEnd && editor.value.slice(editor.selectionEnd,editor.selectionEnd+next.index).trim()==='FROM' &&
             session.help.readyForTable?.(editor.value.slice(0,editor.selectionEnd))!==false){
           const start=editor.selectionEnd+next.index;
           editor.setSelectionRange(start,start+next[0].length);
@@ -324,8 +368,9 @@ const MenuSqlWorkbench = (() => {
 
     function edit(value, kind) {
       if (editor.readOnly) return;
+      selectGap(kind === 'delete');
       (session.applyEdit ?? editQuery)(editor, value, kind);
-      draftChanged();
+      draftChanged(kind === 'word' || value === '*');
       if (kind === 'word' || kind === 'clause') editor.focus({ preventScroll: true });
     }
 
@@ -499,7 +544,9 @@ const MenuSqlWorkbench = (() => {
           const detail = node('details');
           detail.open = open;
           const shortcuts = node('div', 'combat-query-shortcuts');
-          shortcuts.append(key(name, () => edit(name, 'word'), 'Insert table ' + name));
+          const tableKey = key(name, () => edit(name, 'word'), 'Insert table ' + name);
+          tableKey.className += ' sql-table-key';
+          shortcuts.append(tableKey);
           for (const column of columns) shortcuts.append(key(column, () => edit(column, 'word'), 'Insert column ' + column));
           const heading=node('summary','',session.dockAssist?name:name+' · '+columns.join(', '));
           if(session.dockAssist)heading.setAttribute('aria-label', name+' · '+columns.join(', '));
@@ -573,6 +620,35 @@ const MenuSqlWorkbench = (() => {
             if (active && event.target === editor) remember();
           });
         }
+        // WebKit can place a touch caret after pointerup without sending click.
+        // Wait for native selection, and never reclaim a drag, blur or newer edit.
+        let gapPress;
+        editor.addEventListener('pointerdown', event => {
+          gapPress = event.isPrimary && event.button === 0 && session.help && editor.value.includes('⟦')
+            ? { id: event.pointerId, x: event.clientX, y: event.clientY, draft: editor.value } : null;
+        });
+        editor.addEventListener('pointercancel', () => { gapPress = null; });
+        editor.addEventListener('pointerup', event => {
+          const press = gapPress;
+          if (!press || press.id !== event.pointerId ||
+              Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) return;
+          const field = editor;
+          field.ownerDocument.defaultView.requestAnimationFrame(() => {
+            if (active && field === editor && press === gapPress && field.value === press.draft &&
+                field.ownerDocument.activeElement === field && field.selectionStart === field.selectionEnd) {
+              selectGap();
+              remember();
+            }
+          });
+        });
+        editor.addEventListener('click', () => {
+          selectGap();
+          if (active) remember();
+        });
+        editor.addEventListener('beforeinput', event => {
+          if (!event.isComposing && /^(insert|delete)/.test(event.inputType))
+            selectGap(event.inputType === 'deleteContentBackward');
+        });
         editor.addEventListener('input', event => {
           if (!active || event.target !== editor || editor.readOnly) return;
           draftChanged();
@@ -592,7 +668,10 @@ const MenuSqlWorkbench = (() => {
         });
         const field = node('div', 'combat-query-field activity-sql-editor');
         field.append(highlight, editor);
-        writing.append(feedback, field);
+        runMessage = node('div', 'sql-run-message');
+        runMessage.setAttribute('role', 'alert');
+        runMessage.hidden = true;
+        writing.append(feedback, runMessage, field);
 
         const controls = node('div', 'combat-query-controls');
         const mode = node('div', 'combat-query-keyboard-options');
@@ -693,7 +772,7 @@ const MenuSqlWorkbench = (() => {
       update,
       settleMotion(outcome) {
         if (active && session.motionLive?.() !== false) {
-          exitScroll(root, outcome === 'success' || outcome === 'wrong' ? outcome : 'cancel');
+          exitScroll(root, ['success', 'partial', 'wrong'].includes(outcome) ? outcome : 'cancel');
         }
       },
       confirmAssist() {
@@ -707,7 +786,8 @@ const MenuSqlWorkbench = (() => {
         if(!active||!session.help||!session.dockAssist)return false;
         return useAssist();
       },
-      beforeRun: () => active && session.help?.beforeRun?.(snapshot()) !== false,
+      submissionIssue: action => active && action === session.submitAction ? validateDraft() : undefined,
+      beforeRun: () => active && !validateDraft() && session.help?.beforeRun?.(snapshot()) !== false,
       focusEditor({ revealFeedback = false } = {}) {
         update();
         if (revealFeedback) feedback?.scrollIntoView({ block: 'nearest' });

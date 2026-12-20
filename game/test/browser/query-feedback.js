@@ -502,6 +502,10 @@ for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .8
       expect(first).toEqual({ok:true, power:1, tier, strikes:Array(setup.swings).fill(setup.hit), pips:4, bonus:0});
       await expect(loot(f)).toBeVisible({timeout:15000});
       await expect(feedback(f)).toContainText('Assist '+tier+' · '+Math.round(100*damageShare)+'% damage · '+Math.round(100*xpShare)+'% kill XP');
+      const review = loot(f).locator('.loot-sql-review');
+      await expect(review).toHaveJSProperty('open', false);
+      await review.locator(':scope > summary').click();
+      await expect(feedback(f).locator('.query-power')).toBeVisible();
       await expect(loot(f).locator('.sql-explain summary').first()).toHaveText('Explain my SQL');
       await expect(loot(f).locator('.sql-worked pre')).toHaveText(reference);
       const settlement = () => f.evaluate(circle => {

@@ -187,6 +187,8 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 
 ## 5. Combat and covert work
 
+**Planned for the joint performance release.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. A partial corpse window keeps items in a grid and SQL feedback in a separate disclosure underneath. Inspect gear, take individual drops or use Take all. Existing capacity, decay and settlement rules apply.
+
 Hostile creatures brace, cast or draw back before an attack and recover after the release. Physical shots and travelling spells use the same world sightlines as the player. Moving creatures use distance-driven gaits and turn across eight bearings. Passive wildlife can flee, and tamed or stabled animals keep their household behavior. Shots can lead a player who is moving steadily. Moving out of the attack’s path or reaching solid cover can prevent the hit. The active world clock advances the flight and impact, including bursts, breath, lines and aimed marks. Pausing for SQL, menus, loading or a backgrounded tab pauses these clocks. An Ashwing Dragon fires across open ground and breathes a cone nearby. Seers, witches, archers and mechanical throwers use distinct attacks where they fit the encounter. Consult the [world creature combat plan](plans/2026-12-04-world-creature-combat.md) for regional coverage.
 
 **Planned creature balance.** Ordinary hostile encounters use fixed, placement-specific combat profiles. Physical rank, health, mana, damage, defense and recovery are independent of SQL Circle, training and reward danger. Take a clear escape route before crossing into a stronger pocket. Physical armor, warding, positioning and active healing counter different threats. Casters with a finite mana pool pause to recover before resuming. Authored encounter requirements, objectives and trial phases keep their existing rules.
@@ -604,6 +606,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-20. [Casting feedback and loot](plans/2026-12-20-menu-casting-polish.md) planned. Distinguish guided blanks from SQL, use one caret and acknowledge incomplete attempts inline. Keep the world visible when taking loot. Give errand acceptance a visible, nonblocking receipt. Release coordination belongs to the iPhone performance project.
 
 - 2026-12-20. [Published casting and targeting](RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting). Preserve the same pending question after a failed save. Refuse stale submissions and tell the player to reload. Keep the caret visible on rotation without opening the system keyboard. Retain the dungeon destination and danger on stairs while omitting ordinary door labels. Honor the original canvas touch beside names. Tie SQL practice to the named station so changing schools cannot invalidate a result.
 

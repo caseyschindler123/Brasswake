@@ -9,6 +9,17 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../src/menu_sql_workbench.js'), 'utf8');
 const motionSource = source.replace('return { create, touchInput', 'return { enterScroll, exitScroll, interruptScroll, touchInput');
 
+test('the SQL highlighter treats each Assist slot as one escaped field without changing SQL tokens', () => {
+  const sql = require('../src/sqled');
+  const draft = "SELECT ⟦columns⟧ FROM ⟦table⟧ WHERE ⟦a < b⟧";
+  assert.deepEqual(sql.hl(draft).match(/<span class="s-gap">.*?<\/span>/g), [
+    '<span class="s-gap">⟦columns⟧</span>', '<span class="s-gap">⟦table⟧</span>',
+    '<span class="s-gap">⟦a &lt; b⟧</span>'
+  ]);
+  assert.equal(sql.tokens(draft).some(([kind]) => kind === 'gap'), false);
+  assert.doesNotMatch(sql.hl("SELECT '⟦table⟧'"), /s-gap/);
+});
+
 function fixture() {
   const jobs = [];
   const doc = new EventTarget();
@@ -72,7 +83,7 @@ test('the live writer reveals once and ignores same-session repaint and resume',
 });
 
 test('settled success and miss stay decorative and release their layers', () => {
-  for (const result of ['success', 'wrong', 'cancel']) {
+  for (const result of ['success', 'partial', 'wrong', 'cancel']) {
     const f = fixture();
     const root = f.query();
     f.enterScroll(root, {});

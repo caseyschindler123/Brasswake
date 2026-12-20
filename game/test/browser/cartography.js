@@ -2047,6 +2047,9 @@ test('registered resident errand resizes and returns from acceptance', async ({ 
   await page.setViewportSize({width:390,height:720});
   await conversation.getByRole('button',{name:'I will do it',exact:true}).click();
   await expect(frame.locator('#toast')).toContainText('Errand taken:');
+  const receipt = frame.locator('#toast .errand-accepted');
+  await expect(receipt).toBeInViewport();
+  await expect(receipt).toHaveCSS('pointer-events', 'none');
   expect(await frame.evaluate(id=>__bw.S.er.a[id]?.id,home)).toEqual(home);
   await expect(conversation.getByRole('button',{name:'I will do it',exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);

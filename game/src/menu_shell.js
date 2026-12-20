@@ -213,6 +213,8 @@ const MenuShell = (() => {
         feedback(reason);
         return { status: 'blocked', reason };
       }
+      const issue = mounted.get(instanceId)?.workspace?.submissionIssue?.(id);
+      if (issue) return { status: 'blocked', reason: issue };
       const owner = owners.get(entry.pageId);
       let result;
       executing = true;

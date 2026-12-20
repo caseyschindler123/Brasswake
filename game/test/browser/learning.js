@@ -479,6 +479,10 @@ test('Ledger lesson keeps its registered caller when native SQL practice closes'
   await expect(page.locator('#enc #sql')).toBeVisible();
   const task = await page.evaluate(() => __bw.Q.task);
   expect(task.concepts).toContain('select');
+  await nativeSql(page).fill('SELECT ⟦columns⟧');
+  await run(page).click();
+  await expect(page.locator('#enc .sql-run-message')).toHaveText('Choose your columns.');
+  await expect(page.locator('#enc .sql-run-message')).toBeInViewport();
   await answer(page, task.sql);
   await expect(lesson(page)).toContainText('RPG skills were unchanged');
   await leavePractice(page);

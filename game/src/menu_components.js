@@ -1,7 +1,7 @@
 /* Shared DOM presentation. Navigation and commands belong to the caller. */
 const MenuComponents = (() => {
   const instances = new WeakMap();
-  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'activities', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers']);
+  const surfaces = new Set(['workbench', 'cast', 'landing', 'title', 'conversation', 'activities', 'tavern', 'inventory', 'poker-table', 'blackjack-table', 'crafting', 'exam-answers', 'loot']);
 
   function element(doc, tag, className, text) {
     const node = doc.createElement(tag);
@@ -601,7 +601,8 @@ const MenuComponents = (() => {
         row.selectedQuantity == null ? null : row.selectedQuantity + ' selected'].filter(Boolean);
       const countLabel = counts.length ? counts.join(' · ') :
         typeof row.count === 'number' && row.price != null ? row.count + ' owned' : row.count;
-      text(count, view.listKind ? row.count ?? row.owned ?? row.available : countLabel);
+      const badge = view.listKind ? row.count ?? row.owned ?? row.available : countLabel;
+      text(count, view.surface === 'loot' && badge === 1 ? null : badge);
       money(state, price, row.price == null ? null : {
         amount: row.price, unit: trade && row.priceUnit === 'each' ? undefined : row.priceUnit
       }, false, true, row.pricePlaceholder);

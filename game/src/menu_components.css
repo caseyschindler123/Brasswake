@@ -1116,13 +1116,27 @@ button.btn[aria-label="Dismiss healing result"]:active {
 }
 .combat-query-highlight { pointer-events: none; }
 .combat-query-highlight .s-kw { color: #713608; }
+/* Paint the paper under each field without changing textarea advances or wraps. */
+.combat-query-highlight .s-gap {
+  background: #c2e4db;
+  color: #10483e;
+  outline: 1px dashed #196351;
+  outline-offset: -1px;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.combat-query-field:has(.s-gap) .combat-query-text::selection {
+  color: #fff9df;
+  background-color: #145a51;
+}
 .combat-query-highlight .s-tb { color: #22536b; }
 .combat-query-highlight .s-st { color: #386021; }
 .combat-query-highlight .s-cm { color: #67533e; }
 .combat-query-field .combat-query-text {
   resize: none;
   color: transparent;
-  caret-color: #271b12;
+  caret-color: transparent;
 }
 .combat-query-text::placeholder { color: #67533e; }
 .combat-query-text::selection { color: #fff2d4; background: #735132; }
@@ -2543,9 +2557,10 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 @media (prefers-reduced-motion: no-preference) {
   .sql-scroll-opening {
     mask: linear-gradient(#fff, #fff) center / 100% 100% no-repeat;
-    animation: sql-scroll-reveal 300ms ease-out both;
+    animation: sql-scroll-reveal 500ms ease-out both;
   }
   .sql-scroll-motion {
+    --scroll-time: 500ms;
     --scroll-metal: #ffc360;
     --scroll-glint: #fff3bf;
     --scroll-shadow: #563014;
@@ -2553,24 +2568,47 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
     z-index: 1000;
     pointer-events: none;
     overflow: hidden;
-    animation: sql-scroll-open-light 300ms ease both;
+    animation: sql-scroll-open-light var(--scroll-time) ease both;
   }
   .sql-scroll-motion:not([data-scroll-motion="open"]) {
+    --scroll-time: 650ms;
     animation-name: sql-scroll-close-light;
   }
   .sql-scroll-motion:not([data-scroll-motion="open"])::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #27170d, #493017 50%, #27170d);
-    animation: sql-scroll-collapse 300ms cubic-bezier(.55, 0, .44, 1) both;
+    background: linear-gradient(90deg, #27170dd9, #493017bb 50%, #27170dd9);
+    animation: sql-scroll-collapse var(--scroll-time) cubic-bezier(.55, 0, .44, 1) both;
   }
   .sql-scroll-motion[data-scroll-motion="wrong"] {
     --scroll-metal: #db6742;
     --scroll-glint: #ffd09a;
     --scroll-shadow: #602a1b;
   }
-  .sql-scroll-motion[data-scroll-motion="wrong"]::after {
+  .sql-scroll-motion[data-scroll-motion="success"] {
+    --scroll-metal: #82e7a3;
+    --scroll-glint: #f9f6c5;
+    --scroll-shadow: #143e29;
+  }
+  .sql-scroll-motion[data-scroll-motion="partial"] { --scroll-metal: #ffd155; }
+  .sql-scroll-motion:is([data-scroll-motion="success"],[data-scroll-motion="partial"],[data-scroll-motion="wrong"])::after {
+    content: "✓  Correct";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    font: 700 clamp(19px, 5vmin, 28px)/1.2 var(--title);
+    white-space: nowrap;
+    color: var(--scroll-glint);
+    padding: 8px 22px;
+    border: 2px solid var(--scroll-metal);
+    border-radius: 7px;
+    background: var(--scroll-shadow);
+    box-shadow: 0 3px 12px #170a05b0, inset 0 0 0 2px #160a06aa;
+  }
+  .sql-scroll-motion[data-scroll-motion="partial"]::after { content: "◐  Partial"; }
+  .sql-scroll-motion[data-scroll-motion="wrong"]::after { content: "×  Incorrect"; }
+  .sql-scroll-motion[data-scroll-motion="wrong"] .sql-scroll-seam:first-child::after {
     content: "";
     position: absolute;
     inset: calc(50% - 10px) 10% auto;
@@ -2582,7 +2620,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
       radial-gradient(circle at 57% 86%, #ff8755 0 1px, transparent 2.2px),
       radial-gradient(circle at 73% 37%, #ffad69 0 1px, transparent 2.2px),
       radial-gradient(circle at 87% 63%, #ff8755 0 1px, transparent 2.2px);
-    animation: sql-scroll-embers 300ms ease-in both;
+    animation: sql-scroll-embers var(--scroll-time) ease-in both;
   }
   .sql-scroll-motion[data-scroll-motion="cancel"] {
     --scroll-metal: #9a7249;
@@ -2596,7 +2634,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
     background: linear-gradient(var(--scroll-shadow), var(--scroll-glint), var(--scroll-metal));
     border-radius: 50%;
     box-shadow: 0 0 10px var(--scroll-metal), 0 0 1px 2px var(--scroll-shadow);
-    animation: sql-scroll-edge 300ms ease-out both;
+    animation: sql-scroll-edge var(--scroll-time) ease-out both;
   }
   .sql-scroll-seam:nth-child(2) { top: auto; bottom: 50%; animation-name: sql-scroll-lower-edge; }
   .sql-scroll-motion:not([data-scroll-motion="open"]) .sql-scroll-seam { animation-direction: reverse; }
@@ -2639,9 +2677,7 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
     to { opacity: 0; }
   }
   @keyframes sql-scroll-close-light {
-    from { opacity: .14; }
-    56% { opacity: .68; }
-    82% { opacity: .95; }
+    0%, 78% { opacity: 1; }
     to { opacity: 0; }
   }
   @keyframes sql-scroll-embers {
@@ -2650,3 +2686,94 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
     to { transform: translateY(39px); opacity: 0; }
   }
 }
+
+/* A submission warning belongs to this writer. Never hide it under the page. */
+.sql-run-message {
+  flex: none;
+  padding: 2px 5px;
+  font: 700 14px/1.15 var(--body);
+  background: #7c291b;
+  color: #fff7d8;
+  border-radius: 4px;
+}
+.combat-query-shortcuts > .sql-table-key {
+  background: linear-gradient(#315951, #153934);
+  border: 1px solid #e7bd6c;
+  color: #fff6d6;
+  font-weight: 700;
+}
+.sql-table-key::before { content: "▦ "; color: #ffe0a0; }
+.combat-query-shortcuts > .sql-table-key:active { background: #4a7766; }
+
+/* The corpse uses the same guarded actions and claims as the ordinary loot list. */
+.menu-ui-page.menu-ui-surface-loot .menu-ui-rows {
+  position: relative;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  grid-auto-rows: minmax(50px, auto);
+  gap: 4px;
+  padding: 3px 1px 60px;
+}
+.menu-ui-surface-loot .menu-ui-row {
+  position: static;
+  box-shadow: none;
+}
+.menu-ui-page.menu-ui-surface-loot .menu-ui-row-main {
+  position: static;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  justify-items: center;
+  padding: 1px;
+  border: 1px solid #996437;
+  border-radius: 5px;
+  background: linear-gradient(#eddbad85,#c59f625e);
+  box-shadow: inset 0 1px 5px #5c381f52, 0 1px #fff6dd;
+}
+.menu-ui-surface-loot .menu-ui-row-main:is(:active,:focus-visible) { outline: 2px solid #942f1b; outline-offset: -2px; }
+.menu-ui-page.menu-ui-surface-loot .menu-ui-row-main > .menu-ui-icon {
+  grid-area: 1 / 1;
+  inline-size: 42px;
+  block-size: 42px;
+  margin: 0;
+}
+.menu-ui-surface-loot .menu-ui-icon > .ico { transform: translate(-50%, -50%) scale(.86); }
+.menu-ui-surface-loot .menu-ui-icon .menu-ui-coin { --coin-size: 36px; }
+.menu-ui-page.menu-ui-surface-loot .menu-ui-count {
+  grid-area: 1 / 1;
+  place-self: end;
+  z-index: 1;
+  font: 700 13px/1.4 var(--body);
+  background: #3b2616;
+  color: #fff3cc;
+  border-radius: 4px;
+  padding-inline: 4px;
+}
+/* One caption for the focused, pressed or hovered item. Keep all names and weights on their buttons. */
+.menu-ui-page.menu-ui-surface-loot .menu-ui-row-main > .menu-ui-row-copy {
+  position: absolute;
+  display: none;
+  grid-area: auto;
+  inset: auto 0 0;
+  height: 56px;
+  overflow: auto;
+  font: 600 14px/1.15 var(--body);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.menu-ui-page.menu-ui-surface-loot .menu-ui-rows:not(:has(button:is(:focus-visible,:hover,:active))) li:first-child .menu-ui-row-copy,
+.menu-ui-page.menu-ui-surface-loot .menu-ui-rows:not(:has(button:is(:hover,:active))) button:focus-visible > .menu-ui-row-copy,
+.menu-ui-page.menu-ui-surface-loot .menu-ui-rows button:is(:hover,:active) > .menu-ui-row-copy { display: block; }
+.menu-ui-surface-loot .menu-ui-row-note { font-size: 12px; font-weight: 400; }
+.loot-sql-review {
+  border-block: 1px solid #957246;
+  background: #fff2db80;
+  padding-inline: 5px;
+  margin-block: 4px;
+}
+.loot-sql-review > summary {
+  cursor: pointer;
+  font: 700 15px/1.2 var(--body);
+  align-content: center;
+  min-block-size: 44px;
+}
+.loot-sql-review :is(pre, p) { overflow-wrap: anywhere; white-space: pre-wrap; }
+.loot-sql-review meter { max-inline-size: 100%; }

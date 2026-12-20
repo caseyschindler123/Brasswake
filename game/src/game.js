@@ -953,6 +953,7 @@
     }
     notice.append(text);
     if (scope === 'world') notice.classList.add('world-tip');
+    if (scope === 'errand') notice.classList.add('errand-accepted');
     notice.setAttribute('role', 'status');
     $('#toast').appendChild(notice);
     setTimeout(() => notice.remove(), 3600);
@@ -1108,7 +1109,7 @@
   const nativeWorkbenchBySlot = new WeakMap();
   function settleNativeSqlMotion(result) {
     const record = nativeWorkbenchBySlot.get($('#sql')?.closest('.legacy-sql-workbench'));
-    if (Q && record?.motionQuestion === Q) record.workbench.settleMotion(result ? (result.ok ? 'success' : 'wrong') : 'cancel');
+    if (Q && record?.motionQuestion === Q) record.workbench.settleMotion(result ? sqlVerdict(result) : 'cancel');
   }
   // The same assistance contract is mounted by both registered and legacy hosts.
   // A draft is local to one opportunity. Only resumable prompts persist both copies.
@@ -1273,6 +1274,9 @@
       }
     };
   }
+  function sqlVerdict(result) {
+    return result.ok ? 'success' : ['partial', 'close'].includes(result.grade) ? 'partial' : 'wrong';
+  }
   function incompleteSql(sql) {
     if(!/[⟦⟧]/.test(sql))return false;
     toast('Fill the highlighted gaps before you tap Run.');
@@ -1347,7 +1351,7 @@
         base?.mount(slot);
         node=slot.ownerDocument.createElement('section');
         node.innerHTML=sqlReviewHTML(review,settled);
-        slot.append(node);
+        (base?.reviewSlot?.() ?? slot).append(node);
       },
       requestExit:(...args)=>base?.requestExit?.(...args)||{status:'allow'},
       dispose(){node?.remove();base?.dispose?.();}
@@ -3928,7 +3932,7 @@
     });
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;Combat.rememberQuestion();save();return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
-    F.activityWorkspace?.settleMotion(result.ok ? 'success' : 'wrong');
+    F.activityWorkspace?.settleMotion(sqlVerdict(result));
     if(!F.ent?.rankedOpponent){
       if(!F.guidedGull&&typeof SqlMastery==='undefined')recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
       if(result.ok){S.stats.ok++;S.streak++;if(!LiveCombat.assistTier(F.assistTier)&&!F.shown&&!F.guidedGull)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
@@ -4558,7 +4562,7 @@
     let res = Engine.grade(F.task, sql); rememberSqlResult(F,sql,res); S.stats.q++; F.compareOpen=false; F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if (res.err) { F.syntaxError=true;if (!F.fixed) { F.fixed = 1; return drawFightRepair(); }
       res = { ok: false, grade: 'wrong', share: 0, msg: 'It did not run: ' + res.err, used: [] }; }
-    F.activityWorkspace?.settleMotion(res.ok ? 'success' : 'wrong');
+    F.activityWorkspace?.settleMotion(sqlVerdict(res));
     recordLearning(F.task,{ok:res.ok,assisted:!!LiveCombat.assistTier(F.assistTier)||!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});F.syntaxError=false;
     if (res.ok) { S.stats.ok++; S.streak++; S.best = Math.max(S.best, S.streak); if(!LiveCombat.assistTier(F.assistTier)&&!F.shown)trainSql(res.used || [], F.kc, sql); } else S.streak = 0;
     F.queryPower=LiveCombat.assistTier(F.assistTier)?QueryFeedback.power(res):F.utility?(F.shown?0:QueryFeedback.power(res,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(res,{shown:F.shown,hint:F.hint}); F.res = res; F.chips = ''; F.battleLog = [];if(F.act==='fight'){F.intent=nextEnemyIntent();F.engaged=true;if(F.ent)F.ent.engaged=true;} F.round++; resolveF(res);
@@ -4700,7 +4704,7 @@
       return reportWithoutOpeningLoot();
     }
     lootOpen(body, {finalHp:f.foe.hp,feedback:!f.instant,comparison:f.comparison,power:f.queryPower,
-      attackTier:f.attackAssistTier, xpShare:f.killXpShare,
+      grade:f.res?.grade, attackTier:f.attackAssistTier, xpShare:f.killXpShare,
       sqlReview:f.sequenceReview || (f.sqlReview?.task===f.task?f.sqlReview:null),
       compareOpen:f.compareOpen,note:f.shown?'Shown answer · no practice':f.hint>=2?'Shape hint':'',
       gains:gainEntries(gains).map(gain => rpgName(gain.id) + ' ' + (gain.capped ? capText(gain) : gainValue(gain)))});
@@ -7995,7 +7999,7 @@
     const grade=answer.grade||'wrong';
     const tell=Poker.readTell({street:hand.street,moves:PK.moves,names:PK.names},grade);
     if (pokerMenuWorkspace?.key === jMenuId(session) + ':' + jMenuId(hand) + ':true') {
-      pokerMenuWorkspace.value?.settleMotion(answer.ok ? 'success' : 'wrong');
+      pokerMenuWorkspace.value?.settleMotion(sqlVerdict(answer));
     }
     PK.readSt=hand.street;
     PK.reads.unshift({sql,grade,tell,err:answer.err,st:hand.street});
@@ -9197,7 +9201,7 @@
       if(!release&&session.workDecision?.consumesArm)clearWorkSql();
       const closeLanding = () => {
         if (motionVerdict && FI === session && currentMenuEntry(landingEntry)) {
-          session.activityWorkspace?.settleMotion(motionVerdict.ok ? 'success' : 'wrong');
+          session.activityWorkspace?.settleMotion(sqlVerdict(motionVerdict));
         }
         if (landingEntry?.pageId === 'fishing.landing' && landingEntry.params?.subject === out.id &&
             out.id === session.timed && currentMenuEntry(landingEntry)) registeredMenus.invalidate('');
@@ -9455,7 +9459,7 @@
     if(committed!==true){Object.assign(FI,historyBefore);delete FI.progressionSequences;return toast(committed||'The fishing spot changed. Try again.');}
     rememberSqlResult(FI,sql,res);
     Sound.sfx(settlement.caught?'fishCatch':'fishEmpty');
-    session.activityWorkspace?.settleMotion(res.ok ? 'success' : 'wrong');
+    session.activityWorkspace?.settleMotion(sqlVerdict(res));
     FI.res=res;FI.out=settlement;
     finishGuidedPier(FI.e.targetFid,context.access);
     fiDraw();
@@ -15184,7 +15188,7 @@
       }
       registeredMenus.invalidate('');
       Scene.refresh();
-      toast('Errand taken: '+offer.what.split(',')[0]);
+      toast('Errand taken: '+offer.what.split(',')[0], 'errand');
       return true;
     }
 

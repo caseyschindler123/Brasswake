@@ -34,7 +34,7 @@ const MenuActivityLoot = (() => {
         reason: part.inspect ? undefined : part.takeReason }
     }]);
     return {
-      contextId, title, details: receipt, listKind: 'inventory', rows, layout: 'side-sheet',
+      contextId, title, details: receipt, listKind: 'inventory', rows, surface: 'loot', layout: 'side-sheet',
       workspaceId: comparison || victoryPower != null ? contextId : undefined,
       message: rows.length ? undefined : 'Nothing on it.',
       actions: rows.length ? [{ id: 'loot.takeAll', revision, label: 'Take all', reason: expired ? 'This loot has expired.' : undefined }] : []
@@ -42,7 +42,7 @@ const MenuActivityLoot = (() => {
   }
 
   function feedbackWorkspace(id, victory) {
-    let node;
+    let node, review;
     return {
       id: 'loot.feedback:' + id,
       mount(slot) {
@@ -64,20 +64,29 @@ const MenuActivityLoot = (() => {
         meter.max = 100;
         meter.value = damage;
         meter.setAttribute('aria-label', tier?'Attack damage':'Query power');
-        node.append(power, meter);
+        review = document.createElement('details');
+        review.className = 'loot-sql-review';
+        const toggle = document.createElement('summary');
+        const grade = victory.grade;
+        toggle.textContent = grade === 'correct' ? '✓ SQL correct' :
+          grade === 'wrong' ? '× SQL incorrect' :
+          grade === 'close' || grade === 'partial' ? '◐ Partial SQL' : 'SQL feedback';
+        review.append(toggle, power, meter);
+        node.append(review);
         if (model) {
           const explanation = document.createElement('p');
           explanation.textContent = model.error || model.message || '';
-          if (explanation.textContent) node.append(explanation);
-          node.append(queryDisclosure(document, model, victory.compareOpen));
+          if (explanation.textContent) review.append(explanation);
+          review.append(queryDisclosure(document, model, victory.compareOpen));
           if (model.counts) {
             const counts = document.createElement('p');
             counts.textContent = model.counts;
-            node.append(counts);
+            review.append(counts);
           }
         }
         slot.append(node);
       },
+      reviewSlot: () => review,
       suspend() {},
       resume() {},
       requestExit: () => ({ status: 'allow' }),
