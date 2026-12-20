@@ -1,5 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { Worker, workerData, MessageChannel, receiveMessageOnPort } = require('node:worker_threads');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const { artifactFor } = require('./release-promotion');
@@ -13,9 +15,14 @@ const CASE_ID = /^[a-f0-9]{20}-[a-f0-9]{20}$/;
 const RUN_NUMBER = /^[1-9]\d*$/;
 const BROWSER_ARTIFACT = 'exact-browser-diagnostic';
 const digest = data => createHash('sha256').update(data).digest('hex');
-const runner = digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion'))]));
+const runnerDigest = () => digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion'))]));
+const runner = runnerDigest();
 const validText = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 2000;
 const frozenHeldRunner = '2f46c4130d3f6a86f676784c6724cfe770b5af67a5dca6a88699a4d1ee3c3678';
+// Only the exact seal recorded in a pre-upgrade queue entry can use this runner.
+const previousRunner = '4b769ef384418ef9c9f8c5bfff48b4ea2d91c32dbad4e65351f71b1f3c437041';
+const approvedWorkers = 2;
+const hashJson = value => digest(JSON.stringify(value));
 
 function ensure(condition, message) {
   if (!condition) throw Error(message);
@@ -162,17 +169,25 @@ function claim(lock) {
     try { process.kill(owner, 0); }
     catch (dead) {
       if (dead.code !== 'ESRCH') throw dead;
-      // Leave any newer owner's claim intact.
-      ensure(fs.readFileSync(lock, 'utf8') === String(owner), 'Another evidence runner owns this revision.');
-      fs.unlinkSync(lock);
-      return claim(lock);
+      // Serialize stale-lock removal. Two waiting writers must never unlink
+      // each other's newly acquired claim.
+      const recovering = lock + '.recover';
+      fs.writeFileSync(recovering, pid, { flag: 'wx' });
+      try {
+        ensure(fs.readFileSync(lock, 'utf8') === String(owner), 'Another evidence runner owns this revision.');
+        fs.unlinkSync(lock);
+        return claim(lock);
+      } finally { fs.unlinkSync(recovering); }
     }
     throw Error('Another evidence runner owns this revision.');
   }
-  return () => fs.unlinkSync(lock);
+  return () => {
+    ensure(fs.readFileSync(lock, 'utf8') === pid, 'Evidence lock changed during execution.');
+    fs.unlinkSync(lock);
+  };
 }
 function fingerprint(file) {
-  ensure(fs.statSync(file).isFile(), 'Evidence artifact is not a file: ' + file);
+  ensure(fs.lstatSync(file).isFile(), 'Evidence artifact is not a regular file: ' + file);
   const hash = createHash('sha256'), fd = fs.openSync(file, 'r');
   try {
     const buffer = Buffer.alloc(64 * 1024);
@@ -195,7 +210,7 @@ function safeEnvironment() {
   return env;
 }
 function checkPaths(root, revision, files) {
-  for (const file of files) {
+  for (const file of new Set(files)) {
     let type;
     try { type = git(root, 'cat-file', '-t', revision + ':' + file); }
     catch { throw Error('Check file is not tracked at the revision: ' + file); }
@@ -204,7 +219,6 @@ function checkPaths(root, revision, files) {
 }
 function browserArguments(root, check, revision, folder) {
   checkPaths(root, revision, check.cases.map(item => item.file));
-  const { normalizeSuites } = require(path.join(root, 'game', 'test', 'ui-suites'));
   const dist = path.join(root, 'game', 'dist');
   const release = readJson(path.join(dist, 'release.json'));
   const manifest = readJson(path.join(dist, 'offline-manifest.json'));
@@ -217,12 +231,17 @@ function browserArguments(root, check, revision, folder) {
   const executable = require.resolve('@playwright/test/cli', { paths: [path.join(root, 'game')] });
   const grep = check.cases.map(item => item.title.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&')).join('|');
   const report = path.join(folder, check.id + '.json');
+  // Playwright creates a disposable browser profile and download directory
+  // under the process temp root. Offline restart has its own mkdtemp profile.
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-'));
   return {
     program: process.execPath,
     args: [executable, 'test', '--project', check.profile, '--grep', '(?:' + grep + ')$',
       '--workers=1', '--retries=0', '--reporter=json', '--output', path.join(folder, check.id + '-attachments')],
     at: path.join(root, 'game'),
-    env: { BW_UI_SUITES: JSON.stringify(normalizeSuites(check.suites)), PLAYWRIGHT_JSON_OUTPUT_FILE: report },
+    env: { BW_UI_SUITES: JSON.stringify(check.suites), PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+      BW_DIST: dist, BW_TEST_PORT: '0', TMP: temporary, TEMP: temporary, TMPDIR: temporary },
+    temporary,
     report,
     runtime: [artifact(path.join(dist, 'release.json')), artifact(path.join(dist, 'offline-manifest.json'))],
   };
@@ -376,6 +395,7 @@ function execute(root, plan, check, folder) {
     });
   } finally {
     fs.closeSync(fd);
+    if (args.temporary) fs.rmSync(args.temporary, { recursive: true, force: true, maxRetries: 3 });
   }
   const facts = {
     id: check.id, origin: 'runner',
@@ -422,16 +442,208 @@ function blockers(receipt) {
   }
   return issues;
 }
-function runEvidence(plan, { cwd = process.cwd() } = {}) {
+function verifyArtifacts(data) {
+  for (const entry of [...data.results.flatMap(result => result.artifacts),
+    ...data.declarations.flatMap(item => item.attachment ? [item.attachment] : [])])
+    ensure(fs.existsSync(entry.file) && fingerprint(entry.file) === entry.sha256,
+      'Missing or altered evidence artifact: ' + entry.file);
+}
+
+// Keep candidate modules and their side effects out of the queue process.
+function browserInputs(game, revision, checks) {
+  const code = `
+    const { revision, groups } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+    require('./test/browser-path');
+    const { verifyPackage } = require('./test/ci-verify');
+    const { normalizeSuites } = require('./test/ui-suites');
+    process.stdout.write(JSON.stringify({
+      verified: verifyPackage(require('node:path').resolve('dist'), revision),
+      directory: process.env.PLAYWRIGHT_BROWSERS_PATH,
+      groups: groups.map(([id, suites]) => [id, normalizeSuites(suites)]),
+    }));
+  `;
+  const groups = checks.map(check => [check.id, check.suites]);
+  const result = JSON.parse(execFileSync(process.execPath, ['-e', code], {
+    cwd: game, env: safeEnvironment(), input: JSON.stringify({ revision, groups }), encoding: 'utf8',
+    windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024,
+  }));
+  const dist = path.join(game, 'dist');
+  return { suites: new Map(result.groups), directory: result.directory,
+    packageDigest: hashJson([result.verified, fingerprint(path.join(dist, 'release.json')),
+      fingerprint(path.join(dist, 'offline-manifest.json'))]) };
+}
+
+function browserBuilds(game, profiles, directory) {
+  const browsers = path.resolve(game, directory);
+  const core = path.dirname(require.resolve('playwright-core/package.json', { paths: [game] }));
+  const versions = path.join(core, 'browsers.json');
+  const builds = [artifact(versions)];
+  for (const engine of new Set(profiles.map(p => p === 'phone-webkit' ? 'webkit' : 'chromium_headless_shell'))) {
+    const names = fs.readdirSync(browsers).filter(name => name.startsWith(engine + '-')).sort();
+    ensure(names.length, 'Missing Playwright browser build for ' + engine);
+    for (const name of names) {
+      const folder = path.join(browsers, name);
+      // Include the actual browser and rendering libraries, not just the
+      // requested version from browsers.json.
+      const files = fs.readdirSync(folder, { recursive: true }).sort()
+        .map(file => path.join(folder, file)).filter(file => fs.statSync(file).isFile());
+      ensure(files.length, 'Empty Playwright installation: ' + name);
+      builds.push([name, hashJson(files.map(file => [file, fingerprint(fs.realpathSync(file))]))]);
+    }
+  }
+  return hashJson(builds);
+}
+
+function browserInventory(root, checks, normalized) {
+  const game = path.join(root, 'game');
+  const cli = require.resolve('@playwright/test/cli', { paths: [game] });
+  const inventory = new Map(), ids = new Map();
+  for (const check of checks) {
+    const suites = JSON.stringify(normalized.get(check.id));
+    const key = check.profile + suites;
+    if (!inventory.has(key)) {
+      const report = JSON.parse(execFileSync(process.execPath, [cli, 'test', '--project', check.profile,
+        '--list', '--reporter=json', '--workers=1', '--retries=0'], {
+        cwd: game, env: { ...safeEnvironment(), BW_UI_SUITES: suites, BW_TEST_PORT: '0' },
+        maxBuffer: 32 * 1024 * 1024, timeout: 120000, windowsHide: true,
+      }));
+      const cases = [];
+      function visit(suite) {
+        for (const spec of suite.specs || []) {
+          ensure(CASE_ID.test(spec.id) && spec.tests.length === 1 && spec.tests[0].projectName === check.profile,
+            'Unexpected browser case registration.');
+          cases.push({ id: spec.id, title: spec.title, file: 'game/test/browser/' + spec.file.replaceAll('\\', '/'),
+            timeout: spec.tests[0].timeout, expected: spec.tests[0].expectedStatus });
+        }
+        for (const child of suite.suites || []) visit(child);
+      }
+      visit(report);
+      ensure(!report.errors?.length && cases.length && unique(cases.map(item => item.id)),
+        'Browser discovery failed for ' + check.profile);
+      inventory.set(key, cases);
+    }
+    const matches = inventory.get(key).filter(item => check.cases.some(c => item.title.endsWith(c.title)));
+    ensure(matches.length === check.cases.length &&
+      check.cases.every(c => matches.some(item => item.file === c.file && item.title === c.title)),
+    'Browser registration differs from the exact requested cases: ' + check.id);
+    ids.set(check.id, matches.map(item => item.id).sort());
+  }
+  return { inventory: hashJson([...inventory]), ids };
+}
+
+function inputIdentity(root, plan, selectionDigest, declarations, checks) {
+  ensure(runnerDigest() === runner, 'Verification runner changed during execution.');
+  const game = path.join(root, 'game');
+  const lock = path.join(game, 'package-lock.json');
+  const inputs = {
+    runner, plan: hashJson(plan), declarations: hashJson(declarations), selectionDigest,
+    platform: [process.platform, process.arch, os.release(), process.version, process.execPath],
+    environment: hashJson(Object.entries(safeEnvironment()).sort(([a], [b]) => a.localeCompare(b))),
+    lockfile: fs.existsSync(lock) ? fingerprint(lock) : null,
+  };
+  if (!checks.length) return { inputs, ids: new Map() };
+  ensure(inputs.lockfile, 'Browser evidence requires locked dependencies.');
+  const { suites, directory, packageDigest } = browserInputs(game, plan.revision, checks);
+  const { inventory, ids } = browserInventory(root, checks, suites);
+  Object.assign(inputs, { inventory, package: packageDigest,
+    config: fingerprint(path.join(game, 'playwright.config.js')),
+    browsers: browserBuilds(game, checks.map(c => c.profile), directory),
+    dependencies: fingerprint(path.join(game, 'node_modules/.package-lock.json')) });
+  return { inputs, ids, suites };
+}
+
+function runCheck(root, plan, check, folder) {
+  const start = Date.now();
+  let result;
+  try {
+    cleanRevision(root, plan.revision);
+    result = check.type === 'hosted-browser'
+      ? fetchHostedBrowser(root, plan, check, folder) : execute(root, plan, check, folder);
+    cleanRevision(root, plan.revision);
+  } catch (error) {
+    result = { ...(result || { id: check.id, origin: 'runner', artifacts: [] }),
+      status: result?.status === 'failed' ? 'failed' : 'incomplete', detail: error.message };
+  }
+  return { ...result, startedAt: new Date(start).toISOString(), durationMs: Date.now() - start };
+}
+
+// The queue is synchronous. Only browser invocations run in worker threads.
+// Workers have no receipt state, signing duties or ability to commit a checkpoint.
+if (workerData?.brasswakeBrowserGroup && workerData.port) {
+  const { root, revision, check, folder, port } = workerData;
+  port.postMessage(runCheck(root, { revision }, check, folder));
+  port.close();
+}
+
+function browserPool({ root, plan, checks, ids, folder, workers, record }) {
+  const timingFile = path.join(root, 'game/test/browser-shard-timings.json');
+  const history = fs.existsSync(timingFile) ? readJson(timingFile) : {};
+  const failures = new Set(plan.knownFailures?.map(item => item.check));
+  const priority = check => failures.has(check.id) ? 2 : check.risky === true ? 1 : 0;
+  const cost = check => ids.get(check.id).reduce((sum, id) => sum +
+    (history.observationsByProfile?.[check.profile]?.[id] || 0), 0);
+  checks.sort((a, b) => priority(b) - priority(a) || cost(b) - cost(a));
+  const active = new Map();
+  const sleep = new Int32Array(new SharedArrayBuffer(4));
+  let stopped;
+  while (active.size || (checks.length && !stopped)) {
+    while (!stopped && checks.length && active.size < workers) {
+      const check = checks.shift();
+      const { port1, port2 } = new MessageChannel();
+      const thread = new Worker(__filename, {
+        workerData: { brasswakeBrowserGroup: true, root, check, folder, revision: plan.revision, port: port2 },
+        transferList: [port2], execArgv: [],
+      });
+      active.set(port1, { check, thread, start: Date.now() });
+    }
+    for (const [port, { check, thread, start }] of active) {
+      const response = receiveMessageOnPort(port);
+      if (!response && thread.threadId !== -1 && Date.now() - start < 31 * 60 * 1000) continue;
+      port.close();
+      active.delete(port);
+      if (!response) thread.terminate();
+      try {
+        record(response?.message || { id: check.id, origin: 'runner', status: 'incomplete',
+          detail: 'Browser worker did not finish.', artifacts: [] });
+      } catch (error) {
+        // Drain in-flight groups before releasing the pool. No new work.
+        stopped ||= error;
+      }
+    }
+    if (active.size === workers || active.size && (!checks.length || stopped)) Atomics.wait(sleep, 0, 0, 25);
+  }
+  if (stopped) throw stopped;
+}
+
+function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, benchmark = false,
+  selectionDigest, onCheckpoint } = {}) {
+  ensure(typeof benchmark === 'boolean' || typeof benchmark === 'string' && path.isAbsolute(benchmark),
+    'A benchmark resume needs its exact receipt path.');
+  ensure(Number.isInteger(workers) && workers >= 1 && workers <= (benchmark ? 3 : approvedWorkers),
+    'Unsupported local worker count.');
+  ensure(selectionDigest === undefined || typeof selectionDigest === 'string' && HASH.test(selectionDigest),
+    'Invalid verification selection digest.');
+  plan = structuredClone(plan);
   const { root, store } = context(cwd);
   const files = validPlan(plan, root);
   cleanRevision(root, plan.revision);
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });
-  const file = receiptPath(store, plan.kind, plan.revision, plan.base);
+  let file = receiptPath(store, plan.kind, plan.revision, plan.base);
+  if (benchmark === true) file = path.join(store, 'benchmark-' + randomBytes(16).toString('hex') + '.json');
+  if (typeof benchmark === 'string') {
+    file = path.resolve(benchmark);
+    ensure(path.dirname(file) === path.resolve(store) && /^benchmark-[a-f0-9]{32}\.json$/.test(path.basename(file)) &&
+      fs.lstatSync(file).isFile(), 'Use an existing isolated benchmark receipt.');
+  }
   const release = claim(file + '.lock');
+  let releasePool;
   try {
+    let previous, previousSeal;
     if (fs.existsSync(file)) {
-      const previous = readSealed(file, store).data;
+      ({ data: previous, seal: previousSeal } = readSealed(file, store));
+      ensure(previous.base === plan.base && previous.revision === plan.revision &&
+        previous.plan.kind === plan.kind && Boolean(previous.benchmark) === Boolean(benchmark),
+      'Previous receipt is for a different verification.');
       const declared = new Map((plan.knownFailures || []).map(item => [item.id, item]));
       for (const failure of previous.plan.knownFailures || []) {
         const next = declared.get(failure.id);
@@ -449,8 +661,14 @@ function runEvidence(plan, { cwd = process.cwd() } = {}) {
           ? { ...step, run: null, attempt: null } : step;
         ensure(check && JSON.stringify(scope(check)) === JSON.stringify(scope(original)),
           'Retain and rerun the previously failed check: ' + result.id);
+        ensure([...declared.values()].some(failure => failure.check === result.id &&
+          !previous.plan.knownFailures?.some(old => old.id === failure.id && old.detail === failure.detail &&
+            old.check === failure.check)), 'Record diagnosis and an explicit resolution for failed check: ' + result.id);
       }
     }
+    const browser = plan.checks.filter(check => check.type === 'browser');
+    // Parallel sessions share the clone's resource limit, including worktrees.
+    if (browser.length) releasePool = claim(path.join(store, 'browser-pool.lock'));
     const folder = fs.mkdtempSync(path.join(store, 'run-'));
     const declarations = (plan.declarations || []).map(item => {
       const declaration = { detail: item.detail, origin: 'declared' };
@@ -460,27 +678,64 @@ function runEvidence(plan, { cwd = process.cwd() } = {}) {
       }
       return declaration;
     });
-    const data = { version: VERSION, runner, revision: plan.revision, base: plan.base,
-      files, plan, startedAt: new Date().toISOString(), declarations, results: [] };
+    const { inputs, ids, suites } = inputIdentity(root, plan, selectionDigest, declarations, browser);
+    const identity = hashJson({ inputs, workers, benchmark: Boolean(benchmark) });
+    const resume = previous && !previous.finishedAt && previous.runner === runner &&
+      previous.identity === identity && previous.version === VERSION && !previous.invalidated;
+    if (resume) verifyArtifacts(previous);
+    const retained = resume ? previous.results.filter(result => result.status === 'passed' &&
+      plan.checks.some(check => check.id === result.id && check.type !== 'hosted-browser')) : [];
+    if (previous) {
+      const archive = path.join(store, 'history');
+      fs.mkdirSync(archive, { recursive: true });
+      const saved = path.join(archive, previousSeal + '.json');
+      if (!fs.existsSync(saved)) fs.copyFileSync(file, saved, fs.constants.COPYFILE_EXCL);
+      ensure(readSealed(saved, store).seal === previousSeal, 'Previous receipt archive mismatch.');
+    }
+    const data = { version: VERSION, runner, revision: plan.revision, base: plan.base, selectionDigest,
+      files, plan, startedAt: new Date().toISOString(), declarations, results: retained,
+      inputs, identity, workers, benchmark: Boolean(benchmark), previousSeal, resumed: retained.map(item => item.id) };
     writeSealed(file, store, data);
-    for (const check of plan.checks) {
-      let result;
-      try {
-        cleanRevision(root, plan.revision);
-        result = check.type === 'hosted-browser'
-          ? fetchHostedBrowser(root, plan, check, folder) : execute(root, plan, check, folder);
-        cleanRevision(root, plan.revision);
-      } catch (error) {
-        result = { ...(result || { id: check.id, origin: 'runner', artifacts: [] }),
-          status: 'incomplete', detail: error.message };
+    const record = result => {
+      if (ids.has(result.id) && result.status === 'passed' &&
+          hashJson(result.completed.map(item => item.id).sort()) !== hashJson(ids.get(result.id))) {
+        result.status = 'incomplete';
+        result.detail = 'Browser result IDs differ from discovery.';
       }
       data.results.push(result);
       writeSealed(file, store, data);
+      const completed = data.results.reduce((n, item) => n + (item.completed?.length || 0), 0);
+      if (result.status !== 'passed')
+        console.error('Verification ' + result.id + ': ' + result.status + ' (' + file + ')');
+      onCheckpoint?.({ file, completed, result: structuredClone(result) });
+    };
+    const pending = plan.checks.filter(check => !data.resumed.includes(check.id))
+      .map(check => check.type === 'browser' ? { ...check, suites: suites.get(check.id) } : check);
+    while (pending.length) {
+      const check = pending.shift();
+      if (check.type !== 'browser' || check.serial === true) {
+        record(runCheck(root, plan, check, folder));
+        continue;
+      }
+      const checks = [check];
+      while (pending[0]?.type === 'browser' && pending[0].serial !== true) checks.push(pending.shift());
+      browserPool({ root, plan, checks, ids, folder, workers, record });
+    }
+    try {
+      cleanRevision(root, plan.revision);
+      ensure(hashJson(inputIdentity(root, plan, selectionDigest, declarations, browser).inputs) ===
+        hashJson(inputs), 'Verification inputs changed during execution.');
+      verifyArtifacts(data);
+    } catch (error) {
+      data.invalidated = true;
+      writeSealed(file, store, data);
+      throw error;
     }
     data.finishedAt = new Date().toISOString();
     const seal = writeSealed(file, store, data);
     return { file, seal, ...data, blockers: blockers(data) };
   } finally {
+    releasePool?.();
     release();
   }
 }
@@ -490,7 +745,9 @@ function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSea
   ensure(fs.existsSync(file), 'Required ' + kind + ' evidence is missing for ' + revision);
   const { data, seal } = readSealed(file, store);
   ensure(!expectedSeal || expectedSeal === seal, 'Evidence changed. Review and register the current receipt.');
-  ensure(data.version === VERSION && (data.runner === runner || historicalRunner && data.runner === historicalRunner),
+  ensure(!data.benchmark, 'Benchmark evidence cannot authorize a release.');
+  ensure(data.version === VERSION && (data.runner === runner || expectedSeal && data.runner === previousRunner ||
+      historicalRunner && data.runner === historicalRunner),
     'Evidence runner changed. Verify this revision again.');
   ensure(data.revision === revision && data.base === base && data.plan.kind === kind &&
     data.plan.revision === revision && data.plan.base === base &&
@@ -498,10 +755,7 @@ function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSea
   'Evidence revision, comparison or changed files do not match.');
   const issues = blockers(data);
   ensure(!issues.length, issues.join('\n'));
-  for (const entry of [...data.results.flatMap(result => result.artifacts),
-    ...data.declarations.flatMap(item => item.attachment ? [item.attachment] : [])])
-    ensure(fs.existsSync(entry.file) && fingerprint(entry.file) === entry.sha256,
-      'Missing or altered evidence artifact: ' + entry.file);
+  verifyArtifacts(data);
   return { file, seal, ...data };
 }
 

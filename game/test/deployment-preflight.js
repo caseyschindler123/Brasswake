@@ -1,0 +1,86 @@
+// Read-only planning and Playwright discovery. No server, test dispatch or release.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const {recommend, digest, inventoryDigest, reviewFiles, verifyTestReview} = require('./deployment-policy');
+const {inspect, checkPlan, checkExecution, requirements, listCases} = require('./world-expansion-preflight');
+const {rangePlan} = require('./impact-plan');
+const {discover} = require('./browser-shard');
+const {ALL_SUITES} = require('./ui-suites');
+const {selectedMatrix} = require('./ci-verify');
+const approved = require('./browser-approved-skips.json');
+const root = path.resolve(__dirname, '../..');
+const git = (...args) => execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+
+function collectInventory(plan, read = discover) {
+  const inventory = {};
+  if (plan.ui) for (const profile of plan.profiles) {
+    const {cases} = read(['--project=' + profile], profile, {
+      BW_LIVE:'0', BW_UI_SESSION_PROFILE:'', BW_UI_SUITES:JSON.stringify(plan.suites),
+      BW_SCENES:JSON.stringify(plan.scenes), BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles),
+      BW_UI_WORKERS:'1'
+    });
+    inventory[profile] = cases.map(({id,file,title}) => ({id, file:'game/test/browser/' + file.replaceAll('\\','/'),
+      title, approvedSkip:approved[profile].includes(id)}));
+  }
+  const ids = Object.fromEntries(Object.entries(inventory).map(([profile, cases]) => [profile,cases.map(c=>c.id)]));
+  return { inventory, inventoryDigest:inventoryDigest(ids) };
+}
+
+function verifyLocalCases(plan, audit, inventory, receipt, list = listCases) {
+  const selected = checkPlan(plan,audit,list);
+  for (const item of selected) {
+    const matching = inventory[item.profile]?.filter(c => c.file === item.file && c.title === item.title) || [];
+    // Extra local probes may extend beyond the CI scope. Resolve their precise registration separately.
+    const cases = matching.length ? matching : list(item.profile,item.suites)
+      .filter(c => c.file === item.file && c.title === item.title);
+    assert.equal(cases.length,1,'Unresolved or ambiguous local browser case: ' + item.title);
+    item.id = cases[0].id;
+    if (receipt) {
+      const result = receipt.results.find(row => row.id === item.check);
+      assert(result?.completed?.some(c => c.id === item.id && c.file === item.file &&
+        c.title === item.title && c.status === 'passed'), 'Missing exact passing local case: ' + item.title);
+    }
+  }
+  if (receipt) checkExecution(receipt,audit,selected);
+  return selected;
+}
+
+function report(base, revision, {full=false,plan,receipt}={}) {
+  assert.equal(git('rev-parse','HEAD'),revision,'Inspect the exact candidate checkout.');
+  assert(!git('status','--porcelain','--untracked-files=normal'),'Inspect a clean checkout.');
+  const audit = inspect(base,revision,{cwd:root});
+  const automatic = audit.verification.selection;
+  const selection = full ? rangePlan(base,revision,{cwd:root,full:true}) : automatic;
+  const route = recommend(selection);
+  const {inventory,inventoryDigest:ids} = collectInventory(selection);
+  if (selection.tier === 'full') require('./browser-fixture-audit').validateJourneyTitles(inventory);
+  const required = requirements(audit);
+  const selected = plan ? verifyLocalCases(plan, audit, inventory, receipt) : [];
+  const summary = { ...route, inventoryDigest:ids };
+  // Bind exact local case IDs in addition to the complete CI inventory.
+  if (plan) verifyTestReview(plan,selection.files,inventory,selected);
+  const selectionDigest = digest({summary,selected,workflow:audit.verification.workflowBlob,review:plan?.testReview});
+  return { base, revision, summary, selectionDigest, automatic:recommend(automatic), selection,
+    testReviewFiles:reviewFiles(selection.files),
+    reason:automatic.reason, reasons:automatic.reasons, systems:automatic.systems,
+    required, controls:audit.controls, changedFixtures:audit.fixtures, hosted:audit.hostedSuites,
+    unclassified:audit.unclassifiedRuntime, unresolved:audit.unresolvedFixtures,
+    outstanding:plan?.knownFailures || [], core:selection.coreGroups, profiles:selection.profiles,
+    suites:selection.suites, excludedSuites:ALL_SUITES.filter(s=>!selection.suites.includes(s)),
+    exclusionBasis:selection.tier === 'full' ? null : automatic.reasons,
+    jobsAtDefaultCapacity:selectedMatrix(selection), selected, inventory };
+}
+
+if (require.main === module) {
+  const [base, revision, ...flags] = process.argv.slice(2);
+  const full = flags[0] === '--full';
+  if (full) flags.shift();
+  const [file, ...extra] = flags;
+  assert(!extra.length && base && revision,'Use deployment-preflight.js <live SHA> <candidate SHA> [--full] [plan.json]');
+  const inputs = file === '-' ? JSON.parse(fs.readFileSync(0,'utf8'))
+    : {plan:file && JSON.parse(fs.readFileSync(file,'utf8'))};
+  console.log(JSON.stringify(report(base,revision,{...inputs,full}),null,2));
+}
+module.exports = {report, collectInventory, verifyLocalCases};

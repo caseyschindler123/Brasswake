@@ -16,6 +16,8 @@ Treat ideas, questions, investigations and requests for recommendations as read-
 
 ## Required completion gates
 
+Before every deployment or repair, the owner follows the [deployment test review](game/docs/05_CODING_WORKFLOW.md#deployment-test-review). Compare every changed behavior since live to the actual GitHub checks. Add missing coverage, correct obsolete fixtures and explain unchanged coverage. Report the automatic path, estimated time and escalation reasons. Preserve all holds and failure evidence.
+
 - Let affected behavior determine checks. Documentation-only edits need wording and link review and `git diff --check`. Tooling needs focused checks for the affected automation. Game changes use the [scope matrix and actual selection](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Preserve relevant failures and the conservative fallback for unknown scope. Open relevant 390×720 and desktop captures for visual changes and record device limits.
 - Update the topic owner and dated decision log when behavior, a lasting decision or a current/planned description changes. Link release evidence from one [verified release record](game/docs/RELEASE_HISTORY.md). Mark unshipped features as planned. Leave generated art coordinates and `game/dist/` to their build tools.
 - After focused local checks, commit only the intended files and run the required checks on that exact clean source with `git bw-release evidence <plan.json>`. Register passing evidence and a review summary with `git bw-release ready`, subject to Casey's holds. Include failed, skipped and unfinished checks in the evidence.

@@ -84,6 +84,20 @@ test('final receipt must bind the reviewed selection, live baseline, exact run a
   assert.throws(() => validateReceipt(receipt, request, run, Buffer.concat([selectionBytes, Buffer.from(' ')])));
 });
 
+test('approval binds the selected full shard count to every old or expanded job key', () => {
+  for (const count of [4,6]) {
+    const { receipt, selectionBytes } = evidence();
+    const selected = Buffer.from(JSON.stringify({...JSON.parse(selectionBytes), fullShards:count}));
+    receipt.planSha256 = sha(selected);
+    receipt.fullShards = count;
+    receipt.jobs = ['core', ...selectedMatrix(receipt.plan, count).map(job => job.key)].sort();
+    const check = patch => validateReceipt({...receipt,...patch}, validateRequest(env), run, selected);
+    assert.deepEqual(check({}), receipt.package);
+    for (const patch of [{fullShards:undefined},{fullShards:count === 4 ? 6 : 4}, {jobs:receipt.jobs.slice(1)},
+      {jobs:receipt.jobs.concat(receipt.jobs[0])}]) assert.throws(() => check(patch));
+  }
+});
+
 test('downloaded archive and its producer receipt must match all approved package bytes', async t => {
   const { receipt, pack } = evidence();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bw-publication-'));

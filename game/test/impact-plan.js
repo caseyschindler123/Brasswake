@@ -42,6 +42,13 @@ const highRiskFixture = /\/(?:flow|movement|intro-helper|creation-helper|progres
 const isGame = file => /^game\/(?:src|art|vendor)\//.test(file) || file === 'game/build.js';
 const unique = arr => [...new Set(arr)].sort();
 const allProfiles = () => PROFILES.slice();
+// Compare complete committed files. Only the two private palette values and
+// bounded table spacing may vary. No selector, rule, asset or behavior edits.
+function tableStyleOnly(before, after) {
+  const table = /^(\.roulette-table \{\n  --roulette-rule: )#[0-9a-f]{6}(;\n  --roulette-ink: )#[0-9a-f]{6}(;\n  display: grid;\n  gap: )[2-6]px (?:[6-9]|10)px;/m;
+  const strip = css => css.replace(table,'$1color$2color$3space;');
+  return before !== after && table.test(before) && table.test(after) && strip(before) === strip(after);
+}
 let workingGraph;
 const defaultGraph = () => workingGraph ||= graph(sourceTree());
 
@@ -157,6 +164,17 @@ function rangePlan(base,head,{cwd=root,full=false}={}) {
   head = git('rev-parse','--verify',head+'^{commit}').trim();
   const changes = parseChanges(git('diff','--no-renames','--name-status','-z',base,head,'--'));
   checkManifest(changes,file=>git('show',base+':'+file),file=>git('show',head+':'+file));
+  const runtime = changes.filter(c=>!c.file.endsWith('.md') || isGame(c.file));
+  const css = 'game/src/menu_roulette.css';
+  if (!full && runtime.length === 1 && runtime[0].file === css && runtime[0].status === 'M' &&
+      [base,head].every(sha=>git('ls-tree',sha,'--',css).startsWith('100644 blob ')) &&
+      tableStyleOnly(git('show',base+':'+css),git('show',head+':'+css))) {
+    const reason = 'Only the roulette table palette or bounded gap changed. Exercise the three dealers and all table controls.';
+    return {impactVersion, severity:'minor', systems:['roulette-presentation'], reasons:[reason], reason,
+      tier:'focused', ui:true, core:true, release:false, live:false, base, candidate:head,
+      coreGroups:['assets','build','cards','protocol'], profiles:allProfiles(), sceneProfiles:allProfiles(),
+      scenes:[], suites:normalizeSuites(['canary','settlements']), files:unique(changes.map(c=>c.file))};
+  }
   let exactGraph;
   const plan = impactPlan({changes,dependencyGraph:()=>exactGraph ||= graph(sourceTree(head,cwd)),
     forceReason:full?'Complete verification requested.':undefined,release:false,live:false});
@@ -168,4 +186,4 @@ if (require.main === module) {
     throw Error('Usage: node test/impact-plan.js --base <SHA> --head <SHA> [--full]');
   console.log(JSON.stringify(rangePlan(args[1],args[3],{full:args.length===5}),null,2));
 }
-module.exports={impactVersion,impactPlan,rangePlan,parseChanges,isGame};
+module.exports={impactVersion,impactPlan,rangePlan,parseChanges,isGame,tableStyleOnly};

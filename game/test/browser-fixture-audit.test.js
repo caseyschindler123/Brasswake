@@ -55,6 +55,10 @@ test('reports old selectors and moved controls when a similar Atlas control surv
       item.titles.includes('the active guide stays tappable when a town resident overlaps her')));
   }
   const selling = audit.families.find(family => family.name === 'Merchant stock and sale');
+  const nameplate = audit.families.find(family => family.name === 'World nameplates and contact selection')
+    .cases.find(item => item.file.endsWith('/npc-appearance.js'));
+  assert.deepEqual(nameplate.titles, ['NPC names stay anchored and a tap selects the speaker and reveals the job']);
+  assert(fs.readFileSync(path.resolve(__dirname,'browser/npc-appearance.js'),'utf8').includes(nameplate.titles[0]));
   assert(selling.cases.some(item => item.file === 'game/test/browser/learning-boundaries.js'));
   assert.deepEqual(audit.controls, [
     { file: 'game/test/browser/cartography.js', controls: ['cmapregion'], casesIn: ['game/test/browser/cartography.js'] },

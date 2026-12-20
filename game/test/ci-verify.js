@@ -12,6 +12,7 @@ const { encodeSelection } = require('./selection-transport');
 const { PROFILES } = require('./scope-policy');
 const { repairRequest, validateRepairBinding } = require('./trusted-repair-proof');
 const { validSelection } = require('./ui-suites');
+const { recommend, executedDigest } = require('./deployment-policy');
 
 const game = path.resolve(__dirname, '..');
 const root = path.dirname(game);
@@ -60,8 +61,24 @@ function validateImpact(plan, source, full) {
     'Full verification requires the full legacy inventory.');
   return plan;
 }
-function selectedMatrix(plan) {
-  const count = plan.tier === 'full' ? 4 : plan.severity === 'moderate' ? 2 : 1;
+// A reviewed, exact-source repository setting may permit an expanded matrix.
+// Freeze the result in selection.json. Later jobs and reruns must not reread it.
+function fullShardCount(selection, capacity) {
+  const { source, ref, plan, rollback } = selection;
+  if (!capacity || plan.tier !== 'full' || rollback || repairRequest(ref, source)) return 4;
+  let review;
+  try { review = JSON.parse(capacity); } catch { return 4; }
+  return isSHA(source) && review?.source === source && review.reviewed === true && review.stable === true &&
+    review.storageAndCostApproved === true && Number.isSafeInteger(review.quota) &&
+    Number.isSafeInteger(review.reserved) && review.reserved >= 1 &&
+    review.quota - review.reserved - 1 >= PROFILES.length * 6 &&
+    Number.isFinite(review.queueMinutes) && review.queueMinutes >= 0 &&
+    Number.isFinite(review.savingsMinutes) && review.savingsMinutes > review.queueMinutes ? 6 : 4;
+}
+function selectedMatrix(plan, fullShards = 4) {
+  assert(fullShards === 4 || (fullShards === 6 && plan.tier === 'full' && plan.ui),
+    'Unsupported browser matrix.');
+  const count = plan.tier === 'full' ? fullShards : plan.severity === 'moderate' ? 2 : 1;
   if (!plan.ui) return [];
   // Impact suites remain portable across all currently required engines.
   return PROFILES.flatMap(project => Array.from({ length:count }, (_, i) => ({
@@ -110,20 +127,26 @@ async function createSelection() {
     cwd:game, encoding:'utf8', maxBuffer:16 * 1024 * 1024,
   })), source, full);
   const selection = { schema:1, source, ref, run:context.run, base, publishedBase, full, rollback,
-    purpose:context.purpose, baselineHealth:health, plan };
+    purpose:context.purpose, baselineHealth:health, plan, route:recommend(plan) };
+  selection.fullShards = fullShardCount(selection, process.env.BW_BROWSER_CAPACITY);
   writeJSON(planPath, selection);
   setOutput('plan_sha256', sha256(fs.readFileSync(planPath)));
   setOutput('build', needsPackage(plan));
   setOutput('ui', plan.ui);
   setOutput('rollback', rollback);
   setOutput('full', plan.tier === 'full');
-  const include = repairRequest(ref, source) ? [] : selectedMatrix(plan);
+  const include = repairRequest(ref, source) ? [] : selectedMatrix(plan, selection.fullShards);
   setOutput('matrix', JSON.stringify({ include:include.length ? include : [{ key:'none' }] }));
   if (process.env.GITHUB_STEP_SUMMARY) {
     const summary = [
       '## Verification scope', '',
+      'Testing path — ' + selection.route.path + '. Scope digest `' + selection.route.scopeDigest + '`.', '',
       '| Candidate | Risk | Browser suites | Browser jobs |', '| --- | --- | ---: | ---: |',
       '| `' + source.slice(0,12) + '` | ' + plan.severity + ' | ' + plan.suites.length + ' | ' + include.length + ' |',
+      ...(plan.tier === 'full' && include.length ? [
+        '', 'Full browser shards per profile — ' + selection.fullShards +
+          (selection.fullShards === 6 ? ' (reviewed capacity).' : ' (conservative default).'),
+      ] : []),
       '', 'Comparison source: ' + (base ? '`' + base + '`' : 'unavailable; full inventory requested') + '.',
       'Selected game systems: ' + (plan.systems.join(', ') || 'none') + '.',
       'The bw-selection artifact records every changed path and selection reason.',
@@ -150,6 +173,7 @@ function loadSelection(context, env = process.env) {
     assert(selection.baselineHealth?.healthy === true && selection.baselineHealth.commit === selection.base,
       'Selective final coverage requires hosted baseline acceptance.');
   validateImpact(selection.plan, context.source, selection.full);
+  assert.deepEqual(selection.route, recommend(selection.plan), 'Inconsistent verification path.');
   assert.equal(selection.plan.base, selection.base || context.source, 'Selection coverage baseline differs.');
   return selection;
 }
@@ -215,7 +239,9 @@ function verifyResults({ context, selection, scope, core, packageJob, browser, p
   assert(scope === 'success' && core === 'success' && packageJob === (built ? 'success' : 'skipped') &&
     browser === (plan.ui && !request ? 'success' : 'skipped'), 'A selected verification job did not pass.');
   assert(isHash(planSha256) && (built ? isHash(packageSha256) && isHash(archiveSha256) : !packageSha256 && !archiveSha256), 'Wrong package or plan identity.');
-  const matrix = request ? [] : selectedMatrix(plan);
+  assert(!(request || selection.rollback) || [undefined, 4].includes(selection.fullShards),
+    'Rollback and protected comparison require the historical matrix.');
+  const matrix = request ? [] : selectedMatrix(plan, selection.fullShards);
   const keys = ['core', ...matrix.map(job => job.key)].sort();
   assert.deepEqual(Object.keys(evidence).sort(), keys, 'Missing or extra selected job evidence.');
   for (const key of keys) {
@@ -256,10 +282,11 @@ function finish(context, selection) {
     repair = authoritative.verifyTrustedRepair({request, control, baseline:selection.publishedBase,
       archive:process.env.BW_ARCHIVE_SHA256, packageDigest:process.env.BW_PACKAGE_SHA256, output});
   }
+  const evidence = collectEvidence();
   const jobs = verifyResults({ context, selection, scope:process.env.BW_SCOPE_RESULT,
     core:process.env.BW_CORE_RESULT, packageJob:process.env.BW_PACKAGE_RESULT, browser:process.env.BW_BROWSER_RESULT,
     packageSha256:process.env.BW_PACKAGE_SHA256, archiveSha256:process.env.BW_ARCHIVE_SHA256,
-    planSha256:process.env.BW_PLAN_SHA256, evidence:collectEvidence(), repair });
+    planSha256:process.env.BW_PLAN_SHA256, evidence, repair });
   const artifact = needsPackage(selection.plan) ? JSON.parse(process.env.BW_PACKAGE_RECEIPT) : null;
   if (artifact) {
     assert(artifact.package.commit === context.source && artifact.run === context.run &&
@@ -273,9 +300,11 @@ function finish(context, selection) {
     runId:context.run, runAttempt:context.attempt, purpose:selection.purpose,
     coverageBase:selection.base, publishedBase:selection.publishedBase,
     tier:plan.tier, severity:plan.severity, rollback:selection.rollback, planSha256:process.env.BW_PLAN_SHA256,
+    ...(repair ? {} : {inventoryDigest:executedDigest(evidence)}),
     plan, packageSha256:process.env.BW_PACKAGE_SHA256 || null,
     packageArtifactId:process.env.BW_PACKAGE_ARTIFACT_ID || null,
-    package:artifact ? { ...artifact.package, archiveSha256:artifact.archiveSha256 } : null, jobs };
+    package:artifact ? { ...artifact.package, archiveSha256:artifact.archiveSha256 } : null, jobs,
+    fullShards:selection.fullShards };
   writeJSON(path.join(output, 'verified-candidate.json'), receipt);
   setOutput('evidence_name', selection.purpose === 'final' ? 'verified-candidate' : 'diagnostic-verification');
   console.log(JSON.stringify({ candidate:receipt.candidate, purpose:receipt.purpose, tier:receipt.tier, jobs }));
@@ -296,6 +325,8 @@ async function main(action, jobKey) {
     setOutput('package_receipt', JSON.stringify(receipt));
     setOutput('package_sha256', sha256(JSON.stringify(identity)));
     setOutput('archive_sha256', process.env.BW_ARCHIVE_SHA256);
+  } else if (action === 'history') {
+    require('./ci-setup').prepareHistory(selection.plan.coreGroups);
   } else if (action === 'core') {
     const identity = checkBuilt(context, selection);
     execute('test/verify.js', ['--defer-ui','--use-selection', ...(identity ? ['--prepared-build'] : [])],
@@ -303,7 +334,7 @@ async function main(action, jobKey) {
     if (selection.rollback) execute('test/rollback-verification.js', ['--prepared-build']);
     writeCheck('core', context, identity);
   } else if (action === 'browser') {
-    const job = selectedMatrix(selection.plan).find(candidate => candidate.key === jobKey);
+    const job = selectedMatrix(selection.plan, selection.fullShards).find(candidate => candidate.key === jobKey);
     assert(job, 'Browser shard is outside this plan.');
     writeCheck(job.key, context, null, 'failed');
     const identity = checkBuilt(context, selection);
@@ -345,11 +376,11 @@ async function main(action, jobKey) {
       throw error;
     }
   } else if (action === 'finish') finish(context, selection);
-  else throw Error('Expected select, package, core, browser or finish.');
+  else throw Error('Expected select, package, history, core, browser or finish.');
 }
 
 if (require.main === module) main(...process.argv.slice(2)).catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
-module.exports = { finalPublishedBase, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext };
+module.exports = { finalPublishedBase, fullShardCount, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext };

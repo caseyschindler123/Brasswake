@@ -43,6 +43,52 @@ const git = (...args) => {
 };
 function assert(condition, message) { if (!condition) throw Error(message); }
 
+// Observational only. Never retry a successful state transition due to a log write.
+function event(batch, type, extra = {}) {
+  try {
+    const common = git('rev-parse','--path-format=absolute','--git-common-dir');
+    require('./deployment-metrics').appendEvent(common, {
+      releaseId:batch.releaseId || batch.previous || batch.candidate,
+      source:batch.candidate, type, ...extra,
+    });
+  } catch (error) { console.warn('Release timing unavailable: ' + error.message); }
+}
+
+function needsReport(batch) {
+  // Historical queue records and non-game fixtures have no new policy.
+  return [batch.candidate,batch.live].some(sha =>
+    git('ls-tree','--name-only',exact(sha),'--','game/test/deployment-policy.js',
+      ...(batch.releaseId ? ['game/test/ci-verify.js'] : [])));
+}
+function candidateReport(batch, plan, receipt, forceFull = false) {
+  const folder = batch.folder || git('rev-parse','--show-toplevel');
+  const script = path.resolve(folder,'game/test/deployment-preflight.js');
+  assert(fs.existsSync(script), 'Candidate lacks deployment preflight. Use its reviewed compatible queue.');
+  const policyFile = 'game/test/deployment-policy.js';
+  assert(fs.readFileSync(path.resolve(folder,policyFile),'utf8').replaceAll('\r\n','\n') ===
+    fs.readFileSync(require.resolve('./deployment-policy'),'utf8').replaceAll('\r\n','\n'),
+    'The candidate and installed verification policies differ. Review the tool migration.');
+  const full = forceFull || ['full','rollback'].includes(batch.mode);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !/^(BW_|GITHUB_|PLAYWRIGHT_|PW_TEST_|NODE_OPTIONS$|NODE_PATH$|NODE_TEST_CONTEXT$)|(?:TOKEN|SECRET|PASSWORD|API_KEY)$/i.test(name)));
+  let report;
+  try {
+    report = JSON.parse(command(process.execPath,[script,exact(batch.live),exact(batch.candidate),
+      ...(full ? ['--full'] : []),'-'], {cwd:folder,env,input:JSON.stringify({plan,receipt})}));
+  } catch (error) {
+    throw Error('Deployment preflight failed. ' + (error.stderr || error.message));
+  }
+  const policy = require('./deployment-policy');
+  const delta = git('diff','--no-renames','--name-only','-z',batch.live,batch.candidate,'--').split('\0').filter(Boolean).sort();
+  assert(report.selection.base === batch.live && report.selection.candidate === batch.candidate &&
+    JSON.stringify(report.selection.files) === JSON.stringify(delta) && (!full || report.selection.tier === 'full'),
+    'Selection does not cover the frozen release.');
+  assert(policy.recommend(report.selection).scopeDigest === report.summary.scopeDigest,
+    'Installed policy and candidate disagree on scope.');
+  if (plan) policy.verifyTestReview(plan,delta,report.inventory,report.selected);
+  return report;
+}
+
 function clearGitEnvironment() {
   // Git shell aliases export context for the caller's worktree. Keep only the
   // operator's transport settings for explicit remote operations.
@@ -63,7 +109,7 @@ function installedAlias(file) {
 
 async function runCli() {
   gitTransport = clearGitEnvironment();
-  if (path.basename(__dirname) === 'brasswake-tools') {
+  if (/^brasswake-tools(?:-[a-f0-9]{40}-[\w-]+)?$/.test(path.basename(__dirname))) {
     const common = git('rev-parse', '--path-format=absolute', '--git-common-dir');
     assert(fs.realpathSync.native(common) === fs.realpathSync.native(path.dirname(__dirname)),
       'This installed release queue belongs to another clone.');
@@ -198,8 +244,10 @@ function discardWorktree(folder, expected) {
   if (path.basename(parent).startsWith('brasswake-batch-') && !fs.readdirSync(parent).length) fs.rmdirSync(parent);
 }
 function activate(result, previous) {
+  result.releaseId ||= result.previous || result.candidate;
   try { git('update-ref', activeRef, tag(result.candidate, result), previous); }
   catch (error) { discardWorktree(result.folder, result.candidate); throw error; }
+  event(result,result.previous ? 'repair' : 'staged',result.previous ? {previousSource:result.previous} : {});
   return result;
 }
 function markMode(result, mode, extra = '') {
@@ -452,6 +500,14 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   }
   const branch = recorded || requested || ordinary;
   const comparison = parseRepairReviewBranch(branch);
+  let coverage;
+  if (needsReport(batch)) {
+    const report = candidateReport(batch,evidence.plan,evidence,branch === reviewBranch(sha,true));
+    assert(evidence.selectionDigest === report.selectionDigest,
+      'Selection or discovery changed. Repeat combined evidence for this route before review.');
+    // A protected comparison uses its own independently verified parent/child union.
+    if (!comparison) coverage = report.summary;
+  }
   const ref = 'refs/heads/' + branch;
   const existing = reviewRefHead(git('ls-remote', '--refs', 'origin', ref), branch);
   assert(!existing || existing === sha, 'The exact review branch points to a different revision.');
@@ -485,12 +541,13 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   // Reserve the route only after preflight. Different review refs could both
   // trigger Actions if the active batch were updated after the push.
   if (!recorded) {
-    try { updateBatch(batch, { review: { final: branch, seal: evidence.seal } }); }
+    try { updateBatch(batch, { review: { final: branch, seal: evidence.seal, ...(coverage ? {coverage} : {}) } }); }
     catch (error) {
       throw Error('Could not reserve the review route. Inspect the active batch and retry its recorded route.', { cause: error });
     }
   }
   if (!existing) git('push', 'origin', sha + ':' + ref);
+  if (!existing) event(batch,'dispatch');
   return { candidate: sha, reviewBranch: branch, phase, started: !existing, published: false };
 }
 function compareSupplementInputs(sha, replacement, supplements) {
@@ -589,6 +646,7 @@ function abandon(sha) {
     git('update-ref', activeRef, previous.oid, batch.oid);
   } else git('update-ref', '-d', activeRef, batch.oid);
   discardWorktree(batch.folder, batch.candidate);
+  event(batch,'abandoned');
   return { discardedUnpushedCandidate: sha };
 }
 function complete(batch, evidence) {
@@ -601,6 +659,8 @@ function complete(batch, evidence) {
   }
   updates.push('prepare', 'commit', '');
   command('git', ['update-ref', '--stdin'], { input: updates.join('\n') });
+  if (evidence.hosted) event(batch,'hosted',{result:'success'});
+  else event(batch,'verification-only',{result:'success'});
   discardWorktree(batch.folder, batch.candidate);
 }
 const gh = (...args) => JSON.parse(command('gh', args));
@@ -650,6 +710,8 @@ function verifiedCandidate(batch, id, attempt) {
     const selectionBytes = fs.readFileSync(path.join(selectionDir, 'selection.json'));
     const selection = JSON.parse(selectionBytes);
     const planHash = createHash('sha256').update(selectionBytes).digest('hex');
+    if (batch.review.coverage)
+      require('./deployment-policy').verifyHandoff(batch.review.coverage,selection,receipt);
     assert(planHash === receipt.planSha256 && selection.source === batch.candidate &&
       selection.ref === receipt.ref && selection.run === id && selection.purpose === receipt.purpose &&
       selection.base === receipt.coverageBase && selection.publishedBase === receipt.publishedBase &&
@@ -721,6 +783,7 @@ async function promote(sha, id, attempt, approvedArchive, approvalLink, approved
   const promotion = { run: id, attempt, approval: reference, preflight: evidence.seal, game,
     ...(comparisonSha256 ? {comparisonSha256} : {}),
     htmlSha256: pkg?.htmlSha256 ?? null, packageSha256: archive, identicalLiveContents: Boolean(pkg && !game) };
+  event(batch,'approval',{runId:Number(id),attempt:Number(attempt)});
   const dispatch = startPromotion(batch, promotion, {
     save: savePromotion,
     advance() {
@@ -863,12 +926,43 @@ async function cli([action, ...args]) {
       return { repair: Boolean(env) };
     }
     case 'evidence': {
-      const result = runEvidence(readJson(args[0]));
+      const plan = readJson(args[0]);
+      const active = plan.kind === 'combined' && record(activeRef);
+      const batch = active && active.candidate === plan.revision && needsReport(active) ? active : null;
+      const start = new Date().toISOString();
+      const report = batch && candidateReport(batch,plan,undefined,args[1] === '--full');
+      if (report) {
+        event(batch,'plan',report.summary.targetMinutes ? {path:report.summary.path} : {});
+        console.error('Testing path — ' + report.summary.path + '. ' + report.reason);
+      }
+      if (batch) event(batch,'local',{at:start,result:'pending'});
+      let result;
+      try { result = runEvidence(plan,{selectionDigest:report?.selectionDigest}); }
+      catch (error) {
+        if (batch) event(batch,'local',{start,result:'interrupted',cause:'interrupted'});
+        throw error;
+      }
+      if (batch) event(batch,'local',{start,result:result.blockers.length ? 'failure' : 'success'});
       if (result.blockers.length) {
         console.log(JSON.stringify({ receipt: result.file, blockers: result.blockers }, null, 2));
         throw Error('Verification evidence is incomplete.');
       }
-      return { receipt: result.file, seal: result.seal, revision: result.revision };
+      return { receipt: result.file, seal: result.seal, revision: result.revision,
+        ...(report ? {route:report.summary,resumed:result.resumed} : {}) };
+    }
+    case 'path': {
+      const batch = getActive(args[0]);
+      return candidateReport(batch,args[1] ? readJson(args[1]) : undefined);
+    }
+    case 'migration-check': {
+      const active = record(activeRef);
+      const ready = records('ready').map(item => ({sha:item.sha, status:evidenceStatus(item)}));
+      if (active) {
+        requireHeldSupplementEvidence(active);
+        if (active.review?.seal)
+          requireEvidence('combined',active.candidate,active.live,{expectedSeal:active.review.seal});
+      }
+      return {active:active?.candidate || null,ready,blocked:ready.filter(item=>item.status === 'blocked')};
     }
     case 'check-evidence': {
       const [kind, sha, base] = args;
@@ -899,7 +993,7 @@ async function cli([action, ...args]) {
       requireIdle(activeReleases());
       {
         const [flag, ...rest] = args;
-        const mode = flag === '--full' ? 'full' : flag === '--quick' ? 'quick' : undefined;
+        const mode = flag === '--full' ? 'full' : ['--quick','--auto'].includes(flag) ? 'quick' : undefined;
         assert(!mode || currentOwner, 'Select the publication mode from its owning release chat.');
         const [base, live, ...shas] = mode ? rest : args;
         assert((await publishedSource()).commit === live, 'Live changed. Refresh the inventory.');

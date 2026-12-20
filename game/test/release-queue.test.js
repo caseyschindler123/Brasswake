@@ -117,7 +117,8 @@ test('Git init and configuration belong to scratch', t => {
   const launcher = path.join(tools, 'release-queue.js');
   fs.mkdirSync(tools);
   for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
-    'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js'])
+    'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js',
+    'deployment-metrics.js', 'deployment-policy.js'])
     fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
   for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
     if (fs.existsSync(path.join(__dirname, file))) fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));

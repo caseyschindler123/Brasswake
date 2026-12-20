@@ -112,7 +112,7 @@ function verifySchedule(receipt, name) {
   assert(schedule?.mode === 'timed' && ['inventorySha256', 'timingSha256', 'assignmentSha256'].every(key =>
     typeof schedule[key] === 'string' && hash.test(schedule[key])) && Array.isArray(schedule.weights),
   'Malformed scheduling snapshot for ' + name);
-  assert(receipt.shard.endsWith('/4') && schedule.weights.every(weight => weight &&
+  assert(/^(?:[1-4]\/4|[1-6]\/6)$/.test(receipt.shard) && schedule.weights.every(weight => weight &&
     ['case', 'file', 'suite', 'profile', 'default'].includes(weight.kind) && positive(weight.seconds) &&
     Array.isArray(weight.sourceRuns) && weight.sourceRuns.every(run => typeof run === 'string' && runNumber.test(run)) &&
     (weight.kind === 'case' ? timingIdentity(weight.source) && weight.sourceRuns.length === 1 &&

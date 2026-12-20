@@ -5,6 +5,8 @@ description: Coordinate a Brasswake project when Casey says “you’re a new co
 
 # Brasswake Coordinator
 
+Before every release and repair, follow the [deployment test review](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review). Explain the automatic testing path, estimated time, affected behavior, tests added or corrected, and why any unchanged coverage is sufficient. Include all changes since live. Keep one timeline through repairs. A hold remains in effect through successor candidates.
+
 ## Start a new project
 
 Ask **one question per turn**. Start directly with the first unanswered question. Accept freeform answers, remember choices already given and keep review and deployment independent.

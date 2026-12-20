@@ -11,6 +11,24 @@ const sha = /^[a-f0-9]{40}$/;
 // shared behavior. The release selector still owns full verification.
 const journeys = [
   {
+    name: 'Roulette table layout',
+    source: /^menu_roulette\.css$/,
+    change: /./,
+    cases: [['settlements','a street sign identifies its games and a player walks to each table']],
+  },
+  {
+    name: 'Shared SQL editor input and corrections',
+    source: /^(menu_sql_workbench|menu_input|sqled)\.js$/,
+    change: /./,
+    cases: [
+      ['query-feedback','played battle with sorting correction'],
+      ['query-feedback','played battle with partial correction'],
+      ['query-feedback','played battle with extra correction'],
+      ['query-feedback','long queries expand safely and the second syntax failure spends a turn'],
+      ['query-feedback','registered combat replays WebKit SQL taps at 320px without duplicate edits'],
+    ],
+  },
+  {
     name: 'Merchant stock and sale',
     source: /^(game|inventory_presentation|style)\./,
     change: /\b(?:merchantProduct|merchantRows|shopreview|shopbuycommit|saleChoices|sellcommon|sellpick|merchant-product)\b/i,
@@ -125,7 +143,7 @@ const journeys = [
     cases: [
       ['living-world', 'the active guide body stays tappable beside a sign'],
       ['living-world', 'the active guide stays tappable when a town resident overlaps her'],
-      ['npc-appearance', 'nearby NPC nameplates expire'],
+      ['npc-appearance', 'NPC names stay anchored and a tap selects the speaker and reveals the job'],
       ['landscape-ui', 'creature nameplates stay selectable'],
     ],
   },
@@ -328,4 +346,13 @@ function auditRange(base, revision, cwd = process.cwd()) {
     unclassifiedRuntime: runtime.filter(file => !assigned.has(file)) };
 }
 
-module.exports = { auditRange };
+function validateJourneyTitles(inventory) {
+  for (const [profile, tests] of Object.entries(inventory)) {
+    for (const family of journeys) for (const [stem,...titles] of family.cases) {
+      const cases = tests.filter(item => item.file === browser + stem + '.js' &&
+        titles.some(title=>item.title.includes(title)));
+      if (!cases.length) throw Error('No registered ' + profile + ' test for ' + family.name + ': ' + stem + ' · ' + titles.join(' or '));
+    }
+  }
+}
+module.exports = { auditRange, validateJourneyTitles };

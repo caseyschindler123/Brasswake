@@ -7,7 +7,7 @@ const { needsPackage, selectedMatrix } = require('./ci-verify');
 const { rangePlan } = require('./impact-plan');
 const { PROFILES, SCENES } = require('./scope-policy');
 const { normalizeSuites } = require('./ui-suites');
-const { readJson, requireEvidence, runEvidence } = require('./verification-receipt');
+const { readJson, requireEvidence } = require('./verification-receipt');
 
 const browser = 'game/test/browser/';
 const workflow = '.github/workflows/verify.yml';
@@ -176,8 +176,9 @@ function main(args) {
   const plan = previous?.plan || readJson(planPath);
   const selected = checkPlan(plan, audit, listCases);
   if (mode === '--run') {
-    const result = runEvidence(plan, { cwd });
-    assert(!result.blockers.length, result.blockers.join('\n') + '\nEvidence: ' + result.file);
+    // Never produce an active combined receipt without its deployment-path binding.
+    execFileSync(process.execPath,[path.join(__dirname,'release-queue.js'),'evidence',path.resolve(planPath)],
+      { cwd, stdio:['ignore','inherit','inherit'] });
   }
   const receipt = mode === '--plan' ? undefined : previous || requireEvidence('combined', revision, base, { cwd });
   if (receipt) checkExecution(receipt, audit, selected);

@@ -171,10 +171,10 @@ function exactRetry(args, matched, identity, prior, receiptPath) {
 }
 
 function runShard([project, shard, option, receiptPath, ...extra]) {
-  if (!PROFILES.includes(project) || !/^(?:1\/1|[12]\/2|[1-4]\/4)$/.test(shard) ||
+  if (!PROFILES.includes(project) || !/^(?:1\/1|[12]\/2|[1-4]\/4|[1-6]\/6)$/.test(shard) ||
       ![undefined, '--list', '--receipt'].includes(option) ||
       (option === '--receipt' ? !receiptPath : receiptPath !== undefined) || extra.length) {
-    throw Error('Expected a browser project, 1/1, a two-way shard, or a four-way shard, and optional --list or --receipt PATH.');
+    throw Error('Expected a browser project, a 1, 2, 4 or 6-way shard, and optional --list or --receipt PATH.');
   }
   const args = ['--project=' + project];
   const native = [...args, '--shard=' + shard];
@@ -182,7 +182,8 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   const print = report => { console.log(JSON.stringify(report)); return 0; };
   const ids = cases => cases.map(test => test.id).sort();
   const first = shard.startsWith('1/');
-  const useTimings = shard.endsWith('/4') && !process.env.BW_UI_SESSION_PROFILE &&
+  const count = Number(shard.split('/')[1]);
+  const useTimings = [4, 6].includes(count) && !process.env.BW_UI_SESSION_PROFILE &&
     suitesFromEnvironment().length === ALL_SUITES.length;
   const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
   const execute = (argv, matched, schedule) => {
@@ -198,7 +199,7 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   };
 
   // Focused plans and session filters retain their existing native split.
-  const partition = useTimings ? timedPartition(full.cases, project, 4) : undefined;
+  const partition = useTimings ? timedPartition(full.cases, project, count) : undefined;
   if (!partition) {
     const matched = listOnly || receiptPath ? (shard === '1/1' && full ? full : discover(native, project)) : undefined;
     if (listOnly) return print(matched.report);
@@ -226,5 +227,37 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   });
 }
 
-if (require.main === module) process.exitCode = runShard(process.argv.slice(2));
+// Local, discovery-only rehearsal. Compare actual collection, including imported
+// fixtures, with one independent unsharded inventory per profile.
+function benchmark() {
+  const env = { BW_UI_SESSION_PROFILE:'', BW_UI_SUITES:JSON.stringify(ALL_SUITES),
+    BW_SCENES:'', BW_SCENE_PROFILES:JSON.stringify(PROFILES), BW_LIVE:'0', BW_UI_WORKERS:'1' };
+  const rows = [];
+  for (const project of PROFILES) {
+    const args = ['--project=' + project];
+    const full = discover(args, project, env).cases;
+    const ids = cases => cases.map(test => test.id).sort();
+    for (const count of [4, 6]) {
+      const partition = timedPartition(full, project, count);
+      assert(partition, 'Not enough entry-file cases to benchmark timed shards.');
+      const actual = partition.flatMap(shard => withTestList(shard.cases.map(test => test.description), manifest => {
+        const matched = discover([...args, '--test-list', manifest], project, env).cases;
+        assert.deepEqual(ids(matched), ids(shard.cases), 'Benchmark assignment differs from Playwright collection.');
+        return matched;
+      }));
+      assert.deepEqual(ids(actual), ids(full), 'Benchmark dropped or duplicated a case.');
+      rows.push({ project, count, cases:actual.length,
+        measured:partition.flatMap(shard => shard.cases).filter(test => test.kind === 'case').length,
+        modeledLongestMinutes:Math.max(...partition.map(shard => shard.load)) / 60,
+        modeledWorkerMinutes:partition.reduce((sum, shard) => sum + shard.load, 0) / 60 });
+    }
+  }
+  console.log(JSON.stringify({ source:timings.caseSource, rows,
+    limits:'Discovery and modeled case time only. Check quota, queue, setup, storage and cost before enabling six.' }));
+}
+
+if (require.main === module) {
+  if (process.argv.length === 3 && process.argv[2] === '--benchmark') benchmark();
+  else process.exitCode = runShard(process.argv.slice(2));
+}
 module.exports = { discover, schedulingReceipts, timedPartition };

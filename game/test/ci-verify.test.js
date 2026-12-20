@@ -9,7 +9,9 @@ const yaml = require('yaml');
 const approvedSkips = require('./browser-approved-skips.json');
 const { executionReceipt, verifyExecution } = require('./browser-execution');
 const { mergeBrowserRetry } = require('./browser-retry');
-const { finalPublishedBase, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
+const { finalPublishedBase, fullShardCount, needsPackage, selectedMatrix, validateImpact, verifyPackage, verifyResults, workflowContext } = require('./ci-verify');
+const { historicalInputs, prepareHistory, fetchHistory } = require('./ci-setup');
+const { schedulingReceipts, timedPartition } = require('./browser-shard');
 const { ALL_SUITES } = require('./ui-suites');
 const { PROFILES, SCENES } = require('./scope-policy');
 const { branchRequest, settings } = require('./ci-browser-diagnostic');
@@ -29,11 +31,11 @@ const start = ({ project, expected }) => ({ type:'begin', projects:expected.leng
 const outcome = (id, status = 'passed', retry = 0) => ({ type:'test', id, status, retry });
 const end = { type:'end', status:'passed' };
 
-function aggregate(plan = impact) {
+function aggregate(plan = impact, fullShards) {
   const built = needsPackage(plan);
-  const matrix = selectedMatrix(plan);
+  const matrix = selectedMatrix(plan, fullShards);
   const keys = ['core', ...matrix.map(job => job.key)];
-  const state = { context, selection:{plan}, scope:'success', core:'success',
+  const state = { context, selection:{plan,fullShards}, scope:'success', core:'success',
     packageJob:built ? 'success' : 'skipped', browser:plan.ui ? 'success' : 'skipped',
     packageSha256:built ? digest('2') : null, archiveSha256:built ? digest('3') : null, planSha256:digest('1') };
   state.evidence = Object.fromEntries(keys.map(key => [key, {
@@ -111,6 +113,101 @@ test('major and explicitly full plans retain the complete inventory and profile 
   for (const [plan, full] of [[compact,true],[{...compact,severity:'major'},false],
     [{...impact,suites:ALL_SUITES.slice(1)},false],[{...impact,release:true},false],[{...impact,live:true},false],
     [{...impact,candidate:'b'.repeat(40)},false]]) assert.throws(() => validateImpact(plan, source, full));
+});
+
+test('setup stalls stop before testing and independently bounded setup cannot soften case deadlines', () => {
+  const workflow = yaml.parse(fs.readFileSync(path.resolve(__dirname, '../../.github/workflows/verify.yml'), 'utf8'));
+  for (const job of Object.values(workflow.jobs)) {
+    const setup = job.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
+    assert.equal(setup['timeout-minutes'], 8);
+    assert(!setup['continue-on-error']);
+    for (const step of job.steps.filter(step => step.run === 'npm ci' || step.run?.includes('install --with-deps') ||
+      step.uses?.startsWith('actions/checkout@') || step.uses?.startsWith('actions/download-artifact@')))
+      assert(step['timeout-minutes'] > 0 && step['timeout-minutes'] <= 10);
+  }
+  const core = workflow.jobs.core.steps;
+  const history = core.findIndex(step => step.run === 'node test/ci-verify.js history');
+  assert(history > 0 && history < core.findIndex(step => step.run === 'node test/ci-verify.js core'));
+  assert.equal(core[history]['timeout-minutes'], 5);
+  assert(!core[history]['continue-on-error']);
+  assert.match(workflow.jobs.browser['timeout-minutes'], /150 \|\| 90/);
+  assert.equal(workflow.jobs.browser.steps.find(step => step.id === 'browser_execution')['timeout-minutes'], undefined);
+  // Replay the December menu incident's 149m51 setup against the step budget.
+  const stalled = workflow.jobs.browser.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
+  const interrupted = 149 * 60 + 51 > stalled['timeout-minutes'] * 60 && !stalled['continue-on-error'];
+  const {state} = aggregate();
+  if (interrupted) delete state.evidence['phone-webkit-2'];
+  assert.throws(() => verifyResults(state), /Missing or extra/);
+});
+
+test('historical inputs are pinned and missing, corrupted or unknown failures block core', () => {
+  assert.equal(historicalInputs(['all']).size, 6);
+  assert.equal(historicalInputs(['quick-saves']).size, 4);
+  assert.equal(historicalInputs(['cards']).size, 0);
+  const unavailable = () => { throw Error('Missing history'); };
+  assert.throws(() => prepareHistory(['all'], unavailable), /Missing history/);
+  const fake = (args, input) => {
+    if (args[0] === 'ls-tree')
+      return Buffer.from(args.slice(4).map(file => '100644 blob ' + source + '\t' + file).join('\n'));
+    assert.equal(input, source + '\n');
+    return Buffer.from(args[1] === '--batch-check' ? source + ' blob 3\n' : source + ' blob 3\nbad\n');
+  };
+  assert.throws(() => prepareHistory(['actors'], fake), /identity mismatch/);
+  const timeout = "fatal: unable to access 'https://github.com/example/project/': SSL connection timeout";
+  for (const message of [timeout, 'missing object', 'timed out', 'bad digest', 'unexpected error', timeout + '\nfatal: corrupt object']) {
+    let calls = 0;
+    assert.throws(() => fetchHistory([source], () => { calls++; throw Error(message); }, () => {}));
+    assert.equal(calls, message === timeout ? 2 : 1);
+  }
+  const attempts = [], warnings = [];
+  fetchHistory([source], (...args) => {
+    attempts.push(args);
+    if (attempts.length === 1) throw Error(timeout);
+  }, message => warnings.push(message));
+  assert.equal(warnings.length, 1);
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0], attempts[1]);
+});
+
+test('expansion requires measured free capacity for the exact full source with core and other work reserved', () => {
+  const selection = { source, ref:context.ref, plan:impact };
+  const review = { source, quota:20, reserved:1, reviewed:true, stable:true, storageAndCostApproved:true,
+    queueMinutes:2, savingsMinutes:12 };
+  for (const raw of [undefined, '', 'malformed', 'null']) assert.equal(fullShardCount(selection, raw), 4);
+  for (const patch of [{quota:19},{reserved:2},{reserved:0},{reviewed:false},{stable:false},{storageAndCostApproved:false},
+    {source:'b'.repeat(40)},{savingsMinutes:2},{queueMinutes:-1},{queueMinutes:'0'}])
+    assert.equal(fullShardCount(selection, JSON.stringify({...review,...patch})), 4);
+  assert.equal(fullShardCount(selection, JSON.stringify(review)), 6);
+  for (const patch of [{plan:docs}, {rollback:true}, {ref:'refs/heads/codex/verify/repair/44/1/' + source}])
+    assert.equal(fullShardCount({...selection,...patch}, JSON.stringify(review)), 4);
+  for (const invalid of [1, 2, 5, '6', null]) assert.throws(() => selectedMatrix(impact, invalid));
+  assert.throws(() => selectedMatrix(docs, 6));
+});
+
+test('expanded scheduling preserves exact coverage and cannot be confused with a historical matrix', () => {
+  const {state,keys} = aggregate(impact, 6);
+  const matrix = selectedMatrix(impact, 6);
+  assert.equal(matrix.length, 18);
+  for (const project of PROFILES) {
+    const jobs = matrix.filter(job => job.project === project);
+    const cases = jobs.map(job => ({ id:exactId(job.key), file:'ui.spec.js' }));
+    const partition = timedPartition(cases, project, 6);
+    const schedules = schedulingReceipts(partition, project);
+    for (const [index, job] of jobs.entries()) {
+      const expected = partition[index].cases.map(test => test.id);
+      const identity = {...job, expected, schedule:schedules[index], inventory:index ? undefined : cases.map(test => test.id)};
+      state.evidence[job.key].browser = executionReceipt(identity, [start(identity), outcome(expected[0]), end]);
+    }
+  }
+  assert.deepEqual(verifyResults(state), keys.sort());
+  assert.throws(() => verifyResults({...state,selection:{plan:impact}}), /Missing or extra/);
+  const key = 'phone-webkit-6';
+  const check = state.evidence[key];
+  delete state.evidence[key];
+  assert.throws(() => verifyResults(state), /Missing or extra/);
+  state.evidence[key] = check;
+  check.browser.schedule.assignmentSha256 = digest('5');
+  assert.throws(() => verifyResults(state), /scheduling snapshots disagree/);
 });
 
 test('aggregate fails closed for missing, skipped, wrong-run, wrong-attempt or wrong-package evidence', () => {

@@ -97,7 +97,11 @@ function validateReceipt(receipt, request, run, selectionBytes, load = loadRepai
   requireCondition(receipt.tier === receipt.plan.tier && receipt.plan.ui && receipt.plan.core &&
     (receipt.tier === 'full' || receipt.coverageBase === receipt.publishedBase),
     'Expected full coverage or a selective plan measured from the current publication.');
-  const expectedJobs = repair ? ['core'] : ['core', ...selectedMatrix(receipt.plan).map(job => job.key)].sort();
+  requireCondition(selection.fullShards === receipt.fullShards &&
+    (!(repair || receipt.rollback) || [undefined, 4].includes(selection.fullShards)),
+  'Verification matrix differs from the selected or permitted shard count.');
+  const expectedJobs = repair ? ['core'] :
+    ['core', ...selectedMatrix(receipt.plan, selection.fullShards).map(job => job.key)].sort();
   requireCondition(Array.isArray(receipt.jobs) && JSON.stringify(receipt.jobs) === JSON.stringify(expectedJobs),
     'Missing, duplicate or unexpected job in the final approval receipt.');
   const pkg = receipt.package;
