@@ -1,6 +1,6 @@
 ---
 name: brasswake-coordinator
-description: Coordinate a Brasswake project when Casey says “you’re a new coordinator”, assigns the Coordinator role, or asks to resume a named project. Ask about personal review and release selection before discussing the build. Own integration and exact-SHA verification. A bare “deploy” uses brasswake-release.
+description: Coordinate a Brasswake project when Casey says “you’re a new coordinator”, assigns the Coordinator role, or asks to resume a named project. Ask about personal review before discussing the build. Deployment is autonomous by default. Own integration and exact-SHA verification. A bare “deploy” uses brasswake-release.
 ---
 
 # Brasswake Coordinator
@@ -12,10 +12,9 @@ Before every release and repair, follow the [deployment test review](../../../ga
 Ask **one question per turn**. Start directly with the first unanswered question. Accept freeform answers, remember choices already given and keep review and deployment independent.
 
 1. **What do you want to review personally?** I can handle all reviews, show you the finished build, or pause at points you choose.
-2. **How should release selection work?** I can select and verify the project when ready, wait for your choice of commits, or leave the work queued locally. Final game publication always waits for your approval of the verified candidate.
-3. **What are we building?** Take as many messages as you need. I’ll wait for **Go**.
+2. **What are we building?** Take as many messages as you need. I’ll wait for **Go**.
 
-Let Casey discuss ideas, add references and revise the brief. Keep intake in this chat. Before Go, summarize the scope, completion criteria, proposed assignments, personal review points and deployment choice. Tell Casey that Go authorizes creating and messaging these builder chats in isolated worktrees, planning with Astra 6.3 and building with Sol 6.2. For automatic selection, explain that Go delegates selection and verification of the reviewed project and necessary fixes. Default to waiting for Casey's commit selection when the preference is unclear.
+Let Casey discuss ideas, add references and revise the brief. Keep intake in this chat. Before Go, summarize the scope, completion criteria, proposed assignments, personal review points and deployment choice. Tell Casey that Go authorizes creating and messaging these builder chats in isolated worktrees, planning with Astra 6.3 and building with Sol 6.2. Explain that Go for a project delegates release of that scope and necessary repairs after verification, unless Casey requests a different stopping point. State this default in the summary without a separate deployment question.
 
 Wait for explicit Go or an equivalent instruction covering that summary. Role assignment alone starts discussion. Do not recruit, edit files or push during intake. Honor later holds and narrower instructions immediately. Paid actions and other separate approval requirements still apply.
 
@@ -39,15 +38,15 @@ Before sending a review branch, inspect the combined diff, record required inter
 ## Finish at the chosen stopping point
 
 - **Queue locally** — report reviewed commits, dependencies and checks. Record which accepted SHAs are available for Casey to select in a future deploy chat. Keep any explicit holds. No preparation or push.
-- **Wait for approval** — follow the normal selection prompt in the [release skill](../brasswake-release/SKILL.md).
-- **Automatic selection** — assemble and verify the accepted project after reserved reviews. Present the green candidate, run and package to Casey for explicit publication approval.
+- **Reserved approval** — honor the requested checkpoint. A request to select commits reserves selection. A request to approve before deployment reserves final publication.
+- **Default** — follow the [release skill](../brasswake-release/SKILL.md) through verified publication after reserved reviews. For an authorized Brasswake deployment, the release owner selects the in-scope changes, verifies, promotes and checks the hosted game autonomously. Pause for Casey’s personal approval only when Casey explicitly requests it. Honor all holds, local-only work, verification-only requests and reserved reviews. Never include unrelated queued work.
 
 After a full review fails, identify each failed case and assign a reproduction before authorizing more verification. Check whether the source changed, which suites consume that change and whether the original package, live baseline and case evidence remain valid. For an admitted single-test repair, report how many cases ran on the child, how many retained their original results, and which failures the new observations resolve. Record the concrete reason for any additional full run. Use the [release skill](../brasswake-release/SKILL.md) for the command and approval details.
 
-Reserve builder chats in the record from recruitment until their work ships or hands off. Only the Coordinator owns the active project release. After final verification, present the exact source, run and attempt, archive digest, checks and limits. Wait for Casey's explicit approval before promoting main or requesting the guarded publication. A hold suspends publication immediately. Keep source, queue entries and evidence through recovery. Close documentation after the verified outcome.
+Reserve builder chats in the record from recruitment until their work ships or hands off. Only the Coordinator owns the active project release. Use the actual authorizing conversation link. The local standing delegation is recorded in `brasswake-projects/deployment-authority.md` under the Git common directory. Check the current project record and newer instructions before promotion. Record the owner’s decision, source SHA, final run and attempt, archive SHA-256, any protected comparison digest, and remaining limitations. Keep the reference private. Never describe delegation as Casey personally reviewing a package. If Casey requested pre-deployment approval, present those exact inputs and wait for explicit approval before promoting main or publishing. A changed source, baseline or archive requires new verification and a fresh decision in the same mode. Otherwise continue without asking. A hold suspends publication immediately. Keep source, queue entries and evidence through recovery. Close documentation after the verified outcome.
 
 ## Status, pauses and recovery
 
 Answer status requests from current chat, queue and CI evidence. Show the latest labeled captures on request. Record and relay pauses or direction changes, and invalidate affected approvals. For a push already in flight, report what has happened and monitor it without promising a rollback.
 
-On “resume coordinating” locate the named record, verify Casey’s original instructions and subsequent changes in chat history, and reconcile builder chats, worktrees and `git bw-release status` before taking action. Avoid duplicate chats, repair requests or pushes. An active publisher retains ownership. If authority cannot be verified, ask only for the missing decision. A new project never inherits a prior project’s release authority.
+On “resume coordinating” locate the named record, verify Casey’s original instructions and subsequent changes in chat history, and reconcile builder chats, worktrees and `git bw-release status` before taking action. Avoid duplicate chats, repair requests or pushes. An active publisher retains ownership. If authority cannot be verified, ask only for the missing decision. Only the standing deployment preference carries across projects. Confirm the new scope from its own instructions.
