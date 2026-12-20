@@ -962,7 +962,9 @@ test('battle Tables browse columns and insert at the selected range',async({page
   expect(errors).toEqual([]);
 });
 
-test('SQL touch and hardware input leave the question and reference controls usable at phone sizes', async ({page}, info) => {
+// Keep the original profile-specific case identity. Native input must now
+// leave controls usable by keeping the OS keyboard closed on an editor tap.
+test('native SQL keyboard leaves the question, editor and reference controls usable at phone sizes', async ({page}, info) => {
   test.skip(!info.project.use.hasTouch, 'Exercises the coarse-pointer phone shell');
   test.setTimeout(120000);
   const fight=await openPracticeSql(page,true);
