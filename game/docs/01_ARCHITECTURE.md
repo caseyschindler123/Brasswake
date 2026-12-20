@@ -8,6 +8,8 @@ This guide covers the runtime, source layout, physical world, saves and build. T
 
 [Setup](#starting-a-new-session) · [Source layout](#source-layout-game-in-the-repo) · [Runtime](#runtime-structure) · [World presentation](#continuous-motion-and-presentation) · [Saves](#state-and-saves) · [Verification](#build-test-publish) · [Offline play](#github-pages-hosting-and-offline-play) · [Boat intro](#boat-intro) · [Decision log](#decision-log)
 
+The planned [town rendering changes](plans/2026-12-20-iphone-town-performance.md) let CharacterField copy pixels from the newest equivalent walking or running frame in its existing FIFO cache. The key includes appearance, activity, direction and both cloth and identity steps. The destination owns a distinct canvas, anchor and gait metadata. Evicting the indexed canvas removes the lookup. The scene keeps the wider sprite loading bounds when rejecting distant props and preserves harbour and upper-floor exceptions.
+
 ## Starting a new session
 
 Root `AGENTS.md` applies the [coding workflow](05_CODING_WORKFLOW.md). It covers local verification and queue registration, Casey’s selection and the release owner's verification. The [queue implementation record](plans/2026-12-04-selective-batch-releases.md) tracks its design and history.
@@ -365,6 +367,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-20. Planned [town performance work](plans/2026-12-20-iphone-town-performance.md). Keep the visible interiors, 24 gait slots, draw order and simulation cadence. Reduce repeated pixel composition, distant prop work, charge scans, projection and label measurements. Compare complete walks against the published build before assessing gains.
 
 - 2026-12-19. The [verified release](RELEASE_HISTORY.md#shared-menus-and-exam-controls) uses shared navigation and input handling. Each activity owns its gameplay state and validates actions against the current character, world and interaction.
 

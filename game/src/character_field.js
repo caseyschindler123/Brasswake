@@ -29,17 +29,27 @@ const CharacterField=(()=>{
   }
   // Separate fully composed frames from reusable, uncoloured cloth cells.
   const cache=new Map(),cells=new Map();
+  // The newest FIFO entry for each raster can supply pixels to another pose.
+  // The index only references frames already charged to the frame budget.
+  const travelRasters=new Map(),rasterKeys=new WeakMap();
   const limit=768,budgetBytes=16*1024*1024,materialLimit=32,assetLimit=48*1024*1024;
   let bytes=0,assetBytes=0;
   const size=im=>im.width*im.height*4;
   function stats(){return {limit,budgetBytes,frames:cache.size,size:cache.size,bytes,materials:cells.size,materialLimit,assetBytes,assetLimit}}
-  function keep(key,image){
+  function keep(key,image,rasterKey){
     if(!image)return null;
     if(cache.has(key))bytes-=size(cache.get(key));
     cache.set(key,image);bytes+=size(image);
+    if(rasterKey!==undefined){
+      travelRasters.set(rasterKey,image);
+      rasterKeys.set(image,rasterKey);
+    }
     while(cache.size>limit||bytes>budgetBytes){
       const [k,old]=cache.entries().next().value;
       cache.delete(k);bytes-=size(old);
+      const oldRaster=rasterKeys.get(old);
+      rasterKeys.delete(old);
+      if(oldRaster!==undefined&&travelRasters.get(oldRaster)===old)travelRasters.delete(oldRaster);
     }
     return image;
   }
@@ -50,18 +60,23 @@ const CharacterField=(()=>{
       cells.delete(k);assetBytes-=size(old);
     }
   }
+  function frameMetadata(o,look,action,originX,originY,anchor){
+    o.hr=o.human=1;
+    o.originX=originX;o.originY=originY;o.anchor=anchor;
+    o.gait=action;o.riderAppearance=look;o.paintedTwoBody=true;o.integratedHair=true;o.characterStudy=true;
+    return o;
+  }
   function finish(c,look,action,scale,x,y,anchor){
     const b=bounds(c);if(!b)return null;
     const l=Math.max(0,b.l-2),t=Math.max(0,b.t-2);
     const w=Math.min(c.width-l,b.w+4),h=Math.min(c.height-t,b.h+4);
     const o=create(Math.ceil(w*scale),Math.ceil(h*scale)),g=context(o);
     g.imageSmoothingQuality='high';g.drawImage(c,l,t,w,h,0,0,w*scale,h*scale);
-    o.hr=o.human=1;
-    o.originX=(x-l)*scale;o.originY=(y-t)*scale;
-    o.anchor=[((anchor?.[1]??b.t)-t)*scale,((anchor?.[0]??x)-l)*scale,9];
-    o.gait=action;o.riderAppearance=look;o.paintedTwoBody=true;o.integratedHair=true;o.characterStudy=true;
-    return o;
+    return frameMetadata(o,look,action,(x-l)*scale,(y-t)*scale,
+      [((anchor?.[1]??b.t)-t)*scale,((anchor?.[0]??x)-l)*scale,9]);
   }
+  const travelSuit=look=>look.cloak&&look.suit==='tunic'?look.cloak:look.suit;
+  const travelFrames=action=>action==='Run'?14:12;
   function clothCell(look,action,dir,phase,suit){
     const r=clothRow(look,action,suit);if(!r)return null;
 
@@ -82,13 +97,20 @@ const CharacterField=(()=>{
     return crop(c,0,0,c.width,c.height);
   }
   function travel(look,action,dir,phase){
-    const suit=look.cloak&&look.suit==='tunic'?look.cloak:look.suit;
-    const c=clothCell(look,action,dir,phase,suit);
+    const suit=travelSuit(look),c=clothCell(look,action,dir,phase,suit);
     if(!c)return null;
-    const turn=action==='Turn',h=turn?330:182;
-    if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,clamp(phase*(action==='Run'?14:12),action==='Run'?14:12)))return null;
-    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:(clamp(phase*(action==='Run'?14:12),action==='Run'?14:12)+(dir.includes('W')?(action==='Run'?7:6):0))%(action==='Run'?14:12),cut:suit}))return null;
-    return finish(c,look,action,turn?72/330:72/182,c.width/2,turn?358:219);
+    const turn=action==='Turn',h=turn?330:182,n=travelFrames(action),step=clamp(phase*n,n);
+    if(look.cloak&&look.suit!=='tunic'&&!CharacterArmed.overcoat(c,look,action,dir,step))return null;
+    const identityPhase=(step+(dir.includes('W')?n/2:0))%n;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:h,activity:action.toLowerCase(),phase:identityPhase,cut:suit}))return null;
+    return finish(c,look,action,72/h,c.width/2,turn?358:219);
+  }
+  function travelRasterKey(look,action,dir,phase){
+    const r=clothRow(look,action,travelSuit(look));
+    if(!r||!Number.isFinite(phase))return undefined;
+    const n=travelFrames(action);
+    // Cloth sheets can have a different number of samples from the head and cloak.
+    return [look.key,action,dir,clamp(phase*r.frames,r.frames),clamp(phase*n,n)].join('|');
   }
   function activity(look,name,dir,phase){
     const r=daily.get([family(look.suit),body(look),name].join('/'));if(!r)return null;
@@ -179,7 +201,7 @@ const CharacterField=(()=>{
     const key=[look.key,row,dir,drill,k,moving?Math.floor(p*(row<5?12:14)):k,
       bearing?CharacterArmed.keyAt(bearing,p):''].join('|');
     if(cache.has(key))return cache.get(key);
-    let c;
+    let c,rasterKey;
     if(row===23||row===19||row===20&&!drill)c=activity(look,row===23?'bench':row===19?'fall':'recover',dir,p);
     else if(drill)c=strike(look,dir,p,drill==='drillHit',true);
     else {
@@ -193,7 +215,15 @@ const CharacterField=(()=>{
           c.supports=[audit.foot,audit.front].filter(Boolean).map(([u,v])=>[c.originX+x+u*scale-136,c.originY+y+v*scale-177]);
         }
       }else if(action==='attack')c=strike(look,dir,p,false,false);
-      else c=travel(look,row<0?'Turn':row<5?'Walk':'Run',dir,p);
+      else {
+        const travelAction=row<0?'Turn':row<5?'Walk':'Run';
+        if(moving)rasterKey=travelRasterKey(look,travelAction,dir,p);
+        const raster=travelRasters.get(rasterKey);
+        if(raster){
+          const copy=crop(raster,0,0,raster.width,raster.height);
+          c=frameMetadata(copy,look,travelAction,raster.originX,raster.originY,raster.anchor.slice());
+        }else c=travel(look,travelAction,dir,p);
+      }
     }
     if(c){
       c.gait=PaintedCharacterView.state(a,row);c.gaitFrame=k;c.illustratedAction=row>=10;
@@ -235,7 +265,7 @@ const CharacterField=(()=>{
         c.supports=c.flight?[]:c.feet.filter((pt,f)=>run?f===height.indexOf(lowest):pt[3]<=lowest+.012).map(pt=>pt.slice(0,2));
       }
     }
-    return keep(key,c);
+    return keep(key,c,rasterKey);
   }
   function mount(look,breed,direction,moving,running,travel,cycle,saddled=false){
     const gait=moving?running?'gallop':'walk':'idle',mode=look?(look.sex==='w'?'f':'m'):saddled?'tack':'wild';

@@ -6,7 +6,7 @@
     "limits": "Elevated camera only",
     "inputs": {
       "src/character_data.js": "77a5cf28b9125c8935b4da652ffc285bda34eac667f074f5da9852813e5c6a14",
-      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+      "src/character_field.js": "9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8"
     }
   },
   "identity": {
@@ -26,7 +26,7 @@
     "limits": "Activity art uses six base cuts",
     "inputs": {
       "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178",
-      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+      "src/character_field.js": "9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8"
     }
   },
   "portrait": {
@@ -54,7 +54,7 @@
     "check": "visual.cjs and fishing browser tests",
     "limits": "Shared cuts and engine line",
     "inputs": {
-      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac",
+      "src/character_field.js": "9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8",
       "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178"
     }
   },
@@ -64,7 +64,7 @@
     "check": "visual.cjs and field audit",
     "limits": "No new interactions implied by catalogued views",
     "inputs": {
-      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+      "src/character_field.js": "9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8"
     }
   },
   "mount": {
@@ -74,7 +74,7 @@
     "limits": "Other angles and breeds are extensions",
     "inputs": {
       "src/character_sources.js": "050631a3d606b6cb3aa4379ec9699c909e1fdf7cd057f211c164ab6aec407178",
-      "src/character_field.js": "303177c8836e21582d57cf491e063d1ed7cbacc450df69fbfafda9c4859d03ac"
+      "src/character_field.js": "9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8"
     }
   }
 }

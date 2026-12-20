@@ -1,4 +1,12 @@
 {
+  "travelReuse": {
+    "sources": ["80891e88b4bca4631c6791d796ef602805019f17", "game/src/character_field.js", "game/test/character-field-raster.cjs"],
+    "views": ["Tallyport and travel boards at 390 × 720 and 1280 × 800", "Activity 8505 east frame 3, Highwatch gallop, mirrored gait, cloaked plate, tunic and robe strikes"],
+    "reused": ["All original paintings, motion contacts, fishing and mount registrations, identity and equipment inputs"],
+    "changes": ["Normalized character_field.js SHA-256 9e7dc252bb05e6e3ccd4f464b1af264d228d9c1c8326d9254e3601c3266972d8. Copy equivalent unarmed travel pixels on a pose miss. Recompute phase-specific grounding and metadata. No changes to the armed, fishing, activity or mount recipes."],
+    "checks": ["Independent builder and coordinator comparisons against the prior source in WebKit and Chromium. Coordinator repeated 2304 exact RGBA and metadata checks, including altered gear, both gaits and all headings.", "field-audit.cjs checked 6720 activity, 22464 mount, 1152 jab, 768 cast and 13440 cloth entries with zero failures. runtime-check.cjs and visual.cjs passed."],
+    "limits": ["Sampled combinations. Windows browser emulation only. Raster savings alone do not establish faster gameplay."]
+  },
   "armed": {
     "sources": [
       "character-studies/gait-w10/README.md",

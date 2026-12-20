@@ -3982,8 +3982,11 @@
       g=>FishingView.draw(g,visual,grip,target,null,rod,axis&&[flip?-axis[0]:axis[0],axis[1]],lineExit,true,from));
   }
 
+  let spareChargeActors = [];
   function draw() { heroPaintImage=null; if (P && host.app) { const ak = artVer + JSON.stringify(host.app()); if (P.sv !== ak) { P.sv = ak;P.gaitProfile=paintedProfile(host.app()); P.spr = heroArt(); } }
     WORLD_BUILDING_CACHE.beginFrame();
+    const chargeActors = spareChargeActors || [];
+    spareChargeActors = null;
     try {
     const cast=map===world?host.fishingVisual?.():null;
     const castFocus=cast&&(cast.phase!=='done'||cast.time<740);
@@ -4112,7 +4115,15 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
-    for (const o of map.props) { if(map.layout?.diagonal&&o.kind.startsWith("diagonal_")){diagonalPropLayer(list,map,o,x0,y0,x1,y1);continue;} if (map.estates?.building.has(o.y*map.w+o.x))continue;
+    const cullWorldProps=diagonalHouseholds&&!map.layout?.diagonal;
+    // Enclose both the regional draw bounds and the wider sprite loading bounds.
+    const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
+    const propTop=Math.min(y0-3,(oy0-1100)/T-1), propBottom=Math.max(y1+3,(oy0+vh+1100)/T+1);
+    for (const o of map.props) {
+      // Preserve long harbour art, berth setup and upper-floor lamp handling.
+      if(cullWorldProps&&(o.x<propLeft||o.x>propRight||o.y<propTop||o.y>propBottom)&&
+        !o.berth&&o.kind!=='pi_hull'&&!HARBOUR_VESSELS[o.kind]&&!(o.kind==='lamp'&&vFloor?.floor>0))continue;
+      if(map.layout?.diagonal&&o.kind.startsWith("diagonal_")){diagonalPropLayer(list,map,o,x0,y0,x1,y1);continue;} if (map.estates?.building.has(o.y*map.w+o.x))continue;
       if(o.kind==='lamp'&&vFloor?.floor>0){
         const b=vFloor.building,x=o.x-b.x,y=o.y-b.y;
         const upper=venueRoom(vFloor).blds[0];
@@ -4292,14 +4303,16 @@
       list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
     };
     drawingNpcFrames = true;
-    const actors=vFloor?map.ents.filter(e=>{
+    const visibleActors=frame?frame.actors:vFloor?map.ents.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
       [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
-    const visibleActors=frame ? frame.actors : actors;
     NativeCreatureView.trim(now);
-    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue;
+    for (const e of visibleActors) {
+      // Charge effects use the final pose, including retained offscreen poses.
+      if(e.combat?.windup&&e.combat.chargedAttack?.magic)chargeActors.push(e);
+      if(e.hidden||e.furnishingAnchor)continue;
       const mapFixture=e.mapWallChart||e.atlasDesk;
       if(tallyView&&mapFixture){
         if(!buildingContainsPlayer(mapFixture)||vFloor)e.rendered=null;
@@ -4369,7 +4382,7 @@
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
-    drawCreatureCharges(g,visibleActors,ox0,oy0);
+    drawCreatureCharges(g,chargeActors,ox0,oy0);
     drawCreatureFlights(g,ox0,oy0);
     drawCreatureBreaths(g,ox0,oy0);
     // blows and bolts
@@ -4410,9 +4423,34 @@
     if (dusk > .01) { g.fillStyle = `rgba(210,110,50,${dusk})`; g.fillRect(0, 0, vw, vh); }
     if (amb > .03) { const L = lightCv, lg = L.getContext('2d'); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, vw, vh); lg.fillStyle = map.dungeon ? `rgba(4,4,8,${amb})` : lava ? `rgba(24,6,4,${amb})` : `rgba(6,10,26,${amb})`; lg.fillRect(0, 0, vw, vh); lg.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r, a) => { const gr = lg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.fillRect(x - r, y - r, r * 2, r * 2); };
-      const ls = []; for (const l of map.lights) { const [x,y]=sceneGroundPoint(l.x,l.y); if (x > -60 && y > -60 && x < vw + 60 && y < vh + 60) ls.push(l); } for (const l of vl) ls.push(l);
-      hole(...tallyEffectPoint(P.fx,P.fy,4,ox0,oy0),58,.92); for (const l of ls) hole(...sceneGroundPoint(l.x,l.y), l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1), .85);
-      g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const [x,y]=sceneGroundPoint(l.x,l.y), gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
+      const projectedLights = [];
+      for (const l of map.lights) {
+        const [x,y]=sceneGroundPoint(l.x,l.y);
+        if (x > -60 && y > -60 && x < vw + 60 && y < vh + 60) projectedLights.push(l,x,y);
+      }
+      for (const l of vl) {
+        const [x,y]=sceneGroundPoint(l.x,l.y);
+        projectedLights.push(l,x,y);
+      }
+      hole(...tallyEffectPoint(P.fx,P.fy,4,ox0,oy0),58,.92);
+      for (let i=0;i<projectedLights.length;i+=3) {
+        const l=projectedLights[i];
+        hole(projectedLights[i+1],projectedLights[i+2],l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1),.85);
+      }
+      g.imageSmoothingEnabled = true;
+      g.drawImage(L, 0, 0);
+      g.imageSmoothingEnabled = false;
+      g.globalCompositeOperation = 'lighter';
+      for (let i=0;i<projectedLights.length;i+=3) {
+        const l=projectedLights[i], x=projectedLights[i+1], y=projectedLights[i+2];
+        const gr=g.createRadialGradient(x,y,0,x,y,l.r * .7);
+        gr.addColorStop(0,l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`);
+        gr.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=gr;
+        g.fillRect(x-l.r,y-l.r,l.r*2,l.r*2);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
@@ -4443,7 +4481,7 @@
       o.save();o.font='700 '+15*dpr+'px Georgia, serif';o.fillStyle='#0a0c0e';
       o.fillText(mark[0],sx+dpr,y+dpr);o.fillStyle=mark[1];o.fillText(mark[0],sx,y);o.restore();
     }
-    for (const e of frame ? [] : visibleActors) {
+    if (!frame) for (const e of visibleActors) {
       if (e.kind==='fish'||e.hidden||e.dying!=null||e.kind==='dojo'&&currentDojo()) continue;
       const sx = (e.rendered ? e.rendered.headX-ox0 : tallyView ? tallyView.projectX(e.fx+.5,e.fy+.5) : (e.fx+.5)*T-ox0)*z;
       if (sx < -50 || sx > ov.width + 50 || venueHiddenEntity(e)) continue;
@@ -4482,23 +4520,23 @@
       }
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && (plate||!bars.some(b => b.e === e))) {
         let y = sy - (gather||loot?17:plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
-        let labelX=sx,captionBand;
         const danger = !plate && !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
           HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
         const measuredCaption=Boolean(e.flight&&danger);
-        const txt=measuredCaption?danger.caption:e.flight?(e.to<0?'Surface':(e.to>map.f?'Down to Floor ':'Up to Floor ')+(e.to+1)):
-          (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
-        let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
           const circle=host.encounterCircle(e), numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
           const readiness=!dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
           const text=(e.inst?.elite?'Gilded ':'')+e.name;
           const markWidth=combatLabelTraits(e).mark?19:0;
-          width = Math.max(48 * dpr, o.measureText(text).width + (numeral?32:12) * dpr + markWidth*dpr);
+          const width = Math.max(48 * dpr, o.measureText(text).width + (numeral?32:12) * dpr + markWidth*dpr);
           plates.push({e,text,number:numeral||'',readiness,d,selected,x:sx/dpr,y:sy/dpr,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
+          let labelX=sx,captionBand;
+          const txt=measuredCaption?danger.caption:e.flight?(e.to<0?'Surface':(e.to>map.f?'Down to Floor ':'Up to Floor ')+(e.to+1)):
+            (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
+          let width = o.measureText(txt).width + 6 * dpr;
           y=tallyLabelY(sx,y,width,z);
           if(e.flight || (e.curatedEntrance && P.fx+P.fy<e.fx+e.fy)){
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
@@ -4534,9 +4572,9 @@
               }
             }
           }
+          if(!locked&&(!measuredCaption||captionBand))
+            labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         }
-        if(!locked&&!plate&&(!measuredCaption||captionBand))
-          labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
     if(selectedNpc&&!drawnNpcs.has(selectedNpc))selectedNpc=null;
@@ -4649,7 +4687,11 @@
       }
     }
     host.hud(contact,at);host.combatUi?.();
-    } finally { WORLD_BUILDING_CACHE.endFrame(); }
+    } finally {
+      chargeActors.length = 0;
+      spareChargeActors = chargeActors;
+      WORLD_BUILDING_CACHE.endFrame();
+    }
   }
   function trackedFarmEntity(e){
     const distance=Math.hypot(e.x-P.x,e.y-P.y),sense=host.farmSenses?.();

@@ -1,4 +1,7 @@
 // Run against one or two local game builds. Usage: node test/iphone-frame-times.cjs URL [URL] > timings.json
+// Paired portrait benchmark: node test/iphone-frame-times.cjs --paired BASELINE_URL CANDIDATE_URL > timings.json
+// Use full-art builds. BW_FRAME_RUNS defaults to 3; BW_FRAME_TOWNS filters destinations.
+// BW_FRAME_CSV writes an optional summary. The paired benchmark keeps diagnostics disabled.
 require('./browser-path');
 const { webkit } = require('@playwright/test');
 const os = require('node:os');
@@ -6,12 +9,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chooseCreationAppearance } = require('./browser/creation-helper');
 const { skipArrival } = require('./browser/intro-helper');
-
-const towns = [
-  ['Tallyport', 322, 929], ['Brackwater', 629, 1020], ['Haverly', 562, 760],
-  ['Four Fords', 342, 703], ['Cinderwick', 94, 518], ['Kell', 632, 440],
-  ['Highwatch', 636, 153], ['Aldermoot', 325, 190],
-];
+const { sessionAction } = require('./browser/session-ui');
+const { destinations: towns, run: runPaired } = require('./iphone-frame-paired.cjs');
 
 async function measure(browser, url, viewport, town) {
   const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
@@ -38,14 +37,9 @@ async function measure(browser, url, viewport, town) {
         await route.fulfill({ response, body });
       });
     }
-    await page.goto(url);
-    await page.locator('#artload').waitFor({ state: 'hidden', timeout: 60000 });
-    await page.locator('[data-a=newslot]').first().click();
-    await chooseCreationAppearance(page, 'Frame Tester', 'warrior');
-    await page.locator('[data-a=begin]').click();
-    await skipArrival(page, 'Frame Tester');
-    await page.waitForFunction(() => Scene.debug().viewSettled, null, { timeout: 60000 });
-    const measurement = await page.evaluate(async ({ town: [name, x, y, venueId], verifyPixels }) => {
+    await startGame(page, url);
+    const measurement = await page.evaluate(async ({ town: [name, region, fixed, venueId], verifyPixels }) => {
+      const [x, y] = fixed || Geography.fromTownSurvey(region, ...RegionalTownPlans.architects[region][6][0]);
       const phases = {};
       let priorPhase, priorTime;
       if (new URLSearchParams(location.search).has('frame_diagnostics')) window.__framePhase = name => {
@@ -76,7 +70,8 @@ async function measure(browser, url, viewport, town) {
           throw Error(`Unable to enter ${venueId}`);
       } else Scene.hop(x, y);
       const arrival = await sample(() => Scene.debug().viewSettled, start, frame);
-      const { P, map, movementClear } = Scene.debug();
+      let { P } = Scene.debug();
+      const { map, movementClear } = Scene.debug();
       const available = (nx, ny) => {
         if (!venue) return !map.solid[ny * map.w + nx] && !map.occ.has(ny * map.w + nx);
         const xx = nx - venue.building.x, yy = ny - venue.building.y, room = venue.room;
@@ -102,6 +97,7 @@ async function measure(browser, url, viewport, town) {
         starts.sort((a, b) => b.cells.length - a.cells.length || a.distance - b.distance);
         const target = starts[0];
         if (target?.cells.length >= 3 && Scene.restoreVenue({ id: venue.id, r: venue.r, f: venue.floor, x: target.ix, y: target.iy })) {
+          P = Scene.debug().P;
           cells = routeFrom(P.x, P.y);
           await sample(() => Scene.debug().viewSettled);
         }
@@ -152,8 +148,22 @@ async function measure(browser, url, viewport, town) {
   }
 }
 
+async function startGame(page, url) {
+  const response = await page.goto(url);
+  if (!response?.ok()) throw Error(`Unable to load ${url}: HTTP ${response?.status()}`);
+  await page.locator('#artload').waitFor({ state: 'hidden', timeout: 60000 });
+  await sessionAction(page, 'new').first().click({ timeout: 60000 });
+  await chooseCreationAppearance(page, 'Frame Tester', 'warrior');
+  await sessionAction(page, 'begin').click();
+  await skipArrival(page, 'Frame Tester');
+  await page.waitForFunction(() => Scene.debug().viewSettled, null, { timeout: 60000 });
+}
+
 async function main() {
   const urls = process.argv.slice(2);
+  if (urls[0] === '--paired') {
+    return runPaired(webkit, startGame, urls.slice(1));
+  }
   if (!urls.length || urls.some(url => !['localhost', '127.0.0.1'].includes(new URL(url).hostname))) {
     throw Error('Pass one or more loopback URLs');
   }
@@ -162,8 +172,9 @@ async function main() {
   try {
     const runs = Number(process.env.BW_FRAME_RUNS || 3);
     if (!Number.isInteger(runs) || runs < 1) throw Error('BW_FRAME_RUNS must be a positive integer');
-    const destinations = process.env.BW_FRAME_PILOT_INTERIORS === '1' ?
-      [['Tallyport', 322, 929, 'civic-1'], ['Kell', 632, 440, 'civic-6']] : towns;
+    const destinations = process.env.BW_FRAME_PILOT_INTERIORS === '1'
+      ? [['Tallyport', 1, null, 'civic-1'], ['Kell', 6, null, 'civic-6']]
+      : towns.filter(([, region]) => region).map(([name, region, fixed]) => [name, region, fixed]);
     for (let run = 0; run < runs; run++) {
       const viewports = process.env.BW_FRAME_VIEW ? [process.env.BW_FRAME_VIEW.split('x').map(Number)] : [[390,844], [844,390]];
       for (const [width, height] of viewports) {
