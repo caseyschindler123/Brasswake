@@ -1506,7 +1506,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
         const {world,P,draw}=Scene.debug();
         const now=performance.now();
         const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
-        const ground=[],water=[];
+        const ground=[],water=[],samplesAt=new Map();
         const joins=[];
         try{
           if(junction){
@@ -1548,7 +1548,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
                 const samples=world.t[y*world.w+x]===4?water:ground;
                 for(const u of [.18,.32,.50,.68,.82])for(const v of [.18,.32,.50,.68,.82]){
                   const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
-                  if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)samples.push((py*canvas.width+px)*4);
+                  if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height){const index=(py*canvas.width+px)*4; samples.push(index); samplesAt.set(index,[x,y,u,v,px,py]);}
                 }
               }
               probes=[...ground,...water];
@@ -1569,11 +1569,11 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
           };
           checkUntouched('before suppressing either face');
           for(const side of ['east','south']){
-            let skipped=0;
+            let skipped=0;const rects=[];
             ctx.drawImage=function(img,...args){
               if(img.width===WorldArt.at.pier_edge.r[2]&&img.height===WorldArt.at.pier_edge.r[3]&&
                 args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1&&
-                (this.getTransform().b<0?'east':'south')===side){skipped++;return;}
+                (this.getTransform().b<0?'east':'south')===side){const {a,b,c,d,e,f}=this.getTransform();rects.push([a,b,c,d,e,f]);skipped++;return;}
               return drawImage.call(this,img,...args);
             };
             drawStill();
@@ -1581,7 +1581,32 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
             ctx.drawImage=drawImage;
             checkUntouched('after suppressing the '+side+' face');
             const changed=i=>delta(before,after,i)>24;
-            counts.push({at,junction,side,checked:ground.length,skipped,overlaps:ground.filter(changed).length,water:water.filter(changed).length});
+            const dry=ground.filter(changed);
+            const debug=dry.map(i=>{
+              const pos=samplesAt.get(i),[,,,,px,py]=pos;
+              const details=rects.map(([a,b,c,d,e,f])=>{const u=(px+.5-e)/a;return [u,(py+.5-f-b*u)/d,a,b,c,d,e,f]}).filter(([u,v])=>u>-.6&&u<1.6&&v>-.6&&v<1.6);
+              return {pos,details,before:[...before.slice(i,i+4)],after:[...after.slice(i,i+4)]};
+            });
+            if(dry.length){
+              const flags={};for(const k of ['normal','skip','bounds','every','normal2']){
+                let nth=0;const hits=[];
+                ctx.drawImage=function(img,...args){
+                  const {a,b,c,d,e,f}=this.getTransform();
+                  const target=img.width===WorldArt.at.pier_edge.r[2]&&img.height===WorldArt.at.pier_edge.r[3]&&args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1&&(b<0?'east':'south')===side;
+                  if(target&&k==='skip') return;
+                  const observe=target||k==='every';
+                  const get=()=>debug.map(({pos:[,,,,px,py]})=>[...this.getImageData(px,py,1,1).data]);
+                  const prev=observe?get():null;
+                  if(target&&k==='bounds'){this.save();this.beginPath();this.rect(0,0,1,1);this.clip()}
+                  drawImage.call(this,img,...args);
+                  if(target&&k==='bounds')this.restore();
+                  if(observe&&JSON.stringify(get())!==JSON.stringify(prev))hits.push([nth,target,[img.width,img.height],[a,b,c,d,e,f],prev,get()]);
+                  nth++;
+                };
+                drawStill();ctx.drawImage=drawImage;const snap=pixels();flags[k]={hits,final:dry.map(i=>[...snap.slice(i,i+4)])};
+              }
+              counts.push({at,junction,side,checked:ground.length,skipped,overlaps:dry.length,water:water.filter(changed).length,debug,flags,origin,rects});
+            }else counts.push({at,junction,side,checked:ground.length,skipped,overlaps:0,water:water.filter(changed).length});
           }
         }finally{
           Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;
@@ -1592,6 +1617,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
     },magnified);
     if(magnified)expect(result.zoom).toBeGreaterThan(result.atZoom);
     for(const row of result.counts){
+      if(row.overlaps)console.log("PIER-READ",JSON.stringify(row));
       expect(row.checked,`Ground probes at ${row.at}`).toBeGreaterThan(100);
       expect(row.overlaps,`${row.side} face at ${row.at}, zoom ${result.zoom}`).toBe(0);
     }
