@@ -585,8 +585,10 @@ function disclosureFixture(pageId = 'journal.active', kind = 'journal') {
     owner.isConnected = true;
   }
   const wrapper = {journal: 'details.menu-ui-row-disclosure', legacy: 'details.query-instructions',
-    modern: 'details.combat-query-instructions'}[kind];
+    modern: 'details.combat-query-instructions', loot: 'details.loot-sql-review',
+    comparison: 'details.query-disclosure'}[kind];
   const details = node(kind === 'legacy' ? owner : slot, [wrapper]);
+  details.isConnected = true;
   details.matches = selector => selector === wrapper;
   if (kind === 'modern') details.nextElementSibling = owner;
   details.open = kind !== 'journal';
@@ -663,6 +665,30 @@ test('native instructions collapse and reopen once in both mounted SQL workbench
       assert.ok(f.send('click', label, lateClick).defaultPrevented);
     }
     assert.deepEqual(clicks, [true, true], kind);
+  }
+});
+
+test('settled SQL reviews toggle once and ignore drags, stale views and unrelated pages', async () => {
+  for (const [pageId, kind] of [['loot', 'loot'], ['loot', 'comparison'], ['combat.details', 'comparison']]) {
+    for (const scenario of ['tap', 'native', 'drag', 'cancel', 'stale', 'detached']) {
+      const {f, label, details, clicks, press} = disclosureFixture(pageId, kind);
+      f.send('pointerdown', label, press);
+      if (scenario === 'drag') f.send('pointermove', label, {...press, clientX: 24});
+      f.send(scenario === 'cancel' ? 'pointercancel' : 'pointerup', label, press);
+      if (scenario === 'native') f.send('click', label, {...press, detail: 1, isTrusted: true});
+      if (scenario === 'stale') f.shell.open({pageId});
+      if (scenario === 'detached') details.isConnected = false;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      assert.deepEqual(clicks, scenario === 'tap' ? [true] : scenario === 'native' ? [false] : [], scenario);
+      assert.ok(f.send('click', label, {...mouse, pointerId: 1, isTrusted: true}).defaultPrevented);
+    }
+  }
+  for (const [pageId, kind] of [['combat.details', 'loot'], ['ledger.progress', 'comparison']]) {
+    const {f, label, press, clicks} = disclosureFixture(pageId, kind);
+    f.send('pointerdown', label, press);
+    f.send('pointerup', label, press);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(clicks, []);
   }
 });
 

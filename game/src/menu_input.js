@@ -116,6 +116,12 @@ const MenuInput = (() => {
     function sqlDisclosureOwner(summary) {
       const disclosure = summary?.parentElement;
       if (!disclosure || disclosure.firstElementChild !== summary || !summary.closest('.menu-ui-workspace')) return null;
+      // These settled reviews own their text directly, without a live SQL editor.
+      const pageId = summary.closest('[data-menu-page]')?.dataset.menuPage;
+      if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
+      if ((pageId === 'combat.details' || pageId === 'loot') && disclosure.matches('details.query-disclosure')) {
+        return disclosure;
+      }
       if (disclosure.matches('details.query-instructions')) return disclosure.closest('.battle-workspace');
       if (disclosure.matches('details.combat-query-instructions')) {
         const workbench = disclosure.nextElementSibling;
@@ -222,7 +228,7 @@ const MenuInput = (() => {
       if (journalSummary(summary) === summary) return true;
       const owner = sqlDisclosureOwner(summary);
       if (!owner?.isConnected || owner.closest('[hidden], [inert]') || !page.contains(owner)) return false;
-      if (summary.parentElement.matches('details.query-instructions')) return true;
+      if (owner === summary.parentElement || summary.parentElement.matches('details.query-instructions')) return true;
       const workspace = activity(ctx.entry);
       return workspace?.input === 'native' && workspace.surface === owner && workspace.identity != null;
     }

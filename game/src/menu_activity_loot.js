@@ -41,7 +41,7 @@ const MenuActivityLoot = (() => {
     };
   }
 
-  function feedbackWorkspace(id, victory) {
+  function feedbackWorkspace(id, victory, { collapseForLoot = false } = {}) {
     let node, review;
     return {
       id: 'loot.feedback:' + id,
@@ -64,24 +64,29 @@ const MenuActivityLoot = (() => {
         meter.max = 100;
         meter.value = damage;
         meter.setAttribute('aria-label', tier?'Attack damage':'Query power');
-        review = document.createElement('details');
-        review.className = 'loot-sql-review';
-        const toggle = document.createElement('summary');
-        const grade = victory.grade;
-        toggle.textContent = grade === 'correct' ? '✓ SQL correct' :
-          grade === 'wrong' ? '× SQL incorrect' :
-          grade === 'close' || grade === 'partial' ? '◐ Partial SQL' : 'SQL feedback';
-        review.append(toggle, power, meter);
-        node.append(review);
+        // Combat Details already opened the review. Only corpse loot needs a toggle.
+        if (collapseForLoot) {
+          review = document.createElement('details');
+          review.className = 'loot-sql-review';
+          const toggle = document.createElement('summary');
+          const grade = victory.grade;
+          toggle.textContent = grade === 'correct' ? '✓ SQL correct' :
+            grade === 'wrong' ? '× SQL incorrect' :
+            grade === 'close' || grade === 'partial' ? '◐ Partial SQL' : 'SQL feedback';
+          review.append(toggle);
+          node.append(review);
+        }
+        const content = review ?? node;
+        content.append(power, meter);
         if (model) {
           const explanation = document.createElement('p');
           explanation.textContent = model.error || model.message || '';
-          if (explanation.textContent) review.append(explanation);
-          review.append(queryDisclosure(document, model, victory.compareOpen));
+          if (explanation.textContent) content.append(explanation);
+          content.append(queryDisclosure(document, model, victory.compareOpen));
           if (model.counts) {
             const counts = document.createElement('p');
             counts.textContent = model.counts;
-            review.append(counts);
+            content.append(counts);
           }
         }
         slot.append(node);

@@ -11513,7 +11513,7 @@
             comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
           })) : undefined,
         loot: subject => LB && jMenuId(LB) === subject ? sqlReviewWorkspace(subject,LB.victory?.sqlReview,
-          LB.victory?MenuActivityLoot.feedbackWorkspace(subject,LB.victory):undefined) : undefined,
+          LB.victory?MenuActivityLoot.feedbackWorkspace(subject, LB.victory, { collapseForLoot: true }):undefined) : undefined,
         'loot.item': (id, facts) => MenuBag.equipmentWorkspace(id, facts.equipment)
       },
       requestExit: {

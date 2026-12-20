@@ -7,6 +7,13 @@ const editor = f => combat(f).getByRole('textbox', {name: 'SQL query', exact: tr
 const loot = f => menu(f, 'loot');
 const feedback = f => menu(f, 'combat.details').or(loot(f)).getByRole('region', {name: /^Query (feedback|comparison)$/});
 
+async function toggleReview(disclosure, info, open) {
+  const summary = disclosure.locator(':scope > summary');
+  if (info.project.use.hasTouch) await summary.tap();
+  else await summary.press('Enter');
+  await expect(disclosure).toHaveJSProperty('open', open);
+}
+
 async function waitForRequiredBasic(f, attack, {allowVictory = false} = {}) {
   const required = f.locator('#combat-bar .combat-sql-state:visible').filter({hasText: /^SQL required$/});
   const prompts = editor(f).or(required);
@@ -214,6 +221,11 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
     const box = await action(f, 'combat.finish').boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
     await screenshot(page, info, 'query-' + scenario + '-settled');
+    await expect(full.locator('.query-solution pre')).toBeVisible();
+    await toggleReview(full, info, false);
+    await expect(full.locator('.query-solution pre')).toBeHidden();
+    await toggleReview(full, info, true);
+    await expect(full.locator('.query-solution pre')).toBeVisible();
   }
   expect(await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await finish(f);
@@ -415,7 +427,7 @@ test('query feedback · equivalent SQL gets full power on an independent prompt'
 });
 
 for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .85, .55]]) {
-  test(`query feedback · Assist ${tier} preserves the full grade and settles five attacks with the stated damage and XP`, async ({ page }) => {
+  test(`query feedback · Assist ${tier} preserves the full grade and settles five attacks with the stated damage and XP`, async ({ page }, info) => {
     const errors = observeErrors(page), f = await fixture(page, 'b101', true);
     const reference = await f.evaluate(() => __bw.F.task.sql);
     await expect(action(f, 'combat.answer')).toHaveCount(0);
@@ -504,6 +516,10 @@ for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .8
       await expect(feedback(f)).toContainText('Assist '+tier+' · '+Math.round(100*damageShare)+'% damage · '+Math.round(100*xpShare)+'% kill XP');
       const review = loot(f).locator('.loot-sql-review');
       await expect(review).toHaveJSProperty('open', false);
+      await toggleReview(review, info, true);
+      await expect(feedback(f).locator('.query-power')).toBeVisible();
+      await toggleReview(review, info, false);
+      await expect(feedback(f).locator('.query-power')).toBeHidden();
       await review.locator(':scope > summary').click();
       await expect(feedback(f).locator('.query-power')).toBeVisible();
       await expect(loot(f).locator('.sql-explain summary').first()).toHaveText('Explain my SQL');

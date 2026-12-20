@@ -122,6 +122,34 @@ test('a refreshed loot list cannot apply a previous part index to a different it
   assert.deepEqual(picked, [['wolf-1', 2, 0]]);
 });
 
+test('Combat Details exposes the comparison immediately and only corpse loot folds the SQL review', () => {
+  const { feedbackWorkspace } = require('../src/menu_activity_loot');
+  const document = { createElement(tag) {
+    return { tag, ownerDocument: document, children: [], append(...items) { this.children.push(...items); },
+      setAttribute() {}, addEventListener() {} };
+  } };
+  const victory = { power: .85, comparison: { message: 'Check the order.' }, compareOpen: true };
+  for (const loot of [false, true]) {
+    const slot = document.createElement('div');
+    const view = feedbackWorkspace('fight', victory, loot ? { collapseForLoot: true } : undefined);
+    view.mount(slot);
+    const [region] = slot.children;
+    const review = view.reviewSlot();
+    if (loot) {
+      assert.equal(review, region.children[0]);
+      assert.equal(review.tag, 'details');
+      assert.equal(review.children[0].tag, 'summary');
+      assert.ok(!review.open);
+    } else {
+      assert.equal(review, undefined);
+      assert.equal(region.children[0].className, 'query-power');
+    }
+    const comparison = (review ?? region).children.at(-1);
+    assert.equal(comparison.className, 'query-disclosure');
+    assert.equal(comparison.open, true);
+  }
+});
+
 test('loot inspection projects comparison and preserves the guarded take action', () => {
   const { pages, readLoot } = require('../src/menu_activity_loot');
   const equipment = { comparison: { key: 'mitigation', rows: [{ label: 'Magical damage' }] }, breakdown: [] };
