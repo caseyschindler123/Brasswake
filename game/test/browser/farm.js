@@ -439,7 +439,9 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   expect(f.gold).toBe(listed.gold+4);
   await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await sessionAction(page,'play').nth(1).click();
+  await waitForSavedCharacter(page);
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  expect(await page.evaluate(()=>__bw.S.uid)).toBe('farm-support');
   expect((await state(page)).stands[1].listings['crop:oats'].stock).toBe(2);
   expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
   expect(errors).toEqual([]);
