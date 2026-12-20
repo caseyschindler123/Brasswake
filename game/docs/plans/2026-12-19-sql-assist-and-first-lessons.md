@@ -1,6 +1,6 @@
 # First lessons, progressive Assist and SQL Boost
 
-**19 December 2026 · Isolated implementation and review · Unshipped**
+**19 December 2026 · Complete · Published 2026-12-20 UTC**
 
 Casey authorized a local build after the initial hold. The starting revision is 6bdc7db2. Keep the character deployment separate. Before presenting a private phone gallery, review the real intro, compare lesson and battle geometry at 390×720 and 844×390, have three reviewers challenge the design and recheck corrections. This preview phase ended when Casey requested the [integrated release](2026-12-19-casting-learning-and-targets.md), including independent play and full deployment.
 
@@ -103,4 +103,4 @@ Reference baseline [482abce](https://github.com/caseyschindler123/Brasswake/comm
 
 Start with the existing learning, query-feedback, SQL mastery, combat-controller, character-levels, first-day and Reid tests. Include browser first-day migration, guided gulls, learning boundaries, shared SQL progression, query feedback and level progression. Check the [scope matrix](../05_CODING_WORKFLOW.md#scope-based-criteria) and actual selection. Shared progression and save changes require the full conservative coverage. Review 390×720 portrait, 844×390 landscape and desktop captures, WebKit, reduced motion, keyboard focus and screen reader labels. Record emulation and physical-device limits.
 
-**Release record.** Implemented locally and reviewed with the learning coordinator. The [combined plan](2026-12-19-casting-learning-and-targets.md#learning-review-decisions) records coverage, exceptions and playtest corrections. Unshipped pending verification. See [architecture](../01_ARCHITECTURE.md) and [gameplay](../02_GAMEPLAY.md) for current system ownership.
+**Release record.** Implemented locally and reviewed with the learning coordinator. The [combined plan](2026-12-19-casting-learning-and-targets.md#learning-review-decisions) records coverage, exceptions and playtest corrections. See the [verified release](../RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting) for final checks and limitations. See [architecture](../01_ARCHITECTURE.md) and [gameplay](../02_GAMEPLAY.md) for current system ownership.

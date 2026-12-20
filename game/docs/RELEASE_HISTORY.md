@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Casting, first lessons and world targeting
+
+**Published and verified on 2026-12-20 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`5bf29c542af6acb309e7d94c0d8d3ff943d12db6`](https://github.com/caseyschindler123/Brasswake/commit/5bf29c542af6acb309e7d94c0d8d3ff943d12db6). The [combined plan](plans/2026-12-19-casting-learning-and-targets.md) covers the shared SQL editor, first lessons, Assist, Boost, mastery and world targeting. Two independent agent playthroughs before GitHub testing exposed a multi-column caret error and gaps in the directions, terminology and reward feedback. One reviewer used only the controls and screenshots.
+
+[Full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50620983800) passed all 16 jobs on attempt 1. The local full check passed 1,758 tests. [Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/50632056786) passed on attempt 1 with all eight hosted journeys, including rescue, battle, the dojo, offline reopening and save restoration. The independent check at 13:39 UTC matched the release, game script, offline manifest and service worker. HTML SHA-256 `d7e0f079356436c147c06d239bb338b84cc46e4a52f818850cd89ae5bcb0aeee`. Verified archive SHA-256 `ad2f88330ad438dcd0e397972148a91c0de535f46875186b6330f7270d5f0d3c`.
+
+Earlier runs caught [save and editor regressions](https://github.com/caseyschindler123/Brasswake/actions/runs/50563779687), [outdated test assumptions](https://github.com/caseyschindler123/Brasswake/actions/runs/50577552372), [an interrupted character draw](https://github.com/caseyschindler123/Brasswake/actions/runs/50588592999), [a touch redirected onto a nearby name](https://github.com/caseyschindler123/Brasswake/actions/runs/50598622688) and [a pier lesson invalidated by a changing school](https://github.com/caseyschindler123/Brasswake/actions/runs/50609676856). The final run includes the original player interactions. The [character method review](character-assets/w34-reviews.json) records pose comparisons against the prior painter. An empty read reproduced the drawing error. The original cause of that empty read is uncertain.
+
+Phone checks used browser emulation, including left, right and paired landscape safe areas in WebKit. No physical iPhone was tested. Direction arrows show a bearing and can point across an obstacle. The separate town performance investigation is outside this release.
+
 ## W34 player and NPC art
 
 **Published and verified on 2026-12-19 UTC.** The [public game](https://caseyschindler123.github.io/Brasswake/) serves [`f12c5f923a257c2d357cd4e6f77fef6eed38851a`](https://github.com/caseyschindler123/Brasswake/commit/f12c5f923a257c2d357cd4e6f77fef6eed38851a). The [integration plan](plans/2026-12-19-character-integration.md) covers player and NPC appearances, movement, equipment, portraits, mounts and fishing. The approved archive matched the local build byte for byte, including all 1,189 registered character images. It excludes the retired character paths.

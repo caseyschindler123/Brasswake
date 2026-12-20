@@ -1,6 +1,6 @@
 # Casting, first lessons and world targeting
 
-19 December 2026 · Complex · Local implementation complete · Unshipped
+19 December 2026 · Complex · Complete · [verified release](../RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting) on 2026-12-20 UTC
 
 This is a single game release from main `85f22d1e` (published W34 game `f12c5f92`). Keep the isolated work through `816ef512`, including original artwork, phone reviews and corrections. Exclude the performance investigation, murder system, new sprite production and unrelated queue entries. The [learning specification](2026-12-19-sql-assist-and-first-lessons.md) owns the learning and reward details. The [world preview](2026-12-19-world-labels.md) owns camera and NPC rules. This plan replaces their preview-only holds for this batch.
 
@@ -53,7 +53,7 @@ One question covers armed and required SQL together. The combat bonus is automat
 ## Progress
 
 - The earlier preview includes the first-day route, editor, assistance and reward work, camera changes and W34 NPCs. Previous preview checks are evidence for the surfaces actually tested. They do not certify this integrated release.
-- Learning review completed. Local integration includes the first-day, targeting, Boost, saved Assist, animation and result review changes. Both independent gameplay reviews are complete. Exact release checks, GitHub and publication remain pending.
+- Learning review completed. Local integration includes the first-day, targeting, Boost, saved Assist, animation and result review changes. Both independent gameplay reviews are complete. The [verified release](../RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting) records the protected checks and public verification.
 
 ## Independent play and corrections
 
@@ -75,4 +75,4 @@ GitHub phone Chromium moved a canvas tap on Tamsin at (387, 217) to a click at (
 
 The guided pier replay in phone Chromium crossed a school change between the result and Leave the water. The new patch invalidated the underlying inspection and raised a stale warning. Key a named station by its location, water body, boat and station. Recheck live patch offers separately. At the recorded clock boundary the original trusted click, result dismissal, guide stage and Tamsin passage now pass.
 
-The initial local rehearsal used localhost, which intentionally enables the test interface. Hosted assertions caught that configuration. Use the same built bytes on the numeric loopback origin for the release rehearsal. The exact protected run and hosted checks determine publication.
+The initial local rehearsal used localhost, which intentionally enables the test interface. Hosted assertions caught that configuration. Use the same built bytes on the numeric loopback origin for the release rehearsal. The release checks exposed stale editor feedback, a failed harvest retry after a save error, hidden stair warnings and a clipped caret after rotation. The fixes preserve the pending work object during rollback and keep the caret in the active view. WebKit tests use the same draw operations for both pier images to isolate the effect of the timber. Removing the dry-ground mask still fails the comparison.
