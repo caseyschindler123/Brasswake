@@ -124,15 +124,20 @@ test('a stale tab cannot confirm its own blueprint quote',async({page,context})=
   await newest.bringToFront();
   await newest.goto('/index.html?visual_test=1');
   await expect(newest.locator('#artload')).toBeHidden({timeout:45000});
-  await newest.evaluate(slotIndex=>{
+  const persisted=await newest.evaluate(slotIndex=>{
     const key='brasswake.acct.v10', save=JSON.parse(localStorage.getItem(key));
     const slot=save.worlds[save.world].slots[slotIndex];
     slot.bank.gold-=4000;
     slot.deeds.push({blueprint:'1-cottage'});
     slot.rev++;save.rev++;
-    localStorage.setItem(key,JSON.stringify(save));
+    const data=JSON.stringify(save);
+    localStorage.setItem(key,data);
+    return data;
   },opening);
   await page.bringToFront();
+  // The quote must be stale in this tab before its original button is pressed.
+  await original.waitForFunction(data=>localStorage.getItem('brasswake.acct.v10')===data,persisted);
+  expect(await original.evaluate(()=>__bw.S.bank.gold)).toBe(10000);
   await stale.dispatchEvent('click');
   await expect(original.getByText(/Reload to use the newer save|This (?:estate option|menu) is no longer available|Review a new quote/i).first()).toBeVisible();
   const saved=await original.evaluate(()=>{

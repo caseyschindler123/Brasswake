@@ -3,7 +3,7 @@ const {chooseCreationAppearance,sessionPage,sessionAction,returnToCharacters}=re
 const {skipArrival}=require('./intro-helper');
 const {clickWorld,speech}=require('./first-day-helper');
 const {dismiss,liveFight,closeSheet}=require('./dungeon-helper');
-const {observeErrors,screenshot}=require('./flow');
+const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const Levels=require('../../src/character_levels');
 const Progression=require('../../src/progression');
@@ -754,8 +754,11 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   expect(current.inv.filter(i=>i.id===cap60)).toHaveLength(1);
   await worldView(page);
   expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
+  const settleArt=waitForWorldRequests(page);
   const postUnlock=await defeat(page,stats);
   expect(postUnlock.xp).toBeLessThan(Levels.table[50].totalXp);
+  // Let post-combat world art finish before navigation can cancel it.
+  await settleArt();
   await page.reload();
   await enter(page);
   expect(await actual(page)).toMatchObject({xp:postUnlock.xp,progression:{
