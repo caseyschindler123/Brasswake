@@ -188,13 +188,15 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
         if ([2,3,6].includes(map.t[i]) && !map.solid[i] && map.seen[i] && !map.occ.has(i)) roadTiles.push([a,b]);
       }
       const bypass=roadTiles.length>0&&roadTiles.every(navigable);
-      // The Eightfold shoreline approaches flank the frontage on the east.
-      // Check both sides of the bank edge at the surveyed entrance offset.
-      const shore={2:[5,-2],6:[4,-4]}[r];
+      // The reshaped river passes three cells farther east at the Crystal Vaults.
+      // Require the surveyed bank contact and the entire channel there.
+      const shore={2:[5,-2],6:[7,-4]}[r];
       if(shore){
         const [dx,dy]=shore,edge=(y+dy)*map.w+x+dx;
         if(!WaterDepth.surfaceWater(map,edge)||WaterDepth.surfaceWater(map,edge-1))
           throw Error('Region '+r+' entrance is missing its water-side contact');
+        if(r===6&&(!WaterDepth.surfaceWater(map,edge+1)||!WaterDepth.surfaceWater(map,edge+2)||
+          WaterDepth.surfaceWater(map,edge+3)))throw Error('Crystal Vaults channel or opposite bank missing');
       }
       return {bypass,
         approach:movementClear(...approach,...landing)&&movementClear(...landing,x,y),

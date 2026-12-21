@@ -29,7 +29,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     directory=fs.mkdtempSync(path.join(work,'pwa-'));
     /* WebKit's persistent Windows cache has deeper paths than Chromium's. */
     const profile=process.platform==='win32'&&browserName==='webkit'?path.toNamespacedPath(directory):directory;
-    const options={headless:true,viewport:info.project.use.viewport,
+    const options={...info.project.use.launchOptions,headless:true,viewport:info.project.use.viewport,
       isMobile:!!info.project.use.isMobile,hasTouch:!!info.project.use.hasTouch};
     context=await type.launchPersistentContext(profile,options);
     let page=context.pages()[0]||await context.newPage();await page.goto(url);

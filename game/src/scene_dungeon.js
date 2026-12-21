@@ -155,6 +155,7 @@
 
   function fitSurfaceEntrances(m, add, lamp, rocks) {
     m.surfaceEntrances=new Map();
+    m.stairApproaches=new Set();
     const props=new Set(m.props.map(p=>p.y*m.w+p.x));
     for(const [i,site] of DungeonSurfaceEntrances.records.entries()){
       const r=i+1, key=(x,y)=>y*m.w+x, [preferredX,preferredY]=site.at;
@@ -225,6 +226,7 @@
       }
       if(!lot)throw Error('No supported dry surface entrance and public approach for '+site.id+' near '+site.at.join(','));
       const {x,y,cells,path}=lot, approach=path[0], landing=[x,y+1];
+      for(const [a,b] of [landing,[x,y],...path])m.stairApproaches.add(key(a,b));
       for(const [a,b] of [...cells,...path]){
         const cell=key(a,b);
         m.keep[cell]=1;

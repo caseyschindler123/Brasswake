@@ -306,6 +306,28 @@ function harness() {
   return {art, images, canvas, ...api};
 }
 
+test('stair approaches prevent only new wildlife ambushes and retain active pursuit',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_combat.js'),'utf8');
+  const {stairPathPassage,needsCombatSight}=vm.runInNewContext(source+'\n({stairPathPassage,needsCombatSight})');
+  const surface={w:20,stairApproaches:new Set([102,103])};
+  const leech={kind:'mon',terr:{},agg:true}, combat=require('../src/live_combat');
+  const sight=(e,x,phase)=>needsCombatSight(e,phase,true,stairPathPassage(surface,{x,y:5}));
+  assert.equal(stairPathPassage({w:20},{x:2,y:5}),false);
+  for(const x of [2,3]){
+    assert.equal(sight(leech,x,'idle'),false);
+    assert.equal(sight(leech,x,'alert'),false);
+    assert.equal(sight({...leech,terr:{camp:true}},x,'idle'),true);
+    assert.equal(sight({...leech,rankedOpponent:true},x,'idle'),true);
+    assert.equal(sight({...leech,kind:'boss'},x,'idle'),true);
+  }
+  const s=combat.enemy();
+  const step=x=>combat.awareness(s,4,{distance:1,homeDistance:1,visible:sight(leech,x,s.phase),aggressive:true});
+  step(2);assert.equal(s.phase,'idle');
+  step(1);assert.equal(s.phase,'chase');
+  s.windup=.5;
+  step(2);step(3);assert.equal(s.phase,'chase');assert.equal(s.windup,.5);
+});
+
 test('only crossing the aperture triggers travel, including the edge of a diagonal step',()=>{
   const door={kind:'stairs',x:10,y:8},P={},arrivals=[];
   const scope=vm.createContext({P,map:{w:32,occ:new Map([[8*32+10,door]])},host:{crossDungeonDoor:e=>arrivals.push(e)}});

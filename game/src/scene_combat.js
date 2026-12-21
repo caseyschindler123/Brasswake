@@ -264,6 +264,16 @@
       other.combat.chargedAttack?.stagger&&sameOpening(other))||
       map.creatureFlights?.some(flight=>flight.attack.stagger&&sameOpening(flight.source));
   }
+  // Public stair paths prevent a fresh wildlife ambush. Crossing one during
+  // pursuit never cancels a chase, windup, projectile or player-initiated fight.
+  function stairPathPassage(scene,hero) {
+    return !!scene.stairApproaches?.has(hero.y*scene.w+hero.x);
+  }
+  function needsCombatSight(e,phase,nearby,publicApproach) {
+    if(phase==='chase')return true;
+    if(phase==='return'||!nearby||!e.agg)return false;
+    return !(publicApproach&&e.kind==='mon'&&e.terr&&!e.terr.camp&&!e.rankedOpponent);
+  }
   function combatStep(dt) {
     if(!map||!P||!host.combatEnabled?.())return;
     const paused=locked||map.pending||document.hidden||!host.combatRunning?.();
@@ -274,6 +284,7 @@
     scene.creatureTarget=targetPosition;
     const velocity=lastPosition&&dt>0?targetPosition.map((p,i)=>(p-lastPosition[i])/dt):null;
     const lead=velocity&&Math.hypot(...velocity)<=5.5?velocity:null;
+    const publicApproach=stairPathPassage(scene,P);
     stepCreatureFlights(dt);
     if(map!==scene||!host.combatRunning?.())return;
     for(const e of map.ents){
@@ -283,7 +294,7 @@
       const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),oldPhase=s.phase;
       // An idle or alerted creature can only gain awareness inside its notice range.
       // Chasing creatures still use sight for facing, pursuit and attacks at every distance.
-      const needsSight=oldPhase==='chase'||(oldPhase!=='return'&&e.agg&&d<=p.noticeRange);
+      const needsSight=needsCombatSight(e,oldPhase,d<=p.noticeRange,publicApproach);
       const visible=needsSight&&clearSight(e.fx,e.fy,P.fx,P.fy);
       let detectable=false;
       if(visible){

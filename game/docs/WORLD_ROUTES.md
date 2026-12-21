@@ -17,6 +17,8 @@ Planned for the combined seasons build. The public December 20 atlas supplies ro
 
 ## Decision log
 
+- 2026-12-21. In testing. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
+
 - 2026-12-21. Keep three existing northern woodland walks clear independently of procedural scenery. The first combined build placed eight trees and a loose stone on the walks. Clear these obstructions after fitting the travel ledger. Retain the underlying vegetation zone and unpaved ground, structures, resident reservations and water. The original phone Chromium crossing, rotation, chart and return checks passed in all three directions after the repair, along with the 135-route surface audit.
 
 - 2026-12-21. Use ledger IDs and live destination identities for stable routes. Preserve measured ferry services and the legacy camp aliases during geography changes. Reuse the painted fire and roadside furnishings from the existing art catalog. Verify camp approaches and crossings with the final shared surface before release.

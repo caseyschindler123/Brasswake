@@ -57,6 +57,8 @@ test('all eight exterior approaches and entrances work in both directions',async
     const site=await frame.evaluate(r=>{
       const world=Scene.debug().world, e=world.surfaceEntrances.get(r);
       const {landing,approach,path,site}=e.entrance;
+      if(![landing,approach,[e.x,e.y],...path].every(([x,y])=>world.stairApproaches.has(y*world.w+x)))
+        throw Error('Missing public stair path at '+site.id);
       const id='stairs'+r, town=world.cartography.named.get('town'+r);
       const route=Scene.cartographyRoute(id,town.at);
       return {name:site.id,x:e.x,y:e.y,landing,approach,path,pin:route?.target,
