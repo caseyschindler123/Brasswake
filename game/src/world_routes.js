@@ -219,6 +219,19 @@ const WorldRoutes = (() => {
     }
     return [...cells.values()];
   }
-  return {distance,nearest,fit,axisPath,fitCrossings,audit,traverses,findSpan,sweep};
+  function clearWoodlandPaths(m,paths) {
+    for(const turns of paths)for(let k=1;k<turns.length;k++){
+      for(const [x,y] of axisPath(turns[k-1],turns[k])){
+        if(x<0||y<0||x>=m.w||y>=m.h)continue;
+        const i=y*m.w+x;
+        // Remove only the procedural tree or loose stone and its own
+        // collision. Structures, cliffs, water and residents keep priority.
+        if(m.t[i]>1||m.keep[i]||m.o[i]<1||m.o[i]>5||m.occ.has(i)||
+          m.venueRoofs?.has(i)||m.landmarkCells?.has(i)||m.doorApproaches?.has(i))continue;
+        m.o[i]=m.fo[i]=m.solid[i]=0;
+      }
+    }
+  }
+  return {distance,nearest,fit,axisPath,fitCrossings,audit,traverses,findSpan,sweep,clearWoodlandPaths};
 })();
 if(typeof module!=='undefined')module.exports=WorldRoutes;

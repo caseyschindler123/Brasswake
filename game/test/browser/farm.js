@@ -192,7 +192,9 @@ async function advance(page,ms){
   }
   // Advance only the actual production clock. All game transactions still use their published controls.
   await page.evaluate(ms=>{
-    Farm.advance(__bw.A.worlds[0].farm,ms,p=>__bw.gain('farming',Farm.crops[p.id].gate+8,1));
+    const calendar=__bw.HOST.calendar();
+    Farm.advance(__bw.A.worlds[0].farm,ms,p=>__bw.gain('farming',Farm.crops[p.id].gate+8,1),
+      {calendar,atPlot:()=>({calendar,region:1,weather:__bw.HOST.weather(1)})});
     __bw.save();
   },ms);
 }
@@ -237,6 +239,15 @@ async function grow(page,tile,seed='Oats',minutes=12){
   await plot.click();
   if(await farmButton(page,'farm.plot','Clear plot').isVisible())await farmButton(page,'farm.plot','Clear plot').click();
   if(await farmButton(page,'farm.plot','Till').isVisible())await farmButton(page,'farm.plot','Till').click();
+  const samples=seed==='Oats'?4:2;
+  await expect(registeredFarmPage(page,'farm.plot')).toContainText(seed+' · '+samples+' samples at full grade');
+  if(seed==='Oats'){
+    const info=test.info(), original=page.viewportSize();
+    if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
+    await expect(farmButton(page,'farm.plot','Select Oats · 1 gold')).toBeInViewport();
+    await screenshot(page,info,'spring-plot');
+    if(info.project.name==='phone-chromium')await page.setViewportSize(original);
+  }
   await farmButton(page,'farm.plot','Select '+seed+' · 1 gold').click();
   await page.evaluate(tile=>{
     const target=Scene.find(e=>e.kind==='farmplot'&&e.homeId==='farm-test-home'&&e.cell===tile);
@@ -406,7 +417,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   await expect(registeredFarmPage(page,'market')).toContainText('Bought 1 oat seed for 3 gold.');
   await closeFarmMenu(page,'market');
   await grow(page,tile);
-  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(3);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(4);
   await home(page);await deposit(page,40);
   await farmButton(page,'farm','Farmhands').click();
   await farmButton(page,'farm.workers','Hire · 12 gold').click();
@@ -423,11 +434,13 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   await farmMenuAction(page,'market.services.stand','units-up').click();
   const stand=registeredFarmPage(page,'market.services.stand');
   await expect(stand.getByRole('group',{name:'Units',exact:true}).getByText('3',{exact:true})).toBeVisible();
+  await expect(stand.getByRole('group',{name:'Ask',exact:true}).getByText('5 gold',{exact:true})).toBeVisible();
+  await farmMenuAction(page,'market.services.stand','ask-down').click();
   await expect(stand.getByRole('group',{name:'Ask',exact:true}).getByText('4 gold',{exact:true})).toBeVisible();
   await farmMenuAction(page,'market.services.stand','stand-apply').click();
   const listed=await state(page);
   expect(listed.stands[1].listings[oats]).toMatchObject({stock:3,price:4,sold:0,gross:0});
-  expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(1);
   await screenshot(page,info,'listed-oats');
   await closeFarmMenu(page,'market.services.stand');
   await advance(page,72001);
@@ -445,6 +458,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   expect(await page.evaluate(()=>__bw.S.uid)).toBe('farm-support');
   expect((await state(page)).stands[1].listings['crop:oats'].stock).toBe(2);
   expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
+  expect(await page.evaluate(()=>__bw.A.worlds[__bw.A.world].slots.find(slot=>slot?.uid==='farm-main').farmGoods['crop:oats'])).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -1172,6 +1186,7 @@ test('forage · cave Dreamveil reaches the Bag, Atlas and Nell’s recurring acc
       if(!at)throw Error('Missing legal approach to Nell');
       Scene.load(at,nell.r);
     });
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
     const nell=page.locator('.npc-nameplate[aria-label="Nell Vesper"]');
     await nell.click();
     await expect(nell).toHaveAttribute('aria-pressed','true');
@@ -1365,7 +1380,7 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   });
   expect(roster.saved).toBe(true);
   expect(roster.creatures).toHaveLength(38);
-  expect(roster.plants).toHaveLength(60);
+  expect(roster.plants).toHaveLength(64);
   const guide=registeredFarmPage(page,'bag.guides');
   const entry=registeredFarmPage(page,'bag.guide.entry');
   const readGuide=async(kitId,book)=>{
@@ -1510,6 +1525,12 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await expect(registeredAction(satchel,'bag.inspect',JSON.stringify(['supplies','seed:clover'])))
     .toHaveAccessibleName('Dusk clover seed · Quantity '+seedCount);
   await leaveFarmJourneyKit(page);
+  // A region-one household needs a covered bed for the wet-bank species.
+  await page.evaluate(tile=>{
+    const farm=__bw.A.worlds[__bw.A.world].farm;
+    farm.parcels['farm-test-home'].tiles[tile].greenhouse=true;
+    __bw.save();
+  },plot.tile);
   await grow(page,plot.tile,'Dusk clover',18);
   await page.evaluate(()=>{
     const {world}=Scene.debug(), market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
@@ -1662,7 +1683,7 @@ test('farm · a registered batch harvest keeps the household caller available',a
   await expect(registeredFarmPage(page,'farm')).toBeVisible();
   const tiles=(await state(page)).parcels['farm-test-home'].tiles;
   expect(Object.values(tiles).map(tile=>tile.crop)).toEqual([null,null]);
-  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(6);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(8);
   expect(errors).toEqual([]);
 });
 
@@ -1670,7 +1691,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   test.setTimeout(120000);
   const errors=observeErrors(page);
   // Use the cottage threshold so a nearby roaming contact cannot take the visit.
-  await boot(page,{level:44,skills:{harvesting:95}});await home(page,{atThreshold:true});await deposit(page,20);
+  await boot(page,{level:44,skills:{farming:95,harvesting:95}});await home(page,{atThreshold:true});await deposit(page,20);
   const paused=(await state(page)).time;
   await page.waitForTimeout(750);
   expect((await state(page)).time).toBe(paused);

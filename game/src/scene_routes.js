@@ -199,6 +199,7 @@
       ledger.set(id,{id,parent,kind,path,width,area,distance,start,end,crossings,gates});
     }
     m.worldRouteLedger=ledger;
+    WorldRoutes.clearWoodlandPaths(m,WorldRouteAtlas.woodlandPaths);
     delete m.existingTravelPaths;
   }
 

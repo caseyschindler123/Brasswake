@@ -641,6 +641,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-21. In testing. Show each seed’s full-grade yield alongside growing time and seed recovery in the plot details. Keep the selection button short enough for the crop and price. In early spring, four oat bundles can be split between a market listing and the grower’s personal bag. The household shares stand proceeds.
+
 - 2026-12-21. In testing. Provide an equal training budget for a new Warrior who chooses a bow. Keep all existing loadouts. Guarantee an entry bow at the next Tallyport restock and prevent profitable shop buybacks. Value a sample gathered on paid work separately from an independent survey. Reduce paid stage XP from level 20 onward while keeping wages and early progression intact. See the [matched career replays](../test/balance/seasons-coverage.md).
 
 - 2026-12-21. In testing. Join seasons, travel, regional livelihoods, Kell’s archive, advancement, combat timing and equipped poses in one release. Evaluate net earnings after operating costs and time spent reaching work. Keep expert performance separate from ordinary and stationary play.

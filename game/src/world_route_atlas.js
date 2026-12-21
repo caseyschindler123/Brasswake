@@ -140,6 +140,14 @@ const WorldRouteAtlas = (() => {
   ];
   const northernCrossings = [[[1310,914],[1299,908],8],[[1464,489],[1462,493],9],[[1333,552],[1325,552],9],[[1340,524],[1340,529],120]];
   const streamCrossings = [[2,"plank",[[1034,2090]]],[4,"plank",[[1453,1452]]],[18,"plank",[[1028,2107]]],[19,"plank",[[1498,1204]]],[21,"ford",[[977,1969]]],[54,"ford",[[1608,1110]]],[61,"ford",[[1621,462]]],[91,"ford",[[1421,413]]]];
-  return {routes, northernCrossings, streamCrossings};
+  // Existing footpaths between the northern woodlands. Leave the natural
+  // terrain visible where the paths cross the regional boundaries.
+  const woodlandPaths=[
+    [[1220,591],[1221,591],[1221,563],[1224,563],[1224,557],[1232,557],
+      [1232,556],[1234,556],[1234,552],[1260,552]],
+    [[1539,739],[1539,786]],
+    [[1182,958],[1229,958]]
+  ];
+  return {routes, northernCrossings, streamCrossings, woodlandPaths};
 })();
 if (typeof module !== 'undefined') module.exports = WorldRouteAtlas;

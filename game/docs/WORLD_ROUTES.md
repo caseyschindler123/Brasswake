@@ -17,5 +17,7 @@ Planned for the combined seasons build. The public December 20 atlas supplies ro
 
 ## Decision log
 
+- 2026-12-21. Keep three existing northern woodland walks clear independently of procedural scenery. The first combined build placed eight trees and a loose stone on the walks. Clear these obstructions after fitting the travel ledger. Retain the underlying vegetation zone and unpaved ground, structures, resident reservations and water. The original phone Chromium crossing, rotation, chart and return checks passed in all three directions after the repair, along with the 135-route surface audit.
+
 - 2026-12-21. Use ledger IDs and live destination identities for stable routes. Preserve measured ferry services and the legacy camp aliases during geography changes. Reuse the painted fire and roadside furnishings from the existing art catalog. Verify camp approaches and crossings with the final shared surface before release.
 - 2026-12-21. Tie the camp footbridge to its fitted camp approach. Keep approved ford cells open for chart routing, and round survey hints before routing on the tile grid. Audit every span, town gate and ferry boarding stand before accepting a route.

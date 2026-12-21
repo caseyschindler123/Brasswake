@@ -10,6 +10,19 @@ vm.runInNewContext(readFileSync(require.resolve('../src/world_routes'),'utf8'),{
 const routes=moduleRecord.exports;
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('woodland paths clear only free-standing scenery and leave the surrounding habitat intact',()=>{
+  assert.equal(atlas.woodlandPaths.length,3);
+  const m={w:12,h:2,occ:new Map([[4,{}]]),doorApproaches:new Set([5]),landmarkCells:new Set([6]),
+    solid:new Uint8Array(24).fill(1),o:new Uint8Array(24).fill(2),fo:new Uint8Array(24).fill(1),
+    keep:new Uint8Array(24),t:new Uint8Array(24)};
+  m.o[1]=5;m.keep[2]=1;m.t[3]=4;m.o[7]=0;m.o[8]=9;m.t[9]=9;
+  routes.clearWoodlandPaths(m,[[[0,0],[10,0],[10,1]]]);
+  assert.deepEqual(Array.from(m.solid.keys()).filter(i=>!m.solid[i]),[0,1,10,22]);
+  for(const i of [0,1,10,22])assert.equal(m.fo[i]+m.o[i],0);
+  for(const path of atlas.woodlandPaths)for(let i=1;i<path.length;i++)
+    assert.ok(routes.axisPath(path[i-1],path[i]));
+});
+
 test('every atlas route has an identity and a valid parent',()=>{
   assert.deepEqual(atlas.routes.map(row=>row[0]),Array.from({length:135},(_,index)=>index+1));
   const byKind={towns:0,ferry:0,site:0,camp:0};

@@ -577,9 +577,9 @@ const FarmScreen = (() => {
             const forecast=FarmSeasonRules.preview(id,tile,environment,seedCrop);
             const price=rental?'':' · 1 gold';
             const yieldNote=environment?.calendar?' · '+forecast.samples+' samples at full grade':'';
-            if(environment?.calendar)details.push(seedCrop.name+' · '+forecast.minutes+
+            if(environment?.calendar)details.push(seedCrop.name+yieldNote+' · '+forecast.minutes+
               ' growing minutes · Starts with water · 1 seed on success, '+forecast.seedRecovery+'% chance of a second on a full result');
-            actions.push(liveBinding(id, (hoe ? 'Select ' : 'Sow ') + seedCrop.name + price + yieldNote,
+            actions.push(liveBinding(id, (hoe ? 'Select ' : 'Sow ') + seedCrop.name + price,
               hoe ? 'chooseSeed' : 'sow', id, { reason: host.skill('farming') < seedCrop.gate ?
                 'Requires Farming ' + seedCrop.gate : !forecast.canSow?
                   forecast.frost?'Frost risk':'Wait for suitable local growing conditions':null }));
