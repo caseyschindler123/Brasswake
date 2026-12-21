@@ -797,6 +797,24 @@ test('taming · a paid nocturnal attempt stays available past dawn',async({page}
     Scene.farmRefresh();
   });
   await expect.poll(owl).toBe(true);
+  // Select a generated perch away from roaming combat. The overnight
+  // reservation must keep that exact owl, even when it would normally leave.
+  const owlLife=await page.evaluate(()=>{
+    const world=Scene.debug().world;
+    const farm=__bw.A.worlds[__bw.A.world].farm;
+    for(let n=0;n<40;n++){
+      const e=world.ents.find(e=>e.kind==='farmwild'&&e.species==='a22'&&e.r===4);
+      if(!e||e.life!==farm.sightings.a22?.life||farm.sightings.a22.attempt)
+        throw Error('Expected a live unpaid night sighting');
+      const threatened=world.ents.some(actor=>!actor.dead&&(actor.agg||actor.kind==='boss')&&
+        Math.hypot(actor.x-e.x,actor.y-e.y)<12);
+      if(!threatened)return e.life;
+      delete farm.sightings.a22;
+      farm.draws.a22={next:0,misses:0,readyAt:0};
+      Scene.farmRefresh();
+    }
+    throw Error('No unthreatened night perch');
+  });
   await approach(page,'farmwild',4,'a22',info.project.use.hasTouch);
   await startTameQuery(page,'Meat');
   await query(page,await page.evaluate(()=>__bw.Q.task.sql));
@@ -805,7 +823,7 @@ test('taming · a paid nocturnal attempt stays available past dawn',async({page}
     return {life:sight?.life,step:sight?.attempt?.step,foster:sight?.attempt?.foster};
   });
   const paid=await attempt();
-  expect(paid).toMatchObject({step:1,foster:'farm-main'});
+  expect(paid).toEqual({life:owlLife,step:1,foster:'farm-main'});
   await page.evaluate(()=>{
     __bw.A.worlds[__bw.A.world].calendar.elapsedMs=WorldCalendar.phaseStart(5,'dawn')+1000;
     Scene.farmRefresh();

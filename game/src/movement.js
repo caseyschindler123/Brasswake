@@ -11,7 +11,14 @@ const Movement = (() => {
           && Math.hypot(x-bx,y-by)+1e-9>=Math.hypot(fromX-bx,fromY-by);
       });
   }
-  function advance(actor, dx, dy, distance, blocked, entered = () => true, clearStep, slideStep, afterStep) {
+  // End a rejected footstep just inside the current tile. Otherwise a later
+  // shorter frame can fit into the leftover gap and count as another walk.
+  function edgeStep(position,delta) {
+    if(!delta)return 0;
+    const gap=Math.round(position)+Math.sign(delta)*(.5-radius-1e-7)-position;
+    return gap*delta>0&&Math.abs(gap)<=Math.abs(delta)?gap:0;
+  }
+  function advance(actor, dx, dy, distance, blocked, entered = () => true, clearStep, slideStep, afterStep, onFoot=false) {
     const length = Math.hypot(dx,dy);
     if (!length || !(distance > 0) || !Number.isFinite(distance)) return 0;
     const steps = Math.ceil(distance/.06), sx = dx/length*distance/steps, sy = dy/length*distance/steps;
@@ -26,6 +33,10 @@ const Movement = (() => {
           actor.fx+=slide[0];actor.fy+=slide[1];
         }else if(sx&&canMove(x,y,x+sx,y))actor.fx+=sx;
         else if(sy&&canMove(x,y,x,y+sy))actor.fy+=sy;
+        if(onFoot&&actor.fx===x&&actor.fy===y){
+          const ax=edgeStep(x,sx),ay=edgeStep(y,sy);
+          if((ax||ay)&&canMove(x,y,x+ax,y+ay)){actor.fx+=ax;actor.fy+=ay;}
+        }
       }
       afterStep?.(x,y);
       travelled+=Math.hypot(actor.fx-x,actor.fy-y);
@@ -38,6 +49,9 @@ const Movement = (() => {
     return travelled;
   }
   function stop(actor) { if(actor){actor.path=[];actor.run=false;actor.manual=false;actor.moving=false;} }
-  return {advance,stop,clear,radius};
+  function advanceOnFoot(actor,dx,dy,distance,blocked,entered,clearStep,slideStep,afterStep){
+    return advance(actor,dx,dy,distance,blocked,entered,clearStep,slideStep,afterStep,true);
+  }
+  return {advance,advanceOnFoot,stop,clear,radius};
 })();
 if(typeof module!=='undefined')module.exports=Movement;

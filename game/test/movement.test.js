@@ -30,3 +30,31 @@ test('a newly arrived occupant never traps the player in an existing partial ove
   assert.equal(M.advance(p,1,0,.05,(x,y)=>x===1&&y===0),0);
   M.advance(p,-1,0,.4,(x,y)=>x===1&&y===0);assert.ok(p.fx<before-.39);
 });
+test('shorter frames after wall contact cannot add work or sleep credit',()=>{
+  const speed=require('../src/actor_rig').speed(false);
+  const contracts=require('../src/career_contracts');
+  // The last gaps in the two WebKit traces admitted a later 17 or 9 ms
+  // step even after many fully blocked 50 ms frames.
+  for(const [x,y,dx,dy,short] of [[.3240048966139,-.3247904992854,1,-1,17],
+    [-.0425288625893,.3279963426025,0,1,9]]){
+    for(const sign of [1,-1]){
+      const p={...actor(),fx:x*sign,fy:y*sign};
+      const step=ms=>{
+        const t=ms/1000,a=p.fx,b=p.fy;
+        const distance=M.advanceOnFoot(p,dx*sign,dy*sign,t*speed,(i,j)=>!!(i||j));
+        const eligible=contracts.walkingSeconds(p.fx-a,p.fy-b,t);
+        return [distance,contracts.travelTime(t,t,eligible)];
+      };
+      assert.ok(step(50)[0]<=speed*.05);
+      for(const ms of [short,1,2,3,7,8,9,16,17,25,33,50])assert.deepEqual(step(ms),[0,0]);
+      assert.equal(p.x,0);assert.equal(p.y,0);
+      assert.ok(Math.abs(p.fy)<.5-M.radius);
+    }
+  }
+});
+test('stopping at a tile edge preserves stricter silhouettes and existing overlaps',()=>{
+  const p=actor(),wall=x=>x===1;
+  const forward=()=>M.advanceOnFoot(p,1,0,.05,wall,undefined,(x,y,nx)=>nx<=.33);
+  p.fx=.32;assert.equal(forward(),0);assert.equal(p.fx,.32);
+  p.fx=.48;assert.equal(forward(),0);assert.equal(p.fx,.48);
+});

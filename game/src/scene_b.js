@@ -3371,7 +3371,7 @@
       const chartTile=map===world?(x,y)=>{
         if(!P.venueFloor&&!P.venueSteps&&!estateInteriorState())host.revealSurface?.(x,y);
       }:undefined;
-      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,chartTile,playerMovementClear,playerMovementSlide,moveOnStairs);
+      const distance=Movement.advanceOnFoot(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,chartTile,playerMovementClear,playerMovementSlide,moveOnStairs);
       if(P===actor){if(crossDungeonDoor(fromX,fromY))return;P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use

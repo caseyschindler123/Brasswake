@@ -696,7 +696,17 @@ test('calendar repays verified travel, pauses safely, and renders the single Tal
   let blocked;
   try {
     await page.waitForTimeout(750);
+    // A movement frame can finish just before the 250 ms calendar tick.
+    // Keep the key held through two real ticks to post the approach, then
+    // measure the original full stationary window with no further credit.
+    await page.waitForFunction(()=>!Scene.debug().P.moving);
+    const contact=await page.evaluate(()=>Scene.dungeonFoot());
+    for(let i=0;i<2;i++){
+      const tick=(await clock()).elapsedMs;
+      await page.waitForFunction(t=>__bw.HOST.calendar().elapsedMs>t,tick);
+    }
     blocked = await page.evaluate(()=>({foot:Scene.dungeonFoot(), debt:__bw.HOST.calendar().sleepDebtMs}));
+    expect(Math.hypot(blocked.foot[0]-contact[0],blocked.foot[1]-contact[1])).toBeLessThan(.01);
     await page.waitForTimeout(850);
     const still=await page.evaluate(()=>({foot:Scene.dungeonFoot(),debt:__bw.HOST.calendar().sleepDebtMs}));
     expect(Math.hypot(still.foot[0]-blocked.foot[0],still.foot[1]-blocked.foot[1])).toBeLessThan(0.12);

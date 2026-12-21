@@ -991,8 +991,17 @@ for(const seed of [137,311])test('profession curriculum · earns apprentice pay 
   expect(await page.evaluate(()=>Scene.pos())).toEqual(wall.at);
   const wallDrift=await holdDirection(wall.vector,async()=>{
     await page.waitForTimeout(900);
-    const wallStart=await work();
+    await page.waitForFunction(()=>!Scene.debug().P.moving);
     const stopped=await page.evaluate(()=>{const {P}=Scene.debug();return [P.fx,P.fy];});
+    // The contract credits each frame. The calendar posts travel on its
+    // own tick, so keep checking the feet and contract during settlement.
+    const contact=await work();
+    for(let i=0;i<2;i++){
+      const tick=await page.evaluate(()=>__bw.HOST.calendar().elapsedMs);
+      await page.waitForFunction(t=>__bw.HOST.calendar().elapsedMs>t,tick);
+    }
+    const wallStart=await work();
+    expect(wallStart.credited).toBe(contact.credited);
     await page.waitForTimeout(1200);
     const end=await page.evaluate(()=>{const {P}=Scene.debug();return [P.fx,P.fy];});
     const drift=Math.hypot(end[0]-stopped[0],end[1]-stopped[1]);
