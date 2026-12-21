@@ -9,10 +9,10 @@ The [menu release](../RELEASE_HISTORY.md#casting-first-lessons-and-world-targeti
 ## Milestones and acceptance
 
 1. Baseline identity verified. Refresh performance with the published artwork and default zoom on Windows WebKit, 390 × 720, DPR 3. Use synthetic characters only. Record the browser version, surface dimensions and verified movement endpoints. Test the wilderness and eight towns including the relocated Four Fords approach at (1088, 1670).
-2. Planned character work. Test exact raster reuse for equivalent unarmed motion while retaining all 24 timing slots, appearance, anchors, soles, gait, attack and equipment state. Compare pixels and metadata against the original. Exercise misses, retry, eviction and limits. Follow the [character register](../character-assets/README.md).
-3. Planned scene work. Profile remaining drawing, visibility, lighting and label costs. Accept only measurable improvements that preserve draw order, interactions, combat and timing. Check day and night, desktop and phone captures, movement and overlapping targets.
-4. Planned integration. Compare paired runs on the same host with alternating order. Separate arrival, stationary, first walk and immediate repeat. Measure five tiles out and back. Target 25% lower median town walking frame intervals and 60% fewer intervals over 100 ms per walking minute. Report p95 and travel time, open-area controls, misses, invalid samples and regressions. Check repeated visits, rotation, menus, SQL and combat. Emulated timings cannot establish physical iPhone touch latency, memory pressure or thermal performance.
-5. Planned review. Record focused checks and clean exact-source receipts, review the combined diff and evidence and register eligible sources locally. No promotion or publication without approval of an exact verified package.
+2. Completed character work. Test exact raster reuse for equivalent unarmed motion while retaining all 24 timing slots, appearance, anchors, soles, gait, attack and equipment state. Compare pixels and metadata against the original. Exercise misses, retry, eviction and limits. Follow the [character register](../character-assets/README.md).
+3. Completed scene work. Profile remaining drawing, visibility, lighting and label costs. Accept only measurable improvements that preserve draw order, interactions, combat and timing. Check day and night, desktop and phone captures, movement and overlapping targets.
+4. Completed integration. Compare paired runs on the same host with alternating order. Separate arrival, stationary, first walk and immediate repeat. Measure five tiles out and back. Target 25% lower median town walking frame intervals and 60% fewer intervals over 100 ms per walking minute. Report p95 and travel time, open-area controls, misses, invalid samples and regressions. Check repeated visits, rotation, menus, SQL and combat. Emulated timings cannot establish physical iPhone touch latency, memory pressure or thermal performance.
+5. Completed review. Record focused checks and clean exact-source receipts, review the combined diff and evidence and register eligible sources locally. No promotion or publication without approval of an exact verified package.
 
 ## First post-menu baseline
 
@@ -40,7 +40,7 @@ The separate 384-pose cold sequence required 208 compositions after reuse, down 
 
 ## Revised trial · 20 December 2026 UTC
 
-Early world prop rejection now encloses both the regional paint bounds and the wider loading area. The scene builder measured warmed prop work in Tallyport at 2.13 → 1.34 ms and Haverly at 2.06 → 0.96 ms. The world canvas matched in both fixtures. Window setup and painting during two short exterior walks averaged 0.46 ms and 0.10 ms per frame respectively. One Tallyport cache miss took 10 ms. Keep interior views. These limited samples do not measure occupied rooms or every street.
+Early world prop rejection now encloses both the regional paint bounds and the wider loading area. The scene builder measured warmed prop work in Tallyport at 2.13 → 1.34 ms and Brackwater at 2.06 → 0.96 ms. The world canvas matched in both fixtures. Window setup and painting during two short exterior walks averaged 0.46 ms and 0.10 ms per frame respectively. One Tallyport cache miss took 10 ms. Keep interior views. These limited samples do not measure occupied rooms or every street.
 
 Run `node test/iphone-frame-times.cjs --paired BASELINE_URL CANDIDATE_URL` from game with two loopback full-art servers. Revised HTML SHA-256 d4341e71e9f65b68419a5395b07417e7e0124aa74e081e925ab1f19423d2ea5f. Windows WebKit 27.2, 390 × 720, DPR 3, backing surfaces 534 × 918 and 1170 × 2019 on both builds. Three rounds completed all 27 pairs. Compare only within this run because host conditions varied between trials.
 
@@ -62,4 +62,4 @@ First-walk stalls/min rose 29.98 → 30.30. Immediate repeat stalls/min fell 22.
 
 ## Status
 
-Revised trial and 149 focused checks complete. Exact developer verification pending. Joint release review with the menu project awaits selection. Unpublished.
+The revised trial, 149 focused checks, exact developer evidence and combined review are complete. See the [verified joint release](../RELEASE_HISTORY.md#town-rendering-and-casting-controls) on 21 December 2026 UTC. The isolated second prop and window fixture used Brackwater. The eight-town walking table used the correct locations throughout. Physical iPhone measurements remain open.
