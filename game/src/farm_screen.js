@@ -1,6 +1,7 @@
 /* Player controls for the household farm. All actions revalidate their scene session. */
 const FarmScreen = (() => {
-  const {crops,animals,seed,sample}=Farm;
+  const {crops,animals,seed,sample,seasons:FarmSeasonRules}=Farm;
+  const FarmCareerRules=FarmField.careers;
   const {books,price:bookPrice}=FieldJournal;
   const skills={farming:'Farming',harvesting:'Foraging',taming:'Animal Taming'};
   const numerals=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
@@ -273,12 +274,16 @@ const FarmScreen = (() => {
     const holderKeys=(...holders)=>[...new Set(holders.flatMap(o=>Object.keys(o||{})))].filter(key=>!OutdoorEcology.bound(key));
     const distance=(a,b)=>{const [x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
     const plot=()=>f().parcels[page.entity.hid]?.tiles[page.key];
-    function cropStatus(t){
+    function cropStatus(t,environment){
       if(!t.crop)return t.soil==='rough'?'Needs clearing':t.soil==='clear'?'Needs tilling':'Ready for seed';
       const p=t.crop,c=crops[p.id],due=Farm.chore(p);
       if(Farm.ripe(p))return c.name+' · Ready to harvest';
-      if(due&&p.elapsed>=due.at)return c.name+' · '+due.kind+' now';
-      return c.name+' · '+Math.floor(p.elapsed/60000)+' of '+c.time+' growing minutes';
+      if(FarmSeasonRules.conditions(p.id,t,environment).dormant)return c.name+' · Dormant';
+      const rain=p.wateredBy==='rain'?' · Watered by rain':'';
+      const blossom=FarmSeasonRules.preview(p.id,t,environment,c).blossom?' · In blossom':'';
+      if(due&&p.elapsed>=due.at)return c.name+' · '+due.kind+' now'+rain;
+      const next=due?' · '+due.kind+' at '+due.at/Farm.minute+' min':'';
+      return c.name+' · '+Math.floor(p.elapsed/60000)+' of '+c.time+' growing minutes'+rain+blossom+next;
     }
     const sheetCard=()=>document.querySelector('#sheet .sheet-card');
     function restoreGuideFocus(op, key, scroll) {
@@ -390,15 +395,48 @@ const FarmScreen = (() => {
     }
     const marketFailure = 'That action is unavailable. Check the balance, quantity and requirements.';
     const marketReach = entity => entity?.kind==='farmmarket' && host.reach(entity);
+    function buyerOptions(entity,key) {
+      const base = key==='crop:oats'&&entity.r===1 ? 2 : Math.max(1,Farm.reference(entity.r,key)*0.7);
+      const group=Farm.marketGroup(key), calendar=host.commerceCalendar();
+      const price=RegionalMarkets.price(base,group,calendar);
+      const demand=Farm.demand(entity.r,key,price,calendar);
+      return {buyer:'produce:'+entity.r,product:key,time:f().time,budget:RegionalMarkets.directProduceBudget,
+        max:RegionalMarkets.produceLimit(key,group,demand),base,group,calendar};
+    }
     function marketSnapshot(entity) {
       if(!marketReach(entity))return null;
       const farm=f(), day=Farm.currentDay(farm);
-      return {balance:farm.gold,day,oats:count(sample('oats')),seeds:count(seed('oats')),
+      const allowance = Math.max(0,5-(farm.baker.day===day?farm.baker.sold:0));
+      const buyer = host.buyerSnapshot && typeof RegionalMarkets!=='undefined' ?
+        {offers:holderKeys(s().farmGoods).filter(key=>Farm.good(key)&&!OutdoorEcology.bound(key)&&
+          (!OutdoorEcology.item(key)||OutdoorEcology.item(key).use==='Trade')).map(key=>{
+          const quote=RegionalMarkets.quote(host.buyerSnapshot(),buyerOptions(entity,key));
+          const max=key==='crop:oats'?Math.min(allowance,quote.max):quote.max;
+          return {...quote,id:key==='crop:oats'?'oats':key,label:name(key),icon:bagIcon(key),
+            count:count(key),max:Math.min(max,count(key))};
+        }),gold:RegionalMarkets.balance(host.buyerSnapshot(),'produce:'+entity.r,farm.time,RegionalMarkets.directProduceBudget).gold} : null;
+      return {buyer,balance:farm.gold,day,oats:count(sample('oats')),seeds:count(seed('oats')),
         allowance:Math.max(0,5-(farm.baker.day===day?farm.baker.sold:0)),
         farmSpace:Math.max(0,host.bagLimit-Farm.size(s().farmGoods||{}))};
     }
     function applyMarketTrade(entity,order,direction) {
       const snapshot=marketSnapshot(entity), line=order.lines[0];
+      if(snapshot?.buyer&&direction==='sell'){
+        if(order.balance!==snapshot.balance+order.total||order.total>snapshot.buyer.gold)return marketFailure;
+        const saved=f(), bag=s().farmGoods ||= {};
+        for(const item of order.lines){
+          const reviewed=snapshot.buyer.offers.find(row=>row.id===item.id);
+          if(!reviewed||reviewed.price!==item.price||item.quantity>reviewed.max||
+            !RegionalMarkets.charge(host.buyerState(),buyerOptions(entity,reviewed.product),item.quantity,reviewed)||
+            !Farm.change(bag,reviewed.product,-item.quantity))return marketFailure;
+          if(reviewed.product==='crop:oats'){
+            if(saved.baker.day!==snapshot.day)saved.baker={day:snapshot.day,sold:0};
+            saved.baker.sold+=item.quantity;
+          }
+        }
+        saved.gold=order.balance;
+        return true;
+      }
       if(!snapshot||order.lines.length!==1||!line||!Number.isSafeInteger(line.quantity)||line.quantity<1)return marketFailure;
       const buying=direction==='buy', price=buying?3:2, n=line.quantity;
       if(direction!=='buy'&&direction!=='sell'||line.id!==(buying?'oat-seed':'oats')||
@@ -417,15 +455,16 @@ const FarmScreen = (() => {
     function standSnapshot(entity) {
       if(!marketReach(entity))return null;
       const farm=f(), stand=farm.stands[entity.r], day=Farm.currentDay(farm);
-      const paid=Boolean(stand&&stand.paid>farm.time);
-      return {paid,renew:stand?.renew??false,rent:stand?.rent??0,seconds:paid?Math.ceil((stand.paid-farm.time)/1000):0,
-        budget:80-(stand?.day===day?stand.spent:0),
+      const paid=Boolean(stand&&stand.paid>farm.time), budget=80-(stand?.day===day?stand.spent:0);
+      const calendar=host.environment?.(entity)?.calendar;
+      return {paid,renew:stand?.renew??false,rent:stand?.rent??0,seconds:paid?Math.ceil((stand.paid-farm.time)/1000):0,budget,
         listings:holderKeys(s().farmGoods,stand?.listings).filter(Farm.good).map(key=>{
           const entry=stand?.listings[key], ask=entry?.price??0;
           const tradeable=!OutdoorEcology.item(key)||OutdoorEcology.item(key).use==='Trade';
           return {key,label:name(key),icon:bagIcon(key),held:count(key),stock:entry?.stock??0,
             sold:entry?.sold??0,gross:entry?.gross??0,ask,tradeable,
-            reference:Farm.reference(entity.r,key),forecast:ask?Farm.demand(entity.r,key,ask):null};
+            reference:Farm.reference(entity.r,key,host.environment?.(entity)?.calendar),
+            forecast:ask?Farm.demand(entity.r,key,ask,host.environment?.(entity)?.calendar):null};
         })};
     }
     function applyStand(entity,op,{key,units:n,ask:price}={}) {
@@ -433,7 +472,7 @@ const FarmScreen = (() => {
       if(!marketReach(entity)||!['rent','renew','stock','price','withdraw','estimate'].includes(op))return fail;
       if(op==='estimate'){
         return Farm.good(key)&&!OutdoorEcology.bound(key)&&Number.isSafeInteger(price)&&price>=1 ?
-          {forecast:Farm.demand(entity.r,key,price)} : fail;
+          {forecast:Farm.demand(entity.r,key,price,host.environment?.(entity)?.calendar)} : fail;
       }
       const farm=f(), bag=s().farmGoods ||= {};
       const stand=farm.stands[entity.r] ||= Farm.stand();
@@ -468,15 +507,18 @@ const FarmScreen = (() => {
     function applyMarketWallet(entity,op,amount) {
       return marketReach(entity)?moveWallet(op,amount):marketFailure;
     }
+    const leaseId=(entity,actor)=>'lease:'+entity.r+':'+actor.uid;
     function registeredFrame(entity, view, params = {}) {
       if (!entity || !host.reach(entity)) return null;
-      const estate = entity.homeId || entity.hid;
+      const rental=entity.kind==='farmnursery'&&(view==='plot'&&params.key==='0,0'||view==='animal');
+      const estate = rental?leaseId(entity,s()):entity.homeId || entity.hid;
       const farmViews = ['home', 'plot', 'funds', 'workers', 'chest', 'stable', 'animal', 'cargo'];
-      if (farmViews.includes(view) && host.estate?.(entity)?.id !== estate) return null;
+      if (farmViews.includes(view) && !rental && host.estate?.(entity)?.id !== estate) return null;
       if (view === 'practice' && !['farmnursery', 'farmmarket'].includes(entity.kind)) return null;
+      if (view === 'deliveries' && entity.kind!=='farmmarket')return null;
       if (view === 'tame' && entity.kind !== 'farmwild') return null;
       return { view, entity: { ...entity, hid: estate }, liveEntity: entity,
-        key: params.key ?? entity.cell, params, owner: s(), world: host.world(),
+        key: params.key ?? entity.cell, ...(rental?{parcelId:estate}:{}), params, owner: s(), world: host.world(),
         chestSource: params.source === 'chest' ? 'chest' : 'bag' };
     }
 
@@ -492,6 +534,7 @@ const FarmScreen = (() => {
       const { key, entity: target, chestSource } = frame;
       const parcel = farm.parcels[target.hid];
       const actions = [], rows = [];
+      const environment=host.environment?.(target);
       const balance = { label: 'Household', amount: farm.gold };
       if (view === 'home') {
         const batch = FarmField.harvestBatch(farm, actor, frame, host.fieldContext?.());
@@ -504,34 +547,66 @@ const FarmScreen = (() => {
           farmLink('workers', 'Farmhands', 'workers'),
           farmLink('stable', 'Farm stable', 'stable'));
         return { title: 'Household farm', balance, rows, actions,
-          note: batch?.excluded ? batch.excluded + ' ready plots need more Foraging skill or bag room.' : undefined };
+          note: batch?.excluded ? batch.excluded + ' ready plots need more skill or bag room.' : undefined };
       }
       if (view === 'plot') {
         const tile = parcel?.tiles[key];
         if (!tile || entity.tileId && entity.tileId !== tile.id) return null;
+        const rental=entity.kind==='farmnursery';
+        if(rental&&parcel.leaseUntil<=farm.time) return {title:'Nursery plot',note:'Renew to tend your crop.',
+          actions:[liveBinding('rent-bed','Rent covered bed · 5 gold','rent-bed')]};
+        if(!rental&&!tile.greenhouse&&host.skill('farming')>=45)
+          actions.push(liveBinding('greenhouse','Cover plot · 160 gold','greenhouse',undefined,{confirm:true}));
         const crop = tile.crop, species = crop && crops[crop.id], due = crop && Farm.chore(crop);
+        const details=[cropStatus(tile,environment)];
+        if(rental)details.push('Lease · '+Math.ceil((parcel.leaseUntil-farm.time)/Farm.minute)+' productive minutes remaining');
         if (crop && Farm.ripe(crop)) actions.push(liveBinding('harvest', 'Harvest', 'harvest', undefined,
-          { kind: 'query', reason: host.skill('harvesting') < species.gate ? 'Requires Foraging ' + species.gate : null }));
-        else if (due && crop.elapsed >= due.at) {
+          { kind: 'query', reason: host.skill(environment?.calendar?'farming':'harvesting') < species.gate ?
+            'Requires '+(environment?.calendar?'Farming ':'Foraging ')+species.gate : null }));
+        else if(crop&&FarmSeasonRules.conditions(crop.id,tile,environment).dormant){
+          actions.push(liveBinding('lift-dormant','Lift dormant '+species.name+' for one seed','lift-dormant',undefined,{confirm:true}));
+        } else if (due && crop.elapsed >= due.at) {
           actions.push(liveBinding('tend', due.kind, 'tend'));
           if (host.skill('farming') >= 30) actions.push(liveBinding('row', 'Tend adjoining plots', 'row'));
         } else if (!crop && tile.soil !== 'tilled') {
           const op = tile.soil === 'rough' ? 'clear' : 'till';
           actions.push(liveBinding(op, op === 'clear' ? 'Clear plot' : 'Till', op));
         } else if (!crop) {
-          const hoe = host.tool?.('hoe') ?? FarmField.hasTool(actor, 'hoe');
+          const hoe = !rental&&(host.tool?.('hoe') ?? FarmField.hasTool(actor, 'hoe'));
           for (const [id, seedCrop] of Object.entries(crops).filter(([id]) => bag[seed(id)] > 0)) {
-            actions.push(liveBinding(id, (hoe ? 'Select ' : 'Sow ') + seedCrop.name + ' · 1 gold',
+            const forecast=FarmSeasonRules.preview(id,tile,environment,seedCrop);
+            const price=rental?'':' · 1 gold';
+            const yieldNote=environment?.calendar?' · '+forecast.samples+' samples at full grade':'';
+            if(environment?.calendar)details.push(seedCrop.name+' · '+forecast.minutes+
+              ' growing minutes · Starts with water · 1 seed on success, '+forecast.seedRecovery+'% chance of a second on a full result');
+            actions.push(liveBinding(id, (hoe ? 'Select ' : 'Sow ') + seedCrop.name + price + yieldNote,
               hoe ? 'chooseSeed' : 'sow', id, { reason: host.skill('farming') < seedCrop.gate ?
-                'Requires Farming ' + seedCrop.gate : null }));
+                'Requires Farming ' + seedCrop.gate : !forecast.canSow?
+                  forecast.frost?'Frost risk':'Wait for suitable local growing conditions':null }));
           }
         }
         if (host.skill('farming') >= 60) for (const cell of Object.keys(parcel.tiles).filter(cell => distance(cell, key) === 1)) {
           actions.push(liveBinding('furrow-' + cell, 'Irrigate with ' + cell + ' · 40 gold', 'furrow', cell));
         }
-        return { title: 'Plot ' + key, details: cropStatus(tile), balance, actions,
+        return { title: tile.greenhouse?'Greenhouse plot '+key:'Plot '+key, details:details.join('\n'), balance:rental?{label:'Purse',amount:actor.gold}:balance, actions,
           note: species?.poison ? 'Failed harvest has a ' + species.poison[0] * 100 + '% chance of ' +
             species.poison[1] + ' poison damage. It can be fatal.' : undefined };
+      }
+      if(view==='deliveries'){
+        for(const lot of FarmCareerRules.cropLots(farm,actor.uid)){
+          const offer=FarmCareerRules.cropOffer(farm,actor,entity.r,lot.life,environment?.calendar,crops,Farm.reference);
+          if(!offer)continue;
+          const label='Deliver '+lot.quantity+' '+crops[lot.crop].sample.toLowerCase()+
+            (lot.quantity===1?'':'s')+' · '+offer.price+' gold';
+          const reason=offer.available?null:(actor.farmGoods?.[offer.product]||0)<lot.quantity?
+            'Bring the full lot.':'The buyer’s budget is spent for this interval.';
+          rows.push({...liveBinding('deliver-'+lot.life,label,'deliver-crop',
+            JSON.stringify({life:lot.life,price:offer.price,period:offer.period}),{reason,confirm:true}),
+            group:'Recent local harvests'});
+        }
+        return {title:'Crop deliveries',balance,rows,
+          note:rows.length?'Buyer budget · '+FarmCareerRules.remaining(farm)+' gold left this work interval.':
+            'Bring a recent local harvest from a tended plot. The buyer takes the full lot.'};
       }
       if (view === 'funds') {
         const labels = { cashin:'Deposit cash', bankin:'Deposit from bank', cashout:'Withdraw to bag', bankout:'Withdraw to bank' };
@@ -545,6 +620,8 @@ const FarmScreen = (() => {
         for (const [id, worker] of Object.entries(farm.workers)) {
           const group = 'Farmhand ' + id;
           if (worker.paid <= farm.time) rows.push({ ...liveBinding(id + '-pay', 'Pay new shift · 12 gold', 'pay', id), group });
+          rows.push({...liveBinding(id+'-renew',worker.renew===false?'Resume renewals':'Pause renewals','renew-worker',id),
+            group,note:worker.renew===false?'Assigned plots are kept.':'The current paid shift continues.'});
           rows.push({ ...liveBinding(id + '-dismiss', 'Dismiss', 'dismiss', id, { confirm: true }), group });
           for (const [cell, tile] of Object.entries(parcel?.tiles ?? {})) rows.push({
             ...liveBinding(id + '-' + cell, (worker.tiles.includes(tile.id) ? 'Unassign ' : 'Assign ') + cell,
@@ -569,7 +646,7 @@ const FarmScreen = (() => {
       }
       if (view === 'stable') {
         for (const [id, animal] of Object.entries(farm.stable.animals)) {
-          if (entity.stallId && entity.stallId !== animal.stall) continue;
+          if (animal.foster&&animal.foster!==actor.uid||entity.stallId&&entity.stallId!==animal.stall) continue;
           rows.push({ ...farmLink(id, animal.name, 'animal', { key: id }), note: animals[animal.species].name });
         }
         if (!entity.stallId) actions.push(liveBinding('place-stall', 'Place stall · 400 gold', 'estatestall',
@@ -579,15 +656,21 @@ const FarmScreen = (() => {
       }
       if (view === 'animal') {
         const animal = farm.stable.animals[key], species = animal && animals[animal.species];
-        if (!species) return null;
-        if (species.speed || animal.rider) actions.push(liveBinding('ride', animal.rider ? 'Return to stall' : 'Ride', 'ride', key));
+        if (!species||animal.foster&&animal.foster!==actor.uid||entity.kind==='farmnursery'&&!animal.foster) return null;
+        if (!animal.foster&&(species.speed||animal.rider)) actions.push(liveBinding('ride', animal.rider ? 'Return to stall' : 'Ride', 'ride', key));
+        const sale=FarmCareerRules.quote(farm,environment?.region??target.r,animal,environment?.calendar,species);
+        if(sale)actions.push(liveBinding('place-animal','Place with buyer · '+sale+' gold','place-animal',JSON.stringify([key,sale,FarmCareerRules.period(farm)]),{confirm:true}));
+        if(!animal.rider&&(animal.training||0)<3)
+          actions.push(liveBinding('train-animal','Train with '+Farm.foodInfo(Farm.foodKey(species)).name,'train-animal',key,
+            {reason:FarmCareerRules.canTrain(farm,actor,animal)?null:'Let the animal settle before training again.'}));
         if (species.cargo) actions.push(farmLink('cargo', 'Cargo', 'cargo', { key }));
         actions.push(liveBinding('name', 'Name', 'name', key, { kind: 'form', form: 'name' }),
           liveBinding('release', 'Release ' + animal.name, 'release', key, { confirm: true }));
         if (!animal.rider) for (const stall of Farm.freeStalls(farm)) {
           actions.push(liveBinding(stall, 'Move to ' + stall.replace('-', ' '), 'restall', key + ':' + stall));
         }
-        return { title: animal.name, note: species.name, icon: species.sprite === 's4' ? 'farm-mount-' + animal.species : undefined, actions };
+        const training=animal.earned?' · Training '+(animal.training||0)+'/3. Two lessons qualify for a local placement premium.':'';
+        return { title: animal.name, note: species.name+training, icon: species.sprite === 's4' ? 'farm-mount-' + animal.species : undefined, actions };
       }
       if (view === 'practice') {
         if (frame.params.teaching && host.teachingRows) {
@@ -598,12 +681,37 @@ const FarmScreen = (() => {
           actions.push(farmLink('practice', 'Other nursery jobs', 'practice'));
           return { title: 'Teaching bed care sheet', note: lesson.note, rows, actions };
         }
+        if(entity.kind==='farmnursery'){
+          const feed=new Set(Object.values(animals).filter(animal=>animal.region===target.r).map(Farm.foodKey));
+          const lease=farm.parcels[leaseId(entity,actor)];
+          const foster=Object.entries(farm.stable.animals).find(([,animal])=>animal.foster===actor.uid);
+          const fosterLease=farm.rural?.foster?.[actor.uid];
+          if(foster&&fosterLease?.region===entity.r)rows.push({...farmLink('foster-animal',foster[1].name,'animal',{key:foster[0]}),group:'Foster stall'});
+          else if(fosterLease?.until<=farm.time||!fosterLease)actions.push(liveBinding('rent-foster','Rent foster stall · 12 gold','rent-foster'));
+          actions.push(lease?farmLink('nursery-bed','Nursery plot','plot',{key:'0,0'}):
+            liveBinding('rent-bed','Rent covered bed · 5 gold','rent-bed'));
+          const careerActive=host.careerActive?.();
+          for(const [id,label] of [['farming','Farm employment'],['taming','Stable employment']]){
+            const work=FarmCareerRules.work(farm,actor,target.r,id,environment?.calendar,careerActive);
+            const reason=work?null:FarmCareerRules.workReason(farm,actor,target.r,id,careerActive)||'Work unavailable';
+            rows.push({...liveBinding('employment-'+id,work?.label||label,'rural-work',id,
+              {kind:'query',reason}),group:label,note:work?'Supplied materials · '+work.wage+' gold at completion · Wild finds earn sample value only':null});
+          }
+          const active=FarmCareerRules.activeWork(farm,actor.uid);
+          if(active)actions.push(liveBinding('cancel-nursery-job','Cancel nursery job','cancel-rural-work',
+            JSON.stringify([active.skill,active.record.id]),{confirm:true}));
+          for(const key of feed)rows.push({...liveBinding('feed-'+key,
+            'Buy '+Farm.foodInfo(key).name+' · '+FarmCareerRules.feedOffer(key,crops)+' gold','nursery-feed',key),group:'Animal feed'});
+          for(const [id,crop] of Object.entries(crops))if(host.skill('farming')>=crop.gate)
+            rows.push({...liveBinding('nursery-seed-'+id,'Buy '+crop.name+' seed · '+FarmSeasonRules.seedPrice(crop)+' gold',
+              'nursery-seed',id),group:'Seeds'});
+        }
         for (const [id, label] of Object.entries(skills)) {
           Farm.bands.forEach((gate, i) => rows.push({ ...liveBinding(id + '-' + i, 'Circle ' + (i + 1),
             'job', id + ':' + i, { kind: 'query', reason: host.skill(id) < gate ? 'Requires ' + label + ' ' + gate : null }),
             group: label }));
         }
-        return { title: 'Nursery practice', note: 'The venue supplies materials. Two jobs per profession each workday.', rows };
+        return { title: 'Nursery practice', note: 'Free practice supplies materials. Two jobs per profession each workday. Employment pays after the final stage.', rows, actions };
       }
       if (view === 'tame') {
         const species = animals[entity.species], sight = farm.sightings[entity.species];
@@ -616,7 +724,7 @@ const FarmScreen = (() => {
           liveBinding('continue', 'Continue tame', 'offer', food, { kind: 'query' }),
           liveBinding('end', 'End attempt', 'endTame', undefined, { confirm: true }));
         else if (sight.attempt) note = 'Another household member is taming this animal.';
-        else if (!Farm.stallFree(farm)) note = 'Add or free a stall before taming.';
+        else if (!Farm.stallFree(farm)&&!FarmCareerRules.fosterFree(farm,actor,entity.r)) note = 'Add or free a stall before taming.';
         else {
           const available = host.offerings?.(food);
           if (available) available.forEach(row => actions.push(liveBinding(JSON.stringify(row.ref),
@@ -624,7 +732,8 @@ const FarmScreen = (() => {
           else for (const k of offerings(actor, food)) actions.push(liveBinding(k, 'Offer ' + Farm.foodInfo(k).name,
             'offer', k, { kind: 'query', reason: Farm.foodCount(actor, k) ? null : 'No food available.' }));
         }
-        return { title: species.name, summary: 'SQL Circle ' + species.circle, note,
+        return { title: species.name, summary: ['SQL Circle ' + species.circle, entity.young?'Young':null,
+          entity.winterCoat?'Winter coat':null].filter(Boolean).join(' · '), note,
           icon: species.sprite === 's4' ? 'farm-mount-' + entity.species : undefined, actions };
       }
       if (view === 'lesson') {
@@ -689,6 +798,37 @@ const FarmScreen = (() => {
     }
     function mutate(op,key,n,price,newName,frame=page) {
       const farm=f(),actor=s(),bag=actor.farmGoods ||= {},{view,entity}=frame;
+      if(view==='practice'&&entity.kind==='farmnursery'&&op==='cancel-rural-work'){
+        const [skill,id]=JSON.parse(key);
+        return FarmCareerRules.cancel(farm,actor.uid,skill,id);
+      }
+      if(view==='deliveries'&&op==='deliver-crop')return FarmCareerRules.deliverCrop(farm,actor,entity.r,
+        JSON.parse(key),host.environment?.(entity)?.calendar,crops,Farm.reference,Farm.change);
+      if(op==='nursery-feed'&&entity.kind==='farmnursery'){
+        if(key.startsWith('crop:')&&Farm.size(bag)>=host.bagLimit)return 'Make room in your Field Satchel.';
+        return FarmCareerRules.buyFeed(actor,key,Farm.foodCount,Farm.change,crops)||'Check your purse and feed stock.';
+      }
+      if(op==='rent-foster'&&entity.kind==='farmnursery')
+        return FarmCareerRules.rentFoster(farm,actor,entity.r,4*Farm.day)||'Check your gold and existing foster stall.';
+      if(op==='rent-bed'&&entity.kind==='farmnursery'){
+        const id=leaseId(entity,actor), lease=farm.parcels[id];
+        if(lease?.leaseUntil>farm.time||actor.gold<5)return 'Rent is 5 carried gold.';
+        actor.gold-=5;
+        const bed=lease||{tiles:{'0,0':{id:Farm.tileId(id,'0,0'),soil:'tilled',crop:null}},furrows:[]};
+        bed.tiles['0,0'].greenhouse=true;
+        bed.leaseUntil=farm.time+4*Farm.day;
+        farm.parcels[id]=bed;
+        return true;
+      }
+      if(op==='nursery-seed'&&entity.kind==='farmnursery'){
+        const crop=crops[key];
+        if(!crop)return fail;
+        const price=FarmSeasonRules.seedPrice(crop);
+        if(host.skill('farming')<crop.gate||actor.gold<price||Farm.size(bag)>=host.bagLimit)return fail;
+        if(!Farm.change(bag,seed(key),1))return fail;
+        actor.gold-=price;
+        return true;
+      }
       const fail='That action is unavailable. Check the balance, quantity and requirements.';
       const spend=amount=>{if(farm.gold<amount)return false;farm.gold-=amount;return true;};
       if(walletOperations.includes(op))return moveWallet(op,n);
@@ -696,7 +836,9 @@ const FarmScreen = (() => {
         const parcel=farm.parcels[entity.hid], t=parcel?.tiles[frame.key];
         if(op==='clear'&&!t.crop&&t.soil==='rough'){t.soil='clear';return true;}
         if(op==='till'&&!t.crop&&t.soil==='clear'){t.soil='tilled';return true;}
-        if(op==='sow')return Farm.sow(farm,t,bag,key,host.skill('farming'))||fail;
+        if(op==='sow')return Farm.sow(farm,t,bag,key,host.skill('farming'),host.environment?.(entity))||fail;
+        if(op==='lift-dormant')return Farm.liftDormant(t,bag,host.environment?.(entity),host.bagLimit)||fail;
+        if(op==='greenhouse'&&!t.greenhouse&&host.skill('farming')>=45&&spend(160)){t.greenhouse=true;return true;}
         if(op==='tend'&&t.crop)return Farm.tend(t.crop,actor.uid)||fail;
         if(op==='row'&&host.skill('farming')>=30){
           const group=Object.entries(parcel.tiles).filter(([cell,t])=>distance(cell,frame.key)<=1&&t.crop&&t.crop.elapsed>=(Farm.chore(t.crop)?.at??Infinity)).slice(0,4);
@@ -715,6 +857,14 @@ const FarmScreen = (() => {
         if(!worker)return fail;
         if(op==='assign')return Farm.assign(farm,id,tile)||'A plot can have one worker. Each worker can tend two plots.';
         if(op==='dismiss'){delete farm.workers[id];return true;}
+        if(op==='renew-worker'){
+          if(worker.renew===false&&worker.paid<=farm.time){
+            if(!spend(12))return fail;
+            worker.paid=farm.time+Farm.day;
+          }
+          worker.renew=worker.renew===false;
+          return true;
+        }
         if(op==='pay'&&worker.paid<=farm.time&&spend(12)){worker.paid=farm.time+Farm.day;return true;}
       }
       if(view==='chest'){
@@ -726,11 +876,20 @@ const FarmScreen = (() => {
         const [id,stall]=key.split(':');
         const moving=farm.stable.animals[id];
         if(moving&&!moving.rider&&Farm.freeStalls(farm).includes(stall)){
-          moving.stall=stall;return true;
+          moving.stall=stall;delete moving.foster;return true;
         }
         return 'Choose an empty stall for an animal that is at home.';
       }
+      if(view==='animal'&&op==='place-animal') {
+        const [id,price,period]=JSON.parse(key), entry=farm.stable.animals[id];
+        return FarmCareerRules.place(farm,host.environment?.(entity)?.region??entity.r,id,price,host.environment?.(entity)?.calendar,animals[entry?.species],Farm.day,period)||fail;
+      }
       const animal=farm.stable.animals[view==='cargo'?frame.key:key];
+      if(animal&&view==='animal'&&op==='train-animal'&&!animal.rider&&(animal.training||0)<3){
+        const food=Farm.foodKey(animals[animal.species]);
+        return FarmCareerRules.train(farm,actor,animal,()=>Farm.spendFood(actor,food))||
+          'Bring '+Farm.foodInfo(food).name+' and let the animal settle between lessons.';
+      }
       if(animal&&view==='cargo'){
         if(op==='load')return Farm.transfer(bag,animal.cargo,key,n,animals[animal.species].cargo)||fail;
         if(op==='unload')return Farm.transfer(animal.cargo,bag,key,n,host.bagLimit)||fail;

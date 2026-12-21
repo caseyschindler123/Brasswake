@@ -211,7 +211,11 @@ test('settings separate native preferences from session and diagnostics rows', a
   const {form, rows, actions} = views.view('settings', settingsData);
   assert.equal(actions, undefined);
   assert.equal(form.layout, 'settings');
-  assert.deepEqual(form.groups.map(group => group.label), ['Sound', 'Character visibility']);
+  assert.deepEqual(form.groups.map(group => group.label), ['Sound', 'Environment', 'Character visibility']);
+  assert.deepEqual(form.fields.filter(field => field.group === 'environment')
+    .map(({id,type,value}) => [id,type,value]), [
+    ['brighterNights','checkbox',false], ['reducedEffects','checkbox',false]
+  ]);
   assert.deepEqual(rows.map(row => [row.id, row.group]), [
     ['saves', 'Session'], ['offline', 'Session'], ['characters', 'Session'], ['frame-report', 'Diagnostics']
   ]);

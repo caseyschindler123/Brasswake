@@ -67,7 +67,7 @@ const FishingCatalog = (() => {
     ['mud-minnow','reed-estuary estuary freshwater-pocket','sm',3,25,65,'MI',0],
     ['reed-perch','reed-estuary freshwater-pocket coves river-pool','mb',80,620,2200,'MJ MI',5],
     ['marsh-pike','reed-estuary freshwater-pocket lake-weed','sm',900,5500,12500,'JK SW',10],
-    ['ghost-eel','estuary reed-estuary river','bd',200,950,2800,'WB',9],
+    ['ghost-eel','estuary reed-estuary river cave-pool','bd',200,950,2800,'WB',9],
     ['stream-dace','gravel-inflow river-riffle river-run reed-pond','sm',25,160,400,'FL MI',3],
     ['golden-rudd','ponds coves','sm',80,500,1300,'FL GB',0],
     ['fell-trout','gravel-inflow river-riffle cold-inflow river-pool','smb',180,1200,2800,'FL SP',5],
@@ -194,8 +194,19 @@ const FishingCatalog = (() => {
   const availableNewArt = new Set(newRows.filter(row=>row[10] && !availableCatchArt.has(row[0])).map(row=>row[0]));
   const byId = new Map(species.map(row => [row.id, row]));
   const oldNames = new Map(species.map(row => [row.name.toLowerCase().replaceAll('’', "'"), row]));
+  function secludedRow(id) {
+    const entry = typeof FishingEncounters !== 'undefined' && FishingEncounters.entry(id);
+    return entry ? Object.freeze({
+      ...makeRow(id.slice(5),entry.name,'river-pool','sm',[90000,130000,200000,330000,500000,660000],
+        'FL MI',4,0,'fine',{use:'Fine fish'}),
+      privateCatch:true,
+    }) : undefined;
+  }
+
   function get(id) {
-    return typeof id === 'string' ? byId.get(id.replace(/^fish\./, 'fish-')) : undefined;
+    if (typeof id !== 'string') return undefined;
+    const key = id.replace(/^fish\./, 'fish-');
+    return byId.get(key) ?? (key.startsWith('fish-secluded-') ? secludedRow(key) : undefined);
   }
   function catchImage(id) {
     const name = get(id)?.id.slice(5);
@@ -284,15 +295,18 @@ const FishingCatalog = (() => {
     if (layer && !depths.includes(layer)) return {reason:'depth'};
     return {
       profile, rig, layers:layer ? [layer] : depths, method:context.method ?? 'hook',
-      site:context.site,
-      skill:skillValue(context.skill), time:context.time,
+      site:context.site, access:context.access,
+      skill:skillValue(context.skill), time:context.time, calendar:context.calendar,
+      region:context.region ?? context.profile?.region, darkWater:id === 'cave-pool',
       reason:!rig || (layer && !rig.layers.includes(layer)) ? 'tackle' : null,
     };
   }
   const gearMatches = (row, rig) => !!rig && (row.method === 'survey' ? rig.family === 'SR' :
     rig.family !== 'SR' && (!(row.specialist || row.denominator) || matches(row,rig)));
   function assess(row, water) {
-    if (!row.grounds.includes(water.profile.id) || (water.site && !sites.waterMatches(row.key,water.site))) return null;
+    const migrates = typeof FishingSeasons !== 'undefined' && FishingSeasons.migratoryHabitat(row,water);
+    if ((!row.grounds.includes(water.profile.id) && !migrates) ||
+        (water.site && !sites.waterMatches(row.key,water.site))) return null;
     const layers = row.layers.filter(layer => water.layers.includes(layer));
     if (!layers.length) return null;
     const rigFit = row.method === water.method && gearMatches(row,water.rig);
@@ -301,7 +315,10 @@ const FishingCatalog = (() => {
     const reasons = [];
     if (water.skill < row.gate) reasons.push('skill');
     if (!rigLayers.length) reasons.push('tackle');
-    if (!timeLayers.some(layer => timeMatches(row.time,water.time,layer))) reasons.push('time');
+    const seasonal = typeof FishingSeasons !== 'undefined' && FishingSeasons.active(water.calendar);
+    if (seasonal ? !FishingSeasons.speciesWindow(row,water.calendar,water) ||
+      !timeLayers.some(layer => FishingSeasons.timeMatches(row.time,water.calendar,layer))
+      : !timeLayers.some(layer => timeMatches(row.time,water.time,layer))) reasons.push('time');
     return {layers,reasons};
   }
   function eligible(context) {
@@ -309,17 +326,19 @@ const FishingCatalog = (() => {
     if (water.reason) return [];
     return species.filter(row => assess(row,water)?.reasons.length === 0);
   }
-  function entryFacts(id) {
+  function entryFacts(id, {seasonal=false}={}) {
     const row=get(id);
     if(!row)return [];
+    if (row.privateCatch) return [];
     const area=sites.entry(row.key);
+    const seasonHint=seasonal && typeof FishingSeasons !== 'undefined' && FishingSeasons.windowHint(row);
     return [
       ['Habitat',row.grounds.map(habitat=>habitat.replaceAll('-',' ')).join(' / ')],
       ['Access',area?.access==='shore'?'Shore':area?.access==='boat' ||
         row.grounds.every(id=>habitats[id].openWater)?'Boat':'Accessible bank or boat where available'],
       ['Effective lures',requiredTackle(row,row.layers).join(', ')],
       ['Fishing skill',row.gate],
-      ['Time',timeHints[row.time] || 'Any time'],
+      ['Time',seasonHint || timeHints[row.time] || 'Any time'],
     ];
   }
   const timeHints = {
@@ -351,7 +370,7 @@ const FishingCatalog = (() => {
         id:row.id,name:row.name,gate:row.gate,sqlCircle:row.sqlCircle,legendary:!!row.denominator,
         matched:!!water.rig && matches(row,water.rig),reasons,
         requiredTackle:reasons.includes('tackle') ? requiredTackle(row,layers) : [],
-        timeHint:timeHints[row.time] || null,
+        timeHint:(water.calendar && typeof FishingSeasons !== 'undefined' && FishingSeasons.windowHint(row)) || timeHints[row.time] || null,
       };
       if (ready) result.available.push(entry);
       else if (reasons.length === 1 && reasons[0] === 'skill') result.locked.push(entry);
@@ -404,6 +423,10 @@ const FishingCatalog = (() => {
   function candidate(context, rolls) {
     if (!drawValid(rolls?.species) || !drawValid(rolls?.legendary)) return null;
     const pool = eligible(context);
+    if (typeof FishingEncounters !== 'undefined' && selectedRig(context)?.layers.some(layer => layer === 'surface' || layer === 'middle')) {
+      const encounter = FishingEncounters.candidate({...context,method:context.method ?? 'hook'},rolls.species);
+      if (encounter) return get(encounter);
+    }
     const rig = selectedRig(context);
     let legendDraw = rolls.legendary;
     for (const row of pool) {
@@ -413,7 +436,8 @@ const FishingCatalog = (() => {
     const schoolFactor = schoolSelection(context,schoolKind(context.school));
     const weights = ordinary.map(row => (row.band === 2 ? 1 : row.band === 1 ? 3 : 7) *
       (matches(row, rig) ? {basic:2,standard:3,advanced:4}[rig.grade] : 1) *
-      (row.id === context.baitTarget ? 4 : 1) * schoolFactor(row));
+      (row.id === context.baitTarget ? 4 : 1) * schoolFactor(row) *
+      (typeof FishingSeasons !== 'undefined' ? FishingSeasons.abundance(row,context) : 1));
     let draw = rolls.species * weights.reduce((sum,n) => sum + n, 0);
     return ordinary.find((row,index) => (draw -= weights[index]) < 0) || null;
   }
@@ -424,7 +448,8 @@ const FishingCatalog = (() => {
     const region = context.region ?? context.profile?.region ?? 1;
     const difference = region - rewardTier(region,skill);
     const exposure = difference >= 3 ? 0.50 : difference > 0 ? 0.85 : 1;
-    return (0.52 + 0.0015 * skill) * exposure;
+    const phaseFactor = typeof FishingSeasons !== 'undefined' ? FishingSeasons.biteFactor(context.calendar) : 1;
+    return (0.52 + 0.0015 * skill) * exposure * phaseFactor;
   }
   function massAt(row, percentile) {
     const upper = scientificPercentiles.findIndex(value => value >= percentile);
@@ -478,17 +503,29 @@ const FishingCatalog = (() => {
     return row ? retail[row.value] : 0;
   }
   const firstSaleBases = Object.freeze({site:[5,66,111],pooled:[5,38,59]});
+  const specialistBases = Object.freeze({
+    site:[[0,50],[45,50],[70,59],[90,71],[100,91],[120,109]],
+    pooled:[[0,36],[45,48],[70,62],[95,65],[100,74],[110,93],[120,110]],
+  });
+  function specialistBase(rank, water) {
+    const points=specialistBases[water];
+    const i=points.findIndex(([at])=>rank<=at);
+    if (i===0) return points[0][1];
+    const [low, start]=points[i-1], [high, end]=points[i];
+    return start+(end-start)*(rank-low)/(high-low);
+  }
   const bluewaterPrices = {
     'atlantic-blue-marlin': [0.75,240], 'atlantic-sailfish': [0.75,240],
     'north-atlantic-swordfish': [0.75,240], 'yellowfin-tuna': [0.45,85], 'blackfin-tuna': [0.45,22],
   };
-  function firstSaleQuote(id, massMg, skill, water, version = 1, school = null) {
+  function firstSaleQuote(id, massMg, skill, water, version = 1, school = null, specialist = false) {
     const row = get(id), normal = saleQuote(id);
     if (!row || row.method !== 'hook' || row.value === 'legendary' || !validMass(id,massMg) ||
         !Number.isFinite(skill) || !Object.hasOwn(firstSaleBases,water)) return normal;
-    const rank = Math.max(0,Math.min(100,skill));
+    const newBasis = specialist && version === 2 && !row.privateCatch && row.use !== 'Collector';
+    const rank = Math.max(0,Math.min(newBasis ? 120 : 100,skill));
     const [starter, trained, expert] = firstSaleBases[water];
-    const base = rank <= 45 ? starter + (trained - starter) * (rank / 45) :
+    const base = newBasis ? specialistBase(rank,water) : rank <= 45 ? starter + (trained - starter) * (rank / 45) :
       trained + (expert - trained) * ((rank - 45) / 55);
     const bandPercent = 100 + Math.min(row.band,2) * 8;
     if (version === 2) {

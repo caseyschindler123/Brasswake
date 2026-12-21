@@ -6,7 +6,9 @@ function shoreFishFixture({id,region,habitat,origin,requireAdjacentForage,target
   const context=water=>{
     const rig=FishingRecords.equipped(S,A.world), time=A.worlds[A.world].farm?.time||0;
     const bait=OutdoorEcology.species(S.ecologyBait);
-    return {profile:water,access:water.access,skill:S.sk.fishing||0,tackle:rig,
+    const clock=A.worlds[A.world].calendar;
+    const calendar=typeof WorldCalendar!=='undefined' && { ...WorldCalendar.snapshot(clock), seed:clock?.seed };
+    return {profile:water,site:water,access:water.access,skill:S.sk.fishing||0,tackle:rig,calendar,
       layer:FishingRecords.layer(S,A.world),time:(time%360000)/360000,method:rig==='survey'?'survey':'hook',
       baitTarget:bait&&S.farmGoods?.[OutdoorEcology.specimen(bait.id)] ? bait.baitTarget : undefined};
   };

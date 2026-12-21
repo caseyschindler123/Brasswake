@@ -202,7 +202,7 @@ const FishingCast = (() => {
     const shape=largest<=8?smallRefill(area,choices,tiles,capacity):
       growFrom(patchRoot(area,choices,tiles),tiles,capacity,area.id);
     const {portions,wet}=shape;
-    const live = id => !(spent?.[id] > now);
+    const live = id => !spent(id);
     const footprint = [...portions].filter(live).map(coords).sort(sortByTile);
     const waterTiles = wet.filter(at=>live(portionId(...at))).sort(sortByTile);
     return {patchCapacity:portions.size,patchFootprint:footprint,patchTiles:waterTiles,
@@ -217,13 +217,18 @@ const FishingCast = (() => {
       if (!observed.has(id)) observed.set(id,profile(x,y));
       return observed.get(id);
     };
+    const spent = id => sharedWorld?.fishingWater?.[id] > now ||
+      (typeof FishingSupply !== 'undefined' && FishingSupply.cellSpent(sharedWorld,id));
     for (const water of candidates) {
       if (!eligibleWater(water) || !coord(water.x) || !coord(water.y)) continue;
       const tile = key(water.x,water.y);
       if (offered.has(tile)) continue;
       const area = describeArea(world,water,now);
-      if (!areas.has(area.id)) areas.set(area.id,growPatch(world,area,water,sample,sharedWorld?.fishingWater,now));
-      const shape = areas.get(area.id);
+      if (water.iceHole === undefined && !areas.has(area.id)) areas.set(area.id,growPatch(world,area,water,sample,spent,now));
+      const shape = water.iceHole === undefined ? areas.get(area.id) :
+        spent(portionId(water.x,water.y)) || now >= area.expires ? null : {
+          patchCapacity:1,patchFootprint:[coords(portionId(water.x,water.y))],patchTiles:[[water.x,water.y]],tileIds:new Set([tile]),
+        };
       if (!shape?.tileIds.has(tile)) continue;
       offered.add(tile);
       open.push({...water,patchId:area.id,patchCell:coords(portionId(water.x,water.y)),patchExpires:area.expires,
@@ -244,8 +249,13 @@ const FishingCast = (() => {
     const book = bookFor(actor, world), cell = key(cx,cy);
     if (sharedWorld.fishingWater?.[cell] > now) return null;
 
-    sharedWorld.fishingWater = Object.fromEntries(Object.entries(sharedWorld.fishingWater || {}).filter(([,expiry]) => expiry > now));
-    sharedWorld.fishingWater[cell] = Math.max(patch.expires, now + WAIT + SWEEP + (candidate.hookMs===120 ? 120 : 0));
+    if (context?.productiveSupply && typeof FishingSupply !== 'undefined') {
+      FishingSupply.migrateCells(sharedWorld,now);
+      if (!FishingSupply.reserveCell(sharedWorld,cell)) return null;
+    } else {
+      sharedWorld.fishingWater = Object.fromEntries(Object.entries(sharedWorld.fishingWater || {}).filter(([,expiry]) => expiry > now));
+      sharedWorld.fishingWater[cell] = Math.max(patch.expires, now + WAIT + SWEEP + (candidate.hookMs===120 ? 120 : 0));
+    }
     const sequence = book.sequence = Number.isSafeInteger(book.sequence) && book.sequence >= 0 ? book.sequence + 1 : 1;
     const {patchTiles,patchFootprint,...savedContext}=context||{};
     return book.active = { id:world + ':' + actor.uid + ':cast:' + sequence,

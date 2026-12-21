@@ -57,6 +57,8 @@ const MenuSessionViews = (() => {
       range('muVolume', 'Music volume', data.sound.muVolume, 0, 100, '%', 'sound'),
       toggle('fx', 'Effects', !!data.sound.fx, 'sound'),
       range('fxVolume', 'Effects volume', data.sound.fxVolume, 0, 100, '%', 'sound'),
+      toggle('brighterNights', 'Brighter nights', !!data.brighterNights, 'environment'),
+      toggle('reducedEffects', 'Reduced visual effects', !!data.reducedEffects, 'environment'),
       ...data.reveal.map(control => range(control.id, control.label, control.value, control.min, control.max,
         control.unit, 'visibility'))
     ];
@@ -66,7 +68,7 @@ const MenuSessionViews = (() => {
     return {
       summary: data.context,
       form: form(fields, { layout: 'settings', saveStatus: data.saveStatus, groups: [
-        { id: 'sound', label: 'Sound' }, { id: 'visibility', label: 'Character visibility' }
+        { id: 'sound', label: 'Sound' }, { id: 'environment', label: 'Environment' }, { id: 'visibility', label: 'Character visibility' }
       ] }),
       listKind: 'catalogue', rows
     };
@@ -104,7 +106,9 @@ const MenuSessionViews = (() => {
           select('body', 'Body', data.body, choices([[0, 'Male'], [1, 'Female']])),
           select('skinTone', 'Skin tone', data.skinTone, data.skinTones),
           select('hairstyle', 'Hair style', data.hairstyle, data.hairstyles[data.body]),
-          select('hc', 'Hair color', data.hc, data.hairColors)
+          select('hc', 'Hair color', data.hc, data.hairColors),
+          ...(data.weapon ? [select('weapon', 'Starting weapon', data.weapon,
+            choices([['swords','Sword · Skill 40'],['archery','Bow · Skill 40']]))] : [])
         ], { layout: 'appearance', preview: true, hairstyles: data.hairstyles }),
           actionLayout: 'list',
           actions: [

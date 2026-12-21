@@ -1,5 +1,15 @@
 # Brasswake: architecture and engineering practice
 
+## Shared world calendar and travel · In testing
+
+This is the [combined seasons build](plans/2026-12-20-seasons-and-rebalance.md). Publication remains open. The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../src/character_worlds.js) and the [legacy converter](../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
+
+- [WorldCalendar](../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../src/world_weather.js) uses the stored seed, calendar and region for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
+- The foreground clock runs through menus. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../src/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
+- Sleep uses a registered page with a specific caller. Preview and commit recheck the camp, bed or lodging, active character, household, safety and storage state. [WorldTransitions](../src/world_transitions.js) orders boundaries on a disposable draft. [WorldTransaction](../src/world_transaction.js) guards the device write. Live state changes after persistence. Rejected writes leave the wake and payment available for retry.
+- [SeasonalSurface](../src/seasonal_surface.js) combines climate, active fishing commitments, holes, vessels and swimmers before hydrology updates. [Scene staging](../src/scene_seasonal_surface.js) tests the proposed surface on a temporary map. It checks the entire roster, return points and remains before applying a change. The scene remembers a deferred body and rechecks occupants when a swimmer lands or a vessel leaves. Refresh the chart and navigation from the committed surface. Keep undiscovered terrain hidden.
+- [Seasonal environment](../src/scene_environment.js) uses the same projection for daylight, weather, windows and foliage. Display preferences affect the rendering. Interaction eligibility depends on the world clock. The development fixture is restricted to the visual test surface.
+
 ## Character rendering · 19 December 2026 UTC
 
 The [W34 plan](plans/2026-12-19-character-integration.md) connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. See the [W34 release](RELEASE_HISTORY.md#w34-player-and-npc-art) for verified package details. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
@@ -367,6 +377,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-21. In testing. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw. See the [shared verification record](plans/2026-12-20-seasons-and-rebalance.md#evidence-register).
 
 - 2026-12-21. Published [town performance work](plans/2026-12-20-iphone-town-performance.md). Keep the visible interiors, 24 gait slots, draw order and simulation cadence. Reduce repeated pixel composition, distant prop work, charge scans, projection and label measurements. Compare complete walks against the published build before assessing gains.
 

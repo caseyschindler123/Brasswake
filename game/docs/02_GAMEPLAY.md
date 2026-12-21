@@ -1,5 +1,33 @@
 # Brasswake: gameplay reference
 
+## Seasons and livelihoods · In testing
+
+These rules are in the [combined development build](plans/2026-12-20-seasons-and-rebalance.md). The release record will identify when players can use them.
+
+**Time.** A day lasts 90 minutes, including time spent reading menus and answering SQL. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Check the forecast before leaving town. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
+
+**Rest.** Rest at a campfire to recover health or preview sleep at a safe fire, lodging or suitable bed. Choose the next occurrence of a phase. The preview shows the wake date and weather. Only one sleep can start on a given game day. Before the next sleep, play actively for at least 45 minutes or the length of the skip, whichever is longer. Waiting in a menu advances daylight without paying off this requirement. Sleep does not simulate a paid shift.
+
+**Water and travel.** Check the current before committing a boat. Swimming costs stamina, so plan a bank to land on. Selected cold ponds freeze first and larger lakes follow. Boats and swimmers can keep a body open. Stable ice can support travelers. A fishing hole needs an auger. Thaw checks saved characters as well as the current player. The [route guide](WORLD_ROUTES.md) and [cave notes](MOUNTAINS_AND_CAVES.md) cover the connected journeys.
+
+**Seasonal work.** Dawn and dusk improve fishing opportunities. Look for spring smelt and herring, summer offshore visitors and autumn salmon. Some fish require night. Barn owls, horseshoe bats and badgers also favor nighttime encounters. Committed attempts keep their original terms. Cold outdoor regions offer fewer wild plants in winter. Check local sowing conditions, dormancy, rain and seed recovery before spending on a new field. Buyers consider training, season and suitability. Clear cargo and dismount before a permanent placement.
+
+**Kell.** The Crystal Archive keeps its crystal trade. Visit Nell Vesper with a specimen to learn about a mushroom without taking a dose. The town and its neighboring groves concentrate several visionary species that also grow elsewhere. An optional vision can highlight nearby forage or animal traces. A character can have only one active effect. Reading a guide or sharing an account does not award mastery.
+
+**Pay and progression.** Employer work starts with supplied materials. Inspect the required activity, goods and stages before accepting. Correct work pays the current stage once. A failed save preserves the unpaid stage. The [advancement rules](plans/2026-12-21-seasons-advancement.md) include earned cap tomes and scrolls through rank 120 for Farming, Foraging and Taming. The combined skill budget remains 700.
+
+**Deliveries.** An order for your own goods shows how much of the payment covers materials and delivery. Take off equipment before handing it over. Making the item awards XP. The buyer pays for it once and credits a qualifying completed contract toward the next cap. Changing to supplied work releases the delivery allowance and keeps wages already earned.
+
+**Wild harvests.** A local preserver or herbal buyer can pay for recent work. Keep a sample from the harvest. Each buyer accepts up to three lots per 12 minutes of field time. Bought stock alone cannot establish a harvest. Independent work earns both a sample payment and a survey fee. During a town order or nursery shift the wage covers fieldwork, so a separate find earns sample value only. The terms follow the sample even after you finish or cancel the job. A specimen pledged to an order cannot also earn an appraisal.
+
+**Warrior training.** Choose Sword or Bow under Starting weapon on the appearance screen. Both start with 40 points in the selected weapon and 30 Healing. Sword remains the default. This choice applies only to new Warriors. A fresh Tallyport stall also stocks a common 24-gold bow for anyone learning later. Newly stocked gear resells for at most three quarters of its retail price.
+
+**Combat.** A mage can move out of a committed attack and keep a clear line to the enemy. A diamond marks a three-second opening for a countercast. A targeted spell can spend that opening once for reduced mana cost and stronger damage. The first unassisted, fully correct countercast that costs mana and deals damage restores three or five mana against that enemy. Standing in an attack gives up the opening and exposes the caster to the hit.
+
+Equip a sword and shield with Parrying 25 to use Brace Shield. Time it during a visible direct attack. It costs eight stamina, protects against that attacker’s current blow for up to 1.5 seconds and recovers in 3.5 seconds. Move clear of marked ground or cones. A concealed fencer can walk into Backstab range.
+
+**Nursery jobs.** Take one apprentice shift or one town order at a time. A shift pays 25 gold for verified local work. The person who accepted it must do the walking. Town orders keep their rank-based terms. If an older save has several open jobs, finish the town order first, then the earlier nursery job.
+
 ## Character equipment · 19 December 2026 UTC
 
 On foot, armor scales running travel once. Cloth and robes retain full pace, leather and studded sets use 93%, chain mail 85% and full plate variants 73%. These are balance targets from the plate study. Walking, stamina, mounted speed and NPC pace stay unchanged. The current outfit supplies the pictured gloves and boots. Existing gear slots, inventory, item statistics and save ownership remain intact. Engagement uses the registered ready pose and releases it on exit. See the [integration plan](plans/2026-12-19-character-integration.md).
@@ -533,6 +561,12 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- [Seasons, livelihoods and combat balance](plans/2026-12-20-seasons-and-rebalance.md) will bring regional seasons, daylight, paid careers and combat progression into one release. A 90-minute day continues through menus. Ten days make a season. Sleep is limited to once per game day.
+
+- The [world design chapter](plans/2026-12-20-world-design.md) joins the [combined seasonal release](plans/2026-12-20-seasons-and-rebalance.md). Its terrain, routes, water, swimming, fixed camps, caves and foraging share one calendar and economy. The same release includes six player sprite corrections.
+
+- [Kell and the Crystal Archive](plans/2026-12-20-world-design.md#kell-and-the-crystal-archive) will bring mushroom lore, a local mycologist and evening gatherings to the crystal town. Several visionary fungi will be easier to find around Kell while remaining available elsewhere.
+
 - In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
 - Boats beyond the existing ferries remain deferred.
@@ -607,7 +641,17 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-21. In testing. Provide an equal training budget for a new Warrior who chooses a bow. Keep all existing loadouts. Guarantee an entry bow at the next Tallyport restock and prevent profitable shop buybacks. Value a sample gathered on paid work separately from an independent survey. Reduce paid stage XP from level 20 onward while keeping wages and early progression intact. See the [matched career replays](../test/balance/seasons-coverage.md).
+
+- 2026-12-21. In testing. Join seasons, travel, regional livelihoods, Kell’s archive, advancement, combat timing and equipped poses in one release. Evaluate net earnings after operating costs and time spent reaching work. Keep expert performance separate from ordinary and stationary play.
+
 - 2026-12-21. Published [casting feedback and loot](plans/2026-12-20-menu-casting-polish.md). Distinguish guided blanks from SQL, use one caret and acknowledge incomplete attempts inline. Keep the world visible when taking loot. Give errand acceptance a visible, nonblocking receipt. Release coordination belongs to the iPhone performance project.
+
+- 2026-12-20. Casey requested [one combined seasonal and economic update](plans/2026-12-20-seasons-and-rebalance.md). Each active career should offer comparable wealth and character progression without compulsory hunting. Reward expert Magery above equally skilled swordplay on sustained hunts while preserving the cost of standing in danger. Planned, pending development and verification.
+
+- 2026-12-20. Casey combined the [world design and seasonal milestones](plans/2026-12-20-seasons-and-rebalance.md#world-integration-and-joint-acceptance). Begin the full development pass only after verified publication of the existing iPhone performance and town update. Check travel and earnings on the revised geography before release.
+
+- 2026-12-20. Casey added [Kell’s mushroom culture](plans/2026-12-20-world-design.md#kell-and-the-crystal-archive) to the combined world and seasons plan. Enrich the variety and frequency of local finds while preserving other regions’ habitats. The initial frequency ratio is a balance proposal.
 
 - 2026-12-20. [Published casting and targeting](RELEASE_HISTORY.md#casting-first-lessons-and-world-targeting). Preserve the same pending question after a failed save. Refuse stale submissions and tell the player to reload. Keep the caret visible on rotation without opening the system keyboard. Retain the dungeon destination and danger on stairs while omitting ordinary door labels. Honor the original canvas touch beside names. Tie SQL practice to the named station so changing schools cannot invalidate a result.
 

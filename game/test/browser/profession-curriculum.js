@@ -52,20 +52,20 @@ async function play(page, slot, uid) {
   expect(ready).toEqual({uid, playable: true});
 }
 
-async function boot(page) {
+async function boot(page, account=household(), level=1) {
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({contentType: 'text/css', body: ''}));
   await page.addInitScript(account => {
     const save = 'brasswake.acct.v10';
     if (!localStorage.getItem(save)) localStorage.setItem(save, JSON.stringify(account));
     localStorage.setItem('brasswake.sound', JSON.stringify({mu: 0, fx: 0}));
-  }, household());
+  }, account);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout: 45000});
 
   await play(page, 0, uids[0]);
   expect(await page.evaluate(() => ({v: __bw.A.v, region: Scene.region(), hall: Scene.inHall(),
     level: CharacterLevels.view(__bw.S).level, bosses: Object.keys(__bw.S.boss || {}), homes: (__bw.S.homes || []).length})))
-    .toEqual({v: 10, region: 1, hall: 0, level: 1, bosses: [], homes: 0});
+    .toEqual({v: 10, region: 1, hall: 0, level, bosses: [], homes: 0});
 }
 
 async function visitContact(page, kind) {
@@ -691,4 +691,411 @@ test('profession curriculum · the Ledger preserves method, assistance and trans
   expect(await history(page, 'outer')).toEqual(fromWorldOne);
   await recordProof(info, 'ledger-world-evidence', fromWorldOne);
   expect(errors).toEqual([]);
+});
+
+test('profession curriculum · starting gold buys a common bow once and resale costs money',async({page},info)=>{
+  const errors=observeErrors(page), account=household();
+  account.worlds[0].slots[0]=fixtureCharacter({name:actorNames[0],uid:uids[0],gold:30,path:'warrior',
+    seen:{hero:1,ledger:1,shop:1,bag:1}});
+  await boot(page,account);
+  // Fixture saves omit the starter weapon. An empty slot auto-equips the
+  // purchase and correctly excludes it from the merchant's resale list.
+  const starter=await page.evaluate(()=>{
+    const {S}=__bw, item=__bw.makeItem('common',1,'weapon','swords',{source:'starter'});
+    S.inv.push(item);
+    S.eq.weapon=item.id;
+    return item.id;
+  });
+  await visitContact(page,'stallkeep');
+  const store=registeredPage(page,'shop.stallkeeper');
+  const bow=await page.evaluate(()=>__bw.S.stall.stock.find(it=>it.rarity==='common'&&it.w==='archery'));
+  expect(bow).toBeTruthy();
+  const state=()=>page.evaluate(id=>({
+    gold:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===id).length,
+    listed:__bw.S.stall.stock.some(it=>it.id===id)
+  }),bow.id);
+  expect(await state()).toEqual({gold:30,owned:0,listed:true});
+  await registeredAction(store,'toggle',bow.id).click();
+  await screenshot(page,info,'tallyport-bow-offer');
+  await registeredAction(store,'submit').click();
+  await expect.poll(state).toEqual({gold:6,owned:1,listed:false});
+  expect(await page.evaluate(()=>__bw.S.eq.weapon)).toBe(starter);
+  await selectRegisteredSection(store,'sell','section');
+  await registeredAction(store,'toggle',bow.id).click();
+  await registeredAction(store,'review-sale').click();
+  await registeredAction(registeredPage(page,'market.sale-review'),'confirm-sale').click();
+  await expect.poll(state).toEqual({gold:24,owned:0,listed:false});
+  expect(errors).toEqual([]);
+});
+
+test('profession curriculum · apprentice accepts supplied work at the nursery and gets paid once',async({page},info)=>{
+  await boot(page);
+  await visitContact(page,'farmnursery');
+  const services=registeredPage(page,'services.town');
+  await services.getByRole('button',{name:'Visit nursery',exact:true}).click();
+  await registeredAction(registeredPage(page,'field.teaching'),'farm-service','career-orders').click();
+  const orders=registeredPage(page,'profession.orders');
+  await registeredAction(orders,'inspect','alchemy-0').click();
+  await registeredAction(registeredPage(page,'profession.order'),'run','alchemy-0').click();
+  const state=await page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world], job=world.careerContracts.active[__bw.S.uid];
+    // Advance only the earned work prerequisite so this case can focus on actual
+    // menu routing, SQL settlement and persistence with a short browser run.
+    CareerContracts.credit(world.careerContracts,__bw.S.uid,60000);
+    world.calendar.sleepDebtMs=60000;
+    return {id:job.id,gold:__bw.S.gold,xp:__bw.S.progression.xp};
+  });
+  const detail=registeredPage(page,'profession.order');
+  if(await detail.isVisible())await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await registeredAction(orders,'inspect',state.id).click();
+  await registeredAction(detail,'run',state.id).click();
+  await expect(ordinaryEncounter(page)).toBeVisible();
+  const sql=await page.evaluate(()=>__bw.Q.task.sql);
+  await submit(page,'SELECT 0');
+  await expect(feedback(page)).toBeVisible();
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(state.gold);
+  expect(await page.evaluate(()=>__bw.S.progression.xp)).toBe(state.xp);
+  const debt=()=>page.evaluate(()=>__bw.HOST.calendar().sleepDebtMs);
+  expect(await debt()).toBe(60000);
+  const editor=ordinaryEncounter(page).locator('#sql');
+  await editor.fill('');
+  const editStarted=await page.evaluate(()=>performance.now());
+  await editor.pressSequentially(sql,{delay:35});
+  const editDuration=await page.evaluate(start=>Math.ceil(performance.now()-start),editStarted);
+  expect(await debt()).toBe(60000);
+  await page.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    window.restoreEarnedWorkWrite=()=>{Storage.prototype.setItem=write;};
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10')throw Error('Rejected paid work save');
+      return write.call(this,key,value);
+    };
+  });
+  await submit(page,sql);
+  await expect(page.locator('#toast')).toContainText('The save could not be written');
+  expect(await debt()).toBe(60000);
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(state.gold);
+  await page.evaluate(()=>window.restoreEarnedWorkWrite());
+  await submit(page,sql);
+  await expect(ordinaryEncounter(page).getByRole('heading',{name:'Work paid'})).toBeVisible();
+  const saved=await page.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world=account.worlds[account.world], actor=world.slots[world.cur];
+    return {gold:actor.gold,xp:actor.progression.xp,stage:world.careerContracts.active[actor.uid].stage,debt:world.calendar.sleepDebtMs,
+      tomeCredit:actor.advancementGuarantee?.minutes ?? 0};
+  });
+  expect(saved).toMatchObject({gold:state.gold+4,stage:1,tomeCredit:0});
+  expect(saved.debt).toBeLessThan(60000);
+  expect(60000-saved.debt).toBeLessThanOrEqual(editDuration);
+  expect(saved.xp).toBeGreaterThan(state.xp);
+  expect(saved.xp-state.xp).toBe(5);
+  await screenshot(page,info,'paid-nursery-stage');
+  if(info.project.name.startsWith('phone')){
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'paid-nursery-portrait');
+  }
+});
+
+test('profession curriculum · forged goods earn XP once and final handover credits the contract',async({page},info)=>{
+  test.setTimeout(180000);
+  const account=household();
+  account.worlds[0].slots[0]=fixtureCharacter({uid:uids[0],name:actorNames[0],path:'crafter',gold:500,
+    mats:{1:36},pages:{c1:1},seen:{hero:1, ledger:1, shop:1, bag:1}}, {level:42,skills:{smith:95}});
+  await boot(page,account,42);
+  const orders=registeredPage(page,'profession.orders'), detail=registeredPage(page,'profession.order');
+  async function visitJobs(){
+    await visitContact(page,'farmnursery');
+    await registeredPage(page,'services.town').getByRole('button',{name:'Visit nursery',exact:true}).click();
+    await registeredAction(registeredPage(page,'field.teaching'),'farm-service','career-orders').click();
+  }
+  await visitJobs();
+  await registeredAction(orders,'inspect','smith-4-delivery').click();
+  await registeredAction(detail,'run','smith-4-delivery').click();
+  const prepared=await page.evaluate(()=>{
+    const {S,A}=__bw, world=A.worlds[A.world], state=world.careerContracts, job=state.active[S.uid];
+    if(job.variant!=='delivery'||CareerContracts.termsFor(job).kind!=='gear') throw Error('Wrong quoted job');
+    // Stage the prior two settlements so this case can run the last actual
+    // forge and handover without waiting through the full master contract.
+    CareerContracts.observe(state,S.uid,{id:'fixture-prior-gear',kind:'gear'});
+    for(const evidence of [{id:'fixture-prior-gear'},{kind:'issued'}]){
+      world.farm.time+=12*60000;
+      CareerContracts.credit(state,S.uid,CareerContracts.required(job));
+      if(!CareerContracts.settle(state,S.uid,job.id,job.stage,job.region,world.farm.time,evidence))
+        throw Error('Earlier fixture stage could not settle');
+    }
+    world.farm.time+=12*60000;
+    CareerContracts.credit(state,S.uid,CareerContracts.required(job));
+    return {id:job.id,xp:S.progression.xp,pay:CareerContracts.stagePay(job)};
+  });
+  while(await page.locator('#registered-menu [data-menu-page]:not([hidden]):not([inert])')
+    .getByRole('button',{name:'Close',exact:true}).isVisible()){
+    await page.locator('#registered-menu [data-menu-page]:not([hidden]):not([inert])')
+      .getByRole('button',{name:'Close',exact:true}).click();
+  }
+  await nativeForge(page,false);
+  const made=await page.evaluate(()=>{
+    const {S,A}=__bw, job=A.worlds[A.world].careerContracts.active[S.uid];
+    const gear=S.inv.find(item=>item.id===job.evidence?.payload);
+    return {xp:S.progression.xp,gold:S.gold,gear:gear?.id,slot:gear?.slot,worn:S.eq[gear?.slot]===gear?.id};
+  });
+  expect(made.gear).toBeTruthy();
+  expect(made.xp).toBeGreaterThan(prepared.xp);
+  if(made.worn){
+    const bag=registeredPage(page,'bag.items'), item=registeredPage(page,'bag.item');
+    await page.locator('#nav [data-t=bag]').click();
+    await bag.locator('[data-gear-slot='+JSON.stringify(made.slot)+']').click();
+    await item.getByRole('button',{name:'Take off',exact:true}).click();
+    await expect.poll(()=>page.evaluate(slot=>__bw.S.eq[slot]??null,made.slot)).toBeNull();
+    if(await item.isVisible())await item.getByRole('button',{name:'Back',exact:true}).click();
+    await closeRegisteredPage(bag);
+  }
+  await visitJobs();
+  await registeredAction(orders,'inspect',prepared.id).click();
+  await registeredAction(detail,'run',prepared.id).click();
+  await expect.poll(()=>page.evaluate(()=>__bw.S.advancementGuarantee?.minutes)).toBe(32);
+  const saved=await page.evaluate(gear=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')), world=account.worlds[account.world];
+    const actor=world.slots[world.cur];
+    return {xp:actor.progression.xp,gold:actor.gold,hasGear:actor.inv.some(item=>item.id===gear),
+      active:!!world.careerContracts.active[actor.uid],minutes:actor.advancementGuarantee.minutes};
+  },made.gear);
+  expect(saved).toEqual({xp:made.xp,gold:made.gold+prepared.pay,hasGear:false,active:false,minutes:32});
+  await recordProof(info,'own-goods-advancement',{prepared,made,saved});
+});
+
+test('apprentice harbor work pays once without a pole, and consumes only the completed stage supplies',async({page})=>{
+  await boot(page);
+  await visitContact(page,'farmnursery');
+  await registeredPage(page,'services.town').getByRole('button',{name:'Visit nursery',exact:true}).click();
+  await registeredAction(registeredPage(page,'field.teaching'),'farm-service','career-orders').click();
+  const orders=registeredPage(page,'profession.orders');
+  await registeredAction(orders,'inspect','fishing-0').click();
+  await registeredAction(registeredPage(page,'profession.order'),'run','fishing-0').click();
+  const initial=await page.evaluate(()=>{
+    const {A,S}=__bw, world=A.worlds[A.world], job=world.careerContracts.active[S.uid];
+    const data={id:job.id,supplied:job.supplied,gold:S.gold,xp:S.progression.xp,pay:CareerContracts.stagePay(job),
+      earnedBeforeWork:CareerContracts.canWork(world.careerContracts,job,world.farm?.time||0),
+      poleEquipped:ReidLessons.hasEquippedRod(S)};
+    CareerContracts.credit(world.careerContracts,S.uid,CareerContracts.required(job));
+    return data;
+  });
+  expect(initial).toMatchObject({supplied:2,earnedBeforeWork:false,poleEquipped:false});
+  const detail=registeredPage(page,'profession.order');
+  if(await detail.isVisible())await detail.getByRole('button',{name:'Back',exact:true}).click();
+  await registeredAction(orders,'inspect',initial.id).click();
+  await registeredAction(detail,'run',initial.id).click();
+  await expect(ordinaryEncounter(page)).toBeVisible();
+  const sql=await page.evaluate(()=>__bw.Q.task.sql);
+  await submit(page,'SELECT 0');
+  await expect(feedback(page)).toBeVisible();
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(initial.gold);
+  await submit(page,sql);
+  await expect(ordinaryEncounter(page).getByRole('heading',{name:'Work paid'})).toBeVisible();
+  const paid=await page.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const w=account.worlds[account.world], slot=w.slots[w.cur], job=w.careerContracts.active[slot.uid];
+    return {gold:slot.gold,xp:slot.progression.xp,stage:job.stage,supplied:job.supplied};
+  });
+  expect(paid).toMatchObject({gold:initial.gold+initial.pay,stage:1,supplied:1});
+  expect(paid.xp).toBeGreaterThan(initial.xp);
+});
+
+for(const seed of [137,311])test('profession curriculum · earns apprentice pay by walking and working with native controls'+
+  (seed===137?'':' (seed 311)'),async({page},info)=>{
+  test.setTimeout(210000);
+  await page.addInitScript(initial=>{
+    let word=initial;
+    Math.random=()=>{
+      word^=word<<13;word^=word>>>17;word^=word<<5;
+      return (word>>>0)/4294967296;
+    };
+  },seed);
+  await boot(page);
+  const nursery=await visitContact(page,'farmnursery');
+  const services=registeredPage(page,'services.town');
+  const orders=registeredPage(page,'profession.orders'), detail=registeredPage(page,'profession.order');
+  async function paidWork(){
+    await services.getByRole('button',{name:'Visit nursery',exact:true}).click();
+    await registeredAction(registeredPage(page,'field.teaching'),'farm-service','career-orders').click();
+  }
+  const work=()=>page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world], job=world.careerContracts.active[__bw.S.uid];
+    return {id:job.id,gold:__bw.S.gold,credited:job.credited,debt:world.calendar.sleepDebtMs,
+      stage:job.stage,now:performance.now()};
+  });
+  await paidWork();
+  await registeredAction(orders,'inspect','alchemy-0').click();
+  await registeredAction(detail,'run','alchemy-0').click();
+  await page.evaluate(()=>{__bw.A.worlds[__bw.A.world].calendar.sleepDebtMs=45*60000;});
+  const start=await work();
+  while(await detail.isVisible()||await orders.isVisible()||await services.isVisible()||
+    await registeredPage(page,'field.teaching').isVisible()){
+    await page.locator('#registered-menu [data-menu-page]:not([hidden]):not([inert])')
+      .getByRole('button',{name:'Close',exact:true}).click();
+  }
+  await page.waitForTimeout(1200);
+  expect((await work()).credited).toBe(0);
+  const holdDirection=async ([dx,dy],action)=>{
+    const thumb=page.locator('.movement-joystick');
+    const box=await thumb.boundingBox();
+    expect(box,'The native joystick is visible').toBeTruthy();
+    const x=box.x+box.width/2, y=box.y+box.height/2;
+    const [sx,sy]=await page.evaluate(([u,v])=>Scene.projectHeading(u,v),[dx,dy]);
+    const reach=box.width*.28;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    try{
+      await page.mouse.move(x+sx*reach,y+sy*reach);
+      return await action();
+    }finally{
+      await page.mouse.up();
+    }
+  };
+  const direction=async (origin)=>page.evaluate(origin=>{
+    const {P,movementClear,movementTile,map}=Scene.debug();
+    const directions=[[-1,0],[1,0],[0,-1],[0,1]];
+    const goals=directions.map(([dx,dy])=>{
+      let x=P.x,y=P.y,steps=0;
+      while(steps<9&&!movementTile(x+dx,y+dy)&&movementClear(x,y,x+dx,y+dy)&&!map.occ.has((y+dy)*map.w+x+dx)){
+        x+=dx;y+=dy;steps++;
+      }
+      const distance=Math.abs(x-origin[0])+Math.abs(y-origin[1]);
+      return {vector:[dx,dy],steps,score:Math.min(3,steps)*5-Math.max(0,distance-8)};
+    }).filter(goal=>goal.steps).sort((a,b)=>b.score-a.score);
+    const best=goals[0];
+    const job=__bw.A.worlds[__bw.A.world].careerContracts.active[__bw.S.uid];
+    return {direction:best&&Scene.projectHeading(...best.vector),pos:[P.x,P.y],credited:job.credited};
+  },origin);
+  const wall=await page.evaluate(()=>{
+    const {P,movementClear,movementTile,map}=Scene.debug();
+    const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+    const queue=[[P.x,P.y]], queued=new Set([P.y*map.w+P.x]), radius=20;
+    for(let i=0;i<queue.length;i++){
+      const [x,y]=queue[i];
+      for(const [dx,dy] of dirs){
+        const u=x+dx,v=y+dy,tile=v*map.w+u;
+        if(u<0||v<0||u>=map.w||v>=map.h)continue;
+        const solid=Boolean(map.solid[tile]);
+        if(solid&&movementTile(u,v)&&!map.occ.has(tile))return {at:[x,y],vector:[dx,dy],target:[u,v]};
+        if(queued.has(tile)||Math.abs(u-P.x)+Math.abs(v-P.y)>radius||movementTile(u,v)||
+          map.occ.has(tile)||!movementClear(x,y,u,v))continue;
+        queued.add(tile);
+        queue.push([u,v]);
+      }
+    }
+    return null;
+  });
+  expect(wall,'The route reaches a tile adjacent to a solid obstruction').toBeTruthy();
+  const stats={steps:0,fullSurfaceJourney:true};
+  await walk(page,wall.at,stats,false);
+  expect(await page.evaluate(()=>Scene.pos())).toEqual(wall.at);
+  const wallDrift=await holdDirection(wall.vector,async()=>{
+    await page.waitForTimeout(900);
+    const wallStart=await work();
+    const stopped=await page.evaluate(()=>{const {P}=Scene.debug();return [P.fx,P.fy];});
+    await page.waitForTimeout(1200);
+    const end=await page.evaluate(()=>{const {P}=Scene.debug();return [P.fx,P.fy];});
+    const drift=Math.hypot(end[0]-stopped[0],end[1]-stopped[1]);
+    expect(await page.evaluate(()=>Scene.pos())).toEqual(wall.at);
+    expect(drift,'Collision creep stays below one hundredth of a tile').toBeLessThan(.01);
+    expect(await work()).toMatchObject({credited:wallStart.credited,debt:wallStart.debt});
+    return drift;
+  });
+  const origin=await page.evaluate(()=>Scene.pos());
+  // Steer the held stick like a continuous thumb gesture. Lifting it between
+  // every turn measured the automation driver's idle time as part of the walk.
+  const ready=await work(), stick=await page.locator('.movement-joystick').boundingBox();
+  expect(stick).toBeTruthy();
+  const x=stick.x+stick.width/2,y=stick.y+stick.height/2,reach=stick.width*.28;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  let last=origin;
+  try {
+    for(let leg=0;leg<125;leg++){
+      const next=await direction(origin);
+      stats.steps+=Math.abs(next.pos[0]-last[0])+Math.abs(next.pos[1]-last[1]);
+      last=next.pos;
+      if(next.credited===60000)break;
+      expect(next.direction).toBeTruthy();
+      await page.mouse.move(x+next.direction[0]*reach,y+next.direction[1]*reach);
+      await page.waitForTimeout(950);
+    }
+  } finally {await page.mouse.up();}
+  const travelled=await work();
+  expect(travelled.credited).toBe(60000);
+  const earned=travelled.credited-ready.credited,recovered=ready.debt-travelled.debt;
+  await recordProof(info,'calendar-paid-travel',{earned,recovered,elapsed:travelled.now-ready.now});
+  // Compare the same real walk across the 200 ms work and 250 ms calendar ticks.
+  expect(recovered).toBeGreaterThanOrEqual(earned-1500);
+  expect(recovered).toBeLessThanOrEqual(travelled.now-ready.now+500);
+  expect(stats.steps).toBeGreaterThan(50);
+  expect(travelled.gold).toBe(start.gold);
+  await visitContact(page,'farmnursery');
+  const returned=await work();
+  await paidWork();
+  await registeredAction(orders,'inspect',start.id).click();
+  await registeredAction(detail,'run',start.id).click();
+  const sql=await page.evaluate(()=>__bw.Q.task.sql);
+  await submit(page,sql);
+  await expect(ordinaryEncounter(page).getByRole('heading',{name:'Work paid'})).toBeVisible();
+  const end=await work();
+  expect(end).toMatchObject({gold:start.gold+4,stage:1});
+  const elapsedSeconds=(end.now-start.now)/1000;
+  await recordProof(info,'earned-career-payment',{town:nursery.name,elapsedSeconds,steps:stats.steps,
+    timingsMs:{closeMenusAndCheckWall:ready.now-start.now,walking:travelled.now-ready.now,
+      returnToDesk:returned.now-travelled.now,submitAndCollect:end.now-returned.now},
+    creditedMs:travelled.credited,gold:4,goldPerHour:14400/elapsedSeconds,blockedControl:true,seed,wall:wall.target,wallDrift});
+  await screenshot(page,info,'earned-career-payment');
+});
+
+test('a workshop goods order pays its allowance and consumes the actual crafted item',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page);
+  await visitContact(page,'bench');
+  await registeredPage(page,'services.town').getByRole('button',{name:'Open workbench',exact:true}).click();
+  const bench=registeredPage(page,'profession.workbench'), orders=registeredPage(page,'profession.orders');
+  const detail=registeredPage(page,'profession.order');
+  await bench.getByRole('button',{name:'Work orders',exact:true}).click();
+  await registeredAction(orders,'inspect','smith-1-delivery').click();
+  await expect(detail).toContainText('covers supplies and delivery');
+  await registeredAction(detail,'run','smith-1-delivery').click();
+  const start=await page.evaluate(()=>{
+    const {A,S}=__bw, world=A.worlds[A.world], job=world.careerContracts.active[S.uid];
+    // Hold the travel requirement fixed so this case isolates a real bench
+    // output and hands it to the real buyer. Native travel has its own case.
+    CareerContracts.credit(world.careerContracts,S.uid,CareerContracts.required(job));
+    return {id:job.id,allowance:job.allowances[0],pay:CareerContracts.stagePay(job),gold:S.gold,mats:S.mats[1]};
+  });
+  if(await detail.isVisible())await closeRegisteredPage(detail);
+  else await closeRegisteredPage(orders);
+  await nativeForge(page,false);
+  const forged=await page.evaluate(()=>{
+    const {A,S}=__bw, job=A.worlds[A.world].careerContracts.active[S.uid];
+    return {gear:job.evidence?.payload,material:S.mats[1],item:S.inv.some(item=>item.id===job.evidence?.payload),
+      equippedSlot:Object.entries(S.eq).find(([,id])=>id===job.evidence?.payload)?.[0]};
+  });
+  expect(forged).toMatchObject({item:true,material:start.mats-6});
+  if(forged.equippedSlot){
+    await page.locator('#nav [data-t=bag]').click();
+    const bag=registeredPage(page,'bag.items'), item=registeredPage(page,'bag.item');
+    await bag.locator('[data-gear-slot='+JSON.stringify(forged.equippedSlot)+']').click();
+    await item.getByRole('button',{name:'Take off',exact:true}).click();
+    await expect.poll(()=>page.evaluate(id=>Object.values(__bw.S.eq).includes(id),forged.gear)).toBe(false);
+    if(await item.isVisible())await item.getByRole('button',{name:'Back',exact:true}).click();
+    await closeRegisteredPage(bag);
+  }
+  await visitContact(page,'bench');
+  await registeredPage(page,'services.town').getByRole('button',{name:'Open workbench',exact:true}).click();
+  await bench.getByRole('button',{name:'Work orders',exact:true}).click();
+  await registeredAction(orders,'inspect',start.id).click();
+  await expect(detail).toContainText(start.allowance+'g of this covers supplies and delivery');
+  await registeredAction(detail,'run',start.id).click();
+  const paid=await page.evaluate(gear=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world=account.worlds[account.world], actor=world.slots[world.cur], job=world.careerContracts.active[actor.uid];
+    return {gold:actor.gold,stage:job.stage,removed:!actor.inv.some(item=>item.id===gear),attempts:job.used.length};
+  },forged.gear);
+  expect(paid).toEqual({gold:start.gold+start.pay,stage:1,removed:true,attempts:1});
+  await recordProof(info,'native-workshop-delivery',{gold:paid.gold-start.gold,allowance:start.allowance,materials:6});
+  await screenshot(page,info,'native-workshop-delivery');
 });

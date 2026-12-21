@@ -15,7 +15,7 @@
     "check": "character-identity.js and character-identity-visual.cjs",
     "limits": "Shared occupations use local stable variation",
     "inputs": {
-      "src/character_identity.js": "6af455a4432fb00b412f30be4469b23bdce822c9ff6a6341bb0d342196d9f0f1",
+      "src/character_identity.js": "4bf05cc3a42a10f37c70900d571bf063963cde86d4a0f95211e3b1d71b972d63",
       "src/character_roster.js": "0d252b4446133cabb8da8e88bdd42d05b81b79b5d2489f5f856a6a8b99709750"
     }
   },
@@ -45,7 +45,7 @@
     "check": "character-armed.test.js and character-armed.cjs",
     "limits": "Acceptance is for original movement. New outfit combinations remain engineering extensions",
     "inputs": {
-      "src/character_armed.js": "c6aafa415ed975c4fb15691d90899e73930f5fbce8090679edd19d1a8b6913b7"
+      "src/character_armed.js": "0d55d1c8eea211a8b90183ac60fcc18f8e0153e6434d6f53f1ceab6b9139a329"
     }
   },
   "fishing": {

@@ -903,7 +903,14 @@
       const x=e.x*T-ox,y=e.y*T-oy;
       if(soil.ok)g.drawImage(soil.im,x,y,T+.25,T+.25);
       else {g.fillStyle='#5c3e2b';g.fillRect(x,y,T,T);}
-      if(e.watered){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
+      const weather=environmentCalendar&&environmentAt(e.r||curReg);
+      const damp=e.watered||weather?.kind==='rain'&&weather.intensity>=.25;
+      if(damp){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
+      if(weather&&environmentSnowAt(e.r||curReg)>.12){
+        g.fillStyle='#c4d3ca70';
+        g.fillRect(x+1,y+1,1.4,T-2);
+        g.fillRect(x+T-2,y+1,1.1,T-2);
+      }
       if(tallyView){
         const north=tilled.has(Estates.cell(e.x,e.y-1)),south=tilled.has(Estates.cell(e.x,e.y+1));
         for(const fraction of [.27,.73]){
@@ -912,7 +919,7 @@
             g.strokeStyle=color;g.lineWidth=width;
             g.beginPath();g.moveTo(xx+offset,start);g.lineTo(xx+offset,end);g.stroke();
           };
-          furrow(-.47,e.watered?'#ab825274':'#d1ab697c',.58);
+          furrow(-.47,damp?'#ab825274':'#d1ab697c',.58);
           furrow(.05,'#332016b0',.75);
         }
         if(e.tending==='Weed'){

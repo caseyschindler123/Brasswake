@@ -4,6 +4,7 @@ const init=require('sql.js/dist/sql-wasm-inline.js');
 const Engine=require('../src/engine');
 const World=require('../src/world');
 const TownQuests=require('../src/town_quests');
+const KellArchive=require('../src/kell_archive');
 const Progression=require('../src/progression');
 const Trials=require('../src/slice_trials');
 
@@ -156,4 +157,38 @@ test('one rank selection advances independently of either sponsorship route',()=
   for(let r=2;r<=8;r++)actor.dj[r]={ranked:true};
   const done=Tasks.regional(actor,context).find(row=>row.taskId==='dojo-return');
   assert.equal(done.status,'complete');assert.equal(done.progress.current,8);
+});
+
+test('Kell offers only recognized carried specimens at current quantity', () => {
+  const effects = {info:id => id === 'dreamveil' || id === 'ghostcap' ? {name:id} : null};
+  const goods = {'specimen:fungus-dreamveil':2,'specimen:fungus-ghostcap':0,
+    'specimen:fungus-starspore':1,'specimen:fungus-unknown':3};
+  const actor = {farmGoods:goods};
+  assert.deepEqual(KellArchive.available(actor,effects),['dreamveil']);
+  goods['specimen:fungus-dreamveil'] = 0;
+  assert.deepEqual(KellArchive.available(actor,effects),[]);
+  assert.deepEqual(KellArchive.available(actor,null),[]);
+});
+
+test('Kell records an authored account only after the same character experiences its motif', () => {
+  const effects = {experienced:(actor,motif) => actor.seen === motif};
+  const actor = {seen:KellArchive.motif,gold:4,xp:6,mastery:true};
+  const other = {gold:4};
+  assert.equal(KellArchive.account(other,effects,'bell'),false);
+  assert.equal(KellArchive.account(actor,effects,'unlisted'),false);
+  assert.equal(KellArchive.account(actor,effects,'bell'),true);
+  assert.deepEqual(JSON.parse(JSON.stringify(actor)),{...actor,kellVisionAccount:'bell'});
+  assert.equal(KellArchive.account(actor,effects,'silent'),false);
+  assert.equal(actor.kellVisionAccount,'bell');
+  assert.deepEqual([actor.gold,actor.xp,actor.mastery],[4,6,true]);
+  assert.equal(other.kellVisionAccount,undefined);
+});
+
+test('Kell gathering follows phase and current weather without elapsed-time state', () => {
+  assert.equal(KellArchive.gathering('day',{kind:'rain',intensity:.5}),'day');
+  assert.equal(KellArchive.gathering('dusk',{kind:'rain',intensity:.5}),'shelter');
+  assert.equal(KellArchive.gathering('night',{kind:'snow',intensity:.2}),'shelter');
+  assert.equal(KellArchive.gathering('night',{kind:'mist',intensity:.2}),'court');
+  assert.equal(KellArchive.gathering('night',{kind:'rain',intensity:0}),'court');
+  assert.equal(KellArchive.gathering('dawn',null),'day');
 });

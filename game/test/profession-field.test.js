@@ -65,11 +65,21 @@ test('A harvest blocked by the kit keeps the crop and does not train',()=>{
   const req=Field.taskRequest(farm,player,'harvest',page);
   const gain=()=>assert.fail('Blocked output cannot train');
   const context={addHarvest:goods=>{
-    assert.deepEqual(goods,[['seed:oats',2],['crop:oats',3]]);
+    assert.deepEqual(goods,[['seed:oats',2],['crop:oats',8]]);
     return false;
   }};
   assert.equal(Field.resolve(farm,player,req,1,.01,gain,undefined,context),null);
   assert.equal(farm.patches['1:0'].id,'oats');
+  assert.deepEqual(player.farmGoods,{});
+  // Reid's teaching harvest retains the original yield and the same capacity guard.
+  const key=Field.lessonOatsKey;
+  farm.patches[key]={id:'oats',life:6,pos:[1,2]};
+  const lesson=Field.taskRequest(farm,player,'harvest',{view:'wild',entity:{...page.entity,farmKey:key,life:6}});
+  assert.equal(Field.resolve(farm,player,lesson,1,.01,gain,undefined,{addHarvest(goods){
+    assert.deepEqual(goods,[['seed:oats',2],['crop:oats',3]]);
+    return false;
+  }}),null);
+  assert.equal(farm.patches[key].id,'oats');
   assert.deepEqual(player.farmGoods,{});
 });
 

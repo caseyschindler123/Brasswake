@@ -1,5 +1,7 @@
 # gear records
 
+[Spellbook, Glass Orb, shield and weapon attachment · equipped field measurements](measurements/equipped-field-poses.md)
+
 [Register and conventions](README.md) · [Frontal equipped arm, grip and fittings](measurements/frontal-equipped-grip.md)
 
 ## Hoe

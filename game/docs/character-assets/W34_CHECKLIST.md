@@ -833,7 +833,7 @@ A checked box records evidence for the named task. Only explicit decisions count
 
 ### Equipment integration · `player/equip`
 
-- [x] verify · integration check · Equipment and Bag interactions, cold orb, swap and inventory reload
+- [x] verify · integration check · Equipment and Bag interactions, cold orb, swap and inventory reload. Equipped field pose checks cover both bodies, eight headings, western swing, identity, 6196 frame 5 and off-hand contact. See measurements/equipped-field-poses.md.
 
 ### Physical phone review · `player/phone`
 

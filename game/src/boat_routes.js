@@ -1,5 +1,6 @@
 const BoatRoutes = (() => {
   const catalog=typeof PersonalBoats==='undefined'?require('./personal_boats'):PersonalBoats;
+  const hydrology=typeof Hydrology==='undefined'?require('./hydrology'):Hydrology;
   const geography=typeof Geography==='undefined'?require('./geography'):Geography;
   const steps=[[0,1],[1,0],[0,-1],[-1,0]];
   const inside=(m,x,y)=>x>0&&y>0&&x<m.w-1&&y<m.h-1;
@@ -10,7 +11,7 @@ const BoatRoutes = (() => {
   // Open water is still required by fishing. Only navigation can use a
   // separately registered bridge span below the pedestrian surface.
   const wet=(m,x,y)=>inside(m,x,y)&&m.t[cell(m,x,y)]===4&&!m.regionalWaterUnder?.has(cell(m,x,y))
-    &&!bridgeAt(m,x,y)&&m.surface?.[cell(m,x,y)]!==6&&!m.o?.[cell(m,x,y)]
+    &&hydrology.iceAt(m,x,y)!=='stable'&&!bridgeAt(m,x,y)&&m.surface?.[cell(m,x,y)]!==6&&!m.o?.[cell(m,x,y)]
     &&m.pal[m.b[cell(m,x,y)]]?.liquid!=='lava';
   const seaWater=(m,i)=>m.b[i]===0&&!m.freshwater?.has(i);
   const lakeWater=(m,x,y,i)=>m.freshwater?.has(i)&&geography.freshwaterAt(x,y)?.bodyId==='central-lake';
@@ -19,7 +20,7 @@ const BoatRoutes = (() => {
   const dry=(m,x,y)=>inside(m,x,y)&&m.t[cell(m,x,y)]!==4&&!m.solid[cell(m,x,y)]&&m.surface?.[cell(m,x,y)]!==6;
   const landingGround=(m,x,y)=>dry(m,x,y)&&!bridgeAt(m,x,y);
   const riverAt=(m,x,y)=>{
-    const waterway=m.riverNavigation?.get(cell(m,x,y));
+    const waterway=hydrology.navigationAt(m,x,y);
     return waterway?.riverboatOnly?waterway:null;
   };
   const riverQualified=hull=>!hull||hull===catalog.riverboat.id;
@@ -62,8 +63,10 @@ const BoatRoutes = (() => {
         }else if(t[i]!==4||surface?.[i]===6||o?.[i]||regionalWaterUnder?.has(i))return;
         const fresh=freshwater?.has(i);
         const sea=b[i]===0&&!fresh;
-        const eligible=bridgeWater?sea||tallyRiver?.has(i)||fresh&&lakeWater(m,i%w,Math.floor(i/w),i):
-          code===1?sea:fresh&&lakeWater(m,i%w,Math.floor(i/w),i);
+        const x=i%w,y=Math.floor(i/w);
+        const eligible=m.hydrology?sea||!!hydrology.navigationAt(m,x,y):
+          bridgeWater?sea||tallyRiver?.has(i)||fresh&&lakeWater(m,x,y,i):
+          code===1?sea:fresh&&lakeWater(m,x,y,i);
         if(!eligible)return;
         connected[i]=code;queue[tail++]=i;
       }
@@ -110,8 +113,9 @@ const BoatRoutes = (() => {
       }
     }
   }
-  const passable=(m,x,y,hull)=>inside(m,x,y)&&!!m.boatWater?.[cell(m,x,y)]&&bridgeFits(m,x,y,hull)&&
-    (riverQualified(hull)||!riverAt(m,x,y));
+  const iceFree=(m,x,y)=>hydrology.iceAt(m,x,y)==='open';
+  const passable=(m,x,y,hull)=>inside(m,x,y)&&!!m.boatWater?.[cell(m,x,y)]&&iceFree(m,x,y)&&
+    bridgeFits(m,x,y,hull)&&(riverQualified(hull)||!riverAt(m,x,y));
   const clear=(m,x,y,fleet,id,hull)=>passable(m,x,y,hull)&&!fleet.some(b=>b.id!==id&&b.x===x&&b.y===y);
   function landings(m,x,y) {
     return steps.map(([dx,dy])=>[x+dx,y+dy]).filter(([lx,ly])=>landingGround(m,lx,ly));
@@ -293,9 +297,16 @@ const BoatRoutes = (() => {
 
   const vesselWater=(m,x,y)=>m.boatWater?.[cell(m,x,y)];
   const nativeWater=boat=>boat.bodyId==='central-lake'?2:1;
+  function hullIceFree(m,boat,x=boat.x,y=boat.y,heading=boat.heading) {
+    if(typeof WaterLocomotion==='undefined'||!WaterLocomotion.hasQueries())return true;
+    const pose=boat.land?mooredSkiff(m,boat,x,y):skiffPose({...boat,heading},x,y,null);
+    return skiffWaterline(m,pose,(m,x,y)=>iceFree(m,x,y));
+  }
+
   function boatPosition(m,boat) {
     const hull=modelOf(boat.hull).id;
     if(!passable(m,boat.x,boat.y,hull)||!(vesselWater(m,boat.x,boat.y)&nativeWater(boat)))return false;
+    if(!hullIceFree(m,boat))return false;
     if(riverQualified(hull)||!m.riverNavigation?.size)return true;
     const pose=boat.land?mooredSkiff(m,boat):skiffPose(boat,boat.x,boat.y,null);
     return skiffWaterline(m,pose,(m,x,y)=>!riverAt(m,x,y));
@@ -326,7 +337,8 @@ const BoatRoutes = (() => {
       let replacement=null;
       for(const dock of docks){
         const choices=m.riverNavigation?.size?availableBerths(m,dock,held,boat.hull):berths(m,dock,boat.hull);
-        replacement=choices.find(([x,y])=>!reserved.has(cell(m,x,y))&&(vesselWater(m,x,y)&code));
+        replacement=choices.find(([x,y,lx,ly])=>!reserved.has(cell(m,x,y))&&(vesselWater(m,x,y)&code)&&
+          hullIceFree(m,{...boat,x,y,land:[lx,ly]}));
         if(replacement)break;
       }
       for(let r=1;!replacement&&r<=24;r++)for(let dy=-r;dy<=r&&!replacement;dy++){
@@ -334,7 +346,8 @@ const BoatRoutes = (() => {
           if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
           const x=home.x+dx,y=home.y+dy, landing=landings(m,x,y).find(face=>
             !m.riverNavigation?.size||suitableLanding(m,{...boat,x,y},held,face));
-          if(passable(m,x,y,boat.hull)&&(vesselWater(m,x,y)&code)&&!reserved.has(cell(m,x,y))&&landing){
+          if(passable(m,x,y,boat.hull)&&(vesselWater(m,x,y)&code)&&!reserved.has(cell(m,x,y))&&landing&&
+             hullIceFree(m,{...boat,x,y,land:landing})){
             replacement=[x,y,...landing];
             break;
           }
@@ -401,10 +414,20 @@ const BoatRoutes = (() => {
   const CAST_RANGE=5;
   const SHORE_CAST_RANGE=CAST_RANGE, BOAT_CAST_RANGE=CAST_RANGE;
   const withinCastRange=(sx,sy,x,y)=>(x-sx)**2+(y-sy)**2<=CAST_RANGE**2;
-  const castLane=(m,x,y)=>wet(m,x,y)&&!m.harbourHullWater?.has(cell(m,x,y));
+  const hydro = (m,x,y) => m?.hydrology && typeof Hydrology !== 'undefined' ? Hydrology.sample(m,x,y) : null;
+  const onIce = (m,x,y) => m?.hydrology && typeof Hydrology !== 'undefined' && Hydrology.iceAt(m,x,y)==='stable';
+  const castLane=(m,x,y)=>wet(m,x,y)&&!onIce(m,x,y)&&!m.harbourHullWater?.has(cell(m,x,y));
 
   function castWater(m,x,y) {
     if(!m||!Number.isInteger(x)||!Number.isInteger(y)||!castLane(m,x,y))return false;
+    const surface = hydro(m,x,y);
+    if (surface?.ice === 'hole') return true;
+    if (surface?.kind === 'stream') return false;
+    if (surface?.kind === 'pool') return !!surface.poolId;
+    // Small standing pools can offer a shore cast even when their bank
+    // lies inside the old nine-water-tile floor. Streams stay excluded.
+    if (surface?.kind === 'pond' && steps.some(([dx,dy])=>
+      castLane(m,x+dx,y+dy) && hydro(m,x+dx,y+dy)?.kind === 'pond')) return true;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
       if(!wet(m,x+dx,y+dy))return false;
     }
@@ -427,31 +450,42 @@ const BoatRoutes = (() => {
   }
 
   function shoreCastClear(m,sx,sy,x,y) {
-    return !!m&&Number.isInteger(sx)&&Number.isInteger(sy)&&dry(m,sx,sy)&&
-      withinCastRange(sx,sy,x,y)&&castWater(m,x,y)&&clearCastLane(m,sx,sy,x,y);
+    if (!m || !Number.isInteger(sx) || !Number.isInteger(sy) || !castWater(m,x,y)) return false;
+    if (onIce(m,sx,sy)) {
+      const stand = hydro(m,sx,sy), target = hydro(m,x,y);
+      return target?.ice === 'hole' && target.bodyId === stand.bodyId && Math.abs(sx-x)+Math.abs(sy-y) === 1;
+    }
+    if (hydro(m,x,y)?.ice === 'hole') return false;
+    return dry(m,sx,sy)&&withinCastRange(sx,sy,x,y)&&clearCastLane(m,sx,sy,x,y);
   }
 
   function fishingStances(m,x,y) {
     for(let dy=-SHORE_CAST_RANGE;dy<=SHORE_CAST_RANGE;dy++)for(let dx=-SHORE_CAST_RANGE;dx<=SHORE_CAST_RANGE;dx++){
       const sx=x+dx,sy=y+dy;
       if(withinCastRange(sx,sy,x,y)&&passable(m,sx,sy)&&clearCastLane(m,sx,sy,x,y))return true;
-      if((!m.seen||m.seen[cell(m,sx,sy)])&&shoreCastClear(m,sx,sy,x,y))return true;
+      if((!m.seen||m.seen[cell(m,sx,sy)]||onIce(m,sx,sy))&&shoreCastClear(m,sx,sy,x,y))return true;
     }
     return false;
   }
 
   function waterProfile(m,x,y) {
     if(!m||m.ship||m.dungeon||m.venue||!Number.isInteger(x)||!Number.isInteger(y)||!wet(m,x,y))return null;
-    const i=cell(m,x,y), openWater=passable(m,x,y), patchReachable=castWater(m,x,y)&&(openWater||fishingStances(m,x,y));
+    const surface = hydro(m,x,y);
+    if (surface?.ice === 'stable' || surface?.kind === 'lava') return null;
+    const i=cell(m,x,y), openWater=surface?.ice!=='hole'&&passable(m,x,y),
+      patchReachable=castWater(m,x,y)&&(openWater||fishingStances(m,x,y));
+    const contact = surface?.poolId ? {poolId:surface.poolId,bodyId:surface.poolId,reachId:surface.reachId} :
+      surface?.reachId ? {reachId:surface.reachId} : {};
+    if (surface?.ice === 'hole') contact.iceHole=i;
     if(m.freshwater?.has(i)){
       const authored=geography.freshwaterAt(x,y);
-      if(authored)return {...authored,openWater,patchReachable};
+      if(authored)return {...authored,...contact,openWater,patchReachable};
     }
     const shore=m.shoreField?m.shoreField[i]>70:steps.some(([dx,dy])=>dry(m,x+dx,y+dy));
     const site=habitat(x,y), salt=ocean(m,x,y);
     const region=(salt?site?.region||coastalRegion(m,x,y):m.reg[i])||1;
     if(!salt){
-      return {bodyId:inlandId(m,x,y),region,salinity:'fresh',depth:shore?'shallow':'mid',
+      return {bodyId:inlandId(m,x,y),...contact,region,salinity:'fresh',depth:shore?'shallow':'mid',
         substrate:'soft-silt',cover:'reed',current:'still',habitat:'river-pool',openWater,patchReachable};
     }
     const brackish=site?.id==='reed-cove'||shoreBrackish(x,y,region);
@@ -476,9 +510,15 @@ const BoatRoutes = (() => {
     if(!Number.isInteger(sx)||!Number.isInteger(sy)||!Number.isInteger(x)||!Number.isInteger(y))return null;
     const outOfRange=!withinCastRange(sx,sy,x,y);
     if(outOfRange&&!includeDistant)return null;
-    if(!(boatId?passable(m,sx,sy,hull):dry(m,sx,sy))||!castWater(m,x,y)||
-       !clearCastLane(m,sx,sy,x,y))return null;
-    const profile=waterProfile(m,x,y),site=profile.salinity==='fresh'?null:habitat(x,y);
+    if (actor.swimming || !castWater(m,x,y)) return null;
+    const profile=waterProfile(m,x,y);
+    if (!profile) return null;
+    if (boatId) {
+      if (profile.iceHole !== undefined || !passable(m,sx,sy,hull) || !clearCastLane(m,sx,sy,x,y)) return null;
+    } else if (profile.iceHole !== undefined || onIce(m,sx,sy)) {
+      if (!shoreCastClear(m,sx,sy,x,y)) return null;
+    } else if (!dry(m,sx,sy) || !clearCastLane(m,sx,sy,x,y)) return null;
+    const site=profile.salinity==='fresh'?null:habitat(x,y);
     const habitatKey=site?.id==='highwatch-outer-shelf'?'offshore-rocks':site?.id;
     const {region,habitat:waterHabitat,...water}=profile;
     return {region,groundId:site?.id||target.fid||'water:'+region+':'+Math.floor(x/12)+':'+Math.floor(y/12),
@@ -488,6 +528,6 @@ const BoatRoutes = (() => {
   }
   const fishableWater=(m,actor,target)=>castOpportunity(m,actor,target,false);
   const inspectCastOpportunity=(m,actor,target)=>castOpportunity(m,actor,target,true);
-  return {prepare,skiffPose,skiffWaterline,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
+  return {prepare,skiffPose,skiffWaterline,hullIceFree,hullTouchesBox,mooredSkiff,sailingSkiff,skiffRouteStep,availableBerths,suitableLanding,passable,clear,dry,landings,berths,boatPosition,repairFleet,riverAt,groundsInRiver,waterProfile,fishableWater,inspectCastOpportunity,withinCastRange,castLane,castWater,shoreCastClear,SHORE_CAST_RANGE,BOAT_CAST_RANGE};
 })();
 if(typeof module!=='undefined')module.exports=BoatRoutes;

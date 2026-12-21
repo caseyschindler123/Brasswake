@@ -6,6 +6,265 @@ const { drivePath } = require('./movement');
 const { waitForSavedCharacter } = require('./intro-helper');
 const worldRequests=new WeakMap();
 
+test('water journey · real river current, anchor and upstream helm', async ({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  const lane=await page.evaluate(()=>{
+    const {S,A}=__bw,{world:m}=Scene.debug(),hull=PersonalBoats.riverboat.id;
+    const boat={id:1,hull,owner:S.uid,world:A.world,bodyId:'central-lake',dock:'central-lake',anchored:true};
+    for(const [i] of m.riverNavigation){
+      const x=i%m.w,y=Math.floor(i/m.w);
+      const water=Hydrology.navigationAt(m,x+.5,y+.5);
+      if(!water?.riverboatOnly||water.transition||m.bridgeWater?.has(i))continue;
+      const {x:fx,y:fy}=Hydrology.currentAt(m,x+.5,y+.5);
+      if(Math.hypot(fx,fy)<.3||Math.hypot(fx,fy)>.85)continue;
+      const dx=Math.abs(fx)>Math.abs(fy)?Math.sign(fx):0,dy=dx?0:Math.sign(fy);
+      const direction=dx===1?6:dx===-1?2:dy===1?0:4;
+      const upstream=[x-3*dx,y-3*dy];
+      const clear=(px,py,head)=>BoatRoutes.sailingSkiff(m,boat,px,py,head,[]);
+      if(!clear(x,y,direction)||!clear(...upstream,(direction+4)%8)||
+          !BoatRoutes.skiffRouteStep(m,boat,x,y,x+dx,y+dy,direction,[])||
+          !BoatRoutes.skiffRouteStep(m,boat,x,y,...upstream,(direction+4)%8,[]))continue;
+      const entered={...boat,x,y,heading:direction};
+      if(!BoatRoutes.boatPosition(m,entered))continue;
+      S.boats={serial:1,active:1,fleet:[entered]};
+      Scene.load([x,y],m.reg[i]||1,true);
+      return {start:[x,y],flow:[fx,fy],upstream};
+    }
+    throw Error('No open river channel with a navigable upstream line');
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await expect(page.getByRole('button',{name:'Raise anchor',exact:true})).toBeVisible();
+  const precision=()=>page.evaluate(()=>[Scene.debug().P.fx,Scene.debug().P.fy]);
+  const start=await precision();
+  await page.waitForTimeout(300);
+  expect(await precision()).toEqual(start);
+  await page.getByRole('button',{name:'Raise anchor',exact:true}).click();
+  await expect.poll(async()=>{
+    const at=await precision();
+    return ((at[0]-start[0])*lane.flow[0]+(at[1]-start[1])*lane.flow[1])/Math.hypot(...lane.flow);
+  }).toBeGreaterThan(.12);
+  const point=await page.evaluate(([x,y])=>{
+    const [sx,sy]=Scene.projectGround(x+.5,y+.5);
+    return {x:sx,y:sy};
+  },lane.upstream);
+  await page.locator('#stage').click({position:point});
+  await expect.poll(()=>page.evaluate(()=>Scene.pos()),{timeout:12000}).toEqual(lane.upstream);
+  await page.getByRole('button',{name:'Drop anchor',exact:true}).click();
+  const anchored=await precision();
+  await page.waitForTimeout(300);
+  expect(await precision()).toEqual(anchored);
+  await screenshot(page,info,'riverboat-open-channel');
+  expect(errors).toEqual([]);
+});
+
+test('water journey · thaw on wake returns a saved traveler to a dry bank', async ({page})=>{
+  test.setTimeout(100000);
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  const result=await page.evaluate(()=>{
+    const {S,A}=__bw,{world:m}=Scene.debug();
+    const household=A.worlds[A.world], year=structuredClone(household);
+    year.calendar.elapsedMs=38*WorldCalendar.DAY;
+    year.slots=[{uid:S.uid,pos:S.pos,region:S.region}];
+    Scene.refreshIce(year);
+    let pair;
+    for(const [i,ice] of m.hydrology.ice){
+      if(ice!=='stable')continue;
+      const x=i%m.w,y=Math.floor(i/m.w), region=m.reg[i];
+      if(m.o[i]||m.occ.has(i)||m.boatObstacles?.has(i))continue;
+      const adjacent=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]]
+        .some(([a,b])=>BoatRoutes.dry(m,a,b)&&!m.occ.has(b*m.w+a)&&!m.o[b*m.w+a]);
+      if(!adjacent)continue;
+      pair={at:[x,y],region};
+      break;
+    }
+    if(!pair)throw Error('No winter shoreline supports legal ice footing');
+    const {at,region}=pair;
+    S.waterFooting='ice';
+    Scene.load(at,region,true);
+    const from=Scene.pos(), actualIce=Hydrology.iceAt(m,at[0]+.5,at[1]+.5);
+
+    // Use the actual scene callbacks for a calendar wake across the thaw
+    // edge. Stage both slots before changing the visible map.
+    const wake=structuredClone(year);
+    wake.calendar.elapsedMs=39*WorldCalendar.DAY;
+    wake.slots=[{uid:S.uid,region,pos:from,waterFooting:'ice'},
+      {uid:'offscreen-ice-traveler',region,pos:[...at],waterFooting:'ice'}];
+    const staged=Scene.stageSurface(wake,false,A.world);
+    const committed=staged&&Scene.commitSurface(wake,wake.slots[0]);
+    const after=Scene.pos(), saved=wake.slots.map(s=>({
+      dry:BoatRoutes.dry(m,...s.pos),footing:s.waterFooting,at:s.pos
+    }));
+    return {at,from,actualIce,staged,committed,after,saved,swimming:Scene.isSwimming()};
+  });
+  expect(result).toMatchObject({from:result.at,actualIce:'stable',staged:true,committed:true,
+    swimming:false,saved:[{dry:true,footing:null},{dry:true,footing:null}]});
+  expect(result.after).toEqual(result.saved[0].at);
+  expect(result.after).not.toEqual(result.at);
+  expect(errors).toEqual([]);
+});
+
+test('Highwatch saddle stays open and a cave passage works through both mouths', async ({page}, info) => {
+  const errors = observeErrors(page), frame = await world(page);
+  await dismissCoach(frame);
+  const terrain = await frame.evaluate(() => {
+    const {world} = Scene.debug();
+    const saddle = world.saddle;
+    return {
+      regions: [...new Set(world.rockFormations.map(formation => formation.region))].sort(),
+      saddle: saddle && {
+        path: saddle.path.map(([x,y])=>[x,y]),
+        blocked: saddle.path.filter(([x,y])=>{
+          const i = y * world.w + x;
+          return world.solid[i] || world.t[i] === 4 || world.occ.has(i) || !world.forageReach[i];
+        }).length
+      },
+      passage: [...world.caves.values()].find(cave => cave.kind === 'passage')?.endpoints
+    };
+  });
+  expect(terrain.regions).toEqual([1,2,3,4,5,6,7,8]);
+  expect(terrain.saddle?.blocked).toBe(0);
+  expect(terrain.passage).toHaveLength(2);
+  const start = terrain.saddle.path[Math.floor(terrain.saddle.path.length/2)];
+  await frame.evaluate(at => Scene.load(at,7),start);
+  await expect.poll(()=>frame.evaluate(()=>Scene.debug().viewSettled)).toBe(true);
+  await screenshot(page,info,'highwatch-saddle');
+  if(info.project.name==='phone-chromium'){
+    const viewport = page.viewportSize();
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'highwatch-saddle-portrait');
+    await page.setViewportSize(viewport);
+  }
+  const [left,right] = terrain.passage;
+  const useMouth = async (end, enter) => {
+    await frame.evaluate(({at,enter}) => {
+      if(enter)Scene.load(at,7);
+      else Scene.restoreCave({...Scene.caveState(),x:at[0],y:at[1]});
+    },{at:enter?end.approach:end.door,enter});
+    const button = frame.locator('#world-contact');
+    await expect(button).toHaveAttribute('aria-label',enter?'Cave mouth':'Daylight');
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect.poll(()=>frame.evaluate(()=>Scene.inCave())).toBe(enter);
+  };
+  await useMouth(left,true);
+  expect(await frame.evaluate(()=>Scene.caveState().end)).toBe(left.id);
+  await screenshot(page,info,'cave-passage');
+  await useMouth(right,false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(right.returnPad);
+  await useMouth(right,true);
+  expect(await frame.evaluate(()=>Scene.caveState().end)).toBe(right.id);
+  await useMouth(left,false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(left.returnPad);
+  expect(errors).toEqual([]);
+});
+
+test('cave travel preserves the surface save and rolls back a rejected crossing', async ({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  const survey=await page.evaluate(()=>{
+    const {S,A}=__bw,{world}=Scene.debug(),account=A.worlds[A.world];
+    const seasons=[], camps=[...world.fixedCamps.values()].filter(camp=>camp.category==='mountain');
+    for(const day of [0,38]){
+      const winter=structuredClone(account);
+      winter.calendar.elapsedMs=day*WorldCalendar.DAY;
+      Scene.refreshIce(winter);
+      const paths=[...world.caves.values()].flatMap(site=>site.endpoints);
+      seasons.push({ends:paths.length, dry:paths.every(end=>[end.approach,end.returnPad,end.recoveryPad]
+        .every(at=>CaveSites.dry(world,...at))), saddle:world.saddle.path.every(([x,y])=>
+        CaveSites.dry(world,x,y)), camps:camps.filter(camp=>camp.pads.some(at=>CaveSites.dry(world,...at))).length,
+        frozen:world.hydrology.ice.size});
+    }
+    Scene.refreshIce(account);
+    const site=[...world.caves.values()].find(site=>site.kind==='passage');
+    if(!site)throw Error('Missing the two-ended cave');
+    const end=site.endpoints[0];
+    S.horse={owned:true,mounted:true,breed:Mounts.regionalBreed(site.region)};
+    const farm=account.farm||=Farm.create();
+    farm.stable.animals['cave-travel-companion']={species:'pony',name:'Trail Pony',cargo:{'crop:oats':2},rider:null};
+    const leg=world.saddle.path.slice(12,18).map(([x,y])=>[x,y]);
+    Scene.load(leg[0],site.region);
+    return {seasons,leg,region:site.region,approach:end.approach,exit:end.door,recovery:end.recoveryPad,returned:end.returnPad};
+  });
+  expect(survey.seasons).toEqual([
+    {ends:5,dry:true,saddle:true,camps:5,frozen:0},
+    {ends:5,dry:true,saddle:true,camps:5,frozen:expect.any(Number)}
+  ]);
+  expect(survey.seasons[1].frozen).toBeGreaterThan(0);
+  for(const leg of [survey.leg,[...survey.leg].reverse()]){
+    await page.evaluate(path=>{Scene.debug().P.path=path.slice(1);},leg);
+    await expect.poll(()=>page.evaluate(target=>__bw.HOST.mounted()&&Scene.pos().every((v,i)=>v===target[i]),leg.at(-1)))
+      .toBe(true);
+  }
+  await page.evaluate(({approach,region})=>{
+    Scene.load(approach,region);
+    __bw.S.pos=Scene.pos();
+    __bw.save();
+  },survey);
+  const contact=page.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName('Cave mouth');
+  await contact.click();
+  await expect(page.locator('#toast')).toContainText('Dismount');
+  expect(await page.evaluate(()=>[Scene.inCave(),__bw.S.horse.mounted])).toEqual([false,true]);
+  await page.evaluate(()=>{
+    __bw.S.horse=Mounts.dismount(__bw.S.horse);
+    __bw.save();
+    const original=localStorage.setItem;
+    localStorage.setItem=(key,value)=>{
+      if(key===ProgressionSnapshots.DEVICE_KEY)throw Error('Fixture disk write rejected');
+      original.call(localStorage,key,value);
+    };
+    window.restoreCaveWrite=()=>{localStorage.setItem=original;};
+  });
+  await contact.click();
+  await expect(page.locator('#toast')).toContainText('could not be written');
+  expect(await page.evaluate(()=>[Scene.inCave(),__bw.S.cave??null,Object.keys(__bw.S.caveSeen||{}).length]))
+    .toEqual([false,null,0]);
+  await page.evaluate(()=>window.restoreCaveWrite());
+  await contact.click();
+  await expect.poll(()=>page.evaluate(()=>Scene.inCave())).toBe(true);
+  const checkpoint=await page.evaluate(()=>{
+    const at=Scene.caveState();
+    const interior=[at.x+1,at.y];
+    if(!Scene.restoreCave({...at,x:interior[0],y:interior[1]}))throw Error('Could not move to the cave checkpoint');
+    __bw.save();
+    return {saved:localStorage.getItem(ProgressionSnapshots.DEVICE_KEY),at:Scene.pos()};
+  });
+  await page.addInitScript(saved=>{
+    if(location.pathname==='/index.html'&&!localStorage.getItem('brasswake.acct.v10'))
+      localStorage.setItem('brasswake.acct.v10',saved);
+  },checkpoint.saved);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>({local:Scene.pos(),surface:__bw.S.pos,cave:Scene.inCave(),horse:__bw.S.horse?.mounted})))
+    .toEqual({local:checkpoint.at,surface:survey.approach,cave:true,horse:false});
+  expect(await page.evaluate(()=>__bw.A.worlds[__bw.A.world].farm.stable.animals['cave-travel-companion']))
+    .toMatchObject({species:'pony',cargo:{'crop:oats':2},rider:null});
+  await screenshot(page,info,'cave-resumed');
+  const recovery=await page.evaluate(exit=>{
+    const {S,makeItem,dropBody}=__bw;
+    const item=makeItem('common',1,'weapon','swords',{source:'starter'});
+    S.inv.push(item);
+    if(dropBody()===false)throw Error('Could not place the recoverable body');
+    const record={at:[S.remains.x,S.remains.y],
+      contains:S.remains.profession.entries.some(entry=>entry.ref.store==='inv'&&entry.item.id===item.id),
+      visibleInside:!!Scene.find(e=>e.mine)};
+    Scene.restoreCave({...Scene.caveState(),x:exit[0],y:exit[1]});
+    return record;
+  },survey.exit);
+  expect(recovery).toEqual({at:survey.recovery,contains:true,visibleInside:false});
+  await expect(contact).toHaveAccessibleName('Daylight');
+  await contact.click();
+  await expect.poll(()=>page.evaluate(()=>({inside:Scene.inCave(),at:Scene.pos(),body:!!Scene.find(e=>e.mine)})))
+    .toEqual({inside:false,at:survey.returned,body:true});
+  expect(errors).toEqual([]);
+});
+
 async function world(page,rockAudit=false) {
   worldRequests.set(page,waitForWorldRequests(page));
   await page.goto('/__visual?scene=tallyport'+(rockAudit?'&rock_audit=1':''));
@@ -119,6 +378,7 @@ test('fixed river bridge stairs meet a dry road on each bank',async({page})=>{
   const fixedCrossings=[
     'North street bridge','Harbour bridge','3-6','4-8','4-6','6-7','6-8','four-fords-cinderwick/4',
     'Lake Gate span','Market span','Guild span','West Road span','Upper Split Weir','Lower Split Weir',
+    'Northern crossing 1','Northern crossing 2','Northern crossing 3','Northern crossing 4',
   ];
   expect(spans.map(span=>span.name).sort()).toEqual(fixedCrossings.sort());
   for(const {name,banks} of spans)expect(banks,name).toEqual([true,true]);
@@ -1067,4 +1327,116 @@ test('the painted range north of Tallyport follows the grade beside its walking 
     await screenshot(page,info,site.legacy?'highwatch-lane-boulder':'highwatch-terrain-boulder');
   }
   expect(errors).toEqual([]);
+});
+test('fixed traveler fires and atlas roads have legal surface approaches',async({page},info)=>{
+  const frame=await world(page);
+  const audit=await frame.evaluate(()=>{
+    const {map}=Scene.debug();
+    const fixed=[...map.fixedCamps.values()];
+    const routes=Scene.worldRouteAudit();
+    const frozen=Hydrology.applyIce(map,{frozenBodyIds:['highwatch-west-tarn','highwatch-east-tarn']});
+    const winterFailures=Scene.worldRouteAudit().filter(route=>route.failure);
+    const thawed=Hydrology.applyIce(map,{});
+    const thawFailures=Scene.worldRouteAudit().filter(route=>route.failure);
+    const fordFailures=map.surveyRoadCrossings.filter(crossing=>crossing.type==='ford').flatMap(crossing=>
+      crossing.wet.filter(([x,y])=>{
+        const surface=WaterLocomotion.sample(map,x,y,{});
+        return WaterLocomotion.mode(surface,false)!=='wade'||WaterLocomotion.mode(surface,true)!=='wade'||
+          Hydrology.navigationAt(map,x+.5,y+.5)!==null;
+      }).map(()=>crossing.id));
+    const ferries=map.ferries.map((ferry,index)=>{
+      const approaches=routes.filter(route=>route.id===10+index*2||route.id===11+index*2);
+      const ends=[ferry.from.at,ferry.to.at];
+      const seaDistance=ferry.path.reduce((total,at,step)=>
+        total+(step?WorldRoutes.distance(ferry.path[step-1],at):0),0);
+      return {id:ferry.id,seaDistance,land:approaches.map((route,side)=>({
+        id:route.id,distance:route.distance,
+        boards:route.end&&Math.abs(route.end[0]-ends[side][0])+Math.abs(route.end[1]-ends[side][1])===1
+      }))};
+    });
+    return {
+      routes,ferries,frozen,thawed,winterFailures,thawFailures,fordFailures,
+      campCount:fixed.length,
+      fireCount:map.ents.filter(e=>e.kind==='camp').length,
+      legacyCount:fixed.filter(camp=>Object.entries(map.spots).some(([key,at])=>
+        /^camp[0-9]+$/.test(key)&&at[0]===camp.fire.x&&at[1]===camp.fire.y)).length,
+      camps:fixed.map(({fire,pads,perimeter})=>({id:fire.fixedCampId,pads:pads.length,perimeter:perimeter.length})),
+      crossings:map.surveyRoadCrossings.map(({id,route,type})=>({id,route,type})),
+      missingCrossings:map.surveyCrossingFailures
+    };
+  });
+  await info.attach('atlas-route-audit',{body:JSON.stringify(audit,null,2),contentType:'application/json'});
+  expect(audit.routes.map(route=>route.id)).toEqual(Array.from({length:135},(_,index)=>index+1));
+  expect(audit.missingCrossings).toEqual([]);
+  expect(audit.crossings).toHaveLength(12);
+  expect(audit.fordFailures).toEqual([]);
+  expect(audit.ferries).toHaveLength(4);
+  for(const ferry of audit.ferries){
+    expect(ferry.seaDistance,ferry.id).toBeGreaterThan(0);
+    expect(ferry.land.map(leg=>leg.boards),ferry.id).toEqual([true,true]);
+  }
+  expect(audit.frozen).toBe(true);
+  expect(audit.winterFailures).toEqual([]);
+  expect(audit.thawed).toBe(true);
+  expect(audit.thawFailures).toEqual([]);
+  expect(audit.routes.slice(0,9).flatMap(route=>route.gates)).toHaveLength(18);
+  expect(audit.campCount).toBe(40);
+  expect(audit.fireCount).toBe(40);
+  expect(audit.legacyCount).toBe(9);
+  expect(audit.camps.filter(camp=>camp.pads===0||camp.perimeter===0)).toEqual([]);
+  expect(audit.routes.filter(route=>route.failure),'Route IDs with failed traversal').toEqual([]);
+});
+
+test('a traveler can approach and use a fixed fire',async({page},info)=>{
+  const frame=await world(page);
+  const camp=await frame.evaluate(()=>{
+    const {map}=Scene.debug();
+    const selected=map.fixedCamps.get(96);
+    if(!selected)return null;
+    const [at]=selected.pads;
+    Scene.load(at,selected.fire.r);
+    return {id:selected.fire.fixedCampId,at};
+  });
+  expect(camp).toBeTruthy();
+  await expect.poll(()=>frame.evaluate(()=>Scene.fixedCampSleepSite())).toBe(camp.id);
+  await expect.poll(()=>frame.evaluate(()=>Scene.debug().viewSettled)).toBe(true);
+  await screenshot(page,info,'fixed-roadside-fire');
+  const position=await frame.evaluate(id=>{
+    const fire=Scene.find(e=>e.fixedCampId===id);
+    const [x,y]=Scene.projectGround(fire.x+.5,fire.y+.5);
+    window.__bwFast=true;
+    return {x,y:y-4*Scene.debug().zoom};
+  },camp.id);
+  await frame.locator('#stage').click({position});
+  const sheet=registeredPage(frame,'calendar.sleep');
+  await sheet.getByRole('button',{name:'Until morning'}).click();
+  await expect(sheet).toContainText('Wake · Year 1, Spring, day 2');
+  const read=()=>frame.evaluate(()=>{
+    const {calendar}=__bw.A.worlds[__bw.A.world];
+    return {last:calendar.lastSleepDay,day:__bw.HOST.calendar().absoluteDay,debt:calendar.sleepDebtMs};
+  });
+  expect(await read()).toEqual({last:null,day:0,debt:0});
+  await sheet.getByRole('button',{name:'Sleep',exact:true}).click();
+  await expect(frame.locator('#sheet')).toHaveJSProperty('hidden',true);
+  await expect(sheet).toBeHidden();
+  const wake=await read();
+  expect(wake).toMatchObject({last:0,day:1});
+  expect(wake.debt).toBeGreaterThanOrEqual(45*60_000);
+  expect(await frame.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    return account.worlds[account.world].calendar.lastSleepDay;
+  })).toBe(0);
+
+  await frame.evaluate(()=>{
+    const {map}=Scene.debug();
+    const {fire,pads}=map.fixedCamps.get(105);
+    Scene.load(pads[0],fire.r);
+  });
+  await page.setViewportSize({width:390,height:720});
+  await expect.poll(()=>frame.evaluate(()=>Scene.debug().viewSettled)).toBe(true);
+  await worldRequests.get(page)();
+  await screenshot(page,info,'riverside-fire-portrait');
+  await page.setViewportSize({width:1280,height:800});
+  await worldRequests.get(page)();
+  await screenshot(page,info,'riverside-fire-desktop');
 });

@@ -1,0 +1,262 @@
+  const waterFoot = {}, waterTest = {}, swimFlow = {};
+  let lastSwimSeconds = 0;
+  const waterSurface = () => !!map && map === world && !!P && !P.venueFloor && !P.venueSteps &&
+    !map.ship && !map.venue && !map.dungeon && !piloting() && WaterLocomotion.hasQueries();
+  const isSwimming = () => waterSurface() && !!P.swim;
+
+  function waterMode(x, y, mounted, sample = waterFoot) {
+    return WaterLocomotion.mode(WaterLocomotion.sample(map, x, y, sample), mounted);
+  }
+
+  function footingFor(mode,surface) {
+    if(surface.ice==='stable')return 'ice';
+    if(mode==='wade'||mode==='ride-water'||mode==='swim')return mode;
+    return null;
+  }
+
+  function openFooting(x, y, surface) {
+    const i = y * world.w + x;
+    return world.t[i] === 4 && surface.kind !== 'lava' && !world.o[i] &&
+      (surface.underlyingWater || surface.ice === 'stable' || surface.deck) &&
+      !world.boatObstacles?.has(i);
+  }
+
+  function surfaceWaterStep(dt, manual, chartTile) {
+    if (!waterSurface()) return false;
+    if (host.waterPaused?.()) return true;
+    if (!inputAvailable() || map.pending || document.hidden) return !!P.swim;
+    P.wading = false;
+    P.waterRide = false;
+    const actor = P;
+    let target = manual ? null : P.path[0];
+    if (manual) P.waterTapGoal = null;
+    const mounted = !!host.mounted?.();
+    const initialMode = waterMode(P.fx, P.fy, mounted);
+    // Leave the established dry gait, stairs and tile events on their current path.
+    if (initialMode === 'walk' && !P.swim && waterFoot.ice !== 'stable') {
+      if (!manual && !target) return false;
+      const nx = manual ? P.x + manual[0] : target[0];
+      const ny = manual ? P.y + manual[1] : target[1];
+      const touchesWater = (x,y) => waterMode(x,y,mounted) !== 'walk' || waterFoot.ice === 'stable';
+      const diagonal = nx !== P.x && ny !== P.y;
+      if (!touchesWater(nx,ny) && !(diagonal && (touchesWater(nx,P.y) || touchesWater(P.x,ny)))) return false;
+    }
+
+    const beforeX = P.fx, beforeY = P.fy, startedSwimming = !!P.swim;
+    let wasSwimming = startedSwimming;
+    const pace = P.run ? RUN * (host.runMul?.() ?? 1) : WALK;
+    let ordinary = host.travelSpeed?.(P.run, pace) ?? pace;
+    let distance = 0, footDistance = 0;
+    let left = dt;
+    while (left > 1e-8 && P === actor && map === world) {
+      const dx = manual?.[0] ?? (target ? target[0] - P.fx : 0);
+      const dy = manual?.[1] ?? (target ? target[1] - P.fy : 0);
+      const intent = Math.hypot(dx, dy);
+      const riding = !!host.mounted?.();
+      const mode = waterMode(P.fx, P.fy, riding);
+      if (mode === 'swim' && riding && !host.waterDismount?.()) break;
+      P.swim = mode === 'swim';
+      if (P.swim && !wasSwimming) host.swimEntered?.();
+      wasSwimming = P.swim;
+
+      const speed = P.swim ? 1.5 * (host.swimArmorScale?.() ?? 1) : mode === 'ride-water' ? WALK * .5 : ordinary;
+      const flow = P.swim ? WaterLocomotion.current(map, P.fx, P.fy, swimFlow) : null;
+      const [vx,vy] = flow && target ? WaterLocomotion.steer(dx,dy,speed,flow,true) : [
+        (intent ? dx / intent * speed : 0) + (flow?.x ?? 0),
+        (intent ? dy / intent * speed : 0) + (flow?.y ?? 0)
+      ];
+      const velocity = Math.hypot(vx, vy);
+      const slice = Math.min(left, .02, .055 / (velocity || 1));
+      left -= slice;
+      let travel = velocity * slice;
+      if (target && (!P.swim || Math.abs(vx*dy-vy*dx)<.00001)) travel = Math.min(travel,intent);
+      const x = P.fx, y = P.fy;
+      const actual = Movement.advance(P, vx, vy, travel, playerMovementTile, chartTile, (a,b,nx,ny) =>
+        playerMovementClear(a,b,nx,ny) &&
+        waterMode(nx, ny, riding, waterTest) !== 'blocked', playerMovementSlide, moveOnStairs);
+      const nextMode = waterMode(P.fx, P.fy, riding);
+      const nextSwimming = nextMode === 'swim';
+      const part = nextSwimming === P.swim ? (P.swim ? 1 : 0) :
+        (P.swim ? 1 : -1) * WaterLocomotion.crossingFraction(x,y,P.fx,P.fy,
+          (a,b)=>(waterMode(a,b,riding,waterTest)==='swim')===P.swim) + (P.swim ? 0 : 1);
+      const seconds = slice * part;
+      let alive = true;
+      if (nextSwimming && riding && !host.waterDismount?.()) {
+        P.fx = x; P.fy = y; P.x = Math.round(x); P.y = Math.round(y); P.swim = false;
+        break;
+      }
+      if (seconds > 0) {
+        if (!wasSwimming && nextSwimming) host.swimEntered?.();
+        P.swim = true;
+        lastSwimSeconds += seconds;
+        alive = host.swimSpend?.(seconds, !!intent) !== false;
+      }
+      if (!alive || P !== actor || map !== world) {
+        if (!alive && P === actor && !host.swimDown?.()) {
+          P.fx = x; P.fy = y; P.x = Math.round(x); P.y = Math.round(y);
+          P.swim = mode === 'swim';
+        }
+        break;
+      }
+      P.swim = nextSwimming;
+      P.wading = nextMode === 'wade' || nextMode === 'ride-water';
+      P.waterRide = nextMode === 'ride-water';
+      if(nextSwimming && riding)ordinary = P.run ? RUN*(host.runMul?.() ?? 1) : WALK;
+      wasSwimming = P.swim;
+      P.swimClock = ((P.swimClock || 0) + seconds) % 1;
+      distance += actual;
+      footDistance += actual * (1 - part);
+      const remaining = target && Math.hypot(P.fx-target[0],P.fy-target[1]);
+      if (target && target === P.waterTapGoal) {
+        P.waterTapStall = remaining < intent - .00001 ? 0 : (P.waterTapStall || 0) + slice;
+        if (P.waterTapStall >= .75) {
+          P.waterTapGoal = null;
+          P.path = [];
+          target = null;
+        }
+      }
+      if (target && remaining < .08) {
+        P.path.shift();
+        if (target === P.waterTapGoal) P.waterTapGoal = null;
+        if (!P.swim) break;
+        target = P.path[0];
+      }
+      if (target && actual < 1e-8 && !P.swim) {
+        stopManualStep();
+        break;
+      }
+    }
+
+    if (P !== actor || map !== world || host.swimDown?.()) return true;
+    P.moving = distance > .00001;
+    if (P.moving) {
+      const dx = manual?.[0] ?? P.fx - beforeX, dy = manual?.[1] ?? P.fy - beforeY;
+      P.d8 = D8(dx, dy); P.dir = dirOf(dx, dy); P.dg = null;
+      if (footDistance) advanceGait(P, footDistance, P.run && !P.swim && !P.waterRide);
+      if (manual && footDistance) host.manualMotion?.(footDistance, P.run && !P.swim && !P.waterRide);
+    }
+    const surfaceMode = waterMode(P.fx,P.fy,!!host.mounted?.());
+    host.waterFooting?.(footingFor(surfaceMode,waterFoot));
+    // Keep the save position current on every tile change. Only real
+    // supported travel contributes to step-based healing and tutorial progress.
+    P.footDistance = (P.footDistance || 0) + footDistance;
+    if (P.footDistance >= 1) {
+      P.footDistance -= 1;
+      onTile();
+    } else if (Math.round(beforeX) !== P.x || Math.round(beforeY) !== P.y) {
+      host.waterMoved?.(P.x,P.y);
+    }
+    if (lastSwimSeconds || startedSwimming !== !!P.swim) host.swimHud?.(startedSwimming !== !!P.swim);
+    return true;
+  }
+
+  function waterTap(wx, wy) {
+    if (!waterSurface()) return false;
+    const x = Math.floor(wx), y = Math.floor(wy);
+    if (x < 1 || y < 1 || x >= map.w-1 || y >= map.h-1) return isSwimming();
+    const mode = waterMode(x,y,!!host.mounted?.());
+    if (!isSwimming() && mode !== 'swim' && waterFoot.ice !== 'stable') return false;
+    // A nearby water tap is deliberate. Map guides and distant taps keep
+    // their existing dry paths and paid travel requirements.
+    if (Math.hypot(x-P.fx,y-P.fy) <= 8 && mode !== 'blocked' && !playerBlocked(x,y,true)) {
+      P.waterTapGoal = [x,y]; P.waterTapStall = 0;
+      P.path = [P.waterTapGoal]; P.run = false;
+    }
+    return true;
+  }
+
+  function dryRecoveryBank(position = [P?.fx,P?.fy], region) {
+    if (!world || !position.every(Number.isFinite) || !WaterLocomotion.hasQueries()) return null;
+    const surface = {};
+    const dry = (x,y) => {
+      if (x < 2 || y < 2 || x >= world.w-2 || y >= world.h-2 || !BoatRoutes.dry(world,x,y)) return false;
+      const i = y * world.w + x;
+      const s = WaterLocomotion.sample(world,x,y,surface);
+      return s && s.kind !== 'lava' && s.depth === 'dry' && s.ice === 'open' && !s.deck &&
+        (!world.seen || world.seen[i]) && !world.occ.has(i) && !world.o[i] && landmarkStepClear(world,x,y,x,y) &&
+        !buildingFloorHit(world,null,x,y,x,y,Movement.radius);
+    };
+    const town = TOWN[region] || TOWN[1];
+    const healer = safePosition([town[0]-13,town[1]+10],region);
+    if (!healer) return null;
+    const access = world.cartography;
+    if (!access?.navigator) return null;
+    // The player's carried gold can be on the body. Recovery must be
+    // possible from the healer without a ticket or an owned vessel.
+    const reachable = ([x,y]) => !!access.navigator.route(healer,[x,y],[],35000)?.path;
+    const pick = (origin, radius) => {
+      const [cx,cy] = origin.map(Math.round), banks = [];
+      for (let y = cy-radius; y <= cy+radius; y++)for (let x = cx-radius; x <= cx+radius; x++) {
+        if (!dry(x,y)) continue;
+        if (!D4.some(([dx,dy]) => {
+          const s = WaterLocomotion.sample(world,x+dx,y+dy,surface);
+          return s && s.kind !== 'lava' && s.underlyingWater;
+        })) continue;
+        banks.push([x,y,(x-origin[0])**2+(y-origin[1])**2]);
+      }
+      banks.sort((a,b)=>a[2]-b[2] || a[1]-b[1] || a[0]-b[0]);
+      const found = banks.slice(0,48).find(reachable);
+      return found?.slice(0,2) || null;
+    };
+    const local = pick(position,32);
+    if (local) return local;
+    const docks = [...PersonalBoats.docks, Geography.lakeLaunch].filter(Boolean);
+    docks.sort((a,b)=>Math.hypot(a.x-position[0],a.y-position[1])-Math.hypot(b.x-position[0],b.y-position[1]));
+    for (const dock of docks) {
+      const bank = pick([dock.x,dock.y],8);
+      if (bank) return bank;
+    }
+    return dry(...healer) ? healer : null;
+  }
+
+  function reconcileWater(slot) {
+    if (!world || !WaterLocomotion.hasQueries() || !slot) return {ok:true, changed:false};
+    let changed = false;
+    const fleet = slot.boats?.fleet || [];
+    const staged = fleet.map(boat => ({...boat}));
+    BoatRoutes.repairFleet(world,staged);
+    const occupied = new Set();
+    for (const boat of staged) {
+      const cell = boat.y * world.w + boat.x;
+      if (occupied.has(cell) || !BoatRoutes.boatPosition(world,boat)) return {ok:false,changed:false};
+      occupied.add(cell);
+    }
+    const aboard = staged.find(boat => boat.id === slot.boats?.active);
+    let position = slot.pos, footing = slot.waterFooting;
+    if (!slot.cave && !slot.dungeon && !slot.interior && !slot.deathPending &&
+        !(slot.prologue && Prologue.active(slot.prologue)) && Array.isArray(position)) {
+      const surface = WaterLocomotion.sample(world,...position,waterTest);
+      const mode = WaterLocomotion.mode(surface,footing==='ride-water');
+      if (aboard) { position = [aboard.x,aboard.y]; footing = null; }
+      else if (footing === 'ice' && mode !== 'walk' ||
+          mode === 'blocked' || mode === 'swim' && footing !== 'swim' || mode === 'swim' && surface.ice === 'hole') {
+        position = dryRecoveryBank(position,slot.region);
+        if (!position) return {ok:false,changed:false};
+        footing = null;
+      } else footing = footingFor(mode,surface);
+    }
+    let remains = slot.remains;
+    if (remains && !remains.cave && !remains.dungeon && !remains.interior && Number.isFinite(remains.x) && Number.isFinite(remains.y)) {
+      const surface = WaterLocomotion.sample(world,remains.x,remains.y,waterTest);
+      if (WaterLocomotion.mode(surface,false) !== 'walk' || surface.ice === 'stable') {
+        const bank = dryRecoveryBank([remains.x,remains.y],remains.r || slot.region);
+        if (!bank) return {ok:false,changed:false};
+        remains = {...remains,x:bank[0],y:bank[1]};
+      }
+    }
+    for (const [i,boat] of staged.entries()) {
+      const old = fleet[i];
+      if (old.x !== boat.x || old.y !== boat.y || old.land !== boat.land) {
+        Object.assign(old,{x:boat.x,y:boat.y,land:boat.land});
+        changed = true;
+      }
+    }
+    if (position !== slot.pos && (position[0] !== slot.pos[0] || position[1] !== slot.pos[1])) {
+      slot.pos = position; changed = true;
+    }
+    if (footing !== slot.waterFooting && (footing || slot.waterFooting)) {
+      slot.waterFooting = footing; changed = true;
+    }
+    if (remains !== slot.remains) {slot.remains = remains; changed = true;}
+    return {ok:true,changed};
+  }

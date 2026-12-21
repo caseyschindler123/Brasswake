@@ -18,6 +18,72 @@ async function equipment(page) {
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
 
+test('equipped strides keep both arms, skin, secondary grip and the southwest strike head registered',async({page})=>{
+  // Hit the packed field renderer directly. No menu navigation or paper
+  // doll setup is needed to exercise an authored gameplay frame.
+  await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof CharacterArmed!=='undefined'&&CharacterBank.data('bearing'));
+  const result=await page.evaluate(async()=>{
+    const render=async(sex,id,dir,act,k,shield=null,shade='dark')=>{
+      const actor={combo:sex?6:1,armorGear:'armor-tunic',gear:{weapon:id,shield},
+        wpn:-1,shield:-1,hat:-1,hairstyle:'short',skinTone:shade,build:0,height:1};
+      const look=CharacterIdentity.resolve(actor),row=CharacterArmed.lookup(look,act);
+      for(let i=0;i<24;i++){
+        try{return CharacterArmed.frame(row,dir,k,look)}
+        catch(error){if(typeof error!=='symbol')throw error;await CharacterBank.wait()}
+      }
+      throw Error('Missing equipped pose '+[sex,id,dir,act,k]);
+    };
+    const pixels=(b,x,y,w,h)=>b.canvas.getContext('2d').getImageData(Math.round(x),Math.round(y),w,h).data;
+    const failures=[];
+    let checked=0;
+    for(const sex of [0,1]){
+      for(const dir of ['S','SE','E','NE','N','NW','W','SW']){
+        for(const [act,id,shield] of [['run','w0','off-orb'],['walk','w7','off-book']]){
+          const offsets=[];
+          for(const k of [3,9]){
+            const {secondary:s,body:b}=await render(sex,id,dir,act,k,shield);
+            if(!b.free||s.stowed||Math.hypot(s.x-b.free[0],s.y-b.free[1])>.01)
+              failures.push(['palm',sex,dir,act,k]);
+            if(b.free&&!pixels(b,b.seat.free[0]-5,b.seat.free[1]-5,11,11)
+                .some((v,i)=>i%4===3&&v>160))failures.push(['empty grip',sex,dir,act,k]);
+            offsets.push([s.x-b.waist[0],s.y-b.waist[1]]);
+            checked++;
+          }
+          if((dir==='W'||dir==='NW')&&Math.abs(offsets[0][0]-offsets[1][0])<16)
+            failures.push(['swing',sex,dir,act,offsets]);
+        }
+      }
+      const reference=(await render(sex,'w0','E','run',3,null,'standard')).body;
+      const dark=(await render(sex,'w0','E','run',3)).body;
+      const [x,y]=dark.hands[0];
+      const region=b=>pixels(b,x-12,y-6,17,12);
+      const a=region(reference),b=region(dark);
+      let warm=0,tinted=0;
+      for(let i=0;i<a.length;i+=4)if(a[i+3]>210&&a[i]>145&&a[i]-a[i+1]>20&&a[i+1]-a[i+2]>7){
+        warm++;
+        if(a[i]-b[i]>20)tinted++;
+      }
+      if(!warm||tinted<warm*.8)failures.push(['grip tone',sex,warm,tinted]);
+      if(sex){
+        const {x,y,h}=dark.seat;
+        const arm=pixels(dark,x-h*1.56,y+h*1.17,Math.round(.85*h),Math.round(.44*h));
+        let solid=0;
+        for(let i=3;i<arm.length;i+=4)if(arm[i]>150)solid++;
+        // The intact W30 sleeve fills 247 of the 288 sampled pixels.
+        if(solid<.75*arm.length/4)failures.push(['missing rear arm',solid]);
+      }
+      const stow=await render(sex,'w2','SW','action',4,'shield-kite');
+      if(!stow.secondary.stowed)failures.push(['two-handed support',sex]);
+    }
+    const {body:{seat}}=await render(0,'w0','SW','action',4);
+    if(Math.abs(seat.x-129)>2||Math.abs(seat.y-30)>2)failures.push(['6196 SW frame 5',seat.x,seat.y]);
+    return {failures,checked};
+  });
+  expect(result.failures).toEqual([]);
+  expect(result.checked).toBe(64);
+});
+
 test('a cold paper doll draws the cradled orb only after its painting decodes', async ({page}, info) => {
   await page.addInitScript(() => {
     const decode=HTMLImageElement.prototype.decode;

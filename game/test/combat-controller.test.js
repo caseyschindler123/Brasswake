@@ -12,6 +12,173 @@ function setup(){
     attack:()=>({damage:20}),present:()=>{},settled:()=>{},push:()=>{},victory:()=>{},finish:()=>paused=false,enemyDamage:()=>5,defeat:()=>{}};
   const c=create(h);c.snapshot();c.selectTarget(e);return {c,e,host:h,get s(){return s;},get f(){return f;},setDraft:v=>draft=v,tasks:()=>tasks,replace:()=>{s={...s,techniques:undefined,pages:{}};}};
 }
+test('swimming blocks new and prepared attacks while retaining incoming danger',()=>{
+  const x=setup();
+  let swimming=false;
+  x.host.swimming=()=>swimming;
+  assert.equal(x.c.begin('basic.magery'),true);
+  swimming=true;
+  assert.match(x.c.commitEligibility().reason,/solid ground/);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.s.mana,100);
+  assert.equal(x.e.combat.hp,200);
+  x.c.cancel();
+  assert.equal(x.c.request('basic.magery'),false);
+  assert.equal(x.c.request('recover'),false);
+  let incoming=0;
+  x.host.enemyDamage=()=>{incoming++;x.s.hp-=5;return 5;};
+  x.c.hit(x.e,x.e.combat,{attack:{magic:false},round:0});
+  assert.equal(incoming,1);
+  assert.equal(x.s.hp,45);
+  swimming=false;
+  assert.equal(x.c.request('basic.magery'),true);
+});
+test('stamina recovery counts only the dry fraction of an active step',()=>{
+  const x=setup();
+  x.s.stamina=10;
+  x.c.tick(.1,true,.1);
+  assert.equal(x.s.stamina,10);
+  x.c.tick(.1,true,.075);
+  assert.equal(x.s.stamina,10.075);
+  x.c.tick(.1,false);
+  assert.equal(x.s.stamina,10.375);
+});
+test('countercast costs one mana and consumes the earned opening once',()=>{
+  const x=setup();
+  x.c.enemy(x.e).evasiveOpening=LiveCombat.openingSeconds;
+  assert.equal(x.c.descriptor('basic.magery').mana,1);
+  x.s.mana=4;
+  assert.equal(x.c.request('basic.magery'),true);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.f.manaSpent,1);
+  assert.equal(x.f.counterMana,5);
+  assert.equal(x.s.mana,8);
+  assert.equal(x.f.countercast,1);
+  assert.equal(x.e.combat.evasiveOpening,0);
+  assert.ok(Math.abs(x.c.descriptor('basic.magery').remaining-.9)<1e-9);
+  assert.equal(x.c.descriptor('basic.magery').mana,3);
+  x.c.combatOpening({id:'other'});
+  assert.ok(x.c.descriptor('basic.magery').remaining>.12);
+  x.e.combat.evasiveOpening=LiveCombat.openingSeconds;
+  x.c.combatOpening(x.e);
+  assert.equal(x.c.descriptor('basic.magery').remaining,.12);
+  x.c.tick(.12,false);
+  assert.equal(x.c.request('basic.magery'),true);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.f.counterMana,undefined);
+  assert.equal(x.s.mana,7);
+});
+test('a prepared countercast rechecks the mana cost if its opening disappears',()=>{
+  const x=setup();
+  x.s.mana=1;
+  x.c.enemy(x.e).evasiveOpening=LiveCombat.openingSeconds;
+  assert.equal(x.c.request('basic.magery'),true);
+  x.e.combat.evasiveOpening=0;
+  assert.match(x.c.commitEligibility().reason,/mana/);
+  assert.equal(x.s.mana,1);
+  assert.equal(x.e.combat.hp,200);
+});
+test('covert approach stays a walk and cancels if concealment or the target is lost',()=>{
+  const x=setup();
+  let distance=2, hidden=true, planned;
+  x.host.weapon=()=>({w:'fencing'});
+  x.host.hidden=()=>hidden;
+  x.host.facts=()=>({distance,visible:true,lineOfFire:true,melee:distance<=1.35});
+  x.host.backstab=()=>hidden&&distance<=1.35?'':'Concealed rear approach required';
+  x.host.backstabApproach=()=>hidden&&distance>1.35;
+  x.host.approach=(target,range,validate,commit,options)=>{
+    planned={target,range,validate,commit,options};return true;
+  };
+  assert.equal(x.c.request('backstab'),true);
+  assert.equal(planned.target,x.e);
+  assert.deepEqual(planned.options,{quiet:true});
+  assert.equal(planned.validate(),'approach');
+  hidden=false;
+  assert.equal(planned.validate(),'cancel');
+  hidden=true;distance=1.2;
+  assert.equal(planned.validate(),'ready');
+  assert.equal(planned.commit(),true);
+  assert.equal(x.f.actionId,'backstab');
+});
+test('learned Fencing and Archery techniques reward the intended attack windows',()=>{
+  for(const [discipline,id] of [['fencing','fencing.stop-thrust'],['archery','archery.true-shot']]){
+    const x=setup();
+    let moving=discipline==='archery';
+    x.host.weapon=()=>({w:discipline});
+    x.s.sk[discipline]=100;
+    x.host.facts=()=>({distance:discipline==='archery'?4:1,visible:true,lineOfFire:true,melee:true,moving});
+    Techniques.learn(x.s,id);
+    assert.equal(x.c.equip(id,0).ok,true);
+    const enemy=x.c.enemy(x.e);
+    enemy.config.opponent={combat:{danger:'routine'}};
+    enemy.windup=1;
+    x.host.attack=()=>({damage:20});
+    assert.equal(x.c.request(id),true);
+    moving=false;
+    x.f.queryPower=1;
+    x.c.resolve(x.f,{ok:true,quality:1});
+    if(discipline==='fencing'){
+      assert.equal(x.f.stopThrust,true);
+      assert.equal(enemy.windup,0);
+      assert.ok(enemy.controlImmune>0);
+    }else assert.equal(x.f.aimedShot,false,'a prompt cannot steady a shot that was begun in motion');
+  }
+});
+test('a timed shield guard protects only the committed physical blow',()=>{
+  const x=setup();
+  x.host.weapon=()=>({w:'swords'});
+  x.host.shield=()=>true;
+  Techniques.learn(x.s,'swords.iron-guard');
+  assert.equal(x.c.equip('swords.iron-guard',0).ok,true);
+  const enemy=x.c.enemy(x.e);
+  enemy.config.opponent={combat:{danger:'routine'}};
+  enemy.windup=1;enemy.phase='chase';enemy.profile.magic=false;
+  const defenses=[];
+  x.host.enemyDamage=(_e,_state,_accuracy,blocked)=>{defenses.push(blocked);return 5;};
+  assert.equal(x.c.request('swords.iron-guard'),true);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  x.c.hit(x.e,enemy,{round:0,attack:{magic:false}});
+  x.c.hit(x.e,enemy,{round:1,attack:{magic:false}});
+  assert.equal(defenses.length,2);
+  assert.ok(Math.abs(defenses[0]-defenses[1]-.2)<1e-9);
+});
+test('Brace spends stamina without SQL and protects only the targeted strike',()=>{
+  const x=setup();
+  x.host.weapon=()=>({w:'swords'});
+  x.host.shield=()=>true;
+  x.s.sk.parrying=25;
+  const enemy=x.c.enemy(x.e);
+  enemy.phase='chase';
+  enemy.profile.magic=false;
+  assert.equal(x.c.request('brace'),false);
+  enemy.windup=.6;
+  assert.equal(x.c.request('brace'),true);
+  assert.equal(x.f,null);
+  assert.equal(x.s.stamina,92);
+  assert.equal(x.c.request('brace'),false);
+  const reductions=[];
+  x.host.enemyDamage=(_e,_s,_accuracy,blocked)=>{reductions.push(blocked);return 5;};
+  x.c.hit(x.e,enemy,{attack:{magic:false},round:0});
+  x.c.hit(x.e,enemy,{attack:{magic:false},round:1});
+  assert.ok(Math.abs(reductions[0]-.55)<1e-9);
+  assert.equal(reductions[1],0);
+});
+test('a successful evasion protects one later hit and a natural miss preserves it',()=>{
+  const x=setup(), enemy=x.c.enemy(x.e);
+  enemy.evasionWard=LiveCombat.evasionWardSeconds;
+  const reductions=[];
+  x.host.enemyDamage=(_e,_s,_accuracy,blocked)=>{
+    reductions.push(blocked);
+    return reductions.length===1?0:9;
+  };
+  for(let round=0;round<3;round++)x.c.hit(x.e,enemy,{attack:{magic:true},round});
+  assert.deepEqual(reductions,[.65,.65,0]);
+  assert.equal(enemy.evasionWard,0);
+});
 test('ordinary gulls and crabs keep basic, learned and rare queries at zero while their combat tier stays regional',()=>{
   for(const tpl of ['b102','b103']){
     const x=setup();x.e.inst={tpl};

@@ -1,8 +1,16 @@
 # motion records
 
+[Walk, run and one-hand slash · equipped field measurements](measurements/equipped-field-poses.md)
+
 [Register and conventions](README.md)
 
 The illustrated human combat action bank shipped on December 8. The [production plan](../plans/2026-12-07-illustrated-human-combat.md) records the Watchman swing, Haverly jab and wider action checks. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and assigned playback slots. [Verified release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
+
+## Surface swimming
+
+Planned for the combined world and seasons build. Surface locomotion reuses the rescue swim poses in all eight directions, with four frames per direction. Check both bodies and supported outfits, including near and far arm overlap, hair, waterline, hidden held equipment and return to the normal rig on shore. Check stationary treading and the scripted Marigold rescue separately. No source artwork was regenerated for the movement work.
+
+- 2026-12-21. Added the surface swimming requirement. The public motion studies show the target contact and directions. Final visual review remains on the combined revision with the new water geometry.
 
 ## Standing idle
 

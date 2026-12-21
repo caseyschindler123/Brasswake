@@ -55,15 +55,34 @@ test('a synthetic touch click cannot open Hold after the same gesture started sa
   assert.equal(worldTaps,1);
 });
 
-function nativePilot(world,boat,P,host,inputAvailable=()=>true) {
+function nativePilot(world,boat,P,host,inputAvailable=()=>true,Hydrology) {
   const source=readFileSync(require.resolve('../src/scene_personal_boats'),'utf8');
-  return runInNewContext(source+'\n({pilotStep,sailTo});',{
+  const water=readFileSync(require.resolve('../src/water_locomotion'),'utf8');
+  return runInNewContext(water+'\n'+source+'\n({pilotStep,sailTo});',{
     P,world,map:world,curReg:1,running:true,locked:false,document:{hidden:false},
-    Movement,Navigation,MarketDrawbridge,BoatRoutes:Routes,PersonalBoats:Boats,
+    Movement,Navigation,MarketDrawbridge,BoatRoutes:Routes,PersonalBoats:Boats,Hydrology,
     host:{boatFleet:()=>[boat],...host},inputAvailable,dirOf:()=> 's',
     D8:(dx,dy)=>[[3,4,5],[2,0,6],[1,0,7]][Math.sign(dy)+1][Math.sign(dx)+1],
   });
 }
+
+test('physical current drives the native riverboat loop at different foreground step sizes',()=>{
+  function travel(dt, manual, anchored=false) {
+    const {world}=riverFixture();
+    const boat={id:1,hull:'riverboat',x:16,y:7,heading:manual?.[0]===-1?2:6,anchored};
+    const P={x:16,y:7,fx:16,fy:7,boatId:1,path:[]};
+    const Hydrology={currentAt:(_,x,y,out)=>Object.assign(out,{x:1.8,y:0})};
+    const {pilotStep}=nativePilot(world,boat,P,{},()=>true,Hydrology);
+    for(let i=0;i<.5/dt;i++)pilotStep(dt,manual);
+    return P.fx-16;
+  }
+  for(const dt of [1/20,1/60]){
+    assert.ok(Math.abs(travel(dt,[1,0])-2.8)<1e-9);
+    assert.ok(Math.abs(travel(dt,[-1,0])+1)<1e-9);
+    assert.ok(Math.abs(travel(dt,null)-.9)<1e-9);
+    assert.equal(travel(dt,null,true),0);
+  }
+});
 
 test('a plotted riverboat waits at a closed drawbridge and resumes without replotting',()=>{
   const {world}=riverFixture();

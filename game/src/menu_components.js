@@ -1037,7 +1037,16 @@ const MenuComponents = (() => {
     root.remove();
   }
 
-  return { render, update, dispose, coinTier };
+  function sceneLauncher(doc, { id, className, activate }) {
+    const control = element(doc, 'button', 'menu-ui-scene-launcher ' + className);
+    control.id = id;
+    control.hidden = true;
+    control.setAttribute('aria-haspopup', 'dialog');
+    control.addEventListener('click', () => activate(control));
+    return control;
+  }
+
+  return { render, update, dispose, coinTier, sceneLauncher };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuComponents;

@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const key = 'brasswake.acct.v9';
 const v9Release='1403f1828d5f14ad82438d8054791effbcf6ba45';
 const v10Key='brasswake.acct.v10';
+const priorCalendarReader='d3a72cc519f8686426fb26cef30fd2bcb0a3b850';
 const priorFarmReader='c09035be9f4c3a13f8d723c7f01ea135224f447b';
 const releases = [
   '3e4601a75be8f2a2fd460410e23c62cf54276bb8',
@@ -18,7 +19,7 @@ const releases = [
 function source(file, revision) {
   const relative = 'game/src/' + file + '.js';
   if (!revision) return fs.readFileSync(path.join(root, relative), 'utf8');
-  return execFileSync('git', ['show', revision + ':' + relative], { cwd: root, encoding: 'utf8' });
+  return execFileSync('git', ['show', revision + ':' + relative], { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 }
 
 function between(code, first, last) {
@@ -30,7 +31,7 @@ function between(code, first, last) {
 // Execute the real save adapter and cartography timer without the UI, clock,
 // or canvas. Earlier runtime functions come from immutable Git revisions.
 function runtime(storage, revision=v9Release) {
-  const v10=revision===null;
+  const v10=revision===null||revision===priorCalendarReader;
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
@@ -42,6 +43,8 @@ function runtime(storage, revision=v9Release) {
     dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
     dependencies.splice(dependencies.indexOf('geography'),1);
     dependencies.unshift('world_atlas','geography');
+    if (!revision) dependencies.unshift('watershed_atlas','seasonal_surface','farm_seasons',
+      'regional_markets','mushroom_effects','wild_forage','career_contracts');
     dependencies.push('legacy_fishing_water','world_expansion_fishing','world_expansion_save');
   }
   if (modern) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
@@ -56,7 +59,7 @@ function runtime(storage, revision=v9Release) {
     },
   };
   const context = vm.createContext({
-    ...(!revision?{ProfessionInventory:require('../src/profession_inventory')} : {}),
+    ...(v10?{ProfessionInventory:require('../src/profession_inventory'), WorldCalendar:require('../src/world_calendar')} : {}),
     ...(modern?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
     URL, location: {href:'https://example.test/Brasswake/index.html'},
     window: {localStorage},
@@ -463,4 +466,23 @@ test('the real v10 device flow retains a pending landing and its original owned 
   assert.deepEqual(resolved.fishingCast.last.cargoDisposition,{catch:'released'});
   assert.equal(FishingCast.pendingLanding(resolved,0),null);
   assert.equal(FishingCast.resolvePendingLanding(resolved,0,cast.id,'kept'),null);
+});
+
+test('the previous v10 reader can save and return a world calendar without dropping it', () => {
+  const storage = new Map(), current = runtime(storage, null), previous = runtime(storage, priorCalendarReader);
+  const account = current.account();
+  for (const [index, world] of account.worlds.entries()) {
+    world.calendar.elapsedMs += 2000000 * index;
+    world.calendar.seed = index + 100;
+    world.calendar.sleepDebtMs = 450000 * index;
+    world.calendar.lastSleepDay = index ? 0 : null;
+    world.calendar.claimed['winter-transition'] = 120;
+  }
+  const calendars = JSON.parse(JSON.stringify(account.worlds.map(world => world.calendar)));
+  current.writeFixture(account);
+  previous.loadDevice();
+  assert.equal(previous.save(), true);
+  current.loadDevice();
+  assert.equal(current.save(), true);
+  assert.deepEqual(JSON.parse(storage.get(v10Key)).worlds.map(world => world.calendar), calendars);
 });

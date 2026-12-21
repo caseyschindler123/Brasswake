@@ -568,13 +568,13 @@ test('wild forage uses exterior ground in all towns and repairs old saved plants
     const audit=Scene.ecologyLayoutAudit();
     const land=OutdoorEcology.entries.filter(row=>row.category!=='fish');
     const first=world.ents.filter(e=>['farmplant','node'].includes(e.kind));
-    return {towns:Scene.towns().slice(1).map(at=>forageInTown(...at)), found:land.length,
+    return {towns:Scene.towns().slice(1).map(at=>forageInTown(...at)), found:land.length, additions:land.filter(row=>row.use==='Vision').map(row=>row.id).sort(),
       missing:land.filter(row=>!audit.species[row.id].length).map(row=>row.id),
       islands:['c:fungus','i:fungus','r:plant'].map(key=>audit.patches[key]),
       outside:first.filter(e=>e.kind==='farmplant').length,
       inside:first.filter(e=>forageInTown(e.x,e.y)).map(e=>e.name)};
   });
-  expect(first).toMatchObject({towns:Array(8).fill(true),found:60,missing:[],inside:[]});
+  expect(first).toMatchObject({towns:Array(8).fill(true),found:64,additions:['fungus-dragons-eye','fungus-dreamveil','fungus-ghostcap','fungus-starspore'],missing:[],inside:[]});
   expect(first.outside).toBeGreaterThan(0);
   for(const island of first.islands)expect(island).toHaveLength(2);
   for(let r=2;r<=8;r++){

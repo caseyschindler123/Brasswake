@@ -1,0 +1,20 @@
+# Mountains and optional caves
+
+## Planned for the combined seasons build
+
+Rock terrain is surveyed by cardinally connected formation. Outcrops are under 45 tiles, ridges are 45–499 tiles and ranges are at least 500 tiles. All eight regions select from the existing packed artwork. Tall range pieces concentrate in Highwatch, with lower relief in Brackwater and Four Fords. Existing silhouette clearance protects roads, destinations and dungeon doors. Each painting uses the same depth ordering as other foreground objects. The renderer looks up nearby range paintings by tile bucket.
+
+The Highwatch saddle uses a curved corridor on the existing ground plane. Its narrow and wide sections reserve dry ground before scenery placement. Traversal remains subject to the ordinary movement rules.
+
+Caves have ordinary interaction points at both ends of a passage or at the entrance of a pocket. Approach on foot and use the nearby contact. A two-ended passage requires a local surface alternative in the same region. No expedition or quest state is required. Discovery adds the entrance to the minimap after use. Surface positions and cave-local positions are saved separately. A recognized cave with an outdated layout returns the character to the entry landing. Death resolves the body on a dry surface recovery pad. Existing equipment protection and healer recovery apply.
+
+Cave ecology anchors use stable local identities. The same anchor remains available to the ecology system when the scene is rebuilt. The ecology system owns species, opportunity, harvest and tame outcomes.
+
+Entrance fitting runs against the completed permanent surface, including compiled water, camps and paths. It checks the physical step from the entrance to both dry pads. The shortcut survey considers permanent bridges for the surface alternative. Pads must stay on dry ground through a thaw. The survey tries nearby second mouths when the closest candidate would cut off the surface route.
+
+See [world design](plans/2026-12-20-world-design.md#7-mountains-and-cave-exploration) for the planned combined acceptance checks.
+
+## Decision log
+
+- 2026-12-21. Use connected formations on the existing ground plane and keep optional cave state independent of formal dungeon expeditions.
+- 2026-12-21. Fit cave mouths after the shared geography is compiled. Preserve the same site and entrance identities when a mouth needs to move.

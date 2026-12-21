@@ -2,7 +2,7 @@
 const Navigation = (() => {
   const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
-  function create(width, height, walkable, clearStep, {diagonal = false} = {}) {
+  function create(width, height, walkable, clearStep, {diagonal = false, edgeCost} = {}) {
     const size = width * height;
     const pageBits=10,pageSize=1<<pageBits,pageMask=pageSize-1;
     const valid = at => Array.isArray(at) && Number.isInteger(at[0]) && Number.isInteger(at[1])
@@ -118,7 +118,9 @@ const Navigation = (() => {
         }
         const x = id % width, y = Math.floor(id / width);
         function visit(nx, ny, edge, length = 1) {
-          const step = node.g + length;
+          const cost = !edge && edgeCost ? edgeCost(x,y,nx,ny,length) : length;
+          if (!Number.isFinite(cost) || cost < length) return;
+          const step = node.g + cost;
           const ni = ny * width + nx;
           if ((seenCost(ni)>=0&&seenCost(ni)<=step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
           store(ni,step,id);

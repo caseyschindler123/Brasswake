@@ -4,6 +4,7 @@ const MenuFarm = (() => {
     'farm': ['home', 'Household farm', 'farm-home'],
     'farm.plot': ['plot', 'Plot', 'farmplot'],
     'farm.funds': ['funds', 'Household funds', 'farm-funds'],
+    'farm.deliveries': ['deliveries', 'Crop deliveries', 'farmmarket'],
     'farm.workers': ['workers', 'Farmhands', 'farm-workers'],
     'farm.storage': ['chest', 'Farm chest', 'farm-storage'],
     'farm.stable': ['stable', 'Farm stable', 'estatestall'],

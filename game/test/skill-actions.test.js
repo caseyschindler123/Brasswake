@@ -81,6 +81,17 @@ test('concealment shrinks detection range, with direction and stealth still affe
   assert.equal(Sneaking.detection(state, 120, .5, true, true), true);
 });
 
+test('Ghostcap improves only active concealment and preserves close detection', () => {
+  const state=Sneaking.create();
+  assert.equal(Sneaking.detection(state,0,6,false,true,true),true);
+  hide(state);
+  assert.equal(Sneaking.detection(state,0,1.5,true,true),true);
+  assert.equal(Sneaking.detection(state,0,1.5,true,true,true),false);
+  assert.equal(Sneaking.detection(state,120,.3,false,true,true),true);
+  Sneaking.reveal(state);
+  assert.equal(Sneaking.detection(state,0,1.5,true,true,true),true);
+});
+
 test('furniture and spell scroll crafting consume only the selected materials and award only on success', () => {
   const s = { mats: { 1: 20, 2: 3, 7: 2 }, inv: [{ id: 'kept' }], gold: 39 };
   assert.equal(Craft.finish(s, 'missing', 1, true), false);

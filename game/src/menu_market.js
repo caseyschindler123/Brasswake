@@ -69,6 +69,12 @@ const MenuMarket = (() => {
       const { direction, oats, allowance, farmSpace } = context;
       if (direction === 'buy') return [signed(SEED, 'Oat seed', context.seedIcon, 3, farmSpace,
         context.seeds, { priceUnit: 'each', costs: { farmSpace: 1 }, reason: farmSpace ? null : 'The farm bag is full.' })];
+      if(context.buyer?.offers.length)return context.buyer.offers.map(item=>
+        signed(item.id,item.label,item.icon,item.price,item.max,item.count,{
+          costs:{buyerGold:item.price},priceUnit:'each',
+          note:item.max?'Buyer can take '+item.max+' at this price.':undefined,
+          reason:item.max?null:'The buyer has filled this order.'
+        }));
       return [signed(OATS, 'Oat bundle', context.oatsIcon, 2, Math.min(oats, allowance),
         oats, {
           note: oats && allowance ? 'Sell up to ' + Math.min(oats, allowance) + ' today' : undefined,
@@ -87,11 +93,13 @@ const MenuMarket = (() => {
       }
       const gear = context.gear.filter(item => !item.equipped && !item.unique &&
         !item.reserved && !item.quest && !item.charter);
-      const offers = gear.map(item => signed(item.id, item.label, item.icon, item.price, 1, 1, {
-        details: item.details, singleUnit: true, rarity: item.rarity
+      const offers = gear.map(item => signed(item.id, item.label, item.icon, item.price, item.buyer?.max===0?0:1, 1, {
+        details: item.details, singleUnit: true, rarity: item.rarity,
+        costs:item.buyer?{buyerGold:item.price}:undefined,
+        reason:item.buyer?.max===0?'The buyer has filled this order.':null
       }));
       if (context.hides > 0) offers.push(signed('hides', 'Hides', context.hideIcon,
-        context.hidePrice, context.hides, context.hides, { priceUnit: 'each' }));
+        context.hidePrice, Math.min(context.hides,context.hideBuyer?.max ?? context.hides), context.hides, { priceUnit: 'each', costs:context.hideBuyer?{buyerGold:context.hidePrice}:undefined }));
       return offers;
     }
 
@@ -100,8 +108,8 @@ const MenuMarket = (() => {
       function readContext() {
         const context = read(entry, direction);
         if (context.reason) return context;
-        return { ...context, limits: market ? { farmSpace: context.farmSpace, allowance: context.allowance } :
-          { bagSpace: context.bagSpace }, limitReasons: {
+        return { ...context, limits: market ? { farmSpace: context.farmSpace, allowance: context.allowance, buyerGold:context.buyer?.gold } :
+          { bagSpace: context.bagSpace, buyerGold:context.buyerGold }, limitReasons: {
           farmSpace: 'The basket exceeds farm bag capacity.', allowance: 'The baker’s daily limit changed.',
           bagSpace: 'The basket exceeds your bag capacity.'
         } };

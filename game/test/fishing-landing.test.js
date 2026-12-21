@@ -65,12 +65,12 @@ const FieldJournal = require('../src/field_journal');
 const OutdoorEcology = require('../src/outdoor_ecology');
 
 function timedCatch(actor,world,{species='fish-harbor-sprat',skill=100,water='site',site='f1-0',orderSite=site,
-  region=1,collectorOffer=false,success=true,offset=1,boatId}={}) {
+  region=1,collectorOffer=false,success=true,offset=1,boatId,tackle='plain'}={}) {
   const now=1_000_000+offset*20_000, coord=2*offset, draw=0.001;
-  const massMg=FishingCatalog.massMg(species,'plain',[.50,.5,.5]);
+  const massMg=FishingCatalog.massMg(species,tackle,[.50,.5,.5]);
   const cast=Cast.reserve(actor,world,{target:{x:coord,y:2},
     patch:{id:'test-water',expires:now+54_000,cell:[coord,2]},
-    candidate:{id:species,kind:'bite',tackle:'plain',massMg,day:'2026-12-08',collectorOffer},
+    candidate:{id:species,kind:'bite',tackle,massMg,day:'2026-12-08',collectorOffer},
     context:{region,fid:site,bodyId:'harbor',saleWater:water,orderSite,...(boatId?{access:'boat',boatId}:{})},
     skill,difficulty:8,draw},now,{});
   assert(cast);
@@ -298,6 +298,26 @@ test('Watershed consumes exact timed catches and preserves old order evidence wi
   const old={order:'watershed',evidence:['f1-0','f1-1','f1-1'].map((site,i)=>({id:'legacy-'+i,site,kind:'fish'}))};
   assert.deepEqual(Orders.watershedShipment(old,holds,3),{catches:[],legacyCount:3});
   assert.equal(Orders.watershedShipment(old,holds,2),null);
+});
+
+test('a rolled trophy settles once for its owner and cannot be delivered as an ordinary catch', () => {
+  const tackle='grain-basic';
+  const water={profile:'lake-cove',skill:100,layer:'bottom',tackle,time:.75,access:'shore',method:'hook'};
+  const row=FishingCatalog.candidate(water,{species:0,legendary:.00999});
+  assert.equal(row.value,'legendary');
+  assert.notEqual(FishingCatalog.candidate(water,{species:0,legendary:.01}),row);
+  const owner={uid:'trophy-owner',gold:30}, other={uid:'other',gold:30};
+  const id=timedCatch(owner,0,{species:row.id,tackle});
+  const saved=structuredClone(owner);
+  assert.equal(Records.recordTimed(other,0,id),null);
+  assert.equal(Records.recordTimed(saved,1,id),null);
+  const landed=Records.recordTimed(saved,0,id);
+  assert(landed.catchId);
+  assert.equal(Records.recordTimed(saved,0,id),null);
+  assert.equal(Records.orderCatch(saved,0,landed.catchId,id,'f1-0'),null);
+  assert.equal(Records.stock(saved,0).length,1);
+  assert(Records.sell(saved,0,landed.catchId).gold>0);
+  assert.equal(Records.sell(saved,0,landed.catchId),null);
 });
 
 

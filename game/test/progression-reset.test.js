@@ -55,8 +55,11 @@ for (const version of [6, 7, 8]) {
       v: 1, rev: 1, introduced: { select: true, sort: true, limit: true, arithmetic: true, alias: true, 'relation-alias': true },
       evidence: {}, ready: {}, recent: [],
     });
-    assert.deepEqual(second, CharacterWorlds.freshWorld());
-    assert.deepEqual(third, CharacterWorlds.freshWorld());
+    const Calendar = require('../src/world_calendar');
+    assert.deepEqual(second, { ...CharacterWorlds.freshWorld(), calendar: Calendar.fresh(0x9e3779b2) });
+    assert.deepEqual(third, { ...CharacterWorlds.freshWorld(), calendar: Calendar.fresh(0x9e3779b3) });
+    assert.deepEqual(convert(JSON.stringify(input)), out);
+    assert.deepEqual(world.calendar, CharacterWorlds.normalize(input).worlds[0].calendar);
     for (const household of account.worlds) {
       assert.equal(household.cur, -1);
       assert.equal(household.main, -1);

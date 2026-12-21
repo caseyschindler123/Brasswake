@@ -105,7 +105,15 @@
         if(layer.length===2)g.drawImage(layer[1],x,y);
         else townWindowActorLayer(g,layer);
       }
+      if(environmentLight.night > .02 && window.mode !== 'closed'){
+        g.fillStyle=`rgba(255,181,89,${environmentLight.night * .26})`;
+        g.fillRect(x,y,w,h);
+      }
       g.restore();
+      if(typeof id==='string' && /^(tally-)?door\d+$/.test(id)&&environmentLight.night>.08){
+        const [left,right]=polygon;
+        environmentScreenLight((left[0]+right[0])*.5,(left[1]+right[1])*.5,18,warmLight,environmentLight.night*.36);
+      }
     };
     return {paint,polygon,limit};
   }

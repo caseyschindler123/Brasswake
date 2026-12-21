@@ -187,6 +187,12 @@ Large civic halls use quiet stone courses and a readable aisle from the public d
 
 Carry stone courses across neighbouring retaining faces. Keep the taller joins at actual construction breaks, and give treads, risers and landings separate lighting while sampling uninterrupted stone along each course. Keep fixed props on level ground with the complete footprint supported. Feather exposed paving into snow in Highwatch and gravel or dirt in Kell. Paint the projecting roof, rake, fascia and bracket separately on covered walks. Give ordinary roofs a supported projection and material thickness at slope changes and party-wall returns. Set each bracket back on the post or wall and leave clear room for the survey's walking route.
 
+### Kell and the Crystal Archive
+
+Planned for the combined seasons release. Nell Vesper keeps an all-hours consultation station on the archive terrace. Identification checks a specimen in the current character’s bag and leaves it intact. Her illustrated notes appear in the Herbalist’s Atlas when that character can open the written entry. Archive notes and vision accounts belong to the character. Field finds and map locations still come from the ordinary guide rules.
+
+Keep the lower court, turning incline, terrace, services and rescue approaches open. Place the white stag and bell in local textiles and murals, with a text account for players using reduced effects. The evening gathering uses the east court away from the market. Amber and violet crystal lamps mark the gathering, with woven cushions, a cittern and a frame drum in front of the group. The residents move to a shelter in poor weather. Use the household clock and regional weather to restore the same group on re-entry.
+
 ## Four Fords lakefront pilot
 
 Four Fords occupies the southern lake outlet. The [surface register](../src/world_atlas.js) records the town marker (1107,1622), public arrival (1102,1665) and historical region origin (1030,1740). It lists the service foundations, retained identifiers, former approaches, protected homestead, standing stones and western woodland access. Furniture, doors, staff roles and upstairs destinations stay attached to their venues.
@@ -201,7 +207,18 @@ The fourteen active camps use the approved Eightfold envelopes in the [surface r
 
 - 2026-12-12 — Consolidate the ten retired outdoor sites into the published replacement destinations and existing regional wildlife. Move the Archive Wardens into the Brass Barracks records wing and the Wreckers’ Beach crews into Smugglers’ Cove. Keep public ferry identities and travel endpoints.
 
+### Seasonal town presentation
+
+**Planned for the combined seasons release.** Keep roof material, age and damp-climate wear anchored to the lot. Draw light snow on the registered roof slopes. Reuse bounded roof layers with discrete deposit levels during accumulation and melt. Tallyport uses the shared snowfall event. The same roof geometry and local climate apply to the estate preview and finished building.
+
+Keep window and threshold glow within the measured aperture. Shutters, jambs and moving people retain their normal depth. A lifted roof and connected stair retain their existing movement and collision. Under cover, weather particles recede and local light keeps the active room readable. Night brightness and reduced visual effects are device settings.
+
 ## Decision log
+
+- 2026-12-21 — Give Kell’s evening gathering its own space in the east court. Keep the market and incline approaches open, and spread the residents so each conversation has a clear nameplate.
+
+- 2026-12-21 — The combined seasons build plans calendar-driven roof deposits and window light using existing measured surfaces and cache budgets. Review snow, shutters, room transitions, and stationary and moving views before publication.
+- 2026-12-21 — Plan a permanent consultation station on Kell’s terrace and one group of residents who gather in the court or shelter by phase and weather. Keep identified specimens and narrated visions as character knowledge alongside the field guide’s independent discoveries.
 
 - 2026-12-12 — Keep region ownership and the historic survey transform independent of the Four Fords settlement. Keep the shoreline approach, arrival and each service threshold as separate audited coordinates.
 

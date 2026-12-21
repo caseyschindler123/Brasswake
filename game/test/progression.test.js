@@ -324,3 +324,14 @@ test('combat support and recovered resources respond to their associated attribu
   assert.equal(P.castCost(1), 5);
   assert.equal(P.castCost(8), 19);
 });
+test('Dragon’s Eye improves committed Recover mana with an eight point ceiling',()=>{
+  const make=()=>({region:1,sk:{meditation:120},attr:{int:100,dex:25},mana:0,stamina:0});
+  const plain=make(), boosted=make();
+  const base=P.recover(plain);
+  assert.equal(P.recover(boosted,false,true),base+8);
+  assert.equal(boosted.stamina,plain.stamina);
+  const safe=make(), safeBoosted=make();
+  assert.equal(P.recover(safeBoosted,true,true),P.recover(safe,true)+8);
+  boosted.mana=P.maxMana(boosted)-1;
+  assert.equal(P.recover(boosted,false,true),1);
+});

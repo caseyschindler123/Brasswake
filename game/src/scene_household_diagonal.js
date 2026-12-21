@@ -636,6 +636,8 @@
       g.drawImage(cached.image,left,top,cached.width,cached.height);
       sample={actors:0,centered:0,upperBody:0,furnishings:cached.furnishings};
     }
+    if(!data.preview&&environmentLight.night>.02)
+      householdPolygon(g,polygon,`rgba(255,181,89,${environmentLight.night*.26})`);
     if(data.frame.metrics.length<300)data.frame.metrics.push({id:data.b.home.id,floor:data.floor,
       side:data.side,light:data.light,...sample,bounds:[left,top,left+width,top+height],opening:polygon});
   }
@@ -1013,8 +1015,10 @@
     const at=world?y*world.w+x:-1;
     const local=region??world?.reg[at];
     const biome=region==null?world?.b[at]:null;
-    const snow=local===7||biome===7||biome===10,wet=local===2||biome===2;
-    return {snow,wet,region:snow?7:wet?2:local||1};
+    const legacySnow=local===7||biome===7||biome===10,wet=local===2||biome===2;
+    const actual=local||1;
+    const snow=environmentCalendar ? RoofWeather.snowLevel(actual)>0 : legacySnow;
+    return {snow,wet,region:environmentCalendar?actual:legacySnow?7:wet?2:actual};
   }
   function householdShell(b,list,{preview=false,projection=null}={}) {
     const pr=projection||tallyView.project, {x,y,w,h,home}=b;
@@ -1522,11 +1526,12 @@
     const nursery=e.kind==='farmnursery';
     const scale=nursery ? .24 : .23;
     let bounds;
+    const seasonalCrop=environmentCropImage(e,e.obj.c);
     // Follow the two soil grooves, leaving a visible strip between the rows.
     const offsets=nursery?[[.20,.35],[.50,.48],[.80,.61]]:
       e.crop==='pear'?[[.5,.5]]:[[.27,.39],[.73,.61]];
     for(const [i,[a,b]] of offsets.entries()){
-      const image=nursery&&i===1?FarmArt.render('oats',0):e.obj.c;
+      const image=nursery&&i===1?FarmArt.render('oats',0):seasonalCrop;
       const salt=((e.x*11+e.y*7+i*13)%11-5)/100;
       const x=e.x+a+salt,y=e.y+b-salt/2,[px,py]=pr(x,y);
       const size=scale*(1+salt*2.6);

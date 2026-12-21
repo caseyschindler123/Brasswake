@@ -31,7 +31,7 @@ async function startTameQuery(page,food){
     await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   await expect(editor).toBeVisible();
 }
-async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmGoods}={}){
+async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmGoods,estate=true}={}){
   const a=fixtureAccount(), w=a.worlds[0];
   w.cur=w.main=0;
   if(farm)w.farm=farm;
@@ -57,6 +57,7 @@ async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmG
   await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>!!Scene.pos()&&!Scene.debug().map.pending)).toBe(true);
+  if(!estate)return;
   await page.evaluate(()=>{
     const [townX,townY]=Scene.towns()[1],{world}=Scene.debug();
     let at;
@@ -509,6 +510,298 @@ test('market services keep supplies, books, practice and scroll sales on registe
     .toEqual({gold:cash+20,scrolls:0,known:1});
 });
 
+test('market · cultivated delivery consumes one documented lot and pays the household once',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page,{estate:false});
+  await page.evaluate(()=>{
+    const {farm}=__bw.A.worlds[__bw.A.world], owner=__bw.S.uid, lease='lease:1:'+owner;
+    farm.parcels[lease]={tiles:{'0,0':{id:Farm.tileId(lease,'0,0'),soil:'tilled',greenhouse:true,
+      crop:{id:'oats',life:Farm.nextId(farm),elapsed:Farm.crops.oats.time*Farm.minute,care:2,carer:owner}}},
+      furrows:[],leaseUntil:farm.time+4*Farm.day};
+    __bw.save();
+  });
+  await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+  const visit=farmButton(page,'services.town','Visit nursery');
+  if(await visit.isVisible())await visit.click();
+  const nursery=registeredFarmPage(page,'field.teaching');
+  if(await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).isVisible())
+    await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).click();
+  await farmMenuAction(page,'field.teaching','open-farm','nursery-bed').click();
+  await farmMenuAction(page,'farm.plot','farm-command','harvest').click();
+  await expect(page.locator('#sql')).toBeVisible();
+  await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+  await expect(page.locator('#enc')).toContainText('oat bundle');
+  await page.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  const plot=registeredFarmPage(page,'farm.plot');
+  await expect(plot).toBeVisible();
+  await closeFarmMenu(page,'farm.plot');
+  await approach(page,'farmmarket',1,undefined,info.project.use.hasTouch);
+  await farmMenuAction(page,'market','section','services').click();
+  await farmMenuAction(page,'market','service','market.crop-delivery').click();
+  const deliveries=registeredFarmPage(page,'farm.deliveries');
+  const before=await page.evaluate(()=>{
+    const {farm}=__bw.A.worlds[__bw.A.world];
+    const lot=RuralCareers.cropLots(farm,__bw.S.uid)[0];
+    const quote=RuralCareers.cropOffer(farm,__bw.S,1,lot.life,__bw.HOST.calendar(),Farm.crops,Farm.reference);
+    return {gold:farm.gold,quantity:lot.quantity,life:lot.life,price:quote.price};
+  });
+  await expect(deliveries).toContainText('Recent local harvests');
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await screenshot(page,info,'rural-crop-delivery');
+  const offer=farmMenuAction(page,'farm.deliveries','farm-command','deliver-'+before.life);
+  const confirm=farmButton(page,'farm.deliveries','Confirm');
+  await offer.click();
+  await page.evaluate(expected=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10'){
+        const account=JSON.parse(value), farm=account.worlds[account.world].farm;
+        if(farm.gold===expected){
+          Storage.prototype.setItem=original;
+          throw new DOMException('Fixture could not write delivery','QuotaExceededError');
+        }
+      }
+      return original.call(this,key,value);
+    };
+  },before.gold+before.price);
+  await confirm.click();
+  await expect(deliveries).toContainText('The save could not be written');
+  expect((await state(page)).gold).toBe(before.gold);
+  await expect(offer).toBeVisible();
+  if(!await confirm.isVisible())await offer.click();
+  await confirm.click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const {farm}=__bw.A.worlds[__bw.A.world];
+    return {gold:farm.gold,remaining:__bw.S.farmGoods['crop:oats']||0,lots:RuralCareers.cropLots(farm,__bw.S.uid).length};
+  })).toEqual({gold:before.gold+before.price,remaining:0,lots:0});
+  await expect(deliveries).toContainText('Bring a recent local harvest');
+});
+
+test('nursery · training spends feed and a confirmed placement frees the foster stall',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page,{estate:false});
+  const animalId=await page.evaluate(()=>{
+    const {farm}=__bw.A.worlds[__bw.A.world], actor=__bw.S;
+    RuralCareers.rentFoster(farm,actor,1,4*Farm.day);
+    actor.food.fish=2;
+    const life=Farm.nextId(farm);
+    farm.stable.animals[life]={species:'a11',name:'Dock companion',cargo:{},rider:null,foster:actor.uid,
+      earned:{owner:actor.uid,rank:0,region:1,nextTraining:farm.time}};
+    __bw.save();
+    return String(life);
+  });
+  const nursery=registeredFarmPage(page,'field.teaching');
+  async function openCompanion(){
+    await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+    const visit=farmButton(page,'services.town','Visit nursery');
+    if(await visit.isVisible())await visit.click();
+    if(await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).isVisible())
+      await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).click();
+    await farmMenuAction(page,'field.teaching','open-farm','foster-animal').click();
+  }
+  await openCompanion();
+  const train=farmMenuAction(page,'farm.animal','farm-command','train-animal');
+  await train.click();
+  await expect(train).toBeDisabled();
+  await expect.poll(()=>page.evaluate(()=>__bw.S.food.fish)).toBe(1);
+  await closeFarmMenu(page,'farm.animal');
+  await page.evaluate(()=>Farm.advance(__bw.A.worlds[__bw.A.world].farm,2*Farm.minute,()=>{}));
+  await openCompanion();
+  await train.click();
+  const read=()=>page.evaluate(id=>{
+    const {farm}=__bw.A.worlds[__bw.A.world], animal=farm.stable.animals[id];
+    const price=animal?RuralCareers.quote(farm,1,animal,__bw.HOST.calendar(),Farm.animals[animal.species]):0;
+    return {training:animal?.training||0,fish:__bw.S.food.fish||0,price,gold:farm.gold,space:RuralCareers.fosterFree(farm,__bw.S,1)};
+  },animalId);
+  const before=await read();
+  expect(before).toMatchObject({training:2,fish:0,space:false});
+  const place=farmMenuAction(page,'farm.animal','farm-command','place-animal');
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await screenshot(page,info,'rural-trained-placement');
+  await place.click();
+  await farmButton(page,'farm.animal','Confirm').click();
+  await expect.poll(read).toEqual({training:0,fish:0,price:0,gold:before.gold+before.price,space:true});
+});
+
+test('nursery · two supplied careers earn separate wages without an estate',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page,{estate:false});
+  expect(await page.evaluate(()=>__bw.S.homes.length)).toBe(0);
+  await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+  const visit=farmButton(page,'services.town','Visit nursery');
+  if(await visit.isVisible())await visit.click();
+  const nursery=registeredFarmPage(page,'field.teaching');
+  if(await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).isVisible())
+    await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).click();
+  await expect(nursery).toContainText('Farm employment');
+  await expect(nursery).toContainText('Stable employment');
+  const before=await page.evaluate(()=>({gold:__bw.S.gold,xp:__bw.S.progression.xp}));
+  await screenshot(page,info,'nursery-employment');
+  if(info.project.use.hasTouch){
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'nursery-employment-portrait');
+  }
+  for(const skill of ['farming','taming']){
+    for(let stage=0;stage<3;stage++){
+      await farmMenuAction(page,'field.teaching','farm-command','employment-'+skill).click();
+      await expect(page.locator('#sql')).toBeVisible();
+      const opened=await page.evaluate(()=>{
+        const Q=__bw.Q, entity=Q.req.page.entity;
+        return {sql:Q.task.sql,owner:Q.owner===__bw.S,world:Q.world===__bw.A.world,
+          contact:Scene.ents().includes(entity),reachable:Scene.farmReach(entity)};
+      });
+      expect(opened).toMatchObject({owner:true,world:true,contact:true,reachable:true});
+      await page.locator('#sql').fill(opened.sql);
+      await page.locator('#kb [data-fn=run]').click();
+      const submitted=await page.evaluate(skill=>({step:__bw.Q?.step,work:__bw.A.worlds[__bw.A.world].farm.rural?.work?.[__bw.S.uid]?.[skill],
+        toast:document.querySelector('#toast')?.textContent}),skill);
+      expect(submitted).toMatchObject({step:'result',work:{stage:stage+1}});
+      await expect(page.locator('#enc')).toContainText(stage===2?'You earned 25 gold':'Work saved.');
+      await page.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+      if(stage<2){
+        // Elapsed farm time alone never completes the route.
+        await page.evaluate(()=>{
+          Farm.advance(__bw.A.worlds[__bw.A.world].farm,2*Farm.minute,()=>{});
+        });
+        if(await nursery.isVisible())await closeFarmMenu(page,'field.teaching');
+        await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+        if(await visit.isVisible())await visit.click();
+        await expect(farmMenuAction(page,'field.teaching','farm-command','employment-'+skill)).toBeDisabled();
+        if(skill==='farming'&&stage===0){
+          await expect(farmMenuAction(page,'field.teaching','farm-command','employment-taming')).toBeDisabled();
+          await expect(farmButton(page,'field.teaching','Cancel nursery job')).toBeVisible();
+          await screenshot(page,info,'nursery-employment-interlock');
+          await farmMenuAction(page,'field.teaching','farm-service','career-orders').click();
+          await farmMenuAction(page,'profession.orders','inspect','farming-0').click();
+          const order=registeredFarmPage(page,'profession.order');
+          await expect(order).toContainText('Finish or cancel your nursery job first.');
+          await expect(farmMenuAction(page,'profession.order','run','farming-0')).toBeDisabled();
+          await order.getByRole('button',{name:'Back',exact:true}).click();
+          await closeFarmMenu(page,'profession.orders');
+        }
+        if(await nursery.isVisible())await closeFarmMenu(page,'field.teaching');
+        const walked=await page.evaluate(skill=>{
+          __bw.HOST.farmTick(120,true,120);
+          return __bw.A.worlds[__bw.A.world].farm.rural.work[__bw.S.uid][skill].walked;
+        },skill);
+        expect(walked).toBe(120000);
+        await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+        if(await visit.isVisible())await visit.click();
+      }
+    }
+    await page.evaluate(()=>Farm.advance(__bw.A.worlds[__bw.A.world].farm,Farm.minute,()=>{}));
+    if(skill==='farming'){
+      if(await nursery.isVisible())await closeFarmMenu(page,'field.teaching');
+      await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+      if(await visit.isVisible())await visit.click();
+    }
+  }
+  const after=await page.evaluate(()=>{
+    const {farm,homes}=__bw.A.worlds[__bw.A.world];
+    return {gold:__bw.S.gold,xp:__bw.S.progression.xp,homes:homes.length,stalls:farm.stable.capacity};
+  });
+  expect(after.gold).toBe(before.gold+50);
+  expect(after.xp).toBeGreaterThan(before.xp);
+  expect(after.homes).toBe(0);
+  expect(after.stalls).toBe(0);
+});
+
+test('nursery · winter rental keeps its planted crop and foster lease through dawn and reload',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page,{estate:false,farmGoods:{'seed:oats':1}});
+  const current=await page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world];
+    const winterSnow=Array.from({length:10},(_,day)=>WorldWeather.schedule(world.calendar,1,day+30))
+      .flat().find(event=>event.kind==='snow');
+    world.calendar.elapsedMs=winterSnow.atMs+1000;
+    const state={day:__bw.HOST.calendar().absoluteDay,weather:__bw.HOST.weather(1).kind};
+    __bw.save();
+    return state;
+  });
+  expect(current.weather).toBe('snow');
+  await approach(page,'farmnursery',1,undefined,info.project.use.hasTouch);
+  const visit=farmButton(page,'services.town','Visit nursery');
+  if(await visit.isVisible())await visit.click();
+  const nursery=registeredFarmPage(page,'field.teaching');
+  if(await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).isVisible())
+    await nursery.getByRole('button',{name:'Other nursery jobs',exact:true}).click();
+  await expect(nursery).toContainText('Prepare the employer’s covered bed');
+  await expect(nursery).toContainText('Prepare a recovery stall');
+  await farmMenuAction(page,'field.teaching','farm-command','rent-foster').click();
+  await farmMenuAction(page,'field.teaching','farm-command','rent-bed').click();
+  await farmMenuAction(page,'field.teaching','open-farm','nursery-bed').click();
+  const plot=registeredFarmPage(page,'farm.plot');
+  await expect(plot).toContainText('1 seed on success');
+  await expect.poll(()=>plot.locator('.menu-ui-details').textContent()).toContain('\nLease');
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await screenshot(page,info,'winter-nursery-preview');
+  await farmMenuAction(page,'farm.plot','farm-command','oats').click();
+  await expect(plot).toContainText('Water now');
+  await farmMenuAction(page,'farm.plot','farm-command','tend').click();
+  await screenshot(page,info,'winter-nursery-bed');
+  const state=()=>page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world];
+    const uid=__bw.S.uid;
+    return {day:__bw.HOST.calendar().absoluteDay,phase:__bw.HOST.calendar().phase,
+      bed:world.farm.parcels['lease:1:'+uid]?.tiles['0,0']?.crop,
+      foster:world.farm.rural?.foster?.[uid]};
+  });
+  const planted=await state();
+  expect(planted.bed).toMatchObject({id:'oats',care:1});
+  expect(planted.foster).toMatchObject({region:1});
+  await page.evaluate(day=>{
+    __bw.A.worlds[__bw.A.world].calendar.elapsedMs=WorldCalendar.phaseStart(day+1,'dawn')+1000;
+    __bw.save();
+  },current.day);
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  const restored=await state();
+  expect(restored).toMatchObject({day:current.day+1,phase:'dawn',bed:{id:'oats',life:planted.bed.life,care:1},foster:planted.foster});
+});
+
+test('taming · a paid nocturnal attempt stays available past dawn',async({page},info)=>{
+  test.setTimeout(120000);
+  await boot(page,{estate:false,level:25,skills:{taming:45}});
+  await page.evaluate(()=>{
+    const world=__bw.A.worlds[__bw.A.world];
+    const {farm,calendar}=world;
+    calendar.elapsedMs=WorldCalendar.phaseStart(4,'day')+1000;
+    __bw.S.meat=2;
+    RuralCareers.rentFoster(farm,__bw.S,4,4*Farm.day);
+    farm.draws.a22={next:0,misses:0,readyAt:0};
+    Scene.hop(...Scene.towns()[4]);
+    __bw.save();
+  });
+  const owl=()=>page.evaluate(()=>Scene.ents().some(entity=>entity.kind==='farmwild'&&entity.species==='a22'));
+  await expect.poll(()=>page.evaluate(()=>Scene.region())).toBe(4);
+  await page.evaluate(()=>Scene.farmRefresh());
+  expect(await owl()).toBe(false);
+  await page.evaluate(()=>{
+    __bw.A.worlds[__bw.A.world].calendar.elapsedMs=WorldCalendar.phaseStart(4,'night')+1000;
+    Scene.farmRefresh();
+  });
+  await expect.poll(owl).toBe(true);
+  await approach(page,'farmwild',4,'a22',info.project.use.hasTouch);
+  await startTameQuery(page,'Meat');
+  await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+  const attempt=()=>page.evaluate(()=>{
+    const sight=__bw.A.worlds[__bw.A.world].farm.sightings.a22;
+    return {life:sight?.life,step:sight?.attempt?.step,foster:sight?.attempt?.foster};
+  });
+  const paid=await attempt();
+  expect(paid).toMatchObject({step:1,foster:'farm-main'});
+  await page.evaluate(()=>{
+    __bw.A.worlds[__bw.A.world].calendar.elapsedMs=WorldCalendar.phaseStart(5,'dawn')+1000;
+    Scene.farmRefresh();
+    __bw.save();
+  });
+  expect(await owl()).toBe(true);
+  expect(await attempt()).toEqual(paid);
+  await screenshot(page,info,'owl-reserved-past-dawn');
+});
+
 test('nursery · registered teaching bed waters row two with the native SQL editor',async({page},info)=>{
   await boot(page);
   const progress=()=>page.evaluate(()=>{
@@ -683,6 +976,251 @@ test('bag · carried field goods appear once and update after use',async({page},
   expect(await page.evaluate(()=>__bw.S.farmGoods)).toEqual({
     'seed:oats':13,'specimen:fish-three-spined-stickleback':1,
   });
+  expect(errors).toEqual([]);
+});
+
+test('bag · mushroom doses are personal and cannot refresh an active vision',async({page},info)=>{
+  const errors=observeErrors(page);
+  const dream='specimen:fungus-dreamveil', ghost='specimen:fungus-ghostcap';
+  await boot(page,{farm:Farm.create(),farmGoods:{[dream]:1,[ghost]:1}});
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const bag=registeredFarmPage(page,'bag.items');
+  const detail=registeredFarmPage(page,'bag.item');
+  const openItem=key=>registeredAction(bag,'bag.inspect',JSON.stringify(['items','farm',key])).click();
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  await openItem(dream);
+  await expect(detail).toContainText('Highlights nearby forage.');
+  await screenshot(page,info,'dreamveil-bag');
+  await detail.getByRole('button',{name:'Use · 30 min',exact:true}).click();
+  await openItem(ghost);
+  await expect(detail).toContainText(/A vision is already active/);
+  await expect(detail.getByRole('button',{name:'Use · 30 min',exact:true})).toBeDisabled();
+  const state=await page.evaluate(({dream,ghost})=>({
+    dream:__bw.S.farmGoods[dream]||0,ghost:__bw.S.farmGoods[ghost],
+    effect:VisionEffects.active(__bw.S),motif:VisionEffects.experienced(__bw.S,'white-stag-bell'),
+  }),{dream,ghost});
+  expect(state).toMatchObject({dream:0,ghost:1,effect:{id:'dreamveil',remainingMs:1800000},motif:true});
+  expect(errors).toEqual([]);
+});
+
+test('forage · two local buyers pay once for separate documented wild harvests',async({page},info)=>{
+  test.setTimeout(165000);
+  const errors=observeErrors(page);
+  const touch=info.project.use.hasTouch;
+  await boot(page,{farm:Farm.create(),estate:false,level:50,skills:{harvesting:95}});
+  await page.evaluate(()=>{
+    const {S,A}=__bw, world=A.worlds[A.world];
+    const kit={actor:S,worldId:A.world,kitId:'field',inventory:ProfessionInventory};
+    if(!FieldKits.grant(kit,FarmField.tools.hoe))throw Error('Could not prepare the Field Satchel');
+    Scene.farmRefresh();
+    const old=world.farm.patches['ecology:h:plant:1'];
+    if(!old)throw Error('Missing the authored verge plant stand');
+    world.farm.patches['ecology:h:plant:1']={...old,id:'plant-nettle',life:Farm.nextId(world.farm)};
+    Scene.farmRefresh();
+    __bw.save();
+  });
+  for(const [species,key] of [['plant-blackberry','ecology:h:plant:0'],['plant-nettle','ecology:h:plant:1']]){
+    await approach(page,'farmplant',1,species,touch,{farmKey:key});
+    await submit(page);
+    await expect(page.locator('#enc')).toContainText(/can review this harvest/);
+    await page.locator('#enc').getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  const holdings=()=>page.evaluate(()=>{
+    const {S}=__bw;
+    return {gold:S.gold,blackberries:S.farmGoods['specimen:plant-blackberry'],
+      nettles:S.farmGoods['specimen:plant-nettle'],lots:S.forageLots.length};
+  });
+  const original=await holdings();
+  expect(original).toMatchObject({lots:2});
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const sell=async(kind,root,service,good)=>{
+    await approach(page,kind,1,undefined,touch);
+    await farmMenuAction(page,root,'section','services').click();
+    await farmMenuAction(page,root,'service',service).click();
+    const dialogue=registeredSpeech(page);
+    const offer=dialogue.getByRole('button',{name:new RegExp('^'+good+' · 1 sample · [0-9]+g$')});
+    await expect(offer).toBeVisible();
+    const price=Number((await offer.innerText()).match(/([0-9]+)g/)[1]);
+    await screenshot(page,info,'wild-offer-'+kind);
+    await offer.click();
+    await expect(speechText(page)).toContainText('Paid '+price+'g');
+    await expect(offer).toHaveCount(0);
+    await dialogue.getByRole('button',{name:'Close',exact:true}).click();
+    return price;
+  };
+  const preserve=await sell('farmmarket','market','market.wild-preserver','Blackberry');
+  expect(await holdings()).toEqual({...original,gold:original.gold+preserve,blackberries:original.blackberries-1,lots:1});
+  const identify=await sell('stallkeep','shop.stallkeeper','shop.wild-herbalist','Nettle');
+  expect(await holdings()).toEqual({gold:original.gold+preserve+identify,blackberries:original.blackberries-1,
+    nettles:original.nettles-1,lots:0});
+  expect(errors).toEqual([]);
+});
+
+test('forage · Wavy Cap mastery survives expiration of its vision',async({page},info)=>{
+  test.setTimeout(150000);
+  const cap='specimen:fungus-wavy-cap';
+  await boot(page,{estate:false,farmGoods:{[cap]:2}});
+  await page.evaluate(()=>{
+    const {S,A}=__bw;
+    S.progression.unlockedCap=55;
+    S.progression.xp=CharacterLevels.table[54].totalXp;
+    S.sk.fishing=100;
+    const catchRow=OutdoorEcology.fish.find(row=>row.band===2);
+    S.ecologyRareFish={world:A.world,actor:S.uid,species:catchRow.id};
+    __bw.save();
+  });
+  const bag=registeredFarmPage(page,'bag.items'), detail=registeredFarmPage(page,'bag.item');
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  await registeredAction(bag,'bag.inspect',JSON.stringify(['items','farm',cap])).click();
+  await detail.getByRole('button',{name:'Study Fishing mastery',exact:true}).click();
+  await expect(page.locator('#enc')).toContainText('Fishing mastery');
+  const sql=await page.evaluate(()=>__bw.Q.task.sql);
+  await query(page,sql);
+  const mastery=()=>page.evaluate(()=>({
+    stock:__bw.S.farmGoods['specimen:fungus-wavy-cap'], vision:VisionEffects.active(__bw.S)?.id||null,
+    cap:CharacterLevels.view(__bw.S).skill.caps.fishing, claimed:!!__bw.S.ecologyMastery,
+  }));
+  await expect.poll(mastery).toEqual({stock:1,vision:'wavy-cap',cap:105,claimed:true});
+  // Set the last fraction of a second to exercise expiration on the real foreground clock.
+  await page.evaluate(()=>{__bw.S.visionEffect.remainingMs=250;__bw.save();});
+  const openDetail=detail.getByRole('button',{name:'Close',exact:true});
+  if(await openDetail.isVisible())await openDetail.click();
+  else if(await bag.isVisible())await bag.getByRole('button',{name:'Close',exact:true}).click();
+  await expect.poll(mastery).toEqual({stock:1,vision:null,cap:105,claimed:true});
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  await expect.poll(mastery).toEqual({stock:1,vision:null,cap:105,claimed:true});
+});
+
+test('forage · cave Dreamveil reaches the Bag, Atlas and Nell’s recurring account',async({page},info)=>{
+  test.setTimeout(185000);
+  const errors=observeErrors(page);
+  const farm=Farm.create();
+  farm.books.plants=true;
+  await boot(page,{farm,estate:false,level:50,skills:{harvesting:70}});
+  await page.evaluate(()=>{
+    const {S,A}=__bw, world=A.worlds[A.world];
+    const kit={actor:S,worldId:A.world,kitId:'field',inventory:ProfessionInventory};
+    if(!FieldKits.grant(kit,FarmField.tools.hoe))throw Error('Could not prepare the Field Satchel');
+    const grotto=[...Scene.debug().world.caves.values()].find(cave=>cave.ecology.some(site=>site.category==='forage'));
+    if(!grotto)throw Error('Missing the authored forage grotto');
+    const survey=()=>{
+      Scene.farmRefresh();
+      return Scene.ents().filter(e=>e.kind==='farmplant'&&e.r===grotto.region).map(e=>e.life);
+    };
+    world.calendar.elapsedMs=15*WorldCalendar.DAY+WorldCalendar.DAY/2;
+    Scene.load(grotto.endpoints[0].approach,grotto.region);
+    const summer=survey();
+    world.calendar.elapsedMs+=20*WorldCalendar.DAY;
+    const winter=survey();
+    if(summer.length<5||winter.length>=summer.length/2||winter.some(life=>!summer.includes(life)))
+      throw Error('Winter should expose fewer of the same outdoor patches: '+summer.length+'/'+winter.length);
+    // Advance the population serial to a reproducible natural spawn for this journey.
+    const household=world.farm, ceiling=household.serial+200;
+    while(household.serial<ceiling){
+      const draft={...household,patches:{...household.patches}};
+      const [plant]=FarmField.populateCaveForage(draft,grotto.ecology);
+      if(plant?.crop==='fungus-dreamveil')break;
+      household.serial++;
+    }
+    if(household.serial===ceiling)throw Error('Could not find the Dreamveil spawn control');
+    __bw.save();
+  });
+  const contact=page.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName('Cave mouth');
+  await contact.click();
+  await expect.poll(()=>page.evaluate(()=>Scene.inCave())).toBe(true);
+  await page.evaluate(()=>{
+    Scene.farmRefresh();
+    const target=Scene.ents().find(e=>e.crop==='fungus-dreamveil');
+    if(!target)throw Error('Missing the generated cave patch');
+    const entrance=Scene.caveState(), cave=Scene.debug().map.cave;
+    const approach=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>[target.x+dx,target.y+dy])
+      .find(([x,y])=>cave.rows[y]?.[x]==='.');
+    if(!approach||!Scene.restoreCave({...entrance,x:approach[0],y:approach[1]}))throw Error('No supported cave approach');
+    Scene.farmRefresh();
+  });
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  await expect(contact).toHaveAccessibleName('Dreamveil');
+  await screenshot(page,info,'dreamveil-cave-patch');
+  await contact.click();
+  const encounter=page.locator('#enc');
+  await expect(encounter).toContainText('Forage Dreamveil');
+  await submit(page);
+  await expect(encounter).toContainText(/You gathered [1-6] × Dreamveil/);
+  await encounter.getByRole('button',{name:'Continue',exact:true}).click();
+  const count=await page.evaluate(()=>{
+    const {S}=__bw, notes=FieldJournal.knowledge(S,'plants','fungus.dreamveil');
+    const harvested=notes.events.find(event=>event.kind==='harvest');
+    if(!harvested?.site.space.startsWith('cave:')||harvested.quantity!==S.farmGoods['specimen:fungus-dreamveil'])
+      throw Error('Cave harvest must retain local discovery and actual quantity');
+    const current=Scene.caveState(), endpoint=Scene.debug().world.caves.get(current.id).endpoints[0];
+    Scene.restoreCave({...current,x:endpoint.door[0],y:endpoint.door[1]});
+    return harvested.quantity;
+  });
+  await expect(contact).toHaveAccessibleName('Daylight');
+  await contact.click();
+  await expect.poll(()=>page.evaluate(()=>Scene.inCave())).toBe(false);
+  const visitNell=async()=>{
+    await page.evaluate(()=>{
+      const {world, movementClear}=Scene.debug(), nell=world.ents.find(e=>e.kellArchive);
+      if(!nell)throw Error('Missing Nell Vesper');
+      const at=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>[nell.x+dx,nell.y+dy])
+        .find(([x,y])=>movementClear(x,y,nell.x,nell.y)&&movementClear(nell.x,nell.y,x,y));
+      if(!at)throw Error('Missing legal approach to Nell');
+      Scene.load(at,nell.r);
+    });
+    const nell=page.locator('.npc-nameplate[aria-label="Nell Vesper"]');
+    await nell.click();
+    await expect(nell).toHaveAttribute('aria-pressed','true');
+    await nell.click();
+    await expect(page.getByRole('button',{name:'Identify a specimen',exact:true})).toBeVisible();
+  };
+  await visitNell();
+  await page.getByRole('button',{name:'Identify a specimen',exact:true}).click();
+  await page.getByRole('button',{name:'Dreamveil',exact:true}).click();
+  await expect(speechText(page)).toContainText('Keep the specimen');
+  await registeredSpeech(page).getByRole('button',{name:'Close',exact:true}).click();
+  expect(await page.evaluate(()=>__bw.S.farmGoods['specimen:fungus-dreamveil'])).toBe(count);
+
+  const bag=registeredFarmPage(page,'bag.items'), detail=registeredFarmPage(page,'bag.item');
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  await registeredAction(bag,'bag.openKit','field').click();
+  await registeredAction(registeredFarmPage(page,'bag.kit'),'bag.readGuide','plants').click();
+  await registeredAction(registeredFarmPage(page,'bag.guides'),'guide.open','fungus.dreamveil').click();
+  const atlas=registeredFarmPage(page,'bag.guide.entry');
+  await expect(atlas).toContainText('Identified by Nell Vesper');
+  await expect(atlas).toContainText('Highlights nearby forage');
+  await screenshot(page,info,'dreamveil-atlas');
+  await atlas.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  await registeredAction(bag,'bag.inspect',JSON.stringify(['items','farm','specimen:fungus-dreamveil'])).click();
+  await detail.getByRole('button',{name:'Use · 30 min',exact:true}).click();
+  const readClocks=()=>page.evaluate(()=>({
+    vision:VisionEffects.active(__bw.S)?.remainingMs,
+    calendar:__bw.A.worlds[__bw.A.world].calendar.elapsedMs,
+  }));
+  const beforeMenu=await readClocks();
+  const remaining=beforeMenu.vision;
+  expect(remaining).toBe(1800000);
+  await expect.poll(async()=>(await readClocks()).calendar).toBeGreaterThan(beforeMenu.calendar+250);
+  expect((await readClocks()).vision).toBe(remaining);
+  await page.locator('#registered-menu').getByRole('button',{name:'Close',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>VisionEffects.active(__bw.S)?.remainingMs)).toBeLessThan(remaining);
+  await visitNell();
+  await page.getByRole('button',{name:'Read local accounts',exact:true}).click();
+  await expect(speechText(page)).toContainText('Did yours have a bell?');
+  await page.getByRole('button',{name:'The stag wore a bell.',exact:true}).click();
+  await expect(speechText(page)).toContainText('Both deserve their own page.');
+  await screenshot(page,info,'nell-dreamveil-account');
+  const settled=await page.evaluate(()=>({
+    stock:__bw.S.farmGoods['specimen:fungus-dreamveil']||0,
+    account:__bw.S.kellVisionAccount,
+    identified:VisionEffects.identified(__bw.S,'dreamveil'),
+  }));
+  expect(settled).toEqual({stock:count-1,account:'bell',identified:true});
   expect(errors).toEqual([]);
 });
 

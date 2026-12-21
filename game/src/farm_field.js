@@ -5,6 +5,10 @@ const FarmField = (() => {
   const Farm = FarmFieldRules;
   const {crops,animals}=Farm;
   const ecology=typeof OutdoorEcology==='undefined'?require('./outdoor_ecology'):OutdoorEcology;
+  const seasons=typeof FarmSeasons==='undefined'?require('./farm_seasons'):FarmSeasons;
+  const wildlife=typeof WildlifeSeasons==='undefined'?require('./wildlife_seasons'):WildlifeSeasons;
+  const careers=typeof RuralCareers==='undefined'?require('./rural_careers'):RuralCareers;
+  const forage = typeof WildForage === 'undefined' ? require('./wild_forage') : WildForage;
   const visibleLimit=3;
   const tools=Object.freeze({
     hoe:Object.freeze({id:'farm-hoe',name:'Hoe',slot:'weapon',rarity:'common',fieldTool:'hoe',stats:Object.freeze({})}),
@@ -34,14 +38,49 @@ const FarmField = (() => {
     changed();
     return moved;
   }
+  const forageRow = id => ecology.species(id)||crops[id];
   function plant(key, patch, name, ground) {
     return {kind:'farmplant', farmKey:key, life:patch.life, pos:patch.pos,
-      name, crop:patch.id, ...(ground ? {ecologyGround:ground} : {})};
+      name, crop:patch.id, patchSize:forage.size(key,patch,forageRow(patch.id)), ...(ground ? {ecologyGround:ground} : {})};
   }
-  function populate(f,region,site,roll,changed=()=>{},ecologySite) {
+  const winterCache=new Map();
+  const winterShelters={
+    'ecology:f:fungus:1':'fungus-dryads-saddle',
+    'ecology:q:fungus:1':'fungus-turkey-tail',
+    'ecology:w:fungus:1':'fungus-turkey-tail',
+    'ecology:a:fungus:1':'fungus-dryads-saddle',
+  };
+  function availableWinterPatches(region,calendar,named) {
+    if(!forage.coldWinter(region,calendar))return null;
+    const cacheKey=region+':'+named;
+    const cached=winterCache.get(cacheKey);
+    if(cached?.year===calendar.year)return cached.keys;
+    const keys=Array.from({length:6},(_,i)=>region+':'+i);
+    if(named){
+      for(const [ground,route] of Object.entries(ecology.routes)){
+        if(route.region!==region)continue;
+        for(const category of ['fungus','plant']){
+          if(ecology.land.some(row=>row.category===category&&row.grounds.includes(ground)))
+            keys.push('ecology:'+ground+':'+category+':0','ecology:'+ground+':'+category+':1');
+        }
+      }
+      for(const [id,legend] of Object.entries(ecology.landLegends)){
+        if(legend.art&&ecology.routes[legend.ground].region===region)
+          keys.push('ecology:'+legend.ground+':legend:'+id);
+      }
+    }
+    const shelter=keys.find(key=>Object.hasOwn(winterShelters,key));
+    const eligible=forage.winterKeys(keys,region,calendar,shelter);
+    winterCache.set(cacheKey,{year:calendar.year,keys:eligible});
+    return eligible;
+  }
+  function populate(f,region,site,roll,changed=()=>{},ecologySite,environment) {
+    const calendar=environment?.calendar??environment;
+    const winter=availableWinterPatches(region,calendar,Boolean(ecologySite));
     const out=[];
     for(let i=0;i<6;i++){
       const key=region+':'+i;
+      if(winter&&!winter.has(key))continue;
       let patch=f.patches[key];
       if(!patch || !patch.id&&patch.at<=f.time){
         const id=Farm.wildCrop(region,roll(),roll());
@@ -61,10 +100,13 @@ const FarmField = (() => {
         for(let slot=0;slot<2;slot++){
           const key='ecology:'+ground+':'+category+':'+slot;
           let patch=f.patches[key];
+          if(winter&&!winter.has(key)&&patch?.id!=='fungus-wavy-cap')continue;
           if(!patch || (!patch.id && patch.at<=f.time)){
             const pos=ecologySite(region,key,patch?.pos);
             if(!pos)continue;
-            const row=ecology.patchSpecies(ground,category,slot,!patch,roll(),roll());
+            const usual=ecology.patchSpecies(ground,category,slot,!patch,roll(),roll());
+            const row=winter&&Object.hasOwn(winterShelters,key)&&usual?.id!=='fungus-wavy-cap'
+              ? ecology.species(winterShelters[key]) : usual;
             patch=f.patches[key]=row ? {id:row.id,pos,life:Farm.nextId(f)} : {pos,at:f.time+6*Farm.minute};
             changed();
           }else{
@@ -79,6 +121,7 @@ const FarmField = (() => {
       if(!legend.art||!ecologySite||ecology.routes[legend.ground].region!==region)continue;
       const key='ecology:'+legend.ground+':legend:'+id;
       let patch=f.patches[key];
+      if(winter&&!winter.has(key))continue;
       if(!patch?.id&&(!patch||patch.at<=f.time)){
         // Hold the selected life until an eligible site is available.
         const ready=patch?.ready||roll()<.08||(patch?.misses||0)>=11;
@@ -92,8 +135,38 @@ const FarmField = (() => {
       patch=relocate(f,key,patch,pos=>ecologySite(region,key,pos,legend),changed);
       if(patch)out.push(plant(key,patch,ecology.species(id).name,legend.ground));
     }
-    populateAnimals(f,region,site,roll,out,changed);
+    populateAnimals(f,region,site,roll,out,changed,environment);
     return out;
+  }
+  function populateCave(f,region,site,roll,changed,calendar) {
+    if(!site?.id||typeof site.resolve!=='function')return [];
+    const out=[];
+    populateAnimals(f,region,(r,id)=>site.resolve(r,id),roll,out,changed,{
+      calendar,space:site.id,region,forSpecies(){return {calendar,space:'cave',region};}
+    });
+    return out;
+  }
+  function populateCaveForage(f, sites, changed=()=>{}) {
+    const entities=[];
+    for(const site of sites) {
+      if(!['fungus','forage'].includes(site.category)||!site.caveId||!site.id||!Number.isInteger(site.x)||!Number.isInteger(site.y))continue;
+      const key='cave-forage:'+site.caveId+':'+site.id;
+      let patch=f.patches[key];
+      if(!patch||(!patch.id&&patch.at<=f.time)){
+        const pool=ecology.forRegion(site.region,'fungus').filter(row=>row.use==='Vision');
+        if(!pool.length)continue;
+        const life=Farm.nextId(f);
+        const row=pool[Math.floor(forage.draw(key,life)*pool.length)];
+        patch=f.patches[key]={id:row.id,life,pos:[site.x,site.y]};
+        changed();
+      }else if(patch.id&&(patch.pos[0]!==site.x||patch.pos[1]!==site.y)){
+        patch=f.patches[key]={...patch,pos:[site.x,site.y]};
+        changed();
+      }
+      const row=ecology.species(patch.id);
+      if(row)entities.push({...plant(key,patch,row.name),r:site.region,caveId:site.caveId});
+    }
+    return entities;
   }
   function populateLessonOats(f,site,changed) {
     const key=lessonOatsKey;
@@ -109,17 +182,38 @@ const FarmField = (() => {
     }
     return patch?.id?[plant(key,patch,crops.oats.name)]:[];
   }
-  function populateAnimals(f,region,site,roll,out,changed) {
-    const cohort=Object.entries(animals).filter(([,a])=>a.region===region);
+  function populateAnimals(f,region,site,roll,out,changed,environment) {
+    const speciesEnvironment=species=>environment?.forSpecies?.(species)||environment;
+    const cohort=Object.entries(animals).filter(([id,animal])=>{
+      const sight=f.sightings[id], local=speciesEnvironment(id);
+      const current=sight?.region||animal.region;
+      return (sight?.attempt?current:wildlife.regionFor(id,animal.region,local))===region;
+    });
     const ready=[];
     let used=0;
     for(const [species,a] of cohort){
+      const activity=wildlife.activity(species,speciesEnvironment(species));
+      const existing=f.sightings[species];
+      if(!activity.eligible&&!existing?.attempt)continue;
       const draw=f.draws[species] ||= {next:0,misses:0};
       let sight=f.sightings[species];
-      if(sight?.until!=null&&sight.until<=f.time&&!sight.attempt&&!(sight.retreat>f.time)){
+      if(sight&&sight.until!=null&&sight.until<=f.time&&!sight.attempt&&!(sight.retreat>f.time)){
         delete f.sightings[species];sight=null;changed();
       }
-      if(sight){used++;continue;}
+      if(sight){
+        if((sight.space||'world')!==(environment?.space||'world'))continue;
+        if((sight.region||a.region)!==region&&!sight.attempt){
+          if(sight.migrationRetry>f.time)continue;
+          const spot=site(region,species);
+          if(!spot){sight.migrationRetry=f.time+1000;continue;}
+          const {pos,terrain,water}=Array.isArray(spot)?{pos:spot}:spot;
+          Object.assign(sight,{pos,terrain,water:!!water,region});
+          delete sight.migrationRetry;
+          changed();
+        }
+        used++;
+        continue;
+      }
       if(draw.readyAt==null&&draw.next<=f.time){
         if(roll()<a.chance||draw.misses+1>=a.guarantee)draw.readyAt=f.time;
         else draw.misses++;
@@ -132,22 +226,27 @@ const FarmField = (() => {
     for(const [species,draw] of ready){
       if(used>=visibleLimit)break;
       const spot=site(region,species);
+      const space=environment?.space;
       if(!spot){draw.retry=f.time+1000;continue;}
       const {pos,terrain,water}=Array.isArray(spot)?{pos:spot}:spot;
-      f.sightings[species]={pos,life:Farm.nextId(f),terrain,water:!!water,until:f.time+Farm.day};
+      f.sightings[species]={pos,life:Farm.nextId(f),terrain,water:!!water,...(region!==animals[species].region?{region}:{}),...(space&&space!=='world'?{space}:{}),until:f.time+Farm.day};
       f.draws[species]={next:f.time+Farm.day,misses:0};
       used++;
       changed();
     }
     for(const [species,a] of cohort){
       const sight=f.sightings[species];
-      if(sight&&!(sight.retreat>f.time))out.push({kind:'farmwild',species,life:sight.life,pos:sight.pos,
-        water:!!sight.water,paid:!!sight.attempt,name:a.name,sprite:a.sprite});
+      const activity=wildlife.activity(species,speciesEnvironment(species));
+      if(sight&&(sight.region||a.region)===region&&(sight.space||'world')===(environment?.space||'world')&&
+        (activity.eligible||sight.attempt)&&!(sight.retreat>f.time))out.push({kind:'farmwild',species,life:sight.life,pos:sight.pos,
+        water:!!sight.water,paid:!!sight.attempt,young:activity.young,winterCoat:activity.winterCoat,name:a.name,sprite:a.sprite});
     }
   }
   function subject(f,page) {
     if(page.view==='plot'){
-      const tile=f.parcels[page.entity.hid]?.tiles[page.key];
+      const parcel=f.parcels[page.parcelId||page.entity.hid];
+      if(page.parcelId&&parcel?.leaseUntil<=f.time)return null;
+      const tile=parcel?.tiles[page.key];
       if(tile?.crop&&Farm.ripe(tile.crop))return {id:tile.crop.id,life:tile.crop.life,carer:tile.crop.carer,tile};
     }
     if(page.view==='wild'){
@@ -174,7 +273,8 @@ const FarmField = (() => {
     if(attempt&&!own)return 'Another member of your household has begun taming this animal.';
     if((s.sk.taming||0)<a.gate)return 'Animal Taming '+a.gate+' is required.';
     if(key!==food)return 'This creature only accepts '+Farm.foodInfo(food).name.toLowerCase()+'.';
-    if(!attempt&&!Farm.stallFree(f))return 'Add or free a stall before offering food.';
+    if(!attempt&&!Farm.stallFree(f)&&!careers.fosterFree(f,s,page.entity.r))
+      return 'Free a stall or rent a foster stall at the local nursery.';
     if(!attempt&&!(context?.hasOffering ? context.hasOffering(food,context.offering) : Farm.foodCount(s,food)))return 'Bring '+Farm.foodInfo(food).name.toLowerCase()+'.';
     const step=attempt?.step||0, epoch=sight.epoch||0;
     return {op:'offer',page,key,offering:context?.offering,life:sight.life,epoch,step,rev:attempt?.rev||0,circle:a.circle,
@@ -204,15 +304,24 @@ const FarmField = (() => {
     if(op==='harvest'){
       const plant=subject(f,page);
       if(!plant)return 'This plant is no longer ready.';
+      if(page.view==='wild'&&context?.swimming)return 'Reach dry footing before foraging.';
       const c=crops[plant.id]||ecology.species(plant.id);
-      if((s.sk.harvesting||0)<c.gate)return 'Foraging '+c.gate+' is required.';
-      if(!context?.addHarvest&&Farm.size(s.farmGoods||{})>95)return 'Make room for both the sample and seeds.';
+      const environment=plant.tile&&context?.environment?.(page.entity);
+      const skill=environment?.calendar?'farming':'harvesting';
+      if((s.sk[skill]||0)<c.gate)return (skill==='farming'?'Farming ':'Foraging ')+c.gate+' is required.';
+      if(page.view!=='wild'&&!context?.addHarvest&&Farm.size(s.farmGoods||{})>95)return 'Make room for both the sample and seeds.';
       const wild=page.view==='wild';
+      const range=wild&&page.entity.farmKey!==lessonOatsKey?forage.range(page.entity.farmKey,plant,c):null;
       const action=wild?'foraging attempt':'harvest';
-      return {op,page,life:plant.life,circle:c.circle,variant:plant.life, label:(wild?'Forage ':'Harvest ')+c.name,
+      const seasonBonus=plant.tile?seasons.conditions(plant.id,plant.tile,environment).bonus:0;
+      return {op,page,life:plant.life,circle:c.circle,variant:plant.life,skill,range,seasonBonus, label:(wild?'Forage ':'Harvest ')+c.name,
         risk:c.poison?`A failed ${action} can deal ${c.poison[1]} poison damage (${c.poison[0]*100}% chance). The plant is lost on failure.`:`Your submission resolves this ${action}.`};
     }
     if(op==='offer')return tameRequest(f,s,page,key,context);
+    if(op==='rural-work'){
+      const request=careers.work(f,s,page.entity.r,key,context?.environment?.(page.entity)?.calendar,context?.careerActive);
+      return request&&page.entity.kind==='farmnursery'?{...request,key,page,op}:null;
+    }
     if(op==='job'){
       const [skill,index]=key.split(':'),gate=Farm.bands[+index];
       if(!['farming','harvesting','taming'].includes(skill)||gate==null||(s.sk[skill]||0)<gate)return 'This practice is still locked.';
@@ -236,7 +345,7 @@ const FarmField = (() => {
       if(!groups.has(req.circle))groups.set(req.circle,{page,op:'harvestBatch',circle:req.circle,variant:req.variant,
         risk:'This answer applies to each plot in the group. Failed attempts lose the crop and may cause poison damage.',plots:[],
         label:'Harvest ready crops'});
-      groups.get(req.circle).plots.push({key,life:req.life});
+      groups.get(req.circle).plots.push({key,life:req.life,seasonBonus:req.seasonBonus});
     }
     return {groups:[...groups.values()].sort((a,b)=>a.circle-b.circle),excluded};
   }
@@ -246,14 +355,14 @@ const FarmField = (() => {
   function resolveBatch(f,s,group,quality,rollFor,gain,context) {
     const results=[], seen=new Set();
     let skipped=0;
-    for(const {key,life} of group.plots){
+    for(const {key,life,seasonBonus} of group.plots){
       if(seen.has(key)){skipped++;continue;}
       seen.add(key);
       const page={...group.page,key,view:'plot'};
       const req=taskRequest(f,s,'harvest',page,undefined,context);
       if(!req||typeof req==='string'||req.circle!==group.circle||req.life!==life){skipped++;continue;}
       const roll=rollFor(req);
-      const result=resolve(f,s,req,quality,roll,gain,undefined,context);
+      const result=resolve(f,s,{...req,seasonBonus},quality,roll,gain,undefined,context);
       if(result)results.push({req,result});
       else skipped++;
     }
@@ -263,7 +372,7 @@ const FarmField = (() => {
   function workPlot(f,s,home,cell,sowing,skill,context) {
     const tile=f.parcels[home]?.tiles[cell];
     if(!hasTool(s,'hoe',context)||!tile||tile.crop)return false;
-    if(sowing)return Farm.sow(f,tile,s.farmGoods||{},sowing,skill);
+    if(sowing)return Farm.sow(f,tile,s.farmGoods||{},sowing,skill,context?.environment?.({hid:home}));
     if(tile.soil!=='rough'&&tile.soil!=='clear')return false;
     tile.soil='tilled';
     return true;
@@ -289,29 +398,46 @@ const FarmField = (() => {
       const bag=s.farmGoods ||= {};
       const plant=subject(f,req.page), specimen=ecology.species(plant.id);
       if(specimen){
-        if(quality>=.7&&!(context?.addHarvest ? context.addHarvest([[ecology.specimen(specimen.id),1]]) :
-          Farm.change(bag,ecology.specimen(specimen.id),1)))return null;
+        const samples=forage.quantity(req.page.entity.farmKey,plant,specimen,s.sk.harvesting||0,quality);
+        if(quality>=.7&&!(context?.addHarvest ? context.addHarvest([[ecology.specimen(specimen.id),samples]]) :
+          Farm.size(bag)+samples<=100&&Farm.change(bag,ecology.specimen(specimen.id),samples)))return null;
         f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+(specimen.legend?.art?Farm.day:6*Farm.minute)};
         if(quality<.7)return {message:'The specimen is lost.'};
         gain(s,'harvesting',specimen.gate,quality);
-        return {message:'You gathered '+specimen.name+'.',
-          progress:{activity:'field',tier:specimen.circle,lot:plant.life,specimen:specimen.id,samples:1}};
+        return {message:'You gathered '+samples+' × '+specimen.name+'.',
+          progress:{activity:'field',tier:specimen.circle,lot:plant.life,specimen:specimen.id,samples}};
       }
       const c=crops[plant.id],result=Farm.harvest(plant.id,quality,roll);
+      if(result.samples&&plant.tile)result.samples+=req.seasonBonus===1?1:0;
       const {seeds,hit}=result;
-      const samples=seeds&&boost&&workComponent(f,req)?boost(result.samples,Math.max(result.samples,100-Farm.size(bag)-seeds)):result.samples;
-      if(seeds&&context?.addHarvest&&!context.addHarvest([[Farm.seed(plant.id),seeds],[Farm.sample(plant.id),samples]]))return null;
+      const wild=!plant.tile&&req.page.entity.farmKey!==lessonOatsKey;
+      const samples=wild&&seeds?forage.quantity(req.page.entity.farmKey,plant,c,s.sk.harvesting||0,quality):
+        seeds&&boost&&workComponent(f,req)?boost(result.samples,Math.max(result.samples,100-Farm.size(bag)-seeds)):result.samples;
+      if(seeds&&(context?.addHarvest?!context.addHarvest([[Farm.seed(plant.id),seeds],[Farm.sample(plant.id),samples]]):
+        Farm.size(bag)+seeds+samples>100))return null;
+      const cultivated=plant.tile?.crop;
       if(plant.tile)plant.tile.crop=null;
       else f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+6*Farm.minute};
+      let documented=false;
       if(seeds){
         if(!context?.addHarvest){
           Farm.change(bag,Farm.seed(plant.id),seeds);
           Farm.change(bag,Farm.sample(plant.id),samples);
         }
-        gain(s,'harvesting',c.gate,quality);
+        if(plant.tile&&req.skill==='farming')documented=careers.recordCrop(f,s,{plant:cultivated,
+          quantity:samples,region:context?.environment?.(req.page.entity)?.region,quality});
+        gain(s,req.skill||'harvesting',c.gate,quality);
       }
-      return {extra:samples-result.samples,message:seeds?`You gathered ${seeds} seed and ${samples} ${c.sample.toLowerCase()}${samples===1?'':'s'}.`:
+      return {extra:samples-result.samples,documented,message:seeds?`You gathered ${seeds} seed and ${samples} ${c.sample.toLowerCase()}${samples===1?'':'s'}.`:
         'The plant is lost.'+(hit?` Poison deals ${hit} damage.`:''),hit,progress:seeds?{activity:plant.tile?'crop':'field',tier:c.circle||req.circle,carer:plant.carer||null,lot:plant.life,specimen:plant.id,samples}:null};
+    }
+    if(req.op==='rural-work'){
+      if(quality<.7)return {message:'The employer supplies another attempt.'};
+      const work=careers.complete(f,s,req,quality,context?.careerActive);
+      if(!work)return null;
+      gain(s,req.skill,req.gate,quality);
+      return {message:work.paid?'Work complete. You earned '+work.paid+' gold.':'Work saved. Walk locally before returning for the next stage.',
+        progress:{activity:'rural-work',tier:req.circle}};
     }
     if(req.op==='job'){
       if(quality<.7)return {message:'The job is unfinished. Try again with fresh materials.'};
@@ -326,9 +452,10 @@ const FarmField = (() => {
     const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
     if(!sight.attempt){
       const stall=Farm.freeStalls(f)[0];
-      if(!Farm.stallFree(f))return null;
+      const foster=!Farm.stallFree(f)&&careers.fosterFree(f,s,req.page.entity.r)?s.uid:null;
+      if(!Farm.stallFree(f)&&!foster)return null;
       if(!(context?.spendOffering ? context.spendOffering(req.key,req.offering) : Farm.spendFood(s,req.key)))return null;
-      sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate,...(req.offeringName?{offeringName:req.offeringName}:{}),...(stall?{stall}:{})};
+      sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate,...(req.offeringName?{offeringName:req.offeringName}:{}),...(stall?{stall}:{}),...(foster?{foster}:{})};
     }
     const attempt=sight.attempt;
     attempt.plate=req.plate;
@@ -341,7 +468,9 @@ const FarmField = (() => {
     const extra=improved.tamed-basic.tamed;
     const bars={tamed:attempt.tamed,patience:attempt.patience,plate:attempt.plate};
     if(attempt.tamed===100){
-      f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null,...(attempt.stall?{stall:attempt.stall}:{})};
+      f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null,
+        ...(/^[1-8]$/.test(req.page.entity.r)?{earned:{owner:s.uid,region:req.page.entity.r,
+          rank:Math.min(120,Math.floor(s.sk.taming||0)),nextTraining:f.time}}:{}),...(attempt.stall?{stall:attempt.stall}:{}),...(attempt.foster?{foster:attempt.foster}:{})};
       f.discoveries[species]=true;
       retire(f,species);
       return {extra,message:a.name+' is tamed and has a place in your stable.',tamed:true,bars,progress:{activity:'tame',tier:a.circle||req.circle,lot:sight.life,animal:sight.life,specimen:species,food:attempt.offeringName||req.key}};
@@ -357,7 +486,7 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
+  return {careers,populate,populateCave,populateCaveForage,populateLessonOats,lessonOatsKey,job,taskRequest,workComponent,resolve,retire,tameState,soothe,abandon,visibleLimit,
     tools,hasTool,tameBars,harvestBatch,resolveBatch,workPlot,claimPlot};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

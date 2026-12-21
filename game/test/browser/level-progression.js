@@ -768,6 +768,43 @@ test('level progression · a legitimate level 50 character unlocks ordered tomes
   expect(errors).toEqual([]);
 });
 
+test('level progression · an earned tome survives a failed save and can be read once',async({page},info)=>{
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.wv=3;
+  const earned={version:1,target:55,minutes:240,last:{profession:17}};
+  world.slots[0]=fixtureCharacter({
+    name:'Endgame farmer',gold:13000,pos:[320,933],advancementGuarantee:earned
+  },{level:50,skills:{farming:100}});
+  await start(page,account);
+  await enter(page);
+  await openVendor(page);
+  const vendor=registeredPage(page,'dojo.advancement');
+  const claim=vendor.getByRole('button',{name:/Earned Level-Cap Tome · 55/});
+  await expect(claim).toBeEnabled();
+  await cover(page,info,'earned-tome');
+  await page.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10')throw new DOMException('fixture','QuotaExceededError');
+      return write.call(this,key,value);
+    };
+    window.restoreAdvancementWrite=()=>{Storage.prototype.setItem=write;};
+  });
+  await claim.click();
+  await expect.poll(()=>level(page)).toMatchObject({unlockedCap:50});
+  expect((await readSave(page)).worlds[0].slots[0].advancementGuarantee).toEqual(earned);
+  await page.evaluate(()=>window.restoreAdvancementWrite());
+  await claim.click();
+  await expect.poll(()=>level(page)).toMatchObject({unlockedCap:55});
+  await expect(claim).toHaveCount(0);
+  const scroll=await purchase(page,'mastery',1,'farming');
+  await readItem(page,scroll);
+  const saved=(await readSave(page)).worlds[0].slots[0];
+  expect(saved.progression).toMatchObject({unlockedCap:55,skillScrolls:{farming:105}});
+  expect(saved.inv.some(item=>item.advancement?.kind==='level')).toBe(false);
+});
+
 test('level progression · a gated item and an intact scroll retain unique ownership through corpse recovery',async({page})=>{
   test.setTimeout(140000);
   const errors=observeErrors(page);

@@ -8,7 +8,7 @@ const Progression = require('../../src/progression');
 const Equipment = require('../../src/equipment_rules');
 const Techniques = require('../../src/techniques');
 
-const gearKits = ['bare', 'leather', 'plate', 'enchanted', 'shield', 'robe'];
+const gearKits = ['bare', 'leather', 'plate', 'enchanted', 'shield', 'light-shield', 'robe'];
 const variants = new Map();
 let roster;
 
@@ -191,10 +191,10 @@ function equipCharacter(state, {discipline='swords', kit='leather', variant, enc
   }
   const items = [weapon];
   if (kit !== 'bare') {
-    const basic = ['leather','robe'].includes(kit);
+    const basic = ['leather','light-shield','robe'].includes(kit);
     const archetype = kit === 'robe' ? 'Travelling Robe' : basic ? 'Leather Jerkin' : 'Plate Cuirass';
     items.push(makeItem(basic ? 'common' : 'epic', basic ? 1 : 6, 'armor', null, {source:'loot', archetype}));
-    if (kit === 'shield') items.push(makeItem('uncommon', 3, 'shield', null, {source:'loot', archetype:'Iron Shield'}));
+    if (kit === 'shield'||kit==='light-shield')items.push(makeItem('uncommon',3,'shield',null,{source:'loot',archetype:'Iron Shield'}));
   }
   for (const it of items) { state.inv.push(it); state.eq[it.slot] = it.id; }
   state.hp = Progression.maxHp(state);

@@ -1,0 +1,21 @@
+# Countryside roads and traveler camps
+
+Planned for the combined seasons build. The public December 20 atlas supplies route intent. The final terrain, live settlement identities and ferry terminals determine the fitted endpoints.
+
+## Route and crossing records
+
+- Keep the 135 ledger IDs stable. A branch joins its stated parent. Households and landmarks use live IDs, including the Four Fords household on route 46. Ferry approaches resolve the cardinal boarding stands of the four existing services.
+- Fit the route to live dry terrain. Follow the survey near useful bends and terrain openings, favor shared tread when finding a detour, and retain a checked link via the existing road if survey fitting fails. Each record exposes fitted distance and traversal failures for the travel study.
+- W3 supplies fresh water classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
+- Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
+
+## Fixed fires
+
+- Fit 40 fixed traveler fires to dry clearings off the main tread. Retain the legacy fire positions and Wayfarers where legal. Keep the nearest safe contact pads open and exclude regular wild creature spawning from each clearing. Existing pursuit continues to govern restoration.
+- Rest keeps the half-max-HP heal, the health check, the pursuit lock and the 120-second cooldown. Eligible sleep is available independently of current health. Preview next dawn or dusk and ask for confirmation of the wake time, forecast and sleep eligibility.
+- The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire. Reconcile the shared camp view and confirm the preview result shape at integration.
+
+## Decision log
+
+- 2026-12-21. Use ledger IDs and live destination identities for stable routes. Preserve measured ferry services and the legacy camp aliases during geography changes. Reuse the painted fire and roadside furnishings from the existing art catalog. Verify camp approaches and crossings with the final shared surface before release.
+- 2026-12-21. Tie the camp footbridge to its fitted camp approach. Keep approved ford cells open for chart routing, and round survey hints before routing on the tile grid. Audit every span, town gate and ferry boarding stand before accepting a route.

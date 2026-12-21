@@ -1,0 +1,236 @@
+  function surveyedRoadCrossings(m, waterAt=Geography.freshwaterAt) {
+    const index=(x,y)=>y*m.w+x;
+    const fits=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2;
+    const wet=(x,y)=>fits(x,y)&&m.freshwater.has(index(x,y));
+    const dry=(x,y)=>fits(x,y)&&!m.solid[index(x,y)]&&m.t[index(x,y)]!==4&&
+      !m.occ.has(index(x,y))&&!m.venueRoofs?.has(index(x,y))&&!m.doorApproaches?.has(index(x,y));
+    const crossings=[];
+    const failures=[];
+    m.roadFordCells=new Set();
+    function stream(x,y) {
+      const sample=waterAt(x,y);
+      return wet(x,y)&&(sample?.kind==='stream'||sample?.habitat==='stream')&&!m.bridgeWater.has(index(x,y));
+    }
+    for(const [id,type,points] of WorldRouteAtlas.streamCrossings){
+      for(const [sequence,origin] of points.entries()){
+        const span=WorldRoutes.findSpan(origin,stream,dry,3,8);
+        if(!span){
+          failures.push({id,type,reason:'stream footprint pending or unavailable'});
+          continue;
+        }
+        const crossing={id:'w4-'+type+'-'+id+'-'+sequence,route:id,type,...span};
+        if(type==='plank'){
+          for(const [x,y] of span.wet){
+            const i=index(x,y);
+            m.t[i]=6;
+            m.keep[i]=1;
+            m.solid[i]=0;
+            m.bridgeWater.set(i,0);
+          }
+        }
+        if(type==='ford')for(const [x,y] of span.wet)m.roadFordCells.add(index(x,y));
+        crossing.walk=WorldRoutes.axisPath(...span.banks);
+        crossings.push(crossing);
+      }
+    }
+    for(const bridge of m.raisedBridges){
+      if(!bridge.routeId)continue;
+      crossings.push({id:bridge.name,route:bridge.routeId,type:'river bridge',
+        walk:WorldRoutes.axisPath(bridge.knots[0],bridge.knots.at(-1)),
+        wet:bridge.steps.filter(([, ,wet])=>wet).map(([i])=>[i%m.w,Math.floor(i/m.w)])});
+    }
+    for(const [number,[,,route]] of WorldRouteAtlas.northernCrossings.entries()){
+      if(!crossings.some(crossing=>crossing.id==='Northern crossing '+(number+1))){
+        failures.push({id:route,type:'river bridge',reason:'northern channel footprint pending or unavailable'});
+      }
+    }
+    m.surveyRoadCrossings=crossings;
+    m.surveyCrossingFailures=failures;
+  }
+
+  function northernRoadBridgePlans(m, waterAt=Geography.freshwaterAt) {
+    const plans=[];
+    for(const [number,[a,b,route]] of WorldRouteAtlas.northernCrossings.entries()){
+      const center=a.map((v,i)=>Math.round((v+b[i])/2));
+      const north=(x,y)=>{
+        const profile=waterAt(x,y);
+        return m.freshwater.has(y*m.w+x)&&profile?.kind==='river'&&profile?.region>=6;
+      };
+      const dry=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2&&m.t[y*m.w+x]!==4&&
+        !m.occ.has(y*m.w+x)&&(!m.solid[y*m.w+x]||m.o[y*m.w+x]);
+      const span=WorldRoutes.findSpan(center,north,dry,28,14);
+      if(!span)continue;
+      plans.push(['Northern crossing '+(number+1),...span.center,span.across,route===120?1:2,route]);
+    }
+    return plans;
+  }
+
+  function roadFordOpen(m,x,y) {
+    const i=y*m.w+x;
+    if(!m.roadFordCells?.has(i)||!m.hydrology||m.t[i]!==4||m.o[i]||m.boatObstacles?.has(i))return false;
+    const sample=WaterLocomotion.sample(m,x,y,routeFordSample);
+    return sample.kind==='stream'&&sample.ice==='open'&&sample.hazard===null&&
+      WaterLocomotion.mode(sample,false)==='wade'&&WaterLocomotion.mode(sample,true)==='wade';
+  }
+  const routeFordSample={};
+
+  function routeTileOpen(m,x,y) {
+    return Number.isInteger(x)&&Number.isInteger(y)&&chartRouteOpen(m,x,y)&&!m.venueRoofs?.has(y*m.w+x);
+  }
+  function routeStepClear(m,x,y,nx,ny) {
+    const blocked=(a,b)=>!routeTileOpen(m,a,b);
+    if(x!==nx&&y!==ny&&(blocked(nx,y)||blocked(x,ny)))return false;
+    if(!landmarkStepClear(m,x,y,nx,ny))return false;
+    return x===nx||y===ny||Movement.clear((x+nx)/2,(y+ny)/2,blocked);
+  }
+
+  function fitTravelerCamps(m) {
+    const campsite = new Map(), protectedCells = new Set();
+    const existing = m.ents.filter(e=>e.kind==='camp');
+    const unassigned = new Set(existing);
+    const index=(x,y)=>y*m.w+x;
+    const offsets=[[0,1],[1,0],[-1,0],[0,-1]];
+    const clear=(x,y)=>routeTileOpen(m,x,y) && m.t[index(x,y)]<=3 &&
+      !m.bridgeWater.has(index(x,y)) && !m.occ.has(index(x,y)) && !protectedCells.has(index(x,y));
+    function apron(x,y) {
+      return offsets.map(([dx,dy])=>[x+dx,y+dy]).filter(at=>clear(...at));
+    }
+    for (const [id,,[kind,category,legacy],survey] of WorldRouteAtlas.routes) {
+      if (kind!=='camp') continue;
+      const origin=survey[0];
+      let fire, at;
+      if (legacy) {
+        const match=WorldRoutes.nearest(origin,[...unassigned].map(e=>[e.x,e.y]),48);
+        if(match) fire=existing.find(e=>e.x===match[0]&&e.y===match[1]);
+        if(fire && apron(fire.x,fire.y).length) {
+          at=[fire.x,fire.y];
+          unassigned.delete(fire);
+        } else fire=null;
+      }
+      at ??= shorelineRing(m,origin,(x,y)=>clear(x,y)&&!m.keep[index(x,y)]&&
+        m.t[index(x,y)]<2&&apron(x,y).length===4,32);
+      if (!at) continue;
+      const [x,y]=at, r=m.reg[index(x,y)];
+      const pads=apron(x,y);
+      if (!fire) {
+        fire=addEnt(m,{kind:'camp',x,y,r,name:'Campfire',sub:'Rest',ok:'fire'});
+        m.lights.push({x:x+.5,y:y+.5,r:38,c:2,fl:1});
+        // Reuse the painted woodpile where it fits behind the fire.
+        if(category==='roadside'||category==='mountain'){
+          const [px,py]=[x+1,y-1],i=index(px,py);
+          if(clear(px,py)&&m.t[i]<2&&!m.keep[i]){
+            m.props.push({x:px,y:py,r,kind:'pi_woodpile',solid:1});
+            m.solid[i]=1;
+            m.keep[i]=1;
+          }
+        }
+      }
+      fire.fixedCampId='traveler-fire-'+id;
+      m.spots[fire.fixedCampId]=at;
+      m.keep[index(x,y)]=1;
+      const perimeter=[];
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        const i=index(x+dx,y+dy);
+        if((!dx&&!dy)||clear(x+dx,y+dy)){
+          perimeter.push(i);
+          protectedCells.add(i);
+          m.keep[i]=1;
+        }
+      }
+      campsite.set(id,{fire,category,pads,perimeter});
+    }
+    m.fixedCamps=campsite;
+    m.fixedCampCells=protectedCells;
+  }
+
+  function fitWorldRouteLedger(m) {
+    const open=(x,y)=>routeTileOpen(m,x,y);
+    const clear=(...args)=>routeStepClear(m,...args);
+    const cell=(x,y)=>y*m.w+x;
+    const ledger=new Map();
+    const sites=new Map(m.sites.map(site=>[site.id,site]));
+    const cardinal=[[0,1],[1,0],[-1,0],[0,-1]];
+    const preferred=(x,y)=>[2,3,6].includes(m.t[cell(x,y)]) || !!m.townPublic[cell(x,y)];
+    const terrainCost=(x,y)=>m.b[cell(x,y)]===9 ? .18 : m.fo[cell(x,y)] ? .08 : 0;
+    const approach=({x,y})=>cardinal.map(([dx,dy])=>[x+dx,y+dy]).filter(at=>open(...at));
+    for(const [id,parent,[kind,arg,other],survey] of WorldRouteAtlas.routes){
+      let start,end,fallback,gates;
+      if(kind==='towns'){
+        fallback=m.existingTravelPaths.get(arg+'-'+other);
+        start=fallback?.[0] || townArrival(arg);
+        end=fallback?.at(-1) || townArrival(other);
+        gates=[townPoint(arg,townPlans[arg].gates[other]),townPoint(other,townPlans[other].gates[arg])];
+      }else if(kind==='ferry'){
+        const side=m.ferries.find(f=>f.id===arg)?.[other];
+        if(side){
+          fallback=m.existingTravelPaths.get(arg+':'+other);
+          start=fallback?.[0] || townArrival(side.r);
+          end=fallback?.at(-1) || WorldRoutes.nearest(survey.at(-1),approach({x:side.at[0],y:side.at[1]}));
+        }
+      }else{
+        const site=kind==='site' ? sites.get(arg) : m.fixedCamps.get(id)?.fire;
+        if(site){
+          const land=kind==='camp'?m.fixedCamps.get(id).pads:approach(site);
+          start=WorldRoutes.nearest(survey.at(-1),land);
+          end=WorldRoutes.nearest(survey.at(-1),ledger.get(parent)?.path || []);
+        }
+      }
+      // Current site approaches can differ from atlas positions after terrain fitting.
+      start=start && (open(...start)?start:shorelineRing(m,start,open,12));
+      end=end && (open(...end)?end:shorelineRing(m,end,open,12));
+      const crossings=m.surveyRoadCrossings.filter(crossing=>crossing.route===id);
+      // The lake camp uses the reachable contour around the north ridge.
+      const detourLimit=id===106?130000:22000;
+      const fit=(from,to,anchors)=>WorldRoutes.fit(m.w,m.h,from,to,anchors,open,clear,preferred,terrainCost,detourLimit);
+      const bridgeFit=WorldRoutes.fitCrossings(start,end,survey,crossings,fit,open,clear);
+      const path=bridgeFit ?? (!crossings.length&&fallback&&!WorldRoutes.audit(fallback,open,clear)?fallback:null);
+      const width=kind==='towns'?3:kind==='ferry'?2:1;
+      const streetCell=(x,y)=>open(x,y)&&!m.doorApproaches?.has(cell(x,y));
+      const area=path ? WorldRoutes.sweep(path,width,streetCell,clear) : [];
+      for(const [x,y] of area){
+        const i=cell(x,y);
+        if(m.t[i]>1 || m.keep[i] || m.townPublic[i] || Geography.inTown(x,y,0)) continue;
+        m.t[i]=2;
+        m.keep[i]=1;
+        m.o[i]=0;
+        m.fo[i]=0;
+      }
+      const distance=path?.reduce((length,point,index)=>length+(index?WorldRoutes.distance(path[index-1],point):0),0);
+      ledger.set(id,{id,parent,kind,path,width,area,distance,start,end,crossings,gates});
+    }
+    m.worldRouteLedger=ledger;
+    delete m.existingTravelPaths;
+  }
+
+  function worldRouteAudit(m) {
+    if(!m?.worldRouteLedger)return [];
+    const blocked=(x,y)=>!routeTileOpen(m,x,y);
+    const clear=(x,y,nx,ny)=>routeStepClear(m,x,y,nx,ny)&&
+      [.25,.5,.75,1].every(f=>Movement.clear(x+(nx-x)*f,y+(ny-y)*f,blocked));
+    const localRoad=Navigation.create(m.w,m.h,(x,y)=>!blocked(x,y),clear);
+    const gateAt=(at,toward)=>{
+      const start=shorelineRing(m,at,(x,y)=>!blocked(x,y),2);
+      const path=start&&toward&&localRoad.route(start,toward,[],4200)?.path;
+      return {at,stand:start,distance:path?.length?path.length-1:null,
+        usable:!!path&&!WorldRoutes.audit(path,(x,y)=>!blocked(x,y),clear)};
+    };
+    return [...m.worldRouteLedger.values()].map(route=>{
+      const gates=route.gates?.map((at,index)=>gateAt(at,index?route.end:route.start));
+      const failure=WorldRoutes.audit(route.path,(x,y)=>!blocked(x,y),clear);
+      const blockedShoulder=route.area.find(at=>blocked(...at));
+      const bypass=route.crossings.find(crossing=>!WorldRoutes.traverses(route.path,crossing.walk));
+      return {id:route.id,distance:route.distance,width:route.width,start:route.start,end:route.end,gates,
+        failure:failure || (gates?.some(gate=>!gate.usable)?{reason:'disconnected gate'}:null) || (blockedShoulder ? {reason:'blocked shoulder',at:blockedShoulder}:null) ||
+          (bypass ? {reason:'planned crossing bypassed',crossing:bypass.id}:null)};
+    });
+  }
+
+  function fixedCampSleepSite() {
+    if(map!==world||!P||P.venueFloor||P.boatId||P.swim||host.mounted?.())return null;
+    const index=P.y*map.w+P.x;
+    if(!map.fixedCampCells?.has(index)||map.freshwater?.has(index)||!routeTileOpen(map,P.x,P.y))return null;
+    for(const camp of map.fixedCamps.values()){
+      if(camp.perimeter.includes(index)&&interactionDistance(camp.fire)!==Infinity) return camp.fire.fixedCampId;
+    }
+    return null;
+  }

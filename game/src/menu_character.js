@@ -279,7 +279,16 @@ const MenuCharacter = (() => {
     return button;
   }
 
-  return { create, pointRecords, actionButton };
+  function contextAction(document, id) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn sm quiet';
+    button.setAttribute('data-a', id === 'rankedconcede' ? id : 'combatbegin');
+    if (id !== 'rankedconcede') button.dataset.id = id;
+    return button;
+  }
+
+  return { create, pointRecords, actionButton, contextAction };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuCharacter;

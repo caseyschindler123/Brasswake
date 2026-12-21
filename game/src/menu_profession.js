@@ -149,7 +149,7 @@ const MenuProfession = (() => {
         id: order.id, subject: order.subject, label: order.name, icon: order.icon, note: order.progressText,
         details: detail([order.summary, order.requiredText, order.rewardText]),
         operation: order.operation, intent: order.intent, reason: order.reason,
-        terms: [order.activeId, order.review, order.progress?.ready, order.sponsor, order.operation]
+        terms: order.terms ?? [order.activeId, order.review, order.progress?.ready, order.sponsor, order.operation]
       }));
     } else if (route === 'profession.enchant') {
       rows = (data.candidates ?? []).map(item => ({
@@ -215,8 +215,8 @@ const MenuProfession = (() => {
   }
 
   const orderDirections = id => ({
-    granary: 'Set aside four household plots for oats and stagger the sowing. Bring six bundles from at least two successful lots.',
-    wetland: 'Gather wild specimens from three sites. Bring three bundles of oats for delivery.',
+    granary: 'Harvest at least two fresh lots. With four household plots, stagger your planting. For a saved oats order, deliver six bundles of oats.',
+    wetland: 'Gather fresh samples at three distinct sites. A saved oats order still needs three oat bundles.',
     companion: 'Place the companion, then bring it with an empty saddlebag and no rider.',
     fittings: 'Bring two unequipped pieces of equipment made for this order.',
     medical: 'Bring a Healing Draught and a Hint Key.',
@@ -234,7 +234,9 @@ const MenuProfession = (() => {
     const shift = minutes ? minutes + ' active ' + (minutes === 1 ? 'minute' : 'minutes') + ' of the shift remain.' : 'Shift complete.';
     const tasks = progress.tasks.map(task => (labels[task.kind] ?? task.kind) + ' ' + Math.min(task.count,task.done) + ' / ' + task.count);
     if(order.distinctSites)tasks.push('Distinct sites ' + Math.min(order.distinctSites,progress.sites) + ' / ' + order.distinctSites);
-    const directions = active.sponsor ? 'Use issued materials at a workbench. Completed pieces are held for delivery.' : orderDirections(order.id);
+    const produce = active.produce && 'Bring '+active.produce.count+' bundles from '+active.produce.species.join(', ')+
+      '. Stored goods may fill the delivery. Fresh work still counts separately.';
+    const directions = produce || (active.sponsor ? 'Use issued materials at a workbench. Completed pieces are held for delivery.' : orderDirections(order.id));
     return { shift, summary: [shift, ...tasks].join(' · '), directions,
       reason: progress.ready ? null : minutes ? 'Finish the active shift and any remaining requirements.' : 'Complete the remaining work first.' };
   }

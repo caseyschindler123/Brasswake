@@ -110,14 +110,16 @@ const FishingRecords = (() => {
     if (timed) local.lastLandedCast = timed.sequence;
     const tally = local.tallies[row.id] ||= {landed:0};
     tally.landed = Math.min(Number.MAX_SAFE_INTEGER, amount(tally.landed) + 1);
-    actor.fishlog ||= {};
-    actor.fishlog[row.name] = Math.min(Number.MAX_SAFE_INTEGER, amount(actor.fishlog[row.name]) + 1);
+    if (!row.privateCatch) {
+      actor.fishlog ||= {};
+      actor.fishlog[row.name] = Math.min(Number.MAX_SAFE_INTEGER, amount(actor.fishlog[row.name]) + 1);
+    }
 
     const estimate = mass !== null && catalog.alongside(row.id,mass);
     let badge = before.landed === 0 ? 'New species' : null;
     if (mass !== null && (!before.best || mass > before.best.mg)) {
       if (!badge) badge = before.best ? 'New personal best' : 'First weighed catch';
-      tally.best = {mg:mass,estimated:estimate,...landingSite(event)};
+      tally.best = {mg:mass,estimated:estimate,...(row.privateCatch ? {} : landingSite(event))};
       if (catalog.tackle(event.tackle)) tally.best.tackle = event.tackle;
       if (row.method === 'survey') tally.best.method = 'survey';
     }
@@ -201,10 +203,15 @@ const FishingRecords = (() => {
     const ordinaryGross = Math.min(ordinary,totalGross);
     return {ordinaryGross,collectorBonus:totalGross-ordinaryGross,totalGross};
   }
-  function saleQuote(actor,world,item) {
-    const parts = saleParts(item);
-    const split = charters().quoteSale(actor,world,item.charter,parts.ordinaryGross);
-    return split && {...split,gross:parts.totalGross,net:split.net+parts.collectorBonus,collectorBonus:parts.collectorBonus};
+  function buyerBudget(region) {
+    return validRegion(region) ? 405 + 30*region : 0;
+  }
+  function saleQuote(actor,world,item,marketGross) {
+    const parts = saleParts(item), ordinary = marketGross ?? parts.ordinaryGross;
+    if (!whole(ordinary)) return null;
+    const split = charters().quoteSale(actor,world,item.charter,ordinary);
+    return split && {...split,gross:ordinary+parts.collectorBonus,
+      net:split.net+parts.collectorBonus,collectorBonus:parts.collectorBonus};
   }
   const copyStock = item => ({
     ...item, quote:price(item), ...(item.timed ? {timed:{...item.timed}} : {}),
@@ -267,12 +274,14 @@ const FishingRecords = (() => {
     const {pending,...result}=copyStock(item);
     return result;
   }
-  function sell(actor, world, catchId, revision) {
+  function sell(actor, world, catchId, revision, marketGross) {
     const item = stockItem(actor,world,catchId);
     if (!item) return null;
-    const {ordinaryGross,collectorBonus,totalGross} = saleParts(item);
+    const {ordinaryGross:base,collectorBonus} = saleParts(item);
+    const ordinaryGross = marketGross ?? base;
+    if (!whole(ordinaryGross)) return null;
     const split = charters().quoteSale(actor,world,item.charter,ordinaryGross);
-    if (!totalGross || !split || !whole(actor.gold) || actor.gold > Number.MAX_SAFE_INTEGER - split.net - collectorBonus ||
+    if (!ordinaryGross || !split || !whole(actor.gold) || actor.gold > Number.MAX_SAFE_INTEGER - split.net - collectorBonus ||
         item.charter && revision !== split.revision ||
         !charters().settleSale(actor,world,item.charter,'fish:'+catchId,ordinaryGross,split.revision)) return null;
     release(actor,world,catchId);
@@ -415,7 +424,7 @@ const FishingRecords = (() => {
     return true;
   }
 
-  return Object.freeze({offering,carriedCount,pendingCatch,finishPendingCatch,page,journal,report,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,contents,eat,meal,
+  return Object.freeze({offering,carriedCount,pendingCatch,finishPendingCatch,page,journal,report,nextSequence,record,recordTimed,observe,stock,orderCatch,packForOrder,unpackForOrder,spend,release,sell,saleParts,saleQuote,buyerBudget,contents,eat,meal,
     legacyStock,sellLegacy,rigCount,equipped,equip,layer,migrateLayers,setLayer,buy,lose,retie,loan,canClaimRig,claimRig,
     collectorAvailable,collectorOffer,collectorRate});
 })();

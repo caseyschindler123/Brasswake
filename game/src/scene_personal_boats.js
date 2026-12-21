@@ -79,6 +79,7 @@
   }
 
   function canBoard(boat) {
+    if(isSwimming())return false;
     const face=[P.x,P.y];
     return BoatRoutes.passable(world,boat.x,boat.y,boat.hull)&&
       BoatRoutes.landings(world,boat.x,boat.y).some(([x,y])=>x===P.x&&y===P.y)&&
@@ -186,17 +187,28 @@
     return [x,y];
   }
 
+  const pilotFlow={}, routeFlow={};
+  function hullFlow(x,y,model,out) {
+    if(WaterLocomotion.hasQueries())return WaterLocomotion.current(world,x,y,out)||Object.assign(out,{x:0,y:0});
+    const downstream = model===PersonalBoats.riverboat && BoatRoutes.riverAt(world,Math.round(x),Math.round(y))?.downstream;
+    out.x = downstream ? downstream[0] * model.driftSpeed : 0;
+    out.y = downstream ? downstream[1] * model.driftSpeed : 0;
+    return out;
+  }
+
   function pilotStep(dt,manual) {
     const boat=ownedHull();
-    if(!boat)return;
+    if(!boat||host.waterPaused?.()||document.hidden||map.pending)return;
     const target=P.path[0];
     const model=PersonalBoats.classOf(boat.hull), riverboat=model===PersonalBoats.riverboat;
-    const current=riverboat&&BoatRoutes.riverAt(world,P.x,P.y)?.downstream;
-    const drifting=!!current&&!target&&!manual&&!boat.land&&!boat.anchored&&running&&!locked&&
+    const river=riverboat&&BoatRoutes.riverAt(world,P.x,P.y);
+    const hasPhysicalCurrent=WaterLocomotion.hasQueries();
+    const flow=hullFlow(P.fx,P.fy,model,pilotFlow);
+    const drifting=!!(flow.x||flow.y)&&!target&&!manual&&!boat.land&&!boat.anchored&&running&&!locked&&
       !document.hidden&&!map.pending&&!host.inputBlocked?.();
-    const dx=manual?.[0]??(target?target[0]-P.fx:drifting?current[0]:0);
-    const dy=manual?.[1]??(target?target[1]-P.fy:drifting?current[1]:0);
-    const arrivalTolerance=.0001;
+    const dx=manual?.[0]??(target?target[0]-P.fx:drifting?flow.x:0);
+    const dy=manual?.[1]??(target?target[1]-P.fy:drifting?flow.y:0);
+    const arrivalTolerance=hasPhysicalCurrent ? .055 : .0001;
     const distance=Math.hypot(dx,dy);
     const lastGrounding=P.riverGroundingAt;
     if(lastGrounding&&Math.hypot(P.fx-lastGrounding[0],P.fy-lastGrounding[1])>=2)P.riverGroundingAt=null;
@@ -207,7 +219,12 @@
       return;
     }
     if(manual)P.path=[];
-    const speed=(drifting?model.driftSpeed:riverboat?(current?model.riverSpeed:model.seaSpeed):PersonalBoats.seaSpeed)*dt;
+    const drive=riverboat?(river?model.riverSpeed:model.seaSpeed):PersonalBoats.seaSpeed;
+    const [vx,vy]=drifting?[flow.x,flow.y]:
+      WaterLocomotion.steer(dx,dy,drive,hasPhysicalCurrent?flow:{x:0,y:0},!!target);
+    const velocity=Math.hypot(vx,vy);
+    const speed=velocity*dt;
+    if(velocity<.0001){P.moving=false;return;}
     const fleet=boatFleet();
     // Steer a plotted leg in the hull pose its route checked, even when
     // current has carried the boat off the centre of its starting tile.
@@ -216,7 +233,7 @@
     // room to turn the hull through 180 degrees at the threshold.
     if(heading===(boat.heading+4)%8){
       const fraction=Math.min(speed,.06,distance)/distance;
-      const x=P.fx+dx*fraction,y=P.fy+dy*fraction;
+      const x=P.fx+vx/velocity*distance*fraction,y=P.fy+vy/velocity*distance*fraction;
       if(!BoatRoutes.sailingSkiff(world,boat,x,y,heading,fleet)&&
         BoatRoutes.sailingSkiff(world,boat,x,y,boat.heading,fleet))heading=boat.heading;
     }
@@ -239,10 +256,10 @@
         }
       }
       if(fits)recovering=false;
-      return !!fits||recovering&&!BoatRoutes.groundsInRiver(world,boat,nx,ny,heading)&&
+      return !!fits||recovering&&BoatRoutes.hullIceFree(world,boat,nx,ny,heading)&&!BoatRoutes.groundsInRiver(world,boat,nx,ny,heading)&&
         !(nearBridge&&marketHullTouches(bridge,BoatRoutes.skiffPose({...boat,heading},nx,ny,null)));
     };
-    P.moving=Movement.advance(P,dx,dy,manual?speed:Math.min(speed,distance),pilotBlocked,(x,y)=>{
+    P.moving=Movement.advance(P,vx,vy,target?Math.min(speed,distance):speed,pilotBlocked,(x,y)=>{
       boat.x=x;
       boat.y=y;
       boat.land=null;
@@ -254,9 +271,12 @@
       boat.heading=P.d8=heading;
       P.dir=dirOf(dx,dy);
     }else if(!P.moving&&!bridgeWait){
-      const ahead=Math.min(speed,distance)/distance;
-      if(!drifting&&BoatRoutes.groundsInRiver(world,boat,P.fx+ahead*dx,P.fy+ahead*dy,heading))reportRiverGrounding();
+      const ahead=Math.min(speed,distance)/velocity;
+      if(!drifting&&BoatRoutes.groundsInRiver(world,boat,P.fx+ahead*vx,P.fy+ahead*vy,heading))reportRiverGrounding();
+      const goal=target&&P.path.at(-1);
+      const retry=goal&&hasPhysicalCurrent&&P.routeRetry!==goal;
       P.path=[];
+      if(retry){sailTo(goal[0],goal[1],true);P.routeRetry=P.path.at(-1);}
     }
   }
 
@@ -266,11 +286,21 @@
     const route=Navigation.create(world.w,world.h,clear,(x,y,nx,ny)=>{
       const from=x===start[0]&&y===start[1]?position:[x,y];
       return BoatRoutes.skiffRouteStep(world,boat,...from,nx,ny,D8(nx-x,ny-y),fleet);
-    },{diagonal:true});
+    },{diagonal:true,edgeCost:WaterLocomotion.hasQueries() ? (x,y,nx,ny,length)=>{
+      const model=PersonalBoats.classOf(boat.hull);
+      const speed=model===PersonalBoats.riverboat&&BoatRoutes.riverAt(world,x,y) ? model.riverSpeed :
+        model===PersonalBoats.riverboat ? model.seaSpeed : PersonalBoats.seaSpeed;
+      const flow=hullFlow((x+nx)/2,(y+ny)/2,model,routeFlow);
+      const dx=nx-x,dy=ny-y,n=Math.hypot(dx,dy);
+      const [vx,vy]=WaterLocomotion.steer(dx,dy,speed,flow,true);
+      const progress=(vx*dx+vy*dy)/n;
+      return progress>0 ? Math.max(length,Math.ceil(64*n/progress)) : Infinity;
+    } : undefined});
     return route.route(start,goal)?.path;
   }
 
-  function sailTo(x,y) {
+  function sailTo(x,y,retry=false) {
+    if(!retry)P.routeRetry=null;
     const boat=ownedHull();
     if(!boat)return;
     if(boat.anchored){host.boatMessage?.('Raise the anchor to sail.');return;}
@@ -373,7 +403,7 @@
   }
 
   function sceneFishingOrigin() {
-    if(map!==world||!P||P.boatId&&!ownedHull()||P.venueFloor||P.venueSteps||
+    if(map!==world||!P||isSwimming()||P.boatId&&!ownedHull()||P.venueFloor||P.venueSteps||
       world.blds.some(b=>b.enter&&buildingContainsPlayer(b)))return null;
     return {x:P.x,y:P.y,boatId:P.boatId,hull:ownedHull()?.hull};
   }

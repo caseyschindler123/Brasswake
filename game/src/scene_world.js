@@ -592,8 +592,9 @@
     for(const [name,[x,y],[nx,ny]] of [...lakefront.crossings,...WorldAtlas.splitWeirCrossings]){
       plans.push([name,Math.round((x+nx)/2),Math.round((y+ny)/2),y===ny,2]);
     }
+    plans.push(...northernRoadBridgePlans(m));
     m.raisedBridges=[];
-    for(const [name,x,y,across,width] of plans){
+    for(const [name,x,y,across,width,routeId] of plans){
       const point=(along,side=0)=>across?[x+along,y+side]:[x+side,y+along];
       const cell=(along,side)=>index(...point(along,side));
       let left=Infinity,right=-Infinity;
@@ -637,7 +638,7 @@
       const steps=[];
       const along=across?x:y;
       const supports=bridgeTreads?{banks:[along+left,along+right+1],run:.90,foot:2.25,depth:.22}:null;
-      const crossing={name,knots,width,steps,moving,bridgeTreads,supports};
+      const crossing={name,knots,width,steps,moving,bridgeTreads,supports,routeId};
       for(let side=0;side<width;side++)for(let d=left-run;d<=right+run;d++){
         const [xx,yy]=point(d,side),i=index(xx,yy);
         if(parcel(xx,yy))continue;
@@ -976,22 +977,28 @@
         return;
       }
     }
+    m.existingTravelPaths=new Map();
     function ensureRoad(from,to,label){
-      if(from&&to&&streets.route(from,to))return;
+      const streetPath=from&&to&&streets.route(from,to);
+      if(streetPath)return streetPath.path;
       const trail=from&&to&&land.route(from,to);
       if(!trail)throw Error('No continuous dry road for '+label);
       paint(trail.path);
+      return trail.path;
     }
     function joinFixedBridgeBank(bridge,tip,dx,dy){
       const [x,y]=tip;
       const width=bridge.width;
+      const camp=m.fixedCamps?.get(bridge.routeId);
+      const towardCamp=camp&&(camp.fire.x-x)*dx+(camp.fire.y-y)*dy>=0;
+      const pads=towardCamp ? new Set(camp.pads.map(p=>index(...p))) : null;
       const starts=Array.from({length:width},(_,side)=>[x+side*Math.abs(dy),y+side*Math.abs(dx)])
         .filter(p=>outside(...p));
       const queue=starts.slice(),prior=new Map(starts.map(p=>[index(...p),null]));
       for(let head=0;head<queue.length;head++){
         const at=queue[head],[u,v]=at;
         const distance=Math.abs(u-x)+Math.abs(v-y);
-        if(distance>=3&&street(u,v)){
+        if(pads ? pads.has(index(u,v)) : distance>=3&&street(u,v)){
           const path=[];
           for(let p=at;p;p=prior.get(index(...p)))path.push(p);
           paint(path);
@@ -1026,7 +1033,7 @@
       }
     }
     for(const [a,b] of WorldAtlas.roads){
-      ensureRoad(nearbyRoad(townArrival(a)),nearbyRoad(townArrival(b)),a+'–'+b);
+      m.existingTravelPaths.set(a+'-'+b,ensureRoad(nearbyRoad(townArrival(a)),nearbyRoad(townArrival(b)),a+'–'+b));
     }
     for(const b of m.blds.filter(b=>b.r===4&&b.townLandmark)){
       const {outside}=b.plan.doors[0];
@@ -1035,7 +1042,8 @@
     for(const ferry of m.ferries)for(const side of [ferry.from,ferry.to]){
       const approaches=chartSteps.map(([dx,dy])=>[side.at[0]+dx,side.at[1]+dy]).filter(p=>outside(...p));
       const terminal=approaches.find(p=>street(...p))||approaches[0];
-      ensureRoad(nearbyRoad(townArrival(side.r)),terminal,ferry.id);
+      const key=ferry.id+':'+(side===ferry.from?'from':'to');
+      m.existingTravelPaths.set(key,ensureRoad(nearbyRoad(townArrival(side.r)),terminal,ferry.id));
     }
   }
   // Test the terrain before construction paints the parcel. The extra tile keeps

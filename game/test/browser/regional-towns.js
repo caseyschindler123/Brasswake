@@ -563,3 +563,110 @@ test('the Council Palace ceremonial floor stays walkable through the public entr
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Kell archive consultation and gathering footprints preserve the terrace routes',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const proof=await frame.evaluate(()=>{
+    const {world,movementClear}=Scene.debug(), scene=world.kellArchive;
+    if(!scene)return null;
+    const [x,y]=scene.terrace;
+    const approach=[[x,y+1],[x-1,y],[x+1,y],[x,y-1]]
+      .find(at=>movementClear(...at,x,y)&&movementClear(x,y,...at));
+    const dry=([a,b])=>{const i=b*world.w+a;return !world.solid[i]&&!world.occ.has(i)&&!world.doorApproaches.has(i);};
+    const bays=[scene.court,scene.shelter].map((bay,idx)=>!!bay&&
+      (idx ? [0,1,2] : [0,...(scene.courtSeats||[0,1,2]),6]).every(i=>dry([bay[0]+i,bay[1]])));
+    const markets=world.ents.filter(e=>e.r===6&&['farmmarket','farmnursery','stallkeep'].includes(e.kind));
+    const marketGap=scene.court&&Math.min(...markets.map(e=>Math.hypot(e.x-scene.court[0],e.y-scene.court[1])));
+    return {approach,bays,marketGap,services:[...new Set(markets.map(e=>e.kind))].sort(),people:scene.people.length,art:scene.art.map(prop=>prop.kind),
+      nell:world.ents.filter(e=>e.kellArchive).length};
+  });
+  expect(proof).toMatchObject({bays:[true,true],people:3,art:['mural','textile','violet','amber'],nell:1});
+  expect(proof.services).toEqual(['farmmarket','farmnursery','stallkeep']);
+  expect(proof.marketGap).toBeGreaterThanOrEqual(10);
+  expect(proof.approach).toBeTruthy();
+  await frame.evaluate(at=>Scene.hop(...at),proof.approach);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  await screenshot(page,info,'kell-terrace');
+  if(info.project.name.startsWith('phone-')){
+    const landscape=page.viewportSize();
+    await page.setViewportSize({width:390,height:720});
+    await expect(frame.locator('.npc-nameplate[aria-label="Nell Vesper"]')).toBeVisible();
+    await screenshot(page,info,'kell-terrace-portrait');
+    await page.setViewportSize(landscape);
+  }
+  async function courtLabels() {
+    const names=['Mara Fen','Evan Rook','Kit Bell'];
+    for (const name of names)
+      await expect(frame.locator('.npc-nameplate').and(frame.getByRole('button',{name,exact:true}))).toBeVisible();
+    await expect.poll(()=>frame.evaluate(names=>{
+      const labels=[...document.querySelectorAll('.npc-nameplate')].filter(e=>getComputedStyle(e).visibility==='visible');
+      const touched=labels.filter(e=>names.includes(e.getAttribute('aria-label')));
+      function overlaps(a,b) {
+        return Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);
+      }
+      return touched.flatMap(a=>labels.filter(b=>a!==b&&overlaps(a.getBoundingClientRect(),b.getBoundingClientRect()))
+        .map(b=>[a.getAttribute('aria-label'),b.getAttribute('aria-label')]));
+    },names)).toEqual([]);
+    for (const name of names)
+      await frame.locator('.npc-nameplate').and(frame.getByRole('button',{name,exact:true})).click({trial:true});
+  }
+  for (const [mode,conditions] of [
+    ['shelter',{phase:'night',weather:{kind:'rain',intensity:.7}}],
+    ['court',{phase:'dusk',weather:{kind:'clear',intensity:0}}],
+    ['court',{phase:'night',weather:{kind:'clear',intensity:0}}]
+  ]) {
+    await frame.evaluate(({mode,conditions})=>{
+      const scene=Scene.debug();
+      const [x,y]=scene.world.kellArchive[mode];
+      scene.kellConditions(conditions);
+      const boundaries=Object.fromEntries(['dawn','day','dusk','night'].map(phase=>[phase,WorldCalendar.phaseStart(0,phase)]));
+      scene.environmentFixture({calendar:WorldCalendar.snapshot({elapsedMs:boundaries[conditions.phase]+300_000}),
+        boundaries,weather:{6:conditions.weather}});
+      if(scene.world.kellArchive.mode!==mode)Scene.hop(x+(mode==='court'?3:1),y+1);
+    },{mode,conditions});
+    await frame.waitForFunction(({mode,phase})=>{
+      const scene=Scene.debug(), archive=scene.world.kellArchive, night=scene.environmentLight().night;
+      return archive.mode===mode&&scene.viewSettled&&(phase==='night'?night>.85:night>.25&&night<.75);
+    },{mode,phase:conditions.phase});
+    expect(await frame.evaluate(()=>{
+      const {world,movementClear}=Scene.debug(), archive=world.kellArchive, [x,y]=archive[archive.mode];
+      return world.ents.filter(e=>e.kellVoice).length===3&&archive.people.every(({person,i})=>{
+        const expected=x+(archive.mode==='court'?archive.courtSeats[i]:i);
+        return person.x===expected&&person.y===y&&[1,-1].some(dy=>movementClear(expected,y+dy,expected,y));
+      });
+    })).toBe(true);
+    const night=await frame.evaluate(()=>Scene.debug().environmentLight().night);
+    expect(night).toBeGreaterThan(conditions.phase==='night'?.85:.25);
+    if(mode==='court')await courtLabels();
+    await screenshot(page,info,'kell-'+mode+'-'+conditions.phase);
+    if(mode==='court'&&conditions.phase==='night'&&info.project.name.startsWith('phone-')){
+      const landscape=page.viewportSize();
+      await page.setViewportSize({width:390,height:720});
+      await courtLabels();
+      await screenshot(page,info,'kell-court-night-portrait');
+      await page.setViewportSize(landscape);
+    }
+  }
+  await frame.evaluate(at=>{const scene=Scene.debug();scene.kellConditions(null);scene.environmentFixture(null);Scene.hop(...at);},proof.approach);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled&&Scene.debug().world.kellArchive.mode==='day');
+  const nell=frame.locator('.npc-nameplate[aria-label="Nell Vesper"]');
+  await nell.click();
+  await expect(nell).toHaveAttribute('aria-pressed','true');
+  await nell.click();
+  await expect(frame.getByText(/I’m Nell Vesper/)).toBeVisible();
+  await frame.getByRole('button',{name:'Identify a specimen'}).click();
+  await expect(frame.getByText(/Bring me a mushroom specimen/)).toBeVisible();
+  await expect(frame.getByRole('button',{name:'Back to Nell'})).toBeVisible();
+  await screenshot(page,info,'kell-consultation');
+  if(info.project.name.startsWith('phone-')){
+    await page.setViewportSize({width:390,height:720});
+    await expect(frame.getByText(/Bring me a mushroom specimen/)).toBeVisible();
+    await screenshot(page,info,'kell-consultation-portrait');
+  }
+  expect(errors).toEqual([]);
+});

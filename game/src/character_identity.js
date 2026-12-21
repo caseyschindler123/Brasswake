@@ -339,10 +339,23 @@ const CharacterIdentity = (() => {
     for (let i=0;i<p.length;i+=4) {
       if (p[i+3]<20) continue;
       const y=(Math.floor(i/4/w)-seat.y)/seat.bodyHeight;
-      if (y<.10 || y>.66) continue;
       const x=Math.abs(i/4%w-seat.x)/seat.bodyHeight;
-      const neck=y<.24 && x<.075;
-      if (!neck && (y<.28 || x<.06 && y>.37)) continue;
+      const neck=y>=.10 && y<.24 && x<.075;
+      if (seat.armedAction) {
+        // Registered palms cross the shirt and rise above the brow. Include
+        // their warm pixels even when the projected wrist crosses the belt.
+        const r=p[i],g=p[i+1],b=p[i+2];
+        if(r<76||r-g<11||g-b<4||r-b<24||g-b>(r-g)*1.65)continue;
+        const dx=i/4%w,dy=Math.floor(i/4/w),radius=seat.bodyHeight*.076;
+        const near=([a,b])=>(dx-a)**2+(dy-b)**2<radius*radius;
+        const palm=seat.grips.some(near)||seat.free&&near(seat.free);
+        const arm=y<.66 && (y>.27||x>.105) && (x>.07||y<.405||r>130) &&
+          (r-g>22&&g-b>8||r>154);
+        if(!neck&&!palm&&!arm)continue;
+        mask[i]=96;mask[i+3]=255;
+        continue;
+      }
+      if (y<.10 || y>.66 || !neck && (y<.28 || x<.06 && y>.37)) continue;
       // W23 has fixed lowered palms. Restrict the arm mask to that
       // silhouette so warm embroidery, the belt and trousers keep their paint.
       if(heading==='Portrait'&&!neck){
@@ -498,9 +511,23 @@ const CharacterIdentity = (() => {
     if (!seat.skinPainted && !seat.skipFinish && !seat.overlay) colorGarment(frame,m,look);
     if (!seat.skinPainted) paintSkin(frame,m,look,heading);
     const {x,y,h}=m,angle=m.angle||0;
+    // Save the already tinted near hand before applying the head. A source
+    // sheet stamp here would reintroduce the original skin and hair.
+    const foreground=[];
+    if(seat.grips)for(const [u,v] of seat.grips){
+      if(Math.abs(u-x)>h*1.45||v>y+1.5*h)continue;
+      const rear=heading==='NW'||heading==='N'||heading==='NE';
+      // Preserve the contact patch at the string even on a rear draw,
+      // where the rest of the hand is correctly hidden by the head.
+      const r=rear&&v>=y+h*.35?5:Math.ceil(h*.31);
+      const patch=blank(r*2,r*2),ctx=patch.getContext('2d');
+      ctx.putImageData(frame,r-Math.round(u),r-Math.round(v));
+      foreground.push({patch,u:Math.round(u),v:Math.round(v),r});
+    }
     const cos=Math.cos(angle),sin=Math.sin(angle);
     if (!seat.headless && !seat.overlay) {
-      if (look.sex==='w' && heading!=='Portrait' && seat.activity!=='run') trailingHair(frame,m,heading);
+      if (look.sex==='w' && heading!=='Portrait' && seat.activity!=='run' &&
+          seat.armedAction!=='run' && seat.armedAction!=='action') trailingHair(frame,m,heading);
       const p=frame.data,w=frame.width;
       const rear=projections[heading]>=4;
       for(let j=Math.max(0,Math.floor(y-h*.32));j<Math.min(frame.height,y+h*1.3);j++) {
@@ -511,6 +538,11 @@ const CharacterIdentity = (() => {
           const u=Math.abs(((i-x)*cos+(j-y)*sin)/h);
           // Leave the supporting collar and taper into the nape.
           if (v<-.17 || u>(seat.activity==='run'?.47:.65)) continue;
+          if(seat.raised){
+            const [a,b]=seat.raised,[u0,v0]=seat.grips[0],dx=u0-a,dy=v0-b;
+            const t=clamp(((i-a)*dx+(j-b)*dy)/(dx*dx+dy*dy||1));
+            if((i-a-dx*t)**2+(j-b-dy*t)**2<(look.sex==='w'?9:12)**2)continue;
+          }
           const seam=(rear?.68:.74)-Math.max(0,u-.23)*.44;
           const fade=Math.min(1,Math.max(0,(v-seam+.08)*12));
           p[k+3]*=fade;
@@ -541,6 +573,10 @@ const CharacterIdentity = (() => {
     if (index!=null) g.drawImage(image,index%3*256,Math.floor(index/3)*320,256,320,-128*scale,-88*scale,256*scale,320*scale);
     else g.drawImage(image,-projection.x*scale,-projection.y*scale,image.width*scale,image.height*scale);
     g.restore();
+    for(const {patch,u,v,r} of foreground){
+      g.save();g.resetTransform();g.beginPath();g.arc(u,v,r,0,2*Math.PI);g.clip();
+      g.drawImage(patch,u-r,v-r);g.restore();
+    }
     return true;
   }
   const riders=new WeakMap();

@@ -61,7 +61,7 @@ const bindings = {
   effects:['Effects','audio game scene_b'],
   audio:['Sound','game'],
   npc_appearance:['NpcAppearance','game scene_b scene_regional_diagonal scene_regional_interiors scene_tallyport_architecture scene_venues'],
-  landscape:['Landscape','northern_biomes scene_b scene_landscape'],
+  landscape:['Landscape','northern_biomes scene_b scene_landscape scene_environment'],
   building_view:['BuildingView','scene_living scene_venues scene_world'],
   building_cache:['BuildingCache','scene_world'],
   terrain_edges:['TerrainEdges','scene_b scene_regional_grade scene_tallyport_harbour'],
@@ -71,9 +71,10 @@ const bindings = {
   artcartography:['CartographyArt','scene_a scene_b scene_cartography scene_world'],
   artlandscape:['LandscapeArt','scene_a scene_landscape'],
 };
-// These registered workspaces consume SQL feedback at the presentation boundary.
-// Add their owning checks without making unrelated edits to either workspace focused.
+// Register the checks for specific presentation consumers. Changes to
+// these consumers themselves still follow their own scope rules.
 const terminalCoverage = {
+  'landscape:scene_environment': {suites: ['world-expansion'], groups: ['actors']},
   'menu_sql_workbench:game': {suites: ['first-day', 'reid-lessons', 'profession-curriculum', 'dungeons'], groups: []},
   'menu_sql_workbench:menu_activity_combat': {suites: ['live-combat'], groups: []},
   'menu_sql_workbench:menu_activity_games': {suites: ['venues'], groups: ['cards']},

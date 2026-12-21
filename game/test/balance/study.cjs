@@ -77,6 +77,30 @@ function encounterSeed(seed, index) {
   return (n ^ (n >>> 16)) >>> 0;
 }
 
+function pairedHuntNet(baseline, candidate) {
+  const n=baseline.length;
+  if(!n||n!==candidate.length)throw new Error('Net comparison requires equal nonempty seed blocks');
+  const values=baseline.map((session,i)=>{
+    const other=candidate[i];
+    if(session.seed!==other.seed)throw new Error('Paired hunt seeds are out of order at index '+i);
+    return [(session.gold-session.spent)/2,(other.gold-other.spent)/2];
+  });
+  const total=(rows,column)=>rows.reduce((sum,row)=>sum+row[column],0);
+  const control=total(values,0), observed=total(values,1);
+  const deltas=[];
+  for(let replicate=0;replicate<4096;replicate++){
+    let delta=0;
+    for(let draw=0;draw<n;draw++){
+      const [a,b]=values[encounterSeed(replicate,draw)%n];
+      delta+=b-a;
+    }
+    deltas.push(delta/n);
+  }
+  deltas.sort((a,b)=>a-b);
+  return {n,change:(observed-control)/n,relative:control>0?(observed-control)/control:null,
+    interval:{low:deltas[Math.floor(.025*deltas.length)],high:deltas[Math.floor(.975*deltas.length)]}};
+}
+
 function runHunt({ run, initialState, seed, seconds = 7200, betweenSeconds = 0 }) {
   if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(betweenSeconds) || betweenSeconds < 0 ||
       !Number.isSafeInteger(seed)) throw new RangeError('Invalid hunt duration, travel delay or seed');
@@ -107,7 +131,8 @@ function runHunt({ run, initialState, seed, seconds = 7200, betweenSeconds = 0 }
       break;
     }
     session.kills++;
-    session.elapsedSeconds = Math.min(seconds, session.elapsedSeconds + betweenSeconds);
+    const nextStart=session.elapsedSeconds+betweenSeconds;
+    session.elapsedSeconds = seconds-nextStart<=1e-6 ? seconds : nextStart;
     if (session.elapsedSeconds < seconds && t.state == null) throw new Error('Winning hunt encounter must return carry state');
     state = t.state;
   }
@@ -129,4 +154,4 @@ function summarizeHunts(hunts, { minSurvival } = TARGETS.hunt) {
     goldPerScheduledHour: hunts.reduce((s, h) => s + h.gold, 0) * 3600 / (seconds * n) };
 }
 
-module.exports = { TARGETS, wilson, summarize, gradeDifficulty, gradeBalance, gradeAdvantage, runHunt, summarizeHunts };
+module.exports = { TARGETS, wilson, summarize, gradeDifficulty, gradeBalance, gradeAdvantage, pairedHuntNet, runHunt, summarizeHunts };

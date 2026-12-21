@@ -21,12 +21,13 @@ const AdvancementOrders = (() => {
   const fresh = () => ({ active:{}, ready:{}, nextReceipt: {combat:0,profession:0}, work: {combat:0,profession:0}, serial:0 });
   const ranks = (source, tier) => source === 'profession' ? (tier >= 8 ? 95 : 85) : 0;
 
-  function accept(state, id, actor, target, time, tier=8, draw, sponsor=false) {
+  function accept(state, id, actor, target, time, tier=8, draw, sponsor=false, produce) {
     const order=byId.get(id);
     if (!order || !actor?.uid || !Number.isFinite(time) || state.active[actor.uid] ||
         (actor.sk?.[order.skill]||0)<ranks('profession',tier)) return null;
     const result={id:'order-'+(++state.serial),order:id,actor:actor.uid,target,tier,accepted:time,
       work:0,last:time,evidence:[],review:false,draw};
+    if(order.goods && produce?.length) result.produce={species:[...new Set(produce)],count:Object.values(order.goods)[0]};
     if(sponsor&&Object.keys(order.needs).every(kind=>Object.hasOwn(sponsorCosts,kind))){
       result.sponsor=Object.fromEntries(Object.entries(order.needs).map(([kind,count])=>[kind,sponsorCosts[kind]*count*2]));
       result.escrow=[];
@@ -53,7 +54,9 @@ const AdvancementOrders = (() => {
     const order=byId.get(active.order);
     if (!Object.hasOwn(order.needs,event.kind) || !event.id || active.evidence.some(row=>row.id===event.id) ||
       time<active.last || active.evidence.length>=12) return false;
-    active.evidence.push({id:event.id,kind:event.kind,site:event.site||null,payload:event.payload||null});
+    if(active.produce && (!active.produce.species.includes(event.species)||!Number.isSafeInteger(event.quantity)||event.quantity<1))return false;
+    active.evidence.push({id:event.id,kind:event.kind,site:event.site||null,payload:event.payload||null,
+      ...(active.produce ? {species:event.species,quantity:event.quantity} : {})});
     active.last=time;
     if(order.outputMinutes)credit(state,actor,'profession',order.outputMinutes*minute);
     return true;
@@ -107,6 +110,28 @@ const AdvancementOrders = (() => {
     return null;
   }
 
+  function substitute(active, species) {
+    if(!active?.produce || !species?.length) return false;
+    active.produce.species=[...new Set([...active.produce.species,...species])];
+    return true;
+  }
+  function goodsFor(active, held) {
+    const order=byId.get(active?.order);
+    if(!order)return null;
+    if(!active.produce){
+      const goods=order.goods||{};
+      return Object.entries(goods).every(([key,n])=>held(key)>=n)?goods:null;
+    }
+    const goods={};
+    let left=active.produce.count;
+    for(const species of active.produce.species){
+      const key='crop:'+species, take=Math.min(left,held(key)||0);
+      if(take>0)goods[key]=take;
+      left-=take;
+      if(!left)return goods;
+    }
+    return null;
+  }
   function progress(active, time) {
     const order=byId.get(active?.order);
     if(!order)return {ready:false};
@@ -140,7 +165,7 @@ const AdvancementOrders = (() => {
     return receipt;
   }
 
-  return Object.freeze({catalog,sponsorCosts,fresh,accept,recognize,progress,credit,serviceOrder,settle,linkWatershed,forgetWatershedCatch,watershedShipment});
+  return Object.freeze({catalog,sponsorCosts,fresh,accept,recognize,progress,credit,serviceOrder,settle,goodsFor,substitute,linkWatershed,forgetWatershedCatch,watershedShipment});
 })();
 
 if(typeof module!=='undefined')module.exports=AdvancementOrders;

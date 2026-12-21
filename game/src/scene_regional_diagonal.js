@@ -749,7 +749,7 @@
     // These rasters use the region's roof and architecture atlases plus deposits.
     const architecture = ArchitectureArt.at['architecture_'+b.r+'_eave_front']?.f;
     const version = Number(!!IMG[BakedRoof.file(b.r)]?.ok) +
-      2 * Number(!!IMG[architecture]?.ok) + 4 * Number(RoofWeather.ready());
+      2 * Number(!!IMG[architecture]?.ok) + 4 * Number(RoofWeather.ready()) + 8 * RoofWeather.snowLevel(b.r);
     const cached = regionalShells.get(b);
     if(cached && cached.version!==version){
       regionalShells.delete(b);

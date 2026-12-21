@@ -9,6 +9,15 @@ const approved = require('./fixtures/character-levels/approved-table.json');
 const overlap = require('./fixtures/character-levels/level-46-overlap.json');
 
 const hero = (path = 'warrior') => ({uid: 'character-A', ...C.newProgression(path)});
+test('warrior bow training replaces sword points only for a new warrior who chose it',()=>{
+  const blade=hero(),bow={uid:blade.uid,...C.newProgression('warrior','archery')};
+  assert.deepEqual(bow.sk,{archery:40,healing:30});
+  assert.deepEqual(blade.sk,{swords:40,healing:30});
+  assert.deepEqual(bow.progression,blade.progression);
+  assert.deepEqual(bow.attr,blade.attr);
+  assert.equal(C.view(bow).ok,true);
+  for(const path of ['mage','thief','crafter'])assert.deepEqual(C.newProgression(path,'archery'),C.newProgression(path));
+});
 const at = (level, progression = {}, fields = {}) => {
   const s = hero();
   return {...s, ...fields, progression: {...s.progression, xp: C.table[level - 1].totalXp, ...progression}};
@@ -18,7 +27,12 @@ const manual = (character, operation, inventoryRevision) => ({context: context(c
 const kill = (sequence, danger = 90, values = {}) => ({type: 'award-xp', source: 'kill', stream: 'hunt', sequence, danger, ...values});
 const story = (milestone, values = {}) => ({type: 'award-xp', source: 'story', milestone, isMain: true, ...values});
 const profession = (activity, tier, seq = 1) => ({type: 'award-xp', source: 'profession', stream: 'turn-ins', sequence: seq, activity, tier});
-const dangerFor = xp => 90 * (xp / 98) ** (1 / 2.35);
+// Keep the scheduled-XP fixtures exact under outcome pacing. The tests still
+// verify every original level threshold and point award.
+const dangerFor = (xp, level = 1) => {
+  const raw = Math.round(xp * 100 / Rewards.pacedXP(100, level, 'kill'));
+  return 90 * (raw / 98) ** (1 / 2.35);
+};
 const levelTome = tier => ({type: 'unlock-cap', item: {id: 'cap-' + tier, kind: 'level-cap-tome', tier}});
 const skillScroll = (tier, skillId = 'swords') => ({type: 'consume-skill-scroll', item: {id: skillId + '-' + tier, kind: 'skill-scroll', skillId, tier}});
 const combinedTome = serial => ({type: 'consume-combined', item: {id: 'tome-' + serial, kind: 'combined-tome'}});
@@ -86,7 +100,7 @@ test('replay earns every level through 70 using actual XP and sequential cap tom
   let character = hero();
   for (const [level, xpCost, totalXp, skillAward, statAward, skillTotal, statTotal] of approved.rows.slice(1)) {
     if ([51, 56, 61, 66].includes(level)) character = commit(character, levelTome(level + 4));
-    const run = accepted(C.apply(freeze(character), kill(level - 1, dangerFor(xpCost))));
+    const run = accepted(C.apply(freeze(character), kill(level - 1, dangerFor(xpCost, level - 1))));
     assert.equal(run.transaction, null);
     assert.deepEqual(
       [run.receipt.levelAfter, run.receipt.baseXp, run.receipt.xpAfter, run.receipt.skillPoints, run.receipt.statPoints],
@@ -138,7 +152,7 @@ test('crossing several levels reports individually and in aggregate while preser
 
 test('the canonical level-46 overlap returns five actual skill points from the scheduled nine', () => {
   const {character, operation, receipt} = freeze(overlap);
-  const result = accepted(C.apply(character, operation));
+  const result = accepted(C.apply(character, {...operation,danger:dangerFor(receipt.baseXp,46)}));
   assert.deepEqual(result.receipt, receipt);
   const after = accepted(C.view({...character, ...result.delta}));
   assert.equal(after.skill.entitlement, 700);
@@ -150,7 +164,7 @@ test('the canonical level-46 overlap returns five actual skill points from the s
 
 test('awards clip at every locked threshold and a later unlock never replays overflow', () => {
   let character = freeze(at(49, {xp: 92997}));
-  const earned = accepted(C.apply(character, kill(1)));
+  const earned = accepted(C.apply(character, kill(1,dangerFor(98,49))));
   assert.deepEqual([earned.receipt.levelAfter, earned.receipt.acceptedXp, earned.receipt.overflowXp], [50, 3, 95]);
   character = {...character, ...earned.delta};
   const blocked = C.quote(character, manual(character, levelTome(60)));
@@ -163,7 +177,7 @@ test('awards clip at every locked threshold and a later unlock never replays ove
   assert.deepEqual([C.view(character).level, C.view(character).xp, C.view(character).xpToNext], [50, 93000, 4600]);
   assert.equal(C.quote(character, manual(character, levelTome(60))).code, 'level-cap-early');
   assert.equal(C.apply(character, kill(1)).code, 'duplicate-event');
-  const resumed = accepted(C.apply(character, kill(2, dangerFor(4600))));
+  const resumed = accepted(C.apply(character, kill(2, dangerFor(4600, 50))));
   assert.deepEqual([resumed.receipt.levelAfter, resumed.receipt.xpAfter], [51, 97600]);
 });
 
@@ -191,9 +205,9 @@ test('noncontiguous reward receipts settle 2 then 1 then reject 2 after reload',
 
 test('authored source classes apply approved XP, integer family rates and bounded bonus snapshots', () => {
   const awards = {
-    field: [5, 18, 36, 54, 78, 107, 133, 150],
+    field: [6, 23, 45, 68, 98, 134, 166, 188],
     nursery: [5, 18, 36, 54, 78, 107, 133, 150],
-    crop: [6, 22, 43, 65, 94, 128, 160, 180],
+    crop: [8, 29, 58, 86, 125, 171, 213, 240],
     craft: [7, 24, 49, 73, 105, 144, 180, 203],
     fish: [4, 15, 30, 45, 65, 89, 110, 125],
     theft: [7, 26, 52, 78, 113, 155, 193, 218],
@@ -215,6 +229,11 @@ test('authored source classes apply approved XP, integer family rates and bounde
   const boosted = accepted(C.apply(hero(), kill(1, 90, {bonuses: {learn: 200, study: true, rested: true}}))).receipt;
   assert.deepEqual(boosted.bonus, {equipment: .1, study: .025, rested: .025, total: .125});
   assert.deepEqual([boosted.baseXp, boosted.awardedXp, boosted.bonusXp], [98, 110, 12]);
+  const liberty = accepted(C.apply(hero(), kill(1, 90, {
+    bonuses: {learn:200, study:true, rested:true, libertyCap:true}, eligibleXpShare:.55
+  }))).receipt;
+  assert.deepEqual(liberty.bonus, {equipment:.1, study:.10, rested:.025, total:.125});
+  assert.equal(liberty.awardedXp, 61);
   assert.equal(accepted(C.apply(hero(), kill(1, 90, {bonuses: {learn: 20}}))).receipt.bonus.equipment, .05);
   assert.equal(C.apply(hero(), kill(1, -1)).code, 'invalid-danger');
   assert.equal(C.apply(hero(), kill(1, Infinity)).code, 'invalid-danger');
@@ -253,7 +272,7 @@ test('combined tomes exact-fill at 50/70 and disclose the future points an early
   assert.deepEqual([earlyView.skill.entitlement, earlyView.skill.projectedAt70, earlyView.skill.futureOrdinaryReplaced], [700, 700, 80]);
   assert.equal(C.quote(early, manual(early, combinedTome(22))).code, 'combined-tome-headroom');
   early = commit(early, levelTome(55));
-  const next = accepted(C.apply(early, kill(1, dangerFor(4600)))).receipt;
+  const next = accepted(C.apply(early, kill(1, dangerFor(4600, 50)))).receipt;
   assert.deepEqual([next.ordinarySkillPoints, next.skillPoints, next.statPoints], [4, 0, 1]);
 
   let late = at(70, {unlockedCap: 70});
@@ -272,7 +291,7 @@ test('a combined tome needs all ten points and a level award can fill an odd rem
   assert.equal(C.view(at694).skill.entitlement, 694);
 
   const at698 = freeze(at(52, {combinedTomes: 20, unlockedCap: 55}));
-  const result = accepted(C.apply(at698, kill(1, dangerFor(5000))));
+  const result = accepted(C.apply(at698, kill(1, dangerFor(5000, 52))));
   assert.deepEqual([result.receipt.ordinarySkillPoints, result.receipt.skillPoints, result.receipt.replacedSkillPoints], [4, 2, 2]);
   assert.equal(C.view({...at698, ...result.delta}).skill.entitlement, 700);
 });
@@ -287,22 +306,59 @@ test('individual scroll tiers preserve earned skill potential and unlock ranks a
   assert.equal(C.view(character).skill.caps.swords, 100);
   assert.equal(character.sk.swords, 100);
   assert.equal(C.quote(character, manual(character, skillScroll(105))).code, 'skill-scroll-tier-order');
-  character = acceptXp(character, kill(1, dangerFor(4600)));
+  character = acceptXp(character, kill(1, dangerFor(4600, 50)));
   assert.equal(C.view(character).skill.caps.swords, 101);
   character = commit(character, {type: 'allocate', skills: {swords: 1}});
   assert.equal(character.sk.swords, 101);
   assert.equal(C.quote(character, manual(character, {type: 'allocate', skills: {swords: 1}})).code, 'rank-ceiling');
 
   let veteran = at(70, {unlockedCap: 70}, {sk: {swords: 100, healing: 100, farming: 100}});
-  for (const skill of ['farming', 'harvesting', 'taming', 'wrong-skill']) {
-    assert.equal(C.quote(veteran, manual(veteran, skillScroll(105, skill))).code, 'invalid-item');
+  assert.equal(C.quote(veteran, manual(veteran, skillScroll(105, 'wrong-skill'))).code, 'invalid-item');
+  for (const skill of ['farming', 'harvesting', 'taming']) {
+    assert.equal(C.quote(veteran, manual(veteran, skillScroll(110, skill))).code, 'skill-scroll-tier-order');
+    for (const tier of [105, 110, 115, 120]) veteran = commit(veteran, skillScroll(tier, skill));
+    assert.equal(C.view(veteran).skill.caps[skill], 120);
   }
   for (const tier of [105, 110, 115, 120]) veteran = commit(veteran, skillScroll(tier));
-  assert.deepEqual([C.view(veteran).skill.caps.swords, C.view(veteran).skill.caps.farming], [120, 100]);
+  assert.deepEqual([C.view(veteran).skill.caps.swords, C.view(veteran).skill.caps.farming], [120, 120]);
   veteran = commit(veteran, {type: 'allocate', skills: {swords: 20}});
   assert.equal(veteran.sk.swords, 120);
   veteran = commit(veteran, {type: 'reclaim', chargeId: C.CORRECTION_ID, skills: {swords: 10}});
   assert.deepEqual([veteran.sk.swords, C.view(veteran).skill.scrollCaps.swords], [110, 120]);
+});
+
+test('every registered skill can use all four sequential Power Scrolls and allocate rank 120', () => {
+  const {ids} = require('../src/progression');
+  for (const skill of ids) {
+    let actor = at(70, {unlockedCap:70}, {sk:{[skill]:100}});
+    for (const tier of [105,110,115,120]) {
+      actor=commit(actor,skillScroll(tier,skill));
+      assert.equal(C.view(actor).skill.caps[skill],tier);
+    }
+    actor=commit(actor,{type:'allocate',skills:{[skill]:20}});
+    assert.equal(actor.sk[skill],120);
+    assert.equal(C.quote(actor,manual(actor,{type:'allocate',skills:{[skill]:1}})).ok,false);
+  }
+});
+
+test('a ready guarantee is used at the current cap and leaves no transferable item', () => {
+  const earned = {version:1,target:55,minutes:240,last:{profession:21}};
+  const capped = at(50, {}, {inv:[], advancementGuarantee:earned});
+  const immature = at(49, {}, {inv:[], advancementGuarantee:earned});
+  assert.equal(C.readGuaranteedCap(immature, 55, context(immature)).code, 'level-cap-early');
+  assert.equal(C.readGuaranteedCap(capped, 60, context(capped)).code, 'guarantee-unavailable');
+  const tome = Rewards.item('level', {id:'purchased-55'});
+  const owned = {...capped, inv:[tome]};
+  const waiting = {...capped, pendingAdvanceItems:[{region:1,item:tome}]};
+  for(const actor of [owned,waiting])
+    assert.equal(C.readGuaranteedCap(actor, 55, context(actor)).code, 'guarantee-tome-owned');
+  const result = accepted(C.readGuaranteedCap(freeze(capped), 55, context(capped)));
+  const current = {...capped, ...result.delta};
+  assert.equal(C.view(current).unlockedCap, 55);
+  assert.equal(C.view(current).xp, C.view(capped).xp);
+  assert.deepEqual(current.inv, []);
+  assert.equal(C.readGuaranteedCap(current, 55, context(current)).code, 'guarantee-unavailable');
+  assert.equal(Rewards.guaranteeView(current.advancementGuarantee, 55).minutes, 0);
 });
 
 test('purchases quote actual prices and native inventory credit with no partial debit on refusal', () => {

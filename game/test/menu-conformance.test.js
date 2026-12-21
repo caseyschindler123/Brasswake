@@ -369,6 +369,8 @@ test('world switching and mounted shop queries keep their exact teardown and inp
       duplicate: "const root=$('#enc'), home=root.parentNode, sibling=root.nextSibling, position=root.style.position,",
       changes: [
         ['current() && !root.hidden && shopActivityContact(active.vendor)', 'current()'],
+        ["hall:record.parent.pageId.startsWith('profession.order')&&!!Scene.inHall()",
+          "hall:record.parent.pageId.startsWith('profession.order')"],
         ['active.vendor===vendor && active.actor===S && active.world===A.world &&', 'active.vendor===vendor &&'],
         ["root.addEventListener('pointerdown',pointer);", "document.addEventListener('pointerdown',pointer);"],
         ["root.removeEventListener('pointerdown',pointer);", '// retained listener'],

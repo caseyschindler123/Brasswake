@@ -25,7 +25,9 @@ test('frame timing copies a DPR 3 report across phone rotation and visibility ch
     await sessionAction(page, 'new').first().click();
     await chooseCreationAppearance(page, 'Frame Tester', 'warrior');
     await sessionAction(page, 'begin').click();
+    await expect(page.locator('#hud-calendar')).toBeHidden();
     await skipArrival(page, 'Frame Tester');
+    await expect(page.locator('#hud-calendar')).toBeVisible();
 
 
     await openSettings(page);
@@ -257,6 +259,8 @@ test('current five-slot saves keep households rewards banks and stories isolated
   world.slots=Array.from({length:5},(_,i)=>fixtureCharacter({name:'First World '+i,
     bank:{gold:10+i,items:[]}}));
   world.slots[0].app={body:0,build:1,skin:2,hair:3,beard:3,hc:1,headStyle:'m-moustache',hat:0,wear:2};
+  world.calendar.sleepDebtMs=12345;
+  world.calendar.lastSleepDay=0;
   await page.addInitScript(value=>{
     if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
   },account);
@@ -265,9 +269,11 @@ test('current five-slot saves keep households rewards banks and stories isolated
   await sessionAction(page, 'new').first().click();await chooseCreationAppearance(page,'World Two',"mage");await sessionAction(page, 'begin').click();await skipArrival(page,'World Two');
   await page.evaluate(()=>{__bw.A.homes.push({id:'world-two-home',store:[{id:'only-world-two'}]});__bw.A.codex.second=1;__bw.A.paid.second=1;__bw.A.djp.c2=1;__bw.A.cmds.second=2;__bw.S.bank.gold=777;Scene.ents()[0].__worldTestMarker=1;__bw.save();});
   await returnCharacters(page);await chooseWorld(page,0);
+  expect(await page.evaluate(()=>__bw.HOST.calendar())).toMatchObject({sleepDebtMs:12345,lastSleepDay:0});
   expect(await page.evaluate(()=>Scene.ents().some(e=>e.__worldTestMarker))).toBe(false);
   expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{first:1},paid:{first:1},bank:10});
-  await chooseWorld(page,2);expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
+  await chooseWorld(page,2);expect(await page.evaluate(()=>__bw.HOST.calendar())).toMatchObject({sleepDebtMs:0,lastSleepDay:null});
+  expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
   await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await sessionAction(page, 'play').click();
   await waitForSavedCharacter(page);
   await openSettings(page);
@@ -361,6 +367,405 @@ test('Commands and Tables keep a visible Return key that inserts a new line',asy
     await expect(tool).toHaveAttribute('aria-pressed','true');
     await expect(pane).toBeVisible();
     await screenshot(page,info,'return-key-'+mode);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('world calendar advances in the forecast and a rejected camp sleep can retry', async ({ page }, info) => {
+  test.setTimeout(150000);
+  const errors = observeErrors(page);
+  const account = fixtureAccount();
+  account.worlds[0].cur = 0;
+  account.worlds[0].main = 0;
+  account.worlds[0].slots[0] = fixtureCharacter({ name: 'Calendar Traveler' });
+  await page.addInitScript(value => {
+    if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(value));
+  }, account);
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await sessionAction(page, 'play').first().click();
+  await waitForSavedCharacter(page);
+  const clock = () => page.evaluate(() => __bw.HOST.calendar());
+  const initial = await clock();
+  const calendar = page.getByRole('button', { name: /Open local forecast/ });
+  await expect(calendar).toBeVisible();
+  await screenshot(page, info, 'calendar-hud');
+  await calendar.click();
+  const forecast = page.locator('.calendar-details[open]');
+  await expect(forecast).toContainText('Calendar and local forecast');
+  await expect(forecast.getByText(/Year 1, Spring, day 1 of 10/).first()).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => (await clock()).elapsedMs).toBeGreaterThan(initial.elapsedMs);
+  await screenshot(page, info, 'calendar-forecast');
+  if (info.project.name === 'phone-chromium') {
+    await page.setViewportSize({ width: 390, height: 720 });
+    await expect(forecast).toBeVisible();
+    await screenshot(page, info, 'calendar-forecast-390x720');
+  }
+
+  const { closeRegisteredPage, registeredPage } = require('./menu-helpers');
+  await closeRegisteredPage(registeredPage(page, 'map'));
+  const frozen = await page.evaluate(async () => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const elapsed = __bw.HOST.calendar().elapsedMs;
+    await new Promise(resolve => setTimeout(resolve, 600));
+    const actual = __bw.HOST.calendar().elapsedMs;
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+    return { actual, elapsed };
+  });
+  expect(frozen.actual).toBe(frozen.elapsed);
+  const found = await page.evaluate(() => {
+    const {fire, pads} = Scene.debug().map.fixedCamps.get(96);
+    Scene.load(pads[0], fire.r);
+    return Scene.fixedCampSleepSite() === fire.fixedCampId &&
+      Scene.farmReach(fire) && Scene.ents().includes(fire) && __bw.HOST.calendarCamp(fire);
+  });
+  expect(found).toBe(true);
+  const sheet = registeredPage(page, 'calendar.sleep');
+  const activate = control => info.project.name.startsWith('phone') ? control.tap() : control.click();
+  await expect(sheet).toBeVisible();
+  const evening = sheet.getByRole('button', { name: 'Until evening' });
+  await activate(evening);
+  await expect(evening).toHaveAttribute('aria-pressed','true');
+  await expect(sheet).toContainText('Wake');
+  await screenshot(page, info, 'calendar-sleep');
+  const values = await page.evaluate(() => {
+    const world = __bw.A.worlds[__bw.A.world];
+    const get = () => ({ last: world.calendar.lastSleepDay, debt: world.calendar.sleepDebtMs,
+      purse: __bw.S.gold, hp: __bw.S.hp, farm: world.farm?.time });
+    const write = Storage.prototype.setItem;
+    window.restoreCalendarTestWrite = () => { Storage.prototype.setItem = write; };
+    const departure=get().last;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'brasswake.acct.v10') {
+        const pending=JSON.parse(value);
+        if(pending.worlds[pending.world].calendar.lastSleepDay!==departure)
+          throw Error('Calendar test write failure');
+      }
+      return write.call(this, key, value);
+    };
+    window.calendarSleepControl = get;
+    return get();
+  });
+  const sleep = sheet.getByRole('button', { name: 'Sleep', exact: true });
+  await activate(sleep);
+  await expect(sheet).toContainText('Sleep could not be saved');
+  expect(await page.evaluate(() => window.calendarSleepControl())).toEqual(values);
+
+  await page.evaluate(() => window.restoreCalendarTestWrite());
+  const before = await page.evaluate(() => window.calendarSleepControl());
+  await activate(sleep);
+  await expect(sheet).toBeHidden();
+  const after = await clock();
+  expect(after.phase).toBe('dusk');
+  expect(after.lastSleepDay).toBe(0);
+  expect(after.sleepDebtMs).toBeGreaterThanOrEqual(45 * 60000);
+  const saved = await page.evaluate(() => {
+    const account = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world=account.worlds[account.world], actor=world.slots[world.cur];
+    return { calendar:world.calendar,purse:actor.gold,hp:actor.hp,farm:world.farm?.time };
+  });
+  expect(saved.calendar.lastSleepDay).toBe(0);
+  expect(saved.calendar.sleepDebtMs).toBe(after.sleepDebtMs);
+  expect({purse:saved.purse,hp:saved.hp,farm:saved.farm})
+    .toEqual({purse:before.purse,hp:before.hp,farm:before.farm});
+
+  expect(await page.evaluate(()=>{
+    const camp=Scene.ents().find(entity=>entity.kind==='camp'&&Scene.farmReach(entity));
+    return __bw.HOST.calendarCamp(camp);
+  })).toBe(true);
+  await expect(sheet).toContainText('Travel or complete active work');
+  await activate(sheet.getByRole('button',{name:'Rest by the fire',exact:true}));
+  await expect(sheet).toBeHidden();
+  const rested=await page.evaluate(()=>({hp:__bw.S.hp,camp:__bw.S.campT}));
+  expect(rested.hp).toBeGreaterThan(saved.hp);
+  expect(rested.camp).toBeGreaterThan(0);
+  expect((await clock()).sleepDebtMs).toBe(after.sleepDebtMs);
+  expect((await clock()).lastSleepDay).toBe(after.lastSleepDay);
+
+  const reachedLodging=await page.evaluate(()=>{
+    Scene.load(Geography.towns[1],1);
+    const keeper=Scene.debug().world.ents.find(entity=>entity.kind==='tavern'&&entity.r===1);
+    if(!keeper)return false;
+    const reached=[[1,0],[0,1],[-1,0],[0,-1]].some(([dx,dy])=>{
+      Scene.hop(keeper.x+dx,keeper.y+dy);
+      return Scene.ents().includes(keeper)&&Scene.farmReach(keeper);
+    });
+    if(reached)__bw.HOST.interact(keeper);
+    return reached;
+  });
+  expect(reachedLodging).toBe(true);
+  await activate(registeredPage(page,'services.town').getByRole('button',{name:'Sleep until a time',exact:true}));
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('button',{name:'Sleep',exact:true})).toBeDisabled();
+  await expect(sheet).toContainText('Travel or complete active work');
+  await sheet.getByRole('button',{name:'Close',exact:true}).click();
+
+  const installedBed=await page.evaluate(()=>{
+    Scene.load(Geography.towns[1],1);
+    const [ox,oy]=Scene.pos();
+    const plan=Estates.plan('1-cottage'), {world}=Scene.debug();
+    let spot;
+    for(let dy=-145;dy<=145&&!spot;dy+=4)for(let dx=-145;dx<=145&&!spot;dx+=4){
+      const x=ox+dx,y=oy+dy,cell=y*world.w+x;
+      if(world.t[cell]<=1&&world.seen[cell]&&Scene.estateRegion(x,y)===1&&
+          !Scene.estateFits({kind:'house',blueprint:plan,x,y}).why)spot={x,y};
+    }
+    if(!spot)return false;
+    const home={id:'calendar-bed',name:'Test cottage',...spot,w:plan.w,h:plan.h,r:1,
+      blueprint:plan.id,layout:2,furnishings:{v:1,legacyFit:true,pieces:[]},chest:[],stalls:{}};
+    __bw.S.homes.push(home);
+    Scene.addHome(home);
+    Scene.enterEstate(home);
+    if(Scene.householdContext()?.home!==home)return false;
+    return true;
+  });
+  expect(installedBed).toBe(true);
+  await page.getByRole('button',{name:'Furnish',exact:true}).click();
+  await registeredPage(page,'estate.furnish').locator('[data-menu-action="household"]').click();
+  const household=registeredPage(page,'estate.manage');
+  await expect(household.getByRole('button',{name:'Rest in the bed',exact:true})).toBeVisible();
+  await activate(household.getByRole('button',{name:'Sleep until a time',exact:true}));
+  await expect(sheet).toContainText('Travel or complete active work');
+  await expect(sheet.getByRole('button',{name:'Sleep',exact:true})).toBeDisabled();
+  await sheet.getByRole('button',{name:'Close',exact:true}).click();
+  await page.evaluate(()=>Scene.leaveEstate(Scene.householdContext().home));
+
+  await page.evaluate(()=>__bw.DP.enter(1,false));
+  await expect.poll(()=>page.evaluate(()=>Scene.inDungeon())).toBe(true);
+  await calendar.click();
+  const dungeonMap=registeredPage(page,'dungeon.map');
+  await expect(dungeonMap.locator('.calendar-details[open]')).toContainText('Calendar and local forecast');
+  await expect(dungeonMap.getByRole('img',{name:'Explored passages on this dungeon floor'})).toBeVisible();
+  await screenshot(page,info,'calendar-dungeon-forecast');
+  await dungeonMap.getByRole('button',{name:'Return to dungeon',exact:true}).click();
+  const stopped=await page.evaluate(async()=>{
+    const actor=__bw.S, hp=actor.hp;
+    actor.hp=0;
+    actor.deathPending={r:1,at:Geography.towns[1]};
+    const before=__bw.HOST.calendar().elapsedMs;
+    await new Promise(resolve=>setTimeout(resolve,600));
+    const after=__bw.HOST.calendar().elapsedMs;
+    delete actor.deathPending;
+    actor.hp=hp;
+    return {before,after};
+  });
+  expect(stopped.after).toBe(stopped.before);
+  expect(errors).toEqual([]);
+});
+
+test('winter footing, discovered charts and inactive travelers change only after a durable thaw', async ({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount(), household=account.worlds[0];
+  household.main=household.cur=0;
+  household.slots[0]=fixtureCharacter({name:'First traveler'});
+  household.slots[1]=fixtureCharacter({name:'Second traveler'});
+  await page.addInitScript(value=>{
+    const key='brasswake.acct.v10';
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  await page.evaluate(()=>{
+    const w=__bw.A.worlds[0];
+    w.calendar.elapsedMs=31*5400000-5;
+  });
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().map.hydrology.ice.size>0)).toBe(true);
+  const ponds=await page.evaluate(()=>{
+    const w=__bw.A.worlds[0], m=Scene.debug().map;
+    window.beforeLakes=new Set(m.hydrology.ice.keys());
+    w.calendar.elapsedMs=33*5400000-5;
+    return window.beforeLakes.size;
+  });
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().map.hydrology.ice.size)).toBeGreaterThan(ponds);
+  const setup=await page.evaluate(()=>{
+    const m=Scene.debug().map, w=__bw.A.worlds[0];
+    const tile=[...m.hydrology.ice.keys()].find(i=>!window.beforeLakes.has(i)&&!m.occ.has(i)&&!m.o[i]&&
+      [1,-1,m.w,-m.w].some(delta=>m.hydrology.ice.has(i+delta)));
+    if(tile===undefined)return false;
+    const x=tile%m.w,y=Math.floor(tile/m.w);
+    const mask=new Uint8Array(m.w*m.h).fill(63);
+    const color=()=>Scene.cartographyMap(mask,{},0,1).getContext('2d').getImageData(x,y,1,1).data.join(',');
+    const frozen=color();
+    __bw.S.waterFooting='ice';
+    Scene.load([x,y],m.reg[tile],true);
+    w.slots[1].pos=[x,y];
+    w.slots[1].waterFooting='ice';
+    w.slots[1].region=m.reg[tile];
+    w.slots[1].remains={x,y,r:m.reg[tile],loot:{gold:17}};
+    const original=Storage.prototype.setItem;
+    let blocked=0;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10'){blocked++;throw Error('No space');}
+      return original.call(this,key,value);
+    };
+    window.allowThaw=()=>{Storage.prototype.setItem=original;};
+    window.thawReport=()=>{
+      const ice=m.hydrology.ice.get(tile);
+      const safe=pos=>m.t[pos[1]*m.w+pos[0]]!==4&&!m.solid[pos[1]*m.w+pos[0]];
+      const saved=JSON.parse(localStorage.getItem('brasswake.acct.v10')).worlds[0];
+      const other=w.slots[1],body=other.remains;
+      return {
+        blocked:blocked>0, frozen:ice==='stable', chart:color()===frozen,
+        still:Scene.pos()[0]===x&&Scene.pos()[1]===y&&other.pos[0]===x&&other.pos[1]===y,
+        safe:safe(Scene.pos())&&safe(other.pos)&&safe([body.x,body.y]),
+        saved:saved.calendar.elapsedMs>=39*5400000&&saved.slots.every(s=>!s||safe(s.pos)),
+        gold:body.loot.gold
+      };
+    };
+    w.calendar.elapsedMs=39*5400000-5;
+    return frozen==='195,224,233,255';
+  });
+  expect(setup).toBe(true);
+  const status=()=>page.evaluate(()=>window.thawReport());
+  await expect.poll(status).toMatchObject({blocked:true,still:true,frozen:true,chart:true,gold:17,saved:false});
+  await page.evaluate(()=>window.allowThaw());
+  await expect.poll(status).toMatchObject({frozen:false,still:false,chart:false,safe:true,saved:true,gold:17});
+  await page.reload();
+  await ready(page);
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>{
+    const m=Scene.debug().map,w=__bw.A.worlds[0];
+    return m.hydrology.ice.size===0&&w.slots[1].remains?.loot.gold===17&&
+      w.slots.every(s=>!s||m.t[s.pos[1]*m.w+s.pos[0]]!==4);
+  })).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('calendar repays verified travel, pauses safely, and renders the single Tallyport snowfall', async ({ page }, info) => {
+  test.setTimeout(150000);
+  const errors = observeErrors(page), account = fixtureAccount();
+  const world = account.worlds[0];
+  world.cur = world.main = 0;
+  world.calendar.sleepDebtMs = 60000;
+  world.slots[0] = fixtureCharacter({ name: 'Winter Traveler' });
+  world.slots[1] = fixtureCharacter({ name: 'Winter Partner' });
+  await page.addInitScript(value => {
+    if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(value));
+  }, account);
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await sessionAction(page, 'play').first().click();
+  await waitForSavedCharacter(page);
+  const clock = () => page.evaluate(() => __bw.HOST.calendar());
+  const {drivePath} = require('./movement');
+  const route = await page.evaluate(() => {
+    const { map, P, movementClear, movementTile } = Scene.debug();
+    for (const length of [3,2]) for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+      const cells=Array.from({length},(_,i)=>[P.x+(i+1)*dx,P.y+(i+1)*dy]);
+      if(cells.every(([x,y])=>!movementTile(x,y) && !map.solid[y*map.w+x] &&
+        map.t[y*map.w+x]!==4 && !map.occ.has(y*map.w+x) && movementClear(x-dx,y-dy,x,y))) return cells;
+    }
+    return [];
+  });
+  expect(route.length).toBeGreaterThanOrEqual(2);
+  const baselineFrame = await page.evaluate(async () => {
+    Scene.startFrameCapture();
+    await new Promise(resolve=>setTimeout(resolve,900));
+    return Scene.finishFrameCapture();
+  });
+  const initial = await clock();
+  expect(initial.sleepDebtMs).toBe(60000);
+  await page.evaluate(()=>Scene.startFrameCapture());
+  await drivePath(page,route,false);
+  const travelFrame=await page.evaluate(()=>Scene.finishFrameCapture());
+  expect(await page.evaluate(()=>Scene.pos())).toEqual(route.at(-1));
+  await info.attach('calendar-traversal-control',{body:JSON.stringify({initial,end:await clock(),travelFrame}),contentType:'application/json'});
+  expect((await clock()).elapsedMs).toBeGreaterThan(initial.elapsedMs);
+  await expect.poll(async()=>(await clock()).sleepDebtMs).toBeLessThan(initial.sleepDebtMs);
+  expect((await clock()).sleepDebtMs).toBeGreaterThan(55000);
+
+  // Keep the real key pressed against a collision cell. Credit can stop after approach.
+  await page.evaluate(()=>{
+    const {map,P}=Scene.debug();
+    const cells=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const index=(P.y+dy)*map.w+P.x+dx;
+      cells.push([index,map.solid[index]]);
+      map.solid[index]=1;
+    }
+    window.restoreCalendarBarrier=()=>{for(const [index,value] of cells)map.solid[index]=value;};
+  });
+  await page.keyboard.down('ArrowRight');
+  let blocked;
+  try {
+    await page.waitForTimeout(750);
+    blocked = await page.evaluate(()=>({foot:Scene.dungeonFoot(), debt:__bw.HOST.calendar().sleepDebtMs}));
+    await page.waitForTimeout(850);
+    const still=await page.evaluate(()=>({foot:Scene.dungeonFoot(),debt:__bw.HOST.calendar().sleepDebtMs}));
+    expect(Math.hypot(still.foot[0]-blocked.foot[0],still.foot[1]-blocked.foot[1])).toBeLessThan(0.12);
+    expect(still.debt).toBe(blocked.debt);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+    await page.evaluate(()=>window.restoreCalendarBarrier());
+  }
+
+  const snowfall = await page.evaluate(()=>{
+    const calendar=__bw.A.worlds[0].calendar;
+    const year=WorldWeather.eventsBetween(calendar,1,0,40*WorldCalendar.DAY);
+    const snow=year.filter(event=>event.kind==='snow');
+    __bw.HOST.calendarPause(true);
+    calendar.elapsedMs=snow[0].atMs;
+    return {count:snow.length, weather:__bw.HOST.weather(1), time:calendar.elapsedMs};
+  });
+  expect(snowfall.count).toBe(1);
+  expect(snowfall.weather).toMatchObject({kind:'snow',intensity:0.24});
+  await page.waitForTimeout(600);
+  expect((await clock()).elapsedMs).toBe(snowfall.time);
+  expect((await clock()).sleepDebtMs).toBe(blocked.debt);
+  await page.evaluate(()=>__bw.HOST.calendarPause(false));
+  await expect.poll(async()=>(await clock()).elapsedMs).toBeGreaterThan(snowfall.time);
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().environmentLight().particles)).toBeGreaterThan(0);
+  const winterFrame=await page.evaluate(async()=>{
+    Scene.startFrameCapture();
+    await new Promise(resolve=>setTimeout(resolve,900));
+    return Scene.finishFrameCapture();
+  });
+  const frames=info.outputPath('calendar-frame-samples.json');
+  require('node:fs').writeFileSync(frames,JSON.stringify({baselineFrame,travelFrame,winterFrame},null,2));
+  await info.attach('calendar-frame-samples',{path:frames,contentType:'application/json'});
+  await screenshot(page,info,'calendar-tallyport-snow');
+  await page.evaluate(thawMs=>{__bw.A.worlds[0].calendar.elapsedMs=thawMs;},snowfall.weather.thawMs);
+  await expect.poll(()=>page.evaluate(()=>__bw.HOST.weather(1).accumulation)).toBe(0);
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().environmentLight().snow)).toBe(0);
+
+  await returnCharacters(page);
+  const rosterClock=await clock();
+  await page.waitForTimeout(600);
+  expect((await clock()).elapsedMs).toBe(rosterClock.elapsedMs);
+  await sessionAction(page,'play').filter({hasText:'Winter Partner'}).click({noWaitAfter:true});
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>__bw.S.name)).toBe('Winter Partner');
+  expect((await clock()).sleepDebtMs).toBe(rosterClock.sleepDebtMs);
+
+  await page.evaluate(()=>__bw.HOST.calendarPause(true));
+  const sibling=await page.context().newPage();
+  try {
+    const url=new URL('/calendar-sibling-check',page.url()).href;
+    await sibling.route(url,route=>route.fulfill({contentType:'text/html',body:'<title>Second save owner</title>'}));
+    await sibling.goto(url);
+    // Finish switching focus before the competing write, while the clock's own checkpoint is paused.
+    await page.bringToFront();
+    await sibling.evaluate(()=>{
+      const key='brasswake.acct.v10', save=JSON.parse(localStorage.getItem(key));
+      save.rev++;
+      save.calendarOwnershipProof='sibling';
+      localStorage.setItem(key,JSON.stringify(save));
+    });
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')).calendarOwnershipProof)).toBe('sibling');
+    await page.evaluate(()=>__bw.HOST.calendarPause(false));
+    const stale=await clock();
+    await page.waitForTimeout(750);
+    expect((await clock()).elapsedMs).toBe(stale.elapsedMs);
+    expect(await page.evaluate(()=>__bw.save())).toBe(false);
+  } finally {
+    await sibling.close();
   }
   expect(errors).toEqual([]);
 });

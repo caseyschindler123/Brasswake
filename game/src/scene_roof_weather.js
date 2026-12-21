@@ -8,13 +8,17 @@
       entry ||= img(file);
       return entry.ok&&entry.im.naturalWidth?entry.im:null;
     }
+    function snowLevel(region){
+      return environmentCalendar ? Math.round(environmentSnowAt(region)*5) : region===7 ? 5 : 0;
+    }
     function plan(region,x,y,{historic=false,snowy,wet,baseCondition}={}){
       const chance=hash(x,y,1701+region*37);
       const civic=region===8&&!historic;
       const inherited=typeof baseCondition==='number'?['new','maintained','repaired','weathered'][baseCondition]:baseCondition;
       const condition=inherited||(chance<(civic?.34:.13)?'new':chance<(civic?.46:.26)?'repaired':
         chance<(civic?.92:.58)?'maintained':'weathered');
-      return {region,x,y,condition,snowy:snowy??(region===7),
+      const snow = snowLevel(region);
+      return {region,x,y,condition,snowy:snowy??(snow>0),snow,
         wet:wet??(region===2||historic&&chance>.57||region===3&&chance>.65||region===6&&chance>.73)};
     }
     function choice(roof,face,n){
@@ -52,7 +56,7 @@
         const v=edge?span-depth-margin:margin;
         const form=(index+i*(2+Math.floor(value(18)*5)))%columns;
         sprite(g,image,family,form,project(u,v,.012),project(u+breadth,v,.012),
-          project(u,v+depth,.012),shade,snowy?(near?.99:.91):.87);
+          project(u,v+depth,.012),shade,snowy?(near?.99:.91)*(roof.snow ? .25+.15*roof.snow : 1):.87);
       }
     }
     function eave(g,pr,start,end,height,roof,{face=0,shade=0,snowy=roof.snowy,wet=roof.wet}={}){
@@ -96,7 +100,7 @@
       const snowy=options.snowy??roof.snowy,wet=options.wet??roof.wet;
       if((!snowy&&!wet)||options.shelter===false||!atlas())return;
       const {region,x,y,condition}=roof;
-      const key=[region,x,y,condition,options.face,options.edge,options.shade,snowy,wet,corners.flat()].join('/');
+      const key=[region,x,y,condition,options.face,options.edge,options.shade,snowy,roof.snow,wet,corners.flat()].join('/');
       let layer=cache.get(key);
       const [ax,ay,az]=corners[0];
       if(!layer){
@@ -126,5 +130,5 @@
       return {bytes,budget,atlasReady:!!image,atlasBytes:image?image.naturalWidth*image.naturalHeight*4:0,
         drawn:{...drawn},surfaces:[...cache.values()].map(v=>v.image)};
     }
-    return {plan,paint,quad,eave,cachedQuad,stats,ready:()=>!!atlas()};
+    return {plan,paint,quad,eave,cachedQuad,stats,snowLevel,ready:()=>!!atlas()};
   })();

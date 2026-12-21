@@ -83,10 +83,14 @@ const OutdoorEcology = (() => {
     ["fungus", "black-trumpet", "Black Trumpet", "w,q", "R", "Dye"],
     ["fungus", "morel", "Morel", "k,f", "U", "Cook"],
     ["fungus", "liberty-cap", "Liberty Cap", "b,v", "R", "Study XP"],
+    ["fungus", "dreamveil", "Dreamveil", "q,v", "R", "Vision"],
+    ["fungus", "ghostcap", "Ghostcap", "q,a", "R", "Vision"],
+    ["fungus", "starspore", "Starspore", "q,w", "R", "Vision"],
+    ["fungus", "dragons-eye", "Dragon’s Eye", "q,k", "R", "Vision"],
     ["fungus", "wavy-cap", "Wavy Cap", "a", "R", "Mastery"],
     ["fungus", "velvet-shank", "Velvet Shank", "c,i", "C", "Cook"],
     ["fungus", "wood-blewit", "Wood Blewit", "i,q", "U", "Dye"],
-    ["fungus", "turkey-tail", "Turkey Tail", "h,c,i", "C", "Dye"],
+    ["fungus", "turkey-tail", "Turkey Tail", "h,c,i,q,w", "C", "Dye"],
     ["fungus", "dryads-saddle", "Dryad’s Saddle", "f,a", "C", "Craft"],
     ["fungus", "birch-polypore", "Birch Polypore", "w,q", "U", "Craft"],
     ["fungus", "artists-conk", "Artist’s Conk", "q,f", "R", "Craft"],
@@ -234,6 +238,16 @@ const OutdoorEcology = (() => {
     if (ground === 'a' && category === 'fungus' && roll >= .98) return species('fungus-wavy-cap');
     const band = roll < .70 ? 0 : roll < .94 ? 1 : 2;
     const eligible = pool.filter(row => row.band === band && row.id !== 'fungus-wavy-cap');
+    if (band === 2 && category === 'fungus') {
+      const visions = eligible.filter(row => row.use === 'Vision');
+      // Reserve the same opportunity for each species, doubled in Kell.
+      const share = (ground === 'q' ? .14 : .07) * (ground === 'a' ? 1.25 : 1);
+      if (draw < share * visions.length) return visions[Math.floor(draw / share)];
+      const ordinary = eligible.filter(row => row.use !== 'Vision');
+      const threshold=share * visions.length;
+      return choose(ordinary.length ? ordinary : pool.filter(row=>row.band===0),
+        (draw-threshold)/(1-threshold)) || null;
+    }
     return choose(eligible.length ? eligible : pool.filter(row => row.band === 0), draw) || null;
   }
 

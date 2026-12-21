@@ -276,6 +276,26 @@ test('Backstab · real concealed rear walk at Stealth 10 unlocks two Fencing thr
   expect(result.stamina).toBeCloseTo(initial.stamina-8+(result.clock-initial.clock)/1000*LiveStaminaRate,1);await screenshot(page,info,'backstab-live-thrusts');await frame.evaluate(()=>__bw.Combat.cancel());expect(await frame.evaluate(()=>__bw.Combat.descriptor('backstab').eligible)).toBe(false);expect(errors).toEqual([]);
 });
 const LiveStaminaRate=3;
+test('Backstab · the concealed approach control walks into reach before opening SQL',async({page},info)=>{
+  const errors=observeErrors(page);
+  const {frame,lane}=await fixture(page,{region:3,species:'b301'});
+  await beginHide(frame,lane);
+  await submit(frame,'Q');
+  await frame.locator('#enc .q-foot [data-a=qleave]').click();
+  await frame.evaluate(()=>__bw.Combat.selectTarget(backstabFixtureTarget));
+  const approach=action(frame,'combatbegin','[data-id=backstab]');
+  await expect(approach).toHaveText('Walk into reach');
+  await approach.click();
+  await expect(combat(frame).getByRole('textbox',{name:'SQL query'})).toBeVisible();
+  const reached=await frame.evaluate(()=>({
+    concealed:__bw.CONCEAL.hidden,run:Scene.debug().P.run,
+    action:__bw.F.actionId,distance:Scene.combatFacts(backstabFixtureTarget).distance
+  }));
+  expect(reached).toMatchObject({concealed:true,run:false,action:'backstab'});
+  expect(reached.distance).toBeLessThanOrEqual(1.35);
+  await screenshot(page,info,'quiet-approach-query');
+  expect(errors).toEqual([]);
+});
 for(const method of ['wrong','shown','low stamina'])test('Backstab · '+method+' cannot award a bonus thrust or RPG gain',async({page})=>{
   const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3,elite:method!=='shown'});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);if(method==='shown')await showAnswer(frame);else await noHints(frame);if(method==='low stamina')await frame.evaluate(()=>__bw.S.stamina=7);const before=await combatState(frame);
   if(method==='low stamina'){await combat(frame).getByRole('textbox',{name:'SQL query'}).fill(await frame.evaluate(()=>__bw.F.task.sql));await combatAction(frame,'submit').click();await expect(frame.locator('#toast')).toContainText('stamina');expect(await combatState(frame)).toEqual(before);}

@@ -1,0 +1,79 @@
+{
+  "shore": {
+    "1": [
+      {"region": 1,"waterHabitat": "salt-harbor","depth": "mid","bodyId": "outer-sea","id": "f1-0","quota": "f1-0"},
+      {"region": 1,"waterHabitat": "salt-cove","depth": "shallow","bodyId": "outer-sea","id": "f1-1","quota": "f1-1"},
+      {"region": 1,"waterHabitat": "salt-harbor","depth": "mid","bodyId": "outer-sea","id": "f1-2","quota": "f1-2"},
+      {"region": 1,"waterHabitat": "salt-harbor","depth": "mid","bodyId": "outer-sea","id": "f1-3","quota": "f1-3"},
+      {"region": 1,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:998:2227","id": "f1-4","quota": "f1-4"},
+      {"region": 1,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1079:2093","id": "f1-5","quota": "f1-5"},
+      {"region": 1,"waterHabitat": "salt-harbor","depth": "mid","bodyId": "outer-sea","id": "f1-6","quota": "f1-6"},
+      {"region": 1,"waterHabitat": "salt-harbor","depth": "mid","bodyId": "outer-sea","id": "f1-7","quota": "f1-7"},
+      {"region": 1,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1079:2093","id": "f1-8","quota": "f1-8"}
+    ],
+    "4": [
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1079:1708","id": "f4-0","quota": "f4-0"},
+      {"region": 4,"waterHabitat": "silt-outlet","depth": "mid","bodyId": "central-lake","id": "f4-1","quota": "f4-1"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "mid","bodyId": "fresh-pool:972:1721","id": "f4-2","quota": "f4-2"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:925:1675","id": "f4-3","quota": "f4-3"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "central-lake","id": "f4-4","quota": "f4-4"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1024:1611","id": "f4-5","quota": "f4-5"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:993:1640","id": "f4-6","quota": "f4-6"},
+      {"region": 4,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:993:1640","id": "f4-7","quota": "f4-7"},
+      {"region": 4,"waterHabitat": "silt-outlet","depth": "shallow","bodyId": "central-lake","id": "f4-8","quota": "f4-8"}
+    ],
+    "7": [
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1548:465","id": "f7-0","quota": "f7-0"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1422:455","id": "f7-1","quota": "f7-1"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1624:486","id": "f7-2","quota": "f7-2"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1494:377","id": "f7-3","quota": "f7-3"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1656:389","id": "f7-4","quota": "f7-4"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1416:437","id": "f7-5","quota": "f7-5"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "mid","bodyId": "fresh-pool:1590:418","id": "f7-6","quota": "f7-6"},
+      {"region": 7,"waterHabitat": "river-pool","depth": "shallow","bodyId": "fresh-pool:1516:452","id": "f7-7","quota": "f7-7"},
+      {"region": 7,"waterHabitat": "north-lake","depth": "shallow","bodyId": "highwatch-north-lake","id": "f7-8","quota": "f7-8"}
+    ]
+  },
+  "offshore": {
+    "1": [
+      {"region": 1,"waterHabitat": "shelf-break","depth": "deep","bodyId": "outer-sea","id": "west-tallyport-shelf"},
+      {"region": 1,"waterHabitat": "warm-current","depth": "deep","bodyId": "outer-sea","id": "western-warm-current"},
+      {"region": 1,"waterHabitat": "outer-bank","depth": "deep","bodyId": "outer-sea","id": "western-outer-bank"},
+      {"region": 1,"waterHabitat": "warm-shelf","depth": "deep","bodyId": "outer-sea","id": "western-warm-shelf"},
+      {"region": 1,"waterHabitat": "canyon","depth": "deep","bodyId": "outer-sea","id": "western-canyon"}
+    ]
+  },
+  "ice": [
+    "highwatch-east-tarn",
+    "highwatch-west-tarn",
+    "highwatch-saddle-lake",
+    "highwatch-north-lake"
+  ],
+  "approaches": {
+    "1": [
+      {"id": "f1-0","route": 28,"nearby": [{"id": "f1-6","distance": 19},{"id": "f1-2","distance": 26},{"id": "f1-7","distance": 27}]},
+      {"id": "f1-3","route": 52,"nearby": [{"id": "f1-2","distance": 23},{"id": "f1-0","distance": 29},{"id": "f1-6","distance": 41}]},
+      {"id": "f1-4","route": 149,"nearby": [{"id": "f1-3","distance": 92},{"id": "f1-2","distance": 113},{"id": "f1-0","distance": 115}]},
+      {"id": "f1-5","route": 124,"nearby": [{"id": "f1-8","distance": 17},{"id": "f1-2","distance": 127},{"id": "f1-1","distance": 129}]},
+      {"id": "f1-6","route": 98,"nearby": [{"id": "f1-0","distance": 19},{"id": "f1-2","distance": 26},{"id": "f1-pier","distance": 27}]},
+      {"id": "f1-7","route": 3,"nearby": [{"id": "f1-pier","distance": 18},{"id": "f1-0","distance": 27},{"id": "f1-6","distance": 31}]},
+      {"id": "f1-8","route": 127,"nearby": [{"id": "f1-5","distance": 17},{"id": "f1-1","distance": 125},{"id": "f1-2","distance": 128}]}
+    ],
+    "4": [
+      {"id": "f4-1","route": 49,"nearby": [{"id": "f4-4","distance": 18},{"id": "f4-8","distance": 33},{"id": "f4-6","distance": 48}]},
+      {"id": "f4-2","route": 212,"nearby": [{"id": "f4-7","distance": 70},{"id": "f4-6","distance": 72},{"id": "f4-3","distance": 76}]},
+      {"id": "f4-3","route": 198,"nearby": [{"id": "f4-7","distance": 67},{"id": "f4-2","distance": 76},{"id": "f4-6","distance": 85}]},
+      {"id": "f4-4","route": 72,"nearby": [{"id": "f4-1","distance": 18},{"id": "f4-6","distance": 30},{"id": "f4-5","distance": 46}]},
+      {"id": "f4-5","route": 68,"nearby": [{"id": "f4-4","distance": 46},{"id": "f4-1","distance": 50},{"id": "f4-7","distance": 56}]},
+      {"id": "f4-6","route": 113,"nearby": [{"id": "f4-7","distance": 19},{"id": "f4-4","distance": 30},{"id": "f4-1","distance": 48}]},
+      {"id": "f4-7","route": 138,"nearby": [{"id": "f4-6","distance": 19},{"id": "f4-4","distance": 46},{"id": "f4-5","distance": 56}]}
+    ],
+    "7": [
+      {"id": "f7-1","route": 177,"nearby": [{"id": "f7-5","distance": 23},{"id": "f7-7","distance": 95},{"id": "f7-8","distance": 95}]},
+      {"id": "f7-3","route": 99,"nearby": [{"id": "f7-7","distance": 79},{"id": "f7-5","distance": 92},{"id": "f7-1","distance": 99}]},
+      {"id": "f7-5","route": 169,"nearby": [{"id": "f7-1","distance": 23},{"id": "f7-3","distance": 92},{"id": "f7-7","distance": 106}]},
+      {"id": "f7-7","route": 59,"nearby": [{"id": "f7-0","distance": 33},{"id": "f7-8","distance": 64},{"id": "f7-3","distance": 79}]},
+      {"id": "f7-8","route": 143,"nearby": [{"id": "f7-7","distance": 64},{"id": "f7-0","distance": 75},{"id": "f7-1","distance": 95}]}
+    ]
+  }
+}

@@ -113,9 +113,11 @@ for(const drifting of [false,true])test('riverboat fishing · '+(drifting?'a dri
   const nativeTap=({x,y})=>info.project.use.hasTouch?page.touchscreen.tap(x,y):page.mouse.click(x,y);
   const read=()=>page.evaluate(({fid,cell})=>{
     const {S,A,HOST}=__bw, {P}=Scene.debug(), boat=HOST.activeBoat();
+    const household=A.worlds[A.world];
     return {cast:FishingCast.get(S,A.world),landing:S.fishingCast?.last,
       weapon:S.eq.weapon,selection:ProfessionInventory.view(S,A.world,'fishing').selection,
-      debit:S.fishd[fid]?.n||0,spent:A.worlds[A.world].fishingWater?.[cell.join(',')]||0,
+      debit:4-FishingSupply.left(household,S,fid,'unused'),
+      spent:household.fishingSupply?.cells[cell.join(',')]||0,
       tile:Scene.pos(),pos:[P.fx,P.fy],anchored:boat?.anchored,hold:BoatCargo.view(S,A.world,1)?.entries,
       otherHold:BoatCargo.view(S,A.world,2)?.entries};
   },{fid,cell:patch.cell});
@@ -351,8 +353,10 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
     Scene.fishingAttemptAt(distant.x,distant.y)?.outOfRange&&Scene.fishingPatchAt(close.x,close.y)&&
     window.shoreFishingTrace.distant?.id===distant.id&&Number.isFinite(window.shoreFishingTrace.near),route);
   await screenshot(page,info,'rod-near-and-distant-patches-before-run');
-  const castState=()=>page.evaluate(()=>({cast:FishingCast.get(__bw.S,__bw.A.world),
-    debit:__bw.S.fishd,spent:__bw.A.worlds[__bw.A.world].fishingWater}));
+  const castState=()=>page.evaluate(()=>{
+    const {S,A}=__bw, supply=A.worlds[A.world].fishingSupply;
+    return {cast:FishingCast.get(S,A.world),debit:supply?.actors[S.uid]?.grounds ?? {},spent:supply?.cells ?? {}};
+  });
   const before=await castState();
   await require('./movement').drivePath(page,[route.end],true);
   await expect.poll(()=>page.evaluate(()=>Scene.pos())).toEqual(route.end);
@@ -370,10 +374,11 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
   expect(state.ring.length).toBeGreaterThan(2);
   expect.soft(maxDrift,'Range stroke follows fractional world position').toBeLessThan(1);
   expect.soft(state.liveHint,'The active display hint survives even though the new stance cannot cast through land').toBe(true);
-  const spentAt=await page.evaluate(({cell,expires})=>{
+  const spentAt=await page.evaluate(({cell})=>{
     // Simulate the shared record arriving from another household fisher.
     const world=__bw.A.worlds[__bw.A.world];
-    world.fishingWater={...world.fishingWater,[cell.join(',')]:expires};
+    FishingSupply.reserveCell(world,cell.join(','));
+    world.fishingSupply.cells={...world.fishingSupply.cells};
     return Date.now();
   },route.distant);
   const painted=()=>page.evaluate(()=>window.shoreFishingTrace.paintedAt);
@@ -381,7 +386,7 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
   const afterSpend=await page.evaluate(()=>window.shoreFishingTrace.distant);
   expect(afterSpend.time).toBeLessThanOrEqual(spentAt);
   expect(await painted()).toBeLessThan(route.distant.expires);
-  await page.evaluate(record=>{__bw.A.worlds[__bw.A.world].fishingWater=record;},before.spent);
+  await page.evaluate(record=>{__bw.A.worlds[__bw.A.world].fishingSupply.cells=record;},before.spent);
   await expect.poll(()=>page.evaluate(()=>window.shoreFishingTrace.distant.time)).toBeGreaterThan(spentAt);
 
   await page.clock.setSystemTime(route.distant.expires+10);
@@ -391,5 +396,135 @@ test('shore fishing hints stay visible through a blocked range crossing and the 
   const evidence=info.outputPath('shore-run-fishing-frames.json');
   require('node:fs').writeFileSync(evidence,JSON.stringify({route,state,maxDrift,spentAt,afterSpend,afterExpiry},null,2));
   await info.attach('shore-run-fishing-frames',{path:evidence,contentType:'application/json'});
+  expect(errors).toEqual([]);
+});
+
+test('winter angler cuts a hole from stable ice and spends one ordinary cast',async({page},info)=>{
+  test.setTimeout(140000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Winter Angler',pos:[320,933],fishingAuger:true},
+    {level:12,skills:{fishing:50}});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Winter Angler/}).click();
+  await waitForSavedCharacter(page);
+  await prepareFishingRod(page);
+  const placed=await page.evaluate(()=>{
+    const map=Scene.debug().world, household=__bw.A.worlds[__bw.A.world];
+    household.calendar.elapsedMs=WorldCalendar.phaseStart(35,'day');
+    Scene.refreshIce(household);
+    for(const cell of map.freshwater){
+      const x=cell%map.w,y=Math.floor(cell/map.w), contact=Hydrology.sample(map,x,y);
+      if(contact.ice!=='stable'||!contact.bodyId||!['lake','pond'].includes(contact.kind))continue;
+      const north=Hydrology.sample(map,x,y-1);
+      if(north.ice!=='stable'||north.bodyId!==contact.bodyId)continue;
+      if(!map.forageReach[(y+1)*map.w+x] && !map.forageReach[y*map.w+x+1])continue;
+      __bw.S.waterFooting='ice';
+      Scene.load([x,y],Geography.region(x,y),true);
+      return Hydrology.iceAt(map,...Scene.pos())==='stable';
+    }
+    return false;
+  });
+  expect(placed).toBe(true);
+  const control=page.getByRole('button',{name:'Cut fishing hole',exact:true});
+  await expect(control).toBeVisible();
+  await control.click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const map=Scene.debug().world, index=__bw.A.worlds[__bw.A.world].iceHoles?.at(-1);
+    return index != null && Hydrology.iceAt(map,index%map.w,Math.floor(index/map.w))==='hole';
+  })).toBe(true);
+  const choice=await page.waitForFunction(()=>{
+    const map=Scene.debug().world, household=__bw.A.worlds[__bw.A.world];
+    const index=household.iceHoles?.at(-1);
+    if(index==null)return null;
+    const x=index%map.w,y=Math.floor(index/map.w);
+    if(Hydrology.iceAt(map,x,y)!=='hole')return null;
+    const patch=Scene.fishingPatchAt(x,y);
+    if(!patch || patch.patchExpires-Date.now()<12000)return null;
+    return {x,y,patchId:patch.patchId};
+  },undefined,{timeout:45000});
+  const target=await choice.jsonValue();
+  await choice.dispose();
+  const point=await fishingPoint(page,target);
+  if(info.project.use.hasTouch)await page.touchscreen.tap(point.x,point.y);
+  else await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>{
+    const {A,S}=__bw, cast=FishingCast.get(S,A.world);
+    return {locked:cast?.context?.iceHole!=null,phase:cast?.context?.calendar?.phase,year:cast?.context?.calendar?.year};
+  })).toEqual({locked:true,phase:'day',year:1});
+  await expect.poll(()=>page.evaluate(()=>{
+    const {A,S}=__bw, household=A.worlds[A.world], cast=FishingCast.get(S,A.world);
+    return cast && FishingSupply.left(household,S,cast.context.fid,'irrelevant');
+  })).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+test('rank-zero shore fishing earns a reviewed ordinary sale at the real harbor counter',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Starter Market Angler',pos:[292,915],gold:0},{level:1,skills:{fishing:0}});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Starter Market Angler/}).click();
+  await waitForSavedCharacter(page);
+  await prepareFishingKit(page,{poleId:'starter-pole',equip:true});
+  const target=await findShoreFish(page,{id:'fish-harbor-sprat',region:1,habitat:'salt-harbor'});
+  await page.evaluate(({stance})=>Scene.hop(...stance),target);
+  await page.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
+  const landing=await hookNativeFish(page,page,target,{id:'fish-harbor-sprat',name:'Harbor Sprat',touch:info.project.use.hasTouch});
+  const reserved=await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world).candidate.market.ordinaryGross);
+  expect(reserved).toBeGreaterThanOrEqual(50);
+  await submitHookedFish(landing,await page.evaluate(()=>__bw.FI.task.sql));
+  await expect.poll(()=>page.evaluate(()=>FishingRecords.stock(__bw.S,__bw.A.world).length)).toBe(1);
+
+  const merchant=await page.evaluate(()=>{
+    const vendor=Scene.find(e=>e.kind==='boatseller' && e.r===1);
+    if (!vendor) return null;
+    const {map,interactionDistance}=Scene.debug();
+    const positions=[[vendor.x-1,vendor.y],[vendor.x+1,vendor.y],[vendor.x,vendor.y-1],[vendor.x,vendor.y+1]];
+    let stand;
+    for(const [x,y] of positions){
+      const cell=y*map.w+x;
+      if(map.t[cell]===4 || map.solid[cell] || map.occ.has(cell))continue;
+      Scene.hop(x,y);
+      if(!Number.isFinite(interactionDistance(vendor)))continue;
+      stand=[x,y];
+      if(Scene.ents().every(other=>other===vendor||other.hidden||interactionDistance(other)>interactionDistance(vendor)))break;
+    }
+    if (!stand) return null;
+    Scene.hop(...stand);
+    return {name:vendor.name,at:[vendor.x,vendor.y]};
+  });
+  expect(merchant).not.toBeNull();
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const contact=page.locator('#world-contact').and(page.getByRole('button',{name:merchant.name,exact:true}));
+  if (await contact.isVisible()) await contact.click();
+  else await require('./first-day-helper').clickWorld(page,merchant.at,'boatseller');
+  await registeredPage(page,'services.town').getByRole('button',{name:'Fish market',exact:true}).click();
+  const counter=registeredPage(page,'fishing.counter');
+  await counter.locator('[data-menu-action="fishing.reviewCatch"]').filter({hasText:'Harbor Sprat'}).click();
+  const item=registeredPage(page,'fishing.counter.item');
+  const sale=item.getByRole('button',{name:/^Sell · \d+ gold$/});
+  const label=await sale.getAttribute('aria-label') ?? await sale.textContent();
+  const quoted=Number(/\d+/.exec(label)?.[0]);
+  expect(quoted).toBeGreaterThanOrEqual(42);
+  const before=await page.evaluate(()=>__bw.S.gold);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await screenshot(page,info,'starter-reviewed-fish-sale');
+  await sale.click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const {A,S}=__bw, buyer=A.worlds[A.world].regionalMarkets?.buyers['fish-market:1'];
+    return {gold:S.gold,stock:FishingRecords.stock(S,A.world).length,spend:buyer?.gold,units:buyer?.units['fish-harbor-sprat']};
+  })).toEqual({gold:before+quoted,stock:0,spend:quoted,units:1});
+  await info.attach('starter-fish-cash-receipt',{
+    body:JSON.stringify({reserved,reviewed:quoted,paid:quoted,buyerUnits:1}),contentType:'application/json'
+  });
   expect(errors).toEqual([]);
 });

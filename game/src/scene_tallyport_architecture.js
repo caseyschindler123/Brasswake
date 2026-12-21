@@ -702,7 +702,8 @@
     }
     function shell(b,points,facade){
       const key=b.id,stored=cache.get(key);
-      if(stored&&(stored.version===artVer||stored.complete)){cache.delete(key);cache.set(key,stored);return stored;}
+      const snow=RoofWeather.snowLevel(1);
+      if(stored&&stored.snow===snow&&(stored.version===artVer||stored.complete)){cache.delete(key);cache.set(key,stored);return stored;}
       if(stored){bytes-=stored.bytes;cache.delete(key);}
       const scale=shellScale,px=b.h*16+6,py=20+Math.ceil((b.levels.filter(l=>l.name!=='Cellar').reduce((sum,l)=>sum+l.height+.25,0)+4)*14),w=(b.w+b.h)*16+14,h=py+(b.w+b.h)*8+12;
       const canvas=mk(Math.ceil(w*scale),Math.ceil(h*scale)),g=canvas.getContext('2d');
@@ -718,7 +719,7 @@
         (b.id!==3||IMG['landmarks/dojo-1.webp']?.ok)&&(b.id!==5||IMG['landmarks/casino-1.webp']?.ok);
       const size=c=>c.width*c.height*4;
       const opacity=buildingOpacity(g.getImageData(0,0,canvas.width,canvas.height).data);
-      const item={canvas,opacity,previews,px,py,w,h,version:artVer,complete,bytes:size(canvas)+opacity.byteLength+
+      const item={canvas,opacity,previews,px,py,w,h,snow,version:artVer,complete,bytes:size(canvas)+opacity.byteLength+
         previews.reduce((sum,p)=>sum+size(p.canvas),0)};
       cache.set(key,item);bytes+=item.bytes;
       trimShells();

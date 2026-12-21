@@ -2,7 +2,7 @@
 const WaterDepth = (() => {
   const coastDirections = [[-1,0],[1,0],[0,-1],[0,1]];
   const fadeWidth = 4;
-  const surfaceWater=(map,i)=>map.t[i]===4||!!map.regionalWaterUnder?.has(i);
+  const surfaceWater=(map,i)=>map.t[i]===4||!!map.regionalWaterUnder?.has(i)||!!map.bridgeWater?.has(i);
 
   function coast(map, visit) {
     const { w, h, t } = map;

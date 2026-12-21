@@ -12,7 +12,9 @@
   // Route around fixed scenery and staff, and let the player pass moving traffic.
   function chartRouteOpen(m,x,y) {
     if(x<0||x>=m.w||y<0||y>=m.h)return false;
-    if((!chartDry(m,x,y)&&!(m.t[y*m.w+x]!==4&&floorFurnitureReservation(m,null,x,y)))||
+    const i=y*m.w+x;
+    const frozen=m.t[i]===4 && m.hydrology?.ice?.get(i)==='stable' && !m.o[i] && !m.boatObstacles?.has(i);
+    if((!frozen&&!chartDry(m,x,y)&&!roadFordOpen(m,x,y)&&!(m.t[i]!==4&&floorFurnitureReservation(m,null,x,y)))||
       m.measuredStairs?.has(y*m.w+x))return false;
     const at=m.occ.get(y*m.w+x);
     return !at || at.kind==='roadsign' || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
@@ -862,7 +864,8 @@
     let rights = 0;
     for (let r = 1; r <= 8; r++) if (maps && maps[r] === true) rights |= 1 << r;
     let cache = previewRegion ? chart.preview : chart.mapCache;
-    if (cache && cache.region === previewRegion && (previewRegion ||
+    const ice = world.hydrology?.ice;
+    if (cache && cache.ice === ice && cache.region === previewRegion && (previewRegion ||
       (revision !== undefined && cache.revision === revision && cache.mask === mask && cache.rights === rights))) return cache.canvas;
     if(!cache){
       const canvas=mk(w,h);
@@ -890,6 +893,17 @@
       }
       right=Math.min(right,w);bottom=Math.min(bottom,h);
     }
+    if (!full && cache.ice !== ice) {
+      for (const [before,after] of [[cache.ice,ice],[ice,cache.ice]]) {
+        if (!before) continue;
+        for (const [i, status] of before) {
+          if (status === after?.get(i)) continue;
+          const x=i%w, y=Math.floor(i/w);
+          left=Math.min(left,x); top=Math.min(top,y); right=Math.max(right,x+1); bottom=Math.max(bottom,y+1);
+        }
+      }
+    }
+    cache.ice=ice;
     // Paint dirty strips from the original map. Full-size RGBA copies of the
     // world and the masked rendering do not have to coexist in JS memory.
     const source=world.mini.getContext('2d');
@@ -900,6 +914,13 @@
         const cellRow=Math.floor(y/size)*cols;
         for(let x=left;x<right;x++,p+=4){
           const i=y*w+x,r=world.reg[i],cell=cellRow+Math.floor(x/size);
+          if (ice?.size && world.t[i]===4) {
+            const status=ice.get(i);
+            if (status) {
+              const hole=status==='hole';
+              bytes[p]=hole?34:195; bytes[p+1]=hole?69:224; bytes[p+2]=hole?88:233;
+            }
+          }
           if(!previewRegion&&((mask?.[Math.floor(cell/6)]||0)&(1<<(cell%6))))continue;
           if(previewRegion?r!==previewRegion:!(rights&(1<<r))){
             bytes[p]=bytes[p+1]=bytes[p+2]=0;bytes[p+3]=255;
@@ -926,6 +947,8 @@
     const northTone=[],northClimate={};
     const chartStone=[168,169,154],chartWoods=[168,179,148],chartGrass=[198,201,169];
     const colour = (i,t,x,y) => {
+      if (t===4 && m.hydrology?.ice?.has(i))
+        return m.hydrology.ice.get(i)==='hole'?'#224558':'#c3e0e9';
       if (t===4) return m.b[i]===5?'#ac7057':m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
       if(m.north&&NorthernBiomes.natural(m,i)){
         const base=t===9?chartStone:m.fo[i]?chartWoods:chartGrass;
@@ -1040,9 +1063,9 @@
     const chart=world.cartography, [left,top,right,bottom]=bounds;
     const lastBuilding=world.blds.at(-1);
     let cache=chart[kind];
-    if(!cache||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
+    if(!cache||cache.ice!==world.hydrology?.ice||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
       const terrain=localChartTerrain(world,bounds,scale);
-      cache=chart[kind]={bounds,scale,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
+      cache=chart[kind]={bounds,scale,ice:world.hydrology?.ice,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
     }
     let rights=0;
     for(let r=1;r<=8;r++) if(maps[r])rights|=1<<r;

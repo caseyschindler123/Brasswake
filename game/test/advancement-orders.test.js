@@ -43,6 +43,32 @@ test('issued workshop supplies and products are restricted to the accepted order
   assert.equal(Orders.settle(state,smith.uid,24*60000,.23).payout,375);
 });
 
+test('winter produce orders allow stored delivery against distinct fresh lots and keep old oats terms',()=>{
+  const state=Orders.fresh(), actor={uid:'farmer',sk:{farming:95}};
+  const legacy=Orders.accept(state,'granary',actor,{},0);
+  assert.equal(Orders.goodsFor(legacy,key=>key==='crop:barley'?6:0),null);
+  assert.deepEqual(Orders.goodsFor(legacy,key=>key==='crop:oats'?6:0),{'crop:oats':6});
+  delete state.active.farmer;
+  const order=Orders.accept(state,'granary',actor,{},0,8,.25,false,['barley','oats']);
+  const stores={'crop:barley':4,'crop:oats':2};
+  assert.deepEqual(Orders.goodsFor(order,key=>stores[key]),stores);
+  Orders.credit(state,actor.uid,'profession',24*60000);
+  assert.equal(Orders.progress(order,24*60000).ready,false);
+  const barley={id:'winter-lot-1',kind:'crop',species:'barley',quantity:1,site:'cold-field'};
+  assert.equal(Orders.recognize(state,actor.uid,{...barley,species:'pear'},180000),false);
+  assert.equal(Orders.recognize(state,actor.uid,barley,180000),true);
+  assert.equal(Orders.recognize(state,actor.uid,barley,180000),false);
+  assert.equal(Orders.recognize(state,actor.uid,{...barley,id:'winter-lot-2',species:'oats'},200000),true);
+  assert.equal(Orders.progress(order,24*60000).ready,true);
+
+  const surveyor={uid:'surveyor',sk:{harvesting:95}};
+  const survey=Orders.accept(state,'wetland',surveyor,{},0,8,.25,false,['oats']);
+  for(let count=0;count<3;count++)assert(Orders.recognize(state,surveyor.uid,
+    {id:'patch-'+count,kind:'field',species:'oats',quantity:1,site:'same-bank'},240000));
+  Orders.credit(state,surveyor.uid,'profession',24*60000);
+  assert.equal(Orders.progress(survey,24*60000).ready,false);
+});
+
 test('only a distinct successful lot advances the approved order credit', () => {
   for(const [id,skill,kind,minutes] of [
     ['granary','farming','crop',4],

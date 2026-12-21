@@ -36,7 +36,7 @@ function paint(id,level,actor) {
     clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
   for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms',
     'character_profiles','npc_appearance','furnishing_geometry','scene_regional_interiors','scene_tallyport_architecture',
-    'scene_tallyport_view','scene_regional_diagonal','scene_roof_weather','scene_town_windows','scene_tallyport_harbour','scene_services'])
+    'scene_tallyport_view','scene_regional_diagonal','seasonal_environment','scene_environment','scene_roof_weather','scene_town_windows','scene_tallyport_harbour','scene_services'])
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
   runtime.serviceSign=()=>art('sign');
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);

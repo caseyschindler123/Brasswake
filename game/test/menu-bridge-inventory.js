@@ -72,7 +72,8 @@ const scopedGameBridges = [
   {
     start: '  function mountShopQuestion(slot, record, done) {',
     end: '  function createShopMenuHost(options = {}) {',
-    digest: '6b86762e440cf19c5519c9b3cd95c832b012fb6293c669746266ec3ea4cac028',
+    // An order launched at a town contact must retain contact checks outside the hall.
+    digest: '10fc6f89fed61897c79cd650904d78d603ae2a601fd782016840286a2300677b',
     markers: ['7861202b9a3ff4ef31d8'],
     reason: 'Mounted shop question routes its live contact input and restores the native encounter on disposal',
     companion: {
@@ -138,19 +139,18 @@ const scopedGameBridges = [
   {
     start: "  function interactWithSceneEntity(entity) {",
     end: "  function registeredPlacesTownGoods(vendor) {",
-    digest: 'ddb62c4693fc21f44c3445a0a7d6762d76a98c346505c05504eff330117a92ae',
+    digest: '2aa6c7034b5629dc4b8bec72841c479e676e60fa10aa756af6d7f0dd41e27245',
     markers: [
       'f8ccc6708bf32c7bf6d4', 'ad91fbd3ec9216e48a1c', '0b6ccd5064008bd0eadb', '8e47d2c5b475905bf1ea',
       'da7698fc246f6537e410', '1b91062a1649787c10a3', '294bb82d2a67926883c8', 'f94e1397225e3f6a4535',
       '9a3c117fa50a73f449af', '06fcaec2486a48aca93e', '60935f24c918a83d80fa', 'd1f53069971a7e18a3c7',
       'c89b9d25da706b6e1330', '3ebae5e856e5c8107c9b', '1b823e1468701fc8e3f9', 'd0694c7d09f32bc1992a',
-      '0db9e477896a689658c8',
     ],
-    reason: "Registered estate, games, Dojo, and dungeon contacts plus named native combat, floor, camp and exit actions",
+    reason: "Registered estate, games, Dojo, and dungeon contacts plus named native combat, floor and exit actions. Camp moved to the registered calendar.",
     companion: {
       start: "  const SH = {",
       end: "  const BRASS = '#f3c95a';",
-      digest: 'bc7fd24ed9abf3dd4058dd899e1306d48228194c1af1a713fcb6ec489dc760e7',
+      digest: 'a2d8d295a4fcad4c31478b70ffc3d3b70e50dc59c8c1d982a5555590465839c6',
     },
   },
   {

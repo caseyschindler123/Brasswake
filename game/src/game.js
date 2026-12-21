@@ -132,12 +132,19 @@
     try { return deviceSnapshot!==undefined&&practiceStorage.getItem(AKEY)!==deviceSnapshot; }
     catch (_) { return false; }
   }
-  function commitDevice() {
-    const data=JSON.stringify(A);
+  function commitDevice(data = JSON.stringify(A)) {
+    // Serializing and collecting scene state can overlap a write from another tab.
+    if (staleDevice()) {
+      calendarStale = true;
+      calendarResetTick();
+      throw Error('A newer save is open on this device.');
+    }
     practiceStorage.setItem(AKEY,data);
     deviceSnapshot=data;
   }
   function loadCur() {
+    calendarSavedAt = calendarSnapshot().elapsedMs;
+    calendarResetTick();
     resetTactics();
     for (const world of A.worlds) {
       Estates.preservePaidEstates(world);
@@ -148,22 +155,466 @@
         migrateRegionalPosition(slot);
       }
       WorldExpansionSave.migrateWorld(world);
-      world.slots=world.slots.map(slot=>slot?migrate(slot):null);
+      const time=now();
+      world.slots=world.slots.map(slot=>{
+        if(!slot)return null;
+        const actor=migrate(slot);
+        VisionEffects.migrate(actor,time);
+        return actor;
+      });
     }
     S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ProfessionInventory.normalize(S,A.world); ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){guidePresentation=null;Scene.guideOff();} }
-  function syncA() { if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
+  function syncA() { if(S?.professionInventory)ProfessionInventory.reconcile({actor:S,worldId:A.world}); const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inCave()&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
+  const calendarEventSource = [SeasonalSurface.events, (world, from, to) => {
+    if (to <= from) return [];
+    const released = Scene.releasedIce(A.cur,S) || world.iceReservations?.some(({slot, cast}) =>
+      FishingCast.get(slot === A.cur ? S : world.slots[slot], A.world)?.id !== cast);
+    return released ? [{id:'ice-release-' + to, atMs:to, kind:'ice'}] : [];
+  }];
+  const calendarStageTransition = [
+    (draft, event) => event.kind !== 'ice' || Scene.stageSurface(draft, false, A.world)
+  ];
+  const calendarOpportunities = [({ now, region, world }) =>
+    FishingSeasons.opportunities({ ...now, seed:world.calendar.seed }, region).map(run =>
+      fishRunNames[run.kind] + ' · ' + (run.active ? 'Under way' :
+        'Days ' + run.startDay + '–' + run.endDay + (run.phase === 'night' ? ' at night' : '')))];
+  const calendarActivePlay = [];
+  const calendarTransitionsCommitted = [({world, actor, events}) => {
+    if (!events.some(event => event.kind === 'ice')) return;
+    if (Scene.commitSurface(world, actor)) {
+      CMap.moved(...actor.pos);
+      surfaceBodies();
+      toast('The ice broke up. You reached a safe bank.');
+    }
+  }];
+  const calendarSleepGuards = [];
+  const calendarObservers = new Set();
+  let calendarSite = null, calendarPreview = null, calendarVisit = null, calendarVisitSerial = 0;
+  let calendarButton;
+  let calendarTickAt = null, calendarTickWorld = null, calendarTickActor = null;
+  let calendarMovement = 0, calendarStale = false;
+  let calendarTravelMs = 0, calendarWorkEdit = null;
+  const calendarWorkSessions = new WeakMap();
+  const calendarMaxEditGapMs = 4000;
+  let calendarDungeonForecast = false;
+  let calendarSuspended = false, calendarExplicitPause = false, calendarFraction = 0;
+  let calendarWeatherCache;
+
+  function calendarWorld() { return A?.worlds[A.world]; }
+  function calendarSnapshot() { return WorldCalendar.snapshot(calendarWorld()?.calendar); }
+  function calendarWeather(regionNumber) {
+    const calendar = calendarWorld()?.calendar;
+    const at = calendar?.elapsedMs;
+    if (!calendarWeatherCache || calendarWeatherCache.calendar !== calendar || calendarWeatherCache.at !== at) {
+      calendarWeatherCache = { calendar, at, byRegion: new Map() };
+    }
+    const cache = calendarWeatherCache.byRegion;
+    if (!cache.has(regionNumber)) cache.set(regionNumber, Object.freeze(WorldWeather.at(calendar, regionNumber)));
+    return cache.get(regionNumber);
+  }
+  function calendarCanRun() {
+    return !!(calendarWorld()?.calendar && ready && !startupPending && !entry && !registeredStartup &&
+      !openingPresentation() && !loadError && !calendarSuspended && !calendarExplicitPause &&
+      !document.hidden && !leavingForPractice && sceneUp && sceneOwner === S && S?.path &&
+      !S.deathPending && S.hp > 0);
+  }
+  function calendarResetTick() {
+    calendarTickAt = null;
+    calendarMovement = 0;
+    calendarTravelMs = 0;
+    calendarWorkEdit = null;
+    calendarFraction = 0;
+  }
+  function calendarTrackTraversal(seconds) {
+    if (!calendarWorld()?.calendar.sleepDebtMs || calendarStale || !calendarCanRun() || Scene.inShip()) return;
+    calendarTravelMs += seconds*1000;
+  }
+  function calendarRecordWorkEdit(event) {
+    const question = Q;
+    if (!event.isTrusted || event.target.id !== 'sql' || question?.step !== 'turn' ||
+        question.owner !== S || question.world !== A.world ||
+        !(['craft', 'skillwork', 'farm'].includes(question.kind) || question.career) ||
+        question.kind === 'skillwork' && question.work !== 'craft' ||
+        question.req?.practice || question.req?.unpaid || PracticeBoot.active ||
+        !calendarCanRun() || calendarStale || event.target.closest('[hidden], [inert]') ||
+        !calendarWorld().calendar.sleepDebtMs) return;
+    const value = event.target.value.replace(/\s+/g, ' ').trim();
+    if (!value || value === calendarWorkEdit?.value && question === calendarWorkEdit.question) return;
+    const at = performance.now();
+    const last = calendarWorkEdit;
+    const world = calendarWorld();
+    const session = calendarWorkSessions.get(question) ?? { actor: S, world, ms: 0 };
+    if (last?.question === question && last.world === world && last.editor === event.target) {
+      const gap = at - last.at;
+      // Credit a continuous burst of real edits. A quiet editor does not earn time.
+      if (gap > 0 && gap <= calendarMaxEditGapMs) session.ms += gap;
+    }
+    calendarWorkSessions.set(question, session);
+    calendarWorkEdit = { question, world, at, value, editor: event.target };
+  }
+  function calendarCheckOwnership() {
+    calendarStale = staleDevice();
+    calendarResetTick();
+  }
+  function calendarApplyEvent(world, event) {
+    return calendarStageTransition.every(stage => stage(world, event) !== false);
+  }
+  function calendarOwner() {
+    return { account: A, world: calendarWorld(), actor: S, slot: A.cur, device: deviceSnapshot };
+  }
+  function calendarPersist(candidateCalendar, events, restoring = false) {
+    const original = calendarOwner();
+    const ticket = WorldTransaction.prepare(original, {}, events.at(-1)?.id ?? null);
+    function owner() {
+      return staleDevice() ? {} : calendarOwner();
+    }
+    // Project the active character into the draft without touching any live save state.
+    const active = slotOut(S);
+    if (!restoring) {
+      active.interior = Scene.venueState();
+      const landing = Scene.venueGround();
+      if (landing) active.pos = landing;
+      else if (Scene.inCave()) active.cave = Scene.caveState();
+      else if (!Scene.inDungeon() && !Scene.inInterior() && !Scene.inShip()) active.pos = Scene.pos();
+    }
+    active.rev = (S.rev || 0) + 1;
+    active.at = now();
+    const result = WorldTransaction.commit({
+      ticket, owner,
+      draft() {
+        const slots = original.world.slots.slice();
+        slots[original.slot] = active;
+        return structuredClone({ ...original.world, slots });
+      },
+      stage(draft) {
+        if (restoring) {
+          if (!Scene.stageSurface(draft, true, A.world)) return false;
+          const at = Math.max(now(), Number.isSafeInteger(A.at) ? A.at : 0);
+          WorldExpansionSave.migrateFishing(draft, draft.slots[original.slot], original.slot,
+            A.world, Scene.waterProfileAt, Scene.validFishingMigrationStance, at);
+          FishingSupply.migrateWorld(draft, draft.slots, dayKey(), at, Hydrology.successor);
+        }
+        if (!WorldTransitions.stage(draft, events, calendarApplyEvent)) return false;
+        draft.calendar = { ...candidateCalendar, claimed: draft.calendar.claimed };
+        return true;
+      },
+      write(draft) {
+        const worlds = A.worlds.slice();
+        worlds[A.world] = draft;
+        const data = JSON.stringify({ ...A, worlds, rev: A.rev + 1, at: active.at });
+        commitDevice(data);
+      },
+      install(draft) {
+        const savedActive = draft.slots[original.slot];
+        // Keep object identity for scene and menu owners. Install only changed records.
+        function installChanges(target, before, after) {
+          for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (JSON.stringify(before[key]) === JSON.stringify(after[key])) continue;
+            if (Object.hasOwn(after, key)) target[key] = after[key];
+            else delete target[key];
+          }
+        }
+        installChanges(original.world, original.world, draft);
+        installChanges(S, active, savedActive);
+        S.rev = savedActive.rev;
+        S.at = savedActive.at;
+        S.pos = savedActive.pos;
+        S.interior = savedActive.interior;
+        linkS(S);
+        A.rev++;
+        A.at = active.at;
+        deviceSave.ok = true;
+        deviceSave.at = A.at;
+        if (Cloud.ref) {
+          Cloud.dirty = true;
+          clearTimeout(Cloud.timer);
+          Cloud.timer = setTimeout(flush, 2500);
+        }
+      }
+    });
+    if (result.reason === 'write' || result.reason === 'stale') deviceSave.ok = false;
+    if (result.reason === 'stale') { calendarStale = true; calendarResetTick(); }
+    drawSaveStatus();
+    if (result.ok && events.length) {
+      for (const listen of calendarTransitionsCommitted) listen({ world: original.world, actor: S, events });
+    }
+    return result.ok;
+  }
+  function calendarTick() {
+    if (!calendarCanRun()) { calendarResetTick(); return; }
+    const world = calendarWorld(), at = performance.now();
+    if (world !== calendarTickWorld || S !== calendarTickActor) calendarStale = staleDevice();
+    if (calendarStale || world !== calendarTickWorld || S !== calendarTickActor) {
+      calendarResetTick();
+      calendarTickWorld = world;
+      calendarTickActor = S;
+    }
+    const elapsed = calendarTickAt === null ? 0 : at - calendarTickAt;
+    calendarTickAt = at;
+    if (calendarStale || elapsed <= 0 || elapsed >= 1000) {
+      calendarTravelMs = 0;
+      calendarWorkEdit = null;
+      return;
+    }
+    calendarFraction += elapsed;
+    const ms = Math.floor(calendarFraction);
+    calendarFraction -= ms;
+    const state = world.calendar;
+    const activePlay = !registeredBlocksWorld() && !livePaused();
+    const eligible = activePlay && (calendarMovement >= at - elapsed || Boolean(F?.live && !F.over));
+    // A slow walk may take several ticks per tile. Count verified motion
+    // once, without awarding the same time again during a live fight.
+    const fighting = F?.live && !F.over;
+    const recoveredMs = !activePlay ? 0 : fighting ? ms : Math.min(ms,Math.floor(calendarTravelMs));
+    calendarTravelMs = activePlay && !fighting ? Math.min(250,calendarTravelMs-recoveredMs) : 0;
+    const events = calendarEventSource.length
+      ? WorldTransitions.between(world, state.elapsedMs, state.elapsedMs + ms, calendarEventSource) : [];
+    if (!events.length) {
+      WorldCalendar.advance(state, ms, recoveredMs);
+    } else {
+      const draft = WorldCalendar.advance({ ...state }, ms, recoveredMs);
+      if (!calendarPersist(draft, events)) return;
+    }
+    if (eligible) advanceFishingSupply({ actor: S, world, elapsedMs: ms });
+    if (activePlay) for (const update of calendarActivePlay) update({ actor: S, world, elapsedMs: ms });
+    calendarUpdateHud();
+    for (const update of calendarObservers) update();
+    if (world.calendar.elapsedMs - calendarSavedAt >= 30_000 && at - calendarAutosaveAttempt >= 30_000) {
+      calendarAutosaveAttempt = at;
+      save();
+    }
+  }
+  let calendarSavedAt = Infinity, calendarAutosaveAttempt = -Infinity;
+
+  function openCalendarCamp(entity) {
+    if (activePursuit()) return toast('Lose your pursuer before resting.');
+    return calendarOpenSleep({ kind: 'camp', entity }, ['dawn', 'dusk']);
+  }
+  function calendarSiteAvailable(site) {
+    if (!site) return false;
+    if (site.kind === 'camp') return site.entity?.kind === 'camp' &&
+      !Scene.inCave() && !Scene.inDungeon() && !Scene.inInterior() && farmReach(site.entity) &&
+      (!site.entity.fixedCampId || Scene.fixedCampSleepSite() === site.entity.fixedCampId);
+    if (site.kind === 'lodging') return site.entity?.kind === 'tavern' && site.entity === CE && registeredPlacesReach(site.entity);
+    if (site.kind === 'estate') {
+      const home = homeById(site.homeId);
+      return home && canSleep(home) && Scene.householdContext()?.home === home;
+    }
+    return false;
+  }
+  function calendarSleepPreview(phase) {
+    const world = calendarWorld(), site = calendarSite;
+    if (!calendarCanRun() || !calendarSiteAvailable(site) || staleDevice() || activePursuit() ||
+        F || Q || DU || ODX || rankedBout || PL || Scene.traveling() || Scene.piloting() ||
+        S.deathPending || S.hp <= 0 || S.horse?.mounted || farmRider() || PersonalBoats.active(S, A.world) ||
+        FishingCast.get(S, A.world) || FishingCast.pendingLanding(S, A.world) || castRuntime?.blocking() ||
+        pendingSale || merchantReview ||
+        calendarSleepGuards.some(guard => guard({ site, actor: S, world, phase }) === false)) {
+      return { ok: false, reason: 'Finish your current activity and find a safe place to sleep.' };
+    }
+    const preview = WorldCalendar.sleepPreview(world.calendar, phase);
+    if (!preview.wake) return preview;
+    const weatherRegion = Scene.region() || S.region;
+    return {
+      ...preview, weather: calendarWeather(weatherRegion),
+      wakeWeather: WorldWeather.at({ ...world.calendar, elapsedMs: preview.wake.elapsedMs }, weatherRegion),
+      missed: WorldWeather.eventsBetween(world.calendar, weatherRegion, preview.before.elapsedMs,
+        preview.wake.elapsedMs).concat(FishingSeasons.eventsBetween(preview.before.elapsedMs,
+          preview.wake.elapsedMs, WorldCalendar.phaseStart, world.calendar.seed)
+          .filter(event => event.region === weatherRegion)
+          .map(event => ({...event,label:fishRunNames[event.run]})),
+          WorldTransitions.between(world, preview.before.elapsedMs,
+          preview.wake.elapsedMs, calendarEventSource)).filter(event => typeof event.label === 'string' &&
+            event.kind !== 'weather-end' && event.kind !== 'snow-thaw')
+    };
+  }
+  function calendarSleepCommit(phase) {
+    const preview = calendarSleepPreview(phase);
+    if (!preview.ok) return preview;
+    const previous = calendarPreview;
+    if (!previous || !WorldTransaction.current(previous.ticket, calendarSleepOwner()) ||
+        previous.phase !== phase || previous.wake.elapsedMs !== preview.wake.elapsedMs ||
+        previous.before.absoluteDay !== preview.before.absoluteDay ||
+        previous.missed.map(event => event.id).join() !== preview.missed.map(event => event.id).join()) {
+      return { ok: false, reason: 'Review the current wake time before sleeping.' };
+    }
+    const world = calendarWorld(), draft = { ...world.calendar };
+    const events = WorldTransitions.between(world, preview.before.elapsedMs, preview.wake.elapsedMs, calendarEventSource);
+    if (!WorldCalendar.sleepCommit(draft, preview) || !calendarPersist(draft, events)) {
+      return { ok: false, reason: 'Sleep could not be saved. Try again.' };
+    }
+    calendarSavedAt = draft.elapsedMs;
+    calendarResetTick();
+    calendarPreview = null;
+    calendarUpdateHud();
+    for (const update of calendarObservers) update();
+    return preview;
+  }
+  function calendarSleepOwner() {
+    return { world: calendarWorld(), actor: S, site: calendarSite };
+  }
+  const calendarSleepPage = 'calendar.sleep';
+  const calendarPhaseLabels = { dawn: 'morning', day: 'daylight', dusk: 'evening', night: 'night' };
+  function calendarChooseWake(phase, error) {
+    const preview = calendarSleepPreview(phase);
+    calendarVisit.phase = phase;
+    calendarVisit.preview = preview;
+    calendarVisit.error = error;
+    calendarPreview = preview.ok
+      ? { ...preview, phase, ticket: WorldTransaction.prepare(calendarSleepOwner(), {}, null) } : null;
+  }
+  function calendarOpenSleep(site, phases = ['dawn', 'day', 'dusk', 'night']) {
+    if (!calendarSiteAvailable(site)) return false;
+    const visit = { id: ++calendarVisitSerial, site, phases, actor: S, world: calendarWorld() };
+    calendarVisit = visit;
+    calendarSite = site;
+    calendarChooseWake(phases[0]);
+    const request = { pageId: calendarSleepPage, params: { visitId: visit.id } };
+    const result = registeredMenus.current() ? registeredMenus.push(request) : registeredMenus.open(request);
+    if (result?.status !== 'ok' && calendarVisit === visit) calendarVisit = calendarSite = calendarPreview = null;
+    return result?.status === 'ok';
+  }
+  function calendarSleepMessage(visit) {
+    const preview = visit.preview;
+    const lines = [visit.error || preview.reason];
+    if (preview.wake) {
+      lines.push('Wake · ' + CalendarScreen.date(preview.wake) + ' · ' + CalendarScreen.describeWeather(preview.wakeWeather));
+      if (preview.missed.length) lines.push('Events while asleep · ' + preview.missed.map(event => event.label).join(', '));
+      if (preview.ok) lines.push('Sleep again from day ' + (preview.nextSleepDay % 10 + 1) +
+        ' of ' + WorldCalendar.snapshot({ elapsedMs: preview.nextSleepDay * WorldCalendar.DAY }).season +
+        ' after ' + Math.ceil(preview.nextDebtMs / WorldCalendar.MINUTE) + ' minutes of active play. ' + calendarDebtHelp);
+      else if (preview.before.sleepDebtMs) lines.push(Math.ceil(preview.before.sleepDebtMs / WorldCalendar.MINUTE) +
+        ' minutes of active play remaining. ' + calendarDebtHelp);
+    }
+    return lines.filter(Boolean).join(' ');
+  }
+  function restAtCalendarCamp() {
+    if (activePursuit()) return menuRejected('Lose your pursuer before resting.');
+    if (S.hp >= maxHp()) return menuRejected('The fire is warm. You are already rested.');
+    if (now() - (S.campT || 0) < 120e3) return menuRejected('You have only just rested here.');
+    let amount;
+    const result = farmCommit(() => {
+      S.campT = now();
+      amount = heal(maxHp() * .5);
+      return true;
+    });
+    if (result !== true) return menuRejected(result);
+    toast('You rest by the fire: +' + amount + ' health');
+    return registeredMenus.close();
+  }
+  function registeredCalendarSleep() {
+    const phaseActions = Object.entries(calendarPhaseLabels).map(([phase, label]) =>
+      ({ id: 'calendar.' + phase, label: 'Until ' + label, command: 'calendar.' + phase, role: 'secondary' }));
+    const rest = { id: 'calendar.rest', label: 'Rest by the fire', command: 'calendar.rest', role: 'secondary' };
+    const sleep = { id: 'calendar.commit', label: 'Sleep', command: 'calendar.commit', role: 'primary' };
+    function available(entry) {
+      return Boolean(calendarVisit) && calendarVisit.id === entry.params?.visitId && calendarVisit.actor === S &&
+        calendarVisit.world === calendarWorld() && calendarSiteAvailable(calendarVisit.site);
+    }
+    function view(entry) {
+      if (!available(entry)) return null;
+      const { phases, phase, site, preview } = calendarVisit;
+      return {
+        title: site.kind === 'camp' ? 'Campfire' : 'Sleep', layout: 'sheet', actionLayout: 'choices',
+        message: calendarSleepMessage(calendarVisit),
+        actions: [
+          ...phaseActions.filter(action => phases.includes(action.id.slice(9))).map(action =>
+            ({ id: action.id, label: action.label, pressed: action.id === 'calendar.' + phase })),
+          { id: sleep.id, label: sleep.label, enabled: preview.ok, reason: preview.ok ? undefined : preview.reason },
+          ...(site.kind === 'camp' ? [{ id: rest.id, label: rest.label }] : [])
+        ]
+      };
+    }
+    function dispatch(id, _target, entry) {
+      if (!currentMenuEntry(entry) || !available(entry)) return menuRejected('This resting place has changed.');
+      if (id === rest.id && calendarVisit.site.kind === 'camp') return restAtCalendarCamp();
+      if (id === sleep.id) {
+        const phase = calendarVisit.phase;
+        const result = calendarSleepCommit(phase);
+        if (!result.ok) {
+          calendarChooseWake(phase, result.reason);
+          return menuRejected(result.reason);
+        }
+        toast('You wake · ' + CalendarScreen.date(result.wake));
+        return registeredMenus.close();
+      }
+      const phase = id.slice(9);
+      if (!calendarVisit.phases.includes(phase) || id !== 'calendar.' + phase) return menuRejected('Choose a wake time.');
+      calendarChooseWake(phase);
+      return menuOk();
+    }
+    function discard(entry) {
+      if (entry.params?.visitId === calendarVisit?.id) calendarVisit = calendarSite = calendarPreview = null;
+    }
+    return { view, dispatch, discard, pages: [{
+      id: calendarSleepPage, title: 'Sleep', owner: 'Calendar', family: 'activity', sections: [],
+      entryPoints: ['camp', 'lodging', 'estate.manage'], fixtures: ['calendar.sleep.camp', 'calendar.sleep.lodging'],
+      states: ['ready', 'debt', 'unsafe'], inputMode: 'menu', exitPolicy: { close: 'scene' },
+      availability: available, provider: view, actions: [...phaseActions, sleep, rest]
+    }] };
+  }
+  const calendarDebtHelp = 'Travel or complete active work to recover.';
+  function calendarDetails() {
+    const now = calendarSnapshot(), world = calendarWorld(), area = Scene.region() || S.region;
+    const daylight = WorldCalendar.snapshot({ elapsedMs: WorldCalendar.nextPhase(world.calendar, 'day') });
+    const weather = calendarWeather(area);
+    const forecast = WorldWeather.forecast(world.calendar, area).filter(event => event.atMs > now.elapsedMs)
+      .slice(0, 3).map(event => CalendarScreen.describeWeather(event) + ' · ' +
+        CalendarScreen.date(WorldCalendar.snapshot({ elapsedMs: event.atMs })));
+    const sleep = now.sleepDebtMs > 0
+      ? 'Sleep · ' + Math.ceil(now.sleepDebtMs / WorldCalendar.MINUTE) + ' minutes of active play remaining. ' + calendarDebtHelp
+      : now.lastSleepDay === now.absoluteDay ? 'Sleep · Available again tomorrow'
+      : 'Sleep · Available at a safe camp or lodging';
+    return { now, daylight, weather, forecast, sleep,
+      opportunities: calendarOpportunities.flatMap(read => read({ now, region: area, world, actor: S })) };
+  }
+  function calendarMapPanel(document, expanded) {
+    const view = CalendarScreen.mapDetails(document, calendarDetails);
+    view.panel.open = expanded;
+    view.update();
+    calendarObservers.add(view.update);
+    return { panel: view.panel, dispose: () => calendarObservers.delete(view.update) };
+  }
+  function mountCalendarLauncher() {
+    if (calendarButton) return;
+    const minimap = $('#minimap');
+    calendarButton = MenuComponents.sceneLauncher(document, {
+      id: 'hud-calendar', className: 'calendar-launcher btn sm quiet',
+      activate: control => withMenuLauncher(control, () => routeHudDestination({ t: 'map', forecast: true }))
+    });
+    minimap.after(calendarButton);
+  }
+  function calendarUpdateHud() {
+    const button = calendarButton;
+    if (!button) return;
+    const hidden = !sceneUp || !S?.path || openingPresentation() || boatActive();
+    if (button.hidden !== hidden) button.hidden = hidden;
+    if (hidden) return;
+    const chart = $('#minimap').hidden ? 'hidden' : 'shown';
+    if (button.dataset.chart !== chart) button.dataset.chart = chart;
+    const snapshot = calendarSnapshot();
+    const label = CalendarScreen.phase(snapshot) + ' · ' + snapshot.season[0].toUpperCase() + snapshot.season.slice(1);
+    const icon = { dawn: '\u263c', day: '\u2600', dusk: '\u25d0', night: '\u263e' }[snapshot.phase];
+    if (button.textContent !== icon) button.textContent = icon;
+    const title = CalendarScreen.date(snapshot);
+    if (button.title !== title) button.title = title;
+    const accessible = label + '. Open local forecast';
+    if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label', accessible);
+  }
+
   function save() {
     if (loadError) return false;
-    if(staleDevice()){deviceSave.ok=false;drawSaveStatus();return false;}
+    if(staleDevice()){calendarStale=true;calendarResetTick();deviceSave.ok=false;drawSaveStatus();return false;}
     if(sceneUp&&sceneOwner===S){
       if(S?.horse)S.horse=Mounts.enforceContext(S.horse,mountContext());
       if(DG&&Scene.inDungeon())DP.snapshot();
+      if(S.cave && Scene.inCave())S.cave=Scene.caveState();
     }
     if(!A)A=freshA();
     if(A.cur>=0&&S?.path){S.rev++;S.at=now();}
     syncA();
     A.rev++;A.at=now();
-    try{commitDevice();deviceSave.ok=true;deviceSave.at=A.at;}
+    try{commitDevice();deviceSave.ok=true;deviceSave.at=A.at;calendarSavedAt=calendarSnapshot().elapsedMs;}
     catch(_){deviceSave.ok=false;}
     drawSaveStatus();
     if(deviceSave.ok&&Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
@@ -305,8 +756,11 @@
   const maxHp = () => Progression.maxHp(S);
   const maxStamina = () => Progression.maxStamina(S);
   const safeRecovery = () => !rankedBout && !F?.ent && !activePursuit();
+  const combatSwimming = () => !!S.swim || !!(sceneUp && Scene.isSwimming?.());
+  const activeCombatEffect = id => typeof VisionEffects !== 'undefined' &&
+    VisionEffects.active(S)?.id === id;
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
-  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};}
+  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors()&&!Scene.isSwimming(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};}
   function mounted(){return !!((S.horse?.mounted||farmRider())&&Mounts.canRide(mountContext()));}
   function mountToggle(){const farmAnimal=farmRider();if(farmAnimal){farmCommit(()=>{farmRider().rider=null;return true;});render();return toast('Your animal returns to its stall.');}const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   function liveService(kind) {
@@ -343,12 +797,18 @@
     const owner=options.opportunity;
     const eligibleXpShare=options.eligibleXpShare ?? (options.source==='profession'
       ? LiveCombat.assistXpShare(SqlAssist.workTier(owner)) : 1);
+    const vision=typeof VisionEffects==='undefined' ? null : VisionEffects.active(actor);
     const sequenceKey=options.source+":"+stream;
     const next = owner?.progressionSequences?.[sequenceKey] || (actor.xpSequences?.[sequenceKey] || 0) + 1;
     if(owner)(owner.progressionSequences ||= {})[sequenceKey]=next;
     const advance = CharacterLevels.apply(actor, {
       type:'award-xp', ...options, eligibleXpShare, stream, sequence:next, ...progressionContext(actor),
-      bonuses:{ learn:gearLearn, study:actor.boost>time||actor.ecologyStudyUntil>time, rested:actor.rest>time },
+      bonuses:{
+        learn:gearLearn, rested:actor.rest>time,
+        study:actor.boost>time||actor.ecologyStudyUntil>time||
+          (vision?.id==='liberty-cap'&&vision.source==='legacy-study'),
+        libertyCap:vision?.id==='liberty-cap'&&vision.source!=='legacy-study',
+      },
     });
     if (!advance.ok) return 0;
     Object.assign(actor, advance.delta);
@@ -413,8 +873,22 @@
           reason:full?'Your bag is full.':S.gold<price?'You need '+price+' gold.':undefined } };
     };
     const pending = (S.pendingAdvanceItems || []).filter(entry => entry.region === region);
-    const rows = section === 'power' ? RPG.filter(([id]) => !['farming','harvesting','taming'].includes(id))
+    const level = progressionView();
+    const guarantee = AdvancementRewards.guaranteeView(S.advancementGuarantee,level?.unlockedCap);
+    const earned = guarantee && {
+      label:'Earned Level-Cap Tome · '+guarantee.target,
+      note:guarantee.ready?'Ready to read':guarantee.minutes+' / '+guarantee.required+' qualifying work minutes',
+      group:'Earned advancement',
+      action:{id:'dojo.claimAdvancement',target:'earned-cap:'+guarantee.target,
+        reason:!guarantee.ready?'Complete more Circle VIII work.':!level.atCap?'Reach your current cap first.':undefined}
+    };
+    const rows = section === 'power' ? RPG.filter(([id]) => CharacterLevels.skillEligible(id))
       .flatMap(([id,name]) => [1,2,3,4].map(tier => row('mastery',tier,(100+5*tier)+' '+name,id,name))) : [
+        ...(earned?[earned]:[]),
+        ...(S.pendingCombatAdvancement?[{
+          label:'Finish saving your combat reward',group:'Earned advancement',
+          action:{id:'dojo.claimAdvancement',target:'settle-combat-advancement'}
+        }]:[]),
         ...pending.map(({ item }) => ({ label:item.name, group:'Ready to claim', note:weightLabel(gearMassRef(item),1,true),
           action:{ id:'dojo.claimAdvancement', target:item.id, reason:full?'Your bag is full.':undefined } })),
         row('retrain',1,'Retraining Scroll'),
@@ -426,12 +900,26 @@
   }
 
   function claimDojoAdvancement(region,id) {
-    if (!safeDevelopment() || Scene.inHall() !== region || S.inv.length >= 60) return false;
+    if (!safeDevelopment() || Scene.inHall() !== region) return false;
+    if (id==='settle-combat-advancement') return settleCombatAdvancement();
+    if (id.startsWith('earned-cap:')) return readEarnedCap(id);
+    if (S.inv.length >= 60) return false;
     return farmCommit(() => {
       const items = S.pendingAdvanceItems || [];
       const index = items.findIndex(entry => entry.region === region && entry.item.id === id);
       if (index < 0) return 'That item is unavailable.';
       S.inv.push(items.splice(index,1)[0].item);
+      return true;
+    });
+  }
+  function readEarnedCap(id) {
+    return farmCommit(() => {
+      const target=Number(id.slice('earned-cap:'.length));
+      const result=CharacterLevels.readGuaranteedCap(S,target,progressionContext(S));
+      if(result.code==='guarantee-unavailable')return 'This tome is unavailable.';
+      if(result.code==='guarantee-tome-owned')return 'Read the tome you already own.';
+      if(!result.ok)return developmentReason(result);
+      Object.assign(S,result.delta);
       return true;
     });
   }
@@ -491,11 +979,16 @@
   }
   function trainingBonusRecord() {
     const minutes = until => Math.max(0, Math.ceil(((until || 0) - now()) / 60000));
-    const study = minutes(Math.max(S.boost || 0, S.ecologyStudyUntil || 0)), rest = minutes(S.rest);
+    const vision=VisionEffects.active(S);
+    const liberty=vision?.id==='liberty-cap', rest=minutes(S.rest);
+    const study=liberty?Math.ceil(vision.remainingMs/60000):minutes(S.boost);
+    const studyRate=liberty&&vision.source!=='legacy-study'?10:2.5;
+    const effective=Math.max(0,Math.min(studyRate,12.5-Math.min(10,learnPct()/4)-(rest?2.5:0)));
     return {
       id: 'study-bonuses', label: 'XP bonuses',
       details: ['Equipment +' + Math.min(10, learnPct() / 4) + '% · up to 12.5% total',
-        study && 'Study +2.5% · ' + study + ' min remaining',
+        study && (liberty?'Liberty Cap':'Study')+' +'+studyRate+'% · '+effective+'% after cap · '+study+' min remaining',
+        vision && !liberty && VisionEffects.info(vision.id).name+' · '+Math.ceil(vision.remainingMs/60000)+' min remaining',
         rest && 'Rested +2.5% · ' + rest + ' min remaining',
         S.gscr && 'Scrolls of Study in Bag · ' + S.gscr].filter(Boolean).join('\n')
     };
@@ -556,7 +1049,11 @@
     const baseName=options.archetype||(slot==='weapon'?WV.find(x=>x.v===it.v)?.n:it.name.replace(PRE[rarity],''));
     return EquipmentRules.decorate(it,{random,luck:options.luck ?? (S?.inv?luck():0),baseName,...options});
   }
-  const worth = it => Math.round(Object.values(it.stats).reduce((a, b) => a + b, 0) * 3 + { common: 4, uncommon: 12, rare: 35, epic: 90, legendary: 250 }[it.rarity]);
+  const worth = it => {
+    const appraisal=Math.round(Object.values(it.stats).reduce((a,b)=>a+b,0)*3+
+      {common:4,uncommon:12,rare:35,epic:90,legendary:250}[it.rarity]);
+    return Number.isSafeInteger(it.shopBasis)&&it.shopBasis>0 ? Math.min(appraisal,Math.floor(it.shopBasis*.75)) : appraisal;
+  };
   function rollRarity(lk, min = 0, ordinaryHunt = false) {
     const luckWeight=1+lk/50;
     const base=ordinaryHunt?[66,26,5.8,1.8,.4]:[60,26,10,3.3,.7];
@@ -631,7 +1128,16 @@
     return S.rounds;
   }
   function rival(r) { let v = S.rival[r]; if (!v || (v.away <= 0 && v.taken)) v = S.rival[r] = { gold: rint(20, 40) * r, item: makeItem(rollRarity(0, 2), r), away: 0, taken: false }; return v; }
-  function stall() { if (!S.stall || S.stall.r !== S.region || S.stall.n >= 6) S.stall = { r: S.region, n: 0, stock: [1, 1, 2, rnd() < .35 ? 3 : 2].map(m => makeItem(RAR[m],S.region,null,null,{source:'shop'})) }; return S.stall; }
+  function stall() {
+    if (!S.stall || S.stall.r !== S.region || S.stall.n >= 6) {
+      const stock=[1,1,2,rnd()<.35?3:2].map(m=>makeItem(RAR[m],S.region,null,null,{source:'shop'}));
+      // The starting purse covers one ordinary bow without a lucky stock roll.
+      if(S.region===1)stock.push(makeItem('common',1,'weapon','archery',{source:'shop'}));
+      for(const item of stock)item.shopBasis=price(item);
+      S.stall={r:S.region,n:0,stock};
+    }
+    return S.stall;
+  }
   const price = it => Math.round({ common: 20, uncommon: 60, rare: 160, epic: 420, legendary: 1200 }[it.rarity] * (1 + .2 * it.tier));
 
   function tick() { if (S.stall) S.stall.n++; for (const r in S.rival) if (S.rival[r].away > 0) S.rival[r].away--; }
@@ -2285,6 +2791,15 @@
       const output=$('#q-out');if(output)output.innerHTML='<div class="verdict bad">'+practiceGradeCaption(grade)+'<p>'+esc(grade.msg||grade.err||'Review the result and try another query.')+'</p></div>'+resultExplanation(Q,false);
       return showOut();
     }
+    if(Q.career){
+      const paid=S.gold;
+      const saved = settleCareerStage(Q,grade);
+      if(saved!==true)return toast(saved || 'The job could not be saved.');
+      settleNativeSqlMotion(grade);
+      Q.step='result';Q.result=(S.gold>paid?'<h2>Work paid</h2><p>'+String(S.gold-paid)+' gold paid.</p>':
+        '<h2>Work spoiled</h2><p>Some issued supplies were used. Review the order to try again.</p>')+practiceGradeCaption(grade);
+      return drawQ();
+    }
     if(Q.inspection&&grade.demonstratedConceptIds?.includes(Q.courseConcept)){
       const active=orderState().active[S.uid],{opportunity,entity,order}=Q.inspection;
       const completed=active?.id===order && inspectionReach(entity) && AdvancementOrders.recognize(orderState(),S.uid,opportunity,farmState().time);
@@ -2340,13 +2855,188 @@
     return registeredMenus.refresh();
   }
 
+  const commerceCalendar = () => typeof calendarSnapshot === 'function' ? calendarSnapshot() :
+    {season:'spring',phase:'day',day:5,fraction:0};
+  const careerState = () => (A.worlds[A.world].careerContracts ||= CareerContracts.fresh());
+  const buyerState = () => (A.worlds[A.world].regionalMarkets ||= RegionalMarkets.fresh());
+  const careerContact = entity => ['farmnursery','farmmarket','bench','stallkeep','peddler','healer'].includes(entity?.kind);
+  function careerDesk(entity) {
+    if(S.deathPending)return false;
+    return (Q?.career ? !staleDevice()&&!activePursuit()&&!F&&!rankedBout : safeDevelopment()) &&
+      (Scene.inHall() || careerContact(entity) && (registeredContactAllowed(entity)||shopActivityContact(entity)));
+  }
+  function careerDelivery(job) {
+    const item=job.evidence;
+    if(!item)return null;
+    if(item.kind==='crop'||item.kind==='field'){
+      const product=Farm.crops[item.species] ? Farm.sample(item.species) : OutdoorEcology.specimen(item.species);
+      return Farm.good(product)&&!OutdoorEcology.bound(product)&&(S.farmGoods?.[product]||0)>0 ? {product} : null;
+    }
+    if(item.kind==='tame'){
+      const animal=farmState().stable.animals[item.payload];
+      return animal&&!animal.rider&&(!animal.owner||animal.owner===S.uid)&&!Object.keys(animal.cargo||{}).length ?
+        {animal:item.payload} : null;
+    }
+    if(item.kind==='fish'){
+      const fish=FishingRecords.orderCatch(S,A.world,item.payload,item.id,item.site);
+      return fish&&!fish.packedFor&&!fish.charter ? {fish:item.payload} : null;
+    }
+    if(item.kind==='gear'){
+      const gear=itemById(item.payload);
+      return gear&&!gear.quest&&!gear.unique&&!gear.charter&&!gear.reserved&&!Object.values(S.eq).includes(gear.id) ?
+        {gear:gear.id} : null;
+    }
+    if(item.kind==='chest')return S.furniture?.chest>0 ? {chest:true} : null;
+    if(item.kind==='tonic')return S.tonics>0 ? {tonic:true} : null;
+    if(item.kind==='spellscroll')return S.prepared>0 ? {scroll:true} : null;
+    return {verified:item.id};
+  }
+  function careerRows(entity) {
+    const state = A.worlds[A.world].careerContracts, job = state?.active[S.uid], time = farmState().time;
+    if(job){
+      const remaining = Math.max(0,CareerContracts.required(job)-job.credited);
+      const stage=CareerContracts.termsFor(job);
+      const delivery=stage&&stage.kind!=='issued';
+      const ready=delivery&&careerDelivery(job);
+      const allowance=job.allowances?.[job.stage]||0;
+      const supply=stage?.material?job.escrow?.stock[stage.material]||0:0;
+      const reason = job.region!==here() ? 'Return to '+region(job.region).name+'.' :
+        delivery&&!ready ? stage.kind==='gear'&&job.evidence?.payload&&Object.values(S.eq).includes(job.evidence.payload) ?
+          'Take off the forged piece in your bag before delivering it.' : CareerContracts.instructions(stage) :
+        stage?.material&&supply<stage.units ? 'The stage has used its issued stock. Cancel to release the unpaid reservation.' :
+        remaining ? 'Travel for '+Math.ceil(remaining/60000)+' more working minutes.' :
+        CareerContracts.canWork(state,job,time) ? null : 'This employer has used its current budget.';
+      return [
+        {id:job.id,subject:job.id,name:job.title,operation:delivery?'career-deliver':'career-work',intent:delivery?'Deliver and collect pay':'Start stage',reason,
+          progressText:'Stage '+(job.stage+1)+' of '+job.stages+' · '+job.paid+'g paid',
+          requiredText:CareerContracts.instructions(stage)||job.work,rewardText:CareerContracts.stagePay(job)+'g · '+
+            (delivery?(allowance?allowance+'g of this covers supplies and delivery':'Delivery to employer'):
+              stage?.units?stage.units+' '+stage.material+' needed, '+supply+' issued remaining':'Employer supplies included'),
+          terms:[job.id,job.stage,job.region,CareerContracts.stagePay(job)]},
+        ...(delivery&&job.season!==commerceCalendar().season?[{id:'substitute-'+job.id,subject:job.id,
+          name:'Request seasonal substitution',operation:'career-substitute',
+          requiredText:'Switch to employer supplies. Keep the stage wage and completed payments. The employer releases the delivery allowance.'}]:[]),
+        {id:'cancel-'+job.id,subject:job.id,name:'Cancel paid work',operation:'career-cancel',
+          requiredText:'Keep pay from completed stages and return unused supplies.'}
+      ];
+    }
+    const season=commerceCalendar().season;
+    const nurseryBusy=Boolean(RuralCareers.activeWork(farmState(),S.uid));
+    const deskSkills={
+      farmmarket:['farming','harvesting','taming'], bench:['smith','carpentry','alchemy','inscription'],
+      stallkeep:['fishing','inscription','lockpicking'], peddler:['stealing','lockpicking'], healer:['alchemy','harvesting']
+    };
+    return CareerContracts.disciplines.flatMap(([,skill])=>{
+      if(!Scene.inHall()&&deskSkills[entity?.kind]&&!deskSkills[entity.kind].includes(skill))return [];
+      const index = CareerContracts.tiers.findLastIndex(([,rank])=>rv(skill)>=rank);
+      const row=variant=>{
+        const terms=CareerContracts.offer(skill,Math.max(0,index),here(),{variant,season});
+        const deliveryPay=terms.pay-terms.basePay;
+        return {
+          id:terms.key+(variant==='specialty'?'':'-'+variant),subject:terms.key+(variant==='specialty'?'':'-'+variant),
+          name:terms.title+(variant==='public'?' · Supplied work':variant==='delivery'?' · Goods order':''),operation:'career-accept',intent:'Accept paid work',
+          reason:nurseryBusy?'Finish or cancel your nursery job first.':null,
+          requiredText:(CareerContracts.instructions(CareerContracts.termsFor({...terms,variant,season,rules:1,stage:0}))||terms.work)+
+            ' · '+(entity?.name || 'Town order desk')+' · '+season,
+          rewardText:terms.pay+'g over '+terms.stages+' stages · About '+terms.minutes+' minutes. '+
+            (deliveryPay?deliveryPay+'g covers supplies and delivery. ':'')+'The employer keeps the output. Wild finds during the job earn sample value only.',
+          terms:[terms.key,variant,season,terms.pay,here()]
+        };
+      };
+      const offers=[row('specialty')];
+      if(index>0&&['farming','harvesting','taming','fishing','lockpicking','stealing'].includes(skill))
+        offers.push(row('public'));
+      if(index>0&&CareerContracts.madeGoods[skill])offers.push(row('delivery'));
+      return offers;
+    });
+  }
+  function openCareerStage(id, entity) {
+    const state = careerState(), job = state.active[S.uid];
+    if(F || Q || !curriculumSQL || !careerDesk(entity) || job?.id!==id ||
+      job.region!==here() || !CareerContracts.canWork(state,job,farmState().time))
+      return toast('Review the current job at the employer.');
+    const order=CareerContracts.termsFor(job);
+    if(order&&order.kind!=='issued')return toast('Complete the requested field work first.');
+    const targets = Learning.regionConcepts(Math.min(8,job.tier+1));
+    const conceptId = targets[job.stage%targets.length];
+    const task = ProfessionLearning.buildTask({conceptId,profession:job.profession,presentation:'ordinary',seed:rid()});
+    if(!task?.sql)return toast('This job is unavailable.');
+    openQ({kind:'curriculum',owner:S,world:A.world,r:task.circle,profession:job.profession,courseConcept:conceptId,
+      mode:'ordinary',career:{id,stage:job.stage,entity,region:job.region,skill:job.skill,tier:job.tier+1},
+      task:{...task,ask:(order?.label||job.work)+'. '+task.ask,learningPrepared:true,schemaOnly:true},title:job.title,step:'turn'});
+  }
+  function settleCareerStage(question, grade) {
+    const work = question.career;
+    return farmCommit(()=>{
+      if(question.owner!==S || question.world!==A.world || !careerDesk(work.entity) || here()!==work.region ||
+        !grade.demonstratedConceptIds?.includes(question.courseConcept))return 'Demonstrate the requested SQL to finish the stage.';
+      const state=careerState(), job=state.active[S.uid], terms=job&&CareerContracts.termsFor(job);
+      if(job?.id!==work.id||job.stage!==work.stage)return 'Review the current job at the employer.';
+      if(terms&&job.tier>0){
+        const quote=ProfessionWork.quote({skill:rv(job.skill),minimum:job.rank,difficulty:job.rank+8,
+          available:job.escrow.stock,successCosts:{[terms.material]:terms.units},
+          failureCosts:{[terms.material]:Math.ceil(terms.units/2)}});
+        question.careerRoll ??= rnd();
+        const outcome=ProfessionWork.resolve(quote,grade,question.careerRoll);
+        if(outcome.result==='failure')return CareerContracts.spendStock(job,false) || 'The employer is out of materials.';
+        if(outcome.result!=='success')return 'The employer is out of materials.';
+      }
+      const prior=job.stage===0?0:CareerContracts.required({...job,stage:job.stage-1});
+      const productiveMs=CareerContracts.required(job)-prior;
+      const receipt = CareerContracts.settle(state,S.uid,work.id,work.stage,work.region,farmState().time,{kind:'issued'});
+      if(!receipt)return 'Review the current job at the employer.';
+      S.gold += receipt.amount;
+      experience(S,{source:'profession',activity:'career',tier:job.tier+1,skill:job.skill,productiveMs,
+        stream:'career-stage',opportunity:question,notify:false});
+      creditCareerGuarantee(job,receipt);
+      farmGain(S,work.skill,Math.min(100,CareerContracts.tiers[work.tier-1][1]+24),1);
+      return true;
+    }, { calendarWork: () => question });
+  }
+  function creditCareerGuarantee(job, receipt) {
+    const advancement=AdvancementRewards.careerAdvancement(job,receipt,S.sk[job.skill]||0);
+    if(!advancement)return;
+    const before=S.advancementGuarantee;
+    const next=AdvancementRewards.creditGuarantee(before,progressionView()?.unlockedCap,advancement);
+    if(next!==before)S.advancementGuarantee=next;
+  }
+  async function turnInCareerWork(id, entity) {
+    const actor=S, world=A.world, job=careerState().active[S.uid];
+    if(job?.id!==id||!careerDesk(entity))return menuRejected('Review the current job at the employer.');
+    const evidence=job.evidence;
+    const commit=()=>farmCommit(()=>{
+      if(S!==actor||A.world!==world||!careerDesk(entity))return false;
+      const state=careerState(), live=state.active[S.uid];
+      if(live?.id!==id||live.stage!==job.stage||live.evidence?.id!==evidence?.id)return false;
+      const cargo=careerDelivery(live);
+      if(!cargo)return 'Bring the work named in the order.';
+      if(cargo.product&&!Farm.change(S.farmGoods,cargo.product,-1))return false;
+      if(cargo.animal)delete farmState().stable.animals[cargo.animal];
+      if(cargo.gear)S.inv=S.inv.filter(item=>item.id!==cargo.gear);
+      if(cargo.chest)S.furniture.chest--;
+      if(cargo.tonic)S.tonics--;
+      if(cargo.scroll)S.prepared--;
+      if(cargo.fish&&!FishingRecords.release(S,A.world,cargo.fish))return false;
+      const paid=CareerContracts.settle(state,S.uid,id,live.stage,here(),farmState().time,evidence);
+      if(!paid)return 'The employer cannot pay this stage yet.';
+      S.gold+=paid.amount;
+      // Player-supplied goods earn XP when produced. Delivery settles wages
+      // and, on completion, the one contract guarantee.
+      creditCareerGuarantee(live,paid);
+      return true;
+    });
+    const saved=evidence?.kind==='fish'&&supportsTimedFishing() ? await fishingExclusive(commit) : commit();
+    return saved===true ? {status:'committed'} : menuRejected(saved||'The order has changed.');
+  }
   const orderState = () => (A.worlds[A.world].advancementOrders ||= AdvancementOrders.fresh());
   function orderTarget(recipient=S,chosen=null) {
-    const cap=CharacterLevels.view(recipient).unlockedCap;
-    const eligible=RPG.map(([id])=>id).filter(id=>!['farming','harvesting','taming'].includes(id))
+    const view=CharacterLevels.view(recipient);
+    const eligible=RPG.map(([id])=>id).filter(CharacterLevels.skillEligible)
       .sort((a,b)=>(recipient.sk[b]||0)-(recipient.sk[a]||0));
-    const skill=eligible.includes(chosen)?chosen:eligible.find(id=>(recipient.progression.skillScrolls[id]||100)<120)||eligible[0];
-    return {recipient:recipient.uid,skill,skillTier:Math.min(4,1+((recipient.progression.skillScrolls[skill]||100)-100)/5),levelTier:Math.min(4,1+(cap-50)/5)};
+    const nextSkillTier=id=>(view.skill?.scrollCaps[id]||100)<120 ? 1+((view.skill?.scrollCaps[id]||100)-100)/5 : null;
+    const skill=eligible.includes(chosen)?chosen:eligible.find(id=>nextSkillTier(id)!==null);
+    return {recipient:recipient.uid,skill,skillTier:skill?nextSkillTier(skill):null,
+      levelTier:view.nextUnlockedCap?(view.nextUnlockedCap-50)/5:null};
   }
   function createRareReward(kind,target,id) {
     if(!kind)return null;
@@ -2354,24 +3044,95 @@
     return AdvancementRewards.item(kind,{id,tier,skill:target.skill,skillName:rpgName(target.skill)});
   }
   function combatReceipt(tier, opportunity, loot) {
+    if(S.pendingCombatAdvancement&&settleCombatAdvancement()!==true)return;
     const orders=orderState(), time=orders.work?.combat||0;
     if(!opportunity || opportunity.advancementReceipt || (orders.nextReceipt.combat||0)>time || tier<3)return;
-    const id='combat-receipt-'+(++orders.serial);
+    // Preserve the existing delivery and draw for lower circles.
+    const kind=AdvancementRewards.roll('combat',tier,rnd()), target=orderTarget();
+    if(tier<8){
+      opportunity.advancementReceipt='combat-receipt-'+(++orders.serial);
+      orders.nextReceipt.combat=time+12*Farm.minute;
+      const reward=createRareReward(kind,target,'i'+rid());
+      if(reward)loot.items.push(reward);
+      return;
+    }
+    const serial=++orders.serial;
+    opportunity.advancementReceipt='combat-receipt-'+serial;
     orders.nextReceipt.combat=time+12*Farm.minute;
-    opportunity.advancementReceipt=id;
-    const reward=createRareReward(AdvancementRewards.roll('combat',tier,rnd()),orderTarget(),'i'+rid());
-    if(reward)loot.items.push(reward);
+    S.pendingCombatAdvancement={
+      world:A.world,actor:S.uid,serial,region:here(),kind,target,
+      cap:progressionView()?.unlockedCap
+    };
   }
-  function professionOutcome(actor, kind, key, site, payload) {
+  function settleCombatAdvancement() {
+    const pending=S.pendingCombatAdvancement;
+    if(!pending||pending.world!==A.world||pending.actor!==S.uid)return false;
+    return farmCommit(()=>{
+      const cap=progressionView()?.unlockedCap;
+      const before=S.advancementGuarantee;
+      const next=cap===pending.cap
+        ? AdvancementRewards.creditGuarantee(before,cap,{source:'combat',circle:8,serial:pending.serial})
+        : before;
+      // Combat receipts still have random rewards. A durable dojo claim can
+      // hold one while the bag is full or a save needs to be retried.
+      const item=createRareReward(pending.kind,pending.target,'combat-advancement-'+S.uid+'-'+pending.serial);
+      if(item&&!(S.pendingAdvanceItems||[]).some(entry=>entry.item.id===item.id)&&!S.inv.some(it=>it.id===item.id))
+        (S.pendingAdvanceItems ||= []).push({region:pending.region,item});
+      if(next!==before)S.advancementGuarantee=next;
+      delete S.pendingCombatAdvancement;
+      return true;
+    });
+  }
+  function recordOrderAdvancement(receipt, hall) {
+    const serial=Number(/^order-(\d+)$/.exec(receipt.id)?.[1]);
+    const before=S.advancementGuarantee;
+    const next=AdvancementRewards.creditGuarantee(before,progressionView()?.unlockedCap,
+      {source:'profession',circle:receipt.rank,serial});
+    if(next!==before)S.advancementGuarantee=next;
+    const target=receipt.target;
+    const item=target&&createRareReward(receipt.reward,target,'order-advancement-'+S.uid+'-'+receipt.id);
+    if(!item)return;
+    const recipient=A.slots.findIndex(slot=>slot?.uid===target.recipient&&slot.progression?.era===CharacterLevels.ERA);
+    if(recipient<0||target.recipient===S.uid)S.inv.push(item);
+    else {
+      // Replace the off-slot record so the outer transaction can restore it.
+      const slot=A.slots[recipient];
+      A.slots[recipient]={...slot,pendingAdvanceItems:[...(slot.pendingAdvanceItems||[]),{region:hall,item}]};
+    }
+  }
+  function contractProduce(id, circle) {
+    if(!['granary','wetland'].includes(id) || typeof FarmSeasons==='undefined')return undefined;
+    const environment={calendar:commerceCalendar(),region:circle};
+    const wild=id==='wetland';
+    const skill=rv(wild?'harvesting':'farming');
+    const species=FarmSeasons.orderCrops(Farm.crops,skill,environment,{wild});
+    // Public covered beds guarantee a local grain option when outdoor crops go dormant.
+    if(!wild&&!species.includes('oats'))species.push('oats');
+    return species;
+  }
+  function professionOutcome(actor, kind, key, site, payload, details={}) {
     const f=farmState();
-    AdvancementOrders.recognize(orderState(),actor.uid,{id:String(key),kind,site,payload},f.time);
+    const state=orderState(), active=state.active[actor.uid];
+    if(active?.produce && Farm.crops[details.species]){
+      const candidates=contractProduce(active.order,details.region||here());
+      if(candidates?.includes(details.species)&&!active.produce.species.some(species=>candidates.includes(species)))
+        AdvancementOrders.substitute(active,[details.species]);
+    }
+    const event={id:String(key),kind,site,payload,region:here(),...details};
+    const careers=A.worlds[A.world].careerContracts, job=careers?.active[actor.uid];
+    if(job?.evidence&&actor===S&&!careerDelivery(job))job.evidence=null;
+    const highOrder=(!['crop','field'].includes(kind)||active?.produce||details.species==='oats') &&
+      AdvancementOrders.recognize(state,actor.uid,event,f.time);
+    if(!highOrder && !(kind==='field'&&OutdoorEcology.bound(OutdoorEcology.specimen(details.species))))
+      CareerContracts.observe(careers,actor.uid,
+      payload&&RECIPES.some(recipe=>recipe.id===kind&&recipe.gear)?{...event,kind:'gear'}:event);
   }
   function ordersBoard() { return openProfessionFeature('profession.orders'); }
   function orderAccept(d) {
     if(!safeDevelopment() || !Scene.inHall())return toast('Visit the dojo order desk.');
     const uid=$('#order-recipient')?.value, selected=A.slots.find(c=>c?.uid===uid)||S;
     const target=orderTarget(selected.uid===S.uid?S:selected,$('#order-skill')?.value);
-    const result=farmCommit(()=>AdvancementOrders.accept(orderState(),d.id,S,target,farmState().time,8,rnd(),!!$('#order-sponsor')?.checked)?true:'That order is unavailable.');
+    const result=farmCommit(()=>AdvancementOrders.accept(orderState(),d.id,S,target,farmState().time,8,rnd(),!!$('#order-sponsor')?.checked,contractProduce(d.id,here()))?true:'That order is unavailable.');
     if(result!==true)return toast(result);
     ordersBoard();
   }
@@ -2459,7 +3220,8 @@
       const active=orderState().active[S.uid];
       if(owner!==S || world!==A.world || active?.id!==order.id || !active.review ||
           !hall || hall!==Scene.inHall() || !safeDevelopment())return false;
-      for(const [id,count] of Object.entries(row.goods||{}))if((S.farmGoods?.[id]||0)<count)return 'Bring all the required goods in your bag.';
+      const goods=AdvancementOrders.goodsFor(active,key=>S.farmGoods?.[key]||0);
+      if(!goods)return 'Bring all the required goods in your bag.';
       const deliveries=active.evidence.filter(e=>e.payload).filter(e=>Object.hasOwn(row.needs,e.kind));
       const shipment=watershed?AdvancementOrders.watershedShipment(active,
         entry=>FishingRecords.orderCatch(S,A.world,entry.payload,entry.id,entry.site),foodN('fish')):null;
@@ -2474,7 +3236,7 @@
       if(S.inv.length>=60)return 'Make room for a reward first.';
       const receipt=AdvancementOrders.settle(orderState(),S.uid,farmState().time,active.draw);
       if(!receipt)return 'The next reward window is still closed.';
-      for(const [id,count] of Object.entries(row.goods||{}))Farm.change(S.farmGoods,id,-count);
+      for(const [id,count] of Object.entries(goods))Farm.change(S.farmGoods,id,-count);
       if(animal)delete farmState().stable.animals[deliveries[0].payload];
       if(shipment){
         for(const id of shipment.catches)if(!FishingRecords.release(S,A.world,id))return false;
@@ -2488,8 +3250,7 @@
       if(!active.sponsor&&row.id==='medical'){S.tonics--;S.hints--;}
       if(!active.sponsor&&row.id==='wards')S.prepared-=2;
       S.gold+=receipt.payout;
-      const item=createRareReward(receipt.reward,receipt.target,'i'+rid());
-      if(item)S.inv.push(item);
+      recordOrderAdvancement(receipt,hall);
       delete orderState().ready[S.uid];
       return true;
     });
@@ -3431,7 +4192,7 @@
       }
       tick();
       return true;
-    });
+    }, { calendarWork: () => work.result === 'success' ? question : null });
     if(saved!==true)return toast(saved);
     if(receipt)acceptSharedSubmission(question,receipt);
     if(grade?.err){question.forgeRoll=priorRoll;question.syntaxError=true;}
@@ -3459,6 +4220,7 @@
   function craftTemplate(){const w=S.path==='mage'?'magery':armsSkill();return {slot:benchSlot,w,name:benchSlot==='weapon'?(w==='magery'?'Oak Staff':w==='archery'?'Short Bow':'Iron Sword'):benchSlot==='armor'?craftShapes[benchArchetype]:({shield:'Wooden Shield',head:'Steel Helm',hands:'Leather Gloves',feet:'Leather Boots',cloak:'Wool Cloak'}[benchSlot]||'Ring')};}
   const queryQuality = res => ({correct:1,close:.6,partial:.4,wrong:0})[effectiveWorkGrade(res)] || 0;
   function beginSkillWork(work,options={}) {
+    if((work==='recover'||work==='hide')&&combatSwimming())return toast('Reach solid ground first.');
     if(work==='recover'&&staleDevice())return toast('A newer save is open. Reload before continuing.');
     if(work==='recover'&&S.mana>=Progression.maxMana(S)&&S.stamina>=maxStamina())return toast('Mana and stamina are full. Visit a dojo for safe SQL practice.');
     if(work==='recover'&&activePursuit())return toast('Lose your pursuer before recovering outside combat.');
@@ -3519,7 +4281,7 @@
         professionOutcome(S,recipe.id,workDecision.receipt);
       }
       return true;
-    });
+    }, { calendarWork: () => ok ? question : null });
     if(saved!==true)return toast(saved);
     if(receipt)acceptSharedSubmission(question,receipt);
     rememberSqlResult(question,sql,grade);
@@ -3538,7 +4300,7 @@
       Combat.utilityCommitted(2);const pos=Scene.pos(),heavy=heavyArmor();
       ok=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting'),stealth:rv('stealth'),diff:Q.diff,quality:q,heavy,x:pos[0],y:pos[1],random:rnd});
       note=ok?`You are concealed. Walk up to ${CONCEAL.steps} steps. Running or an offensive action reveals you. Observers can still detect you nearby.`:'You cannot find enough cover. Move away from watching enemies and try again.';
-    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery());if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');note=`Recovered ${Math.round((S.mana-mana)*10)/10} mana and ${Math.round((S.stamina-stamina)*10)/10} stamina.`;}else note='The query gives no useful result.';
+    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye'));if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');note=`Recovered ${Math.round((S.mana-mana)*10)/10} mana and ${Math.round((S.stamina-stamina)*10)/10} stamina.`;}else note='The query gives no useful result.';
     } else if(Q.work==='craft') {
       const recipe=SkillCrafting.find(o.recipe);if(!recipe||!SkillCrafting.can(S,o.recipe,Q.r)){note='The materials are no longer available.';}
       else {ok=q>0&&rnd()*100<odds(practiced,Q.diff,res.grade,res.share).p;SkillCrafting.finish(S,o.recipe,Q.r,ok);if(ok)experience(S,{source:'profession',activity:'craft',tier:Q.r,opportunity:Q,skill:sid});if(ok){curriculumPractical(S,'craft',sid,o.recipe);professionOutcome(S,o.recipe,Q.historyPresentation);}note=ok?recipe.name+' crafted. '+recipe.note:'The work is spoiled. Half the materials are lost.';}
@@ -3614,6 +4376,9 @@
     return lives[key];
   }
   function creditCombatHit(f,id,quality,before,damage,gains,attribute=true) {
+    // Current characters earn damage-weighted XP when the life is settled.
+    // Useful-damage practice applies only to legacy characters.
+    if(S?.progression?.era===CharacterLevels.ERA)return;
     if(!(damage>0&&before>0)||!f?.ent||f.ent.rankedOpponent)return;
     const life=combatLife(f.ent), opponent=f.opponent||Dungeons.combatProfile(f.ent);
     const work=Progression.usefulDamage(life,f.foe.max,before,damage);
@@ -3734,6 +4499,8 @@
     if (hasResolvedCombat()) Combat.cancel();
   }
   const Combat=CombatController.create({state:()=>S,weapon:()=>itemById(S.eq.weapon),entities:()=>sceneUp?Scene.ents():[],facts:e=>sceneUp?Scene.combatFacts(e):null,
+    swimming:combatSwimming,
+    shield:()=>!!itemById(S.eq.shield),
     fight:()=>F,paused:livePaused,pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
     message:toast,save,changed:()=>{if(typeof renderCombatUI==='function')renderCombatUI();},circle:()=>here(),difficulty:diffOf,maxHp,maxMana:()=>Progression.maxMana(S),maxStamina,
     mastery:{
@@ -3753,11 +4520,19 @@
     },
     manaCost:n=>EquipmentRules.castCost(n,bonus('focus')),encounter:liveEncounter,challenge:e=>{CE=e;bossCard(e);},
     backstab:e=>{const why=backstabReason(e);return why?(backstabNotes[why]||'Approach from behind.'):'';},draft:fightDraft,
+    backstabApproach:e=>{
+      if(!e||e.kind!=='mon'||e.npcHunter||e.combat?.phase==='chase'||!CONCEAL.hidden||
+        CONCEAL.steps<1||mounted()||!Scene.behind(e)||!Scene.sight(e))return false;
+      const why=backstabReason(e),distance=Scene.combatFacts(e)?.distance;
+      return distance<=2.7&&((why===null||why==='distance')&&distance>LiveCombat.RULES.meleeRange||
+        why==='approach'&&distance>=1);
+    },
     targetReason:e=>e.kind==='boss'?bossAccess(e):e.kind==='keeper'&&gOn()?(S.firstDay?'Finish your first day with Tamsin before challenging this keeper.':'Finish the starter cellar before challenging this keeper.'):gid()==='odalys'&&S.met['1.0']&&!S.seen['intro.practice']?'Practice with Odalys’s training dummy first.':'',
-    lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit)=>Scene.beginCombatApproach(e,range,validate,commit),
+    lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit,options)=>Scene.beginCombatApproach(e,range,validate,commit,options),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
     actionReason:(d,e)=>{
+      if(Scene.isSwimming())return 'Reach shore before using a technique.';
       if(d.target==='enemy'&&S.firstDay?.stage==='hunt'&&!S.firstDay.directions&&FirstDay.gull(e))
         return 'Talk to Tamsin before attacking.';
       if(!rankedBout)return '';
@@ -3822,7 +4597,7 @@
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
-    recover:()=>Progression.recover(S,safeRecovery()),bandage:()=>Progression.bandage(S),heal,
+    recover:()=>Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye')),bandage:()=>Progression.bandage(S),heal,
     recovered:()=>curriculumPractical(S,'meditate'),
     healed:(effect,amount)=>{if(effect==='bandage'&&amount>0)curriculumPractical(S,'bandage');},
     attack:(d,e,q,f)=>{
@@ -3835,19 +4610,21 @@
         ? Progression.practiceMatch(skill,profile.trainingDifficulty).hit*100 : null;
       const opponentCombat=profile?.combat;
       if (!opposed && !opponentCombat && matched===0) return {damage:0,hits:[],accuracy:0};
-      const accuracyModifier=-(!f.attackAssistTier&&f.hint===1?15:0)+(d.effect==='precision'?20:0);
+      const accuracyModifier=-(!f.attackAssistTier&&f.hint===1?15:0)+(d.effect==='precision'?20:0)+
+        (f.stopThrust?10:0)+(f.aimedShot?8:0);
       const acc=opponentCombat?BattleRules.rankAccuracy(skill,opponentCombat.rank,profile.dangerCircle,accuracyModifier):
         Math.min(95,(opposed?.accuracy??matched??odds(skill,f.diff,'correct').p)+accuracyModifier);
       const intent=BattleRules.intent({role:f.drole,boss:!!f.boss,magic:es.profile.magic,circle:f.r},es.round),armor=spell?1:(f.drole==='armored'?.8:1)*intent.physicalArmor;
       const piercing=['pierce','expose'].includes(d.effect)||es.exposed>0;
       const defense=opponentCombat
-        ? (1-BattleRules.rankMitigation(piercing?0:opponentCombat.armor,opponentCombat.ward,spell))*(piercing||spell?1:intent.physicalArmor)
+        ? (1-BattleRules.rankMitigation(piercing?0:opponentCombat.armor,d.id==='magery.sunlance'?0:opponentCombat.ward,spell))*(piercing||spell?1:intent.physicalArmor)
         : piercing?1:spell?(es.profile.magic?.85:1):armor;
       const depthPower=!opponentCombat&&SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const masteryPower=1+(d.id?.startsWith('basic.')?(f.damageBonusPct||0):0)/100;
       const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier);
+      const timingPower=1+(f.countercast||0)+(f.aimedShot?.1:0);
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
-        accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:depthPower*defense*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
+        accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:timingPower*depthPower*defense*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;
       let damage=0,bonusDamage=0;
       const hits=[];
@@ -4117,7 +4894,10 @@
     delete S.farmBless;
     const loot={items:S.inv.filter(it=>!keep.has(it.id))};
     const indoor=Scene.inInterior()&&Scene.venueState();
-    const at=DG&&DG.back?DG.back:indoor?indoor.back:Scene.pos();
+    const caveReturn = Scene.inCave() && (Scene.caveRecovery() || Scene.safePosition(S.pos, S.region));
+    const at=Scene.isSwimming()?Scene.dryRecoveryBank(undefined,S.region):
+      DG&&DG.back?DG.back:indoor?indoor.back:caveReturn||Scene.pos();
+    if(!at)return false;
     const body={x:at[0],y:at[1],r:DG?DG.r:Scene.region(),loot,until:Date.now()+BODY_MS};
     const context=inventoryContext();
     // The fishing integration supplies an exact shore claim and clears the saved choice.
@@ -4130,7 +4910,7 @@
   }
   const deathNote = () => { const D = S.lastDeath; if (!D) return; S.lastDeath = null; if (D.ins.length) toast(`Insurance paid: ${D.fee} gold from the bank`); if (D.broke.length) toast(`Not enough in the bank to cover ${D.broke.join(', ')}`); if (D.lost.length) toast(`On your body: ${D.lost.join(', ')}`); };
   const insFee = it => Math.max(5, Math.round(price(it) * .2));
-  function placeBody() { const B = S.remains; if (!B) return; const left = B.until - Date.now(); if (!(left > 0)) { S.remains = null; return; } if (Scene.inDungeonMap() || Scene.inInterior() || Scene.find(e => e.mine)) return;
+  function placeBody() { const B = S.remains; if (!B) return; const left = B.until - Date.now(); if (!(left > 0)) { S.remains = null; return; } if (Scene.inDungeonMap() || Scene.inCave() || Scene.inInterior() || Scene.find(e => e.mine)) return;
     const at = Scene.safePosition([B.x, B.y], B.r || Geography.region(B.x, B.y) || S.region);
     if (!at) return;
     const moved = at[0] !== B.x || at[1] !== B.y;
@@ -4149,7 +4929,7 @@
     Scene.FX.fall();
     if(dropBody()===false)return false;
     const r=S.region,t=Scene.towns()[r],at=[t[0]-13,t[1]+10];
-    S.deathPending={r,at};S.pos=at;S.dungeon=null;
+    S.deathPending={r,at};S.pos=at;S.dungeon=null;S.waterFooting=null;delete S.cave;
     return true;
   }
   function wakeFromDeath() {
@@ -4760,7 +5540,10 @@
     else if (k === 'rival') { const v = S.rival[t];
       if (f.act === 'steal') { o.gold = f.prize==='prize'?Math.round(v.gold/2):v.gold; if(f.prize==='prize')o.items.push(v.item); o.sigils = 1; o.scrolls.push('h' + t + 'r'); S.stats.steals++; head = f.prize==='prize'?'Prize lifted':'Purse lifted'; note = `${f.title} will not notice until morning.`; } else { o.gold = Math.round(v.gold / 2); head = 'Duel won'; note = TownDialogue.towns[t-1].rival[2]||`${f.title} pays the wager and leaves town for a while.`; } v.taken = true; v.away = 4; }
     else { const first = !S.boss[t], b = f.boss, life=combatLife(f.ent); S.boss[t] = S.boss[t] || now(); (S.examinerWins ||= {})[t]=(S.examinerWins[t]||0)+1; S.stats.kills++; experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe)});if(first&&isMain())experience(S,{source:'story',milestone:t,isMain:true}); o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (!first)combatReceipt(t,life,o); if (rnd() < .5) o.gscr = 1; head = first ? `${tName(t)}’s mark` : b.name + ' yields again'; note = first?b.win:`${b.name} yields. Your mark is already held.`; if (t === 8 && first) S.won = now(); }
-    S.hp=Math.min(S.hp,maxHp()); S.mana=Math.min(S.mana,Progression.maxMana(S)); S.stamina=Math.min(S.stamina,maxStamina()); const g = grant(body ? {} : o); f.over = true; tick(); save(); renderHud();
+    if(f.act==='steal')for(const item of o.items||[])item.stolen=true;
+    S.hp=Math.min(S.hp,maxHp()); S.mana=Math.min(S.mana,Progression.maxMana(S)); S.stamina=Math.min(S.stamina,maxStamina()); const g = grant(body ? {} : o); f.over = true; tick();
+    if(!S.pendingCombatAdvancement||settleCombatAdvancement()!==true)save();
+    renderHud();
     if (body) return finishCorpseVictory(f, body, gl);
     barsF();
     f.activityResult = activityVictoryReceipt(head, note, g, gl);
@@ -4940,6 +5723,8 @@
     const hud=$('#hud');
     // Keep the level button mounted so a resource refresh preserves its animation and focus.
     if(!hud.firstElementChild)hud.innerHTML='<div class="hud-row"><div class="hud-id"><b></b></div><div class="hud-resources resource-line" aria-label="Resources"></div><button class="hud-level" data-a="progression" hidden><span></span><span class="hud-level-progress"><i></i></span></button></div>';
+    mountCalendarLauncher();
+    calendarUpdateHud();
     const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)} / ${max}</b></span></div>`;
     const p = progressionView();
     const progress = p?.ok ? (p.atCap ? 100 : Math.round(100 * (p.xp-p.levelStartXp) / (p.nextLevelXp-p.levelStartXp))) : 0;
@@ -4955,10 +5740,12 @@
     renderTrackedHud();
     hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
     hud.querySelector('.hud-resources').innerHTML=meter('hp','HP',S.hp,maxHp())+
-      meter('mana','Mana',S.mana,Progression.maxMana(S))+meter('stamina','Stamina',S.stamina,maxStamina());
+      meter('mana','Mana',S.mana,Progression.maxMana(S))+meter('stamina','Stamina',S.stamina,maxStamina())+
+      (sceneUp && Scene.isSwimming() && S.stamina<=maxStamina()*.25 ?
+        '<span>'+ (S.stamina>0 ? 'Low stamina · reach shore' : 'Drowning · reach shore')+'</span>' : '');
     fitPanel();
   }
-  let combatUiTick=0;
+  let combatUiTick=0, lastSwimHud=-Infinity;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
@@ -4982,11 +5769,25 @@
     for(const [id,value,max] of [['hp',view.resources.hp,view.resources.maxHp],['mana',view.resources.mana,view.resources.maxMana],['stamina',view.resources.stamina,view.resources.maxStamina]]){
       const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+' / '+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
     }
-    const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'));
+    const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'))
+      .map(a=>a.canApproach?{...a,name:'Walk into reach',ready:true}:a);
     context.hidden=bar.hidden||contextual.length===0&&!rankedBout;
-    const concede=rankedBout?'<button class="btn sm quiet" data-a="rankedconcede">Concede bout</button>':'';
-    const contextHtml=contextual.map(a=>({...a,name:a.id==='hide'&&CONCEAL.hidden?'Reveal · '+Math.max(0,CONCEAL.steps)+' steps':a.name})).map(a=>`<button class="btn sm quiet" data-a="combatbegin" data-id="${esc(a.id)}" aria-disabled="${!a.ready}" aria-label="${esc(a.name+(a.reason?' · '+a.reason:''))}">${esc(a.name)}</button>`).join('')+concede;if(context.innerHTML!==contextHtml)context.innerHTML=contextHtml;
-    const actions=[...view.actions.filter(a=>!['hide','backstab'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
+    // Keep the same touch targets while cooldowns and approach distance change.
+    if(rankedBout)contextual.push({id:'rankedconcede',name:'Concede bout',ready:true});
+    const layout=contextual.map(a=>a.id).join('|');
+    if(context.combatLayout!==layout){
+      context.combatLayout=layout;
+      context.replaceChildren(...contextual.map(a=>MenuCharacter.contextAction(document,a.id)));
+    }
+    contextual.forEach((a,i)=>{
+      const button=context.children[i];
+      const name=a.id==='hide'&&CONCEAL.hidden?'Reveal · '+Math.max(0,CONCEAL.steps)+' steps':a.name;
+      const disabled=String(!a.ready),label=name+(a.reason?' · '+a.reason:'');
+      if(button.textContent!==name)button.textContent=name;
+      if(button.getAttribute('aria-disabled')!==disabled)button.setAttribute('aria-disabled',disabled);
+      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+    });
+    const actions=[...view.actions.filter(a=>!['hide','backstab','brace'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
     const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
     if(bar.dataset.layout!==key){
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
@@ -5033,7 +5834,7 @@
       button.setAttribute('aria-disabled',String(!!a.id&&!a.repeating&&!ready&&!canApproach));
       button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
-      button.title=a.repeating?'Tap again to stop attacking':reason||a.description||a.name;
+      button.title=a.repeating?'Tap again to stop attacking':reason||(a.countercast?'Countercast ready.':a.description)||a.name;
       const earned=!!a.pipBoost&&a.pipCount>0;
       const percent=earned?sequence.bonusPercent:a.bonusPercent;
       const boost=earned||ready&&percent>0;
@@ -5051,16 +5852,17 @@
         [...pips.children].forEach((pip,i)=>pip.classList.toggle('filled',i<a.pipCount));
       }
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(a.targetName?' from '+a.targetName:'')+
-        (a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
+        (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
         (boost?' · +'+percent+'% damage':'')+(a.repeating?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
-      if(meta.textContent!==text)meta.textContent=text;
+      const detail=a.countercast&&ready?'Countercast':text;
+      if(meta.textContent!==detail)meta.textContent=detail;
     });
     if(!target.hidden){
       const t=view.target;
-      const status=Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
+      const status=Scene.approaching(t.id)?(CONCEAL.hidden?'Walking into reach…':'Running into range…'):t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
       const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
       const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Ranked dojo bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
@@ -5321,13 +6123,21 @@
   function restoreAccountScene(restoreHomes) {
     sceneOwner = null;
     if(boatActive()){Scene.enterShip(S,S.prologue.phase,S.prologue.pos);sceneOwner=S;return;}
-    const homesMoved = restoreHomes && homesUp(), saved = S.pos;
+    const homesMoved = restoreHomes && homesUp();
+    const household = calendarWorld();
+    if (S.path && A.cur >= 0 && (household.surfaceRevision !== 1 ||
+        household.slots.some(slot => slot && slot.surfaceRevision !== 1))) {
+      if (!calendarPersist(household.calendar, [], true))
+        throw Error('Could not save safe travel positions. Check storage and try again.');
+    }
+    Scene.refreshIce(household);
+    const saved = S.pos;
     CMap.restore();
     const fishingMoved=restoreFishingSurvey();
-    const activeCast=fishingMoved&&FishingCast.get(S,A.world);
+    const activeCast=FishingCast.get(S,A.world);
     const castStance=activeCast?.context?.stance;
     let position=saved;
-    if(castStance&&!S.dungeon&&!S.interior){
+    if(castStance&&!S.dungeon&&!S.interior&&!S.cave){
       const boat=PersonalBoats.active(S,A.world);
       if(boat&&boat.id===activeCast.context.boatId){
         [boat.x,boat.y]=castStance;delete boat.land;
@@ -5343,11 +6153,18 @@
     S.region = Scene.region();
     S.been[S.region] = 1;
     if (saved) S.pos = Scene.pos();
-    if (S.dungeon) { S.interior=null; DP.restore(); }
-    else if(S.interior && !Scene.restoreVenue(S.interior)) S.interior=null;
+    let caveInvalid = false;
+    if (S.dungeon) { S.interior=null; delete S.cave; DP.restore(); }
+    else if(S.interior) {
+      delete S.cave;
+      if(!Scene.restoreVenue(S.interior)) S.interior=null;
+    } else if(S.cave && !Scene.restoreCave(S.cave)) {
+      delete S.cave;
+      caveInvalid = true;
+    }
     sceneOwner = S;
     surfaceBodies();
-    if (S.path && (fishingMoved || boatsMoved || homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
+    if (S.path && (caveInvalid || fishingMoved || boatsMoved || homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
   }
   function restoreEntryScene() {
     if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp=true; }
@@ -5635,6 +6452,7 @@
     if(deletedUid){
       const world=A.worlds[A.world], farm=world.farm;
       if(world.advancementOrders){delete world.advancementOrders.active[deletedUid];delete world.advancementOrders.ready[deletedUid];}
+      if(world.careerContracts)delete world.careerContracts.active[deletedUid];
       for(const animal of Object.values(farm?.stable.animals||{}))if(animal.rider===deletedUid)animal.rider=null;
       for(const sight of Object.values(farm?.sightings||{}))if(sight.attempt?.owner===deletedUid)delete sight.attempt;
     }
@@ -5731,7 +6549,8 @@
           return {worldLabel:'World '+(A.world+1),role:slots()[index]?.role, paths:PATHS.map(path=>({id:path.id,label:path.name}))};
         }
         case 'start.appearance':
-          return {...CR.app,moving:CR.moving,skinTones:options(PaintedCharacterView.skinTones),
+          return {...CR.app,moving:CR.moving,weapon:CR.path==='warrior'?CR.weapon||'swords':null,
+            skinTones:options(PaintedCharacterView.skinTones),
             hairstyles:Object.fromEntries([0,1].map(body=>[body,options(PaintedTwoBody.hairstyles(body))])),
             hairColors:HAIRCN.map((label,id)=>({id,label}))};
         case 'start.delete.warning':
@@ -5747,6 +6566,8 @@
         case 'settings':
           return {context:'World '+(A.world+1)+' · '+(isMain()?'Main character':'Supporting character')+' · '+rankName(),
             practice:PracticeBoot.active, units:weightPrefs.current(), sound:Sound.pref(),
+            brighterNights:SeasonalEnvironment.preference('brighterNights'),
+            reducedEffects:SeasonalEnvironment.preference('reducedEffects'),
             saveStatus:PracticeBoot.active?undefined:{text:saveMessage(),failed:deviceSave.ok===false},
             reveal:Object.entries(revealControls).map(([id,control])=>({id,...control,value:revealPrefs[id]})),
             equipment:boatActive()&&Prologue.toolsAvailable(S.prologue),frameTiming:!PracticeBoot.active&&!boatActive(),
@@ -5866,6 +6687,9 @@
             if(targetId==='mu')Sound.setMu(!enabled);
             else Sound.setFx(!enabled);
             Sound.sfx('click');
+          }else if(targetId==='brighterNights'||targetId==='reducedEffects'){
+            const value = !SeasonalEnvironment.preference(targetId);
+            if(!SeasonalEnvironment.setPreference(targetId,value))return menuRejected('The display preference could not be saved.');
           }else if(targetId==='metric'||targetId==='imperial'){
             if(!weightPrefs.choose(targetId))return menuRejected('Weight units could not be saved.');
           }else{
@@ -5999,9 +6823,10 @@
   function createSessionCharacter(){
       const p=PATHS.find(path=>path.id===CR.path), nm=CR.name, rev=S.rev;
       const look=LOOK0[p.id]+CR.app.body;
+      const weapon=p.id==='warrior'&&CR.weapon==='archery'?'archery':WSTART[p.id];
       const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
+      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
       CR = null; DG = null; Q = null; F = null; if(sceneUp){guidePresentation=null;Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
       title();
       enterPreparedScene(()=>{leaveStartup();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
@@ -6026,6 +6851,7 @@
   }
   function creationOptions(values){
     const app=CR.app;
+    if(CR.path==='warrior'&&['swords','archery'].includes(values.weapon))CR.weapon=values.weapon;
     if(values.body==='0'||values.body==='1')app.body=Number(values.body);
     app.hairstyle=PaintedTwoBody.hairstyle(app.body,values.hairstyle??app.hairstyle);
     app.skinTone=PaintedCharacterView.skinTone(values.skinTone??app.skinTone,app.skin);
@@ -6250,10 +7076,11 @@
     });
   }
 
-  function tryOpenDungeonMap() {
+  function tryOpenDungeonMap(forecast = false) {
     if (!DG || !Scene.debug().map?.dungeonFloor) return false;
+    calendarDungeonForecast = forecast;
     const result = openJActivity('dungeon.map', DG.f);
-    if (result?.status !== 'ok') return false;
+    if (result?.status !== 'ok') { calendarDungeonForecast = false; return false; }
     unCoach('map');
     return true;
   }
@@ -6267,7 +7094,7 @@
     resized: fitPanel, afterTravel: surfaceBodies,
     errands: () => currentErrands(dayKey()).map(job => ({ id: job.id, title: job.what,
       note: job.from + ' · ' + errandProg(job) + ' · ' + job.gold + ' gold' })),
-    dropErrand: dropMapErrand, teleportHome: teleportFromMap, sketch: boatSketch
+    dropErrand: dropMapErrand, teleportHome: teleportFromMap, sketch: boatSketch, calendarMapPanel
   });
   function boatMapWorkspace(id) {
     let root;
@@ -6294,6 +7121,7 @@
   }
 
   function teleportFromMap(id) {
+    if (Scene.inCave()) return toast('Leave the cave first.');
     if (Scene.piloting()) return toast('Land your skiff first.');
     const home = homeById(id);
     if (!home?.pad || F || Q || DU || DG || !sceneUp || staleDevice()) return false;
@@ -8251,7 +9079,30 @@
     if (!registeredContactAllowed(e) || !countryMerchantState(e, true)) return;
     return openShopFeature(e, e.kind === 'specialist' ? 'shop.specialist' : 'shop.resident');
   }
-  const fishLeft = fid => { const d = S.fishd[fid]; return d && d.day === dayKey() ? Math.max(0, 4 - d.n) : 4; };
+  function fishingCalendar() {
+    if (typeof calendarSnapshot !== 'function') return null;
+    const snapshot=calendarSnapshot();
+    return snapshot && {...snapshot,seed:A?.worlds[A.world]?.calendar?.seed};
+  }
+  const seasonalFishing = () => !!fishingCalendar();
+  const fishLeft = fid => {
+    if (seasonalFishing()) return FishingSupply.left(A.worlds[A.world],S,fid,dayKey());
+    const d = S.fishd[fid];
+    return d && d.day === dayKey() ? Math.max(0, 4 - d.n) : 4;
+  };
+  function spendFishingCast(fid) {
+    const date = dayKey();
+    if (seasonalFishing()) return FishingSupply.spend(A.worlds[A.world],S,fid,date);
+    const previous = S.fishd[fid];
+    return S.fishd[fid] = {day:date,n:(previous?.day === date ? previous.n : 0) + 1};
+  }
+  function advanceFishingSupply({actor, world, elapsedMs}) {
+    if (!world || !actor || !Number.isSafeInteger(elapsedMs) || elapsedMs<=0) return;
+    if (!world.fishingSupply) FishingSupply.migrateWorld(world,world.slots,dayKey(),now());
+    FishingSupply.migrateActor(world,actor,dayKey());
+    FishingSupply.migrateCells(world,now());
+    FishingSupply.advance(world,actor,elapsedMs);
+  }
   let castRuntime, timedSqlReview;
   function timedFishingReview(castId){
     return timedSqlReview?.castId===castId&&timedSqlReview.owner===S&&timedSqlReview.world===A?.world
@@ -8329,7 +9180,7 @@
     const commit = () => {
       if(owner!==S || account!==A || world!==A.world || staleDevice())return null;
       let out;
-      const saved=farmCommit(()=>{out=change();return out?true:false;});
+      const saved=farmCommit(()=>{out=change();return out?true:false;},{fishing:true});
       return saved===true?out:null;
     };
     return fishingExclusive(commit);
@@ -8340,6 +9191,7 @@
   }
   function fishingQuotas(water,sites=Scene.sites()) {
     const river = Scene.riverFishingQuota(water.x,water.y,sites);
+    if(seasonalFishing() && water.poolId)return ['pool:'+water.poolId];
     if(river)return [river];
     const regional=sites.filter(site=>site.kind==='fish' && site.r===water.region);
     const anchor=regional.find(site=>site.x===water.x && site.y===water.y)||
@@ -8543,6 +9395,17 @@
     const goods=poleRows.map(pole=>buy('tools',pole.id,pole.name,pole.price,FishingTackle.describe(pole.id).details.join(' · '),
       ()=>[{label:'Maximum weight',current:fishingSetup().pole?.pounds?fishingSetup().pole.pounds+' lb':'No pole',
         candidate:pole.pounds+' lb'}]));
+    if (seasonalFishing() && !S.fishingAuger) {
+      const amount = 35;
+      goods.push({
+        id:'ice-auger', name:'Ice auger', meta:'Cuts a fishing hole from the next tile of stable ice.',
+        offer:()=>({amount,count:1,destination:'Fishing gear',available:!S.fishingAuger,comparison:undefined}),
+        commit:()=>farmCommit(()=>{
+          if (fishingCounter!==counter || CE!==vendor || !fishMarketReach() || S.fishingAuger || S.gold<amount) return false;
+          S.gold-=amount; S.fishingAuger=true; return true;
+        })===true,
+      });
+    }
     const ownedPoles=rows.filter(row=>row.ref.store==='tools');
     const currentPole=ownedPoles.find(row=>row.ref.id===fishingSetup().pole?.id)||
       (ownedPoles.length===1?ownedPoles[0]:null);
@@ -8611,12 +9474,13 @@
     const order = A.worlds[A.world].advancementOrders?.active[S.uid];
     const linked = watershedCatchEntry(order,item.catchId);
     const packed = linked && item.packedFor === order.id;
-    const quote = !packed && FishingRecords.saleQuote(S,A.world,item);
+    const quote = !packed && fishingSaleTerms(counter,item);
     const reason = castingState() ? 'Finish your cast first.' :
       item.timed && !supportsTimedFishing() ? 'Open this save in a browser that supports timed fishing.' : undefined;
     const action = (id,label,revision) => ({ id, label, revision, reason });
     const actions = packed ? [action('fishing.counterUnpack','Unpack')] : [
-      quote && action('fishing.counterSell','Sell · '+quote.net+' gold',quote.revision),
+      quote && {...action('fishing.counterSell','Sell · '+quote.net+' gold',quote.review),
+        reason:reason ?? (quote.market?.max===0 ? 'This buyer has spent their current budget.' : undefined)},
       FishingRecords.contents(row.id) && (!item.consignment || FishingRecords.contents(row.id)?.effect) &&
         action('fishing.counterEat','Eat'),
       linked ? action('fishing.counterPack','Pack for order') :
@@ -8625,7 +9489,7 @@
     ].filter(Boolean);
     return { contextId:JSON.stringify([subject.counter,item.catchId]), title:row.name,
       details:[formatFishWeight(item.id,item.massMg), item.consignment && 'Dockside consignment',
-        packed && 'Packed for Watershed', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
+        packed && 'Packed for Watershed', quote?.market?.max===0 && 'The buyer has filled this order.', quote && item.charter && charterSaleText(quote)].filter(Boolean).join('\n'), actions };
   }
 
   function fishingTackleQuote(subject) {
@@ -8750,6 +9614,18 @@
   function charterSaleText({gross,share,net}) {
     return share?gross+' gold sale · '+share+' to the owner · '+net+' to you':net+' gold';
   }
+  function fishingSaleTerms(counter,item) {
+    const base=FishingRecords.saleQuote(S,A.world,item);
+    if (!base || !item.timed || item.charter || item.consignment || !seasonalFishing() ||
+        typeof RegionalMarkets === 'undefined') return base && {...base,review:base.revision};
+    const region=counter.vendor.r;
+    const options={buyer:'fish-market:'+region, product:item.id, time:farmState().time,
+      budget:FishingRecords.buyerBudget(region), max:12, base:base.gross-base.collectorBonus, group:'fish', calendar:fishingCalendar()};
+    const market=RegionalMarkets.quote(A.worlds[A.world].regionalMarkets,options);
+    const quote=FishingRecords.saleQuote(S,A.world,item,market.price);
+    return quote && {...quote, market, options, review:JSON.stringify([quote.revision,market.buyer,market.period,market.price])};
+  }
+
   async function settleFishingCounter(subject, action, revision) {
     const counter = liveFishingCounter(subject?.counter);
     if (!counter || castingState()) return menuRejected('This fish market action is unavailable.');
@@ -8767,8 +9643,14 @@
       if (linked && item.packedFor === order.id && action !== 'unpack') return false;
       let result;
       if (action === 'sell') {
-        if (FishingRecords.saleQuote(S,A.world,item)?.revision !== revision) return false;
-        result = FishingRecords.sell(S,A.world,id,revision);
+        const quote=fishingSaleTerms(counter,item);
+        if (!quote || quote.review!==revision) return false;
+        if (quote.market) {
+          const world=A.worlds[A.world];
+          const markets=world.regionalMarkets ??= RegionalMarkets.fresh();
+          if (!RegionalMarkets.charge(markets,quote.options,1,quote.market)) return false;
+        }
+        result = FishingRecords.sell(S,A.world,id,quote.revision,quote.market?.price);
       } else if (action === 'eat') {
         result = FishingRecords.eat(S,A.world,id,now(),true);
         if (result?.heal) heal(result.heal);
@@ -8789,7 +9671,7 @@
       }
       if (result && linked && action !== 'unpack') AdvancementOrders.forgetWatershedCatch(orderState(),S.uid,id);
       return !!result;
-    });
+    },{fishing:true});
     const success = supportsTimedFishing() ? await fishingExclusive(commit) : commit();
     if (success !== true) return menuRejected(typeof success === 'string'?success:'That item is unavailable.');
     const page = registeredMenus.current();
@@ -8804,12 +9686,38 @@
   }
   function localFishContext(water, equipped=fishingSetup().lure, school=fishingSchoolAt(water)) {
     const farmTime=A.worlds[A.world].farm?.time||0;
-    return {profile:water,site:water,access:water.access,skill:rv('fishing'),tackle:equipped,school,
+    return {profile:water, calendar:fishingCalendar(),site:water,access:water.access,skill:rv('fishing'),tackle:equipped,school,
       time:(farmTime%360000)/360000,
       method:equipped==='survey'?'survey':'hook'};
   }
   function ordinaryLanding(row,context){
     return row?.method==='hook'&&!row.denominator&&row.band<=1&&!(context.fid==='f1-pier'&&gid()==='fish');
+  }
+  const fishRunNames={smelt:'Ice Smelt run',herring:'Herring run',offshore:'Warm-water schools',
+    salmon:'Frost Salmon run',winter:'Cold-water fishing'};
+  function seasonalFishingNotes(water, casts) {
+    const calendar=fishingCalendar();
+    if (!calendar) return [];
+    const notes=FishingSeasons.opportunities(calendar,water.region).map(run=>{
+      const timing=run.startDay+'–'+run.endDay+(run.phase==='night'?' at night':'');
+      return fishRunNames[run.kind]+' · '+(run.active?'Under way':'Days '+timing);
+    });
+    if (water.iceHole!==undefined) notes.unshift('Ice hole · Cast from the next tile of stable ice.');
+    if (casts<=0 && !water.boatId) {
+      const position=Scene.pos(), local=Scene.sites().filter(site=>site.kind==='fish' && site.r===water.region);
+      const quota=new Set(fishingQuotas(water));
+      const candidates=local.filter(site=>site.castAt && !quota.has(site.id) && fishLeft(site.id)>0)
+        .sort((a,b)=>Math.hypot(a.x-water.x,a.y-water.y)-Math.hypot(b.x-water.x,b.y-water.y));
+      const alternative=candidates.slice(0,4).find(site=>{
+        const contact=Scene.waterProfileAt(site.x,site.y);
+        if (!contact?.patchReachable) return false;
+        const context={...contact,region:site.r,x:site.x,y:site.y,stance:site.castAt,access:'shore'};
+        return eligibleFishingWater(context,local) && Scene.cartographyRoute(site.id,position,site,{landOnly:true});
+      });
+      notes.push(alternative ? 'Try '+alternative.name+' while this ground recovers.' :
+        'Try another patch as you travel. Fishing grounds recover during active play.');
+    }
+    return notes;
   }
   function fishingWaterFacts(target) {
     if (!S || !A || staleDevice() || !target || !castWorldVisible() || !fishingPoleEquipped() ||
@@ -8844,10 +9752,11 @@
       time:row.timeHint||'Active at another time'
     })[reason]).filter(Boolean).join(' · ') }));
     return {
-      contextId, message:habitat[0].toUpperCase()+habitat.slice(1)+' · '+water.salinity+' · '+(water.access==='boat'?'Boat':'Shore'),
+      contextId, message:habitat[0].toUpperCase()+habitat.slice(1)+' · '+water.salinity+' · '+(water.access==='boat'?'Boat':water.iceHole!==undefined?'Ice hole':'Shore'),
       details:[
         school, remaining ? remaining+' '+(remaining===1?'cast':'casts')+' left in this patch' :
           water.patchId ? 'No casts are available here right now.' : 'No active patch here.',
+        ...seasonalFishingNotes(water,remaining),
         space, preview.unidentified && 'There may be an unidentified fish in this water.',
         !preview.canCast && (({tackle:'Equip a rig to cast.',depth:'Try water that fits your tackle.',boat:'Reach this water in a boat.'})[preview.reason] ||
           'Try another patch or rig.')
@@ -8876,9 +9785,10 @@
     const context = site && fishContext(site);
     if (!context) return null;
     const left = fishLeft(context.fid);
-    return { contextId:fid, message:left ? left+' of 4 casts left here today.' : 'Try another ground or return tomorrow.',
+    return { contextId:fid, message:left ? left+' of 4 casts left here'+(seasonalFishing()?'.':' today.') :
+      seasonalFishing() ? 'Try another ground while this one recovers.' : 'Try another ground or return tomorrow.',
       rows:CASTS.map((cast,index) => ({ label:cast.n, note:index===2?'Deep salvage at Fishing 70.':'Practice the fishing query.',
-        action:{ id:'fishing.practiceCast', target:index, revision:left, reason:left?undefined:'All casts used today.' } })),
+        action:{ id:'fishing.practiceCast', target:index, revision:left, reason:left?undefined:seasonalFishing()?'This ground is recovering.':'All casts used today.' } })),
       actions:[{ id:'fishing.waterTackle' }]
     };
   }
@@ -8935,7 +9845,8 @@
       const bait=setup.bait ? OutdoorEcology.item(setup.bait.id) : OutdoorEcology.species(S.ecologyBait);
       if(bait && S.farmGoods?.[OutdoorEcology.specimen(bait.id)])context.baitTarget=bait.baitTarget;
       if(!FishingCatalog.eligible(context).length){unavailable=true;return null;}
-      const row=FishingCatalog.candidate(context,{species:rnd(),legendary:rnd()});
+      const row=FishingCatalog.candidate({...context,encounter:Scene.fishingEncounterAt?.(water.x,water.y)},
+        {species:rnd(),legendary:rnd()});
       const effects=FishingTackle.castEffects(setup.pole?.id,equipped);
       const lost=rnd()<FishingCatalog.lossChance(equipped,skill)*effects.lossFactor, survey=equipped==='survey';
       const found=!!row && rnd()<Math.min(.95,FishingCatalog.biteChance(context)+effects.biteBonus);
@@ -8943,28 +9854,32 @@
       const candidate={kind,tackle:equipped,rig:rig.rig,reservedBait:context.baitTarget?bait.id:null,
         pole:setup.pole?.id,poleLimitMg:setup.pole?.maxMg,hookMs:effects.hookMs};
       if(row)Object.assign(candidate,{id:row.id,landingDraw:rnd(),day:dayKey(),
-        collectorOffer:FishingRecords.collectorOffer(S,A.world,row.id,water.region,dayKey(),rnd()),
+        collectorOffer:row.privateCatch ? null : FishingRecords.collectorOffer(S,A.world,row.id,water.region,dayKey(),rnd()),
         massMg:FishingCatalog.massMg(row.id,equipped,[rnd(),rnd(),rnd()])});
       const draw=rnd();
-      if(kind==='bite' && skill>=70){
+      if(kind==='bite' && !row.privateCatch && skill>=70){
         const bonus=FishingCatalog.rareLureDrop(water,skill,rnd());
         if(bonus)candidate.bonusRig=bonus.id;
       }
-      if(kind==='bite' && row.method==='hook' && !row.denominator)
+      if(kind==='bite' && !row.privateCatch && row.method==='hook' && !row.denominator)
         candidate.find=FishingRewards.reserve(rnd);
       if(kind==='bite'){
         candidate.massMg=FishingCatalog.schoolMass(row.id,equipped,candidate.massMg,context.school,rnd);
-        candidate.market={version:2,ordinaryGross:FishingCatalog.firstSaleQuote(row.id,candidate.massMg,skill,saleWater,2,context.school)};
+        const charter=water.boatId && BoatCharters.remaining(S,A.world,water.boatId)!=null;
+        candidate.market={version:2,ordinaryGross:FishingCatalog.firstSaleQuote(
+          row.id,candidate.massMg,skill,saleWater,2,context.school,seasonalFishing()&&!charter)};
       }
       const cast=FishingCast.reserve(S,A.world,{target:{x:target.x,y:target.y},
         patch:{id:water.patchId,cell:water.patchCell,expires:water.patchExpires},candidate,
         context:{waterTile:water.waterTile,stance:water.stance,boatId:water.boatId,
         region:water.region,bodyId:water.bodyId,access:water.access,fid,
+        productiveSupply:seasonalFishing(), iceHole:water.iceHole,
+        calendar:context.calendar && {year:context.calendar.year,absoluteDay:context.calendar.absoluteDay,
+          phase:context.calendar.phase},
         ...(context.school ? {school:context.school} : {}),salinity:water.salinity,depth:water.depth,openWater:water.openWater,saleWater,orderSite},skill,difficulty:row?.difficulty??0,draw},now(),A.worlds[A.world]);
       if(!cast)return null;
       if(water.boatId && !BoatCharters.reserveCast(S,A.world,water.boatId,cast.id).ok)return null;
-      const today=dayKey(), debit=S.fishd[fid]?.day===today?S.fishd[fid]:(S.fishd[fid]={day:today,n:0});
-      debit.n++;
+      if (!spendFishingCast(fid)) return null;
       // Move the one bait unit into the pending cast so shared cargo and stalls cannot take it.
       // Settlement consumes the reserved unit together with the cast receipt.
       if(candidate.reservedBait){
@@ -8996,7 +9911,7 @@
     }
     const sequence=(Number.isSafeInteger(S.ecologyFishingSequence)?S.ecologyFishingSequence:0)+1;
     const [x,y]=context.waterTile;
-    FieldJournal.record(S,{kind:'landed',book:'fishing',id:row.id,source:context.fid,generation:sequence,
+    if (!row.privateCatch) FieldJournal.record(S,{kind:'landed',book:'fishing',id:row.id,source:context.fid,generation:sequence,
       castId:receipt.castId,date:receipt.day,massMg:receipt.massMg,pole:receipt.pole,
       lure:receipt.tackle,bait:receipt.bait,access:receipt.destination?.access,bodyId:receipt.bodyId,
       personalBest:landing.best===receipt.massMg && (landing.previousBest===null || landing.previousBest<receipt.massMg),
@@ -9317,8 +10232,12 @@
     if(row.use==='Fish' && landing.catchId){
       curriculumPractical(S,'fish','fishing','fish',context.region);
       const site=context.orderSite || String(context.fid);
-      if(FishingRecords.orderCatch(S,A.world,landing.catchId,ended.id,site,true))
-        AdvancementOrders.linkWatershed(orderState(),S.uid,{id:ended.id,kind:'fish',site,payload:landing.catchId},farmState().time);
+      if(FishingRecords.orderCatch(S,A.world,landing.catchId,ended.id,site,true)){
+        const event={id:ended.id,kind:'fish',site,payload:landing.catchId};
+        const linked=AdvancementOrders.linkWatershed(orderState(),S.uid,event,farmState().time);
+        if(!linked&&!row.privateCatch&&!receipt.charter&&receipt.destination?.access!=='boat')
+          CareerContracts.observe(A.worlds[A.world].careerContracts,S.uid,{...event,region:context.region});
+      }
     }
     return ended;
   }
@@ -9341,7 +10260,8 @@
     if(context.access==='boat' && !supportsTimedFishing())return toast('Open this save in a browser that supports boat cargo.');
     if(!Number.isInteger(i)||i<0||i>2)return;
     e={...e,fid:context.fid,r:context.region,targetFid:e.fid};
-    if (!fishLeft(e.fid)) return toast('Try another fishing ground, or come back tomorrow.'); const r = e.r, c = gOn()&&r===1?1:Math.max(1, Math.min(8, i === 0 ? r - 2 : i === 1 ? r : r + 1)), tpl = pick(BOUNTIES.filter(b => b.r === c)).id;
+    if (!fishLeft(e.fid)) return toast(seasonalFishing()
+      ? 'Try another fishing ground while this one recovers.' : 'Try another fishing ground, or come back tomorrow.'); const r = e.r, c = gOn()&&r===1?1:Math.max(1, Math.min(8, i === 0 ? r - 2 : i === 1 ? r : r + 1)), tpl = pick(BOUNTIES.filter(b => b.r === c)).id;
     Sound.sfx('fishCast');
     closeSay();
     FI = { e, r, i, c, context, owner:S, world:A.world,
@@ -9352,7 +10272,7 @@
     return result;
   }
   function namedSalvageId(context, attempt) {
-    return ['salvage',A.world,S.uid,context.fid,attempt.day,attempt.n].join(':');
+    return ['salvage',A.world,S.uid,context.fid,attempt.day,attempt.productive ? 'played-'+attempt.n : attempt.n].join(':');
   }
   function namedSalvageItems(context, attempt, itemIcon, rewards) {
     const boat=context.access==='boat', castId=namedSalvageId(context,attempt);
@@ -9424,11 +10344,11 @@
     if(!current || !fishLeft(current.fid) ||
       ['fid','region','access','boatId','ground'].some(key=>current[key]!==context[key]) ||
       String(current.waterTile)!==String(context.waterTile)||String(current.stance)!==String(context.stance))return false;
-    const fid=FI.e.fid, existing=S.fishd[fid], day=dayKey();
-    const attempt={day,n:(existing?.day===day?existing.n:0)+1};
+    const fid=FI.e.fid;
+    const attempt=spendFishingCast(fid);
+    if (!attempt) return false;
     if(context.boatId && !BoatCharters.reserveCast(S,A.world,context.boatId,namedSalvageId(context,attempt)).ok)
       return 'Your charter casts are used. Return to Tallyport.';
-    S.fishd[fid]=attempt;
     S.stats.q++; if (res.ok) { S.stats.ok++; if(!LiveCombat.assistTier(FI.assistTier))trainSql(res.used || [], FI.c, sql); }
     const fs = rv('fishing'), r = FI.r, deep = FI.i, diff = FI.c * 10 + deep * 6, o = odds(fs + 25, diff, res.grade, res.share), u = rnd(), index = OutdoorEcology.fishingIndex(deep,fs,u,FISHNEED), G = { gold: 0, items: [], scrolls: [], food: {} }; let t, ic = '';
     if (rnd() * 100 >= o.p) { const junk = !res.ok && rnd() < .35 ? pick(JUNK) : ''; t = res.ok ? 'Right answer, but nothing’s biting. Try another cast.' : junk ? `You pull up ${junk}.` : 'Nothing bites.'; if (junk) ic = /boot/.test(junk) ? 'boot' : /weed|reed/.test(junk) ? 'weed' : /key/.test(junk) ? 'rustkey' : ''; }
@@ -9449,7 +10369,7 @@
     }
     settlement={caught,t,got,gn,ic};
     return true;
-    });
+    },{fishing:true});
     session.busy=true;
     let committed;
     try{committed=supportsTimedFishing()?await fishingExclusive(commit):commit();}
@@ -9807,7 +10727,15 @@
         // The captured animal no longer has a wild row. Keep only its result readable.
         return {title:Farm.animals[entity.species].name};
       } }, actor, navigation, scope, form, isFormFor, feedback: toast,
-      services:shopProfessionServices, performService:performShopProfessionService,
+      services:entry=>[
+        ...shopProfessionServices(entry),
+        ...(entry.pageId==='field.teaching' && CE?.kind==='farmnursery' && careerDesk(CE) ?
+          [{id:'career-orders',label:'Paid work',icon:'scroll'}] : [])
+      ],
+      performService(entry,id) {
+        if(id!=='career-orders')return performShopProfessionService(entry,id);
+        return shopFeatureHost.profession.open('profession.orders',CE,registeredPlaces.contactFields(entry));
+      },
       canUse: entity => registeredContactAllowed(entity)||shopActivityContact(entity), refreshField: () => Scene.farmRefresh(),
       activity(entry, command, frame) {
         if (command.kind === 'report') {
@@ -9957,17 +10885,17 @@
     if (page === 'profession.orders') {
       const active = orderState().active[S.uid];
       if (!active) return {
-        summary:'Orders count work completed after acceptance. Review your SQL at the dojo order desk before delivering the goods.',
-        orders: AdvancementOrders.catalog.map(order => ({
+        summary:'Paid work includes supplies. Advanced orders require review at the dojo order desk.',
+        orders: [...careerRows(entity), ...AdvancementOrders.catalog.map(order => ({
           id:order.id, name:order.name, intent:'Accept order', operation:'accept-order',
           requiredText:rpgName(order.skill)+' 95. '+MenuProfession.orderDirections(order.id),
-          reason:rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
-        }))
+          reason:!Scene.inHall()?'Visit the dojo order desk.':rv(order.skill)<95?'Requires '+rpgName(order.skill)+' 95.':null
+        }))]
       };
       const order = AdvancementOrders.catalog.find(row=> row.id===active.order);
       const progress = AdvancementOrders.progress(active,farmState().time);
       const facts = MenuProfession.describeOrder(order, active, progress, Farm.minute);
-      return { title:order.name, summary:facts.summary, note:facts.directions, orders:[
+      return { title:order.name, summary:facts.summary, note:facts.directions, orders:[...careerRows(entity),
         { id:active.id, name:active.review?'Review delivery':'Review the SQL', intent:active.review?'Deliver order':'Review the SQL',
           activeId:active.id, review:active.review, operation:'review-order',
           progress, summary:facts.summary, requiredText:facts.directions, reason:facts.reason },
@@ -9985,7 +10913,7 @@
   function createWorldProfessionMenuHost({activity, form, actor, navigation, scope}) {
     const orders = id => id==='profession.orders'||id==='profession.order';
     const inHall = () => safeDevelopment()&&Scene.inHall();
-    const allowed = (pageId, entity) => orders(pageId) ? (inHall()||shopActivityContact(entity)) :
+    const allowed = (pageId, entity) => orders(pageId) ? (careerDesk(entity)||inHall()||shopActivityContact(entity)) :
       (registeredContactAllowed(entity,pageId)||shopActivityContact(entity)) && (pageId==='profession.scrolls'||entity.kind==='bench');
     const result = saved => saved===true?{status:'committed'}:menuRejected(saved||'This action is unavailable.');
     return MenuProfession.createHost({
@@ -10019,6 +10947,23 @@
           S.inv[index]=applied.item;S.gold=applied.gold;S.mats=applied.mats;return true;
         }));
         if(operation==='inscribe')return result(farmCommit(()=>allowed(entry.pageId,entity)&&inscribe(subject)));
+        if(operation==='career-accept')return result(farmCommit(()=>{
+          if(!careerDesk(entity))return false;
+          if(RuralCareers.activeWork(farmState(),S.uid))return 'Finish or cancel your nursery job first.';
+          const offer=CareerContracts.menuChoice(subject);
+          if(!offer)return 'This contract is unavailable.';
+          return !!CareerContracts.accept(careerState(),S,offer.skill,offer.tier,here(),farmState().time,
+            {season:commerceCalendar().season,variant:offer.variant,employer:entity?.name||'Order desk'});
+        }));
+        if(operation==='career-substitute')return result(farmCommit(()=>{
+          const job=careerState().active[S.uid];
+          return careerDesk(entity)&&job?.id===subject&&job.region===here()&&
+            CareerContracts.substitute(job,commerceCalendar().season);
+        }));
+        if(operation==='career-cancel')return result(farmCommit(()=>
+          careerDesk(entity)&&CareerContracts.cancel(careerState(),S.uid,subject)));
+        if(operation==='career-deliver')return turnInCareerWork(subject,entity);
+        if(operation==='career-work')return activity(entry,()=>openCareerStage(subject,entity));
         if(operation==='cancel-order')return result(farmCommit(()=>{
           const active=orderState().active[S.uid];
           if(!inHall()||subject!=='cancel-'+active?.id)return 'The active order changed.';
@@ -10029,13 +10974,13 @@
           return form(entry,{type:'order',title:'Accept order',
             recipient:S.uid,skill:orderTarget().skill,
             recipients:A.slots.filter(slot=>slot?.progression?.era===1).map(slot=>({id:slot.uid,label:slot.name})),
-            skills:RPG.filter(([id])=>!['farming','harvesting','taming'].includes(id)).map(([id,label])=>({id,label}))
+            skills:RPG.filter(([id])=>CharacterLevels.skillEligible(id)).map(([id,label])=>({id,label}))
           }, values=>result(farmCommit(()=>{
             const slot=A.slots.find(slot=>slot?.uid===values.recipient);
             if(!inHall() || slot?.progression?.era!==1 || !RPG.some(([id])=>id===values.skill) ||
-                ['farming','harvesting','taming'].includes(values.skill))return 'Review the current recipient and skill.';
+                !CharacterLevels.skillEligible(values.skill))return 'Review the current recipient and skill.';
             const chosen=orderTarget(slot.uid===S.uid?S:slot,values.skill);
-            return AdvancementOrders.accept(orderState(),subject,S,chosen,farmState().time,8,rnd(),!!values.sponsor)
+            return AdvancementOrders.accept(orderState(),subject,S,chosen,farmState().time,8,rnd(),!!values.sponsor,contractProduce(subject,here()))
               ? true : 'That order is unavailable.';
           })));
         }
@@ -10158,7 +11103,7 @@
     const root=$('#enc'), home=root.parentNode, sibling=root.nextSibling, position=root.style.position,
       inset=root.style.inset, priorHidden=root.hidden;
     const active={actor:S,world:A.world,vendor:CE,pageId:record.pageId,
-      launching:true,hall:record.parent.pageId.startsWith('profession.order')};
+      launching:true,hall:record.parent.pageId.startsWith('profession.order')&&!!Scene.inHall()};
     let disposed=false;
     shopQuestionWorkspace=active;
     slot.append(root);
@@ -10257,7 +11202,7 @@
       capture: () => ({ actor:S, vendor:CE, world:A.world }),
       valid(entry, identity) {
         if (!identity || identity.actor!==S || identity.world!==A.world || staleDevice()) return false;
-        if(entry.pageId.startsWith('profession.order'))return safeDevelopment()&&Scene.inHall()||shopActivityContact(identity.vendor);
+        if(entry.pageId.startsWith('profession.order'))return careerDesk(identity.vendor)||shopActivityContact(identity.vendor);
         return identity.vendor===CE&&(registeredContactAllowed(CE,entry.pageId)||shopActivityContact(CE));
       }
     });
@@ -10265,9 +11210,12 @@
     const contact = live => ({ ...live, ...registeredPlaces.contactFields(live.entry) });
     let purchasedTool;
     const services = [
+      { id:'market.wild-preserver', label:'Preserver’s wild harvests', icon:'herbs', vendor:'farmmarket' },
+      { id:'shop.wild-herbalist', label:'Herbal buyer’s wild harvests', icon:'herbs', vendor:'stallkeep' },
       { id:'market.field-supplies', label:'Field supplies', icon:'seed', vendor:'farmmarket', route:'field.supplies' },
       { id:'market.bookseller', label:'Bookseller', icon:'scroll', vendor:'farmmarket', route:'field.shop' },
       { id:'market.practice', label:'Profession practice', icon:'scroll', vendor:'farmmarket', farm:'practice' },
+      { id:'market.crop-delivery', label:'Crop deliveries', icon:'herbs', vendor:'farmmarket', farm:'deliveries' },
       { id:'shop.profession-stock', label:'Workshop supplies', icon:'hammer', vendor:'stallkeep', route:'shop.workshop-supplies' },
       { id:'shop.woodworker', label:'Woodworker', icon:'hammer', vendor:'stallkeep' },
       { id:'shop.scroll-sales', label:'Scrolls and charter goods', icon:'scroll', vendor:'stallkeep', route:'shop.special-sales' }
@@ -10419,6 +11367,7 @@
     shop.marketService = (id, entry) => {
       const live=registeredMarket?.context(entry), service=live&&!live.reason&&shop.marketServices(live).find(row=>row.id===id);
       if(!service)return undefined;
+      if(id==='market.wild-preserver'||id==='shop.wild-herbalist')return presentForageBuyer(live.entity,entry);
       if(id==='shop.woodworker')return woodworker(live.entity)?menuOk():menuRejected('The woodworker is unavailable.');
       if(service.route)return registeredMarket.openCommerce(entry,service.route,shop);
       return shop.farm.openChild(live.entity,service.farm,{contactId:entry.contactId,npcId:entry.npcId});
@@ -11075,7 +12024,6 @@
     specialist: presentSpecialist,
     shipcargo(e) { CE = e; return openJActivity('boats.shipCrate', jMenuId(e)); },
     corpse(e) { lootOpen(e); },
-    camp() {if(activePursuit())return toast('Lose your pursuer before resting.'); if (now() - (S.campT || 0) < 120e3 || S.hp >= maxHp()) return toast(S.hp >= maxHp() ? 'The fire is warm. You are already rested.' : 'You have only just rested here.'); S.campT = now(); const n = heal(maxHp() * .5); save(); renderHud(); toast(`You rest by the fire: +${n} health`); },
     peddler: peddlerMenu,
     cache(e) {
       if (S.cache[e.cid] !== dayKey() && lockOffer(e,()=>SH.cache(e))) return;
@@ -11255,13 +12203,31 @@
       if (!inputs || inputs.contextId !== id) return undefined;
       if (dungeonMapWorkspace?.id === id && dungeonMapWorkspace.chart === inputs.chart) return dungeonMapWorkspace.workspace;
       const floor = DG.f;
-      const workspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(),
+      const chartWorkspace = MenuActivityDungeon.mapWorkspace(id, inputs, Scene.pos(),
         site => editMapWaypoint(floor, site), () => {
           const current = registeredMenus.current();
           const live = mapInputs(floor);
           return current?.pageId === 'dungeon.map' && current.params.contextId === id &&
             live?.contextId === id && live.chart === inputs.chart;
         });
+      let forecast;
+      const workspace = {
+        ...chartWorkspace,
+        mount(root) {
+          forecast?.dispose();
+          forecast?.panel.remove();
+          forecast = calendarDungeonForecast ? calendarMapPanel(root.ownerDocument, true) : null;
+          calendarDungeonForecast = false;
+          if (forecast) root.append(forecast.panel);
+          chartWorkspace.mount(root);
+        },
+        dispose() {
+          forecast?.dispose();
+          forecast?.panel.remove();
+          forecast = null;
+          chartWorkspace.dispose();
+        }
+      };
       dungeonMapWorkspace = { id, chart: inputs.chart, workspace };
       return workspace;
     }
@@ -12254,6 +13220,9 @@
     },1500);
   }
   const HOST = {
+    calendar: calendarSnapshot, weather: calendarWeather,
+    calendarPause(paused) { calendarExplicitPause = Boolean(paused); calendarResetTick(); },
+    calendarCamp: openCalendarCamp,
     fieldTravel,fieldOwner:()=>S,fieldObserved:event=>{if(fieldObserved(event).changed)save();},
     boatFleet:()=>PersonalBoats.boats(S,A.world),
     charterSlip:()=>BoatCharters.returnSlip(S,A.world),
@@ -12292,7 +13261,30 @@
     },
     fishingRodArt:()=>({file:'fishing/split-cane-pilot.png',grip:[87,19],tip:[539,12]}),
     fishingPatches:visibleFishingPatches,
-    fishingWaterRecord:()=>A?.worlds[A.world]?.fishingWater,
+    fishingCanAuger:()=>typeof Scene.refreshIce==='function' && !!S?.fishingAuger && castWorldVisible() && !castingState() &&
+      !FishingCast.pendingLanding(S,A.world) && !S.horse?.mounted && !farmRider(),
+    fishingAuger:async target=>{
+      const actor=S, account=A, worldId=A.world;
+      const committed=await castTransaction(()=>{
+        if(!HOST.fishingCanAuger())return false;
+        const index=Scene.fishingAugerTarget(target);
+        const world=A.worlds[A.world];
+        if (index===null || world.slots.some(slot=>slot?.uid!==S.uid && !slot?.interior && !slot?.dungeon &&
+          slot?.pos && Math.floor(slot.pos[0])===target.x && Math.floor(slot.pos[1])===target.y)) return false;
+        if ([S,...world.slots.filter(slot=>slot && slot.uid!==S.uid)].some(slot=>
+          PersonalBoats.boats(slot,A.world).some(boat=>
+            Math.abs(boat.x-target.x)<=2 && Math.abs(boat.y-target.y)<=2))) return false;
+        return FishingIce.addHole(world,index);
+      });
+      if (actor!==S || account!==A || worldId!==A.world) return;
+      if (!committed) return toast('Choose empty, stable ice beside you.');
+      Scene.refreshIce(A.worlds[worldId]);
+      toast('Fishing hole cut. Cast into it from the next tile.');
+    },
+    fishingWaterRecord:()=>{
+      const world=A?.worlds[A.world];
+      return world?.fishingWater ?? world?.fishingSupply?.cells;
+    },
     fishingLook:(water,profile)=>FishingCast.patches(S,A.world,water,profile,now(),A.worlds[A.world]),
     fishingEligible:eligibleFishingWater,
     fishingMeal:()=>FishingRecords.meal(S,A.world,now()),
@@ -12301,7 +13293,9 @@
       if(inspect)return inspectFishingWater(target);
       if(!target.inspectOnly)return startWorldCast(target);
     },
-    farmTick, farmField:farmFieldEntities, farmPatches:()=>A?.worlds[A.world].farm?.patches, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
+    farmTick, calendarTrackTraversal, vision:()=>VisionEffects.active(S),
+    visionReduced:()=>SeasonalEnvironment.preference('reducedEffects')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+    farmField:farmFieldEntities, farmCave:populateCaveForage, farmPatches:()=>A?.worlds[A.world].farm?.patches, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
     farmTool:id=>FarmField.hasTool(S,id,fieldContext()),fieldPlotMode,fieldPlotIntent:entity=>farmScreen.plotIntent?.(entity),workFieldPlot,
     estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
@@ -12312,7 +13306,10 @@
     },
     guardTarget:()=>F?.live&&F.ent&&!F.ent.dead?F.ent:null,
     bowPreparation:()=>F?.live && F.st==='prompt' && F.definition?.discipline==='archery' && F.ent ? F : null,
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
+    combatDryFoot:()=>!combatSwimming()&&!mounted(),
+    combatCountercast:()=>itemById(S.eq.weapon)?.w==='magery'&&rv('magery')>=25,
+    combatOpening:e=>Combat.combatOpening(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -12358,6 +13355,39 @@
     },
     moveCloser: () => toast('Move closer to interact.'),
     cartography: () => CMap.visual(), waypoint: () => CMap.guide(), taskTarget:trackedBearingTarget, revealSurface: (x,y) => CMap.moved(x,y),
+    waterPaused:()=>staleDevice()||!!S.deathPending,
+    savedWaterFooting:()=>S.waterFooting,
+    waterMoved:(x,y)=>{S.pos=[x,y];CMap.moved(x,y);},
+    waterFooting:mode=>{if(S.waterFooting!==mode)S.waterFooting=mode;},
+    waterDismount:()=>{
+      const rider=farmRider();
+      if(rider)return farmCommit(()=>{farmRider().rider=null;return true;})===true;
+      S.horse=Mounts.dismount(S.horse);
+      return true;
+    },
+    swimArmorScale:()=>ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor))),
+    swimEntered:()=>Sneaking.reveal(CONCEAL),
+    swimDown:()=>!!S.deathPending,
+    swimHud:force=>{
+      const t=performance.now();
+      if(force||t-lastSwimHud>=150){lastSwimHud=t;renderHud();}
+    },
+    swimSpend:(seconds,effort)=>{
+      const next=WaterLocomotion.spend(S.stamina,S.hp,maxStamina(),maxHp(),seconds,effort);
+      if(next.hp>0){Object.assign(S,next);return true;}
+      const outcome=farmCommit(()=>{
+        if(S.deathPending)return true;
+        Object.assign(S,next);
+        S.stats.falls++;
+        return prepareDeath()!==false;
+      },{death:true});
+      if(outcome===true){
+        surfaceBodies();
+        if(wakeFromDeath())toast('You drowned and returned to the healer.');
+        renderHud();
+      }
+      return false;
+    },
     mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
       const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
       return a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext());
@@ -12372,7 +13402,7 @@
     visibility: () => ({hidden:CONCEAL.hidden,stealth:rv('stealth')}),
     cameraDefault: () => revealPrefs.zoom / 100,
     visibilitySettings: () => ({radius:revealPrefs.radius, transparency:revealPrefs.transparency / 100}),
-    detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg),
+    detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg,activeCombatEffect('ghostcap')),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
     safeGround: e => !e.rankedOpponent&&!Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
     aggro: () => !!S?.path && !document.hidden && !HOST.inputBlocked() && !Q && !DU && (!F||hasResolvedCombat()) && tab==='world',
@@ -12450,6 +13480,7 @@
       save();
     },
     sound: (name, detail) => Sound.sfx(name, detail),
+    caveDiscovered: id => !!S?.caveSeen?.[id],
     dungeonState: () => DG ? DP.current() : null,
     dungeonMotion:()=>DP.interrupt(true),
     crossDungeonDoor(e, offset) {
@@ -12459,7 +13490,20 @@
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
     shipLanded(owner) { if (owner === S) boatLand(false); },
-    moved(x, y, dun, run) { if(PL?.kind==='upgrade'&&Scene.ghostNow()){Scene.ghost(Scene.ghostNow());updateEstateGroundPreview();} updateHouseholdControls(); if(furnishingEdit&&!currentFurnishing())clearFurnishing(); if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) { gMoved(x, y, dun, run); if(gid()==='hunt' && !dun)firstDayApproach(); } if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
+    moved(x, y, dun, run) {
+      calendarMovement = performance.now();
+      if(Scene.inCave()){
+        S.cave=Scene.caveState();
+        if(!interiorSaveTimer){
+          const owner=S;
+          interiorSaveTimer=setTimeout(()=>{
+            interiorSaveTimer=0;
+            if(S===owner && sceneOwner===owner && Scene.inCave())save();
+          },1500);
+        }
+        return;
+      }
+      if(PL?.kind==='upgrade'&&Scene.ghostNow()){Scene.ghost(Scene.ghostNow());updateEstateGroundPreview();} updateHouseholdControls(); if(furnishingEdit&&!currentFurnishing())clearFurnishing(); if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) { gMoved(x, y, dun, run); if(gid()==='hunt' && !dun)firstDayApproach(); } if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !Scene.isSwimming() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
     hud(n,at) {
       // Registered menus can be open when a guide step is earned. Retry once the scene is available.
       if (!SB && !F && !Scene.traveling() && FirstDay.pending(S, GD[S?.gd])) presentGuideConversation();
@@ -13195,6 +14239,14 @@
     return lines;
   }
   /* World-scoped farm adapter. Rule state stays out of scene entities. */
+  function ruralCalendar() {
+    return typeof calendarSnapshot==='function'?calendarSnapshot():null;
+  }
+  function ruralEnvironment(entity,calendar=ruralCalendar()) {
+    const r=entity?.r||entity?.region||(entity?.hid&&homeById(entity.hid)?.r)||1;
+    const weather=calendar?calendarWeather(r):null;
+    return {calendar,region:r,weather};
+  }
   const farmState=()=>A.worlds[A.world].farm ||= Farm.create();
   const farmSkill=id=>S.sk[id]||0;
   function fieldPlotMode() {
@@ -13237,13 +14289,19 @@
     if(actor===S)gain(id,difficulty,quality);
     else Progression.gain(actor,id,difficulty,quality,{random:rnd,rest:(actor.rest||0)>now(),study:(actor.boost||0)>now()});
   }
-  function farmCommit(change,{death=false}={}) {
+  function farmCommit(change,{death=false,fishing=false,calendarWork}={}) {
     if(staleDevice())return 'Reload to use the newer save on this device.';
     const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)),
       oldSlots=world.slots.slice();
     const homes=world.homes.slice(), revision=A.rev, savedAt=A.at;
+    const sleepDebtBefore = world.calendar?.sleepDebtMs;
     const {householdRecovery,atlas,cmds:oldCommands,learning:oldLearning,learningHistory:oldHistory,sqlMastery:oldMastery,advancementOrders:oldOrders}=world;
     const previousWater=world.fishingWater;
+    const oldCareers=world.careerContracts, oldMarkets=world.regionalMarkets;
+    if(oldCareers)world.careerContracts=structuredClone(oldCareers);
+    if(oldMarkets)world.regionalMarkets=structuredClone(oldMarkets);
+    const previousSupply=world.fishingSupply, previousIceHoles=world.iceHoles;
+    if (fishing && previousSupply) world.fishingSupply=structuredClone(previousSupply);
     if(oldOrders)world.advancementOrders=structuredClone(oldOrders);
     if(oldHistory)world.learningHistory=structuredClone(oldHistory);
     if(oldMastery)world.sqlMastery=structuredClone(oldMastery);
@@ -13254,6 +14312,7 @@
     const pendingWork=S.sqlWork?.circles?.[pendingCircle];
     function restore(){
       A.rev=revision;A.at=savedAt;
+      if (sleepDebtBefore !== undefined) world.calendar.sleepDebtMs = sleepDebtBefore;
       world.homes.splice(0,world.homes.length,...homes);
       if(householdRecovery===undefined)delete world.householdRecovery;
       else world.householdRecovery=householdRecovery;
@@ -13264,9 +14323,15 @@
       if(oldLearning===undefined)delete world.learning;else world.learning=oldLearning;
       if(oldCommands===undefined)delete world.cmds;else world.cmds=oldCommands;
       if(oldOrders===undefined)delete world.advancementOrders;else world.advancementOrders=oldOrders;
+      if(oldCareers===undefined)delete world.careerContracts;else world.careerContracts=oldCareers;
+      if(oldMarkets===undefined)delete world.regionalMarkets;else world.regionalMarkets=oldMarkets;
       world.farm=old;world.slots.splice(0,world.slots.length,...oldSlots);
       if(previousWater===undefined)delete world.fishingWater;
       else world.fishingWater=previousWater;
+      if (previousSupply===undefined) delete world.fishingSupply;
+      else world.fishingSupply=previousSupply;
+      if (previousIceHoles===undefined) delete world.iceHoles;
+      else world.iceHoles=previousIceHoles;
       for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
       // A failed save returns to the same editor. Restore that exact pending
       // object in place so its binding survives, even after commitWorkSql.
@@ -13281,11 +14346,19 @@
     let result;
     try{result=change();}catch(e){restore();throw e;}
     if(result!==true){restore();return result;}
+    const question = calendarWork?.();
+    const work = question && calendarWorkSessions.get(question);
+    if (work?.actor === S && work.world === world && question === Q && calendarCanRun()) {
+      world.calendar.sleepDebtMs = Math.max(0, sleepDebtBefore - Math.floor(work.ms));
+    }
     const owner=sceneOwner;
     if(death||S.deathPending&&!actor.deathPending){DG=null;sceneOwner=null;}
     let saved;
-    try{saved=save();}finally{DG=dungeon;sceneOwner=owner;}
+    try{saved=save();}
+    catch(error){if(fishing||work)restore();throw error;}
+    finally{DG=dungeon;sceneOwner=owner;}
     if(!saved){restore();return 'The save could not be written. Try the same action again.';}
+    if (work) calendarWorkSessions.delete(question);
     renderHud();
     return true;
   }
@@ -13295,6 +14368,7 @@
     return sceneUp&&Scene.ents().includes(e)&&Scene.farmReach(e);
   }
   function farmRide(a){
+    if(a.foster)return 'Move this animal to your own stall before riding.';
     const animal=Farm.animals[a.species];
     if(!animal?.speed&&!a.rider)return 'This animal stays at the farm as a companion.';
     if(a.rider){if(a.rider!==S.uid)return 'This animal is out with another rider.';a.rider=null;return true;}
@@ -13528,12 +14602,13 @@
   function useSpecimen(op,key,row,bag){
     const count=bag?.[key]||0;
     if(!count)return 'That specimen is no longer in your bag.';
-    if(op==='studyxp'&&row.use==='Study XP'){
+    if((op==='studyxp'&&row.use==='Study XP')||(op==='vision'&&row.use==='Vision')){
       const time=now();
-      if(S.boost>time||S.ecologyStudyUntil>time)return 'You already have an active study bonus.';
-      Farm.change(bag,key,-1);
-      S.ecologyStudyUntil=time+5*60000;
-      return true;
+      VisionEffects.migrate(S,time);
+      const blocked=VisionEffects.restriction(S,row.key,time);
+      if(blocked)return blocked;
+      if(!Farm.change(bag,key,-1))return 'That specimen is no longer in your bag.';
+      return VisionEffects.start(S,row.key,time);
     }
     if(op==='bait'&&row.use==='Bait'){
       S.ecologyBait=row.id;
@@ -13580,6 +14655,10 @@
     if(!verdict.ok)return toast(verdict.err||'Revise your query and try again.');
     const result=farmCommit(()=>{
       if(!masteryEligible())return 'The study requirements have changed.';
+      const time=now();
+      VisionEffects.migrate(S,time);
+      const blocked=VisionEffects.restriction(S,'wavy-cap',time);
+      if(blocked)return blocked;
       const item=AdvancementRewards.item('mastery',{id:'reid-study-'+S.uid,skill:'fishing'});
       const draft={...S,inv:[...S.inv,item]};
       const request={type:'consume-skill-scroll',item,context:progressionContext(S)};
@@ -13590,7 +14669,7 @@
       Object.assign(S,advance.delta);
       Farm.change(S.farmGoods,masterySpecimen,-1);
       S.ecologyMastery={world:A.world,actor:S.uid};
-      return true;
+      return VisionEffects.start(S,'wavy-cap',time);
     });
     if(result!==true)return toast(result);
     settleNativeSqlMotion(verdict);
@@ -13610,7 +14689,7 @@
 
   function fieldContext(kitId, offering) {
     const inventory=ProfessionInventory, actor=S, worldId=A.world, farm=farmState();
-    const context={actor,worldId,farm,kitId,inventory,offering,
+    const context={actor,worldId,farm,kitId,inventory,offering,swimming:Scene.isSwimming?.()||!!actor.swim,
       foodInfo:Farm.foodInfo,foodKeys:[...new Set(Object.values(Farm.animals).map(Farm.foodKey))],
       goodInfo:id=>({name:OutdoorEcology.item(id)?.name||
         (id.startsWith('seed:')?Farm.crops[id.slice(5)]?.name+' seed':Farm.crops[id.slice(5)]?.sample)||id}),
@@ -13631,6 +14710,8 @@
       practiceAvailable:!!fieldPracticeCat(),practice:()=>beginDockCat(fieldPracticeCat())};
     context.hasOffering=(key,ref)=>FieldKits.foodRefs(context,key).some(row=>FieldKits.refKey(row.ref)===FieldKits.refKey(ref));
     context.spendOffering=(key,ref)=>FieldKits.consume(context,key,ref);
+    context.environment=ruralEnvironment;
+    context.careerActive=Boolean(A.worlds[worldId].careerContracts?.active[actor.uid]);
     context.addHarvest=goods=>FieldKits.addHarvest(context,goods);
     return context;
   }
@@ -13668,7 +14749,10 @@
     return true;
   }
   const farmScreen=FarmScreen.create({
+    buyerState, buyerSnapshot:()=>A.worlds[A.world].regionalMarkets, commerceCalendar,
     openRegistered: openFarmFeature,
+    environment:ruralEnvironment,
+    careerActive:()=>Boolean(A.worlds[A.world].careerContracts?.active[S.uid]),
     teachingRows(entity) {
       const done=ReidLessons.completed(S,'water');
       const request=FarmField.taskRequest(farmState(),S,'job',{view:'teaching',entity},'farming:0');
@@ -13764,6 +14848,8 @@
   }
   function farmTask(req){
     if(req.op==='offer')return FarmTasks.taming(req.page.entity.species,req.circle,req.variant);
+    if(req.op==='rural-work')return req.skill==='taming'?FarmTasks.taming('pony',req.circle,req.variant+req.stage):
+      FarmTasks.at(req.circle,req.variant+req.stage);
     const reidOats=req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
       req.page.entity.crop==='oats'&&ReidLessons.state(S).active==='oats';
     return FarmTasks.at(req.circle,reidOats?0:req.variant);
@@ -13773,6 +14859,7 @@
       req.page.entity.crop==='oats'&&ReidLessons.state(S).active==='oats';
   }
   function farmMasteryEligible(req){
+    if(req.op==='rural-work')return false;
     if(req.op==='offer'&&Farm.animals[req.page.entity.species]?.rarity>1)return false;
     if(req.op==='harvest'&&req.circle>5)return false;
     return !req.unpaid&&!req.practice&&!farmTutorial(req);
@@ -13801,7 +14888,8 @@
     const canSoothe=Boolean(tame);
     const task=teachingRow?ReidLessons.careTask(Farm):canSoothe?undefined:farmTask(req);
     const workDecision=!teachingRow&&!canSoothe?prepareFarmWork(req):null;
-    openQ({kind:'farm',r:req.circle,title:req.label,task,req,teachingRow,guidedWork:farmTutorial(req),owner:S,world:A.world,noHint:!teachingRow,
+    const yieldText=req.range?(' · '+req.range.join('–')+' samples'):'';
+    openQ({kind:'farm',r:req.circle,title:req.label+yieldText,task,req,teachingRow,guidedWork:farmTutorial(req),owner:S,world:A.world,noHint:!teachingRow,
       workDecision,step:canSoothe?'tame-ready':undefined});
     if(workDecision&&!workDecision.prompt)return runFarmQuery(null);
   }
@@ -13817,30 +14905,40 @@
   function creditFarmProgress(result,req,opportunity,question=opportunity) {
     if(!result.progress)return;
     const {activity,tier,carer,specimen}=result.progress;
+    const skill=req.op==='rural-work'?req.skill:activity==='crop'?'farming':activity==='field'?'harvesting':'taming';
     const entity=req.page.entity;
     if(entity?.r && Number.isFinite(entity.x) && Number.isFinite(entity.y) && ['field','tame'].includes(activity)){
       fieldObserved({kind:activity==='tame'?'tame':'harvest',success:true,book:activity==='tame'?'creatures':'plants',
         id:specimen,source:'farm:'+(entity.farmKey||specimen),generation:entity.life??result.progress.lot,
-        site:{space:'world',region:entity.r,x:entity.x,y:entity.y},date:new Date().toISOString(),
+        site:{space:entity.caveId?'cave:'+entity.caveId:'world',region:entity.r,x:entity.x,y:entity.y},date:new Date().toISOString(),
         quantity:result.progress.samples,food:result.progress.food||req.offeringName||req.key,outcome:activity==='tame'?'success':undefined});
     }
     if(activity==='field'&&req.page.entity?.r===1)
       ReidLessons.record(S,{type:'wild-harvest',speciesId:specimen,samples:result.progress.samples});
-    curriculumPractical(S,activity,activity==='crop'?'farming':activity==='field'?'harvesting':'taming',specimen);
+    if(req.op!=='rural-work')curriculumPractical(S,activity,skill,specimen);
     const f=farmState(),day=Farm.currentDay(f);
     const nursery=S.nurseryXP?.day===day?S.nurseryXP.count:0;
+    // The XP limit cannot invalidate an actual delivery. Give each new
+    // harvest to at most one of the two order books or the local buyer.
+    const produce=orderState().active[S.uid]?.produce;
+    const job=A.worlds[A.world].careerContracts?.active[S.uid];
+    if(result.progress.lot&&(!['crop','field'].includes(activity)||(job||produce||specimen==='oats')&&result.progress.samples>0))
+      professionOutcome(S,activity,result.progress.lot,req.page.entity?.farmKey||req.page.key,result.progress.animal,
+        {species:specimen,quantity:result.progress.samples,region:ruralEnvironment(entity).region});
+    if(activity==='crop'&&result.documented){
+      const reserved=RuralCareers.reserveCrop(f,S,result.progress.lot,job,orderState().active[S.uid]);
+      result.message+=reserved?' Keep the crop for your order.':' The local crop buyer can review this harvest.';
+    }
     const ecology=activity==='field'&&OutdoorEcology.species(specimen);
     if(ecology&&!OutdoorEcology.claimFieldXP(f,req.page.entity.r)||activity==='nursery'&&nursery>=2)return;
     const i=carer?A.slots.findIndex(c=>c?.uid===carer):-1;
     const actor=i>=0&&i!==A.cur?structuredClone(A.slots[i]):S;
     if(actor===S)result.before=progressionView();
-    result.xp=experience(actor,{source:'profession',activity,tier,opportunity,notify:false,
+    result.xp=experience(actor,{source:'profession',activity:activity==='rural-work'?'nursery':activity,tier,opportunity,notify:false,
       eligibleXpShare:LiveCombat.assistXpShare(SqlAssist.workTier(question))});
     if(activity==='nursery')S.nurseryXP={day,count:nursery+1};
     if(actor!==S)A.slots[i]=actor;
     result.xpOwner=actor.uid;
-    if(result.progress.lot&&(!['crop','field'].includes(activity)||specimen==='oats'&&result.progress.samples>0))
-      professionOutcome(S,activity,result.progress.lot,req.page.entity?.farmKey||req.page.key,result.progress.animal);
   }
   function runHarvestBatch(sql) {
     const question=Q, group=question.req;
@@ -13885,7 +14983,7 @@
         if(!S.hp){S.stats.falls++;if(prepareDeath()===false)return false;}
       }
       return true;
-    });
+    }, { calendarWork: () => successes > 0 ? question : null });
     if(committed!==true)return toast(committed);
     if(receipt)acceptSharedSubmission(question,receipt);
     rememberSqlResult(question,sql,grade);
@@ -13938,13 +15036,16 @@
   }
   function runFarmQuery(sql){
     if(Q.req.op==='masterystudy')return runEcologyMastery(sql);
-    if(Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity)||staleDevice())return closeQ();
+    if(Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity)||staleDevice()){
+      if(Q.req.op==='rural-work')toast('Return to the employer to resume this work.');
+      return closeQ();
+    }
     if(Q.req.op==='harvestBatch')return runHarvestBatch(sql);
     const teachingCrop=Q.teachingRow&&ReidLessons.bed(S).find(entry=>entry.row===Q.teachingRow)?.crop;
     if(Q.teachingRow&&(!teachingCrop||Farm.chore(teachingCrop).kind!=='Water'||ReidLessons.state(S).active!=='water'))return closeQ();
     const isTame=Q.req.op==='offer', plot=Q.req.op==='harvest'&&Q.req.page.view==='plot';
-    const profession=isTame?'taming':Q.req.op==='job'?Q.req.skill:plot?'farming':'harvesting';
-    const action=isTame?'tame':Q.req.unpaid?'nursery-practice':Q.req.op==='job'?'nursery':plot?'crop':'field';
+    const profession=isTame?'taming':['job','rural-work'].includes(Q.req.op)?Q.req.skill:plot?'farming':'harvesting';
+    const action=Q.req.op==='rural-work'?'rural-work':isTame?'tame':Q.req.unpaid?'nursery-practice':Q.req.op==='job'?'nursery':plot?'crop':'field';
     if(isTame&&!currentTame())return toast('This attempt has already changed.');
     let verdict;
     if(sql===null)verdict=null;
@@ -13965,6 +15066,7 @@
     const bonus=independentlyBoosted(Q,verdict);
     const boost=bonus?(amount,cap)=>SqlMastery.quantity(amount,bonus,SqlMastery.actionRoll(Q.workDecision.receipt+':yield'),cap):null;
     Q.farmRoll ??= rnd();
+    const forageRank=rv('harvesting');
     const historyBefore={historyTask:Q.historyTask,historyAttempt:Q.historyAttempt,
       historyPresentation:Q.historyPresentation,historyApplied:Q.historyApplied?.slice()};
     let result;
@@ -13987,6 +15089,18 @@
       }
       commitWorkSql(Q.workDecision);
       creditFarmProgress(result,Q.req,Q);
+      if(Q.req.page.view==='wild'&&result.progress){
+        const entity=Q.req.page.entity;
+        if(ForageBuyers.record(S,result.progress,entity.farmKey,{
+          career:A.worlds[A.world].careerContracts?.active[S.uid],order:orderState().active[S.uid],
+          nursery:RuralCareers.activeWork(farmState(),S.uid),
+          region:ruralEnvironment(entity).region,time:farmState().time,quality,rank:forageRank
+        })){
+          const route=ForageBuyers.product(result.progress.specimen).buyer;
+          result.message+=' A local '+(route==='kitchen'?'preserver':'herbal buyer')+' can review this harvest.';
+          if(S.forageLots.at(-1).onShift)result.message+=' Your job covers fieldwork. The buyer pays for the sample only.';
+        }
+      }
       if(verdict){
         const guided=Boolean(Q.teachingRow||Q.req.unpaid||Q.req.practice||farmTutorial(Q.req));
         recordAttempt(Q,Q.task,verdict,sql,{assisted:guided||Q.hint>0||Q.shown,role:guided?'guided':'ordinary',
@@ -13998,7 +15112,7 @@
         if(!S.hp){S.stats.falls++;if(prepareDeath()===false)return false;}
       }
       return true;
-    });
+    }, { calendarWork: () => result.progress ? Q : null });
     if(committed!==true){
       Object.assign(Q,historyBefore);
       return toast(committed);
@@ -14018,26 +15132,53 @@
     if (verdict) settleNativeSqlMotion(verdict);
     Q.nextFarm=result.next;Q.step='result';drawQ();Scene.refresh();
   }
-  let farmFraction=0,farmSavedAt=0,farmTickWorld;
-  function farmTick(dt,travel=false){
+  let visionSavedAt=0;
+  calendarActivePlay.push(({actor,elapsedMs})=>{
+    if(actor!==S||actor.hp<=0||!VisionEffects.active(actor))return;
+    const expired=VisionEffects.advance(actor,elapsedMs);
+    const time=now();
+    if(expired||time-visionSavedAt>=15000){
+      visionSavedAt=time;
+      save();
+    }
+    if(expired)toast('The vision fades.');
+  });
+  let farmFraction=0,farmTravelFraction=0,farmSavedAt=0,farmTickWorld,farmTickActor;
+  function farmTick(dt,travel=false,travelSeconds=travel?dt:0){
     if(!A||!sceneUp||sceneOwner!==S||!S.path||livePaused()||!$('#title').hidden||
       !$('#sheet').hidden||!$('#fight').hidden||!$('#enc').hidden||tab!=='world'||Scene.inShip())return;
     const f=farmState();
-    if(farmTickWorld!==f){farmTickWorld=f;farmFraction=0;farmSavedAt=f.time;}
+    if(farmTickWorld!==f){farmTickWorld=f;farmFraction=0;farmTravelFraction=0;farmSavedAt=f.time;}
+    if(farmTickActor!==S){farmTickActor=S;farmTravelFraction=0;}
     farmFraction+=dt*1000;
+    farmTravelFraction+=travelSeconds*1000;
     if(farmFraction<200)return;
-    if(staleDevice()){farmFraction=0;return;}
-    const ms=Math.floor(farmFraction), gold=f.gold, grown=[];
-    if(S.progression?.era===1 && (travel||F?.busy)){
-      const orders=orderState();
-      if(travel)AdvancementOrders.credit(orders,S.uid,'profession',ms);
-      if((travel&&!Scene.inInterior()&&!Scene.inShip())||F?.busy)AdvancementOrders.credit(orders,S.uid,'combat',ms);
-    }
+    if(staleDevice()){farmFraction=0;farmTravelFraction=0;return;}
+    const ms=Math.floor(farmFraction), walked=Math.min(ms,Math.floor(farmTravelFraction)), gold=f.gold, grown=[];
+    farmTravelFraction-=walked;
     const paid=Object.values(f.stands).some(s=>s.paid>=f.time)||Object.values(f.workers).some(w=>w.paid>=f.time);
     const cultivating=Farm.tiles(f).some(t=>t.crop&&!Farm.ripe(t.crop));
     const before=paid||cultivating?structuredClone(f):null;
+    const careers=A.worlds[A.world].careerContracts;
+    const nurseryWalk=RuralCareers.creditWalk(f,S.uid,Scene.region()||S.region,walked,Boolean(careers?.active[S.uid]));
+    const otherWalk=walked-nurseryWalk;
+    if(S.progression?.era===1 && (travel||walked||F?.busy)){
+      const orders=orderState();
+      if(otherWalk&&orders.active[S.uid])AdvancementOrders.credit(orders,S.uid,'profession',otherWalk);
+      const combatMs=F?.busy?ms:!Scene.inInterior()&&!Scene.inShip()?walked:0;
+      if(combatMs)AdvancementOrders.credit(orders,S.uid,'combat',combatMs);
+    }
     farmFraction-=ms;
-    const settled=Farm.advance(f,ms,plant=>grown.push(plant));
+    const calendar=ruralCalendar();
+    const localByRegion=new Map();
+    const settled=Farm.advance(f,ms,plant=>grown.push(plant),calendar&&{calendar,atPlot(home){
+      const rental=/^lease:([1-8]):/.exec(home);
+      const estate=homeById(home);
+      const region=Number(rental?.[1])||estate?.r||estate?.region||1;
+      if(!localByRegion.has(region))localByRegion.set(region,ruralEnvironment({r:region},calendar));
+      return localByRegion.get(region);
+    }});
+    if(otherWalk)CareerContracts.credit(careers,S.uid,otherWalk);
     if(settled||grown.length){
       const world=A.worlds[A.world], oldSlot=world.slots[world.cur], skillSnapshots=new Map();
       for(const plant of grown){
@@ -14053,12 +15194,33 @@
       }
       farmSavedAt=f.time;
       if(f.gold!==gold)renderHud();
-    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length||Object.keys(f.patches).some(key=>key.startsWith('ecology:')))){
+    }else if(f.time-farmSavedAt>=5000&&(careers?.active[S.uid]||A.worlds[A.world].regionalMarkets||Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length||f.rural||Object.keys(f.patches).some(key=>key.startsWith('ecology:')))){
       if(save())farmSavedAt=f.time;
     }
   }
-  function farmFieldEntities(region,site,ecologySite){
+  function populateCaveForage(sites) {
+    if(!ready||!A||!S?.path||staleDevice()||document.hidden||!Scene.inCave?.()||!sites?.length)return [];
+    const world=A.worlds[A.world];
+    const farm=farmState(), draft={...farm,patches:{...farm.patches}};
+    let changed=false;
+    const specs=FarmField.populateCaveForage(draft,sites,()=>{changed=true;});
+    if(changed){
+      world.farm=draft;
+      if(!save()){world.farm=farm;return [];}
+    }
+    return specs;
+  }
+  function farmFieldEntities(region,site,ecologySite,wildlifeSite){
     if(!ready||!A||!S.path||S.tut<1||staleDevice()||document.hidden||!$('#title').hidden)return [];
+    const calendar=ruralCalendar();
+    if(wildlifeSite){
+      let changed=false;
+      const world=A.worlds[A.world], previous=world.farm;
+      const next=structuredClone(farmState());
+      const specs=FarmField.populateCave(next,region,wildlifeSite,rnd,()=>{changed=true;},calendar);
+      if(changed){world.farm=next;if(!save()){world.farm=previous;return [];}}
+      return specs;
+    }
     const lesson=ReidLessons.state(S);
     const lessonOats=region===1&&lesson.active==='oats'&&!lesson.gathered;
     const allowField=!gOn() || ['meet','activity','farewell'].includes(gid());
@@ -14067,7 +15229,11 @@
     const markChanged=()=>{changed=true;};
     const farm=farmState();
     const entities=lessonOats?FarmField.populateLessonOats(farm,site,markChanged):[];
-    if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite));
+    if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite,{calendar,region,
+      forSpecies(species) {
+        const sight=farm.sightings[species];
+        return {calendar,region,protected:Boolean(sight&&(sight.attempt||hasInspection({kind:'farmwild',species,life:sight.life})))};
+      }}));
     if(changed)save();
     return entities;
   }
@@ -14152,7 +15318,7 @@
     if(!line && S.farmGoods?.['specimen:fungus-liberty-cap'] && reidSeen('liberty-cap')){
       line=['Wait. Is that…? Dude. DUDE. You found a Liberty Cap! That is awesome.',
         'Have a good time. Don’t do anything I wouldn’t do.'];
-      objective='Use Study on the Liberty Cap for a five-minute study XP bonus.';
+      objective='Use Study on the Liberty Cap for a study XP bonus that lasts 60 minutes of play.';
     }
     if(!line && !progress.active && ReidLessons.completed(S,'oats') && reidSeen('mushrooms')){
       line=['Oh, and if you’re ever out foraging, keep an eye out for Liberty Caps. Little brown mushrooms with a pointy top. They grow out in the marsh near Brackwater, and in the woods by the river at Haverly. They’re super rare. I’ve only found a handful, ever.',
@@ -14784,10 +15950,10 @@
     return result?.status === 'ok';
   }
 
-  function registeredPlacesOpenMap() {
+  function registeredPlacesOpenMap(forecast = false) {
     if (!canOpenHudDestination() || DG || !registeredPlaces.supportsArea('map')) return false;
     retireCombatResult();
-    if (F || !registeredPlacesOpen('map')) return false;
+    if (F || !registeredPlacesOpen('map', { forecast })) return false;
     recordRegisteredMenuVisit('map', menuOk());
     return true;
   }
@@ -14844,7 +16010,8 @@
       return { available: true, title: 'Grand Atlas of Brasswake',
         description: 'Collect all eight regional maps on this character to use the Grand Atlas.' };
     }
-    const workspace = visit.workspace ?? CMap.workspace(mode, vendor, visit.id, () => registeredMenus.close());
+    const workspace = visit.workspace ?? CMap.workspace(mode, vendor, visit.id, () => registeredMenus.close(),
+      { forecast: visit.forecast });
     if (!workspace || vendor && !farmReach(vendor)) return null;
     visit.workspace = workspace;
     const regionName = region(vendor?.r ?? S.region).name;
@@ -14853,7 +16020,7 @@
   }
 
   function installEstatePad(d) { const h = homeById(d.h); if (!h || h.pad || !(S.runes > 0)) return; S.runes--; h.pad = 1; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); toast('The pad is set. Teleport here from the Map.'); homeSheet(h); }
-  function studyEstateShelf(d) {const h=homeById(d.h);if(!h||!canStudy(h)||Scene.householdContext()?.home!==h&&(CE?.kind!=='myhome'||CE.hid!==h.id||!farmReach(CE)))return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('+2.5% XP for ten minutes');}
+  function studyEstateShelf(d) {if(VisionEffects.active(S)?.id==='liberty-cap')return toast('Wait for the Liberty Cap vision to end.');const h=homeById(d.h);if(!h||!canStudy(h)||Scene.householdContext()?.home!==h&&(CE?.kind!=='myhome'||CE.hid!==h.id||!farmReach(CE)))return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('+2.5% XP for ten minutes');}
   function paintEstate(d) { const h = homeById(d.h); if (!h || !['roof','wall'].includes(d.k) || !PAINT[d.k].some(p=>p[1]===d.c) || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); }
   function harvestEstateGarden(d) { const h = homeById(d.h); if (!h || !h.garden || h.gday === dayKey()) return; h.gday = dayKey(); const o = { food: {}, mats: { [h.r]: rint(2, 3) } }; o.food[pick(['apple', 'loaf', 'honey', 'cheese'])] = 2; const g = grant(o); save(); renderHud(); toast(bitsOf(g).join(' · ')); homeSheet(h); }
   function upgradeEstateFittings(d) { const h = homeById(d.h); if (!h||d.k==='fbed'&&!canSleep(h)) return; const k = d.k, c = k === 'xch' ? xchC(h) : k === 'fbed' ? BED_C : GARDEN_C; if (funds() < c || (k === 'xch' && (h.xch || 0) >= 4) || (k !== 'xch' && h[k])) return; pay(c); if (k === 'xch') h.xch = (h.xch || 0) + 1; else h[k] = 1; save(); renderHud(); toast('Done. ' + (k === 'xch' ? 'Another chest.' : k === 'fbed' ? 'A feather bed.' : 'A garden out back.')); homeSheet(h); }
@@ -15016,7 +16183,8 @@
       funds() < GARDEN_C ? 'Not enough gold.' : undefined, 'garden');
     add('recovery', 'Household recovery');
     if (!outside && HousingFurnishings.editable(home)) add('furnish', 'Furnish this room');
-    if (canSleep(home)) add('rest', 'Sleep in the bed', S.hp >= maxHp() ? 'You are already well.' : undefined);
+    if (canSleep(home)) add('rest', 'Rest in the bed', S.hp >= maxHp() ? 'You are already well.' : undefined);
+    if (!outside && canSleep(home)) add('calendar-sleep', 'Sleep until a time');
     if (!home.pad) add('install-pad', 'Install teleport pad · 1 rune', S.runes ? undefined : 'You need a rune.');
     if (outside) add('enter', 'Enter house');
     if (outside && home.blueprint) {
@@ -15143,6 +16311,11 @@
         return result;
       },
       rest: (entry, id) => update(restAtEstate, entry, id),
+      'calendar-sleep': entry => {
+        const site = { kind: 'estate', homeId: visitHome(entry)?.id };
+        if (!calendarSiteAvailable(site)) return menuRejected('The bed is unavailable.');
+        return calendarOpenSleep(site) ? menuOk() : menuRejected('The bed is unavailable.');
+      },
       'install-pad': (entry, id) => update(installEstatePad, entry, id),
       'install-fitting': (entry, id) => update(installEstateFitting, entry, id),
       enter: (_entry, id) => { enterOwnedEstate({ id }); registeredMenus.invalidate(); return menuOk(); },
@@ -15202,6 +16375,13 @@
       case 'cargostep': return advanceCargo(d.step);
       case 'bankopen': return CE?.kind === 'banker'
         ? openPlacesShop(CE, 'services.bank') : menuRejected('Return to the banker.');
+      case 'wild-buyer-sell': return presentForageBuyer(CE,null,d);
+      case 'kell-home':
+      case 'kell-samples':
+      case 'kell-identify':
+      case 'kell-accounts':
+      case 'kell-account':
+        return kellArchiveReply(CE, option.a, d);
       case 'dojostudy':
         if (!CE?.dojoStudy) return menuRejected('Return to the dojo scribe.');
         closeSay();
@@ -15308,13 +16488,16 @@
     'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
+  for (const action of ['wild-buyer-sell','kell-home', 'kell-samples', 'kell-identify', 'kell-accounts', 'kell-account'])
+    registeredStoryActions.add(action);
+
   function registeredPlacesSpeak(speech, note, ordinaryContact = false) {
     const speaker = speech?.speaker;
     const pageId = { home: 'dialogue.resident', registrar: 'town.rivals', adventurer: 'town.rivals',
       rival: 'town.rivals', boss: 'town.rivals', master: 'town.rivals', lookout: 'town.harbor' }[speaker?.kind] ?? 'dialogue.story';
     if (!speaker || registeredLegacy || speaker.shipPerson && (!ordinaryContact || !boatActive()) ||
         !(['npc', 'folk', 'venuefolk', 'guide', 'banker', 'home', 'registrar', 'adventurer', 'rival', 'boss', 'master', 'lookout'].includes(speaker.kind) ||
-          ordinaryContact && (['odalys', 'stallkeep', 'shopkeep', 'peddler', 'specialist', 'tavern'].includes(speaker.kind) ||
+          ordinaryContact && (['odalys', 'stallkeep', 'shopkeep', 'farmmarket', 'peddler', 'specialist', 'tavern'].includes(speaker.kind) ||
             speaker.fieldId || speaker.shipPerson) ||
           ['tamsin', 'reid'].includes(speaker.lessonRole)) ||
         speech.opts.some(option => !registeredStoryActions.has(option.a) || option.a === 'start' && !['rival', 'boss', 'intro'].includes(option.d?.k) || option.a === 'tab' && option.d?.t !== 'map')) return false;
@@ -15362,11 +16545,15 @@
 
   function registeredPlacesConversation(entry) {
     const visit = registeredPlacesVisit(entry);
-    // The nursery entry remains suspended beneath its live teaching question.
-    const teaching = Q?.teachingRow && entry.pageId === 'services.town' &&
-      visit?.vendor === Q.req.page.entity && registeredMenus.current()?.callerId === 'field.teaching' &&
+    // Preserve the nursery caller while its own work question is mounted.
+    const farmRequest=Q?.kind==='farm'?Q.req:null;
+    const caller=farmRequest && registeredMenus.current()?.callerId;
+    const nurseryWork=farmRequest && entry.pageId==='services.town'&&visit?.vendor?.kind==='farmnursery'&&
+      visit.vendor===farmRequest?.page.entity&&
+      (caller==='field.teaching'&&(Q.teachingRow||farmRequest.op==='rural-work'||farmRequest.op==='job')||
+        caller==='farm.plot'&&farmRequest.op==='harvest'&&farmRequest.page.parcelId)&&
       shopActivityContact(visit.vendor);
-    if (!visit || F || (Q && !teaching) || DU || S.deathPending ||
+    if (!visit || F || (Q && !nurseryWork) || DU || S.deathPending ||
         visit.vendor && (visit.vendor !== CE || !registeredPlacesReach(visit.speech?.contactTarget ?? visit.vendor))) return null;
     if (visit.contactPicker) {
       const picker = visit.contactPicker;
@@ -15437,6 +16624,34 @@
     return openPlaceSpeech(SB, undefined, true);
   }
 
+  const forageBuyerKind = vendor => vendor?.kind==='shopkeep'?'stallkeep':vendor?.kind;
+  function presentForageBuyer(vendor,entry,reviewed) {
+    const kind=forageBuyerKind(vendor), buyer=ForageBuyers.customer(kind);
+    if(!buyer||!registeredContactAllowed(vendor))return menuRejected('Return to the gathering buyer.');
+    const world=A.worlds[A.world], context=()=>({region:vendor.r,time:farmState().time,calendar:commerceCalendar()});
+    let receipt;
+    if(reviewed){
+      const committed=farmCommit(()=>{
+        receipt=ForageBuyers.settle(S,buyerState(),kind,context(),reviewed,Farm.change);
+        return receipt?true:'That lot or price has changed. Review the current offer.';
+      });
+      if(committed!==true)return menuRejected(committed);
+    }
+    const offers=ForageBuyers.offers(S,world.regionalMarkets,kind,context()).filter(row=>row.available);
+    const fields=entry?registeredPlaces.contactFields(entry):SB?.contactFields;
+    const lines=[
+      ...(receipt?['Paid '+receipt.cash+'g for the documented harvest.']:[]),
+      buyer.name+' service · '+buyer.work.toLowerCase()+' one sample from a recent local wild harvest. The offer includes a '+buyer.fee+'g fee.',
+      'Up to three lots per 12 minutes of field time. Bring harvests within 24 minutes.',
+      ...(!offers.length?['No payable lots right now. Check your samples or come back after the buyer’s next work interval.']:[])
+    ];
+    const replies=offers.map(({lot,item,market})=>({
+      t:item.name+(lot.onShift?' · Sample only · ':' · 1 sample · ')+market.price+'g',a:'wild-buyer-sell',
+      d:{life:lot.life,price:market.price,period:market.period}
+    }));
+    return registeredResult(presentPlaceSpeech(vendor,lines.join(' '),replies,{contactFields:fields}));
+  }
+
   function presentMerchantChat(merchant, contactFields) {
     if (!registeredContactAllowed(merchant, 'shop.workshop-supplies')) {
       return menuRejected('Return to the merchant.');
@@ -15454,7 +16669,60 @@
       [{ t: 'Open the bank', a: 'bankopen' }]);
   }
 
+  function kellVisionEffects() {
+    return typeof VisionEffects === 'undefined' ? null : VisionEffects;
+  }
+
+  function kellArchiveReply(nell, action, data = {}) {
+    if (!nell?.kellArchive || !registeredPlacesReach(nell) || F || Q || S.deathPending)
+      return menuRejected('Return to Nell at the Crystal Archive.');
+    const effects = kellVisionEffects();
+    const back = {t:'Back to Nell', a:'kell-home'};
+    const speak = (line, replies = []) => presentPlaceSpeech(nell, line, replies);
+    if (action === 'kell-samples') {
+      const specimens = KellArchive.available(S, effects);
+      return speak(specimens.length
+        ? '“Which specimen would you like me to examine?”'
+        : '“Bring me a mushroom specimen and I can tell you what it does.”',
+      [...specimens.map(id => ({t:effects.info(id).name, a:'kell-identify', d:{id}})), back]);
+    }
+    if (action === 'kell-identify') {
+      const {id} = data;
+      if (!KellArchive.available(S, effects).includes(id))
+        return menuRejected('That specimen is no longer in your Bag.');
+      if (!effects.identified(S, id)) {
+        const result = farmCommit(() => effects.identify(S, KellArchive.specimenKey(id)) ||
+          'That specimen is no longer in your Bag.');
+        if (result !== true) return menuRejected(result);
+      }
+      const info = effects.info(id);
+      return speak(['“I’ve made a note for your Atlas. Keep the specimen.”', info.name,
+        ...KellArchive.facts(info)], [{t:'Examine another specimen', a:'kell-samples'}, back]);
+    }
+    if (action === 'kell-accounts') {
+      const previous = Object.hasOwn(KellArchive.choices, S.kellVisionAccount)
+        ? KellArchive.choices[S.kellVisionAccount] : null;
+      if (previous) return speak(['“An older account describes a white stag with a bell.”', 'Your account', previous], [back]);
+      if (effects?.experienced(S, KellArchive.motif))
+        return speak('“You saw the white stag too? Did yours have a bell?”',
+          [...Object.entries(KellArchive.choices).map(([choice,t]) => ({t, a:'kell-account', d:{choice}})), back]);
+      return speak(['“Here’s one of the accounts from the court.”',
+        '“The lamps looked like loose amber in a deep seam. I went back in the morning to draw the steps.”',
+        '“The weaver keeps a copy beside her loom.”'], [back]);
+    }
+    if (action === 'kell-account') {
+      const result = farmCommit(() => KellArchive.account(S, effects, data.choice) ||
+        'There is no new account to record.');
+      if (result !== true) return menuRejected(result);
+      return speak('“I’ll keep your account beside the earlier one. Both deserve their own page.”', [back]);
+    }
+    return speak('“I’m Nell Vesper. I examine fungi and keep the accounts here. A sketch is often worth another look.”',
+      [{t:'Identify a specimen', a:'kell-samples'}, {t:'Read local accounts', a:'kell-accounts'}]);
+  }
+
   function presentTownFolk(resident) {
+    if (resident.kellArchive) return kellArchiveReply(resident, 'kell-home');
+    if (resident.kellVoice) return presentPlaceSpeech(resident, KellArchive.voices[resident.kellVoice]);
     if (resident.shipPerson) return boatTalk(resident);
     if (resident.dojoStudy) {
       return presentPlaceSpeech(resident, resident.venueLine, [{ t: 'Review lessons', a: 'dojostudy' }]);
@@ -15691,9 +16959,39 @@
     return registeredResult(registeredPlayer.readStoryRecord('ilva-page-' + id));
   }
 
+  function travelCave(entity) {
+    if (Q || F || DU || SB || DG || boatActive() || Scene.piloting() || activePursuit() ||
+        FishingCast.get(S, A.world)) return;
+    if (S.horse?.mounted || farmRider()) return toast('Dismount to enter the cave.');
+    const entering = entity.kind === 'caveEntry';
+    const id = entity.endpointId;
+    const state = { v: 1, id: entity.caveId, end: id, layout: 1 };
+    const at = entering ? Scene.pos() : Scene.caveExitPad(id);
+    if (!at || entering && (!Scene.outdoors() || !Scene.caveRecovery(state))) return;
+    const committed = farmCommit(() => {
+      S.pos = at;
+      if (entering) S.cave = state;
+      else delete S.cave;
+      S.caveSeen = { ...S.caveSeen, [id]: true };
+      return true;
+    });
+    if (committed !== true) return toast(committed);
+    if (entering) {
+      Scene.enterCave(entity.caveId, id);
+      S.cave = Scene.caveState();
+    } else {
+      Scene.leaveCave(id);
+      CMap.moved(...at);
+      surfaceBodies();
+    }
+    render();
+  }
+
   function interactWithSceneEntity(entity) {
     if (!entity || registeredPlacesOpenServices(entity)) return;
     switch (entity.kind) {
+      case 'caveEntry':
+      case 'caveExit': return travelCave(entity);
       case 'guide': return presentTownGuide(entity);
       case 'lookout': return presentHarborLookout(entity);
       case 'npc': return presentTownNpc(entity);
@@ -15773,7 +17071,7 @@
       case 'exit': return SH.exit();
       case 'corpse': return lootOpen(entity);
       case 'cache': return SH.cache(entity);
-      case 'camp': return SH.camp();
+      case 'camp': return openCalendarCamp(entity);
     }
   }
   function registeredPlacesTownGoods(vendor) {
@@ -15792,7 +17090,8 @@
         const options = [
           { t: 'A meal and a bed' + ' · ' + estateMoney(cost),
             a: 'town-rest', ic: 'stew', off: Boolean(unavailable),
-            n: unavailable || 'Back to full health.' }
+            n: unavailable || 'Back to full health.' },
+          { t: 'Sleep until a time', a: 'town-calendar-sleep', ic: 'stew' }
         ];
         const rumor = RUMORS[t - 1];
         const reason = S.rum[rumor.id] ? 'Completed.' : !rumorReady(t) ?
@@ -16009,6 +17308,11 @@
             return menuOk();
           }
           const vendor = visit.vendor;
+          if (option?.a === 'town-calendar-sleep') {
+            const site = { kind: 'lodging', entity: vendor };
+            if (!calendarSiteAvailable(site)) return menuRejected('Lodging is unavailable.');
+            return calendarOpenSleep(site) ? menuOk() : menuRejected('Lodging is unavailable.');
+          }
           if (option?.a === 'town-rest') {
             if (activePursuit() || S.hp >= maxHp()) return menuRejected('That service is unavailable.');
             const cost = 4 * vendor.r;
@@ -17521,6 +18825,7 @@
 
   function readRegisteredStudyScroll() {
     if (staleDevice() || !S.gscr) return menuRejected('This scroll is unavailable.');
+    if (VisionEffects.active(S)?.id==='liberty-cap') return menuRejected('Wait for the Liberty Cap vision to end.');
     const saved = farmCommit(() => {
       S.gscr--;
       S.boost = Math.max(now() + 30 * 60000, S.boost || 0);
@@ -17587,10 +18892,17 @@
     return result;
   }
 
+  function kellIdentification(book, id) {
+    if (book !== 'plants' || !id?.startsWith('fungus.')) return null;
+    const effect = id.slice('fungus.'.length), effects = kellVisionEffects();
+    return effects?.identified(S, effect) ? effects.info(effect) : null;
+  }
+
   function registeredGuideAvailable({ kitId, bookId, entryId } = {}) {
     return !!kitId && ProfessionKitView.kits[kitId]?.book?.[0] === bookId &&
       ProfessionInventory.view(S, A.world, kitId).tier > 0 &&
-      (entryId ? Boolean(FieldJournal.species(bookId, entryId)) && !FieldJournal.sealed(S, bookId, entryId) &&
+      (entryId ? Boolean(FieldJournal.species(bookId, entryId)) &&
+        (!FieldJournal.sealed(S, bookId, entryId) || Boolean(kellIdentification(bookId, entryId))) &&
         FieldJournal.canOpen(farmState(), S, bookId, entryId) : FieldJournal.owned(farmState(), bookId));
   }
 
@@ -17670,7 +18982,7 @@
         const records = FieldJournal.entries(bookId);
         const search = input.value.trim().toLowerCase();
         const rows = records.flatMap(([id, species]) => {
-          const sealed = FieldJournal.sealed(S, bookId, id);
+          const sealed = FieldJournal.sealed(S, bookId, id) && !kellIdentification(bookId, id);
           const label = sealed ? 'Missing page' : species.name;
           if (search && !label.toLowerCase().includes(search)) return [];
           const reason = sealed ? 'Ask a traveler or explore the world.' : undefined;
@@ -17691,14 +19003,21 @@
       const circle = species.sqlCircle ?? species.circle;
       if (circle != null) lines.push('SQL Circle ' + (CIRCLE[circle] ?? circle));
       if (bookId === 'fishing') {
-        lines.push(...FishingCatalog.entryFacts(entryId).filter(([label]) =>
+        lines.push(...FishingCatalog.entryFacts(entryId,{seasonal:seasonalFishing()}).filter(([label]) =>
           info.status !== 'unrecorded' || label !== 'Habitat').map(([label, value]) => label + ' · ' + value));
         const best = FishingRecords.page(S, A.world, entryId)?.best;
         if (best) lines.push('Personal best · ' + (best.estimated ? '≈ ' : '') + formatFishWeight(entryId, best.mg));
         if (info.historical) lines.push(info.historical === 1 ? '1 earlier catch with unknown location' :
           info.historical + ' earlier catches with unknown locations');
       } else if (bookId === 'plants') {
-        if (species.use) lines.push('Use · ' + species.use);
+        const buyer=info.total&&ForageBuyers.product(entryId.replace('.', '-'));
+        if(buyer)lines.push(buyer.buyer==='kitchen'
+          ? 'The local preserver reviews recent wild harvests at the farmers’ market.'
+          : 'The herbal buyer at the local shop reviews recent wild harvests.');
+        const effect=entryId.startsWith('fungus.')&&VisionEffects.info(entryId.slice(7));
+        if(effect&&info.total&&!VisionEffects.identified(S,effect.id)){
+          lines.push(effect.detail,Math.ceil(effect.durationMs/60000)+' minutes of play · one vision at a time');
+        }else if(!effect&&species.use)lines.push('Use · '+species.use);
         if (species.poison) lines.push((species.poison[0] * 100) + '% chance of poison on a failed harvest · ' +
           species.poison[1] + ' damage. Can be fatal.');
       } else {
@@ -17709,13 +19028,15 @@
       if (info.tamed) lines.push('Tamed · ' + info.tamed);
       for (const note of info.notes) lines.push([note.speaker, note.region && tName(note.region), note.date, note.clue].filter(Boolean).join(' · '));
       const speciesId = FieldJournal.speciesId(bookId, entryId);
+      const identification = kellIdentification(bookId, speciesId);
+      if (identification) lines.push('Identified by Nell Vesper', ...KellArchive.facts(identification));
       const art = FieldGuideArt.illustration(bookId, speciesId);
       const paintedMount = bookId === 'creatures' && art?.sprite === 's4';
       const src = art?.image ?? (!paintedMount && art?.sprite ? Scene.farmPortrait(art.sprite) : null);
       const label = species.name + ' illustration';
       const earlier = info.cells.filter(cell => cell.space === 'earlier-map' && cell.x < 768 && cell.y < 1152);
       let image, history;
-      const workspace = src || paintedMount || earlier.length ? { id: 'guide-detail-' + entry.instanceId,
+      const workspace = src || paintedMount || identification || earlier.length ? { id: 'guide-detail-' + entry.instanceId,
         mount(slot) {
           const doc = slot.ownerDocument;
           if (paintedMount && renderShopFeatureArt(slot, 'farm-mount-' + speciesId)) {
@@ -17733,6 +19054,10 @@
             image.className = 'field-plate';
             image.style.maxInlineSize = 'min(10rem, 28vh)';
             slot.append(image);
+          }
+          if (!image && identification) {
+            image = KellArchive.sketch(speciesId.slice('fungus.'.length), doc);
+            if (image) slot.append(image);
           }
           if (earlier.length) {
             history = doc.createElement('details');
@@ -17764,7 +19089,8 @@
         dispose() { image?.remove(); history?.remove(); }
       } : undefined;
       return { title: species.name, detailIcon: species.icon, workspace, details: lines.join('\n'),
-        dock: { actions: [{ id: 'guide.map', label: 'View map', targetId: entryId }] } };
+        dock: { actions: FieldJournal.sealed(S, bookId, entryId) ? [] :
+          [{ id: 'guide.map', label: 'View map', targetId: entryId }] } };
     }
     function dispatch(id, target, entry) {
       if (!currentMenuEntry(entry) || !available(entry)) return menuRejected('This guide is unavailable.');
@@ -17909,7 +19235,8 @@
         case 'Craft': offer('craft', 'Make a bandage', key, count < 2 ? 'Bring two matching specimens.' : undefined); break;
         case 'Dye': offer('specimendye', 'Dye equipped garment', key, count < 2 ? 'Bring two matching specimens.' : undefined); break;
         case 'Bait': offer('bait', 'Set bait'); break;
-        case 'Study XP': offer('studyxp', 'Study'); break;
+        case 'Study XP': offer('studyxp', 'Study · 60 min',key,VisionEffects.restriction(S,sample.key,now())); break;
+        case 'Vision': offer('vision', 'Use · 30 min',key,VisionEffects.restriction(S,sample.key,now())); break;
         case 'Mastery': offer('masterystudy', 'Study Fishing mastery'); break;
       }
     } else if (['crop:oats', 'crop:carrot', 'crop:barley', 'crop:glassbell'].includes(key)) {
@@ -17923,7 +19250,9 @@
           item.name + ' · ' + (dye ? 'Dye violet' : 'Protect for one death or 12 minutes'), String(item.id));
       }
     }
-    return { description: weightLabel({ store: 'farmGoods', key }, count), actions };
+    const vision=sample&&VisionEffects.info(sample.key);
+    const weight=weightLabel({ store: 'farmGoods', key }, count);
+    return { description: vision?[weight,vision.detail].filter(Boolean).join(' · '):weight, actions };
   }
 
   function registeredFarmBagCommand({ ref }, entry, onReturn) {
@@ -17941,6 +19270,11 @@
     }
     const saved = farmCommit(() => applyFarmBagUse(op, target));
     if (saved !== true) return menuRejected(saved || 'This item could not be used.');
+    if (op==='studyxp'||op==='vision') {
+      const effect=VisionEffects.active(S), row=VisionEffects.info(effect?.id);
+      if(row)toast(row.name+' · '+Math.ceil(effect.remainingMs/60000)+' min. '+row.detail+
+        (row.motif?' At the edge of your vision, a white stag wears a small bell.':''));
+    }
     if (!S.farmGoods?.[key]) registeredMenus.back();
     render();
     return menuOk();
@@ -18167,8 +19501,8 @@
     const { t, tasks } = request;
     if (rankedBout || !NAV.some(([id]) => id === t)) return;
     if (t === 'map') {
-      if (DG) return canOpenHudDestination() && tryOpenDungeonMap();
-      if (registeredPlacesOpenMap()) unCoach('map');
+      if (DG) return canOpenHudDestination() && tryOpenDungeonMap(request.forecast === true);
+      if (registeredPlacesOpenMap(request.forecast === true)) unCoach('map');
       return;
     }
     if (t === 'settings') return registeredResult(registeredSession.openSettings());
@@ -18377,6 +19711,9 @@
       }
     });
     const market = MenuMarketHost.create({
+      careerService:entity=>careerDesk(entity),
+      openCareerOrders:live=>shopFeatureHost.profession.open('profession.orders',live.entity,registeredPlaces.contactFields(live)),
+      buyerState, buyerSnapshot:()=>A.worlds[A.world].regionalMarkets, commerceCalendar, productiveTime:()=>farmState().time,
       currentScope: menuScope, merchantContext, actor: () => S, vendor: () => CE, world: () => A.world,
       shop: typeof createShopMenuHost === 'function' ? createShopMenuHost() : undefined,
       places: { contactFields: places.contactFields, services: places.services, performService: places.performService },
@@ -18455,7 +19792,7 @@
       navigation: MenuNavigation, providers: [...MenuManifest.create({
         places, market, player, shop: market.shop, activity: registeredActivity, session: registeredSession
       }), { create: registeredKitGuide }, { create: registeredBagSlot }, { create: registeredBagFinds },
-        { create: registeredSqlReference }],
+        { create: registeredSqlReference }, { create: registeredCalendarSleep }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
       feedback: toast, restoreScene, suspendLegacy, playActivation: control => Sound.buttonClick(control),
@@ -18934,6 +20271,8 @@
     void flush();
   }
   window.addEventListener('pagehide', () => {
+    calendarSuspended = true;
+    calendarResetTick();
     if(PracticeBoot.active) {
       $('#app').inert = true;
       if(sceneUp)Scene.pause();
@@ -18941,10 +20280,19 @@
     }
     storeDeparture();
   });
-  window.addEventListener('pageshow', () => { leavingForPractice = false; });
+  window.addEventListener('pageshow', () => {
+    leavingForPractice = false;
+    calendarSuspended = false;
+    calendarCheckOwnership();
+  });
+  window.addEventListener('focus', calendarCheckOwnership);
+  window.addEventListener('storage', event => {
+    if (event.key === AKEY || event.key === null) calendarCheckOwnership();
+  });
   document.addEventListener('visibilitychange', () => {
+    calendarResetTick();
     if(document.hidden)storeDeparture();
-    else{if(!SB)guidePresentation=null;fitPanel();}
+    else{calendarCheckOwnership();if(!SB)guidePresentation=null;fitPanel();}
   });
   async function start(hot) {
     const device=PracticeBoot.active ? null : loadA();
@@ -19003,5 +20351,10 @@
   try { curl(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') curl(m.target); else m.addedNodes.forEach(curl); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   const hot = !PracticeBoot.active && window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => { syncA(); return { acct: A, tab }; });
+  document.addEventListener('input', calendarRecordWorkEdit, true);
+  document.addEventListener('focusout', event => {
+    if (event.target === calendarWorkEdit?.editor) calendarWorkEdit = null;
+  });
+  setInterval(calendarTick, 250);
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
 })();

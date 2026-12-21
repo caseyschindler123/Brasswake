@@ -70,9 +70,20 @@ function command(actor, operation) {
 }
 
 function advancement(actor, kind, tier, skill, allowPurchase) {
+  for (const entry of actor.pendingAdvanceItems || []) actor.inv.push(entry.item);
+  delete actor.pendingAdvanceItems;
   const type = {level: 'unlock-cap', mastery: 'consume-skill-scroll', combined: 'consume-combined'}[kind];
   let item = actor.inv.find(item => item.advancement?.kind === kind && item.advancement.tier === tier && item.advancement.skill === skill);
   let purchase = 0;
+  if (!item && kind === 'level') {
+    const earned = Levels.readGuaranteedCap(actor, 50 + 5 * tier, {
+      actorId: actor.uid, worldId: 0, inventoryRevision: actor.progression.revision
+    });
+    if (earned.ok) {
+      Object.assign(actor, earned.delta);
+      return {kind, tier, price:0, item:`earned-cap:${50 + 5 * tier}`};
+    }
+  }
   if (!item && allowPurchase && actor.inv.length < 60) {
     const price = Rewards.price(kind, tier);
     const gold = actor.gold + (actor.bank?.gold || 0);
@@ -92,7 +103,7 @@ function advancement(actor, kind, tier, skill, allowPurchase) {
 function farmAward(actor, stream, sequence, facts, bonuses) {
   const result = Levels.apply(actor, {
     type: 'award-xp', source: 'profession', actorId: actor.uid, stream, sequence,
-    activity: facts.activity, tier: facts.tier, bonuses
+    activity: facts.activity, tier: facts.tier, productiveMs: facts.productiveMs, bonuses
   });
   assert(result.ok, result.code);
   Object.assign(actor, result.delta);

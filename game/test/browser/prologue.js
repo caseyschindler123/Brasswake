@@ -146,6 +146,29 @@ test('an old dock checkpoint goes directly to the dojo introduction and direct b
   expect(await page.evaluate(()=>__bw.HOST.taskTarget())).toBeNull();
 });
 
+test('creation · a warrior can start with a bow and the same training budget',async({page},info)=>{
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
+  await page.goto('/index.html?visual_test=1');
+  await sessionAction(page,'new').first().click();
+  await chooseCreationAppearance(page,'Sable','warrior');
+  const weapon=page.getByRole('combobox',{name:'Starting weapon',exact:true});
+  await expect(weapon).toHaveValue('swords');
+  await weapon.selectOption('archery');
+  await page.getByRole('button',{name:'Turn right',exact:true}).click();
+  await expect(weapon).toHaveValue('archery');
+  await expect(sessionPage(page,'start.appearance').locator('[data-session-preview] + [role=status]')).toBeHidden();
+  await screenshot(page,info,'warrior-bow-start');
+  await page.getByRole('button',{name:'Begin',exact:true}).click();
+  await waitForCharacterEntry(page);
+  expect(await page.evaluate(()=>{
+    const {S}=__bw;
+    return [S.path,S.sk.archery,S.sk.swords||0,S.sk.healing,S.inv.find(item=>item.id===S.eq.weapon)?.w,
+      Object.values(S.sk).reduce((a,b)=>a+b,0)];
+  })).toEqual(['warrior',40,0,30,'archery',70]);
+  expect(errors).toEqual([]);
+});
+
 test('creation · class and name lead to appearance, and the saved character opens from a full-screen transition',async({page},info)=>{
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);

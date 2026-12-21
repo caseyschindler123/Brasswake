@@ -141,3 +141,225 @@ test('Aldermoot seams remain walkable through viewport changes',async({page},inf
   }
   expect(errors).toEqual([]);
 });
+
+test('field equipment keeps fitted strides under winter sun, snow and moonlight',async({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page);
+  const settled=require('./flow').waitForWorldRequests(page);
+  await page.setViewportSize(info.project.name==='desktop-chromium'?{width:1280,height:800}:
+    info.project.name==='phone-webkit'?landscape:portrait);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:85000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const coach=frame.locator('[data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  // Exercise both the blade and haft under the normal scene compositor.
+  await frame.evaluate(()=>{
+    const camp=[...Scene.debug().world.fixedCamps.values()].find(c=>c.fire.r===1);
+    if(camp)Scene.load(camp.pads[0],1);
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  for(const [body,weapon] of [[0,0],[1,9]]){
+    await frame.evaluate(({body,weapon})=>{
+      const {S,HOST}=__bw;
+      HOST.app();
+      Object.assign(S.app,{body,skinTone:'dark',hairstyle:'short',hat:-1});
+      const item={id:'weather-weapon-'+body,slot:'weapon',v:weapon,rarity:'common',stats:{},
+        name:weapon?'Oak staff':'Short sword',w:weapon?'magery':'swords'};
+      S.inv.push(item);
+      S.eq.weapon=item.id;
+      S.eq.head=null;
+      S.eq.shield=null;
+      Scene.debug().P.d8=body?3:2;
+      Scene.refresh();
+    },{body,weapon});
+    await expect.poll(()=>frame.evaluate(()=>{
+      const view=Scene.debug(),look=__bw.HOST.app();
+      view.draw();
+      const image=view.heroPaintImage();
+      return [Number(look.combo>5),look.gear.weapon,look.skinTone,image?.gait,!!image?.pendingParts,
+        image?.riderAppearance?.sex,image?.riderAppearance?.gear.weapon];
+    }),{timeout:18000}).toEqual([body,'w'+weapon,'dark','idle',false,body?'w':'m','w'+weapon]);
+    let reference;
+    for(const [phase,time,snow] of [['day',2700000,0],['day',2040000,.24],['night',4900000,0]]){
+      await frame.evaluate(({phase,time,snow})=>{
+        const start=35*5400000;
+        Scene.debug().environmentFixture({
+          calendar:{absoluteDay:35,day:6,year:1,season:'winter',phase,elapsedMs:start+time,fraction:time/5400000},
+          boundaries:{dawn:990000,day:1590000,dusk:3810000},
+          weather:{1:{kind:snow?'snow':'clear',intensity:snow,atMs:start+1890000,
+            endMs:start+2190000,thawMs:start+6390000}},
+        });
+      },{phase,time,snow});
+      const poses=await frame.evaluate(async()=>{
+        const scene=Scene.debug(),p=scene.P,prior={moving:p.moving,run:p.run,wd:p.wd};
+        const samples=[];
+        try {
+          for(const run of [false,true])for(const distance of [.1,.58]){
+            for(let attempts=0;attempts<60;attempts++){
+              Object.assign(p,{moving:true,run,wd:distance});
+              scene.draw();
+              const image=scene.heroPaintImage();
+              if(image&&!image.pendingParts&&image.gait===(run?'run':'walk')){
+                samples.push([image.gait,image.gaitFrame,image.width,image.height,image.motionKey]);
+                break;
+              }
+              await new Promise(requestAnimationFrame);
+            }
+          }
+        } finally {Object.assign(p,prior);scene.draw();}
+        return samples;
+      });
+      expect(poses).toHaveLength(4);
+      if(reference)expect(poses).toEqual(reference);
+      else reference=poses;
+      await settled();
+      const light=await frame.evaluate(()=>Scene.debug().environmentLight());
+      if(snow)expect(light.snow).toBeGreaterThan(0);
+      if(phase==='night')expect(light.night).toBeGreaterThan(.9);
+      await screenshot(page,info,'field-'+(body?'haft':'blade')+'-'+(snow?'snow':phase));
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('seasonal night and snow render with persistent display preferences',async({page},info)=>{
+  test.setTimeout(120000);
+  if(info.project.name==='phone-chromium')await page.setViewportSize(portrait);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:85000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const coach=frame.locator('[data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  const fixture = (phase, time, intensity=0) => frame.evaluate(({phase,time,intensity})=>{
+    const absoluteDay=35, dayMs=5_400_000;
+    Scene.debug().environmentFixture({
+      calendar:{absoluteDay,day:6,year:1,season:'winter',phase,elapsedMs:absoluteDay*dayMs+time,fraction:time/dayMs},
+      boundaries:{dawn:990_000,day:1_590_000,dusk:3_810_000},
+      weather:{1:{kind:intensity?'snow':'clear',intensity,
+        atMs:absoluteDay*dayMs+1_890_000,endMs:absoluteDay*dayMs+2_190_000,thawMs:(absoluteDay+1)*dayMs+990_000}},
+    });
+  },{phase,time,intensity});
+  const appearance=()=>frame.evaluate(()=>Scene.debug().environmentLight());
+  const settings=require('./session-ui');
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await fixture('day',2_700_000);
+  await expect.poll(async()=> (await appearance()).season).toBe('winter');
+  expect((await appearance()).snow).toBe(0);
+  await screenshot(page,info,'winter-clear');
+  await fixture('day',2_040_000,.24);
+  await expect.poll(async()=>(await appearance()).snow).toBeCloseTo(.12);
+  await expect.poll(async()=>(await appearance()).particles).toBeGreaterThan(0);
+  await screenshot(page,info,'tallyport-light-snow');
+  await fixture('night',4_900_000);
+  await expect.poll(async()=>(await appearance()).night).toBeGreaterThan(.9);
+  const dark=(await appearance()).ambient;
+  await screenshot(page,info,'winter-night');
+  await settings.openSettings(frame);
+  await settings.sessionField(frame,'brighterNights').check();
+  await settings.sessionField(frame,'reducedEffects').check();
+  await expect.poll(async()=>(await appearance()).settings).toEqual({brighterNights:true,reducedEffects:true});
+  expect(await frame.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.environment'))))
+    .toEqual({brighterNights:true,reducedEffects:true});
+  await require('./menu-helpers').closeRegisteredPage(settings.sessionPage(frame,'settings'));
+  await expect.poll(async()=>(await appearance()).ambient).toBeLessThan(dark);
+  await screenshot(page,info,'winter-brighter-night');
+  await fixture('day',2_040_000,.24);
+  await expect.poll(async()=>(await appearance()).snow).toBeCloseTo(.12);
+  expect((await appearance()).particles).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('real calendar changes the grove and Tallyport atmosphere through the same scene',async({page},info)=>{
+  test.setTimeout(135000);
+  const errors=observeErrors(page);
+  if(info.project.name==='phone-chromium')await page.setViewportSize(portrait);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:85000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const coach=frame.locator('[data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const appearance=()=>frame.evaluate(()=>Scene.debug().environmentLight());
+  const setTime=(day,phase)=>frame.evaluate(({day,phase})=>{
+    const w=__bw.A.worlds[__bw.A.world];
+    w.calendar.elapsedMs=WorldCalendar.phaseStart(day,phase)+(phase==='night'?5000:0);
+  },{day,phase});
+  const sample=async name=>{
+    const frames=await frame.evaluate(async()=>{
+      Scene.startFrameCapture();
+      await new Promise(resolve=>setTimeout(resolve,1600));
+      return Scene.finishFrameCapture();
+    });
+    expect(frames.samples).toBeGreaterThan(10);
+    await info.attach(name+'-frames',{body:JSON.stringify(frames),contentType:'application/json'});
+    await screenshot(page,info,name);
+  };
+  const event=await frame.evaluate(()=>{
+    const w=__bw.A.worlds[__bw.A.world];
+    return WorldWeather.forecast({ ...w.calendar,elapsedMs:30*WorldCalendar.DAY },1,10).find(e=>e.kind==='snow');
+  });
+  expect(event.intensity).toBe(.24);
+  await frame.evaluate(e=>{
+    __bw.A.worlds[__bw.A.world].calendar.elapsedMs=(e.atMs+e.endMs)/2;
+  },event);
+  await expect.poll(async()=>(await appearance()).snow).toBeCloseTo(.12,1);
+  await expect.poll(async()=>(await appearance()).particles).toBeGreaterThan(0);
+  await sample('tallyport-snow');
+  await setTime(35,'night');
+  await expect.poll(async()=>(await appearance()).night).toBeGreaterThan(.9);
+  expect(await frame.evaluate(()=>VisionEffects.start(__bw.S,'wavy-cap',0))).toBe(true);
+  await sample('tallyport-night-vision');
+  await frame.evaluate(()=>{
+    const {world,P}=Scene.debug();
+    const choices=[];
+    for(const t of world.landscape.trees.values()){
+      const dist=Math.hypot(t.x-P.x,t.y-P.y);
+      if(t.r===1&&dist<130&&dist>20)choices.push({t,dist});
+    }
+    choices.sort((a,b)=>a.dist-b.dist);
+    for(const {t} of choices){
+      const x=t.x,y=t.y+2,i=y*world.w+x;
+      if(world.solid[i]||world.t[i]>=2||world.occ.has(i))continue;
+      Scene.hop(x,y);
+      return;
+    }
+    throw Error('No public grove near the Tallyport fixture');
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await setTime(15,'day');
+  await expect.poll(async()=>(await appearance()).season).toBe('summer');
+  await sample('grove-summer');
+  await setTime(35,'day');
+  await expect.poll(async()=>(await appearance()).season).toBe('winter');
+  await sample('grove-winter');
+  const crop=await frame.evaluate(()=>{
+    const {world,P}=Scene.debug();
+    const farm=Farm.create();
+    farm.gold=1000;
+    Farm.claimTile(farm,'season-proof','0,0');
+    const tile=farm.parcels['season-proof'].tiles['0,0'];
+    const bag={[Farm.seed('oats')]:1};
+    if(!Farm.sow(farm,tile,bag,'oats',20,{region:1,calendar:{season:'summer'}}))
+      throw Error('Farm refused the shared oats fixture');
+    tile.crop.elapsed=Farm.crops.oats.time*Farm.minute*.8;
+    for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+      const x=P.x+dx,y=P.y+dy,i=y*world.w+x;
+      if(world.solid[i]||world.t[i]>1||world.occ.has(i))continue;
+      const plant=Scene.hallAdd({kind:'farmplot',r:0,x,y,soil:tile.soil,crop:tile.crop.id,stage:FarmArt.stage(tile.crop),
+        tileId:tile.id,name:'Oats',solid:0});
+      return {crop:plant?.crop,stage:plant?.stage};
+    }
+    throw Error('No dry plot beside the grove route');
+  });
+  expect(crop).toEqual({crop:'oats',stage:2});
+  await setTime(15,'day');
+  await expect.poll(async()=>(await appearance()).season).toBe('summer');
+  await screenshot(page,info,'cultivated-oats-summer');
+  await setTime(35,'day');
+  await expect.poll(async()=>(await appearance()).season).toBe('winter');
+  await screenshot(page,info,'dormant-oats-winter');
+  expect(errors).toEqual([]);
+});

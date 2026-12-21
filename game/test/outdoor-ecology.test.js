@@ -50,10 +50,11 @@ test('one named wild life settles once across save and reload',()=>{
   const entity=early[0];
   const req=Field.taskRequest(f,actor,'harvest',{view:'wild',entity});
   assert.equal(req.label,'Forage Oyster');
-  assert.equal(Field.resolve(f,actor,req,1,0,()=>{}).progress.samples,1);
+  assert.deepEqual(req.range,[9,14]);
+  assert.equal(Field.resolve(f,actor,req,1,0,()=>{}).progress.samples,14);
   const loaded=Farm.normalize(JSON.parse(JSON.stringify(f)));
   assert.equal(Field.resolve(loaded,actor,req,1,0,()=>{}),null);
-  assert.equal(actor.farmGoods['specimen:fungus-oyster'],1);
+  assert.equal(actor.farmGoods['specimen:fungus-oyster'],14);
 });
 
 test('relocation preserves a live patch and an empty patch deadline across serialization',()=>{
@@ -175,7 +176,7 @@ test('every world specimen and crop stage has its own painted atlas cell',async(
     assert.equal(height,96);
     unique.add(x+','+y);
   };
-  for(const row of Ecology.land.filter(row=>!row.legend?.art))check(row.id);
+  for(const row of Ecology.land.filter(row=>!row.legend?.art&&row.use!=='Vision'))check(row.id);
   for(const id of Object.keys(Farm.crops)){
     for(const [expected,progress] of [0,.34,.67,1].entries()){
       const stage=art.stage({id,elapsed:Farm.crops[id].time*Farm.minute*progress});

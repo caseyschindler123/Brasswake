@@ -28,57 +28,48 @@ function canvas(commands, layer) {
   });
 }
 
-test('lighting preserves projected positions, flicker, blending and order with fewer projections', t => {
-  const body = section('    if (amb > .03)', '    if (fade > 0)');
-  // The original projection schedule, with the same gradient and blend commands.
-  const baseline = body.slice(0, body.indexOf('      const projectedLights')) + `
-    const lights = map.lights.filter(l => {
-      const [x,y] = sceneGroundPoint(l.x,l.y);
-      return x > -60 && y > -60 && x < vw + 60 && y < vh + 60;
-    }).concat(vl);
-    hole(...tallyEffectPoint(P.fx,P.fy,4,ox0,oy0),58,.92);
-    for (const l of lights) {
-      hole(...sceneGroundPoint(l.x,l.y),l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1),.85);
-    }
-    g.imageSmoothingEnabled = true;
-    g.drawImage(L, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.globalCompositeOperation = 'lighter';
-    for (const l of lights) {
-      const [x,y] = sceneGroundPoint(l.x,l.y);
-  ` + body.slice(body.indexOf('        const gr=g.createRadialGradient'));
-
-  function render(source, diagonal, amb) {
+test('lighting preserves projections, flicker and blend order on bounded screen-space emitters', () => {
+  const environment = readFileSync(require.resolve('../src/scene_environment'), 'utf8');
+  function render(diagonal, ambient, reduced = false) {
     const commands = [];
-    let projections = 0;
+    const projections = [];
     const lg = canvas(commands, 'light');
-    runInNewContext(source, {
-      amb, g: canvas(commands, 'world'), lightCv: {id: 'light buffer', getContext: () => lg},
-      map: {dungeon: diagonal, lights: [
-        {x: 20, y: 20, r: 28, fl: true},
-        {x: 30, y: -180, r: 24, c: 3},
-        {x: 22, y: 22, r: 32, c: 2},
-        {x: 450, y: 10, r: 40},
+    const context = {
+      ambNow:ambient, curB:1, world:null, g:canvas(commands, 'world'),
+      lightCv:{id:'light buffer', getContext:() => lg},
+      SeasonalEnvironment:{settings:() => ({reducedEffects:reduced})},
+      map:{dungeon:diagonal, pal:{1:{liquid:diagonal?'water':'lava'}}, lights:[
+        {x:20,y:20,r:28,fl:true}, {x:30,y:-180,r:24,c:3},
+        {x:22,y:22,r:32,c:2}, {x:450,y:10,r:40},
       ]},
-      vl: [{x: 14, y: 17, r: 22, c: 3}, {x: 18, y: 24, r: 34, c: 2}],
-      lava: !diagonal, now: 927, vw: 390, vh: 720, P: {fx: 5, fy: 4}, ox0: 3, oy0: 9,
-      tallyEffectPoint: () => [194.5, 356],
-      sceneGroundPoint: (x, y) => {
-        projections++;
-        return diagonal ? [1.2 * (x-y) + 23, .7 * (x+y) - 1] : [x-3, y-9];
-      },
-    });
-    return {commands, projections};
+      visible:[{x:14,y:17,r:22,c:3},{x:18,y:24,r:34,c:2}],
+      vw:390,vh:720,P:{fx:5,fy:4},
+      tallyEffectPoint:() => [194.5,356],
+      sceneGroundPoint:(x,y) => {
+        projections.push([x,y]);
+        return diagonal ? [1.2*(x-y)+23,.7*(x+y)-1] : [x-3,y-9];
+      }
+    };
+    runInNewContext(environment + '\npaintEnvironmentLight(g, visible, 927, 3, 9, [2,4,40,50]);', context);
+    return {commands,projections};
   }
-  for (const diagonal of [false, true]) {
-    for (const amb of [.02, .36]) {
-      const before = render(baseline, diagonal, amb), after = render(body, diagonal, amb);
-      assert.deepEqual(after.commands, before.commands);
-      assert.equal(after.projections, amb > .03 ? 6 : 0);
-      assert.equal(before.projections, amb > .03 ? (diagonal ? 12 : 14) : 0);
-    }
+  for(const diagonal of [false,true]){
+    assert.deepEqual(render(diagonal,.02),{commands:[],projections:[]});
+    const {commands,projections}=render(diagonal,.36);
+    assert.deepEqual(projections,[[20,20],[22,22],[14,17],[18,24]]);
+    const centers=commands.filter(([,method])=>method==='createRadialGradient');
+    assert.equal(centers.length,9);
+    assert.deepEqual(centers[0],['light','createRadialGradient',194.5,356,0,194.5,356,58]);
+    const x=diagonal?23:17,y=diagonal?27:11;
+    assert.deepEqual(centers[1],['light','createRadialGradient',x,y,0,x,y,28*(1+Math.sin(927/90+20)*.05)]);
+    assert.equal(render(diagonal,.36,true).commands.filter(([,method])=>method==='createRadialGradient')[1].at(-1),28);
+    assert.deepEqual(commands.filter(([,key])=>key==='globalCompositeOperation'),[
+      ['light','globalCompositeOperation','source-over'],['light','globalCompositeOperation','destination-out'],
+      ['world','globalCompositeOperation','lighter'],
+    ]);
+    assert.ok(commands.findIndex(([,key])=>key==='drawImage')<commands.indexOf(centers[5]));
   }
-  t.diagnostic('Lit fixtures: 12–14 → 6 ground projections per frame with identical canvas commands.');
+  assert.ok(scene.indexOf('paintEnvironmentLight(g, vl') < scene.indexOf('drawCreatureCharges(g,chargeActors'));
 });
 
 test('charge collection retains candidate order, retained poses and final visibility', t => {
@@ -148,7 +139,7 @@ test('combat plates save one text measurement and ordinary labels retain their t
 });
 
 test('world prop culling preserves paint order, sprite requests and special prop setup', t => {
-  const loop = section('    const cullWorldProps=', '    if (map.ranges)');
+  const loop = section('    const cullWorldProps=', '    if (map.rangeIndex)');
   const baseline = loop.replace('diagonalHouseholds&&!map.layout?.diagonal', 'false');
   assert.notEqual(baseline, loop);
 
@@ -210,4 +201,27 @@ test('world prop culling preserves paint order, sprite requests and special prop
     assert.equal(after.estateVisits < before.estateVisits, !diagonal);
   }
   t.diagnostic('Prop-loop draw and asset calls match at ground level, upstairs and with a diagonal layout.');
+});
+
+test('only the authoritative stable ice mask suppresses water motion', () => {
+  const commands = [];
+  const m = {t:[0],gk:[7],reg:[7]};
+  let ice = 'open';
+  const context = { T:16, m, g:canvas(commands,'ground'), hash:()=>.3,
+    WaterDepth:{surfaceWater:()=>true},
+    Hydrology:{iceAt:(map,x,y) => {
+      assert.equal(map,m);
+      assert.deepEqual([x,y],[.5,.5]);
+      return ice;
+    }}
+  };
+  const environment = readFileSync(require.resolve('../src/scene_environment'), 'utf8');
+  const run = () => runInNewContext(environment + '\npaintEnvironmentGround(g, m, 0, 0, 0, 0, 0);',{...context});
+  assert.equal(run(),false);
+  ice = 'hole';
+  assert.equal(run(),false);
+  assert.deepEqual(commands,[]);
+  ice = 'stable';
+  assert.equal(run(),true);
+  assert.ok(commands.some(([,command])=>command==='fillRect'));
 });

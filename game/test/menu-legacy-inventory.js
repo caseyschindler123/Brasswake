@@ -70,8 +70,6 @@ const groups = [
     ["51c498263887c2816be6",1,"if(!hud.firstElementChild)hud.innerHTML='<div class=\"hud-row\"><div class"],
     ["f5c0eb7f48d7bd47b9f4",1,"const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boa"],
     ["77d386f1ad90dd6ec30e",1,"mini.hidden=!sceneUp||tab!=='world'||!$('#title').hidden||!$('#enc').h"],
-    ["f6d2ad4a0fd7f0ea629f",1,"const concede=rankedBout?'<button class=\"btn sm quiet\" data-a=\"rankedcon"],
-    ["4ae2eb81d6085a404892",1,"const contextHtml=contextual.map(a=>({...a,name:a.id==='hide'&&CONCEAL.h"],
     ["675602f2345d902635b6",1,"bar.innerHTML=`<div class=\"combat-basics\">${actions.filter(a=>a.slot===n"],
     ["fe39c8fabd1dd4598680",1,"? '<div class=\"combat-outcome heal-outcome\"><div><b>'+esc(F.verb||'Heali"],
     ["09aa0e4a1f538eec0671",1,": '<div class=\"combat-outcome\"><b>'+esc(GRADE_N[F.res?.grade]||F.verb||'"],

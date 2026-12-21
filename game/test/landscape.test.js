@@ -106,7 +106,10 @@ function renderer(){
     mk:(width,height)=>({width,height,getContext:()=>({
       drawImage(){},translate(){},scale(){},fillRect(){},createRadialGradient:()=>({addColorStop(){}})
     })})};
-  vm.createContext(state);vm.runInContext(fs.readFileSync(require.resolve('../src/scene_landscape.js'),'utf8')+
+  vm.createContext(state);
+  for(const file of ['seasonal_environment','scene_environment'])
+    vm.runInContext(fs.readFileSync(require.resolve('../src/'+file+'.js'),'utf8'),state);
+  vm.runInContext(fs.readFileSync(require.resolve('../src/scene_landscape.js'),'utf8')+
     ';globalThis.api={landscapePiece,landscapeEntry,landscapePaint,landscapeLayers,landscapeActors};',state);return state;
 }
 

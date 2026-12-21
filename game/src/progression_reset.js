@@ -5,7 +5,7 @@ const ProgressionReset = (() => {
   const learning = typeof Learning === 'undefined' ? require('./learning') : Learning;
   const { CMDS, CONTRACTS } = typeof Content === 'undefined' ? require('./quests') : Content;
   const flatWorldFields = new Set([
-    'cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning',
+    'cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'calendar',
     'atlas', 'wv', 'landmarkSurvey', 'adventurers', 'estateVersion', 'householdRecovery', 'farm',
   ]);
   const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -227,6 +227,7 @@ const ProgressionReset = (() => {
       const world = converted ? { ...worlds.freshWorld(), ...(input && (source.layout === 'single-world'
         ? Object.fromEntries([...flatWorldFields].filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]))
         : input)) } : input;
+      if (converted) world.calendar = worlds.migrationCalendar(input, index);
       const summary = summarize(world, index, converted);
       const evidence = converted ? worldLearning(world, index)
         : latest([{value: world.learning, source: 'world', worldIndex: index}], learningRecord);

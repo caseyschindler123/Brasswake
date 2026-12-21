@@ -49,17 +49,21 @@
       }
     }
     combatTapRegions = [...captions, ...people, ...fixtures];
-    plates.sort((a,b) => Number(b.selected)-Number(a.selected) || Number(!!b.e.engaged)-Number(!!a.e.engaged) || a.d-b.d);
+    const charging=e=>!!(e.combat?.phase==='chase'&&e.combat.windup>0);
+    plates.sort((a,b) => Number(b.selected)-Number(a.selected) ||
+      Number(charging(b.e))-Number(charging(a.e)) ||
+      Number(!!b.e.engaged)-Number(!!a.e.engaged) || a.d-b.d);
+    const placed = status ? [status] : [];
     let suggestGull = !plates.some(plate => plate.selected);
     const drawn = new Set();
     for (const plate of plates) {
       const {e,text,number,width,selected} = plate;
       if (plate.y <= 0) continue;
       const x = Math.round(clamp(plate.x, width/2+3, screenWidth-width/2-3));
-      const bottom = Math.round(plate.y), y = bottom-13;
-      const left = x-width/2, right = x+width/2, top = bottom-26;
-      // Keep the status caption legible if the head anchor falls under it.
-      if (status && left < status.right && right > status.left && top < status.bottom && bottom > status.top) continue;
+      const lane=LiveCombat.labelLane(x,Math.round(plate.y),width,placed);
+      if(!lane)continue;
+      placed.push(lane);
+      const bottom=lane.bottom,y=bottom-13;
       let button = combatPlates.get(e);
       if (!button) {
         button = document.createElement('button');
@@ -83,7 +87,8 @@
       const [badge,name,health] = button.children;
       const traits = combatLabelTraits(e);
       button.dataset.tone = traits.tone;
-      name.dataset.mark = traits.mark;
+      const mark = charging(e) ? '!' : e.combat?.evasiveOpening>0&&host.combatCountercast?.() ? '◇' : traits.mark;
+      if (name.dataset.mark !== mark) name.dataset.mark = mark;
       if (name.textContent !== text) name.textContent = text;
       if (badge.textContent !== number) badge.textContent = number;
       badge.hidden = !number;
@@ -135,17 +140,17 @@
     combatApproach=null;
     Movement.stop(P);
   }
-  function beginCombatApproach(entity, range, validate, commit) {
+  function beginCombatApproach(entity, range, validate, commit, {quiet=false}={}) {
     if (!inputAvailable() || !visibleTarget(entity)) return false;
     if (combatApproach?.entity === entity) return true;
     clearSceneControls();
-    combatApproach={entity,range,validate,commit,time:0};
+    combatApproach={entity,range,validate,commit,quiet,time:0};
     return true;
   }
   function stepCombatApproach(dt) {
     const approach=combatApproach;
     if (!approach) return false;
-    const {entity,range,validate,commit}=approach;
+    const {entity,range,validate,commit,quiet}=approach;
     const state=visibleTarget(entity)&&!entity.dead ? validate() : 'cancel';
     if(state==='ready'){
       stopCombatApproach();
@@ -155,17 +160,19 @@
     approach.time+=dt;
     if(approach.time<=7 && P.path.length) return false;
     const collision=P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null;
-    const blocked=(x,y)=>playerBlocked(x,y)||x===entity.x&&y===entity.y;
+    const blocked=(x,y)=>playerBlocked(x,y)||x===entity.x&&y===entity.y||
+      quiet&&map===world&&map.t[y*map.w+x]===4;
     const canStrike=(x,y)=>Math.hypot(x-entity.fx,y-entity.fy)<=range &&
       clearSight(x,y,entity.fx,entity.fy) &&
+      (!quiet||Backstab.rear(x-entity.fx,y-entity.fy,entity.npcLook?npcPose(entity).direction:(FACING_D8[entity.dir]??0)))&&
       (range>1.5||InteractionRules.distance({fx:x,fy:y},entity,map,collision)<Infinity);
     const center=[Math.round(P.fx),Math.round(P.fy)];
     const next=approach.time<=7 && (!blocked(...center)&&canStrike(...center) ? center :
       LiveCombat.pathStep([P.fx,P.fy],[entity.fx,entity.fy],blocked,{
-        range:range+.72,maxNodes:280,edgeClear:playerMovementClear,visible:canStrike
+        range:range+.72,maxNodes:quiet?36:280,edgeClear:playerMovementClear,visible:canStrike
       }));
     if(next&&playerMovementClear(P.fx,P.fy,...next)){
-      P.run=true;
+      P.run=!quiet;
       P.path=[next];
     }else{
       stopCombatApproach();
@@ -221,6 +228,21 @@
     advanceGait(e,step,true);e.walk=(e.walk||0)+step*2;
     if(d<=step){e.fx=e.tx;e.fy=e.ty;e.tx=e.ty=null;}else{e.fx+=dx/d*step;e.fy+=dy/d*step;}
   }
+  function offerEvasiveOpening(e,state,origin,range) {
+    const opponent=state.config.opponent;
+    if(!e||e.dead||e.npcHunter||state!==e.combat||state.phase!=='chase'||
+      e.rankedOpponent||opponent?.trial&&!(e.kind==='keeper'&&opponent.pattern)||
+      host.combatDryFoot?.()===false)return;
+    const player=[P.fx,P.fy];
+    if(!LiveCombat.evasiveOpening(origin,player,LiveCombat.distance(P,e),range,
+      clearSight(e.fx,e.fy,...player)))return;
+    if(opponent?.combat?.danger==='routine'){
+      state.evasiveOpening=LiveCombat.openingSeconds;
+      host.combatOpening?.(e);
+    }else if(opponent?.special||opponent?.pattern||opponent?.combat?.danger==='challenge'){
+      state.evasionWard=LiveCombat.evasionWardSeconds;
+    }
+  }
   function stepCreatureFlights(dt) {
     if(!map.creatureFlights?.length)return;
     const scene=map;
@@ -231,6 +253,7 @@
       flight.done=true;
       if(typeof creatureImpact==='function')creatureImpact(flight);
       if(result==='hit')host.combatHit?.(flight.source,flight.state,flight);
+      else offerEvasiveOpening(flight.source,flight.state,flight.windupPosition,flight.attack.range);
       if(map!==scene||!host.combatRunning?.())break;
     }
     scene.creatureFlights=scene.creatureFlights.filter(flight=>!flight.done);
@@ -326,6 +349,7 @@
           const origin=[e.fx,e.fy], target=[P.fx,P.fy];
           if(launches){
             const flight = LiveCombat.attacks.release(attack,origin,s.aim,e,s);
+            flight.windupPosition=s.windupPosition;
             if (typeof illustratedMouth === 'function') flight.artMouth = illustratedMouth(e);
             (map.creatureFlights??=[]).push(flight);
             if(typeof creatureRelease==='function')creatureRelease(e,attack);
@@ -333,14 +357,18 @@
             if(typeof creatureBreath==='function')creatureBreath(e,attack,s.aim);
             if(visible&&detectable&&LiveCombat.hitsPattern(pattern,origin,s.aim,target))
               host.combatHit?.(e,s,{attack,round:s.round-1});
+            else if(visible&&detectable)offerEvasiveOpening(e,s,s.windupPosition,range);
           }else if(LiveCombat.hitsPattern(pattern,origin,s.aim,target))host.combatHit?.(e,s);
+          else offerEvasiveOpening(e,s,s.windupPosition,range);
         }else if(oldWindup&&!s.windup&&s.phase==='chase'){
           s.striking=.34;
           s.artReleased=false;
+          if(visible&&detectable&&d>range)offerEvasiveOpening(e,s,s.windupPosition,range);
         }
         if(!oldWindup&&s.windup){
           s.chargedAttack=attack;
           s.windupTotal=s.windup=p.ranked?.windup??attack?.windup??s.windup;
+          s.windupPosition=targetPosition;
           s.aim=LiveCombat.attacks.aim(attack,[e.fx,e.fy],targetPosition,lead);
         }
         if(map!==scene||host.combatRunning?.()===false)break;
@@ -363,16 +391,21 @@
   }
   function combatLabels(button, health, e, selected, description) {
     const state = host.combatEnabled?.() && combatState(e);
-    const show = !!(state?.max && (selected || e.engaged || state.awareness || state.hp < state.max));
+    const charging = state?.phase === 'chase' && state.windup > 0;
+    const show = !!(state?.max && (selected || e.engaged || charging || state.awareness || state.hp < state.max));
     health.hidden = !show;
     if (show) {
       const ratio = clamp(state.hp / state.max, 0, 1);
-      const activity = state.manaRecovery > 0 ? 'recover' : state.awareness ? state.phase : '';
-      const progress = activity === 'recover' ? 1-state.manaRecovery/3 : state.awareness/100;
+      const activity = charging ? 'windup' : state.manaRecovery > 0 ? 'recover' : state.awareness ? state.phase : '';
+      const progress = charging ? 1-state.windup/Math.max(state.windup,state.windupTotal||0) :
+        activity === 'recover' ? 1-state.manaRecovery/3 : state.awareness/100;
       health.style.setProperty('--creature-health', Math.round(ratio * 100) + '%');
       health.dataset.activity = activity;
       if (activity) health.style.setProperty('--creature-activity', Math.round(clamp(progress, 0, 1) * 100) + '%');
       description += ', ' + Math.round(ratio * 100) + '% health';
+      if (charging) description += ', preparing an attack';
+      else if(state.evasiveOpening>0&&host.combatCountercast?.())description += ', open to a countercast';
+      else if(state.evasionWard>0)description += ', next landed attack weakened';
     }
     if (button.getAttribute('aria-description') !== description) button.setAttribute('aria-description', description);
   }

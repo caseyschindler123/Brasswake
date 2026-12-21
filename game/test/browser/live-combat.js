@@ -112,6 +112,13 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
     LiveCombat.engage(e.combat);
   },setup.id);
   await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.combat?.windup>0,setup.id);
+  await expect(plate).toHaveAttribute('aria-description', /preparing an attack/);
+  await expect(plate.locator('.creature-name')).toHaveAttribute('data-mark','!');
+  expect(await page.locator('.creature-plate').evaluateAll(plates=>{
+    const tiles=plates.map(plate=>plate.getBoundingClientRect());
+    return tiles.some((a,i)=>tiles.slice(i+1).some(b=>
+      a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));
+  })).toBe(false);
   await expect(page.locator('#combat-target')).toContainText('Cinder Drake');
   await expect(page.locator('#combat-target')).not.toContainText(/step out|draws a breath/i);
   await screenshot(page,info,'drake-breath');
@@ -188,6 +195,94 @@ test('Tallyport creature wind-up leaves the measured ground free of targeting ov
     return {drawn:!!enemy.rendered,actual};
   });
   expect(proof).toEqual({drawn:true,actual:[]});
+  expect(errors).toEqual([]);
+});
+
+test('a mage sidesteps a native shot and spends one earned countercast',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    Dev.skills({magery:80});
+    Dev.grant({weapon:'magery'});
+    const {map}=Scene.debug();
+    const town=Scene.towns()[1];
+    const open=(x,y)=>{
+      const i=y*map.w+x;
+      return map.reg[i]===1&&map.seen[i]&&!map.solid[i]&&map.t[i]!==4&&!map.occ.has(i);
+    };
+    let at;
+    for(let y=town[1]-35;!at&&y<town[1]+35;y++){
+      for(let x=town[0]-35;x<town[0]+31;x++){
+        if(Geography.inTown(x,y))continue;
+        if([0,1,2,3].every(dx=>[0,1,2].every(dy=>open(x+dx,y+dy)))){at=[x,y];break;}
+      }
+    }
+    if(!at)throw Error('No dry range and sidestep lane for the countercast test');
+    for(const e of map.ents)if(e.kind==='mon')e.agg=e.wander=0;
+    Scene.hop(...at);
+    const [id]=Dev.spawn({monster:'b104'});
+    const e=Scene.find(candidate=>candidate.id===id);
+    Scene.hallMove(e,at[0]+3,at[1]);
+    e.agg=e.wander=0;
+    __bw.Combat.selectTarget(e);
+    Scene.combatEngage(e);
+    // Keep the encounter visible after the first cast even if the hit would
+    // ordinarily defeat this low-tier imp and open the corpse immediately.
+    e.combat.hp=e.combat.max=250;
+    const action=__bw.Combat.descriptor('basic.magery');
+    return {id,at,normalMana:action.mana,opening:action.countercast};
+  });
+  expect(setup.opening).toBe(false);
+  await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.combat?.windup>0,setup.id);
+  await page.keyboard.down('ArrowDown');
+  try{
+    await page.waitForFunction(y=>Scene.debug().P.fy-y>=1,setup.at[1]);
+  }finally{await page.keyboard.up('ArrowDown');}
+  await page.waitForFunction(()=>__bw.Combat.descriptor('basic.magery').countercast);
+  await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toHaveAccessibleName(/Countercast ready/);
+  expect(await page.evaluate(()=>__bw.Combat.descriptor('basic.magery').mana)).toBe(Math.max(1,setup.normalMana-2));
+  await screenshot(page,info,'countercast-opening');
+  await openRequiredBasic(page,page.locator('#combat-bar [data-id="basic.magery"]'));
+  const before=await page.evaluate(()=>({sql:__bw.F.task.sql,mana:__bw.S.mana}));
+  await page.locator('[data-menu-page="combat"] textarea').fill(before.sql);
+  await page.locator('[data-menu-page="combat"] [data-menu-action="combat.submit"]').click();
+  await page.waitForFunction(()=>__bw.F?.st==='after');
+  const committed=await page.evaluate(id=>({
+    powered:__bw.F?.countercast>0,
+    opening:Scene.find(e=>e.id===id)?.combat?.evasiveOpening,
+    mana:__bw.S.mana, paid:__bw.F.manaSpent, recovered:__bw.F.counterMana??0
+  }),setup.id);
+  expect(committed).toMatchObject({powered:true,opening:0,paid:Math.max(1,setup.normalMana-2)});
+  expect(committed.mana).toBe(before.mana-committed.paid+committed.recovered);
+  expect(errors).toEqual([]);
+});
+
+test('a warrior braces a shield against a visible physical windup',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  await page.evaluate(()=>{
+    Dev.skills({swords:55,parrying:35});
+    Dev.grant({weapon:'swords'});
+    Dev.grant({slot:'shield',rarity:'uncommon'});
+    const wild=Scene.ents().find(e=>e.kind==='mon'&&e.r===1&&!Geography.inTown(e.x,e.y));
+    const at=Scene.safePosition([wild.x,wild.y+2],1);
+    Dev.teleport({region:1,x:at[0],y:at[1]});
+    for(const e of Scene.ents())if(e.kind==='mon')e.agg=e.wander=0;
+    const [id]=Dev.spawn({monster:'b101'});
+    const rat=Scene.find(e=>e.id===id);
+    __bw.Combat.selectTarget(rat);
+    Scene.combatEngage(rat);
+  });
+  const brace=page.locator('#combat-context [data-id=brace]');
+  await expect(brace).toContainText('Brace Shield');
+  await brace.click();
+  await expect(brace).toHaveAttribute('aria-disabled','true');
+  expect(await page.evaluate(()=>({
+    queued:__bw.Combat.descriptor('brace').remaining>0,
+    sql:!!__bw.F,
+    paid:__bw.S.stamina<Progression.maxStamina(__bw.S)
+  }))).toEqual({queued:true,sql:false,paid:true});
+  await screenshot(page,info,'shield-brace');
   expect(errors).toEqual([]);
 });
 

@@ -12,7 +12,7 @@ function createRenderer({emptyFirstCell=false}={}){
   const document={createElement(){
     created++;
     const g={save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,drawImage:noop,
-      clearRect:noop,beginPath:noop,clip:noop,rect:noop,getTransform:()=>({a:1,d:1,e:0,f:0}),
+      clearRect:noop,putImageData:noop,beginPath:noop,clip:noop,rect:noop,getTransform:()=>({a:1,d:1,e:0,f:0}),
       ellipse:noop,arc:(x,y,r)=>assert.ok(r>0,'a grip needs a positive radius'),
       getImageData:(x,y,width,height)=>{
         const data=new Uint8ClampedArray(width*height*4);
@@ -26,6 +26,41 @@ function createRenderer({emptyFirstCell=false}={}){
   const api=vm.runInNewContext(source('character_armed')+';CharacterArmed',{document,CharacterBank});
   return {api,bank,countCanvases:()=>created};
 }
+
+test('both western carries keep the primary palm and move the other hand across the stride',()=>{
+  const {api,bank}=createRenderer();
+  const rows=bank['bearing.json'].rows;
+  const identity={apply:()=>true};
+  for(const sex of ['m','w'])for(const act of ['walk','run'])for(const dir of ['W','NW']){
+    const ids=rows.filter(r=>r.sex===Number(sex==='w')&&r.act===act&&
+      (dir==='W'&&r.part==='blade29'||r.part==='haft29'&&!['w25','w26','off-book','off-orb'].includes(r.key)));
+    assert.equal(ids.length,dir==='W'?25:11);
+    // Check every item mapping and exercise each distinct painted source.
+    // The real browser test also checks the composited pose and its pixels.
+    const groups=new Map();
+    for(const r of ids){
+      assert.equal(api.lookup({sex,right:r.id},act),r);
+      const part=r.route?.[dir]||r.part;
+      if(!groups.has(part))groups.set(part,r);
+    }
+    assert.deepEqual([...groups.keys()],dir==='W'?['blade29','haft29']:['haft29']);
+    for(const r of groups.values()){
+      const offsets=[];
+      const look={right:r.id,left:'gear/off-orb',sex,suit:'tunic'};
+      for(const phase of [.25,.75]){
+        const i=Math.floor(phase*r.frames);
+        const original=api.frame(r,dir,i,look,null);
+        const {body,secondary,audit}=api.frame(r,dir,i,look,identity);
+        assert.deepEqual(audit,original.audit);
+        assert.deepEqual(body.hands,original.body.hands);
+        assert.equal(body.floor,original.body.floor);
+        assert.deepEqual(Array.from(body.free),[secondary.x,secondary.y]);
+        offsets.push(secondary.x-body.waist[0]);
+      }
+      assert.ok(Math.abs(offsets[0]-offsets[1])>18,[r.n,dir,offsets].join('/'));
+    }
+  }
+});
 
 test('an empty armed body cell stays pending and the same pose paints on the next frame',()=>{
   const {api,countCanvases}=createRenderer({emptyFirstCell:true});

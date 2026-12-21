@@ -310,6 +310,156 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   expect(errors).toEqual([]);
 });
 
+test('water locomotion · native movement dismounts once and restores footing at the bank', async ({page})=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page);
+  await openDev(page);
+  await ready(page);
+  const {road}=await stableFixture(page);
+  await stageSafeRoad(page,road);
+  const water=[road[0]+1,road[1]];
+  await page.evaluate(([wx,wy])=>{
+    // Supply one deep cell on a measured, unobstructed route. The map in
+    // the pinned build predates the combined hydrology provider.
+    const facts=typeof Hydrology==='undefined'?null:Hydrology;
+    const baseSample=facts?.sample;
+    const isDeep=(x,y)=>Math.floor(x)===wx&&Math.floor(y)===wy;
+    const fixtureSample=(m,x,y,out={})=>{
+      if(!isDeep(x,y)&&baseSample)return baseSample(m,x,y,out);
+      const wet=isDeep(x,y);
+      return Object.assign(out,{kind:wet?'lake':'dry',depth:wet?'deep':'dry',
+        underlyingWater:wet,ice:'open',hazard:null,deck:false});
+    };
+    if(facts){
+      facts.sample=fixtureSample;
+    }else{
+      globalThis.Hydrology={sample:fixtureSample,
+        currentAt:(m,x,y,out={})=>Object.assign(out,{x:0,y:0}),
+        iceAt:()=> 'open',navigationAt:()=>null};
+    }
+    __bw.S.horse={owned:true,mounted:true,breed:Mounts.regionalBreed(1)};
+  },water);
+  await drivePath(page,[water]);
+  await expect.poll(()=>page.evaluate(()=>({
+    swimming:Scene.isSwimming(),footing:__bw.S.waterFooting,
+    owned:__bw.S.horse.owned,mounted:__bw.S.horse.mounted
+  }))).toEqual({swimming:true,footing:'swim',owned:true,mounted:false});
+  await drivePath(page,[road]);
+  await expect.poll(()=>page.evaluate(()=>({
+    swimming:Scene.isSwimming(),footing:__bw.S.waterFooting
+  }))).toEqual({swimming:false,footing:null});
+  expect(errors).toEqual([]);
+});
+
+test('water journey · mounted lake entry, stamina, re-entry and dry corpse recovery', async ({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page), account=fixtureAccount();
+  const home=account.worlds[0];
+  home.cur=home.main=0;
+  home.slots[0]=fixtureCharacter({name:'Lake Traveler',hp:68,gold:300,region:4,tabs:{hero:1},seen:{hero:1}});
+  await page.addInitScript(account=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+  },account);
+  await page.goto('/index.html?visual_test=1');
+  await slot(page,0).click();
+  await ready(page);
+  const crossing=await page.evaluate(()=>{
+    const {world:m}=Scene.debug(), dock=Geography.lakeLaunch;
+    const candidates=[];
+    for(let y=dock.y-60;y<=dock.y+60;y++)for(let x=dock.x-60;x<=dock.x+60;x++){
+      const i=y*m.w+x;
+      if(!BoatRoutes.dry(m,x,y)||m.occ.has(i)||m.o[i]||!m.seen[i])continue;
+      for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
+        const water=[];
+        for(let k=1;k<=6;k++){
+          const nx=x+dx*k,ny=y+dy*k,i=ny*m.w+nx;
+          const s=Hydrology.sample(m,nx+.5,ny+.5);
+          if(s.kind!=='lake'||s.bodyId!=='central-lake'||s.deck||m.o[i]||m.occ.has(i)||m.boatObstacles?.has(i))break;
+          water.push([nx,ny]);
+          if(s.depth==='deep'&&k>=2){
+            candidates.push({bank:[x,y],water,distance:Math.hypot(x-dock.x,y-dock.y)});
+            break;
+          }
+        }
+      }
+    }
+    candidates.sort((a,b)=>a.distance-b.distance);
+    if(!candidates.length)throw Error('No open Central Lake crossing near the public launch');
+    return candidates[0];
+  });
+  await stage(page,crossing.bank);
+  await page.evaluate(()=>{
+    __bw.S.horse={owned:true,mounted:true,breed:Mounts.regionalBreed(4)};
+    __bw.S.stamina=Progression.maxStamina(__bw.S);
+  });
+  await drivePath(page,crossing.water,false);
+  const facts=()=>page.evaluate(()=>({swim:Scene.isSwimming(),at:Scene.pos(),status:__bw.S.waterFooting,
+    stamina:__bw.S.stamina,hp:__bw.S.hp,owned:__bw.S.horse.owned,mounted:__bw.S.horse.mounted}));
+  await expect.poll(facts).toMatchObject({swim:true,at:crossing.water.at(-1),status:'swim',owned:true,mounted:false});
+  const first=await facts();
+  await expect.poll(async()=>(await facts()).stamina,{timeout:8000}).toBeLessThan(first.stamina-.2);
+  await screenshot(page,info,'central-lake-entry');
+  const viewport=page.viewportSize();
+  if(viewport && viewport.width<1000){
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'central-lake-entry-portrait');
+    await page.setViewportSize(viewport);
+  }
+  await openSettings(page);
+  const paused=await facts();
+  await page.waitForTimeout(350);
+  expect(await facts()).toEqual(paused);
+  await sessionAction(page,'saves').click();
+  await sessionAction(page,'save').click();
+  const stored=await page.evaluate(()=>{
+    const a=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    return a.worlds[a.world].slots[0];
+  });
+  expect(stored.waterFooting).toBe('swim');
+  await page.reload();
+  await slot(page,0).click();
+  await ready(page);
+  await expect.poll(facts).toMatchObject({swim:true,at:stored.pos,status:'swim',owned:true,mounted:false,hp:stored.hp});
+  expect((await facts()).stamina).toBeLessThanOrEqual(stored.stamina+.01);
+  await drivePath(page,[...crossing.water.slice(0,-1).reverse(),crossing.bank],false);
+  await expect.poll(facts).toMatchObject({swim:false,at:crossing.bank,status:null,mounted:false});
+  const landedStamina=await page.evaluate(()=>{
+    const s=__bw.S;
+    s.stamina=Progression.maxStamina(s)-2;
+    return s.stamina;
+  });
+  await expect.poll(async()=>(await facts()).stamina).toBeGreaterThan(landedStamina+.2);
+  await drivePath(page,crossing.water,false);
+  await expect.poll(facts).toMatchObject({swim:true,at:crossing.water.at(-1),status:'swim'});
+
+  const before=await page.evaluate(()=>{
+    const s=__bw.S, m=Scene.debug().world;
+    const region=s.region, t=Scene.towns()[region], from=Scene.safePosition([t[0]-13,t[1]+10],region);
+    const bank=Scene.dryRecoveryBank(undefined,region);
+    const reachable=bank&&m.cartography.navigator.route(from,bank,[],35000);
+    return {bank,reachable:!!reachable,falls:s.stats.falls||0};
+  });
+  expect(before.bank).toBeTruthy();
+  expect(before.reachable).toBe(true);
+  await page.evaluate(()=>{__bw.S.stamina=0;__bw.S.hp=.1;});
+  await expect.poll(()=>page.evaluate(()=>{
+    const s=__bw.S,b=s.remains,m=Scene.debug().world;
+    return {swim:Scene.isSwimming(),falls:s.stats.falls,deathPending:!!s.deathPending,
+      bank:b&&[b.x,b.y],dry:b&&BoatRoutes.dry(m,b.x,b.y),health:s.hp};
+  }),{timeout:12000}).toMatchObject({swim:false,falls:before.falls+1,deathPending:false,bank:before.bank,dry:true});
+  await stage(page,before.bank);
+  await page.evaluate(()=>{
+    const body=Scene.find(e=>e.mine);
+    if(!body||!Number.isFinite(Scene.debug().interactionDistance(body)))throw Error('Dry recovered body is out of reach');
+    __bw.HOST.interact(body);
+  });
+  await registeredPage(page,'loot').getByRole('button',{name:'Take all',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>({gold:__bw.S.gold,body:__bw.S.remains})))
+    .toEqual({gold:300,body:null});
+  expect(errors).toEqual([]);
+});
+
 test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page },info) => {
   test.setTimeout(240000);
   const settleRequests=waitForWorldRequests(page);

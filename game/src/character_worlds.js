@@ -5,6 +5,7 @@ const CharacterWorlds = (() => {
   const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'learningHistory', 'atlas', 'wv', 'landmarkSurvey', 'adventurers'];
   const learning = typeof Learning !== 'undefined' ? Learning : typeof require === 'function' ? require('./learning') : null;
   const sqlMastery = typeof SqlMastery !== 'undefined' ? SqlMastery : require('./sql_mastery');
+  const calendarRules = typeof WorldCalendar !== 'undefined' ? WorldCalendar : require('./world_calendar');
   const farmRules = typeof Farm !== 'undefined' ? Farm : require('./farm');
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const content = typeof Content !== 'undefined' ? Content : require('./quests');
@@ -39,12 +40,20 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
+  const freshWorld = () => ({calendar:calendarRules.fresh(Math.floor(Math.random()*0x100000000)), era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}, sqlMastery:sqlMastery.fresh()});
   const supports = value => [6,7,8,9,version].includes(value);
+  function migrationCalendar(source, index) {
+    const identity = source?.slots?.find?.(slot => typeof slot?.uid === 'string')?.uid ?? '';
+    let seed = (0x9e3779b1 + index) >>> 0;
+    for (const letter of identity) seed = Math.imul(seed ^ letter.codePointAt(0), 16777619) >>> 0;
+    return calendarRules.normalize(source?.calendar, seed);
+  }
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
     world.estateVersion=source.estateVersion===1?1:0;
     world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index]) ? clone(source.slots[index]) : null);
+    // An interrupted legacy upgrade must derive the same schedule on retry.
+    world.calendar = migrationCalendar({ slots:world.slots, calendar:source.calendar }, index);
     if(source.landmarkSurvey===1||source.landmarkSurvey===2)world.landmarkSurvey=source.landmarkSurvey;
     else if(world.slots.some(Boolean))world.landmarkSurvey=legacySurvey(world.slots);
     for (const key of ['codex','paid','djp','cmds']) if (record(source[key])) world[key] = clone(source[key]);
@@ -67,6 +76,14 @@ const CharacterWorlds = (() => {
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);
+    if (record(source.fishingSupply)) {
+      const supply = typeof FishingSupply !== 'undefined' ? FishingSupply : require('./fishing_supply');
+      const normalized = supply.normalize(source.fishingSupply);
+      if (normalized) world.fishingSupply = normalized;
+    }
+    if (Array.isArray(source.iceHoles)) {
+      world.iceHoles = [...new Set(source.iceHoles.filter(i => Number.isSafeInteger(i) && i >= 0))];
+    }
     if (record(source.fishingWater)) {
       const cells=Object.entries(source.fishingWater).filter(([cell,expiry])=>
         /^\d{1,4},\d{1,4}$/.test(cell) && Number.isSafeInteger(expiry) && expiry>0);
@@ -74,7 +91,7 @@ const CharacterWorlds = (() => {
     }
     if (Number.isInteger(source.wv)) world.wv = source.wv;
     for (const key of ['cur','main']) if (Number.isInteger(source[key]) && source[key]>=0 && source[key]<slots && world.slots[source[key]]) world[key] = source[key];
-    if(era===1)for(const [key,value] of Object.entries(source))if(key!=='fishingWater'&&!Object.hasOwn(world,key))world[key]=clone(value);
+    if(era===1)for(const [key,value] of Object.entries(source))if(!['fishingWater','fishingSupply','iceHoles'].includes(key)&&!Object.hasOwn(world,key))world[key]=clone(value);
     return world;
   }
   function facade(account) {
@@ -110,6 +127,6 @@ const CharacterWorlds = (() => {
     account.world=index;
     return true;
   }
-  return {version,count,slots,freshWorld,fresh,supports,normalize,select,legacySurvey};
+  return {version,count,slots,freshWorld,fresh,supports,normalize,select,legacySurvey,migrationCalendar};
 })();
 if (typeof module !== 'undefined') module.exports = CharacterWorlds;

@@ -1,7 +1,6 @@
   /* Painted vegetation uses its own stable presentation data; collision stays authoritative. */
   const LANDSCAPE_IMAGES=new Map();
   const LANDSCAPE_TRUNKS=new WeakMap(), LANDSCAPE_SILHOUETTES=new WeakMap();
-  const landscapeReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
   const catalogSceneryKeys=['tree-shelfcap','tree-inkcap','rock0','rock1','rock2','rock3'];
   function catalogSceneryPiece(key){
     const cell=catalogSceneryKeys.indexOf(key);
@@ -200,23 +199,34 @@
     return false;
   }
   function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false) {
-    const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
+    const winter=dormantTreeWeight(plant);
+    const winterImage=winter>0 ? environmentCanopy(im,'dormant',plant) : null;
+    const {w,h}=plant,shear=Landscape.wind(plant,now/1000,SeasonalEnvironment.settings().reducedEffects)
+      *(1-winter*.78);
     const base=tallyView?.focus;
     const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
     const focus=actor&&depth>actor.depth&&(householdCrossing||plant.key.startsWith('tree'))&&
-      canopyOverHero(im,x,y,plant,flip,shear,actor)?actor:null;
+      canopyOverHero(winterImage&&winter>.5?winterImage:im,x,y,plant,flip,shear,actor)?actor:null;
     if(focus){
-      const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear);
+      const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear,winterImage,winter);
       const margin=Math.abs(shear)*h+1;
       TallyportArchitecture.reveal(g,draw,focus,[x-margin,y-1,x+w+margin,y+h+1]);
-    }else landscapeBrush(g,im,x,y,flip,al,plant,shear);
+    }else landscapeBrush(g,im,x,y,flip,al,plant,shear,winterImage,winter);
   }
-  function landscapeBrush(g,im,x,y,flip,al,plant,shear){
+  function landscapeBrush(g,im,x,y,flip,al,plant,shear,winterImage,winter){
     const {w,h}=plant;
     g.save();g.globalAlpha=al==null?1:al;g.translate(x,y);
     g.transform(1,0,shear,1,-shear*plant.originY,0);
     if(flip){g.translate(w,0);g.scale(-1,1);}
-    g.drawImage(im,0,0,w,h);
+    if(!winterImage||winter<1){
+      g.globalAlpha=(al??1)*(winterImage?1-winter:1);
+      g.drawImage(im,0,0,w,h);
+      paintEnvironmentCanopy(g,im,plant,g.globalAlpha);
+    }
+    if(winterImage){
+      g.globalAlpha=(al??1)*winter;
+      g.drawImage(winterImage,0,0,w,h);
+    }
     if(al<1){
       const ax=(flip?w-plant.originX:plant.originX)*im.width/w,ay=plant.originY*im.height/h;
       let trunk=LANDSCAPE_TRUNKS.get(im);
@@ -335,7 +345,7 @@
   }
 
   function updateAmbientCanopies(layers,ox,oy,now) {
-    const key = map===world && !P.venueFloor && !landscapeReduced?.matches &&
+    const key = map===world && !P.venueFloor && !SeasonalEnvironment.settings().reducedEffects &&
       ambientRegions[curReg]?.find(name=>ambientBirds[name].perch);
     visibleCanopies = key && birdWait<=.12
       ? layers.filter(layer=>layer.plantRoot).map(layer=>ambientCanopy(layer,ox,oy,now)).filter(Boolean) : [];
@@ -368,13 +378,18 @@
     treeBirds = null;
   }
 
+  let ambientPhaseTime=0, ambientPhase;
+  function ambientActivity(key,calendar=host.calendar?.()) {
+    return WildlifeSeasons.activity(key,{calendar,region:curReg}).eligible;
+  }
   function startAmbientBirds() {
     const roster = ambientRegions[curReg];
     const z = 1.9;
     const center = [vw*(.28+Math.random()*.44),vh*(.27+Math.random()*.46)];
     const wet = [[0,0],[-28,0],[28,0],[0,-28],[0,28]].some(([dx,dy]) =>
       world.t[ambientCell(...ambientWorldPoint(center[0]+dx,center[1]+dy,z))]===4);
-    const candidates = roster.filter(key => !ambientBirds[key].water || wet);
+    const calendar=host.calendar?.();
+    const candidates = roster.filter(key => ambientActivity(key,calendar)&&(!ambientBirds[key].water||wet));
     if(!candidates.length) return;
     const key = candidates[Math.random()*candidates.length|0], bird = ambientBirds[key];
     const canopies = bird.perch && Math.random()<.25 ? visibleCanopies : [];
@@ -403,11 +418,13 @@
   }
 
   function stepAmbientWildlife(dt) {
-    if(map!==world || P.venueFloor || landscapeReduced?.matches) {
+    if(map!==world || P.venueFloor || SeasonalEnvironment.settings().reducedEffects) {
       if(flies.length || treeBirds) clearAmbientWildlife();
       return;
     }
-    const day = Math.cos((clock-.78)*Math.PI*2)<.15;
+    ambientPhaseTime-=dt;
+    if(ambientPhaseTime<=0){ambientPhaseTime=.5;ambientPhase=host.calendar?.()?.phase;}
+    const day = ambientPhase?ambientPhase==='day':Math.cos((clock-.78)*Math.PI*2)<.15;
     const warm = day && curReg>=1 && curReg<=4;
     if(day && treeBirdWait>0) treeBirdWait-=dt;
     stepTreeBirds(dt);

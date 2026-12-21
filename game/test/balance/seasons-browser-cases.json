@@ -1,0 +1,308 @@
+{
+  "fingerprints": {
+    "geography": [
+      "game/src/geography.js",
+      "game/src/world_atlas.js",
+      "game/src/regional_walks.js",
+      "game/src/boat_routes.js"
+    ],
+    "economics": [
+      "game/src/farm.js",
+      "game/src/advancement_orders.js",
+      "game/src/advancement_rewards.js",
+      "game/src/character_levels.js",
+      "game/src/fishing_catalog.js",
+      "game/src/fishing_records.js",
+      "game/src/profession_work.js"
+    ]
+  },
+  "cases": [
+    {
+      "id": "baker-sale",
+      "seed": 1729,
+      "discipline": "farming",
+      "routeId": "public-market-baker",
+      "group": "prepared-sale",
+      "cohort": "tuning",
+      "policy": {
+        "driver": "browser",
+        "fixture": "prepared-oats-sale",
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "farmmarket",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"market\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"market\"]:visible [data-menu-action=\"toggle\"][data-menu-target=\"oats\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"market\"]:visible",
+            "last": true,
+            "cashCategory": "sale",
+            "expect": {
+              "selector": "[data-menu-page=\"market\"]:visible",
+              "text": "Baker paid your household"
+            },
+            "button": "Sell"
+          }
+        ]
+      }
+    },
+    {
+      "id": "workbench-and-stall",
+      "seed": 1729,
+      "discipline": "smithing",
+      "routeId": "public-bench-to-stall",
+      "group": "prepared-smith",
+      "cohort": "tuning",
+      "policy": {
+        "driver": "browser",
+        "fixture": "prepared-workshop",
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "bench",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"services.town\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"services.town\"]:visible",
+            "button": "Open workbench"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.workbench\"]:visible [data-menu-action=\"inspect\"][data-menu-target=\"uncommon\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.recipe\"]:visible [data-menu-action=\"run\"][data-menu-target=\"uncommon\"]"
+          },
+          {
+            "kind": "sql",
+            "answer": "reference",
+            "responseMs": 1000,
+            "productive": true,
+            "expect": {
+              "selector": "#enc:visible .q-foot [data-a=\"qleave\"]"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "#enc:visible .q-foot [data-a=\"qleave\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.recipe\"]:visible",
+            "button": "Close"
+          },
+          {
+            "kind": "contact",
+            "actorKind": "stallkeep",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"shop.stallkeeper\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"shop.stallkeeper\"]:visible [data-menu-action=\"section\"][data-menu-target=\"sell\"]"
+          },
+          {
+            "kind": "select-earned-item"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"shop.stallkeeper\"]:visible [data-menu-action=\"review-sale\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"market.sale-review\"]:visible [data-menu-action=\"confirm-sale\"]",
+            "cashCategory": "sale",
+            "expect": {
+              "selector": "[data-menu-page=\"shop.stallkeeper\"]:visible"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "carpentry-bench",
+      "seed": 1729,
+      "discipline": "carpentry",
+      "routeId": "public-bench",
+      "group": "prepared-carpentry",
+      "cohort": "tuning",
+      "policy": {
+        "driver": "browser",
+        "fixture": "prepared-workshop",
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "bench",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"services.town\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"services.town\"]:visible",
+            "button": "Open workbench"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.workbench\"]:visible [data-menu-action=\"inspect\"][data-menu-target=\"chest\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.recipe\"]:visible [data-menu-action=\"run\"][data-menu-target=\"chest\"]"
+          },
+          {
+            "kind": "sql",
+            "answer": "reference",
+            "responseMs": 1000,
+            "productive": true,
+            "expect": {
+              "selector": "#enc:visible .q-foot [data-a=\"qleave\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "alchemy-bench",
+      "seed": 1730,
+      "discipline": "alchemy",
+      "routeId": "public-bench",
+      "group": "prepared-alchemy",
+      "cohort": "tuning",
+      "policy": {
+        "driver": "browser",
+        "fixture": "prepared-workshop",
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "bench",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"services.town\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"services.town\"]:visible",
+            "button": "Open workbench"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.workbench\"]:visible [data-menu-action=\"section\"][data-menu-target=\"alchemy\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.workbench\"]:visible [data-menu-action=\"inspect\"][data-menu-target=\"tonic\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.recipe\"]:visible [data-menu-action=\"run\"][data-menu-target=\"tonic\"]"
+          },
+          {
+            "kind": "sql",
+            "answer": "reference",
+            "responseMs": 1000,
+            "productive": true,
+            "expect": {
+              "selector": "#enc:visible .q-foot [data-a=\"qleave\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inscription-bench",
+      "seed": 1731,
+      "discipline": "inscription",
+      "routeId": "public-bench",
+      "group": "prepared-inscription",
+      "cohort": "tuning",
+      "policy": {
+        "driver": "browser",
+        "fixture": "prepared-workshop",
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "bench",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"services.town\"]:visible"
+            }
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"services.town\"]:visible",
+            "button": "Open workbench"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.workbench\"]:visible [data-menu-action=\"inspect\"][data-menu-target=\"spellscroll\"]"
+          },
+          {
+            "kind": "click",
+            "selector": "[data-menu-page=\"profession.recipe\"]:visible [data-menu-action=\"run\"][data-menu-target=\"spellscroll\"]"
+          },
+          {
+            "kind": "sql",
+            "answer": "reference",
+            "responseMs": 1000,
+            "productive": true,
+            "expect": {
+              "selector": "#enc:visible .q-foot [data-a=\"qleave\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "discipline": "travel",
+      "seed": 1729,
+      "cohort": "tuning",
+      "policy": {
+        "steps": [
+          {
+            "kind": "contact",
+            "actorKind": "farmmarket",
+            "region": 1,
+            "expect": {
+              "selector": "[data-menu-page=\"market\"]:visible"
+            },
+            "routeLeg": {
+              "routeId": "public-market-baker",
+              "mode": "foot",
+              "direction": "outbound"
+            }
+          }
+        ],
+        "driver": "browser"
+      },
+      "group": "measured-routes",
+      "routeId": "public-market-baker",
+      "id": "baker-approach"
+    }
+  ],
+  "routeLegs": [
+    {
+      "routeId": "public-market-baker",
+      "mode": "foot",
+      "direction": "outbound"
+    }
+  ],
+  "risks": []
+}

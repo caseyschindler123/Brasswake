@@ -16,7 +16,7 @@ async function referenceGrades() {
   const answers = {
     correct:sql,
     close:'SELECT ' + columns.join(', ') + ' FROM (' + sql + ')',
-    partial:'SELECT * FROM (' + sql + ') LIMIT ' + Math.ceil(correct.want.rows.length*.6),
+    partial:'SELECT * FROM (' + sql + ') LIMIT ' + Math.floor(correct.want.rows.length/2),
     wrong:'SELECT NULL'
   };
   const profiles = {};

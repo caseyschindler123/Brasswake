@@ -106,3 +106,19 @@ test('combat contribution retains a partial assisted share and settlements reset
   assert.equal(LiveCombat.killXpShare(enemy),.85);
   assert.equal(LiveCombat.killXpShare({}),1);
 });
+test('evasion requires a visible opponent, meaningful movement and nearby footing',()=>{
+  assert.equal(LiveCombat.evasiveOpening([0,0],[0,0],2,3,true),false);
+  assert.equal(LiveCombat.evasiveOpening([0,0],[.7,0],2,3,true),true);
+  assert.equal(LiveCombat.evasiveOpening([0,0],[1,0],5.1,3,true),false);
+  assert.equal(LiveCombat.evasiveOpening([0,0],[1,0],2,3,false),false);
+});
+test('crowded nameplates have three separated lanes within the view',()=>{
+  const lanes=[];
+  for(const expected of [80,54,28]){
+    const lane=LiveCombat.labelLane(100,80,72,lanes);
+    assert.equal(lane.bottom,expected);
+    lanes.push(lane);
+  }
+  assert.equal(LiveCombat.labelLane(100,80,72,lanes),null);
+  assert.equal(LiveCombat.labelLane(100,24,72,[]),null);
+});

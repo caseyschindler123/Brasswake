@@ -34,6 +34,16 @@ const MenuMarketHost = (() => {
       contact = { entity, contactId: fields.contactId, npcId: fields.npcId };
     }
 
+    function merchantBuyer(entity, product, base) {
+      return {buyer:'merchant:'+entity.r+':'+entity.kind,product,
+        time:game.productiveTime(),budget:2500,max:product==='hides'?40:24,
+        base,group:product==='hides'?'hides':null,calendar:game.commerceCalendar()};
+    }
+    function gearBuyer(entity, item) {
+      const fenced=entity.kind==='peddler'&&item.stolen;
+      const base=game.worth(item);
+      return merchantBuyer(entity,fenced?'fence':'gear',fenced?Math.round(base*1.1):base);
+    }
     function context(entry) {
       const scope = game.currentScope(), merchant = game.merchantContext();
       const actor = game.actor(), entity = game.vendor(), vendor = contact?.npcId;
@@ -66,13 +76,23 @@ const MenuMarketHost = (() => {
         details: shop?.gearFacts?.(item)?.details });
       const equipped = new Set(Object.values(actor.eq ?? {}));
       const canSell = Boolean(game.saleVendor(entity));
-      return { ...base, day: game.day(), balance: actor.gold, bagSpace: Math.max(0, 60 - actor.inv.length),
+      const hideBuyer = game.buyerSnapshot && typeof RegionalMarkets!=='undefined' ?
+        RegionalMarkets.quote(game.buyerSnapshot(),merchantBuyer(entity,'hides',3)) : null;
+      const buyerSnapshot=hideBuyer?game.buyerSnapshot():null;
+      const buyerGold=hideBuyer ? RegionalMarkets.balance(buyerSnapshot,
+        merchantBuyer(entity,'gear',1).buyer,game.productiveTime(),2500).gold : undefined;
+      return { ...base, hideBuyer, buyerGold, day: game.day(), balance: actor.gold, bagSpace: Math.max(0, 60 - actor.inv.length),
         stock: (actor.stall?.r === actor.region && actor.stall.n < 6 ? actor.stall.stock : [])
           .map(item => itemRow(item, game.price(item))),
-        gear: canSell ? actor.inv.map(item => ({ ...itemRow(item, game.worth(item)),
+        gear: canSell ? actor.inv.map(item => {
+          const terms=hideBuyer && gearBuyer(entity,item);
+          const buyer=terms?.base>0 && item.id!==actor.firstDay?.oldWeapon ?
+            RegionalMarkets.quote(buyerSnapshot,terms) : null;
+          return { ...itemRow(item,buyer?.price ?? game.worth(item)), buyer,
           equipped: equipped.has(item.id), unique: item.unique, quest: item.quest,
-          rarity: item.rarity, reserved: item.reserved || game.reserved?.(item), charter: item.charter })) : [],
-        hides: canSell ? game.have('hide') : 0, hidePrice: 3, hideIcon: 'hide' };
+          rarity: item.rarity, reserved: item.reserved || game.reserved?.(item), charter: item.charter };
+        }) : [],
+        hides: canSell ? game.have('hide') : 0, hidePrice: hideBuyer?.price ?? 3, hideIcon: 'hide' };
     }
 
     function farmTransaction(change) {
@@ -137,6 +157,13 @@ const MenuMarketHost = (() => {
       }
       const ids = new Set(order.lines.filter(line => line.id !== 'hides').map(line => line.id));
       const hides = order.lines.find(line => line.id === 'hides')?.quantity ?? 0;
+      if(hides && live.hideBuyer && !RegionalMarkets.charge(game.buyerState(),
+        merchantBuyer(live.entity,'hides',3),hides,live.hideBuyer))return trade.reject('The buyer budget changed.');
+      for(const item of actor.inv.filter(item=>ids.has(item.id))){
+        const buyer=live.gear.find(row=>row.id===item.id)?.buyer;
+        if(buyer&&!RegionalMarkets.charge(game.buyerState(),gearBuyer(live.entity,item),1,buyer))
+          return trade.reject('The buyer budget changed.');
+      }
       const firstSale = ids.has(actor.firstDay?.oldWeapon);
       const advance = game.gid() === 'sell' && ids.size > 0;
       actor.inv = actor.inv.filter(item => !ids.has(item.id));
@@ -214,9 +241,12 @@ const MenuMarketHost = (() => {
       commitCharacter: (entry, change) => transaction(entry, change, game.supportsTimedFishing()),
       services: live => [
         ...game.places.services(live).filter(service => !shop?.ownsMarketService?.(service.id)),
-        ...(live.healer?.services ?? shop?.marketServices?.(live) ?? [])
+        ...(live.healer?.services ?? shop?.marketServices?.(live) ?? []),
+        ...(game.careerService?.(live.entity)?[{id:'career-orders',label:'Paid work',icon:'scroll'}]:[])
       ],
       performService(id, live) {
+        if(id==='career-orders')return game.careerService?.(live.entity) ?
+          game.openCareerOrders(live) : trade.reject('Return to the employer.');
         if (id === 'bind-wounds' && live.healer) {
           const entry = game.navigation().current();
           const current = entry?.section === 'services' && contextForCommit(entry);

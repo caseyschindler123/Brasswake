@@ -18,6 +18,7 @@ const Farm = runtime('farm');
 const BattleRules = runtime('battle_rules');
 const Movement = runtime('movement');
 const ActorRig = runtime('actor_rig');
+const CharacterIdentity = runtime('character_identity');
 const InteractionRules = runtime('interaction_rules');
 const EquipmentRules = runtime('equipment_rules');
 const QueryFeedback = runtime('query_feedback');
@@ -31,6 +32,7 @@ const Interiors = runtime('interiors');
 const Landmarks = runtime('landmark_footprints');
 const game = read('game'), scene = read('scene_combat'), worldScene = read('scene_b');
 const dungeonScene = read('scene_dungeon');
+const surfaceRespawn=new Function('Math',worldScene.match(/const respT = .*?;/)[0]+'return respT;');
 const noop = () => {}, yes = () => true, no = () => false;
 
 function section(source, first, next) {
@@ -55,6 +57,8 @@ const createRuntime = new Function('lib','S','rnd','io',[
   'const SqlMastery=io.mastery;',
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
   'const A={world:0,worlds:[io.world||{}]}, farmState=()=>({time:io.farmTime?.()||0}), sceneUp=false, sceneOwner=null;',
+  // The simulated save always succeeds. The browser checks rollback on write failure.
+  'const farmCommit=change=>change(), here=()=>io.entity.r;',
   'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
   // Prepared balance characters fight after the starter guide.
   'const gOn=no;',
@@ -171,13 +175,19 @@ function dojoGround(r) {
 }
 function runBattle(config) {
   const {start='contact', tactics='stand', heal='none', healThreshold=.5, wrongRate=.5,
-    mistake='wrong', querySeconds=20, seed=1, remainingSeconds=Infinity, trace=false, technique, pull}=config;
-  assert(['contact','normal','edge'].includes(start) && ['stand','kite','dodge'].includes(tactics),'Unknown position or tactic');
+    mistake='wrong', querySeconds=20, seed=1, remainingSeconds=Infinity, trace=false, technique, pull,
+    reactionSeconds=0, missedWarnings=0, inputSeconds=0, stepSeconds=.05}=config;
+  assert(['contact','normal','edge'].includes(start) && ['stand','kite','dodge','counter'].includes(tactics),'Unknown position or tactic');
+  assert([reactionSeconds,missedWarnings,inputSeconds,stepSeconds].every(Number.isFinite) &&
+    reactionSeconds>=0 && inputSeconds>=0 && missedWarnings>=0 && missedWarnings<=1 &&
+    stepSeconds>0 && stepSeconds<=.1,'Invalid input policy');
   assert(['none','bandage','spell','draught'].includes(heal),'Unknown healing policy');
   assert(['wrong','partial','close','syntax','repairFailed','hint','shape','shown','streak'].includes(mistake),'Unknown SQL mistake policy');
   assert(Number.isInteger(seed) && Number.isFinite(querySeconds) && querySeconds>=0 && wrongRate>=0 && wrongRate<=1
     && remainingSeconds>=0 && healThreshold>=0 && healThreshold<=1,'Invalid trial settings');
   const s=structuredClone(config.state??config.character??makeCharacter(config));
+  const armor=s.inv?.find(item=>item.id===s.eq?.armor);
+  const runSpeed=ActorRig.speed(true)*(config.specialized?ActorRig.armorRunScale(CharacterIdentity.item(armor)):1);
   let e=structuredClone(config.entity??require('./catalog.cjs').entity(config.opponent));
   const ranked=!!e.rankedOpponent;
   assert(!pull||!ranked&&!config.keepDungeonProgress,'Prepared pulls use disposable non-ranked lives');
@@ -218,9 +228,10 @@ function runBattle(config) {
   let overlapSeconds=0,peakPursuers=0,retreatAt=null,retreatStep=0,exit=null,killer=null,firstDamageAt=null;
   const chasing=()=>enemies.filter(foe=>!foe.dead&&foe.combat?.phase==='chase');
   const initial=Object.fromEntries(Progression.ids.map(id=>[id,credit(s,id)]));
-  const sql=randomStream(seed^0xd99a101), events=[], actionCounts={}, grades={};
+  const sql=randomStream(seed^0xd99a101), warnings=randomStream(seed^0x63d923a), events=[], actionCounts={}, grades={};
   let activeSeconds=0,sqlSeconds=0,queries=0,mistakes=0,heals=0,hpRestored=0,damageTaken=0,gold=0,grossGold=0;
-  let swings=0,hits=0,manaSpent=0,wrong=0,commits=0,defeated=false,dropped=null,lastTechnique=-Infinity,lastBlock,wrongBlock;
+  const timedAttacks={countercasts:0,stopThrusts:0,aimedShots:0,shieldBraces:0};
+  let swings=0,hits=0,manaSpent=0,manaReclaimed=0,wrong=0,commits=0,defeated=false,dropped=null,lastTechnique=-Infinity,lastBlock,wrongBlock;
   let status='timeout',reason='active-time limit',api,arena,combat,es;
   const record=(type,details)=>{if(trace)events.push({type,activeSeconds:round(activeSeconds),sqlSeconds,hp:s.hp,mana:s.mana,stamina:s.stamina,bandages:s.bandages,foeHp:es?.hp,...details});};
   const finishVictory=(target=e)=>{
@@ -248,6 +259,7 @@ function runBattle(config) {
   };
   const worldHost={combatEnabled:yes,combatRunning:()=>!defeated&&s.hp>0,aggro:yes,
     combatEnemy:target=>combat.enemy(target),combatTick:(dt,moving)=>combat.tick(dt,moving),
+    combatOpening:target=>combat.combatOpening(target),
     combatHit:(target,enemy,flight)=>{
       if(pull&&flight?.at)incoming[target.id].contacts++;
       return combat.hit(target,enemy,flight);
@@ -286,12 +298,21 @@ function runBattle(config) {
   const io={entity:e,elapsed,world,farmTime,isMain:config.isMain,mastery:config.useMastery?SqlMastery:undefined,result:null,drop:o=>{dropped=o;},
     dungeon:{interrupt(){},current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
       victory:dungeon?(target=>DungeonProgress.defeat(dungeon(),target,1+Math.round(elapsed()*1000))):yes},
-    scene:{FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
+    scene:{isSwimming:()=>false,swimSeconds:()=>0,inCave:()=>false,
+      FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
       inHall:()=>ranked?e.r:null,ents:entities,theftFacts:()=>arena.facts(e),combatEngage:arena.engage},
     factory:{create:host=>controller.create({...host,entities,facts:arena.facts,
       paused:no,pausedForLoadout:no,resume:noop,changed:noop,retire:()=>api.retire(),task:circle=>({r:circle,sql:'SELECT 1'}),
       open:f=>api.open(f),targetReason:()=>'',lungeClear:arena.lunge,engage:arena.engage,reveal:noop,push:arena.push,
-      theftUnlocked:no,offersTheft:no,
+      hideUnlocked:no,theftUnlocked:no,offersTheft:no,
+      manaCommitted:amount=>{manaSpent+=amount;},
+      counterRecovered:amount=>{manaReclaimed+=amount;},
+      attack:(definition,target,quality,action)=>{
+        if(action.countercast>0)timedAttacks.countercasts++;
+        if(action.stopThrust)timedAttacks.stopThrusts++;
+        if(action.aimedShot)timedAttacks.aimedShots++;
+        return host.attack(definition,target,quality,action);
+      },
       sequenceCue:()=>{
         host.sequenceCue();
         record('sequence-cue',{visible:api.sequenceCueVisible});
@@ -318,7 +339,13 @@ function runBattle(config) {
         if(ranked)host.defeat(...args);
         status=ranked?'loss':'death';reason=ranked?'lost ranked bout':'lethal damage';
       },victory:(_result,_gains,action)=>finishVictory((action||api.fight).ent),effectVictory:finishVictory})}};
-  api=createRuntime(dependencies,s,randomStream(seed^0xca572ad),io);
+  let cappedXP=0;
+  const observed={...dependencies,CharacterLevels:{...CharacterLevels, apply(actor,operation) {
+    const result=CharacterLevels.apply(actor,operation);
+    if(result.ok)cappedXP+=result.receipt?.overflowXp||0;
+    return result;
+  }}};
+  api=createRuntime(observed,s,randomStream(seed^0xca572ad),io);
   if(config.requireBossAccess&&e.kind==='boss')assert.equal(api.bossAccess(e),null);
   let encounter=api.encounter(e);
   combat=api.Combat;
@@ -340,7 +367,8 @@ function runBattle(config) {
     }
   }
   const startingHp=s.hp, startingMana=s.mana, startingEnemyHp=es.max;
-  let nextCheck=pull?.runOnly?Infinity:0;
+  let nextCheck=pull?.runOnly?Infinity:inputSeconds;
+  let warningEnemy, warningRemaining=0, warningAt=0, missed=false, healAt=null;
   // Characters get first use of the selected, ready weapon. No world time passes
   // while answering. The clock advances even on failed attempts and free repairs.
   function submit(result) {
@@ -380,9 +408,14 @@ function runBattle(config) {
   function chooseAction(shouldHeal) {
     const hpFraction=s.hp/Progression.maxHp(s);
     if(shouldHeal)return healAction;
-    if(requested && (requested.effect==='heal'?hpFraction<=healThreshold:
-        requested.target==='enemy'||activeSeconds-lastTechnique>=5) && combat.descriptor(technique).ready)return technique;
-    if(discipline==='magery'&&s.mana<EquipmentRules.castCost(basic.mana,api.bonus('focus'))&&!s.prepared
+    const fitsTechnique=requested&&(requested.effect==='heal'?hpFraction<=healThreshold:
+      config.specialized&&['defend','riposte'].includes(requested.effect)?es.windup>0&&activeSeconds-lastTechnique>=5:
+      config.specialized&&requested.id==='fencing.stop-thrust'?es.windup>0:
+      config.specialized&&requested.discipline==='archery'&&requested.effect==='precision'?
+        !player.moving&&LiveCombat.distance(player,e)>=3.25:
+      requested.target==='enemy'||activeSeconds-lastTechnique>=5);
+    if(fitsTechnique&&combat.descriptor(technique).ready)return technique;
+    if(discipline==='magery'&&s.mana<combat.descriptor(basic.id).mana&&!s.prepared
       &&combat.descriptor('recover').ready)return 'recover';
     return basic.id;
   }
@@ -406,14 +439,17 @@ function runBattle(config) {
         [player.fx,player.fy],[e.fx,e.fy],blocked,{range:range+.72,maxNodes:280,visible:canStrike});
       if(next){vx=next[0]-player.fx;vy=next[1]-player.fy;}
     }else if(distance>basic.range+.00001||geometry.home&&!arena.sight(player.fx,player.fy,e.fx,e.fy)){vx=-dx;vy=-dy;}
-    else if(tactics==='dodge'&&es.windup>0){vx=-dy;vy=dx;}
+    else if((tactics==='dodge'||tactics==='counter')&&es.windup>0&&!missed&&activeSeconds-warningAt>=reactionSeconds){
+      if(tactics==='counter'&&es.profile.range<=1.5){vx=dx;vy=dy;}
+      else{vx=-dy;vy=dx;}
+    }
     else if(tactics==='kite'&&basic.range>1.5&&distance<basic.range-.5){
       // Follow a circle around the creature's home to keep a running player in its territory.
       const ox=player.fx-homeX,oy=player.fy-homeY;
       if(Math.hypot(ox,oy)>6){vx=-oy-ox*.6;vy=ox-oy*.6;}
       else{vx=dx;vy=dy;}
     }
-    const step=pull?Math.min(ActorRig.speed(true)*dt,Math.hypot(vx,vy)):ActorRig.speed(true)*dt;
+    const step=pull?Math.min(runSpeed*dt,Math.hypot(vx,vy)):runSpeed*dt;
     const fromX=player.fx,fromY=player.fy;
     player.moving=(vx||vy)?Movement.advance(player,vx,vy,step,arena.playerBlocked,
       undefined,geometry.clearStep,geometry.slideStep)>0:false;
@@ -437,13 +473,25 @@ function runBattle(config) {
         e=next;es=combat.enemy(e);encounter=es.config;
       }
     }
-    const shouldHeal=readyHeal();
+    if(es.windup>0 && (warningEnemy!==e || es.windup>warningRemaining || warningRemaining===0)){
+      warningAt=activeSeconds;
+      // Use a separate stream so missing a warning never consumes combat or SQL rolls.
+      missed=warnings()<missedWarnings;
+      if(reactionSeconds||missedWarnings)record('warning',{windup:round(es.windup),missed});
+    }
+    warningEnemy=e;
+    warningRemaining=es.windup;
+    const canHeal=readyHeal();
+    healAt=canHeal?(healAt??activeSeconds+inputSeconds):null;
+    const shouldHeal=canHeal&&activeSeconds+1e-7>=healAt;
+    if(config.brace&&!missed&&es.windup>0&&activeSeconds-warningAt>=reactionSeconds&&
+      combat.descriptor('brace').ready&&combat.request('brace'))timedAttacks.shieldBraces++;
     if(shouldHeal||activeSeconds+1e-7>=nextCheck){
       const id=chooseAction(shouldHeal), view=combat.descriptor(id);
       const sequence=io.mastery&&id===basic.id?combat.snapshot().sequence:null;
       const controlsBasic=!sequence?.repeating||sequence.pending;
       if(controlsBasic&&view.ready&&(retreatAt===null||id==='supply'||id==='magery.healing')){
-        const before=s.hp,beforeMana=s.mana;
+        const before=s.hp;
         assert(combat.begin(id),'Ready action failed '+id);
         if(id===technique)lastTechnique=activeSeconds;
         actionCounts[id]=(actionCounts[id]||0)+1;
@@ -453,12 +501,11 @@ function runBattle(config) {
           const restored=s.hp-before;
           if(restored>0){heals++;hpRestored+=restored;record('heal',{action:id,restored});}
         }
-        manaSpent+=Math.max(0,beforeMana-s.mana);
         if(defeated)break;
-        nextCheck=activeSeconds+combat.descriptor(basic.id).remaining;
-      }else if(view.remaining>0)nextCheck=activeSeconds+view.remaining;
+        nextCheck=activeSeconds+combat.descriptor(basic.id).remaining+inputSeconds;
+      }else if(view.remaining>0)nextCheck=activeSeconds+view.remaining+inputSeconds;
     }
-    const dt=Math.min(.05,remainingSeconds-activeSeconds-sqlSeconds);
+    const dt=Math.min(stepSeconds,remainingSeconds-activeSeconds-sqlSeconds);
     if(dt<1e-9){reason='horizon';break;}
     activeSeconds+=dt;
     if(!e.dead||retreatAt!==null)movePlayer(dt);
@@ -486,9 +533,9 @@ function runBattle(config) {
   const skillGains=Object.fromEntries(Progression.ids.map(id=>[id,round(credit(s,id)-initial[id])]).filter(([,gain])=>gain!==0));
   if(ranked)assert.deepEqual(skillGains,{},'Ranked bout granted RPG training');
   return {status,reason,activeSeconds:round(activeSeconds),sqlSeconds:round(sqlSeconds),damageTaken,heals,hpRestored,
-    queries,commits,wrong,mistakes,grades,actionCounts,manaSpent,gold,grossGold,skillGain:skillGains[discipline]||0,skillGains,
+    queries,commits,wrong,mistakes,grades,actionCounts,timedAttacks,manaSpent,manaReclaimed,gold,grossGold,skillGain:skillGains[discipline]||0,skillGains,
     startingHp,startingEnemyHp,openingRange:pull?round(Math.hypot(px-homeX,py-homeY)):openingRange,finalDistance:round(LiveCombat.distance(player,e)),
-    hits,enemyAttacks:swings,loot:dropped,state:s,
+    hits,enemyAttacks:swings,loot:dropped,state:s,cappedXP,
     ...(config.world && {world}),
     ...(pull?{startingMana,incoming,falls,overlapSeconds:round(overlapSeconds),peakPursuers,killer,firstDamageAt,retreatAt,exit,
       finalPosition:[round(player.fx),round(player.fy)]}:{}),
@@ -504,7 +551,7 @@ function recoverBetween(state, { seed, wrongRate, querySeconds, elapsedStartSeco
   let api;
   const io = {
     elapsed: () => elapsedStartSeconds + activeSeconds + queries * querySeconds,
-    scene: { FX: { heal: noop } },
+    scene: { isSwimming:()=>false, swimSeconds:()=>0, inCave:()=>false, FX: { heal: noop } },
     factory: { create: host => controller.create({
       ...host,
       recover: previousRecovery ? () => Progression.recover(state) : host.recover,
@@ -536,4 +583,5 @@ function recoverBetween(state, { seed, wrongRate, querySeconds, elapsedStartSeco
   return { queries, wrong, activeSeconds, sqlSeconds: querySeconds * queries };
 }
 
-module.exports={runBattle,makeCharacter,professionPresets,weaponVariants,itemRuntime,recoverBetween};
+module.exports={runBattle,makeCharacter,professionPresets,weaponVariants,itemRuntime,recoverBetween,
+  surfaceRespawn:(terrain,random)=>surfaceRespawn({random})(terrain)};

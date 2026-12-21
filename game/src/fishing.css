@@ -113,7 +113,16 @@
   font: 600 13px/1.15 var(--body, Georgia, serif);
   pointer-events: none;
 }
-.fishing-habitat-note[hidden] { display: none; }
+.fishing-habitat-note[hidden],
+.fishing-auger[hidden] { display: none; }
+
+.fishing-auger {
+  position: absolute;
+  z-index: 8;
+  right: 12px;
+  bottom: calc(216px + env(safe-area-inset-bottom, 0px));
+  min-height: 44px;
+}
 
 #app:has(.fishing-cast-panel:not([hidden]), .fishing-in-motion) :is(#combat-bar, #combat-target, #combat-context, .movement-joystick) {
   visibility: hidden;

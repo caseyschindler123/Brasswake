@@ -287,6 +287,240 @@ function dress(g,pic,s,look,dir,state){
  }
  g.putImageData(pic,0,0);
 }
+// W30 crop coordinates. X relative to the centre of the source cell, Y
+// below the crown. Blade and haft versions of W share the same poses.
+// Each row registers shoulder, cuff and knuckles on the original painting.
+const sleeveTracks={
+ W:[
+  [[-2,48,82,112],[5,5,6,5,5,6,7,9,12,12,10,6],[-6,-1,0,2,4,6,7,10,12,11,8,2]],
+  [[-2,41,68,94],[0,2,4,5,3,1,3,5,7,7,4,2],[-7,-1,0,4,2,-5,1,5,6,8,3,0]],
+  [[-2,43,65,96],[18,16,15,18,22,23,24,19,17,20,23,26,24,21],[10,7,7,9,15,14,14,7,8,8,10,14,14,14]],
+  [[-6,38,57,84],[6,6,5,8,11,10,10,6,5,6,9,11,11,9],[-6,-3,-1,2,3,-2,-2,-3,-5,-4,1,3,1,-2]]
+ ],
+ NW:[
+  [[-10,48,73,108],[-14,-12,-14,-14,-9,-9,-5,-6,-2,-4,-8,-13],[-18,-16,-17,-17,-12,-13,-5,-6,-2,-3,-8,-16]],
+  [[-9,43,65,93],[-12,-6,-5,-4,-1,0,-4,-4,-6,-8,-12,-14],[-16,-7,-5,-4,-3,-2,-6,-4,-7,-9,-13,-16]],
+  [[-10,46,80,104],[-14,-15,-15,-15,-10,-10,-9,-9,-8,-6,-5,-3,-6,-8],[-18,-19,-16,-18,-15,-15,-12,-13,-12,-11,-10,-8,-10,-13]],
+  [[-12,43,72,95],[-10,-10,-11,-8,-6,-4,-4,-7,-10,-10,-12,-10,-7,-8],[-12,-12,-13,-11,-9,-6,-7,-10,-14,-14,-14,-11,-9,-12]]
+ ]
+};
+// Project the two bones separately about the shoulder and elbow. The
+// continuous source sleeve, cuff, wrist and fingertips keep their texture.
+function swingArm(pic,seat,dir,row,index){
+ const {width:w,data:p}=pic;
+ const run=row.mode===2,nw=dir==='NW',female=row.sex===1;
+ const [[sx,sy,ey,hy],elbows,hands]=sleeveTracks[dir][(run?2:0)+row.sex];
+ const x=w/2,y=Math.round(seat.y),ex=elbows[index],hx=hands[index];
+ const ax=x+sx+(ex-elbows[0])*.56,ay=y+sy;
+ const phase=Math.sin(2*Math.PI*index/row.frames);
+ const swing=(nw?-1:1)*phase;
+ const rad=Math.PI/180;
+ const upper=(run?24+42*swing:27*swing)*rad,lower=(run?-50+24*swing:-10+26*swing)*rad;
+ const u=Math.hypot(ex+ x-ax,ey-sy),v=Math.hypot(hx-ex,hy-ey);
+ const foreshorten=nw?.78:1;
+ const bx=ax+Math.sin(upper)*u*foreshorten,by=ay+Math.cos(upper)*u;
+ const cx=bx+Math.sin(lower)*v*foreshorten,cy=by+Math.cos(lower)*v;
+ const r=female?6:7.7,src=new Uint8ClampedArray(p);
+ // Interpolate through the strip of cloth and trouser that the palm
+ // occluded. Work in outward-facing scan lines on either side of the
+ // body. Use the actual leg spans below the fingers for the lower join.
+ const sign=nw?-1:1;
+ const pixel=(q,t)=>((y+t)*w+x+sign*q)*4;
+ const hem=(female?run?80:88:run?92:98)+(nw?2:0);
+ const foot=hy+13,radius=Math.ceil(r+3);
+ const back=nw?(female?13:16):run?(female?13:17):(female?9:12);
+ const legs=[];
+ for(let i=-45;i<=55;i++){
+  if(src[pixel(i,foot)+3]<100)continue;
+  const lo=i;
+  while(i<=55&&src[pixel(i,foot)+3]>=100)i++;
+  if(i-lo>3)legs.push([lo,i-1]);
+ }
+ for(let t=sy-12;t<foot;t++){
+  const mid=sign*(t<=ey?ax-x+(x+ex-ax)*(t-sy)/(ey-sy):ex+(hx-ex)*(t-ey)/(hy-ey));
+  const start=Math.min(Math.round(mid)-radius,back-3);
+  const blend=clamp((t-sy+12)/10);
+  const hip=clamp((t-ey+5)/16);
+  const chest=(ax-x)*sign+(female?12:14);
+  const contour=chest+(back-chest)*clamp((t-sy)/(ey-sy))+hip*(nw?0:3);
+  const join=clamp((t-hem+(nw?10:5))/(foot-hem+(nw?10:5)));
+  const fork=nw?clamp((t-hem+11)/14):join;
+  const nearLeg=clamp((t-ey-1)/(hem-ey));
+  let extent=contour;
+  // An uncovered forward knee can reach past the entire forearm.
+  if(t>(nw?ey-2:hem-11))for(let q=50;q>mid+radius+3;q--){
+   if(src[pixel(q,t)+3]>128){extent=Math.max(extent,q*clamp((t-(nw?ey-3:hem-11))/5));break}
+  }
+  const spans=legs.map(([a,b],j)=>[
+   a*fork-(1-fork)*back,
+   j<legs.length-1 ? b*fork+extent*(1-fork) : extent*(1-join)+b*join
+  ]);
+  for(let pos=start;pos<=Math.ceil(mid+radius+12);pos++){
+   const k=pixel(pos,t),n=pos-start;
+   if(seat.grips.some(([a,b])=>Math.abs(x+sign*pos-a)<17&&Math.abs(y+t-b)<9))continue;
+   if(t>hem-3&&pos>mid+radius+2)continue;
+   let alpha=extent-pos+.5;
+   if(join>0&&legs.length){
+    alpha=-1;
+    for(let j=0;j<legs.length;j++){
+     const [lo,b]=spans[j];
+     alpha=Math.max(alpha,Math.min(b-pos+.5,pos-lo+.5));
+    }
+   }
+   if(!src[k+3]&&t<ey-5)continue;
+   if(t>ey-2&&pos>mid+radius-1&&extent>contour)continue;
+   const skin=src[k]>103&&src[k]-src[k+2]>30&&src[k]-src[k+1]>14;
+   const cover=clamp((t-ey+15)/6)*clamp(n/3)*clamp((foot-t)/4);
+   const change=src[k+3]<90?1:cover*(skin||t<ey+6?1:.13);
+   const mix=clamp(n/(2*radius));
+   let a=pixel(start-1-Math.round(n*.34),t-Math.round(n*.16));
+   if(src[a+3]<100)a=pixel(start-1,t);
+   let b=pixel(Math.round(mid)+radius+1,t);
+   if(src[b+3]<100)b=pixel(pos,foot);
+   if(src[a+3]<100)a=src[b+3]>100?b:pixel(0,t);
+   if(src[b+3]<100)b=a;
+   const f=nearLeg*mix;
+   for(let c=0;c<3;c++){
+    const color=(src[a+c]*(1-f)+src[b+c]*f)*(1-.16*mix);
+    p[k+c]+=(color-p[k+c])*change;
+   }
+   const density=t<ey-5||pos>contour||t>hem?src[k+3]:255;
+   p[k+3]+=(density*clamp(alpha)-p[k+3])*blend;
+  }
+ }
+ function bone(a,b,c,d,U,V,X,Y,first){
+  const len=Math.hypot(c-a,d-b),L=Math.hypot(X-U,Y-V),dx=(c-a)/len,dy=(d-b)/len;
+  const pad=r+4;
+  for(let j=Math.floor(Math.min(b,d)-pad);j<=Math.max(b,d)+pad;j++){
+   for(let i=Math.floor(Math.min(a,c)-pad);i<=Math.max(a,c)+pad;i++){
+    const t=(i-a)*dx+(j-b)*dy,s=(i-a)*dy-(j-b)*dx;
+    const radius=first?r+2.1-1.7*clamp(t/len):r-.5-1.5*Math.sin(Math.PI*clamp(t/len));
+    const end=Math.max(-t,t-len,0),alpha=clamp(radius+.35-Math.hypot(end,s));
+    if(!alpha)continue;
+    const xx=Math.round(U+(X-U)*t/len+(Y-V)*s/L),yy=Math.round(V+(Y-V)*t/len-(X-U)*s/L);
+    const from=4*(yy*w+xx),to=4*(j*w+i);
+    const m=src[from+3]/255*alpha;
+    if(!m)continue;
+    const prev=(1-m)*p[to+3]/255;
+    for(let k=0;k<3;k++)p[to+k]=(src[from+k]*m+p[to+k]*prev)/(m+prev);
+    p[to+3]=(m+prev)*255;
+   }
+  }
+ }
+ bone(ax,ay,bx,by,ax,ay,x+ex,y+ey,true);
+ bone(bx,by,cx,cy,x+ex,y+ey,x+hx,y+hy,false);
+ seat.elbow=[bx,by];
+ return [cx,cy];
+}
+// Left palm observations in native W30 cells, sampled every other key.
+// Keep a hidden palm behind the body through the occluded half stride.
+const palms={
+ carry:[[42,119],[36,112],[-6,104],[-31,105],[-36,118],[-35,126],[-6,137],[26,124]],
+ walk:[
+  [32,90,35,86,44,90,25,90,18,89,30,98],
+  [31,84,30,80,36,84,42,85,44,85,47,86],
+  [-12,78,-28,76,-23,80,0,70,40,72,40,74],
+  [-24,83,-38,87,-42,91,-19,68,-5,54,-4,58],
+  [-32,88,-32,100,-40,100,-36,75,-27,48,-27,56],
+  [-30,96,-40,71,-38,86,-18,102,0,109,-10,109],
+  null,[14,97,-8,96,3,101,25,92,36,86,30,97]
+ ],
+ run:[
+  [26,74,30,62,40,61,34,78,13,62,0,62,-4,62],
+  [38,72,34,70,40,65,36,78,42,72,38,60,42,67],
+  [-10,56,-17,59,-25,59,-19,55,39,58,43,54,32,58],
+  [-28,70,-44,72,-51,74,-41,76,-19,55,-8,52,-8,55],
+  [-32,59,-34,84,-34,85,-31,62,-26,50,-21,47,-22,48],
+  [-48,53,-60,72,-61,73,-42,54,-27,76,-22,77,-18,71],
+  null,[-13,78,-18,71,-17,64,-12,80,19,74,32,67,17,73]
+ ],
+ // Slash at preparation, raised guard, extension, recovery and return.
+ action:[
+  [72,138,83,118,82,125,76,104,72,138],
+  [63,133,64,101,14,105,36,93,54,121],
+  [65,139,83,94,40,126,43,117,60,140],
+  [-53,126,-69,133,-98,110,-108,98,-72,119],
+  [-71,138,-74,126,-85,145,-96,140,-75,151],
+  [-77,163,-80,148,-92,169,-92,163,-75,163],
+  [81,153,76,134,109,138,101,132,81,148],
+  [84,144,84,139,110,132,96,140,85,141]
+ ]
+};
+function otherPalm(pic,seat,row,dir,index){
+ const d=headings.indexOf(dir),track=palms[row.act]?.[d];
+ if(!track)return;
+ const n=track.length/2,attack=row.act==='action';
+ const phase=attack?(index<4?index/4:Math.min(4,1+(index-4)/2)):index/2;
+ const j=Math.floor(phase)%n,u=phase%1;
+ const point=c=>track[j*2+c]*(1-u)+track[((j+1)%n)*2+c]*u;
+ const {width:w,data:p}=pic;
+ const scale=row.sex&&!attack?.89:1;
+ let X=w/2+point(0)*scale,Y=seat.y+point(1)*scale;
+ // When the far hand passes behind the shirt there is no exposed
+ // palm to search for. Keep the item on the far side of that overlap.
+ if(dir==='SE'&&row.act!=='carry'&&!attack){
+  const hidden=row.mode===1?index>=1&&index<=4:
+   row.part==='blade29'&&index>=3&&index<=5;
+  if(hidden){
+   seat.hiddenPalm=true;
+   return [seat.waist+.055*seat.bodyHeight,seat.y+.38*seat.bodyHeight];
+  }
+ }
+ if(dir==='NE'&&row.mode===2&&row.part==='haft29'){
+  X+=row.sex?12:7;
+  Y-=8;
+ }
+ if(attack&&row.sex){
+  if(dir==='SW')X-=14;
+  if(dir==='NW')X+=12;
+  if(dir==='S')Y-=12;
+ }
+ // Correct for each body's proportions against opaque palm paint.
+ // Reject the weapon hand and never chase a distant hand through the torso.
+ const radius=attack?18:12;
+ let weight=0,sx=0,sy=0;
+ for(let y=Math.round(Y)-radius;y<=Y+radius;y++)for(let x=Math.round(X)-radius;x<=X+radius;x++){
+  const k=(y*w+x)*4;
+  if(p[k+3]<150||p[k]<113||p[k]-p[k+2]<43||p[k]-p[k+1]<18)continue;
+  if(seat.grips.some(([a,b])=>Math.abs(x-a)<8&&Math.abs(y-b)<8))continue;
+  const q=Math.max(0,radius-Math.hypot(x-X,y-Y));
+  weight+=q;sx+=q*x;sy+=q*y;
+ }
+ if(weight)return [sx/weight,sy/weight];
+ // A near-silhouette guide may miss a foreshortened arm. Anchor the
+ // item to the closest painted surface rather than to empty space.
+ let best=Infinity,contact;
+ for(let y=Math.round(Y)-32;y<=Y+32;y++)for(let x=Math.round(X)-32;x<=X+32;x++){
+  if(x<0||x>=w||y<0||y>=pic.height)continue;
+  const k=(y*w+x)*4;
+  if(p[k+3]<190||seat.grips.some(([a,b])=>Math.abs(x-a)<9&&Math.abs(y-b)<9))continue;
+  const warm=p[k]>98&&p[k]-p[k+2]>36;
+  const cost=(x-X)**2+(y-Y)**2+(warm?0:130);
+  if(cost<best){best=cost;contact=[x,y]}
+ }
+ return contact||[X,Y];
+}
+function registerPose(seat,row,dir,index,visible){
+ seat.grips=visible;
+ seat.armedAction=row.act;
+ // At the top of the slash the raised elbow can be wider than the skull.
+ // Crown positions in the direct 288 px strike cells, before projection.
+ if(row.family==='cut'&&index===4){
+  const crown=(row.sex?{SW:[127,25],NW:[133,17],E:[138,31],W:[138,25]}:
+   {SW:[129,30],NW:[129,25],E:[141,30],W:[131,39]})[dir];
+  if(crown)[seat.x,seat.y]=crown;
+ }
+ if(row.family==='cut'&&index>=3&&index<=5){
+  // Projected elbow on raised-arm keys. The forearm runs from this
+  // point to the registered fist and can cross the skull mask.
+  const elbows=(row.sex?{
+   NW:[[176,49],[162,56],[147,56]],SW:[[73,48],[87,49]],W:[[100,59],[106,58]],E:[[67,47],[101,53]],SE:[[81,55],[86,58],[87,53]]
+  }:{
+   NW:[[177,57],[172,46],[157,52]],SW:[[78,53],[87,57]],W:[[86,59],[94,53]],E:[[80,56],[114,56]],SE:[[75,57],[76,59],[78,61]]
+  })[dir];
+  seat.raised=elbows?.[index-3];
+ }
+}
 let current;
 function cell(g,im,sx,sy,w,h,x,y,width,height){
  const state=current,look=state.look;
@@ -305,6 +539,16 @@ function cell(g,im,sx,sy,w,h,x,y,width,height){
    const visible=archer&&state.row.key==='w27'&&dir==='N'?[]:hands;
    const pic=ctx.getImageData(0,0,w,h),seat=measure(pic.data,w,h,state.row.mode===undefined&&!archer?visible:[]);
    seat.skipFinish=true;
+   const {row,index}=state;
+   if(state.identity){
+    registerPose(seat,row,dir,index,visible);
+    // A reflected left-hand carry uses the same native cell and phase.
+    const back=dir==='NW'&&sheets.get(im).startsWith('folio/haft29/');
+    if(row.mode>0&&(dir==='W'||back)){
+     seat.free=swingArm(pic,seat,dir,row,index);
+     ctx.putImageData(pic,0,0);
+    }else seat.free=otherPalm(pic,seat,row,dir,index);
+   }
    dress(ctx,pic,seat,look,dir,state);
    if(look.dye||look.metal||look.cloak){
     materials(pic,seat,look);
@@ -321,20 +565,13 @@ function cell(g,im,sx,sy,w,h,x,y,width,height){
     }
    }
    if(state.identity&&!state.identity.apply(canvas,look,dir,seat))throw pending;
-   if(state.identity&&visible.length){
-    // On overhead keys the near fist passes in front of the crown.
-    // Preserve the original contiguous arm, including its knuckle edge.
-    for(const [u,v] of visible){
-     if(Math.abs(u-seat.x)>seat.h*1.8||v>seat.y+seat.h*1.7)continue;
-     ctx.save();ctx.beginPath();ctx.arc(u,v,w*.076,0,2*Math.PI);ctx.clip();
-     ctx.drawImage(im,sx,sy,w,h,0,0,w,h);ctx.restore();
-    }
-   }
+
    return {canvas,seat,hands};
   });
   const {canvas,seat}=record;
   const point=(a,b)=>[transform.a*(x+a*width/w)+transform.e,transform.d*(y+b*height/h)+transform.f];
   state.body={canvas,seat,hands:record.hands,source:sheets.get(im),sx,sy,dir,
+    free:seat.free&&point(...seat.free),
     waist:point(seat.waist,seat.y+.42*seat.bodyHeight),top:point(seat.x,seat.y)[1],
     floor:point(seat.x,seat.bottom)[1],height:seat.bodyHeight*height/h};
  }
@@ -351,17 +588,15 @@ function secondary(g,{look,dir,row,index:i,body,audit}){
  const stow=row.act==='action'&&(audit.lead||audit.palms?.length>1||row.part==='range29');
  const [cx,cy]=body.waist;
  const gait=row.mode?Math.sin(2*Math.PI*i/row.frames-.62):0;
- const ox=[.2,.165,.06,-.103,-.2,-.169,-.072,.10][d];
- const x=cx+reach*(stow?-.085*Math.sin(d*Math.PI/4):ox);
- const y=cy+reach*(stow?-.108:.047+.022*gait);
- const behind=stow?d<3||d>5:d>=2&&d<=5;
+ const [x,y]=!stow&&body.free?body.free:[cx-.085*reach*Math.sin(d*Math.PI/4),cy-.108*reach];
+ const behind=stow?d<3||d>5:!!body.seat.hiddenPalm||d>=2&&d<=4;
  const im=image(shield?'folio/shield29/'+type+'-'+dir+'.webp':'folio/arms/'+item.file);
  const length=shield|| (key==='off-book'?9:24);
  const width=shield?length*im.width/im.height:key==='off-book'?38:24;
  g.save();g.translate(x,y);
  if(behind)g.globalCompositeOperation='destination-over';
  g.rotate(([7,8,4,2,-6,-4,-4,-3][d]+gait*(row.mode===2?4:2.5))*Math.PI/180);
- g.drawImage(im,-width*.5,-length*(shield?(type==='kite'?.315:.445):1),width,length);
+ g.drawImage(im,-width*.5,-length*(shield?(type==='kite'?.315:.445):.82),width,length);
  g.restore();
  return {x,y,behind,stowed:!!stow};
 }

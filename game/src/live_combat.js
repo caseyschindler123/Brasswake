@@ -8,6 +8,24 @@ const LiveCombat = (() => {
   const number = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const distance = (a, b) => Math.hypot(number(a.fx, a.x) - number(b.fx, b.x), number(a.fy, a.y) - number(b.fy, b.y));
+  const openingSeconds = 3;
+  const evasionWardSeconds = 8;
+  function evasiveOpening(origin, player, distance, attackRange, visible) {
+    return !!origin && visible && distance <= Math.min(6, attackRange + 2) &&
+      Math.hypot(player[0] - origin[0], player[1] - origin[1]) >= .7;
+  }
+  function countercastPower(rank) {
+    return rank < 25 ? 0 : .25 + .75 * clamp((rank - 25) / 70, 0, 1);
+  }
+  function labelLane(x, bottom, width, occupied) {
+    const left = x - width / 2, right = x + width / 2;
+    for (let rise = 0; rise <= 52; rise += 26) {
+      const rect = {left, right, top:bottom-rise-26, bottom:bottom-rise};
+      if (rect.top >= 0 && !occupied.some(other=>left<other.right+3&&right>other.left-3&&
+          rect.top<other.bottom&&rect.bottom>other.top)) return rect;
+    }
+    return null;
+  }
   function recovery(duration = 0, discipline = 'swords', dexterity = 0) {
     const total = Math.max(.4, number(duration, 2) * (discipline === 'magery' || discipline === 'support' ? 1 : 1 - clamp(number(dexterity), 0, 120) * .002));
     return { remaining: duration > 0 ? total : 0, total: duration > 0 ? total : 0, discipline };
@@ -77,7 +95,7 @@ const LiveCombat = (() => {
       circle: clamp(number(circle, 1), 1, 8) };
   }
   const enemy = profile => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: .35,
-    windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, round: 0,
+    windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, evasiveOpening: 0, evasionWard: 0, round: 0,
     mana: profile?.ranked?.mana ?? null, manaRecovery: 0 });
 
   function enemyManaCost(attack,profile){
@@ -128,7 +146,7 @@ const LiveCombat = (() => {
   }
   function advanceEnemy(state, dt, { canAttack = false, paused = false } = {}, p = profile()) {
     if (paused || !(dt > 0)) return false;
-    for (const key of ['controlImmune', 'slowTime', 'bleedTime', 'exposed']) state[key] = Math.max(0, number(state[key]) - dt);
+    for (const key of ['controlImmune', 'slowTime', 'bleedTime', 'exposed', 'evasiveOpening', 'evasionWard']) state[key] = Math.max(0, number(state[key]) - dt);
     if (!state.slowTime) state.slow = 0;
     if (!state.bleedTime) state.bleed = 0;
     if (state.phase !== 'chase') return false;
@@ -208,6 +226,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { attacks, RULES, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { attacks, RULES, openingSeconds, evasionWardSeconds, evasiveOpening, countercastPower, labelLane, BASIC_COMMITMENTS, HEALING_RECOVERY, basicSequence, bindSequence, fillSequence, commitBasic, assistTier, assistDamage, assistXpShare, recordDamage, killXpShare, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, enemyManaCost, recoverEnemyMana, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

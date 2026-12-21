@@ -18,6 +18,20 @@ function full(p) {
   assert.deepEqual(browserShards(p),[1,2,3,4]);
   assert.equal(validSelection(p),true);
 }
+test('landscape hash covers seasonal foliage and retains full fallback for other consumers',()=>{
+  const file='game/src/landscape.js';
+  const reviewed=plan(file);
+  assert.equal(reviewed.tier,'focused');
+  assert.ok(reviewed.suites.includes('world-expansion'));
+  assert.ok(reviewed.coreGroups.includes('actors'));
+  full(plan(file,'game/src/scene_environment.js'));
+  const code=new Map([[file,'const Landscape={hash(){return 1;}};'],
+    ['game/src/other-consumer.js','const variant=Landscape.hash(1,2);']]);
+  const unreviewed=impactPlan({files:[file],dependencyGraph:()=>graph({code,paths:new Set(code.keys())})});
+  full(unreviewed);
+  assert.match(unreviewed.reason,/Unreviewed consumer game\/src\/other-consumer\.js/);
+});
+
 test('a visual change keeps one real canary and the affected views on each registered profile',()=>{
   const p = plan('game/art/architecture/region-2.webp');
   assert.equal(p.severity,'minor');

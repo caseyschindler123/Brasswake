@@ -8,7 +8,6 @@ const CharacterLevels = (() => {
   const CORRECTION_ID = 'creation';
   const CAP_TIERS = [50, 55, 60, 65, 70];
   const SCROLL_TIERS = [105, 110, 115, 120];
-  const ORDINARY_ONLY = new Set(['farming', 'harvesting', 'taming']);
   const RETRAIN_LIMIT = {skills: 10, stats: 2};
   const ITEM_KIND = {level: 'level-cap-tome', combined: 'combined-tome', mastery: 'skill-scroll', retrain: 'retraining-scroll'};
   const ITEM_FAMILY = Object.fromEntries(Object.entries(ITEM_KIND).map(([family, kind]) => [kind, family]));
@@ -109,14 +108,14 @@ const CharacterLevels = (() => {
   const rowAt = level => table[level - 1];
   const budget = (row, tomes) => Math.min(MAX_SKILLS, row.ordinarySkills + tomes * TOME_POINTS);
   const rankTotal = ranks => Object.values(ranks).reduce((sum, value) => sum + value, 0);
-  const skillEligible = key => rules.ids.includes(key) && !ORDINARY_ONLY.has(key);
+  const skillEligible = key => rules.ids.includes(key);
   const recurringSource = source => source === 'kill' || source === 'profession';
   const isStat = mode => mode === 'stats';
 
-  function newProgression(preset) {
+  function newProgression(preset, weapon) {
     if (typeof preset !== 'string' || !own(START_SKILLS, preset)) throw new RangeError('Unknown character preset');
     return {
-      sk: {...START_SKILLS[preset]},
+      sk: preset==='warrior'&&weapon==='archery' ? {archery:START_SKILLS.warrior.swords,healing:START_SKILLS.warrior.healing} : {...START_SKILLS[preset]},
       attr: Object.fromEntries(rules.stats.map((key, index) => [key, rules.presets[preset][index]])),
       progression: {
         era: ERA, revision: 0, xp: 0, unlockedCap: 50, combinedTomes: 0, skillScrolls: {},
@@ -222,10 +221,10 @@ const CharacterLevels = (() => {
   }
 
   function eligibleBonus(bonuses = {}) {
-    if (!record(bonuses) || Object.keys(bonuses).some(key => !['learn', 'study', 'rested'].includes(key))) return null;
-    const {learn = 0, study = false, rested = false} = bonuses;
-    if (!Number.isFinite(learn) || learn < 0 || typeof study !== 'boolean' || typeof rested !== 'boolean') return null;
-    return rewards.outcomeBoost({rawLearn: learn, studyActive: study, restedActive: rested});
+    if (!record(bonuses) || Object.keys(bonuses).some(key => !['learn', 'study', 'rested', 'libertyCap'].includes(key))) return null;
+    const {learn = 0, study = false, rested = false, libertyCap = false} = bonuses;
+    if (!Number.isFinite(learn) || learn < 0 || [study, rested, libertyCap].some(value => typeof value !== 'boolean')) return null;
+    return rewards.outcomeBoost({rawLearn: learn, studyActive: study, restedActive: rested, libertyCap});
   }
 
   function xpAmount(operation, level) {
@@ -237,7 +236,7 @@ const CharacterLevels = (() => {
       const baseXp = rewards.storyXP(operation.milestone);
       return {baseXp, awardedXp: baseXp, bonus: eligibleBonus()};
     }
-    let baseXp;
+    let baseXp, family;
     if (source === 'kill') {
       if (!Number.isFinite(operation.danger) || operation.danger < 0) return refusal('invalid-danger');
       const danger = operation.danger;
@@ -245,13 +244,16 @@ const CharacterLevels = (() => {
         : level <= 9 ? danger >= 32 ? 18 : danger >= 20 ? 12 : 0 : 0;
       baseXp = Math.max(rewards.killXP(danger), earlyFloor);
     } else if (source === 'profession') {
-      const family = operation.activity === 'harvest' ? 'field' : operation.activity;
+      family = operation.activity === 'harvest' ? 'field' : operation.activity;
       if (typeof family !== 'string' || !integer(operation.tier, 1, 8)) return refusal('invalid-profession-outcome');
-      baseXp = rewards.professionXP(family, operation.tier);
+      baseXp = family === 'career'
+        ? rewards.careerXP(level, operation.tier, operation.productiveMs)
+        : rewards.professionXP(family, operation.tier);
       if (!baseXp) return refusal('invalid-profession-outcome');
     } else {
       return refusal('invalid-xp-source');
     }
+    baseXp = rewards.pacedXP(baseXp, level, source, family, operation.tier);
     const share = operation.eligibleXpShare ?? 1;
     if (!Number.isFinite(share) || share < .55 || share > 1) return refusal('invalid-xp-share');
     const awardedXp = rewards.award(baseXp, breakdown.total, share);
@@ -558,8 +560,25 @@ const CharacterLevels = (() => {
     return result;
   }
 
+  function readGuaranteedCap(character, target, context) {
+    const earned = rewards.guaranteeView(character.advancementGuarantee, view(character).unlockedCap);
+    if (!earned?.ready || earned.target !== target) return refusal('guarantee-unavailable');
+    const sameTier = item => item?.advancement?.kind === 'level' && item.advancement.cap === target;
+    if (character.inv.some(sameTier) || character.pendingAdvanceItems?.some(entry => sameTier(entry.item))) {
+      return refusal('guarantee-tome-owned');
+    }
+    const item = rewards.item('level', {id: 'earned-cap:' + target, tier: (target - 50) / 5});
+    const actor = {...character, inv: [...character.inv, item]};
+    const request = {type: 'unlock-cap', item, context};
+    const quote = evaluate(actor, request, true);
+    if (!quote.ok) return quote;
+    const result = evaluate(actor, {...request, quoteToken: quote.quoteToken}, false);
+    // Only the cap unlock leaves this character-bound transaction.
+    return result.ok ? {ok: true, delta: result.delta, receipt: result.receipt} : result;
+  }
+
   return {
-    ERA, MAX_SKILLS, CORRECTION_ID, table, newProgression, view,
+    ERA, MAX_SKILLS, CORRECTION_ID, table, newProgression, view, skillEligible, readGuaranteedCap,
     quote: (character, operation) => evaluate(character, operation, true),
     apply: (character, operation) => evaluate(character, operation, false)
   };

@@ -48,18 +48,25 @@ function named(group) {
 }
 
 function runCases(inputs, group, options) {
-  const rows = [], hunts = [], comparisons = [], controls = new Map();
+  const rows = [], hunts = [], comparisons = [], huntComparisons=[], controls = new Map(), huntControls=new Map();
   let sample;
   for (const input of inputs) {
     const c = Match.scenario(input);
     if (c.study === 'hunt') {
       assert(group !== 'replay', 'Replay takes one encounter');
-      hunts.push(Match.hunt(c, options));
+      const result=Match.hunt(c,options);
+      if(c.pairGroup){
+        const baseline=huntControls.get(c.pairGroup);
+        if(baseline)huntComparisons.push({baseline:baseline.index,candidate:hunts.length,
+          ...Study.pairedHuntNet(baseline.sessions,result.sessions)});
+        else huntControls.set(c.pairGroup,{index:hunts.length,sessions:result.sessions});
+      }
+      hunts.push(result);
       continue;
     }
     const result = Match.encounter(c, options, group === 'replay');
     if (result.sample) sample = result.sample;
-    const key = group === 'matched' ? c.discipline + '/' + c.start : group === 'accuracy' ? c.discipline : 'first';
+    const key = group === 'matched' ? c.discipline + '/' + c.start : group === 'accuracy' ? c.discipline : c.pairGroup??'';
     const baseline = controls.get(key);
     if (baseline) {
       comparisons.push({baseline:baseline.index, candidate:rows.length,
@@ -67,7 +74,7 @@ function runCases(inputs, group, options) {
     } else controls.set(key,{index:rows.length, pairs:result.pairs});
     rows.push(result.row);
   }
-  return {rows, comparisons, hunts, ...(sample ? {sample, row:rows[0]} : {})};
+  return {rows, comparisons, hunts, huntComparisons, ...(sample ? {sample, row:rows[0]} : {})};
 }
 
 function cutoffs() {
@@ -105,6 +112,9 @@ function report(data) {
     '** — two-hour survival ' + h.survived + '/' + h.n + ', deaths ' + h.deaths + ', escapes ' + h.escapes + ', timeouts ' + h.timeouts +
     ', 95% interval ' + n(100*h.interval.low) + '–' + n(100*h.interval.high) + '%, mean kills ' + n(h.kills.mean) +
     ', net gold per scheduled hour ' + n(h.netGoldPerScheduledHour) + '.', '');
+  for(const p of data.huntComparisons||[])lines.push('Hunts '+(p.baseline+1)+' → '+(p.candidate+1)+
+    ': paired net change '+n(p.change)+' g/h (95% interval '+n(p.interval.low)+' to '+n(p.interval.high)+
+    '), relative change '+(p.relative===null?'unavailable':n(p.relative*100)+'%')+'.','');
   if (data.cutoffs) lines.push('See cutoffs.json for the ' + data.cutoffs.length + ' current level thresholds.');
   return lines.join('\n');
 }

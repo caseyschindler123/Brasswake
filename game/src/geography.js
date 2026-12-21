@@ -210,6 +210,58 @@ const Geography = ((atlas) => {
   const surveyedWater=(x,y)=>!surveyedLandmass(x,y)||earlierWaterBounds.some(({points,x0,x1,y0,y1})=>
     x>=x0&&x<x1&&y>=y0&&y<y1&&insideShape(x+.5,y+.5,points));
   const routes=new Map(atlas.rivers.map(([id,points])=>[id,points]));
+  const northernLakes=[
+    ['highwatch-west-tarn','West Tarn',1340,299,13,16],
+    ['highwatch-east-tarn','East Tarn',1462,290,14,12],
+    ['highwatch-saddle-lake','Saddle Lake',1355,351,17,11],
+  ].map(([bodyId,name,x,y,w,h])=>({bodyId,name,kind:'lake',region:7,habitat:'north-lake',
+    points:tuples([[x-w,y-2],[x-w*.55,y-h],[x+w*.22,y-h*.83],[x+w,y-h*.31],
+      [x+w*.75,y+h*.63],[x+w*.08,y+h],[x-w*.66,y+h*.69]].map(p=>p.map(Math.round)))}));
+  const northReaches=atlas.watershed.north.map((points,i)=>({
+    bodyId:'highwatch-river',reachId:['highwatch-trunk','highwatch-north-lake-outlet','highwatch-east-tarn-outlet'][i],
+    name:'Highwatch River',kind:'river',region:7,habitat:'river-run',points:tuples(points),
+  }));
+  const westTarnOutlet={bodyId:'highwatch-river',reachId:'highwatch-west-tarn-outlet',name:'Highwatch River',
+    kind:'stream',region:7,habitat:'river-run',points:tuples([[1340,299],[1343,319],[1351,330],[1355,344]])};
+  const streamReaches=atlas.watershed.streams.map((points,i)=>({
+    bodyId:'stream-'+String(i+1).padStart(2,'0'),name:'Stream',kind:'stream',habitat:'river-run',
+    points:tuples(i<7?points.slice().reverse():points),
+  }));
+  const fittedStreams=new Map();
+  const mainDrainage={
+    'highwatch-west-tarn':['highwatch-west-tarn-outlet'],
+    'highwatch-west-tarn-outlet':['highwatch-saddle-lake'],
+    'highwatch-east-tarn':['highwatch-east-tarn-outlet'],
+    'highwatch-east-tarn-outlet':['highwatch-saddle-lake'],
+    'highwatch-north-lake':['highwatch-north-lake-outlet'],
+    'highwatch-north-lake-outlet':['highwatch-trunk'],
+    'highwatch-saddle-lake':['highwatch-trunk'],
+    'highwatch-trunk':['central-lake'],
+    'central-lake':['kell','haverly','four-fords'],
+    kell:['sea'],haverly:['sea'],'four-fords':['tallyport'],tallyport:['estuary'],estuary:['sea'],sea:[],
+  };
+  function drainage() {
+    if(!freshwater)compileFreshwater();
+    const receivers=new Map(Object.entries(mainDrainage));
+    for(const [id,{receiver}] of fittedStreams)receivers.set(id,[receiver]);
+    const ranks=new Map(), visiting=new Set();
+    function rank(id){
+      if(ranks.has(id))return ranks.get(id);
+      if(visiting.has(id))throw Error('Closed watercourse at '+id);
+      visiting.add(id);
+      const downstream=receivers.get(id)||[];
+      const height=downstream.length?1+Math.max(...downstream.map(rank)):0;
+      ranks.set(id,height);
+      visiting.delete(id);
+      return height;
+    }
+    for(const id of receivers.keys())rank(id);
+    return [...ranks].map(([id,rank])=>({id,rank,receivers:[...(receivers.get(id)||[])]}));
+  }
+  const streamPools=streamReaches.map(stream=>({
+    bodyId:stream.bodyId+'-pool',poolId:stream.bodyId+'-pool',reachId:stream.bodyId,name:'Stream Pool',
+    kind:'pool',habitat:'river-pool',points:stream.points.slice(-1),poolRadius:3,
+  }));
   const freshwaterBodies = Object.freeze([...surveyedBodies.map((body,i)=>{
     const points=i===0?atlas.basin:body.channel?routes.get(body.channel):
       body.points.map(([x,y])=>fromTownSurvey(body.region,x,y));
@@ -221,7 +273,9 @@ const Geography = ((atlas) => {
     bodyId:'central-lake',name:delta.name,region:delta.region,habitat:'estuary',salinity:'brackish',points:tuples(delta.cut),
   })),
   ]);
+  const chartParts=[...freshwaterBodies,...northernLakes,...northReaches,westTarnOutlet,...streamReaches,...streamPools];
   const waterIndex=Object.fromEntries(freshwaterBodies.map((part,i)=>[part.name,i+1]));
+  const codeOf=part=>chartParts.indexOf(part)+1;
   const lakeIslands = Object.freeze([
     { name:'Heron Rock', region:4, at:[457,517], terrain:'rock', points:[[446,520],[448,516],[450,515],[451,510],[455,511],[458,507],[460,511],[465,509],[468,514],[465,516],[472,518],[468,521],[463,520],[463,524],[458,522],[454,525],[450,522]] },
     { name:'Willow Isle', region:4, at:[445,545], terrain:'sand', points:[[454,536],[446,537],[441,541],[440,547],[443,554],[450,557],[458,556],[464,552],[465,548],[462,547],[459,551],[453,552],[449,550],[447,546],[448,542],[453,540],[457,540],[458,538]] },
@@ -244,7 +298,8 @@ const Geography = ((atlas) => {
   // island shelves. Habitat remains a local profile inside the same water body.
   let freshwater;
   function compileFreshwater() {
-    const body = new Uint8Array(width*height), island = new Uint8Array(body.length), depth = new Uint8Array(body.length);
+    const BodyIndex=chartParts.length+atlas.pools.length<256?Uint8Array:Uint16Array;
+    const body = new BodyIndex(width*height), island = new Uint8Array(body.length), depth = new Uint8Array(body.length);
     const bounds = points => points.reduce(([x0,y0,x1,y1],[x,y]) => [Math.min(x0,x),Math.min(y0,y),Math.max(x1,x),Math.max(y1,y)], [width,height,0,0]);
     function draw(parts, layer, offset=0) {
       for (const [id,{points}] of parts.entries()) {
@@ -254,18 +309,28 @@ const Geography = ((atlas) => {
       }
     }
     draw([freshwaterBodies[0]],body);
-    const brush=(x,y,r,k,allowed)=>{
+    const brush=(x,y,r,k,allowed,preserve=false)=>{
       for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
         if(dx*dx+dy*dy>r*r||!land(x+dx,y+dy)||allowed&&!allowed(x+dx,y+dy))continue;
-        body[(y+dy)*width+x+dx]=k;
+        const i=(y+dy)*width+x+dx;
+        if(!preserve||!body[i])body[i]=k;
       }
     };
-    const channel=(points,breadth,k,allowed)=>{
-      const radius=breadth>>1;
+    const channel=(points,breadth,k,allowed,preserve=false)=>{
       for(let i=1;i<points.length;i++){
         const [x,y]=points[i-1],[u,v]=points[i];
-        const n=Math.max(Math.abs(u-x),Math.abs(v-y));
-        for(let j=0;j<=n;j++)brush(Math.round(x+(u-x)*j/n),Math.round(y+(v-y)*j/n),radius,k,allowed);
+        const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
+        let prior=null;
+        for(let j=0;j<=n;j++){
+          const radius=(typeof breadth==='function'?breadth(i,j/n):breadth)>>1;
+          const xx=Math.round(x+(u-x)*j/n),yy=Math.round(y+(v-y)*j/n);
+          if(radius===0&&prior&&prior[0]!==xx&&prior[1]!==yy){
+            const corner=land(xx,prior[1])&&(!allowed||allowed(xx,prior[1]))?[xx,prior[1]]:[prior[0],yy];
+            brush(...corner,0,k,allowed,preserve);
+          }
+          brush(xx,yy,radius,k,allowed,preserve);
+          prior=[xx,yy];
+        }
       }
     };
     const channelIndex=Object.fromEntries(freshwaterBodies.filter(part=>part.channel)
@@ -284,7 +349,7 @@ const Geography = ((atlas) => {
     for(const [poolIndex,pool] of atlas.pools.entries())for(let j=0;j<pool.length;j+=2){
       const [start,length]=[pool[j],pool[j+1]];
       for(let i=start;i<start+length;i++)
-        if(!body[i]&&land(i%width,Math.floor(i/width)))body[i]=freshwaterBodies.length+poolIndex+1;
+        if(!body[i]&&land(i%width,Math.floor(i/width)))body[i]=chartParts.length+poolIndex+1;
     }
     const bars=new Map();
     for(const feature of [...atlas.riverDeltas,...atlas.riverBars]){
@@ -297,6 +362,59 @@ const Geography = ((atlas) => {
         else body[i]=code;
       }
       bars.set(feature.id,cells);
+    }
+    const key=(x,y)=>y*width+x;
+    const protectedBanks=new Set();
+    for(const {approach:[x,y]} of atlas.fishingDestinations.values())protectedBanks.add(key(x,y));
+    for(const [x,y] of atlas.ruralDestinations.values())protectedBanks.add(key(x,y));
+    const rural=(x,y)=>!inTown(x,y,4)&&!protectedBanks.has(key(x,y));
+    draw(northernLakes,body,freshwaterBodies.length);
+    const trunk=northReaches[0];
+    channel(trunk.points,(i,t)=>{
+      const progress=(i-1+t)/(trunk.points.length-1);
+      return Math.round(5+6*Math.min(1,progress*8)+8*Math.max(0,(progress-.82)/.18));
+    },codeOf(trunk),rural,true);
+    for(const reach of [...northReaches.slice(1),westTarnOutlet]){
+      const width=reach.kind==='river'?5:reach.points.length>15?3:1;
+      channel(reach.points,width,codeOf(reach),rural,true);
+    }
+    for(const reach of streamReaches){
+      const course=[reach.points[0]];
+      let departed=false,receiver=null;
+      survey: for(let i=1;i<reach.points.length;i++){
+        const [x,y]=reach.points[i-1],[u,v]=reach.points[i];
+        const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
+        for(let j=1;j<=n;j++){
+          const xx=Math.round(x+(u-x)*j/n),yy=Math.round(y+(v-y)*j/n);
+          const code=body[key(xx,yy)];
+          if(!land(xx,yy)){
+            receiver='sea';
+          }else if(!code){
+            departed=true;
+          }else if(departed){
+            const part=chartParts[code-1];
+            receiver=part?.reachId||part?.bodyId||'wild-pool:'+(code-chartParts.length);
+          }
+          if(receiver){
+            course.push([xx,yy]);
+            break survey;
+          }
+        }
+        course.push([u,v]);
+      }
+      fittedStreams.set(reach.bodyId,{points:course,receiver});
+      channel(course,reach.points.length>15?3:1,codeOf(reach),rural,true);
+    }
+    for(const pool of streamPools){
+      const stream=fittedStreams.get(pool.reachId);
+      if(stream.receiver)continue;
+      stream.receiver=pool.bodyId;
+      const [x,y]=stream.points.at(-1);
+      if(body[y*width+x]!==codeOf(streamReaches.find(part=>part.bodyId===pool.reachId)))continue;
+      brush(x,y,pool.poolRadius,codeOf(pool),(xx,yy)=>{
+        const code=body[yy*width+xx];
+        return rural(xx,yy)&&(!code||chartParts[code-1]?.bodyId===pool.reachId);
+      });
     }
     draw(lakeIslands,island);
     const cells=[];
@@ -361,12 +479,12 @@ const Geography = ((atlas) => {
   function freshwaterAt(x,y) {
     if (!Number.isInteger(x)||!Number.isInteger(y)||!inBounds(x,y)) return null;
     const {body,depth}=freshwater||compileFreshwater(),index=y*width+x;
-    const pool=body[index]-freshwaterBodies.length;
-    const part=pool>0?{bodyId:'wild-pool:'+pool,name:'Wilderness pool',region:region(x,y),habitat:'meadow-pond'}:freshwaterBodies[body[index]-1];
+    const pool=body[index]-chartParts.length;
+    const part=pool>0?{bodyId:'wild-pool:'+pool,name:'Wilderness pool',region:region(x,y),habitat:'meadow-pond'}:chartParts[body[index]-1];
     if (!part) return null;
     const bank=depth[index], habitat=localHabitat(part,x,y,bank);
     const [substrate,cover,current]=habitats[habitat], deep=['lake-basin','lake-channel','lake-cold-drop','north-lake'].includes(habitat);
-    return {bodyId:part.bodyId,name:part.name,region:part.region,salinity:part.salinity||'fresh',outlet:!!part.outlet,
+    return {bodyId:part.bodyId,name:part.name,region:part.region||region(x,y),kind:part.kind||null,reachId:part.reachId||(part.kind==='stream'?part.bodyId:null),poolId:part.poolId||null,salinity:part.salinity||'fresh',outlet:!!part.outlet,
       depth:bank<=3?'shallow':deep&&bank>=8?'deep':'mid',
       substrate,cover,current,habitat,bank};
   }
@@ -388,7 +506,8 @@ const Geography = ((atlas) => {
     return lakeIslands[water.island[Math.floor(y)*width+Math.floor(x)]-1]||null;
   }
   return { size, towns, regionAnchors, surveyedTowns, surveyedLandmass, surveyedRegion, surveyedWater, fromTownSurvey, toTownSurvey, surveyedCell, city, inTown, roadLinks, ferries, landmass, land, region, terrainRow,
-    freshwaterBodies, inlandWater, freshwaterAt, forEachFreshwater, riverBars, lakeIslands, lakeIslandAt, lakeLaunch };
+    freshwaterBodies, northReaches, westTarnOutlet, streamReaches, northernLakes,
+    drainage, streamCourse(id){if(!freshwater)compileFreshwater();return fittedStreams.get(id)||null;}, inlandWater, freshwaterAt, forEachFreshwater, riverBars, lakeIslands, lakeIslandAt, lakeLaunch };
 })(typeof module==='undefined'?WorldAtlas:require('./world_atlas'));
 
 if (typeof module !== 'undefined') module.exports = Geography;

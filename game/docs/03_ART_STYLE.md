@@ -157,6 +157,8 @@ Kell keeps its pale birch and older mushroom art alongside two additional giant 
 
 **Northern transitions.** Aldermoot retains its autumn canopy and adds unsnowed pine and spruce toward the wooded outskirts and Brass Barracks. The warm cuts reuse the planted feet and alpha of the painted Highwatch conifers, with neutral frost highlights mapped to shaded needle colors. Between the three northern regions, variegated soil and rock give way to frost, and pale birch precedes the mature Kell mushrooms. Roads and wet margins keep their existing surface art.
 
+**Planned seasonal vegetation.** Deciduous crowns shed on staggered dates. The winter cut retains connected bark from the registered asset where the painted branch structure is exposed. Crowns with covered limbs borrow bark from the registered coastal birch cuts. Scale and shade the branches to fit the host crown and preserve its painted root flare. Keep evergreen cypress and conifers and the giant Kell mushrooms distinct. Apple, lime and birch family cuts reuse existing spring color and opaque canopy marks. Keep growth scale, ground contact, mirror and reveal aligned with the existing sprite. The winter cuts and dormant crop variants share the bounded foliage cache. Build one new variant per frame, using the existing sprite while it warms.
+
 ### Cartography (2026-11-23)
 
 Three new Sunburst/high transparent sheets keep their original CA01–03 names. CA01 contains sixteen map-shop fittings and blank direction-sign parts; CA02 contains the Grand Atlas table, case, closed table and portable furnishing icon; CA03 contains eight distinct regional wall charts and eight regional accessories. Root reviewed the raw contacts. Decorative chart artwork has no labels; the interactive map renders actual game geography and text.
@@ -310,6 +312,12 @@ Casey approved up to $20 for this run. The two-image comparison and all 20 produ
   - KP and KF pieces don't sit on an even 4×4 grid, so cut them by connected shape (alpha ≥ 200), not by 256 px cells. Objects come back at alpha 250–254 with a faint haze below alpha 60 around them. Clamp the alpha to remove it.
   - Scales that looked right in a mock at 48 px per tile: wall texture 0.22, stone 0.13, roof 0.15, inside wall 0.20, floor 0.16, door 84 px tall, furniture about 0.3–0.36.
 
+## Moving water
+
+World water uses world-aligned texture and broken crests over the existing shoreline art. Ordinary water has low contrast at the edges. Rapids build through accelerating riffles, reach broken whitewater and disperse back into calmer water. At a confluence, use the receiving channel’s current to blend the surfaces. Still water has local ripples. Keep rain distinguishable from surface detail.
+
+Draw surface texture below actors, decks and interaction markers. Fade it at banks and exclude covered surfaces and stable ice. Leaves and twigs use the same current as boats where the shared hydrology is prepared. Reduced effects keeps a steady current pattern and visible rapid contrast. The moving layer uses reusable, low-resolution rasters with a fixed cache limit. Review actual motion alongside stills.
+
 ## Art checks to retain
 
 - The largest mountain ranges are upscaled up to 2.7× on a phone.
@@ -354,6 +362,10 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
 
 ## Decision log
+
+- 2026-12-21 — The planned seasons integration derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
+
+- 2026-12-21. W7 replaces overworld sparkle and streak effects with world-aligned ripples and broken whitewater. The shared water surface, ice and current queries drive the integrated renderer. Combined integration and release verification are pending.
 
 - 2026-12-19. W34 release review. Split the reserved headgear space above and below the unhelmeted creation figure. Keep the original canvas scale and the equipped W23 pose. Verify the opening frame before any turn, and check all browser image fixtures against the [registered bank](character-assets/character-bank.json).
 

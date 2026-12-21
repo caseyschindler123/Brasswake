@@ -219,6 +219,8 @@ test('healer offers individual bandages at the regional rate through the final c
 
 test('dojo scroll rows compare the live skill cap with all four offered caps', () => {
   const context = {
+    progressionView: () => ({ unlockedCap: 50, atCap: false }),
+    CharacterLevels: require('../src/character_levels'),
     S: { gold: 50000, inv: [] }, A: {}, staleDevice: () => false, Scene: { inHall: () => 1 }, here: () => 1,
     RPG: [['swords', 'Swords'], ['farming', 'Farming']], skCap: () => 110, rpgName: () => 'Swords',
     AdvancementRewards: require('../src/advancement_rewards'), gearMassRef: item => item,
@@ -226,7 +228,9 @@ test('dojo scroll rows compare the live skill cap with all four offered caps', (
   };
   const read = loadHostFunction('dojoAdvancementFacts', context);
   const rows = Array.from(read(1, 'power').rows);
-  assert.deepEqual(rows.map(row => row.label), ['105 Swords', '110 Swords', '115 Swords', '120 Swords']);
+  assert.deepEqual(rows.map(row => row.label), ['105 Swords', '110 Swords', '115 Swords', '120 Swords',
+    '105 Farming', '110 Farming', '115 Farming', '120 Farming']);
+  assert.equal(rows[7].action.target, 'mastery:4:farming');
   assert.match(rows[0].note, /12000 gold · Weight 17 g · Current cap 110 · Scroll cap 105/);
   assert.match(rows[3].note, /48000 gold · Weight 17 g · Current cap 110 · Scroll cap 120/);
   assert.equal(rows[3].action.target, 'mastery:4:swords');
@@ -1954,6 +1958,7 @@ test('registered farm items preserve live target and consumption rules', () => {
   const menu = { pageId: 'bag.item' };
   const calls = [];
   const context = {
+    VisionEffects: require('../src/mushroom_effects'),
     S: actor, F: null, Q: null, DU: null, staleDevice: () => false,
     OutdoorEcology: { item: key => key === 'sample' ? { use: 'Cook' } : null },
     Farm: { change(bag, key, amount) {
@@ -2224,6 +2229,7 @@ test('registered kit guides validate their live kit, book, and actual unsealed e
       sealed: (_actor, _book, id) => id === 'sealed'
     }
   };
+  context.kellIdentification = loadHostFunction('kellIdentification', context);
   const available = loadHostFunction('registeredGuideAvailable', context);
   const params = { kitId: 'taming', bookId: 'creatures', entryId: 'dock-cat' };
   assert.equal(available(params), true);
@@ -2649,6 +2655,7 @@ test('the last Study Scroll commits its original bonus before returning to Bag',
     toast: () => calls.push('toast'), render: () => calls.push('render'),
     menuOk: () => receipt, menuRejected: reason => ({ status: 'rejected', reason })
   };
+  context.VisionEffects = require('../src/mushroom_effects');
   const read = loadHostFunction('readRegisteredStudyScroll', context);
   assert.equal(read(), receipt);
   assert.deepEqual(actor, { gscr: 0, boost: 1801000 });

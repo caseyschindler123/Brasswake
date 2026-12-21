@@ -23,6 +23,7 @@ function openGuide({view='creature', id='a15', best='', event}={}) {
   }
   load(source, 'field_guide_view');
   load(source, 'menu_frame');
+  load(source, 'farm_field');
   load(source, 'farm_screen');
   const {FarmScreen,Farm,FieldJournal,OutdoorEcology,FishingCatalog,FieldGuideView,MenuFrame} = vm.runInContext(
     '({FarmScreen,Farm,FieldJournal,OutdoorEcology,FishingCatalog,FieldGuideView,MenuFrame})', context

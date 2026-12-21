@@ -215,11 +215,13 @@ const Progression = (() => {
   const parryChance = s => Math.min(.35,(s.sk.parrying||0)*.0025)*( .6+Math.min(100,s.attr.dex)*.004);
   const bandage = s => Math.round(6+(s.sk.healing||0)*.3+(s.sk.anatomy||0)*.12);
   const ward = s => Math.min(.45,.15+(s.sk.inscription||0)*.0025);
-  function recover(s, safe = false) {
+  function recover(s, safe = false, dragonsEye = false) {
     const before = s.mana;
     const base = Math.round(8 + (s.sk.meditation || 0) * .2 + s.attr.int * .08);
     const multiplier = safe && (s.region === 1 || s.region === 2) ? 2 : 1;
-    s.mana = Math.min(maxMana(s), before + multiplier * base);
+    const recovered = multiplier * base;
+    const bonus = dragonsEye ? Math.min(8, Math.round(recovered * .25)) : 0;
+    s.mana = Math.min(maxMana(s), before + recovered + bonus);
     s.stamina = Math.min(maxStamina(s), s.stamina + 12);
     return s.mana - before;
   }

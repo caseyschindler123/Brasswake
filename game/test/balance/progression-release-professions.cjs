@@ -6,6 +6,7 @@ const Field = require('../../src/farm_field');
 const Estates = require('../../src/estates');
 const Orders = require('../../src/advancement_orders');
 const {Levels, Progression, Rewards, random, invest, advancement, farmAward, restore, round, digest, runtimeFile} = require('./progression-release-support.cjs');
+const {cashOf, farmGross} = require('./seasons-native-ledger.cjs');
 
 const crops = Object.entries(Farm.crops);
 const cottage = Estates.plan('1-cottage');
@@ -16,7 +17,7 @@ const trackedLevels = [2, 5, 10, 25, 40, 50, 55, 60, 65, 70];
 const huntLevels = [1, 5, 10, 15, 21, 28, 34, 40];
 const baseWallet = 30;
 
-function professions(config) {
+function professions(config, observe) {
   const isHybrid = config.route === 'hybrid';
   const financed = config.route !== 'founder';
   const Engine = isHybrid || config.orders ? require('./engine.cjs') : null;
@@ -35,6 +36,7 @@ function professions(config) {
   const startingGold = financed ? cottageGold + 16 : baseWallet;
 
   function run(seed) {
+    const evidence = observe?.(seed);
     const fieldRandom = random(seed);
     const sqlRandom = random(seed ^ 0xdd20);
     const riskRandom = random(seed ^ 0x22ef);
@@ -52,7 +54,9 @@ function professions(config) {
     farm.gold = startingGold;
     actor.gold = 0;
     const market = farm.stands[1] = Farm.stand();
+    evidence?.open(actor, farm);
     assert(Farm.rent(farm, market));
+    evidence?.gold('operating-cost', 'household', farm.gold - startingGold);
     const householdStorage = {};
     if (financed && config.seedReserve) for (const [id] of crops) Farm.change(householdStorage, Farm.seed(id), config.seedReserve);
     const log = {initialCombatPurse:isHybrid?actor.gold:undefined, firstHunt:null, nativeLots: 0, successfulLots: 0, wildPatches: 0, successfulPatches: 0, nurseryAttempts: 0, nurserySuccesses: 0,
@@ -83,13 +87,22 @@ function professions(config) {
       else {
         clocks.foreground += seconds;
         const ms = Math.round(seconds * 1000);
+        const before = evidence && {gold: farm.gold, gross: farmGross(farm)};
         Farm.advance(farm, ms, () => {});
+        if (before) {
+          const sales = farmGross(farm) - before.gross;
+          const costs = farm.gold - before.gold - sales;
+          assert(sales >= 0 && costs <= 0, 'Unclassified farm clock settlement');
+          evidence.gold('sale', 'household', sales);
+          evidence.gold('operating-cost', 'household', costs);
+        }
         if (moving) {
           if (config.orders) Orders.credit(world.advancementOrders, actor.uid, 'profession', ms * (config.orderWorkScale || 1));
           if (isHybrid) Orders.credit(world.advancementOrders, actor.uid, 'combat', ms);
         }
       }
       clocks[category] += seconds;
+      evidence?.clock(wall(), query || reason === 'fight', reason === 'fight');
     }
     function road(region, category, type = 'region-walk') {
       if (region !== actor.region) {
@@ -113,6 +126,7 @@ function professions(config) {
     function checkpoint() {
       allocate();
       const sampleNow = sample();
+      evidence?.levels(sampleNow.level);
       for (const level of trackedLevels) if (sampleNow.level >= level) milestones[level] ??= sampleNow;
     }
     function outcome(fact, site) {
@@ -130,6 +144,9 @@ function professions(config) {
       const receipt = farmAward(actor, 'farm-work', ++payout.sequence, fact, config.study ? {study: true} : undefined);
       const bucket = {crop: 'cropRPGXP', field: 'fieldRPGXP', nursery: 'nurseryRPGXP'}[activity];
       log[bucket] += receipt.acceptedXp;
+      evidence?.outcome('accepted-xp', receipt.acceptedXp);
+      log.cappedXP = (log.cappedXP || 0) + receipt.overflowXp;
+      evidence?.outcome('capped-xp', receipt.overflowXp);
       if (fact.lot && config.orders) {
         const orders = world.advancementOrders;
         const recognized = Orders.recognize(orders, actor.uid, {id: String(fact.lot), kind: activity, site}, farm.time);
@@ -142,7 +159,9 @@ function professions(config) {
       const req = Field.taskRequest(farm, actor, op, page, key);
       if (!req || typeof req === 'string') return null;
       advance(config.querySeconds, 'profession', 'sql');
+      evidence?.outcome('work-attempts', 1);
       const result = Field.resolve(farm, actor, req, grade(), riskRandom(), () => {});
+      evidence?.outcome('work-successes', Number(!!result?.progress));
       if (result?.hit) {
         actor.hp = Math.max(0, actor.hp - result.hit);
         if (!actor.hp) {
@@ -156,8 +175,11 @@ function professions(config) {
     function cottageWhenFunded() {
       if (dwelling || farm.gold < cottageGold + 8) return;
       road(1, 'profession');
+      const before = farm.gold;
       farm.gold -= cottage.price;
       for (const key of yardOrder) assert(Farm.claimTile(farm, 'home', key));
+      evidence?.gold('capital', 'household', farm.gold - before);
+      evidence?.mark('cottage-purchased');
       dwelling = sample();
     }
     function seedsFrom(native) {
@@ -182,6 +204,7 @@ function professions(config) {
         assert(Farm.change(actor.farmGoods, oats, -bakersOrder));
         farm.baker.sold += bakersOrder;
         farm.gold += bakersOrder * 2;
+        evidence?.gold('sale', 'household', bakersOrder * 2);
         log.bakerUnits += bakersOrder;
       }
       for (const [id] of crops) {
@@ -262,7 +285,11 @@ function professions(config) {
           if (eligible) {
             road(1, 'profession');
             advance(time.plot, 'profession', 'plot-walk');
-            if (Farm.sow(farm, tile, actor.farmGoods, eligible[0], actor.sk.farming || 0)) serviced = true;
+            const before = farm.gold;
+            if (Farm.sow(farm, tile, actor.farmGoods, eligible[0], actor.sk.farming || 0)) {
+              serviced = true;
+              evidence?.gold('operating-cost', 'household', farm.gold - before);
+            }
           }
         }
       }
@@ -272,7 +299,9 @@ function professions(config) {
           if (worker.paid > farm.time) continue;
           for (const assigned of [...worker.tiles]) Farm.assign(farm, id, assigned);
         }
+        const before = farm.gold;
         if (workers.length < 2 && Farm.hire(farm)) {
+          evidence?.gold('operating-cost', 'household', farm.gold - before);
           const id = String(farm.serial), worker = farm.workers[id];
           for (const tile of Object.values(tiles).filter(t => !workers.some(w => w.tiles.includes(t.id))).slice(0, 2)) {
             assert(Farm.assign(farm, id, tile.id) && worker.tiles.includes(tile.id));
@@ -288,6 +317,7 @@ function professions(config) {
       if (farm.gold >= 3 && Farm.size(actor.farmGoods) < 96) {
         assert(Farm.change(actor.farmGoods, Farm.seed('oats'), 1));
         farm.gold -= 3;
+        evidence?.gold('operating-cost', 'household', -3);
         log.seedsBought++;
       }
     }
@@ -345,6 +375,13 @@ function professions(config) {
         log.ordersGoodsConsumed += qty;
       }
       actor.gold += receipt.payout;
+      const guarantee = Rewards.creditGuarantee(actor.advancementGuarantee, Levels.view(actor).unlockedCap, {
+        source:'profession', circle:receipt.rank, serial:Number(receipt.id.slice('order-'.length))
+      });
+      if (guarantee) actor.advancementGuarantee = guarantee;
+      evidence?.gold('repeatable', 'purse', receipt.payout);
+      evidence?.outcome('advancement-receipts', 1);
+      if (receipt.reward === 'level') evidence?.outcome('level-tomes-earned', 1);
       log.ordersPaidGold += receipt.payout;
       log.ordersDelivered++;
       if (receipt.reward) {
@@ -367,7 +404,9 @@ function professions(config) {
           owned.add(a.tier);
           return true;
         }
-        actor.gold += market.worth(item);
+        const sale = market.worth(item);
+        actor.gold += sale;
+        evidence?.gold('sale', 'purse', sale);
         log.surplusSales++;
         return false;
       });
@@ -375,8 +414,11 @@ function professions(config) {
     function lateLevel() {
       const view = Levels.view(actor);
       if (config.endLevel <= 50 || !view.atCap || view.unlockedCap >= config.endLevel) return;
+      const before = evidence && cashOf(actor);
       const result = advancement(actor, 'level', (view.unlockedCap - 45) / 5, undefined, true);
       if (result) {
+        if (before) evidence.expense(before, cashOf(actor), 'capital');
+        evidence?.outcome(result.price ? 'level-tomes-purchased' : 'level-tomes-used', 1);
         road(1, 'profession');
         advance(time.nursery, 'profession', 'nursery-walk');
         log.lateCapPurchases.push({cap: view.unlockedCap + 5, price: result.price, wallSeconds: round(wall())});
@@ -439,12 +481,15 @@ function professions(config) {
         if (score(item) <= score(old) || actor.gold < price + 26 * actor.region || actor.inv.length >= 60) continue;
         advance(time.buyer, 'combat', 'buyer-walk');
         actor.gold -= price;
+        evidence?.gold('capital', 'purse', -price);
         log.hybridGearSpend += price;
         actor.inv.push(item);
         actor.eq[item.slot] = item.id;
         if (old) {
           actor.inv = actor.inv.filter(it => it.id !== old.id);
-          actor.gold += market.worth(old);
+          const sale = market.worth(old);
+          actor.gold += sale;
+          evidence?.gold('sale', 'purse', sale);
         }
       }
     }
@@ -500,6 +545,7 @@ function professions(config) {
         const before = actor.progression.xp;
         const first=!log.firstHunt?{level:Levels.view(actor).level,skill:actor.sk.swords,region,site:target.site,
           profile:combat.key,rank:combat.rank,bandages:actor.bandages,purse:actor.gold}:null;
+        const beforeCash = evidence && actor.gold;
         const result = Engine.runBattle({
           entity: {...target, lifeKey: 'hybrid:' + target.id, lifeGeneration}, state: actor, seed: Math.floor(combatRandom() * 0xffffffff),
           start: 'normal', tactics: 'stand', heal: 'bandage', wrongRate: config.wrongRate, querySeconds: config.querySeconds,
@@ -511,6 +557,13 @@ function professions(config) {
         log.combatStarts++;
         advance(result.activeSeconds, 'combat', 'fight');
         advance(result.sqlSeconds, 'combat', 'sql');
+        if (evidence) {
+          const change = actor.gold - beforeCash;
+          evidence.gold(change >= 0 ? 'repeatable' : 'operating-cost', 'purse', change);
+          evidence.outcome('combat-starts', 1);
+          evidence.outcome('combat-deaths', Number(result.status === 'death'));
+          evidence.outcome('accepted-xp', actor.progression.xp - before);
+        }
         if (result.status === 'win') {
           log.groveOrdinaryKills++;
           log.combatRPGXP += actor.progression.xp - before;
@@ -523,6 +576,7 @@ function professions(config) {
         }
         if (actor.hp < Progression.maxHp(actor) * .55 && actor.gold >= 3 * region) {
           actor.gold -= 3 * region;
+          evidence?.gold('operating-cost', 'purse', -3 * region);
           actor.hp = Progression.maxHp(actor);
         }
       }
@@ -542,6 +596,7 @@ function professions(config) {
       } else fieldMinute();
     }
     log.marketUnits = Object.values(market.listings).reduce((sum, row) => sum + row.sold, 0);
+    evidence?.close(actor, farm);
     return {seed, dwelling, firstSeeds, milestones, clocks, timings, log, orderFirstAt, orderWorkMs: world.advancementOrders.work.profession, final: sample()};
   }
 

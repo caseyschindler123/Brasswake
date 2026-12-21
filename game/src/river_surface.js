@@ -84,14 +84,11 @@ const RiverSurface=(()=>{
           laneWidths.set(lane,span);
         }
         if(span<4||span>site.width) return;
-        const crest=(from.along+Math.sin(from.lateral*.86)*.80+1.5)%5.8;
-        const band=Math.max(0,1-Math.abs(crest-1.45)/1.58);
-        const end=Math.min(1,from.along/5,(reachLength-from.along)/5);
-        foamStrength=Math.sqrt(band)*end*end*(3-2*end);
-        if(foamStrength<.06)return;
+        const end=Math.min(1,from.along/7,(reachLength-from.along)/11);
+        const center=Math.max(0,1-(from.distance/(site.width*.45))**2);
+        foamStrength=end*end*(3-2*end)*center;
       }
-      const onBank=!same(x-from.dy,y+from.dx)||!same(x+from.dy,y-from.dx);
-      currents.set(i,{dx:from.dx,dy:from.dy,rough,onBank,foamStrength});
+      currents.set(i,{dx:from.dx,dy:from.dy,rough,foamStrength});
     });
     return box;
   }
@@ -113,11 +110,22 @@ const RiverSurface=(()=>{
         if(total)waves.set(y*map.w+x,fresh/total);
       }
     }
-    const currentBoxes=[
-      ...atlas.riverBars.map(bar=>registerCurrent(map,bar,profileAt,currents,false)),
-      ...atlas.riverRapids.map(rapid=>registerCurrent(map,rapid,profileAt,currents,true)),
-    ];
-    return {silt,plumeBoxes,waves,waveBoxes,currents,currentBoxes};
+    if(!map.hydrology){
+      for(const bar of atlas.riverBars)registerCurrent(map,bar,profileAt,currents,false);
+      for(const rapid of atlas.riverRapids)registerCurrent(map,rapid,profileAt,currents,true);
+    }
+    const bars=new Set();
+    for(const cells of map.riverSandbars?.values()??[]){
+      for(const i of cells)bars.add(i);
+    }
+    const supports=new Set();
+    for(const bridge of map.raisedBridges??[]){
+      if(!bridge.supports)continue;
+      for(const [i,,wet] of bridge.steps){
+        if(wet&&map.bridgeWater?.get(i)===bridge.supports.foot-bridge.supports.depth)supports.add(i);
+      }
+    }
+    return {silt,plumeBoxes,waves,waveBoxes,currents,supports,bars};
   }
   const lakeWater=Object.freeze({kind:'lake',reach:'Central Lake',downstream:[0,0],riverboatOnly:false});
   const seaWater=Object.freeze({kind:'sea',reach:null,downstream:[0,0],riverboatOnly:false});
@@ -177,72 +185,274 @@ const RiverSurface=(()=>{
   }
   const siltAlpha=(map,x,y)=>water(map,x,y)?sample(map.riverSurface.silt,map.w,x,y,0):0;
   const waveMix=(map,x,y)=>sample(map.riverSurface.waves,map.w,x,y,undefined);
-  let foam;
-  function foamFrames(hash){
-    return foam??=Array.from({length:5},(_,frame)=>{
-      const tile=document.createElement('canvas');tile.width=48;tile.height=30;
-      const g=tile.getContext('2d');
-      for(let i=0;i<35;i++){
-        const cross=(hash(i,frame,630)-.5)*23;
-        const along=26-Math.abs(cross)*.65-(hash(i,frame,631)**2)*19;
-        const radius=1.1+hash(i,frame,634)*2.5;
-        const falloff=g.createRadialGradient(along,15+cross,0,along,15+cross,radius);
-        falloff.addColorStop(0,i%3?'#e4f1e8cf':'#c9e7e1ad');
-        falloff.addColorStop(1,'#e4f1e800');
-        g.fillStyle=falloff;
-        g.fillRect(along-radius,15+cross-radius,radius*2,radius*2);
-      }
-      return tile;
-    });
+  // Water rasters are world-aligned. No camera position enters the masks,
+  // texture coordinates or debris simulation.
+  const span=8, resolution=5, size=span*resolution+2, halo=span+4, margin=2;
+  const maxChunks=90, maxMasksPerFrame=8, maxUpdatesPerFrame=8, maxDebris=24;
+  const updateMs=1000/12, period=64, wrap=period-1;
+  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const edgeWeight=p=>p===0||p===size-1 ? .25 : p===1||p===size-2 ? .75 : 1;
+  const reducedPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+  function stats(map) {
+    const motion=map.riverSurface?.motion;
+    if(!motion)return null;
+    // Excludes browser-specific overhead and fixed-size object records.
+    let bytes=motion.chunks.size*halo*2+(motion.atlas?3*period*period:0)+(motion.raster?size*size*4:0);
+    for(const chunk of motion.chunks.values()){
+      if(chunk.field)bytes+=size*size*10;
+      if(chunk.canvas)bytes+=size*size*4;
+    }
+    return {...motion.stats,chunks:motion.chunks.size,bytes,particles:motion.particles.length};
   }
-  function paint(g,map,x0,y0,x1,y1,ox,oy,time,tile,hash){
-    const currents=map.riverSurface?.currents;
-    if(!currents?.size||!map.riverSurface.currentBoxes.some(([left,top,right,bottom])=>
-      left<=x1&&top<=y1&&x0<right&&y0<bottom))return;
+  function state() {
+    return {chunks:new Map(), particles:[], cursor:0, tick:-1, atlas:null, raster:null,
+      stats:{misses:0,evictions:0,updates:0,maxUpdates:0}};
+  }
+  function atlas(hash) {
+    // Three periodic textures share the same world coordinates. The crest
+    // and foam layers occupy a progressively smaller fraction of the water.
+    const textures=Array.from({length:3},()=>new Uint8Array(period*period));
+    for(let y=0;y<period;y++)for(let x=0;x<period;x++){
+      const a=x*Math.PI*2/period,b=y*Math.PI*2/period;
+      const ripple=(Math.sin(9*a+5*b+.9*Math.sin(3*a-2*b))+Math.sin(5*a-8*b+.8*Math.sin(2*a+b)))*.5;
+      const crest=Math.sin(11*a+8*b+Math.sin(2*a-3*b));
+      const breakup=.6*Math.sin(7*a-5*b)+.4*Math.sin(9*a+2*b);
+      const fleck=smooth((crest-.35)/.62)*smooth((breakup+.20)/.78);
+      const i=y*period+x;
+      textures[0][i]=Math.round(44*smooth((ripple+.20)/1.1));
+      textures[1][i]=Math.round(142*fleck);
+      textures[2][i]=Math.round(255*fleck*(.36+.64*hash(x,y,39)));
+    }
+    return textures;
+  }
+  const hydrology=map=>map.hydrology&&typeof Hydrology!=='undefined'?Hydrology:null;
+  function liquid(map,x,y,hydro) {
+    const u=Math.floor(x),v=Math.floor(y);
+    if(u<0||u>=map.w||v<0||v>=map.h)return false;
+    const i=v*map.w+u;
+    // The market leaves are painted above the channel and may move every
+    // frame. Cache the underlying water at every leaf angle.
+    const underLeaves=map.marketDrawbridge?.cells.has(i)&&map.bridgeWater?.has(i);
+    return (underLeaves||water(map,x,y))&&!map.waterRockCells?.has(i)&&!map.waterSupportCells?.has(i)&&
+      map.pal?.[map.b[i]]?.liquid!=='lava'&&hydro?.iceAt(map,x,y)!=='stable';
+  }
+  function vector(map,x,y,out,hydro) {
+    if(hydro)return hydro.currentAt(map,x,y,out);
+    const old=map.riverSurface?.currents.get(Math.floor(y)*map.w+Math.floor(x));
+    const flow=waterway(map,x,y)?.downstream;
+    const speed=old?.rough ? .42+1.38*old.foamStrength : .42;
+    out.x=speed*(old?.dx??flow?.[0]??0);
+    out.y=speed*(old?.dy??flow?.[1]??0);
+    return out;
+  }
+  function iceRows(map,x,y,hydro,previous) {
+    const rows=new Uint16Array(halo);
+    for(let v=0;v<halo;v++)for(let u=0;u<halo;u++){
+      if(hydro.iceAt(map,x+u-margin,y+v-margin)==='stable')rows[v]|=1<<u;
+    }
+    return previous?.every((row,i)=>row===rows[i])?previous:rows;
+  }
+  function obstruction(map,x,y) {
+    if(x<0||x>=map.w||y<0||y>=map.h)return false;
+    const i=y*map.w+x;
+    return !!(map.waterSupportCells?.has(i)||map.riverSurface.supports?.has(i)||
+      map.waterRockCells?.has(i)||map.riverSurface.bars?.has(i));
+  }
+  function splitWake(map,x,y,vx,vy,speed,out) {
+    const ux=vx/speed,uy=vy/speed;
+    const upstreamX=x-ux,upstreamY=y-uy;
+    const left=obstruction(map,Math.floor(upstreamX-uy*.65),Math.floor(upstreamY+ux*.65));
+    const right=obstruction(map,Math.floor(upstreamX+uy*.65),Math.floor(upstreamY-ux*.65));
+    const center=obstruction(map,Math.floor(upstreamX),Math.floor(upstreamY));
+    const spread=(right-left)*.33*speed;
+    const lee=center ? .62 : 1;
+    out.x=vx*lee-uy*spread;
+    out.y=vy*lee+ux*spread;
+    return left!==right ? .22 : center ? .08 : 0;
+  }
+  function field(map,x,y,hydro) {
+    const open=new Uint8Array(halo*halo);
+    const vx=new Float32Array(open.length),vy=new Float32Array(open.length);
+    const disturbance=new Float32Array(open.length);
+    const out={x:0,y:0},surfaceSample={};
+    let wet=false, cadence=6;
+    for(let v=0;v<halo;v++)for(let u=0;u<halo;u++){
+      const wx=x+u-margin+.5,wy=y+v-margin+.5,i=v*halo+u;
+      if(!liquid(map,wx,wy,hydro))continue;
+      open[i]=1;
+      if(u>=margin&&v>=margin&&u<span+margin&&v<span+margin)wet=true;
+      vector(map,wx,wy,out,hydro);
+      const speed=Math.hypot(out.x,out.y);
+      if(speed>.85)cadence=1;
+      else if(speed>.16)cadence=Math.min(cadence,3);
+      if(speed>.15){
+        // Wake deflection affects texture only. Debris samples physical
+        // current directly, just as the boat controller does.
+        disturbance[i]=splitWake(map,wx,wy,out.x,out.y,speed,out);
+        if(hydro&&speed>1.2&&hydro.sample(map,wx,wy,surfaceSample).hazard==='rapids')
+          disturbance[i]+=.14;
+      }
+      vx[i]=out.x;vy[i]=out.y;
+    }
+    if(!wet)return null;
+    const alpha=new Uint8Array(size*size);
+    const dx=new Float32Array(alpha.length),dy=new Float32Array(alpha.length);
+    const strength=new Uint8Array(alpha.length);
+    for(let v=0;v<size;v++)for(let u=0;u<size;u++){
+      const x=(u-.5)/resolution,y=(v-.5)/resolution;
+      const tx=Math.floor(x),ty=Math.floor(y),cell=(ty+margin)*halo+tx+margin;
+      if(!open[cell])continue;
+      const ax=x-tx,ay=y-ty,i=v*size+u;
+      const drain=Math.min(open[cell-1]?1:ax,open[cell+1]?1:1-ax,
+        open[cell-halo]?1:ay,open[cell+halo]?1:1-ay);
+      // Adjacent rasters share two texels. Their complementary alpha
+      // weights soften both subpixel filtering and staggered animation.
+      alpha[i]=Math.round(255*smooth((drain-.10)/.78)*edgeWeight(u)*edgeWeight(v));
+      // Interpolate across tile centers even when the water identity changes.
+      // Sample open neighbors only so a dry cell cannot reverse bank motion.
+      const sx=ax<.5?-1:1,sy=ay<.5?-halo:halo;
+      const wx=Math.abs(ax-.5),wy=Math.abs(ay-.5);
+      let sum=0,rough=0;
+      for(let k=0;k<4;k++){
+        const near=cell+(k&1?sx:0)+(k&2?sy:0);
+        if(!open[near])continue;
+        const weight=(k&1?wx:1-wx)*(k&2?wy:1-wy);
+        dx[i]+=vx[near]*weight;dy[i]+=vy[near]*weight;
+        rough+=disturbance[near]*weight;sum+=weight;
+      }
+      dx[i]/=sum;dy[i]/=sum;
+      strength[i]=Math.round(255*Math.min(1,rough/sum+smooth((Math.hypot(dx[i],dy[i])-.45)/1.3)));
+    }
+    return {alpha,dx,dy,strength,cadence};
+  }
+  function invalidate(map,x0,y0,x1,y1) {
+    const motion=map.riverSurface?.motion;
+    if(!motion)return;
+    for(const [key,chunk] of motion.chunks){
+      if(chunk.x<=x1+margin&&chunk.y<=y1+margin&&chunk.x+span+margin>x0&&chunk.y+span+margin>y0)
+        discard(motion,key,chunk);
+    }
+  }
+  function discard(motion,key,chunk) {
+    motion.chunks.delete(key);
+    if(chunk.canvas){chunk.canvas.width=0;chunk.canvas.height=0;}
+  }
+  function rasterize(motion,chunk,tick,light,reduced,hash) {
+    motion.atlas??=atlas(hash);
+    if(!chunk.canvas){
+      chunk.canvas=document.createElement('canvas');
+      chunk.canvas.width=chunk.canvas.height=size;
+      chunk.context=chunk.canvas.getContext('2d');
+    }
+    const image=motion.raster??=chunk.context.createImageData(size,size);
+    const data=image.data,{alpha,dx,dy,strength}=chunk.field;
+    const [calm,riffles,foam]=motion.atlas;
+    const age=reduced?0:(tick%96)*updateMs/1000, blend=smooth((age-5)/3);
+    for(let v=0,i=0;v<size;v++)for(let u=0;u<size;u++,i++){
+      if(!alpha[i]){data[i*4+3]=0;continue;}
+      const px=chunk.x*resolution+u-1,py=chunk.y*resolution+v-1;
+      const fast=strength[i]/255, flowing=Math.abs(dx[i])+Math.abs(dy[i])>.025;
+      const sx=(flowing?dx[i]:.12)*resolution,sy=(flowing?dy[i]:.07)*resolution;
+      const a=((Math.floor(py-age*sy)&wrap)*period)+(Math.floor(px-age*sx)&wrap);
+      let value=calm[a]+riffles[a]*fast+(reduced?0:foam[a]*fast*fast);
+      if(blend){
+        const b=((Math.floor(py-(age-8)*sy)&wrap)*period)+(Math.floor(px-(age-8)*sx)&wrap);
+        value+=(calm[b]+riffles[b]*fast+(reduced?0:foam[b]*fast*fast)-value)*blend;
+      }
+      const at=i*4;
+      data[at]=189+fast*42;data[at+1]=224+fast*23;data[at+2]=218+fast*23;
+      data[at+3]=Math.min(165,value*(.39+.40*fast)*alpha[i]/255*light);
+    }
+    chunk.context.putImageData(image,0,0);
+    chunk.tick=tick;chunk.light=light;chunk.reduced=reduced;
+  }
+  function advanceDebris(motion,map,tick,x0,y0,x1,y1,hydro,hash) {
+    const previous=motion.tick;
+    if(tick===previous)return;
+    const elapsed=(tick-previous)*updateMs/1000;
+    const out={x:0,y:0};
+    const step=elapsed<=.25?elapsed:0;
+    for(let i=motion.particles.length-1;i>=0;i--){
+      const p=motion.particles[i];
+      vector(map,p.x,p.y,out,hydro);
+      p.vx=out.x;p.vy=out.y;
+      p.x+=out.x*step;p.y+=out.y*step;
+      if(tick-p.born>=72||elapsed>.25||p.x<x0-2||p.y<y0-2||p.x>x1+2||p.y>y1+2||
+        !liquid(map,p.x,p.y,hydro))motion.particles.splice(i,1);
+    }
+    // One candidate per update. Advect surviving leaves with the same
+    // world velocities as hulls. Fade them in and out over their lifetime.
+    if(tick%4||motion.particles.length>=maxDebris)return;
+    const x=x0+hash(tick,0,834)*(x1-x0+1),y=y0+hash(tick,0,935)*(y1-y0+1);
+    if(!liquid(map,x,y,hydro))return;
+    vector(map,x,y,out,hydro);
+    if(Math.abs(out.x)+Math.abs(out.y)<.12)return;
+    motion.particles.push({x,y,vx:out.x,vy:out.y,born:tick,leaf:hash(tick,1,4)>.4});
+  }
+  function paint(g,map,x0,y0,x1,y1,ox,oy,time,tile,hash,settings,night=0) {
+    if(!map.riverSurface)return;
+    const motion=map.riverSurface.motion??=state();
+    const hydro=hydrology(map),revision=map.hydrology?.iceRevision??0;
+    const reduced=!!(settings?.reducedEffects||settings?.quality==='low'||reducedPreference?.matches);
+    const tick=Math.floor(time/updateMs);
+    const light=1-Math.round(night*4)*.06;
+    let masks=0,updates=0;
     g.save();
-    g.lineCap='round';
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const current=currents.get(y*map.w+x);
-      if(!current)continue;
-      const {dx,dy,rough,onBank,foamStrength}=current;
-      const count=rough?foamStrength>.58?3:2:1;
-      for(let k=0;k<count;k++){
-        const seed=hash(x,y,506+k*13);
-        if(seed<(rough?(k===0?.19:.43):.39))continue;
-        const phase=(seed+time*(rough?.00132:.00026))%1;
-        const across=(hash(x,y,639+k*3)-.5)*1.14;
-        const drift=(phase-.5)*(rough?1.62:.45);
-        const a=x+.5+drift*dx-across*dy,b=y+.5+drift*dy+across*dx;
-        const length=rough?.19+seed*.35:.13+seed*.31;
-        const c=a-dx*length,d=b-dy*length;
-        if(!water(map,a,b)||!water(map,c,d)||
-          !currents.has(Math.floor(b)*map.w+Math.floor(a))||
-          !currents.has(Math.floor(d)*map.w+Math.floor(c)))continue;
-        if(rough){
-          const across=.55+seed*.34,extent=.49+seed*.39;
-          if(!water(map,a-dy*across*.42,b+dx*across*.42)||
-            !water(map,a+dy*across*.42,b-dx*across*.42))continue;
-          g.save();
-          g.globalAlpha=Math.sin(Math.PI*phase)*(.54+seed*.29)*foamStrength;
-          g.transform(dx,dy,-dy,dx,a*tile-ox,b*tile-oy);
-          g.drawImage(foamFrames(hash)[Math.floor(seed*5)],-tile*extent*.55,-tile*across/2,tile*extent,tile*across);
-          g.restore();
-          continue;
-        }
-        const bend=(hash(x,y,601+k*2)-.5)*(onBank?.72:.14);
-        const u=c+(a-c)*.48-bend*dy,v=d+(b-d)*.48+bend*dx;
-        if(!water(map,u,v))continue;
-        g.strokeStyle='#c4e4dd';
-        g.globalAlpha=Math.sin(Math.PI*phase)*(.12+.13*seed);
-        g.lineWidth=.38;
-        g.beginPath();
-        g.moveTo(c*tile-ox,d*tile-oy);
-        g.quadraticCurveTo(u*tile-ox,v*tile-oy,a*tile-ox,b*tile-oy);
-        g.stroke();
+    g.imageSmoothingEnabled=true;
+    const left=Math.floor(x0/span)*span, top=Math.floor(y0/span)*span;
+    const columns=1+Math.floor((x1-left)/span), rows=1+Math.floor((y1-top)/span);
+    const count=columns*rows, start=motion.cursor%count;
+    for(let j=0;j<count;j++){
+      const cursor=(start+j)%count;
+      const x=left+cursor%columns*span,y=top+Math.floor(cursor/columns)*span;
+      const key=y*map.w+x;
+      let chunk=motion.chunks.get(key);
+      if(chunk&&chunk.revision!==revision){
+        const rows=hydro?iceRows(map,x,y,hydro,chunk.ice):null;
+        if(rows!==chunk.ice){discard(motion,key,chunk);chunk=null;}
+        else chunk.revision=revision;
+      }
+      if(!chunk){
+        if(masks>=maxMasksPerFrame)continue;
+        masks++;
+        const material=field(map,x,y,hydro);
+        chunk={x,y,field:material,revision,ice:hydro?iceRows(map,x,y,hydro):null};
+        motion.stats.misses++;
+      }else motion.chunks.delete(key);
+      motion.chunks.set(key,chunk);
+      if(!chunk.field)continue;
+      // Calm ripples move less than a raster pixel between these refreshes.
+      // Keep one common phase per cadence, including across chunk boundaries.
+      const {cadence}=chunk.field;
+      const renderTick=reduced?0:tick-tick%cadence;
+      if(updates<maxUpdatesPerFrame&&(renderTick!==chunk.tick||chunk.reduced!==reduced||chunk.light!==light)){
+        rasterize(motion,chunk,renderTick,light,reduced,hash);updates++;
+        if(updates===maxUpdatesPerFrame)motion.cursor=cursor+1;
+      }
+      if(chunk.canvas){
+        const pixel=tile/resolution;
+        g.drawImage(chunk.canvas,x*tile-ox-pixel,y*tile-oy-pixel,size*pixel,size*pixel);
+      }
+    }
+    while(motion.chunks.size>maxChunks){
+      const [key,chunk]=motion.chunks.entries().next().value;
+      discard(motion,key,chunk);motion.stats.evictions++;
+    }
+    if(reduced)motion.particles.length=0;
+    else{
+      advanceDebris(motion,map,tick,x0,y0,x1,y1,hydro,hash);
+      for(const p of motion.particles){
+        const life=tick-p.born;
+        g.globalAlpha=.7*Math.min(1,life/8,(72-life)/12)*light;
+        g.fillStyle=p.leaf?'#b0a161':'#73634b';
+        g.fillRect(p.x*tile-ox,p.y*tile-oy,p.leaf?3:4,p.leaf?2:1);
       }
     }
     g.restore();
+    motion.tick=tick;
+    motion.stats.updates+=updates;
+    motion.stats.maxUpdates=Math.max(motion.stats.maxUpdates,updates);
   }
-  return {prepare,navigation,waterway,siltAlpha,waveMix,paint};
+  return {prepare,navigation,waterway,siltAlpha,waveMix,paint,invalidate,stats};
 })();
 if(typeof module!=='undefined')module.exports=RiverSurface;

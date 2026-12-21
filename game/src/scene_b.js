@@ -1127,6 +1127,7 @@
       const {id,name,floor}=map.estateRoom;
       return {id:'estate:'+id+':'+floor,name,town:false,region:curReg,estate:true,floor};
     }
+    if(map.cave)return {id:'cave:'+map.cave.id,name:'Cave',town:false,region:map.r,cave:true};
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
     const c=musicContext(),ward=map.regionalTownNamed?.get(P.x+P.y*map.w);
     if(ward)return {id:'town:'+c.region,name:ward,town:true,region:c.region,camp:false};
@@ -1150,7 +1151,7 @@
     lastPlace=place.id;
     if(locked||document.hidden)return;
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
-      emit('ambient',map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?(place.region===1?'harbour':'market'):'draft');
+      emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?(place.region===1?'harbour':'market'):'draft');
     }
   }
   function drawLocation(o){
@@ -1221,7 +1222,7 @@
     const fh = 6 * K, fr = mk(W, fh); fillTex(fr, kitPiece('t_stone'), 0, 0, W, fh); fr.getContext('2d').clearRect(R.door * T * K, 0, T * K, fh); fr.hr = 1;
     return o.ra = { v: artVer, fl, wl, sd, fr }; }
   // Fade the building in or out as the hero crosses its footprint.
-  function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
+  function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; if(inside)environmentRoom=true; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
   function dress(e) {
     e.sv = artVer;
     if (e.wk || e.ak) {
@@ -1235,7 +1236,7 @@
     if(e.kind==='farmplant'||(e.kind==='farmnursery'&&!e.teachingGarden)||e.kind==='farmplot'&&e.crop){
       const nursery=e.kind==='farmnursery';
       const legend=OutdoorEcology.species(e.crop)?.legend?.art;
-      const c=legend?LandLegendArt.render(legend):FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
+      const c=legend?LandLegendArt.render(legend):MushroomView.specimen(e.crop)||FarmArt.render(nursery?'oats':e.crop,nursery?1:e.stage);
       e.obj=c?{c,ax:FarmArt.anchor[0],ay:FarmArt.anchor[1]}:null;
       e.objectScale=e.ecologyGround ? .25 : .29;
     }else if(e.kind==='farmwild'||e.kind==='fieldcat'||e.kind==='estateanimal')e.spr=pastureHorse(e)?null:monSprite(e.sprite,true);
@@ -1820,12 +1821,19 @@
     const T1=TOWN[1];
     m.tallyRiver=new Set();
     const landCells=new Uint8Array(WW);
+    const lakeThreshold=[0,.805,.762,.811,.787,.76,.84,.90,.87];
+    const puddleThreshold=[0,.72,.722,.72,.72,.72,.805,.85,.815];
     const townBounds=TOWN.slice(1).map((_,i)=>Geography.city(i+1));
+    const protectedTerrain=Object.values(WorldAtlas.relocate.camps).filter(site=>site.span).map(site=>{
+      const [x,y]=site.proposed,[w,h]=site.span;
+      return [x-Math.floor(w/2)-6,y-Math.floor(h/2)-6,x+Math.ceil(w/2)+6,y+Math.ceil(h/2)+6];
+    });
     for(let y=0;y<WH;y++){
       if(y%128===0)yield .23*y/WH;
       Geography.terrainRow(y,m.reg,landCells);
       const near=TOWN.map((p,r)=>p&&[r,p[0],(y-p[1])**2]).filter(p=>p&&p[2]<26*26);
       const cityRow=townBounds.filter(([,top,,bottom])=>y>=top-12&&y<=bottom+12);
+      const protectedRow=protectedTerrain.filter(([,top,,bottom])=>y>=top&&y<=bottom);
       for(let x=0;x<WW;x++){
       const i=ix(x,y),r=m.reg[i],land=landCells[x];
       if(!land){m.t[i]=4;continue;}
@@ -1838,10 +1846,13 @@
       const border=1-Math.sqrt(d2)/26, bio=BIO[r], wet=bio.liquid==='pools'||bio.liquid==='lava';
       const nz=N[1](x/6,y/6);
       const em = N[4](x / 38, y / 38) * .6 + N[5](x / 12, y / 12) * .4 + border * .2 - home * .6, dz = N[6](x / 50, y / 50) - home, lz = N[8](x / 27, y / 27) - home * .5, cold = r === 7;
+      const baselineWater=home>0||protectedRow.some(([left,,right])=>x>=left&&x<=right);
+      const standingCutoff=baselineWater?(cold?.84:.76):lakeThreshold[r];
+      const puddleCutoff=baselineWater?.72:puddleThreshold[r];
       let k = N[0](x / 6, y / 6) > .57 ? 1 : 0, b = r;
       if (em > .7) { k = 9; if (cold) b = 10; }
-      else if (lz > (cold ? .84 : .76)) k = 4; else if (!cold && lz > .73) k = 5;
-      else if (wet && home < .7 && nz > .72) k = 4; else if (wet && home < .7 && nz > .67) k = 5;
+      else if (lz > standingCutoff) k = 4; else if (!cold && lz > .73) k = 5;
+      else if (wet && home < .7 && nz > puddleCutoff) k = 4; else if (wet && home < .7 && nz > puddleCutoff-.05) k = 5;
       else if (em > .62) b = cold ? 10 : 11;
       else if (dz > .62 && r !== 2 && r !== 6 && r !== 7) b = 9;
       m.t[i] = k; m.b[i] = b;
@@ -1849,6 +1860,13 @@
     }
     yield .23;
     worldPrepareGround(m);
+    // Reserve authored banks and water before placement. Bridge fitting still
+    // commits the final deck and its separate under-deck water later.
+    Geography.forEachFreshwater((x,y,water)=>{
+      if(!water.kind) return;
+      const i=ix(x,y);
+      m.t[i]=4;m.b[i]=12;
+    });
     m.townPublic = new Uint8Array(n);
     const rect = (x0, y0, x1, y1, k, pad = 1) => { for (let y = y0 - pad; y <= y1 + pad; y++) for (let x = x0 - pad; x <= x1 + pad; x++) if (inb(x, y)) { const i = ix(x, y); m.keep[i] = 1; if (m.t[i] === 9) { m.solid[i] = 0; m.t[i] = 0; if (m.b[i] !== 10) m.b[i] = 11; } if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (m.t[i] === 4) { m.solid[i] = 0; m.t[i] = 6; } else if (!(k === 2 && (m.t[i] === 3 || m.t[i] === 6))) m.t[i] = k; } } };
     const road = (a, b2, tile) => worldRoad(m, a, b2, rect, tile);
@@ -2197,19 +2215,37 @@
     venueSetup(m);
     // Open flat rock after site placement. Raised art stamps its measured silhouette.
     for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
+    m.saddle = MountainTerrain.saddle(m);
+    for (const [x, y, radius] of m.saddle?.path || []) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        const i = ix(x, y + dy);
+        if ([0, 1, 5, 9].includes(m.t[i])) m.keep[i] = 1;
+      }
+    }
     const mountains=[],stationaryRocks=[],mountainSolids=new Set(),fixedRocks=new Set(),paintedSolids=new Set();
     const rockReserved=rockReservedCells(m);
     // Keep separate rocky paintings from overlapping at their original packed size.
+    const survey = MountainTerrain.plan(m);
+    let surveyed = survey.next();
+    while (!surveyed.done) {
+      yield .40 + surveyed.value * .01;
+      surveyed = survey.next();
+    }
+    const { ids: formationIds, formations } = surveyed.value;
+    m.rockFormations = formations.slice(1);
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
-      const setOf = (b, small) => { const a = b === 7 || b === 10 ? [4] : b === 5 ? [7] : b === 9 ? [8] : b === 3 ? [9, 9, 8] : b === 11 ? [10, 1, 3, 10] : small ? [10, 1, 10, 3] : [1, 2, 3, 5, 6]; const ok = a.filter(hasR); return ok.length ? ok : Object.keys(RG).map(Number); };
-      const widths=[40,34,26,20,15];
+      const widths = MountainTerrain.widths;
       for (const [pass,w] of widths.entries()) for (let y = 3; y < WH - 3; y++) {
         if((y-3)%384===0)yield .4+.05*(pass+y/WH)/widths.length;
         for (let x = 3; x + w < WW - 3; x++) { const i = ix(x, y); if (m.t[i] !== 9 || cov[i] || m.t[i + w - 1] !== 9 || cov[i + w - 1]) continue;
-          const set = setOf(m.b[ix(x + (w >> 1), y)], w <= 11), k = set[Math.floor(hash(x, y, 71) * set.length)], sw = w, hh = sw * RG[k][1] / RG[k][0], d = Math.max(2, Math.ceil(hh - .4)); if (y + d >= WH - 3) continue;   // the full painting fits on rocky terrain
+          const region = m.reg[ix(x + (w >> 1), y)], formation = formations[formationIds[i]];
+          const set = MountainTerrain.artFor(region, w, formation).filter(hasR);
+          if (!set.length) continue;
+          const k = set[Math.floor(hash(x, y, 71) * set.length)], sw = w;
+          const hh = sw * RG[k][1] / RG[k][0], d = Math.max(2, Math.ceil(hh - .4));
+          if (y + d >= WH - 3) continue;
           let ok = m.t[ix(x, y + d - 1)] === 9 && m.t[ix(x + w - 1, y + d - 1)] === 9; for (let yy = y; yy < y + d && ok; yy++) for (let xx = x; xx < x + w; xx++) { const j = ix(xx, yy); if (m.t[j] !== 9 || m.keep[j] || cov[j]) { ok = false; break; } } if (!ok) continue;
-          for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
           const range={x,y:y+d,w:sw,h:hh,k,flip:hash(x,y,72)<.5?1:0};
           const rock={art:range,left:x,bottom:range.y,width:sw,height:hh,profile:ROCK_PROFILES['range'+k],flip:range.flip,range:true};
           if(rockSilhouette(m,rock,hh,true).some(i=>protectedRockCell(m,i,rockReserved)))continue;
@@ -2253,7 +2289,11 @@
         for (let x = 8; x < WW - 8; x += 3) { const xx = x + (g() * 3 | 0), yy = y + (g() * 3 | 0), i = ix(xx, yy), u = g(), v = g(); if (m.keep[i]) continue;
           if (m.t[i] === 9) { if ((cov && cov[i]) || m.solid[i]) continue; let inner = true; for (let dy = -2; dy <= 2 && inner; dy += 2) for (let dx = -2; dx <= 2; dx += 2) if (m.t[ix(xx + dx, yy + dy)] !== 9) { inner = false; break; }
             if (pkc[i]) continue;
-            if (inner ? u < (cov ? .7 : .42) : u < (cov ? .5 : .14)) { const k = inner ? (m.b[i] === 10 || m.reg[i] === 7 ? 'snowpeak' + (v * 2 | 0) : 'peak' + (v * 3 | 0)) : LOW[v * LOW.length | 0]; if (!inner || !SN[k]) { add(xx, yy, k); continue; }
+            const formation = formations[formationIds[i]];
+            const peakChance = MountainTerrain.regions[m.reg[i] || 1].peaks;
+            inner = inner && formation?.category === 'range';
+            if (inner ? u < peakChance : u < (formation?.category === 'outcrop' ? .24 : .28)) {
+              const k = formation?.category === 'outcrop' ? 'boulders' : inner ? (m.b[i] === 10 || m.reg[i] === 7 ? 'snowpeak' + (v * 2 | 0) : 'peak' + (v * 3 | 0)) : LOW[v * LOW.length | 0]; if (!inner || !SN[k]) { add(xx, yy, k); continue; }
               let sc = 0, x0 = 0, x1 = 0, y0 = 0; for (const s0 of [2.2, 1.7, 1.3]) { const wt = Math.ceil(SN[k][2] / 3 / 16 * s0), ht = Math.ceil(SN[k][3] / 3 / 16 * s0); x0 = xx - (wt >> 1); x1 = x0 + wt - 1; y0 = yy - ht + 1; let ok = x0 > 2 && y0 > 2 && x1 < WW - 3; for (let ty = y0; ty <= yy && ok; ty++) for (let tx = x0; tx <= x1; tx++) { const j = ix(tx, ty); if (m.t[j] !== 9 || (cov && cov[j]) || pkc[j]) { ok = false; break; } } if (ok) { sc = s0; break; } }
               if (!sc) { add(xx, yy, k); continue; } for (let ty = y0; ty <= yy; ty++) for (let tx = x0; tx <= x1; tx++) pkc[ix(tx, ty)] = 1; add(xx, yy, k, 0, sc); } }
           else if (m.b[i] === 9 && m.t[i] !== 2 && m.t[i] !== 3 && m.t[i] !== 4 && !m.solid[i] && !m.o[i] && !m.occ.has(i) && u < .05) { const k = DES[v * (v < .55 ? 7 : DES.length) | 0]; add(xx, yy, k, /cactus|sandstone|palm/.test(k)); }
@@ -2311,10 +2351,13 @@
     yield 0.64;
     placeWildernessCamps(m,mountains.length?chartReachable(m):reachable);
     yield 0.67;
+    surveyedRoadCrossings(m);
     regionalTownSetup(m);
+    fitTravelerCamps(m);
     fitRegionalTravelRoads(m);
     // Preserve the established camp surveys and road fitting before removing scenery that overlaps them.
     const visibleRocks=clearProtectedRockOverlaps(m,rocks,paintedSolids,rockReserved);
+    m.rangeIndex = MountainTerrain.indexRanges(m.ranges);
     if(fittedRock){
       const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
       const rangeCells=new Set();
@@ -2336,8 +2379,12 @@
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);
     placeFieldBooksellers(m,fittedReachable);
+    placeKellArchive(m,fittedReachable);
     placeFieldGuideCat(m,fittedReachable);
     m.forageReach = fittedReachable;
+    const fittedSaddle = MountainTerrain.saddle(m, fittedReachable);
+    if (fittedSaddle || m.saddle?.path.some(([x,y])=>!fittedReachable[ix(x,y)] || m.solid[ix(x,y)]))
+      m.saddle = fittedSaddle;
     m.forageParcels = new Set();
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
       m.forageParcels.add(ix(x,y));
@@ -2356,16 +2403,20 @@
     yield 0.83;
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
-    m.riverNavigation=RiverSurface.navigation(m,WorldAtlas,Geography.freshwaterAt);
+    Hydrology.prepare(m,WorldAtlas);
     BoatRoutes.prepare(m,m.roadScratch.queue);
     registerCampLandings(m);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
+    fitWorldRouteLedger(m);
     m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     m.mini=regionalWorldMini(m);
     cartographySetup(m,fittedReachable);
     delete m.roadScratch;
     placeBoatSellers(m);
+    // Fit the cave mouth and both dry pads against completed hydrology and
+    // final permanent travel collision, including bridge and camp approaches.
+    fitCaveEntrances(m);
     m.riverSurface=RiverSurface.prepare(m,WorldAtlas,Geography.freshwaterAt);
     yield 0.96;
     groundKinds(m);
@@ -2469,7 +2520,7 @@
         D4.some(([dx,dy])=>dry(x+dx,y+dy)&&landmarkStepClear(m,x,y,x+dx,y+dy)&&
           landmarkStepClear(m,x+dx,y+dy,x,y)))p=home;
     }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,(x,y)=>
-      !m.campSpawnCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
+      !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
     const inst=host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
@@ -2843,7 +2894,12 @@
       g.rect(0, 0, size, size);
       g.clip();
     }
-    g.fillStyle = '#20303a'; g.fillRect(0, 0, size, size); g.translate(-X0 * TS, -Y0 * TS);
+    g.fillStyle = m.cave ? '#15151b' : '#20303a'; g.fillRect(0, 0, size, size); g.translate(-X0 * TS, -Y0 * TS);
+    if (m.cave) {
+      c.tx = Number(paintCaveChunk(m,g,X0,Y0));
+      c.gv = gVer;
+      return c;
+    }
     let tx = false;
     if (!m.dungeon && m.gc && AD && AD.ground) {
       g.save();
@@ -2925,7 +2981,10 @@
     if(venue!==null)return venue;
     const occupant=map.occ.get(index);
     const doorway=occupant?.kind==='stairs'||occupant?.kind==='dtravel';
-    return !!(map.solid[index]&&!floorFurnitureReservation(map,null,x,y)&&
+    const waterClear = continuous && map === world && !P?.venueFloor && !P?.venueSteps &&
+      map.t[index] === 4 && WaterLocomotion.hasQueries() &&
+      waterMode(x,y,!!host.mounted?.(),waterTest) !== 'blocked' && openFooting(x,y,waterTest);
+    return !!(map.solid[index]&&!waterClear&&!floorFurnitureReservation(map,null,x,y)&&
       (!coarseWall||map.landmarkPropCells?.has(index))) ||
       (!!occupant&&!doorway&&!actorFootprint(occupant));
   }
@@ -3039,7 +3098,7 @@
   }
 
   function discoveryGlimmer(o,x,y,now,loot) {
-    const wave=landscapeReduced?.matches?1:.78+.22*Math.sin(now/380+x*.05);
+    const wave=SeasonalEnvironment.settings().reducedEffects?1:.78+.22*Math.sin(now/380+x*.05);
     o.save();o.translate(x,y);o.scale(dpr,dpr);
     const glow=o.createRadialGradient(0,0,0,0,0,9);
     glow.addColorStop(0,loot?'#ffca47':'#fff5ad');glow.addColorStop(1,'#ffdf7100');
@@ -3127,7 +3186,9 @@
     selectedNpc=null;
     stopCombatApproach();
     const [wx,wy]=tallyGroundTap(px,py);
+    if(isSwimming()&&waterTap(wx,wy))return;
     if(castInScene(fishingTargetAtPoint(px,py,body)))return;
+    if(!body&&waterTap(wx,wy))return;
     if(piloting()){sailTo(Math.floor(wx),Math.floor(wy));return;}
     if(tapBoatSeller(px,py))return;
     if(householdTap(wx,wy))return;
@@ -3213,6 +3274,7 @@
     else if (label) interactNear(label);
   }
   function interactNear(e) {
+    if(isSwimming())return;
     if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
     if (interactionDistance(e) === Infinity) { if(e.entrance)return;host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
@@ -3279,13 +3341,16 @@
     if(!e)return;e.pursuitAnchor=e.pursuitAnchor||[e.x,e.y];e.returning=false;e.engaged=true;e.lastSeen=sight(e)?[P.x,P.y]:[e.x,e.y];e.chase=secs;e.wait=CHASE_LEAD;e.calm=0;e.alert=8;e.busy=0;e.t=0;
   }
   let tacticalClock=0;
+  let directedStep=false;
   function step(dt) {
+    directedStep=false;
+    lastSwimSeconds = 0;
     if (!map.pending) fade = Math.max(0, fade - dt * 2.2);
     if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
     if(host.combatEnabled?.()&&(locked||map.pending||document.hidden||!host.combatRunning?.())){syncSceneControls(false);if(host.combatResolving?.()){if(P.atk>0)P.atk-=dt;advanceEffects(dt);}return;}
     if (map.ship) shipTick(dt);
     if(inputAvailable()&&!map.pending&&!document.hidden)tacticalClock+=dt*1000;
-    clock = (clock + dt / 600) % 1;
+    if (!host.calendar) clock = (clock + dt / 600) % 1;
     for (const a of anims) { a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d && a.end) a.end(); } anims = anims.filter(a => a.t < a.d);
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
@@ -3293,9 +3358,14 @@
     if(stepCombatApproach(dt))return;
     const fromX=P.fx,fromY=P.fy;
     const manual = manualMovement();
+    directedStep=!!(manual||P.path.length);
     if(piloting()){pilotStep(dt,manual);guideStep(dt);updateBoatControls();return;}
     updateBoatControls();
-    if(manual) {
+    const revealWaterTile = map === world ? (x,y) => host.revealSurface?.(x,y) : undefined;
+    const movingActor = P;
+    if(surfaceWaterStep(dt,manual,revealWaterTile)) {
+      if(P !== movingActor || host.swimDown?.())return;
+    } else if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
       const chartTile=map===world?(x,y)=>{
@@ -3386,17 +3456,7 @@
     const bio = map.pal[curB], fx = bio.fx;
     const northern=visualNorth?NorthernBiomes.weather(visualNorth):null;
     ambNow += ((northern?.ambient??bio.amb) - ambNow) * Math.min(1, dt * 1.5);
-    const amount=northern?northern.snow+northern.mote:1;
-    const spawn=northern?(amount&&Math.random()*amount<northern.snow?'snow':'mote'):fx;
-    const limit=northern?Math.round(34*Math.min(1,amount)):fx==='rain'?70:34;
-    if (spawn && parts.length < limit) parts.push({fx:spawn,x: Math.random() * vw, y: spawn === 'ember' ? vh : (spawn === 'mote' ? Math.random() * vh : -4), l: 1, s: Math.random() });
-    for (const p of parts) {
-      if (p.fx === 'rain') { p.y += 260 * dt; p.x -= 40 * dt; }
-      else if (p.fx === 'snow') { p.y += (18 + p.s * 16) * dt; p.x += Math.sin(p.y / 14 + p.s * 9) * 12 * dt; }
-      else if (p.fx === 'ember') { p.y -= (20 + p.s * 26) * dt; p.x += Math.sin(p.y / 9 + p.s * 9) * 14 * dt; p.l -= dt * .35; }
-      else { p.x += Math.sin(clock * 300 + p.s * 40) * 5 * dt; p.y -= 4 * dt; p.l -= dt * .2; }
-    }
-    parts = parts.filter(p => p.y < vh + 6 && p.y > -8 && p.x > -8 && p.l > 0);
+    environmentWeatherStep(dt, bio, northern);
     stepAmbientWildlife(dt);
   }
   function advanceGait(actor,distance,running) {
@@ -3412,7 +3472,7 @@
     let surface = 'earth';
     if (room) surface = room.room.fl === 'flag' ? 'stone' : 'wood';
     else if (map.hall || k === 6) surface = 'wood';
-    else if (map.dungeon || k === 3 || k === 7) surface = 'stone';
+    else if (map.cave || map.dungeon || k === 3 || k === 7) surface = 'stone';
     else if (k === 5) surface = map.surface?.[i] === 5 ? 'stone' : 'sand';
     else if (k < 2) surface = region === 7 ? 'snow' : region === 5 || region === 6 ? 'earth' : 'grass';
     emit(riding?'hoof':'step',surface);
@@ -3426,7 +3486,7 @@
       }
     }
     discoverServices();
-    host.moved(P.x, P.y, map.dungeon, P.run);
+    host.moved(P.x, P.y, map.dungeon, P.run && !P.swim && !P.waterRide);
   }
 
   /* ---------- drawing ---------- */
@@ -3584,7 +3644,7 @@
   }
   const observedFieldActors=new WeakMap();
   function observeFieldActor(e,x,y,width,height) {
-    if(map!==world||!host.fieldObserved||P.venueFloor||P.venueSteps)return;
+    if(map!==world&&!e.caveId||!host.fieldObserved||P.venueFloor||P.venueSteps)return;
     const book=e.kind==='farmplant'?'plants':'creatures';
     const id=e.crop||e.species;
     const source=e.kind==='fieldcat'?'dock-cat':e.farmKey||id;
@@ -3594,15 +3654,33 @@
     if(observedFieldActors.get(e)===owner)return;
     observedFieldActors.set(e,owner);
     host.fieldObserved({owner,kind:'seen',book,id,source:'farm:'+source,generation:e.life,
-      site:{space:'world',region:e.r,x:e.fx,y:e.fy}});
+      site:{space:e.caveId?'cave:'+e.caveId:'world',region:e.r,x:e.fx,y:e.fy}});
   }
-  let fishingDisplayCache, fishingTargetsCache, fishingChoice = null, fishingKeyboard;
+  let fishingDisplayCache, fishingTargetsCache, fishingChoice = null, fishingKeyboard, fishingAugerButton, fishingIceProbe;
+  function fishingAugerTarget(target) {
+    if (map!==world || !world.hydrology || !P || !interactionAvailable() || !host.fishingCanAuger?.()) return null;
+    if (!FishingIce.canAuger(world,P,target,Hydrology.sample,(x,y)=>sceneEntities().some(e=>
+      Math.floor(e.x)===x && Math.floor(e.y)===y))) return null;
+    return FishingIce.holeIndex(world,target.x,target.y);
+  }
+
+  function nearbyFishingIce() {
+    if (map!==world || !P || !world.hydrology || !host.fishingCanAuger?.() ||
+      Hydrology.iceAt(world,P.x,P.y)!=='stable') return null;
+    const x=Math.floor(P.x), y=Math.floor(P.y);
+    return [{x:x,y:y-1},{x:x+1,y:y},{x:x,y:y+1},{x:x-1,y:y}]
+      .find(target=>fishingAugerTarget(target)!==null) ?? null;
+  }
   let fishingGamepad = [false,false,false];
 
   function fishingGeometry(x,y,origin,includeDistant=false) {
-    if (P?.boatId && skiffCoversCast(x,y)) return null;
+    if (isSwimming() || P?.boatId && skiffCoversCast(x,y)) return null;
     const water=sceneFishableWater({x,y},origin,includeDistant);
     return water?.bodyId ? {...water,x,y} : null;
+  }
+  function fishingEncounterAt(x,y) {
+    if (map!==world || !world.hydrology || typeof FishingEncounters === 'undefined') return undefined;
+    return FishingEncounters.at(world,Hydrology.sample(world,x,y),Hydrology.sample,x,y);
   }
   const fishingWaterProfile=(x,y)=>BoatRoutes.waterProfile?.(world,x,y);
 
@@ -3618,7 +3696,8 @@
     if (map!==world || !P || !host.fishingEnabled?.() || GHOST ||
       !settling&&!interactionAvailable()&&!host.fishingVisual?.()) return [];
     const cache=fishingTargetsCache, spent=host.fishingWaterRecord?.();
-    if(cache?.player===P&&cache.x===P.x&&cache.y===P.y&&cache.boat===P.boatId&&cache.spent===spent&&now<cache.until){
+    const iceRevision=world.hydrology?.iceRevision;
+    if(cache?.player===P&&cache.x===P.x&&cache.y===P.y&&cache.boat===P.boatId&&cache.spent===spent&&cache.iceRevision===iceRevision&&now<cache.until){
       const time=Date.now();
       return cache.targets.filter(water=>water.patchExpires>time&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
     }
@@ -3634,7 +3713,7 @@
     }
     const targets=host.fishingPatches?.(reachable,fishingWaterProfile) || [];
     targets.sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y) || a.y-b.y || a.x-b.x);
-    fishingTargetsCache={player:P,x:P.x,y:P.y,boat:P.boatId,spent,until:now+180,targets,lanes};
+    fishingTargetsCache={player:P,x:P.x,y:P.y,boat:P.boatId,spent,iceRevision,until:now+180,targets,lanes};
     return targets;
   }
 
@@ -3697,7 +3776,7 @@
   }
 
   function castInScene(target,inspect=false) {
-    if (!target) return false;
+    if (!target || isSwimming()) return false;
     if(!target.outOfRange){
       clearSceneControls();
       fishingTargetsCache=null;
@@ -3774,7 +3853,16 @@
     fishingHabitatNote=document.createElement('p');
     fishingHabitatNote.className='fishing-habitat-note';
     fishingHabitatNote.hidden=true;
-    element.append(fishingKeyboard,fishingHabitatNote);
+    fishingAugerButton=document.createElement('button');
+    fishingAugerButton.type='button';
+    fishingAugerButton.className='btn fishing-auger';
+    fishingAugerButton.textContent='Cut fishing hole';
+    fishingAugerButton.hidden=true;
+    fishingAugerButton.addEventListener('click',()=>{
+      const target=nearbyFishingIce();
+      if (target) host.fishingAuger?.(target);
+    });
+    element.append(fishingKeyboard,fishingHabitatNote,fishingAugerButton);
   }
 
   function fishingInput(targets) {
@@ -3783,6 +3871,15 @@
     const inspect=pads.some(pad=>pad.buttons[2]?.pressed);
     const available=interactionAvailable()&&(targets.length||fishingPracticeNear());
     fishingKeyboard.hidden=!available;
+    if (fishingAugerButton) {
+      const now=performance.now();
+      const x=P && Math.floor(P.x), y=P && Math.floor(P.y), revision=map?.hydrology?.iceRevision;
+      if (!fishingIceProbe || fishingIceProbe.map!==map || fishingIceProbe.x!==x || fishingIceProbe.y!==y ||
+          fishingIceProbe.revision!==revision || now>=fishingIceProbe.until) {
+        fishingIceProbe={map,x,y,revision,until:now+200};
+        fishingAugerButton.hidden=!nearbyFishingIce();
+      }
+    }
     if(available){
       const advancing=next&&!fishingGamepad[1], casting=cast&&!fishingGamepad[0];
       // Recheck the cell the player saw selected before choosing a new one.
@@ -4001,6 +4098,8 @@
       const keep=Math.exp(-Math.min(250,now-cameraDrawTime)/110);
       cameraShift=cameraShift.map(n=>Math.abs(n)<.1?0:n*keep);
     }
+    const environmentDelta = Math.min(.1, (now - (cameraDrawTime || now)) / 1000);
+    environmentFrame(environmentDelta);
     cameraDrawTime=now;
     const frame = lessonFrame?.building === currentDojo() ? lessonFrame : null;
     const centerX=(frame?baseX:baseX+cameraShift[0])/zoom;
@@ -4011,7 +4110,11 @@
     setTallyCamera(focusX,focusY,centerX,centerY);
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
     cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
-    const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : map.dungeon ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
+    if (map.cave) {
+      cam.x = focusX*T+8-centerX;
+      cam.y = focusY*T+8-centerY;
+    }
+    const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : (map.dungeon || map.cave) ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
@@ -4046,12 +4149,17 @@
     }
     if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
     if (map === world) trim();
-    if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,now,T,hash);
+    if(map===world)RiverSurface.paint(g,map,x0,y0,x1,y1,ox0,oy0,tacticalClock,T,hash,
+      typeof SeasonalEnvironment==='undefined'?null:SeasonalEnvironment.settings(),
+      typeof environmentLight==='undefined'?0:environmentLight.night);
     const ph = now / 520 | 0, vl = [];
     if(!map.ship)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=y*map.w+x;
+
+      if(map===world&&paintEnvironmentGround(g,map,x,y,i,ox0,oy0))continue;
       if(!WaterDepth.surfaceWater(map,i)||map.layout?.diagonal&&map.dt[i]===2)continue;
       const b=map.pal[map.b[i]],lava=b.liquid==='lava';
+      if(map===world&&!lava)continue;
       const under=map.regionalWaterUnder?.has(i);
       if(lava&&x%3===2&&y%3===2)vl.push({x:x+.5,y:y+.5,r:34,c:2});
 
@@ -4070,7 +4178,9 @@
       return Math.abs(b.x+estateDoorOffset(b.home)-P.fx)<1.2;
     });
     const rdt = Math.min(.1, (now - (roomT || now)) / 1000); roomT = now;
+    environmentRoom = false;
     landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
+    if(map===world)paintEnvironmentFootprints(g,ox0,oy0);
     const surfaceEntrances=[...(map.surfaceEntrances?.values()||[])].filter(e=>
       e.x>=x0-6&&e.x<=x1+6&&e.y>=y0-2&&e.y<=y1+6);
     if(tallyView)g.restore();
@@ -4115,6 +4225,7 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
+    kellArchiveLayers(list,vl,x0,y0,x1,y1,ox0,oy0);
     const cullWorldProps=diagonalHouseholds&&!map.layout?.diagonal;
     // Enclose both the regional draw bounds and the wider sprite loading bounds.
     const propLeft=Math.min(x0-3,(ox0-1100)/T-1), propRight=Math.max(x1+3,(ox0+vw+1100)/T+1);
@@ -4166,7 +4277,7 @@
       }
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
-    if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if(im){
+    if (map.rangeIndex) for (const o of MountainTerrain.visibleRanges(map.rangeIndex,x0,y0,x1+1,y1+1)) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if(im){
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;layer.rockContact=[o.x+o.w/2,o.y];list.push(layer);
     } }
@@ -4183,11 +4294,15 @@
       tallyBuildings(list,measuredVisible,now);}
     const fr=(now/260|0)%2,heroContact=P.fy*T+15;
     const heroDepth=(tallyView?heroContact:worldHeroSort(heroContact))+(vFloor?1000:0);
+    const vision=!frame&&!locked?host.vision?.():null;
+    const reduced=vision&&(SeasonalEnvironment.settings().reducedEffects||host.visionReduced?.());
+    const visionPositions=vision?[]:null;
     const ent = (e, me) => {
       if(e.kind==='fish')return;
       if(!me && e.mine && P.falling && e.x===P.x && e.y===P.y)return;
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
       if(e.kind==='roadsign')e.obj=roadSignArt(e,!!tallyView)||e.obj;
+      if(e.kind==='caveEntry'||e.kind==='caveExit')e.obj=cavePortalArt();
       if (e.obj?.c) {
         const sc=e.objectScale||1;
         let alpha=1;
@@ -4198,7 +4313,7 @@
           if(P.fx+P.fy<e.fx+e.fy&&heroX>=left&&heroX<=left+lw(e.obj.c)*sc&&
             heroY>=top&&heroY<=top+lh(e.obj.c)*sc)alpha=.76;
         }
-        const object=[by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,alpha];
+        const object=[by,environmentCropImage(e,e.obj.c),bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,alpha];
         if(tallyView&&(e.kind==='board'||e.kind==='lookout')){object.tallyShear=true;e.tallyShear=tallyView.b;}
         list.push(object);
         return;
@@ -4260,7 +4375,9 @@
         const animal=host.farmMount?.();
         const farmKey=animal&&Object.entries(Farm.animals).find(([,v])=>v.sprite===animal.sprite)?.[0];
         const breed=({hart:'marsh-hart',ram:'hill-ram',elk:'snow-elk',glasshorn:'glasshorn'})[farmKey]||host.mountedBreed?.()||'highwatch-black';
-        actorImage=CharacterField.mount(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run,P.wd||0,P.mountCycle)||baseImage;
+        actorImage=CharacterField.mount(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle)||baseImage;
+      }else if(me&&P.swim){
+        actorImage=CharacterField.rescue(host.app(),pictureFacing,P.swimClock||0)||(baseImage&&shipWaterFrame(baseImage));
       }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
         actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time)||shipWaterFrame(baseImage);
       }
@@ -4286,10 +4403,24 @@
       const flip = native || me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : actorFlip, bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
+      if(me&&P.wading&&moving){
+        const ripple = [depth-.12,null,g=>{
+          const phase = (P.wd * .9) % 1;
+          g.save();
+          g.strokeStyle = 'rgba(218,242,241,'+(1-phase)*.52+')';
+          g.lineWidth = .65;
+          g.beginPath();
+          g.ellipse(bx-ox0,by-oy0,2+phase*6,1+phase*1.8,0,0,Math.PI*2);
+          g.stroke();
+          g.restore();
+        }];
+        ripple.waterContact = true;
+        list.push(ripple);
+      }
       if(native){
         const shadow=NativeCreatureView.shadow(direction), scale=sc*1.52;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
-      }else if(s.registered){
+      }else if(s.registered&&!(me&&P.swim)){
         const shadow=humanShadow(), scale=sc*1.35;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale*.58,false,scale]);
       }
@@ -4338,7 +4469,26 @@
       if(diagonalHouseholds&&e.obj?.c&&(e.kind==='farmnursery'||e.kind==='farmplot'&&e.crop)){
         householdCropLayers(e,list,ox0,oy0);continue;
       }
-      ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);}
+      if(visionPositions&&visionPositions.length<8&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<=7&&visibleTarget(e)&&
+          ((vision.id==='dreamveil'&&e.kind==='farmplant')||(vision.id==='starspore'&&e.kind==='farmwild'))&&
+          clearSight(P.fx,P.fy,e.fx,e.fy)){
+        const [x,y]=tallyEffectPoint(e.fx,e.fy,0,ox0,oy0);
+        visionPositions.push([x,y]);
+      }
+      ent(e);
+      if(e.patchSize&&e.patchSize!=='small'&&list.length>start){
+        const main=list[start];
+        if(main[1]&&Number.isFinite(main[2])&&Number.isFinite(main[3])){
+          const offsets=e.patchSize==='large'?[-6,-3,4,7]:[-4,4];
+          for(const offset of offsets){
+            const clone=main.slice();
+            clone[2]+=offset;
+            clone[3]+=Math.abs(offset)*.25;
+            list.push(clone);
+          }
+        }
+      }
+      if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);}
       if(!frame&&!locked&&list.length>start&&(e.farmEntity||e.kind==='fieldcat')&&
         observedFieldActors.get(e)!==host.fieldOwner?.()){
         const [sx,sy]=tallyView?tallyView.project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)):
@@ -4359,7 +4509,7 @@
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     updateAmbientCanopies(list,ox0,oy0,now);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing||layer.boat||layer.waterContact)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
       if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
@@ -4382,6 +4532,13 @@
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
+    paintEnvironmentWeather(g);
+    paintEnvironmentLight(g, vl, now, ox0, oy0, [x0,y0,x1,y1]);
+    if(visionPositions)for(const [x,y] of visionPositions)MushroomView.mark(g,vision,x,y,reduced,now);
+    if(vision&&!reduced){
+      const [x,y]=tallyEffectPoint(P.fx,P.fy,0,ox0,oy0);
+      MushroomView.aura(g,vision,x,y,now);
+    }
     drawCreatureCharges(g,chargeActors,ox0,oy0);
     drawCreatureFlights(g,ox0,oy0);
     drawCreatureBreaths(g,ox0,oy0);
@@ -4412,45 +4569,6 @@
     if(tallyView)g.restore();
     if(SHOWB)for(const e of surfaceEntrances)drawSurfaceEntranceGround(g,e,true);
     if(GHOST&&diagonalHouseholds)householdPreview(g,GHOST);
-    const bio = map.pal[curB];
-    const northern=visualNorth?NorthernBiomes.weather(visualNorth):null;
-    for (const p of parts) {
-      const fx=p.fx, strength=northern?northern[fx]??1:1;
-      g.fillStyle = fx === 'rain' ? 'rgba(170,200,210,.4)' : fx === 'snow' ? `rgba(255,255,255,${.85*strength})` : fx === 'ember' ? `rgba(255,${120 + p.s * 80 | 0},40,${p.l})` : `rgba(200,190,230,${p.l*.5*strength})`;
-      g.fillRect(p.x | 0, p.y | 0, 1, fx === 'rain' ? 4 : 1);
-    }
-    const night = map === world ? Math.max(0, Math.cos((clock - .78) * 6.283) - .1) * .2 : 0, amb = Math.min(.86, Math.max(night, ambNow)), dusk = Math.max(0, 1 - Math.abs(clock - .58) * 9) * .08, lava = bio.liquid === 'lava';
-    if (dusk > .01) { g.fillStyle = `rgba(210,110,50,${dusk})`; g.fillRect(0, 0, vw, vh); }
-    if (amb > .03) { const L = lightCv, lg = L.getContext('2d'); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, vw, vh); lg.fillStyle = map.dungeon ? `rgba(4,4,8,${amb})` : lava ? `rgba(24,6,4,${amb})` : `rgba(6,10,26,${amb})`; lg.fillRect(0, 0, vw, vh); lg.globalCompositeOperation = 'destination-out';
-      const hole = (x, y, r, a) => { const gr = lg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.fillRect(x - r, y - r, r * 2, r * 2); };
-      const projectedLights = [];
-      for (const l of map.lights) {
-        const [x,y]=sceneGroundPoint(l.x,l.y);
-        if (x > -60 && y > -60 && x < vw + 60 && y < vh + 60) projectedLights.push(l,x,y);
-      }
-      for (const l of vl) {
-        const [x,y]=sceneGroundPoint(l.x,l.y);
-        projectedLights.push(l,x,y);
-      }
-      hole(...tallyEffectPoint(P.fx,P.fy,4,ox0,oy0),58,.92);
-      for (let i=0;i<projectedLights.length;i+=3) {
-        const l=projectedLights[i];
-        hole(projectedLights[i+1],projectedLights[i+2],l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1),.85);
-      }
-      g.imageSmoothingEnabled = true;
-      g.drawImage(L, 0, 0);
-      g.imageSmoothingEnabled = false;
-      g.globalCompositeOperation = 'lighter';
-      for (let i=0;i<projectedLights.length;i+=3) {
-        const l=projectedLights[i], x=projectedLights[i+1], y=projectedLights[i+2];
-        const gr=g.createRadialGradient(x,y,0,x,y,l.r * .7);
-        gr.addColorStop(0,l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`);
-        gr.addColorStop(1,'rgba(0,0,0,0)');
-        g.fillStyle=gr;
-        g.fillRect(x-l.r,y-l.r,l.r*2,l.r*2);
-      }
-      g.globalCompositeOperation = 'source-over';
-    }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
@@ -4538,6 +4656,10 @@
             (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
           let width = o.measureText(txt).width + 6 * dpr;
           y=tallyLabelY(sx,y,width,z);
+          // The Wayfarer's name occupies the same band at shared roadside fires.
+          // Move the caption and its tap target together.
+          if(e.kind==='camp' && visibleActors.some(a=>a.kind==='peddler' &&
+            Math.abs(a.fx-e.fx)<=1 && Math.abs(a.fy-e.fy)<=1)) y-=22*dpr;
           if(e.flight || (e.curatedEntrance && P.fx+P.fy<e.fx+e.fy)){
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
             y-=6*dpr;
@@ -4643,7 +4765,9 @@
         if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
         if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
-        const color = e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
+        const color = e.kind==='caveEntry' ? (host.caveDiscovered?.(e.endpointId)?'#b8a895':null)
+          : e.kind==='caveExit' ? '#e5cd92'
+          : e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
           : e.kind==='cache'&&e.ok==='chest' ? '#a98be6' : trackedFarmEntity(e)?'#a4f7c9':miniMarkerColors[e.kind];
         if (!color) continue;
         o.fillStyle=color;o.beginPath();o.arc(...point(e.fx+.5,e.fy+.5),ms*.62,0,2*Math.PI);o.fill();
@@ -4955,7 +5079,35 @@
     }));
     return {patches,waters,boatWaters,namedWaters,boats,species,landLegends,legendaryCreatures};
   }
+  function refreshCaveWildlife(){
+    const site=map?.ruralWildlifeSite;
+    if(!site||!host.farmField||!P)return;
+    const region=site.region||map.r;
+    const specs=host.farmField(region,null,null,site);
+    const active=new Set(specs.map(spec=>spec.life));
+    map.ents=map.ents.filter(e=>e.kind!=='farmwild'||!e.farmEntity||active.has(e.life));
+    for(const spec of specs){
+      const existing=map.ents.find(e=>e.farmEntity&&e.life===spec.life);
+      if(existing){existing.paid=spec.paid;continue;}
+      const [x,y]=spec.pos;
+      addEnt(map,{...spec,x,y,r:region,caveId:site.id,solid:0,farmEntity:true,spr:monSprite(spec.sprite,true)});
+    }
+  }
   function farmRefresh(){
+    if(map?.ruralWildlifeSite)refreshCaveWildlife();
+    if(map?.cave&&host.farmCave&&typeof CaveSites!=='undefined'){
+      const state=caveState();
+      if(state?.id){
+        const specs=host.farmCave(caveEcologySites());
+        const lives=new Set(specs.map(spec=>spec.life));
+        map.ents=map.ents.filter(e=>e.kind!=='farmplant'||!e.caveId||!e.farmEntity||lives.has(e.life));
+        const existing=new Set(map.ents.filter(e=>e.caveId&&e.farmEntity).map(e=>e.life));
+        for(const spec of specs){
+          if(!existing.has(spec.life))addEnt(map,{...spec,x:spec.pos[0],y:spec.pos[1],solid:0,farmEntity:true});
+        }
+        return;
+      }
+    }
     if(map!==world||!map||!P||!host.farmField||!curReg)return;
     const reserved=new Map();
     // Claim saved positions before moving any old node, so it cannot displace a legal neighbor.
@@ -4966,7 +5118,9 @@
     };
     claim(FarmField.lessonOatsKey,reidOatVerge);
     claim(FarmField.lessonOatsKey,saved[FarmField.lessonOatsKey]?.pos);
-    for(const [key,patch] of Object.entries(saved))claim(key,patch?.pos);
+    for(const [key,patch] of Object.entries(saved)){
+      if(!key.startsWith('cave-forage:'))claim(key,patch?.pos);
+    }
     const available=key=>(x,y)=>{
       const owner=reserved.get(x+','+y);
       return owner===undefined||owner===key;
@@ -4989,6 +5143,8 @@
       const spec=byLife.get(e.life);
       if(!spec||e.x!==spec.pos[0]||e.y!==spec.pos[1])return false;
       e.paid=spec.paid;
+      e.young=spec.young;
+      e.winterCoat=spec.winterCoat;
       existing.set(spec.life,e);
       return true;
     });
@@ -5044,14 +5200,14 @@
         const due=tile.crop&&Farm.chore(tile.crop);
         const tending=due&&tile.crop.elapsed>=due.at?due.kind:null;
         const stage=tile.crop?FarmArt.stage(tile.crop):0;
-        actual.set(tile.id,{kind:'farmplot',homeId,cell,tileId:tile.id,x,y,r:curReg,solid:0,soil:tile.soil,watered:(tile.crop?.care||0)>0,stage,tending,crop:tile.crop?.id,life:tile.crop?.life,
+        actual.set(tile.id,{kind:'farmplot',homeId,cell,tileId:tile.id,x,y,r:curReg,solid:0,soil:tile.soil,greenhouse:tile.greenhouse,watered:(tile.crop?.care||0)>0,stage,tending,crop:tile.crop?.id,life:tile.crop?.life,
           name:tile.crop?Farm.crops[tile.crop.id].name:'Farm plot',ok:tile.crop||tile.soil==='tilled'?null:'pi_cabbage'});
       }
     }
     world.ents=world.ents.filter(e=>{
       if(e.kind!=='farmplot'||e.r!==curReg)return true;
       const spec=actual.get(e.tileId);
-      if(!spec||spec.x!==e.x||spec.y!==e.y||spec.life!==e.life||spec.soil!==e.soil||spec.watered!==e.watered||spec.stage!==e.stage||spec.tending!==e.tending)return false;
+      if(!spec||spec.x!==e.x||spec.y!==e.y||spec.life!==e.life||spec.soil!==e.soil||spec.greenhouse!==e.greenhouse||spec.watered!==e.watered||spec.stage!==e.stage||spec.tending!==e.tending)return false;
       actual.delete(e.tileId);return true;
     });
     for(const spec of actual.values())addEnt(world,spec);
@@ -5177,10 +5333,6 @@
     if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
     const elapsed=Math.max(0,(ts-last)/1000||0);
     last=ts;
-    if(elapsed<.5){
-      const travel=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
-      host.farmTick?.(elapsed,travel);
-    }
     if(ts>=farmRefreshAt){farmRefreshAt=ts+1000;farmRefresh();}
     // Town rendering can miss a refresh while building a cold raster. Give
     // active movement up to one extra simulation step to recover that time.
@@ -5188,10 +5340,30 @@
       (P.path.length||heldKeys.size||joy?.pointer!=null)&&inputAvailable()&&
       (Geography.inTown(P.x,P.y)||map.townPublic[P.y*map.w+P.x]||
         map.publicVenueDistrict?.has(P.y*map.w+P.x));
-    const frameMap=map,framePlayer=P;
-    step(Math.min(.05,elapsed));
-    if(movingInTown&&map===frameMap&&P===framePlayer&&inputAvailable())
-      step(Math.min(.05,elapsed-.05));
+    const frameMap=map,framePlayer=P, x=P?.fx, y=P?.fy;
+    const travelIntent=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
+    const firstStep=Math.min(.05,elapsed);
+    step(firstStep);
+    const moving=travelIntent&&directedStep&&map===frameMap&&P===framePlayer&&!map.ship;
+    const mayWalk=moving&&!P.boatId&&!isSwimming();
+    let travelled=moving?CareerContracts.walkingSeconds(P.fx-x,P.fy-y,firstStep):0;
+    let walked=mayWalk?travelled:0;
+    let simulated=firstStep;
+    if(movingInTown&&map===frameMap&&P===framePlayer&&inputAvailable()){
+      const x2=P.fx,y2=P.fy,secondStep=Math.min(.05,elapsed-.05);
+      simulated+=secondStep;
+      step(secondStep);
+      if(moving&&directedStep&&P===framePlayer&&map===frameMap){
+        const seconds=CareerContracts.walkingSeconds(P.fx-x2,P.fy-y2,secondStep);
+        travelled+=seconds;
+        if(mayWalk&&!P.boatId&&!isSwimming())walked+=seconds;
+      }
+    }
+    if(elapsed<.5){
+      const continuous=P===framePlayer&&map===frameMap&&!document.hidden;
+      if(continuous&&travelled)host.calendarTrackTraversal?.(CareerContracts.travelTime(elapsed,simulated,travelled));
+      host.farmTick?.(elapsed,travelIntent,continuous?CareerContracts.travelTime(elapsed,simulated,walked):0);
+    }
     draw();raf=requestAnimationFrame(loop);
   }
   let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
@@ -5331,7 +5503,7 @@
     window.addEventListener('resize', size);
     new ResizeObserver(size).observe(wrap);
   }
-  function place(x,y,onBoat=false){
+  function place(x,y,onBoat=false,waterRestore=false){
     near=null;
     labelTargets=[];
     renderCombatPlates([]);
@@ -5339,7 +5511,7 @@
     npcLabels.clear();
     npcLabelLayer?.replaceChildren();
     if(map.marketDrawbridge)[x,y]=restoreMarketBridge(map,x,y,onBoat);
-    const usable=(xx,yy)=>!playerBlocked(xx,yy)&&landmarkStepClear(map,xx,yy,xx,yy)&&
+    const usable=(xx,yy)=>!playerBlocked(xx,yy,waterRestore)&&landmarkStepClear(map,xx,yy,xx,yy)&&
       DungeonDiagonal.fixtureClear(map.layout,xx,yy,xx,yy)&&
       !buildingFloorHit(map,null,xx,yy,xx,yy,Movement.radius)&&householdStepClear(xx,yy);
     // An older position can now overlap a newly placed wall or fitting.
@@ -5359,7 +5531,7 @@
     P={x,y,fx:x,fy:y,dir:'f',path:[],walk:0,wd:0,spr:heroArt()};
   }
   let SHOWB = false;
-  function go(m, x, y, resumeBoat=null) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y, resumeBoat=null, waterRestore=false) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r, restorePilot=false) {
     if (!world) { resetCameraZoom(); world = genWorld(); }
     const fleet=restorePilot?boatFleet():[];
@@ -5373,8 +5545,23 @@
       // A real visitor has an inland skiff tied to the same island.
       const islandVisit=savedIsland&&fleet.some(boat=>boat.bodyId==='central-lake'&&
         BoatRoutes.landings(world,boat.x,boat.y).some(at=>Geography.lakeIslandAt(...at)===savedIsland));
-      const p=safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit);
-      go(world,p[0],p[1]);
+      const footing = restorePilot && host.savedWaterFooting?.();
+      const sample = footing && pos && WaterLocomotion.sample(world,...pos,{});
+      const savedMode=WaterLocomotion.mode(sample,footing==='ride-water');
+      const restoreWater=!!sample && sample.ice!=='hole' && footing===footingFor(savedMode,sample);
+      const p=restoreWater ? pos.map(Math.round) : safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit);
+      go(world,p[0],p[1],null,restoreWater);
+      if(restoreWater && P.x===p[0] && P.y===p[1]){
+        const [x,y]=pos;
+        if(Movement.clear(x,y,playerMovementTile) && playerMovementClear(P.fx,P.fy,x,y)){
+          P.fx=x; P.fy=y;
+        }
+        const mode=waterMode(P.fx,P.fy,!!host.mounted?.());
+        P.swim=mode==='swim';
+        P.wading=mode==='wade'||mode==='ride-water';
+        P.waterRide=mode==='ride-water';
+        host.waterFooting?.(footingFor(mode,waterFoot));
+      }else host.waterFooting?.(null);
     }
     syncFieldTravelers();
     trim();
@@ -6152,13 +6339,14 @@
   function musicContext() {
     if (!map || !P) return null;
     if (map.ship) return { region: 1, town: false };
+    if (map.cave) return { region: map.r, town: false };
     if(P.venueFloor)return {region:P.venueFloor.r,town:true,venue:P.venueFloor.type==='tavern'?'tavern':null};
     if(currentDojo())return { region: currentDojo().r, town: true, venue: 'dojo' };
     if (map.dungeon) return { region: map.r, dun: map.r };
     const r = map.reg[P.y * map.w + P.x] || curReg || 1, t = TOWN[r];
     const room = map.blds.find(b => b.enter && buildingContainsPlayer(b));
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
-      venue: room && room.slot === 'tavern' ? 'tavern' : null };
+      venue: room && room.slot === 'tavern' || r===6 && kellGatheringMusic() ? 'tavern' : null };
   }
   function validFishingMigrationStance({slot,context,target,stance}){
     if(!world||!Array.isArray(stance))return false;
@@ -6180,10 +6368,13 @@
         return flow && BoatRoutes.castWater(world,tx,ty) ? flow : null;
       },sites);
   }
-  return { syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+    refreshIce, stageSurface, commitSurface, releasedIce,
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
+    enterCave, leaveCave, restoreCave, caveState, caveRecovery, caveExitPad, caveEcologySites,
+    inCave: () => !!map?.cave,
     householdContext,householdCheck,householdUpdate,householdSurfaces,
     householdPreview:piece=>{householdPreviewPiece=piece;},
     inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
@@ -6200,13 +6391,17 @@
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },
-    piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
+    piloting, advanceBoatFromDock, riverPracticeStarts, ownedBoatSites, fishableWater:sceneFishableWater, projectWater:(x,y)=>projectGround(x,y,0), fishingPatchAt, fishingAttemptAt, fishingInspectableAt, fishingEncounterAt, fishingAugerTarget, fishingPracticeSite, fishingPracticeNear, practiceFishableWater,
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, interactionDistance, taskDestination, taskHeading, validateFieldClaim,
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
-      ...(new URLSearchParams(location.search).has('visual_test')&&{environmentLight:phase=>{if(phase>=0&&phase<1)clock=phase;return {phase:clock,ambient:ambNow,particles:parts.length};}}),
+      ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},
+        environmentLight:phase=>{if(phase===null||phase>=0&&phase<1)environmentPhaseOverride=phase;return {phase:environmentPhaseOverride??environmentCalendar?.fraction??clock,ambient:environmentAmbient,particles:parts.length,night:environmentLight.night,interior:environmentInterior,settings:SeasonalEnvironment.settings(),snow:environmentSnowAt(curReg),season:environmentCalendar?.season};}}),
+      ...(new URLSearchParams(location.search).has('visual_test')&&{kellConditions:conditions=>{
+        if(world?.kellArchive)world.kellArchive.visualConditions=conditions;
+      }}),
       forageInTown:(x,y)=>forageInTown(world,x,y), householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:CharacterPortrait.fitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose,
       // Resolve real scene actors by their descriptor object. Synthetic
       // comparisons may intentionally change tone, clothing or equipment.

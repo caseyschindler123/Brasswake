@@ -3,6 +3,7 @@ const test = require('node:test');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const Farm = require('../src/farm');
+const FarmField = require('../src/farm_field');
 const OutdoorEcology = require('../src/outdoor_ecology');
 const Market = require('../src/menu_market');
 const Host = require('../src/menu_market_host');
@@ -18,7 +19,7 @@ function fixture(shop = false, healer = false) {
       { id: 'charter', name: 'Charter', value: 3, charter: true }],
     eq: { weapon: 'worn' }, gd: 2, codex: {} };
   const FarmScreen = runInNewContext(readFileSync(require.resolve('../src/farm_screen'), 'utf8') + '\nFarmScreen;', {
-    Farm, OutdoorEcology, FieldJournal: { books: {} }
+    Farm, FarmField, OutdoorEcology, FieldJournal: { books: {} }
   });
   const screen = FarmScreen.create({ farm: () => farm, character: () => actor, reach: () => reachable, bagLimit: 100 });
   function farmCommit(operation) {
