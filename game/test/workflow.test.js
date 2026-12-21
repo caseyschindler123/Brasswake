@@ -39,6 +39,28 @@ test('browser configuration and specifications parse without launching a browser
   assert.deepEqual(config.projects.map(project => project.name), ['phone-chromium', 'phone-webkit', 'desktop-chromium']);
 });
 
+test('Windows browser workers isolate fallback logs without moving discovery or the server', () => {
+  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+  const {execFileSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bw-diagnostics-'));
+  try {
+    const script="const c=require(process.argv[1]);console.log(JSON.stringify([process.cwd(),c.projects[0].use.launchOptions?.args||[]]))";
+    const inspect=(worker,log)=>{
+      const env={...process.env,TEMP:dir,TMP:dir,TMPDIR:dir,CHROME_LOG_FILE:log};
+      if(worker)env.TEST_WORKER_INDEX='0';else delete env.TEST_WORKER_INDEX;
+      return JSON.parse(execFileSync(process.execPath,['-e',script,require.resolve('../playwright.config')],{env,encoding:'utf8'}));
+    };
+    const log=path.join(dir,'chrome.log');
+    assert.equal(inspect(false,log)[0],process.cwd());
+    assert.equal(inspect(true,path.join(dir,'different.log'))[0],process.cwd());
+    const [cwd,args]=inspect(true,log);
+    if(process.platform==='win32'){
+      assert.equal(fs.realpathSync(cwd),fs.realpathSync(dir));
+      assert.ok(args.includes('--log-file='+log));
+    }else assert.equal(cwd,process.cwd());
+  }finally{fs.rmdirSync(dir);}
+});
+
 test('local browser fixtures use their own bound URL and preserve pinned ports', () => {
   const { execFileSync } = require('node:child_process');
   const file = require.resolve('../playwright.config');

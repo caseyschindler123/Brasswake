@@ -12,6 +12,14 @@ const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1,
 // or into the checkout. Use the per-check destination supplied by the verifier.
 const chromium = { browserName:'chromium', ...(process.platform==='win32'&&process.env.CHROME_LOG_FILE
   ? {launchOptions:{args:['--enable-logging','--log-file='+process.env.CHROME_LOG_FILE]}} : {}) };
+// GPU and audio subprocesses can ignore the log switch and fall back to
+// ./debug.log. In an isolated Windows check the worker inherits a private
+// temporary directory. Leave discovery, the server and ordinary runs alone.
+if(process.platform==='win32'&&process.env.TEST_WORKER_INDEX!==undefined){
+  const path=require('node:path'), scratch=require('node:os').tmpdir();
+  if(process.env.CHROME_LOG_FILE===path.join(scratch,'chrome.log')&&path.isAbsolute(scratch)&&
+    path.basename(scratch).startsWith('bw-'))process.chdir(scratch);
+}
 const sceneProfiles=process.env.BW_SCENE_PROFILES?JSON.parse(process.env.BW_SCENE_PROFILES):require('./test/scope-policy').PROFILES;
 if(!Array.isArray(sceneProfiles)||!sceneProfiles.length||sceneProfiles.some(p=>!require('./test/scope-policy').PROFILES.includes(p)))throw Error('Invalid capture profiles');
 const webkitSession = live ? undefined : require('./test/release-session').webkitGrep();
