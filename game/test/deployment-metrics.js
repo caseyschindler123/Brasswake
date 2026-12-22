@@ -87,6 +87,18 @@ function distribution(values) {
 // and associate them explicitly. Never guess from time proximity or filenames.
 function linkReplacements(events) {
   const roots = new Map();
+  // Legacy handoff wrote the preceding SHA as the release ID on repair.
+  // Only an explicit parent with a unique earlier dispatch can link it.
+  for (const repair of events.filter(e => e.type === 'repair' && e.previousSource === e.releaseId)) {
+    if (events.some(e => e.releaseId === repair.releaseId && e.type === 'staged')) continue;
+    const parents = new Set(events.filter(e => e.type === 'dispatch' && e.source === repair.previousSource &&
+      Date.parse(e.at) < Date.parse(repair.at)).map(e => e.releaseId));
+    if (parents.size !== 1) continue;
+    const [parent] = parents;
+    if (parent === repair.releaseId || events.some(e => e.releaseId === parent &&
+        (e.type === 'abandoned' || e.type === 'held' || e.type === 'hosted' && e.result === 'success'))) continue;
+    roots.set(repair.releaseId, parent);
+  }
   for (const e of events.filter(e => e.type === 'continuation')) {
     const old = events.filter(x => x.releaseId === e.releaseId);
     const next = events.find(x => x.releaseId === e.source && x.type === 'staged');

@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { createHash, createHmac } = require('node:crypto');
-const { runEvidence, requireEvidence, readJson } = require('./verification-receipt');
+const { runEvidence, requireEvidence, readJson, pendingEvidence, parallelBinding } = require('./verification-receipt');
 
 // Small disposable Playwright CLI stand-in. Exercise the real worker, process,
 // inventory, file, lock and receipt boundaries without needing a browser.
@@ -19,8 +19,27 @@ function playwright() {
   const mode = fs.readFileSync('dist/mode', 'utf8');
   const specs = [];
   if (!listing) {
+    const privateBinary = path.join(process.env.PLAYWRIGHT_BROWSERS_PATH, 'chromium_headless_shell-1/browser');
+    if (!fs.existsSync(privateBinary) || !process.env.CHROME_LOG_FILE ||
+        path.dirname(process.env.CHROME_LOG_FILE) !== process.env.TMPDIR) process.exit(2);
+    fs.writeFileSync(process.env.CHROME_LOG_FILE, 'transient DNS warning');
+    if (mode === 'tamper') fs.appendFileSync(privateBinary, 'changed');
+    if (mode === 'incomplete' && grep.test('case 1') && !fs.existsSync('dist/attempted')) {
+      fs.writeFileSync('dist/attempted', '');
+      process.exit(0);
+    }
     if (process.env.BW_TEST_PORT !== '0' || !args.includes('--workers=1') ||
         !args.includes('--retries=0') || !fs.existsSync(process.env.TMPDIR)) process.exit(1);
+    if (mode === 'four') {
+      const here = args[args.indexOf('--output')+1];
+      const dir = path.dirname(here);
+      fs.writeFileSync(here+'.running',String(process.pid));
+      const end = Date.now()+12000;
+      while (fs.readdirSync(dir).filter(name=>name.endsWith('.running')).length < 4) {
+        if (Date.now()>end) process.exit(3);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20);
+      }
+    }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
   }
   const attachment = listing ? null : path.join(args[args.indexOf('--output') + 1], 'capture.txt');
@@ -29,10 +48,13 @@ function playwright() {
     fs.writeFileSync(attachment, process.env.TMPDIR);
   }
   for (let i = 1; i <= 358; i++) {
-    const title = 'case ' + i;
+    const title = mode === 'map' && i === 1 ?
+      'cartography · in-world backup restore recovers fog and a waypoint' : 'case ' + i;
     if (grep && !grep.test(title)) continue;
     const id = '1'.repeat(20) + '-' + String(i).padStart(20, '0');
-    const status = mode === 'fail' && i === 1 ? 'failed' : 'passed';
+    const once = mode === 'once' && i === 1 && !listing && !fs.existsSync('dist/attempted');
+    if (once) fs.writeFileSync('dist/attempted', '');
+    const status = (mode === 'fail' && i === 1 || once) ? 'failed' : 'passed';
     specs.push({ file: 'example.js', title, id, tests: [{ projectName, timeout: 60000,
       results: listing ? [] : [{ status, attachments: i === 1 ? [{ path: attachment }] : [] }] }] });
   }
@@ -171,8 +193,50 @@ test('two browser groups overlap in separate processes and outputs, with one wri
   assert.ok(Date.parse(first.startedAt) + first.durationMs > Date.parse(second.startedAt));
   assert.notEqual(first.command.env.TMPDIR, second.command.env.TMPDIR);
   assert.notEqual(first.command.env.PLAYWRIGHT_JSON_OUTPUT_FILE, second.command.env.PLAYWRIGHT_JSON_OUTPUT_FILE);
-  assert.throws(() => run({ workers: 3 }), /worker count/);
-  assert.throws(() => run({ workers: 4, benchmark: true }), /worker count/);
+  assert.throws(() => run({ workers: 5 }), /worker count/);
+  assert.throws(() => run({ workers: 5, benchmark: true }), /worker count/);
+});
+
+test('four CLI processes reach the same barrier, pending evidence cannot authorize promotion',t=>{
+  const {cwd,mode,plan,run,verify}=fixture(t);
+  fs.writeFileSync(mode,'four');
+  const group=plan.checks[1];
+  plan.checks=[plan.checks[0],...[0,1,2,3].map(i=>({...group,id:'group-'+i,cases:[group.cases[i]]}))];
+  plan.knownFailures=[{id:'prior',check:'group-0',detail:'Preserve this failure.'}];
+  let snapshot;
+  const pending=()=>pendingEvidence(plan.revision,plan.base,cwd);
+  const result=run({workers:4,selectionDigest:'a'.repeat(64),onCheckpoint({result}){
+    if(result.id==='diff'){
+      snapshot=pending();
+      assert.throws(verify,/did not finish/);
+    }
+  }});
+  assert.deepEqual(result.blockers,[]);
+  assert.throws(pending,/active combined/);
+  const data=verify();
+  assert.equal(data.workers,4);
+  assert.equal(new Set(data.results.slice(1).map(r=>r.command.env.TMPDIR)).size,4);
+  parallelBinding(data,snapshot.pending);
+  assert.throws(()=>parallelBinding({...data,workers:2},snapshot.pending),/inputs changed/);
+  const modified=structuredClone(data);
+  modified.inputs.package='b'.repeat(64);
+  assert.throws(()=>parallelBinding(modified,snapshot.pending),/inputs changed/);
+  assert.throws(()=>parallelBinding(data,{...snapshot.pending,diagnoses:['missing']}),/inputs changed/);
+});
+
+test('a failed or interrupted run cannot start a parallel review',t=>{
+  const {cwd,mode,plan,run}=fixture(t);
+  fs.writeFileSync(mode,'fail');
+  const pending=()=>pendingEvidence(plan.revision,plan.base,cwd);
+  let blocked=false;
+  run({selectionDigest:'b'.repeat(64),onCheckpoint({result}){
+    if(result.status==='failed'){
+      assert.throws(pending,/resolve any failures/);
+      blocked=true;
+    }
+  }});
+  assert(blocked);
+  assert.throws(pending,/active combined/);
 });
 
 test('a red group is checkpointed immediately, later groups finish and a blind rerun stays blocked', t => {
@@ -201,4 +265,127 @@ test('only a pinned seal can carry a completed pre-upgrade receipt', t => {
   assert.throws(verify, /Evidence runner changed/);
   assert.throws(() => verify({ expectedSeal: seal }), /Evidence changed/);
   assert.equal(verify({ expectedSeal }).seal, expectedSeal);
+});
+
+test('a finished incomplete group reruns without repeating verified peers', t => {
+  const { run, mode, verify } = fixture(t);
+  fs.writeFileSync(mode, 'incomplete');
+  const first = run();
+  assert.deepEqual(first.blockers, ['first: incomplete']);
+  const done = run();
+  assert.deepEqual(done.resumed, ['diff', 'last']);
+  assert.equal(done.previousSeal, first.seal);
+  assert.equal(verify().seal, done.seal);
+});
+
+test('a diagnosed failure reruns its exact group and preserves the passing group', t => {
+  const { run, mode, plan, verify } = fixture(t);
+  fs.writeFileSync(mode, 'once');
+  const first = run();
+  assert.deepEqual(first.blockers, ['first: failed']);
+  assert.throws(run, /explicit resolution/);
+  plan.knownFailures = [{ id:'network', check:'first', detail:'Transient error, retry the same case.' }];
+  const done = run();
+  assert.deepEqual(done.resumed, ['diff', 'last']);
+  assert.deepEqual(done.blockers, []);
+  assert.equal(done.previousSeal, first.seal);
+  assert.equal(verify().seal, done.seal);
+});
+
+test('changed browser files invalidate a private run and cannot change the shared browser', t => {
+  const { run, mode, binary, verify } = fixture(t);
+  fs.writeFileSync(mode, 'tamper');
+  assert.throws(run, /Private browser build changed/);
+  assert.equal(fs.readFileSync(binary, 'utf8'), 'browser');
+  assert.throws(verify, /did not finish/);
+  fs.writeFileSync(mode, 'ok');
+  assert.deepEqual(run().resumed, []);
+});
+
+test('the map backup group runs alone at the original deadline', t => {
+  const { run, mode, plan } = fixture(t);
+  fs.writeFileSync(mode, 'map');
+  plan.checks[1].cases[0].title = 'cartography · in-world backup restore recovers fog and a waypoint';
+  const result = run({workers:2});
+  assert.deepEqual(result.blockers, []);
+  const [,first,last] = result.results;
+  assert(Date.parse(last.startedAt) >= Date.parse(first.startedAt) + first.durationMs);
+});
+
+test('the local runner ignores only the per-command ID and keeps its environment private', t => {
+  const { interrupt, run } = fixture(t);
+  const saved = process.env.CODEX_TOOL_CALL_ID;
+  t.after(() => {
+    if (saved === undefined) delete process.env.CODEX_TOOL_CALL_ID;
+    else process.env.CODEX_TOOL_CALL_ID = saved;
+  });
+  process.env.CODEX_TOOL_CALL_ID = 'exec-first';
+  interrupt();
+  process.env.CODEX_TOOL_CALL_ID = 'exec-next';
+  assert.deepEqual(run().resumed, ['diff','first']);
+});
+
+test('linked legacy recovery previews without writing, reruns just four and rejects mismatches', t => {
+  const { run, plan, mode, file, verify, binary } = fixture(t);
+  // Use the disposable fixture's own seals to model the previous runner's
+  // on-disk format, including an interrupted successor with a different ID.
+  plan.checks[1].cases = plan.checks[1].cases.slice(0,4);
+  const selectionDigest = 'a'.repeat(64);
+  fs.writeFileSync(mode, 'once');
+  const first = run({selectionDigest});
+  assert.deepEqual(first.blockers, ['first: failed']);
+  plan.knownFailures = [{id:'diagnosis',check:'first',detail:'Recheck the original four cases alone.'}];
+  const dir = path.dirname(file), key = fs.readFileSync(path.join(dir,'key'));
+  const invocation = 'exec-aaaabbbb-1111-2222-3333-123456abcdef';
+  const hash = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+  const sealed = data => ({...data, seal:createHmac('sha256',key).update(JSON.stringify(data)).digest('hex')});
+  const {seal:originalSeal, ...old} = readJson(file);
+  const env = {...process.env, CODEX_TOOL_CALL_ID:invocation};
+  for (const name of Object.keys(env)) if (/^(?:BW_|GITHUB_|PLAYWRIGHT_JSON_|PW_TEST_|NODE_OPTIONS$|NODE_PATH$|NODE_TEST_CONTEXT$)/i.test(name) ||
+      /(?:TOKEN|SECRET|PASSWORD|API_KEY)$/i.test(name) || name === 'CI') delete env[name];
+  old.runner = old.inputs.runner = '73d49d67016347d262f252e94ca7d843957843c5e51d7b0564c4f268552bbda0';
+  old.inputs.environment = hash(Object.entries(env).sort(([a],[b])=>a.localeCompare(b)));
+  const id = inputs => hash({inputs,workers:1,benchmark:false});
+  old.identity = id(old.inputs);
+  const historical = sealed(old);
+  fs.mkdirSync(path.join(dir,'history'), {recursive:true});
+  fs.writeFileSync(path.join(dir,'history',historical.seal+'.json'),JSON.stringify(historical));
+  const interrupted = structuredClone(old);
+  interrupted.results = [interrupted.results[0]];
+  delete interrupted.finishedAt;
+  interrupted.plan = plan;
+  interrupted.inputs.plan = hash(plan);
+  interrupted.inputs.environment = hash('second invocation');
+  interrupted.identity = id(interrupted.inputs);
+  interrupted.previousSeal = historical.seal;
+  const save = data => fs.writeFileSync(file, JSON.stringify(sealed(data)));
+  save(interrupted);
+  const archive = {seal:historical.seal, invocation};
+  const options = {archive, selectionDigest};
+  const preview = () => run({...options,preview:true});
+  const untouched = fs.readFileSync(file);
+  fs.writeFileSync(file+'.lock',String(process.pid));
+  const report = preview();
+  assert.deepEqual(report.pending.map(c=>[c.id,c.cases.length]),[['first',4]]);
+  assert.equal(report.retained,2);
+  assert.equal(report.retainedCases,35);
+  assert.throws(()=>run(options),/Another evidence runner/);
+  fs.unlinkSync(file+'.lock');
+  assert.deepEqual(fs.readFileSync(file), untouched);
+  assert.throws(()=>run({...options,preview:true,archive:{...archive,seal:originalSeal}}),/immediate predecessor/);
+  assert.throws(()=>run({...options,preview:true,archive:{...archive,invocation:invocation.replace('aaaa','1234')}}),/environment/);
+  save({...interrupted,results:old.results});
+  assert.throws(preview,/explicit resolution/);
+  save({...interrupted,results:[{...old.results[0],status:'incomplete'}]});
+  assert.throws(preview,/unresolved/);
+  save(interrupted);
+  fs.writeFileSync(binary, 'replacement');
+  assert.throws(preview,/inputs differ/);
+  fs.writeFileSync(binary, 'browser');
+  const done = run(options);
+  assert.equal(done.recoveredFrom,historical.seal);
+  assert.deepEqual(done.resumed,['diff','last']);
+  assert.equal(done.results.at(-1).completed.length,4);
+  assert.deepEqual(done.blockers,[]);
+  assert.equal(verify().seal,done.seal);
 });

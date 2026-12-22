@@ -6,6 +6,40 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { createHmac } = require('node:crypto');
 const queue = require('./release-queue');
+
+test('repair routing distinguishes exact retries, isolated test comparisons and broad repairs', () => {
+  const source = 'b'.repeat(40), parent = 'a'.repeat(40), previous = 'c'.repeat(40);
+  const batch = {candidate:source, previous:parent, exactRepair:{parent,source}};
+  const leaf = 'game/test/browser/world-buildings.js';
+  assert.equal(queue.repairRoute(batch,[leaf],'Comprehensive').action, 'compare-first');
+  for (const files of [[], [leaf]]) {
+    const route = queue.repairRoute(batch, files, 'Comprehensive');
+    assert.throws(() => queue.requireReviewReason(route, {}), /narrower route/);
+    assert.throws(() => queue.requireReviewReason(route, {flag:'--full'}), /narrower route/);
+    queue.requireReviewReason(route, {flag:'--full', reason:'Parent inventory incomplete'});
+  }
+  assert.equal(queue.repairRoute(batch,[leaf,'game/test/browser/level-progression.js']).action,'selected-review');
+  assert.equal(queue.repairRoute(batch,['game/game.js']).action,'selected-review');
+  assert.equal(queue.repairRoute(batch,[]).action,'inspect-original-run');
+  assert.equal(queue.releaseIdentity(batch),parent);
+  assert.equal(queue.releaseIdentity({...batch,releaseId:previous}),previous);
+  assert.equal(queue.reviewPushArgs([source,'--full','--reason','Shared helper changed']).reason,'Shared helper changed');
+  assert.throws(() => queue.reviewPushArgs([source,'--full','--reason',' ']));
+  const run = {headSha:source, databaseId:42, status:'completed', conclusion:'failure', attempt:1};
+  const jobs = ['verify browser (phone-webkit, 4/4)','Verify complete coverage','core']
+    .map((name,i)=>({name,status:'completed',conclusion:i===2?'success':'failure'}));
+  assert.equal(queue.retryRoute(batch,run,jobs).action,'diagnose-failed-jobs');
+  jobs[0].steps = [{name:'Verify every selected browser case in this shard',conclusion:'failure'}];
+  assert.equal(queue.retryRoute(batch,run,jobs).action,'same-build-replay');
+  jobs[0].steps=[{name:'Verify every selected browser case through completion',conclusion:'failure'}];
+  assert.equal(queue.retryRoute(batch,run,jobs).action,'same-build-replay');
+  assert.equal(queue.retryRoute(batch,{...run,attempt:2},jobs).action,'diagnose-failed-jobs');
+  assert.deepEqual(queue.retryRoute(batch,run,jobs).passed,['core']);
+  assert.equal(queue.retryRoute(batch,{...run,headSha:parent},jobs).action,'inspect-run');
+  assert.equal(queue.retryRoute(batch,{...run,status:'in_progress'},jobs).action,'wait');
+  jobs[2].conclusion = 'failure';
+  assert.equal(queue.retryRoute(batch,run,jobs).action,'diagnose-failed-jobs');
+});
 const { runEvidence, requireEvidence, readJson, browserOutcome, hostedSource } = require('./verification-receipt');
 const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
   requiredRun, artifactFor, verificationReceipt,
@@ -14,6 +48,33 @@ const { publicationNeeded, promotionState, dispatchOutcome, dispatchPublication,
   recoverPreparation } = require('./publication-dispatch');
 const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
+test('parallel review reserves only a full route and joins the original remote after exact local completion',()=>{
+  const source='a'.repeat(40),base='b'.repeat(40),selectionDigest='c'.repeat(64);
+  const batch={owner,candidate:source,live:base,mode:'quick'};
+  const report={revision:source,base,selectionDigest,summary:{path:'Comprehensive'},
+    selection:{tier:'full',ui:true,core:true,coreGroups:['all']},repairRoute:{action:'selected-review'}};
+  const plan={revision:source,base,checks:[{id:'group'}]};
+  const evidence={revision:source,base,selectionDigest,plan,workers:4,seal:'d'.repeat(64),
+    inputs:{package:'pkg',inventory:'cases',selectionDigest,plan:require('node:crypto').createHash('sha256').update(JSON.stringify(plan)).digest('hex')}};
+  const pending={selectionDigest,pending:require('./verification-receipt').parallelBinding(evidence)};
+  const start=(b=batch,r=report)=>queue.parallelReview(b,pending,r,'Concurrent full review');
+  const review=start();
+  assert.equal(review.final,reviewBranch(source,true));
+  assert.equal(review.seal,'pending-local');
+  assert.deepEqual(start({...batch,review}),review);
+  for (const patch of [{owner:null},{mode:'rollback'},{exactRepair:{}},{promotion:{}},{review:{final:'other'}}])
+    assert.throws(()=>start({...batch,...patch}));
+  for (const patch of [{base:source},{revision:base},{selectionDigest:'diff'},{selection:{tier:'focused'}},
+    {repairRoute:{action:'compare-first'}}]) assert.throws(()=>start(batch,{...report,...patch}));
+  const finish=(e=evidence,r=report,remote=source)=>queue.finishParallel({...batch,review},e,r,remote);
+  assert.equal(finish().seal,evidence.seal);
+  assert.equal(finish().pending,undefined);
+  for(const patch of [{workers:2},{revision:base},{base:source},{selectionDigest:'other'}])
+    assert.throws(()=>finish({...evidence,...patch}));
+  assert.throws(()=>finish(evidence,report,null));
+  assert.throws(()=>finish(evidence,report,base));
+  assert.throws(()=>finish(evidence,{...report,summary:{path:'other'}}));
+});
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function fixture(t, workName = 'developer') {

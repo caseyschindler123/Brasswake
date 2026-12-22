@@ -1,0 +1,10 @@
+# Verify the four-case recovery before changing runs
+
+**Complex · isolated deployment tooling.** A false match would carry unrelated results into an active release. The first run of the seasons candidate passed 62 groups, including 296 browser cases in those groups. The four remaining cases must all execute again. One diagnosis was appended. A different Codex invocation identifier invalidated the environment comparison.
+
+1. Remove only the per-command Codex correlation ID from test processes and their environmental comparison. Keep the operator, workspace, browser, package and configuration checks.
+2. Provide an explicit migration from the previous reviewed verifier. Check the signed history link, original invocation fingerprint, earlier complete inventory, declaration, plan, diagnosis, artifacts and every other execution input. Refuse a conflicting newer result, different test, invalidated receipt, missing file or changed engine. Never edit the original record.
+3. Exercise a read-only preview, negative controls and a real four-case rehearsal in isolation. The coordinator keeps the existing run until a preview proves the exact recovery. Retain both attempts. The ordinary writer and browser locks still apply. No shared installation during a release.
+4. The owner verifies all groups, runs the usual release rehearsals and full GitHub gates, then checks the published package. Keep the fallback if the proof fails. Report migration status separately from publication.
+
+**Local status.** The original environment matched exactly when compared with the historical invocation metadata. The focused disposable-repository run retained verified passes and repeated precisely four cases. Negative controls rejected a wrong predecessor, new failure, incomplete group, active writer, different invocation and changed browser. The initial test expected the newer-result error before the existing failure-diagnosis gate. It now verifies both rejection paths independently. Active candidate acceptance and publication stay with the release coordinator. The pending update lives outside the game candidate.

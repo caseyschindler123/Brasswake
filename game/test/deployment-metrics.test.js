@@ -12,6 +12,18 @@ const first = '1'.repeat(40), next = 'a'.repeat(40);
 const utc = minute => new Date(Date.UTC(2026, 11, 1, 0, minute)).toISOString();
 const event = (type, minute, extra) => ({ releaseId: first, type, source: first, at: utc(minute), ...extra });
 
+test('a legacy repair inherits its unique dispatch, never a separately staged or ambiguous project', () => {
+  const third = 'b'.repeat(40);
+  const rows = [event('staged', 0), event('dispatch', 1, {source:next}),
+    event('repair', 2, {releaseId:next, previousSource:next, source:third}),
+    event('hosted', 10, {releaseId:next, source:third, result:'success'})];
+  const {releases} = scorecard(rows);
+  assert.equal(releases.length, 1);
+  assert.equal(releases[0].elapsedMinutes, 10);
+  assert.equal(scorecard([...rows,event('staged', 1, {releaseId:next,source:next})]).releases.length, 2);
+  assert.equal(scorecard([...rows,event('dispatch', 1,{releaseId:third,source:next})]).releases.length, 3);
+});
+
 test('append-only log accepts only bounded non-secret fields and reports truncation', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-timeline-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -83,13 +95,14 @@ function runner(plan, options) {
 }
 
 test('benchmark runs only isolated local plans and compares original outcomes across settings', () => {
-  const rows = [1, 2, 3].map(n => trial(plan, n, undefined, runner));
+  const rows = [1, 2, 3, 4].map(n => trial(plan, n, undefined, runner));
   assert(rows.every(r => r.passed));
   assert(compare(rows).sameOutcomes);
   assert(!compare(rows).fullSample);
   assert.throws(() => compare([...rows, rows[0]]), /distinct/);
   assert.throws(() => compare([rows[0], { ...rows[1], inputs: 'changed' }]), /identical inputs/);
-  assert.throws(() => trial(plan, 4, undefined, runner), /workers/);
+  assert.equal(compare(rows).settings[3].workers,4);
+  assert.throws(() => trial(plan, 5, undefined, runner), /workers/);
   assert.throws(() => trial({ ...plan, checks: [{ type: 'hosted-browser' }] }, 2, undefined, runner), /hosted/);
   const partial = trial(plan, 1, '--stop-at=1', runner);
   assert.equal(partial.interrupted, true);

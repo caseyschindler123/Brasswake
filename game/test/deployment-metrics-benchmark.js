@@ -22,7 +22,7 @@ function sample() {
 }
 
 function trial(plan, workers, option, run = require('./verification-receipt').runEvidence) {
-  assert([1, 2, 3].includes(workers), 'Use one to three workers');
+  assert([1, 2, 3, 4].includes(workers), 'Use one to four workers');
   assert(plan.kind === 'combined' && plan.checks.every(check => ['browser', 'node-test', 'diff'].includes(check.type)),
     'Use a combined plan without hosted probes');
   const resume = option?.startsWith('--resume=') && option.slice(9);
@@ -73,10 +73,10 @@ function trial(plan, workers, option, run = require('./verification-receipt').ru
 function compare(trials) {
   assert(trials.length && new Set(trials.map(t => t.file)).size === trials.length, 'Require distinct trial receipts');
   for (const t of trials) assert(t.plan && t.plan === trials[0].plan && t.inputs && t.inputs === trials[0].inputs &&
-    t.file && [1, 2, 3].includes(t.workers) &&
+    t.file && [1, 2, 3, 4].includes(t.workers) &&
     !t.resumed && !t.interrupted && Number.isFinite(t.wallMinutes) && t.wallMinutes >= 0,
   'Only compare fresh, uninterrupted trials of one plan with identical inputs');
-  const settings = [1, 2, 3].map(workers => {
+  const settings = [1, 2, 3, 4].map(workers => {
     const rows = trials.filter(t => t.workers === workers);
     const failures = rows.filter(t => !t.passed).length;
     return { workers, failures, failureRate: rows.length ? failures / rows.length : null,

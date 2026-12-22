@@ -21,7 +21,12 @@ const validText = value => typeof value === 'string' && value.trim().length > 0 
 const frozenHeldRunner = '2f46c4130d3f6a86f676784c6724cfe770b5af67a5dca6a88699a4d1ee3c3678';
 // Only the exact seal recorded in a pre-upgrade queue entry can use this runner.
 const previousRunner = '4b769ef384418ef9c9f8c5bfff48b4ea2d91c32dbad4e65351f71b1f3c437041';
+const pilotRunner = 'a7f0fce8facbeeb6440689ec1b760214a36bda8b1bd9639d298f47fa065f7017';
+// The exact 4c5cb974 runner. Only the bounded history transition below may
+// resume failed work from that version.
+const groupRunner = '73d49d67016347d262f252e94ca7d843957843c5e51d7b0564c4f268552bbda0';
 const approvedWorkers = 2;
+const stableRunner = '4961adbb8038e2771d7ffaccaf123fab7214024a5ab1b9075da4ef9bc3c18067';
 const hashJson = value => digest(JSON.stringify(value));
 
 function ensure(condition, message) {
@@ -203,6 +208,9 @@ function artifact(file) {
 }
 function safeEnvironment() {
   const env = { ...process.env };
+  // Correlation metadata varies on every shell invocation. Do not expose it
+  // to a test if it is not part of the test's execution identity.
+  delete env.CODEX_TOOL_CALL_ID;
   for (const key of Object.keys(env)) {
     if (/^(?:BW_|GITHUB_|PLAYWRIGHT_JSON_|PW_TEST_|NODE_OPTIONS$|NODE_PATH$|NODE_TEST_CONTEXT$)/i.test(key) ||
       /(?:TOKEN|SECRET|PASSWORD|API_KEY)$/i.test(key) || key === 'CI') delete env[key];
@@ -240,6 +248,7 @@ function browserArguments(root, check, revision, folder) {
       '--workers=1', '--retries=0', '--reporter=json', '--output', path.join(folder, check.id + '-attachments')],
     at: path.join(root, 'game'),
     env: { BW_UI_SUITES: JSON.stringify(check.suites), PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+      PLAYWRIGHT_BROWSERS_PATH: check.privateBrowsers, CHROME_LOG_FILE: path.join(temporary, 'chrome.log'),
       BW_DIST: dist, BW_TEST_PORT: '0', TMP: temporary, TEMP: temporary, TMPDIR: temporary },
     temporary,
     report,
@@ -473,7 +482,7 @@ function browserInputs(game, revision, checks) {
       fingerprint(path.join(dist, 'offline-manifest.json'))]) };
 }
 
-function browserBuilds(game, profiles, directory) {
+function browserBuilds(game, profiles, directory, copyTo) {
   const browsers = path.resolve(game, directory);
   const core = path.dirname(require.resolve('playwright-core/package.json', { paths: [game] }));
   const versions = path.join(core, 'browsers.json');
@@ -488,7 +497,10 @@ function browserBuilds(game, profiles, directory) {
       const files = fs.readdirSync(folder, { recursive: true }).sort()
         .map(file => path.join(folder, file)).filter(file => fs.statSync(file).isFile());
       ensure(files.length, 'Empty Playwright installation: ' + name);
-      builds.push([name, hashJson(files.map(file => [file, fingerprint(fs.realpathSync(file))]))]);
+      builds.push([name, hashJson(files.map(file => [path.relative(folder, file), fingerprint(fs.realpathSync(file))]))]);
+      if (copyTo) fs.cpSync(folder, path.join(copyTo, name), {
+        recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE,
+      });
     }
   }
   return hashJson(builds);
@@ -531,6 +543,9 @@ function browserInventory(root, checks, normalized) {
   return { inventory: hashJson([...inventory]), ids };
 }
 
+function environmentDigest(env) {
+  return hashJson(Object.entries(env).sort(([a], [b]) => a.localeCompare(b)));
+}
 function inputIdentity(root, plan, selectionDigest, declarations, checks) {
   ensure(runnerDigest() === runner, 'Verification runner changed during execution.');
   const game = path.join(root, 'game');
@@ -538,18 +553,87 @@ function inputIdentity(root, plan, selectionDigest, declarations, checks) {
   const inputs = {
     runner, plan: hashJson(plan), declarations: hashJson(declarations), selectionDigest,
     platform: [process.platform, process.arch, os.release(), process.version, process.execPath],
-    environment: hashJson(Object.entries(safeEnvironment()).sort(([a], [b]) => a.localeCompare(b))),
+    environment: environmentDigest(safeEnvironment()),
     lockfile: fs.existsSync(lock) ? fingerprint(lock) : null,
   };
   if (!checks.length) return { inputs, ids: new Map() };
   ensure(inputs.lockfile, 'Browser evidence requires locked dependencies.');
   const { suites, directory, packageDigest } = browserInputs(game, plan.revision, checks);
   const { inventory, ids } = browserInventory(root, checks, suites);
-  Object.assign(inputs, { inventory, package: packageDigest,
+  Object.assign(inputs, { inventory, package: packageDigest, directory: path.resolve(game, directory),
     config: fingerprint(path.join(game, 'playwright.config.js')),
     browsers: browserBuilds(game, checks.map(c => c.profile), directory),
     dependencies: fingerprint(path.join(game, 'node_modules/.package-lock.json')) });
   return { inputs, ids, suites };
+}
+
+function scheduleAlone(check) {
+  return check.serial === true || check.cases.some(c =>
+    c.title === 'cartography · in-world backup restore recovers fog and a waypoint');
+}
+
+// A diagnosis may add failure records. It cannot change a check or its inputs.
+// A newly named resolution must run even when it passed in the prior attempt.
+function recovery(previous, plan, inputs, identity, workers, benchmark) {
+  if (!previous || previous.invalidated || previous.runner !== runner || previous.version !== VERSION ||
+      previous.workers !== workers || Boolean(previous.benchmark) !== Boolean(benchmark)) return [];
+  const open = !previous.finishedAt || previous.results.some(r => r.status !== 'passed');
+  if (!open || (benchmark && previous.finishedAt)) return [];
+  const before = previous.plan.knownFailures || [];
+  const after = plan.knownFailures || [];
+  const added = after.filter(item => !before.some(old => hashJson(old) === hashJson(item)));
+  if (identity !== previous.identity) {
+    const priorPlan = structuredClone(plan);
+    if (previous.plan.knownFailures === undefined) delete priorPlan.knownFailures;
+    else priorPlan.knownFailures = before;
+    if (!added.length || hashJson(priorPlan) !== previous.inputs.plan ||
+        hashJson({ ...inputs, plan: previous.inputs.plan }) !== hashJson(previous.inputs)) return [];
+  }
+  verifyArtifacts(previous);
+  return previous.results.filter(result => result.status === 'passed' &&
+    !added.some(item => item.check === result.id) &&
+    plan.checks.some(check => check.id === result.id && check.type !== 'hosted-browser'));
+}
+
+// A failed complete run was archived when a second invocation began. Accept
+// only its direct link, with one newly diagnosed browser failure. Never merge
+// results from the interrupted run or change the live environment to match.
+function archivedGroups(store, previous, plan, inputs, ids, workers, request) {
+  const { seal, invocation } = request;
+  ensure(HASH.test(seal) && /^exec-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(invocation) &&
+    previous?.previousSeal === seal && plan.kind === 'combined' && HASH.test(inputs.selectionDigest),
+  'Expected the immediate predecessor seal, original call ID and combined selection.');
+  const archived = readSealed(path.join(store, 'history', seal + '.json'), store);
+  const original = archived.data;
+  ensure(archived.seal === seal && original.finishedAt && !previous.finishedAt &&
+    [original, previous].every(r => r.runner === groupRunner && r.version === VERSION &&
+      !r.benchmark && !r.invalidated && r.workers === workers &&
+      r.revision === plan.revision && r.base === plan.base && r.selectionDigest === inputs.selectionDigest &&
+      r.inputs.plan === hashJson(r.plan) && r.identity === hashJson({ inputs:r.inputs, workers, benchmark:false })),
+  'Only an uninterrupted proof chain from the reviewed group runner may migrate.');
+  ensure(previous.results.every(r => r.status === 'passed') && hashJson(previous.plan) === inputs.plan,
+    'The newer attempt has a different plan or an unresolved result.');
+  const failures = original.plan.knownFailures || [];
+  const next = plan.knownFailures || [];
+  const failed = original.results.filter(r => r.status !== 'passed');
+  const retry = plan.checks.find(check => check.id === failed[0]?.id);
+  ensure(failed.length === 1 && failed[0].status === 'failed' && retry?.type === 'browser' && retry.required &&
+    next.length === failures.length + 1 && next.at(-1).check === retry.id &&
+    hashJson(next.slice(0,-1)) === hashJson(failures) &&
+    hashJson({...original.plan, knownFailures:next}) === inputs.plan,
+  'Only an appended diagnosis for the single failed browser group may change.');
+  const legacyEnv = environmentDigest({ ...safeEnvironment(), CODEX_TOOL_CALL_ID:invocation });
+  ensure(hashJson({...inputs, runner:groupRunner, plan:original.inputs.plan, environment:legacyEnv}) === hashJson(original.inputs) &&
+    hashJson({...inputs, runner:groupRunner, environment:previous.inputs.environment}) === hashJson(previous.inputs),
+  'Original invocation environment or other verified inputs differ.');
+  const results = new Map(original.results.map(r => [r.id,r]));
+  ensure(results.size === plan.checks.length && original.results.length === results.size &&
+    plan.checks.every(c => c.type !== 'hosted-browser' && results.get(c.id)?.origin === 'runner' &&
+      (c.type !== 'browser' || hashJson(results.get(c.id).completed.map(item=>item.id).sort()) === hashJson(ids.get(c.id)))),
+  'Archived inventory is incomplete or different.');
+  verifyArtifacts(original);
+  verifyArtifacts(previous);
+  return original.results.filter(result => result.status === 'passed');
 }
 
 function runCheck(root, plan, check, folder) {
@@ -567,12 +651,28 @@ function runCheck(root, plan, check, folder) {
   return { ...result, startedAt: new Date(start).toISOString(), durationMs: Date.now() - start };
 }
 
-// The queue is synchronous. Only browser invocations run in worker threads.
-// Workers have no receipt state, signing duties or ability to commit a checkpoint.
+// Keep blocking Git and Playwright invocations out of the shared Node process.
+// Only the parent can checkpoint. The thread relays a bounded result to the
+// synchronous queue without making that queue depend on event-loop callbacks.
+if (require.main === module && process.argv[2] === '--browser-worker') {
+  const { root, revision, check, folder } = JSON.parse(fs.readFileSync(0,'utf8'));
+  process.stdout.write(JSON.stringify(runCheck(root, {revision}, check, folder)));
+}
 if (workerData?.brasswakeBrowserGroup && workerData.port) {
   const { root, revision, check, folder, port } = workerData;
-  port.postMessage(runCheck(root, { revision }, check, folder));
-  port.close();
+  const child = require('node:child_process').execFile(process.execPath,[__filename,'--browser-worker'],
+    {windowsHide:true, maxBuffer:16*1024*1024}, (error, output) => {
+      try {
+        if (error) throw error;
+        const result = JSON.parse(output);
+        ensure(result.id === check.id, 'Browser response for a different group.');
+        port.postMessage(result);
+      } catch (err) {
+        port.postMessage({id:check.id,origin:'runner',status:'incomplete',detail:err.message,artifacts:[]});
+      } finally { port.close(); }
+    });
+  child.stdin.on('error', () => {}); // execFile also reports an unsuccessful child.
+  child.stdin.end(JSON.stringify({ root, revision, check, folder }));
 }
 
 function browserPool({ root, plan, checks, ids, folder, workers, record }) {
@@ -616,10 +716,12 @@ function browserPool({ root, plan, checks, ids, folder, workers, record }) {
 }
 
 function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, benchmark = false,
-  selectionDigest, onCheckpoint } = {}) {
+  selectionDigest, onCheckpoint, archive, preview = false } = {}) {
+  ensure(!preview || archive, 'Preview requires a linked recovery.');
+  ensure(!archive || !benchmark, 'Benchmark receipts cannot migrate.');
   ensure(typeof benchmark === 'boolean' || typeof benchmark === 'string' && path.isAbsolute(benchmark),
     'A benchmark resume needs its exact receipt path.');
-  ensure(Number.isInteger(workers) && workers >= 1 && workers <= (benchmark ? 3 : approvedWorkers),
+  ensure(Number.isInteger(workers) && workers >= 1 && workers <= 4,
     'Unsupported local worker count.');
   ensure(selectionDigest === undefined || typeof selectionDigest === 'string' && HASH.test(selectionDigest),
     'Invalid verification selection digest.');
@@ -627,7 +729,7 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
   const { root, store } = context(cwd);
   const files = validPlan(plan, root);
   cleanRevision(root, plan.revision);
-  fs.mkdirSync(store, { recursive: true, mode: 0o700 });
+  if (!preview) fs.mkdirSync(store, { recursive: true, mode: 0o700 });
   let file = receiptPath(store, plan.kind, plan.revision, plan.base);
   if (benchmark === true) file = path.join(store, 'benchmark-' + randomBytes(16).toString('hex') + '.json');
   if (typeof benchmark === 'string') {
@@ -635,8 +737,8 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     ensure(path.dirname(file) === path.resolve(store) && /^benchmark-[a-f0-9]{32}\.json$/.test(path.basename(file)) &&
       fs.lstatSync(file).isFile(), 'Use an existing isolated benchmark receipt.');
   }
-  const release = claim(file + '.lock');
-  let releasePool;
+  const release = preview ? null : claim(file + '.lock');
+  let releasePool, privateBrowsers;
   try {
     let previous, previousSeal;
     if (fs.existsSync(file)) {
@@ -668,8 +770,7 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     }
     const browser = plan.checks.filter(check => check.type === 'browser');
     // Parallel sessions share the clone's resource limit, including worktrees.
-    if (browser.length) releasePool = claim(path.join(store, 'browser-pool.lock'));
-    const folder = fs.mkdtempSync(path.join(store, 'run-'));
+    if (browser.length && !preview) releasePool = claim(path.join(store, 'browser-pool.lock'));
     const declarations = (plan.declarations || []).map(item => {
       const declaration = { detail: item.detail, origin: 'declared' };
       if (item.artifact) {
@@ -680,11 +781,23 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     });
     const { inputs, ids, suites } = inputIdentity(root, plan, selectionDigest, declarations, browser);
     const identity = hashJson({ inputs, workers, benchmark: Boolean(benchmark) });
-    const resume = previous && !previous.finishedAt && previous.runner === runner &&
-      previous.identity === identity && previous.version === VERSION && !previous.invalidated;
-    if (resume) verifyArtifacts(previous);
-    const retained = resume ? previous.results.filter(result => result.status === 'passed' &&
-      plan.checks.some(check => check.id === result.id && check.type !== 'hosted-browser')) : [];
+    const retained = archive ? archivedGroups(store, previous, plan, inputs, ids, workers, archive)
+      : recovery(previous, plan, inputs, identity, workers, benchmark);
+    if (preview) {
+      const pending = plan.checks.filter(c => !retained.some(r => r.id === c.id))
+        .map(c => ({...c, caseIds:ids.get(c.id)}));
+      return { preview:true, revision:plan.revision, prior:archive.seal, retained:retained.length,
+        retainedCases:retained.reduce((n,r)=>n+(r.completed?.length || 0),0), pending };
+    }
+    const folder = fs.mkdtempSync(path.join(store, 'run-'));
+    const profiles = browser.map(check => check.profile);
+    const game = path.join(root, 'game');
+    if (browser.some(check => !retained.some(r => r.id === check.id))) {
+      privateBrowsers = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-engines-'));
+      ensure(browserBuilds(game, profiles, inputs.directory, privateBrowsers) === inputs.browsers &&
+        browserBuilds(game, profiles, privateBrowsers) === inputs.browsers,
+      'Private browser copy does not match the verified builds.');
+    }
     if (previous) {
       const archive = path.join(store, 'history');
       fs.mkdirSync(archive, { recursive: true });
@@ -694,9 +807,18 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     }
     const data = { version: VERSION, runner, revision: plan.revision, base: plan.base, selectionDigest,
       files, plan, startedAt: new Date().toISOString(), declarations, results: retained,
-      inputs, identity, workers, benchmark: Boolean(benchmark), previousSeal, resumed: retained.map(item => item.id) };
+      inputs, identity, workers, benchmark: Boolean(benchmark), previousSeal,
+      ...(archive ? {recoveredFrom:archive.seal} : {}), resumed: retained.map(item => item.id) };
     writeSealed(file, store, data);
     const record = result => {
+      // A process may be interrupted immediately after any checkpoint.
+      // Verify the private inputs before sealing a resumable browser pass.
+      if (ids.has(result.id) && result.status === 'passed' &&
+          browserBuilds(game, profiles, privateBrowsers) !== inputs.browsers) {
+        data.invalidated = true;
+        writeSealed(file, store, data);
+        throw Error('Private browser build changed during execution.');
+      }
       if (ids.has(result.id) && result.status === 'passed' &&
           hashJson(result.completed.map(item => item.id).sort()) !== hashJson(ids.get(result.id))) {
         result.status = 'incomplete';
@@ -710,7 +832,10 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
       onCheckpoint?.({ file, completed, result: structuredClone(result) });
     };
     const pending = plan.checks.filter(check => !data.resumed.includes(check.id))
-      .map(check => check.type === 'browser' ? { ...check, suites: suites.get(check.id) } : check);
+      .map(check => check.type === 'browser' ? { ...check, suites: suites.get(check.id),
+        privateBrowsers, serial: scheduleAlone(check) } : check);
+    if (previous) console.error('Verified groups retained — ' + (data.resumed.join(', ') || 'none') +
+      '. Running — ' + pending.map(check => check.id).join(', '));
     while (pending.length) {
       const check = pending.shift();
       if (check.type !== 'browser' || check.serial === true) {
@@ -723,6 +848,8 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     }
     try {
       cleanRevision(root, plan.revision);
+      if (privateBrowsers) ensure(browserBuilds(game, profiles, privateBrowsers) === inputs.browsers,
+        'Private browser build changed during execution.');
       ensure(hashJson(inputIdentity(root, plan, selectionDigest, declarations, browser).inputs) ===
         hashJson(inputs), 'Verification inputs changed during execution.');
       verifyArtifacts(data);
@@ -736,9 +863,47 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     return { file, seal, ...data, blockers: blockers(data) };
   } finally {
     releasePool?.();
-    release();
+    release?.();
+    if (privateBrowsers) fs.rmSync(privateBrowsers, { recursive: true, force: true, maxRetries: 3 });
   }
 }
+// This snapshot authorizes only the start of a nonpublishing review. It has
+// no usable final seal. A later retry may append diagnoses, never erase one.
+function parallelBinding(data, prior) {
+  const { knownFailures = [], ...plan } = data.plan;
+  const { plan: planHash, ...inputs } = data.inputs;
+  ensure(planHash === hashJson(data.plan) && inputs.package && inputs.inventory &&
+    data.selectionDigest && inputs.selectionDigest === data.selectionDigest,
+    'Missing local package, inventory or selection identity.');
+  const fixed = hashJson({plan,inputs,workers:data.workers});
+  const diagnoses = knownFailures.map(hashJson);
+  if (prior) ensure(prior.fixed === fixed && prior.diagnoses.every(id => diagnoses.includes(id)),
+    'Parallel review inputs changed. Reconcile before promotion.');
+  return {fixed,diagnoses};
+}
+
+function pendingEvidence(revision, base, cwd = process.cwd()) {
+  const { root, store } = context(cwd);
+  const file = receiptPath(store,'combined',revision,base);
+  const {data} = readSealed(file,store);
+  ensure(data.version === VERSION && data.runner === runner && !data.benchmark && !data.invalidated &&
+    !data.finishedAt && data.revision === revision && data.base === base && data.plan.kind === 'combined' &&
+    data.plan.revision === revision && data.plan.base === base, 'Need an active combined local verification.');
+  const pid = Number(fs.readFileSync(file+'.lock','utf8'));
+  ensure(Number.isSafeInteger(pid) && pid > 0 &&
+    fs.readFileSync(path.join(store,'browser-pool.lock'),'utf8') === String(pid),'Local writer is missing.');
+  process.kill(pid,0);
+  cleanRevision(root,revision);
+  const passed = new Set(data.results.filter(r=>r.status==='passed').map(r=>r.id));
+  ensure(passed.size === data.results.length && !data.declarations.some(d=>d.error) &&
+    data.plan.checks.some(c=>c.type==='browser' && c.required && !passed.has(c.id)) &&
+    data.plan.checks.every(c=>c.type==='browser' || passed.has(c.id)) &&
+    (data.plan.knownFailures || []).every(f=>f.check),
+    'Wait for passing prerequisites and resolve any failures before parallel review.');
+  verifyArtifacts(data);
+  return {plan:data.plan,selectionDigest:data.selectionDigest,pending:parallelBinding(data)};
+}
+
 function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSeal } = {}, historicalRunner) {
   const { root, store } = context(cwd);
   const file = receiptPath(store, kind, revision, base);
@@ -746,7 +911,7 @@ function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSea
   const { data, seal } = readSealed(file, store);
   ensure(!expectedSeal || expectedSeal === seal, 'Evidence changed. Review and register the current receipt.');
   ensure(!data.benchmark, 'Benchmark evidence cannot authorize a release.');
-  ensure(data.version === VERSION && (data.runner === runner || expectedSeal && data.runner === previousRunner ||
+  ensure(data.version === VERSION && (data.runner === runner || expectedSeal && [previousRunner, pilotRunner, groupRunner, stableRunner].includes(data.runner) ||
       historicalRunner && data.runner === historicalRunner),
     'Evidence runner changed. Verify this revision again.');
   ensure(data.revision === revision && data.base === base && data.plan.kind === kind &&
@@ -755,6 +920,7 @@ function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSea
   'Evidence revision, comparison or changed files do not match.');
   const issues = blockers(data);
   ensure(!issues.length, issues.join('\n'));
+  ensure(!data.invalidated, 'Invalidated evidence cannot authorize a release.');
   verifyArtifacts(data);
   return { file, seal, ...data };
 }
@@ -768,4 +934,5 @@ function requireFrozenHeldEvidence(kind, revision, base, expectedSeal, cwd = pro
   return verifyEvidence(kind, revision, base, { cwd, expectedSeal }, frozenHeldRunner);
 }
 
-module.exports = { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson, browserOutcome, hostedSource };
+module.exports = { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson, browserOutcome, hostedSource,
+  parallelBinding, pendingEvidence };

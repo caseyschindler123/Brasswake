@@ -9,6 +9,7 @@ const { hostedManifest, readVerified, rollbackFiles, saveSourcesHash } = require
 const { publicationNeeded, promotionState, dispatchPublication, requireSameApproval, startPromotion,
   recoverPreparation, requireAcceptedRun } = require('./publication-dispatch');
 const { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson } = require('./verification-receipt');
+const { pendingEvidence, parallelBinding } = require('./verification-receipt');
 const { reviewBranch, repairReviewBranch, parseRepairReviewBranch, reviewRefHead,
   requiredRun, artifactFor, approval, pendingHash, verificationReceipt,
   repositoryRuns, candidateRuns, pendingPublications, VERIFICATION, PUBLICATION } = require('./release-promotion');
@@ -48,10 +49,57 @@ function event(batch, type, extra = {}) {
   try {
     const common = git('rev-parse','--path-format=absolute','--git-common-dir');
     require('./deployment-metrics').appendEvent(common, {
-      releaseId:batch.releaseId || batch.previous || batch.candidate,
+      releaseId:releaseIdentity(batch),
       source:batch.candidate, type, ...extra,
     });
   } catch (error) { console.warn('Release timing unavailable: ' + error.message); }
+}
+
+// A legacy active batch can enter the new queue halfway through a repair.
+// Resolve its identity before overwriting "previous" with the next parent.
+function releaseIdentity(batch) {
+  return batch.releaseId || batch.previous || batch.candidate;
+}
+
+function repairRoute(batch, files, scope) {
+  if (!batch.previous) return { action: 'selected-review', scope };
+  const common = { parent:batch.previous, source:batch.candidate, files, scope };
+  if (!files.length) return { ...common, action:'inspect-original-run',
+    reason:'No tree changes. Check the preceding run for an eligible same-build replay.' };
+  if (batch.exactRepair?.parent === batch.previous && batch.exactRepair.source === batch.candidate &&
+      files.length === 1 && /^game\/test\/browser\/[a-z][a-z0-9-]*\.js$/.test(files[0]))
+    return { ...common, action:'compare-first',
+      reason:'One direct test repair. Verify the protected comparison before retaining any parent results.' };
+  return { ...common, action:'selected-review',
+    reason:files.every(file => file.startsWith('game/test/browser/'))
+      ? 'No supported single-file proof for this test change. Recheck the selected coverage.'
+      : 'The changes extend beyond an isolated test. Use the live-to-candidate selection.' };
+}
+
+function requireReviewReason(route, request) {
+  if (['compare-first','inspect-original-run'].includes(route.action))
+    assert(request.flag === '--full' && request.reason?.trim(),
+      'Check the narrower route first. If unavailable, use --full --reason "why the narrower route is unavailable".');
+}
+
+function retryRoute(batch, run, jobs) {
+  if (!run || run.headSha !== batch.candidate) return {action:'inspect-run'};
+  const base = {run:run.databaseId, source:batch.candidate};
+  if (run.status !== 'completed' || jobs.some(job => job.status !== 'completed'))
+    return {...base, action:'wait', reason:'Collect every result before selecting a retry.'};
+  if (run.conclusion === 'success') return {...base, action:'verify-package'};
+  const failed = jobs.filter(job => !['success','skipped'].includes(job.conclusion));
+  const browser = failed.filter(job => /^verify browser \((phone-webkit|phone-chromium|desktop-chromium), \d+\/\d+\)$/.test(job.name));
+  const exact = run.attempt === 1 && run.conclusion === 'failure' && browser.length &&
+    failed.every(job => job.conclusion === 'failure' &&
+      (browser.includes(job) && job.steps?.some(step =>
+        ['Verify every selected browser case in this shard','Verify every selected browser case through completion']
+          .includes(step.name) && step.conclusion === 'failure') ||
+       job.name === 'Verify complete coverage'));
+  return {...base, action:exact ? 'same-build-replay' : 'diagnose-failed-jobs',
+    failed:failed.map(job => job.name), passed:jobs.filter(job => job.conclusion === 'success').map(job => job.name),
+    reason:exact ? 'Diagnose first. Rerun failed jobs on this run only. CI checks the original inventory, replays eligible failed cases and reconciles coverage. Missing proof requires the affected group.'
+      : 'Inspect the failing steps and keep passing jobs. Do not queue a new review for an unchanged build.' };
 }
 
 function needsReport(batch) {
@@ -86,6 +134,9 @@ function candidateReport(batch, plan, receipt, forceFull = false) {
   assert(policy.recommend(report.selection).scopeDigest === report.summary.scopeDigest,
     'Installed policy and candidate disagree on scope.');
   if (plan) policy.verifyTestReview(plan,delta,report.inventory,report.selected);
+  const repairFiles = batch.previous ?
+    git('diff','--no-renames','--name-only','-z',batch.previous,batch.candidate,'--').split('\0').filter(Boolean).sort() : [];
+  report.repairRoute = repairRoute(batch, repairFiles, report.summary.path);
   return report;
 }
 
@@ -314,7 +365,7 @@ function repair(sha, fixes) {
   patch.candidate = git('-C', patch.folder, 'rev-parse', 'HEAD');
   git('update-ref', prefix + 'attempts/' + sha, oid);
   const { review, verification, promotion, exactRepair, ...original } = active;
-  const result = activate({ ...original, previous: sha, pushStarted: false, parent: main, ...patch,
+  const result = activate({ ...original, releaseId: releaseIdentity(active), previous: sha, pushStarted: false, parent: main, ...patch,
     repairs: [...active.repairs, ...fixes] }, oid);
   discardWorktree(active.folder, active.candidate);
   return result;
@@ -344,13 +395,15 @@ function assertMain(batch) {
     'Main moved. Reconcile the candidate.');
   return head;
 }
-const pushUsage = 'Use push <candidate> [--full | --repair-proof <comparison-run> <attempt>].' +
+const pushUsage = 'Use push <candidate> [--full [--reason "why comparison cannot be used"] | --repair-proof <comparison-run> <attempt>].' +
   ' Hosted diagnostics select explicit browser cases.';
 const repairControlBranch = 'brasswake-release-control/fixture-reuse-v1';
 const repairControlVariable = 'BW_REPAIR_CONTROL_SHA';
 
 function reviewPushArgs(args) {
   const [sha, flag, run, attempt] = args;
+  if (args.length === 4 && flag === '--full' && run === '--reason' && attempt.trim() && attempt.length <= 500)
+    return { sha:exact(sha), flag, reason:attempt.trim() };
   assert(args.length === 1 || args.length === 2 && ['final', '--full'].includes(flag) ||
     args.length === 4 && flag === '--repair-proof', pushUsage);
   if (flag === '--repair-proof') repairReviewBranch(sha, run, attempt);
@@ -479,6 +532,56 @@ function readRepairComparison(sha, comparison) {
   catch (error) { throw Error('Cannot use the repair comparison. ' + error.message + ' Use --full if uncertain.', { cause: error }); }
 }
 
+function parallelReview(batch, pending, report, reason) {
+  assert(batch.owner && !batch.promotion && !batch.exactRepair && !batch.pushStarted &&
+    ['quick','full'].includes(batch.mode) && reason &&
+    report.revision === batch.candidate && report.base === batch.live &&
+    report.summary.path === 'Comprehensive' && report.selection.tier === 'full' &&
+    report.selection.ui && report.selection.core && report.selection.coreGroups.includes('all') &&
+    report.selectionDigest === pending.selectionDigest && report.repairRoute.action === 'selected-review',
+    'Parallel review requires a matching full selection and ordinary owner-controlled batch.');
+  const final = reviewBranch(batch.candidate,true);
+  const review = {final,seal:'pending-local',coverage:report.summary,pending:pending.pending,fullReviewReason:reason};
+  if (batch.review) assert(JSON.stringify(batch.review) === JSON.stringify(review),
+    'Another review or plan has already been reserved.');
+  return review;
+}
+
+// Only the nonpublishing full branch may overlap. A deliberately non-hash marker
+// also prevents an older queue from accepting this reservation for promotion.
+function startParallel(sha, reason) {
+  const batch = getActive(sha);
+  assertMain(batch);
+  requireHeldSupplementEvidence(batch);
+  const snapshot = () => pendingEvidence(sha,batch.live,batch.folder);
+  const before = snapshot();
+  const report = candidateReport(batch,before.plan,undefined,true);
+  const review = parallelReview(batch,before,report,reason);
+  const ref = 'refs/heads/'+review.final;
+  const existing = reviewRefHead(git('ls-remote','--refs','origin',ref),review.final);
+  assert(!existing || (batch.review && existing===sha),'Unreserved or mismatched remote review.');
+  const current = snapshot();
+  assert(JSON.stringify(before.pending) === JSON.stringify(current.pending) &&
+    getActive(sha).oid === batch.oid,'Local inputs or reservation changed during review setup.');
+  if (!batch.review) updateBatch(batch,{review});
+  if (!existing) {
+    git('push','origin',sha+':'+ref);
+    event(batch,'dispatch');
+  }
+  return {candidate:sha,reviewBranch:review.final,started:!existing,pendingLocal:true,published:false};
+}
+
+function finishParallel(batch,evidence,report,existing) {
+  assert(batch.review.seal === 'pending-local' && batch.review.final === reviewBranch(batch.candidate,true) &&
+    existing === batch.candidate && evidence.revision === batch.candidate && evidence.base === batch.live &&
+    evidence.selectionDigest === report.selectionDigest &&
+    JSON.stringify(batch.review.coverage) === JSON.stringify(report.summary),
+    'Missing exact remote review or changed verification scope.');
+  parallelBinding(evidence,batch.review.pending);
+  const {pending,...review}=batch.review;
+  return {...review,seal:evidence.seal,parallel:true};
+}
+
 function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readComparison = readRepairComparison) {
   assert(phase === 'final', pushUsage);
   const batch = getActive(sha);
@@ -493,16 +596,22 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
     : flag === '--full' ? reviewBranch(sha, true) : null;
   const recorded = batch.review?.final;
   if (recorded) {
-    assert(batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
+    assert(batch.review.pending || batch.review.seal === evidence.seal, 'Review preflight changed. Reconcile this candidate.');
     const repair = parseRepairReviewBranch(recorded);
     assert((repair ? repair.source === sha : [ordinary, reviewBranch(sha, true)].includes(recorded)) &&
       (!requested || requested === recorded), 'The recorded final review differs. Reconcile this candidate before choosing another route.');
   }
   const branch = recorded || requested || ordinary;
   const comparison = parseRepairReviewBranch(branch);
-  let coverage;
+  let coverage, finalReport;
   if (needsReport(batch)) {
     const report = candidateReport(batch,evidence.plan,evidence,branch === reviewBranch(sha,true));
+    finalReport = report;
+    if (!recorded && !comparison && batch.previous) {
+      const route = report.repairRoute;
+      console.error('Review selection — ' + JSON.stringify(route));
+      requireReviewReason(route, request);
+    }
     assert(evidence.selectionDigest === report.selectionDigest,
       'Selection or discovery changed. Repeat combined evidence for this route before review.');
     // A protected comparison uses its own independently verified parent/child union.
@@ -511,6 +620,11 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   const ref = 'refs/heads/' + branch;
   const existing = reviewRefHead(git('ls-remote', '--refs', 'origin', ref), branch);
   assert(!existing || existing === sha, 'The exact review branch points to a different revision.');
+  if (batch.review?.pending) {
+    const review = finishParallel(batch,evidence,finalReport,existing);
+    updateBatch(batch,{review});
+    return {candidate:sha,reviewBranch:branch,phase,started:false,joined:true,published:false};
+  }
   if ((!existing || !recorded && comparison) && (comparison || !recorded && !flag && batch.previous)) {
     const previous = batch.previous ? record(prefix + 'attempts/' + batch.previous) : null;
     assert(!batch.previous || previous, 'The preceding candidate record is missing. Use --full to review this candidate in full.');
@@ -541,7 +655,8 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   // Reserve the route only after preflight. Different review refs could both
   // trigger Actions if the active batch were updated after the push.
   if (!recorded) {
-    try { updateBatch(batch, { review: { final: branch, seal: evidence.seal, ...(coverage ? {coverage} : {}) } }); }
+    try { updateBatch(batch, { review: { final: branch, seal: evidence.seal, ...(coverage ? {coverage} : {}),
+      ...(request.reason ? {fullReviewReason:request.reason} : {}) } }); }
     catch (error) {
       throw Error('Could not reserve the review route. Inspect the active batch and retry its recorded route.', { cause: error });
     }
@@ -631,7 +746,7 @@ function resumeHeld(sha, replacement, { live, supplements = [], exactRepair }) {
   const archived = lookup(previous);
   assert(!archived || archived === oid, 'The archived held stamp differs from the active batch.');
   if (!archived) git('update-ref', previous, oid, zero);
-  return activate({ ...batch, candidate: replacement, parent: main, previous: sha,
+  return activate({ ...batch, releaseId: releaseIdentity(batch), candidate: replacement, parent: main, previous: sha,
     live, historicalLive: batch.historicalLive || batch.live, pushStarted: false, folder: null, held: true,
     ...(exactRepair ? { exactRepair, repairs: [...batch.repairs, replacement] } : {}),
     ...(adoption ? { heldInputReviews: [...(batch.heldInputReviews || []), adoption] } : {}) }, oid);
@@ -668,7 +783,7 @@ function readRunPages(endpoint) {
   return gh('api', '--paginate', '--slurp', endpoint);
 }
 function summarizeRun(run) {
-  return { databaseId: run.id, headSha: run.head_sha, status: run.status, conclusion: run.conclusion, url: run.html_url };
+  return { databaseId: run.id, headSha: run.head_sha, attempt: run.run_attempt, status: run.status, conclusion: run.conclusion, url: run.html_url };
 }
 function runsForCandidate(sha, workflow = 'pages.yml', branch = 'main', event = 'push') {
   const runs = repositoryRuns(repository(), { head_sha: sha, branch, event }, readRunPages);
@@ -738,6 +853,7 @@ function gameChanged(batch) {
 }
 async function promote(sha, id, attempt, approvedArchive, approvalLink, approvedComparison) {
   const batch = getActive(sha);
+  assert(!batch.review?.pending,'Local verification pending. Join the completed local receipt with push --full first.');
   assertMain(batch);
   const reference = approval(approvalLink);
   const evidence = requireEvidence('combined', sha, batch.live, { expectedSeal: batch.review?.seal });
@@ -849,7 +965,7 @@ function status(batch) {
   const publishRuns = ['submitting', 'accepted', 'unknown'].includes(promotionState(batch.promotion))
     ? runsForCandidate(batch.candidate, PUBLICATION, 'main', 'workflow_dispatch') : [];
   const jobs = run ? jobsFor(run) : [];
-  return { batch, run, publishRuns, handoffs: lines(git('for-each-ref', '--format=%(refname:strip=4)', prefix + 'sent/' + batch.candidate + '/')),
+  return { batch, run, publishRuns, retryRoute: retryRoute(batch,run,jobs), handoffs: lines(git('for-each-ref', '--format=%(refname:strip=4)', prefix + 'sent/' + batch.candidate + '/')),
     jobs: jobs.map(({name, databaseId, status, conclusion, url, steps}) =>
     ({ name, databaseId, status, conclusion, url, siteUploaded: name === 'core' &&
       steps?.some(step => step.name === 'Upload site' && step.conclusion === 'success') })), ownership: batch.items.map(item =>
@@ -925,19 +1041,33 @@ async function cli([action, ...args]) {
       if (env) fs.appendFileSync(process.env.GITHUB_ENV, env);
       return { repair: Boolean(env) };
     }
+    case 'preview-recovery':
+    case 'recover-groups':
     case 'evidence': {
       const plan = readJson(args[0]);
+      const four = action === 'evidence' && args.includes('--workers=4');
+      if (action === 'evidence') assert(args.slice(1).every(arg=>['--full','--workers=4'].includes(arg)),
+        'Use evidence <plan.json> [--full] [--workers=4].');
       const active = plan.kind === 'combined' && record(activeRef);
       const batch = active && active.candidate === plan.revision && needsReport(active) ? active : null;
+      const archive = action === 'evidence' ? undefined : {seal:args[1], invocation:args[2]};
+      if (archive) {
+        assert(args.length === 3 && batch && !batch.review && !batch.pushStarted && batch.live === plan.base,
+          'Use a pre-review active plan, direct historical seal and recorded original call ID.');
+        assertReleaseOwner(batch,currentOwner);
+      }
       const start = new Date().toISOString();
-      const report = batch && candidateReport(batch,plan,undefined,args[1] === '--full');
+      if (four && batch) assertReleaseOwner(batch,currentOwner);
+      const report = batch && candidateReport(batch,plan,undefined,action==='evidence' && args.includes('--full'));
+      if (action === 'preview-recovery')
+        return runEvidence(plan,{selectionDigest:report.selectionDigest,archive,preview:true});
       if (report) {
         event(batch,'plan',report.summary.targetMinutes ? {path:report.summary.path} : {});
         console.error('Testing path — ' + report.summary.path + '. ' + report.reason);
       }
       if (batch) event(batch,'local',{at:start,result:'pending'});
       let result;
-      try { result = runEvidence(plan,{selectionDigest:report?.selectionDigest}); }
+      try { result = runEvidence(plan,{selectionDigest:report?.selectionDigest,archive,...(four ? {workers:4} : {})}); }
       catch (error) {
         if (batch) event(batch,'local',{start,result:'interrupted',cause:'interrupted'});
         throw error;
@@ -999,6 +1129,15 @@ async function cli([action, ...args]) {
         assert((await publishedSource()).commit === live, 'Live changed. Refresh the inventory.');
         return prepare(base, live, shas, mode);
       }
+    case 'parallel': {
+      const {sha,flag,reason}=reviewPushArgs(args);
+      assert(flag==='--full' && reason && currentOwner,'Use parallel <candidate> --full --reason "why" from the release owner.');
+      refresh();
+      const batch=getActive(sha);
+      assertReleaseOwner(batch,currentOwner);
+      assert((await publishedSource()).commit===batch.live,'Live changed. Reconcile before review.');
+      return startParallel(sha,reason);
+    }
     case 'push': {
       const request = reviewPushArgs(args);
       refresh();
@@ -1127,4 +1266,5 @@ if (require.main === module) runCli().then(result => console.log(JSON.stringify(
 module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, complete, validateCompletion,
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
   compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias, reviewPushArgs, failedReview,
-  verifyRepairControl, originalSelectionIsFull, readOriginalSelection };
+  verifyRepairControl, originalSelectionIsFull, readOriginalSelection, repairRoute, retryRoute, releaseIdentity, requireReviewReason,
+  parallelReview,finishParallel };
