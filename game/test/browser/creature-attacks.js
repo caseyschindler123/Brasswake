@@ -179,11 +179,14 @@ for(const specimen of [
     const state=Scene.find(e=>e.id===id)?.combat;
     return state?.windup>state?.windupTotal*.15&&state.windup<state.windupTotal*.65;
   },id);
-  await screenshot(page,info,specimen.capture);
-  const flight=await frame.waitForFunction(id=>{
-    const launched=Scene.debug().map.creatureFlights?.find(f=>f.source.id===id);
-    return launched&&{id:launched.source.id,attack:launched.attack.type,magic:launched.attack.magic};
-  },id);
+  // A short flight can finish while the windup screenshot is being saved.
+  const [flight]=await Promise.all([
+    frame.waitForFunction(id=>{
+      const launched=Scene.debug().map.creatureFlights?.find(f=>f.source.id===id);
+      return launched&&{id:launched.source.id,attack:launched.attack.type,magic:launched.attack.magic};
+    },id),
+    screenshot(page,info,specimen.capture),
+  ]);
   expect(await flight.jsonValue()).toEqual({id,attack:specimen.type,magic:specimen.magic});
   expect(errors).toEqual([]);
 });

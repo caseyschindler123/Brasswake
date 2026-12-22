@@ -560,7 +560,23 @@ test('a required check opens directly and a second tap cannot duplicate it',()=>
   assert.equal(m.draws,1);
 });
 
-test('a required answer without a repeat keeps feedback until a fresh attack, even after recovery',()=>{
+test('a correct first lesson keeps Stop available without granting unearned attacks',()=>{
+  const x=setup();
+  masteryFixture(x,100,10);
+  assert.equal(x.c.request('basic.magery'),true);
+  x.f.task.newTeaching=true;
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  const sequence=x.c.snapshot().sequence;
+  assert.deepEqual([sequence.repeating,sequence.pending,sequence.pips],[true,false,0]);
+  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(x.c.snapshot().sequence.repeating,false);
+  x.c.tick(10,false);
+  assert.equal(x.tasks(),1);
+  assert.equal(x.s.mana,97);
+});
+
+test('a required miss or syntax repair without a repeat keeps feedback after recovery',()=>{
   for(const power of [0,.4,1]){
     const x=setup();
     masteryFixture(x,100,10);

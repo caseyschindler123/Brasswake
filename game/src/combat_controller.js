@@ -578,9 +578,9 @@ const CombatController = (() => {
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         rememberSequence();
         pending=null;
-        // Keep Details available when this answer earned no repeat, including
-        // a correct syntax repair. An automatic fifth hit still rolls as usual.
-        if(!auto&&f.decision.required&&!sequence.pips)repeating=false;
+        // Leave a mistake or syntax correction available for review. A clean
+        // first lesson can lack bonus hits and still keep auto-attack active.
+        if(!auto&&f.decision.required&&!sequence.pips&&(!res?.ok||f.fixed||f.syntaxError))repeating=false;
       }
       f.attackAssistTier ??= assistTier;
       settleDecision(f);
