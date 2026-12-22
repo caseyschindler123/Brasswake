@@ -11,6 +11,55 @@ const sha = /^[a-f0-9]{40}$/;
 // shared behavior. The release selector still owns full verification.
 const journeys = [
   {
+    name: 'Roof climate and rendered town actors',
+    source: /^scene_(?:roof_weather|household_diagonal|regional_diagonal|town_windows|environment|world)\.js$/,
+    change: /\b(?:snow|wet|roof|climate|headX|topY|rendered|weather)\b/i,
+    cases: [
+      ['household-diagonal', 'estate roofs follow parcel climate and match the site preview'],
+      ['living-world', 'names follow rendered heads and town boundaries update location'],
+    ],
+  },
+  {
+    name: 'Seasonal fishing supply and shore access',
+    source: /^(game|fishing_(?:supply|cast|seasons|ice)|scene_water_locomotion)\.js$/,
+    change: /\b(?:FishingSupply|seasonalFishing|fishLeft|spendFishingCast|fishingSupply|FishingCast|fishingInspectableAt|casts left here|fishingAuger)\b/,
+    cases: [
+      ['playability', 'fishing, dungeon keys and chest, and dojo practice remain playable'],
+      ['riverboat-fishing', 'shore fishing hints stay visible through a blocked range crossing'],
+      ['farm', 'catch the right fish and tame land, perched and swimming companions'],
+    ],
+  },
+  {
+    name: 'Combat credit, pursuit and progression across saves',
+    source: /^(game|character_levels|progression(?:_reset)?|live_combat|combat_controller|scene_combat|dungeon_play)\.js$/,
+    change: /\b(?:creditCombatHit|combatLife|combatLives|usefulDamage|CharacterLevels|LiveCombat|combatPursuit|combatXP|huntAdvice)\b/,
+    cases: [
+      ['dungeons', 'the same dungeon life preserves useful HP through reload'],
+      ['skill-system', 'movement pauses during boss SQL and resumes with live pursuit'],
+      ['cartography', 'free hunt advice previews an equipped weapon and marks a real camp'],
+      ['level-progression', 'a gated item and an intact scroll retain unique ownership'],
+    ],
+  },
+  {
+    name: 'Harbor obstacles and skiff departure',
+    source: /^(scene_b|scene_world|scene_personal_boats|scene_water_locomotion|boat_routes|scene_tallyport_architecture|tallyport_plan)\.js$/,
+    change: /\b(?:buoy|boatObstacles|harbourHullWater|BoatRoutes|personalboat|skiff|harbour|harbor)\b/i,
+    cases: [
+      ['world-travel', 'coastal skiffs keep separate berths, exact cargo and one weight preference'],
+      ['world-buildings', 'Tallyport harbor cargo blocks the player and leaves room to walk around'],
+    ],
+  },
+  {
+    name: 'Seasonal surface travel and interaction',
+    source: /^(scene_(?:b|caves|seasonal_surface|environment|landscape|world)|world_(?:weather|calendar|transitions)|game)\.js$/,
+    change: /\b(?:SeasonalSurface|WorldCalendar|campfire|fixedFire|winterFooting|caveTravel|saddle|creatureNameplates)\b/,
+    cases: [
+      ['world-travel', 'cave travel preserves the surface save and rolls back a rejected crossing'],
+      ['world-travel', 'a traveler can approach and use a fixed fire'],
+      ['landscape-ui', 'creature nameplates stay selectable and players cross occupied actor cells'],
+    ],
+  },
+  {
     name: 'Roulette table layout',
     source: /^menu_roulette\.css$/,
     change: /./,

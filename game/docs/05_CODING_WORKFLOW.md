@@ -149,6 +149,10 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ### Deployment test review
 
+Apply the [early feedback procedure](plans/2026-12-21-early-browser-feedback.md) on each review and repair. The path report requires affected journeys across the three browser profiles, including legacy scenarios for seasonal fishing, combat credit, harbor travel, climate and movement. Match every previous failure to an exact required check in `knownFailures`. Keep those groups small so the existing local runner can prioritize them and preserve other completed groups on an eligible retry. Review any additional failure outside the automatic mapping.
+
+After push, keep the normal status check and run `node game/test/browser-alerts.js <run-id> <saved-path-report.json> --watch` from the candidate. Read its output during the run. It checks GitHub every minute for the first failure per browser shard. Start diagnosis immediately, keep the other cases running and reconcile the final logs before repair. Each subsequent failed case also emits an inline error. A missing alert, interrupted monitor or upload failure proves nothing. Restart the reader after a connection loss. Only complete verified results count toward promotion.
+
 The verification pilot requires a review on **every proposed release and every repair**. Compare the exact candidate against verified live, including other selected work and unshipped changes. The release owner reports the path, target or measured range, reasons, uncovered behavior and changes to tests in plain language. Never classify by urgency, patch size or project complexity.
 
 1. Use `git bw-release prepare --auto <main> <live> <selected-shas...>` under the usual selection authority. The existing `--quick` option is equivalent. Use `--full` for reserved full checks. Build and install locked dependencies in the clean assembled checkout. Inspect `git bw-release path <candidate>` there, redirecting JSON outside tracked source. The report lists changed files, affected controls, transitive consumers, actual registered browser IDs and titles, profiles, permitted skips, exclusions and required local journeys. The standalone read-only equivalent is `node game/test/deployment-preflight.js <live> <candidate> [--full] [plan.json]`.
@@ -265,6 +269,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-21 — The first nine failed browser jobs in the seasons review took 34–88 minutes from first failing case to final browser summary. Extend the local journey audit and report the first failure of each shard while preserving its original process, exit, full coverage, replay and publication gates. Hosted notification latency awaits measurement.
 
 - 2026-12-20 — Casey made autonomous deployment the default for authorized projects. Personal approval before publication is opt-in. The owner still verifies the exact candidate and archive and records delegation. A later explicit hold or narrower instruction prevails.
 

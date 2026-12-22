@@ -272,10 +272,25 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ github.run_id }}
       - name: Verify every selected browser case in this shard
+        id: browser_start
+        env:
+          BW_BROWSER_INITIAL_VERIFIED: ${{ steps.initial_browser_receipt.outcome == 'success' }}
+        run: node test/browser-feedback.js start
+      - name: Report the first failure while the same shard continues
+        if: steps.browser_start.outputs.failed_id != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bw-alert-${{ github.run_attempt }}-${{ matrix.key }}-${{ steps.browser_start.outputs.failed_id }}
+          path: ${{ runner.temp }}/bw-browser-feedback/first.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Verify every selected browser case through completion
         id: browser_execution
         env:
           BW_BROWSER_INITIAL_VERIFIED: ${{ steps.initial_browser_receipt.outcome == 'success' }}
-        run: node test/ci-verify.js browser "$BW_VERIFY_JOB"
+        run: node test/browser-feedback.js finish
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && !cancelled() && github.run_attempt == '1' && steps.browser_execution.outcome == 'failure'
         with:
