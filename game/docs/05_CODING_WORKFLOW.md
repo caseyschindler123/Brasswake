@@ -187,6 +187,18 @@ The [nightly procedure](NIGHTLY.md) covers scheduling, map refresh, autonomous r
 
 ### Parallel verification
 
+Compare the [save and appearance rules](plans/2026-12-22-selector-reads.md) against both sides of the live diff. Preserving the same render lookup or adding a pause condition to an intact load guard can qualify for Everyday. A changed save owner, identity selection, migration, storage access or uncertainty requires Comprehensive. Keep every affected feature, observed neighbour and mandatory check.
+
+For an authorized first Everyday review, `evidence <plan.json> --workers=4` and `parallel <candidate> --everyday --reason "Independent local and GitHub checks"` can overlap under the same prerequisites below. Join with `push <candidate>` without a scope flag. The flag verifies the automatic decision. It cannot reduce a full decision. Keep ordinary sequential submission for other repairs except the transitions below.
+
+An Everyday repair can also overlap after another newly enrolled Everyday build when `history-check` proves every previously selected local case and every GitHub case is still included on its original profile, with no newly skipped witness. Restore missing coverage or use the normal sequential procedure with all known failures. This option gives no credit for earlier results.
+
+**Superseded reviews.** Use the release owner's existing GitHub CLI session with Actions write access. On ordinary repairs, `parallel` and `push` automatically check the direct predecessor after submission. Keep monitoring both jobs while the queue waits up to three minutes for GitHub to list the new browser groups. Both reviews must have been reserved by the updated queue, with the same release, owner and live base. It checks both exact first attempts, both successful packages and scope jobs, all three profiles, mandatory local witnesses, unfinished work, alerts and completed failures. A smaller selection, an earlier unverified failure, a failing replacement, a hold, unrelated work or insufficient access leaves both reviews alone. Never apply blanket workflow cancellation.
+
+When the queue reports waiting or kept, resolve the stated issue and use `retire-covered <active-candidate>` to recheck eligibility without dispatching. No run ID is accepted. A recorded request only authorizes one graceful cancellation of the earlier verification. Inspect the old run for its final state and any late failures. Compare final logs to the local record at `refs/brasswake/retirements/<older-candidate>`, add any new failures to the repair plan and retain the original artifacts. Never repeat an uncertain request. A canceled full review cannot supply a complete history for a later reduction to Everyday. Require comprehensive coverage in that situation. Finish the replacement's complete local and GitHub checks before promotion. Track queued jobs and actual elapsed time in the [retirement plan](plans/2026-12-22-review-retirement.md).
+
+For a reclassified automatic repair after a failed full run, check `history-check <candidate> <combined-plan.json>` first. The queue compares all prior full first attempts, requires the same release owner and live base, verifies GitHub inventories and package bindings, and requires every previous local browser case and every remote failure in the mandatory local and GitHub coverage. Review failed core jobs explicitly. Core runs in full. No successful result transfers to the replacement. The queue repeats this check on submission. Missing proof, a changed live base or repeated attempts block the transition. Wait for incomplete jobs, restore omitted coverage or run Comprehensive. Never change a failure or route manually to get a shorter run.
+
 For an authorized full review, run the local and GitHub browser checks concurrently when the release owner has verified the plan, exact developer receipts and prerequisites. This [parallel review](plans/2026-12-21-parallel-verification.md) changes submission timing only. Use the same pinned queue for every command. Keep the sequential path for narrow comparisons, rollback, holds and uncertain inputs.
 
 1. On the frozen candidate review the full path, scope and every prior failure. Start `git bw-release evidence <plan.json> --full --workers=4`. The four-worker option runs isolated browser groups, preserves one receipt writer and keeps backup restoration exclusive. The default remains two. Changing worker count requires fresh verification.
@@ -299,6 +311,9 @@ After diagnosis, use GitHub’s **Re-run failed jobs** action on the original ve
 
 ## Decision log
 
+- 2026-12-22 — Casey authorized [retiring superseded verifications](plans/2026-12-22-review-retirement.md) on future submissions. Preserve both ongoing Gameplay reviews, the installed queue and all existing release gates.
+
+- 2026-12-22 — Casey authorized the [read-only selector refinement](plans/2026-12-22-selector-reads.md) as a separately tested process commit with the next Gameplay repair, conditional on covering every known failure. Shared installation remains gated on an idle queue.
 - 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 
 - 2026-12-21 — The first nine failed browser jobs in the seasons review took 34–88 minutes from first failing case to final browser summary. Extend the local journey audit and report the first failure of each shard while preserving its original process, exit, full coverage, replay and publication gates. Hosted notification latency awaits measurement.

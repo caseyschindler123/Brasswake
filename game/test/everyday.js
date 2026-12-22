@@ -9,29 +9,20 @@ const initial = require('./everyday-neighbours.json');
 const key = c => c.file.replace(/^game\/test\/browser\//,'') + '\n' + c.title;
 const sorted = set => [...set].sort();
 const hash = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
-const protectedFile = /^game\/src\/.*(?:save|storage|migrat|character_(?:worlds|identity|roster|profiles)|progression_(?:reset|snapshots)|world_transaction|account|persistence|session_host|practice_boot|slot)/i;
-const sensitive = /\b(?:localStorage|sessionStorage|indexedDB|deviceSave|staleDevice|worldSlots|saveVersion|saveFormat|characterId|slotId|currentSlot|selectedSlot|activeSlot|selectedCharacter|currentCharacter|activeCharacter|saveKey|storageKey|loadError|saveData|saveBlob|worldId|worldKey|saveSlot|migrate\w*|upgradeSave\w*|normalizeSave\w*|loadSave\w*|writeSave\w*|readSave\w*|restoreSave\w*|importSave\w*|exportSave\w*|serialize\w*|deserialize\w*|CharacterIdentity|CharacterWorlds|PlayerStorage|SAVE_VERSION|SAVE_KEY)\b|function\s+(?:save|load|restore|backup|selectCharacter)\b/i;
-
-function protectedChange(files, patch) {
-  if (files.some(file=>protectedFile.test(file))) return 'Save storage, upgrade or character identity owner';
-  if (files.some(file=>/^game\/(?:src\/.*\.(?:js|ts|mjs|html)|build\.js)$/.test(file))) {
-    if (!patch?.trim() || /GIT binary patch|Binary files/.test(patch) || sensitive.test(patch) ||
-        /\b(?:commitDevice|deviceSnapshot|practiceStorage|AKEY|ProgressionSnapshots|ProgressionReset|freshA|loadCur|accountFrom|normalizeAccount|importSessionSave|saveCode|readDevice|saveFile|syncA|CLOUD_META)\b/.test(patch))
-      return 'Save impact detected or cannot be excluded from the source diff';
-  }
-}
+const {protectedChange}=require('./save-impact');
 
 function select(plan, {patch, map=initial, current=false, policy=config, owners:dependencies=[]}={}) {
   const files = plan.files.filter(f=>!f.endsWith('.md'));
   if (!files.length) return plan;
-  const reason = policy.mode !== 'everyday' ? 'Full review policy is enabled' : protectedChange(files,patch);
+  const readReasons=[];
+  const reason = policy.mode !== 'everyday' ? 'Full review policy is enabled' : protectedChange(files,patch,readReasons);
   const common = { ...plan, core:true, ui:true, coreGroups:['all'], profiles:[...PROFILES],
     sceneProfiles:[...PROFILES], scenes:[...SCENES], suites:[...ALL_SUITES] };
   if (reason) return {...common,tier:'full',severity:'major',reason,reasons:[reason,...plan.reasons]};
   const owners = new Set(policy.always.map(name=>name+'.js'));
   for (const file of dependencies) owners.add(file.replace(/^game\/test\/browser\//,''));
   const neighbours = new Set();
-  const reasons = ['Required core, SQL grading, save, character, backup and load-and-play coverage on every profile.'];
+  const reasons = ['Required core, SQL grading, save, character, backup and load-and-play coverage on every profile.',...readReasons];
   if (dependencies.length) reasons.push('Complete consumer files from the fixture and journey audit: '+sorted(new Set(dependencies)).join(', '));
   let broad = !current;
   if (!current) reasons.push('Neighbour map missing or stale. Add the fixed cross-system sample.');

@@ -48,7 +48,7 @@ const { publicationNeeded, promotionState, dispatchOutcome, dispatchPublication,
   recoverPreparation } = require('./publication-dispatch');
 const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
-test('parallel review reserves only a full route and joins the original remote after exact local completion',()=>{
+test('parallel review binds full or automatic Everyday coverage and joins only exact local completion',()=>{
   const source='a'.repeat(40),base='b'.repeat(40),selectionDigest='c'.repeat(64);
   const batch={owner,candidate:source,live:base,mode:'quick'};
   const report={revision:source,base,selectionDigest,summary:{path:'Comprehensive'},
@@ -74,6 +74,20 @@ test('parallel review reserves only a full route and joins the original remote a
   assert.throws(()=>finish(evidence,report,null));
   assert.throws(()=>finish(evidence,report,base));
   assert.throws(()=>finish(evidence,{...report,summary:{path:'other'}}));
+  const automatic={...report,summary:{path:'Everyday'},automatic:{path:'Everyday'},
+    selection:{...report.selection,tier:'focused',everyday:{owners:['ui.spec.js']}}};
+  const previous='e'.repeat(40);
+  const repaired={...batch,previous};
+  const startEveryday=(b,r=automatic,h=[])=>queue.parallelReview(b,pending,r,'Read-only rendering',true,h);
+  assert.equal(startEveryday(batch).final,reviewBranch(source));
+  assert.throws(()=>startEveryday({...batch,mode:'full'}));
+  assert.throws(()=>startEveryday(batch,report));
+  assert.throws(()=>startEveryday(repaired));
+  assert.throws(()=>startEveryday(repaired,automatic,[{source:base}]));
+  const reviewed=startEveryday(repaired,automatic,[{source:previous}]);
+  assert.equal(queue.finishParallel({...repaired,review:reviewed},evidence,automatic,source).seal,evidence.seal);
+  assert.throws(()=>queue.finishParallel({...repaired,review:{...reviewed,history:[]}},evidence,automatic,source));
+  assert.throws(()=>queue.finishParallel({...repaired,review:reviewed},evidence,automatic,base));
 });
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -179,7 +193,8 @@ test('Git init and configuration belong to scratch', t => {
   fs.mkdirSync(tools);
   for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
     'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js',
-    'deployment-metrics.js', 'deployment-policy.js'])
+    'deployment-metrics.js', 'deployment-policy.js', 'everyday-transition.js', 'save-impact.js',
+    'browser-execution.js', 'browser-approved-skips.json', 'browser-alerts.js', 'review-retirement.js'])
     fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
   for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
     if (fs.existsSync(path.join(__dirname, file))) fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));

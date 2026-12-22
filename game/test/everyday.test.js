@@ -79,6 +79,36 @@ test('everyday retains SQL, saves, all three profiles, entire owner files, neigh
   assert.throws(()=>filterCases(cases,rule.everyday),/Missing/);
   assert.throws(()=>filterCases(input,rule.everyday,['horse']),/skipped/);
 });
+test('only unchanged read operands may stay focused across a rendering or calendar edit',()=>{
+  const game='game/src/game.js', field='game/src/character_field.js', scene='game/src/scene_b.js';
+  const h=(file,body)=>'diff --git a/'+file+' b/'+file+'\n--- a/'+file+'\n+++ b/'+file+'\n@@ -1,5 +1,5 @@\n'+body;
+  const check=(file,body)=>plan(file,{patch:h(file,body)});
+  const guard='!openingPresentation() && !loadError && !calendarSuspended && !calendarExplicitPause &&';
+  const calendar='-  '+guard+'\n+  '+guard+' !paused &&';
+  const swim='-    const look=CharacterIdentity.resolve(a),dir=headings[d],name=t<2.2?\'swim\':\'rescue\';\n+    const look=CharacterIdentity.resolve(a),dir=headings[d];';
+  const mount='actorImage=CharacterField.mount(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving)||baseImage;';
+  const ride='-  '+mount+'\n+  '+mount.replace('.mount(','.riding(');
+  for(const [file,body] of [[game,calendar],[game,'-  draw(1);\n+  draw(2);\n   function save() {\n     if (loadError) return false;'],
+    [game,'   if(staleDevice())return;\n-  draw(1);\n+  draw(2);'],[field,swim],[scene,ride]]){
+    const rule=check(file,body);
+    assert.equal(recommend(rule).path,'Everyday',body);
+    assert(rule.reasons.some(s=>s.includes('read-only')),body);
+    assert.equal(rule.profiles.length,3);
+    for(const owner of config.always)assert(rule.everyday.owners.includes(owner+'.js'));
+  }
+  for(const [file,body] of [[game,calendar.replace('!paused','loadError = false')],
+    [game,calendar.replace('!loadError','loadError')],[game,calendar.replace('!paused &&','!paused ||')],
+    [game,'   function save() {\n     if (loadError) return false;\n-  keep();\n+  clear();'],
+    [game,'-  if(staleDevice())return;\n+  draw();'],[game,'   if(staleDevice())return;\n+  A.cur=2;'],
+    [game,calendar+'\n+  localStorage.clear()'],[game,calendar+'\n+  staleDevice = other;'],
+    [field,swim.replace('resolve(a),dir=headings[d];','resolve(b),dir=headings[d];')],
+    [field,swim+'\n+  look.uid="replacement";'],[field,swim+'\n+  CharacterIdentity.reset();'],
+    [field,swim.split('\n')[1]],[scene,ride.replace('riding(CharacterIdentity.resolve(host.app())','riding(CharacterIdentity.resolve(other)')],
+    [scene,ride+'\n+  selectedSlot=1;'],[scene,ride+'\n+  CharacterIdentity.resolve(host.app()).uid=1;'],
+    [game,swim],[game,'   const db=localStorage;\n+  db.clear()']])
+    assert.equal(check(file,body).tier,'full',body);
+  assert.equal(plan(game,{patch:h(game,calendar)+'\n'+h(scene,ride+'\n+  saveVersion++')}).tier,'full');
+});
 test('full review for save or identity owners, sensitive code, ambiguous diffs and public mode',()=>{
   for (const file of ['regional_save.js','character_identity.js','character_worlds.js','menu_session_host.js'])
     assert.equal(plan('game/src/'+file).tier,'full');
@@ -86,6 +116,60 @@ test('full review for save or identity owners, sensitive code, ambiguous diffs a
     '+ CharacterIdentity.load()', '+ function save() {}','','Binary files changed'])
     assert.equal(plan('game/src/game.js',{patch}).tier,'full',patch);
   assert.equal(plan('game/src/a.css',{policy:{...config,mode:'public'}}).tier,'full');
+});
+test('Everyday recovery repeats the prior plan and all failed IDs from every full shard on their original profiles',()=>{
+  const {checkLocal,checkBrowserHistory,requireReadOnlyDelta}=require('./everyday-transition');
+  const {inventoryDigest}=require('./deployment-policy');
+  const {parallelBinding}=require('./verification-receipt');
+  const hash=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
+  const parent={live:'a'.repeat(40),candidate:'b'.repeat(40),mode:'quick'};
+  const rule=plan('game/src/game.js',{patch:'diff --git a/game/src/game.js b/game/src/game.js\n@@ -1,2 +1,2 @@\n   if(staleDevice())return;\n-  draw(1);\n+  draw(2);'});
+  const report={summary:recommend(rule),selection:rule,automatic:recommend(rule),repairRoute:{action:'selected-review'},
+    base:parent.live,inventory:{},selected:[]};
+  const run={id:123,head_sha:parent.candidate,run_attempt:1,status:'completed',conclusion:'failure'};
+  const selection={source:parent.candidate,base:parent.live,run:'123',fullShards:4,plan:{tier:'full'}};
+  const checks={},inventory={},priorChecks=[];
+  for(const project of rule.profiles){
+    const ids=[1,2,3,4].map(i=>hash(project+i).slice(0,20)+'-'+hash('case'+i).slice(0,20));
+    inventory[project]=ids;
+    report.inventory[project]=ids.map((id,n)=>({id,file:'game/test/browser/field.js',title:'case '+n,profile:project}));
+    report.selected.push(...report.inventory[project]);
+    priorChecks.push({type:'browser',required:true,profile:project,cases:[{file:'game/test/browser/field.js',title:'case 0'}]});
+    for(const [n,id] of ids.entries()){
+      const key=project+'-'+(n+1),fail=n===2;
+      checks[key]={schema:1,key,commit:parent.candidate,run:'123',attempt:'1',
+        planSha256:hash(JSON.stringify(selection,null,2)+'\n'),archiveSha256:hash('archive'),packageSha256:hash('package'),
+        result:fail?'failed':'passed',browser:{schema:1,project,shard:(n+1)+'/4',expected:[id],
+          ...(n===0?{inventory:ids}:{}),passed:fail?[]:[id],skipped:[],failed:fail?[id]:[],
+          missing:[],unexpected:[],duplicates:[],retried:[],errors:0,registered:true,status:fail?'failed':'passed'}};
+    }
+  }
+  const localPlan={kind:'combined',base:parent.live,revision:parent.candidate,checks:priorChecks};
+  const local={revision:parent.candidate,base:parent.live,plan:localPlan,workers:4,selectionDigest:'scope',
+    inputs:{plan:hash(JSON.stringify(localPlan)),package:'package',inventory:'inventory',selectionDigest:'scope'}};
+  parent.review={coverage:{path:'Comprehensive',inventoryDigest:inventoryDigest(inventory)},pending:parallelBinding(local)};
+  checkLocal(parent,local,report);
+  const verify=(e=checks,r=report,b=parent,a=run)=>checkBrowserHistory(b,a,selection,e,r);
+  assert.equal(verify().length,3);
+  const key=rule.profiles[0]+'-3';
+  for(const change of [
+    c=>delete c[key],c=>c[key].commit='wrong',c=>c[key].attempt='2',c=>c[key].planSha256='stale',
+    c=>c[key].browser.errors++,c=>c[key].browser.failed=[],c=>c[key].browser.shard='2/4',
+    c=>c[key].archiveSha256=hash('other'),c=>c[key].browser.missing.push(c[key].browser.failed[0])]){
+    const e=structuredClone(checks);change(e);assert.throws(()=>verify(e));
+  }
+  const bad=structuredClone(report);
+  bad.selected=bad.selected.filter(c=>c.profile!==rule.profiles[0]);
+  assert.throws(()=>verify(checks,bad));assert.throws(()=>checkLocal(parent,local,bad));
+  assert.throws(()=>verify(checks,report,parent,{...run,status:'in_progress'}));
+  assert.throws(()=>checkLocal({...parent,mode:'full'},local,report));
+  assert.throws(()=>checkLocal(parent,{...local,workers:2},report));
+  assert.throws(()=>requireReadOnlyDelta(['game/src/game.js'],'+localStorage.setItem(k,v)'));
+  for(const update of [r=>r.inventory[rule.profiles[0]][2].approvedSkip=true,
+    r=>r.inventory[rule.profiles[0]].splice(2,1),r=>r.selection.coreGroups=[],
+    r=>r.automatic.path='Comprehensive',r=>r.repairRoute.action='compare-first']){
+    const copy=structuredClone(report);update(copy);assert.throws(()=>verify(checks,copy));
+  }
 });
 test('fallback sample guards unknown paths, high fan-out and stale maps while retaining explicit misses',()=>{
   const file='game/src/casino.js';
