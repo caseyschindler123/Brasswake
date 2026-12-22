@@ -521,6 +521,9 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await sessionField(page,'code').fill(code);
   await sessionAction(page,'load').click();
   await expect(sessionPage(page,'settings.saves.import')).toBeHidden();
+  // The model changes before input is released. Settings is inert during entry.
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.A.world,__bw.A.cur,__bw.S.uid])).toEqual([0,0,saved.worlds[0].slots[0].uid]);
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
   const returnToSlots = () => returnToCharacters(page);

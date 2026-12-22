@@ -6,17 +6,20 @@
     "game/src/game.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
-      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character",
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
     ],
     "game/src/character_worlds.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
-      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character",
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
     ],
     "game/src/menu_session.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
-      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character",
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
     ],
     "game/src/menu_session_host.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
@@ -26,7 +29,8 @@
     "game/src/progression_snapshots.js": [
       "offline.js\npre-update copy exports the original account and restores the chosen world and character",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
-      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload"
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
     ],
     "game/src/sql_mastery.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload"
@@ -48,6 +52,9 @@
     "game/src/fishing_seasons.js": [
       "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save"
+    ],
+    "game/src/mounts.js": [
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
     ]
   }
 }
