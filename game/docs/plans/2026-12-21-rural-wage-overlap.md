@@ -1,6 +1,6 @@
 # Nursery employment and rural earnings
 
-**Complex · Planned for the combined seasons release**
+**Complex · Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)**
 
 On the integrated source at `60f7756a`, both nursery jobs could mature while a rank-95 character was idle. A two-hour replay with immediate prompts paid 2,040 gold per productive hour across the nursery roles. Adding one genuine master town order in the walking replay raised the combined rate to 2,440. The base allowed all three jobs to be active together.
 

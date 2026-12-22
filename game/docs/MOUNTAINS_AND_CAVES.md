@@ -1,6 +1,6 @@
 # Mountains and optional caves
 
-## Planned for the combined seasons build
+## Mountain terrain and cave travel
 
 Rock terrain is surveyed by cardinally connected formation. Outcrops are under 45 tiles, ridges are 45–499 tiles and ranges are at least 500 tiles. All eight regions select from the existing packed artwork. Tall range pieces concentrate in Highwatch, with lower relief in Brackwater and Four Fords. Existing silhouette clearance protects roads, destinations and dungeon doors. Each painting uses the same depth ordering as other foreground objects. The renderer looks up nearby range paintings by tile bucket.
 
@@ -12,7 +12,7 @@ Cave ecology anchors use stable local identities. The same anchor remains availa
 
 Entrance fitting runs against the completed permanent surface, including compiled water, camps and paths. It checks the physical step from the entrance to both dry pads. The shortcut survey considers permanent bridges for the surface alternative. Pads must stay on dry ground through a thaw. The survey tries nearby second mouths when the closest candidate would cut off the surface route.
 
-See [world design](plans/2026-12-20-world-design.md#7-mountains-and-cave-exploration) for the planned combined acceptance checks.
+See [world design](plans/2026-12-20-world-design.md#7-mountains-and-cave-exploration) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
 
 ## Decision log
 

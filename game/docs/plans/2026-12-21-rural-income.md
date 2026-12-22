@@ -1,6 +1,6 @@
 # Rural income and buyer validation
 
-**Complex · Planned for the combined seasons release**
+**Complex · Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)**
 
 The annual replay found that staffed farms and irrigated estates could spend more on payroll and rent than they realized at one stand. Winter dormancy also tied up beds that could produce a cold-season crop. The prepared taming replay in the combined study earned 35 gold per hour through commodity placement. This plan adds active rural sales to address those gaps. Commodity markets, employer wages, career-contract rewards, and wild-lot purchases continue to use their own existing rules.
 

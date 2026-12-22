@@ -189,7 +189,7 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ### Kell and the Crystal Archive
 
-Planned for the combined seasons release. Nell Vesper keeps an all-hours consultation station on the archive terrace. Identification checks a specimen in the current character’s bag and leaves it intact. Her illustrated notes appear in the Herbalist’s Atlas when that character can open the written entry. Archive notes and vision accounts belong to the character. Field finds and map locations still come from the ordinary guide rules.
+Nell Vesper keeps an all-hours consultation station on the archive terrace. Identification checks a specimen in the current character’s bag and leaves it intact. Her illustrated notes appear in the Herbalist’s Atlas when that character can open the written entry. Archive notes and vision accounts belong to the character. Field finds and map locations still come from the ordinary guide rules.
 
 Keep the lower court, turning incline, terrace, services and rescue approaches open. Place the white stag and bell in local textiles and murals, with a text account for players using reduced effects. The evening gathering uses the east court away from the market. Amber and violet crystal lamps mark the gathering, with woven cushions, a cittern and a frame drum in front of the group. The residents move to a shelter in poor weather. Use the household clock and regional weather to restore the same group on re-entry.
 
@@ -209,7 +209,7 @@ The fourteen active camps use the approved Eightfold envelopes in the [surface r
 
 ### Seasonal town presentation
 
-**Planned for the combined seasons release.** Keep roof material, age and damp-climate wear anchored to the lot. Draw light snow on the registered roof slopes. Reuse bounded roof layers with discrete deposit levels during accumulation and melt. Tallyport uses the shared snowfall event. The same roof geometry and local climate apply to the estate preview and finished building.
+**Seasonal roofs.** Keep roof material, age and damp-climate wear anchored to the lot. Draw light snow on the registered roof slopes. Reuse bounded roof layers with discrete deposit levels during accumulation and melt. Tallyport uses the shared snowfall event. The same roof geometry and local climate apply to the estate preview and finished building.
 
 Keep window and threshold glow within the measured aperture. Shutters, jambs and moving people retain their normal depth. A lifted roof and connected stair retain their existing movement and collision. Under cover, weather particles recede and local light keeps the active room readable. Night brightness and reduced visual effects are device settings.
 
@@ -217,8 +217,8 @@ Keep window and threshold glow within the measured aperture. Shutters, jambs and
 
 - 2026-12-21 — Give Kell’s evening gathering its own space in the east court. Keep the market and incline approaches open, and spread the residents so each conversation has a clear nameplate.
 
-- 2026-12-21 — The combined seasons build plans calendar-driven roof deposits and window light using existing measured surfaces and cache budgets. Review snow, shutters, room transitions, and stationary and moving views before publication.
-- 2026-12-21 — Plan a permanent consultation station on Kell’s terrace and one group of residents who gather in the court or shelter by phase and weather. Keep identified specimens and narrated visions as character knowledge alongside the field guide’s independent discoveries.
+- 2026-12-21 — The seasons release uses calendar-driven roof deposits and window light using existing measured surfaces and cache budgets. Review snow, shutters and room transitions both at rest and in motion.
+- 2026-12-21 — Keep a permanent consultation station on Kell’s terrace and one group of residents who gather in the court or shelter by phase and weather. Keep identified specimens and narrated visions as character knowledge alongside the field guide’s independent discoveries.
 
 - 2026-12-12 — Keep region ownership and the historic survey transform independent of the Four Fords settlement. Keep the shoreline approach, arrival and each service threshold as separate audited coordinates.
 

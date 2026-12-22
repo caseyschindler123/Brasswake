@@ -1,6 +1,8 @@
 # Advancement in the combined seasons build
 
-Planned for the combined release. The advancement developer owns the reward policy and character cap transactions. The coordinator owns integration, final tuning and publication.
+**Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)**
+
+The advancement developer owns the reward policy and character cap transactions. The coordinator owns integration, final tuning and publication.
 
 ## Player rules
 

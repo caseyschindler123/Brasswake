@@ -1,8 +1,8 @@
 # Brasswake: architecture and engineering practice
 
-## Shared world calendar and travel · In testing
+## Shared world calendar and travel
 
-This is the [combined seasons build](plans/2026-12-20-seasons-and-rebalance.md). Publication remains open. The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../src/character_worlds.js) and the [legacy converter](../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
+See the [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../src/character_worlds.js) and the [legacy converter](../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
 
 - [WorldCalendar](../src/world_calendar.js) projects the played millisecond count into year, season, local day and phase. [WorldWeather](../src/world_weather.js) uses the stored seed, calendar and region for both forecast and live conditions. Changing real time cannot select a night, reroll weather or mature a field.
 - The foreground clock runs through menus. Motion, hazard simulation, vision duration, labor, sleep eligibility and paid orders have separate rules. Elapsed time alone cannot settle a stage. The scene reports the share of simulated travel that moved the player. [CareerContracts](../src/career_contracts.js) projects that share onto bounded foreground time. A stall, a blocked input or a scene change cannot pay a walking stage.
@@ -229,7 +229,7 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 ## State and saves
 
-**Household entry · in testing.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The [interior tests](../test/interiors.test.js) exercise this order without a prior player.
+**Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The [interior tests](../test/interiors.test.js) exercise this order without a prior player.
 
 **Profession inventory.** The [profession project](plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
 
@@ -371,7 +371,7 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Registered menus
 
-In testing with the shared calendar, sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
+Sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
 
 The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved game menus into a shared registry. Follow the [route inventory](plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
 
@@ -382,9 +382,9 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-21. In testing. Keep wake, sleep and rest controls stable during a tap. A phone WebKit recording showed the camp buttons switching from a row to a stack and activating Rest during a tap on Until evening. The [component test](../test/menu-components.test.js) covers the two sheet sizes and a reduced viewport.
+- 2026-12-21. Keep wake, sleep and rest controls stable during a tap. A phone WebKit recording showed the camp buttons switching from a row to a stack and activating Rest during a tap on Until evening. The [component test](../test/menu-components.test.js) covers the two sheet sizes and a reduced viewport.
 
-- 2026-12-21. In testing. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw. See the [shared verification record](plans/2026-12-20-seasons-and-rebalance.md#evidence-register).
+- 2026-12-21. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw. See the [shared verification record](plans/2026-12-20-seasons-and-rebalance.md#evidence-register).
 
 - 2026-12-21. Published [town performance work](plans/2026-12-20-iphone-town-performance.md). Keep the visible interiors, 24 gait slots, draw order and simulation cadence. Reduce repeated pixel composition, distant prop work, charge scans, projection and label measurements. Compare complete walks against the published build before assessing gains.
 
@@ -687,4 +687,4 @@ Dated decisions and earlier implementation records follow. Use the sections abov
 
 - 2026-12-10. Character saves retain rod ownership and use the weapon equipment slot for the active rod. A legacy equipped flag moves an owned rod into the weapon slot once and leaves the exact former weapon in the Bag. No character save version bump. Existing paid casts without a recorded hook-window duration keep their original 3,000 ms window. [Rod migration](../src/reid_lessons.js) · [Cast persistence](../src/fishing_cast.js) Implemented in the [guided-play release](RELEASE_HISTORY.md#guided-play-fishing-and-town-usability).
 
-- 2026-12-21. In testing. Evaluate household placement before player creation using ground-floor collision rules. A saved castle landing must load with the correct floor and a working route back downstairs.
+- 2026-12-21. Evaluate household placement before player creation using ground-floor collision rules. A saved castle landing must load with the correct floor and a working route back downstairs.

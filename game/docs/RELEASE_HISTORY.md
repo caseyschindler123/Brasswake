@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Seasons, world travel and livelihoods
+
+**Published and verified on 2026-12-22 UTC.** [Game source](https://github.com/caseyschindler123/Brasswake/commit/00cbe5f16d765b7e7b79123565868f9ad0007e4e) 00cbe5f16d765b7e7b79123565868f9ad0007e4e combines the [calendar, careers and combat](plans/2026-12-20-seasons-and-rebalance.md), [world routes and regional changes](plans/2026-12-20-world-design.md), [six equipped sprite corrections](plans/2026-12-20-equipped-sprite-corrections.md) and [earlier browser feedback](plans/2026-12-21-early-browser-feedback.md).
+
+- The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/50912059503) exposed 41 failures in 18 scenarios. The [second review](https://github.com/caseyschindler123/Brasswake/actions/runs/50945900444) exposed six more failures across five jobs. Repairs included saved castle entry and a WebKit layout change that could activate Rest during a tap on a wake time.
+- All 89 local groups passed, including 384 browser cases. Timing failures under load required repeating four groups, then one WebKit group. [Full verification](https://github.com/caseyschindler123/Brasswake/actions/runs/50967592123/attempts/2) passed all 16 jobs covering 1,857 browser cases across three profiles. One Ledger entry timed out on a cold start. The exact replay passed with the other 154 results in that shard retained. Archive SHA-256 5f23bd1b2d29ea36542d0ba347efe7bb70c6fcc9f4dbb6cba6a4eab3f232fa57.
+- [Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/50990180421/attempts/1) passed all eight hosted journeys on the first attempt, including a cold offline restart and save restoration. HTML SHA-256 e5bba99319b1339388af15444c727d0fb6f63697514c64add2a33f0fef721827. Independent checks matched the public receipt, HTML, game script, offline manifest and service worker.
+- Phone coverage used browser emulation. A physical iPhone remains untested. The castle Furnish control can partly cover quest text. [Matched runs](plans/2026-12-21-seasons-matched-xp.md) informed the decision to keep the existing combat XP policy. Modeled earnings and leveling times vary by route and do not establish parity across all careers.
+
 ## Town rendering and casting controls
 
 **Published and verified on 2026-12-21 UTC.** [Game source](https://github.com/caseyschindler123/Brasswake/commit/35fba632a938234c8678ee9023bffba54dec0ce2) 35fba632a938234c8678ee9023bffba54dec0ce2 combines [town rendering](plans/2026-12-20-iphone-town-performance.md), [casting and loot](plans/2026-12-20-menu-casting-polish.md) and the [verification pilot](plans/2026-12-20-deployment-verification.md). The coordinator authorized the exact verified package under standing delegation.

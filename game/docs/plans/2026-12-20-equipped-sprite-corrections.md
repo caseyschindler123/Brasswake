@@ -1,6 +1,6 @@
 # Equipped sprite corrections
 
-20 December 2026 · Local implementation and visual checks complete · Combined review and release pending
+20 December 2026 · Local implementation and visual checks complete · Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)
 
 The seasons coordinator owns integration, lighting review and publication. The master and world plans at `3b06a3d1` assign these six corrections to the sprite owner. The isolated base is `d3a72cc519f8686426fb26cef30fd2bcb0a3b850`, which includes the verified iPhone release `35fba632`.
 
@@ -34,4 +34,4 @@ Use `game/tools/character-armed/runtime.js` and regenerate `game/src/character_a
 
 Extend focused assertions in `game/test/character-armed.test.js` and the actual rendered gameplay checks in `game/test/browser/arming.js`. Check bank, checklist, ActorRig, identity, field raster, appearance, painted release, mounts and rescue consumers. Preserve the original tests and deadlines. Run the actual scope selection and honor full fallback. Link affected register entries to local evidence with source revision and gaps. Regenerate affected bank records and checklist through their tools. Keep historical approvals separate.
 
-Deliver exact clean source, parent comparison, checks, case IDs, profiles, captures, failures, skips and device limits through the installed developer evidence and ready workflow after approval. No independent deployment. Release status remains pending.
+Deliver exact clean source, parent comparison, checks, case IDs, profiles, captures, failures, skips and device limits through the installed developer evidence and ready workflow after approval. No independent deployment.

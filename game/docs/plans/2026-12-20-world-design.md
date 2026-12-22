@@ -1,8 +1,8 @@
 # Brasswake world design for the combined seasons build
 
-20 December 2026 · Complex · Integrated comparisons · Unpublished
+20 December 2026 · Complex · Integrated comparisons · Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)
 
-W3–W7 are in the shared build. After two passes on broken connections, the phone Chromium audit passed all 135 route entries. A separate check passed a failed thaw, retry and household reload. Desktop Chromium at `f883015e` passed the Kell consultation and terrace routes, winter controls, and both equipped actors in sunlight, snow and moonlight. W8 includes [14 career routes](../../test/balance/seasons-coverage.md), [merchant travel](2026-12-21-seasons-matched-xp.md) and [rural wage limits](2026-12-21-rural-wage-overlap.md). W9 remains open. See the [shared evidence register](2026-12-20-seasons-and-rebalance.md#evidence-register).
+W3–W7 are in the shared build. After two passes on broken connections, the phone Chromium audit passed all 135 route entries. A separate check passed a failed thaw, retry and household reload. Desktop Chromium at `f883015e` passed the Kell consultation and terrace routes, winter controls, and both equipped actors in sunlight, snow and moonlight. W8 includes [14 career routes](../../test/balance/seasons-coverage.md), [merchant travel](2026-12-21-seasons-matched-xp.md) and [rural wage limits](2026-12-21-rural-wage-overlap.md). W9 closed with the combined publication. See the [shared evidence register](2026-12-20-seasons-and-rebalance.md#evidence-register).
 
 Part of the [combined master plan](2026-12-20-seasons-and-rebalance.md). Follow its [joint milestones, timing and acceptance matrix](2026-12-20-seasons-and-rebalance.md#world-integration-and-joint-acceptance) alongside the detailed requirements here.
 

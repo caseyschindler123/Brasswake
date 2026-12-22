@@ -1,8 +1,8 @@
 # Brasswake: gameplay reference
 
-## Seasons and livelihoods · In testing
+## Seasons and livelihoods
 
-These rules are in the [combined development build](plans/2026-12-20-seasons-and-rebalance.md). The release record will identify when players can use them.
+The [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
 **Time.** A day lasts 90 minutes, including time spent reading menus and answering SQL. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Check the forecast before leaving town. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
 
@@ -641,13 +641,13 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-21. In testing. When a manual land step meets a solid wall and cannot slide, finish the legal portion up to the collision boundary. Shorter frames can no longer produce a series of late steps against the same wall. Preserve clear routes, walking speed, boat and swimming motion, and the rule that stationary input earns no time toward work or sleep.
+- 2026-12-21. When a manual land step meets a solid wall and cannot slide, finish the legal portion up to the collision boundary. Shorter frames can no longer produce a series of late steps against the same wall. Preserve clear routes, walking speed, boat and swimming motion, and the rule that stationary input earns no time toward work or sleep.
 
-- 2026-12-21. In testing. Show each seed’s full-grade yield alongside growing time and seed recovery in the plot details. Keep the selection button short enough for the crop and price. In early spring, four oat bundles can be split between a market listing and the grower’s personal bag. The household shares stand proceeds.
+- 2026-12-21. Show each seed’s full-grade yield alongside growing time and seed recovery in the plot details. Keep the selection button short enough for the crop and price. In early spring, four oat bundles can be split between a market listing and the grower’s personal bag. The household shares stand proceeds.
 
-- 2026-12-21. In testing. Provide an equal training budget for a new Warrior who chooses a bow. Keep all existing loadouts. Guarantee an entry bow at the next Tallyport restock and prevent profitable shop buybacks. Value a sample gathered on paid work separately from an independent survey. Reduce paid stage XP from level 20 onward while keeping wages and early progression intact. See the [matched career replays](../test/balance/seasons-coverage.md).
+- 2026-12-21. Provide an equal training budget for a new Warrior who chooses a bow. Keep all existing loadouts. Guarantee an entry bow at the next Tallyport restock and prevent profitable shop buybacks. Value a sample gathered on paid work separately from an independent survey. Reduce paid stage XP from level 20 onward while keeping wages and early progression intact. See the [matched career replays](../test/balance/seasons-coverage.md).
 
-- 2026-12-21. In testing. Join seasons, travel, regional livelihoods, Kell’s archive, advancement, combat timing and equipped poses in one release. Evaluate net earnings after operating costs and time spent reaching work. Keep expert performance separate from ordinary and stationary play.
+- 2026-12-21. Join seasons, travel, regional livelihoods, Kell’s archive, advancement, combat timing and equipped poses in one release. Evaluate net earnings after operating costs and time spent reaching work. Keep expert performance separate from ordinary and stationary play.
 
 - 2026-12-21. Published [casting feedback and loot](plans/2026-12-20-menu-casting-polish.md). Distinguish guided blanks from SQL, use one caret and acknowledge incomplete attempts inline. Keep the world visible when taking loot. Give errand acceptance a visible, nonblocking receipt. Release coordination belongs to the iPhone performance project.
 

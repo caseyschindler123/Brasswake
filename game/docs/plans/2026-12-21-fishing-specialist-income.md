@@ -1,6 +1,6 @@
 # Fishing specialist pay on the integrated candidate
 
-21 December 2026 · Complex · Developer tuning for the combined release
+21 December 2026 · Complex · Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)
 
 ## Audit
 

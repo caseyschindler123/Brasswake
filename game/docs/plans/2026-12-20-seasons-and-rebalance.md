@@ -1,14 +1,14 @@
 # World design, seasons, livelihoods, combat balance and player sprites
 
-**In development · one coordinated development pass · one release · 20 December 2026**
+**Published 22 December 2026 UTC · [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods)**
 
-Gameplay owner: [Gameplay](../02_GAMEPLAY.md). Planning reference: `80891e88b4bca4631c6791d796ef602805019f17`. Recheck the published starting revision before development. This is a complex change. The same minutes currently drive sales, wages, fishing eligibility, contract credit and encounter supply in different ways. Reusing those minutes for seasons could drain an existing household, strand a boat or multiply its earnings.
+See [Gameplay](../02_GAMEPLAY.md) for the current rules. The original study used `80891e88b4bca4631c6791d796ef602805019f17`. Implementation started on `d3a72cc5` after the prior release. The original design was complex because the same minutes drove sales, wages, fishing eligibility, contract credit and encounter supply in different ways. Reusing those minutes for seasons could drain an existing household, strand a boat or multiply its earnings.
 
 ## Player promise and decisions
 
 Casey wants a skilled professional to reach the same wealth and character level as a warrior or mage without obligatory hunting. A perfectly played mage should out-earn an equally expert warrior. Bad positioning, including standing in danger, should be costly. Preserve a dependable warrior path. Reward expertise with better decisions and outcomes throughout the world.
 
-One save-compatible update introduces the entire [world design chapter](2026-12-20-world-design.md), calendar, art, seasonal gameplay, profession economy, combat tuning, endgame progression and six sprite corrections together. Intermediate builds are for internal review. Hold every component for the combined candidate.
+One save-compatible update introduces the entire [world design chapter](2026-12-20-world-design.md), calendar, art, seasonal gameplay, profession economy, combat tuning, endgame progression and six sprite corrections together. All components shipped together.
 
 **Development started 21 December 2026 UTC.** The [iPhone performance and town release](../RELEASE_HISTORY.md#town-rendering-and-casting-controls) shipped at `35fba632` and passed all eight hosted journeys on publication run 50736046427 attempt 4. The deployment recovery owner cleared the subsequent hold. All builders share verified main `d3a72cc519f8686426fb26cef30fd2bcb0a3b850`. The coordinator owns one combined verification and autonomous publication under the current workflow. Keep the separate paid-art approvals in force.
 
@@ -25,8 +25,8 @@ All numerical tuning below, including the size of the mage advantage, is a start
 | 2 | Combat owner and progression owner tune earned builds, movement and advancement against the control | Class, movement, risk, assistance, XP and income comparisons | Compared with exceptions below |
 | 3 | Economy owner adds contracts, market demand, household accounting and career starts. Profession owners implement each path | Fresh, financed and mixed routes with delivered goods and actual buyers | Joint checks |
 | 4 | Environment owner delivers seasonal scenery and lighting. Wildlife and water owners integrate encounters, migration, ice and navigation | Four seasons in eight regions, opened captures, fishing and wildlife journeys, frame and memory evidence | Visual checks |
-| 5 | Coordinator integrates all systems on one branch and resolves cross-feature regressions | Matched years, level 70 runs, short phone sessions, historical saves, full verification | In progress |
-| 6 | Release owner verifies one frozen candidate and records hosted evidence after approval | Exact green commit, verified package, release record and remaining device limits | Held for complete scope |
+| 5 | Coordinator integrates all systems on one branch and resolves cross-feature regressions | Matched years, level 70 runs, short phone sessions, historical saves, full verification | Integrated with the study limits below |
+| 6 | Release owner verifies one frozen candidate and records hosted evidence after approval | Exact green commit, verified package, release record and remaining device limits | Published and verified |
 
 After step 0, work may overlap against the same contracts. One integrator owns changes to shared game orchestration, serialization and generated package inputs. Other owners supply bounded modules, fixtures and focused tests. Checkpoint the integrated result after each dependency lands. Do not publish individual milestones.
 
@@ -287,6 +287,8 @@ Test a five-minute visit at every phase. Offer useful progress without waiting f
 | Nocturnal reservation | The desktop tamer fell before contact during an unrelated attack. The fixture now chooses a naturally generated perch away from roaming hostiles and checks the original night animal’s identity at payment and at dawn. Three desktop repeats passed. Keep daytime absence, native contact, supply cost, SQL and foster checks. |
 | Stationary sampling | A subsequent WebKit trace showed identical feet and a 50 ms delayed posting of approach time. Keep the keyboard and stick held across two observed calendar ticks before sampling debt. Check position during settlement and immediate contract credit. Keep the full stationary observation intervals, strict zero-credit checks, real movement and original pay expectations. |
 | First full review | [50912059503](https://github.com/caseyschindler123/Brasswake/actions/runs/50912059503) on `34d3e276`. The 300 local browser cases passed, including four desktop cases after a diagnosed character loading timeout. Scope, package and full core passed on GitHub. The broader browser inventory found failures. Keep all original results and require every affected journey on all three profiles before review of a replacement. |
-| Gameplay repairs in progress | Count bounded useful damage across reloads while awarding current XP at victory. Reserve the launch lane at the skiff seller. Prioritize an in-range caption above projected water. Use active time for shared fishing reservations in the display as well as at cast time. |
+| Gameplay repairs | Count bounded useful damage across reloads while awarding current XP at victory. Reserve the launch lane at the skiff seller. Prioritize an in-range caption above projected water. Use active time for shared fishing reservations in the display as well as at cast time. |
 | Travel and season checks | Test marked fords on foot and in the saddle, actual wilderness outside stream banks, early spring snow on northern roofs, Farming requirements for glassbell, seasonal practice and catch availability. Check separate selectable labels in a crowd, a mounted crossing after the region loads and native camp controls after scrolling. Preserve inventory, damage, persistence and timing checks. |
-| Review branch, CI, approved package, hosted checks and release history | Unpublished |
+| Second full review | [50945900444](https://github.com/caseyschindler123/Brasswake/actions/runs/50945900444) on `99d4cbee` had six failures across five jobs. Repairs covered saved castle entry, moving camp buttons, rain on crops, scene restoration and a reload during harbor audio. |
+| Final review | All 89 local groups passed on `00cbe5f1`, including 384 browser cases. All 16 GitHub jobs passed after one exact replay. |
+| Publication | The [verified release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) records the approved archive, hosted checks and remaining limits. |

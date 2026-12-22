@@ -157,7 +157,7 @@ Kell keeps its pale birch and older mushroom art alongside two additional giant 
 
 **Northern transitions.** Aldermoot retains its autumn canopy and adds unsnowed pine and spruce toward the wooded outskirts and Brass Barracks. The warm cuts reuse the planted feet and alpha of the painted Highwatch conifers, with neutral frost highlights mapped to shaded needle colors. Between the three northern regions, variegated soil and rock give way to frost, and pale birch precedes the mature Kell mushrooms. Roads and wet margins keep their existing surface art.
 
-**Planned seasonal vegetation.** Deciduous crowns shed on staggered dates. The winter cut retains connected bark from the registered asset where the painted branch structure is exposed. Crowns with covered limbs borrow bark from the registered coastal birch cuts. Scale and shade the branches to fit the host crown and preserve its painted root flare. Keep evergreen cypress and conifers and the giant Kell mushrooms distinct. Apple, lime and birch family cuts reuse existing spring color and opaque canopy marks. Keep growth scale, ground contact, mirror and reveal aligned with the existing sprite. The winter cuts and dormant crop variants share the bounded foliage cache. Build one new variant per frame, using the existing sprite while it warms.
+**Seasonal vegetation.** Deciduous crowns shed on staggered dates. The winter cut retains connected bark from the registered asset where the painted branch structure is exposed. Crowns with covered limbs borrow bark from the registered coastal birch cuts. Scale and shade the branches to fit the host crown and preserve its painted root flare. Keep evergreen cypress and conifers and the giant Kell mushrooms distinct. Apple, lime and birch family cuts reuse existing spring color and opaque canopy marks. Keep growth scale, ground contact, mirror and reveal aligned with the existing sprite. The winter cuts and dormant crop variants share the bounded foliage cache. Build one new variant per frame, using the existing sprite while it warms.
 
 ### Cartography (2026-11-23)
 
@@ -363,9 +363,9 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 
 ## Decision log
 
-- 2026-12-21 — The planned seasons integration derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
+- 2026-12-21 — The seasons release derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
 
-- 2026-12-21. W7 replaces overworld sparkle and streak effects with world-aligned ripples and broken whitewater. The shared water surface, ice and current queries drive the integrated renderer. Combined integration and release verification are pending.
+- 2026-12-21. W7 replaces overworld sparkle and streak effects with world-aligned ripples and broken whitewater. The shared water surface, ice and current queries drive the integrated renderer. See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods).
 
 - 2026-12-19. W34 release review. Split the reserved headgear space above and below the unhelmeted creation figure. Keep the original canvas scale and the equipped W23 pose. Verify the opening frame before any turn, and check all browser image fixtures against the [registered bank](character-assets/character-bank.json).
 

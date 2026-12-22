@@ -1,6 +1,6 @@
 # Countryside roads and traveler camps
 
-Planned for the combined seasons build. The public December 20 atlas supplies route intent. The final terrain, live settlement identities and ferry terminals determine the fitted endpoints.
+See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the combined build. The public December 20 atlas supplies route intent. The final terrain, live settlement identities and ferry terminals determine the fitted endpoints.
 
 ## Route and crossing records
 
@@ -13,11 +13,11 @@ Planned for the combined seasons build. The public December 20 atlas supplies ro
 
 - Fit 40 fixed traveler fires to dry clearings off the main tread. Retain the legacy fire positions and Wayfarers where legal. Keep the nearest safe contact pads open and exclude regular wild creature spawning from each clearing. Existing pursuit continues to govern restoration.
 - Rest keeps the half-max-HP heal, the health check, the pursuit lock and the 120-second cooldown. Eligible sleep is available independently of current health. Preview next dawn or dusk and ask for confirmation of the wake time, forecast and sleep eligibility.
-- The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire. Reconcile the shared camp view and confirm the preview result shape at integration.
+- The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire.
 
 ## Decision log
 
-- 2026-12-21. In testing. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
+- 2026-12-21. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
 
 - 2026-12-21. Keep three existing northern woodland walks clear independently of procedural scenery. The first combined build placed eight trees and a loose stone on the walks. Clear these obstructions after fitting the travel ledger. Retain the underlying vegetation zone and unpaved ground, structures, resident reservations and water. The original phone Chromium crossing, rotation, chart and return checks passed in all three directions after the repair, along with the 135-route surface audit.
 
