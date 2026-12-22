@@ -13589,6 +13589,10 @@
       }
       if(e.fieldId)return talkTraveler(e);
       if(e.lessonRole==='reid'){ if(ReidLessons.departed(S))return; if(gid()==='meet')firstDaySet('activity',8); return reidMenu(e); }
+      if (e.kind === 'stock') {
+        const id = Effects.voiceId(e);
+        if (id) Sound.sfx('animal', id);
+      }
       interactWithSceneEntity(e);
       if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); }
     },
@@ -17122,11 +17126,7 @@
       case 'registrar': return presentTrialRegistrar(entity);
       case 'adventurer': return presentTownAdventurer(entity);
       case 'rival': return presentTownRival(entity);
-      case 'stock': {
-        const id = Effects.voiceId(entity);
-        if (id) Sound.sfx('animal', id);
-        return toast(STOCKSAY[entity.st || entity.tpl] || 'It ignores you.');
-      }
+      case 'stock': return toast(STOCKSAY[entity.st || entity.tpl] || 'It ignores you.');
       case 'node': return gatherRegionalMaterial(entity);
       case 'architect': return openRegisteredContact(entity);
       case 'cartographer': return registeredPlacesOpen('map.cartographer', { vendor: entity });

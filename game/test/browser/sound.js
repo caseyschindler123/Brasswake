@@ -96,6 +96,12 @@ test('all 292 effect samples decode with exact timing, headroom and responsive o
 
 test('creature calls, landed damage, defeat and hoof samples follow actual scene events', async ({ page }) => {
   const f = await fixture(page);
+  const stock = await f.evaluate(() => {
+    __sounds.length = 0;
+    __bw.HOST.interact({ kind: 'stock', st: 's4' });
+    return __sounds.filter(v => v.name === 'animal');
+  });
+  expect(stock).toEqual([{ name: 'animal', detail: 's4' }]);
   await f.getByRole('button', {name:'Settings', exact:true}).click();
   const result = await f.evaluate(async () => {
     const enemy = Scene.find(e => e.kind === 'mon' && e.inst.tpl === 'b102');
