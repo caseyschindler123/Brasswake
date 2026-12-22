@@ -607,9 +607,13 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
   await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
   await journal.click();
-  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Challenge Hesper Coyle at the Tallyport dojo');
+  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Choose a task in View tasks and tap Track to show it on the map.');
+  expect(await page.evaluate(()=>!!__bw.S.trackedTask)).toBe(false);
   await journalMenu.getByRole('button',{name:'View tasks',exact:true}).click();
   const tasks=registeredPage(page,'journal.active');
+  const dojo=tasks.locator('[data-menu-row="dojo-return"]');
+  await expect(dojo).toContainText('Challenge Hesper Coyle at the Tallyport dojo');
+  await expect(dojo.locator('[data-menu-action="journal.inspect"]')).toHaveAttribute('aria-pressed','false');
   const sponsor = tasks.locator('[data-menu-row="sponsor.varrick"]');
   if (!await sponsor.isVisible()) {
     const group = await sponsor.getAttribute('data-menu-disclosure-group');

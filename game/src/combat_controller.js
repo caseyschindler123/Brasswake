@@ -578,6 +578,9 @@ const CombatController = (() => {
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         rememberSequence();
         pending=null;
+        // A failed check spent this action. Keep its feedback available instead
+        // of starting a new question as soon as recovery finishes.
+        if(!auto&&f.decision.required&&!res?.ok)repeating=false;
       }
       f.attackAssistTier ??= assistTier;
       settleDecision(f);

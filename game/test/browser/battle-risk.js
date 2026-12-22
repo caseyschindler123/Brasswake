@@ -317,7 +317,10 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   await openRequiredBasic(f,strike);
   await expect(f.locator('[data-menu-page="combat"] textarea')).toBeVisible();
   expect(await f.evaluate(() => __bw.F.actionId)).toBe('basic.swords');
-  await expect(f.locator('#hud')).toContainText('80 / 80');
+  const health=f.locator('#hud [data-resource=hp] .hpbar');
+  await expect(health.locator('b')).toHaveText('80/80');
+  await expect(health).toHaveAttribute('aria-valuenow','80');
+  await expect(health).toHaveAttribute('aria-valuemax','80');
   const paused = await f.evaluate(() => ({ hp: __bw.S.hp, clock: Scene.tacticalTime(), round: __bw.F.round }));
   await f.waitForTimeout(500);
   expect(await f.evaluate(() => ({ hp: __bw.S.hp, clock: Scene.tacticalTime(), round: __bw.F.round }))).toEqual(paused);

@@ -6554,6 +6554,15 @@
     ]
   },
   {
+    "path": "art/i/journal.webp",
+    "size": 5410,
+    "sha256": "b96035154a43b144c464a9e24c9512f34d8fa9ea63904ea30cdddf206c62e5f0",
+    "dimensions": [
+      96,
+      96
+    ]
+  },
+  {
     "path": "art/i/map.webp",
     "size": 6334,
     "sha256": "17132132b96a8e60a30fcb4344c5d9c7c03d757da494cddddd192417538d98ee",

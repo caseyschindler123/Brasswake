@@ -1492,10 +1492,16 @@ test.describe('native SQL boost playback',()=>{
     if(mobile){
       const nav=page.getByRole('button',{name:'Settings',exact:true});
       const geometry=await nav.evaluate(node=>{
-        const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+4;
-        return {top:r.top,target:node.contains(document.elementFromPoint(x,y))};
+        // The compact bar extends the touch area to the safe edge. Keep the visible gear inset.
+        const r=node.getBoundingClientRect(),x=r.left+r.width/2;
+        const safeTop=parseFloat(getComputedStyle(document.querySelector('#app')).paddingTop);
+        return {top:r.top-safeTop,gearTop:node.querySelector('.slot').getBoundingClientRect().top-safeTop,
+          width:r.width,height:r.height,target:[r.top+1,r.top+4,r.bottom-1].every(y=>node.contains(document.elementFromPoint(x,y)))};
       });
-      expect(geometry.top).toBeGreaterThanOrEqual(4);
+      expect(geometry.top).toBeGreaterThanOrEqual(0);
+      expect(geometry.gearTop).toBeGreaterThanOrEqual(4);
+      expect(geometry.width).toBeGreaterThanOrEqual(44);
+      expect(geometry.height).toBeGreaterThanOrEqual(44);
       expect(geometry.target).toBe(true);
       const map=page.getByRole('button',{name:'Open map'});
       await expect(map).toBeInViewport({ratio:1});

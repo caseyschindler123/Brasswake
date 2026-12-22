@@ -129,6 +129,10 @@ async function finish(f) {
     await closeDetails(f);
     const attack=f.locator('#combat-bar [data-id="basic.swords"]');
     for (let i = 0; i < 8; i++) {
+      if(await f.evaluate(()=>!__bw.LB?.victory&&!__bw.Combat.snapshot().sequence.repeating)){
+        await expect(attack).toHaveAttribute('aria-disabled','false',{timeout:15000});
+        await attack.click();
+      }
       if(!await waitForRequiredBasic(f,attack,{allowVictory:true}))break;
       await submit(f, await f.evaluate(() => __bw.F.task.sql)); await settled(f);
     }
