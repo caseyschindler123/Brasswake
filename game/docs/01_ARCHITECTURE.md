@@ -229,7 +229,7 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 ## State and saves
 
-**Planned update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection. [Protection proof](plans/2026-12-22-save-recovery.md)
+**Update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection. [Protection proof](plans/2026-12-22-save-recovery.md)
 
 **Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The [interior tests](../test/interiors.test.js) exercise this order without a prior player.
 

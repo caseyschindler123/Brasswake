@@ -52,7 +52,7 @@ This guide covers the current rules, progression and player controls. See the [s
 
 ## 2. Accounts and characters
 
-**Planned update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
+**Update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
 
 - **Three independent worlds**, each with five slots (`CharacterWorlds.count=3`, `NSLOT=5`): one story main and four supporting characters, fifteen total. They use the same geography with separate stories, households and progress. The first character in each world is its main; supporting slots require an existing main. Deleting a main allows the next new character to carry that world's story; existing supporters remain supporting.
 - **Main only:** Examiners/marks, Ilva's journal and the masters' memories, Sorrel's notes, Lost Ledger scrolls, the Odalys intro/guide and ending.

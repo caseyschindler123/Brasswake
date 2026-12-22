@@ -20,7 +20,7 @@ Playwright may run cleanup for an existing approved profile exclusion. Keep the 
 
 ### Recorded failures
 
-The committed misses include both seasonal watering cases, the wild fishing and taming journey, current-save fishing XP import, cross-world Ledger mastery and the historical account export. Retain them across observations including a change to a shared source file. These are explicit witnesses. Only a complete measured sweep may populate the observed files and source revision. Run full coverage for protected changes even where individual witnesses exist.
+The committed misses include both seasonal watering cases, cross-character crop XP after manual watering, recovery of personal belongings, the horse import, the wild fishing and taming journey, current-save fishing XP import, cross-world Ledger mastery and the historical account export. Retain them across observations including a change to a shared source file. These are explicit witnesses. Only a complete measured sweep may populate the observed files and source revision. Run full coverage for protected changes even where individual witnesses exist.
 
 ## Recovery and reporting
 

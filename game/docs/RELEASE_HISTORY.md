@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Pre-update save recovery
+
+**Published and verified December 22, 2026.** [Source 36ddc9bd](https://github.com/caseyschindler123/Brasswake/commit/36ddc9bd30d9de7db984d7a624d3a412558f6fa1) protects up to three distinct previous device saves before writing from a new bundle. Use [Your saves](02_GAMEPLAY.md) to export a file before changing devices or clearing storage. A dated backup must be explicitly loaded to restore it.
+
+- [Process rollout](plans/2026-12-22-everyday.md) preceded the game release. The queue chose Comprehensive for storage and identity, with 171 local Node tests and 39 browser cases on three profiles. [Final review](https://github.com/caseyschindler123/Brasswake/actions/runs/51017187435/attempts/2) reconciled 1,860 registrations including 24 existing profile exclusions. Three timing failures across two scenarios led to one exact replay per affected group. Ledger entry on both Chromium profiles and rider import on WebKit passed with 154 previous outcomes retained per group. Archive SHA-256 `6d7a5576283549296a4b1e844e558c4e7cb122436361d421b7e6afd1f34739a8`.
+- [Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/51044217861/attempts/1) passed all eight hosted journeys. The public receipt, game script, manifest and worker matched. HTML SHA-256 `2eb6c6f257f5f6731ddd2fc43ccc256f8ae88fafafb7cd5e684190815bfa5dfc`. Staging through hosted completion took 2h 27m 25s.
+- [Recovery evidence](plans/2026-12-22-save-recovery.md) covers generated accounts, quota, interrupted writes, stale tabs and correct selected character. No real player data was used. Phone coverage is emulated. Physical iPhone sharing and storage behavior remain unverified.
+
 ## Seasons, world travel and livelihoods
 
 **Published and verified on 2026-12-22 UTC.** [Game source](https://github.com/caseyschindler123/Brasswake/commit/00cbe5f16d765b7e7b79123565868f9ad0007e4e) 00cbe5f16d765b7e7b79123565868f9ad0007e4e combines the [calendar, careers and combat](plans/2026-12-20-seasons-and-rebalance.md), [world routes and regional changes](plans/2026-12-20-world-design.md), [six equipped sprite corrections](plans/2026-12-20-equipped-sprite-corrections.md) and [earlier browser feedback](plans/2026-12-21-early-browser-feedback.md).
