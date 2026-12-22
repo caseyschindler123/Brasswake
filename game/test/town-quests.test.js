@@ -136,11 +136,25 @@ test('tracking retains the task through a checked step and ignores stale selecti
   const hunt={taskId:'intro.gulls',stepId:'report',action:'Talk to Tamsin',status:'active',
     progress:{label:'Gulls',current:3,total:3,complete:true}};
   assert.equal(Tasks.selected([hunt],'intro.gulls'),hunt);
-  assert.equal(Tasks.selected([hunt],'expired'),hunt);
+  assert.equal(Tasks.selected([hunt],'expired'),null);
   assert.equal(Tasks.selected([hunt],false),null);
   assert.equal(hunt.status,'active');
   assert.equal(Tasks.selected([{...hunt,status:'complete'}],hunt.taskId),null);
   assert.equal(Tasks.selected([],null),null);
+});
+
+test('a secondary character gets no route from a dojo offer, dungeon visit or another active job',()=>{
+  const actor={region:1,been:{1:1}};
+  const offers=Tasks.regional(actor,{...context,main:false});
+  assert.equal(offers[0].taskId,'dojo-return');
+  assert.equal(Tasks.selected(offers),null);
+  const vault={taskId:'vault.1.today',status:'active',target:{kind:'keeper'}};
+  const done={taskId:'town.done',status:'complete'};
+  const rows=[...offers,vault,done];
+  for(const id of [undefined,null,false,'town.done','vault.1.yesterday'])
+    assert.equal(Tasks.selected(rows,id),null);
+  assert.equal(Tasks.selected(rows,vault.taskId),vault);
+  assert.equal(Tasks.selected(rows,'dojo-return'),offers[0]);
 });
 
 test('one rank selection advances independently of either sponsorship route',()=>{

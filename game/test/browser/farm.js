@@ -2584,7 +2584,7 @@ test('Reid · the first pier fish waits through a reload and leads to the Vaults
       FishingRecords.stock(S,A.world).map(item=>item.id),Scene.fishingTargets().some(t=>t.reidGuide)];
   })).toEqual([true,99,['fish-harbor-sprat'],false]);
   await expect(speechName(page)).toContainText('Tamsin');
-  await speech(page,'#say [data-a=firstdayadvance][data-step=farewell]');
+  await speech(page,'#say [data-a=firstdayadvance][data-step=trackvault]');
   await expect(page.locator('#tracked-task')).toContainText('Enter the Bilge Vaults on Floor 1');
   expect(errors).toEqual([]);
 });

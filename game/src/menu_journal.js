@@ -55,7 +55,8 @@ const MenuJournal = (() => {
       if (entry.pageId === 'journal' && section === 'active') {
         const tasks = host.readTasks();
         return {
-          section, subtitle: 'Your next step', summary: tasks.selected?.action ?? tasks.objective,
+          section, subtitle: tasks.selected ? 'Your next step' : 'No task tracked',
+          summary: tasks.selected?.action ?? 'Choose a task in View tasks and tap Track to show it on the map.',
           actions: [{ id: 'journal.tasks', label: 'View tasks' }, { id: 'journal.lessons', label: 'Optional SQL practice' }]
         };
       }

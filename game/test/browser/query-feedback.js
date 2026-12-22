@@ -15,11 +15,9 @@ async function toggleReview(disclosure, info, open) {
 }
 
 async function waitForRequiredBasic(f, attack, {allowVictory = false} = {}) {
-  const required = f.locator('#combat-bar .combat-sql-state:visible').filter({hasText: /^SQL required$/});
-  const prompts = editor(f).or(required);
-  await expect(allowVictory ? prompts.or(loot(f)) : prompts).toBeVisible({timeout: 15000});
+  const prompt = editor(f);
+  await expect(allowVictory ? prompt.or(loot(f)) : prompt).toBeVisible({timeout: 15000});
   if (allowVictory && await loot(f).isVisible()) return false;
-  if (await required.isVisible()) await attack.click();
   await expect(editor(f)).toBeVisible();
   return true;
 }

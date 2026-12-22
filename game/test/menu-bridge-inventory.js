@@ -23,7 +23,7 @@ const groups = [
   ["game/src/game.js", "Shell restores scene focus and isolates the active surface", [
     ["c67c3809218c247af22f","$('#stage').inert = false;"],
     ["ef971fcdcf6c3b07ca48","saved.action && button.dataset.a === saved.action && button.dataset.t === saved.target);"],
-    ["c3f5f963e37bd455add4","$('#stage').inert = active && registeredMenus.current().pageId !== 'estate.placement';"],
+    ["f292809d07cc8112b89b","$('#stage').inert = choosingBoost || active && registeredMenus.current().pageId !== 'estate.placement';"],
   ]],
   ["game/src/style.css", "Legacy workspace containment", [
     ["81a8f64dc406b721564a","#registered-menu .menu-ui-workspace > #view {"],

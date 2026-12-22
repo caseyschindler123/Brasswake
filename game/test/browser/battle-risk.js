@@ -87,8 +87,7 @@ async function next(f,{followRepeats=false}={}) {
 async function begin(f, id) {
   const result = await f.evaluate(id => {
     id ||= __bw.Combat.snapshot().actions.find(a => a.id.startsWith('basic.'))?.id;
-    const began=__bw.Combat.begin(id);
-    if(began&&id.startsWith('basic.')&&__bw.Combat.snapshot().sequence.pending&&__bw.F?.st!=='prompt')__bw.Combat.toggleSQL();
+    const began=__bw.F?.st==='prompt'?__bw.F.actionId===id:__bw.Combat.begin(id);
     return {began,id,reason:__bw.Combat.descriptor(id)?.reason};
   }, id);
   expect(result.began, `Begin ${result.id}: ${result.reason}`).toBe(true);

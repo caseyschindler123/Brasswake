@@ -2777,3 +2777,10 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 }
 .loot-sql-review :is(pre, p) { overflow-wrap: anywhere; white-space: pre-wrap; }
 .loot-sql-review meter { max-inline-size: 100%; }
+
+.menu-ui-surface-workbench .combat-query-instructions .combat-query-ability[data-sql-mode] {
+  color:#a1dfff; border-inline-start:3px solid currentColor; padding-inline-start:6px;
+}
+.menu-ui-surface-workbench .combat-query-instructions .combat-query-ability[data-sql-mode="optional"] {
+  color:#ffda82;
+}

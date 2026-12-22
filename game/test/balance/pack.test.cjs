@@ -164,3 +164,14 @@ test('a fresh mastered combatant gets the native repeat cue on the first automat
   assert.equal(opening[0].visible, true);
   assert.equal(opening[1].action, 'basic.swords');
 });
+
+test('the balance runner answers the automatic check immediately after the fifth basic', () => {
+  const state = makeCharacter({discipline:'swords',skill:10,kit:'bare'});
+  const result = runBattle({state,world:{},entity:camp.primary,useMastery:true,trace:true,
+    seed:1729,wrongRate:0,remainingSeconds:150});
+  const swings = result.events.filter(event => event.action === 'basic.swords');
+  assert.deepEqual(swings.slice(0,6).map(event => event.type), [
+    'action','automatic-action','automatic-action','automatic-action','automatic-action','action'
+  ]);
+  assert.equal(swings[5].grade,'correct');
+});

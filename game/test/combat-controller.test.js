@@ -443,16 +443,16 @@ function masteryFixture(x, required, bonus) {
   return state;
 }
 
-test('a fresh required check pauses repetitions without opening an editor or redrawing on cancel and load',()=>{
+test('a required check opens immediately without redrawing on cancel and load',()=>{
   const x=setup(),m=masteryFixture(x,80,4);
-  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.tasks(),0);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.tasks(),1);
   assert.equal(x.c.snapshot().sequence.pending,true);assert.equal(m.draws,1);assert.equal(x.s.mana,100);
-  x.c.tick(2,false);assert.equal(x.tasks(),0);
-  assert.equal(x.c.toggleSQL(),true);const receipt=x.f.decision.receipt,original=x.f.task.sql;
+  x.c.tick(2,false);assert.equal(x.tasks(),1);
+  assert.equal(x.f.st,'prompt');const receipt=x.f.decision.receipt,original=x.f.task.sql;
   x.setDraft('SELECT draft');
   x.c.cancel();assert.equal(x.c.snapshot().sequence.pending,true);
   x.replace();x.c.selectTarget(x.e);
-  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.st,'prompt');
   assert.equal(x.f.decision.receipt,receipt);assert.equal(x.f.task.sql,original);
   assert.equal(x.f.drafts[original],'SELECT draft');
   x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});x.c.resolve(x.f,{ok:true,quality:1});
@@ -468,7 +468,7 @@ test('a disclosed mastery answer prevents switching to theft after closing or re
   x.host.message=text=>{notice=text;};
   assert.equal(x.c.begin('steal'),true);
   assert.equal(x.c.begin('basic.magery'),true);
-  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.f.st,'prompt');
   x.f.shown=1;
   assert.equal(x.c.cancel(),true);
   for(const reload of [false,true]){
@@ -480,7 +480,7 @@ test('a disclosed mastery answer prevents switching to theft after closing or re
     assert.equal(x.f,null);
   }
   assert.equal(x.c.begin('basic.magery'),true);
-  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.f.st,'prompt');
   assert.equal(x.f.shown,1);
   x.f.queryPower=.35;x.c.resolve(x.f,{ok:true,quality:.35});
   x.c.cancel();x.c.stopRepeating();x.c.tick(10,false);
@@ -495,7 +495,7 @@ test('an assisted basic can settle on another creature after retreat and the ori
   const second={...x.e,id:'second',combat:undefined};
   x.host.entities=()=>[x.e,second];
   x.host.steal=()=>true;
-  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.st,'prompt');
   const original=x.f.task.sql;
   x.f.fixed=1;assert.equal(x.c.cancel(),true);
   x.e.combat.phase='return';x.c.tick(1,false);
@@ -504,7 +504,7 @@ test('an assisted basic can settle on another creature after retreat and the ori
   x.s.combatDecisions=JSON.parse(JSON.stringify(x.s.combatDecisions));
   x.replace();assert.equal(x.c.selectTarget(second),true);
   assert.equal(x.c.begin('steal'),false);
-  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.st,'prompt');
   assert.notEqual(x.f.task.sql,original);
   assert.equal(x.f.fixed,1);
   assert.equal(receipts.length,2);
@@ -522,7 +522,7 @@ test('assisted Recover blocks theft until the Recover commitment even after anot
   x.s.mana=100;
   assert.equal(x.c.descriptor('recover').ready,false);
   assert.equal(x.c.begin('steal'),false);
-  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.st,'prompt');
   x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});x.c.cancel();x.c.stopRepeating();x.c.tick(10,false);
   assert.equal(x.c.begin('steal'),false);
   assert.equal(x.c.begin('recover'),true);
@@ -549,12 +549,13 @@ test('tapping an active basic stops through recovery and preserves the next paid
   assert.equal(x.s.mana,94);
 });
 
-test('a required check raises the toggle and a second tap opens the same decision',()=>{
+test('a required check opens directly and a second tap cannot duplicate it',()=>{
   const x=setup(),m=masteryFixture(x,80,4);
   assert.equal(x.c.request('basic.magery'),true);
   const action=x.c.snapshot().actions[0];
   assert.equal(action.repeating,false);assert.equal(action.sqlRequired,true);
-  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(x.c.request('basic.magery'),false);
+  assert.equal(x.tasks(),1);
   assert.equal(x.f.decision.required,true);
   assert.equal(m.draws,1);
 });
@@ -580,30 +581,33 @@ test('an optional success replaces the remaining bar and a failure preserves gol
   const due=x.c.snapshot().recovery.remaining;
   assert.equal(x.c.snapshot().sequence.pips,3);
   assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.request('basic.magery'),true);
   x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
   assert.equal(x.c.snapshot().recovery.remaining,due);assert.equal(x.c.snapshot().sequence.pips,5);
-  assert.equal(x.s.mana,94);assert.equal(x.c.toggleSQL(),false);
+  assert.equal(x.s.mana,94);assert.equal(x.c.snapshot().sequence.canArm,false);
   for(let i=0;i<3;i++)x.c.tick(10,false);
   assert.equal(x.c.snapshot().sequence.pips,2);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.request('basic.magery'),true);
   x.f.queryPower=0;x.c.resolve(x.f,{ok:false,quality:0});
   assert.deepEqual([x.c.snapshot().sequence.pips,x.c.snapshot().sequence.retry],[2,5]);
-  assert.equal(x.c.toggleSQL(),false);
+  assert.equal(x.c.snapshot().sequence.canArm,false);
   x.c.tick(10,false);x.c.tick(10,false);
   assert.equal(m.attacks.slice(2).filter(a=>a.bonus===20).length,5);
   m.required=100;m.bonus=12;x.c.tick(10,false);
-  assert.equal(x.c.snapshot().sequence.pending,true);assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.snapshot().sequence.pending,true);assert.equal(x.f.st,'prompt');
   x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
   assert.deepEqual([x.c.snapshot().sequence.pips,x.c.snapshot().sequence.retry],[4,2]);
   assert.equal(m.attacks.at(-1).bonus,12);assert.equal(m.draws,0);
 });
 
-test('a voluntary armed opening merges with a mandatory check and never applies to Mend',()=>{
+test('Mend uses its own single check, consumes the selection and leaves required Attack intact',()=>{
   const x=setup(),m=masteryFixture(x,100,10);
+  x.host.circle=()=>7; // Mend checks one Circle higher.
   x.s.hp=10;Techniques.learn(x.s,'magery.healing');x.c.equip('magery.healing',0);
   assert.equal(x.c.toggleSQL(),true);assert.equal(x.c.snapshot().sequence.armed,true);
   assert.equal(x.c.begin('magery.healing'),true);assert.equal(x.f.decision,undefined);
   x.f.queryPower=1;x.c.resolve(x.f,{ok:true,quality:1});
-  assert.equal(x.s.hp,58);assert.equal(x.c.snapshot().sequence.armed,true);
+  assert.equal(x.s.hp,63);assert.equal(x.c.snapshot().sequence.armed,false);
   assert.equal(x.c.begin('basic.magery'),true);assert.equal(x.f.decision.required,true);
   assert.equal(x.tasks(),2);assert.equal(m.draws,0);
   x.f.queryPower=0;x.c.resolve(x.f,{ok:false,quality:0});
@@ -628,7 +632,7 @@ test('canceling an optional opening or refresh stops the loop without spending o
     const x=setup(),m=masteryFixture(x,40,12);
     if(refreshing)x.c.begin('basic.magery');
     assert.equal(x.c.toggleSQL(),true);
-    if(!refreshing)x.c.begin('basic.magery');
+    assert.equal(x.c.request('basic.magery'),true);
     const canceled=x.f,{receipt}=canceled.decision,task=canceled.task.sql;
     const {pips,retry}=x.c.snapshot().sequence,mana=x.s.mana,attacks=m.attacks.length;
     assert.equal(canceled.decision.reason,'voluntary');
@@ -637,7 +641,8 @@ test('canceling an optional opening or refresh stops the loop without spending o
     x.c.resolve(canceled,{ok:true,quality:1});
     const stopped=x.c.snapshot().sequence;
     assert.deepEqual([stopped.pips,stopped.retry,stopped.repeating,x.s.mana,m.attacks.length],[pips,retry,false,mana,attacks]);
-    assert.equal(refreshing?x.c.toggleSQL():x.c.begin('basic.magery'),true);
+    assert.equal(x.c.toggleSQL(),true);
+    assert.equal(x.c.request('basic.magery'),true);
     assert.equal(x.f.decision.receipt,receipt);
     assert.equal(x.f.task.sql,task);
     assert.equal(m.draws,1);
@@ -662,7 +667,7 @@ test('an optional answer cannot settle on a blocked or stale action',()=>{
   assert.deepEqual([x.s.mana,x.c.snapshot().sequence.pips,m.attacks.length],[100,5,0]);
 });
 
-test('arming a basic leaves supplies, Recover, Hide, Steal and authored techniques at native settlement',()=>{
+test('cancelling Boost leaves supplies, Recover, Hide, Steal and authored techniques at native settlement',()=>{
   const x=setup(),m=masteryFixture(x,40,12);
   m.roll=.1;
   x.host.hideUnlocked=()=>true;
@@ -673,6 +678,8 @@ test('arming a basic leaves supplies, Recover, Hide, Steal and authored techniqu
   x.s.mana=50;
   Techniques.learn(x.s,'magery.frost-dart');
   x.c.equip('magery.frost-dart',0);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.begin('magery.frost-dart'),false);
   assert.equal(x.c.toggleSQL(),true);
   assert.equal(x.c.begin('hide'),true);
   assert.equal(x.c.begin('steal'),true);
@@ -689,7 +696,7 @@ test('arming a basic leaves supplies, Recover, Hide, Steal and authored techniqu
   x.f.queryPower=1;
   x.c.resolve(x.f,{ok:true,quality:1});
   const view=x.c.snapshot();
-  assert.deepEqual([view.sequence.armed,view.sequence.pips,view.sequence.retry],[true,0,0]);
+  assert.deepEqual([view.sequence.armed,view.sequence.pips,view.sequence.retry],[false,0,0]);
   assert.deepEqual(m.attacks,[{bonus:undefined,origin:undefined}]);
 });
 
@@ -702,7 +709,7 @@ test('one eligible basic advertises and earns required Boost on every weapon pat
     x.host.theftUnlocked=()=>true;
     assert.equal(x.c.toggleSQL(),true);
     const armed=x.c.snapshot();
-    assert.deepEqual(armed.actions.filter(a=>a.bonusPercent>0).map(a=>a.id),[id]);
+    assert.deepEqual(armed.actions.filter(a=>a.bonusPercent>0).map(a=>a.id),[id,'supply','steal']);
     assert.equal(x.c.begin(id),true);
     const f=x.f;
     assert.equal(f.decision.reason,'required');
@@ -726,8 +733,10 @@ test('an assisted first-teaching answer grants all five basics with no gold or l
   x.c.resolve(x.f,{ok:true,quality:1});
   assert.deepEqual(practice,[{tier:2,quality:1}]);
   const view=x.c.snapshot();
-  assert.deepEqual([view.sequence.pips,view.sequence.bonusPercent,view.sequence.assisted,view.sequence.sqlEnabled],[4,0,true,false]);
-  assert.equal(x.c.toggleSQL(),false);
+  assert.deepEqual([view.sequence.pips,view.sequence.bonusPercent,view.sequence.assisted,view.sequence.canArm],[4,0,true,false]);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.request('basic.magery'),false);
+  assert.equal(x.c.toggleSQL(),true);
   for(let i=0;i<4;i++)x.c.tick(10,false);
   assert.equal(m.attacks.length,5);
   assert.ok(m.attacks.every(a=>a.bonus===0));
@@ -753,7 +762,7 @@ test('an authored overflow Circle and a teaching presentation never generate a b
   assert.equal(expert.c.begin('basic.magery'),true);assert.equal(expert.f.task.r,9);
   assert.equal(expert.f.decision,undefined);assert.equal(m.draws,0);
   const student=setup();masteryFixture(student,100,8);
-  assert.equal(student.c.begin('basic.magery'),true);assert.equal(student.c.toggleSQL(),true);
+  assert.equal(student.c.begin('basic.magery'),true);assert.equal(student.f.st,'prompt');
   student.f.task.newTeaching=true;student.f.queryPower=1;
   student.c.resolve(student.f,{ok:true,quality:1});
   assert.equal(student.c.snapshot().sequence.pips,0);
@@ -863,7 +872,7 @@ test('a required assisted answer carries exactly five attacks through cancellati
     x.replace();
     x.s.combatDecisions=JSON.parse(JSON.stringify(x.s.combatDecisions));
     x.c.selectTarget(x.e);
-    x.c.begin('basic.magery');x.c.toggleSQL();
+    x.c.begin('basic.magery');assert.equal(x.f.st,'prompt');
     assert.equal(x.f.assistTier,tier);
     assert.equal(x.f.assistState.assisted.sql,'guided');
     x.f.queryPower=1;
@@ -892,7 +901,7 @@ test('retargeting and reload preserve the opportunity tier and keep each questio
   const open=e=>{
     assert.equal(x.c.selectTarget(e),true);
     assert.equal(x.c.begin('basic.magery'),true);
-    assert.equal(x.c.toggleSQL(),true);
+    assert.equal(x.f.st,'prompt');
   };
   open(x.e);
   const originalTask=x.f.task.sql;
@@ -953,7 +962,7 @@ test('a stale combat prompt cannot write a replacement opportunity or another wo
   let world='one';
   x.host.scope=()=>world;
   assert.equal(x.c.begin('basic.magery'),true);
-  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.f.st,'prompt');
   const ledger=x.s.combatDecisions.pending;
   x.f.assistTier=3;
   x.f.assistState={tier:3};
@@ -984,7 +993,7 @@ test('voluntary assistance keeps baseline damage and the retry interval, while a
   assert.deepEqual(x.e.combat.damageByAssist,[2,0,0,0]);
   m.required=100;
   for(let i=0;i<5;i++)x.c.tick(10,false);
-  x.c.toggleSQL();
+  assert.equal(x.f.st,'prompt');
   assert.equal(x.f.decision.reason,'required');
   x.f.assistTier=2;x.f.queryPower=.4;
   x.c.resolve(x.f,{ok:false,quality:.4});
@@ -1005,4 +1014,113 @@ test('delayed assisted damage counts only remaining health before a once-only vi
   assert.deepEqual(enemy.damageByAssist,[50,0,50,0]);
   assert.equal(LiveCombat.killXpShare(enemy),.85);
   assert.equal(victories,1);
+});
+
+test('time stops mid-repeat and cancel resumes the same draw, including a due mandatory check',()=>{
+  const x=setup(),m=masteryFixture(x,0,20),states=[];
+  x.host.selecting=value=>states.push(value);
+  x.c.request('basic.magery');
+  for(let i=0;i<4;i++)x.c.tick(10,false);
+  assert.equal(m.attacks.length,5);
+  m.required=80;m.bonus=4;m.roll=.1;
+  const wait=x.c.snapshot().recovery.remaining;
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.snapshot().worldPaused,true);
+  x.c.tick(30,false);
+  x.c.hit(x.e,x.e.combat,{attack:{magic:false},round:0});
+  assert.deepEqual([m.draws,x.tasks(),m.attacks.length,x.s.hp,x.c.snapshot().recovery.remaining],[0,0,5,50,wait]);
+  assert.equal(x.c.toggleSQL(),true);
+  x.c.tick(10,false);
+  assert.equal(x.f.decision.required,true);
+  assert.deepEqual([m.draws,x.tasks(),states],[1,1,[true,false]]);
+  const task=x.f.task;
+  x.c.cancel();x.c.tick(10,false);
+  assert.equal(x.f,null);
+  x.c.toggleSQL();x.c.request('supply');
+  assert.equal(x.f.definition.effect,'bandage');
+  x.c.cancel();
+  assert.equal(x.s.bandages,3);
+  x.c.request('basic.magery');
+  assert.equal(x.f.task,task);
+  assert.equal(m.draws,1);
+});
+
+test('selected supplies heal once, respect caps and retain baseline on assisted or failed voluntary answers',()=>{
+  for(const [supply,ok,tier,health] of [['bandage',true,0,62],['bandage',false,0,60],['draught',true,1,80],['draught',true,0,86]]){
+    const x=setup();masteryFixture(x,0,20);
+    x.c.setSupply(supply);
+    assert.equal(x.c.toggleSQL(),true);
+    assert.equal(x.c.request('supply'),true);
+    const f=x.f;
+    assert.equal(f.supportBoost,20);
+    assert.equal(x.s.hp,50);
+    f.assistTier=tier;f.queryPower=ok?1:0;
+    x.c.resolve(f,{ok,quality:f.queryPower});x.c.resolve(f,{ok,quality:f.queryPower});
+    assert.equal(x.s.hp,health);
+    assert.equal(x.s.bandages+x.s.tonics,4);
+    assert.equal(x.c.snapshot().healingRecovery.remaining,5);
+    assert.equal(x.c.begin('supply'),false);
+  }
+  const y=setup();masteryFixture(y,0,20);
+  y.s.hp=95;y.c.toggleSQL();y.c.request('supply');
+  y.f.queryPower=1;y.c.resolve(y.f,{ok:true,quality:1});
+  assert.equal(y.s.hp,100);
+});
+
+test('Recover rolls once, combines required and optional SQL, and never consumes basic commitments',()=>{
+  for(const [roll,ok,expected] of [[.1,true,78],[.9,true,78],[.1,false,50],[.9,false,75]]){
+    const x=setup(),m=masteryFixture(x,40,12);
+    m.roll=roll;x.s.mana=50;
+    x.c.toggleSQL();x.c.request('recover');
+    assert.equal(x.f.optionalSupport===true,roll>.4);
+    x.f.queryPower=ok?1:0;x.c.resolve(x.f,{ok,quality:x.f.queryPower});
+    assert.deepEqual([x.s.mana,m.draws,x.tasks(),x.c.snapshot().sequence.pips],[expected,1,1,0]);
+  }
+});
+
+test('selected covert actions pass the reward only to the chosen action and require real eligibility',()=>{
+  const x=setup();masteryFixture(x,0,20);
+  x.host.hideUnlocked=x.host.theftUnlocked=()=>true;
+  const prizes=[];
+  x.host.hide=bonus=>{prizes.push(['hide',bonus]);return true;};
+  x.host.steal=(e,bonus)=>{assert.equal(e,x.e);prizes.push(['steal',bonus]);return true;};
+  x.s.techniques.equipped[0]='hide';
+  x.c.toggleSQL();assert.equal(x.c.request('hide'),true);
+  x.c.toggleSQL();assert.equal(x.c.request('steal'),true);
+  x.host.covert=()=>'No purse.';
+  x.c.toggleSQL();assert.equal(x.c.request('steal'),false);
+  assert.deepEqual(prizes,[['hide',20],['steal',20]]);
+  assert.equal(x.c.snapshot().sequence.armed,true);
+  x.replace();assert.equal(x.c.snapshot().sequence.armed,false);
+});
+
+test('a stale supply answer and an empty stack cannot spend health or an item',()=>{
+  const x=setup();masteryFixture(x,0,20);
+  assert.equal(x.c.toggleSQL(),true);
+  assert.equal(x.c.request('supply'),true);
+  const f=x.f;
+  f.queryPower=1;
+  x.host.stale=()=>true;
+  assert.equal(x.c.commitEligibility().ok,false);
+  x.c.resolve(f,{ok:true,quality:1});
+  assert.deepEqual([x.s.hp,x.s.bandages,x.c.snapshot().healingRecovery.remaining],[50,3,0]);
+  x.host.stale=()=>false;x.s.bandages=0;
+  assert.equal(x.c.commitEligibility().ok,false);
+  x.c.resolve(f,{ok:true,quality:1});
+  assert.deepEqual([x.s.hp,x.s.bandages,x.c.snapshot().healingRecovery.remaining],[50,0,0]);
+});
+
+test('refreshing a stopped bar leaves it stopped, including on a missed bonus',()=>{
+  for(const ok of [false,true]){
+    const x=setup(),m=masteryFixture(x,0,20);
+    x.c.request('basic.magery');
+    x.c.request('basic.magery');
+    assert.equal(x.c.snapshot().sequence.repeating,false);
+    assert.equal(x.c.toggleSQL(),true);
+    assert.equal(x.c.request('basic.magery'),true);
+    x.c.resolve(x.f,{ok,quality:ok?1:0});
+    x.c.tick(10,false);
+    const {retry,repeating,pips}=x.c.snapshot().sequence;
+    assert.deepEqual([retry,repeating,pips,m.attacks.length],[ok?0:5,false,ok?5:4,1]);
+  }
 });

@@ -288,7 +288,18 @@ const MenuCharacter = (() => {
     return button;
   }
 
-  return { create, pointRecords, actionButton, contextAction };
+  function boostControl(document) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'combat-sql-control';
+    button.setAttribute('data-a', 'combatsql');
+    const face = document.createElement('span');
+    face.textContent = 'SQL';
+    button.append(face);
+    return button;
+  }
+
+  return { create, pointRecords, actionButton, contextAction, boostControl };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuCharacter;

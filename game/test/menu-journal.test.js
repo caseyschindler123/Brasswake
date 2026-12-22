@@ -44,3 +44,15 @@ test('Journal sections keep completed tasks, story and discoveries outside activ
   assert.deepEqual(transactions.pop(), { type: 'push', pageId: 'ledger.progress', section: 'lessons' });
   assert.ok(menu.pages.find(page => page.id === 'journal.detail').entryPoints.includes('ltable'));
 });
+
+test('untracked Journal offers the task list without suggesting a quest',()=>{
+  const tasks={rows:[{taskId:'dojo-return',action:'Challenge the master',status:'available'}],selected:null};
+  const menu=MenuJournal.create({readTasks:()=>tasks,available:()=>true});
+  const page=menu.view({pageId:'journal'});
+  assert.equal(page.subtitle,'No task tracked');
+  assert.match(page.summary,/View tasks/);
+  assert.doesNotMatch(page.summary,/Challenge/);
+  const row=menu.view({pageId:'journal.active'}).rows[0];
+  assert.equal(row.selected,false);
+  assert.equal(row.inlineActions[0].label,'Track');
+});

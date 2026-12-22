@@ -515,6 +515,13 @@ function runBattle(config) {
     if(exit){status='escape';reason='crossed dungeon exit';break;}
     if(pull?.runOnly&&retreatStep>=pull.retreatPath.length){status='escape';reason='reached route endpoint';break;}
     arena.step(dt);
+    // A repeating basic can open a required question directly inside the scene step.
+    if(api.fight?.st==='prompt'){
+      const id=api.fight.actionId;
+      actionCounts[id]=(actionCounts[id]||0)+1;
+      if(!answer(id))break;
+      nextCheck=activeSeconds+combat.descriptor(basic.id).remaining+inputSeconds;
+    }
     if(defeated||s.hp<=0||status==='loss')break;
     if(pull){
       const pursuers=chasing().length;

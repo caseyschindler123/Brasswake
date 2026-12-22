@@ -386,7 +386,7 @@ test('Spark can find a clear firing position and leaves an unreachable target al
 
 test('live combat: SQL freezes pursuit and retains draft, assistance and costs across cancellation',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
-  const before=await page.evaluate(()=>{Dev.skills({magery:80});Dev.grant({weapon:'magery'});const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();return {mana:__bw.S.mana,hp:__bw.S.hp,task:__bw.F.task.sql,position:[e.fx,e.fy]};});
+  const before=await page.evaluate(()=>{Dev.skills({magery:80});Dev.grant({weapon:'magery'});const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');return {mana:__bw.S.mana,hp:__bw.S.hp,task:__bw.F.task.sql,position:[e.fx,e.fy]};});
   await expect(page.locator('[data-menu-page="combat"] textarea')).toBeVisible();
   await page.locator('[data-menu-page="combat"] textarea').fill('SELECT draft');await page.evaluate(()=>{__bw.F.hint=1;__bw.F.fixed=1;__bw.F.editorState={selectionStart:4};});
   await page.waitForTimeout(1100);
@@ -626,7 +626,7 @@ test('live combat: native movement pauses melee recovery without erasing progres
   expect(lane).toBeTruthy();
   await page.evaluate(({rat})=>{
     const [id]=Dev.spawn({monster:'b101'}),e=Scene.find(e=>e.id===id);
-    Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();
+    Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');
   },lane);
   await run(page,'SELECT 999 AS wrong');await page.evaluate(()=>__bw.Combat.cancel());
   const keys=await page.evaluate(({dx,dy})=>{
@@ -798,7 +798,6 @@ test('live combat: a real victory opens loot on the right and keeps the area mus
     if(!CreatureLoot.carries(e))throw Error('Victory fixture must carry earned loot');
     __bw.Combat.selectTarget(e);
     __bw.Combat.begin('basic.magery');
-    if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();
     const original={random:Math.random,sfx:Sound.sfx};
     window.restoreVictoryFixture=()=>{Math.random=original.random;Sound.sfx=original.sfx;};
     window.victorySounds=[];
@@ -1405,6 +1404,58 @@ require('./creature-attacks');
 
 if(process.env.BW_RECORD_COMBAT==='1')test.use({video:'on'});
 test.describe('native SQL boost playback',()=>{
+  test('a paused choice highlights supplies and recovery and spends one draught for one query',async({page},info)=>{
+    const errors=observeErrors(page);
+    if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+    await open(page);
+    const press=locator=>info.project.use.hasTouch?locator.tap():locator.click();
+    await page.evaluate(()=>{
+      const world=__bw.A.worlds[__bw.A.world];
+      world.sqlMastery=SqlMastery.fresh();
+      Learning.introduce(__bw.A.learning||(__bw.A.learning=Learning.fresh()),Learning.CONCEPTS.map(item=>item.id));
+      for(const circle of world.sqlMastery.circles)Object.assign(circle,{attempts:100,recent:Array(20).fill(1),masteredAt:Date.now()});
+      Dev.grant({weapon:'magery'});
+      Dev.skills({magery:80});
+      Dev.resources({hp:20,mana:5});
+      __bw.S.tonics=2;
+      __bw.Combat.setSupply('draught');
+      __bw.Combat.equip('hide',0);
+      const [id]=Dev.spawn({monster:'b104'}),e=Scene.find(e=>e.id===id);
+      e.agg=0;e.wander=0;
+      __bw.Combat.selectTarget(e);
+      __bw.render();
+    });
+    const control=page.locator('#combat-bar .combat-sql-control');
+    const draught=page.locator('#combat-bar [data-id="supply"]');
+    await press(control);
+    await expect(page.locator('#combat-bar .boost-pause')).toBeInViewport({ratio:1});
+    for(const id of ['supply','recover','basic.magery','hide'])
+      await expect(page.locator('#combat-bar [data-id="'+id+'"]')).toHaveAttribute('data-sql-bonus','20');
+    if(info.project.name.startsWith('phone')){
+      for(const width of [320,360,390]){
+        await page.setViewportSize({width,height:720});
+        const shortcuts=page.locator('#nav .nav-destinations');
+        const dock=await shortcuts.boundingBox(), boost=await control.boundingBox();
+        expect(boost.x+boost.width<=dock.x||boost.y+boost.height<=dock.y).toBe(true);
+        const prompt=await page.locator('#combat-bar .boost-pause').boundingBox();
+        expect(prompt.y+prompt.height).toBeLessThanOrEqual(boost.y);
+        await control.tap({trial:true});
+      }
+    }
+    await page.screenshot({path:info.outputPath('support-pause.jpg')});
+    await press(draught);
+    await expect(page.locator('.combat-query-ability[data-sql-mode="optional"]')).toContainText('+20% healing');
+    await expect(page.locator('.sql-scroll-opening')).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('support-query.jpg')});
+    const before=await page.evaluate(()=>[__bw.S.hp,__bw.S.tonics,__bw.F.task.sql,__bw.S.stats.q]);
+    expect(before[1]).toBe(2);
+    await run(page,before[2]);
+    expect(await page.evaluate(()=>[__bw.S.hp,__bw.S.tonics,__bw.S.stats.q])).toEqual([before[0]+36,1,before[3]+1]);
+    await expect(control).toHaveAttribute('aria-pressed','false');
+    await expect(draught).toHaveClass(/recovering/);
+    expect(errors).toEqual([]);
+  });
+
   test('a ready attack sweeps gold, pauses through SQL and cooling, and keeps its static reduced-motion cue',async({page},info)=>{
     test.setTimeout(120000);
     const mobile=info.project.name.startsWith('phone');
@@ -1477,9 +1528,12 @@ test.describe('native SQL boost playback',()=>{
       await page.setViewportSize({width:390,height:720});
     }
     await press(attack);
-    await expect(sqlState).toHaveText('SQL required');
+    await expect(field).toBeVisible();
+    await expect(page.locator('.combat-query-ability[data-sql-mode="required"]')).toContainText('SQL required');
+    await field.fill('SELECT draft');
+    await press(page.locator('[data-menu-page="combat"] [data-menu-action="close"]'));
     const firstCue=page.locator('#combat-bar .combat-first-cue');
-    await expect(firstCue).toHaveText('Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.');
+    await expect(firstCue).toHaveText('Attacks repeat. Tap again to stop. Required SQL opens automatically.');
     await expect(firstCue).toBeInViewport({ratio:1});
     expect(await firstCue.evaluate(node=>{
       const rect=node.getBoundingClientRect(),control=node.parentElement.querySelector('button').getBoundingClientRect();
@@ -1493,16 +1547,9 @@ test.describe('native SQL boost playback',()=>{
     await expect(field).toBeHidden();
     await expect(page.locator('#combat-bar .combat-stop')).toHaveCount(0);
     await expect(attack).toHaveAttribute('aria-pressed','false');
-    await expect(sql).toHaveClass(/required/);
-    await expect(sql).toHaveAccessibleName('Open required SQL');
-    await expect(sql).toHaveAccessibleDescription('Answer to continue basic attacks.');
-    await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
-    expect(await sql.locator('span').evaluate(node=>getComputedStyle(node,'::before').content)).toBe('"!"');
-    await press(sql);
-    await expect(field).toBeVisible();
-    await field.fill('SELECT draft');
-    await press(page.locator('[data-menu-page="combat"] [data-menu-action="close"]'));
-    await press(sql);
+    await expect(sql).not.toHaveClass(/required/);
+    expect(await sql.locator('span').evaluate(node=>getComputedStyle(node,'::before').content)).not.toBe('"!"');
+    await press(attack);
     await expect(field).toHaveValue('SELECT draft');
     await press(page.locator('[data-menu-page="combat"] [data-menu-action="close"]'));
     await expect(firstCue).toBeHidden({timeout:6500});
@@ -1531,8 +1578,9 @@ test.describe('native SQL boost playback',()=>{
       return action.ready&&action.targetId===id&&Boolean(Scene.find(e=>e.id===id));
     },restoredTarget,{timeout:15000});
     await press(attack);
-    await expect(sqlState).toHaveText('SQL required');
+    await expect(field).toBeVisible();
     await expect(firstCue).toBeHidden();
+    await press(page.locator('[data-menu-page="combat"] [data-menu-action="close"]'));
     await page.evaluate(()=>{
       // Keep the verified reloaded actor. Only the next fixture's pending
       // decision should start fresh before it seeds household mastery.
@@ -1556,8 +1604,14 @@ test.describe('native SQL boost playback',()=>{
     await expect(sql).toHaveText('SQL');
     await expect(firstCue).toBeHidden();
     await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
-    await expect(sqlState).toHaveText('+20% damage · 5 attacks');
-    await expect(page.locator('#combat-bar [data-sql-bonus]')).toHaveCount(1);
+    const pause=page.locator('#combat-bar .boost-pause');
+    await expect(pause).toBeInViewport({ratio:1});
+    await expect(pause).toContainText('Time paused');
+    await expect(pause).toContainText('Select an action to boost');
+    await expect(field).toBeHidden();
+    const clocks=()=>page.evaluate(()=>[Scene.tacticalTime(),__bw.A.worlds[__bw.A.world].calendar.elapsedMs]);
+    const time=await clocks();
+    await expect(attack).toHaveAccessibleName(/\+20% damage/);
     const movement=await attack.evaluate(async button=>{
       const read=()=>({name:getComputedStyle(button,'::before').animationName,
         x:parseFloat(getComputedStyle(button,'::before').backgroundPositionX)});
@@ -1571,6 +1625,7 @@ test.describe('native SQL boost playback',()=>{
     });
     expect(movement.name).toBe('sql-gold-sheen');
     expect(movement.range).toBeGreaterThan(15);
+    expect(await clocks()).toEqual(time);
     await capture('gold-active');
     await press(sql);
     await expect(sql).toHaveAttribute('aria-pressed','false');
@@ -1595,6 +1650,7 @@ test.describe('native SQL boost playback',()=>{
           return node.contains(document.elementFromPoint(...center))&&
             (r.right<=nav.left||nav.right<=r.left||r.bottom<=nav.top||nav.bottom<=r.top);
         })).toBe(true);
+        await expect(pause).toBeInViewport({ratio:1});
         await checkBoost();
         await capture('gold-'+width+'x390');
       }
@@ -1647,12 +1703,20 @@ test.describe('native SQL boost playback',()=>{
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
     await capture('gold-ready-again');
     await press(sql);
+    await expect(pause).toBeVisible();
+    await expect(field).toBeHidden();
+    await press(attack);
     await expect(field).toBeVisible();
     await run(page,'SELECT 999 AS wrong');
     await expect(sqlState).toHaveCSS('clip-path','inset(50%)');
-    await expect(sqlState).toHaveText('5 attacks until boost');
-    await expect(sql).toHaveAccessibleName('SQL boost available after 5 attacks');
-    await expect(sql).toHaveAttribute('aria-disabled','true');
+    await expect(sqlState).toHaveText('5 attacks until attack boost');
+    await expect(sql).toHaveAccessibleName('SQL boost · Attack bonus available after 5 attacks');
+    await expect(sql).toHaveAttribute('aria-disabled','false');
+    await press(sql);
+    await expect(attack).toHaveAttribute('inert','');
+    await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
+    await expect(page.locator('#combat-bar [data-id="recover"]')).toHaveAttribute('data-sql-bonus','20');
+    await press(sql);
     await expect(attack).toHaveAttribute('data-sql-bonus','20');
     await capture('failed-refresh-keeps-gold');
     await press(attack);
@@ -1661,8 +1725,8 @@ test.describe('native SQL boost playback',()=>{
       return {bonusPercent,retry};
     }),{timeout:15000}).toEqual({bonusPercent:0,retry:1});
     await expect(attack).not.toHaveAttribute('data-sql-bonus','20');
-    await expect(sqlState).toHaveText('1 attack until boost');
-    await expect(sql).toHaveAccessibleName('SQL boost available after 1 attack');
+    await expect(sqlState).toHaveText('1 attack until attack boost');
+    await expect(sql).toHaveAccessibleName('SQL boost · Attack bonus available after 1 attack');
     await expect(sql).toHaveAttribute('aria-disabled','true');
     await capture('gold-expired');
     expect(errors).toEqual([]);
@@ -1695,11 +1759,9 @@ test('native Circle 0 mastery prompt prioritizes the outstanding projection and 
     return {id,circle:__bw.Combat.descriptor('basic.magery').sqlCircle};
   });
   const attack=page.locator('#combat-bar [data-id="basic.magery"]');
-  const control=page.locator('#combat-bar .combat-sql-control');
   expect((await setup()).circle).toBe(0);
   await attack.click();
-  await expect(page.locator('.combat-sql-state')).toHaveText('SQL required');
-  await control.click();
+  await expect(page.locator('.combat-query-ability')).toContainText('SQL required');
   await expect(page.locator('[data-menu-page="combat"] textarea')).toBeVisible();
   expect(await page.evaluate(()=>({circle:__bw.F.task.r,form:Learning.projectionForm(__bw.F.task.sql)}))).toEqual({circle:0,form:'all'});
 
@@ -1730,7 +1792,6 @@ test('combat Run identifies unfinished Assist fields without charging a turn and
     const enemy=Scene.find(e=>e.id===id);
     __bw.Combat.selectTarget(enemy);
     __bw.Combat.begin('basic.magery');
-    if(__bw.Combat.snapshot().sequence.pending)__bw.Combat.toggleSQL();
   });
   const panel=registeredPage(page,'combat');
   const query=panel.getByRole('textbox',{name:'SQL query'});

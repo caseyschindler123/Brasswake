@@ -167,12 +167,25 @@ test('any one Reid completion hands off to the real Floor 1 seal, independently 
   globalThis.Dojo=require('../src/dojo');
   globalThis.Content=require('../src/quests');
   const actor={path:'warrior',gd:8,dj:{},firstDay:{stage:'activity',dojoReturn:true}};
-  assert.equal(FirstDay.beginVaultIntro(actor),false);
+  assert.equal(FirstDay.finishGuide(actor,{trackVault:true}),false);
   actor.reidLessons={v:1,water:{row:2,care:1}};
   assert.equal(ReidLessons.graduated(actor),false);
   assert.equal(FirstDay.step(actor),'farewell');
-  assert.equal(FirstDay.beginVaultIntro(actor),true);
-  assert.equal(FirstDay.beginVaultIntro(actor),false);
+  for(const trackedTask of [undefined,false,'first-day','dojo-return','town.chosen']){
+    const other=structuredClone({...actor,trackedTask});
+    assert.equal(FirstDay.finishGuide(other),true);
+    assert.equal(other.firstDay.stage,'done');
+    assert.equal(other.firstDay.vaultIntro,undefined);
+    assert.equal(other.trackedTask,trackedTask==='first-day'?undefined:trackedTask);
+    assert.equal(FirstDay.trackedObjectives(other).tasks.some(row=>row.taskId==='first-day'),false);
+  }
+  const completed=structuredClone({...actor,trackedTask:'town.chosen'});
+  assert.equal(FirstDay.finishGuide(completed,{alreadySealed:true}),true);
+  assert.equal(completed.firstDay.vaultIntro,'complete');
+  assert.equal(completed.trackedTask,'town.chosen');
+  assert.equal(FirstDay.finishGuide(actor,{trackVault:true}),true);
+  assert.equal(actor.trackedTask,'first-day');
+  assert.equal(FirstDay.finishGuide(actor,{trackVault:true}),false);
   actor.gd=15;
   const first=(dungeon)=>FirstDay.trackedObjectives(actor,{dungeon}).tasks[0];
   assert.deepEqual(first().target,{kind:'stairs',region:1});

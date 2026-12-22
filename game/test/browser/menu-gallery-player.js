@@ -79,6 +79,7 @@ async function sweep(page, info, fixture, helpers) {
 async function tasks(page, info, helpers) {
   const run = await sweep(page, info, 'tracked-task-hud', helpers);
   const tracked = page.locator('#tracked-task');
+  await page.evaluate(() => { __bw.S.trackedTask='dojo-return'; __bw.render(); });
   await expect(tracked).toHaveAccessibleName(/Current task/);
   const current = await run.enter(tracked, 'journal.active', {root: true});
   await heading(current.active, 'Current tasks');

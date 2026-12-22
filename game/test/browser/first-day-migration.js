@@ -275,6 +275,23 @@ test('first-day receipts · stored and lost old weapons each have a continuation
 });
 
 
+test('first-day · saying goodbye gives the key without assigning a dungeon quest',async({page})=>{
+  const errors=observeErrors(page);
+  await install(page,[legacySlot(8,{
+    firstDay:{version:1,stage:'activity',dojoReturn:true,gulls:3},
+    reidLessons:{v:1,water:{row:2,care:1}},hints:0
+  })]);
+  await enter(page);
+  await advanceToPassage(page,'Drowned Knight');
+  await speech(page,'[data-a=firstdayadvance][data-step=farewell]');
+  await expect(page.locator('#tracked-task')).toBeHidden();
+  expect(await page.evaluate(()=>{
+    const {S}=__bw;
+    return [S.hints,S.knownEntrances[1],S.firstDay.stage,!!S.firstDay.vaultIntro,!!S.trackedTask,!!__bw.HOST.taskTarget()];
+  })).toEqual([1,true,'done',false,false,false]);
+  expect(errors).toEqual([]);
+});
+
 test('first-day · one Reid lesson leads to the real Bilge Vaults Floor 1 seal',async({page})=>{
   test.setTimeout(100000);
   const errors=observeErrors(page);
@@ -286,7 +303,7 @@ test('first-day · one Reid lesson leads to the real Bilge Vaults Floor 1 seal',
   const tracked=page.locator('#tracked-task');
   await expect(registeredSpeech(page)).toBeVisible();
   await advanceToPassage(page,'Drowned Knight');
-  await speech(page,'[data-a=firstdayadvance][data-step=farewell]');
+  await speech(page,'[data-a=firstdayadvance][data-step=trackvault]');
   await expect(tracked).toContainText('Enter the Bilge Vaults on Floor 1');
   expect(await page.evaluate(()=>{
     const {S}=__bw;

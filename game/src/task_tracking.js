@@ -1,9 +1,8 @@
 /* A task ID identifies one opportunity. Steps and destinations are derived on read. */
 const TaskTracking = (() => {
   function selected(rows, id) {
-    if(id===false)return null;
-    return rows.find(row => row.taskId === id && row.status !== 'complete') ||
-      rows.find(row => row.status === 'active') || rows.find(row => row.status === 'available') || null;
+    // Discovery and progress change the catalogue, never the character's choice.
+    return id ? rows.find(row => row.taskId === id && row.status !== 'complete') || null : null;
   }
   function regional(actor, context) {
     const rows = [];

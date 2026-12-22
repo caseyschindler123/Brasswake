@@ -87,10 +87,15 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     const stage = actor.firstDay?.stage;
     return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
   }
-  function beginVaultIntro(actor, alreadySealed=false) {
+  function finishGuide(actor, {trackVault=false, alreadySealed=false}={}) {
     if (step(actor) !== 'farewell') return false;
     actor.firstDay.stage = 'done';
-    actor.firstDay.vaultIntro = alreadySealed ? 'complete' : 'pending';
+    if (alreadySealed) actor.firstDay.vaultIntro = 'complete';
+    else if (trackVault) {
+      actor.firstDay.vaultIntro = 'pending';
+      actor.trackedTask = 'first-day';
+    }
+    if ((!trackVault || alreadySealed) && actor.trackedTask === 'first-day') delete actor.trackedTask;
     return true;
   }
   function recordVaultSeal(actor, run, enemy) {
@@ -187,10 +192,10 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       const name=rank<=8 && known ? Dojo.MASTERS[rank-1].name : 'the master';
       if(rank<=8)tasks.push({taskId:'dojo-return',stepId:'rank-'+rank,
         action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' dojo',
-        status:day.vaultIntro?'available':'active',target:target('npc',{role:'master',region:rank})});
+        status:'available',target:target('npc',{role:'master',region:rank})});
     }
     return {tasks,tamsinPending:pending(actor,context.guideStep)};
   }
-  return { begin, gull, victory, reidActivity, step, beginVaultIntro, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, finishGuide, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

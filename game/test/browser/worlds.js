@@ -392,6 +392,9 @@ test('world calendar advances in the forecast and a rejected camp sleep can retr
   const initial = await clock();
   const calendar = page.getByRole('button', { name: /Open local forecast/ });
   await expect(calendar).toBeVisible();
+  const icon = calendar.locator('svg');
+  const originalIcon = await icon.evaluate(node => node.outerHTML);
+  const initialLabel = await calendar.getAttribute('aria-label');
   await screenshot(page, info, 'calendar-hud');
   await calendar.click();
   const forecast = page.locator('.calendar-details[open]');
@@ -462,6 +465,8 @@ test('world calendar advances in the forecast and a rejected camp sleep can retr
   await expect(sheet).toBeHidden();
   const after = await clock();
   expect(after.phase).toBe('dusk');
+  await expect(calendar).not.toHaveAttribute('aria-label', initialLabel);
+  expect(await icon.evaluate(node => node.outerHTML)).toBe(originalIcon);
   expect(after.lastSleepDay).toBe(0);
   expect(after.sleepDebtMs).toBeGreaterThanOrEqual(45 * 60000);
   const saved = await page.evaluate(() => {

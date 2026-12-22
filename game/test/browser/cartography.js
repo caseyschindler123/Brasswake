@@ -69,7 +69,7 @@ async function pausePatrols(frame) {
   });
 }
 
-async function openCartographer(page, name, { supporting, waypoint = null, fields = {} } = {}) {
+async function openCartographer(page, name, { supporting, slot=0, waypoint = null, fields = {} } = {}) {
   const account = fixtureAccount();
   const actor = (name, waypoint) => fixtureCharacter({
     name, look:4, pos:[320,933], tabs:{bag:1,hero:1,map:1,ledger:1},
@@ -83,7 +83,7 @@ async function openCartographer(page, name, { supporting, waypoint = null, field
     if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(account));
   }, JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
-  await sessionAction(page,'play').first().click();
+  await sessionAction(page,'play').nth(slot).click();
   await waitForSavedCharacter(page);
   return page.mainFrame();
 }
@@ -1748,6 +1748,29 @@ test('cartography · a purchased and installed Grand Atlas restores through a sa
   expect(errors).toEqual([]);
 });
 
+test('cartography · a secondary character can explore Tallyport and the Bilge Vaults without a quest',async({page},info)=>{
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:844,height:390});
+  const f=await openCartographer(page,'Main reader',{supporting:'Free scout',slot:1,fields:{pos:[960,2114]}});
+  await dismissCoach(f);
+  const check=async name=>{
+    await f.waitForFunction(()=>Scene.debug().viewSettled);
+    await expect(f.locator('#tracked-task')).toBeHidden();
+    await expect(f.locator('.world-location')).toHaveText(name==='secondary-town'?'Tallyport':'The Bilge Vaults');
+    expect(await f.evaluate(()=>[__bw.S.name,!!__bw.S.trackedTask,!!__bw.HOST.taskTarget(),!!__bw.HOST.guide()]))
+      .toEqual(['Free scout',false,false,false]);
+    await screenshot(page,info,name);
+  };
+  await check('secondary-town');
+  await f.getByRole('button',{name:'Journal',exact:true}).click();
+  await expect(registeredPage(f,'journal')).toContainText('No task tracked');
+  await closeRegisteredPage(registeredPage(f,'journal'));
+  await f.evaluate(()=>__bw.DP.enter(1,false));
+  await f.waitForFunction(()=>Scene.inDungeon()&&__bw.DG?.r===1);
+  await check('secondary-vault');
+  expect(errors).toEqual([]);
+});
+
 test('cartography · Ledger selection updates the play objective without changing the map waypoint',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);
@@ -1796,7 +1819,7 @@ test('cartography · Ledger selection updates the play objective without changin
   await waitForSavedCharacter(page);
   await expect(hud).toHaveAccessibleName('Current task. '+action+' · 0/3');
   await expect(hud.locator('.tracked-action')).toHaveText('Speak to Wex Carrow');
-  const sizes=phone?[[390,720],[844,390],[720,320]]:[[1280,800]];
+  const sizes=phone?[[390,720],[360,640],[844,390],[720,320]]:[[1280,800]];
   const hitTargets={};
   for(const [i,[width,height]] of sizes.entries()){
     await page.setViewportSize({width,height});
@@ -1807,6 +1830,30 @@ test('cartography · Ledger selection updates the play objective without changin
     });
     await expect.poll(centerHit).toMatchObject({button:'tracked-task'});
     hitTargets[width+'x'+height]=await centerHit();
+    await expect.poll(()=>f.evaluate(()=>{
+      const map=document.querySelector('#minimap').getBoundingClientRect();
+      const task=document.querySelector('#tracked-task').getBoundingClientRect();
+      const label=document.querySelector('.world-location'),location=label.getBoundingClientRect();
+      const settings=document.querySelector('#nav .settings-gear'),gear=settings.querySelector('.slot');
+      const gearStyle=getComputedStyle(gear),button=settings.getBoundingClientRect();
+      const forecast=document.querySelector('#hud-calendar'),calendar=forecast.getBoundingClientRect();
+      const symbol=forecast.querySelector('svg')?.getBoundingClientRect();
+      const hp=document.querySelector('#hud [data-resource=hp]').getBoundingClientRect();
+      const meters=[...document.querySelectorAll('#hud .hpbar b')];
+      const hit=(box,dy=0)=>document.elementFromPoint(box.left+box.width/2,box.top+box.height/2+dy)?.closest('button');
+      return {
+        location:label.textContent===Scene.location().name&&location.width>0&&map.right<task.left&&
+          map.right<location.left&&location.bottom<task.top,
+        gear:button.width>=44&&button.height>=44&&hit(button)===settings&&gear.getBoundingClientRect().width===21&&
+          getComputedStyle(settings.closest('#nav')).boxShadow==='none'&&
+          gearStyle.backgroundImage==='none'&&gearStyle.boxShadow==='none'&&gearStyle.borderTopWidth==='0px'&&
+          gearStyle.color==='rgb(194, 197, 200)',
+        compact:task.height<=41, tap:[-21,21].every(dy=>hit(task,dy)?.id==='tracked-task'),
+        forecast:symbol?.width===27&&symbol.height===27&&calendar.width>=44&&calendar.height>=44&&calendar.right<=hp.left&&hp.left-calendar.right<=16&&
+          calendar.top<hp.bottom&&hp.top<calendar.bottom&&calendar.bottom<=map.top&&hit(calendar)===forecast,
+        values:meters.length===3&&meters.every(value=>value.clientWidth>0&&value.scrollWidth<=value.clientWidth&&value.scrollHeight<=value.clientHeight)
+      };
+    })).toEqual({location:true,gear:true,compact:true,tap:true,forecast:true,values:true});
     await expect.poll(()=>f.getByRole('button', {name:'Bag',exact:true}).evaluate(e=>{
       const r=e.getBoundingClientRect();
       return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -1860,6 +1907,9 @@ test('cartography · Ledger selection updates the play objective without changin
   await openTaskGroup('Trials');
   for(const id of ['sponsor.hesper','sponsor.varrick'])
     await expect(taskButton(id)).toBeVisible();
+  await closeTasks();
+  await press(f.getByRole('button',{name:'Settings',exact:true}));
+  await expect(sessionPage(f,'settings')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

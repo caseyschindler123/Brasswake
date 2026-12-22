@@ -220,7 +220,7 @@ async function finishNewGuidedDay(page,info,stats,study){
   await advanceToPassage(page,'Admiral of the Wrecks');
   await advanceToPassage(page,'more practice');
   await screenshot(page,info,'tamsin-after-reid-activity');
-  await speech(page,acknowledge);
+  await speech(page,acknowledge+'[data-step=trackvault]');
   await speech(page);
   await expect(page.locator('#tracked-task')).toContainText('Enter the Bilge Vaults on Floor 1');
   await expect.poll(()=>page.evaluate(()=>({tut:__bw.S.tut,stage:__bw.S.firstDay.stage,guide:!!Scene.guideEnt()}))).toEqual({tut:3,stage:'done',guide:false});

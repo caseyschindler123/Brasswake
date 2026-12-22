@@ -136,9 +136,11 @@ test('dungeon area status keeps nearby nameplates clear and selectable',async({p
       const canvas=document.querySelector('#stage canvas.over'),context=canvas.getContext('2d');
       const bounds=canvas.getBoundingClientRect(),ratio=Math.min(3,devicePixelRatio||1);
       const fillRect=context.fillRect;
+      const calendar=document.querySelector('#hud-calendar').getBoundingClientRect();
+      const map=document.querySelector('#minimap').getBoundingClientRect();
       let status;
       context.fillRect=function(x,y,width,height){
-        if(x===8*ratio&&y===84*ratio&&height===23*ratio)
+        if(x===(map.right-bounds.left+8)*ratio&&y===84*ratio&&height===23*ratio)
           status={left:bounds.left+x/ratio,top:bounds.top+y/ratio,right:bounds.left+(x+width)/ratio,bottom:bounds.top+(y+height)/ratio};
         return fillRect.apply(this,arguments);
       };
@@ -148,9 +150,11 @@ test('dungeon area status keeps nearby nameplates clear and selectable',async({p
         return status&&r.width&&r.height&&getComputedStyle(button).visibility==='visible'&&
           r.left<status.right&&r.right>status.left&&r.top<status.bottom&&r.bottom>status.top;
       }).map(button=>button.getAttribute('aria-label'));
-      return {status,overlapping};
+      return {status,overlapping,calendarBottom:calendar.bottom,mapTop:map.top};
     });
     expect(layout.status).toBeDefined();
+    expect(layout.calendarBottom).toBeLessThanOrEqual(layout.mapTop);
+    expect(layout.status.top).toBeGreaterThan(layout.calendarBottom);
     expect(layout.overlapping).toEqual([]);
     if(shot)await screenshot(page,info,shot);
   }

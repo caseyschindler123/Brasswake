@@ -279,6 +279,8 @@
     const paused=locked||map.pending||document.hidden||!host.combatRunning?.();
     if(paused)return;
     host.combatTick?.(dt,!!(P.moving||P.path.length));
+    // A repeating attack can open its question in this tick, before incoming shots move.
+    if(!host.combatRunning?.())return;
     const time=Date.now();
     const scene=map, targetPosition=[P.fx,P.fy], lastPosition=scene.creatureTarget;
     scene.creatureTarget=targetPosition;

@@ -5,7 +5,7 @@
   const climateSample={};
   let world = null, curReg = 1, curB = 1, curT = null, tcheck = 0, inset = 0, locked = false, ambNow = 0, anims = [], floats = [], slashes = [], shots = [], bars = [];
   let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null, lessonFrame=null;
-  let miniCanvas, miniContext;
+  let miniCanvas, miniContext, locationLabel, locationLeft=84;
   const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a',architect:'#e8d79a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
@@ -1154,11 +1154,10 @@
       emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?(place.region===1?'harbour':'market'):'draft');
     }
   }
-  function drawLocation(o){
-    const place=locationFacts();if(!place||locked)return;
-    o.save();o.font=`600 ${13*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='left';
-    const w=Math.min(o.measureText(place.name).width+18*dpr,ov.width-112*dpr);
-    o.fillStyle='rgba(18,29,27,.94)';o.fillRect(84*dpr,8*dpr,w,24*dpr);o.fillStyle='#fff0ce';o.fillText(place.name,93*dpr,25*dpr,w-12*dpr);o.restore();
+  function updateLocationLabel(){
+    // Keep the name above world nameplates, in the same column as the task.
+    const name=locked?'':locationFacts()?.name||'';
+    if(locationLabel.textContent!==name)locationLabel.textContent=name;
   }
   function drawDungeonAreaStatus(o) {
     if (!map.dungeonFloor || locked) return null;
@@ -1168,11 +1167,11 @@
     o.save();
     o.textAlign='left';
     o.font='600 '+12*dpr+"px 'Alegreya Sans', sans-serif";
-    const left=8,top=84,height=23,width=Math.min(o.measureText(label).width/dpr+16,ov.width/dpr-16);
+    const left=locationLeft,top=84,height=23,width=Math.min(o.measureText(label).width/dpr+16,ov.width/dpr-left-8);
     o.fillStyle='rgba(8,15,22,.85)';
     o.fillRect(left*dpr,top*dpr,width*dpr,height*dpr);
     o.fillStyle='#f4dfac';
-    o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);
+    o.fillText(label,(left+8)*dpr,(top+16)*dpr,(width-16)*dpr);
     o.restore();
     return {left,top,right:left+width,bottom:top+height};
   }
@@ -4786,7 +4785,7 @@
       o.beginPath();o.arc(clamp(heroX,radius,miniCanvas.width-radius),
         clamp(heroY,radius,miniCanvas.height-radius),radius,0,2*Math.PI);
       o.fillStyle='#fff9e5';o.fill();o.strokeStyle='#462f24';o.lineWidth=ms*.65;o.stroke(); }
-    drawLocation(o);
+    updateLocationLabel();
     // Short landscape screens already have the location label in the corner.
     if (banner && !viewportInsets.right && (ov.height/dpr>=400||ov.width<=ov.height)) {
       const a = Math.min(1, banner.t, (3.2 - banner.t) * 2), by = Math.max(142*dpr,ov.height*.24);
@@ -4802,7 +4801,7 @@
     }
     const dungeonStatus=drawDungeonAreaStatus(o);
     renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus,drawnNpcs);
-    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
+    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-(locationLeft+8)*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(locationLeft*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,(locationLeft+8)*dpr,100*dpr,width-16*dpr);o.restore();}
     const contact = interactionAvailable() ? near : null;
     const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
     const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -5392,6 +5391,9 @@
   function size() {
     if (!wrap) return;
     const width = wrap.clientWidth, height = wrap.clientHeight;
+    // Match the task column to the actual map inset, including a landscape cutout.
+    const minimap=miniCanvas?.parentElement;
+    if(minimap?.offsetWidth)locationLeft=minimap.offsetLeft+minimap.offsetWidth+8;
     if (!width || !height) return;
     const nextZoom = lessonFrame ? lessonZoom(width, height) : (width >= 1100 ? 3 : 2) * cameraScale;
     const nextDpr = Math.min(3, window.devicePixelRatio || 1);
@@ -5415,6 +5417,7 @@
 
   /* ---------- public ---------- */
   function init(el, h) {
+    el.classList.add('world-scene');
     boatControls=document.createElement('div');
     boatControls.className='boat-controls';
     el.append(boatControls);
@@ -5422,6 +5425,9 @@
     document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
+    locationLabel=document.createElement('span');
+    locationLabel.className='world-location';
+    el.append(locationLabel);
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.prepend(combatPlateLayer);
     npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);
     initSceneControls(el);

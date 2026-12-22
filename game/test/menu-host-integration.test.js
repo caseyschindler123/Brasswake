@@ -142,7 +142,9 @@ test('HUD sync defers and coalesces resize writes while tracking live menu chang
   const start = source.indexOf("    const nav = $('#nav');\n    let observedPage");
   const end = source.indexOf('    const dialog = coachDialog();', start);
   assert.ok(start >= 0 && end > start);
+  let choosing=false;
   vm.runInNewContext(source.slice(start, end), {
+    get choosingBoost(){return choosing;},
     $: id => ({ '#nav':nav, '#stage':stage, '#app':{getBoundingClientRect:()=>({top:0})} })[id],
     registeredHost: host,
     registeredMenus: { current: () => entry },
@@ -193,6 +195,12 @@ test('HUD sync defers and coalesces resize writes while tracking live menu chang
   frames.shift()();
   assert.deepEqual(writes, ['46px', '50px', '']);
   assert.equal(frames.length, 0);
+  choosing=true;
+  mutate([{target:host}]);
+  assert.equal(stage.inert,true);
+  choosing=false;
+  mutate([{target:host}]);
+  assert.equal(stage.inert,false);
 });
 
 test('healer offers individual bandages at the regional rate through the final carry slot', () => {

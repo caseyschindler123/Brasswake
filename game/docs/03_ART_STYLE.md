@@ -117,6 +117,8 @@ Physical stalls use projected rails and posts with retained soil and bedding. Th
 
 ## Items, icons, interface
 
+**Planned Journal shortcut.** The Journal uses a curled parchment with a red seal, visually distinct from the Ledger’s closed leather book. Use the transparent [96-pixel scroll](../art/i/journal.webp) with the other standalone menu icons. The painted silhouette supplies the edges. The button supplies the frame. Keep the shared page sprite intact.
+
 - **Item icons (H, HI):** 4×4 grids, painted, fully transparent around each icon. Weapons and armour come in four grades: plain iron, polished steel, blue-silver, gold-trimmed.
 - **Menu interface (UI, UJ, UK):** frames, buttons and panels seen straight on, flat, with no perspective or text. Clean crisp edges, in the same bright fantasy style. The skin is parchment windows, oak and leather buttons, wax-seal close buttons, and a scroll speech box with a medallion portrait. The fonts are Cinzel for titles, IM Fell English for speech, and Alegreya Sans for body text.
 - **Story and title art (J, DJ, I backdrops):** wide, hand-painted, bright and inviting. Battle backdrops keep the lower third as open ground.
@@ -362,6 +364,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
 
 ## Decision log
+
+- 2026-12-21 — [Planned Journal shortcut](plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). A standalone wax-sealed scroll replaces the bright page in the exploration menu. The other three shortcuts keep their original paintings.
 
 - 2026-12-21 — The seasons release derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
 

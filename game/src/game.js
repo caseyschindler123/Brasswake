@@ -223,7 +223,7 @@
   }
   function calendarCanRun() {
     return !!(calendarWorld()?.calendar && ready && !startupPending && !entry && !registeredStartup &&
-      !openingPresentation() && !loadError && !calendarSuspended && !calendarExplicitPause &&
+      !openingPresentation() && !loadError && !calendarSuspended && !calendarExplicitPause && !choosingBoost &&
       !document.hidden && !leavingForPractice && sceneUp && sceneOwner === S && S?.path &&
       !S.deathPending && S.hp > 0);
   }
@@ -590,12 +590,22 @@
   }
   function mountCalendarLauncher() {
     if (calendarButton) return;
-    const minimap = $('#minimap');
     calendarButton = MenuComponents.sceneLauncher(document, {
-      id: 'hud-calendar', className: 'calendar-launcher btn sm quiet',
+      id: 'hud-calendar', className: 'calendar-launcher',
       activate: control => withMenuLauncher(control, () => routeHudDestination({ t: 'map', forecast: true }))
     });
-    minimap.after(calendarButton);
+    // The calendar stays recognizable through all four phases of the day.
+    calendarButton.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <rect x="2" y="4" width="24" height="22" rx="4" fill="#263c4d" stroke="#efd194" stroke-width="1.4"/>
+      <path d="M3 10V8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v2Z" fill="#b34736"/>
+      <path d="M3 10h22" stroke="#f5cf90"/>
+      <path d="M8 2v5m12-5v5" stroke="#fff2cd" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="10" cy="17" r="3.3" fill="#ffca4c"/>
+      <path d="M10 11.7v.7M5 17h.7m.7-3.7.5.5m6.3 0 .5-.5M6.4 20.6l.5-.5" stroke="#ffe092" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M12 23a3.1 3.1 0 1 1 .5-6.2 4.6 4.6 0 0 1 8.7.9 2.7 2.7 0 0 1-.6 5.3Z" fill="#e4f5ff" stroke="#263c4d" stroke-width="1.1"/>
+    </svg>`;
+    // Keep the launcher mounted when the resource meters refresh.
+    $('#hud .hud-resources').before(calendarButton);
   }
   function calendarUpdateHud() {
     const button = calendarButton;
@@ -603,15 +613,11 @@
     const hidden = !sceneUp || !S?.path || openingPresentation() || boatActive();
     if (button.hidden !== hidden) button.hidden = hidden;
     if (hidden) return;
-    const chart = $('#minimap').hidden ? 'hidden' : 'shown';
-    if (button.dataset.chart !== chart) button.dataset.chart = chart;
     const snapshot = calendarSnapshot();
     const label = CalendarScreen.phase(snapshot) + ' · ' + snapshot.season[0].toUpperCase() + snapshot.season.slice(1);
-    const icon = { dawn: '\u263c', day: '\u2600', dusk: '\u25d0', night: '\u263e' }[snapshot.phase];
-    if (button.textContent !== icon) button.textContent = icon;
     const title = CalendarScreen.date(snapshot);
     if (button.title !== title) button.title = title;
-    const accessible = label + '. Open local forecast';
+    const accessible = label + '. Open local forecast and calendar';
     if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label', accessible);
   }
 
@@ -1645,7 +1651,7 @@
     const dummy=session.kind==='firstpractice';
     const practice=SqlAssist.isPractice(session);
     const teachComma=(session.teachingRow!=null||!actor.seen?.['sql.comma'])&&SqlAssist.multipleColumns(task.sql);
-    const mode=practice?'practice':decision?.reason==='voluntary'?'voluntary':session!==F?'work':
+    const mode=practice?'practice':session.optionalSupport||decision?.reason==='voluntary'?'voluntary':session!==F?'work':
       session.definition?.target!=='self'?'combat':session.definition.effect==='riposte'?'counter':'support';
     const options={free:!!practice,mode};
     const liveCombat=session===F&&session.live;
@@ -3586,6 +3592,12 @@
     if(Q.sharedForge)return '<p class="cap2">Blacksmithing '+Q.workQuote.minimum+
       ' required · '+Q.workQuote.correctChance+'% chance with a correct query.</p>';
     if(Q.work==='recover')return '<p class="cap2">A useful query restores mana and up to 12 stamina.'+([1,2].includes(S.region)?' Recovering between fights restores twice the usual mana.':'')+'</p>';
+    if(Q.work==='hide'&&Q.options?.supportBoost){
+      const normal=Sneaking.chance(rv('hiding'),Q.diff,1,heavyArmor(),bonus('quieting'));
+      const raised=SqlMastery.chance(normal,Q.options.supportBoost,95);
+      return '<p class="cap2">SQL required · '+formatOdds(normal)+'% chance to hide'+
+        (earnedSupport(Q,{ok:true},Q.options.supportBoost)?' · '+formatOdds(raised)+'% with an independent answer':'')+'</p>';
+    }
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
@@ -4259,7 +4271,7 @@
     const tpl=workDecision?choices[draw%choices.length]:pick(choices);
     openQ({kind:'skillwork',roll:true,work,owner:S,world:A.world,bench,workDecision,options,csk:sid,r:t,diff,
       task:makeTask({tpl:tpl.id,seed:draw??seeded(tpl.id)},recipe?recipe.skill==='inscription'?'inscription':'carpentry':work==='recover'?'arcane':'rogue'),
-      title:recipe?recipe.name:work==='hide'?'Find cover':work==='recover'?'Recover mana and stamina':work==='force'?'Force the optional lock':'Pick and disarm the lock'});
+      title:recipe?recipe.name:work==='hide'?(options.supportBoost?'Boost Hide · +'+options.supportBoost+'% chance':'Find cover'):work==='recover'?'Recover mana and stamina':work==='force'?'Force the optional lock':'Pick and disarm the lock'});
     if(recipe&&!workDecision&&!PracticeBoot.active){closeQ();return toast('The work could not be prepared. Try again.');}
     if(workDecision&&!workDecision.prompt)return recipe?runSkillCraft(null):finishSkillWork(automaticWork);
   }
@@ -4318,7 +4330,9 @@
     if(!Q||Q.owner!==S)return;const q=queryQuality(res),sid=Q.csk,practiced=rv(sid),g=q&&(Q.work!=='recover'||S.mana<Progression.maxMana(S)||S.stamina<maxStamina())?gain(sid,Q.diff,q):null,gl=g?[g]:[],o=Q.options;let ok=false,note='';
     if(Q.work==='hide') {
       Combat.utilityCommitted(2);const pos=Scene.pos(),heavy=heavyArmor();
-      ok=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting'),stealth:rv('stealth'),diff:Q.diff,quality:q,heavy,x:pos[0],y:pos[1],random:rnd});
+      const base=Sneaking.chance(practiced,Q.diff,1,heavy,bonus('quieting'));
+      const extra=earnedSupport(Q,res,o.supportBoost)?SqlMastery.chance(base,o.supportBoost,95)-base:0;
+      ok=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting')+extra,stealth:rv('stealth'),diff:Q.diff,quality:q,heavy,x:pos[0],y:pos[1],random:rnd});
       note=ok?`You are concealed. Walk up to ${CONCEAL.steps} steps. Running or an offensive action reveals you. Observers can still detect you nearby.`:'You cannot find enough cover. Move away from watching enemies and try again.';
     } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery(),activeCombatEffect('dragons-eye'));if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');note=`Recovered ${Math.round((S.mana-mana)*10)/10} mana and ${Math.round((S.stamina-stamina)*10)/10} stamina.`;}else note='The query gives no useful result.';
     } else if(Q.work==='craft') {
@@ -4372,7 +4386,9 @@
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
   let F = null, CE = null, DG = null, combatAutoResult = null, combatSequenceCue = null;
   const guidedCombat=e=>S.tut<2||gOn()||!!e?.tutorial||S.firstDay?.stage==='hunt'&&FirstDay.gull(e);
-  function livePaused(theftTarget=null){
+  let choosingBoost=false;
+  function livePaused(theftTarget=null,checkingAction=false){
+    if(choosingBoost&&!checkingAction)return true;
     const conversation=!!SB;
     const speakingToTarget=theftTarget&&SB?.speaker===theftTarget;
     return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!ODX||(conversation&&!speakingToTarget)||
@@ -4518,10 +4534,36 @@
     if (registeredMenus?.current() && !registeredLegacy) return;
     if (hasResolvedCombat()) Combat.cancel();
   }
+  // Keep the HUD responsive while the scene and the active-play clock are stopped.
+  const boostInert=new Set();
+  function selectCombatBoost(active){
+    choosingBoost=active;
+    calendarResetTick();
+    const app=$('#app'),bar=$('#combat-bar');
+    app.classList.toggle('choosing-boost',active);
+    if(active){
+      Scene.pause();
+      for(const element of app.children){
+        if(element===bar||element.inert||element.hidden)continue;
+        element.inert=true;
+        boostInert.add(element);
+      }
+    }else{
+      for(const element of boostInert)element.inert=false;
+      boostInert.clear();
+      if(sceneUp&&!livePaused())Scene.resume();
+    }
+  }
+  $('#combat-bar').addEventListener('keydown',event=>{
+    if(!choosingBoost||event.defaultPrevented||event.isComposing||event.key!=='Escape')return;
+    event.preventDefault();
+    Combat.toggleSQL();
+    renderCombatUI(true);
+  });
   const Combat=CombatController.create({state:()=>S,weapon:()=>itemById(S.eq.weapon),entities:()=>sceneUp?Scene.ents():[],facts:e=>sceneUp?Scene.combatFacts(e):null,
     swimming:combatSwimming,
     shield:()=>!!itemById(S.eq.shield),
-    fight:()=>F,paused:livePaused,pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
+    fight:()=>F,paused:e=>livePaused(e,true),selecting:active=>selectCombatBoost(active),pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
     message:toast,save,changed:()=>{if(typeof renderCombatUI==='function')renderCombatUI();},circle:()=>here(),difficulty:diffOf,maxHp,maxMana:()=>Progression.maxMana(S),maxStamina,
     mastery:{
       summary:circle=>typeof SqlMastery==='undefined'?null:SqlMastery.summary(A.worlds[A.world],circle),
@@ -4535,7 +4577,7 @@
     sequenceCue:()=>{
       if(S.combatSequenceCue)return;
       S.combatSequenceCue=true;
-      combatSequenceCue={owner:S,until:performance.now()+3600};
+      combatSequenceCue={owner:S,until:null};
       save();
     },
     manaCost:n=>EquipmentRules.castCost(n,bonus('focus')),encounter:liveEncounter,challenge:e=>{CE=e;bossCard(e);},
@@ -4550,7 +4592,23 @@
     targetReason:e=>e.kind==='boss'?bossAccess(e):e.kind==='keeper'&&gOn()?(S.firstDay?'Finish your first day with Tamsin before challenging this keeper.':'Finish the starter cellar before challenging this keeper.'):gid()==='odalys'&&S.met['1.0']&&!S.seen['intro.practice']?'Practice with Odalys’s training dummy first.':'',
     lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit,options)=>Scene.beginCombatApproach(e,range,validate,commit,options),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
-    hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
+    theftCircle:e=>Math.min(bestPage('shadow')?.c??0,e.r),
+    supportBonus:(view,e,percent)=>{
+      if(rankedBout||PracticeBoot.active)return 0;
+      if(view.id==='hide'){
+        const base=Sneaking.chance(rv('hiding'),diffOf(here()),1,heavyArmor(),bonus('quieting'));
+        return base>0&&base<95?percent:0;
+      }
+      if(view.id==='steal'){
+        const page=bestPage('shadow');
+        const skill=10+(page.rare?15:0)-12*Math.max(0,e.r-page.c)+(e.kind==='rival'?0:bonus('deft'));
+        const diff=e.kind==='mon'?Dungeons.combatProfile(e).diff:diffOf(e.r,e.kind==='rival');
+        const cargo=e.kind==='adventurer'&&!e.adventurer.purse?15:0;
+        return odds(rv('stealing')+skill-cargo,diff,'correct').p<95?percent:0;
+      }
+      return percent;
+    },
+    hide:boost=>{if(boost)beginSkillWork('hide',{supportBoost:boost});else toggleConcealment();return !!Q||CONCEAL.hidden===false;},
     actionReason:(d,e)=>{
       if(Scene.isSwimming())return 'Reach shore before using a technique.';
       if(d.target==='enemy'&&S.firstDay?.stage==='hunt'&&!S.firstDay.directions&&FirstDay.gull(e))
@@ -4580,11 +4638,16 @@
       }
       return theftOpening(e)?'':'Hide or approach from behind.';
     },
-    steal:e=>{
+    steal:(e,boost)=>{
       if(e.kind==='adventurer')START.adventurer({},e);
       else if(e.kind==='rival')START.rival({m:'steal'},e);
       else {if(openF({...liveEncounter(e),legacy:true})===false)return false;pickSteal();if(F?.act==='steal')setTimeout(()=>coach('stealth'),0);}
-      return F?.act==='steal'&&F.ent===e;
+      if(F?.act!=='steal'||F.ent!==e)return false;
+      if(boost){
+        F.supportBoost=boost;
+        F.activityWorkspace?.update();
+      }
+      return true;
     },
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
@@ -5156,7 +5219,7 @@
         !!(fight.ent?.rankedOpponent || fight.opponent?.trial),
       answerRevealed: !!fight.shown,
       answerConsequence: confirmAssist
-        ? (fight.decision?.reason==='voluntary' ? 'Base damage and XP. No Boost for this attempt.' :
+        ? (fight.optionalSupport ? 'Normal effect. No Boost for this attempt.' : fight.decision?.reason==='voluntary' ? 'Base damage and XP. No Boost for this attempt.' :
           fight.definition?.target==='self' ? (fight.definition.effect==='riposte' ?
             'Assist III · 55% kill XP on counter hits.' : 'Assist III · Normal support effect.') :
           'Assist III · 85% damage and 55% XP on eligible hits.') +
@@ -5232,6 +5295,7 @@
       repair: () => fight.syntaxError && fight.comparison?.error ? fight.comparison : null,
       repairView: QueryFeedback.repairView,
       instructions: () => fightQueryInstructions(task, fightQueryHints(fight, task)),
+      sqlMode:()=>fight.decision?.reason==='voluntary'||fight.optionalSupport?'optional':'required',
       ability: () => F === fight && fight.task === task ? [fight.verb, fOdds()].filter(Boolean).join(' · ') : ''
     });
     return fight.activityWorkspace = {
@@ -5281,13 +5345,23 @@
   const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
   const ROUNDS = () => 1; let HPEN = 15;
   const fPct = grade => {if(F.act!=='fight')return odds(rv(F.act==='steal'?'stealing':bestWeapon())+(F.bonus||0),F.diff,grade).p;const sid=pageSkill(F.page),move=BattleRules.maneuver(F.stance,rv('tactics'));return attackChance(odds(rv(sid),F.diff,grade).p-(F.hint===1?HPEN:0)+(F.focus||0)+(F.page.book==='spell'?0:move.accuracy),sid);};
+  function earnedSupport(session,res,percent){
+    return percent>0&&res.ok&&!session.hint&&!session.shown&&!session.assistTier&&!session.fixed&&
+      !session.syntaxError&&!session.readinessHelp&&!session.task?.newTeaching;
+  }
   const fOdds = () => {
+    if(F.act==='steal'&&F.supportBoost){
+      const base=fPct('correct');
+      const raised=earnedSupport(F,{ok:true},F.supportBoost)?SqlMastery.chance(base,F.supportBoost,95):base;
+      return 'SQL required · '+formatOdds(raised)+'% if right'+(raised>base?' (boosted)':'')+' · one try';
+    }
     if(F.live){
       const focused=F.actionId==='recover'&&[1,2].includes(S.region)&&safeRecovery();
       const decision=F.decision;
-      const reason=decision?.reason==='voluntary'?'Optional boost':'SQL required';
+      const reason=decision?.reason==='voluntary'||F.optionalSupport?'Optional boost':'SQL required';
       const canEarn=!F.assistTier&&!F.hint&&!F.shown&&!F.fixed&&!F.readinessHelp&&!F.syntaxError&&!F.task?.newTeaching;
-      const bonus=canEarn&&decision?.bonusPercent>0?' · +'+decision.bonusPercent+'% basic attack damage with an independent answer':'';
+      const bonus=canEarn&&F.supportBoost?' · +'+F.supportBoost+'% '+(F.actionId==='recover'?'recovery':'healing'):
+        canEarn&&decision?.bonusPercent>0?' · +'+decision.bonusPercent+'% basic attack damage with an independent answer':'';
       return 'Circle '+F.kc+' · '+reason+bonus+(focused?' · Double mana in safety':'');
     }
     if(F.utility)return 'Query quality · 1 response round';
@@ -5431,7 +5505,20 @@
     if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const q=F.act==='fight'?(res.quality??queryQuality(res)):queryQuality(res),gl=[]; F.defenseTrained=false;
     if(F.act==='steal'){Sneaking.reveal(CONCEAL);renderHud();}
-    if(F.act!=='fight') {const sid=F.act==='steal'?'stealing':bestWeapon(),o=odds(rv(sid)+(F.bonus||0),F.diff,res.grade,res.share),g=gain(sid,F.diff,q);if(g)gl.push(g);F.pline=`${o.p}% chance`;F.st='after';F.busy=true;drawF();const encounter=F,owner=S,win=rnd()*100<o.p,end=()=>{if(F!==encounter||S!==owner)return;F.busy=false;chip(win?'hit':'ouch',win?'success':'failed','You');win?winF(res,gl):loseF(res,gl);};return FAST()?end():setTimeout(end,500);}
+    if(F.act!=='fight') {
+      const sid=F.act==='steal'?'stealing':bestWeapon();
+      const base=odds(rv(sid)+(F.bonus||0),F.diff,res.grade,res.share).p;
+      const chance=F.act==='steal'&&earnedSupport(F,res,F.supportBoost)?SqlMastery.chance(base,F.supportBoost,95):base;
+      const g=gain(sid,F.diff,q);if(g)gl.push(g);
+      F.pline=Number(chance.toFixed(2))+'% chance';F.st='after';F.busy=true;drawF();
+      const encounter=F,owner=S,win=rnd()*100<chance;
+      const end=()=>{
+        if(F!==encounter||S!==owner)return;
+        F.busy=false;chip(win?'hit':'ouch',win?'success':'failed','You');
+        win?winF(res,gl):loseF(res,gl);
+      };
+      return FAST()?end():setTimeout(end,500);
+    }
     const p=F.page,sid=pageSkill(p),spell=p.book==='spell',utility=F.utility,steps=[],f=F.foe,e=F.ent;
     if((spell&&!['guard','recover','bandage','study','draught'].includes(utility))&&!spendCasting()){F.round--;F.st='choose';toast('Not enough mana. Meditate, use a prepared scroll, or choose another ability.');return drawF();}
     const quality=F.shown?0:q*(F.hint?.6:1);Sneaking.reveal(CONCEAL);F.ambush=null;
@@ -5745,17 +5832,19 @@
     if(!hud.firstElementChild)hud.innerHTML='<div class="hud-row"><div class="hud-id"><b></b></div><div class="hud-resources resource-line" aria-label="Resources"></div><button class="hud-level" data-a="progression" hidden><span></span><span class="hud-level-progress"><i></i></span></button></div>';
     mountCalendarLauncher();
     calendarUpdateHud();
-    const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)} / ${max}</b></span></div>`;
+    const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)}/${max}</b></span></div>`;
     const p = progressionView();
-    const progress = p?.ok ? (p.atCap ? 100 : Math.round(100 * (p.xp-p.levelStartXp) / (p.nextLevelXp-p.levelStartXp))) : 0;
     const badge=hud.querySelector('.hud-level');
     if(firstLevelCueOwner!==S)firstLevelCueOwner=null;
     badge.classList.toggle('first-level-cue',firstLevelCueOwner===S);
     badge.hidden=!p?.ok;
     if(p?.ok){
       badge.setAttribute('aria-label','Character development, level '+p.level+', '+(p.atCap?'at level cap':p.xpToNext+' XP to go'));
-      badge.firstElementChild.textContent='Lv '+p.level;
-      badge.querySelector('i').style.width=progress+'%';
+      badge.firstElementChild.textContent='Lv '+p.level+' XP';
+      const earned=p.xp-p.levelStartXp, goal=earned+p.xpToNext;
+      const bar=badge.querySelector('.hud-level-progress i');
+      bar.style.setProperty('--progress',(p.atCap ? 100 : 100*earned/goal)+'%');
+      bar.textContent=p.atCap ? 'MAX' : earned+'/'+goal;
     }
     renderTrackedHud();
     hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
@@ -5787,7 +5876,7 @@
     mini.querySelector('.mini-coast').hidden=!aboard;
     if(!view)return;
     for(const [id,value,max] of [['hp',view.resources.hp,view.resources.maxHp],['mana',view.resources.mana,view.resources.maxMana],['stamina',view.resources.stamina,view.resources.maxStamina]]){
-      const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+' / '+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
+      const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+'/'+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
     }
     const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'))
       .map(a=>a.canApproach?{...a,name:'Walk into reach',ready:true}:a);
@@ -5813,7 +5902,8 @@
       const previousSlots = new Map(Array.from(bar.querySelectorAll('.combat-techniques [data-slot]'),
         button => [button.dataset.slot, button]));
       bar.dataset.layout=key;
-      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><button type="button" class="combat-sql-control" data-a="combatsql"><span>SQL</span></button><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap the pressed button to stop. Tap SQL for a check.</span></div>`;
+      bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div><div class="combat-sql-tools" hidden><span class="combat-sql-state" role="status"></span><span class="combat-first-cue" role="status" hidden>Attacks repeat. Tap again to stop. Required SQL opens automatically.</span></div><div class="boost-pause" role="status" hidden><strong>Ⅱ Time paused</strong><span>Select an action to boost</span></div>`;
+      bar.querySelector('.combat-sql-tools').prepend(MenuCharacter.boostControl(document));
       for (const button of bar.querySelectorAll('.combat-techniques [data-slot]')) {
         const previous = previousSlots.get(button.dataset.slot);
         if (!previous) continue;
@@ -5825,39 +5915,39 @@
     }
     const sequence=view.sequence;
     const sqlTools=bar.querySelector('.combat-sql-tools'),sqlControl=sqlTools.querySelector('.combat-sql-control');
-    const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided||!!speakingTheft;
+    const toolsHidden=!sequence.eligible&&!sequence.repeating&&!sequence.guided&&!sequence.sqlEnabled||!!speakingTheft;
+    bar.querySelector('.boost-pause').hidden=!sequence.armed;
     if(sqlControl.hidden!==sequence.guided){sqlControl.hidden=sequence.guided;fitPanel();}
     if(sqlTools.hidden!==toolsHidden){sqlTools.hidden=toolsHidden;fitPanel();}
-    sqlControl.classList.toggle('required',sequence.pending);
-    if(sequence.pending)sqlControl.removeAttribute('aria-pressed');
-    else sqlControl.setAttribute('aria-pressed',String(sequence.armed));
+    sqlControl.setAttribute('aria-pressed',String(sequence.armed));
     sqlControl.setAttribute('aria-disabled',String(!sequence.sqlEnabled));
-    const sqlStatus=sequence.pending?'SQL required':sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks')+' until boost':sequence.armed?'+'+sequence.potentialBonus+'% damage · 5 attacks':'';
+    const retry=sequence.retry?sequence.retry+(sequence.retry===1?' attack':' attacks'):'';
+    const sqlStatus=retry?retry+' until attack boost':'';
     const statusNode=sqlTools.querySelector('.combat-sql-state');
     if(statusNode.textContent!==sqlStatus)statusNode.textContent=sqlStatus;
-    sqlTools.querySelector('.combat-first-cue').hidden=sequence.armed||!(sequence.pending||sequence.repeating)||
-      !(combatSequenceCue?.owner===S&&combatSequenceCue.until>now);
-    sqlControl.setAttribute('aria-label',sequence.pending?'Open required SQL':sequence.armed?'Cancel SQL boost':
-      sequence.retry?'SQL boost available after '+sequence.retry+(sequence.retry===1?' attack':' attacks'):'SQL boost');
-    sqlControl.setAttribute('aria-description',sequence.pending?'Answer to continue basic attacks.':
-      sequence.assisted?'Finish the remaining assisted attacks first.':
-      sequence.canArm||sequence.armed?'An independent answer boosts five basic attacks.':'');
+    // A required question can hide the bar for minutes. Start the cue on return.
+    const showCue=!bar.hidden&&!toolsHidden&&!sequence.armed&&(sequence.pending||sequence.repeating)&&combatSequenceCue?.owner===S;
+    if(showCue&&combatSequenceCue.until===null)combatSequenceCue.until=now+3600;
+    sqlTools.querySelector('.combat-first-cue').hidden=!showCue||combatSequenceCue.until<=now;
+    sqlControl.setAttribute('aria-label',sequence.armed?'Cancel SQL boost':retry?'SQL boost · Attack bonus available after '+retry:'SQL boost');
+    sqlControl.setAttribute('aria-description',sequence.armed?'Cancel and resume time.':sequence.sqlEnabled?
+      'Pause time and choose a highlighted action.':'No action can be boosted right now.');
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
-      button.inert=!!speakingTheft&&a.id!=='steal';
+      button.inert=sequence.armed?!a.boostChoice:!!speakingTheft&&a.id!=='steal';
       const ready=!!a.ready,canApproach=!!a.canApproach;
       button.classList.toggle('guided-strike',sequence.guided && a.id.startsWith('basic.') &&
         !a.repeating && !F && (ready || canApproach));
-      const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
-      if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!!a.repeating));
-      button.setAttribute('aria-disabled',String(!!a.id&&!a.repeating&&!ready&&!canApproach));
+      const reason=a.boostChoice?'Answer SQL to boost this action.':canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
+      if(a.id.startsWith('basic.'))button.setAttribute('aria-pressed',String(!sequence.armed&&!!a.repeating));
+      button.setAttribute('aria-disabled',String(sequence.armed?!a.boostChoice:!!a.id&&!a.repeating&&!ready&&!canApproach));
       button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
-      button.title=a.repeating?'Tap again to stop attacking':reason||(a.countercast?'Countercast ready.':a.description)||a.name;
-      const earned=!!a.pipBoost&&a.pipCount>0;
+      button.title=a.repeating&&!sequence.armed?'Tap again to stop attacking':reason||(a.countercast?'Countercast ready.':a.description)||a.name;
+      const earned=!sequence.armed&&!!a.pipBoost&&a.pipCount>0;
       const percent=earned?sequence.bonusPercent:a.bonusPercent;
-      const boost=earned||ready&&percent>0;
+      const boost=earned||a.boostChoice;
       button.classList.toggle('sql-earned',earned);
       if(boost){
         button.dataset.sqlBonus=Number(percent.toFixed(1));
@@ -5873,7 +5963,7 @@
       }
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(a.targetName?' from '+a.targetName:'')+
         (a.countercast?' · Countercast ready':'')+(a.sqlRequired?' · SQL required':'')+(pips&&!pips.hidden?' · '+a.pipCount+' of 5 attacks'+(a.pipBoost?' boosted':''):'')+
-        (boost?' · +'+percent+'% damage':'')+(a.repeating?' · Tap again to stop':reason?' · '+reason:'');
+        (boost?' · +'+percent+'% '+(a.id==='recover'?'recovery':a.id==='steal'||a.id==='hide'?'chance':a.id.startsWith('basic.')?'damage':'healing'):'')+(a.repeating&&!sequence.armed?' · Tap again to stop':reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(a.recoveryFraction||0)):0)+'%';
       const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
@@ -5972,11 +6062,11 @@
     if(n.dataset.k===String(key))return;n.dataset.k=key;
     const gear = rescue ? '' : '<button class="settings-gear" data-a="charactersettings" aria-label="Settings" title="Settings"><span class="slot" aria-hidden="true">⚙</span></button>';
     const destinations=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero'));
-    if(!aboard)destinations.splice(destinations.findIndex(x=>x[0]==='ledger'),0,['journal','Journal','jpage','✎']);
+    if(!aboard)destinations.splice(destinations.findIndex(x=>x[0]==='ledger'),0,['journal','Journal','journal','✎']);
     const buttons=destinations.map(([id,label,icon,fallback])=>{
       const name=rescue?'Character menu':label, journal=id==='journal';
       const action=journal?'data-a="journal" aria-haspopup="dialog"':`data-a="${rescue?'charactermenu':'tab'}" data-t="${id}"`;
-      const art=ART?(journal?ico(icon):`<img alt="" src="art/i/${icon}.webp">`):`<i>${fallback}</i>`;
+      const art=ART?`<img alt="" src="art/i/${icon}.webp">`:`<i>${fallback}</i>`;
       return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''} ${trackedTab===id?'tracked-item':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
     });
     n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
@@ -7454,11 +7544,17 @@
     introduction:'“Let’s find Reid Wagner at the town nursery. Pick any one of his lessons, then come and find me.”',
     meet:'“Reid works at the town nursery. Let’s go say hello.”',
     activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
-    farewell:'“The Bilge Vaults are under the harbor. Take the stairs down to Floor 1 and recover the first seal from the Drowned Knight. The Admiral of the Wrecks holds the deepest vault. The starter cellar and dojo are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
+    farewell:'“The Bilge Vaults are under the harbor. If you fancy a challenge, the Drowned Knight guards the first seal on Floor 1. The Admiral of the Wrecks holds the deepest vault. The starter cellar and dojo are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
   };
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
-    return [{t:labels[step],a:'firstdayadvance',d:{step}}, {t:'Skip the rest of the guide',a:'gskip'}];
+    const replies=[{t:labels[step],a:'firstdayadvance',d:{step}}];
+    if(step==='farewell'){
+      const vault=S.dungeons?.[1];
+      if(vault?.day!==dayKey()||!vault.seals?.[0])
+        replies.push({t:'Track the first seal',a:'firstdayadvance',d:{step:'trackvault'}});
+    }
+    return [...replies,{t:'Skip the rest of the guide',a:'gskip'}];
   }
   // Confirmation lives only in this conversation. Closing or cancelling it never advances the guide.
   function guideSkipReply({choice, turn}) {
@@ -7520,7 +7616,8 @@
     return ProfessionInventory.apply(context,ProfessionInventory.quote(context,{kind:'grant',kitId:'fishing'})).ok&&
       ProfessionInventory.select(context,'fishing','lure',{store:'supplies',id:'plain'}).ok;
   }
-  function firstDayAdvance(step) {
+  function firstDayAdvance(reply) {
+    const trackVault=reply==='trackvault',step=trackVault?'farewell':reply;
     const day=S.firstDay, stage=FirstDay.step(S);
     if(!gOn() || !day || staleDevice() || !SB || !(CE?.kind==='guide'||CE?.lessonRole==='tamsin'))return;
     if(step==='approach' && stage==='hunt' && day.directions && day.approachOffered){ day.approach=true; }
@@ -7535,10 +7632,9 @@
     else if(step==='farewell'){
       const progress=S.dungeons?.[1];
       const committed=farmCommit(()=>{
-        if(!FirstDay.beginVaultIntro(S,progress?.day===dayKey()&&!!progress.seals?.[0]))return false;
+        if(!FirstDay.finishGuide(S,{trackVault,alreadySealed:progress?.day===dayKey()&&!!progress.seals?.[0]}))return false;
         S.gd=GD.length;S.tut=3;S.gn=0;S.hints++;S.met['intro.tamsin']=1;
         (S.knownEntrances ||= {})[1]=true;
-        if(S.firstDay.vaultIntro==='pending'&&S.trackedTask!==false)S.trackedTask='first-day';
         return true;
       });
       if(committed!==true)return toast(committed||'Tamsin’s farewell could not be saved.');
@@ -8296,7 +8392,7 @@
       const done=today&&p.claimed?.vault, f=missing[0]??floors-1;
       const kind=missing.length?'seal':today&&p.deepBoss?'chest':'keeper';
       const action=missing.length?'Recover the seal on floor '+(f+1):kind==='chest'?'Open the vault chest':'Defeat the vault guardian';
-      add('vault.'+r+'.'+date,'Dungeons',tName(r)+' · '+action,{kind,region:r,floor:f},done?'complete':DG?.r===r?'active':'available',
+      add('vault.'+r+'.'+date,'Dungeons',tName(r)+' · '+action,{kind,region:r,floor:f},done?'complete':'available',
         {label:'Floor seals',current:floors-1-missing.length,total:floors-1});
     }
   }
@@ -8400,7 +8496,8 @@
       return item?{...row,action:row.action+' · '+item.name}:row;
     });
     function snapshot() {
-      const selected=TaskTracking.selected(rows,S.trackedTask);
+      const selection=S.trackedTask===undefined&&guideStep?'first-day':S.trackedTask;
+      const selected=TaskTracking.selected(rows,selection);
       trackedCache={actor:S,id:S.trackedTask,rev:S.rev,date,boatPhase,floor,region:regionId,rows,selected,tamsinPending:intro.tamsinPending};
       return trackedCache;
     }
@@ -8548,20 +8645,11 @@
     const label='Current task. '+row.action+(count?' · '+count:'');
     if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
   }
-  function objective() {
-    if (!S.path) return 'Choose your path';
-    if(gOn()||S.firstDay?.vaultIntro==='pending')
-      return trackedTasks().rows.find(row=>row.taskId==='first-day')?.action || legacyObjective();
-    if(DG){const p=DP.current(),missing=DungeonProgress.missing(p,Dungeons.get(DG.r).floors.length);return 'Floor '+(DG.f+1)+' · '+(p.claimed.vault?'Vault collected · explore or leave':missing.length?missing.length+' floor seals to recover':!p.deepBoss?'Find and defeat the vault boss':'Open the vault chest');}
-    const circuit=[1,2,3,4,5,6,7,8], nextRank=circuit.find(r=>!S.dj?.[r]?.ranked);
-    if(!isMain())return nextRank?`Win the ranked bout at the ${tName(nextRank)} dojo`:'You have earned all eight dojo ranks';
-    if(S.won||S.boss?.[8])return 'Tallyport has its council seat';
-    if(!SliceTrials.sponsored(S))return S.dj?.[1]?.ranked?'Speak to Hesper Coyle about representing Tallyport':
-      'Win Tallyport’s ranked bout or speak to Varrick Stone';
-    const nextMark=circuit.slice(0,7).find(r=>!S.boss?.[r]);
-    if(nextRank&&(nextMark==null||nextRank<=nextMark))return `Win the ranked bout at the ${tName(nextRank)} dojo`;
-    if(nextMark)return `Stand before ${BOSSES[nextMark-1].name} near ${tName(nextMark)}`;
-    return 'Stand before the council in Aldermoot';
+  function dungeonStatus() {
+    const progress=DP.current(), total=Dungeons.get(DG.r).floors.length-1;
+    const seals=total-DungeonProgress.missing(progress,total+1).length;
+    return 'Floor seals · '+seals+'/'+total+
+      (progress.claimed.vault?' · Vault collected':progress.deepBoss?' · Guardian defeated':'');
   }
   /* ---------- Brasswake Hold’em: six-seat no-limit hold'em in each town's card room. On each street you may put one COUNT query to the other hands. ---------- */
   let PK = null;
@@ -12208,7 +12296,7 @@
       const chart = DG?.f === floor && Scene.dungeonChart();
       if (!chart || chart.f !== floor || chart.r !== DG.r || staleDevice()) return null;
       return { contextId: jMenuId(DG) + ':' + floor, chart, definition: Dungeons.get(DG.r),
-        progress: DP.current(), objective: objective(), danger: HuntCharts.floorInfo(DG.r, floor, chart.layout) };
+        progress: DP.current(), objective: dungeonStatus(), danger: HuntCharts.floorInfo(DG.r, floor, chart.layout) };
     }
     function editMapWaypoint(floor, id) {
       const inputs = mapInputs(floor);
@@ -15521,7 +15609,7 @@
     farmend:shopTameEnd,
     combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
-    combatsql:()=>{Combat.toggleSQL();renderCombatUI(true);},
+    combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
     combatdetails: () => F?.live && F.res ? openJActivity('combat.details', jMenuId(F)) : undefined,
     queryhelp:()=>kbView('help'),
     charactersettings:()=>registeredSession.openSettings(),
@@ -18333,7 +18421,7 @@
     const live = trackedTasks();
     const rows = live.rows.map(row => ({ ...row, destination: row.status !== 'complete' ? row.target : undefined }));
     const selected = rows.find(row => row.taskId === live.selected?.taskId) ?? null;
-    return { ...live, rows, selected, objective: selected ? undefined : objective() };
+    return { ...live, rows, selected };
   }
 
   function registeredJournalRecords(section) {
@@ -19941,7 +20029,7 @@
       }
       registeredHost.toggleAttribute('data-hud-switches', !!inset);
       nav.inert = !!entry && (!switchPage || !hudSwitchIsExposed(switchPage));
-      $('#stage').inert = active && registeredMenus.current().pageId !== 'estate.placement';
+      $('#stage').inert = choosingBoost || active && registeredMenus.current().pageId !== 'estate.placement';
     }
     syncHudSwitches();
     new MutationObserver(records => {

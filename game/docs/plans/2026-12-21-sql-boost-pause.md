@@ -1,0 +1,62 @@
+# Pausing to choose a SQL Boost
+
+Planned for a separate release. Both handoffs completed December 22 after seasons 00cbe5f1, the workflow rollout, verified save protection 36ddc9bd and the final test repairs. Integrate the seven original commits f066cd29 through e9597dc6 together on 02417690. Preserve the released save reader, earlier save generations, camp fixes and test repairs. The original branch retains the individual gameplay, quest, control and art commits.
+
+Complex because an automatic attack can consume a voluntary choice, duplicate a pending roll or spend an item while the SQL editor opens. Keep the choice transient, guard it in the controller, and use the existing world pause and SQL settlement paths.
+
+## Milestones
+
+- [x] Show the battlefield, freeze time and present a gold choice on the existing action bar. A second tap resumes without spending anything.
+- [x] Open required questions directly. Retain the same draw and draft when cancelled. An armed selection must never trigger a competing prompt.
+- [x] Offer actual bonuses for basic attacks, healing, recovery, theft and hiding where eligible. Preserve instant regular supplies, Assist rules, single costs and cooldowns.
+- [x] Verify controller timing, stale actions, editor, cancellation, rewards and input on the phone and desktop. Inspect portrait 390×720, landscape and desktop captures including reduced motion.
+- [ ] Reconcile with released combat repairs and verify the exact committed revision under the updated workflow. Register separately after both holds clear.
+
+## Evidence
+
+The scope selector requires full verification for shared runtime changes. The local build passed and 223 focused Node tests passed across controller, combat, techniques, SQL mastery and Assist, balance, calendar, learning, menu activities and SQL workbench behavior. Syntax checks passed for every changed script. Controller tests first caught assumptions about the old second tap. The balance test now uses explicit correct answers for the fifth-attack boundary.
+
+The first Chromium phone pass showed that refreshing a stopped attack restarted it, immediately spending a retry. The controller now retains the existing repeat setting during refresh. The second pass preserved the full five-attack wait, exposing a separate issue. Recover was available but the old retry status assumed SQL was completely disabled. The status now specifies Attack and the test checks that Recover remains selectable while Attack is locked. The first combat tip starts timing when the bar becomes visible after the query.
+
+Chromium phone, WebKit phone and Chromium desktop each passed the draught and Circle 0 cases. The draught consumed one item for 36 HP from a single answer. All three attack playback cases reached the old retry message assertion. After rebuilding, all six revised playback and support checks passed with their existing deadlines on those three profiles (`node test/run-ui.js --suites=live-combat -g "native SQL boost playback"`, one worker). The Circle 0 checks preceded the retry wording and cue timing changes. Reviewed 390×720, 720×390 and 1280×800 captures including the desktop reduced motion state. The battlefield stays visible with a pause label and gold highlights. These are emulated profiles without physical device coverage.
+
+Reviewed changed documentation links and ran `git diff --check`. The full scope, including the broader dungeon, battle risk and query feedback browser suites, remains for integration. No publication from this worktree. See [gameplay](../02_GAMEPLAY.md) and the [verification workflow](../05_CODING_WORKFLOW.md).
+
+## Optional quests and location layout
+
+Casey added this work on December 21 after seeing a dojo offer on a secondary character and a vault objective on entry. It shares the gameplay release. The risk is losing saved tracking choices or obscuring the guided tutorial while removing automatic assignments.
+
+- [x] Keep the guided start intact. Offer explicit vault tracking at farewell. A character outside the guide sees no task or arrow until choosing one. Preserve other characters, waypoints, dungeon progression, and explicit Track and Untrack.
+- [x] Give the location its own line beside the minimap. Check a manually tracked task, town and dungeon on narrow landscape, portrait and desktop.
+- [x] Verify selection, completion, invalid IDs, guide choices and Journal behavior.
+- [x] Reconcile the shared game, scene, cartography, farm and level tests with the shipped seasons, save protection and test repairs. The changes apply to separate sections. Keep phone WebKit in the release review.
+
+### Local quest checks
+
+On December 21, the revised build and 452 focused Node checks passed. The first pass found a missing Boost state in the menu host fixture. The broader menu audit caught changed controls. The follow-up 886c53b2 uses the shared renderer, retires two legacy entries and retains exact matching for the remaining changed shell bindings. The compiled bundle including the joined scene passes syntax checking. The selector requires full verification before registration.
+
+Five phone Chromium cases passed under cartography, dungeons and first-day, including both farewell choices, a supporting character in Tallyport and the Bilge Vaults, and selecting, saving and untracking a task alongside a separate waypoint. The initial dungeon capture exposed a floor label behind the calendar. The corrected floor label clears that button. After the shared control repair, desktop Chromium passed task selection and both Boost playback cases. Reviewed 390×720, 844×390, 720×320 and 1280×800 captures in browser emulation. The brief center-screen arrival title can still intersect a world nameplate on desktop. The persistent location and task occupy separate rows beside the map. No physical-device checks or deployment.
+
+### Top bar and preview adjustment
+
+On December 21 Casey requested a shorter task preview and a fixed forecast icon immediately left of HP. The 27-pixel calendar shows a sun and cloud in every phase. The accessible label still reports the current phase and season. The unframed gray Settings gear uses a 20-pixel glyph, up from 17 in the first preview. Both buttons and the shorter task preview retain a 44-pixel tap height. The initial preview used a second row below 370 pixels. The revised portrait layout below supersedes it. Leave publication under the two existing holds.
+
+The build, 163 focused Node tests and five browser cases passed. Checked the task, location, resource counts and Settings on phone Chromium, phone WebKit and desktop Chromium. Phone Chromium also verified the forecast on both maps, an unchanged icon with a new accessible label at dusk, and dungeon floor clearance. Reviewed 360×640, 390×720, 720×320, 844×390 and 1280×800 captures. The desktop navigation area still showed a different background from the meters. The follow-up meter layout unifies the bar. No physical device or hosted checks. The selector calls for full verification at integration.
+
+Casey then requested a shorter top bar with the resource labels above their meters and the level shown as a fourth meter. During exploration the top bar is 37 pixels high, down from 47. The XP count and fill use progress from the start of this level, with MAX at the current cap. Tapping the meter opens Character development. No progression, award or save rules change.
+
+The first compact pass exposed the bottom of the gear to the scene and crowded Stamina at 375 pixels. The gear now retains its full hit area. At Casey’s request, Bag, Character, Journal and Ledger sit in a single row above the actions on the right in portrait. Both orientations use icons with tooltips and accessible names. Keep the guided opening labels. Below 356 pixels SQL Boost moves above the shortcuts. Wider phones leave room for it between the joystick and the shortcuts.
+
+The build, syntax checks, diff check and 207 focused Node tests passed. A menu inventory failure exposed a duplicate placement selector. Both orientations now share the existing rule, with no inventory changes. The layout check passed on phone Chromium, phone WebKit and desktop Chromium. After consolidating the rules, phone Chromium passed the layout and boosted healing cases again, including level 49 progress, MAX at level 50, opening Character development and SQL Boost clearance at 320, 360 and 390 pixels. Reviewed 320×568, 360×640, 390×720, 720×320, 844×390 and 1280×800 captures in browser emulation. Full shared-game verification and release registration remain pending both handoffs. No physical-device tests or deployment.
+
+The December 21 shortcut refinement uses the existing 44-pixel button as the only frame. The artwork is about 38 pixels tall, including the Journal sprite. The guided opening and house placement retain their own layout. The build, syntax check, diff check, 128 focused Node tests and the compact top bar test on phone Chromium, phone WebKit and desktop Chromium passed. The test checks artwork bounds and the absence of a second border, background or shadow. Reviewed 390×720, 720×320, 844×390 and 1280×800 captures. Physical devices remain untested. The shared stylesheet requires full verification after both handoffs.
+
+On December 21 Casey requested a fresh Journal image. The standalone [wax-sealed scroll](../art/i/journal.webp) replaces the page sprite in the shortcut only. The button now uses the same image sizing as the bag, sword and book. Those three assets, the shared atlas and menu actions are unchanged.
+
+The original 1254×1254 transparent PNG, generation receipt, local packing script and two-background proof are in the isolated worktree’s ignored `work/journal-scroll-review/` archive. The source SHA-256 is `a41d9dfe34d16d1c1d9b4c97ba3366870e916c4b1acca39960bbdc219e05a8b2`. Chromium 159.0.8154.6 reduced the whole image to 96×96 with high-quality smoothing and encoded WebP at quality 0.88. The packed SHA-256 is `b96035154a43b144c464a9e24c9512f34d8fa9ea63904ea30cdddf206c62e5f0`. The offline manifest includes the asset and the built copy matches. At native, enlarged, 38- and 23-pixel sizes the curls and seal read on cream and brown without the old rectangular glow. Fine ink strokes recede at small sizes. The raw source is a local recovery dependency.
+
+Journal artwork checks passed locally on December 21. The build, syntax and diff checks, 139 focused menu and offline tests and the compact top bar test on phone Chromium, phone WebKit and desktop Chromium passed. The browser test checks the decoded Journal image and button bounds alongside its neighbors. Reviewed the 390×720, 844×390 and 1280×800 game captures. No physical-device test, artwork approval or deployment is claimed. Full verification and registration remain on hold.
+
+## December 22 integration
+
+The release owner confirmed the seasons closure, updated workflow and save recovery deployment. Start the integrated verification on a fresh child of 02417690 with only this feature. Retain both release decision logs. Preserve every current device save and its previous versions. The optional task uses the existing character field and the Boost selection is transient. Run the installed selector against live 36ddc9bd. The release checks must cover required and voluntary SQL, healing and recovery costs, the guide, secondary character, Journal, map, weather, level progress and both control layouts. Record actual results and timing when the review closes. No physical iPhone testing so far.

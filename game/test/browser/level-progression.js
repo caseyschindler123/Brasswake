@@ -294,6 +294,79 @@ async function huntAdvice(page,info){
   return advice;
 }
 
+test('level progression · compact top bar shows current level XP and opens development',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page), account=fixtureAccount();
+  account.main=account.cur=0;
+  const actor=fixtureCharacter({name:'Juniper',pos:[320,933],tabs:{bag:1,hero:1,map:1,ledger:1},
+    trackedTask:'town.'+require('../../src/town_quests').forTown(1).id},{level:49});
+  actor.progression.xp+=2130;
+  account.slots[0]=actor;
+  await start(page,account);
+  await enter(page);
+  const badge=development(page);
+  await expect(badge).toHaveAccessibleName(/level 49, 1615 XP to go/);
+  await expect(badge.locator('.hud-level-progress')).toHaveText('2130/3745');
+  const scroll=page.getByRole('button',{name:'Journal',exact:true}).locator('.journal-icon img');
+  await expect(scroll).toHaveAttribute('src','art/i/journal.webp');
+  await expect.poll(()=>scroll.evaluate(img=>[img.naturalWidth,img.naturalHeight])).toEqual([96,96]);
+  const sizes=info.project.name.startsWith('phone')?[[390,720],[375,667],[360,640],[320,568],[720,320],[844,390]]:[[1280,800]];
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    await screenshot(page,info,'meters-'+width+'x'+height);
+    const layout=await page.locator('#top').evaluate(top=>{
+      const rect=e=>e.getBoundingClientRect();
+      const labels=[...top.querySelectorAll('.hud-resource > :first-child,.hud-level > :first-child')];
+      const values=[...top.querySelectorAll('.hpbar b, .hud-level-progress i')];
+      const bars=labels.map(label=>rect(label.nextElementSibling));
+      return {
+        height:rect(top).height,
+        readable:[...labels,...values].filter(e=>e.scrollWidth>e.clientWidth||e.scrollHeight>e.clientHeight).map(e=>e.textContent),
+        aligned:labels.length===4&&labels.every((label,i)=>rect(label).bottom<=bars[i].top&&
+          Math.abs(bars[i].top-bars[0].top)<1&&bars[i].height===bars[0].height&&bars[i].right<=rect(top).right),
+        blocked:[...top.querySelectorAll('.settings-gear,.calendar-launcher,.hud-level')].flatMap(button=>{
+          const r=rect(button);
+          if(r.height<44)return [button.className+' too short'];
+          return [r.top+1,r.bottom-1].flatMap(y=>{
+            const hit=document.elementFromPoint(r.left+r.width/2,y);
+            return button.contains(hit)?[]:[button.className+' at '+y+' hit '+(hit?.id||hit?.className)];
+          });
+        })
+      };
+    });
+    expect(layout.height).toBeLessThanOrEqual(37);
+    const shortcuts=page.locator('#nav .nav-destinations');
+    await expect(shortcuts.locator('.nav-name:visible')).toHaveCount(0);
+    const framed=await shortcuts.locator('button').evaluateAll(buttons=>buttons.filter(button=>{
+      const slot=button.querySelector('.slot'), style=getComputedStyle(slot);
+      const art=slot.firstElementChild.getBoundingClientRect(), box=button.getBoundingClientRect();
+      return getComputedStyle(button).borderTopWidth==='0px'||style.borderTopWidth!=='0px'||
+        style.backgroundImage!=='none'||style.boxShadow!=='none'||
+        art.height<box.height*.8||art.top<box.top||art.bottom>box.bottom||art.left<box.left||art.right>box.right;
+    }).map(button=>button.getAttribute('aria-label')));
+    expect(framed).toEqual([]);
+    for(const name of ['Bag','Character','Journal','Ledger']){
+      const button=shortcuts.getByRole('button',{name,exact:true});
+      await expect(button).toBeInViewport({ratio:1});
+      await button.click({trial:true});
+    }
+    if(width<height){
+      const actions=await page.locator('#combat-bar').boundingBox(), dock=await shortcuts.boundingBox();
+      const stick=await page.locator('.movement-joystick').boundingBox();
+      expect(dock.x).toBeGreaterThan(stick.x+stick.width);
+      expect(dock.y+dock.height).toBeLessThan(actions.y);
+      expect(dock.y+dock.height).toBeGreaterThan(actions.y-12);
+    }
+    expect(layout).toMatchObject({readable:[],aligned:true,blocked:[]});
+  }
+  await page.evaluate(xp=>{__bw.S.progression.xp=xp;__bw.render();},Levels.table[49].totalXp);
+  await expect(badge).toHaveAccessibleName(/level 50, at level cap/);
+  await expect(badge.locator('.hud-level-progress')).toHaveText('MAX');
+  await openManual(page);
+  expect(errors).toEqual([]);
+});
+
 test('level progression · a fresh warrior gains the first level at the Tallyport waterline',async({page},info)=>{
   test.skip(info.project.name!=='phone-chromium','The complete first-level route runs once on the phone profile.');
   test.setTimeout(680000);

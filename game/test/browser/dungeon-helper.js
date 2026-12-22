@@ -161,12 +161,9 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
 }
 async function waitForRequiredBasic(f, button, {allowVictory=false}={}) {
   const prompt=combatEditor(f);
-  const required=f.locator('#combat-bar .combat-sql-state:visible').and(f.getByText('SQL required',{exact:true}));
   const victory=lootMenu(f);
-  const expected=prompt.or(required);
-  await expect(allowVictory?expected.or(victory):expected).toBeVisible({timeout:15000});
+  await expect(allowVictory?prompt.or(victory):prompt).toBeVisible({timeout:15000});
   if(allowVictory&&await victory.isVisible())return false;
-  if(await required.isVisible())await button.click();
   await expect(prompt).toBeVisible();
   return true;
 }
@@ -320,10 +317,6 @@ async function liveFight(f,stats,answer,limit=60,options){
           }
           if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',
             choice.target.id,{timeout:Math.max(1,deadline-Date.now())});
-          if(choice.action.startsWith('basic.')&&await f.evaluate(()=>__bw.F?.st!=='prompt'&&__bw.Combat.snapshot().sequence.pending)){
-            await expect(f.locator('#combat-bar .combat-sql-state')).toHaveText('SQL required',{timeout:Math.max(1,deadline-Date.now())});
-            await button.click({timeout:Math.max(1,deadline-Date.now())});
-          }
           prepared=await f.evaluate(()=>!!__bw.F?.live&&__bw.F.st==='prompt');
           if(prepared)break;
         }

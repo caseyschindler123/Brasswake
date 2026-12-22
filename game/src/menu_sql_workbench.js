@@ -472,6 +472,7 @@ const MenuSqlWorkbench = (() => {
       if (prompt.textContent !== question) prompt.textContent = question;
       prompt.hidden = !question;
       ability.textContent = session.ability?.() ?? '';
+      if (session.sqlMode) ability.dataset.sqlMode = session.sqlMode();
       ability.hidden = !ability.textContent;
       instructions.hidden = !question && (ability.hidden || !instructions.contains(ability));
       updateHelp();

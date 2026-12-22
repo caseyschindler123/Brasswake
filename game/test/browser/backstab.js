@@ -357,7 +357,11 @@ test('Backstab · Examiner pursuit and brief re-entry keep wounds and committed 
 // This prepared short room uses an eight-tile leash; the shared default24 rule
 // is covered by pure rules. Supply every route cell to the native driver's budget.
 test('Backstab · keeper pursuit stays in the dungeon and full return restores its anchor health',async({page})=>{
-  test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'keeper'});await frame.evaluate(()=>{__bw.Combat.selectTarget(backstabFixtureTarget);backstabFixtureTarget.combat.profile.leash=8;backstabFixtureTarget.combat.profile.range=1.35;});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeLessThan(wounded.max);
+  test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'keeper'});
+  await expect(frame.locator('#tracked-task')).toBeHidden();
+  await frame.evaluate(()=>{__bw.S.trackedTask='dojo-return';__bw.render();});
+  await expect(frame.locator('#tracked-task')).toContainText('dojo');
+  await frame.evaluate(()=>{__bw.Combat.selectTarget(backstabFixtureTarget);backstabFixtureTarget.combat.profile.leash=8;backstabFixtureTarget.combat.profile.range=1.35;});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeLessThan(wounded.max);
   await frame.locator('#combat-result [data-a=combatdetails]').click();
   const details = registeredPage(frame,'combat.details');
   await expect(details).toBeVisible();
