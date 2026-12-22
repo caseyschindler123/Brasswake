@@ -1683,6 +1683,17 @@ test('Tallyport harbor cargo blocks the player and leaves room to walk around', 
     expect(feet[1], kind).toBeGreaterThan(obstacle[1] + .06);
     await screenshot(page, info, kind + '-cargo-contact');
 
+    // The round foot can nest between the two front barrels. A straight
+    // east step from that contact clips the right barrel on some frames.
+    // Walk back to the approach before turning, without moving the player by script.
+    if(kind==='dock_3'){
+      await drivePath(frame,[approach],false);
+      await frame.waitForFunction(()=>!Scene.traveling()&&!Scene.debug().P.manual);
+      const released=await frame.evaluate(()=>[Scene.debug().P.fx,Scene.debug().P.fy]);
+      expect(Math.hypot(released[0]-approach[0],released[1]-approach[1]),
+        'dock_3 joystick retreat returns to approach').toBeLessThanOrEqual(.12);
+      expect(released[1]).toBeGreaterThan(feet[1]);
+    }
     await holdProjectedMovement(frame, [1, 0], { target: obstacle[0] + 1.35, check: x => Scene.debug().P.fx > x });
     await frame.waitForFunction(()=>!Scene.traveling()&&!Scene.debug().P.manual);
     const bypass=await frame.evaluate(y=>{
