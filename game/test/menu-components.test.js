@@ -220,6 +220,25 @@ test('original surfaces opt in to a validated class and keep the same chrome bin
   assert.deepEqual(calls, ['back', 'close']);
 });
 
+test('camp choices stay in place when their sheet fits below the keyboard threshold', () => {
+  const view = { layout: 'sheet', actionLayout: 'choices',
+    actions: [{ id: 'choose', label: 'Until evening' }, { id: 'confirm', label: 'Sleep' },
+      { id: 'details', label: 'Rest by the fire' }] };
+  const { root, doc } = fixture({ view });
+  doc.defaultView = { visualViewport: { height: 390 } };
+  const choices = byAction(root, 'choose').parentNode.parentNode;
+  // Model a short docked row and a tall stack inside the content.
+  for (const height of [176, 354, 176]) {
+    root.offsetHeight = height;
+    MenuComponents.update(root, view);
+    assert.equal(choices.parentNode === root, true, 'Wake choices must stay docked');
+  }
+  doc.defaultView.visualViewport.height = 160;
+  MenuComponents.update(root, view);
+  assert.equal(choices.parentNode.className, 'menu-ui-content');
+  MenuComponents.dispose(root);
+});
+
 test('intrinsic conversations place choices using the available viewport', () => {
   const view = { surface: 'conversation', layout: 'sheet', actionLayout: 'choices',
     actions: [{ id: 'choose', label: 'Board for Tallyport' }, { id: 'details', label: 'Stay ashore' }] };

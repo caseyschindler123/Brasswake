@@ -371,6 +371,8 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Registered menus
 
+In testing with the shared calendar, sheets with choices use the available viewport height to decide whether the buttons need to scroll. Moving the buttons changes the sheet’s own height. Measuring that height again can move a different action under a player’s finger.
+
 The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved game menus into a shared registry. Follow the [route inventory](plans/2026-12-15-ui-routes.md) when changing an entry point or a return path.
 
 - Declare each page and its owner in the menu manifest and registry. Route launchers through the navigation and input owners. The active entry owns the caller, selected section, focus identity and scroll state. Restore presentation only for the same valid session and destination. Discard stale actions on world, character and encounter changes.
@@ -379,6 +381,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-21. In testing. Keep wake, sleep and rest controls stable during a tap. A phone WebKit recording showed the camp buttons switching from a row to a stack and activating Rest during a tap on Until evening. The [component test](../test/menu-components.test.js) covers the two sheet sizes and a reduced viewport.
 
 - 2026-12-21. In testing. Keep the calendar, productive time and combat simulation distinct. Commit a household transition once, preserve unresolved interactions and verify bank access before thaw. See the [shared verification record](plans/2026-12-20-seasons-and-rebalance.md#evidence-register).
 

@@ -747,10 +747,12 @@ const MenuComponents = (() => {
     content.insertBefore(disclosure, beforeList ? columns : message);
   }
 
-  function placeActions({ root, doc, actions, content, dock, shortLandscape, hasDock, surface }) {
+  function placeActions({ root, doc, actions, content, dock, shortLandscape, hasDock, surface, layout }) {
     const inContent = ['list', 'steppers'].includes(actions.dataset.menuActionLayout);
-    // Intrinsic sheets resize when their actions move. Measure the available space instead.
-    const height = surface === 'conversation' || surface === 'tavern'
+    // Moving the choices changes a sheet's own height. Measuring it again can
+    // move another action under the player's finger during a tap.
+    const sheetChoices = layout === 'sheet' && actions.dataset.menuActionLayout === 'choices';
+    const height = sheetChoices || surface === 'conversation' || surface === 'tavern'
       ? Math.min(root.parentNode?.clientHeight || Infinity, doc.defaultView?.visualViewport?.height || Infinity)
       : root.offsetHeight;
     // Leave a full input row and its status above the actions when the keyboard is open.
@@ -896,6 +898,7 @@ const MenuComponents = (() => {
     const { doc, page, navigation, heading, back, help, close, content, rows } = state;
     const layout = view.layout ?? (page.family === 'merchant' ? 'sheet' : 'full');
     root.className = 'menu-ui-page menu-ui-layout-' + layout;
+    state.layout = layout;
     state.surface = view.surface;
     if (view.surface) root.className += ' menu-ui-surface-' + view.surface;
     if (layout === 'sheet' && page.family === 'merchant' && page.sections.length > 1) {
