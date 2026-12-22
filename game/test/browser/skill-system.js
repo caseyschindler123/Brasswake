@@ -304,7 +304,10 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   current.worlds[current.world].slots[world.cur].bank.gold = 79;
   await loadCode(page, current);
   await expect(sessionPage(page,'settings.saves.import')).toBeHidden();
+  // Import closes its form before scene preparation finishes. Require playable input.
+  await waitForSavedCharacter(page);
   await expect(page.locator('#toast')).toContainText('Game loaded');
+  expect(await page.evaluate(()=>__bw.S.uid)).toBe(active.uid);
   const restored = await exportCode(page);
   expect(restored.worlds[restored.world].slots[world.cur]).toMatchObject({
     uid: active.uid, bank: { gold: 79 }, sk: invested.sk, attr: invested.attr, progression: { era: 1, xp: earnedXP },
