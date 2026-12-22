@@ -284,20 +284,27 @@ class EffectAssetTests(unittest.TestCase):
     def test_complete_effect_inventory_and_actual_pcm(self):
         catalog=json.loads((HERE/'effects.json').read_text())
         effects=catalog['effects']
-        self.assertEqual(len(effects),72)
+        self.assertEqual(len(effects),292)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
-        self.assertEqual(len({e['sha256'] for e in effects.values()}),72)
+        self.assertEqual(len({e['sha256'] for e in effects.values()}),292)
         layers=[layer for entry in effects.values() for layer in entry['origin']['layers']]
-        self.assertEqual(len(layers),74)
-        self.assertEqual(len({layer['sourceSHA256'] for layer in layers}),74)
-        self.assertEqual(len({layer['generationId'] for layer in layers}),74)
+        self.assertEqual(len(layers),294)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in layers}),294)
+        self.assertEqual(len({layer['generationId'] for layer in layers}),294)
         for ident,entry in effects.items():
             with self.subTest(effect=ident):
                 path=music.ROOT/entry['path']
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),entry['sha256'])
                 self.assertEqual(path.stat().st_size,entry['bytes'])
                 sr,pcm=music.wavfile.read(path)
-                self.assertEqual(sr,22050)
+                extra=ident.startswith(('s_call_', 's_wound_', 's_fall_', 's_far_', 's_hoof_'))
+                self.assertEqual(sr,16000 if extra else 22050)
+                self.assertEqual(entry['sampleRate'],sr)
+                if ident.startswith('s_hoof_'):
+                    self.assertLess(entry['duration'],.18)
+                    self.assertLessEqual(entry['preparation']['peakCeilingDBFS'],-18)
+                if ident.startswith('s_far_'):
+                    self.assertLessEqual(entry['preparation']['peakCeilingDBFS'],-22)
                 self.assertEqual(pcm.ndim,1)
                 self.assertEqual(pcm.dtype,np.dtype('int16'))
                 self.assertLess(abs(len(pcm)/sr-entry['duration']),1/sr)

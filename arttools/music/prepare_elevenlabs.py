@@ -21,14 +21,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def decode(path, ffmpeg):
+def decode(path, ffmpeg, rate=SR):
     data = subprocess.check_output([ffmpeg, '-v', 'error', '-i', str(path),
-                                    '-ar', str(SR), '-ac', '1', '-f', 'f32le', '-'])
+                                    '-ar', str(rate), '-ac', '1', '-f', 'f32le', '-'])
     y = np.frombuffer(data, dtype='<f4').astype(float)
-    return signal.sosfilt(signal.butter(2, 58, btype='highpass', fs=SR, output='sos'), y)
+    return signal.sosfilt(signal.butter(2, 58, btype='highpass', fs=rate, output='sos'), y)
 
 
-def mix(parts, ceiling):
+def mix(parts, ceiling, rate=SR):
     # Normalize layers separately so that the line stays behind the rod and lure.
     y = np.zeros(max(layer['offset'] + layer['end'] - layer['start'] for layer, _ in parts))
     for layer, source in parts:
@@ -41,7 +41,7 @@ def mix(parts, ceiling):
         y[offset:offset+len(x)] += x * layer['level'] / np.max(np.abs(x))
     gain = min(10**(ceiling/20)/np.max(np.abs(y)),
                10**((ceiling-8)/20)/np.sqrt(np.mean(y*y)))
-    return np.round(np.pad(y * gain, (0, round(SR*.026))) * 32767).astype('<i2')
+    return np.round(np.pad(y * gain, (0, round(rate*.026))) * 32767).astype('<i2')
 
 
 def render(catalog, sources, ffmpeg, rebuild=True):
@@ -51,25 +51,28 @@ def render(catalog, sources, ffmpeg, rebuild=True):
     index = {row['path']: row for row in manifest}
     output = {}
     for key, entry in entries.items():
+        rate = entry['sampleRate']
+        if rate not in (16000, SR):
+            raise ValueError('Unsupported sample rate for ' + key)
         parts = []
         for layer in entry['origin']['layers']:
             path = sources / layer['file']
             if path.resolve().parent != sources.resolve() or digest(path) != layer['sourceSHA256']:
                 raise ValueError('Wrong original for ' + key)
-            parts.append((layer, decode(path, ffmpeg)))
-        pcm = mix(parts, entry['preparation']['peakCeilingDBFS'])
+            parts.append((layer, decode(path, ffmpeg, rate)))
+        pcm = mix(parts, entry['preparation']['peakCeilingDBFS'], rate)
         target = ROOT/'game/art/fx'/(key+'.wav')
         if not re.fullmatch(r's_[a-z0-9_]+', key) or entry['path'] != target.relative_to(ROOT).as_posix():
             raise ValueError(key)
         stream = io.BytesIO()
-        wavfile.write(stream, SR, pcm)
+        wavfile.write(stream, rate, pcm)
         data = stream.getvalue()
         sha = hashlib.sha256(data).hexdigest()
         if rebuild and sha != entry['sha256']:
             raise ValueError('Reproduction mismatch for ' + key)
         output[target] = data
         level = pcm.astype(float)/32768
-        entry.update(sampleRate=SR, channels=1, duration=round(len(pcm)/SR, 6),
+        entry.update(sampleRate=rate, channels=1, duration=round(len(pcm)/rate, 6),
                      bytes=len(data), sha256=sha,
                      samplePeakDBFS=round(20*math.log10(np.max(abs(level))), 3),
                      rmsDBFS=round(20*math.log10(np.sqrt(np.mean(level*level))), 3))

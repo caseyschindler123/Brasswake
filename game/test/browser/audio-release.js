@@ -44,7 +44,7 @@ async function audioRelease(page, info, url) {
   if (available) {
     await page.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
     await page.waitForFunction(() => Sound.status().effects.cached.includes('s_click'), null, { timeout: 20000 });
-    expect(await page.evaluate(() => Object.keys(Sound.SAMPLES).length)).toBe(72);
+    expect(await page.evaluate(() => Object.keys(Sound.SAMPLES).length)).toBe(292);
     const serial = await page.evaluate(() => Sound.status().effects.serial);
     await expect(musicEnabled).toBeChecked();
     await musicEnabled.uncheck();

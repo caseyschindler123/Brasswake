@@ -4724,7 +4724,7 @@
       return {damage,hits,accuracy:strike.accuracy,guardLimited,bonusDamage};
     },
     effectDamage:(es,source,amount)=>SliceTrials.guardHolds(rv(source?.skill),es.config.opponent?.trial)?0:amount,
-    present:(e,d,n,guardHeld,boost)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?(boost?'#ffc24d':'#ffe9a0'):'#cfd6d8');},
+    present:(e,d,n,guardHeld,boost)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?(boost?'#ffc24d':'#ffe9a0'):'#cfd6d8',false,false,!guardHeld && n>0 && e.combat?.hp>0);},
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0,release)=>{
       const spell=release?.attack.magic??es.profile.magic,shield=!!itemById(S.eq.shield);
@@ -5567,7 +5567,7 @@
         LiveCombat.recordDamage(f,d,F.assistTier);
         creditCombatHit(F,sid,quality,f.hp,d,gl,!creditedAttribute);
         creditedAttribute ||= d>0;
-        f.hp-=d;chip('hit',d);Scene.FX.hit(e,d,'#ffe9a0');
+        f.hp-=d;chip('hit',d);Scene.FX.hit(e,d,'#ffe9a0',false,false,d>0 && f.hp>0);
       }
       else{chip('miss','miss');Scene.FX.hit(e,'miss','#cfd6d8');}
       barsF();refreshCombatStatus();
@@ -5610,6 +5610,7 @@
     if(!f||f.over||f.ent?.dead||f.ent?.npcHunter||staleDevice())return;
     if(f.kind==='ranked-dojo')return finishRankedBout(true);
     if(f.act==='fight'&&f.ent){Backstab.forget(WOUNDS,f.ent);Scene.endChase(f.ent);}
+    if (f.kind === 'boss' && f.act === 'fight') Scene.FX.defeat?.(f.ent);
     if (f.act === 'fight' && !isCreatureVictory(f)) Sound.sfx('win');
     if (gift('mend') && f.act === 'fight') heal(maxHp() * .2);
     const t = f.r, lk = luck(), k = f.kind; const danger=f.opponent?.diff??f.diff; let o = { gold: 0, mats: {}, items: [], scrolls: [] }, head, note = '', body = null;
@@ -13597,6 +13598,7 @@
       if(sceneUp && S.firstDay && gOn())gPlace();
       save();
     },
+    primeVoice: (id, family) => Sound.primeVoice(id, family),
     sound: (name, detail) => Sound.sfx(name, detail),
     caveDiscovered: id => !!S?.caveSeen?.[id],
     dungeonState: () => DG ? DP.current() : null,
@@ -17120,7 +17122,11 @@
       case 'registrar': return presentTrialRegistrar(entity);
       case 'adventurer': return presentTownAdventurer(entity);
       case 'rival': return presentTownRival(entity);
-      case 'stock': return toast(STOCKSAY[entity.st || entity.tpl] || 'It ignores you.');
+      case 'stock': {
+        const id = Effects.voiceId(entity);
+        if (id) Sound.sfx('animal', id);
+        return toast(STOCKSAY[entity.st || entity.tpl] || 'It ignores you.');
+      }
       case 'node': return gatherRegionalMaterial(entity);
       case 'architect': return openRegisteredContact(entity);
       case 'cartographer': return registeredPlacesOpen('map.cartographer', { vendor: entity });

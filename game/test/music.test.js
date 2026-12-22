@@ -539,13 +539,13 @@ test('fishing plays the cast and results on the effects bus while timed inputs r
 test('effect inventory, load concurrency, LRU memory and rapid voice counts stay bounded', async () => {
   const f = fixture(); await f.complete(); await f.drainEffects();
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music/effects.json')));
-  assert.equal(Object.keys(f.Sound.SAMPLES).length, 72);
+  assert.equal(Object.keys(f.Sound.SAMPLES).length, 292);
   for (const [id, entry] of Object.entries(catalog.effects)) {
     assert.equal(f.Sound.SAMPLES[id], entry.duration);
     const bytes = fs.readFileSync(path.join(__dirname, '../..', entry.path));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, id);
     const [name, detail] = entry.hook.split(':');
-    if (name === 'step') continue;
+    if (name === 'step' || name === 'hoof') continue;
     const value = ['cast', 'spellHit'].includes(name) ? { id: detail } : detail;
     assert.equal(f.Sound.sampleFor(name, value), id);
     f.ctx.currentTime += 8; f.Sound.sfx(name, value);
@@ -580,4 +580,52 @@ test('effects-only victory can reuse the generated musical cue without synthesis
   f.Sound.sfx('win');
   assert.equal(f.Sound.status().effects.lastSample, 'm_victory');
   assert.equal(f.effectNodes.length, synth); assert.equal(f.calls.length, count);
+});
+
+test('mounted contacts alternate hoof takes on all six surfaces without changing walking samples', async () => {
+  const f = fixture(); await f.complete(); await f.drainEffects();
+  for (const surface of ['grass', 'earth', 'sand', 'snow', 'stone', 'wood']) {
+    const material = surface === 'earth' ? 'soil' : surface;
+    const ids = Array.from({length: 3}, () => f.Sound.sampleFor('hoof', surface));
+    assert.deepEqual(ids, [1,2,1].map(n => 's_hoof_' + material + '_' + n));
+    for (let i = 0; i < 3; i++) {
+      f.ctx.currentTime += .05; f.Sound.sfx('hoof', surface); await f.drainEffects();
+    }
+    assert.ok(f.Sound.status().effects.lastSample.startsWith('s_hoof_' + material + '_'));
+    assert.match(f.Sound.sampleFor('step', surface), /^s_step_/);
+  }
+});
+
+test('nearby creature voices are preloaded, independently muted and never fire from a stale fetch', async () => {
+  const f = fixture(); await f.complete(); await f.drainEffects();
+  f.Sound.primeVoice('a2', 'deer'); f.Sound.sfx('creature', 'a2');
+  await f.drainEffects();
+  assert.equal(f.Sound.status().effects.serial, 0);
+  for (const [event, detail, id] of [['creature','a2','s_call_a2'],['wound','deer','s_wound_deer'],['fall','deer','s_fall_deer']]) {
+    f.Sound.sfx(event, detail); assert.equal(f.Sound.status().effects.lastSample, id);
+  }
+  f.Sound.setFx(false);
+  f.Sound.primeVoice('a7','goat'); f.Sound.sfx('animal','a7');
+  assert.equal(f.Sound.status().effects.voices, 0);
+  assert.equal(f.Sound.status().effects.loading.length, 0);
+  assert.equal(f.Sound.playing(), 'm_tallyport');
+});
+
+test('distant wildlife requires quiet wilderness and stops on combat or a context change', async () => {
+  const f = fixture(); await f.complete(); await f.drainEffects();
+  f.Sound.primeVoice('far_0'); await f.drainEffects();
+  const wild = { region:1, town:false };
+  f.set(wild); f.Sound.sfx('wildlife','0');
+  assert.equal(f.Sound.status().effects.serial, 0);
+  f.Sound.setMu(false);
+  for (const s of [{region:1,town:true},{dun:1},{...wild,fight:true},{...wild,venue:'dojo'}]) {
+    f.set(s); f.Sound.sfx('wildlife','0'); assert.equal(f.Sound.status().effects.serial, 0);
+  }
+  f.set(wild); f.Sound.sfx('wildlife','0');
+  assert.equal(f.Sound.status().effects.lastSample, 's_far_0');
+  f.set({...wild,fight:true}); assert.equal(f.Sound.status().effects.voices, 0);
+  f.ctx.currentTime += 44; f.set(wild); f.Sound.sfx('wildlife','0');
+  assert.equal(f.Sound.status().effects.serial, 1);
+  f.ctx.currentTime += 2; f.Sound.sfx('wildlife','0');
+  assert.equal(f.Sound.status().effects.serial, 2);
 });

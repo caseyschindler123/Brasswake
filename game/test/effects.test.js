@@ -76,3 +76,51 @@ test('a valid actor label position stays stable while new positions need extra c
   assert.equal(effects.labelSlot([0,-1],[0],prior,fits).row,0);
   assert.equal(effects.labelSlot([0,-1],[0],prior,()=>false),null);
 });
+
+test('every animal, monster, dungeon species and boss resolves to a real call independent of display name', () => {
+  const { effects } = harness();
+  const c = require('../src/quests'), d = require('../src/dungeons');
+  const entries = { ...c.MONSTERS, ...c.LAIRMON };
+  const calls = new Set();
+  for (const tpl of Object.keys(entries)) {
+    const actor = { inst: { tpl }, name: 'Elite ' + tpl };
+    assert.equal(effects.voiceId(actor), tpl === 'a34' ? 'a8' : tpl);
+    calls.add(effects.attackSound(actor));
+    assert.ok(effects.reaction(actor), tpl);
+  }
+  for (const { r } of c.BOSSES) {
+    const actor = { kind: 'boss', r };
+    assert.equal(effects.voiceId(actor), 'boss' + r);
+    calls.add(effects.voiceId(actor));
+  }
+  assert.equal(calls.size, 120);
+  for (const [species, { art, tpl }] of Object.entries(d.species)) {
+    const actor = { species, inst: { art, tpl } };
+    assert.ok(effects.voiceId(actor) && effects.reaction(actor), species);
+    calls.add(effects.voiceId(actor));
+  }
+  for (const st of Object.keys(c.STOCK)) calls.add(effects.voiceId({ kind: 'stock', st }));
+  const samples = JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music/effects.json'))).effects;
+  assert.deepEqual([...calls].sort(), Object.keys(samples).filter(k => k.startsWith('s_call_')).map(k => k.slice(7)).sort());
+  for (const id of calls) assert.ok(samples['s_call_' + id], id);
+  assert.equal(effects.attackSound({ inst: { tpl: 'b303' } }), 'b303');
+  assert.equal(effects.attackSound({ species: 'rime-mammoth', inst: { art: 'l12' } }), 'mammoth');
+  assert.equal(effects.voiceId({ species: 'hart' }), 'a2');
+  assert.notEqual(effects.reaction({ species: 'a2' }), effects.reaction({ species: 'b403' }));
+  assert.equal(effects.attackSound({ name: 'Unregistered Archer' }), 'bow');
+});
+
+test('distant calls follow region and time and avoid cold-season insects and frogs', () => {
+  const { effects } = harness();
+  const ids = new Set();
+  for (let r = 1; r <= 8; r++) {
+    for (const phase of ['dawn', 'day', 'dusk', 'night']) {
+      const warm = effects.distantCall(r, { phase, season: 'summer' });
+      ids.add(warm);
+      assert.equal(Number(warm) % 2, phase === 'night' || phase === 'dusk' ? 1 : 0);
+      assert.ok(!['1','5'].includes(effects.distantCall(r, { phase, season: 'winter' })));
+    }
+  }
+  assert.equal(ids.size, 8);
+  assert.equal(effects.distantCall(0, {}), null);
+});

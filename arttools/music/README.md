@@ -1,6 +1,6 @@
 # Audio preparation
 
-The music catalog contains 56 Suno tracks and cues. The current effect catalog contains 72 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The current effect catalog contains 292 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
 
 ## Reproduce the seasonal Suno score
 
@@ -15,7 +15,7 @@ One selected instrumental per role. The game uses shorter 44.1 kHz stereo edits 
 
 ## Reproduce the ElevenLabs effects
 
-With the pinned local requirements and ffmpeg 7.1, supply the private directory of original downloads. Each layer in `effects.json` identifies a file by its local name and SHA-256. Frame indices use 22,050 Hz after mono decoding, and the end is exclusive. The script checks every input and prepared hash before writing the WAVs, runtime durations and packed metadata.
+With the pinned local requirements and ffmpeg 7.1, supply the private directory of original downloads. Each layer in `effects.json` identifies a file by its local name and SHA-256. Use each entry's `sampleRate` for frame indices after mono decoding. The end is exclusive. The original 72 use 22,050 Hz. The 220 new wildlife and riding effects use 16,000 Hz to keep the combined WAV inventory below 5 MiB. Each of the 148 calls, 52 family reactions, 12 hoof contacts and eight distant cues uses its own generation. Use the same input directory for both batches. The script checks every input and prepared hash before writing the WAVs, runtime durations and packed metadata.
 
 ```powershell
 python -I arttools/music/prepare_elevenlabs.py work/audio/elevenlabs --ffmpeg <ffmpeg.exe>

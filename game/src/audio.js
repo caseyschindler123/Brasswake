@@ -412,7 +412,227 @@ const Sound = (() => {
     "s_step_sand_1": 0.296009,
     "s_step_sand_2": 0.296009,
     "s_step_sand_3": 0.296009,
-    "s_step_sand_4": 0.296009
+    "s_step_sand_4": 0.296009,
+    "s_call_b101": 0.423,
+    "s_call_b102": 0.423,
+    "s_call_b103": 0.291812,
+    "s_call_b104": 0.423,
+    "s_call_b201": 0.423,
+    "s_call_b202": 0.423,
+    "s_call_b203": 0.423,
+    "s_call_b204": 0.38275,
+    "s_call_b205": 0.226438,
+    "s_call_b301": 0.352438,
+    "s_call_b302": 0.423,
+    "s_call_b303": 0.423,
+    "s_call_b304": 0.423,
+    "s_call_b401": 0.423,
+    "s_call_b402": 0.423,
+    "s_call_b403": 0.423,
+    "s_call_b404": 0.423,
+    "s_call_b501": 0.423,
+    "s_call_b502": 0.423,
+    "s_call_b503": 0.423,
+    "s_call_b504": 0.423,
+    "s_call_b601": 0.423,
+    "s_call_b602": 0.423,
+    "s_call_b603": 0.423,
+    "s_call_b604": 0.423,
+    "s_call_b701": 0.423,
+    "s_call_b702": 0.423,
+    "s_call_b703": 0.335688,
+    "s_call_b704": 0.423,
+    "s_call_b801": 0.423,
+    "s_call_b802": 0.423,
+    "s_call_b803": 0.423,
+    "s_call_b804": 0.170063,
+    "s_call_a1": 0.423,
+    "s_call_a2": 0.327688,
+    "s_call_a3": 0.423,
+    "s_call_a4": 0.272937,
+    "s_call_a5": 0.423,
+    "s_call_a6": 0.423,
+    "s_call_a7": 0.423,
+    "s_call_a8": 0.423,
+    "s_call_a09": 0.279187,
+    "s_call_a10": 0.182562,
+    "s_call_a11": 0.423,
+    "s_call_a12": 0.423,
+    "s_call_a13": 0.423,
+    "s_call_a14": 0.423,
+    "s_call_a15": 0.423,
+    "s_call_a16": 0.39725,
+    "s_call_a17": 0.423,
+    "s_call_a18": 0.423,
+    "s_call_a19": 0.423,
+    "s_call_a20": 0.423,
+    "s_call_a21": 0.423,
+    "s_call_a22": 0.423,
+    "s_call_a23": 0.423,
+    "s_call_a24": 0.423,
+    "s_call_a25": 0.423,
+    "s_call_a26": 0.421438,
+    "s_call_a27": 0.423,
+    "s_call_a28": 0.423,
+    "s_call_a29": 0.423,
+    "s_call_a30": 0.423,
+    "s_call_a31": 0.423,
+    "s_call_a32": 0.423,
+    "s_call_a33": 0.305312,
+    "s_call_a35": 0.423,
+    "s_call_a36": 0.406,
+    "s_call_a37": 0.423,
+    "s_call_a38": 0.423,
+    "s_call_a39": 0.423,
+    "s_call_a40": 0.248375,
+    "s_call_l01": 0.423,
+    "s_call_l02": 0.18825,
+    "s_call_l03": 0.423,
+    "s_call_l04": 0.282187,
+    "s_call_l05": 0.423,
+    "s_call_l06": 0.191812,
+    "s_call_l07": 0.423,
+    "s_call_l08": 0.423,
+    "s_call_l09": 0.185812,
+    "s_call_l10": 0.423,
+    "s_call_l11": 0.423,
+    "s_call_l12": 0.423,
+    "s_call_l13": 0.423,
+    "s_call_l14": 0.423,
+    "s_call_l15": 0.423,
+    "s_call_l16": 0.17075,
+    "s_call_l17": 0.423,
+    "s_call_l18": 0.423,
+    "s_call_l19": 0.423,
+    "s_call_l20": 0.423,
+    "s_call_l21": 0.423,
+    "s_call_l22": 0.423,
+    "s_call_l23": 0.423,
+    "s_call_l24": 0.423,
+    "s_call_l25": 0.423,
+    "s_call_l26": 0.136625,
+    "s_call_l27": 0.423,
+    "s_call_l28": 0.423,
+    "s_call_l29": 0.423,
+    "s_call_l30": 0.423,
+    "s_call_l31": 0.423,
+    "s_call_l32": 0.423,
+    "s_call_k1": 0.423,
+    "s_call_k2": 0.2025,
+    "s_call_k3": 0.396125,
+    "s_call_k4": 0.423,
+    "s_call_k5": 0.423,
+    "s_call_k6": 0.423,
+    "s_call_k7": 0.423,
+    "s_call_k8": 0.423,
+    "s_call_boss1": 0.423,
+    "s_call_boss2": 0.423,
+    "s_call_boss3": 0.423,
+    "s_call_boss4": 0.423,
+    "s_call_boss5": 0.423,
+    "s_call_boss6": 0.271562,
+    "s_call_boss7": 0.423,
+    "s_call_boss8": 0.184125,
+    "s_wound_rodent": 0.14175,
+    "s_fall_rodent": 0.17925,
+    "s_wound_bird": 0.276,
+    "s_fall_bird": 0.29975,
+    "s_wound_shell": 0.167687,
+    "s_fall_shell": 0.546,
+    "s_wound_imp": 0.2455,
+    "s_fall_imp": 0.546,
+    "s_wound_goblin": 0.276,
+    "s_fall_goblin": 0.546,
+    "s_wound_ooze": 0.136313,
+    "s_fall_ooze": 0.546,
+    "s_wound_wing": 0.25875,
+    "s_fall_wing": 0.546,
+    "s_wound_frog": 0.235563,
+    "s_fall_frog": 0.546,
+    "s_wound_ghost": 0.276,
+    "s_fall_ghost": 0.546,
+    "s_wound_fighter": 0.276,
+    "s_fall_fighter": 0.546,
+    "s_wound_canine": 0.257312,
+    "s_fall_canine": 0.546,
+    "s_wound_rock": 0.144687,
+    "s_fall_rock": 0.390437,
+    "s_wound_ghoul": 0.206187,
+    "s_fall_ghoul": 0.546,
+    "s_wound_ice": 0.127188,
+    "s_fall_ice": 0.118875,
+    "s_wound_paper": 0.276,
+    "s_fall_paper": 0.546,
+    "s_wound_rabbit": 0.169437,
+    "s_fall_rabbit": 0.546,
+    "s_wound_deer": 0.276,
+    "s_fall_deer": 0.546,
+    "s_wound_boar": 0.276,
+    "s_fall_boar": 0.546,
+    "s_wound_goat": 0.098937,
+    "s_fall_goat": 0.546,
+    "s_wound_seal": 0.276,
+    "s_fall_seal": 0.546,
+    "s_wound_cat": 0.225562,
+    "s_fall_cat": 0.546,
+    "s_wound_reptile": 0.276,
+    "s_fall_reptile": 0.546,
+    "s_wound_giant": 0.276,
+    "s_fall_giant": 0.546,
+    "s_wound_dragon": 0.276,
+    "s_fall_dragon": 0.546,
+    "s_wound_bone": 0.1985,
+    "s_fall_bone": 0.412125,
+    "s_wound_metal": 0.121875,
+    "s_fall_metal": 0.546,
+    "s_hoof_stone_1": 0.161,
+    "s_hoof_stone_2": 0.161,
+    "s_hoof_wood_1": 0.161,
+    "s_hoof_wood_2": 0.161,
+    "s_hoof_soil_1": 0.161,
+    "s_hoof_soil_2": 0.161,
+    "s_hoof_grass_1": 0.161,
+    "s_hoof_grass_2": 0.161,
+    "s_hoof_snow_1": 0.161,
+    "s_hoof_snow_2": 0.161,
+    "s_hoof_sand_1": 0.161,
+    "s_hoof_sand_2": 0.161,
+    "s_far_0": 1.386,
+    "s_far_1": 1.386,
+    "s_far_2": 1.386,
+    "s_far_3": 1.386,
+    "s_far_4": 1.386,
+    "s_far_5": 1.386,
+    "s_far_6": 1.386,
+    "s_far_7": 1.386,
+    "s_call_s1": 0.423,
+    "s_call_s2": 0.423,
+    "s_call_s3": 0.39775,
+    "s_call_s4": 0.423,
+    "s_call_s5": 0.423,
+    "s_call_s6": 0.423,
+    "s_call_s7": 0.423,
+    "s_call_s8": 0.423,
+    "s_call_d11": 0.423,
+    "s_call_d12": 0.258625,
+    "s_call_d21": 0.423,
+    "s_call_d22": 0.336187,
+    "s_call_d31": 0.423,
+    "s_call_d32": 0.423,
+    "s_call_d41": 0.423,
+    "s_call_d42": 0.423,
+    "s_call_d51": 0.263125,
+    "s_call_d52": 0.423,
+    "s_call_d61": 0.423,
+    "s_call_d62": 0.423,
+    "s_call_d71": 0.423,
+    "s_call_d72": 0.423,
+    "s_call_d81": 0.423,
+    "s_call_d82": 0.41475,
+    "s_call_croc": 0.423,
+    "s_call_mammoth": 0.423,
+    "s_call_eel": 0.364187,
+    "s_call_leviathan": 0.423
   };
   const TOWN_MU = ['m_tallyport', 'm_brackwater', 'm_haverly', 'm_four_fords', 'm_cinderwick', 'm_kell', 'm_highwatch', 'm_aldermoot'];
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
@@ -650,6 +870,15 @@ const Sound = (() => {
   const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
     if (name === 'win' || name === 'death') return name === 'win' ? 'm_victory' : 'm_death';
+    if (name === 'hoof') {
+      const surface = ['wood', 'stone', 'grass', 'snow', 'sand'].includes(detail) ? detail : 'soil';
+      const key = 's_hoof_' + surface + '_';
+      fxVariants[key] = fxVariants[key] === 1 ? 2 : 1;
+      return key + fxVariants[key];
+    }
+    if (name === 'wildlife') return 's_far_' + detail;
+    if (name === 'wound' || name === 'fall') return 's_' + name + '_' + detail;
+    if ((name === 'creature' || name === 'animal') && SAMPLES['s_call_' + detail]) return 's_call_' + detail;
     if (name === 'step') {
       const material = ['wood', 'stone', 'sand', 'snow'].includes(detail) ? detail : 'soil';
       const prior = fxVariants[material] || 0;
@@ -697,6 +926,17 @@ const Sound = (() => {
     if (priority) fxQueue.unshift(id); else fxQueue.push(id);
     pumpEffects();
   }
+  // Warm only nearby actors. A completed fetch must never replay a stale hit.
+  function primeVoice(id, family) {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
+    if (id.startsWith('far_')) { loadEffect('s_' + id, false); return; }
+    loadEffect('s_call_' + id, false);
+    if (family) {
+      loadEffect('s_wound_' + family, false);
+      loadEffect('s_fall_' + family, false);
+    }
+    return fxBuffers.has('s_call_' + id);
+  }
   function warmEffects() {
     if (fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     fxWarmed = true;
@@ -719,6 +959,9 @@ const Sound = (() => {
   function updateEffectContext() {
     let s = null; try { s = src(); } catch (e) { }
     const key = s ? [s.title, s.fight, s.dun, s.region, s.town, s.venue].join(':') : '';
+    if (cur || s?.fight) {
+      for (const v of [...fxVoices]) if (v.distant) stopVoice(v, fxVoices);
+    }
     if (key !== effectContext) {
       effectContext = key;
       for (const v of [...fxVoices]) if (v.ambient) stopVoice(v, fxVoices);
@@ -727,7 +970,7 @@ const Sound = (() => {
   function playSample(id, name, detail) {
     let b = fxBuffers.get(id) || buf[id];
     if (!b) loadEffect(id, true);
-    if (!b && name === 'step') {
+    if (!b && (name === 'step' || name === 'hoof')) {
       const prefix = id.slice(0, -1);
       const cached = [...fxBuffers.keys()].filter(k => k.startsWith(prefix));
       if (cached.length) { id = cached[Math.random() * cached.length | 0]; b = fxBuffers.get(id); }
@@ -736,12 +979,15 @@ const Sound = (() => {
     if (fxBuffers.has(id)) { fxBuffers.delete(id); fxBuffers.set(id, b); }
     while (fxVoices.size >= FX_VOICES) stopVoice(fxVoices.values().next().value, fxVoices);
     const node = ctx.createBufferSource(), gain = ctx.createGain(); node.buffer = b;
-    const variable = ['step', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature'].includes(name);
+    const variable = ['step', 'hoof', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature', 'animal', 'wound', 'fall'].includes(name);
     if (node.playbackRate) node.playbackRate.value = variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
     if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
+    if (name === 'hoof') gain.gain.value *= detail === 'grass' ? .23 : detail === 'stone' || detail === 'wood' ? .49 : .32;
+    if (name === 'animal') gain.gain.value *= .48;
+    if (name === 'wildlife') gain.gain.value *= .44;
     node.connect(gain); gain.connect(fxBus);
-    const voice = { node, ambient: name === 'ambient', disconnect: () => { node.disconnect(); gain.disconnect(); } };
+    const voice = { node, ambient: name === 'ambient' || name === 'wildlife' || name === 'animal', distant: name === 'wildlife', disconnect: () => { node.disconnect(); gain.disconnect(); } };
     fxVoices.add(voice);
     node.onended = () => { fxVoices.delete(voice); voice.disconnect(); };
     node.start(); lastSample = id; effectSerial++;
@@ -842,16 +1088,26 @@ const Sound = (() => {
   function sfx(name, detail) {
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
+    if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
+    if (name === 'wildlife' || name === 'animal') {
+      const s = src();
+      if (!s || s.fight || s.title || s.venue || s.dun || (name === 'wildlife' && (cur || s.town !== false))) return;
+    }
+    const sampleOnly = ['wildlife', 'animal', 'wound', 'fall'].includes(name);
     const effect = name === 'hoof' ? 'step' : name;
-    if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx') || !SFX[effect]) return;
+    if (!sampleOnly && !Object.hasOwn(SFX, effect)) return;
     /* Only repetitive world events are throttled; query and combat outcomes remain audible. */
     // Device audio clocks can remain at zero briefly after reporting running.
     // UI clicks follow real input time; world events retain the audio clock.
-    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7 }[name] || 0,
+    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7, animal: 3, wildlife: 45, wound: .18 }[name] || 0,
       t = name === 'click' ? performance.now() / 1000 : ctx.currentTime;
     if (gap && recent[name] != null && t - recent[name] < gap) return;
     recent[name] = t;
-    try { if (!playSample(sampleFor(effect, detail), effect, detail)) SFX[effect](detail); } catch (e) { try { SFX[effect](detail); } catch (e) { } }
+    const id = sampleFor(name, detail);
+    try { if (playSample(id, name, detail)) return; } catch (e) { /* use the immediate fallback below */ }
+    // Generic growls are inappropriate for a cache miss on a specific species.
+    if (sampleOnly || id.startsWith('s_call_')) return;
+    try { SFX[effect](detail); } catch (e) { }
   }
   function buttonClick(button) {
     if (!leavesDocument(button) || fxBuffers.has('s_click')) sfx('click');
@@ -879,7 +1135,7 @@ const Sound = (() => {
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
   return { init, prepareTitle, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
-    SAMPLES, sampleFor,
+    SAMPLES, sampleFor, primeVoice,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),
     /* test hook: exercises every synthesis fallback and returns failures */

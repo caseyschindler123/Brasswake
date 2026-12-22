@@ -1145,11 +1145,50 @@
     }
     return {id:camp?'camp:'+camp.id:(c.town?'town:':'wild:')+c.region,name:camp?camp.name:c.town?host.regionName(c.region):'Wilderness',town:c.town,region:c.region,camp:!!camp};
   }
+  let voiceWait = 0, distantWait = 48;
+  const greeted = new WeakSet();
+  function nearbySounds(dt, place) {
+    if (!host.primeVoice || (voiceWait -= dt) > 0) return;
+    voiceWait = .75;
+    const near = [];
+    let fighting = false;
+    for (const e of map.ents) {
+      if (e.dead || e.dying || e.hidden || e.npcHunter) continue;
+      if (!Number.isFinite(e.fx) || !Number.isFinite(e.fy)) continue;
+      if (Math.abs(e.fx - P.fx) > 12 || Math.abs(e.fy - P.fy) > 12) { greeted.delete(e); continue; }
+      const d = Math.hypot(e.fx - P.fx, e.fy - P.fy);
+      if (e.chase > 0 || e.combat?.phase === 'chase') fighting = true;
+      if (d > 9) { greeted.delete(e); continue; }
+      if (!['mon','guard','keeper','boss','farmwild','stock','estateanimal','fieldcat'].includes(e.kind)) continue;
+      const id = Effects.voiceId(e);
+      if (id) near.push({ e, id, d });
+    }
+    const nearby = near.sort((a, b) => a.d - b.d).slice(0, 4);
+    for (const row of nearby) row.ready = host.primeVoice(row.id, Effects.reaction(row.e));
+    if (fighting || map !== world || P.venueFloor || place.estate || place.camp) return;
+    for (const {e, id, d, ready} of nearby) {
+      if (!ready || d >= 4.5 || !e.rendered || greeted.has(e) || !sight(e)) continue;
+      if (!['farmwild','estateanimal','fieldcat'].includes(e.kind) && !(e.kind === 'mon' && PREY[id])) continue;
+      greeted.add(e);
+      emit('animal', id);
+      break;
+    }
+    if (place.town || SeasonalEnvironment.settings().reducedEffects) return;
+    const call = Effects.distantCall(place.region, host.calendar?.());
+    if (call == null) return;
+    distantWait -= voiceWait;
+    if (distantWait < 8) host.primeVoice('far_' + call);
+    if (distantWait <= 0) {
+      emit('wildlife', call);
+      distantWait = 65 + 45 * Math.random();
+    }
+  }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
     if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.estate?(place.floor?'Floor '+(place.floor+1):'Ground floor'):place.water?'Inland water':place.camp?'Wilderness':place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
     lastPlace=place.id;
     if(locked||document.hidden)return;
+    nearbySounds(dt, place);
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
       emit('ambient',map.cave?'cave':map.dungeon&&!map.hall?(map.r===1||map.r===2?'drip':map.r===7?'draft':'cave'):place.town?(place.region===1?'harbour':'market'):'draft');
     }
@@ -5428,6 +5467,8 @@
       break;
     }
     e.tameFlight={x,y,time:0};
+    const id = Effects.voiceId(e);
+    if (id && !greeted.has(e)) { greeted.add(e); emit('animal', id); }
     host.farmStartle(e.name,required);
   }
   function syncFarmParcels(){
@@ -6289,6 +6330,7 @@
   function remains(x, y, loot, secs, name) { if (!map) return null; const e = { kind: 'corpse', x, y, fx: x, fy: y, r: map.dungeon ? map.r : (map.reg[y * map.w + x] || 1), dead: 1, mine: 1, name: name || 'Your body', sub: 'What you were carrying', loot, decay: secs, spr: heroArt(), solid: 0 }; map.ents.push(e); return e; }
   function corpse(e, loot) {
     if (!map || !e || e.dead) return;
+    FX.defeat(e);
     if (CreatureLoot.identity(e) !== 'b102')
       slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 });
     { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
@@ -6481,7 +6523,7 @@
 
   function creatureRelease(e,attack) {
     const style=Effects.creatureSpell(attack.style);
-    emit('creature',Effects.creature(e.name));
+    emit('creature',Effects.attackSound(e));
     if(style)emit('cast',style);
     if(!AD?.painted||!e.npcLook)return;
     const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
@@ -6503,11 +6545,11 @@
       if (s.t < FLIGHT) return true;
       const miss = s.impact && (String(s.impact.txt) === 'miss' || String(s.impact.txt) === '0');
       if (s.style) slashes.push({ x: s.tx, y: s.ty, t: 0, style: s.style, phase: miss ? 'fizzle' : 'impact', d: .36 });
-      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded);
+      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded, s.impact.wounded);
       return false;
     });
   }
-  function landHit(b, txt, col, style, guarded=false) {
+  function landHit(b, txt, col, style, guarded=false, wounded=false) {
     const B = who(b);
     if (!B) return;
     const text=String(txt), healing=text[0]==='+';
@@ -6519,6 +6561,10 @@
       B.react={row:block?22:20,duration,until:performance.now()+duration};
     }
     if (!healing) emit(miss ? 'miss' : style ? 'spellHit' : b === 'me' ? 'hurt' : 'hit', style);
+    if (wounded && !miss && !healing && !B.dead && !B.dying && b !== 'me') {
+      const family = Effects.reaction(B);
+      if (family) emit('wound', family);
+    }
     if (!miss && !healing) {
       B.flash = .16; if (!style) slashes.push(b === 'me' ? { x: B.fx, y: B.fy, t: 0, row: 3, f: 2, d: .3 } : { x: B.fx, y: B.fy, t: 0, row: 1 });
       anims.push({ t: 0, d: .16, f: u => { B.ax = Math.sin(u * Math.PI * 3) * .07; }, end: () => { B.ax = 0; } });
@@ -6526,6 +6572,10 @@
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
   }
   const FX = {
+    defeat(e) {
+      const family = Effects.reaction(e);
+      if (family) emit('fall', family);
+    },
     fieldNotice(txt) {
       if(!P||locked||floats.some(f=>f.e==='me'))return false;
       floats.push({e:'me',note:true,duration:2,txt:'📖 '+txt,dx:0,col:'#ffdf87',born:performance.now(),t:0});
@@ -6571,21 +6621,21 @@
       }else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500);
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
-        if (a !== 'me') emit('creature', Effects.creature(A.name));
+        if (a !== 'me') emit('creature', Effects.attackSound(A));
         style = style || Effects.spell(1); emit('cast', style);
         slashes.push({ x: A.fx, y: A.fy, t: 0, style, phase: 'cast', d: FLIGHT });
         shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, style, t: 0 }); return;
       }
-      emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.creature(A.name) : null);
+      emit(a !== 'me' ? 'creature' : kind === 'fencing' ? 'thrust' : kind === 'archery' ? 'bow' : 'swing', a !== 'me' ? Effects.attackSound(A) : null);
       if (kind === 'archery') { shots.push({ x: A.fx, y: A.fy, tx: B.fx, ty: B.fy, target: b, t: 0 }); return; }
       // The baked human performance already contains its weight shift and step.
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
       slashes.push({ x: B.fx, y: B.fy, t: 0, flip: dx < 0 });
     },
-    hit(b, txt, col, immediate=false, guarded=false) {
+    hit(b, txt, col, immediate=false, guarded=false, wounded=false) {
       const s=!immediate&&shots.find(s=>s.target===b&&!s.impact);
-      if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded};
-      else landHit(b,txt,col,undefined,guarded);
+      if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded,wounded};
+      else landHit(b,txt,col,undefined,guarded,wounded);
     }
   };
   function musicContext() {

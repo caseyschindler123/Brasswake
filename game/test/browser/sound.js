@@ -64,7 +64,7 @@ test('every effect and all spell variants render audio or safely handle unavaila
   else { expect(result.count).toBeGreaterThan(60); expect(result.maxPeak).toBeLessThan(1); }
 });
 
-test('all 72 effect samples decode with exact timing, headroom and responsive onsets', async ({ page }) => {
+test('all 292 effect samples decode with exact timing, headroom and responsive onsets', async ({ page }) => {
   test.setTimeout(120000);
   const f = await fixture(page);
   const result = await f.evaluate(async () => {
@@ -90,8 +90,51 @@ test('all 72 effect samples decode with exact timing, headroom and responsive on
     }
     return { available: true, rows };
   });
-  if (result.available) expect(result.rows).toHaveLength(72);
+  if (result.available) expect(result.rows).toHaveLength(292);
   else expect(await f.evaluate(() => !!(window.OfflineAudioContext || window.webkitOfflineAudioContext))).toBe(false);
+});
+
+test('creature calls, landed damage, defeat and hoof samples follow actual scene events', async ({ page }) => {
+  const f = await fixture(page);
+  await f.getByRole('button', {name:'Settings', exact:true}).click();
+  const result = await f.evaluate(async () => {
+    const enemy = Scene.find(e => e.kind === 'mon' && e.inst.tpl === 'b102');
+    const target = { ...enemy, inst:{...enemy.inst}, dead:0, name:'Harbor Gull', dying:undefined, terr:null };
+    const hasAudio = Sound.state() !== 'none';
+    if (hasAudio) {
+      Sound.primeVoice('b102', 'bird');
+      Sound.sfx('hoof', 'stone');
+      const start = performance.now();
+      while (performance.now() - start < 15000) {
+        const ids = Sound.status().effects.cached;
+        if (['s_call_b102','s_wound_bird','s_fall_bird'].every(k => ids.includes(k)) &&
+            ids.some(k => k.startsWith('s_hoof_stone_'))) break;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
+    __sounds.length = 0;
+    Scene.FX.swing(target, 'me', 'swords');
+    const call = Sound.status().effects.lastSample;
+    Scene.FX.hit(target, 'miss'); Scene.FX.hit(target, 'guarded'); Scene.FX.hit(target, '+3');
+    const before = __sounds.filter(v => v.name === 'wound').length;
+    Scene.FX.swing('me', target, 'archery');
+    Scene.FX.hit(target, 'âˆ’2', '#fff', false, false, true);
+    const flying = __sounds.filter(v => v.name === 'wound').length;
+    Scene.debug().advanceEffects(.3);
+    const hurt = Sound.status().effects.lastSample;
+    Scene.corpse(target, {}); Scene.corpse(target, {});
+    const fall = Sound.status().effects.lastSample;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    Sound.sfx('hoof','stone');
+    return { hasAudio, call, before, flying, hurt, fall, hoof:Sound.status().effects.lastSample,
+      voices:__sounds.filter(v => ['creature','wound','fall'].includes(v.name)) };
+  });
+  expect(result.before).toBe(0); expect(result.flying).toBe(0);
+  expect(result.voices).toEqual([{name:'creature',detail:'b102'},{name:'wound',detail:'bird'},{name:'fall',detail:'bird'}]);
+  if (result.hasAudio) {
+    expect(result.call).toBe('s_call_b102'); expect(result.hurt).toBe('s_wound_bird');
+    expect(result.fall).toBe('s_fall_bird'); expect(result.hoof).toMatch(/^s_hoof_stone_[12]$/);
+  }
 });
 
 test('generated effects play on the effects bus and stop independently of music', async ({ page }, info) => {
@@ -184,9 +227,9 @@ test('spell flight defers impact, misses fizzle, healing stays separate, and map
     Scene.pause();
     const c = document.createElement('canvas'); c.width = 390; c.height = 720;
     c.style.cssText = 'position:fixed;inset:0;width:390px;height:720px;z-index:99999'; document.body.append(c);
-    const g = c.getContext('2d'); g.fillStyle = '#24332e'; g.fillRect(0, 0, 390, 720); g.fillStyle = '#f2e4c7'; g.font = '18px Georgia'; g.fillText('Spell images · cast / flight / impact', 14, 27);
+    const g = c.getContext('2d'); g.fillStyle = '#24332e'; g.fillRect(0, 0, 390, 720); g.fillStyle = '#f2e4c7'; g.font = '18px Georgia'; g.fillText('Spell images Â· cast / flight / impact', 14, 27);
     const names = ['Spark', 'Frost Dart', 'Sunlance', 'Chain Bolt', 'Fireball', 'Crystal Shard', 'Blizzard', 'Rewrite'];
-    for (let i = 0; i < 8; i++) { const y = 72 + i * 80; g.fillStyle = '#f2e4c7'; g.font = '14px Georgia'; g.fillText(names[i] + (i % 2 ? ' · rare' : ''), 14, y - 8);
+    for (let i = 0; i < 8; i++) { const y = 72 + i * 80; g.fillStyle = '#f2e4c7'; g.font = '14px Georgia'; g.fillText(names[i] + (i % 2 ? ' Â· rare' : ''), 14, y - 8);
       ['cast', 'flight', 'impact'].forEach((phase, k) => { g.save(); g.translate(65 + k * 125, y + 22); g.scale(2, 2); Effects.drawMagic(g, Effects.spell(i + 1, i % 2), phase, phase === 'impact' ? .3 : .5); g.restore(); });
     }
   });
@@ -198,7 +241,7 @@ test('game events select actual weapons, activity outcomes, transactions, and ch
   const setup = await f.evaluate(() => {
     const e = Scene.find(e => e.kind === 'mon' && e.r === 1); __bw.S.sk.magery = 100; __bw.S.sk.fencing = 60; __bw.S.eq.weapon = null;
     __sounds.length = 0; Scene.FX.swing('me', e, 'hit'); const physical = __sounds.at(-1).name;
-    const families = ['Rat', 'Wolf', 'Gull', 'Spider', 'Stone Golem'].map(name => { Scene.FX.swing({ ...e, name }, 'me', 'hit'); return __sounds.at(-1).detail; });
+    const families = ['Rat', 'Wolf', 'Gull', 'Spider', 'Stone Golem'].map(name => { Scene.FX.swing({ name, fx:e.fx, fy:e.fy }, 'me', 'hit'); return __sounds.at(-1).detail; });
     const healer=Scene.find(actor=>actor.kind==='healer'&&actor.r===1);
     const {world}=Scene.debug();
     const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[healer.x+dx,healer.y+dy])

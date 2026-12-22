@@ -33,6 +33,67 @@ const Effects = (() => {
     if (/wolf|hound|boar|fox|lynx|cat|badger|bear|yeti|terrier|seal|otter|deer|elk|goat|sheep|ram|mouflon/.test(n)) return 'beast';
     return 'swing';
   }
+  // Species choose calls independently of the spell/weapon classification above.
+  const reactions = new Map();
+  for (const [family, ids] of Object.entries({
+    rodent: 'b101 a20 a21 a32 d11',
+    bird: 'b102 b303 b701 a5 a10 a12 a13 a16 a19 a22 a23 a26 a36 a37 a38 a39',
+    shell: 'b103 b203 b503 b504 a31 l10 l11 d12 d42',
+    imp: 'b104 b301 b803',
+    goblin: 'b201 l17 l18',
+    ooze: 'b202 b302 b801 l09 boss4 d82 eel',
+    wing: 'b204 b502 a29 k2 d41',
+    frog: 'b205 a15',
+    ghost: 'b304 b402 b404 b602 b603 b704 l08 boss2 d22 d62',
+    fighter: 'b401 l01 l02 l03 l04 l05 l06 l07 boss1',
+    canine: 'b403 a4 a33 a40 l21 l24 l29 d51 d71',
+    rock: 'b501 b604 b703 l27 k5 d52',
+    ghoul: 'b601 l15 boss6 d32',
+    ice: 'b702 k6 k7 d61 d72',
+    paper: 'b802 b804 l30 l32 boss8',
+    rabbit: 'a1 a8 a24',
+    deer: 'a2 a35',
+    boar: 'a3 a18',
+    goat: 'a6 a7 a17 a28',
+    seal: 'a09 a14',
+    cat: 'a11 l22 boss7',
+    reptile: 'a25 a27 a30 d21 croc',
+    giant: 'l12 l19 l20 l23 mammoth',
+    dragon: 'l13 l14 k4 boss3 leviathan',
+    bone: 'l16 k3 d31',
+    metal: 'l25 l26 l28 l31 k1 k8 boss5 d81'
+  })) for (const id of ids.split(' ')) reactions.set(id, family);
+
+  // A dungeon's loot template can be unrelated to the creature. Prefer its
+  // species, then its actual actor artwork, before the surface template.
+  const variants = {
+    a34: 'a8', pony: 's4', courser: 's4', hart: 'a2', ram: 'a17', elk: 'a35', glasshorn: 'a6',
+    'mire-crocodile': 'croc', 'rime-mammoth': 'mammoth', 'flood-eel': 'eel', keelbreaker: 'leviathan',
+    'weir-hydra': 'boss3', 'cinder-drake': 'l13', 'ashwing-dragon': 'l14', 'iron-ram': 'l25',
+    'iron-mantis': 'b503', 'bookworm': 'b202', 'seal7-1': 'd72', 'seal5-1': 'd52',
+    'seal1-1': 'l04', 'seal2-1': 'd22', 'seal4-2': 'l31', 'seal6-1': 'd62', 'seal8-0': 'l32'
+  };
+  function voiceId(e) {
+    if (!e) return null;
+    if (e.kind === 'boss' && e.r >= 1 && e.r <= 8) return 'boss' + e.r;
+    for (const key of [e.species, e.inst?.art, e.inst?.lk, e.st, e.inst?.tpl, e.tpl, e.sprite]) {
+      if (typeof key !== 'string') continue;
+      const id = Object.hasOwn(variants, key) ? variants[key] : key;
+      if (reactions.has(id) || /^s[1-8]$/.test(id)) return id;
+    }
+    return null;
+  }
+  const reaction = e => reactions.get(voiceId(e));
+  const attackSound = e => voiceId(e) || creature(e?.name);
+  function distantCall(region, calendar) {
+    if (!(region >= 1 && region <= 8)) return null;
+    const night = calendar?.phase === 'night' || calendar?.phase === 'dusk';
+    const cold = calendar?.season === 'winter';
+    const band = Math.floor((region - 1) / 2);
+    // Coast, farmland, highlands and northern forest. No winter frogs or crickets.
+    return String(night ? (cold ? [3, 3, 7, 7] : [1, 3, 5, 7])[band] : [0, 2, 4, 6][band]);
+  }
+
   function drawMagic(g, s, phase, u) {
     const rare = s.rare ? 1.2 : 1;
     g.save(); g.scale(rare, rare); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -88,5 +149,5 @@ const Effects = (() => {
     }
     return null;
   }
-  return { labelSlot, spell, creature, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
+  return { labelSlot, spell, creature, voiceId, reaction, attackSound, distantCall, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
 })();

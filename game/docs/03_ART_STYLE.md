@@ -251,6 +251,8 @@ Recursive discovery prefers current `kit/out` over archived/test copies, exclude
 
 ## Music and sound effects
 
+**Planned · [Wildlife, monster and riding sounds](plans/2026-12-22-wildlife-audio.md).** The expanded catalog includes 220 new individually generated ElevenLabs Sound Effects v3 recordings. Give recognizable calls to wildlife, separate enemy attack sounds from the 26 shared injury and defeat families, and use sparse, quiet ambient calls. Resolve dungeon species and art before generic loot templates. Keep horse contacts brief and quieter on grass than paving. No changes to horse art, frame timing, movement or combat rules. The original eight creature sounds remain available for actors without a matching identity.
+
 **Planned · [Seasonal Suno score](plans/2026-12-22-suno-score.md).** One instrumental take per piece. Ask for sparse acoustic string playing with natural rests and a small dynamic range. Keep dungeons especially quiet. Avoid vocals, drums and dramatic builds. The 56 entries cover 24 town arrivals, 16 seasonal wilderness tracks, eight dungeons, three venues, title, Examiner, a reserved combat track and two cues. Each location edit fades into silence. The playback gain is 0.62 before the device volume. See the [audio tools](../../arttools/music/README.md) for reproducible preparation and the [arrival policy](02_GAMEPLAY.md).
 
 **Planned · [ElevenLabs sound effects](plans/2026-12-22-elevenlabs-sound.md).** The local build replaces the effect library with Sound Effects v3 recordings. Each surface keeps four individual contacts and the existing playback gains. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records the selected sources, generation IDs, prompts, frame ranges and levels. Use `prepare_elevenlabs.py` to reproduce the WAVs from the private originals.
@@ -372,6 +374,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
 
 ## Decision log
+
+- 2026-12-22 · Planned. Casey requested individual creature sounds, injury and defeat reactions, hoofbeats and distant wildlife. Keep the 5 MiB total effects limit and include this follow-up with the music and movement release. [Plan](plans/2026-12-22-wildlife-audio.md).
 
 - 2026-12-22 · Planned. Casey requested one downloaded Suno take per piece. Use calendar-based town and wilderness arrivals with long quiet intervals. Keep the original takes outside the offline game. [Score plan](plans/2026-12-22-suno-score.md).
 
