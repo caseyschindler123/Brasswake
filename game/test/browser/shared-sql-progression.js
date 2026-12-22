@@ -346,8 +346,14 @@ test('shared SQL progression · Ledger practice masters both Circle 0 forms acro
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await chooseWorld(page,1);
-  await sessionPage(page,'start.world').getByRole('button',{name:/^Other Mara/}).click();
+  // Selecting a slot prepares its world in place. Use the character entry
+  // contract, then check the active identity before checking mastery isolation.
+  const other=registeredAction(sessionPage(page,'start.world'),'session.play','mara-other');
+  await expect(other).toHaveRole('button');
+  await expect(other).toHaveAccessibleName(/^Other Mara/);
+  await other.click({noWaitAfter:true});
   await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.A.world,__bw.S.uid])).toEqual([1,'mara-other']);
   expect(await counts()).toMatchObject({attempts:0,title:'Untrained',masteredAt:null});
   await settleWorldRequests();
   expect(errors).toEqual([]);
