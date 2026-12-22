@@ -344,7 +344,15 @@ test('Actions retains all profiles, validates the plan and isolates nightly queu
   assert.deepEqual(Object.keys(rules.on).sort(),['schedule','workflow_dispatch']);
   assert.equal(rules.jobs.deploy,undefined);
   assert.doesNotMatch(workflow,/actions\/deploy-pages|pages: write|continue-on-error: true/);
-  assert.equal(rules.on.schedule[0].cron,'20 9 * * *');
+  assert.deepEqual(rules.on.schedule,[{cron:'07 10 * * *'}]);
+  assert.equal(rules.jobs.browser.strategy['max-parallel'],"${{ github.event_name == 'schedule' && 3 || 12 }}");
+  assert.equal(rules.concurrency['cancel-in-progress'],false);
+  assert.match(rules.concurrency.group,/github\.event_name/);
+  const observation=rules.jobs.browser.steps.find(s=>s.env?.BW_NEIGHBOUR_DIR);
+  assert.match(observation.env.BW_NEIGHBOUR_DIR,/github\.event_name == 'schedule'/);
+  assert.equal(observation.env.BW_NEIGHBOUR_SOURCE,'${{ needs.scope.outputs.candidate }}');
+  assert.match(observation.run,/browser-shard\.js/);
+  assert(rules.jobs.browser.steps.some(s=>s.with?.path?.includes('game/nightly-observations/')));
   assert.equal(rules.jobs['record-verified'].needs.includes('verify-nightly-live'),true);
 });
 test('a full publication mode cannot pass with a focused or different candidate plan', () => {

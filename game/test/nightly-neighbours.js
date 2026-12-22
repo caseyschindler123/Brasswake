@@ -75,27 +75,36 @@ function observe(test) {
 function aggregate(rows, source, inventory, previous) {
   assert(/^[a-f0-9]{40}$/.test(source) && previous?.version===1);
   const expected = new Map();
+  const exclusions = new Map();
   for (const profile of ['phone-chromium','desktop-chromium','phone-webkit']) {
     assert(inventory[profile]?.length,'Missing nightly inventory');
     for (const item of inventory[profile]) {
-      if (item.approvedSkip) continue;
-      expected.set(item.id,{profile,key:key(item)});
+      assert(!expected.has(item.id) && !exclusions.has(item.id),'Duplicate nightly inventory ID');
+      const target = item.approvedSkip ? exclusions : expected;
+      target.set(item.id,{profile,key:key(item)});
     }
   }
   const files = new Map();
   const seen = new Set();
   for (const row of rows) {
-    const test = expected.get(row.id);
+    // A test.skip() inside the body still runs afterEach. Preserve its
+    // diagnostic row without granting coverage or dropping a required case.
+    const test = expected.get(row.id) || exclusions.get(row.id);
     assert(row.source === source && test?.profile===row.profile && test.key===key(row) &&
       !seen.has(row.id) && Array.isArray(row.files),'Mismatched, stale or duplicate observation');
     seen.add(row.id);
+    if (exclusions.has(row.id)) {
+      assert(!row.files.length,'Review unexpected execution on an excluded profile');
+      continue;
+    }
     for (const file of row.files) {
       assert(/^game\/src\/[\w.-]+\.js$/.test(file));
       if (!files.has(file)) files.set(file,new Set());
       files.get(file).add(test.key);
     }
   }
-  assert(seen.size===expected.size && files.size>0,'Incomplete nightly observations. Preserve previous map.');
+  assert([...expected.keys()].every(id=>seen.has(id)) && files.size>0,
+    'Incomplete nightly observations. Preserve previous map.');
   return {version:1,source,files:Object.fromEntries([...files.keys()].sort().map(file=>[file,[...files.get(file)].sort()])),
     misses:previous.misses};
 }

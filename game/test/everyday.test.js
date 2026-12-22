@@ -12,6 +12,15 @@ const plan=(name,options={})=>select({files:[name],impactVersion:1,systems:[],re
   {patch:'+ function perform() {}',...options});
 const cases=sample.map((c,i)=>({...c,id:String(i)}));
 const source='1'.repeat(40);
+test('a nightly workflow change needs both actual protocol and workflow tests in combined evidence',()=>{
+  const {requireWorkflowTests}=require('./deployment-preflight');
+  const files=['.github/workflows/pages.yml'];
+  const checks=['protocol','workflow'].map(f=>({type:'node-test',required:true,files:['game/test/'+f+'.test.js']}));
+  requireWorkflowTests(files,checks);
+  requireWorkflowTests(['game/src/menu.js'],[]);
+  assert.throws(()=>requireWorkflowTests(files,checks.slice(1)),/protocol/);
+  assert.throws(()=>requireWorkflowTests(files,[checks[0],{...checks[1],required:false}]),/workflow/);
+});
 test('nightly repair exception binds live, known run, attempt and durable witness',()=>{
   const {matchingRepair}=require('./everyday');
   const file='game/src/casino.js';
@@ -83,6 +92,13 @@ test('coverage ignores uncalled functions and keeps exact source, test identitie
   const build=r=>aggregate(r,source,inventory,{version:1,misses});
   assert.deepEqual(build(rows).files[files[0]],[key(cases[0])]);
   assert.deepEqual(build(rows).misses,misses);
+  const skip={file:'first-day.js',title:'cargo guidance keeps each control clear · desktop',id:'desktop-only',approvedSkip:true};
+  inventory['phone-chromium'].push(skip);
+  const excluded={...skip,source,profile:'phone-chromium',files:[]};
+  assert.deepEqual(build([...rows,excluded]),build(rows));
+  for(const invalid of [[...rows,excluded,excluded],[...rows,{...excluded,files}],
+    [...rows,{...excluded,profile:'desktop-chromium'}],[...rows,{...excluded,title:'different'}],
+    [...rows.slice(1),excluded]]) assert.throws(()=>build(invalid));
   for (const invalid of [rows.slice(1),[...rows,rows[0]],rows.map(c=>({...c,source:'b'.repeat(40)})),
     rows.map(c=>({...c,files:[]})),rows.map(c=>({...c,title:'other'}))]) assert.throws(()=>build(invalid));
 });

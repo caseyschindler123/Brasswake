@@ -48,12 +48,20 @@ function verifyLocalCases(plan, audit, inventory, receipt, list = listCases) {
   return selected;
 }
 
+function requireWorkflowTests(files,checks) {
+  if (!files.includes('.github/workflows/pages.yml')) return;
+  for (const file of ['game/test/protocol.test.js','game/test/workflow.test.js'])
+    assert(checks.some(c=>c.required && c.type==='node-test' && c.files.includes(file)),
+      'Nightly workflow changed. Require the exact local contract: '+file);
+}
+
 function report(base, revision, {full=false,plan,receipt}={}) {
   assert.equal(git('rev-parse','HEAD'),revision,'Inspect the exact candidate checkout.');
   assert(!git('status','--porcelain','--untracked-files=normal'),'Inspect a clean checkout.');
   const audit = inspect(base,revision,{cwd:root});
   const automatic = audit.verification.selection;
   const selection = full ? rangePlan(base,revision,{cwd:root,full:true}) : automatic;
+  if (plan) requireWorkflowTests(selection.files,plan.checks);
   const route = recommend(selection);
   const {inventory,inventoryDigest:ids} = collectInventory(selection);
   if (selection.tier === 'full') require('./browser-fixture-audit').validateJourneyTitles(inventory);
@@ -84,4 +92,4 @@ if (require.main === module) {
     : {plan:file && JSON.parse(fs.readFileSync(file,'utf8'))};
   console.log(JSON.stringify(report(base,revision,{...inputs,full}),null,2));
 }
-module.exports = {report, collectInventory, verifyLocalCases};
+module.exports = {report, collectInventory, verifyLocalCases, requireWorkflowTests};
