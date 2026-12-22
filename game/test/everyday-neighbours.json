@@ -1,1 +1,53 @@
-{"version":1,"source":null,"files":{},"misses":{}}
+{
+  "version": 1,
+  "source": null,
+  "files": {},
+  "misses": {
+    "game/src/game.js": [
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+    ],
+    "game/src/character_worlds.js": [
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+    ],
+    "game/src/menu_session.js": [
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+    ],
+    "game/src/menu_session_host.js": [
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character"
+    ],
+    "game/src/progression_snapshots.js": [
+      "offline.js\npre-update copy exports the original account and restores the chosen world and character",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload"
+    ],
+    "game/src/sql_mastery.js": [
+      "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload"
+    ],
+    "game/src/world_calendar.js": [
+      "farm.js\nfarm · fund an owned house, harvest oats, hire a hand and collect a priced sale",
+      "farm.js\nfarm · open both guides, grow a field seed, tame and release the marsh hart",
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions"
+    ],
+    "game/src/farm.js": [
+      "farm.js\nfarm · fund an owned house, harvest oats, hire a hand and collect a priced sale",
+      "farm.js\nfarm · open both guides, grow a field seed, tame and release the marsh hart",
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions"
+    ],
+    "game/src/fishing_cast.js": [
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save"
+    ],
+    "game/src/fishing_seasons.js": [
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
+      "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save"
+    ]
+  }
+}

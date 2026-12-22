@@ -12,6 +12,24 @@ const plan=(name,options={})=>select({files:[name],impactVersion:1,systems:[],re
   {patch:'+ function perform() {}',...options});
 const cases=sample.map((c,i)=>({...c,id:String(i)}));
 const source='1'.repeat(40);
+test('recorded save, Ledger and fishing incidents survive stale or high-fanout observations',()=>{
+  const map=require('./everyday-neighbours.json');
+  const owners=[
+    ['game/src/game.js',['shared-sql-progression.js','skill-system.js','offline.js']],
+    ['game/src/world_calendar.js',['farm.js']],
+    ['game/src/fishing_cast.js',['farm.js','skill-system.js']]
+  ];
+  for (const [file,expected] of owners) {
+    const keys=map.misses[file];
+    for(const owner of expected) assert(keys.some(id=>id.startsWith(owner+'\n')));
+    const shared={...map,files:{[file]:Array.from({length:config.sharedLimit+1},(_,i)=>String(i))}};
+    const result=plan(file,{map:shared,current:false});
+    assert.equal(result.tier,'focused');
+    assert(result.everyday.broad);
+    for(const key of keys) assert(result.everyday.neighbours.includes(key));
+    assert.throws(()=>filterCases([],result.everyday),/Unknown owning test/);
+  }
+});
 test('a nightly workflow change needs both actual protocol and workflow tests in combined evidence',()=>{
   const {requireWorkflowTests}=require('./deployment-preflight');
   const files=['.github/workflows/pages.yml'];
