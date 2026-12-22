@@ -16,7 +16,9 @@ test('recorded save, Ledger and fishing incidents survive stale or high-fanout o
   const map=require('./everyday-neighbours.json');
   const owners=[
     ['game/src/game.js',['shared-sql-progression.js','skill-system.js','offline.js']],
-    ['game/src/world_calendar.js',['farm.js']],
+    ['game/src/world_calendar.js',['farm.js','level-progression.js']],
+    ['game/src/world_weather.js',['level-progression.js']],
+    ['game/src/profession_inventory.js',['level-progression.js']],
     ['game/src/fishing_cast.js',['farm.js','skill-system.js']]
   ];
   for (const [file,expected] of owners) {

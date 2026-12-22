@@ -897,16 +897,22 @@ test('level progression · a gated item and an intact scroll retain unique owner
     if(!ProfessionInventory.apply(context,ProfessionInventory.quote(context,intent)).ok||!__bw.save())
       throw Error('Could not reserve room in the recovered Field Satchel');
   });
-  const approachRemains=()=>page.evaluate(()=>{
-    const e=Scene.find(e=>e.kind==='corpse'&&e.mine);
-    if(!e)throw Error('Missing restored personal corpse');
-    const {map}=Scene.debug();
-    const at=[[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]
-      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
-    if(!at)throw Error('No clear ground beside remains');
-    Scene.hop(...at);
-    return [e.x,e.y];
-  });
+  const approachRemains=async()=>{
+    const target=await page.evaluate(()=>{
+      const e=Scene.find(e=>e.kind==='corpse'&&e.mine);
+      if(!e)throw Error('Missing restored personal corpse');
+      const {map}=Scene.debug();
+      const at=[[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]
+        .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+      if(!at)throw Error('No clear ground beside remains');
+      Scene.hop(...at);
+      return [e.x,e.y];
+    });
+    // Scene.hop starts a new fade and may load regional art. Project the real
+    // click only after that view has settled and the player can interact.
+    await page.waitForFunction(()=>Scene.debug().viewSettled&&!!document.querySelector('#app:not([inert])'));
+    return target;
+  };
   await clickWorld(page,await approachRemains(),'corpse');
   const loot=registeredPage(page,'loot');
   const seed=loot.locator('button[data-menu-action="loot.take"]').filter({hasText:kitContents.seedName});
@@ -968,6 +974,9 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   test.setTimeout(220000);
   const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
   const house='crop-credit-house';
+  // Rain auto-waters. This test must exercise both manual care commands.
+  world.calendar.seed=3;
+  expect(require('../../src/world_weather').schedule(world.calendar,1,0)).toEqual([]);
   world.main=world.cur=0;
   world.slots[0]=fixtureCharacter({name:'Carer',uid:'crop-carer',pos:[320,933]});
   world.slots[1]=fixtureCharacter({name:'Harvester',uid:'crop-harvester'});

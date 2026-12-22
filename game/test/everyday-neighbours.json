@@ -7,13 +7,15 @@
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
       "offline.js\npre-update copy exports the original account and restores the chosen world and character",
-      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot",
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
     ],
     "game/src/character_worlds.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
       "offline.js\npre-update copy exports the original account and restores the chosen world and character",
-      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
+      "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot",
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
     ],
     "game/src/menu_session.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
@@ -38,12 +40,14 @@
     "game/src/world_calendar.js": [
       "farm.js\nfarm · fund an owned house, harvest oats, hire a hand and collect a priced sale",
       "farm.js\nfarm · open both guides, grow a field seed, tame and release the marsh hart",
-      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions"
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
+      "level-progression.js\nlevel progression · the harvest submitter keeps SQL credit while the carer receives crop XP"
     ],
     "game/src/farm.js": [
       "farm.js\nfarm · fund an owned house, harvest oats, hire a hand and collect a priced sale",
       "farm.js\nfarm · open both guides, grow a field seed, tame and release the marsh hart",
-      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions"
+      "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
+      "level-progression.js\nlevel progression · the harvest submitter keeps SQL credit while the carer receives crop XP"
     ],
     "game/src/fishing_cast.js": [
       "farm.js\nfarm · catch the right fish and tame land, perched and swimming companions",
@@ -55,6 +59,15 @@
     ],
     "game/src/mounts.js": [
       "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot"
+    ],
+    "game/src/world_weather.js": [
+      "level-progression.js\nlevel progression · the harvest submitter keeps SQL credit while the carer receives crop XP"
+    ],
+    "game/src/profession_inventory.js": [
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
+    ],
+    "game/src/scene_b.js": [
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
     ]
   }
 }
