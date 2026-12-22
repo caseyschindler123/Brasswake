@@ -5,6 +5,7 @@ const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyExecution } = require('./browser-execution');
+const { reconcileSetup } = require('./setup-recovery');
 const { finalPublishedBase, selectedMatrix, validateImpact, verifyPackage, workflowContext } = require('./ci-verify');
 const { isSHA } = require('./deployment-baseline');
 const { graph, sourceTree } = require('./impact-graph');
@@ -178,7 +179,20 @@ function collectOfficial(request) {
   }));
   assert(!artifacts.some(artifact => artifact.name === 'verified-candidate' && !artifact.expired),
     'The failed study source already advertises a final verification artifact.');
-  return { request, workflow:run.path, headBranch:run.head_branch, jobs:statuses, artifacts:selected };
+  const official = { request, workflow:run.path, headBranch:run.head_branch, jobs:statuses, artifacts:selected };
+  if (request.attempt === '2') {
+    const previous = gh(endpoint + '/attempts/1');
+    assert(String(previous.id) === request.run && previous.run_attempt === 1 &&
+      previous.repository?.full_name === repository && previous.head_repository?.full_name === repository &&
+      previous.event === 'push' && previous.path === run.path && previous.head_sha === request.parent &&
+      previous.head_branch === run.head_branch && attempt.head_branch === run.head_branch &&
+      previous.status === 'completed' && previous.conclusion === 'failure','Wrong original verification attempt.');
+    const first = gh(endpoint + '/attempts/1/jobs?per_page=100','--paginate','--slurp').flatMap(page=>page.jobs);
+    assert(!artifacts.some(item=>item.name.startsWith('bw-browser-initial-')),
+      'Case-level recovery cannot be used for cross-revision comparison.');
+    official.recovery = reconcileSetup(request,matrix(),first,jobs,artifacts);
+  } else assert.equal(request.attempt,'1','Unexpected parent attempt.');
+  return official;
 }
 
 async function digestFile(file) {
@@ -239,6 +253,8 @@ function browserEnvironment(plan, suites = plan.suites) {
 
 function officialOutcomes(doc, original, request, inventories) {
   const { selection, packageReceipt, reported } = original;
+  assert(request.attempt === '1' ? !doc.recovery : request.attempt === '2' && doc.recovery,
+    'The parent attempt requires an authenticated installation history.');
   const packageSha = hash(JSON.stringify(packageReceipt.package));
   const archiveSha = packageReceipt.archiveSha256;
   const failed = {};
@@ -246,8 +262,9 @@ function officialOutcomes(doc, original, request, inventories) {
   assert.deepEqual(Object.keys(reported).sort(), receiptKeys, 'Original job receipt set is incomplete.');
   for (const key of receiptKeys) {
     const record = reported[key];
-    assert(record.schema === 1 && record.key === key && record.commit === request.parent &&
-      record.run === request.run && record.attempt === request.attempt && record.planSha256 === original.planSha &&
+    const attempt = doc.recovery ? doc.recovery.origins['bw-check-'+key].attempt : request.attempt;
+    assert(!record.browserRetry && record.schema === 1 && record.key === key && record.commit === request.parent &&
+      record.run === request.run && record.attempt === attempt && record.planSha256 === original.planSha &&
       record.packageSha256 === packageSha && record.archiveSha256 === archiveSha, 'Official receipt mismatch: ' + key);
   }
   assert.equal(reported.core.result, 'passed');
@@ -381,6 +398,11 @@ async function prepare(request, official, original, leaf, locations,
   assert.equal(sides.parent.archiveSha256,original.packageReceipt.archiveSha256,
     'Fresh parent archive differs from the authenticated official archive.');
   const failed = officialOutcomes(official, original, request, sides.parent.inventory);
+  if (official.recovery) {
+    const failures = PROFILES.flatMap(profile=>failed[profile].map(id=>({profile,id})));
+    assert(failures.length === 1 && sides.parent.suite[failures[0].profile].some(test=>test.id === failures[0].id),
+      'Setup recovery requires one failure inside the repaired suite.');
+  }
   const replay = makeReplayPlan(sides.parent, sides.child, failed, [leaf.suite]);
   return { request, leaf, baseline, official, plan, replay, sides, prior:original.reported };
 }
@@ -449,10 +471,12 @@ function provenance(prepared, successor, run) {
     for (const job of matrix().filter(row=>row.project === profile)) {
       const { browser } = prepared.prior[job.key];
       const artifact = prepared.official.artifacts['bw-check-'+job.key];
+      const producer = prepared.official.recovery?.origins['bw-check-'+job.key];
       for (const outcome of ['passed','failed','skipped']) {
         for (const id of browser[outcome])
           prior.set(id,{ outcome, origin:'parent', source:prepared.request.parent, ...originalRun(prepared),
-            job:prepared.official.jobs[jobName(job)].id, artifact });
+            job:producer?.job || prepared.official.jobs[jobName(job)].id, artifact,
+            ...(producer ? { producerAttempt:producer.attempt, latestJob:producer.latestJob } : {}) });
       }
     }
     const selected = new Set(sortIds(prepared.replay.selections[profile]));
@@ -671,10 +695,12 @@ function verifiedTransition(prepared, run, resultRoot, provenanceRecords, {
   const parentRun = { id:request.run, attempt:request.attempt, latestAttempt:request.attempt, source:request.parent,
     harness:request.parent, repository, workflow:official.workflow, event:'push', status:'completed', conclusion:'failure',
     ref:originalRun(prepared).ref };
-  const bind = name => ({ ...official.artifacts[name], name, run:parentRun.id, attempt:parentRun.attempt,
-    source:parentRun.source,harness:parentRun.harness });
-  const job = (name, key) => ({
-    id:official.jobs[name].id, conclusion:official.jobs[name].status, status:'completed', attempt:parentRun.attempt,
+  const origins = official.recovery?.origins;
+  const bind = name => ({ ...official.artifacts[name], name, run:parentRun.id,
+    attempt:origins?.[name].attempt || parentRun.attempt, source:parentRun.source,harness:parentRun.harness });
+  const job = (name, key, artifact = 'bw-check-'+key) => ({
+    id:origins?.[artifact].job || official.jobs[name].id, conclusion:official.jobs[name].status,
+    status:'completed', attempt:origins?.[artifact].attempt || parentRun.attempt,
     ...(key ? { artifact:bind('bw-check-'+key), bytes:fs.readFileSync(path.join(officialDir,'bw-check-'+key,'result.json')) } : {}),
   });
   const packageFacts = (role, receipt) => {
@@ -690,7 +716,7 @@ function verifiedTransition(prepared, run, resultRoot, provenanceRecords, {
     scope:{ artifact:bind('bw-selection'), bytes:fs.readFileSync(path.join(officialDir,'bw-selection','selection.json')) },
     package:{ ...packageFacts('parent',fs.readFileSync(path.join(officialDir,'verified-game-package','package-receipt.json'))),
       artifact:bind('verified-game-package') },
-    jobs:{scope:job('scope'),package:job('package'),core:job('core','core'),
+    jobs:{scope:job('scope',null,'bw-selection'),package:job('package',null,'verified-game-package'),core:job('core','core'),
       browser:matrix().map(row=>({ ...job(jobName(row),row.key),profile:row.project,shard:row.shard })) },
     discovery:{source:request.parent,profiles:sides.parent.inventory},
   };
@@ -724,8 +750,17 @@ function verifiedTransition(prepared, run, resultRoot, provenanceRecords, {
   assert(negative.run.id !== run.run && negative.run.id !== request.run,'No-op observation must have its own official run.');
   const { verifyFixtureReuse } = require('./fixture-reuse');
   const proof = verifyFixtureReuse({ git:facts,review,parent,comparison,liveBaseline:prepared.baseline,negative },
-    { trustedHarness:request.harness });
+    { trustedHarness:request.harness, recovery:official.recovery });
   const paired = cases => cases.map(item=>[item.profile,item.id,item.outcome || item.status,item.source || item.origin.source].join('/')).sort();
   assert.deepEqual(paired(provenanceRecords),paired(proof.cases),'Diagnostic provenance differs from the strict verifier.');
-  return { scope:proof.scope, control:proof.control, proofSha256:hash(JSON.stringify(proof)) };
+  if (origins) {
+    const retained = new Map(proof.cases.map(item=>[item.profile+'/'+item.id,item.origin]));
+    for (const item of provenanceRecords.filter(item=>item.origin === 'parent')) {
+      const source = retained.get(item.profile+'/'+item.id);
+      assert(item.producerAttempt === source.attempt && item.job === source.job &&
+        item.artifact.id === source.artifact.id,'Incorrect recorded producer.');
+    }
+  }
+  return { scope:proof.scope, control:proof.control, proofSha256:hash(JSON.stringify(proof)),
+    ...(origins ? { recovery:official.recovery } : {}) };
 }

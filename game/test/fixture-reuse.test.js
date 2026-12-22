@@ -155,7 +155,7 @@ function replaceJSON(object,key,callback){
   object[key]=json(content);
 }
 
-test('comparison transport verifies one actual successor replay per profile and the trusted no-op',()=>{
+function comparisonSample(){
   const input=complete();
   const { successor, liveBaseline } = input;
   delete input.successor;
@@ -181,6 +181,35 @@ test('comparison transport verifies one actual successor replay per profile and 
   };
   input.comparison={parentSource:parentSha,run,selectionBytes,suiteInventory,package:{...successor.package,receipt:json(kept)},
     discovery:successor.discovery,results:Object.fromEntries(PROFILES.map(profile=>[profile,resultFor(profile)]))};
+  return input;
+}
+
+test('only independently attributed parent producers can span the setup rerun',()=>{
+  const input=comparisonSample();
+  const {run,jobs,scope,package:pack}=input.parent;
+  run.attempt=run.latestAttempt='2';
+  const red=jobs.browser.find(job=>job.conclusion==='failure');
+  red.attempt=red.artifact.attempt='2';
+  replaceJSON(red,'bytes',value=>value.attempt='2');
+  const origins={};
+  for(const [job,ref=job.artifact] of [[jobs.scope,scope.artifact],[jobs.package,pack.artifact],
+    [jobs.core],...jobs.browser.map(job=>[job])])
+    origins[ref.name]={job:job.id,artifact:ref.id,attempt:job.attempt};
+  const recovery={recoveredJob:red.id,origins};
+  const trusted={trustedHarness:harnessSha,recovery};
+  const proof=verifyFixtureReuse(input,trusted);
+  assert.equal(proof.originalFailures[0].origin.attempt,'2');
+  assert(proof.cases.some(item=>item.origin.source===parentSha && item.origin.attempt==='1'));
+  assert.throws(()=>verifyFixtureReuse(input,{trustedHarness:harnessSha}));
+  origins['bw-selection'].job='9876';
+  assert.throws(()=>verifyFixtureReuse(input,trusted),/producer/);
+  origins['bw-selection'].job=jobs.scope.id;
+  replaceJSON(red,'bytes',value=>value.attempt='1');
+  assert.throws(()=>verifyFixtureReuse(input,trusted),/receipt is mismatched/);
+});
+
+test('comparison transport verifies one actual successor replay per profile and the trusted no-op',()=>{
+  const input=comparisonSample();
   const verified=verifyFixtureReuse(input,{trustedHarness:harnessSha});
   assert.equal(verified.purpose,'reviewed-fixture-comparison');
   assert.equal(verified.control.source,noopSha);
@@ -208,6 +237,13 @@ test('admission limits changes to one reviewed case and verifies an exact pure h
   changeGiven(simple,after.replace("  await require('./intro-helper').waitForSavedCharacter(page);\n",''));
   delete simple.review.helper;
   assert.equal(admitFixtureReuse(simple).helper,undefined);
+});
+
+test('a claimed Tallyport pair cannot admit an unpinned body or an unrelated witness',()=>{
+  const input=admission();
+  input.git.parent=input.review.parent=input.git.parents[0]='68ebabd7dd56a49d1a3daab581af3fa5404d147a';
+  input.git.successor=input.review.successor='f974a9d89902d4f5bd0942bf18ae722b67167db9';
+  assert.throws(()=>admitFixtureReuse(input),/reviewed joystick/);
 });
 
 test('admission rejects additional files, non-leaves, bad ancestry and unreviewed semantics',()=>{

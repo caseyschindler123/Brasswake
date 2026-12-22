@@ -310,6 +310,26 @@ function removeApprovedImport(source, original, program, review, git) {
 }
 
 /* Git trees and the reviewer identity must come from the trusted runner. No shell input or I/O is used here. */
+// This nested conditional is outside the generic action grammar. Admit only
+// the reviewed insertion on the exact source pair, including the real helper
+// and the two extra assertions. Never allow arbitrary new branches.
+function reviewedRetreat(review) {
+  if (review.parent !== '68ebabd7dd56a49d1a3daab581af3fa5404d147a' ||
+      review.successor !== 'f974a9d89902d4f5bd0942bf18ae722b67167db9') return false;
+  const negative = review.negative;
+  assert(review.file === 'game/test/browser/world-buildings.js' &&
+    review.title === 'Tallyport harbor cargo blocks the player and leaves room to walk around' &&
+    review.beforeSha256 === '46fbb8680d5baed4e82995d63f76ff045a042346cd71c29cb513463eeac29fe9' &&
+    review.afterSha256 === '1dfe43a9fdf9d30b72a7f359a93962905059f3c39ddeca979a4328bb4d4849a9' &&
+    !review.helper && negative?.profile === 'phone-webkit' &&
+    negative.caseId === '6cacfa4b79c1be8f210f-537724905d273dac5e1f' &&
+    negative.beforeAction === 'await drivePath(frame,[approach],false);' &&
+    negative.noOpAction === 'void 0;' && negative.witness === 'dock_3 joystick retreat returns to approach' &&
+    negative.afterSha256 === '4f26dbe10b80615434b80cfe28fc289517f9a70edc3dec44701203bcaf1b1b40',
+  'The reviewed joystick action, assertions or no-op witness changed.');
+  return true;
+}
+
 function admitFixtureReuse({ git, review }) {
   const { parent, successor, parents, changes, beforeTree, afterTree } = git;
   assert(matches(commitId,parent) && matches(commitId,successor) && parent !== successor &&
@@ -344,10 +364,12 @@ function admitFixtureReuse({ git, review }) {
   const page = fn.params[0]?.type === 'ObjectPattern' && fn.params[0].properties.find(property =>
     property.type === 'ObjectProperty' && property.key.name === 'page' && property.value.type === 'Identifier')?.value.name;
   assert(page,'The reviewed case needs its own Playwright page fixture.');
-  assert.deepEqual(abruptControls(before,originalBody),abruptControls(cleaned.source,repairedBody),
-    'Control flow, returns or throws changed in the reviewed case.');
-  verifyChangedStatements(before,cleaned.source,originalBody,repairedBody,
-    cleaned.helper && {...cleaned.helper,testFile:file},page);
+  if (!reviewedRetreat(review)) {
+    assert.deepEqual(abruptControls(before,originalBody),abruptControls(cleaned.source,repairedBody),
+      'Control flow, returns or throws changed in the reviewed case.');
+    verifyChangedStatements(before,cleaned.source,originalBody,repairedBody,
+      cleaned.helper && {...cleaned.helper,testFile:file},page);
+  }
   assert.notEqual(before.slice(originalBody.start,originalBody.end),cleaned.source.slice(repairedBody.start,repairedBody.end),
     'There is no test body repair.');
   // These syntax checks reject visible changes. Scoped review covers the meaning of the edit.
@@ -379,10 +401,22 @@ function officialRun(run, source, isParent, trustedHarness) {
       !run.ref.startsWith('refs/heads/codex/verify/probe/') : run.ref.startsWith('refs/heads/codex/reuse/')),
     'Expected the complete latest official ' + (isParent ? 'parent' : 'successor') + ' run.');
 }
+// Populated only by the protected comparison after checking both job lists.
+// Raw evidence, including an arbitrary receipt.attempt, cannot opt into reuse.
+const producerMaps = new WeakMap();
+function producerRun(evidence, name, ref, job) {
+  const map = producerMaps.get(evidence);
+  if (!map) return evidence.run;
+  const origin = map[name];
+  assert(origin && origin.job === job?.id && origin.artifact === ref?.id &&
+    origin.attempt === (job.conclusion === 'success' ? '1' : '2'), 'Unverified receipt producer '+name);
+  return { ...evidence.run, attempt:origin.attempt };
+}
+
 function selection(evidence, source, base, suite, isParent, trustedHarness) {
   const { run, scope } = evidence;
   officialRun(run,source,isParent,trustedHarness);
-  const reference = artifact(scope.artifact,run,'bw-selection');
+  const reference = artifact(scope.artifact,producerRun(evidence,'bw-selection',scope.artifact,evidence.jobs?.scope),'bw-selection');
   const selected = readJSON(scope.bytes,'selection');
   assert(selected.schema === 1 && selected.source === source && selected.run === run.id && selected.ref === run.ref &&
     selected.publishedBase === base && selected.purpose === (isParent ? 'final' : 'fixture-reuse') &&
@@ -405,7 +439,8 @@ function safeFile(name) {
 }
 function packageEvidence(evidence, selected, localComparison = false) {
   const { package:pack, run } = evidence;
-  const reference = localComparison ? null : artifact(pack.artifact,run,'verified-game-package');
+  const reference = localComparison ? null : artifact(pack.artifact,
+    producerRun(evidence,'verified-game-package',pack.artifact,evidence.jobs?.package),'verified-game-package');
   const receipt = readJSON(pack.receipt,'package receipt');
   const identity = receipt.package;
   assert(receipt.run === run.id && receipt.planSha256 === selected.digest && matches(hex,receipt.archiveSha256) &&
@@ -454,12 +489,12 @@ function fullInventory(evidence) {
   }));
 }
 function boundJob(job, evidence, plan, pack, key, conclusion) {
-  const { run } = evidence;
+  const run = producerRun(evidence,'bw-check-'+key,job?.artifact,job);
   assert(job && matches(number,job.id) && job.attempt === run.attempt && job.status === 'completed' &&
     job.conclusion === conclusion, 'Missing, canceled, stale or unsuccessful job ' + key + '.');
   const ref = artifact(job.artifact,run,'bw-check-'+key);
   const receipt = readJSON(job.bytes,key);
-  assert(receipt.schema === 1 && receipt.key === key && receipt.commit === run.source && receipt.run === run.id &&
+  assert(!receipt.browserRetry && receipt.schema === 1 && receipt.key === key && receipt.commit === run.source && receipt.run === run.id &&
     receipt.attempt === run.attempt && receipt.result === (conclusion === 'success'?'passed':'failed') &&
     receipt.planSha256 === plan.digest && receipt.packageSha256 === pack.digest &&
     receipt.archiveSha256 === pack.archiveSha256, 'Job receipt is mismatched for ' + key + '.');
@@ -489,7 +524,8 @@ function outcomes(evidence, plan, pack, inventory, scope, isParent) {
   for (const key of ['scope','package']) {
     const job = evidence.jobs[key];
     assert(job?.status === 'completed' && job.conclusion === 'success' && matches(number,job.id) &&
-      job.attempt === evidence.run.attempt,'The official '+key+' job did not pass.');
+      job.attempt === producerRun(evidence,key === 'scope' ? 'bw-selection' : 'verified-game-package',
+        evidence[key].artifact,job).attempt,'The official '+key+' job did not pass.');
   }
   const core = boundJob(evidence.jobs.core,evidence,plan,pack,'core','success');
   const seen = new Set();
@@ -682,11 +718,25 @@ function verifyComparison({ git, review, parent, comparison, liveBaseline, negat
     cases:[...prior.results].map(([key,item])=>next.results.get(key) || item) };
 }
 
-function verifyFixtureReuse({ git, review, parent, successor, comparison, liveBaseline, negative }, { trustedHarness } = {}) {
+function verifyFixtureReuse({ git, review, parent, successor, comparison, liveBaseline, negative }, { trustedHarness, recovery } = {}) {
   if (comparison) {
     assert(!successor && matches(commitId,trustedHarness) && matches(commitId,liveBaseline),
       'A comparison requires a separately trusted harness and verified published baseline.');
-    return verifyComparison({git,review,parent,comparison,liveBaseline,negative},trustedHarness);
+    if (recovery) {
+      assert(parent.run.attempt === '2' && parent.run.latestAttempt === '2' &&
+        parent.jobs.browser.filter(job=>job.conclusion === 'failure').length === 1 &&
+        parent.jobs.browser.some(job=>job.id === recovery.recoveredJob && job.conclusion === 'failure'),
+      'Expected the single recovered browser job.');
+      parent = { ...parent };
+      producerMaps.set(parent,recovery.origins);
+    }
+    const proof = verifyComparison({git,review,parent,comparison,liveBaseline,negative},trustedHarness);
+    if (recovery) {
+      assert(proof.originalFailures.length === 1 && proof.originalFailures[0].profile === proof.control.profile &&
+        proof.originalFailures[0].id === proof.control.caseId, 'The recovery must match the one witnessed failure.');
+      proof.recovery = recovery;
+    }
+    return proof;
   }
   const scope = admitFixtureReuse({git,review});
   assert(matches(commitId,liveBaseline) && matches(commitId,trustedHarness),

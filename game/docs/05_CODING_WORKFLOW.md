@@ -264,6 +264,10 @@ Add `knownFailures` entries with an `id`, `detail` and a required resolution `ch
 
 #### Fixture-only repair publication
 
+The protected comparator may accept a single recovered installation failure. Both attempts must be closed on the same full review. The first failed before browser execution in exactly one shard. The second ran that entire shard once and found one failure in the repaired suite. Check both job rosters, step outcomes, producer times, artifact IDs, digests and per-receipt attempt numbers. Retained cases identify the latest review attempt and the actual producing attempt and job separately. Reject stale, mixed, missing, duplicate or retried results.
+
+Require an independently reviewed one-test direct child with identical package contents except the revision stamp. Recheck the complete owning suite on all three profiles. Prove the exact assertion fails when the reviewed action alone is removed. Keep final core, package, publication and hosted checks. Use full verification whenever any link is missing. The [Tallyport plan](plans/2026-12-22-tallyport-proof.md) records the one authorized verifier update and the exact nested joystick action it admits.
+
 For an eligible final receipt on a strict fixture-repair verification ref, include the exact comparison SHA-256 in the owner decision and any requested personal approval. Supply that value as `repair_comparison_sha256` for the owner-only dispatch. Ordinary schema 1 publication keeps its existing inputs. A repair receipt is bound to the original published baseline, the exact candidate and archive, the comparison run and attempt, and the case-by-case provenance.
 
 The read-only preparation job requires the repository administrator's `BW_REPAIR_CONTROL_SHA` to match the head of the independently protected `brasswake-release-control/fixture-reuse-v1` branch. It checks out that SHA separately and reruns the trusted comparison before staging the archive for Pages. An already deployed candidate still requires the same approved comparison and package on recovery. The hosted job checks the existing live bytes and skips deployment when they match that candidate.
@@ -298,6 +302,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-22 — Preserve original job identities across one pre-execution installation failure in the protected comparator. Require all case outcomes and a witnessed, isolated test repair before carrying forward a pass. The verifier ships independently of Gameplay.
 
 - 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 

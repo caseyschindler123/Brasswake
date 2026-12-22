@@ -113,6 +113,72 @@ test('replay binds full discovery and includes original failures outside the own
   assert.throws(()=>makeReplayPlan(exact,exact,byProfile([caseId('missing')]),['live-combat']), /Missing selected or failed/);
 });
 
+function recoverySample() {
+  const matrix=selectedMatrix({ui:true,tier:'full'});
+  const owners={'bw-selection':'scope','verified-game-package':'package','bw-check-core':'core'};
+  for (const row of matrix) owners['bw-check-'+row.key]='verify browser ('+row.project+', '+row.shard+')';
+  const names=[...Object.values(owners),'Verify complete coverage'];
+  const at=n=>new Date(1700000000000+n*1000).toISOString();
+  function jobs(attempt) {
+    return names.map((name,i)=>{
+      const setup=name === owners['bw-check-phone-webkit-1'];
+      const failed=setup || name==='Verify complete coverage';
+      const time=failed && attempt===2 ? 20 : 0;
+      const step=(name,first,second)=>({name,status:'completed',conclusion:attempt===1?first:second});
+      return {id:attempt*100+i,run_id:31,run_attempt:attempt,name,head_sha:request.parent,
+        started_at:at(time),completed_at:at(time+10),status:'completed',conclusion:failed?'failure':'success',
+        steps:setup ? [step('Install the locked browser and OS dependencies','failure','success'),
+          step('Verify every selected browser case in this shard','skipped','success'),
+          step('Verify every selected browser case through completion','skipped','failure')] : []};
+    });
+  }
+  const artifacts=Object.keys(owners).map((name,i)=>({id:i+1,name,expired:false,
+    workflow_run:{id:31,head_sha:request.parent},created_at:at(name==='bw-check-phone-webkit-1'?25:5)}));
+  return [{...request,attempt:'2'},matrix,jobs(1),jobs(2),artifacts];
+}
+
+test('closed installation recovery retains real producers and matches every receipt',()=>{
+  const {reconcileSetup}=require('./setup-recovery');
+  const args=recoverySample();
+  const {doc,original,inventory,failedId}=officialSample();
+  assert.throws(()=>officialOutcomes(doc,original,args[0],inventory),/installation history/);
+  doc.recovery=reconcileSetup(...args);
+  assert.deepEqual(doc.recovery.origins['bw-check-core'],{job:'102',latestJob:'202',artifact:'3',attempt:'1',
+    created:args[4][2].created_at});
+  const failed=original.reported['phone-webkit-1'];
+  assert.throws(()=>officialOutcomes(doc,original,args[0],inventory),/receipt mismatch/);
+  failed.attempt='2';
+  assert.deepEqual(officialOutcomes(doc,original,args[0],inventory)['phone-webkit'],[failedId]);
+  original.reported.core.attempt='2';
+  assert.throws(()=>officialOutcomes(doc,original,args[0],inventory),/receipt mismatch/);
+  original.reported.core.attempt='1';
+  failed.browserRetry={};
+  assert.throws(()=>officialOutcomes(doc,original,args[0],inventory),/receipt mismatch/);
+});
+
+test('setup recovery refuses unobserved, mixed, duplicate, stale or unrelated executions',()=>{
+  const {reconcileSetup}=require('./setup-recovery');
+  for (const mutate of [
+    ([r])=>r.attempt='3', ([_r,_m,f])=>f.pop(),
+    ([_r,_m,f])=>f[2].conclusion='failure',
+    ([_r,_m,f])=>f.find(j=>j.steps.length).steps[1].conclusion='success',
+    ([_r,_m,f])=>f.find(j=>j.steps.length).steps[0].name='Run npm ci',
+    ([_r,_m,f,l])=>l[0].started_at=l[0].completed_at,
+    ([_r,_m,f,l])=>l[2].id=f[2].id,
+    ([_r,_m,f,l])=>l[4].run_id=32,
+    ([_r,_m,f,l])=>l.find(j=>j.steps.length).steps.pop(),
+    ([_r,_m,f,l])=>l[4].head_sha=sha('b'),
+    ([_r,_m,f,l,a])=>a.push(a[0]),
+    ([_r,_m,f,l,a])=>a[2].expired=true,
+    ([_r,_m,f,l,a])=>a.find(x=>x.name==='bw-check-phone-webkit-1').created_at=a[0].created_at,
+    ([_r,_m,f,l,a])=>a[2].workflow_run.head_sha=sha('d'),
+  ]) {
+    const args=recoverySample();
+    mutate(args);
+    assert.throws(()=>reconcileSetup(...args),String(mutate));
+  }
+});
+
 function officialSample() {
   const plan = { impactVersion:1, severity:'major', tier:'full', systems:[], reasons:['Full test fixture.'],
     candidate:request.parent, coreGroups:['all'], suites:ALL_SUITES, scenes:SCENES, profiles:PROFILES,
