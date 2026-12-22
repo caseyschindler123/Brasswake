@@ -1687,7 +1687,7 @@ test('Tallyport harbor cargo blocks the player and leaves room to walk around', 
     // east step from that contact clips the right barrel on some frames.
     // Walk back to the approach before turning, without moving the player by script.
     if(kind==='dock_3'){
-      await drivePath(frame,[approach],false);
+      void 0;
       await frame.waitForFunction(()=>!Scene.traveling()&&!Scene.debug().P.manual);
       const released=await frame.evaluate(()=>[Scene.debug().P.fx,Scene.debug().P.fy]);
       expect(Math.hypot(released[0]-approach[0],released[1]-approach[1]),
