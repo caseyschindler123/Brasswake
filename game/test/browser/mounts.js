@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
+const { waitForSavedCharacter } = require('./intro-helper');
 const { open: openDev } = require('./dev-helper');
 const {openRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
 const {sessionPage,sessionAction,sessionField,chooseWorld,openSettings,returnToCharacters}=require('./session-ui');
@@ -523,19 +524,24 @@ test('mounts · a purchased horse survives device reload and import in its origi
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
   const returnToSlots = () => returnToCharacters(page);
+  const enterSlot = async index => {
+    await slot(page,index).click({noWaitAfter:true});
+    await waitForSavedCharacter(page);
+    expect(await page.evaluate(()=>__bw.A.cur)).toBe(index);
+  };
   await returnToSlots();
   await expect(slot(page, 1)).toContainText('Townsmith');
-  await slot(page, 1).click();
+  await enterSlot(1);
   expect(await horse(page)).toEqual({ owned: false, mounted: false, gold: 700 });
   await returnToSlots();
   await chooseWorld(page,1);
   await expect(slot(page, 0)).toContainText('Other Rider');
-  await slot(page, 0).click();
+  await enterSlot(0);
   expect(await horse(page)).toEqual({ owned: false, mounted: false, gold: 700 });
   await returnToSlots();
   await chooseWorld(page,0);
   await expect(slot(page, 0)).toContainText('Rider');
-  await slot(page, 0).click();
+  await enterSlot(0);
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
   await ready(page);

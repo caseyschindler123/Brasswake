@@ -274,8 +274,11 @@ test('current five-slot saves keep households rewards banks and stories isolated
   expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{first:1},paid:{first:1},bank:10});
   await chooseWorld(page,2);expect(await page.evaluate(()=>__bw.HOST.calendar())).toMatchObject({sleepDebtMs:0,lastSleepDay:null});
   expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
-  await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await sessionAction(page, 'play').click();
+  await screenshot(page,info,'three-independent-worlds');
+  await chooseWorld(page,1);
+  await sessionAction(page, 'play').click({noWaitAfter:true});
   await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.A.world,__bw.S.name])).toEqual([1,'World Two']);
   await openSettings(page);
   await sessionAction(page, 'saves').click();
   await sessionAction(page, 'backup').click();
@@ -635,6 +638,52 @@ test('winter footing, discovered charts and inactive travelers change only after
       w.slots.every(s=>!s||m.t[s.pos[1]*m.w+s.pos[0]]!==4);
   })).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('verified walking repays sleep debt when the calendar interval is delayed',async({page})=>{
+  const account=fixtureAccount(),world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=fixtureCharacter({name:'Walking Traveler'});
+  world.calendar.sleepDebtMs=60000;
+  await page.addInitScript(value=>{
+    localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
+    const original=window.setInterval.bind(window);
+    window.delayedCalendar={held:false,missed:0};
+    window.setInterval=(fn,ms,...args)=>{
+      if(ms!==250||fn?.name!=='calendarTick')return original(fn,ms,...args);
+      return original(()=>{
+        if(window.delayedCalendar.held)window.delayedCalendar.missed++;
+        else fn(...args);
+      },ms);
+    };
+  },account);
+  await page.goto('/index.html?visual_test=1');await ready(page);
+  await sessionAction(page,'play').first().click({noWaitAfter:true});
+  await waitForSavedCharacter(page);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const route=await page.evaluate(()=>{
+    const {P,map,movementClear,movementTile}=Scene.debug();
+    for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
+      const path=[1,2,3].map(i=>[P.x+i*dx,P.y+i*dy]);
+      if(path.every(([x,y])=>!movementTile(x,y)&&!map.occ.has(y*map.w+x)&&
+        !map.solid[y*map.w+x]&&map.t[y*map.w+x]!==4&&movementClear(x-dx,y-dy,x,y)))return path;
+    }
+    throw Error('Missing unobstructed three-cell walk');
+  });
+  const start=await page.evaluate(()=>{
+    window.delayedCalendar.held=true;
+    return __bw.HOST.calendar();
+  });
+  try{
+    await require('./movement').drivePath(page,route,false);
+    expect(await page.evaluate(()=>Scene.pos())).toEqual(route.at(-1));
+    const end=await page.evaluate(()=>({...__bw.HOST.calendar(),missed:window.delayedCalendar.missed}));
+    expect(end.missed).toBeGreaterThan(1);
+    expect(start.sleepDebtMs).toBe(60000);
+    expect(end.sleepDebtMs).toBeLessThan(start.sleepDebtMs);
+    expect(start.sleepDebtMs-end.sleepDebtMs).toBeLessThanOrEqual(end.elapsedMs-start.elapsedMs);
+    expect(end.sleepDebtMs).toBeGreaterThan(55000);
+  }finally{await page.evaluate(()=>{window.delayedCalendar.held=false;});}
 });
 
 test('calendar repays verified travel, pauses safely, and renders the single Tallyport snowfall', async ({ page }, info) => {

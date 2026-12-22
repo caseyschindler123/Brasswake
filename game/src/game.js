@@ -228,6 +228,10 @@
   function calendarTrackTraversal(seconds) {
     if (!calendarWorld()?.calendar.sleepDebtMs || calendarStale || !calendarCanRun() || Scene.inShip()) return;
     calendarTravelMs += seconds*1000;
+    // Continuous animation can run while the 250 ms interval is delayed.
+    // Share its timestamp and all pause, ownership and long-gap guards. A
+    // later interval can only settle time since this same clock last ran.
+    if(seconds>0 && calendarTickAt!==null && performance.now()-calendarTickAt>=500)calendarTick();
   }
   function calendarRecordWorkEdit(event) {
     const question = Q;

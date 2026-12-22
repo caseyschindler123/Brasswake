@@ -447,8 +447,13 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await deckSteps(page,1);const deck=await page.evaluate(()=>Scene.pos());
   expect(await page.evaluate(()=>__bw.S.prologue.steps)).toBe(1);
   await reopen('walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);
-  await require('./intro-helper').returnToCharacters(page);await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Supporting',"crafter");await sessionAction(page,'begin').click();
+  await require('./intro-helper').returnToCharacters(page);
+  await sessionAction(page,'new').first().click();
+  await chooseCreationAppearance(page,'Supporting',"crafter");
+  // World preparation is in-page. Check the actual character and scene below.
+  await sessionAction(page,'begin').click({noWaitAfter:true});
   await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>__bw.S.name)).toBe('Supporting');
   expect(await page.evaluate(()=>Scene.inShip())).toBe(false);expect(await page.evaluate(()=>__bw.S.pos===null||__bw.S.pos[0]>18)).toBe(true);
   expect(await page.evaluate(()=>__bw.S.app.build)).toBe(0);
   await require('./intro-helper').returnToCharacters(page);

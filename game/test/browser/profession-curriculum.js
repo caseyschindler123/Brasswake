@@ -43,7 +43,8 @@ function household() {
 }
 
 async function play(page, slot, uid) {
-  await registeredAction(sessionPage(page,'start.world'),'session.play',uid).click();
+  // Selection prepares the world in place. Require its actual entry signal.
+  await registeredAction(sessionPage(page,'start.world'),'session.play',uid).click({noWaitAfter:true});
   await waitForSavedCharacter(page);
   const ready = await page.evaluate(() => ({
     uid: __bw.S?.uid,
