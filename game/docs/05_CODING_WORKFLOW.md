@@ -50,7 +50,7 @@ Actions selects scope and verifies the published baseline once. Core and the sel
 
 Complete profession journeys retain failure traces with action history and DOM snapshots, named checkpoint captures, and failure screenshots. Their traces omit continuous frame images to reduce recording load during real-time movement. Each journey keeps its full path and 750-second deadline.
 
-Actions passes the verification plan between jobs using lossless bounded compression from `selection-transport.js`. The raw `work/test-selection.json` receipt retains every selected path and scope field. Aggregate and hosted consumers accept both legacy JSON and the encoded form, reject malformed/oversize payloads, and apply the same scope and exact-commit validation after decoding. Transport size never justifies dropping file coverage.
+Actions passes the verification plan between jobs using lossless bounded compression from `selection-transport.js`. The raw `work/test-selection.json` receipt retains every selected path and scope field. Aggregate and hosted consumers accept both legacy JSON and the encoded form, reject malformed/oversize payloads, and apply the same scope and exact-commit validation after decoding. Transport size never justifies dropping file coverage. The planned encoder keeps the default level-9 output when it fits. If the prefixed value exceeds 96 KiB, it tries smaller deflate blocks with `memLevel: 3` at the same level. It rejects an oversized second result. The decoder and 4 MiB raw limit stay unchanged.
 
 Core groups are selected before execution: assets/build/protocol plus affected engine/audio/actors/world/cards/effects groups; full runs all groups, including offline/server checks. Do not repeat passing unchanged full local and CI runs or hosted flows without a concrete unresolved concern.
 
@@ -310,6 +310,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-22 · Planned. Adding 220 wildlife and riding sounds pushed the full tracked-tree verification plan over its encoded size limit. Preserve every path and reason, the existing stream format and both size limits. Use a second compression setting only for overflow. Verify default byte identity, the full tree, an oversized inventory through the release gate, and rejection of malformed or incompressible inputs.
 
 - 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 

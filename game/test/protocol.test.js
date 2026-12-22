@@ -255,6 +255,7 @@ test('deployment-sized verification transports every path under the Actions envi
   const files=Array.from({length:2400},(_,i)=>'game/art/painted-release/directional-wardrobe/independent-world-and-frontal-projections/測定-fitted-equipment-bank-'+i+'.webp');
   const plan={...chooseUI({files:['game/src/game.js']}),files};
   const legacy=JSON.stringify(plan), encoded=encodeSelection(plan);
+  assert.equal(encoded,PREFIX+deflateSync(legacy,{level:9}).toString('base64'));
   assert.ok(Buffer.byteLength(legacy)>=271213,'fixture must exceed the observed plan size');
   assert.ok(Buffer.byteLength(encoded)<=MAX_ENCODED_BYTES);
   assert.deepEqual(decodeSelection(encoded),plan);
@@ -265,6 +266,30 @@ test('deployment-sized verification transports every path under the Actions envi
     assert.equal(result.status===0,approved);
   }
 });
+test('oversized path lists round-trip through the existing decoder and release gate',()=>{
+  const base=chooseUI({files:['game/src/game.js']});
+  // Find the first overflowing inventory for the installed zlib version.
+  const paths=Array.from({length:48000},(_,i)=>'game/art/fx/s_creature_'+i+'.wav');
+  const planFor=n=>({...base,files:paths.slice(0,n)});
+  const pack=(plan,memLevel)=>PREFIX+deflateSync(JSON.stringify(plan),{level:9,memLevel}).toString('base64');
+  let lo=0,hi=paths.length;
+  while(hi-lo>100){
+    const mid=(lo+hi)>>1;
+    if(pack(planFor(mid),8).length>MAX_ENCODED_BYTES)hi=mid;
+    else lo=mid;
+  }
+  const plan=planFor(hi);
+  assert.ok(pack(plan,8).length>MAX_ENCODED_BYTES);
+  const encoded=encodeSelection(plan);
+  assert.equal(encoded,pack(plan,3));
+  assert.ok(encoded.length<=MAX_ENCODED_BYTES);
+  const decoded=decodeSelection(encoded);
+  assert.deepEqual(decoded,plan);
+  const state={scope:'success',core:'success',plan:decoded,browser:'success'};
+  assert.equal(releaseGate(state),true);
+  assert.equal(releaseGate({...state,browser:'skipped'}),false);
+});
+
 test('verification transport rejects malformed, oversized and expanding payloads',()=>{
   const wrap=bytes=>PREFIX+bytes.toString('base64');
   const json=Buffer.from('{"ui":true}');

@@ -10,7 +10,12 @@ function encodeSelection(plan) {
   if (typeof json !== 'string' || Buffer.byteLength(json) > MAX_DECODED_BYTES)
     throw Error('Verification plan exceeds the uncompressed size limit.');
   // Retain the full path and reason lists, including the character bank.
-  const encoded = PREFIX + deflateSync(json, {level: 9}).toString('base64');
+  const pack = options => PREFIX + deflateSync(json, options).toString('base64');
+  const original = pack({level: 9});
+  if (original.length <= MAX_ENCODED_BYTES) return original;
+  // Smaller deflate blocks can compress long groups of similar asset paths
+  // more tightly. Keep the same zlib stream format and both byte limits.
+  const encoded = pack({level: 9, memLevel: 3});
   if (encoded.length > MAX_ENCODED_BYTES)
     throw Error('Verification plan exceeds the Actions transport size limit.');
   return encoded;
