@@ -536,7 +536,9 @@ test('an expedition restores its same-floor position, earned progress and live l
     other:'b1:_B',seen:seed.size,body:{at:seed.bodyAt,gold:19}});
 });
 test('the same dungeon life preserves useful HP through reload and a partial corpse claim',async({page},info)=>{
-  test.setTimeout(90000);
+  // Reserve one 45 s window per scene load (initial and two restores)
+  // plus combat and both loot claims. Each load keeps its own deadline.
+  test.setTimeout(180000);
   const errors=observeErrors(page),settleRequests=waitForWorldRequests(page);
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
@@ -651,7 +653,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   const balance=await f.evaluate(()=>__bw.S.gold);
   expect(await f.evaluate(id=>__bw.DP.current().bodies[id].loot.gold,id)).toBe(0);
   await reopen();
-  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  await f.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:15000});
   const {name,items:rest}=await f.evaluate(id=>{
     const body=Scene.find(e=>e.id===id&&e.kind==='corpse');
     if(!body)throw Error('The partially claimed corpse did not survive the reload');

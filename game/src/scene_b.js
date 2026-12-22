@@ -2978,7 +2978,7 @@
     const household=P?.venueFloor?.type==='estate'?P.venueFloor.building:
       !P?.venueFloor&&map===world?map.estates?.building.get(index):null;
     if(!continuous&&(housing&&householdBlocked(housing.home,housing.floor,x,y)||
-      household?.home&&householdBlocked(household.home,P.venueFloor?.floor||0,x-household.x,y-household.y)))return true;
+      household?.home&&householdBlocked(household.home,P?.venueFloor?.floor||0,x-household.x,y-household.y)))return true;
     const shell=continuous && map.landmarkCells?.get(index);
     const coarseWall=shell && shell.plan.tiles[(y-shell.y)*shell.w+x-shell.x]===Buildings.WALL;
     if(map===world&&P?.venueFloor&&shell===P.venueFloor.building&&coarseWall&&!P.venueSteps)return false;

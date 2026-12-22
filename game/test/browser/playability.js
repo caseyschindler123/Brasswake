@@ -698,6 +698,8 @@ test('blackjack grades the count query without reading the shoe or changing the 
   await expect(read).toHaveText('2');
   expect(await savedHand()).toEqual(before);
   await counting.getByRole('button',{name:'Close',exact:true}).click();
+  // Stop periodic harbour sounds before draining requests for the reload.
+  await f.evaluate(()=>Scene.pause());
   await waitForRequests();
   const beforeReopen=errors.length;
   await page.goto('/index.html?visual_test=1');

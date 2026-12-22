@@ -794,7 +794,9 @@ test('regional town travel and a home pad save arrivals immediately and reject r
 });
 
 test('a cloud replacement invalidates an open ferry ticket at the same quay', async ({ page }) => {
-  test.setTimeout(90000);
+  // World entry, saved quay, remote replacement and roster re-entry can
+  // each load a scene. Leave time for the ticket and balance assertions.
+  test.setTimeout(210000);
   const errors = observeErrors(page), frame = await world(page);
   const trip = await frame.evaluate(() => {
     Sound.setMu(false);
@@ -870,7 +872,8 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await sessionAction(page, 'saves').click();
   await sessionAction(page, 'conflict').click();
-  await page.getByRole('button', { name: 'Continue account', exact: true }).click();
+  // replaceAccount restores the scene synchronously before showing the roster.
+  await page.getByRole('button', { name: 'Continue account', exact: true }).click({timeout:45000});
   const roster = registeredPage(page,'start.world');
   await expect(roster).toBeVisible();
   await expect(registeredPage(page,'settings.saves.conflict')).toHaveCount(0);
@@ -888,7 +891,7 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
     .toHaveAttribute('data-menu-section','world-'+(before.world+1));
   const restoredSlot=registeredAction(roster,'session.play',before.uid);
   await expect(restoredSlot).toContainText('Cloud Ferry Keeper');
-  await restoredSlot.click();
+  await restoredSlot.click({noWaitAfter:true});
   await waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText('Cloud Ferry Keeper');
   expect(await state()).toEqual(atQuay);

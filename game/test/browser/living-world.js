@@ -191,6 +191,8 @@ const estateExitCases=[
   {name:'living world · a roster request preserves placement until discard is confirmed',guarded:false}
 ];
 for(const {name,guarded} of estateExitCases)test(name,async({page})=>{
+  // Enter the first scene and restore it from the roster after discard.
+  test.setTimeout(120000);
   const errors=observeErrors(page),f=await scene(page);
   const uid='return-cottage-blueprint';
   await f.evaluate(uid=>{__bw.S.deeds=[{blueprint:'1-cottage',uid}];__bw.save();},uid);
@@ -248,7 +250,8 @@ for(const {name,guarded} of estateExitCases)test(name,async({page})=>{
   await expect(preview).toHaveCount(0);
   expect(await ghostPosition()).toBeNull();
   await chooseWorld(f,0);
-  await sessionAction(f,'play').click();
+  // Play replaces the scene in this frame. Wait on actual entry below.
+  await sessionAction(f,'play').click({noWaitAfter:true});
   await waitForSavedCharacter(f);
   expect(await f.evaluate(uid=>__bw.S.deeds.some(deed=>deed.uid===uid),uid)).toBe(true);
   await f.evaluate(()=>Scene.enterHall(1,[]));

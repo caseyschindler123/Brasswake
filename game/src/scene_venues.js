@@ -808,7 +808,8 @@
         y<Math.min(climb.street[1],climb.landing[1])||y>Math.max(climb.street[1],climb.landing[1]);
     }
     const approaches=venueFlightsNear(x,y).map(v=>venueStairFrom(v,upper)).filter(Boolean);
-    if(approaches.length)return !continuous&&!approaches.some(at=>P.y===at[1]);
+    // A cold restore has no approach direction until the player is placed.
+    if(approaches.length)return !continuous&&(!P||!approaches.some(at=>P.y===at[1]));
     if(upper){
       if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
       if(continuous&&!upper.measuredLevel&&upper.type!=='estate'){

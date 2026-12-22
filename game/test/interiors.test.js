@@ -154,6 +154,24 @@ test('all 24 upper rooms and eight cellars match their footprints and have reach
   }
 });
 
+test('cold entry checks household furniture and avoids a stair tread before the player exists', () => {
+  const {api,methods}=fixture(), {world}=api;
+  const venue=groundVenue(api,methods,1,'bank');
+  const scene=fs.readFileSync(path.resolve(__dirname,'../src/scene_b.js'),'utf8');
+  const collision=scene.slice(scene.indexOf('function playerBlocked('),scene.indexOf('const playerMovementTile='));
+  const building={home:{},x:1,y:1};
+  world.estates={building:new Map([[2*world.w+3,building]])};
+  const checks=[];
+  const blocked=vm.runInNewContext(collision+'\nplayerBlocked',{
+    P:null,world,map:world,householdBlocked:(home,floor,x,y)=>{checks.push([floor,x,y]);return true;}
+  });
+  assert.equal(blocked(3,2),true);
+  assert.deepEqual(checks,[[0,2,1]]);
+  api.map=world;
+  api.P=null;
+  assert.equal(methods.venueBlocks(venue.stair.x,venue.stair.y),true);
+});
+
 test('upper floors and cellars share the world view, restore coordinates and return along the stair', () => {
   for(const type of ['bank','tavern']){
     const {api,methods}=fixture(), {world}=api;

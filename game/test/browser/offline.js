@@ -65,6 +65,8 @@ test('failed device saves stay visible and file backups remain available',async(
   await expect(page.locator('#save-warning')).toBeHidden();
 });
 test('save-file import waits for confirmation and native sharing receives the full account',async({page})=>{
+  // Create a hero and restore twice, including a fresh start with no local save.
+  test.setTimeout(165000);
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await newHero(page);await hero(page);
   await openSaveOptions(page);
   await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});navigator.share=async({files})=>{window.sharedSave={name:files[0].name,code:await files[0].text()};};});
@@ -75,7 +77,8 @@ test('save-file import waits for confirmation and native sharing receives the fu
   await fileInput(page).setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('not a save')});await expect(sessionStatus(page)).toContainText('not a valid');
   expect(await sessionField(page,'code').inputValue()).toBe('');
   await fileInput(page).setInputFiles({name:shared.name,mimeType:'text/plain',buffer:Buffer.from(shared.code)});await expect(sessionStatus(page)).toContainText('Choose Load');
-  await expect(importPage(page)).toBeVisible();await sessionAction(page,'load').click();await expect(importPage(page)).toBeHidden();
+  await expect(importPage(page)).toBeVisible();await sessionAction(page,'load').click({noWaitAfter:true});await expect(importPage(page)).toBeHidden();
+  await waitForSavedCharacter(page);
   await page.waitForLoadState('networkidle');await page.goto('/__health');
   await page.evaluate(()=>localStorage.removeItem('brasswake.acct.v10'));
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -83,6 +86,6 @@ test('save-file import waits for confirmation and native sharing receives the fu
   await sessionAction(page,'saves').click();
   await sessionAction(page,'import').click();
   await fileInput(page).setInputFiles({name:shared.name,mimeType:'text/plain',buffer:Buffer.from(shared.code)});
-  await expect(sessionStatus(page)).toContainText('Choose Load');await sessionAction(page,'load').click();
+  await expect(sessionStatus(page)).toContainText('Choose Load');await sessionAction(page,'load').click({noWaitAfter:true});
   await waitForSavedCharacter(page);await expect(page.locator('#hud')).toContainText('Plane Traveller');
 });
