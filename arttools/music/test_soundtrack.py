@@ -269,8 +269,10 @@ class EffectAssetTests(unittest.TestCase):
         self.assertEqual(len(effects),72)
         self.assertEqual({(music.ROOT/e['path']).name for e in effects.values()}, {p.name for p in (music.ROOT/'game/art/fx').iterdir() if p.is_file()})
         self.assertEqual(len({e['sha256'] for e in effects.values()}),72)
-        self.assertEqual(len({e['origin']['sourceSHA256'] for e in effects.values()}),72)
-        sampler_pads=set()
+        layers=[layer for entry in effects.values() for layer in entry['origin']['layers']]
+        self.assertEqual(len(layers),74)
+        self.assertEqual(len({layer['sourceSHA256'] for layer in layers}),74)
+        self.assertEqual(len({layer['generationId'] for layer in layers}),74)
         for ident,entry in effects.items():
             with self.subTest(effect=ident):
                 path=music.ROOT/entry['path']
@@ -291,35 +293,35 @@ class EffectAssetTests(unittest.TestCase):
                 self.assertLess(np.max(np.abs(y[-round(.02*sr):])),.0001)
                 activity=np.flatnonzero(np.abs(y)>peak*.01)
                 self.assertLess(activity[0]/sr,.15 if ident.startswith('s_ambient_') else .06)
-                self.assertEqual(len(entry['origin']['sourceSHA256']),64)
                 origin=entry['origin']
-                self.assertIn(origin['kind'],('stable-audio','stable-audio-sampler','cc0-foley'))
-                if origin['kind']=='cc0-foley':
-                    self.assertTrue(ident.startswith('s_step_'))
-                    self.assertEqual(origin['license'],'CC0-1.0')
+                self.assertEqual(origin['kind'],'elevenlabs-sfx')
+                self.assertEqual(origin['model'],'eleven_text_to_sound_v3')
+                self.assertEqual(origin['promptInfluence'],.55)
+                parts=origin['layers']
+                self.assertEqual(len(parts),3 if ident=='s_fish_cast' else 1)
+                if ident=='s_fish_cast':
+                    self.assertEqual([part['file'].split('-')[0] for part in parts],['rod','line','lure'])
+                    self.assertEqual([part['offset'] for part in parts],[0,round(.115*sr),round(.60*sr)])
+                    self.assertLess(parts[1]['level'],parts[2]['level'])
+                for layer in parts:
+                    self.assertRegex(layer['sourceSHA256'],r'^[0-9a-f]{64}$')
+                    self.assertTrue(layer['generationId'])
+                    self.assertTrue(layer['prompt'])
+                    self.assertLess(layer['start'],layer['end'])
+                    self.assertIn(layer['take'],range(1,5))
+                if ident.startswith('s_step_'):
                     sand=ident.startswith('s_step_sand_')
-                    self.assertEqual(origin['provider'],'Fantozzi' if sand else 'Kenney')
-                    self.assertEqual(origin['sourceURL'],'https://opengameart.org/content/fantozzis-footsteps-grasssand-stone' if sand else 'https://kenney.nl/assets/impact-sounds')
-                    self.assertEqual(origin['packArchiveSHA256'],'415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd' if sand else '029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8')
-                    self.assertTrue(origin['sourceFile'].endswith('.flac' if sand else '.ogg'))
                     self.assertLess(entry['duration'],60/180 if sand else .24)
                     self.assertLess(peak,10**(-17.9/20))
                     # A footfall must finish before the next running contact;
                     # room noise or a second step cannot stretch the event.
                     frame=round((.24 if sand else .18 if ident.startswith('s_step_snow_') else .12)*sr)
                     self.assertGreater(np.sum(y[:frame]**2)/np.sum(y*y),.85)
-                elif origin['kind']=='stable-audio-sampler':
-                    self.assertTrue(origin['prompt'])
-                    self.assertEqual(len(origin['packArchiveSHA256']),64)
-                    self.assertEqual(origin['model'],'Stable Audio 3')
-                    self.assertIn(origin['pad'],range(1,9))
-                    pad=(origin['packArchiveSHA256'],origin['pad'])
-                    self.assertNotIn(pad,sampler_pads)
-                    sampler_pads.add(pad)
-                    self.assertIn('fantasy role-playing video game',origin['packPrompt'])
-                else:
-                    self.assertIn('video game',origin['prompt'])
-        self.assertEqual(sum(e['origin']['kind']=='cc0-foley' for e in effects.values()),20)
+        for surface in ('stone','soil','wood','sand','snow'):
+            contacts=[effects[f's_step_{surface}_{n}']['origin']['layers'][0] for n in range(1,5)]
+            self.assertEqual(len({part['file'] for part in contacts}),4)
+            self.assertTrue(all(part['file'].removeprefix('alt_').startswith(f'step_{surface}-')
+                                for part in contacts))
         self.assertEqual(sum(e['bytes'] for e in effects.values()) < 5*1024*1024,True)
 
 

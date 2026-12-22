@@ -42,15 +42,18 @@ test('creature families cover animals, constructs, ranged and magical enemies', 
   for (const [name, family] of Object.entries({ 'Gull': 'bird', 'Winter Wolf': 'beast', 'Rat': 'small', 'Giant Spider': 'insect', 'Giant Leech': 'wet', 'Red Dragon': 'dragon', 'Lich': 'spirit', 'Slag Golem': 'stone', 'Brass Crossbow Automaton': 'bow', 'Marauder': 'swing' })) assert.equal(effects.creature(name), family);
 });
 
-test('fishing cues are silent while ordinary feedback is audible', () => {
+test('timed fishing stays silent while cast and outcome fallbacks are audible', () => {
   const {sound,nodes,scheduled}=harness();
   const before=nodes.length;
   const automation=scheduled.length;
-  for (const cue of ['fishCast','fishBite','fishHook','fishReel','fishEmpty','fishCatch']) sound.sfx(cue);
+  for (const cue of ['fishBite','fishHook','fishReel']) sound.sfx(cue);
   assert.equal(nodes.length,before);
   assert.equal(scheduled.length,automation);
-  sound.sfx('swing');
-  assert.ok(nodes.length>before);
+  for (const cue of ['fishCast','fishEmpty','fishCatch','swing']) {
+    const count=nodes.length;
+    sound.sfx(cue);
+    assert.ok(nodes.length>count,cue);
+  }
 });
 
 test('cold footstep fallback is also quiet and follows the same material hierarchy',()=>{

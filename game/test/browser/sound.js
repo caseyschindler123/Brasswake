@@ -112,6 +112,11 @@ test('generated effects play on the effects bus and stop independently of music'
     expect(playing.playing).toBe(null);
     expect(playing.effects.serial).toBeGreaterThan(before);
     expect(playing.effects.lastSample).toBe('s_door_close');
+    await f.waitForFunction(() => ['s_fish_cast', 's_fish_catch', 's_fish_empty'].every(id => Sound.status().effects.cached.includes(id)));
+    expect(await f.evaluate(() => ['fishCast', 'fishCatch', 'fishEmpty'].map(cue => {
+      Sound.sfx(cue);
+      return Sound.status().effects.lastSample;
+    }))).toEqual(['s_fish_cast', 's_fish_catch', 's_fish_empty']);
     expect(playing.effects.voices).toBeGreaterThan(0);
     expect(playing.effects.voices).toBeLessThanOrEqual(12);
     expect(playing.effects.bytes).toBeLessThanOrEqual(4 * 1024 * 1024);
@@ -357,7 +362,12 @@ test('crafting and room crossings sound while timed fishing stays quiet', async 
   ]);
   for (const fish of fishing) expect(fish.cast).toContain('fishCast');
   expect(fishing[0].outcome).toContain('fishCatch'); expect(fishing[1].outcome).toContain('fishEmpty');
-  expect(fishingSamples).toEqual([]);
+  const fishingCues = fishing.flatMap(row => [...row.cast, ...row.outcome]).filter(name => name.startsWith('fish'));
+  expect(fishingCues).toEqual(['fishCast', 'fishCatch', 'fishCast', 'fishEmpty']);
+  if (await f.evaluate(() => Sound.state() === 'running' && Sound.pref().fx)) {
+    await expect.poll(() => [...new Set(fishingSamples.map(file => path.basename(file)))].sort())
+      .toEqual(['s_fish_cast.wav', 's_fish_catch.wav', 's_fish_empty.wav']);
+  }
   await f.waitForFunction(() => !Scene.debug().map.pending);
   const start = await f.evaluate(id => {
     Scene.debug().draw();

@@ -1,6 +1,16 @@
 # Audio preparation
 
-The replacement catalog contains 28 Stable Audio music tracks/cues and 64 generated effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 28 tracks and cues. The current effect catalog contains 72 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+
+## Reproduce the ElevenLabs effects
+
+With the pinned local requirements and ffmpeg 7.1, supply the private directory of original downloads. Each layer in `effects.json` identifies a file by its local name and SHA-256. Frame indices use 22,050 Hz after mono decoding, and the end is exclusive. The script checks every input and prepared hash before writing the WAVs, runtime durations and packed metadata.
+
+```powershell
+python -I arttools/music/prepare_elevenlabs.py work/audio/elevenlabs --ffmpeg <ffmpeg.exe>
+```
+
+The remaining recipes describe earlier batches. Running the historical effect preparation will replace the current files.
 
 ## Prepare the downloaded sources
 

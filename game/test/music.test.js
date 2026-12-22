@@ -447,7 +447,7 @@ test('invalid effect decodes back off, retry safely and keep immediate fallback 
   assert.equal(f.Sound.status().effects.serial, serial + 1);
 });
 
-test('fishing keeps its published sample identifiers without requesting or playing audio', async () => {
+test('fishing plays the cast and results on the effects bus while timed inputs remain silent', async () => {
   const f = fixture();
   await f.complete();
   await f.drainEffects();
@@ -458,7 +458,7 @@ test('fishing keeps its published sample identifiers without requesting or playi
   assert.equal(f.Sound.sampleFor('fishCast'), 's_fish_cast');
   assert.equal(f.Sound.sampleFor('fishCatch'), 's_fish_catch');
   assert.equal(f.Sound.sampleFor('fishEmpty'), 's_fish_empty');
-  for (const cue of ['fishCast', 'fishBite', 'fishHook', 'fishReel', 'fishCatch', 'fishEmpty']) {
+  for (const cue of ['fishBite', 'fishHook', 'fishReel']) {
     f.ctx.currentTime += 8;
     f.Sound.sfx(cue);
     await f.settle();
@@ -471,6 +471,18 @@ test('fishing keeps its published sample identifiers without requesting or playi
   f.Sound.sfx('click');
   assert.equal(f.Sound.status().effects.lastSample, 's_click');
   assert.equal(f.Sound.status().effects.serial, status.effects.serial + 1);
+  f.Sound.setMu(false);
+  for (const cue of ['fishCast', 'fishCatch', 'fishEmpty']) {
+    const serial = f.Sound.status().effects.serial;
+    f.Sound.sfx(cue);
+    assert.equal(f.Sound.status().effects.lastSample, f.Sound.sampleFor(cue), cue);
+    assert.equal(f.Sound.status().effects.serial, serial + 1);
+  }
+  f.Sound.setFx(false);
+  const muted = f.Sound.status().effects;
+  for (const cue of ['fishCast', 'fishCatch', 'fishEmpty']) f.Sound.sfx(cue);
+  assert.deepEqual(f.Sound.status().effects, muted);
+  assert.equal(muted.voices, 0);
 });
 
 test('effect inventory, load concurrency, LRU memory and rapid voice counts stay bounded', async () => {

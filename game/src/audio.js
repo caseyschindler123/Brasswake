@@ -174,78 +174,78 @@ const Sound = (() => {
     }
   };
   const SAMPLES = {
-    "s_door_open": 1.117551,
-    "s_door_close": 1.102132,
-    "s_swing": 0.704308,
-    "s_thrust": 0.742132,
-    "s_hit": 1.217007,
-    "s_hurt": 0.641224,
-    "s_bow": 0.970159,
-    "s_miss": 1.287619,
-    "s_coins": 1.114331,
-    "s_cast_spark": 0.208798,
-    "s_hit_spark": 1.112381,
-    "s_cast_frost": 0.849751,
-    "s_hit_frost": 1.006757,
-    "s_cast_sun": 0.788798,
-    "s_hit_sun": 1.014603,
-    "s_cast_storm": 0.473061,
-    "s_hit_storm": 1.542132,
-    "s_cast_fire": 0.553787,
-    "s_hit_fire": 1.116553,
-    "s_cast_crystal": 0.577188,
-    "s_hit_crystal": 0.959773,
-    "s_cast_blizzard": 0.665533,
-    "s_hit_blizzard": 1.321361,
-    "s_cast_rewrite": 0.755601,
-    "s_hit_rewrite": 0.91424,
-    "s_smith": 1.30644,
-    "s_alchemy": 2.560045,
-    "s_craft_fail": 1.054875,
-    "s_fish_cast": 3.695011,
-    "s_fish_catch": 0.868209,
-    "s_fish_empty": 0.893333,
-    "s_creature_bird": 0.733968,
-    "s_creature_small": 0.966803,
-    "s_creature_beast": 1.209615,
-    "s_creature_dragon": 1.195102,
-    "s_creature_spirit": 1.682222,
-    "s_creature_stone": 1.180045,
-    "s_creature_insect": 1.045986,
-    "s_creature_wet": 0.980952,
-    "s_ambient_harbour": 3.840816,
-    "s_ambient_market": 3.312018,
-    "s_ambient_hearth": 3.581315,
-    "s_ambient_cave": 2.339048,
-    "s_ambient_drip": 0.54771,
-    "s_ambient_draft": 2.851066,
-    "s_heal": 1.484082,
-    "s_grade_correct": 0.957868,
-    "s_grade_close": 0.643673,
-    "s_grade_partial": 1.114376,
-    "s_grade_wrong": 0.616961,
-    "s_click": 0.777732,
-    "s_reward": 1.291338,
-    "s_step_stone_1": 0.123039,
-    "s_step_stone_2": 0.124762,
-    "s_step_stone_3": 0.129887,
-    "s_step_stone_4": 0.127619,
-    "s_step_wood_1": 0.093107,
-    "s_step_wood_2": 0.098322,
-    "s_step_wood_3": 0.089705,
-    "s_step_wood_4": 0.095238,
-    "s_step_soil_1": 0.107619,
-    "s_step_soil_2": 0.171882,
-    "s_step_soil_3": 0.104626,
-    "s_step_soil_4": 0.10449,
-    "s_step_snow_1": 0.210567,
-    "s_step_snow_2": 0.211338,
-    "s_step_snow_3": 0.211338,
-    "s_step_snow_4": 0.211066,
-    "s_step_sand_1": 0.289932,
-    "s_step_sand_2": 0.320408,
-    "s_step_sand_3": 0.289932,
-    "s_step_sand_4": 0.308934
+    "s_door_open": 0.341905,
+    "s_door_close": 0.319773,
+    "s_swing": 0.223946,
+    "s_thrust": 0.434603,
+    "s_hit": 0.300091,
+    "s_hurt": 0.335329,
+    "s_bow": 0.311973,
+    "s_miss": 0.468435,
+    "s_coins": 0.67034,
+    "s_cast_spark": 0.505986,
+    "s_hit_spark": 0.427528,
+    "s_cast_frost": 0.395102,
+    "s_hit_frost": 0.473968,
+    "s_cast_sun": 0.589252,
+    "s_hit_sun": 0.414376,
+    "s_cast_storm": 0.575873,
+    "s_hit_storm": 0.641542,
+    "s_cast_fire": 0.447029,
+    "s_hit_fire": 0.987846,
+    "s_cast_crystal": 0.295465,
+    "s_hit_crystal": 0.409887,
+    "s_cast_blizzard": 0.786667,
+    "s_hit_blizzard": 0.781678,
+    "s_cast_rewrite": 0.413696,
+    "s_hit_rewrite": 0.28449,
+    "s_smith": 0.415601,
+    "s_alchemy": 0.32458,
+    "s_craft_fail": 0.410113,
+    "s_fish_cast": 1.141633,
+    "s_fish_catch": 0.693061,
+    "s_fish_empty": 0.588707,
+    "s_creature_bird": 0.594558,
+    "s_creature_small": 0.465533,
+    "s_creature_beast": 0.862358,
+    "s_creature_dragon": 1.25746,
+    "s_creature_spirit": 1.13551,
+    "s_creature_stone": 0.85356,
+    "s_creature_insect": 0.223356,
+    "s_creature_wet": 0.360771,
+    "s_ambient_harbour": 3.785986,
+    "s_ambient_market": 3.805986,
+    "s_ambient_hearth": 3.435964,
+    "s_ambient_cave": 3.734875,
+    "s_ambient_drip": 0.638413,
+    "s_ambient_draft": 2.456009,
+    "s_heal": 0.883583,
+    "s_grade_correct": 0.425034,
+    "s_grade_close": 0.190295,
+    "s_grade_partial": 0.22458,
+    "s_grade_wrong": 0.431927,
+    "s_click": 0.109977,
+    "s_reward": 0.666304,
+    "s_step_stone_1": 0.185986,
+    "s_step_stone_2": 0.185986,
+    "s_step_stone_3": 0.185986,
+    "s_step_stone_4": 0.185986,
+    "s_step_wood_1": 0.185986,
+    "s_step_wood_2": 0.185986,
+    "s_step_wood_3": 0.185986,
+    "s_step_wood_4": 0.185986,
+    "s_step_soil_1": 0.185986,
+    "s_step_soil_2": 0.185986,
+    "s_step_soil_3": 0.16576,
+    "s_step_soil_4": 0.185986,
+    "s_step_snow_1": 0.225986,
+    "s_step_snow_2": 0.225986,
+    "s_step_snow_3": 0.197234,
+    "s_step_snow_4": 0.225986,
+    "s_step_sand_1": 0.296009,
+    "s_step_sand_2": 0.296009,
+    "s_step_sand_3": 0.296009,
+    "s_step_sand_4": 0.296009
   };
   const TOWN_MU = ['m_tallyport', 'm_brackwater', 'm_haverly', 'm_four_fords', 'm_cinderwick', 'm_kell', 'm_highwatch', 'm_aldermoot'];
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
@@ -432,7 +432,6 @@ const Sound = (() => {
   const fxBuffers = new Map(), fxLoads = new Map(), fxQueue = [], fxRetry = {}, fxVoices = new Set(), synthVoices = new Set();
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
-  const SILENT_FISHING = new Set(['fishCast', 'fishBite', 'fishHook', 'fishReel', 'fishEmpty', 'fishCatch']);
   const PACKED_EFFECT_NAMES = { craftFail: 's_craft_fail',
     fishCast: 's_fish_cast', fishCatch: 's_fish_catch', fishEmpty: 's_fish_empty' };
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
@@ -451,7 +450,6 @@ const Sound = (() => {
     if (name === 'creature') return detail === 'bow' || detail === 'swing' ? 's_' + detail : 's_creature_' + (detail || 'beast');
     if (name === 'ambient') return 's_ambient_' + detail;
     if (['correct', 'close', 'partial', 'wrong'].includes(name)) return 's_grade_' + name;
-    // Packed catalog identifiers remain stable even for silent events.
     return Object.hasOwn(PACKED_EFFECT_NAMES, name) ? PACKED_EFFECT_NAMES[name] : 's_' + name;
   }
   const sampleDuration = id => SAMPLES[id] || (MUSIC[id] && MUSIC[id].loop === false ? MUSIC[id].b : 0);
@@ -490,7 +488,8 @@ const Sound = (() => {
   function warmEffects() {
     if (fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     fxWarmed = true;
-    ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss'].forEach(id => loadEffect(id, false));
+    ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
+      's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
   }
   function stopVoice(voice, collection) {
     if (!collection.has(voice)) return;
@@ -601,6 +600,19 @@ const Sound = (() => {
     craftFail: () => { noise(ctx.currentTime, .19, .17, 'lowpass', 1400, 250); tone('triangle', 260, 120, ctx.currentTime, .004, .17, .12); },
     door: () => { const t = ctx.currentTime; tone('triangle', 170 * vary(), 95, t, .012, .16, .08); noise(t + .13, .05, .12, 'lowpass', 900, 200); },
     step: surface => { const t = ctx.currentTime, hard = surface === 'stone', wood = surface === 'wood', level = stepGain(surface); noise(t, .035, .04 * level, hard ? 'highpass' : 'lowpass', hard ? 1800 : wood ? 1300 : 650, hard ? 900 : 250); if (hard || wood) tone('sine', wood ? 190 : 120, 65, t, .002, .03, .04 * level); },
+    // Keep the timed hook window silent. Only the cast and its settled result have cues.
+    fishCast: () => {
+      const t = ctx.currentTime;
+      noise(t, .17, .052, 'bandpass', 850, 2700);
+      noise(t + .13, .46, .012, 'highpass', 4200, 3200);
+      noise(t + .61, .11, .045, 'bandpass', 1800, 550);
+    },
+    fishCatch: () => {
+      const t = ctx.currentTime;
+      noise(t, .22, .064, 'bandpass', 1800, 450);
+      noise(t + .19, .08, .032, 'lowpass', 900, 300);
+    },
+    fishEmpty: () => noise(ctx.currentTime, .09, .024, 'bandpass', 1200, 2900),
     ambient: place => {
       const t = ctx.currentTime, k = vary();
       switch (place) {
@@ -616,7 +628,6 @@ const Sound = (() => {
   };
   const recent = {};
   function sfx(name, detail) {
-    if (SILENT_FISHING.has(name)) return;
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
     const effect = name === 'hoof' ? 'step' : name;
