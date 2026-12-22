@@ -2333,6 +2333,8 @@ test('Reid · free Dock Cat practice completes the fifth lesson before his farew
   await screenshot(page,info,'reid-farewell');
   await farewell.click();
   await expect.poll(progress).toEqual([true,true,true,700,0]);
+  // Keep passing NPCs from starting a clothing request between idle and reload.
+  await page.evaluate(()=>{Scene.debug().draw();Scene.pause();});
   await waitForRequests();
   await page.reload();
   await sessionAction(page,'play').first().click({timeout:45000});

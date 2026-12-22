@@ -578,9 +578,9 @@ const CombatController = (() => {
         f.damageBonusPct=LiveCombat.commitBasic(sequence);
         rememberSequence();
         pending=null;
-        // A failed check spent this action. Keep its feedback available instead
-        // of starting a new question as soon as recovery finishes.
-        if(!auto&&f.decision.required&&!res?.ok)repeating=false;
+        // Keep Details available when this answer earned no repeat, including
+        // a correct syntax repair. An automatic fifth hit still rolls as usual.
+        if(!auto&&f.decision.required&&!sequence.pips)repeating=false;
       }
       f.attackAssistTier ??= assistTier;
       settleDecision(f);

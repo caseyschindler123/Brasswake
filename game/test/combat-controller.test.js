@@ -560,14 +560,16 @@ test('a required check opens directly and a second tap cannot duplicate it',()=>
   assert.equal(m.draws,1);
 });
 
-test('a missed required check keeps feedback until a fresh attack, even after recovery',()=>{
-  for(const power of [0,.4]){
+test('a required answer without a repeat keeps feedback until a fresh attack, even after recovery',()=>{
+  for(const power of [0,.4,1]){
     const x=setup();
     masteryFixture(x,100,10);
     assert.equal(x.c.request('basic.magery'),true);
     const first=x.f;
     first.queryPower=power;
-    x.c.resolve(first,{ok:false,quality:power});
+    if(power===1){first.fixed=1;first.syntaxError=true;}
+    x.c.resolve(first,{ok:power===1,quality:power});
+    assert.equal(x.c.snapshot().sequence.pips,0);
     assert.equal(x.s.mana,97);
     assert.equal(x.c.snapshot().sequence.repeating,false);
     assert.ok(x.c.snapshot().recovery.remaining>0);

@@ -297,18 +297,28 @@ test('dojo learning · switching characters and worlds retires the previous prac
   }, twoWorlds());
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-  await warmCharacterPickerAudio(page);
+  if (await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext))) {
+    await warmCharacterPickerAudio(page);
+  } else {
+    expect(await page.evaluate(() => Sound.state())).toBe('none');
+  }
   const roster = registeredPage(page, 'start.world');
   const enterSlot = async actorId => {
-    await registeredAction(roster, 'session.play', actorId).click();
+    // Each in-page switch must reach a playable scene with the chosen owner.
+    await registeredAction(roster, 'session.play', actorId).click({noWaitAfter:true});
     await waitForSavedCharacter(page);
+    expect(await page.evaluate(()=>__bw.S.uid)).toBe(actorId);
   };
   await enterSlot('original-learner');
   await expect(page.locator('#hud')).toContainText('Original learner');
-  const startDraft = async () => {
+  const openPractice = async () => {
     await prepareHall(page, 1);
     const specialist = await meet(page, 0);
     await startMixedPractice(page);
+    await expect(nativeSql(page)).toHaveValue('');
+    return specialist;
+  };
+  const startDraft = async specialist => {
     await nativeSql(page).fill('SELECT 12345 AS abandoned_draft');
     expect(await page.evaluate(() => __bw.Q.specialist)).toBe(specialist.id);
     const owner = await page.evaluate(() => __bw.Q.owner.uid);
@@ -328,21 +338,19 @@ test('dojo learning · switching characters and worlds retires the previous prac
     }));
     expect(active).toMatchObject({ q: null, world, sql: '' });
     expect(active.owner).not.toBe(staleOwner);
-    await prepareHall(page, 1);
-    await meet(page, 0);
-    await startMixedPractice(page);
-    await expect(nativeSql(page)).toHaveValue('');
-    await leavePractice(page);
-    await closeRegisteredPage(specialistMenu(page));
+    return openPractice();
   };
 
-  const firstOwner = await startDraft();
+  const firstOwner = await startDraft(await openPractice());
   await enterSlot('next-character');
-  await checkRetired('Next character', 0, firstOwner);
-  const secondOwner = await startDraft();
+  // Fill the exact blank editor we inspected after switching characters.
+  const nextPractice = await checkRetired('Next character', 0, firstOwner);
+  const secondOwner = await startDraft(nextPractice);
   await selectRegisteredSection(roster, 'world-2', 'session.world');
   await enterSlot('different-world');
   await checkRetired('Different world', 1, secondOwner);
+  await leavePractice(page);
+  await closeRegisteredPage(specialistMenu(page));
   expect(errors).toEqual([]);
 });
 

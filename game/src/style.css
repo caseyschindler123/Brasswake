@@ -1715,6 +1715,12 @@ body:not(:has(> #placebar)) #app:not(.prologue):has(#stage:not([hidden])) {
       border-radius:8px; background:var(--wood);
     }
     & #nav .nav-destinations button { width:44px; }
+    /* A switchable sheet replaces the action row. Leave the shortcuts in reach. */
+    &:has(> .menu-ui-host[data-hud-switches]:not([hidden])) {
+      & #combat-bar { visibility:hidden; }
+      & .nav-destinations { bottom:var(--action-gap); }
+    }
+    & > .menu-ui-host[data-hud-switches] { inset-block-end:calc(var(--action-gap) + 56px); }
     & #combat-bar .combat-sql-tools { left:102px; right:0; bottom:calc(100% + 9px); }
     & #combat-result { left:108px; bottom:calc(var(--action-gap) + var(--combat-bar-height,90px) + 64px); }
     & .combat-first-cue { bottom:calc(100% + 8px); }

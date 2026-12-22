@@ -755,8 +755,15 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   await openTab(frame,'map');
   const bagHud = nav(frame,'bag');
-  if (info.project.use.hasTouch) await bagHud.tap();
-  else await bagHud.click();
+  if (info.project.use.hasTouch) {
+    await expect.poll(()=>bagHud.evaluate(button=>{
+      const r=button.getBoundingClientRect();
+      const chart=document.querySelector('[data-menu-page="map"]:not([hidden])').getBoundingClientRect();
+      return r.top>=chart.bottom&&r.bottom<=innerHeight&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })).toBe(true);
+    await screenshot(page,info,'map-switches-390x720');
+    await bagHud.tap();
+  } else await bagHud.click();
   const bag = registeredPage(frame,'bag.items');
   await expect(bag).toBeVisible();
   await expect(mapPage(frame)).toBeHidden();

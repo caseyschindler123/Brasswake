@@ -303,12 +303,23 @@ async function liveFight(f,stats,answer,limit=60,options){
             catch(error){
               if(error.name!=='TimeoutError')throw error;
               if(await f.evaluate(()=>Boolean(__bw.F?.over||__bw.LB?.victory))){choice={over:true};break;}
-              // A repeating strike retires the instant result before the dismiss click.
-              // Require both the successful heal and evidence of a subsequent strike.
-              const replaced=choice.action==='supply'&&afterClick.restored>0&&await f.evaluate(pips=>
-                !__bw.F&&__bw.Combat.snapshot().sequence.pips<pips&&
-                !document.querySelector('#combat-result .heal-outcome')?.getClientRects().length,afterClick.pips);
-              if(!replaced)throw error;
+              // The next swing either lands or opens its required question.
+              // Both retire the successful heal before the dismiss click.
+              if(choice.action!=='supply'||!(afterClick.restored>0))throw error;
+              const replacement=await f.evaluate(({pips,target})=>{
+                if(document.querySelector('#combat-result .heal-outcome')?.getClientRects().length)return null;
+                const fight=__bw.F, {sequence}=__bw.Combat.snapshot();
+                if(!fight&&sequence.pips<pips)return 'strike';
+                if(fight?.live&&fight.st==='prompt'&&!fight.busy&&fight.decision?.required&&
+                  fight.actionId.startsWith('basic.')&&fight.ent?.id===target&&sequence.pending)return 'required';
+                return null;
+              },{pips:afterClick.pips,target:choice.target?.id});
+              if(!replacement)throw error;
+              if(replacement==='required'){
+                await expect(combatEditor(f)).toBeVisible();
+                prepared=true;
+                break;
+              }
             }
             // Before the next offensive or recovery action, take at most one heal.
             // Otherwise enemy damage can keep the character healing indefinitely.

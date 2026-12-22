@@ -459,8 +459,25 @@ test('world calendar advances in the forecast and a rejected camp sleep can retr
   await expect(sheet).toContainText('Sleep could not be saved');
   expect(await page.evaluate(() => window.calendarSleepControl())).toEqual(values);
 
-  await page.evaluate(() => window.restoreCalendarTestWrite());
-  const before = await page.evaluate(() => window.calendarSleepControl());
+  const before = await page.evaluate(() => {
+    window.restoreCalendarTestWrite();
+    const before = window.calendarSleepControl(), write = Storage.prototype.setItem;
+    // Observe the actual persisted transaction. After Sleep closes, normal play
+    // resumes and a farm tick can legitimately produce another save.
+    Storage.prototype.setItem = function (key, value) {
+      const result = write.call(this,key,value);
+      if (key === 'brasswake.acct.v10') {
+        const account = JSON.parse(this.getItem(key));
+        const world = account.worlds[account.world], actor = world.slots[world.cur];
+        if (world.calendar.lastSleepDay !== before.last) {
+          window.savedSleep = {calendar:world.calendar,purse:actor.gold,hp:actor.hp,farm:world.farm?.time};
+          window.restoreCalendarTestWrite();
+        }
+      }
+      return result;
+    };
+    return before;
+  });
   await activate(sleep);
   await expect(sheet).toBeHidden();
   const after = await clock();
@@ -469,15 +486,18 @@ test('world calendar advances in the forecast and a rejected camp sleep can retr
   expect(await icon.evaluate(node => node.outerHTML)).toBe(originalIcon);
   expect(after.lastSleepDay).toBe(0);
   expect(after.sleepDebtMs).toBeGreaterThanOrEqual(45 * 60000);
-  const saved = await page.evaluate(() => {
-    const account = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
-    const world=account.worlds[account.world], actor=world.slots[world.cur];
-    return { calendar:world.calendar,purse:actor.gold,hp:actor.hp,farm:world.farm?.time };
-  });
+  const saved = await page.evaluate(() => window.savedSleep);
+  expect(saved).toBeDefined();
   expect(saved.calendar.lastSleepDay).toBe(0);
   expect(saved.calendar.sleepDebtMs).toBe(after.sleepDebtMs);
   expect({purse:saved.purse,hp:saved.hp,farm:saved.farm})
     .toEqual({purse:before.purse,hp:before.hp,farm:before.farm});
+  const latest = await page.evaluate(() => {
+    const account = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world=account.worlds[account.world], actor=world.slots[world.cur];
+    return {day:world.calendar.lastSleepDay,debt:world.calendar.sleepDebtMs,purse:actor.gold,hp:actor.hp};
+  });
+  expect(latest).toEqual({day:0,debt:after.sleepDebtMs,purse:before.purse,hp:before.hp});
 
   expect(await page.evaluate(()=>{
     const camp=Scene.ents().find(entity=>entity.kind==='camp'&&Scene.farmReach(entity));
