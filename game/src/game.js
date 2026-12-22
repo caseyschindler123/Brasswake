@@ -4376,13 +4376,13 @@
     return lives[key];
   }
   function creditCombatHit(f,id,quality,before,damage,gains,attribute=true) {
-    // Current characters earn damage-weighted XP when the life is settled.
-    // Useful-damage practice applies only to legacy characters.
-    if(S?.progression?.era===CharacterLevels.ERA)return;
     if(!(damage>0&&before>0)||!f?.ent||f.ent.rankedOpponent)return;
-    const life=combatLife(f.ent), opponent=f.opponent||Dungeons.combatProfile(f.ent);
+    // Every life keeps its useful HP through healing and reload. Current
+    // characters earn their damage-weighted XP only when the life is settled.
+    const life=combatLife(f.ent);
     const work=Progression.usefulDamage(life,f.foe.max,before,damage);
-    if(!id||!work||!quality)return;
+    if(S?.progression?.era===CharacterLevels.ERA||!id||!work||!quality)return;
+    const opponent=f.opponent||Dungeons.combatProfile(f.ent);
     const trained=id==='magery'?['magery','eval']:[id,'tactics','anatomy'];
     const starting=life.starting ||= {};
     const opts={random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now(),life};
@@ -13284,6 +13284,11 @@
     fishingWaterRecord:()=>{
       const world=A?.worlds[A.world];
       return world?.fishingWater ?? world?.fishingSupply?.cells;
+    },
+    fishingCellSpent:(key,at)=>{
+      const world=A?.worlds[A.world];
+      // Legacy patches expire by wall time. New reservations use played time.
+      return world?.fishingWater?.[key]>at || FishingSupply.cellSpent(world,key);
     },
     fishingLook:(water,profile)=>FishingCast.patches(S,A.world,water,profile,now(),A.worlds[A.world]),
     fishingEligible:eligibleFishingWater,

@@ -496,7 +496,9 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   await coach(f);
   await inspectPier(true);
   await water.getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
-  await expect(casts).toContainText('4 of 4 casts left here today.');
+  // Seasonal practice refills with active play, independent of midnight.
+  await expect(casts).toContainText('4 of 4 casts left here.');
+  await expect(casts).not.toContainText('return tomorrow');
   await practiceCast.click();
   await fishing.getByRole('textbox',{name:'SQL query'}).fill(await f.evaluate(() => __bw.FI.task.sql));
   await fishing.getByRole('button',{name:'Run',exact:true}).click();

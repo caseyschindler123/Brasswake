@@ -157,11 +157,18 @@ test('creature nameplates stay selectable and players cross occupied actor cells
   },lane);
   expect(anchors[0].left).toBeLessThan(anchors[1].right);
   expect(anchors[1].left).toBeLessThan(anchors[0].right);
-  expect(anchors[0].top).toBeLessThan(anchors[1].bottom);
-  expect(anchors[1].top).toBeLessThan(anchors[0].bottom);
+  // The natural head anchors overlap. Keep the selected plate at its
+  // head, and require the other to take the first free 26px lane.
+  const [selected,neighbor]=anchors;
+  const natural=neighbor.bottom-neighbor.dy;
+  expect(natural).toBeGreaterThan(selected.top);
+  expect(natural-(neighbor.bottom-neighbor.top)).toBeLessThan(selected.bottom);
+  const rise=26*Math.ceil((Math.round(natural)-selected.top)/26);
+  expect([26,52]).toContain(rise);
+  expect(neighbor.bottom).toBeLessThanOrEqual(selected.top);
   for(const label of anchors){
     expect(Math.abs(label.dx)).toBeLessThanOrEqual(1);
-    expect(Math.abs(label.dy)).toBeLessThanOrEqual(1);
+    expect(Math.abs(label.dy+(label===neighbor?rise:0))).toBeLessThanOrEqual(1);
   }
   expect(anchors.map(label=>label.weight)).toEqual(['700','400']);
   await gull.press('Enter');await expect(gull).toHaveAttribute('aria-pressed','true');

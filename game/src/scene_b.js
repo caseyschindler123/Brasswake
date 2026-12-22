@@ -2326,6 +2326,11 @@
       if (o.enter || o.modular) continue;
       const ext=legacyRearRows(o);
       for (let yy = o.y - 1; yy >= o.y - ext; yy--) for (let xx = o.x; xx < o.x + o.w; xx++) { if (!inb(xx, yy)) continue; const i = ix(xx, yy); if (m.solid[i] || m.t[i] === 4 || m.occ.has(i) || m.ents.some(e => e.x === xx && e.y === yy)) continue; m.solid[i] = 1; } }
+    // Scatter can place an obstacle in the skiff seller's departure lane.
+    // Keep the same random stream and reserve the water for a full hull.
+    const launch=PersonalBoats.docks[0];
+    m.props=m.props.filter(p=>!((p.kind==='pi_buoy'||p.kind==='pi_wetrock')&&
+      Math.abs(p.x-launch.x)<=6&&p.y<launch.y&&p.y>=launch.y-7));
     clearHarbourSlips(m);
     // the guided first day: a lookout at the foot of Tallyport's pier, and a cast off its end. Added last so nothing else moves.
     { const dk = m.spots.dock, px = dk[0] + 3, py = dk[1], ok = (x, y) => inb(x, y) && m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)] && !m.occ.has(ix(x, y)) && m.seen[ix(x, y)];
@@ -3188,7 +3193,11 @@
     const [wx,wy]=tallyGroundTap(px,py);
     if(isSwimming()&&waterTap(wx,wy))return;
     if(castInScene(fishingTargetAtPoint(px,py,body)))return;
-    if(!body&&waterTap(wx,wy))return;
+    // A tall fixture can project its caption over navigable water. Keep
+    // the explicit caption tap distinct from a request to enter the water.
+    const label=labelTargets.findLast(t=>!t.plate && Math.abs(px-t.x)<=t.width/2 &&
+      py>=(t.band?.top??t.y-12) && py<=(t.band?.bottom??t.y+3) && visibleTarget(t.e))?.e;
+    if(!body&&!(label&&Number.isFinite(interactionDistance(label)))&&waterTap(wx,wy))return;
     if(piloting()){sailTo(Math.floor(wx),Math.floor(wy));return;}
     if(tapBoatSeller(px,py))return;
     if(householdTap(wx,wy))return;
@@ -3208,8 +3217,6 @@
     // when nearby people's feet or painted bodies overlap its ground point.
     if(body && !npcIdentity(body))return interactNear(body);
     // A fixture caption can overlap the head of a nearby person.
-    const label=labelTargets.findLast(t=>!t.plate && Math.abs(px-t.x)<=t.width/2 &&
-      py>=(t.band?.top??t.y-12) && py<=(t.band?.bottom??t.y+3) && visibleTarget(t.e))?.e;
     if(label && combatEntity(label) && host.combatEnabled?.() && sight(label))return combatTarget(label);
     if(label && Number.isFinite(interactionDistance(label)))return interactNear(label);
     // A person's visible torso can project onto a nearer sign's ground cell.
@@ -3699,7 +3706,8 @@
     const iceRevision=world.hydrology?.iceRevision;
     if(cache?.player===P&&cache.x===P.x&&cache.y===P.y&&cache.boat===P.boatId&&cache.spent===spent&&cache.iceRevision===iceRevision&&now<cache.until){
       const time=Date.now();
-      return cache.targets.filter(water=>water.patchExpires>time&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
+      return cache.targets.filter(water=>water.patchExpires>time&&
+        !host.fishingCellSpent?.(water.patchCell.join(','),time)&&(!P.boatId||!skiffCoversCast(water.x,water.y)));
     }
     const reachable=[], lanes=new Set();
     const origin=typeof sceneFishingOrigin==='function' ? sceneFishingOrigin() : undefined;
@@ -3761,7 +3769,8 @@
       for(const target of block.targets){
         const {x,y,patchExpires}=target;
         if(x<minX-1||x>maxX+1||y<minY-1||y>maxY+1)continue;
-        if(patchExpires>time&&!(spent?.[target.patchCell.join(',')]>time)&&!lanes?.has(y*world.w+x)&&
+        const cellKey=target.patchCell.join(',');
+        if(patchExpires>time&&!(host.fishingCellSpent?.(cellKey,time)??(spent?.[cellKey]>time))&&!lanes?.has(y*world.w+x)&&
           (!P.boatId||!skiffCoversCast(x,y)))targets.push(target);
       }
     }

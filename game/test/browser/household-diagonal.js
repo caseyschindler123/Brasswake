@@ -325,7 +325,8 @@ module.exports = ({surface}) => {
     const frame=await surface(page);
     const errors=observeErrors(page);
     for(const [blueprint,region,snow,wet] of [['7-homestead',7,true,false],['7-homestead',1,false,false],
-      ['1-cottage',7,true,false],['2-cottage',2,false,true],['8-homestead',8,false,false]]){
+      // On the first spring day both northern regions still carry winter snow.
+      ['1-cottage',7,true,false],['2-cottage',2,false,true],['8-homestead',8,true,false]]){
       const site=await frame.evaluate(({blueprint,region})=>{
         Scene.dropHome('climate-roof');
         const plan=Estates.plan(blueprint),[cx,cy]=Scene.towns()[region],{world,movementTile}=Scene.debug();

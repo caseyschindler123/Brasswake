@@ -194,7 +194,11 @@ test('cave travel preserves the surface save and rolls back a rejected crossing'
     {ends:5,dry:true,saddle:true,camps:5,frozen:expect.any(Number)}
   ]);
   expect(survey.seasons[1].frozen).toBeGreaterThan(0);
+  // Loading a different region clears pending movement while its art arrives.
+  // Begin the mounted crossing only after the same input gate players see.
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
   for(const leg of [survey.leg,[...survey.leg].reverse()]){
+    expect(await page.evaluate(()=>Scene.pos())).toEqual(leg[0]);
     await page.evaluate(path=>{Scene.debug().P.path=path.slice(1);},leg);
     await expect.poll(()=>page.evaluate(target=>__bw.HOST.mounted()&&Scene.pos().every((v,i)=>v===target[i]),leg.at(-1)))
       .toBe(true);
@@ -1409,14 +1413,23 @@ test('a traveler can approach and use a fixed fire',async({page},info)=>{
   },camp.id);
   await frame.locator('#stage').click({position});
   const sheet=registeredPage(frame,'calendar.sleep');
-  await sheet.getByRole('button',{name:'Until morning'}).click();
+  const pressWakeAction=async name=>{
+    const button=sheet.getByRole('button',{name,exact:true});
+    await button.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    await expect.poll(()=>button.evaluate(el=>{
+      const {left,top,width,height}=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(left+width/2,top+height/2));
+    })).toBe(true);
+    await button.click();
+  };
+  await pressWakeAction('Until morning');
   await expect(sheet).toContainText('Wake · Year 1, Spring, day 2');
   const read=()=>frame.evaluate(()=>{
     const {calendar}=__bw.A.worlds[__bw.A.world];
     return {last:calendar.lastSleepDay,day:__bw.HOST.calendar().absoluteDay,debt:calendar.sleepDebtMs};
   });
   expect(await read()).toEqual({last:null,day:0,debt:0});
-  await sheet.getByRole('button',{name:'Sleep',exact:true}).click();
+  await pressWakeAction('Sleep');
   await expect(frame.locator('#sheet')).toHaveJSProperty('hidden',true);
   await expect(sheet).toBeHidden();
   const wake=await read();

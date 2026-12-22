@@ -131,9 +131,17 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     const expanded=await frame.evaluate(id=>{
       const route=Scene.cartographyRoute(id),world=Scene.debug().world;
       const actual=world.camps.find(c=>c.id===route?.target.hunt?.campId);
-      return {selected:__bw.CMap.snapshot().waypoint?.id,arrival:route?.path.at(-1),entry:actual?.entry,dry:route?.path.every(([x,y])=>!world.solid[y*world.w+x])};
+      const safe=route?.path.every(([x,y])=>{
+        const at=y*world.w+x;
+        if(world.t[at]!==4)return !world.solid[at];
+        if(!world.roadFordCells.has(at)||world.o[at]||world.boatObstacles.has(at))return false;
+        const ford=WaterLocomotion.sample(world,x,y,{});
+        return ford.kind==='stream'&&ford.ice==='open'&&ford.hazard===null&&
+          WaterLocomotion.mode(ford,false)==='wade'&&WaterLocomotion.mode(ford,true)==='wade';
+      });
+      return {selected:__bw.CMap.snapshot().waypoint?.id,arrival:route?.path.at(-1),entry:actual?.entry,safe};
     },mixed[0]);
-    expect(expanded).toMatchObject({selected:mixed[0],entry:expect.any(Array),dry:true});
+    expect(expanded).toMatchObject({selected:mixed[0],entry:expect.any(Array),safe:true});
     expect(expanded.arrival).toEqual(expanded.entry);
   }
   expect(errors).toEqual([]);

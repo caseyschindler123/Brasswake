@@ -134,7 +134,17 @@ test('living world · names follow rendered heads and town boundaries update loc
   },actor);
   expect(Math.abs(bounds.x-bounds.footX)).toBeLessThan(5);expect(bounds.top).toBeLessThan(bounds.footY-12);
   expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');await screenshot(page,info,'living-town-entrances-and-names');
-  await f.evaluate(()=>{const {world:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];for(let d=40;d<100;d++)for(const [x,y]of [[cx+d,cy],[cx-d,cy],[cx,cy-d],[cx,cy+d]])if(!Geography.inTown(x,y)&&m.seen[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)){Scene.hop(x,y);return;}throw Error('No wilderness landing');});
+  await f.evaluate(()=>{
+    const {world:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];
+    for(let d=40;d<100;d++)for(const [x,y] of [[cx+d,cy],[cx-d,cy],[cx,cy-d],[cx,cy+d]]){
+      const i=y*m.w+x;
+      // Stream banks have their own location name. Choose inland ground.
+      if(Geography.inTown(x,y)||!m.seen[i]||m.solid[i]||m.occ.has(i)||
+        [i,i-1,i+1,i-m.w,i+m.w].some(at=>m.t[at]===4))continue;
+      Scene.hop(x,y);return;
+    }
+    throw Error('No wilderness landing');
+  });
   expect(await f.evaluate(()=>Scene.location().name)).toBe('Wilderness');expect(errors).toEqual([]);
 });
 test('living world · entering a business records its matching map symbol across reload',async({page},info)=>{

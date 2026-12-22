@@ -2044,11 +2044,11 @@ test('farm · catch the right fish and tame land, perched and swimming companion
           if(attempt)await waterInput.press('ArrowRight');
           await waterInput.press('i');
           await expect(water).toBeVisible();
-          if(await water.getByText(nameFor(suffix),{exact:true}).count()||attempt+1===reachable)break;
+          if((await water.innerText()).includes('Catchable now · '+nameFor(suffix))||attempt+1===reachable)break;
           await closeFarmMenu(page,'fishing.water');
         }
       }
-      await expect(water).toContainText(nameFor(suffix));
+      await expect(water).toContainText('Catchable now · '+nameFor(suffix));
       expect(await page.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world))).toBeNull();
       const journalBefore=await page.evaluate(id=>FieldJournal.page(__bw.S,'fishing',id),id);
       expect(journalBefore.total).toBe(i);

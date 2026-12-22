@@ -817,7 +817,7 @@ test('level progression · a gated item and an intact scroll retain unique owner
   const home={id:'death-house',name:'Shared home',shape:0,mat:2,r:1,x:420,y:920,w:3,h:2,chest:[]};
   world.homes=[home];
   world.slots[0]=fixtureCharacter({name:'Rowan',hp:30,gold:27,inv:[scroll]},
-    {level:44,skills:{harvesting:95}});
+    {level:44,skills:{farming:95}});
   // The invalid worn reference simulates a stale loadout while keeping one legal item.
   world.slots[1]=fixtureCharacter({name:'Kit',gold:16,inv:[armor],eq:{armor:armor.id}});
   await start(page,account);
