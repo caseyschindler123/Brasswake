@@ -1,6 +1,7 @@
 const {registeredPage, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const { test, expect } = require('@playwright/test');
 if (process.env.BW_MENU_OBSERVE) require('./menu-suite-observer').installMenuObservation(test);
+if (process.env.BW_NEIGHBOUR_DIR) require('../nightly-neighbours').observe(test);
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { MODULES, suitesFromEnvironment } = require('../ui-suites');

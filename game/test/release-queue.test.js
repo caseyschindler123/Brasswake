@@ -33,7 +33,7 @@ test('repair routing distinguishes exact retries, isolated test comparisons and 
   assert.equal(queue.retryRoute(batch,run,jobs).action,'same-build-replay');
   jobs[0].steps=[{name:'Verify every selected browser case through completion',conclusion:'failure'}];
   assert.equal(queue.retryRoute(batch,run,jobs).action,'same-build-replay');
-  assert.equal(queue.retryRoute(batch,{...run,attempt:2},jobs).action,'diagnose-failed-jobs');
+  assert.equal(queue.retryRoute(batch,{...run,attempt:2},jobs).action,'repair');
   assert.deepEqual(queue.retryRoute(batch,run,jobs).passed,['core']);
   assert.equal(queue.retryRoute(batch,{...run,headSha:parent},jobs).action,'inspect-run');
   assert.equal(queue.retryRoute(batch,{...run,status:'in_progress'},jobs).action,'wait');

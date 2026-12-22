@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const version = 1;
-const targets = { Hotfix: [15, 30], Standard: [45, 90], Comprehensive: [256, 305] };
+const targets = { Everyday:[30,60], Hotfix: [15, 30], Standard: [45, 90], Comprehensive: [256, 305] };
 const profiles = ['desktop-chromium', 'phone-chromium', 'phone-webkit'];
 const sorted = list => [...list].sort();
 
 function recommend(plan) {
   const path = plan.tier === 'full' ? 'Comprehensive'
     : plan.tier === 'none' ? 'No game release'
-    : plan.severity === 'minor' ? 'Hotfix' : 'Standard';
+    : plan.everyday ? 'Everyday' : plan.severity === 'minor' ? 'Hotfix' : 'Standard';
   assert(['full','focused','none'].includes(plan.tier), 'Unknown verification tier.');
   if (plan.ui) assert.deepEqual(sorted(plan.profiles), profiles, 'Missing release browser profile.');
   assert(plan.severity !== 'major' || path === 'Comprehensive', 'Unsafe focused review.');
@@ -19,6 +19,7 @@ function recommend(plan) {
     severity:plan.severity, ui:plan.ui, core:plan.core };
   for (const key of ['files','coreGroups','profiles','suites','scenes','sceneProfiles'])
     scope[key] = sorted(plan[key]);
+  if (plan.everyday) scope.everyday = plan.everyday;
   return { version, path, targetMinutes:targets[path] || null, scopeDigest:digest(scope) };
 }
 
@@ -52,7 +53,7 @@ function verifyHandoff(expected, selection, receipt) {
   const shards = selection.fullShards;
   assert([4,6].includes(shards) && receipt.fullShards === shards &&
     (shards === 4 || selection.plan.tier === 'full' && !selection.rollback), 'Unrecognized job matrix.');
-  const count = selection.plan.tier === 'full' ? shards : selection.plan.severity === 'moderate' ? 2 : 1;
+  const count = selection.plan.tier === 'full' ? shards : selection.plan.everyday ? 4 : selection.plan.severity === 'moderate' ? 2 : 1;
   const jobs = ['core'];
   if (selection.plan.ui) for (const profile of profiles)
     for (let i=1;i<=count;i++) jobs.push(profile+'-'+i);

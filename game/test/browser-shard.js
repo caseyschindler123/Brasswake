@@ -186,6 +186,11 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   const useTimings = [4, 6].includes(count) && !process.env.BW_UI_SESSION_PROFILE &&
     suitesFromEnvironment().length === ALL_SUITES.length;
   const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
+  if (process.env.BW_EVERYDAY) {
+    assert(full && useTimings && count === 4, 'Everyday checks require complete discovery and four shards.');
+    full.cases = require('./everyday').filterCases(full.cases,JSON.parse(process.env.BW_EVERYDAY),
+      require('./browser-approved-skips.json')[project]);
+  }
   const execute = (argv, matched, schedule) => {
     if (!receiptPath) return playwright(argv).status ?? 1;
     const identity = {
@@ -201,6 +206,7 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
   // Focused plans and session filters retain their existing native split.
   const partition = useTimings ? timedPartition(full.cases, project, count) : undefined;
   if (!partition) {
+    assert(!process.env.BW_EVERYDAY,'Everyday scheduling could not cover every selected ID.');
     const matched = listOnly || receiptPath ? (shard === '1/1' && full ? full : discover(native, project)) : undefined;
     if (listOnly) return print(matched.report);
     const reason = useTimings ? 'insufficient entry-file cases for timed manifests' : 'focused or session plan';

@@ -11,7 +11,8 @@ on:
         options: [full, smoke, auto]
         default: full
   schedule:
-    - cron: '20 9 * * *'
+    # Keep a single UTC trigger across daylight-saving transitions.
+    - cron: '07 10 * * *'
 
 permissions:
   contents: read
@@ -152,6 +153,8 @@ jobs:
     timeout-minutes: ${{ needs.scope.outputs.full == 'true' && 150 || 90 }}
     strategy:
       fail-fast: false
+      # Leave capacity for the release matrix, package, core and hosted jobs.
+      max-parallel: ${{ github.event_name == 'schedule' && 3 || 12 }}
       matrix:
         project: [phone-chromium, phone-webkit, desktop-chromium]
         shard: ${{ fromJSON(needs.scope.outputs.shards || '[1,2,3,4]') }}
@@ -187,6 +190,9 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Verify every selected suite in this profile
         working-directory: game
+        env:
+          BW_NEIGHBOUR_DIR: ${{ github.event_name == 'schedule' && format('{0}/game/nightly-observations', github.workspace) || '' }}
+          BW_NEIGHBOUR_SOURCE: ${{ needs.scope.outputs.candidate }}
         run: node test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/${{ contains(fromJSON(needs.scope.outputs.shards || '[1,2,3,4]'), 4) && '4' || '1' }}
       - name: Retain profile evidence
         if: always()
@@ -196,6 +202,7 @@ jobs:
           path: |
             game/playwright-report/
             game/test-results/
+            game/nightly-observations/
           if-no-files-found: ignore
           retention-days: 14
 

@@ -1,0 +1,246 @@
+[
+  {
+    "file": "appearance-materials.js",
+    "title": "diagonal headwear uses its fitted quarter in all four running directions"
+  },
+  {
+    "file": "arming.js",
+    "title": "equipped strides keep both arms, skin, secondary grip and the southwest strike head registered"
+  },
+  {
+    "file": "backstab.js",
+    "title": "Backstab · Hide displays its actual light armor odds before the roll"
+  },
+  {
+    "file": "battle-boundaries.js",
+    "title": "battle boundaries · paused pursuit cannot refill health through walking or recovery menus"
+  },
+  {
+    "file": "battle-risk.js",
+    "title": "battle risk · an obstructed first creature retains a clear ordinary battle fixture"
+  },
+  {
+    "file": "cartography.js",
+    "title": "cartography free hunt advice previews an equipped weapon and marks a real camp"
+  },
+  {
+    "file": "creature-attacks.js",
+    "title": "Ashwing fireball hits on arrival and a real sidestep moves out of its lane"
+  },
+  {
+    "file": "deletion.js",
+    "title": "deletion · backing up keeps both character confirmations valid and stale hot data cannot undo deletion"
+  },
+  {
+    "file": "dev-mode.js",
+    "title": "developer commands prepare real gear, skills, monsters and reset without leaking storage"
+  },
+  {
+    "file": "dungeons.js",
+    "title": "the Sunken Sluice valve stops feet at its plinth and leaves an open shoulder"
+  },
+  {
+    "file": "equipment.js",
+    "title": "equipment details compare the worn build and enchanting spends the quoted cost once"
+  },
+  {
+    "file": "farm.js",
+    "title": "farm · fund an owned house, harvest oats, hire a hand and collect a priced sale"
+  },
+  {
+    "file": "first-day-migration.js",
+    "title": "first-day migration · a saved first fight starts the gull hunt and a retired guide stays retired"
+  },
+  {
+    "file": "first-day.js",
+    "title": "first-day · road farewell completes across actual-distance phases before its inner waypoint"
+  },
+  {
+    "file": "hosted-practice.js",
+    "title": "hosted practice picker, valid routes and two volatile characters preserve live save and preferences"
+  },
+  {
+    "file": "household-diagonal.js",
+    "title": "household windows show moving residents on the actual furnished floor"
+  },
+  {
+    "file": "housing-furnishings.js",
+    "title": "household furnishings carry a cup and preserve the original sword"
+  },
+  {
+    "file": "journeys.js",
+    "title": "a new player meets Tamsin, learns SQL and completes the guided day without skipping · warrior"
+  },
+  {
+    "file": "joystick.js",
+    "title": "joystick · two fingers zoom the scene without activating the street sign or resizing controls"
+  },
+  {
+    "file": "landscape-ui.js",
+    "title": "exploration menus fit the action rail and the Ledger preserves a reading session"
+  },
+  {
+    "file": "learning-boundaries.js",
+    "title": "first-day boundaries · damage labels expire while Skills pauses the world"
+  },
+  {
+    "file": "learning.js",
+    "title": "dojo learning · all three specialists teach and grade in region 1"
+  },
+  {
+    "file": "level-progression.js",
+    "title": "level progression · first earned level guides point investment with no-preference motion"
+  },
+  {
+    "file": "live-combat.js",
+    "title": "Grey Wolf keeps its footing and interaction bounds across native diagonal poses"
+  },
+  {
+    "file": "living-world.js",
+    "title": "living landscape · regional woodland 1 keeps routes and reveals foreground actors"
+  },
+  {
+    "file": "menu-foundation.js",
+    "title": "menu foundation · shared shell preserves controls, focus and guarded exits"
+  },
+  {
+    "file": "menu-gallery-lanes.js",
+    "title": "Hero creation preserves the draft through appearance and guarded return"
+  },
+  {
+    "file": "menu-gallery-places.js",
+    "title": "Town healer and tavern restore health at the quoted price"
+  },
+  {
+    "file": "menu-gallery.js",
+    "title": "menu gallery · packaged HUD opens real Bag and Ledger fixtures"
+  },
+  {
+    "file": "menu-session.js",
+    "title": "a fresh character boards the Marigold without a stale session notice"
+  },
+  {
+    "file": "mounts.js",
+    "title": "mounts · the stable sells one horse, outdoor riding is faster and obstacles and combat stay safe"
+  },
+  {
+    "file": "music.js",
+    "title": "all 28 music files decode with valid loops and audible finite samples"
+  },
+  {
+    "file": "npc-appearance.js",
+    "title": "NPC names stay anchored and a tap selects the speaker and reveals the job"
+  },
+  {
+    "file": "offline-restart.js",
+    "title": "offline copy survives browser shutdown and a stopped server"
+  },
+  {
+    "file": "offline.js",
+    "title": "real offline updates retain the previous copy on failure and isolate already open tabs"
+  },
+  {
+    "file": "painted-release.js",
+    "title": "painted release · hair fits the six bodies on dolls and directional poses"
+  },
+  {
+    "file": "playability.js",
+    "title": "commented queries survive Format, grading, and sandbox execution"
+  },
+  {
+    "file": "profession-curriculum.js",
+    "title": "profession curriculum · Tallyport customer counter offers all trades without a campaign clear"
+  },
+  {
+    "file": "prologue.js",
+    "title": "creation · artwork recovers after one interrupted download"
+  },
+  {
+    "file": "query-feedback.js",
+    "title": "query feedback · played battle with sorting correction"
+  },
+  {
+    "file": "regional-towns.js",
+    "title": "regional architect shops have native doors, interior vendors and chart approaches in towns 1 and 2"
+  },
+  {
+    "file": "reid-lessons.js",
+    "title": "Reid reacts once when a saved pier landing finishes reeling"
+  },
+  {
+    "file": "riverboat-fishing.js",
+    "title": "riverboat fishing · an anchored hull can fish ordinary water"
+  },
+  {
+    "file": "settlements.js",
+    "title": "settlements · all eight towns connect three independent dealers and an actual stable to their public streets"
+  },
+  {
+    "file": "shared-field-gameplay.js",
+    "title": "shared field · a pre-lesson hostile pursues when the player closes Settings"
+  },
+  {
+    "file": "shared-sql-progression.js",
+    "title": "profession curriculum · shared sorting carries from a farming lesson into a paid forge failure and reload"
+  },
+  {
+    "file": "skill-system.js",
+    "title": "skill system · invest points, fish for XP, and restore only a current save"
+  },
+  {
+    "file": "sound.js",
+    "title": "production audio uses generated samples and persistent independent controls"
+  },
+  {
+    "file": "story-flow.spec.js",
+    "title": "sequence 1 survives a reload"
+  },
+  {
+    "file": "ui.spec.js",
+    "title": "cartography · in-world backup restore recovers fog and a waypoint"
+  },
+  {
+    "file": "venues.js",
+    "title": "venues · the dojo west stair rail clears the gallery wall in both directions"
+  },
+  {
+    "file": "world-buildings.js",
+    "title": "Haverly gallery movement clears the painted rear wall and bookcase faces"
+  },
+  {
+    "file": "world-expansion-biomes.js",
+    "title": "Aldermoot seams remain walkable through viewport changes"
+  },
+  {
+    "file": "world-expansion-dungeons-forge.js",
+    "title": "native Forge journeys cross six reciprocal links and reach both deep refuges"
+  },
+  {
+    "file": "world-expansion-dungeons-halls.js",
+    "title": "native Halls journeys cross six ways and approach the Archivist before the press"
+  },
+  {
+    "file": "world-expansion-dungeons-marsh.js",
+    "title": "native marsh journeys traverse all nine reciprocal links and one full tomb approach"
+  },
+  {
+    "file": "world-expansion-dungeons.js",
+    "title": "dungeon journeys preserve reciprocal stairs progression and return pads"
+  },
+  {
+    "file": "world-expansion-entrances.js",
+    "title": "all eight exterior approaches and entrances work in both directions"
+  },
+  {
+    "file": "world-expansion-overworld.js",
+    "title": "relocation preserves map destinations discovery and travel"
+  },
+  {
+    "file": "world-travel.js",
+    "title": "water journey · real river current, anchor and upstream helm"
+  },
+  {
+    "file": "worlds.js",
+    "title": "free creation controls change the real turning and walking preview and persist appearance"
+  }
+]

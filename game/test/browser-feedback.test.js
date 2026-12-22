@@ -11,6 +11,26 @@ const {requirements,missingCoverage} = require('./world-expansion-preflight');
 const script = require.resolve('./browser-feedback');
 const id = 'a'.repeat(20)+'-'+'b'.repeat(20);
 const job = 'phone-webkit-2';
+
+test('early diagnostics identify an operation and failing line without leaking page data',()=>{
+  const {diagnosis}=require('./browser-feedback');
+  const {readDetail}=require('./browser-alerts');
+  const detail=diagnosis({duration:15101,error:{message:'locator.click: Timeout 15000ms exceeded.\nsecret-value ::error::',
+    stack:'at step (C:\\private\\game\\test\\browser\\flow.js:420:9)'}});
+  assert.deepEqual(detail,{kind:'timeout',message:'locator.click - Timeout 15000ms exceeded',
+    at:{file:'flow.js',line:420},durationMs:15101});
+  const run={id:42,head_sha:'a'.repeat(40),run_attempt:2};
+  const alert={profile:'phone-webkit',shard:'2',id};
+  const item={id,source:run.head_sha,run:'42',attempt:'2',job,status:'failed',detail};
+  assert.equal(readDetail(run,item,alert).line,420);
+  for (const patch of [{source:'bad'},{job:'phone-webkit-1'},{attempt:'1'},{id:'bad'},
+    {detail:{...detail,message:'::error::'}},{detail:{...detail,at:{file:'../x.js',line:2}}}])
+    assert.throws(()=>readDetail(run,{...item,...patch},alert));
+  const runtime=diagnosis({error:{message:"TypeError: Cannot read properties of null (reading 'private')"}});
+  assert.equal(runtime.kind,'runtime');
+  assert.doesNotMatch(runtime.message,/private/);
+  assert.equal(diagnosis({error:{message:'expect(locator).toBeVisible()'}}).kind,'assertion');
+});
 const source = 'c'.repeat(40);
 
 function workspace(t) {

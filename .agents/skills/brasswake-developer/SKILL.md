@@ -5,6 +5,8 @@ description: Prepare an exact-revision developer handoff for Brasswake after imp
 
 # Brasswake developer handoff
 
+Use the [everyday procedure](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review) before every release or repair. Keep complete affected files, observed neighbours and all three profiles. Print the computed scope, reasons and timing. Check save, upgrade and identity safety, with full review on uncertainty. Require a diagnosis before a single replay. Preserve evidence, track expectation and timeout changes, skips and removals, and follow [nightly recovery](../../../game/docs/NIGHTLY.md).
+
 For every change, compare behavior before and after, identify affected GitHub checks and their callers, and add or update coverage where necessary. Include a failing control or original observation and the corrected result. Explain when existing tests suffice. Give the coordinator exact files, checks, case IDs and profiles for the [combined test review](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review). Never change a deadline, skip, assertion or reference image to make a run pass.
 
 Read the checkout's `AGENTS.md` and `game/docs/05_CODING_WORKFLOW.md`. Use the assigned exact source and an isolated worktree. Before changing behavior, identify affected systems, observable acceptance criteria, risks and the existing tests that would catch a regression. Choose checks appropriate to the change.

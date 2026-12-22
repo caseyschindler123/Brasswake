@@ -157,7 +157,7 @@ function parseChanges(output) {
   return changes;
 }
 function rangePlan(base,head,{cwd=root,full=false}={}) {
-  const git = (...args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  const git = (...args)=>execFileSync('git',args,{cwd,encoding:'utf8',maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe']});
   // Resolve only object IDs; never pass caller-controlled Git options or revision ranges.
   if (![base,head].every(sha=>/^[a-f0-9]{7,40}$/.test(sha||''))) throw Error('Use two Git commit IDs for --base and --head.');
   base = git('rev-parse','--verify',base+'^{commit}').trim();
@@ -165,6 +165,23 @@ function rangePlan(base,head,{cwd=root,full=false}={}) {
   const changes = parseChanges(git('diff','--no-renames','--name-status','-z',base,head,'--'));
   checkManifest(changes,file=>git('show',base+':'+file),file=>git('show',head+':'+file));
   const runtime = changes.filter(c=>!c.file.endsWith('.md') || isGame(c.file));
+  const policyFile = 'game/test/everyday-config.json';
+  if (!full && runtime.length && git('ls-tree',head,'--',policyFile).trim()) {
+    const policy = JSON.parse(git('show',head+':'+policyFile));
+    const mapPath = 'game/test/everyday-neighbours.json';
+    const map = git('ls-tree',head,'--',mapPath).trim() ? JSON.parse(git('show',head+':'+mapPath))
+      : {version:1,source:null,files:{},misses:{}};
+    if (map.version !== 1 || !map.files || !map.misses) throw Error('Unrecognized neighbour map schema.');
+    const patch = git('diff','--no-renames','--no-ext-diff','--unified=5',base,head,'--','game/src/*.js',
+      'game/src/*.ts','game/src/*.mjs','game/src/*.html','game/build.js');
+    let tree;
+    const plan = impactPlan({changes,dependencyGraph:()=>tree ||= graph(sourceTree(head,cwd)),release:false,live:false});
+    const audit = require('./browser-fixture-audit').auditRange(base,head,cwd);
+    const owners = [...audit.families.flatMap(f=>f.cases.map(c=>c.file)),
+      ...[...audit.controls,...audit.fixtures].flatMap(f=>f.casesIn)];
+    const selection = require('./everyday').select({...plan,base},{patch,map,policy,owners,current:map.source===base});
+    return {...selection,base,candidate:head};
+  }
   const css = 'game/src/menu_roulette.css';
   if (!full && runtime.length === 1 && runtime[0].file === css && runtime[0].status === 'M' &&
       [base,head].every(sha=>git('ls-tree',sha,'--',css).startsWith('100644 blob ')) &&

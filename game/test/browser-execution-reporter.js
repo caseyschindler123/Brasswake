@@ -20,7 +20,7 @@ class BrowserExecutionReporter {
   onTestEnd(test, result) {
     this.write({ type: 'test', id: test.id, status: result.status, retry: result.retry, durationMs: result.duration });
     if (process.env.BW_ALERT_DIR && ['failed','timedOut','interrupted'].includes(result.status)) {
-      require('./browser-feedback').announce(test, result.status, process.env.BW_ALERT_DIR);
+      require('./browser-feedback').announce(test, result.status, process.env.BW_ALERT_DIR, result);
     }
   }
 

@@ -569,7 +569,8 @@ function inputIdentity(root, plan, selectionDigest, declarations, checks) {
 
 function scheduleAlone(check) {
   return check.serial === true || check.cases.some(c =>
-    c.title === 'cartography · in-world backup restore recovers fog and a waypoint');
+    c.title === 'cartography · in-world backup restore recovers fog and a waypoint' ||
+    c.title === 'wild forage uses exterior ground in all towns and repairs old saved plants');
 }
 
 // A diagnosis may add failure records. It cannot change a check or its inputs.
@@ -741,11 +742,13 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
   let releasePool, privateBrowsers;
   try {
     let previous, previousSeal;
+    const replayed = new Set();
     if (fs.existsSync(file)) {
       ({ data: previous, seal: previousSeal } = readSealed(file, store));
       ensure(previous.base === plan.base && previous.revision === plan.revision &&
         previous.plan.kind === plan.kind && Boolean(previous.benchmark) === Boolean(benchmark),
       'Previous receipt is for a different verification.');
+      for (const id of previous.replayed || []) replayed.add(id);
       const declared = new Map((plan.knownFailures || []).map(item => [item.id, item]));
       for (const failure of previous.plan.knownFailures || []) {
         const next = declared.get(failure.id);
@@ -757,6 +760,8 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
       }
       const carried = new Map(plan.checks.map(check => [check.id, check]));
       for (const result of previous.results.filter(result => result.status === 'failed')) {
+        ensure(!replayed.has(result.id), 'One diagnosed replay exhausted. Fix the source before another attempt: '+result.id);
+        replayed.add(result.id);
         const check = carried.get(result.id);
         const original = previous.plan.checks.find(candidate => candidate.id === result.id);
         const scope = step => step?.type === 'hosted-browser'
@@ -807,7 +812,7 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     }
     const data = { version: VERSION, runner, revision: plan.revision, base: plan.base, selectionDigest,
       files, plan, startedAt: new Date().toISOString(), declarations, results: retained,
-      inputs, identity, workers, benchmark: Boolean(benchmark), previousSeal,
+      inputs, identity, workers, benchmark: Boolean(benchmark), previousSeal, replayed:[...replayed],
       ...(archive ? {recoveredFrom:archive.seal} : {}), resumed: retained.map(item => item.id) };
     writeSealed(file, store, data);
     const record = result => {

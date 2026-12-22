@@ -16,6 +16,8 @@ Treat ideas, questions, investigations and requests for recommendations as read-
 
 ## Required completion gates
 
+Use the everyday selector during single-player pre-release. Preserve full review for save storage, migrations, character identity or uncertain save safety. Restore full mode before inviting other players. Follow [nightly recovery](game/docs/NIGHTLY.md) and the release priority rules. One justified replay per same-input failure.
+
 Before every deployment or repair, the owner follows the [deployment test review](game/docs/05_CODING_WORKFLOW.md#deployment-test-review). Compare every changed behavior since live to the actual GitHub checks. Add missing coverage, correct obsolete fixtures and explain unchanged coverage. Report the automatic path, estimated time and escalation reasons. Preserve all holds and failure evidence.
 
 - Let affected behavior determine checks. Documentation-only edits need wording and link review and `git diff --check`. Tooling needs focused checks for the affected automation. Game changes use the [scope matrix and actual selection](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Preserve relevant failures and the conservative fallback for unknown scope. Open relevant 390×720 and desktop captures for visual changes and record device limits.

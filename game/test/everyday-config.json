@@ -1,0 +1,31 @@
+{
+  "mode": "everyday",
+  "sharedLimit": 120,
+  "always": ["ui.spec", "worlds", "offline", "first-day-migration", "menu-session", "query-feedback"],
+  "features": {
+    "sql|query|practice|grading|lesson": "query-feedback playability shared-sql-progression hosted-practice",
+    "combat|battle|attack|technique|boost|backstab|creature|monster": "battle-risk battle-boundaries live-combat backstab creature-attacks",
+    "journal|quest|progress|story|first_day|tamsin|prologue": "first-day journeys prologue story-flow.spec level-progression",
+    "menu|dialog|hud|panel|editor|keyboard": "menu-foundation menu-gallery menu-gallery-lanes menu-gallery-places landscape-ui",
+    "skill|learning|curriculum|class|profession|career": "skill-system learning learning-boundaries profession-curriculum",
+    "farm|crop|livestock|rural|household": "farm household-diagonal",
+    "fish|forage|reid": "riverboat-fishing reid-lessons skill-system",
+    "mount|horse|stable": "mounts",
+    "season|calendar|weather|clock|lighting|daylight": "worlds living-world farm riverboat-fishing",
+    "ship|boat|swim|water|river|ferry|travel|motion|movement|route": "world-travel joystick",
+    "world_expansion|biome": "world-expansion-overworld world-expansion-biomes world-expansion-entrances",
+    "dungeon|cave|crystal|forge": "dungeons world-expansion-dungeons world-expansion-dungeons-halls world-expansion-dungeons-marsh world-expansion-dungeons-forge",
+    "landscape|scene|terrain|wild": "living-world world-buildings landscape-ui",
+    "house|furnish|estate": "housing-furnishings household-diagonal",
+    "town|venue|shop|castle|building|settlement|market|architect|trade": "settlements regional-towns venues world-buildings",
+    "cartograph|atlas|map": "cartography",
+    "equipment|armor|weapon|inventory|armed|gear": "equipment arming",
+    "appearance|costume|hair|painted|character|portrait|npc|sprite": "npc-appearance appearance-materials painted-release",
+    "casino|poker|roulette|blackjack|card": "playability venues settlements",
+    "offline|service.worker": "offline offline-restart",
+    "music|audio|sound": "music sound",
+    "joystick|pointer|touch": "joystick landscape-ui",
+    "deletion": "deletion",
+    "dev_mode": "dev-mode"
+  }
+}

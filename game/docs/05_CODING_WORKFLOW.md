@@ -176,11 +176,14 @@ Example row for a reviewed, isolated table adjustment. The three check IDs must 
 
 | Automatic path | Minimum scope | Initial planning range |
 | --- | --- | --- |
-| Hotfix | Reviewed minor cosmetic mappings, including only the private palette or bounded grid gap in the unchanged roulette table rule. Selected contracts, all-profile canary and affected scenes or table controls. | 15–30 min |
-| Standard | Mapped feature and consumer groups, affected gameplay and all profiles. | 45–90 min |
-| Comprehensive | Shared or unknown changes, new tooling with shared risk, explicit full, mixed high-risk and unsafe baselines. Complete inventory and all profiles. | 256–305 min |
+| Everyday | Core including SQL, save and identity checks, play canary, complete affected files, observed neighbours and recorded misses on all three profiles. Unknown changes, stale maps and high fan-out inputs add a committed broad sample. | 30–60 min |
+| Comprehensive | Save storage, migrations, character identity, uncertain save safety, public mode, rollback, explicit full or missing trusted baseline. All inventory and profiles. | Measure each release |
 
-These are targets for a clean cycle. Unmapped text or styling still triggers full coverage. Compare the [ten-release baseline](plans/2026-12-20-deployment-baseline.md) and [pilot record](plans/2026-12-20-deployment-verification.md). Documentation alone needs no game deployment. A game hotfix retains the protected package, recorded authorization, hosted verification and recovery gates.
+These are targets. Compare the [seasons retrospective](plans/2026-12-22-everyday.md) and [ten-release baseline](plans/2026-12-20-deployment-baseline.md). Historical Hotfix and Standard labels remain readable. Documentation alone needs no game deployment. Keep package, authorization, hosted verification and recovery gates.
+
+Use the exact committed [policy](../test/everyday-config.json) and [fallback sample](../test/everyday-sample.json). The sample includes one named case from each of 61 files. Register new feature files, including imported consumers. The selector expands matching feature families, the fixture and journey audit and the nightly neighbour map. It takes the union across profiles and retains explicit misses even above the shared limit. A missing test blocks reconciliation. Check the actual IDs in the preflight report. Full suite names are used for discovery and do not imply execution of every discovered ID. If inspecting a delta reveals any unrecognized storage or identity risk, require full and repair the selector. Change mode to full and verify it before inviting other players.
+
+The [nightly procedure](NIGHTLY.md) covers scheduling, map refresh, autonomous repairs, escalation and reporting. Preserve failures. One same-input replay with written evidence is the limit. After another failure diagnose and repair. Run the new impact selection on a changed candidate. Never rerun unrelated passed work on unchanged inputs. After each release record staging through hosted confirmation with the deployment metrics report.
 
 ### Parallel verification
 
@@ -293,6 +296,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 
 - 2026-12-21 — The first nine failed browser jobs in the seasons review took 34–88 minutes from first failing case to final browser summary. Extend the local journey audit and report the first failure of each shard while preserving its original process, exit, full coverage, replay and publication gates. Hosted notification latency awaits measurement.
 

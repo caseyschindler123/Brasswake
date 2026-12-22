@@ -9,6 +9,8 @@ Read the [repository workflow](../../../game/docs/05_CODING_WORKFLOW.md#commit-c
 
 ## Select and verify
 
+Use the [everyday procedure](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review) before every release or repair. Keep complete affected files, observed neighbours and all three profiles. Print the computed scope, reasons and timing. Check save, upgrade and identity safety, with full review on uncertainty. Require a diagnosis before a single replay. Preserve evidence, track expectation and timeout changes, skips and removals, and follow [nightly recovery](../../../game/docs/NIGHTLY.md).
+
 Use `prepare --auto` for automatic coverage unless full verification is required. The older `--quick` spelling has the same conservative selection. Follow the [mandatory test review](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review) on the assembled checkout and every successor. Use `path <candidate> [plan.json]` to inspect coverage before combined evidence. Include the exact test review, measured profile requirements and all unresolved failures. If the installed queue predates this policy, use the exact reviewed pilot queue for evidence through promotion and coordinate migration with the owner. Do not dispatch during a hold.
 
 1. Run `git bw-release list` in a fresh release chat. Identify any active owner and read the current project's holds in its local record. Show ready entries with source SHAs, dependencies and evidence status, legacy and unregistered entries, and unpublished main changes. Select the requested project and required dependencies after reserved reviews. If the requested scope cannot be identified, clarify only the missing scope.

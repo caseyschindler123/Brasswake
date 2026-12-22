@@ -12,15 +12,39 @@ function atomic(file, value) {
   fs.renameSync(file + '.partial', file);
 }
 
-function announce(test, status, dir) {
+// Send only recognized message fragments. Never serialize locator targets, actual
+// values, player data, URLs, query text or a worker's complete stack.
+function diagnosis(result = {}) {
+  const error = result.error || result.errors?.[0] || {};
+  const message = String(error.message || '').replace(/\x1b\[[0-9;]*m/g,'');
+  const kind = result.status === 'interrupted' ? 'interrupted'
+    : result.status === 'timedOut' || /\btimeout|timed out/i.test(message) ? 'timeout'
+    : /\b(?:TypeError|ReferenceError|RangeError|SyntaxError)\b/.test(message) ? 'runtime'
+    : /expect\(|AssertionError/.test(message) ? 'assertion'
+    : /worker process|browser has been closed/i.test(message) ? 'worker' : 'unknown';
+  const operation = message.match(/\b(?:locator|page|browserContext)\.(?:click|fill|goto|evaluate|waitFor\w*|reload|press|tap|check|focus)\b|\bto(?:BeVisible|BeHidden|HaveCount|BeInViewport|HaveText|ContainText|Equal|BeEnabled|HaveAttribute|BeTruthy|Be)\b/)?.[0];
+  const fragment = message.match(/\b(?:Cannot read properties of (?:undefined|null)|Test timeout of \d{1,9}ms exceeded|Timeout \d{1,9}ms exceeded|Timed out \d{1,9}ms|strict mode violation|Target page, context or browser has been closed|worker process exited unexpectedly|ReferenceError|TypeError|RangeError|SyntaxError|AssertionError)\b/i)?.[0];
+  const location = error.location;
+  const frame = String(error.stack || '').match(/[\\/]test[\\/]browser[\\/]([\w.-]+\.js):(\d+):\d+/);
+  const file = location?.file ? path.basename(location.file) : frame?.[1];
+  const line = Number(location?.line ?? frame?.[2]);
+  const at = /^[\w.-]+\.js$/.test(file || '') && Number.isSafeInteger(line) && line > 0 ? {file,line} : undefined;
+  return {kind, message:[operation,fragment].filter(Boolean).join(' - ') || kind,
+    ...(at ? {at} : {}), durationMs:Number.isSafeInteger(result.duration) ? result.duration : null};
+}
+
+function announce(test, status, dir, result) {
   // Never put raw assertion payloads, page content or arbitrary paths in commands.
   const file = path.basename(test.location.file).replace(/[^\w.-]/g, '_');
   const title = test.title.replace(/[\x00-\x1f\x7f%:]/g,' ').slice(0,240);
   const id = test.id;
   if (!/^[a-f0-9]{20}-[a-f0-9]{20}$/.test(id)) return;
-  console.log('::error title=Browser failure::%s %s %s %s', status, id, file, title);
+  const detail = diagnosis(result);
+  const at = detail.at || {file,line:test.location.line};
+  console.log('::error title=Browser failure::%s %s %s %s [%s] %s at %s:%d', status, id, file, title,
+    detail.kind, detail.message, at.file, at.line);
   const alert = path.join(dir,'first.json');
-  if (!fs.existsSync(alert)) atomic(alert, { id, file, title, status, line:test.location.line,
+  if (!fs.existsSync(alert)) atomic(alert, { id, file, title, status, detail, line:test.location.line,
     source:process.env.GITHUB_SHA, job:process.env.BW_VERIFY_JOB, run:process.env.GITHUB_RUN_ID,
     attempt:process.env.GITHUB_RUN_ATTEMPT, observedAt:new Date().toISOString() });
 }
@@ -90,4 +114,4 @@ if (require.main === module) {
   if (mode === 'worker') worker(dir);
   else monitor(dir,mode === 'start').then(code => { process.exitCode = code; });
 }
-module.exports = { announce };
+module.exports = { announce, diagnosis };

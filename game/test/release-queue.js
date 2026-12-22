@@ -88,6 +88,7 @@ function retryRoute(batch, run, jobs) {
   if (run.status !== 'completed' || jobs.some(job => job.status !== 'completed'))
     return {...base, action:'wait', reason:'Collect every result before selecting a retry.'};
   if (run.conclusion === 'success') return {...base, action:'verify-package'};
+  if (run.attempt >= 2) return {...base,action:'repair',reason:'Same-source replay exhausted. Preserve both failures and fix the cause.'};
   const failed = jobs.filter(job => !['success','skipped'].includes(job.conclusion));
   const browser = failed.filter(job => /^verify browser \((phone-webkit|phone-chromium|desktop-chromium), \d+\/\d+\)$/.test(job.name));
   const exact = run.attempt === 1 && run.conclusion === 'failure' && browser.length &&

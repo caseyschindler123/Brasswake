@@ -37,6 +37,8 @@ Before sending a review branch, inspect the combined diff, record required inter
 
 ## Finish at the chosen stopping point
 
+Use the [everyday procedure](../../../game/docs/05_CODING_WORKFLOW.md#deployment-test-review) before every release or repair. Keep complete affected files, observed neighbours and all three profiles. Print the computed scope, reasons and timing. Check save, upgrade and identity safety, with full review on uncertainty. Require a diagnosis before a single replay. Preserve evidence, track expectation and timeout changes, skips and removals, and follow [nightly recovery](../../../game/docs/NIGHTLY.md).
+
 - **Queue locally** — report reviewed commits, dependencies and checks. Record which accepted SHAs are available for Casey to select in a future deploy chat. Keep any explicit holds. No preparation or push.
 - **Reserved approval** — honor the requested checkpoint. A request to select commits reserves selection. A request to approve before deployment reserves final publication.
 - **Default** — follow the [release skill](../brasswake-release/SKILL.md) through verified publication after reserved reviews. For an authorized Brasswake deployment, the release owner selects the in-scope changes, verifies, promotes and checks the hosted game autonomously. Pause for Casey’s personal approval only when Casey explicitly requests it. Honor all holds, local-only work, verification-only requests and reserved reviews. Never include unrelated queued work.

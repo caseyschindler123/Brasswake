@@ -78,7 +78,7 @@ function fullShardCount(selection, capacity) {
 function selectedMatrix(plan, fullShards = 4) {
   assert(fullShards === 4 || (fullShards === 6 && plan.tier === 'full' && plan.ui),
     'Unsupported browser matrix.');
-  const count = plan.tier === 'full' ? fullShards : plan.severity === 'moderate' ? 2 : 1;
+  const count = plan.tier === 'full' ? fullShards : plan.everyday ? 4 : plan.severity === 'moderate' ? 2 : 1;
   if (!plan.ui) return [];
   // Impact suites remain portable across all currently required engines.
   return PROFILES.flatMap(project => Array.from({ length:count }, (_, i) => ({
@@ -119,15 +119,20 @@ async function createSelection() {
   } catch (error) {
     console.log('Coverage baseline is unavailable: ' + error.message);
   }
-  const { full, health } = await finalCoverage(base, diagnostic, requestedFull);
+  let { full, health } = await finalCoverage(base, diagnostic, requestedFull);
   if (health) console.log('Final coverage baseline: ' + health.reason);
   const args = ['test/impact-plan.js', '--base', base || source, '--head', source];
+  if (full && !requestedFull && health?.failedRun && health.publication && health.commit===base) {
+    const proposal = JSON.parse(execFileSync(process.execPath,args,{cwd:game,encoding:'utf8',maxBuffer:16*1024*1024}));
+    if (require('./everyday').matchingRepair(proposal,health)) full=false;
+  }
   if (full) args.push('--full');
   const plan = validateImpact(JSON.parse(execFileSync(process.execPath, args, {
     cwd:game, encoding:'utf8', maxBuffer:16 * 1024 * 1024,
   })), source, full);
   const selection = { schema:1, source, ref, run:context.run, base, publishedBase, full, rollback,
     purpose:context.purpose, baselineHealth:health, plan, route:recommend(plan) };
+  if (plan.everyday) for (const reason of plan.reasons) console.log('Everyday: '+JSON.stringify(reason));
   selection.fullShards = fullShardCount(selection, process.env.BW_BROWSER_CAPACITY);
   writeJSON(planPath, selection);
   setOutput('plan_sha256', sha256(fs.readFileSync(planPath)));
@@ -170,7 +175,8 @@ function loadSelection(context, env = process.env) {
   if (selection.purpose === 'final' && selection.base)
     assert.equal(selection.base, selection.publishedBase, 'Final selection must cover the independently verified live delta.');
   if (selection.purpose === 'final' && selection.plan.tier !== 'full')
-    assert(selection.baselineHealth?.healthy === true && selection.baselineHealth.commit === selection.base,
+    assert((selection.baselineHealth?.healthy === true && selection.baselineHealth.commit === selection.base) ||
+      require('./everyday').matchingRepair(selection.plan,selection.baselineHealth),
       'Selective final coverage requires hosted baseline acceptance.');
   validateImpact(selection.plan, context.source, selection.full);
   assert.deepEqual(selection.route, recommend(selection.plan), 'Inconsistent verification path.');
@@ -314,6 +320,8 @@ async function main(action, jobKey) {
   if (action === 'select') return createSelection();
   const context = workflowContext();
   const selection = loadSelection(context);
+  if (context.purpose === 'final' && Number(context.attempt)>2)
+    throw Error('One same-source replay exhausted. Diagnose and repair before submitting a successor.');
   if (action === 'package') {
     assert(needsPackage(selection.plan), 'The plan does not select a package.');
     const identity = verifyPackage(dist, context.source);
@@ -359,7 +367,8 @@ async function main(action, jobKey) {
       execute('test/browser-shard.js', [job.project, job.shard, '--receipt', receiptPath], {
         BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
         BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
-        BW_BROWSER_RETRY_INPUT:initial ? initialPath : '',
+          BW_EVERYDAY:plan.everyday ? JSON.stringify(plan.everyday) : '',
+          BW_BROWSER_RETRY_INPUT:initial ? initialPath : '',
       });
       const retry = initial && fs.existsSync(replayPath) ? { initial, replay: getJSON(replayPath) } : undefined;
       const receipt = retry ? mergeBrowserRetry(retry.initial, retry.replay, current, job) : getJSON(receiptPath);

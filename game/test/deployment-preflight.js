@@ -21,7 +21,8 @@ function collectInventory(plan, read = discover) {
       BW_SCENES:JSON.stringify(plan.scenes), BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles),
       BW_UI_WORKERS:'1'
     });
-    inventory[profile] = cases.map(({id,file,title}) => ({id, file:'game/test/browser/' + file.replaceAll('\\','/'),
+    const chosen = require('./everyday').filterCases(cases,plan.everyday,approved[profile]);
+    inventory[profile] = chosen.map(({id,file,title}) => ({id, file:'game/test/browser/' + file.replaceAll('\\','/'),
       title, approvedSkip:approved[profile].includes(id)}));
   }
   const ids = Object.fromEntries(Object.entries(inventory).map(([profile, cases]) => [profile,cases.map(c=>c.id)]));

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const targets = { Hotfix: [15, 30], Standard: [45, 90], Comprehensive: [256, 305] };
+const targets = { Everyday:[30,60], Hotfix: [15, 30], Standard: [45, 90], Comprehensive: [256, 305] };
 const types = ['requested', 'staged', 'plan', 'local', 'repair', 'queue', 'dispatch', 'workflow',
   'approval', 'hosted', 'publication', 'held', 'abandoned', 'scope', 'followup', 'verification-only', 'continuation'];
 const causes = ['game', 'fixture', 'timing', 'environment', 'coverage', 'scope', 'approval', 'interrupted', 'unknown'];

@@ -278,6 +278,16 @@ test('a finished incomplete group reruns without repeating verified peers', t =>
   assert.equal(verify().seal, done.seal);
 });
 
+test('a second red result blocks even another written same-input replay', t => {
+  const {run,mode,plan}=fixture(t);
+  fs.writeFileSync(mode,'fail');
+  assert.deepEqual(run().blockers,['first: failed']);
+  plan.knownFailures=[{id:'first-review',check:'first',detail:'Diagnosed environment issue. Retry this group.'}];
+  assert.deepEqual(run().blockers,['first: failed','Unresolved first-review: Diagnosed environment issue. Retry this group.']);
+  plan.knownFailures.push({id:'loop',check:'first',detail:'A second explanation cannot reset the limit.'});
+  assert.throws(run,/One diagnosed replay exhausted/);
+});
+
 test('a diagnosed failure reruns its exact group and preserves the passing group', t => {
   const { run, mode, plan, verify } = fixture(t);
   fs.writeFileSync(mode, 'once');
