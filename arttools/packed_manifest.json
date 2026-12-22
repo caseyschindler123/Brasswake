@@ -7347,143 +7347,283 @@
   },
   {
     "path": "art/mu/m_aldermoot.mp3",
-    "size": 1319122,
-    "sha256": "b645de5a66f18432ad3947945826d3b600d3f88a127afec75d76d7bf812a63fc"
+    "size": 713500,
+    "sha256": "4efda948417a774bbd9866a477a00bb13f22f001a2f78e4353cabb6e02f287d6"
+  },
+  {
+    "path": "art/mu/m_aldermoot_day.mp3",
+    "size": 805973,
+    "sha256": "2dd97425f20258e0319451b0767ffcaf8b010e6008ac3e70d2bdc1b5bdfa9c99"
+  },
+  {
+    "path": "art/mu/m_aldermoot_night.mp3",
+    "size": 766790,
+    "sha256": "bf9d8233587aa644ed78695c3290b5472a6d379d0183bceee13a1cf00a676dcc"
   },
   {
     "path": "art/mu/m_barrows.mp3",
-    "size": 709110,
-    "sha256": "70dfef7668006f6dc9c414a45df12af2ce03d2782c9f0fadddcf3ad1bbb3b0a4"
+    "size": 860517,
+    "sha256": "3e49a02cdb7128ac1da413796fb85de531983c1cfe43dc308a42a745fad8eb0c"
   },
   {
     "path": "art/mu/m_bilge.mp3",
-    "size": 744846,
-    "sha256": "109ba6fda243f1c5eec850e34a041799f726546af9e2b1b24ae75344afa500da"
+    "size": 863965,
+    "sha256": "c0612e2358b358d55d3384439948689f420fef4c9e2d67ab266470892be5683d"
   },
   {
     "path": "art/mu/m_brackwater.mp3",
-    "size": 1319122,
-    "sha256": "ea2b68da0dd740d3dc519e691c8ac1d3ff4d5adbec3a52b848d29308f1b068ba"
+    "size": 726666,
+    "sha256": "07858c65df6b2776d3c8f5e768d9b5d7755d92b71d71ba7da7afb41088950a1b"
+  },
+  {
+    "path": "art/mu/m_brackwater_day.mp3",
+    "size": 864592,
+    "sha256": "f0523c0aedb1abe125e02d5cdb01a64ecb0198647a97d11cd01448af240c8417"
+  },
+  {
+    "path": "art/mu/m_brackwater_night.mp3",
+    "size": 734502,
+    "sha256": "65e63a4f1658709d0ecd6455e6d8d9eda402ea054703f52d0b7c5f1b90daeef8"
   },
   {
     "path": "art/mu/m_cards.mp3",
-    "size": 1128532,
-    "sha256": "40bda6cef50e49cb123a652ea82839e20a884afb63af633a673687882e451707"
+    "size": 816004,
+    "sha256": "aca577b8b70e76657d1393aa84413e02fc11282ae7fa8417fda975e95cd2e6e3"
   },
   {
     "path": "art/mu/m_cinderwick.mp3",
-    "size": 1176180,
-    "sha256": "caf0c1dd39d9208cccd626d608f3480981200868a9b3b653affed3b77690a0c9"
+    "size": 786225,
+    "sha256": "20dea7cf7b923a27fa0df355b4a903fa4a4f7062c81f02294d524c489a3bcadb"
+  },
+  {
+    "path": "art/mu/m_cinderwick_day.mp3",
+    "size": 783090,
+    "sha256": "a4e83940861bfd8e8a5087a0c4ca009f7cec31e6849c8dc84250c1e14c9b9286"
+  },
+  {
+    "path": "art/mu/m_cinderwick_night.mp3",
+    "size": 740458,
+    "sha256": "2a22d9200e04a4b8b8dc774273cb2706f0e91f930094b58543d5852b73685c63"
   },
   {
     "path": "art/mu/m_combat.mp3",
-    "size": 673375,
-    "sha256": "09dd0fe2b8c53702ff005f0d24c7abab5ca8b561623f18dda6f84586ca540bd3"
+    "size": 581529,
+    "sha256": "1eba244da42ec6aa08227a1841cc9fc9b837c59731a79c37edca9614a3b0b39f"
   },
   {
     "path": "art/mu/m_crystal.mp3",
-    "size": 673375,
-    "sha256": "784d7c9a54c08f8cfe45cb45211eef17a1e97dd5b90f2b4d68fd8df73f5fda20"
+    "size": 863965,
+    "sha256": "1d83709b951215c0c5adec0300d8a200c6678c5a4a2899837002cc327ede2d12"
   },
   {
     "path": "art/mu/m_death.wav",
-    "size": 1368182,
-    "sha256": "bb9f764893c95782f8b7d2233b204cd3035ae514a77146f538e06b110614367b"
+    "size": 1584150,
+    "sha256": "cc0001ca7b00c7f3725a16eab753488b6ca39a82370aee775fcdeab8086650c5"
   },
   {
     "path": "art/mu/m_dojo.mp3",
-    "size": 673375,
-    "sha256": "c96e9181c929e0cb97bc829cbe547c8591c233be33e96a320a75153143565ce6"
+    "size": 748922,
+    "sha256": "327f275c2123a0307aab62c5ff5e6f58a75f3036c2964f903fbecd34d32f45a3"
   },
   {
     "path": "art/mu/m_examiner.mp3",
-    "size": 816317,
-    "sha256": "47af6d84ad66ef1e12a066d760f4977cca40e7658bf41f167feb9478ac2199ad"
+    "size": 612876,
+    "sha256": "d93069b64e46db918cf2d2b2543fd511a2e285fc6b80f322edaf97de093a088c"
   },
   {
     "path": "art/mu/m_four_fords.mp3",
-    "size": 1098439,
-    "sha256": "6681a66dac68b6212183af0e2d5258955ba88d9175aa937262f689ee9312c8d5"
+    "size": 762088,
+    "sha256": "b823ffaf9669dae46e7de996ec1e7a8afb4d49cf9fbfe568ea1e20c9d07d24d2"
+  },
+  {
+    "path": "art/mu/m_four_fords_day.mp3",
+    "size": 795002,
+    "sha256": "b6b95178aca91544e49394ffdb0b67cc8dc40fd68f9a9c881be6c7539ad5f5f8"
+  },
+  {
+    "path": "art/mu/m_four_fords_night.mp3",
+    "size": 806600,
+    "sha256": "cff96fb0481e83ea02aa9f18f80a0e9f997ddc3a5f4d1578504631d043bcace3"
   },
   {
     "path": "art/mu/m_haverly.mp3",
-    "size": 1101574,
-    "sha256": "5f6ce76214abfadaa62267c6e58fd294fbfe5c6cf15c8e2f423093f7d4ba18c1"
+    "size": 763968,
+    "sha256": "1fbfa2bb8e10989d5401c6f3274c101091c2377cc89e0b9ebffe4952c0fb27d8"
+  },
+  {
+    "path": "art/mu/m_haverly_day.mp3",
+    "size": 788419,
+    "sha256": "d6f3ee2bf6f73184518195b8018fdf87e40032392a7ec650bb3e29aeb7d1903b"
+  },
+  {
+    "path": "art/mu/m_haverly_night.mp3",
+    "size": 828857,
+    "sha256": "bbcc4b9ded38b37346560890c30a2ccc115beaca23981a8539fdd8d249f80413"
   },
   {
     "path": "art/mu/m_highwatch.mp3",
-    "size": 1104709,
-    "sha256": "149989445714c9d4470cbf2bb0061d96a611dd545128196fc1f7a882aff20033"
+    "size": 818512,
+    "sha256": "75c0cc2abcc89f588e0040cbef8cfda5ac79c40297d21ef0ab33b9924abf3cc7"
+  },
+  {
+    "path": "art/mu/m_highwatch_day.mp3",
+    "size": 807227,
+    "sha256": "ce86d68856bb6597616422ebc8037d35049e067b648758ea9fe5a668f9d741a9"
+  },
+  {
+    "path": "art/mu/m_highwatch_night.mp3",
+    "size": 811929,
+    "sha256": "006aa10a91abc61873e16a4f2199a7936bd45fcb64b5f2df8607f34bdd79a94d"
   },
   {
     "path": "art/mu/m_ice.mp3",
-    "size": 709110,
-    "sha256": "724b07d54f04d5d30e5c3b694573c77c176b89ddfb1c36446fb04277e6f26a1f"
+    "size": 816631,
+    "sha256": "f11f8c622201dd789cc1a4e2f7dbf01ae760b7a8df53d7cb2b98dffb6eb59053"
   },
   {
     "path": "art/mu/m_kell.mp3",
-    "size": 1315360,
-    "sha256": "405af7d747870aa81287711fa301a9ffd144b113f3c78b3e8424fea83ee27a7b"
+    "size": 797510,
+    "sha256": "cf7f47f20ed636ce7b13af6f2410934f3985b686490987987d95ace3f7e44ae3"
+  },
+  {
+    "path": "art/mu/m_kell_day.mp3",
+    "size": 758013,
+    "sha256": "42383a3519166d35d1de9d645282ddd9ff882c3b45cc4c32ad9511fb577fd906"
+  },
+  {
+    "path": "art/mu/m_kell_night.mp3",
+    "size": 801585,
+    "sha256": "14822adacc37a4c1d9ba553506b1b6063a4dc36af66afcc6001f143ae47c345c"
   },
   {
     "path": "art/mu/m_slagdeep.mp3",
-    "size": 958632,
-    "sha256": "020b16d3a40c6ef7b134c593cfb8728b781bb4b3f12267351d42f45cdb19cf31"
+    "size": 806600,
+    "sha256": "32cad8f5f99399dfd3f4e65168117f71d013dbf54efdfceee3b5415ef598ac32"
   },
   {
     "path": "art/mu/m_stacks.mp3",
-    "size": 637639,
-    "sha256": "ed045b1c6e066f376e6082ddabf95a3095d644a0578d635974e07d7f853375a3"
+    "size": 747668,
+    "sha256": "1a343f96039e13d48340d45fab0f5bacc187601eb75f32463631d69d92d0c916"
   },
   {
     "path": "art/mu/m_sunken_sluice.mp3",
-    "size": 887788,
-    "sha256": "e5b94c1ace1d999d30f647badd47e270f428663c8ad80e3a48b1e2f5db7fd598"
+    "size": 835753,
+    "sha256": "0a6dc18c7d0e34c05a91357b5cc49c35c3ef0037be4a10536452526416d0a910"
   },
   {
     "path": "art/mu/m_tallyport.mp3",
-    "size": 673375,
-    "sha256": "b27b7e42623cfc461ea4cd0e616a29be65bc3c27af6d604c236b9f6d30cbb004"
+    "size": 754251,
+    "sha256": "b43760b969c730303c932e7523a6b29c53ac4a3fbe7d30aae1f3d4fafe4e3e44"
+  },
+  {
+    "path": "art/mu/m_tallyport_day.mp3",
+    "size": 746414,
+    "sha256": "3b25d6cd4531fc887163db6fdb23bf4cc3a96590bbd5cff4750a70a2bcccd1ec"
+  },
+  {
+    "path": "art/mu/m_tallyport_night.mp3",
+    "size": 808795,
+    "sha256": "647d5b444035132ca8d023d580947020c193a6b55182c0c9d9316bf3b207b8a1"
   },
   {
     "path": "art/mu/m_tanglewarren.mp3",
-    "size": 1128532,
-    "sha256": "0602157c854ed5224a0912057a7c46221bcf3c6217f2634b3614f56cabff0ff3"
+    "size": 735756,
+    "sha256": "0dc76f429f48133b100f1caaad8c80233c2f250f85786632e3d6a3a4fb5f879d"
   },
   {
     "path": "art/mu/m_tavern.mp3",
-    "size": 783089,
-    "sha256": "ae408a0e038fb32cbbe5293ea5aca644cd4f7f9876d7cefb710bc4721f61a6f2"
+    "size": 762088,
+    "sha256": "24fb6b24c4d059bf71d233571289fbd63bced58b7da416a1ca28ce9c2ed0f0af"
   },
   {
     "path": "art/mu/m_title.mp3",
-    "size": 1048284,
-    "sha256": "41c011083b11d3524a0e1d0cad83aca14e18173557f739e01699993554dc2702"
+    "size": 529493,
+    "sha256": "be87739af0442dc985f357a8bd493a87fa3db5dc9d7efe26add955ff53f73cf4"
   },
   {
     "path": "art/mu/m_victory.wav",
-    "size": 945286,
-    "sha256": "27bac485a36a4b20908960d504b98dcf7725cf4995a04f64c6445568d43f2b14"
+    "size": 1044366,
+    "sha256": "3a02f8ae42ee73b54587b9a0d06fa2446bf7944bbd6ade92f251b789cbf943e1"
   },
   {
     "path": "art/mu/m_wild_coast.mp3",
-    "size": 607546,
-    "sha256": "c50bef7f2cc40e47eeac029fcddc770bbdb99aff8ad1d464d7e30e4d44697b29"
+    "size": 984964,
+    "sha256": "0e471ee99cb9cb524516387027456808c5684e5b22fdc7485ca35938d9d10134"
+  },
+  {
+    "path": "art/mu/m_wild_coast_autumn.mp3",
+    "size": 872115,
+    "sha256": "f0f79b2db418aa45545ad07da1dc44df43a29fe2e487e1d48553386d6ca9b59e"
+  },
+  {
+    "path": "art/mu/m_wild_coast_spring.mp3",
+    "size": 897193,
+    "sha256": "c240587649b49188616d167187c8b20e61176d829cc1e33c7e5d74319f864b74"
+  },
+  {
+    "path": "art/mu/m_wild_coast_winter.mp3",
+    "size": 960200,
+    "sha256": "08945cf5196af45413adf86047ab9bd57caa5ef4cf02aee02781e9d437c6dae4"
   },
   {
     "path": "art/mu/m_wild_fields.mp3",
-    "size": 854560,
-    "sha256": "3307902b39774d82cab630db7bca3d2070ed2c4895c3bd8da85e556d76bd460e"
+    "size": 952990,
+    "sha256": "b1b174f13e5604448f2f7f29733ffc08d293d18048e9aee9eea42295ad553257"
+  },
+  {
+    "path": "art/mu/m_wild_fields_autumn.mp3",
+    "size": 1006594,
+    "sha256": "cf4449ccffe4c050b15e42787e5c1e3b7d357f6a7d815d8cc82d1b652730342f"
+  },
+  {
+    "path": "art/mu/m_wild_fields_spring.mp3",
+    "size": 914120,
+    "sha256": "2384dfd56933ca57bded5d82a182ef858887e6e854a3dfc2191876c66ef9c060"
+  },
+  {
+    "path": "art/mu/m_wild_fields_winter.mp3",
+    "size": 890610,
+    "sha256": "ebb2fc6a740a9b216172a5940efe7d7c5cb940f777bc8aaa45047d0699bdd4e9"
   },
   {
     "path": "art/mu/m_wild_north.mp3",
-    "size": 991860,
-    "sha256": "0484c99719420175385b66b2b4b90480fde57d178c9ce3301ab19f7f01e34211"
+    "size": 1055808,
+    "sha256": "7c20ab6afa602e5b59df5f6cfd4b9dccc8ba3202fb29af011c76a4c103f3f33f"
+  },
+  {
+    "path": "art/mu/m_wild_north_autumn.mp3",
+    "size": 887789,
+    "sha256": "2f402023543809ec6f363088325162a119ea533d83c39eba91a4e52f816a6ad6"
+  },
+  {
+    "path": "art/mu/m_wild_north_spring.mp3",
+    "size": 1002205,
+    "sha256": "ea4aa5ea1909b025636c91538ca1df670be7ca2678a78831897e7ec743668165"
+  },
+  {
+    "path": "art/mu/m_wild_north_winter.mp3",
+    "size": 1052674,
+    "sha256": "6dec0a851ea8a592cb9f414290dce6966985e4a30274c4801f551099848675b6"
   },
   {
     "path": "art/mu/m_wild_stone.mp3",
-    "size": 622593,
-    "sha256": "cfb8b0a9b7d6c879f879b18a19c741df7079d230a6a8481327d004d4bb81dad1"
+    "size": 874623,
+    "sha256": "41c54cf44971bca70a80c1efd7c2c295c6649a787c7f3b7369e21aa048b7e4d4"
+  },
+  {
+    "path": "art/mu/m_wild_stone_autumn.mp3",
+    "size": 873369,
+    "sha256": "ea89937300f3dba4283feec9631d23dbac32180a8caf7c4c77342160eb0287fa"
+  },
+  {
+    "path": "art/mu/m_wild_stone_spring.mp3",
+    "size": 1040762,
+    "sha256": "1e9f0aa20f72844d1baa1dff2149369531962ac87ec62abefaf7e88450d9de04"
+  },
+  {
+    "path": "art/mu/m_wild_stone_winter.mp3",
+    "size": 869294,
+    "sha256": "1a492c3bccc3331225e44d598d01f2b9187061e284be8e2e29b4952ebad6708d"
   },
   {
     "path": "art/o1.webp",

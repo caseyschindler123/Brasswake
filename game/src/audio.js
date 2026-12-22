@@ -1,175 +1,342 @@
 /* ===== Sound: contextual music and generated effects with immediate fallback ===== */
 const Sound = (() => {
-  /* Music files live in art/mu/. a and b are the loop start and end in seconds:
-     the file plays from 0, then loops a..b. Each looping file carries a copied safety tail
-     after b, so a small decoder offset stays seamless. One-shot cues play once. */
+  /* MP3 location themes end in silence. Only looping tracks carry a decoder
+     safety tail beyond b. The two short PCM cues can also use the effects bus. */
   const MUSIC = {
-    "m_tallyport": {
-      "a": 0,
-      "b": 26.749388,
-      "v": 1,
-      "loop": true
-    },
-    "m_brackwater": {
-      "a": 0,
-      "b": 53.638776,
-      "v": 1,
-      "loop": true
-    },
-    "m_haverly": {
-      "a": 0,
-      "b": 44.582313,
-      "v": 1,
-      "loop": true
-    },
-    "m_four_fords": {
-      "a": 0,
-      "b": 44.442313,
-      "v": 1,
-      "loop": true
-    },
-    "m_cinderwick": {
-      "a": 0,
-      "b": 47.694467,
-      "v": 1,
-      "loop": true
-    },
-    "m_kell": {
-      "a": 0,
-      "b": 53.498776,
-      "v": 1,
-      "loop": true
-    },
-    "m_highwatch": {
-      "a": 0,
-      "b": 44.722313,
-      "v": 1,
-      "loop": true
-    },
-    "m_aldermoot": {
-      "a": 0,
-      "b": 53.638776,
-      "v": 1,
-      "loop": true
-    },
-    "m_bilge": {
-      "a": 0,
-      "b": 29.721542,
-      "v": 1,
-      "loop": true
-    },
-    "m_sunken_sluice": {
-      "a": 0,
-      "b": 35.66585,
-      "v": 1,
-      "loop": true
-    },
     "m_barrows": {
       "a": 0,
-      "b": 28.235283,
-      "v": 1,
-      "loop": true
+      "b": 71.64,
+      "v": 0.62,
+      "loop": false
     },
     "m_tanglewarren": {
       "a": 0,
-      "b": 45.714286,
-      "v": 1,
-      "loop": true
+      "b": 61.24,
+      "v": 0.62,
+      "loop": false
     },
     "m_slagdeep": {
       "a": 0,
-      "b": 38.638005,
-      "v": 1,
-      "loop": true
+      "b": 67.14,
+      "v": 0.62,
+      "loop": false
     },
     "m_crystal": {
       "a": 0,
-      "b": 26.749388,
-      "v": 1,
-      "loop": true
+      "b": 71.94,
+      "v": 0.62,
+      "loop": false
     },
     "m_ice": {
       "a": 0,
-      "b": 28.235465,
-      "v": 1,
-      "loop": true
+      "b": 67.99,
+      "v": 0.62,
+      "loop": false
     },
     "m_stacks": {
       "a": 0,
-      "b": 25.263152,
-      "v": 1,
-      "loop": true
-    },
-    "m_wild_coast": {
-      "a": 0,
-      "b": 24.0,
-      "v": 1,
-      "loop": true
-    },
-    "m_wild_fields": {
-      "a": 0,
-      "b": 34.285714,
-      "v": 1,
-      "loop": true
-    },
-    "m_wild_stone": {
-      "a": 0,
-      "b": 24.615374,
-      "v": 1,
-      "loop": true
-    },
-    "m_wild_north": {
-      "a": 0,
-      "b": 40.0,
-      "v": 1,
-      "loop": true
-    },
-    "m_combat": {
-      "a": 0,
-      "b": 26.749388,
-      "v": 1,
-      "loop": true
+      "b": 62.24,
+      "v": 0.62,
+      "loop": false
     },
     "m_examiner": {
       "a": 0,
-      "b": 32.693696,
-      "v": 1,
+      "b": 49.75,
+      "v": 0.62,
       "loop": true
     },
     "m_tavern": {
       "a": 0,
-      "b": 31.304354,
-      "v": 1,
-      "loop": true
+      "b": 63.44,
+      "v": 0.62,
+      "loop": false
     },
     "m_dojo": {
       "a": 0,
-      "b": 26.749388,
-      "v": 1,
-      "loop": true
+      "b": 62.34,
+      "v": 0.62,
+      "loop": false
     },
     "m_cards": {
       "a": 0,
-      "b": 45.714286,
-      "v": 1,
-      "loop": true
+      "b": 67.94,
+      "v": 0.62,
+      "loop": false
     },
     "m_title": {
       "a": 0,
-      "b": 42.353197,
-      "v": 1,
+      "b": 42.8,
+      "v": 0.62,
       "loop": true
     },
     "m_victory": {
       "a": 0,
-      "b": 5.358322,
-      "v": 1,
+      "b": 5.92,
+      "v": 0.62,
       "loop": false
     },
     "m_death": {
       "a": 0,
-      "b": 7.755692,
-      "v": 1,
+      "b": 8.98,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_tallyport": {
+      "a": 0,
+      "b": 62.79,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_coast": {
+      "a": 0,
+      "b": 82.01,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_fields": {
+      "a": 0,
+      "b": 79.36,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_stone": {
+      "a": 0,
+      "b": 72.81,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_north": {
+      "a": 0,
+      "b": 87.91,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_bilge": {
+      "a": 0,
+      "b": 71.94,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_sunken_sluice": {
+      "a": 0,
+      "b": 69.59,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_combat": {
+      "a": 0,
+      "b": 47.15,
+      "v": 0.62,
+      "loop": true
+    },
+    "m_tallyport_day": {
+      "a": 0,
+      "b": 62.14,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_tallyport_night": {
+      "a": 0,
+      "b": 67.34,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_brackwater": {
+      "a": 0,
+      "b": 60.49,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_brackwater_day": {
+      "a": 0,
+      "b": 71.99,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_brackwater_night": {
+      "a": 0,
+      "b": 61.14,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_haverly": {
+      "a": 0,
+      "b": 63.59,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_haverly_day": {
+      "a": 0,
+      "b": 65.64,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_haverly_night": {
+      "a": 0,
+      "b": 68.990454,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_four_fords": {
+      "a": 0,
+      "b": 63.44,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_four_fords_day": {
+      "a": 0,
+      "b": 66.19,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_four_fords_night": {
+      "a": 0,
+      "b": 67.14,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_cinderwick": {
+      "a": 0,
+      "b": 65.44,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_cinderwick_day": {
+      "a": 0,
+      "b": 65.19,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_cinderwick_night": {
+      "a": 0,
+      "b": 61.64,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_kell": {
+      "a": 0,
+      "b": 66.39,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_kell_day": {
+      "a": 0,
+      "b": 63.09,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_kell_night": {
+      "a": 0,
+      "b": 66.74,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_highwatch": {
+      "a": 0,
+      "b": 68.14,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_highwatch_day": {
+      "a": 0,
+      "b": 67.19,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_highwatch_night": {
+      "a": 0,
+      "b": 67.59,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_aldermoot": {
+      "a": 0,
+      "b": 59.39,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_aldermoot_day": {
+      "a": 0,
+      "b": 67.09,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_aldermoot_night": {
+      "a": 0,
+      "b": 63.84,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_coast_spring": {
+      "a": 0,
+      "b": 74.71,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_coast_autumn": {
+      "a": 0,
+      "b": 72.61,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_coast_winter": {
+      "a": 0,
+      "b": 79.96,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_fields_spring": {
+      "a": 0,
+      "b": 76.11,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_fields_autumn": {
+      "a": 0,
+      "b": 83.81,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_fields_winter": {
+      "a": 0,
+      "b": 74.16,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_stone_spring": {
+      "a": 0,
+      "b": 86.66,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_stone_autumn": {
+      "a": 0,
+      "b": 72.71,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_stone_winter": {
+      "a": 0,
+      "b": 72.360249,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_north_spring": {
+      "a": 0,
+      "b": 83.46,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_north_autumn": {
+      "a": 0,
+      "b": 73.91,
+      "v": 0.62,
+      "loop": false
+    },
+    "m_wild_north_winter": {
+      "a": 0,
+      "b": 87.66,
+      "v": 0.62,
       "loop": false
     }
   };
@@ -250,7 +417,10 @@ const Sound = (() => {
   const TOWN_MU = ['m_tallyport', 'm_brackwater', 'm_haverly', 'm_four_fords', 'm_cinderwick', 'm_kell', 'm_highwatch', 'm_aldermoot'];
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
   const WILD_MU = ['m_wild_coast', 'm_wild_fields', 'm_wild_stone', 'm_wild_north'];
-  const SURFACE_MU = new Set([...TOWN_MU, ...WILD_MU]);
+  const areaOf = new Map();
+  for (const town of TOWN_MU) for (const suffix of ['', '_day', '_night']) areaOf.set(town + suffix, town);
+  for (const wild of WILD_MU) for (const suffix of ['', '_spring', '_autumn', '_winter']) areaOf.set(wild + suffix, wild);
+  const isCue = id => id === 'm_victory' || id === 'm_death';
   const VENUE_MU = { tavern: 'm_tavern', dojo: 'm_dojo', cards: 'm_cards' };
   function trackFor(s) {
     if (!s) return null;
@@ -259,7 +429,12 @@ const Sound = (() => {
     if (s.dun) return DUN_MU[s.dun - 1] || null;
     if (!(s.region >= 1 && s.region <= 8)) return null;
     if (VENUE_MU[s.venue]) return VENUE_MU[s.venue];
-    return s.town === false ? WILD_MU[Math.floor((s.region - 1) / 2)] : TOWN_MU[s.region - 1];
+    if (s.town === false) {
+      const wild = WILD_MU[Math.floor((s.region - 1) / 2)];
+      return ['spring', 'autumn', 'winter'].includes(s.season) ? wild + '_' + s.season : wild;
+    }
+    const late = s.phase === 'night' || s.phase === 'dusk';
+    return TOWN_MU[s.region - 1] + (late ? '_night' : s.phase === 'day' && s.minuteOfDay >= 660 ? '_day' : '');
   }
   const DEFAULT_VOLUME = { mu: 45, fx: 70 };
   const XFADE = 1.6, AREA_SETTLE = 5, CACHE = 2, PREF = 'brasswake.sound';
@@ -280,6 +455,24 @@ const Sound = (() => {
   let cur = null, want = null, pending = null, cueId = null, cueDeadline = 0;
   let titleBytes = null;
   let surface = null, candidate = null;
+  // An arrival can rearm only after a real departure. A timer alone never restarts music.
+  const REVISIT = 20 * 60, visits = new Map();
+  let place = null;
+  function arrival(id) {
+    const key = areaOf.get(id) || id;
+    const now = ctx.currentTime;
+    if (place !== key) {
+      if (place) visits.get(place).left = now;
+      place = key;
+      const prior = visits.get(key);
+      if (!prior || now - prior.left >= REVISIT) {
+        delete pos[id];
+        visits.set(key, { id, finished: false });
+      }
+    }
+    const visit = visits.get(key);
+    return visit.finished ? null : visit.id;
+  }
 
   function makeCtx() {
     if (ctx) return ctx;
@@ -324,7 +517,7 @@ const Sound = (() => {
     }
   }
   function musicBytes(id, signal) {
-    return fetch('art/mu/' + id + (MUSIC[id].loop === false ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
+    return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
   }
   function load(id) {
@@ -336,7 +529,7 @@ const Sound = (() => {
       .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
       .then(b => {
         /* One-shots play the whole buffer; rounded duration is not a loop boundary. */
-        if (MUSIC[id].loop !== false && !(b.duration >= MUSIC[id].b)) throw new Error('Music loop exceeds decoded duration');
+        if (!(b.duration + (MUSIC[id].loop ? 0 : .05) >= MUSIC[id].b)) throw new Error('Music shorter than expected');
         buf[id] = b; order.push(id); trimCache();
         if (prepared) titleBytes = null;
       })
@@ -345,7 +538,7 @@ const Sound = (() => {
         if (prepared && ctx.state !== 'running') return;
         if (prepared) titleBytes = null;
         retry[id] = ctx.currentTime + 10;
-        if (want === id && !(SURFACE_MU.has(id) && cur && cur.id === surface)) stopCur(XFADE);
+        if (want === id && !(areaOf.has(id) && cur && cur.id === surface)) stopCur(XFADE);
       })
       .finally(() => { clearTimeout(timeout); musicLoads.delete(id); if(pending===request)pending=null; tick(); });
     return request.promise;
@@ -363,7 +556,8 @@ const Sound = (() => {
   }
   const where = c => {
     const m = MUSIC[c.id], t = c.off + ctx.currentTime - c.t0;
-    return m.loop === false ? 0 : t < m.b ? t : m.a + (t - m.a) % (m.b - m.a);
+    if (!m.loop) return isCue(c.id) ? 0 : Math.min(t, m.b);
+    return t < m.b ? t : m.a + (t - m.a) % (m.b - m.a);
   };
   function stopCur(fade) {
     if (!cur) return;
@@ -377,18 +571,28 @@ const Sound = (() => {
     const node = ctx.createBufferSource(); node.buffer = b; node.loop = m.loop !== false;
     node.loopStart = m.a; node.loopEnd = m.b;
     const g = ctx.createGain(); g.gain.value = 0; node.connect(g); g.connect(muBus);
-    const off = id === 'm_examiner' || !node.loop ? 0 : (pos[id] || 0);
+    const off = id === 'm_examiner' || isCue(id) ? 0 : (pos[id] || 0);
     node.onended = () => {
       node.disconnect(); g.disconnect();
-      if (cur && cur.node === node) { cur = null; if (!node.loop) { cueId = null; tick(); } }
+      if (!cur || cur.node !== node) return;
+      cur = null;
+      if (!node.loop) {
+        if (isCue(id)) cueId = null;
+        else {
+          const visit = visits.get(areaOf.get(id) || id);
+          if (visit && visit.id === id) visit.finished = true;
+          delete pos[id];
+        }
+        tick();
+      }
     };
     node.start(0, off);
-    const t = ctx.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m.v, t + (node.loop ? XFADE : .06));
+    const t = ctx.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m.v, t + (isCue(id) ? .06 : XFADE));
     cur = { id, node, gain: g, t0: t, off };
-    if (SURFACE_MU.has(id)) { surface = id; candidate = null; }
+    if (areaOf.has(id)) { surface = id; candidate = null; }
   }
   function settledSurface(id) {
-    if (!surface || surface === id) { candidate = null; return id; }
+    if (!surface || areaOf.get(surface) === areaOf.get(id)) { candidate = null; return surface || id; }
     const now = ctx.currentTime;
     if (!candidate || candidate.id !== id) candidate = { id, since: now };
     // Keep the last audible area until its replacement both settles and loads.
@@ -403,13 +607,21 @@ const Sound = (() => {
     const base = trackFor(s);
     const bossFight = s?.fight && s.boss;
     if (cueId && ((s && (s.title || bossFight)) || ((!cur || cur.id !== cueId) && ctx.currentTime > cueDeadline))) cueId = null;
-    if (cueId || !SURFACE_MU.has(base)) candidate = null;
+    if (cueId || !areaOf.has(base)) candidate = null;
+    if (s?.title && place) {
+      place = null;
+      visits.clear();
+      for (const key of Object.keys(pos)) delete pos[key];
+    }
     if (!s || s.title || s.dun || s.venue || !base) surface = null;
-    const id = cueId || (SURFACE_MU.has(base) ? settledSurface(base) : base); want = id;
+    const route = cueId || (areaOf.has(base) ? settledSurface(base) : base);
+    const id = route && !MUSIC[route].loop && !isCue(route) ? arrival(route) : route;
+    if (!id && route !== surface && areaOf.has(route)) { surface = route; candidate = null; }
+    want = id;
     if (cur && cur.id === id) return;
     if (!id) { stopCur(XFADE); return; }
     if (buf[id]) {
-      stopCur(MUSIC[id].loop === false || id === 'm_examiner' ? .3 : XFADE);
+      stopCur(isCue(id) || id === 'm_examiner' ? .3 : XFADE);
       startTrack(id); trimCache();
     } else if (!(retry[id] > ctx.currentTime)) {
       // Preserve a healthy surface fetch when combat/cues take priority.
@@ -452,7 +664,7 @@ const Sound = (() => {
     if (['correct', 'close', 'partial', 'wrong'].includes(name)) return 's_grade_' + name;
     return Object.hasOwn(PACKED_EFFECT_NAMES, name) ? PACKED_EFFECT_NAMES[name] : 's_' + name;
   }
-  const sampleDuration = id => SAMPLES[id] || (MUSIC[id] && MUSIC[id].loop === false ? MUSIC[id].b : 0);
+  const sampleDuration = id => SAMPLES[id] || (isCue(id) ? MUSIC[id].b : 0);
   function trimEffects() {
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
       const id = fxBuffers.keys().next().value, b = fxBuffers.get(id);

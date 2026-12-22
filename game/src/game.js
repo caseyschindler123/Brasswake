@@ -14302,6 +14302,8 @@
       if (openingPresentation()) return { title: true };
       if (!sceneUp || !S || !S.path) return null;
       const c = Scene.musicContext(); if (!c) return null;
+      const { phase, minuteOfDay, season } = calendarSnapshot();
+      Object.assign(c, { phase, minuteOfDay, season });
       const pursuingBoss = Scene.find(e=>!e.dead && !e.dying && e.combat?.config?.boss &&
         e.combat.phase === 'chase' && e.combat.hp > 0);
       c.boss = !!(F?.boss && !F.over || pursuingBoss);

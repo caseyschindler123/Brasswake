@@ -1,6 +1,17 @@
 # Audio preparation
 
-The music catalog contains 28 tracks and cues. The current effect catalog contains 72 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+The music catalog contains 56 Suno tracks and cues. The current effect catalog contains 72 ElevenLabs effects. Normal game builds use committed audio and need no Python, generation-service login or paid tool. Raw sources stay read-only in ignored `work/`; account and credit receipts are never published.
+
+## Reproduce the seasonal Suno score
+
+Use the pinned local requirements and ffmpeg 7.1. Keep the original MP3s named by source ID in the private input directory. To restore inputs from the listening archive, use the included track list to match each title to its source ID and copy its bytes to `<sourceId>.mp3`. The preparer verifies each original SHA-256 and checks the complete rebuilt catalog before writing game files.
+
+```powershell
+python -I arttools/music/prepare_suno_score.py work/music/suno-2026-12-22 --ffmpeg <ffmpeg.exe>
+python -I arttools/music/test_soundtrack.py --ffmpeg <ffmpeg.exe>
+```
+
+One selected instrumental per role. The game uses shorter 44.1 kHz stereo edits with fades and a constant gain per track. Two cues use PCM16 WAV and 54 tracks use 96 kb/s MP3. Only the title, Examiner and reserved combat track have decoder safety tails. The catalog records the source, prompt, model, trim, levels and prepared hash. The 28-entry predecessor is in `history/soundtrack-before-seasonal-2026-12-22.json`.
 
 ## Reproduce the ElevenLabs effects
 
@@ -10,7 +21,7 @@ With the pinned local requirements and ffmpeg 7.1, supply the private directory 
 python -I arttools/music/prepare_elevenlabs.py work/audio/elevenlabs --ffmpeg <ffmpeg.exe>
 ```
 
-The remaining recipes describe earlier batches. Running the historical effect preparation will replace the current files.
+The remaining recipes describe earlier batches. Running historical preparation can overwrite the current files.
 
 ## Prepare the downloaded sources
 

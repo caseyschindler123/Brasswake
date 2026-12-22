@@ -135,7 +135,7 @@ test('all regions and contextual priorities select a distinct playable soundtrac
   assert.equal(Sound.trackFor({ fight: true, region: 1, venue: 'dojo' }), 'm_dojo');
   assert.equal(Sound.trackFor({ dun: 4, venue: 'tavern' }), 'm_tanglewarren');
   assert.equal(Sound.trackFor(null), null); assert.equal(Sound.trackFor({ region: 9 }), null);
-  assert.equal(Object.keys(Sound.MUSIC).length, 28);
+  assert.equal(Object.keys(Sound.MUSIC).length, 56);
 });
 
 test('venue tracks play and return to the retained town position', async () => {
@@ -148,6 +148,55 @@ test('venue tracks play and return to the retained town position', async () => {
   f.set({ region: 1, town: true }); await f.complete();
   assert.equal(f.Sound.playing(), 'm_tallyport');
   assert.equal(f.sources.at(-1).offset, 14);
+});
+
+test('town arrival time and regional seasons address exactly 40 distinct one-shot themes', () => {
+  const { Sound } = fixture(), themes = new Set();
+  for (let region = 1; region <= 8; region++) {
+    const morning = Sound.trackFor({ region, phase: 'dawn' });
+    assert.equal(Sound.trackFor({ region, phase: 'day', minuteOfDay: 659 }), morning);
+    assert.equal(Sound.trackFor({ region, phase: 'day', minuteOfDay: 660 }), morning + '_day');
+    for (const phase of ['dusk', 'night']) assert.equal(Sound.trackFor({ region, phase }), morning + '_night');
+    for (const suffix of ['', '_day', '_night']) themes.add(morning + suffix);
+    for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+      const id = Sound.trackFor({ region, season, town: false });
+      assert.equal(id, Sound.trackFor({ region: region % 2 ? region + 1 : region - 1, season, town: false }));
+      themes.add(id);
+    }
+  }
+  assert.equal(themes.size, 40);
+  for (const id of themes) assert.equal(Sound.MUSIC[id].loop, false, id);
+});
+
+test('a short trip across a change of phase resumes the unfinished town recording', async () => {
+  const f = fixture(); await f.complete();
+  f.ctx.currentTime = 9; f.set({ region: 1, town: false });
+  f.ctx.currentTime = 14; f.tick(); await f.complete();
+  f.ctx.currentTime = 23; f.set({ region: 1, phase: 'night' });
+  f.ctx.currentTime = 28; f.tick();
+  assert.equal(f.Sound.playing(), 'm_tallyport');
+  assert.equal(f.sources.at(-1).offset, 14);
+  assert.equal(f.calls.length, 2);
+});
+
+test('a completed visit stays quiet until a new arrival after 20 continuous minutes away', async () => {
+  const f = fixture(); await f.complete();
+  const night = { region: 1, phase: 'night' }, coast = { region: 1, town: false, season: 'winter' };
+  const first = f.sources.at(-1);
+  f.set(night); assert.equal(f.Sound.playing(), 'm_tallyport');
+  first.onended(); f.ctx.currentTime = 3600; f.tick();
+  assert.equal(f.Sound.playing(), null); assert.equal(f.calls.length, 1);
+  f.set(coast); f.ctx.currentTime += 5; f.tick(); await f.complete();
+  assert.equal(f.Sound.playing(), 'm_wild_coast_winter');
+  f.sources.at(-1).onended();
+  f.ctx.currentTime += 1194; f.set(night); f.ctx.currentTime += 5; f.tick();
+  assert.equal(f.Sound.playing(), null); assert.equal(f.calls.length, 2);
+  f.set(coast); f.ctx.currentTime += 5; f.tick();
+  assert.equal(f.Sound.playing(), null);
+  f.ctx.currentTime += 1195; f.set(night); f.ctx.currentTime += 5; f.tick(); await f.complete();
+  assert.equal(f.Sound.playing(), 'm_tallyport_night');
+  f.set({ dun: 4 }); await f.complete(); f.sources.at(-1).onended();
+  f.ctx.currentTime += 2400; f.tick(); assert.equal(f.Sound.playing(), null);
 });
 
 test('crossing and recrossing town and wilderness boundaries requires five continuous seconds', async () => {
@@ -328,18 +377,20 @@ test('hidden tabs stop music, suppress requests, and safely resume current ambie
 test('every soundtrack entry has a committed audio file and valid bounded metadata', () => {
   const { Sound } = fixture();
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music/soundtrack.json'), 'utf8'));
-  assert.equal(Object.keys(catalog.tracks).length, 28);
+  assert.equal(Object.keys(catalog.tracks).length, 56);
   assert.deepEqual(catalog.retained, []);
   for (const [id, meta] of Object.entries(Sound.MUSIC)) {
     assert.ok(meta.a >= 0 && meta.b > meta.a && meta.v > 0 && meta.v <= 1);
     assert.ok(meta.b < 200, id);
-    const bytes = fs.readFileSync(path.join(__dirname, '../art/mu', id + (meta.loop === false ? '.wav' : '.mp3')));
+    const cue = ['m_death', 'm_victory'].includes(id);
+    const bytes = fs.readFileSync(path.join(__dirname, '../art/mu', id + (cue ? '.wav' : '.mp3')));
     assert.ok(bytes.length > 1000, id);
-    if (meta.loop === false) {
+    if (cue) {
       assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', id);
       assert.equal(bytes.subarray(8, 12).toString(), 'WAVE', id);
     } else assert.ok(bytes.subarray(0, 3).toString() === 'ID3' || (bytes[0] === 255 && (bytes[1] & 224) === 224), id);
     const entry = catalog.tracks[id];
+    assert.ok(entry, id);
     if (entry) {
       for (const field of ['a', 'b', 'v', 'loop']) assert.equal(meta[field], entry[field], id + ': ' + field);
       assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, id);
@@ -362,9 +413,9 @@ test('unavailable audio and inaccessible device preferences safely preserve sile
   assert.equal(Sound.state(), 'none'); assert.equal(Sound.playing(), null); assert.deepEqual(Sound.pref(), { mu: 0, fx: 0, muVolume: 45, fxVolume: 70 });
 });
 
-test('the former Suno themes retain their source recordings and playback metadata', () => {
+test('the archived Suno themes retain their source recordings and playback metadata', () => {
   const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music', name), 'utf8'));
-  const { tracks } = read('soundtrack.json');
+  const { tracks } = read('history/soundtrack-before-seasonal-2026-12-22.json');
   const history = read('history/soundtrack-2026-11-22.json').tracks;
   const baseline = read('history/soundtrack-before-suno-2026-11-26.json').tracks;
   const restored = ['m_tallyport','m_brackwater','m_haverly','m_four_fords','m_cinderwick',

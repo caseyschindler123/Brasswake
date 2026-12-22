@@ -11,7 +11,7 @@ async function fixture(page) {
   return f;
 }
 
-test('all 28 music files decode with valid loops and audible finite samples', async ({ page }) => {
+test('all 56 music files decode with valid loops and audible finite samples', async ({ page }) => {
   test.setTimeout(180000);
   const f = await fixture(page);
   const result = await f.evaluate(async () => {
@@ -20,12 +20,13 @@ test('all 28 music files decode with valid loops and audible finite samples', as
     if (!AC) return { available: false, count: Object.keys(Sound.MUSIC).length };
     const ctx = Offline ? new AC(2, 1, 44100) : new AC({ sampleRate: 44100 }), rows = [];
     for (const [id, meta] of Object.entries(Sound.MUSIC)) {
-      const response = await fetch('art/mu/' + id + (meta.loop === false ? '.wav' : '.mp3'));
+      const cue = id === 'm_victory' || id === 'm_death';
+      const response = await fetch('art/mu/' + id + (cue ? '.wav' : '.mp3'));
       if (!response.ok) throw Error(id + ': HTTP ' + response.status);
       const b = await ctx.decodeAudioData(await response.arrayBuffer());
       if (meta.loop !== false && b.duration < meta.b) throw Error(id + ': invalid loop end ' + b.duration + ' < ' + meta.b);
       // PCM cues retain exact frames on every decoder; metadata is rounded to microseconds.
-      if (meta.loop === false && Math.abs(b.duration - meta.b) > 1 / b.sampleRate) throw Error(id + ': cue duration ' + b.duration + ' disagrees with ' + meta.b);
+      if (meta.loop === false && Math.abs(b.duration - meta.b) > (cue ? 1 / b.sampleRate : .08)) throw Error(id + ': cue duration ' + b.duration + ' disagrees with ' + meta.b);
       if (meta.loop !== false && b.duration - meta.b < .85) throw Error(id + ': missing decoder safety tail');
       let energy = 0, peak = 0;
       for (let c = 0; c < b.numberOfChannels; c++) {
@@ -38,7 +39,7 @@ test('all 28 music files decode with valid loops and audible finite samples', as
     if (ctx.close) await ctx.close();
     return { available: true, count: rows.length, rows };
   });
-  expect(result.count).toBe(28);
+  expect(result.count).toBe(56);
   if (!result.available) {
     expect(await f.evaluate(() => !!(window.AudioContext || window.webkitAudioContext))).toBe(false);
   } else expect(result.rows.every(r => r.peak > 0 && r.peak < 1)).toBe(true);
@@ -156,7 +157,7 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     const closeCombat = () => combat.getByRole('button',{name:'Close',exact:true}).click();
     await beginMusicFight(false);
     await f.waitForFunction(()=>{
-      const area=Sound.trackFor(Scene.musicContext());
+      const area=Sound.trackFor({ ...Scene.musicContext(), ...__bw.HOST.calendar() });
       return area && Sound.playing()===area && Sound.status().wanted===area;
     },null,{timeout:20000});
     await closeCombat();
@@ -166,7 +167,7 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     await closeCombat();
     await f.evaluate(() => { Sound.setFx(false); Sound.sfx('win'); });
     await f.waitForFunction(() => Sound.playing() === 'm_victory', null, { timeout: 20000 });
-    await f.waitForFunction(() => Sound.playing() === Sound.trackFor(Scene.musicContext()), null, { timeout: 20000 });
+    await f.waitForFunction(() => Sound.playing() === Sound.trackFor({ ...Scene.musicContext(), ...__bw.HOST.calendar() }), null, { timeout: 20000 });
     await f.evaluate(() => Sound.sfx('death'));
     await f.waitForFunction(() => Sound.playing() === 'm_death', null, { timeout: 20000 });
     await f.evaluate(() => Sound.setFx(true));

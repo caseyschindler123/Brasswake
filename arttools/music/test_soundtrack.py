@@ -148,29 +148,34 @@ class CompositionTests(unittest.TestCase):
 class AssetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog=json.loads((HERE/'soundtrack.json').read_text())
+        cls.catalog=json.loads((HERE/'soundtrack.json').read_text(encoding='utf-8'))
+        cls.prior=json.loads((HERE/'history/soundtrack-before-seasonal-2026-12-22.json').read_text(encoding='utf-8'))
 
     def test_complete_inventory_provenance_and_hashes(self):
         tracks=self.catalog['tracks']
-        self.assertEqual(len(tracks),28)
+        self.assertEqual(len(tracks),56)
+        self.assertEqual(len({e['origin']['sourceId'] for e in tracks.values()}),56)
+        self.assertEqual(len({e['origin']['sourceSHA256'] for e in tracks.values()}),56)
+        self.assertEqual(len({e['sha256'] for e in tracks.values()}),56)
+        self.assertLess(sum(e['bytes'] for e in tracks.values()),64*1024*1024)
         self.assertEqual({(music.ROOT/e['path']).name for e in tracks.values()}, {p.name for p in (music.ROOT/'game/art/mu').iterdir() if p.is_file()})
         self.assertEqual(self.catalog['retained'],[])
         for ident,entry in tracks.items():
+            cue=ident in ('m_victory','m_death')
             path=music.ROOT/entry['path']
-            self.assertEqual(path.name,ident+('.mp3' if entry['loop'] else '.wav'))
+            self.assertEqual(path.name,ident+('.wav' if cue else '.mp3'))
             self.assertEqual(entry['sha256'],hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(path.stat().st_size,entry['bytes'])
-            self.assertEqual(entry['v'],1)
+            self.assertEqual(entry['v'],.62)
             self.assertEqual(entry['a'],0)
             self.assertEqual(entry['sampleRate'],44100)
             self.assertEqual(entry['channels'],2)
-            self.assertEqual(entry['loop'],ident not in ('m_victory','m_death'))
+            self.assertEqual(entry['loop'],ident in ('m_title','m_combat','m_examiner'))
             if entry['loop']:
-                self.assertGreaterEqual(entry['b'],24)
-                self.assertLessEqual(entry['b'],55)
                 self.assertGreaterEqual(entry['duration']-entry['b'],1)
             else:
                 self.assertEqual(entry['b'],entry['duration'])
+            if cue:
                 sr,pcm=music.wavfile.read(path)
                 self.assertEqual(sr,music.SR)
                 self.assertEqual(pcm.dtype,np.dtype('int16'))
@@ -178,6 +183,19 @@ class AssetTests(unittest.TestCase):
                 self.assertLessEqual(abs(len(pcm)/sr-entry['duration']),1/sr)
                 self.assertGreater(entry['duration'],3)
                 self.assertLess(entry['duration'],16)
+            else:
+                self.assertGreaterEqual(entry['b'],24)
+                self.assertLessEqual(entry['b'],88)
+            origin=entry['origin']
+            self.assertEqual(origin['kind'],'suno')
+            self.assertTrue(origin['instrumental'])
+            self.assertTrue(origin['model'] and origin['prompt'] and origin['title'])
+            self.assertRegex(origin['sourceSHA256'],r'^[a-f0-9]{64}$')
+
+    def test_historical_inventory(self):
+        tracks=self.prior['tracks']
+        self.assertEqual(len(tracks),28)
+        for ident,entry in tracks.items():
             origin=entry['origin']
             self.assertEqual(len(origin['sourceSHA256']),64)
             self.assertIn(origin['kind'],('stable-audio','user-supplied-suno'))
@@ -207,7 +225,7 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((music.ROOT/entry['midi']).read_bytes()).hexdigest(),entry['origin']['midiSHA256'])
 
     def test_loop_metadata_preserves_complete_phrases_in_the_requested_metre(self):
-        for ident,entry in self.catalog['tracks'].items():
+        for ident,entry in self.prior['tracks'].items():
             if not entry['loop']: continue
             with self.subTest(track=ident):
                 selection=entry['origin']['selection']
@@ -224,7 +242,7 @@ class AssetTests(unittest.TestCase):
         history=json.loads((HERE/'history/soundtrack-2026-11-22.json').read_text())
         expected={'m_tallyport','m_brackwater','m_haverly','m_four_fords','m_cinderwick',
                   'm_kell','m_highwatch','m_aldermoot','m_bilge','m_sunken_sluice','m_combat'}
-        tracks=self.catalog['tracks']
+        tracks=self.prior['tracks']
         self.assertEqual({key for key,e in tracks.items() if e['origin']['kind']=='user-supplied-suno'},expected)
         for ident,entry in tracks.items():
             with self.subTest(track=ident):
