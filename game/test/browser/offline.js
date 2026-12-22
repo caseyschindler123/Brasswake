@@ -43,6 +43,61 @@ test('real offline updates retain the previous copy on failure and isolate alrea
     expect((await message(next,'status',versions.two)).ready).toBe(false);await next.close();
   }finally{await context.setOffline(false);await new Promise(resolve=>server.close(resolve));}
 });
+test('pre-update copy exports the original account and restores the chosen world and character',async({page,context},info)=>{
+  test.setTimeout(120000);
+  const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const a=fixtureAccount();
+  a.world=1;
+  for(const [i,name] of ['Other World','Before Update'].entries()){
+    a.worlds[i].slots[0]=fixtureCharacter({name,v:9});
+    a.worlds[i].main=a.worlds[i].cur=0;
+  }
+  const raw=JSON.stringify(a);
+  await context.addInitScript(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
+  await page.goto('/__health');
+  await page.evaluate(value=>{
+    localStorage.setItem('brasswake.acct.v10',value);
+    localStorage.setItem('brasswake.acct.v10.before-update',JSON.stringify({
+      version:1,build:'1'.repeat(64),copies:[1,2].map(days=>({
+        at:Date.now()-days*86400000,raw:JSON.stringify({...JSON.parse(value),world:0,rev:days})
+      }))
+    }));
+  },raw);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await sessionAction(page,'saves').click();
+  await sessionAction(page,'save').click();
+  await expect(sessionPage(page,'settings.saves')).toContainText('Saved on this device');
+  await sessionAction(page,'backup').click();
+  const copies=sessionAction(page,'priorFile');
+  await expect(copies).toHaveCount(3);
+  if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
+  await expect(copies.first()).toBeVisible();
+  await copies.last().scrollIntoViewIfNeeded();
+  await expect(copies.last()).toBeInViewport();
+  await screenshot(page,info,'before-update-backups');
+  const pending=page.waitForEvent('download');
+  await copies.first().click();
+  const download=await pending;
+  expect(download.suggestedFilename()).toMatch(/^Brasswake-save-before-update-.*\.txt$/);
+  const buffer=await fs.readFile(await download.path());
+  expect(Buffer.from(buffer.toString().trim(),'base64').toString()).toBe(raw);
+  await page.goto('/__health');
+  await page.evaluate(()=>localStorage.removeItem('brasswake.acct.v10'));
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await sessionAction(page,'saves').click();
+  await sessionAction(page,'import').click();
+  await fileInput(page).setInputFiles({name:download.suggestedFilename(),mimeType:'text/plain',buffer});
+  await expect(sessionStatus(page)).toContainText('Choose Load');
+  await sessionAction(page,'load').click({noWaitAfter:true});
+  await waitForSavedCharacter(page);
+  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
+  expect(restored.world).toBe(1);
+  expect(restored.worlds[1].slots[0].name).toBe('Before Update');
+  expect(restored.worlds[0].slots[0].name).toBe('Other World');
+});
+
 test('offline download cold reopens with SQL, all assets, saves and portable files',async({page,context},info)=>{
   test.setTimeout(240000);await offlineFlow(page,context,info);
 });

@@ -229,6 +229,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 ## State and saves
 
+**Planned update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection. [Protection proof](plans/2026-12-22-save-recovery.md)
+
 **Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The [interior tests](../test/interiors.test.js) exercise this order without a prior player.
 
 **Profession inventory.** The [profession project](plans/2026-12-14-profession-containers.md) keeps v10. Each character owns kit tiers, tool and supply stores, selected references and a revision in `professionInventory`. Resolve references against the current character, world and authoritative stack. Quote and apply inside the owning save transaction. Invalidate stale selections, preserve capacity during upgrades and recover only quantities actually accepted. Shared farm goods, materials, food, field pages, catches and boat cargo retain their existing owners. A pending landing has one claim and one journal event through release, exchange or death.
@@ -381,6 +383,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - Verify changes through actual player entry points in portrait, landscape and desktop. Preserve underlying gameplay assertions when changing browser locators. Account for every historic route and actor, review newly detected direct controls and prove removal of obsolete callers before retiring their test coverage.
 
 ## Decision log
+
+- 2026-12-22 — Keep the existing account and file formats. Preserve up to three original device generations before bundle updates. Export a dated copy for explicit restoration through the normal validated import.
 
 - 2026-12-21. Keep wake, sleep and rest controls stable during a tap. A phone WebKit recording showed the camp buttons switching from a row to a stack and activating Rest during a tap on Until evening. The [component test](../test/menu-components.test.js) covers the two sheet sizes and a reduced viewport.
 

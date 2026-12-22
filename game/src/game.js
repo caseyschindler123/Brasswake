@@ -86,6 +86,11 @@
   const AKEY = ProgressionSnapshots.DEVICE_KEY, NSLOT = CharacterWorlds.slots;
   const CLOUD_META = AKEY + '.cloud';
   let deviceSnapshot, loadError = false;
+  // Use the immutable bundle identity for hosted and offline updates.
+  const deviceBuild = typeof document === 'undefined' ? null :
+    /\/vendor\/game-([a-f0-9]{64})\.js(?:\?|$)/.exec(document.currentScript?.src ||
+      document.querySelector?.('script[src*="vendor/game-"]')?.src || '')?.[1];
+  let protectedBuild = false;
   const freshA = CharacterWorlds.fresh;
   let A = null;
   let rankedBout = null;
@@ -138,6 +143,10 @@
       calendarStale = true;
       calendarResetTick();
       throw Error('A newer save is open on this device.');
+    }
+    if (!PracticeBoot.active && deviceBuild && !protectedBuild) {
+      ProgressionSnapshots.protect(practiceStorage,deviceSnapshot,deviceBuild);
+      protectedBuild=true;
     }
     practiceStorage.setItem(AKEY,data);
     deviceSnapshot=data;
@@ -626,9 +635,16 @@
     return deviceSave.ok;
   }
   function saveCode(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(A))));}
-  async function saveFile(){
+  function historicalCopies(){
+    if(PracticeBoot.active)return [];
+    try{return ProgressionSnapshots.history(practiceStorage).copies;}
+    catch(_){return [];}
+  }
+  async function saveFile(prior){
     if(PracticeBoot.active)return;
-    const code=saveCode(), file=new File([code+'\n'], 'Brasswake-save-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt', {type:'text/plain'});
+    const code=prior?btoa(unescape(encodeURIComponent(prior.raw))):saveCode();
+    const stamp=new Date(prior?prior.at:Date.now()).toISOString().replace(/[:.]/g,'-');
+    const file=new File([code+'\n'], 'Brasswake-save-'+(prior?'before-update-':'')+stamp+'.txt', {type:'text/plain'});
     const report=message=>{toast(message);return {status:'ok',message};};
     try {
       if(navigator.canShare && navigator.canShare({files:[file]})) {await navigator.share({files:[file],title:'Brasswake save'});return report('Save file shared. Keep it somewhere safe.');}
@@ -6577,6 +6593,7 @@
             equipment:boatActive()&&Prologue.toolsAvailable(S.prologue),frameTiming:!PracticeBoot.active&&!boatActive(),
             recording:Scene.frameCaptureActive(),frameReport};
         case 'settings.saves': return {status:saveMessage(),conflict:!!Cloud.conflict};
+        case 'settings.saves.backup': return {copies:historicalCopies().map(c=>c.at)};
         case 'settings.saves.code': return {code:backupCode};
         case 'settings.offline': return Offline.status();
         case 'session.champion': return {
@@ -6723,6 +6740,10 @@
           toast('Saved on this device');
           return menuOk();
         case 'saveFile': return saveFile();
+        case 'priorFile': {
+          const copy=historicalCopies().find(c=>'prior-'+c.at===targetId);
+          return copy?saveFile(copy):menuRejected('That copy is no longer available.');
+        }
         case 'copyPage':
           backupCode=saveCode();
           return menuOk();

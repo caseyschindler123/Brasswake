@@ -52,6 +52,8 @@ This guide covers the current rules, progression and player controls. See the [s
 
 ## 2. Accounts and characters
 
+**Planned update recovery.** Choose **Your saves → Back up save → Save file** to export the current account. A dated **Before update** button downloads an earlier copy. Open **Your saves → Load save**, select the file and confirm the load to restore all worlds. Export current progress before restoring. Device copies can disappear if browser data is cleared. Keep an external file too.
+
 - **Three independent worlds**, each with five slots (`CharacterWorlds.count=3`, `NSLOT=5`): one story main and four supporting characters, fifteen total. They use the same geography with separate stories, households and progress. The first character in each world is its main; supporting slots require an existing main. Deleting a main allows the next new character to carry that world's story; existing supporters remain supporting.
 - **Main only:** Examiners/marks, Ilva's journal and the masters' memories, Sorrel's notes, Lost Ledger scrolls, the Odalys intro/guide and ending.
 - **Supporting characters:** all other activities, including exercises. They arrive ashore with the story introduction and guide skipped.
@@ -640,6 +642,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-22 — Add dated exports of the three most recent update generations. Restoration still requires an explicit load.
 
 - 2026-12-21. When a manual land step meets a solid wall and cannot slide, finish the legal portion up to the collision boundary. Shorter frames can no longer produce a series of late steps against the same wall. Preserve clear routes, walking speed, boat and swimming motion, and the rule that stationary input earns no time toward work or sleep.
 

@@ -15,7 +15,7 @@ const MenuSession = (() => {
     'settings.offline.help': ['Play offline', 'settings.offlineHelp', 'offline.instructions', ''],
     'settings.saves': ['Your saves', 'start.saves settings.saves', 'save.ready save.error save.conflict',
       'save backup import conflict'],
-    'settings.saves.backup': ['Back up your save', 'settings.backup start.deleteBackup', 'save.backup', 'saveFile copyPage', true],
+    'settings.saves.backup': ['Back up your save', 'settings.backup start.deleteBackup', 'save.backup', 'saveFile copyPage priorFile', true],
     'settings.saves.code': ['Save code', 'settings.saveCode', 'save.code', 'copy', true],
     'settings.saves.import': ['Load save', 'settings.load start.recoveryImport', 'save.import', 'load checkFile', true],
     'settings.saves.conflict': ['Choose a saved version', 'settings.conflict', 'save.conflict', 'cloudBackup cloudChoose'],

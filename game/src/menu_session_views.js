@@ -155,9 +155,12 @@ const MenuSessionViews = (() => {
         };
       case 'settings.saves.backup':
         return {
-          summary: 'Progress saves automatically on this device. Keep a copy to restore it later.',
+          summary: data.copies?.length
+            ? 'Save file exports your current progress. Choose a dated copy for an earlier version, then use Load save to restore it.'
+            : 'Progress saves automatically on this device. Keep a copy to restore it later.',
           form: form([]),
-          actions: [action('saveFile', 'Save file'), action('copyPage', 'Show save code')]
+          actions: [action('saveFile', 'Save file'), action('copyPage', 'Show save code'),
+            ...(data.copies || []).map(at=>action('priorFile','Before update · '+new Date(at).toLocaleString(),'prior-'+at))]
         };
       case 'settings.saves.code':
         return {

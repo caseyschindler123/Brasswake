@@ -34,7 +34,33 @@ const ProgressionSnapshots = (() => {
     return account;
   }
 
-  return Object.freeze({ ERA, DEVICE_KEY, CLOUD_DOCUMENT, transition, descendant, accountFrom });
+  // One atomic history record. Never normalize the pre-update bytes in place.
+  // Standard backup import remains the only path from these files into play.
+  const HISTORY_KEY = DEVICE_KEY+'.before-update';
+  function history(storage) {
+    const raw=storage.getItem(HISTORY_KEY);
+    if (raw===null) return {build:null,copies:[]};
+    const record=JSON.parse(raw);
+    if (record.version!==1 || !/^[a-f0-9]{64}$/.test(record.build) ||
+      !Array.isArray(record.copies) || record.copies.length>3 ||
+      record.copies.some(c=>!c || !Number.isSafeInteger(c.at) || c.at<0 ||
+        typeof c.raw!=='string' || !c.raw.length)) throw Error('Unreadable save history');
+    return record;
+  }
+  function protect(storage, expected, build, at=Date.now()) {
+    if (!/^[a-f0-9]{64}$/.test(build)) throw Error('Missing game build identity');
+    const current=storage.getItem(DEVICE_KEY);
+    if (current!==expected) throw Error('Save changed before backup');
+    const prior=history(storage);
+    if (prior.build===build) return;
+    const copies=prior.copies.slice();
+    if (current && copies[0]?.raw!==current) copies.unshift({at,raw:current});
+    const next=JSON.stringify({version:1,build,copies:copies.slice(0,3)});
+    storage.setItem(HISTORY_KEY,next);
+    if (storage.getItem(HISTORY_KEY)!==next || storage.getItem(DEVICE_KEY)!==expected)
+      throw Error('Unable to confirm the pre-update save');
+  }
+  return Object.freeze({ ERA, DEVICE_KEY, CLOUD_DOCUMENT, transition, descendant, accountFrom, history, protect });
 })();
 
 if (typeof module !== 'undefined') module.exports = ProgressionSnapshots;
