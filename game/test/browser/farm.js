@@ -3,6 +3,7 @@ const {test,expect}=require('@playwright/test');
 const {sessionAction,sessionPage,backSession}=require('./session-ui');
 const {registeredAction,advanceDialogueUntil}=require('./menu-helpers');
 const Farm=require('../../src/farm');
+const Weather=require('../../src/world_weather');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {holdFishingWater,query,speech,registeredSpeech,speechText,speechName}=require('./first-day-helper');
@@ -31,8 +32,14 @@ async function startTameQuery(page,food){
     await encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
   await expect(editor).toBeVisible();
 }
-async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmGoods,estate=true}={}){
+async function boot(page,{download=false,level=1,skills,supportSkills,farm,farmGoods,estate=true,manualWatering=false}={}){
   const a=fixtureAccount(), w=a.worlds[0];
+  // A rainy dawn completes the Water step automatically. Keep the two
+  // manual-care journeys dry for their entire first day in Tallyport.
+  if(manualWatering){
+    w.calendar.seed=3;
+    expect(Weather.schedule(w.calendar,1,0)).toEqual([]);
+  }
   w.cur=w.main=0;
   if(farm)w.farm=farm;
   const farmer={path:'crafter',look:6,hp:50,seen:{hero:1,shop:1,bag:1}};
@@ -342,7 +349,7 @@ test('farm · phone keyboard keeps household funds available through rotation',a
 test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
   test.setTimeout(process.env.BW_FARM_REALTIME==='1'?20*60000:150000);
   const errors=observeErrors(page);
-  await boot(page);
+  await boot(page,{manualWatering:true});
   await equipTestHoe(page);
   expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
   await home(page);await deposit(page,99);
@@ -1335,7 +1342,7 @@ async function equipFarmJourneyTool(page,kitId,pattern){
 test('farm · open both guides, grow a field seed, tame and release the marsh hart',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);
-  await boot(page,{skills:{farming:15,harvesting:15,taming:30}});
+  await boot(page,{manualWatering:true,skills:{farming:15,harvesting:15,taming:30}});
   // Fund the two current book prices independently of the household wallet.
   await page.evaluate(()=>{ __bw.S.gold=820; __bw.save(); });
   await approach(page,'farmnursery',1);
