@@ -1,6 +1,8 @@
 # Rider and deep swimmer movement
 
-**22 December 2026 · Complex · Local implementation.** Horse contact and rider scale share a transform. The playable swimmer shares poses with the scripted rescue. A change can introduce hoof slide, break the grip or alter the Marigold sequence. Casey must personally approve side-by-side clips before any deployment.
+**[Published and verified December 23, 2026 UTC](../RELEASE_HISTORY.md#movement-and-audio).** The rider and playable swimmer now use the running player as their scale reference. The scripted rescue stays separate.
+
+**22 December 2026 · Complex · Field study.** Horse contact and rider scale share a transform. The playable swimmer shares poses with the scripted rescue. A change can introduce hoof slide, break the grip or alter the Marigold sequence. Casey approved the side-by-side clips before deployment.
 
 The shared base is `02417690d77264d317e38b87fff0d97f61639a55`. Only [CharacterField](../../src/character_field.js) changes at runtime. The original identity renderer, generated compositor, mount rules, contact timing and ordinary sprites remain unchanged.
 
@@ -14,9 +16,9 @@ The shared base is `02417690d77264d317e38b87fff0d97f61639a55`. Only [CharacterFi
 
 - **Focused field controls complete.** The [method comparison](../../test/movement-sprites.cjs) checks five methods and the new playable stroke. The [method review](../character-assets/w34-reviews.json) records counts and source digest. Opened 390 × 720, 844 × 390 and 1280 × 800 Chromium and WebKit boards. Browser emulation leaves physical phone testing open.
 
-- **Integration pending.** The coordinator replaces the player mount call with `CharacterField.riding(look,breed,direction,moving,running,travel,cycle)` and the playable branch with `CharacterField.swim(host.app(),pictureFacing,P.swimClock||0)` in [scene_b.js](../../src/scene_b.js). Leave scripted rescue and NPC requests unchanged. Verify the first mount, blocked motion, cold switch, wall, shallow riding, dismount, treading, shore recovery and unskipped ship sequence in the assembled game.
+- **Integration.** The scene replaces the player mount call with `CharacterField.riding(look,breed,direction,moving,running,travel,cycle)` and the playable branch with `CharacterField.swim(host.app(),pictureFacing,P.swimClock||0)` in [scene_b.js](../../src/scene_b.js). Leave scripted rescue and NPC requests unchanged. Verify the first mount, blocked motion, cold switch, wall, shallow riding, dismount, treading, shore recovery and unskipped ship sequence in the assembled game.
 
-- **Review held.** The coordinator owns shared test registration, integrated clips and release. No artwork generation, publication, deployment or queue registration. Physical devices and Casey’s personal clip decision remain outstanding.
+- **Review complete.** Casey approved the integrated clips. The release used existing artwork. Physical devices remain untested.
 
 - **Method review complete.** The 75 focused Node tests passed. The original [method lock](../character-assets/method-lock.json) rejected the changed field digest at the motion check. The coordinator independently reproduced all six counts for the field source in `89dedf43d3e3af1e9662fac403b03128dc4f249e`, inspected the phone and desktop boards and approved recording the motion, clothing, fishing, activities and mount entries. The integrated trial retained the mounted sprite in all 172 gallop and 190 profile frames. The original lost three and nine respectively. All seven character-bank checks passed after the reviewed lock update.
 

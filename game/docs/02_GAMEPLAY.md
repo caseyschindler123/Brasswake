@@ -2,7 +2,7 @@
 
 ## Seasons and livelihoods
 
-**In review · [Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
+**[Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
 
 The [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
@@ -539,12 +539,12 @@ Readiness advises the player when to try the same techniques in the wilderness o
   - Hero tab → "Commands learned · n of 39" lists them; untaught ones show "?".
   - Supporting characters share their world's list. Existing characters were filled in from lessons already seen or done. Lesson examples also add taught command tokens to the keyboard. Prior lesson and command progress can mark related techniques introduced.
 - **Sound** (`src/audio.js`): contextual fantasy-game music and generated effects; the complete classical refresh is verified at `e6075e4`, tracked in the [batch plan](plans/2026-11-25-classical-audio-batch.md).
-  - **Planned [Suno score](plans/2026-12-22-suno-score.md).** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
+  - **[Suno score](plans/2026-12-22-suno-score.md).** Eight towns each use a morning theme from dawn to 11 am, a daytime theme from 11 am to dusk, and a night theme from dusk to dawn. Each pair of regions shares four wilderness themes by season. Each dungeon has a theme. The tavern, dojo and card room have separate music.
   - Outdoor transitions require five continuous seconds and crossfade over 1.6 seconds. The theme plays once. A change of hour or season during a visit leaves the music alone. A return after less than 20 minutes away resumes an interrupted theme or preserves silence. A new arrival after 20 minutes away on the audio clock can start a fresh theme. Returning to the title clears visit history.
   - The title starts on a gesture. Ordinary fights preserve area playback. Examiner music and victory or death cues take priority. Music and effects have independent controls. The short cues can play through effects when music is muted. Hidden tabs stop playback. Two music requests and two cached buffers keep loading bounded.
   - Effects: prepared samples cover varied sword/fencing/bow attacks, hit/hurt/miss, creature voices, healing, transactions, rare rewards, query grades and quiet clicks. Crafting distinguishes smithing/alchemy/failure; fishing distinguishes casting/catch/empty line. Footsteps use quiet surface-dependent samples for grass, dirt, sand, snow, wood and stone. Grass remains softer than dirt. The four variations per sample family and mixer gains are recorded in 03_ART_STYLE.md. Doors distinguish opening and closing. Failed purchases and quiet passive recovery retain their current behavior.
   - Magic retains all eight spell identities and existing rare emphasis. Cast and impact samples are separate; spells/arrows still travel 0.26 seconds before hit/miss presentation. Misses fizzle; healing stays separate from damage flashes. No progression, damage or save rules change.
-  - **Planned [wildlife and monster sounds](plans/2026-12-22-wildlife-audio.md).** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Mounted contacts alternate two hoof recordings per surface.
+  - **[Wildlife and monster sounds](plans/2026-12-22-wildlife-audio.md).** Species choose the call, and related creatures share injury and defeat recordings. Only damaging hits that leave the target alive request an injury sound. Ranged hits wait for impact. Misses, theft and healing have no injury sound. Nearby prey and farm animals can call as you approach. Stock responds on interaction. Mounted contacts alternate two hoof recordings per surface.
   - Distant wildlife uses pairs of regions, with a day and night choice and substitutions for winter frogs and crickets. After about 48 seconds outdoors, later opportunities are spaced 65–110 seconds apart. They require quiet wilderness, respect reduced effects and stop when the music or a fight starts.
   - Subdued harbour/market/hearth/cave/drip/draft cues play at existing 10–17 second active-world opportunities, with the shared seven-second cooldown. They stop across context changes and obey effects mute; continuous ambience remains planned.
   - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
@@ -620,7 +620,7 @@ The existing prologue phase and first-day facts identify eligible conversations.
 
 ## Shared menus and field changes
 
-New fishing casts use a silent 1,500 ms hook sweep. [Planned audio](plans/2026-12-22-elevenlabs-sound.md) adds a quiet cast and a distinct sound for a catch or an empty line. The bite, hook and reel phases stay silent. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage. A passing school cannot interrupt a station lesson or its result. A live cast still requires the original patch.
+New fishing casts use a silent 1,500 ms hook sweep. [The sound library](plans/2026-12-22-elevenlabs-sound.md) adds a quiet cast and a distinct sound for a catch or an empty line. The bite, hook and reel phases stay silent. The wait, reel and visual cues remain separate. A saved cast retains the exact window it reserved. The rig and water habitat determine which depths can yield fish. Catch stock opens from the Bag, and fishing reports show recorded species and weights. Named fishing stations continue to offer optional SQL practice and salvage. A passing school cannot interrupt a station lesson or its result. A live cast still requires the original patch.
 
 A player-set waypoint can be toggled from a map marker or a destination row. The personal map keeps Town, Region and World views, with search and a compact region selector. The selected task has its own direct bearing to the person, object or entrance.
 
@@ -647,7 +647,9 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-22 · In review. Allow ordinary shore fishing while standing in open shallow water. Keep the existing rules for ice holes, boats, swimmers and blocked casts.
+- 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Open shallows allow a standing cast. Swimming still prevents it. Town music follows arrival time and outdoor themes follow the season.
+
+- 2026-12-22 · Allow ordinary shore fishing while standing in open shallow water. Keep the existing rules for ice holes, boats, swimmers and blocked casts.
 - 2026-12-22. The [Seasons release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) extended Power Scrolls to all skills and tied fishing recovery to active play. The [matched advancement study](plans/2026-12-21-seasons-matched-xp.md) supported keeping the existing combat XP policy. Earnings and leveling times still vary by route.
 
 - 2026-12-22 — Add dated exports of the three most recent update generations. Restoration still requires an explicit load.

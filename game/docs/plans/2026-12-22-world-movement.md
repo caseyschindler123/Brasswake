@@ -1,12 +1,14 @@
 # Mountain approaches, riding and shallow water
 
-**Complex · 22 December 2026 · Clips approved · Integrated release in preparation**
+**[Published and verified December 23, 2026 UTC](../RELEASE_HISTORY.md#movement-and-audio).** Casey approved seven movement comparisons. The combined release preserved the Gameplay Updates controls and shipped the movement changes with the complete audio catalog.
+
+**Complex · Clips approved December 22 · Released December 23, 2026 UTC**
 
 The player needs to be able to read a safe path from the terrain, recognize the same person on foot, in the saddle and in deep water, and cast a rod with both feet planted in the shallows. A change to mountain collision can strand existing characters. A broader definition of dry ground can admit boats or open fishing from deep water. Keep those changes separate.
 
 ## Ownership and boundaries
 
-The baseline is `02417690`. Its game source matches the deployed `36ddc9bd`. Gameplay Updates owns the current release. Keep its minimap, labels, combat and pause changes. Reconcile on the verified main revision before publication. Casey requested the quick path after Gameplay Updates. Run the automatic selector and retain its save and identity safeguards. Casey approved the matched clips for `c91fe0f9` and authorized the quick deployment path once Gameplay Updates is live and verified.
+The study used `02417690`. Casey approved seven side-by-side clips on `c91fe0f9` and requested automatic Everyday deployment after Gameplay Updates. Integration preserved the minimap, labels, combat and pause changes from that release.
 
 | Step | Owner and work | Observable checks | Status |
 |---|---|---|---|
@@ -42,12 +44,12 @@ The field comparison uses existing assets. Source registration and projected gro
 - Compared frame coordinates on 281 Cinderwick, 110 snowy slope, 106 boulder, 172 riding, 190 gallop and 214 water frames. Both builds had exactly the same world position at all 1,073 samples. The seven local clips include a separate fishing demonstration in real time. They show visual movement in the relevant feature builds at 390 × 720. A 30 Hz playback schedule cannot measure performance on a phone.
 - The combined build passed 44 focused Node checks, including the edge projection, movement, stance, compatible saves and automatic selection. Reviewed desktop standing and swimming captures at 1280 × 800. A comparison viewer allows full speed, half speed, cue points and individual frame steps.
 - Terrain source `d3a41889` has the same renderer as the three terrain comparisons. Five phone Chromium checks passed. The geometry inventory sampled 71,610 exposed edges and found no mismatches. The original 205 ranges and all retained rock props still use their fitted ground cells. Checked the desktop volcanic approach and snowy stop. The older travel tests passed on three selected desktop routes.
-- On the Highwatch west approach two emulated phone WebKit measurements had median frame intervals of 81 and 79 ms on the control and 94 and 95 ms on the revision. The host was running other work. Repeat on an idle host before release and inspect any persistent slowdown. See the [terrain timing record](2026-12-22-movement-terrain.md#local-implementation-and-evidence).
+- On the Highwatch west approach two emulated phone WebKit measurements had median frame intervals of 81 and 79 ms on the control and 94 and 95 ms on the revision. The host was running other work. The matched follow-up found that reducing the reveal canvas improved three of four laps. See the [terrain timing record](2026-12-22-movement-terrain.md#local-implementation-and-evidence).
 - All seven video files decoded completely. Verified clip selection, cue points, half speed and frame steps in Edge at phone and desktop sizes. Casey approved the seven comparisons without changes. Keep the prior release and this work separate.
-- The three new browser files register 11 scenarios on each of the three profiles. All 11 passed in desktop Chromium with one worker across the initial ten and the added boulder order check. This discovery covers 33 profile and scenario pairs. Release coverage remains pending.
+- The three new browser files register 11 scenarios on each of the three profiles. All 11 passed in desktop Chromium with one worker across the initial ten and the added boulder order check. The release matrix included all 33 combinations.
 
 ## Combined release · 23 December 2026 UTC
 
-Gameplay Updates shipped at `f974a9d8`. Reconcile on its documentation closure `ea8e6c9e`. Include the approved movement work from `408a7f8d` and the [Highwatch reveal](2026-12-22-movement-terrain.md) from `a94b35e4`. The reveal used 182,280 bytes of scratch space on arrival, down from 1,883,736. Three of four matched laps improved by 2–3 ms. One was slower. The comparison showed rounding at the crop boundary of up to three RGB levels and no visible seam. The original endpoints were preserved.
+Gameplay Updates shipped at `f974a9d8`. Integration followed its documentation closure `ea8e6c9e`. The release included the approved movement work from `408a7f8d` and the [Highwatch reveal](2026-12-22-movement-terrain.md) from `a94b35e4`. The reveal used 182,280 bytes of scratch space on arrival, down from 1,883,736. Three of four matched laps improved by 2–3 ms. One was slower. The comparison showed rounding at the crop boundary of up to three RGB levels and no visible seam. The original endpoints were preserved.
 
-Casey selected one deployment with all audio work. Include the effects, score, creature and terrain sounds, inventory transport fix and stock interaction correction in dependency order. Check muted reload, surface sounds and mounted gait, travel between musical areas, casts and outcomes, seasonal cues, creature reactions and offline playback. Preserve the Gameplay combat pause and harbor cargo route. Verify the full file inventory and menu checks on the combined build. Retain the phone WebKit reload timeout for explicit resolution.
+All five audio changes shipped together, including the inventory transport and stock interaction fixes. The production audio and isolated WebKit mute checks passed. A desktop fishing input missed the second hook window under parallel load. The entire five-case group passed on a single unchanged replay.

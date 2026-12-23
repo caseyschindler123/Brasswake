@@ -1,6 +1,6 @@
 # mount records
 
-**Planned field registration · 22 December 2026.** Compare each W34 free coat, tack and rider at the same phase against the ground grid. Preserve breed markings, near and far contact, saddle, stirrup, grip and bit. Check the separate ground origin and bareback fit on all four farm mounts. See the [field measurements](measurements/mounted-field-fit.md).
+**Field registration · 22 December 2026.** Compare each W34 free coat, tack and rider at the same phase against the ground grid. Preserve breed markings, near and far contact, saddle, stirrup, grip and bit. Check the separate ground origin and bareback fit on all four farm mounts. See the [field measurements](measurements/mounted-field-fit.md).
 
 [Register and conventions](README.md)
 

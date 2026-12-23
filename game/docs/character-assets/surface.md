@@ -154,7 +154,7 @@ The deck uses the saved fitted appearance for the player across the rescue, aboa
 
 ## Seated rider
 
-**Planned field fit · 22 December 2026.** Compare the [seated rider](measurements/mounted-field-fit.md) to the same running actor at equal zoom through turns, pace changes and dismount. Inspect visible skin, equipment, rein grip and seat together.
+**Field fit · 22 December 2026.** Compare the [seated rider](measurements/mounted-field-fit.md) to the same running actor at equal zoom through turns, pace changes and dismount. Inspect visible skin, equipment, rein grip and seat together.
 
 ```json
 {

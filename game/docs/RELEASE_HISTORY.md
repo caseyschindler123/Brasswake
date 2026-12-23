@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Movement and audio
+
+**Published and verified December 23, 2026 UTC.** [Source b39a0ae9](https://github.com/caseyschindler123/Brasswake/commit/b39a0ae9635bc7443481083c1778cd8029c38a20) aligns mountain artwork with blocked ground and keeps existing travel routes. The rider, horse and playable swimmer use the running character for scale. Shallow water covers the lower legs, splashes during movement and allows fishing while standing. The [movement review](plans/2026-12-22-world-movement.md) records clip approval and the Highwatch performance follow-up.
+
+The [score](plans/2026-12-22-suno-score.md) includes 56 pieces with time-of-day arrivals and seasonal wilderness music. The 292 effects combine [72 game sounds](plans/2026-12-22-elevenlabs-sound.md) and [220 creature, riding and wildlife sounds](plans/2026-12-22-wildlife-audio.md).
+
+- The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/51216507831) exposed shared test setup, date, canvas selection and source parity issues. The repaired candidate used automatic [Everyday selection](plans/2026-12-22-everyday-ownership.md) and kept the [superseded nightly failures](plans/2026-12-22-superseded-nightly.md) in scope.
+- Local verification passed 377 Node checks and 150 browser cases. A restart interrupted one run. A private browser file mismatch invalidated another, and the changed file could not be identified. The fresh run used neither set of results. After the second fishing hook missed its input window, all five desktop audio cases passed together with unchanged deadlines.
+- [Final verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51239510949/attempts/2) passed all 16 jobs. Two phone WebKit cases passed on replay after a dojo timeout and a dropped image request. All 1,173 browser registrations reconciled with 1,157 passes and 16 approved platform exclusions. Archive SHA-256 `b96926aa1510f8e5530dc19f9f272f5f54b02c3000e5ab3e3b43a9fc8041f64f`.
+- [Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/51278476727) passed all eight hosted checks on attempt 1. The public release marker, HTML, offline manifest and service worker matched the verified package. HTML SHA-256 `307d530d599eea6b29cd6a0be610006b343e815c6e6cb97f700e6c8b6eb3069a`.
+- No physical iPhone test or exhaustive listening review. Highwatch frame times varied in emulation. The complete offline inventory measured 366,624,273 bytes.
+
 ## SQL Boost and optional quest tracking
 
 **Published and verified December 23, 2026 UTC.** [Source f974a9d8](https://github.com/caseyschindler123/Brasswake/commit/f974a9d89902d4f5bd0942bf18ae722b67167db9) pauses combat while the player picks a SQL Boost action. Required queries open directly. Optional tasks need an explicit tracking choice. The compact HUD includes level XP, forecast access and a wax-sealed Journal scroll. See the [implementation and repair history](plans/2026-12-21-sql-boost-pause.md).

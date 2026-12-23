@@ -54,7 +54,7 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 ## People
 
-**In review · Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
+**Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
 
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
 
@@ -251,11 +251,11 @@ Recursive discovery prefers current `kit/out` over archived/test copies, exclude
 
 ## Music and sound effects
 
-**Planned · [Wildlife, monster and riding sounds](plans/2026-12-22-wildlife-audio.md).** The expanded catalog includes 220 new individually generated ElevenLabs Sound Effects v3 recordings. Give recognizable calls to wildlife, separate enemy attack sounds from the 26 shared injury and defeat families, and use sparse, quiet ambient calls. Resolve dungeon species and art before generic loot templates. Keep horse contacts brief and quieter on grass than paving. No changes to horse art, frame timing, movement or combat rules. The original eight creature sounds remain available for actors without a matching identity.
+**[Wildlife, monster and riding sounds](plans/2026-12-22-wildlife-audio.md).** The expanded catalog includes 220 new individually generated ElevenLabs Sound Effects v3 recordings. Give recognizable calls to wildlife, separate enemy attack sounds from the 26 shared injury and defeat families, and use sparse, quiet ambient calls. Resolve dungeon species and art before generic loot templates. Keep horse contacts brief and quieter on grass than paving. No changes to horse art, frame timing, movement or combat rules. The original eight creature sounds remain available for actors without a matching identity.
 
-**Planned · [Seasonal Suno score](plans/2026-12-22-suno-score.md).** One instrumental take per piece. Ask for sparse acoustic string playing with natural rests and a small dynamic range. Keep dungeons especially quiet. Avoid vocals, drums and dramatic builds. The 56 entries cover 24 town arrivals, 16 seasonal wilderness tracks, eight dungeons, three venues, title, Examiner, a reserved combat track and two cues. Each location edit fades into silence. The playback gain is 0.62 before the device volume. See the [audio tools](../../arttools/music/README.md) for reproducible preparation and the [arrival policy](02_GAMEPLAY.md).
+**[Seasonal Suno score](plans/2026-12-22-suno-score.md).** One instrumental take per piece. Ask for sparse acoustic string playing with natural rests and a small dynamic range. Keep dungeons especially quiet. Avoid vocals, drums and dramatic builds. The 56 entries cover 24 town arrivals, 16 seasonal wilderness tracks, eight dungeons, three venues, title, Examiner, a reserved combat track and two cues. Each location edit fades into silence. The playback gain is 0.62 before the device volume. See the [audio tools](../../arttools/music/README.md) for reproducible preparation and the [arrival policy](02_GAMEPLAY.md).
 
-**Planned · [ElevenLabs sound effects](plans/2026-12-22-elevenlabs-sound.md).** The local build replaces the effect library with Sound Effects v3 recordings. Each surface keeps four individual contacts and the existing playback gains. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records the selected sources, generation IDs, prompts, frame ranges and levels. Use `prepare_elevenlabs.py` to reproduce the WAVs from the private originals.
+**[ElevenLabs sound effects](plans/2026-12-22-elevenlabs-sound.md).** The release replaces the effect library with Sound Effects v3 recordings. Each surface keeps four individual contacts and the existing playback gains. Casts combine a rod swish, quiet line and small splash into one sample. Catch and empty-line feedback play after settlement. The timed fishing inputs stay silent. The three fishing samples warm alongside the other common sounds. Music, mute behavior, load limits and saved preferences stay the same. The effect catalog records the selected sources, generation IDs, prompts, frame ranges and levels. Use `prepare_elevenlabs.py` to reproduce the WAVs from the private originals.
 
 ### Historical music and effects
 
@@ -375,15 +375,17 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 
 ## Decision log
 
-- 2026-12-22 · Planned. Casey requested individual creature sounds, injury and defeat reactions, hoofbeats and distant wildlife. Keep the 5 MiB total effects limit and include this follow-up with the music and movement release. [Plan](plans/2026-12-22-wildlife-audio.md).
+- 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Casey approved the movement clips. Preserve the on-foot scale reference for riders and swimmers.
 
-- 2026-12-22 · Planned. Casey requested one downloaded Suno take per piece. Use calendar-based town and wilderness arrivals with long quiet intervals. Keep the original takes outside the offline game. [Score plan](plans/2026-12-22-suno-score.md).
+- 2026-12-22 · Casey requested individual creature sounds, injury and defeat reactions, hoofbeats and distant wildlife. Keep the 5 MiB total effects limit and include this follow-up with the music and movement release. [Plan](plans/2026-12-22-wildlife-audio.md).
 
-- 2026-12-22 — Planned. Use restrained ElevenLabs effects throughout the game. Preserve the short, quiet footfalls and keep the timed hook challenge free of audio hints. The [sound plan](plans/2026-12-22-elevenlabs-sound.md) records the production pass and verification.
+- 2026-12-22 · Casey requested one downloaded Suno take per piece. Use calendar-based town and wilderness arrivals with long quiet intervals. Keep the original takes outside the offline game. [Score plan](plans/2026-12-22-suno-score.md).
+
+- 2026-12-22 — Use restrained ElevenLabs effects throughout the game. Preserve the short, quiet footfalls and keep the timed hook challenge free of audio hints. The [sound plan](plans/2026-12-22-elevenlabs-sound.md) records the production pass and verification.
 
 - 2026-12-21 — The seasons release derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
 
-- 2026-12-22 · In review. Use the running character as the scale reference for riding and swimming. Align the waterline to the registered feet across idle, travel and rod poses.
+- 2026-12-22 · Use the running character as the scale reference for riding and swimming. Align the waterline to the registered feet across idle, travel and rod poses.
 
 - 2026-12-21 — [Journal shortcut](plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). A standalone wax-sealed scroll replaces the bright page in the exploration menu. The other three shortcuts keep their original paintings.
 

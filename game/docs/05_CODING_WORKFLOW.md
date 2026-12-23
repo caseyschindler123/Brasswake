@@ -50,7 +50,7 @@ Actions selects scope and verifies the published baseline once. Core and the sel
 
 Complete profession journeys retain failure traces with action history and DOM snapshots, named checkpoint captures, and failure screenshots. Their traces omit continuous frame images to reduce recording load during real-time movement. Each journey keeps its full path and 750-second deadline.
 
-Actions passes the verification plan between jobs using lossless bounded compression from `selection-transport.js`. The raw `work/test-selection.json` receipt retains every selected path and scope field. Aggregate and hosted consumers accept both legacy JSON and the encoded form, reject malformed/oversize payloads, and apply the same scope and exact-commit validation after decoding. Transport size never justifies dropping file coverage. The planned encoder keeps the default level-9 output when it fits. If the prefixed value exceeds 96 KiB, it tries smaller deflate blocks with `memLevel: 3` at the same level. It rejects an oversized second result. The decoder and 4 MiB raw limit stay unchanged.
+Actions passes the verification plan between jobs using lossless bounded compression from `selection-transport.js`. The raw `work/test-selection.json` receipt retains every selected path and scope field. Aggregate and hosted consumers accept both legacy JSON and the encoded form, reject malformed/oversize payloads, and apply the same scope and exact-commit validation after decoding. Transport size never justifies dropping file coverage. The encoder keeps the default level-9 output when it fits. If the prefixed value exceeds 96 KiB, it tries smaller deflate blocks with `memLevel: 3` at the same level. It rejects an oversized second result. The decoder and 4 MiB raw limit stay unchanged.
 
 Core groups are selected before execution: assets/build/protocol plus affected engine/audio/actors/world/cards/effects groups; full runs all groups, including offline/server checks. Do not repeat passing unchanged full local and CI runs or hosted flows without a concrete unresolved concern.
 
@@ -317,13 +317,15 @@ After diagnosis, use GitHub’s **Re-run failed jobs** action on the original ve
 
 ## Decision log
 
+- 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). The combined release used automatic Everyday selection with four jobs per profile. The two Windows recovery tools were isolated local tools and did not ship in the game.
+
 - 2026-12-22 — Casey authorized [superseded nightly recovery](NIGHTLY.md#when-a-sweep-finishes-after-another-version-goes-live) for the movement and audio repair. Require all known failures on all three profiles and fresh review. A superseded failed sweep stays red.
 
 - 2026-12-22 — Use exact feature ownership and both sides of shared code edits for Everyday. Keep full owner files, all profiles and the broad fallback. Permit the reviewed six-shard schedule for Everyday under the same capacity controls. No capacity changes approved here.
 
 - 2026-12-22 — Casey approved distinguishing the unchanged music loader beside the cue URL edit from save loading. The Everyday sample follows the expanded 56-track decode test on all three profiles. Verify the complete movement and audio delta against live and use Everyday only when automatically eligible.
 
-- 2026-12-22 · Planned. Adding 220 wildlife and riding sounds pushed the full tracked-tree verification plan over its encoded size limit. Preserve every path and reason, the existing stream format and both size limits. Use a second compression setting only for overflow. Verify default byte identity, the full tree, an oversized inventory through the release gate, and rejection of malformed or incompressible inputs.
+- 2026-12-22 · Adding 220 wildlife and riding sounds pushed the full tracked-tree verification plan over its encoded size limit. Preserve every path and reason, the existing stream format and both size limits. Use a second compression setting only for overflow. Verify default byte identity, the full tree, an oversized inventory through the release gate, and rejection of malformed or incompressible inputs.
 
 - 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 

@@ -1,6 +1,6 @@
 # Playable swimming and wading
 
-Local candidate, 22 December 2026, for [motion/water](../motion.md#surface-swimming). The [method review](../w34-reviews.json) identifies the field source. The coordinator owns scene integration. Review on the water geometry and personal clip approval are pending.
+[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026, for [motion/water](../motion.md#surface-swimming). The [method review](../w34-reviews.json) identifies the field source. The coordinator owns scene integration. Review on the water geometry and personal clip approval are pending.
 
 ## Surface stroke
 

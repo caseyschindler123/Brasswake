@@ -1,6 +1,6 @@
 # Mounted field fit
 
-Local candidate, 22 December 2026. Applies to motion/mounted, motion/ride, motion/gallop, surface/rider and the fourteen [mount records](../mount.md). The [method review](../w34-reviews.json) identifies the source. The existing Highwatch decision covers the original profile. Personal review of the new field scale is pending.
+[Released field fit](../../RELEASE_HISTORY.md#movement-and-audio), measured 22 December 2026. Applies to motion/mounted, motion/ride, motion/gallop, surface/rider and the fourteen [mount records](../mount.md). The [method review](../w34-reviews.json) identifies the source. The existing Highwatch decision covers the original profile. Personal review of the new field scale is pending.
 
 ## Ground and rider
 

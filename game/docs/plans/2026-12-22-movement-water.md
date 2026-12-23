@@ -1,6 +1,8 @@
 # Shallow water and fishing on foot
 
-22 December 2026 · **Complex · Local implementation · Release held**
+**[Published and verified December 23, 2026 UTC](../RELEASE_HISTORY.md#movement-and-audio).** The player can stand and fish in open shallows. Wading hides the lower legs and adds splashes before the transition to swimming.
+
+22 December 2026 · **Complex · Shallow water and shore fishing**
 
 Base `02417690d77264d317e38b87fff0d97f61639a55`. Implementation approved on an isolated branch. Casey must approve side-by-side clips before any deployment.
 
@@ -56,6 +58,6 @@ The local build and 128 focused Node tests passed with no skips. The three dedic
 
 The first desktop setup missed a patch within its search window. A forecast followed by a browser clock change then timed out waiting for the live target list. The fixture now forecasts against the game and shifts only the disposable page's wall clock. A separate portrait attempt encountered an off-screen target at (1108,1600), prompting the extra hit tests. Preserve those failures with the passing captures. Desktop cases ran before the added portrait visibility filter.
 
-On the short eastbound 1102–1106 route with a rod, the baseline median and 95th percentile frame intervals were 33.4 and 50 ms. The candidate measured 33.3 and 50 ms over 116 intervals in emulated portrait Chromium. This is a spot check. Physical devices, WebKit, full profile coverage, the integrated swim change and personal clip review remain pending.
+On the short eastbound 1102–1106 route with a rod, the baseline median and 95th percentile frame intervals were 33.4 and 50 ms. The candidate measured 33.3 and 50 ms over 116 intervals in emulated portrait Chromium. This is a spot check. The integrated release covered WebKit and both Chromium profiles. No physical device measurements were taken.
 
-The coordinator owns the swimming pose call, integration, registration, shared documentation, clips and release. Preserve combat restrictions. Queue registration and publication remain held.
+The coordinator integrated the swimming pose and registered the tests. Combat restrictions remain in place. Casey approved the clips before release.
