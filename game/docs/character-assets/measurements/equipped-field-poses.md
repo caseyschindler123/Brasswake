@@ -1,6 +1,10 @@
 # Equipped field pose measurements
 
-Local [six-fix candidate](../../plans/2026-12-20-equipped-sprite-corrections.md). Combined review pending. The comparison source is `d3a72cc5`. W30 study revision `W30-940f105eb2791a` remains the raw painting control.
+The [six equipped sprite corrections](../../plans/2026-12-20-equipped-sprite-corrections.md) shipped in the [December 22 Seasons release](../../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The comparison source is `d3a72cc5`. W30 study revision `W30-940f105eb2791a` remains the raw painting control.
+
+## 22 December 2026 · Combined build
+
+Desktop Chromium at `f883015e` covered both equipped actors in sunlight, snow and moonlight. See the [world review](../../plans/2026-12-20-world-design.md) and [lighting checks](../../plans/2026-12-20-seasons-and-rebalance.md#evidence-register) for the tested revisions. Phone checks used emulation. The original art approvals and measurement controls below remain unchanged.
 
 ## 20 December 2026 · Local review
 

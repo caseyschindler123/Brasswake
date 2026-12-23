@@ -2,6 +2,15 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
+## Seasons, world travel and livelihoods
+
+The [verified December 22 release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) shipped the [combined project](2026-12-20-seasons-and-rebalance.md) in one build. Use [Gameplay](../02_GAMEPLAY.md#seasons-and-livelihoods) for current rules and [Architecture](../01_ARCHITECTURE.md#shared-world-calendar-and-travel) for how the calendar, saves and travel interact.
+
+- **World and seasons.** [World design and 135 routes](2026-12-20-world-design.md), [crossings and fires](../WORLD_ROUTES.md), [mountains and caves](../MOUNTAINS_AND_CAVES.md) and [Kell’s Crystal Archive](../TOWN_DESIGN.md#kell-and-the-crystal-archive).
+- **Careers.** [Advancement](2026-12-21-seasons-advancement.md), [fishing income](2026-12-21-fishing-specialist-income.md), [rural income](2026-12-21-rural-income.md) and [overlapping wages](2026-12-21-rural-wage-overlap.md).
+- **Combat and earnings.** The [matched runs](2026-12-21-seasons-matched-xp.md) informed the decision to keep the existing combat XP policy. The [career comparisons](../../test/balance/seasons-coverage.md#joined-calibration) show how travel and SQL pace affect results. The original targets remain study goals.
+- **Characters and verification.** [Six equipped sprite corrections](2026-12-20-equipped-sprite-corrections.md), [surface swimming](../character-assets/motion.md#surface-swimming), [browser feedback](2026-12-21-early-browser-feedback.md) and [combined checks and limitations](2026-12-20-seasons-and-rebalance.md#evidence-register).
+
 ## Level-based progression and human combat
 
 - The [verified December 8 release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat) replaced use-based skill and attribute gains with levels and point allocation. Earlier skill-growth plans record their original test rules and balance targets. [Current character rules](../02_GAMEPLAY.md#4-characters-skills-and-paths)
