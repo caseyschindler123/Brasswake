@@ -2644,7 +2644,7 @@
     m.forageParcels = new Set();
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
       m.forageParcels.add(ix(x,y));
-    // Wild populations arrive after fixed terrain and casting steps are settled.
+    // Mobile creatures can share a bank. Fixed resource nodes wait for the survey below.
     for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
       if(life.delay||!spawnMon(m,t,slot,life))
@@ -2655,7 +2655,6 @@
       if(!inst||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=m.w||y>=m.h)continue;
       addEnt(m,{...body,bodyKey,kind:'corpse',dead:1,solid:0,sub:'Body',spr:monSprite(inst.art||inst.lk||inst.tpl),decay:(body.until-Date.now())/1000});
     }
-    for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     yield 0.83;
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
@@ -2664,6 +2663,8 @@
     registerCampLandings(m);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
+    // Initial gathering sites must respect the same reserved banks as respawns.
+    for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     fitWorldRouteLedger(m);
     m.north=NorthernBiomes.create(m.w,m.h,Geography.regionAnchors);
     m.mini=regionalWorldMini(m);

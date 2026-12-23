@@ -106,8 +106,18 @@ async function findVisibleShoreFish(frame, options) {
   throw Error('No visible water input among the legal fishing tiles: ' + excluded.join(' · '));
 }
 
-async function pressTimedHook(frame,page,touch,keyboard=false){
-  const offset=frame===page?null:await (await frame.frameElement()).boundingBox();
+async function hookFrameOffset(frame,page){
+  if(frame===page)return {x:0,y:0};
+  const handle=await frame.frameElement();
+  try {
+    const rect=await handle.boundingBox();
+    if(!rect)throw Error('Fishing frame is not visible');
+    return {x:rect.x,y:rect.y};
+  } finally {await handle.dispose();}
+}
+
+async function pressTimedHook(frame,page,touch,keyboard=false,origin){
+  const offset=origin||await hookFrameOffset(frame,page);
   const location=await frame.waitForFunction(()=>{
     const button=document.querySelector(".fishing-cast-panel.hooking .fishing-cast-button");
     const progress=Number.parseFloat(document.querySelector(".fishing-cast-pointer")?.style.left);
@@ -117,7 +127,7 @@ async function pressTimedHook(frame,page,touch,keyboard=false){
     return document.elementFromPoint(x,y)===button?{x,y}:null;
   },null,{timeout:2500});
   const point=await location.jsonValue();
-  const x=point.x+(offset?.x||0), y=point.y+(offset?.y||0);
+  const x=point.x+offset.x, y=point.y+offset.y;
   if(keyboard)await page.keyboard.press('Space');
   else if(touch)await page.touchscreen.tap(x,y);
   else await page.mouse.click(x,y);
@@ -133,6 +143,9 @@ async function submitHookedFish(landing, sql) {
 
 async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}){
   const point=await fishingPoint(frame,target);
+  // Resolve the fixed preview frame before casting. The timed hit test
+  // still measures the live button and pointer on the actual hook frame.
+  const origin=await hookFrameOffset(frame,page);
   await frame.evaluate(shoreFishFixture,{id,target,landingDraw});
   if(touch)await page.touchscreen.tap(point.x,point.y);
   else await page.mouse.click(point.x,point.y);
@@ -146,7 +159,7 @@ async function hookNativeFish(frame,page,target,{id,name,touch,landingDraw=.001}
   const hook=frame.getByRole('button',{name:'Set Hook',exact:true});
   await expect(hook).toBeHidden();
   await expect(hook).toBeEnabled({timeout:9000});
-  await pressTimedHook(frame,page,touch);
+  await pressTimedHook(frame,page,touch,false,origin);
   const landing=fishingLanding(frame);
   await expect(landing.getByRole('heading',{name,exact:true})).toBeVisible();
   await expect(landing.getByRole('textbox',{name:'SQL query',exact:true})).toBeVisible();

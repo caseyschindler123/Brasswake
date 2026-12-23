@@ -48,6 +48,47 @@ for (const node of [false, true]) test((node ? 'resource' : 'creature') + ' resp
   f.advance(2); assert.equal(f.map.ents.length, 1);
 });
 
+test('initial gathering and respawn leave the surveyed f8-5 approach clear',()=>{
+  const WorldAtlas=require('../src/world_atlas');
+  const BoatRoutes=require('../src/boat_routes');
+  const {approach:[x,y],water:[wx,wy]}=WorldAtlas.fishingDestinations.get('f8-5');
+  assert.deepEqual([x,y],[863,843]);
+  const w=900,h=890,at=y*w+x,terr={x,y,r:8,rad:7};
+  const fish={kind:'fish',fid:'f8-5',x:wx,y:wy,r:8};
+  const m={w,h,terr:[terr],ents:[fish],sites:[{id:fish.fid}],props:[],pal:[{}],roadScratch:{},occ:new Map(),
+    reg:new Uint8Array(w*h).fill(8),seen:new Uint8Array(w*h).fill(1),keep:new Uint8Array(w*h),
+    solid:new Uint8Array(w*h),t:new Uint8Array(w*h).fill(4),b:new Uint8Array(w*h)};
+  m.t[at]=m.t[at+1]=0;
+  // Offer the actual landing first, then the adjacent free cell. Use the real
+  // generation order and fitting logic, isolating unrelated terrain preparation.
+  const math=Object.create(Math);
+  let draws=0;
+  math.random=()=>[.5,.5,.55,.5][draws++%4];
+  const start=source.indexOf('    for (const [bodyKey,body] of host.wildBodies');
+  const end=source.indexOf('    fitWorldRouteLedger(m);',start);
+  assert.ok(start>=0 && end>start);
+  const runtime=require('node:vm').createContext({
+    m,map:m,P:null,Math:math,WorldAtlas,host:{matName:()=> 'Ore'},reidOatVerge:[0,0],
+    addEnt(map,e){map.ents.push(e);map.occ.set(e.y*w+e.x,e);},
+    shorelineRing(map,seed,valid){return valid(...seed)?seed:null;},
+    Hydrology:{prepare(){}},BoatRoutes:{...BoatRoutes,prepare(){}},registerCampLandings(){},fittedReachable:m.seen
+  });
+  const advance=require('node:vm').runInContext([
+    fs.readFileSync(path.join(__dirname,'../src/scene_cartography.js'),'utf8'),
+    ...['freeNear','spawnNode','advanceRespawns'].map(functionText),
+    'Array.from((function*(){',source.slice(start,end),'})()); advanceRespawns'
+  ].join('\n'),runtime);
+  assert.deepEqual(Array.from(fish.castAt),[x,y]);
+  assert.equal(m.keep[at],1);
+  assert.equal(m.occ.has(at),false,'a resource cannot occupy the f8-5 casting step');
+  assert.equal(m.occ.get(at+1)?.terr,terr,'the same resource remains available');
+  m.occ.delete(at+1);m.ents.pop();m.respawn=[{t:0,node:true,terr}];
+  draws=0;advance(.1);
+  assert.equal(m.occ.has(at),false);
+  assert.equal(m.occ.get(at+1)?.terr,terr);
+  assert.equal(m.respawn.length,0);
+});
+
 test('a respawn keeps its normal delay and cannot occupy a protected tile', () => {
   const f = fixture(); f.map.respawn[0].t = 5;
   f.map.solid[10 * f.map.w + 10] = 0; f.map.keep[10 * f.map.w + 10] = 1;

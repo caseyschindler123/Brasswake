@@ -451,6 +451,11 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   const craftedXP = await experience(f);
   expect(craftedXP).toBeGreaterThan(beforeCraftXP);
   expect(await allocations(f)).toEqual(assigned);
+  // Set up the non-hostile bystanders before leaving town. If a creature
+  // starts pursuit outside the cottage, the real loadout lock denies Ward.
+  await f.evaluate(() => {
+    for (const e of Scene.ents()) if (e.kind === 'mon') e.agg = 0;
+  });
   await standBy(f, 'myhome', { hid: 'tested-home' });
   const cottage=registeredPage(f,'estate.manage');
   await expect(cottage).toContainText('Workshop Cottage');
@@ -469,7 +474,8 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
       if (e.r === 1 && e.inst.tpl === 'b104' && !e.inst.elite && !e.inst.lair) e.testWardCaster = true;
     }
     Techniques.teach(s, 3);
-    if (!__bw.Combat.equip('magery.ward', 0).ok) throw Error('Could not equip Ward');
+    const equipped = __bw.Combat.equip('magery.ward', 0);
+    if (!equipped.ok) throw Error('Could not equip Ward: ' + equipped.reason);
   });
   await standBy(f, 'mon', { testWardCaster: true });
   await f.evaluate(() => {

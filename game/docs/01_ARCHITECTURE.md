@@ -391,6 +391,8 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-23 · [Fishing banks](plans/2026-12-22-creature-loot-satchel.md#fishing-banks-and-live-checks). Pending release. Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
+
 - 2026-12-23 · [Map persistence on entry](plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Pending release. Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
 
 - 2026-12-23 · [Offline launch during satchel verification](plans/2026-12-22-creature-loot-satchel.md#offline-launch-check). Pending release. Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.

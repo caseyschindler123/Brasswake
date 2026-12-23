@@ -28,6 +28,14 @@ The calendar check missed a second tab’s marker in desktop Chromium on GitHub 
 - [x] Require the visible map to be stored before one competing write. This failed before the fix on desktop. Require the stale owner to stop its clock and refuse saves, and the competing bytes to survive beyond the original timer.
 - [ ] Recheck all profiles, including save compatibility, cartography and world ownership. Separate cross-tab writes are still not an atomic transaction.
 
+## Fishing banks and live checks
+
+[Review 51357605669](https://github.com/caseyschindler123/Brasswake/actions/runs/51357605669) found a gathering node at 863,843 on the surveyed bank of f8-5. Initial nodes were placed before named fishing approaches received protection. This predates the satchel. Reserve the banks first and use the existing placement rules for both initial resources and respawns.
+
+- [x] Force placement at that bank, then at its neighbour. The original code blocked the bank. The repair keeps the bank clear and the node available at initial placement and respawn.
+- [ ] Keep all 73 fishing destinations, actual timed hook input, visible rescue at 120 ms frame intervals and real Ward costs under review. The fishing fixture measures the preview frame before casting. The Ward fixture sets up bystanders before leaving town so an incidental pursuit cannot lock the loadout. Preserve real casting, combat and time limits.
+- [ ] Include all affected browser profiles, previous checks, the missing WebKit group and fresh Comprehensive review.
+
 ## Open and scatter the loot
 
 Open a simple, worn leather satchel as soon as a creature dies with loot. Use minimal edging and loose item icons without visible squares. Start with nothing selected and no description. Skip the satchel for an empty drop.
