@@ -15,7 +15,9 @@ async function surface(page) {
 // sprite call and a changing position can both pass behind an opaque mountain.
 function playerPixels() {
   const {draw,P,TS,zoom,heroPaintImage}=Scene.debug();
-  const g=document.querySelector('#stage canvas.game').getContext('2d');
+  const canvases=document.querySelectorAll('canvas.game');
+  if(canvases.length!==1)throw Error('Expected exactly one world rendering canvas');
+  const g=canvases[0].getContext('2d');
   const [x,y]=Scene.projectGround(P.fx+.5,P.fy+.5).map(n=>Math.round(n*TS/16/zoom));
   const capture=()=>g.getImageData(x-12,y-54,24,60).data;
   const original=g.drawImage,clock=performance.now,at=performance.now();
@@ -147,7 +149,9 @@ test('the Highwatch terrain boulder stays behind the player at fractional contac
   const order=await frame.evaluate(()=>{
     const {draw,P,spr,heroPaintImage,zoom,TS}=Scene.debug();
     const image=spr('sc_boulders',7).c;
-    const g=document.querySelector('#stage canvas.game').getContext('2d');
+    const canvases=document.querySelectorAll('canvas.game');
+    if(canvases.length!==1)throw Error('Expected exactly one world rendering canvas');
+    const g=canvases[0].getContext('2d');
     const [x,y]=Scene.projectGround(P.fx+.5,P.fy+.5).map(n=>Math.round(n*TS/16/zoom));
     const read=()=>g.getImageData(x-12,y-54,24,60).data;
     const original=g.drawImage,hits=[];
