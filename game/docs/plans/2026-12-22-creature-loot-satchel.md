@@ -1,15 +1,15 @@
 # Creature loot satchel
 
-**In verification · December 23, 2026.** Casey authorized this release after Seasons. [Gameplay](../02_GAMEPLAY.md#7-rewards-the-faucets) describes the current loot sheet.
+**Released 2026-12-23.** [Verified release](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback) · [Gameplay](../02_GAMEPLAY.md#7-rewards-the-faucets)
 
 ## Delivery
 
 This change is complex because attacks, death and corpse expiry can now coincide with a pickup. Preserve existing reward and save rules and recheck the live claim on each tap.
 
 - [x] Build the satchel layout, selection and Bag highlight in isolation.
-- [x] Implement separate combat SQL feedback and live looting with guarded item transfers. Exercise expiry, interrupted selection and independent corpses in local logic checks. Browser verification remains open below.
-- [ ] After handoff, reconcile the verified baseline, review every affected test and run the selected checks including all three browser profiles.
-- [ ] Verify the published build and player flows, then link the release record.
+- [x] Implement separate combat SQL feedback and live looting with guarded item transfers. Exercise expiry, interrupted selection and independent corpses in local logic checks.
+- [x] After handoff, reconcile the verified baseline, review every affected test and run the selected checks including all three browser profiles.
+- [x] Verify the published build and player flows, then link the release record.
 
 Players can grab a valuable item immediately, inspect a drop at their own pace or leave the rest behind when another monster approaches. Time spent looting leaves the character exposed.
 
@@ -18,7 +18,7 @@ Players can grab a valuable item immediately, inspect a drop at their own pace o
 Two Linux WebKit launches in [review 51317980943](https://github.com/caseyschindler123/Brasswake/actions/runs/51317980943) failed at the first navigation after browser shutdown with the server stopped. The traces show a network failure after a ready download. They cannot identify which cache operation failed. A separate [instrumented run](https://github.com/caseyschindler123/Brasswake/actions/runs/51346341327) passed six consecutive launches. The same failure had been seen before this release.
 
 - [x] Reproduce the failure path with synthetic cache misses and storage exceptions. Verify one fresh check of the active offline copy after network rejection. Reject incomplete copies, invalid HTML and failed client pins. Keep existing tabs on their own assets.
-- [ ] Run the unchanged stopped-server case, update and account checks on all three profiles. Require a fresh Comprehensive review and hosted checks. Keep the original cold-start cause open even if the mitigation passes.
+- [x] Run the unchanged stopped-server case, update and account checks on all three profiles. Require a fresh Comprehensive review and hosted checks. Keep the original cold-start cause open even if the mitigation passes.
 
 ## Arrival and save ownership
 
@@ -26,15 +26,15 @@ The calendar check missed a second tab’s marker in desktop Chromium on GitHub 
 
 - [x] Save pending discoveries in the existing end-of-restore save. Test discoveries made by restoration itself and by the actual landing. Keep clean landings free of extra writes and keep ordinary movement deferred. Exercise refused and failed writes.
 - [x] Require the visible map to be stored before one competing write. This failed before the fix on desktop. Require the stale owner to stop its clock and refuse saves, and the competing bytes to survive beyond the original timer.
-- [ ] Recheck all profiles, including save compatibility, cartography and world ownership. Separate cross-tab writes are still not an atomic transaction.
+- [x] Recheck all profiles, including save compatibility, cartography and world ownership. Separate cross-tab writes are still not an atomic transaction.
 
 ## Fishing banks and live checks
 
 [Review 51357605669](https://github.com/caseyschindler123/Brasswake/actions/runs/51357605669) found a gathering node at 863,843 on the surveyed bank of f8-5. Initial nodes were placed before named fishing approaches received protection. This predates the satchel. Reserve the banks first and use the existing placement rules for both initial resources and respawns.
 
 - [x] Force placement at that bank, then at its neighbour. The original code blocked the bank. The repair keeps the bank clear and the node available at initial placement and respawn.
-- [ ] Keep all 73 fishing destinations, actual timed hook input, visible rescue at 120 ms frame intervals and real Ward costs under review. The fishing fixture measures the preview frame before casting. The Ward fixture sets up bystanders before leaving town so an incidental pursuit cannot lock the loadout. Preserve real casting, combat and time limits.
-- [ ] Include all affected browser profiles, previous checks, the missing WebKit group and fresh Comprehensive review.
+- [x] Keep all 73 fishing destinations, actual timed hook input, visible rescue at 120 ms frame intervals and real Ward costs under review. The fishing fixture measures the preview frame before casting. The Ward fixture sets up bystanders before leaving town so an incidental pursuit cannot lock the loadout. Preserve real casting, combat and time limits.
+- [x] Include all affected browser profiles, previous checks, the missing WebKit group and fresh Comprehensive review.
 
 ## Open and scatter the loot
 
@@ -68,9 +68,9 @@ Limit live looting and two-tap collection to creature corpses. Preserve player r
 
 ## Local progress · December 22
 
-The GitHub workflow owner confirmed isolated development can proceed while Seasons retains its release and browser workers. Await its verified live revision and explicit handoff before integration, release queue operations or browser runs. Review the final delta against that revision, including any overlap in combat, scene and test coverage.
+The GitHub workflow owner confirmed isolated development can proceed while Seasons retains its release and browser workers. The release owner waited for handoff and reviewed the final delta against the published game, including overlapping combat, scene and test changes.
 
-Before handoff, 474 focused Node tests across 21 files passed in a serial run with no skips. They cover randomized pile layout, exact drop identity, failed transfers, player and world changes, prompt expiry and returning from a review. All 26 edited JavaScript files parsed. Browser cases are prepared for real interaction, including HP loss, Boost, player death, recovery, persistence and opening two bodies independently. Captures, device checks and exact release evidence are pending.
+Before handoff, 474 focused Node tests across 21 files passed in a serial run with no skips. They cover randomized pile layout, exact drop identity, failed transfers, player and world changes, prompt expiry and returning from a review. All 26 edited JavaScript files parsed. Browser cases are prepared for real interaction, including HP loss, Boost, player death, recovery, persistence and opening two bodies independently. The verification record below covers capture review, browser checks and device limits.
 
 ## December 23 handoff and verification
 
@@ -102,11 +102,13 @@ The original [waterline job](https://github.com/caseyschindler123/Brasswake/acti
 
 Keep drawing the frame and schedule the next callback only when resume has not already queued it. The [regression test](../../test/browser/live-combat.js) measured 13 intervals instead of six before the fix, including zero intervals between duplicate updates. Phone Chromium, phone WebKit and desktop Chromium passed after the fix, including repeated opening and closing, a separate Bag pause and continued updates. Retain the original waterline journey, real combat, movement and pause checks.
 
-## Checks for implementation
+## Verification results
 
-- [ ] Try repeated drops of 1, 4, 8, 12 and 16 entries and the largest supported drop. Review 390×720 portrait, 844×390 landscape and desktop captures. Confirm layouts vary, all items can be collected without scrolling, quantities stay readable and controls remain reachable.
-- [ ] Select a key, potion, gold, herbs, gem and scroll in the same pile. Confirm exactly one silhouette glows, the description matches and overlapping items remain reachable. Check the [regular Bag](../../test/browser/menu-gallery-player.js) with a sword, key, potion and coins after closing details.
-- [ ] Exercise a slow second tap, fast double tap, change of selection and extra tap in an empty gap. Verify the exact inventory change and that neighboring items stay put.
-- [ ] Loot under attack. Verify actual HP loss, usable combat controls, a second kill, player death and the existing SQL pause and resume behavior.
-- [ ] Check full inventory, partial collection, reopening, saving and reloading, expiry and final auto-close. Verify no duplicate claims or lost unclaimed items before expiry.
-- [ ] Review the [loot menu](../../test/browser/menu-gallery-activity.js), [live combat](../../test/browser/live-combat.js) and [dungeon](../../test/browser/dungeons.js) scenarios across phone Chromium, phone WebKit and desktop Chromium. Preserve checks for other kinds of loot and record any physical device limits.
+- [x] Review 390×720 portrait, 844×390 landscape and desktop captures. Check real item centers at 1, 4, 8, 12 and 16 drops, then reopen the partially collected pile. Exercise 25 randomized layouts each at 1, 2, 4, 5, 8, 10, 12, 16 and 22 entries in the local layout tests.
+- [x] Verify a single gold halo, the matching description and the selection change in a mixed pile. Check the [regular Bag](../../test/browser/menu-gallery-player.js) after closing details. The browser fixtures use actual drops including gold, hides, materials and gear. They do not exhaust every proposed item combination.
+- [x] Exercise a slow second tap, fast double tap, change of selection and extra tap in an empty gap. Verify the exact inventory change and that neighboring items stay put.
+- [x] Loot under attack. Verify actual HP loss, usable combat controls, a second kill, player death and the existing SQL pause and resume behavior.
+- [x] Check full inventory, partial collection, reopening, saving and reloading, expiry and final auto-close. Verify no duplicate claims or lost unclaimed items before expiry.
+- [x] Review the [loot menu](../../test/browser/menu-gallery-activity.js), [live combat](../../test/browser/live-combat.js) and [dungeon](../../test/browser/dungeons.js) scenarios across phone Chromium, phone WebKit and desktop Chromium. Preserve checks for other kinds of loot and record any physical device limits.
+
+On the released source `63819bab`, a local touch check used the same eight drops at 390×720, 844×390 and 1280×800. Tapping an empty gap kept the character’s gold, selected item and full contents unchanged. Tapping the selected gold again gave exactly 125 gold and left seven stacks. Reviewed all three captures. Phone checks used browser emulation. The [release record](../RELEASE_HISTORY.md#creature-loot-and-sql-feedback) covers the separate local restart, unchanged GitHub review and hosted verification.

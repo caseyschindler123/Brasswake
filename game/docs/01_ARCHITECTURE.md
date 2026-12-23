@@ -163,7 +163,7 @@ Art tools live in repo-root `arttools/`, including `build_art.py`, `slice.py`, t
 
 ## Runtime structure
 
-**Planned [creature loot satchel](plans/2026-12-22-creature-loot-satchel.md).** `menu_activity_loot.js` keeps a temporary layout per creature corpse. Its random sequence runs independently of reward rolls. The registered loot page routes both taps through the same validated action. `game.js` checks actor, world, current body, expiry and contents again before using the existing transfer logic. Only a live creature satchel permits movement and combat through the menu. `scene_b.js` shares one pending animation frame between the scene loop and a resume triggered inside combat. SQL Boost still pauses the scene. Optional combat SQL review retains its own answer for inspection and returns to the underlying page. Layouts, highlights and prompts stay out of saves.
+**[Creature loot satchel](plans/2026-12-22-creature-loot-satchel.md).** See the [verified release](RELEASE_HISTORY.md#creature-loot-and-sql-feedback). `menu_activity_loot.js` keeps a temporary layout per creature corpse. Its random sequence runs independently of reward rolls. The registered loot page routes both taps through the same validated action. `game.js` checks actor, world, current body, expiry and contents again before using the existing transfer logic. Only a live creature satchel permits movement and combat through the menu. `scene_b.js` shares one pending animation frame between the scene loop and a resume triggered inside combat. SQL Boost still pauses the scene. Optional combat SQL review retains its own answer for inspection and returns to the underlying page. Layouts, highlights and prompts stay out of saves.
 
 The [game-domain and coverage audit](plans/2026-12-10-ci-domain-layering.md) maps the runtime owners, build-time globals, shared fixtures and current verification layers. Cartography owns destination-directory ordering and search over display labels. Its screen adapter applies the model's row order and visibility to the live controls.
 
@@ -391,11 +391,11 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-23 · [Fishing banks](plans/2026-12-22-creature-loot-satchel.md#fishing-banks-and-live-checks). Pending release. Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
+- 2026-12-23 · [Fishing banks](plans/2026-12-22-creature-loot-satchel.md#fishing-banks-and-live-checks). Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
 
-- 2026-12-23 · [Map persistence on entry](plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Pending release. Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
+- 2026-12-23 · [Map persistence on entry](plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
 
-- 2026-12-23 · [Offline launch during satchel verification](plans/2026-12-22-creature-loot-satchel.md#offline-launch-check). Pending release. Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.
+- 2026-12-23 · [Offline launch during satchel verification](plans/2026-12-22-creature-loot-satchel.md#offline-launch-check). Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Keep separate rendering paths for mounted travel, playable swimming and the rescue. The offline build contains 56 music tracks and 292 effects.
 

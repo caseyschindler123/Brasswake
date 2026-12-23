@@ -219,7 +219,7 @@ Allocate STR, DEX and INT in whole points. Each has a floor of 10 and a level-de
 
 ## 5. Combat and covert work
 
-**Guided SQL and loot.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. A partial corpse window keeps items in a grid and SQL feedback in a separate disclosure underneath. Inspect gear, take individual drops or use Take all. Existing capacity, decay and settlement rules apply.
+**Guided SQL and loot.** The shared SQL editor shows guided fields as outlined, tinted slots. Tap one to select the full field for typing, a shortcut or deletion. Run points to any unfinished field in the editor and preserves the attempt. Wrong answers and syntax errors still go through grading. The table key has a grid symbol and distinct color. Casting shows the SQL verdict separately from damage or XP. Tap the brief SQL prompt to review an answer independently of the creature’s loot. See [rewards](#7-rewards-the-faucets) for pickup and recovery.
 
 Hostile creatures brace, cast or draw back before an attack and recover after the release. Physical shots and travelling spells use the same world sightlines as the player. Moving creatures use distance-driven gaits and turn across eight bearings. Passive wildlife can flee, and tamed or stabled animals keep their household behavior. Shots can lead a player who is moving steadily. Moving out of the attack’s path or reaching solid cover can prevent the hit. The combat clock advances the flight and impact, including bursts, breath, lines and aimed marks. Pausing for SQL, menus, loading or a backgrounded tab pauses these clocks. An Ashwing Dragon fires across open ground and breathes a cone nearby. Seers, witches, archers and mechanical throwers use distinct attacks where they fit the encounter. Consult the [world creature combat plan](plans/2026-12-04-world-creature-combat.md) for regional coverage.
 
@@ -312,7 +312,8 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 
 Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss weapons, armor and trophies retain their independent rolls. Ordinary gear can still carry early enchantments, with fewer items receiving the Rare grade over a full campaign.
 
-- **Creature loot.** On a creature kill, the loot sheet opens on the right over the play area. The camera stays centered and the area soundtrack continues. If another creature falls while that sheet is open, its body remains available for manual collection.
+- **Creature loot and Bag selection.** The [worn satchel](plans/2026-12-22-creature-loot-satchel.md) opens on a kill. All drops appear together in a loose pile without scrolling. The camera stays centered and the area soundtrack continues. If another creature falls, open that body separately. Tap once for a brief description and a steady gold highlight, then tap the same item again to collect it. A quick double tap collects one stack. There is no Take all button for creatures. Switching the selection or closing the satchel leaves the remaining items in place. Combat continues while the satchel is open. Tamsin waits until the player closes or empties it before offering the third gull reward. Player remains keep their recovery sheet and Take all. The regular Bag highlights the item you just inspected when you return from details.
+- **Optional combat SQL review.** A correct answer at full power shows **SQL ✓ 100%** for five seconds. Tap the prompt for the question and feedback. After a defeat the player can review the last answer against that enemy, if there was one. Reading, dismissing or ignoring the prompt leaves the loot untouched.
 - **Hostile creatures.** Ordinary hostiles roll independently for gold at 65% and gear at 12% on the surface or 20% in a dungeon. Equipment is 40% weapons and 60% armor, shields, headwear, gloves, footwear or cloaks. The base purse follows the creature’s Circle. Circles I and II add two gold to the original base. Dungeon gold is 40% higher. Elites, seal bearers and keepers have a guaranteed double purse and a 50% gear roll. Passive wildlife keeps its natural drops if provoked. Corpse collection pays each component once.
 - **Steal:** (12 × circle + 8) purse gold and double materials; selecting an identified prize gives that item at half gold and −15 effective skill. Rewards are limited to one successful lift per living creature.
 - **Elites:** a sigil, plus 1.5% bless deed and 6% Scroll of Study. Combat page rewards are removed; rare Techniques follow the separate drop rule below.
@@ -574,9 +575,6 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
-- **Creature loot and Bag selection, in development.** The [worn satchel](plans/2026-12-22-creature-loot-satchel.md) opens on a kill. All drops appear together in a loose pile. Tap once for a brief description and a steady gold highlight, then tap the same item again to collect it. A quick double tap collects one stack. Switching the selection or closing the satchel leaves the remaining items in place. Combat continues while the satchel is open. Tamsin waits until the player closes or empties it before offering the third gull reward. Player remains keep their recovery sheet and Take all. The regular Bag highlights the item you just inspected when you return from details.
-- **Optional combat SQL review, in development.** A correct answer at full power shows **SQL ✓ 100%** for five seconds. Tap the prompt for the question and feedback. After a defeat the player can review the last answer against that enemy, if there was one. Reading, dismissing or ignoring the prompt leaves the loot untouched.
-
 - In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
 - Duel opponent speed needs playtest tuning.
@@ -650,11 +648,13 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-23 · [Creature loot and SQL feedback](RELEASE_HISTORY.md#creature-loot-and-sql-feedback) shipped together. Keep combat live during collection and let players choose whether to open the last SQL answer.
+
 - 2026-12-22. Casey authorized the [loot and feedback update](plans/2026-12-22-creature-loot-satchel.md) for the next release after the current deployment closes. Creature loot stays live and separate from SQL review. The selected item and corpse must still match when the player taps again. Retain normal inventory limits, decay and the SQL Boost pause.
 
 - 2026-12-22. Casey approved the [golden selection halo](plans/2026-12-22-creature-loot-satchel.md#selection-in-the-satchel-and-bag) for the planned satchel and regular Bag. Scatter smaller loot icons at random for each new drop and allow overlap. The full pile stays visible and items keep their positions as the player collects them.
 
-- 2026-12-22. Casey chose the [expandable satchel](plans/2026-12-22-creature-loot-satchel.md) for future creature loot. Keep items in place during pickup, remove Take All and keep optional SQL feedback separate. The current loot sheet remains in use.
+- 2026-12-22. Casey chose the [expandable satchel](plans/2026-12-22-creature-loot-satchel.md) for future creature loot. Keep items in place during pickup, remove Take All and keep optional SQL feedback separate. The previous loot sheet stayed in use until the [satchel release](RELEASE_HISTORY.md#creature-loot-and-sql-feedback).
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Open shallows allow a standing cast. Swimming still prevents it. Town music follows arrival time and outdoor themes follow the season.
 
