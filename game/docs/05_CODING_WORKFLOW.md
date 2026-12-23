@@ -189,6 +189,8 @@ The [nightly procedure](NIGHTLY.md) covers scheduling, map refresh, autonomous r
 
 Compare the [save and appearance rules](plans/2026-12-22-selector-reads.md) against both sides of the live diff. Preserving the same render lookup or adding a pause condition to an intact load guard can qualify for Everyday. A changed save owner, identity selection, migration, storage access or uncertainty requires Comprehensive. Keep every affected feature, observed neighbour and mandatory check.
 
+For the reviewed music URL change in `game/src/audio.js`, the adjacent unchanged `function load(id)` starts the audio decoder. The selector recognizes the exact edit and its surrounding lines, independent of line numbers. Other loader matches still require Comprehensive. Keep the complete audio, save, character and SQL checks on all profiles.
+
 For an authorized first Everyday review, `evidence <plan.json> --workers=4` and `parallel <candidate> --everyday --reason "Independent local and GitHub checks"` can overlap under the same prerequisites below. Join with `push <candidate>` without a scope flag. The flag verifies the automatic decision. It cannot reduce a full decision. Keep ordinary sequential submission for other repairs except the transitions below.
 
 An Everyday repair can also overlap after another newly enrolled Everyday build when `history-check` proves every previously selected local case and every GitHub case is still included on its original profile, with no newly skipped witness. Restore missing coverage or use the normal sequential procedure with all known failures. This option gives no credit for earlier results.
@@ -310,6 +312,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-22 — Casey approved distinguishing the unchanged music loader beside the cue URL edit from save loading. The Everyday sample follows the expanded 56-track decode test on all three profiles. Verify the complete movement and audio delta against live and use Everyday only when automatically eligible.
 
 - 2026-12-22 · Planned. Adding 220 wildlife and riding sounds pushed the full tracked-tree verification plan over its encoded size limit. Preserve every path and reason, the existing stream format and both size limits. Use a second compression setting only for overflow. Verify default byte identity, the full tree, an oversized inventory through the release gate, and rejection of malformed or incompressible inputs.
 

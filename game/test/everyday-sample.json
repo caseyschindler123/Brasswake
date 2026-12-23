@@ -125,7 +125,7 @@
   },
   {
     "file": "music.js",
-    "title": "all 28 music files decode with valid loops and audible finite samples"
+    "title": "all 56 music files decode with valid loops and audible finite samples"
   },
   {
     "file": "npc-appearance.js",

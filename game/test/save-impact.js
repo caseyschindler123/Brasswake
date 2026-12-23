@@ -2,6 +2,22 @@
 const protectedFile = /^game\/src\/.*(?:save|storage|migrat|character_(?:worlds|identity|roster|profiles)|progression_(?:reset|snapshots)|world_transaction|account|persistence|session_host|practice_boot|slot)/i;
 const sensitive = /\b(?:localStorage|sessionStorage|indexedDB|deviceSave|staleDevice|worldSlots|saveVersion|saveFormat|characterId|slotId|currentSlot|selectedSlot|activeSlot|selectedCharacter|currentCharacter|activeCharacter|saveKey|storageKey|loadError|saveData|saveBlob|worldId|worldKey|saveSlot|migrate\w*|upgradeSave\w*|normalizeSave\w*|loadSave\w*|writeSave\w*|readSave\w*|restoreSave\w*|importSave\w*|exportSave\w*|serialize\w*|deserialize\w*|CharacterIdentity|CharacterWorlds|PlayerStorage|SAVE_VERSION|SAVE_KEY)\b|function\s+(?:save|load|restore|backup|selectCharacter)\b/i;
 
+// Match only the observed Sound.musicBytes URL change, ignoring line offsets.
+// The unchanged load(id) below it queues audio bytes for decoding.
+const musicUrlHunk = `       if (!old) break;
+       order.splice(order.indexOf(old), 1); delete buf[old];
+     }
+   }
+   function musicBytes(id, signal) {
+-    return fetch('art/mu/' + id + (MUSIC[id].loop === false ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
++    return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
+       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+   }
+   function load(id) {
+     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
+     const request = pending = { id, controller }; musicLoads.set(id,request);
+`;
+
 // Scope runs before npm ci. Inspect the unified diff without importing game code.
 // Keep the five context lines for storage and migration checks. A read exemption
 // belongs to one file and hunk, never to the entire patch or all identity APIs.
@@ -15,6 +31,11 @@ function reviewedReads(files,patch,reasons) {
     }
     if(!file||!/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/.test(part))return part;
     const lines=part.split('\n');
+    if(file==='game/src/audio.js' && /^@@ -\d+,11 \+\d+,11 @@ const Sound = \(\(\) => \{$/.test(lines[0]) &&
+        lines.slice(1).join('\n')===musicUrlHunk) {
+      reasons.push(file+' → unchanged music loader beside the reviewed audio URL edit. Save and character checks retained.');
+      return part.replace('\n   function load(id) {\n','\n\n');
+    }
     const changed=lines.filter(s=>/^[+-]/.test(s));
     if(!changed.length)return part;
     const game=file==='game/src/game.js', field=file==='game/src/character_field.js';

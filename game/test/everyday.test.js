@@ -79,6 +79,55 @@ test('everyday retains SQL, saves, all three profiles, entire owner files, neigh
   assert.throws(()=>filterCases(cases,rule.everyday),/Missing/);
   assert.throws(()=>filterCases(input,rule.everyday,['horse']),/skipped/);
 });
+test('the music sample names the current full soundtrack decode test',()=>{
+  const witnesses=sample.filter(c=>c.file==='music.js' && c.title.endsWith('music files decode with valid loops and audible finite samples'));
+  assert.equal(witnesses.length,1);
+  const source=require('node:fs').readFileSync(require.resolve('./browser/music'),'utf8');
+  assert(source.includes("test('"+witnesses[0].title+"',"),'Update the audio selector when the soundtrack inventory changes.');
+});
+
+test('only the reviewed music URL edit can keep its unchanged audio loader context',()=>{
+  const file='game/src/audio.js';
+  const patch=`diff --git a/game/src/audio.js b/game/src/audio.js
+--- a/game/src/audio.js
++++ b/game/src/audio.js
+@@ -322,11 +735,11 @@ const Sound = (() => {
+       if (!old) break;
+       order.splice(order.indexOf(old), 1); delete buf[old];
+     }
+   }
+   function musicBytes(id, signal) {
+-    return fetch('art/mu/' + id + (MUSIC[id].loop === false ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
++    return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
+       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+   }
+   function load(id) {
+     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
+     const request = pending = { id, controller }; musicLoads.set(id,request);
+`;
+  const rule=plan(file,{patch});
+  assert.equal(recommend(rule).path,'Everyday');
+  assert(rule.reasons.some(s=>s.includes('unchanged music loader')));
+  assert.deepEqual(rule.coreGroups,['all']);
+  assert.equal(rule.profiles.length,3);
+  for (const owner of [...config.always,'music','sound']) assert(rule.everyday.owners.includes(owner+'.js'));
+  const full=(body,name=file)=>assert.equal(recommend(plan(name,{patch:body})).path,'Comprehensive');
+  full(patch.replaceAll(file,'game/src/game.js'),'game/src/game.js');
+  full(patch.replace('isCue(id)','isCue(other)'));
+  full(patch.replace('musicLoads.set','requests.set'));
+  full(patch.replace('   function load(id)', '+  function load(id)'));
+  full(patch.replace('   function load(id)', '-  function load(id)'));
+  full(patch.replace('   function load(id)', '   function load(slot)'));
+  full(patch.replace('   function musicBytes','   function fetchBytes'));
+  for (const edit of ['function load(id) {','function save() {','localStorage.clear();',
+    'migrateSave(v);','CharacterIdentity.resolve(a);','A.world=2;','currentSlot=1;']) {
+    full(patch+'@@ -900,1 +900,1 @@\n-old();\n+'+edit);
+  }
+  const storage='game/src/storage.js';
+  assert.equal(select({files:[file,storage],reasons:[]},{patch}).tier,'full');
+  assert.equal(plan(file,{patch,policy:{...config,mode:'public'}}).tier,'full');
+});
+
 test('only unchanged read operands may stay focused across a rendering or calendar edit',()=>{
   const game='game/src/game.js', field='game/src/character_field.js', scene='game/src/scene_b.js';
   const h=(file,body)=>'diff --git a/'+file+' b/'+file+'\n--- a/'+file+'\n+++ b/'+file+'\n@@ -1,5 +1,5 @@\n'+body;
