@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const {PROFILES} = require('./scope-policy');
-const {inventoryDigest, recommend} = require('./deployment-policy');
+const {inventoryDigest, recommend, browserShardCount} = require('./deployment-policy');
 const {reviewBranch, artifactFor} = require('./release-promotion');
 const {verifyExecution} = require('./browser-execution');
 const {alerts} = require('./browser-alerts');
@@ -66,7 +66,7 @@ function matrix(batch,run,selection,jobs) {
     s.purpose === 'final' && s.rollback === false && s.route.path === r.path &&
     s.route.scopeDigest === r.scopeDigest && recommend(s.plan).scopeDigest === r.scopeDigest &&
     s.plan.ui && s.plan.core && s.plan.coreGroups.includes('all') &&
-    (s.fullShards === 4 || (s.fullShards === 6 && s.plan.tier === 'full')),
+    [4,6].includes(s.fullShards) && browserShardCount(s.plan,s.fullShards)===s.fullShards,
     'GitHub scope does not match the reservation.');
   const one = name => {
     const found = jobs.filter(j => j.name === name && j.run_id === run.id && j.run_attempt === 1);

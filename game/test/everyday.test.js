@@ -256,10 +256,53 @@ test('coverage ignores uncalled functions and keeps exact source, test identitie
     rows.map(c=>({...c,files:[]})),rows.map(c=>({...c,title:'other'}))]) assert.throws(()=>build(invalid));
 });
 
+test('audio paths keep the full sound and music files without guessing features from asset names',()=>{
+  for(const f of ['game/art/fx/s_ambient_market.wav','game/art/fx/s_ambient_cave.wav',
+    'game/art/mu/m_cards.mp3','arttools/music/history/soundtrack-before-seasonal-2026-12-22.json']){
+    const rule=plan(f);
+    assert.deepEqual(rule.everyday.owners,[...config.always,'sound','music'].map(n=>n+'.js').sort());
+    assert(rule.everyday.broad);
+  }
+  assert(plan('game/src/casino.js').everyday.owners.includes('venues.js'));
+  assert(!plan('game/test/core-inventory.js').everyday.owners.includes('equipment.js'));
+  assert(plan('game/src/unknown_module.js').everyday.broad);
+  for(const sources of [undefined,[]])
+    assert.equal(plan('game/src/audio.js',{policy:{...config,sources}}).tier,'full');
+});
+
+test('shared owners follow both revisions, never words from other files or adjacent context',()=>{
+  const file='game/src/game.js', audio='game/src/audio.js';
+  const diff=(f,body)=>'diff --git a/'+f+' b/'+f+'\n@@ -2 +2 @@\n'+body+'\n';
+  const patch=diff(file,'-    play();\n+    playCue();')+diff(audio,'+    play("dungeon_market_map");');
+  const read=(side,name)=>{
+    assert.equal(name,file);
+    return side==='base'?'  function resolveF() {\n    play();\n  }':'  function soundUp() {\n    playCue();\n  }';
+  };
+  const item=select({files:[file,audio],reasons:[]},{read,patch});
+  for(const owner of ['live-combat.js','music.js','sound.js','worlds.js']) assert(item.everyday.owners.includes(owner));
+  for(const owner of ['cartography.js','venues.js','dungeons.js']) assert(!item.everyday.owners.includes(owner));
+  assert.equal(plan(file,{patch:patch+diff(audio,'+    localStorage.clear();'),read}).tier,'full');
+  const unknown=plan(file,{patch,read:()=> '  function unseen() {\n    play();\n  }',
+    current:true,map:{version:1,files:{[file]:['sound.js\nobserved']},misses:{}}});
+  assert(unknown.everyday.broad);
+  assert(unknown.everyday.neighbours.includes('sound.js\nobserved'));
+});
+
+test('fixture consumers, all profiles, observed cases and historical failures survive owner selection',()=>{
+  const file='game/src/scene_b.js',recorded=require('./everyday-neighbours.json').misses[file];
+  const result=plan(file,{owners:['game/test/browser/first-day.js'],map:{version:1,files:{[file]:['other.js\ncase']},misses:{[file]:recorded}}});
+  assert.deepEqual(result.coreGroups,['all']);
+  assert.equal(result.profiles.length,3);
+  assert(result.everyday.owners.includes('first-day.js'));
+  assert(result.everyday.neighbours.includes('other.js\ncase'));
+  for(const phrase of ['Tallyport harbor cargo','dungeon components 8','Odalys','estate blueprint'])
+    assert(result.everyday.neighbours.some(k=>k.includes(phrase)),phrase);
+});
+
 test('movement changes retain the gameplay files for each contact and stance',()=>{
   for(const [file,required] of [
     ['mountain_terrain',['mountain-contact','world-travel']],
-    ['character_field',['movement-sprites','mounts']],
+    ['character_field',['movement-sprites','mounts','npc-appearance','painted-release']],
     ['boat_routes',['movement-water','riverboat-fishing']],
     ['scene_b',['mountain-contact','movement-water','movement-sprites']]
   ]){

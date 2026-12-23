@@ -62,6 +62,22 @@ function fixture(full = false) {
   return {a,b,io,calls,signal,failed,old:data[1],next:data[2],start:()=>retire(a,b,io)};
 }
 
+test('an expanded Everyday replacement requires all eighteen browser jobs',async()=>{
+  for(const omit of [false,true]){
+    const f=fixture();
+    f.failed();
+    f.next.selection.fullShards=6;
+    const template=f.next.jobs[3];
+    f.next.jobs.length=3;
+    for (const profile of PROFILES) for(let i=1;i<=6;i++) f.next.jobs.push({...template,
+      name:'verify browser ('+profile+', '+i+'/6)',id:f.next.jobs.length+1});
+    if(omit) f.next.jobs.pop();
+    const result=await f.start();
+    assert.equal(result.state==='requested',!omit,result.reason);
+    if(omit) assert.deepEqual(f.calls,[]);
+  }
+});
+
 for (const full of [false,true]) test('fresh '+(full?'full':'Everyday')+' superset retires only its direct predecessor once',async()=>{
   const f = fixture(full);
   f.failed();

@@ -179,7 +179,11 @@ function rangePlan(base,head,{cwd=root,full=false}={}) {
     const audit = require('./browser-fixture-audit').auditRange(base,head,cwd);
     const owners = [...audit.families.flatMap(f=>f.cases.map(c=>c.file)),
       ...[...audit.controls,...audit.fixtures].flatMap(f=>f.casesIn)];
-    const selection = require('./everyday').select({...plan,base},{patch,map,policy,owners,current:map.source===base});
+    const read=(side,file)=>{
+      const ref=side==='base'?base:head;
+      return git('ls-tree',ref,'--',file).trim()?git('show',ref+':'+file):'';
+    };
+    const selection = require('./everyday').select({...plan,base},{patch,map,policy,owners,read,current:map.source===base});
     return {...selection,base,candidate:head};
   }
   const css = 'game/src/menu_roulette.css';

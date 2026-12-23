@@ -8,14 +8,39 @@
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
       "offline.js\npre-update copy exports the original account and restores the chosen world and character",
       "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot",
-      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery",
+      "live-combat.js\na ready attack sweeps gold, pauses through SQL and cooling, and keeps its static reduced-motion cue",
+      "learning-boundaries.js\nfirst-day boundaries · Journal leads with the guide and separates optional records",
+      "farm.js\nfarm · fund an owned house, harvest oats, hire a hand and collect a priced sale",
+      "worlds.js\nworld calendar advances in the forecast and a rejected camp sleep can retry",
+      "query-feedback.js\nquery feedback · played battle with syntax correction",
+      "deletion.js\ndeletion · cancelling a world reset preserves it and final verification clears only that household",
+      "skill-system.js\nskill system · a successful purse lift exhausts a living elite's theft rewards",
+      "learning.js\ndojo learning · switching characters and worlds retires the previous practice draft",
+      "world-buildings.js\nan estate blueprint builds once and saves a physical stall and tilled ground",
+      "journeys.js\nlegacy first-day return to Odalys through the road farewell · cast",
+      "playability.js\nfishing, dungeon keys and chest, and dojo practice remain playable",
+      "playability.js\nblackjack grades the count query without reading the shoe or changing the wager",
+      "npc-appearance.js\nNPC names stay anchored and a tap selects the speaker and reveals the job",
+      "cartography.js\ncartography · personal map puts Town, Region and World beside a full-height chart",
+      "cartography.js\ncartography · zoomed markers set waypoints and the destination directory filters and sorts",
+      "world-buildings.js\nTallyport harbor cargo blocks the player and leaves room to walk around",
+      "level-progression.js\nlevel progression · the harvest submitter keeps SQL credit while the carer receives crop XP",
+      "world-travel.js\na cloud replacement invalidates an open ferry ticket at the same quay",
+      "world-buildings.js\na coastal castle keeps its physical footprint and stairs on the surface",
+      "profession-curriculum.js\nprofession curriculum · the Ledger preserves method, assistance and transcript evidence within the world",
+      "learning-boundaries.js\nfirst-day boundaries · battle XP settles once on victory and leaves invested skills unchanged",
+      "battle-boundaries.js\nbattle boundaries · exposure increases actual next-attack damage and is consumed",
+      "farm.js\nReid · free Dock Cat practice completes the fifth lesson before his farewell"
     ],
     "game/src/character_worlds.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
       "skill-system.js\nskill system · invest points, fish for XP, and restore only a current save",
       "offline.js\npre-update copy exports the original account and restores the chosen world and character",
       "mounts.js\nmounts · a purchased horse survives device reload and import in its original world and slot",
-      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery",
+      "learning.js\ndojo learning · switching characters and worlds retires the previous practice draft",
+      "deletion.js\ndeletion · cancelling a world reset preserves it and final verification clears only that household"
     ],
     "game/src/menu_session.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
@@ -67,7 +92,33 @@
       "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
     ],
     "game/src/scene_b.js": [
-      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
+      "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery",
+      "dungeons.js\nthe same dungeon life preserves useful HP through reload and a partial corpse claim",
+      "world-expansion-dungeons-halls.js\nthe east-facing Record Stores stair reverses and the Cistern winch reads from the span",
+      "world-expansion-entrances.js\nall eight exterior approaches and entrances work in both directions",
+      "world-expansion-overworld.js\nrelocation preserves map destinations discovery and travel",
+      "world-expansion-overworld.js\nFour Fords preserves NPC routes schedules and services",
+      "world-expansion-overworld.js\nFour Fords water routes preserve vessels ferries and dry access",
+      "world-expansion-overworld.js\nretired sites leave no stale destinations or references",
+      "dev-mode.js\nnatural wildlife and hostile rewards survive real victories and collection",
+      "world-buildings.js\nan estate blueprint builds once and saves a physical stall and tilled ground",
+      "journeys.js\nlegacy first-day return to Odalys through the road farewell · cast",
+      "playability.js\nfishing, dungeon keys and chest, and dojo practice remain playable",
+      "playability.js\nblackjack grades the count query without reading the shoe or changing the wager",
+      "npc-appearance.js\nNPC names stay anchored and a tap selects the speaker and reveals the job",
+      "cartography.js\ncartography · personal map puts Town, Region and World beside a full-height chart",
+      "cartography.js\ncartography · zoomed markers set waypoints and the destination directory filters and sorts",
+      "world-buildings.js\nTallyport harbor cargo blocks the player and leaves room to walk around",
+      "level-progression.js\nlevel progression · the harvest submitter keeps SQL credit while the carer receives crop XP",
+      "world-travel.js\na cloud replacement invalidates an open ferry ticket at the same quay",
+      "world-buildings.js\na coastal castle keeps its physical footprint and stairs on the surface",
+      "dungeons.js\ndungeon components 5: rendered routes, controls, combat, loot and persistence",
+      "dungeons.js\ndungeon components 6: rendered routes, controls, combat, loot and persistence",
+      "dungeons.js\ndungeon components 7: rendered routes, controls, combat, loot and persistence",
+      "dungeons.js\ndungeon components 8: rendered routes, controls, combat, loot and persistence"
+    ],
+    "game/src/scene_estates.js": [
+      "world-buildings.js\nan estate blueprint builds once and saves a physical stall and tilled ground"
     ]
   }
 }

@@ -184,6 +184,28 @@ test('expansion requires measured free capacity for the exact full source with c
   assert.throws(() => selectedMatrix(docs, 6));
 });
 
+test('Everyday can use six reviewed shards per profile without changing scope or losing a job',()=>{
+  const plan={...impact,tier:'focused',severity:'moderate',everyday:{broad:true}};
+  const selection={source,ref:context.ref,plan,purpose:'final'};
+  const capacity=JSON.stringify({source,quota:20,reserved:1,reviewed:true,stable:true,
+    storageAndCostApproved:true,queueMinutes:2,savingsMinutes:12});
+  assert.equal(fullShardCount(selection,capacity),6);
+  for(const override of [{rollback:true},{purpose:'diagnostic'},{plan:{...plan,everyday:null}},
+    {plan:{...plan,coreGroups:[]}},{plan:{...plan,candidate:'f'.repeat(40)}}])
+    assert.equal(fullShardCount({...selection,...override},capacity),4);
+  for(const patch of [{quota:19},{reserved:2},{storageAndCostApproved:false},{stable:false},{savingsMinutes:2}])
+    assert.equal(fullShardCount(selection,JSON.stringify({...JSON.parse(capacity),...patch})),4);
+  assert.equal(fullShardCount(selection),4);
+  assert.equal(selectedMatrix(plan).length,12);
+  const {state,keys}=aggregate(plan,6);
+  assert.equal(keys.length,19);
+  assert.deepEqual(verifyResults(state),keys.sort());
+  assert.throws(()=>verifyResults({...state,selection:{plan,fullShards:4}}));
+  delete state.evidence['phone-webkit-6'];
+  assert.throws(()=>verifyResults(state));
+  assert.throws(()=>selectedMatrix({...plan,everyday:null},6));
+});
+
 test('expanded scheduling preserves exact coverage and cannot be confused with a historical matrix', () => {
   const {state,keys} = aggregate(impact, 6);
   const matrix = selectedMatrix(impact, 6);

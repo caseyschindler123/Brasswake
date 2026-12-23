@@ -187,7 +187,7 @@ function runShard([project, shard, option, receiptPath, ...extra]) {
     suitesFromEnvironment().length === ALL_SUITES.length;
   const full = useTimings || (receiptPath && first) ? discover(args, project) : undefined;
   if (process.env.BW_EVERYDAY) {
-    assert(full && useTimings && count === 4, 'Everyday checks require complete discovery and four shards.');
+    assert(full && useTimings && [4,6].includes(count), 'Everyday checks require complete discovery and four or six shards.');
     full.cases = require('./everyday').filterCases(full.cases,JSON.parse(process.env.BW_EVERYDAY),
       require('./browser-approved-skips.json')[project]);
   }

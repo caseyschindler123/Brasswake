@@ -44,6 +44,16 @@ function executedDigest(evidence) {
   return inventoryDigest(inventory);
 }
 
+// One matrix contract for selection, retry, local handoff and publication.
+// The exact-source capacity review is read once by the scope job.
+function browserShardCount(plan, shards = 4) {
+  const everyday = plan.tier==='focused' && plan.everyday && plan.core &&
+    plan.coreGroups?.includes('all') && plan.severity==='moderate';
+  assert(shards===4 || (shards===6 && plan.ui && (plan.tier==='full' || everyday)),
+    'Unsupported browser matrix.');
+  return plan.tier==='full' || plan.everyday ? shards : plan.severity==='moderate' ? 2 : 1;
+}
+
 function verifyHandoff(expected, selection, receipt) {
   const route = recommend(selection.plan);
   assert.deepEqual(selection.route, route, 'Remote selection has no matching path proof.');
@@ -52,8 +62,8 @@ function verifyHandoff(expected, selection, receipt) {
   assert.equal(expected.inventoryDigest, receipt.inventoryDigest, 'Local and GitHub browser inventories differ.');
   const shards = selection.fullShards;
   assert([4,6].includes(shards) && receipt.fullShards === shards &&
-    (shards === 4 || selection.plan.tier === 'full' && !selection.rollback), 'Unrecognized job matrix.');
-  const count = selection.plan.tier === 'full' ? shards : selection.plan.everyday ? 4 : selection.plan.severity === 'moderate' ? 2 : 1;
+    (shards === 4 || !selection.rollback), 'Unrecognized job matrix.');
+  const count = browserShardCount(selection.plan,shards);
   const jobs = ['core'];
   if (selection.plan.ui) for (const profile of profiles)
     for (let i=1;i<=count;i++) jobs.push(profile+'-'+i);
@@ -95,4 +105,4 @@ function verifyTestReview(plan, files, inventory, selected) {
   }
   assert(!pending.size,'Test review omitted changes: ' + [...pending].join(', '));
 }
-module.exports = { recommend, digest, inventoryDigest, executedDigest, verifyHandoff, reviewFiles, verifyTestReview };
+module.exports = { recommend, digest, inventoryDigest, executedDigest, browserShardCount, verifyHandoff, reviewFiles, verifyTestReview };

@@ -12,7 +12,7 @@ const { encodeSelection } = require('./selection-transport');
 const { PROFILES } = require('./scope-policy');
 const { repairRequest, validateRepairBinding } = require('./trusted-repair-proof');
 const { validSelection } = require('./ui-suites');
-const { recommend, executedDigest } = require('./deployment-policy');
+const { recommend, executedDigest, browserShardCount } = require('./deployment-policy');
 
 const game = path.resolve(__dirname, '..');
 const root = path.dirname(game);
@@ -65,7 +65,10 @@ function validateImpact(plan, source, full) {
 // Freeze the result in selection.json. Later jobs and reruns must not reread it.
 function fullShardCount(selection, capacity) {
   const { source, ref, plan, rollback } = selection;
-  if (!capacity || plan.tier !== 'full' || rollback || repairRequest(ref, source)) return 4;
+  if (!capacity || rollback || repairRequest(ref, source)) return 4;
+  if (plan.tier!=='full' && !(selection.purpose==='final' && plan.tier==='focused' &&
+      plan.everyday && plan.ui && plan.core && plan.coreGroups?.includes('all') &&
+      plan.severity==='moderate' && plan.candidate===source)) return 4;
   let review;
   try { review = JSON.parse(capacity); } catch { return 4; }
   return isSHA(source) && review?.source === source && review.reviewed === true && review.stable === true &&
@@ -76,9 +79,7 @@ function fullShardCount(selection, capacity) {
     Number.isFinite(review.savingsMinutes) && review.savingsMinutes > review.queueMinutes ? 6 : 4;
 }
 function selectedMatrix(plan, fullShards = 4) {
-  assert(fullShards === 4 || (fullShards === 6 && plan.tier === 'full' && plan.ui),
-    'Unsupported browser matrix.');
-  const count = plan.tier === 'full' ? fullShards : plan.everyday ? 4 : plan.severity === 'moderate' ? 2 : 1;
+  const count = browserShardCount(plan,fullShards);
   if (!plan.ui) return [];
   // Impact suites remain portable across all currently required engines.
   return PROFILES.flatMap(project => Array.from({ length:count }, (_, i) => ({
@@ -148,8 +149,8 @@ async function createSelection() {
       'Testing path — ' + selection.route.path + '. Scope digest `' + selection.route.scopeDigest + '`.', '',
       '| Candidate | Risk | Browser suites | Browser jobs |', '| --- | --- | ---: | ---: |',
       '| `' + source.slice(0,12) + '` | ' + plan.severity + ' | ' + plan.suites.length + ' | ' + include.length + ' |',
-      ...(plan.tier === 'full' && include.length ? [
-        '', 'Full browser shards per profile — ' + selection.fullShards +
+      ...((plan.tier === 'full' || plan.everyday) && include.length ? [
+        '', 'Browser shards per profile — ' + selection.fullShards +
           (selection.fullShards === 6 ? ' (reviewed capacity).' : ' (conservative default).'),
       ] : []),
       '', 'Comparison source: ' + (base ? '`' + base + '`' : 'unavailable; full inventory requested') + '.',

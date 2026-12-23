@@ -10,12 +10,15 @@ const key = c => c.file.replace(/^game\/test\/browser\//,'') + '\n' + c.title;
 const sorted = set => [...set].sort();
 const hash = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 const {protectedChange}=require('./save-impact');
+const {ownership}=require('./everyday-ownership');
 
-function select(plan, {patch, map=initial, current=false, policy=config, owners:dependencies=[]}={}) {
+function select(plan, {patch, map=initial, current=false, policy=config, owners:dependencies=[], read}={}) {
   const files = plan.files.filter(f=>!f.endsWith('.md'));
   if (!files.length) return plan;
   const readReasons=[];
-  const reason = policy.mode !== 'everyday' ? 'Full review policy is enabled' : protectedChange(files,patch,readReasons);
+  const reason = policy.mode !== 'everyday' ? 'Full review policy is enabled' :
+    !Array.isArray(policy.sources) || !policy.sources.length ? 'Missing exact feature ownership rules' :
+    protectedChange(files,patch,readReasons);
   const common = { ...plan, core:true, ui:true, coreGroups:['all'], profiles:[...PROFILES],
     sceneProfiles:[...PROFILES], scenes:[...SCENES], suites:[...ALL_SUITES] };
   if (reason) return {...common,tier:'full',severity:'major',reason,reasons:[reason,...plan.reasons]};
@@ -29,12 +32,10 @@ function select(plan, {patch, map=initial, current=false, policy=config, owners:
   const valid = map?.version === 1 && map.files && map.misses;
   for (const file of files) {
     const name = file.split('/').pop();
-    const added = new Set();
+    const {owners:added,scopes,unknown}=ownership(file,policy,patch,read);
     if (file.startsWith('game/test/browser/') && sample.some(c=>c.file===name)) added.add(name);
-    const labels = file === 'game/src/game.js' ? name+' '+patch.split('\n').filter(l=>/^[+-][^+-]/.test(l)).join(' ') : name;
-    for (const [pattern,tests] of Object.entries(policy.features))
-      if (new RegExp(pattern,'i').test(labels))
-        for (const test of tests.split(' ')) added.add(test+'.js');
+    if (scopes.length) reasons.push(file+' changed declarations → '+sorted(scopes).join(', '));
+    if (unknown) broad=true;
     for (const owner of added) owners.add(owner);
     const entries = valid && Array.isArray(map.files[file]) ? map.files[file] : [];
     const missed = valid && Array.isArray(map.misses[file]) ? map.misses[file] : [];

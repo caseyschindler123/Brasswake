@@ -98,6 +98,21 @@ test('approval binds the selected full shard count to every old or expanded job 
   }
 });
 
+test('Everyday publication requires every job in the exact expanded matrix',()=>{
+  const {receipt,selectionBytes}=evidence();
+  const plan={...receipt.plan,tier:'focused',severity:'moderate',coreGroups:['all'],everyday:{broad:true}};
+  const branch='codex/verify/final/'+source;
+  const ref='refs/heads/'+branch;
+  const selected=Buffer.from(JSON.stringify({...JSON.parse(selectionBytes),ref,plan,full:false,fullShards:6}));
+  const jobs=['core',...selectedMatrix(plan,6).map(job=>job.key)].sort();
+  const check=patch=>validateReceipt({...receipt,plan,ref,planSha256:sha(selected),fullShards:6,
+    tier:plan.tier,severity:plan.severity,jobs,...patch},validateRequest(env),{...run,head_branch:branch},selected);
+  assert.equal(jobs.length,19);
+  assert.deepEqual(check({}),receipt.package);
+  assert.throws(()=>check({fullShards:4}));
+  assert.throws(()=>check({jobs:jobs.filter(k=>!k.endsWith('-6'))}));
+});
+
 test('downloaded archive and its producer receipt must match all approved package bytes', async t => {
   const { receipt, pack } = evidence();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bw-publication-'));

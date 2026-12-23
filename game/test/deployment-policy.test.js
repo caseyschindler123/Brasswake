@@ -80,6 +80,14 @@ test('the local and CI inventories bind the exact path, job set, profiles and ID
   assert.throws(()=>verifyHandoff(expected,selection,{...receipt,jobs:receipt.jobs.slice(1)}),/job set/);
   assert.throws(()=>verifyHandoff(expected,selection,{...receipt,inventoryDigest:'0'.repeat(64)}),/inventories/);
   assert.throws(()=>verifyHandoff({...expected,scopeDigest:'changed'},selection,receipt),/paths/);
+  const focused={...full,tier:'focused',severity:'moderate',coreGroups:['all'],everyday:{broad:true}};
+  const expanded={plan:focused,route:recommend(focused),fullShards:6,rollback:false};
+  const expandedReceipt={...receipt,fullShards:6,jobs:['core',...selectedMatrix(focused,6).map(j=>j.key)].sort()};
+  const proof={...expanded.route,inventoryDigest:local.inventoryDigest};
+  verifyHandoff(proof,expanded,expandedReceipt);
+  assert.throws(()=>verifyHandoff(proof,expanded,receipt));
+  assert.throws(()=>verifyHandoff(proof,{...expanded,rollback:true},expandedReceipt));
+  assert.throws(()=>verifyHandoff(proof,expanded,{...expandedReceipt,jobs:expandedReceipt.jobs.slice(1)}));
   assert.throws(()=>inventoryDigest({'phone-chromium':[caseId]}));
   assert.throws(()=>executedDigest({...evidence,extra:evidence[PROFILES[0]]}),/Duplicate/);
   assert.throws(()=>validateJourneyTitles({'phone-webkit':[]}),/No registered/);
