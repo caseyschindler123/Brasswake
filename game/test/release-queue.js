@@ -503,9 +503,43 @@ function priorFullFailure(previous, readRuns) {
   }
 }
 
-// The only transition from a failed full run is a reclassified read-only
-// reference. Retrieve every previous full result, including superseded attempts.
-// This cannot reuse passing cases. All selected checks run on the new build.
+function fullBrowserHistory(repo,parent,run,selected,report,jobs) {
+  const endpoint='repos/'+repo+'/actions/runs/'+run.id;
+  const {artifacts,total_count}=gh('api',endpoint+'/artifacts?per_page=100');
+  assert(artifacts.length===total_count && [4,6].includes(selected.fullShards),'Incomplete artifact inventory.');
+  const checks={};
+  for(const profile of require('./scope-policy').PROFILES)for(let i=1;i<=selected.fullShards;i++) {
+    const key=profile+'-'+i,name='bw-check-'+key;
+    const found=artifacts.filter(a=>a.name===name);
+    assert(found.length===1,'Missing or duplicate browser receipt '+name);
+    const artifact=artifactFor(found,found[0].id,name);
+    checks[key]=readReviewFile(repo,artifact,'result.json',run.run_started_at);
+  }
+  return require('./everyday-transition').checkBrowserHistory(parent,run,selected,checks,report,jobs);
+}
+
+// The local reservation is not sufficient evidence of what GitHub ran.
+function escalatedHistory(parent,report,readRuns) {
+  const source=parent.candidate,branch=parent.review.final;
+  const {repo,runs,selection}=readRuns(source,branch);
+  const records=candidateRuns(runs,source,VERIFICATION,branch,'push');
+  const run=records[0];
+  assert(branch===reviewBranch(source) && records.length===1 &&
+    failedReview(run,source,repo) && run.run_attempt===1,
+    'Await the complete original failed verification before Everyday recovery.');
+  const selected=selection(run);
+  assert(originalSelectionIsFull(selected,run,parent.live),'Expected an escalated full review.');
+  const endpoint='repos/'+repo+'/actions/runs/'+run.id;
+  const {jobs,total_count}=gh('api',endpoint+'/attempts/1/jobs?per_page=100');
+  assert(jobs.length===total_count,'Incomplete review job list.');
+  const failures=fullBrowserHistory(repo,parent,run,selected,report,jobs);
+  const current=gh('api',endpoint);
+  assert(failedReview(current,source,repo) && current.id===run.id &&
+    current.run_attempt===1 && current.head_branch===branch,'Parent changed during verification.');
+  return {repo,source,run:run.id,attempt:1,failures,fullInventoryDigest:report.fullInventoryDigest};
+}
+
+// No previous passing result transfers to the new build.
 function everydayHistory(batch, report, readRuns=reviewRuns) {
   // A second Everyday build may overlap only when every earlier case
   // remains mandatory. This never downgrades a Comprehensive review.
@@ -515,6 +549,18 @@ function everydayHistory(batch, report, readRuns=reviewRuns) {
     const review = {final:reviewBranch(batch.candidate),coverage:report.summary,
       ...retirement.enrollment(batch,report)};
     retirement.covers(previous,{...batch,review},batch.owner,ancestor);
+    if(report.selection.everyday?.superseded) {
+      assert(report.revision===batch.candidate && report.base===batch.live && !batch.exactRepair);
+      const folder=batch.folder;
+      assert(folder && git('-C',folder,'rev-parse','HEAD')===batch.candidate,'Changed recovery checkout.');
+      const inspected=JSON.parse(command(process.execPath,[path.resolve(folder,'game/test/superseded-nightly.js')],
+        {cwd:folder}));
+      assert(inspected.source===batch.candidate && inspected.live===batch.live &&
+        (inspected.health.healthy || inspected.covered),'Check the current published nightly baseline.');
+      if(!previous.previous) return [escalatedHistory(previous,report,readRuns)];
+      assert(previous.review.history?.some(item=>item.source===previous.previous),
+        'Missing recovery chain.');
+    }
     return [{source:previous.candidate,inventoryDigest:previous.review.coverage.inventoryDigest,
       repeatAll:true}];
   }
@@ -554,18 +600,7 @@ function everydayHistory(batch, report, readRuns=reviewRuns) {
     const selected=selection(run);
     assert(originalSelectionIsFull(selected,run,batch.live) &&
       selected.route?.scopeDigest===parent.review.coverage.scopeDigest,'Unbound original full selection.');
-    const endpoint='repos/'+repo+'/actions/runs/'+run.id;
-    const {artifacts,total_count}=gh('api',endpoint+'/artifacts?per_page=100');
-    assert(artifacts.length===total_count && [4,6].includes(selected.fullShards),'Incomplete artifact inventory.');
-    const checks={};
-    for(const profile of require('./scope-policy').PROFILES)for(let i=1;i<=selected.fullShards;i++) {
-      const key=profile+'-'+i,name='bw-check-'+key;
-      const found=artifacts.filter(a=>a.name===name);
-      assert(found.length===1,'Missing or duplicate browser receipt '+name);
-      const artifact=artifactFor(found,found[0].id,name);
-      checks[key]=readReviewFile(repo,artifact,'result.json',run.run_started_at);
-    }
-    const failures=guard.checkBrowserHistory(parent,run,selected,checks,report);
+    const failures=fullBrowserHistory(repo,parent,run,selected,report);
     history.push({repo,source:prior,run:run.id,attempt:run.run_attempt,failures});
     prior=parent.previous;
   }
@@ -739,7 +774,8 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
           String(proof.run) === comparison.run && String(proof.attempt) === comparison.attempt &&
           String(proof.parentRun) === String(failed.id) && String(proof.parentAttempt) === String(failed.run_attempt),
         'Repair proof must match this child and the current completed failed full review of its parent. Use --full if uncertain.');
-      } else if (finalReport?.summary.path==='Everyday' && previous.review?.coverage?.path==='Comprehensive') {
+      } else if (finalReport?.summary.path==='Everyday' && (previous.review?.coverage?.path==='Comprehensive' ||
+          finalReport.selection.everyday?.superseded)) {
         history=everydayHistory(batch,finalReport,readRuns);
       } else if (failed) {
         const fallback = 'To run the full review, use push ' + sha + ' --full.';

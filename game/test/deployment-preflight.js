@@ -14,19 +14,21 @@ const root = path.resolve(__dirname, '../..');
 const git = (...args) => execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
 
 function collectInventory(plan, read = discover) {
-  const inventory = {};
+  const inventory = {}, discovered={};
   if (plan.ui) for (const profile of plan.profiles) {
     const {cases} = read(['--project=' + profile], profile, {
       BW_LIVE:'0', BW_UI_SESSION_PROFILE:'', BW_UI_SUITES:JSON.stringify(plan.suites),
       BW_SCENES:JSON.stringify(plan.scenes), BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles),
       BW_UI_WORKERS:'1'
     });
+    discovered[profile]=cases.map(c=>c.id);
     const chosen = require('./everyday').filterCases(cases,plan.everyday,approved[profile]);
     inventory[profile] = chosen.map(({id,file,title}) => ({id, file:'game/test/browser/' + file.replaceAll('\\','/'),
       title, approvedSkip:approved[profile].includes(id)}));
   }
   const ids = Object.fromEntries(Object.entries(inventory).map(([profile, cases]) => [profile,cases.map(c=>c.id)]));
-  return { inventory, inventoryDigest:inventoryDigest(ids) };
+  return { inventory, inventoryDigest:inventoryDigest(ids),
+    ...(plan.everyday?.superseded ? {fullInventoryDigest:inventoryDigest(discovered)} : {}) };
 }
 
 function verifyLocalCases(plan, audit, inventory, receipt, list = listCases) {
@@ -63,13 +65,16 @@ function report(base, revision, {full=false,plan,receipt}={}) {
   const selection = full ? rangePlan(base,revision,{cwd:root,full:true}) : automatic;
   if (plan) requireWorkflowTests(selection.files,plan.checks);
   const route = recommend(selection);
-  const {inventory,inventoryDigest:ids} = collectInventory(selection);
+  const {inventory,inventoryDigest:ids,fullInventoryDigest} = collectInventory(selection);
   if (selection.tier === 'full') require('./browser-fixture-audit').validateJourneyTitles(inventory);
   const required = requirements(audit);
   const selected = plan ? verifyLocalCases(plan, audit, inventory, receipt) : [];
   const summary = { ...route, inventoryDigest:ids };
   // Bind exact local case IDs in addition to the complete CI inventory.
-  if (plan) verifyTestReview(plan,selection.files,inventory,selected);
+  if (plan) {
+    verifyTestReview(plan,selection.files,inventory,selected);
+    require('./superseded-nightly').checkLocal(selection,inventory,selected,plan.checks);
+  }
   const selectionDigest = digest({summary,selected,workflow:audit.verification.workflowBlob,review:plan?.testReview});
   return { base, revision, summary, selectionDigest, automatic:recommend(automatic), selection,
     testReviewFiles:reviewFiles(selection.files),
@@ -79,7 +84,7 @@ function report(base, revision, {full=false,plan,receipt}={}) {
     outstanding:plan?.knownFailures || [], core:selection.coreGroups, profiles:selection.profiles,
     suites:selection.suites, excludedSuites:ALL_SUITES.filter(s=>!selection.suites.includes(s)),
     exclusionBasis:selection.tier === 'full' ? null : automatic.reasons,
-    jobsAtDefaultCapacity:selectedMatrix(selection), selected, inventory };
+    jobsAtDefaultCapacity:selectedMatrix(selection), selected, inventory, fullInventoryDigest };
 }
 
 if (require.main === module) {

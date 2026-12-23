@@ -200,6 +200,39 @@ test('Everyday recovery repeats the prior plan and all failed IDs from every ful
   checkLocal(parent,local,report);
   const verify=(e=checks,r=report,b=parent,a=run)=>checkBrowserHistory(b,a,selection,e,r);
   assert.equal(verify().length,3);
+
+  // A locally selective reservation that GitHub escalated must reconcile
+  // every shard against complete discovery, not just the reserved subset.
+  const recovered=structuredClone(report);
+  recovered.fullInventoryDigest=parent.review.coverage.inventoryDigest;
+  recovered.selection.base=parent.live;
+  recovered.selection.everyday.superseded={live:parent.live,publication:90,run:91,attempt:1};
+  recovered.selection.everyday.escalation={run:run.id,source:parent.candidate,core:['parity.test.js']};
+  const reserved=structuredClone(parent);
+  reserved.review.coverage={path:'Everyday',inventoryDigest:hash('smaller')};
+  reserved.review.transfer={version:1};
+  const remote={...selection,full:true,plan:{...rule,tier:'full',severity:'major',everyday:undefined},
+    baselineHealth:{healthy:false,commit:parent.live,publication:{run:90},failedRun:91,failedAttempt:1}};
+  remote.route=recommend(remote.plan);
+  const artifacts=structuredClone(checks);
+  const job=(name,conclusion='success')=>({name,conclusion,status:'completed',head_sha:parent.candidate,
+    run_id:run.id,run_attempt:1});
+  const jobs=[job('scope'),job('package'),job('core')];
+  for(const check of Object.values(artifacts)){
+    check.planSha256=hash(JSON.stringify(remote,null,2)+'\n');
+    const b=check.browser;
+    jobs.push(job('verify browser ('+b.project+', '+b.shard+')',check.result==='failed'?'failure':'success'));
+  }
+  const verifyEscalation=(r=recovered,j=jobs)=>checkBrowserHistory(reserved,run,remote,artifacts,r,j);
+  assert.equal(verifyEscalation().length,3);
+  assert.throws(()=>verifyEscalation(recovered,jobs.slice(1)));
+  assert.throws(()=>verifyEscalation(recovered,jobs.concat(jobs[0])));
+  const wrong=structuredClone(jobs);wrong[3].conclusion='failure';
+  assert.throws(()=>verifyEscalation(recovered,wrong));
+  for(const change of [r=>r.fullInventoryDigest='other',r=>r.selection.everyday.superseded.run++,
+    r=>r.selection.everyday.escalation.source='other',r=>r.selected.length=0]){
+    const copy=structuredClone(recovered);change(copy);assert.throws(()=>verifyEscalation(copy));
+  }
   const key=rule.profiles[0]+'-3';
   for(const change of [
     c=>delete c[key],c=>c[key].commit='wrong',c=>c[key].attempt='2',c=>c[key].planSha256='stale',

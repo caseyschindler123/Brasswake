@@ -71,7 +71,20 @@ async function passedStep(read, run, jobName, stepName) {
 }
 
 // publishedSource independently verifies the Pages marker and HTML before either caller consults Actions.
-async function baselineHealth(commit, read = githubRead) {
+async function jobLog(id) {
+  assert(positiveId(id) && process.env.GITHUB_REPOSITORY === repository && process.env.GH_TOKEN);
+  const response = await fetch(apiRoot+'/actions/jobs/'+id+'/logs', {
+    headers:{Authorization:'Bearer '+process.env.GH_TOKEN},redirect:'manual',signal:AbortSignal.timeout(20000)});
+  // GitHub redirects to an expiring download. Never forward authentication.
+  assert(response.status===302,'Missing job log.');
+  const url=new URL(response.headers.get('location'));
+  assert(url.protocol==='https:');
+  const file=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(30000)});
+  assert(file.ok,'Cannot read job log.');
+  return file.text();
+}
+
+async function baselineHealth(commit, read = githubRead, readLog = jobLog) {
   try {
     assert(isSHA(commit), 'A verified Pages commit is required.');
     const nightly = await workflow(read, 'pages.yml');
@@ -106,6 +119,7 @@ async function baselineHealth(commit, read = githubRead) {
       }
     }
     let failed;
+    const failures=[];
     for (const run of history) {
       if (timestamp(run.updated_at) < timestamp(publication.at)) continue;
       if (run.status !== 'completed') {
@@ -114,7 +128,10 @@ async function baselineHealth(commit, read = githubRead) {
         continue;
       }
       assert(typeof run.conclusion === 'string', 'Completed nightly is missing a conclusion.');
-      if (run.conclusion !== 'success' && (!failed || timestamp(run.updated_at) > timestamp(failed.updated_at))) failed = run;
+      if (run.conclusion !== 'success') {
+        failures.push(run);
+        if (!failed || timestamp(run.updated_at)>timestamp(failed.updated_at)) failed=run;
+      }
     }
     if (!failed) return { healthy:true, commit, publication, reason:'Live publication accepted with no later failed nightly.' };
 
@@ -124,8 +141,17 @@ async function baselineHealth(commit, read = githubRead) {
       if (recovery) return { healthy:true, commit, publication, recovery,
         reason:'A later full nightly verified this live SHA after run ' + failed.id + '.' };
     }
-    return { healthy:false, commit, publication, failedRun:failed.id, failedAttempt:failed.run_attempt,
+    const result={ healthy:false, commit, publication, failedRun:failed.id, failedAttempt:failed.run_attempt,
       reason:'Comprehensive nightly ' + failed.id + ' ended ' + failed.conclusion + ' without a later verified recovery.' };
+    if (failures.length===1 && failed.run_attempt===1 && failed.conclusion==='failure' &&
+        timestamp(failed.run_started_at || failed.created_at)<timestamp(publication.at)) {
+      try {
+        result.superseded=await require('./superseded-nightly').verifyNightly(failed,publication,commit,read,readLog);
+      } catch {
+        result.reason+=' Missing or incomplete proof of supersession.';
+      }
+    }
+    return result;
   } catch (err) {
     return { healthy:false, commit, reason:'Cannot establish baseline health. ' + err.message };
   }

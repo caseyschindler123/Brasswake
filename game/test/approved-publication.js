@@ -179,6 +179,16 @@ async function verifyTar(file, receipt, packageReceipt) {
     'Archive bytes differ from those exercised by the verification jobs.');
 }
 
+function checkBaseline(receipt,selected,health) {
+  const {matches}=require('./superseded-nightly');
+  const base=receipt.publishedBase;
+  requireCondition(selected?.commit===base && health.commit===base &&
+    ((selected.healthy===true && health.healthy===true) ||
+      (matches(receipt.plan,selected) && matches(receipt.plan,health) &&
+       isDeepStrictEqual(selected.publication,health.publication))),
+    'Live baseline or nightly evidence changed. Run full candidate verification before publication.');
+}
+
 async function cli(action, env = process.env) {
   const req = validateRequest(env);
   const base = 'https://api.github.com/repos/' + req.repository;
@@ -230,10 +240,8 @@ async function cli(action, env = process.env) {
     const publishing = publicationDecision(live.commit, req.source, receipt.publishedBase);
     if (publishing && receipt.plan.tier !== 'full') {
       const selected = read('work/promotion/receipt/selection.json').baselineHealth;
-      requireCondition(selected?.healthy === true && selected.commit === receipt.publishedBase,
-        'Selective final receipt lacks accepted baseline evidence. Run full candidate verification.');
       const health = await baselineHealth(live.commit, api);
-      requireCondition(health.healthy, health.reason + ' Run full candidate verification before publication.');
+      checkBaseline(receipt,selected,health);
     }
     checkPublicationContent(live, await hostedManifest(live.commit), pkg);
     fs.mkdirSync('work/promotion/pages', { recursive: true });
@@ -244,5 +252,5 @@ async function cli(action, env = process.env) {
 }
 
 if (require.main === module) cli(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { validateRequest, validateRun, selectArtifact, repairContext, validateReceipt, confirmRepairProof,
+module.exports = { checkBaseline, validateRequest, validateRun, selectArtifact, repairContext, validateReceipt, confirmRepairProof,
   protectedControl, loadIndependentProof, checkPublicationContent, verifyTar };

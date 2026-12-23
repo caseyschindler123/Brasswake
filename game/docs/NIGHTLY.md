@@ -10,6 +10,15 @@ When the PC is available, inspect the shared active release ref and current owne
 
 When the nightly workflow changes, the combined local plan must run both `game/test/protocol.test.js` and `game/test/workflow.test.js`. Together they verify the exact schedule, separate queue, worker cap, runtime observations and publication boundary before another GitHub review.
 
+## When a sweep finishes after another version goes live
+
+Keep the nightly red. A single first-attempt scheduled failure can qualify for [Everyday recovery](plans/2026-12-22-superseded-nightly.md) after the scope job checked out a strict ancestor of the currently verified live game before publication. Check the actual game in the scope log. The workflow revision on main can be different.
+
+1. Run `node game/test/superseded-nightly.js` from the clean candidate. The read-only report prints the publication, failed run, attempt, game source and failed jobs with exact profiles, filenames and titles. An unreviewed list fails closed. Investigate every cause. Retain the whole regression for uncertain save impact, missing proof or setup failures.
+2. In a separately reviewed tooling change, add each exact case to the implicated source entries in `everyday-neighbours.json`. Record the verified `health.superseded` object as `superseded` and any additional required titles under `additional`. A local Everyday reservation that actually ran full also needs `escalation` with the exact review run, candidate and failed core test files. Never assign the old run to the new game as a current-source repair. Preserve all previous misses. Clear the incident metadata on a future map refresh after publication changes.
+3. Repeat all recorded cases and related controls on every local and GitHub profile. Run the full core suite on GitHub. Require local tests for any failed core files. The queue checks all reserved local and remote cases, the actual parent selection, every completed shard and the full inventory before accepting the smaller repair. Any omitted failure blocks submission. Reconcile additional failures before continuing. Give no passing credit.
+4. Recheck the live version and Actions evidence on submission and publication. New, incomplete, canceled, repeated or conflicting failures cannot use this exception. Preserve the normal approval, package, rollback and hosted checks. Never override a Comprehensive decision.
+
 ## Map maintenance
 
 Playwright may run cleanup for an existing approved profile exclusion. Keep the empty observation in the evidence. The collector verifies its source, profile, ID and title but gives it no coverage credit. Unrecognized, duplicate and nonempty exclusion rows block adoption.

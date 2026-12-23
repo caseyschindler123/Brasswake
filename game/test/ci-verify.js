@@ -125,7 +125,8 @@ async function createSelection() {
   const args = ['test/impact-plan.js', '--base', base || source, '--head', source];
   if (full && !requestedFull && health?.failedRun && health.publication && health.commit===base) {
     const proposal = JSON.parse(execFileSync(process.execPath,args,{cwd:game,encoding:'utf8',maxBuffer:16*1024*1024}));
-    if (require('./everyday').matchingRepair(proposal,health)) full=false;
+    if (require('./everyday').matchingRepair(proposal,health) ||
+        require('./superseded-nightly').matches(proposal,health)) full=false;
   }
   if (full) args.push('--full');
   const plan = validateImpact(JSON.parse(execFileSync(process.execPath, args, {
@@ -177,7 +178,8 @@ function loadSelection(context, env = process.env) {
     assert.equal(selection.base, selection.publishedBase, 'Final selection must cover the independently verified live delta.');
   if (selection.purpose === 'final' && selection.plan.tier !== 'full')
     assert((selection.baselineHealth?.healthy === true && selection.baselineHealth.commit === selection.base) ||
-      require('./everyday').matchingRepair(selection.plan,selection.baselineHealth),
+      require('./everyday').matchingRepair(selection.plan,selection.baselineHealth) ||
+      require('./superseded-nightly').matches(selection.plan,selection.baselineHealth),
       'Selective final coverage requires hosted baseline acceptance.');
   validateImpact(selection.plan, context.source, selection.full);
   assert.deepEqual(selection.route, recommend(selection.plan), 'Inconsistent verification path.');

@@ -55,7 +55,20 @@ function select(plan, {patch, map=initial, current=false, policy=config, owners:
     for (const witness of repair.witnesses) neighbours.add(witness);
     reasons.push('Recheck reported nightly misses for run '+repair.run+' attempt '+repair.attempt);
   }
+  const superseded=map?.superseded?.live===plan.base && plan.base ? map.superseded : undefined;
+  const additional=map?.additional || [];
+  if (superseded) {
+    assert(!repair && superseded.failures?.length && Array.isArray(additional),'Invalid nightly recovery.');
+    const recorded=new Set(Object.values(map.misses).flat());
+    for(const key of [...superseded.failures.map(f=>f.witness),...additional]) {
+      assert(recorded.has(key),'Record each required case in the neighbour map.');
+      neighbours.add(key);
+    }
+    broad=true;
+    reasons.push('Require all failures from older nightly '+superseded.run+' and related checks on every profile.');
+  }
   const everyday = {owners:sorted(owners),neighbours:sorted(neighbours),broad,sampleHash:hash(sample),
+    ...(superseded ? {superseded,additional,escalation:map.escalation} : {}),
     ...(repair && repair.source===plan.base ? {repair} : {})};
   return {...common, severity:'moderate',tier:'focused',reason:'Everyday checks from the verified live delta.',
     reasons, everyday};

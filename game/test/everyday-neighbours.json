@@ -31,7 +31,12 @@
       "profession-curriculum.js\nprofession curriculum · the Ledger preserves method, assistance and transcript evidence within the world",
       "learning-boundaries.js\nfirst-day boundaries · battle XP settles once on victory and leaves invested skills unchanged",
       "battle-boundaries.js\nbattle boundaries · exposure increases actual next-attack damage and is consumed",
-      "farm.js\nReid · free Dock Cat practice completes the fifth lesson before his farewell"
+      "farm.js\nReid · free Dock Cat practice completes the fifth lesson before his farewell",
+      "ui.spec.js\ncartography · in-world backup restore recovers fog and a waypoint",
+      "farm.js\nReid · forced remote routes and an island reunion give one rare report",
+      "sound.js\nevery effect and all spell variants render audio or safely handle unavailable audio",
+      "profession-curriculum.js\nprofession curriculum · earns apprentice pay by walking and working with native controls",
+      "profession-curriculum.js\nprofession curriculum · earns apprentice pay by walking and working with native controls (seed 311)"
     ],
     "game/src/character_worlds.js": [
       "shared-sql-progression.js\nshared SQL progression · Ledger practice masters both Circle 0 forms across characters and reload",
@@ -119,6 +124,57 @@
     ],
     "game/src/scene_estates.js": [
       "world-buildings.js\nan estate blueprint builds once and saves a physical stall and tilled ground"
+    ]
+  },
+  "superseded": {
+    "source": "36ddc9bd30d9de7db984d7a624d3a412558f6fa1",
+    "live": "f974a9d89902d4f5bd0942bf18ae722b67167db9",
+    "publication": 51207978526,
+    "run": 51123320658,
+    "attempt": 1,
+    "failures": [
+      {
+        "job": 157874846178,
+        "profile": "phone-webkit",
+        "witness": "level-progression.js\nlevel progression · a gated item and an intact scroll retain unique ownership through corpse recovery"
+      },
+      {
+        "job": 157874846286,
+        "profile": "desktop-chromium",
+        "witness": "learning.js\ndojo learning · switching characters and worlds retires the previous practice draft"
+      },
+      {
+        "job": 157874846286,
+        "profile": "desktop-chromium",
+        "witness": "world-buildings.js\nan estate blueprint builds once and saves a physical stall and tilled ground"
+      },
+      {
+        "job": 157874846286,
+        "profile": "desktop-chromium",
+        "witness": "deletion.js\ndeletion · cancelling a world reset preserves it and final verification clears only that household"
+      },
+      {
+        "job": 157874846142,
+        "profile": "desktop-chromium",
+        "witness": "ui.spec.js\ncartography · in-world backup restore recovers fog and a waypoint"
+      },
+      {
+        "job": 157874846142,
+        "profile": "desktop-chromium",
+        "witness": "farm.js\nReid · forced remote routes and an island reunion give one rare report"
+      }
+    ]
+  },
+  "additional": [
+    "sound.js\nevery effect and all spell variants render audio or safely handle unavailable audio",
+    "profession-curriculum.js\nprofession curriculum · earns apprentice pay by walking and working with native controls",
+    "profession-curriculum.js\nprofession curriculum · earns apprentice pay by walking and working with native controls (seed 311)"
+  ],
+  "escalation": {
+    "run": 51216507831,
+    "source": "82a5c0d731ac1b70f8f16ee0f8be1ca5480e81cb",
+    "core": [
+      "game/test/scene-performance-parity.test.js"
     ]
   }
 }
