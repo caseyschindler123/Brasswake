@@ -1046,7 +1046,8 @@ const CartographyScreen = (() => {
     }
 
     return { fieldChart, centerField, zoomChart, bindInput, mountCompanionChart, atlasCustody, ownedRegions,
-      selectOwnedRegion, snapshot, visual, moved, restore, guide, charterHome, workspace, shopFacts, huntFacts, purchase, markHunt, installAtlas };
+      selectOwnedRegion, snapshot, visual, moved, restore, hasPendingReveal:()=>dirty && state()===active && account()===activeAccount,
+      guide, charterHome, workspace, shopFacts, huntFacts, purchase, markHunt, installAtlas };
   }
 
   return { create };

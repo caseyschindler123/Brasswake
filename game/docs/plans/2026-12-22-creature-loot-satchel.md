@@ -13,6 +13,21 @@ This change is complex because attacks, death and corpse expiry can now coincide
 
 Players can grab a valuable item immediately, inspect a drop at their own pace or leave the rest behind when another monster approaches. Time spent looting leaves the character exposed.
 
+## Offline launch check
+
+Two Linux WebKit launches in [review 51317980943](https://github.com/caseyschindler123/Brasswake/actions/runs/51317980943) failed at the first navigation after browser shutdown with the server stopped. The traces show a network failure after a ready download. They cannot identify which cache operation failed. A separate [instrumented run](https://github.com/caseyschindler123/Brasswake/actions/runs/51346341327) passed six consecutive launches. The same failure had been seen before this release.
+
+- [x] Reproduce the failure path with synthetic cache misses and storage exceptions. Verify one fresh check of the active offline copy after network rejection. Reject incomplete copies, invalid HTML and failed client pins. Keep existing tabs on their own assets.
+- [ ] Run the unchanged stopped-server case, update and account checks on all three profiles. Require a fresh Comprehensive review and hosted checks. Keep the original cold-start cause open even if the mitigation passes.
+
+## Arrival and save ownership
+
+The calendar check missed a second tab’s marker in desktop Chromium on GitHub and again locally. Separate synthetic observations showed the arrival map timer and a sibling could both write revision 11 from revision 10. The marker survived that particular trial. The earlier failed traces do not identify a competing writer.
+
+- [x] Save pending discoveries in the existing end-of-restore save. Test discoveries made by restoration itself and by the actual landing. Keep clean landings free of extra writes and keep ordinary movement deferred. Exercise refused and failed writes.
+- [x] Require the visible map to be stored before one competing write. This failed before the fix on desktop. Require the stale owner to stop its clock and refuse saves, and the competing bytes to survive beyond the original timer.
+- [ ] Recheck all profiles, including save compatibility, cartography and world ownership. Separate cross-tab writes are still not an atomic transaction.
+
 ## Open and scatter the loot
 
 Open a simple, worn leather satchel as soon as a creature dies with loot. Use minimal edging and loose item icons without visible squares. Start with nothing selected and no description. Skip the satchel for an empty drop.

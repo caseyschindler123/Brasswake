@@ -829,18 +829,46 @@ test('calendar repays verified travel, pauses safely, and renders the single Tal
   expect((await clock()).sleepDebtMs).toBe(rosterClock.sleepDebtMs);
 
   await page.evaluate(()=>__bw.HOST.calendarPause(true));
+  const arrival=await page.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const actor=account.worlds[0].slots[1];
+    return {name:actor.name,stored:actor.cartography?.explored,visible:Cartography.encode(__bw.CMap.visual().mask)};
+  });
+  expect(arrival.name).toBe('Winter Partner');
+  expect(arrival.stored,'the restored map must be saved before a second tab takes ownership').toEqual(arrival.visible);
   const sibling=await page.context().newPage();
+  // Neither suppress real saves nor retry the write. Record only synthetic
+  // revision and marker events, including writes the other tab never sees.
+  const installOwnershipTrace=()=>{
+    const key='brasswake.acct.v10';
+    const events=window.calendarOwnershipEvents=[];
+    const record=(kind,raw=localStorage.getItem(key))=>{
+      const value=raw&&JSON.parse(raw);
+      events.push({kind,ms:performance.timeOrigin+performance.now(),visible:document.visibilityState,
+        rev:value?.rev,marker:value?.calendarOwnershipProof==='sibling'});
+    };
+    record('start');
+    addEventListener('storage',e=>{if(e.key===key||e.key===null)record('storage',e.newValue);});
+    document.addEventListener('visibilitychange',()=>record('visibility'));
+    window.recordCalendarOwner=record;
+  };
   try {
     const url=new URL('/calendar-sibling-check',page.url()).href;
     await sibling.route(url,route=>route.fulfill({contentType:'text/html',body:'<title>Second save owner</title>'}));
     await sibling.goto(url);
+    await Promise.all([page.evaluate(installOwnershipTrace),sibling.evaluate(installOwnershipTrace)]);
     // Finish switching focus before the competing write, while the clock's own checkpoint is paused.
     await page.bringToFront();
     await sibling.evaluate(()=>{
       const key='brasswake.acct.v10', save=JSON.parse(localStorage.getItem(key));
       save.rev++;
       save.calendarOwnershipProof='sibling';
-      localStorage.setItem(key,JSON.stringify(save));
+      const bytes=JSON.stringify(save);
+      window.recordCalendarOwner('before-write');
+      localStorage.setItem(key,bytes);
+      window.recordCalendarOwner('after-write');
+      if(localStorage.getItem(key)!==bytes)throw Error('Competing save did not persist at write time');
+      window.siblingSaveIntact=()=>localStorage.getItem(key)===bytes;
     });
     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')).calendarOwnershipProof)).toBe('sibling');
     await page.evaluate(()=>__bw.HOST.calendarPause(false));
@@ -848,7 +876,19 @@ test('calendar repays verified travel, pauses safely, and renders the single Tal
     await page.waitForTimeout(750);
     expect((await clock()).elapsedMs).toBe(stale.elapsedMs);
     expect(await page.evaluate(()=>__bw.save())).toBe(false);
+    expect(await sibling.evaluate(()=>window.siblingSaveIntact())).toBe(true);
+    // Check again beyond the old 1.5 second reveal timer.
+    await page.waitForTimeout(900);
+    expect((await clock()).elapsedMs).toBe(stale.elapsedMs);
+    expect(await sibling.evaluate(()=>window.siblingSaveIntact())).toBe(true);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')).calendarOwnershipProof)).toBe('sibling');
   } finally {
+    const read=tab=>tab.evaluate(()=>{
+      window.recordCalendarOwner?.('final');
+      return {origin:location.origin,events:window.calendarOwnershipEvents};
+    }).catch(()=>({unavailable:true}));
+    const [owner,writer]=await Promise.all([read(page),read(sibling)]);
+    await info.attach('calendar-save-ownership',{body:JSON.stringify({owner,writer}),contentType:'application/json'});
     await sibling.close();
   }
   expect(errors).toEqual([]);

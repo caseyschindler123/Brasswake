@@ -91,8 +91,10 @@ function runtime(storage, revision=v9Release) {
   ];
   if (modern) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
   if (v10) sections.push(between(code, '  const equipmentRequirement', '  function supportGains'));
+  if (revision===null) sections.push(between(code,'  function saveRestoredScene(', '  function restoreAccountScene('));
   sections.push(`globalThis.saveProbe = {
     fresh, account: CharacterWorlds.fresh,
+    activateFixture(account) { A = account; loadCur(); },
     writeFixture(account) { A = account; loadCur(); save(); },
     writeRankedFixture(account) {
       A = account;
@@ -103,6 +105,8 @@ function runtime(storage, revision=v9Release) {
     },
     loadDevice() { A = loadA()||freshA(); loadCur(); },
     markStartingPosition() { CMap.restore(); CMap.moved(...Geography.towns[1]); },
+    arrive(at) { CMap.restore(); CMap.moved(...at); return saveRestoredScene(false); },
+    walk(at) { return CMap.moved(...at); },
     charterHome: () => CMap.charterHome(),
     waypoint: () => S.cartography?.waypoint?.id,
     save,
@@ -110,6 +114,7 @@ function runtime(storage, revision=v9Release) {
   vm.runInContext(sections.join('\n'), context, { filename: (revision || 'working tree') + ':save-adapter' });
   return {
     ...context.saveProbe,
+    pendingMapWrites: () => [...timers.values()].filter(t=>t.delay===1500).length,
     runStartingAutosave() {
       const pending = [...timers.values()].filter(timer => timer.delay === 1500);
       assert.equal(pending.length, 1, 'Published cartography must schedule its real boot autosave');
@@ -117,6 +122,48 @@ function runtime(storage, revision=v9Release) {
     },
   };
 }
+
+test('restoring an undiscovered landing saves once, clears its timer and leaves movement deferred',()=>{
+  const C=require('../src/cartography'), towns=require('../src/geography').towns;
+  for(const pos of [towns[1],towns[2]]){
+    const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];
+    world.cur=world.main=0;
+    world.slots[0]={...game.fresh(),name:'Arrival',path:'warrior',pos:towns[1],cartography:C.create()};
+    game.activateFixture(account);
+    assert.equal(game.arrive(pos),true);
+    const first=storage.get(v10Key), actor=JSON.parse(first).worlds[0].slots[0];
+    assert.ok(C.exploredAt(C.decode(actor.cartography.explored),...pos));
+    assert.equal(game.pendingMapWrites(),0);
+    game.arrive(pos);
+    assert.equal(storage.get(v10Key),first,'a clean landing does not save again');
+    assert.equal(game.pendingMapWrites(),0);
+    assert.equal(game.walk(towns[4]),true);
+    assert.equal(storage.get(v10Key),first,'ordinary discovery keeps its delay');
+    game.runStartingAutosave();
+    assert.notEqual(storage.get(v10Key),first);
+  }
+});
+
+test('a rejected arrival write reports failure and cannot replace a sibling account',()=>{
+  const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];
+  const towns=require('../src/geography').towns;
+  world.cur=world.main=0;
+  world.slots[0]={...game.fresh(),name:'Arrival',path:'warrior'};
+  game.writeFixture(account);
+  const previous=storage.get(v10Key);
+  storage.rejectWrites=true;
+  assert.equal(game.arrive(towns[2]),false);
+  assert.equal(storage.get(v10Key),previous);
+  storage.rejectWrites=false;
+  const sibling=JSON.parse(previous);
+  sibling.rev++;
+  sibling.worlds[0].slots[0].name='Second owner';
+  const owned=JSON.stringify(sibling);
+  storage.set(v10Key,owned);
+  assert.equal(game.arrive(towns[3]),false);
+  game.runStartingAutosave();
+  assert.equal(storage.get(v10Key),owned);
+});
 
 test('the charter waypoint reports the real device write and rolls back a failed save',()=>{
   const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];

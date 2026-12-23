@@ -6332,6 +6332,11 @@
     return WorldExpansionSave.migrateFishing(A.worlds[A.world],S,A.cur,A.world,
       Scene.waterProfileAt,Scene.validFishingMigrationStance,Math.max(now(),since));
   }
+  function saveRestoredScene(changed) {
+    // Both restore and movement can reveal the landing. Capture it in the
+    // entry save so its delayed map write cannot race the next tab.
+    if (S.path && (changed || CMap.hasPendingReveal())) return save();
+  }
   function restoreAccountScene(restoreHomes) {
     sceneOwner = null;
     if(boatActive()){Scene.enterShip(S,S.prologue.phase,S.prologue.pos);sceneOwner=S;return;}
@@ -6376,7 +6381,8 @@
     }
     sceneOwner = S;
     surfaceBodies();
-    if (S.path && (caveInvalid || fishingMoved || boatsMoved || homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
+    saveRestoredScene(caveInvalid || fishingMoved || boatsMoved || homesMoved || errandsMoved ||
+      (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])));
   }
   function restoreEntryScene() {
     if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp=true; }
