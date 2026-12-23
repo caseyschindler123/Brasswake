@@ -206,3 +206,15 @@ test('coverage ignores uncalled functions and keeps exact source, test identitie
   for (const invalid of [rows.slice(1),[...rows,rows[0]],rows.map(c=>({...c,source:'b'.repeat(40)})),
     rows.map(c=>({...c,files:[]})),rows.map(c=>({...c,title:'other'}))]) assert.throws(()=>build(invalid));
 });
+
+test('movement changes retain the gameplay files for each contact and stance',()=>{
+  for(const [file,required] of [
+    ['mountain_terrain',['mountain-contact','world-travel']],
+    ['character_field',['movement-sprites','mounts']],
+    ['boat_routes',['movement-water','riverboat-fishing']],
+    ['scene_b',['mountain-contact','movement-water','movement-sprites']]
+  ]){
+    const result=plan('game/src/'+file+'.js');
+    for(const stem of required)assert(result.everyday.owners.includes(stem+'.js'),file+' needs '+stem);
+  }
+});

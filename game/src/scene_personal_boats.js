@@ -405,6 +405,11 @@
   function sceneFishingOrigin() {
     if(map!==world||!P||isSwimming()||P.boatId&&!ownedHull()||P.venueFloor||P.venueSteps||
       world.blds.some(b=>b.enter&&buildingContainsPlayer(b)))return null;
+    if(!P.boatId&&world.hydrology&&waterSurface()&&waterMode(P.fx,P.fy,false)==='wade'){
+      if(host.mounted?.()||waterFoot.ice!=='open'||P.x!==Math.round(P.fx)||P.y!==Math.round(P.fy)||
+        !openFooting(P.x,P.y,waterFoot)||playerMovementTile(P.x,P.y))return null;
+      return {x:P.x,y:P.y,wading:true};
+    }
     return {x:P.x,y:P.y,boatId:P.boatId,hull:ownedHull()?.hull};
   }
 

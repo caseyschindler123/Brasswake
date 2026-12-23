@@ -57,10 +57,10 @@
   },
   "surface/rider": {
     "verified": true,
-    "evidence": "Stable, ownership, reload, import and mount render sweep"
+    "evidence": "Stable, ownership, reload, import and mount render sweep. Field controls cover Highwatch contact, full-grid registration and cold pose changes. See measurements/mounted-field-fit.md."
   },
   "surface/ship": {
     "verified": true,
-    "evidence": "Ship crew, W33 recovery frames and phone Chromium rescue through arrival ashore"
+    "evidence": "Ship crew, W33 recovery frames and phone Chromium rescue through arrival ashore. Separate field controls compare scripted rescue and playable strokes. See measurements/playable-swim-fit.md."
   }
 }

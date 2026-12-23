@@ -6,6 +6,8 @@ Rock terrain is surveyed by cardinally connected formation. Outcrops are under 4
 
 The Highwatch saddle uses a curved corridor on the existing ground plane. Its narrow and wide sections reserve dry ground before scenery placement. Traversal remains subject to the ordinary movement rules.
 
+**Planned for the world movement release.** The fitted rock cells also locate the visible stone at the foot of each mountain. Both ground axes follow the diagonal camera. The raised painting ends at the nearest face along each line of sight. A traveler behind the crest gets the same local visibility treatment as someone behind a building. The approach road, exposed flat rock and dry cave landings keep their existing movement rules. See the [mountain alignment checks](plans/2026-12-22-movement-terrain.md).
+
 Caves have ordinary interaction points at both ends of a passage or at the entrance of a pocket. Approach on foot and use the nearby contact. A two-ended passage requires a local surface alternative in the same region. No expedition or quest state is required. Discovery adds the entrance to the minimap after use. Surface positions and cave-local positions are saved separately. A recognized cave with an outdated layout returns the character to the entry landing. Death resolves the body on a dry surface recovery pad. Existing equipment protection and healer recovery apply.
 
 Cave ecology anchors use stable local identities. The same anchor remains available to the ecology system when the scene is rebuilt. The ecology system owns species, opportunity, harvest and tame outcomes.
@@ -15,6 +17,8 @@ Entrance fitting runs against the completed permanent surface, including compile
 See [world design](plans/2026-12-20-world-design.md#7-mountains-and-cave-exploration) for the acceptance checks and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for results.
 
 ## Decision log
+
+- 2026-12-22. Planned for world movement. Preserve the fitted surface and saved positions. Project visible stone onto the existing footprint and order the raised rock separately so a traveler can follow the path around a large range.
 
 - 2026-12-21. Use connected formations on the existing ground plane and keep optional cave state independent of formal dungeon expeditions.
 - 2026-12-21. Fit cave mouths after the shared geography is compiled. Preserve the same site and entrance identities when a mouth needs to move.

@@ -18,6 +18,18 @@ const WaterLocomotion = (() => {
     return surface.kind === 'river' ? 'ride-water' : 'swim';
   }
 
+  // Visual depth in knee heights. Footing changes at the exact tile edge,
+  // independently of the short slopes into the shallows and out to swimming.
+  function immersion(x,y,levelAt) {
+    const a=Math.round(x), b=Math.round(y), dx=x-a, dy=y-b;
+    const u=2*Math.abs(dx), v=2*Math.abs(dy);
+    const east=a+Math.sign(dx), south=b+Math.sign(dy);
+    const horizontal=u?levelAt(east,b):1, vertical=v?levelAt(a,south):1;
+    const diagonal=u&&v?levelAt(east,south):1;
+    const edge=(1-u)*(1-v)+horizontal*u*(1-v)+vertical*v*(1-u)+diagonal*u*v;
+    return Math.min(edge,horizontal===0?1-u:2,vertical===0?1-v:2);
+  }
+
   function duration(maxStamina) {
     // Provisional anchors. Recheck against earned builds after the rebalance.
     return 20 + 40 * Math.max(0, Math.min(1, (maxStamina - 20) / 80));
@@ -55,6 +67,6 @@ const WaterLocomotion = (() => {
     return [ux * forward + uy * lateral + flow.x, uy * forward - ux * lateral + flow.y];
   }
 
-  return { hasQueries, sample, current, hullIceBlocked, mode, duration, spend, crossingFraction, steer };
+  return { hasQueries, sample, current, hullIceBlocked, mode, immersion, duration, spend, crossingFraction, steer };
 })();
 if (typeof module !== 'undefined') module.exports = WaterLocomotion;

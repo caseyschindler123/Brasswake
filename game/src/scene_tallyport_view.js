@@ -262,12 +262,19 @@
       if(!layer[1])continue;
       const width=lw(layer[1])*(layer[5]||1),x=layer[2]+width/2,y=layer[0];
       if(layer.rockContact){
-        // The original painting's lower edge runs along the world x axis.
-        // Register its centre at the surveyed base and shear the edge with
-        // that axis. The painting still stands vertically above the grade.
+        if(layer.rockFloor)continue;
+        // Keep the surveyed base on grade. Sort the relief at the near
+        // edge along the player's sightline, even on a long sloping flank.
         const [rockX,rockY]=layer.rockContact;
         const grade=regionalElevation(map,rockX-.5,rockY-.5);
         tallyLayer(layer,rockX,rockY,rockX*T,rockY*T,grade,1);
+        if(layer.footing){
+          // The stone on the ground must never cover the actor's body.
+          list.push(Object.assign(layer.slice(),{0:-1,rockContact:layer.rockContact,
+            drawnHeight:layer.drawnHeight,footing:layer.footing,rockFloor:true}));
+          const depth=MountainTerrain.frontDepth(layer.footing,P.fx-P.fy);
+          if(Number.isFinite(depth))layer[0]=depth;
+        }
         continue;
       }
       const ground=layer.tallyAnchor||[x/T,y/T];

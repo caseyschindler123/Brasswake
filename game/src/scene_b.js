@@ -1500,6 +1500,213 @@
     }
   }
 
+  // Keep render geometry out of save data. Resolve it lazily, after
+  // permanent roads, entrances and cave landings have been fitted.
+  const rockFootings=new WeakMap(),rockShapes=new Map();
+  const rangeStone=[.34,.42,.32,.25];
+  function rockFooting(art) {
+    const stamped=rockFootings.get(art);
+    if(!stamped)return null;
+    if(rockShapes.has(stamped))return rockShapes.get(stamped);
+    const cells=stamped.filter(i=>world.solid[i]);
+    const shape=MountainTerrain.contact(cells,world.w);
+    if(!shape)return null;
+    // Each rectangle stays inside opaque stone on the packed source.
+    // The arch has daylight in its middle and peak2 has a narrow spire.
+    shape.stone=art.kind==='sc_arch'?[.71,.25,.12,.15]:
+      art.kind==='sc_peak2'?[.40,.56,.20,.14]:rangeStone;
+    shape.material=art.kind?MountainTerrain.regions[art.r].art[0]:art.k;
+    const path=new Path2D();
+    for(let j=0;j<cells.length;j++){
+      const i=cells[j],x=i%world.w,y=Math.floor(i/world.w);
+      let span=1;
+      while(j+1<cells.length&&cells[j+1]===i+span&&x+span<world.w){j++;span++;}
+      const u=(x-y-shape.lo+1)*T,v=(x+y-shape.back)*T/2;
+      path.moveTo(u,v);path.lineTo(u+span*T,v+span*T/2);
+      path.lineTo(u+(span-1)*T,v+(span+1)*T/2);path.lineTo(u-T,v+T/2);
+      path.closePath();
+    }
+    // Follow exposed tile edges with irregular pieces of the local rock.
+    // Keep rear ledges below the crest. Group neighbouring edges so that
+    // each small patch uses one continuous, near-native texture sample.
+    const ledges=new Map(),lip=new Path2D();
+    for(const i of cells){
+      const x=i%world.w,y=Math.floor(i/world.w);
+      for(const [dx,dy] of D4){
+        if(world.solid[i+dx+dy*world.w])continue;
+        const col=x-y+(dx-dy)*.5,depth=x+y+1+(dx+dy)*.5;
+        const near=depth>=MountainTerrain.frontDepth(shape,col);
+        const u=(col-shape.lo+1)*T,v=(depth-shape.back)*T/2;
+        const key=(Math.floor(u/64)*256+Math.floor(v/32))*2+Number(near);
+        let ledge=ledges.get(key);
+        if(!ledge){
+          ledge={near,path:new Path2D(),x:Math.floor(u/64)*64-10,y:Math.floor(v/32)*32-22,
+            a:hash(x,y,73),b:hash(x,y,32)};
+          ledges.set(key,ledge);
+        }
+        const edge=ledge.path;
+        const slope=(dy-dx)*(dx+dy)*.5;
+        // Consecutive ledges meet at the same sample, including at turns.
+        // Break the toe by less than the swept foot's clearance.
+        for(let k=-8;k<=8;k+=2){
+          const offset=hash(u+k,v+k*slope,127);
+          const foot=v+k*slope+.25+offset*1.55;
+          if(k===-8){edge.moveTo(u+k,foot);lip.moveTo(u+k,foot);}
+          else {edge.lineTo(u+k,foot);lip.lineTo(u+k,foot);}
+        }
+        for(let k=8;k>=-8;k-=4){
+          const rise=3+hash(u+k,v+k*slope,63)*6;
+          edge.lineTo(u+k*(1-rise/16),v+k*slope-rise);
+        }
+        edge.closePath();
+      }
+    }
+    shape.ledges=[...ledges.values()];
+    shape.lip=lip;
+    shape.path=path;
+    if(rockShapes.size>=96)rockShapes.delete(rockShapes.keys().next().value);
+    rockShapes.set(stamped,shape);
+    return shape;
+  }
+
+  function paintRock(g,layer,im,X,Y,w,h,flip) {
+    const shape=layer.footing;
+    if(!shape)return;
+    const [rx,ry]=layer.rockContact;
+    const left=X+w/2+(shape.lo-1-rx+ry)*T,top=Y+h+(shape.back-rx-ry)*T/2;
+    const width=(shape.hi-shape.lo+2)*T,height=(shape.front-shape.back)*T/2;
+    if(left>vw+16||left+width< -16||top>vh+h+16||top+height< -8)return;
+    const stone=rangeImg(shape.material)||im;
+    const crop=stone===im?shape.stone:rangeStone;
+    if(layer.rockFloor){
+      // Project both ground axes. Give partially sampled edge tiles
+      // stone from the same painting beneath its transparent margins.
+      g.save();
+      g.translate(left,top);
+      g.strokeStyle='rgba(17,12,11,.32)';
+      g.lineWidth=2;
+      g.lineJoin='round';
+      g.stroke(shape.lip);
+      g.clip(shape.path);
+      g.imageSmoothingEnabled=true;
+      const [sx,sy,sw,sh]=crop;
+      g.drawImage(stone,stone.width*sx,stone.height*sy,stone.width*sw,stone.height*sh,0,0,width,height);
+      g.translate(X+w/2-left,Y+h-top);
+      g.transform(1,.5,-1,.5,0,0);
+      if(flip)g.scale(-1,1);
+      // Blend the green scenery atlas into the local snow or volcanic
+      // ground. The upright painting retains its full native contrast.
+      if(stone!==im&&(shape.material===4||shape.material===7))g.globalAlpha=.24;
+      g.drawImage(im,-w/2,-h,w,h);
+      g.restore();
+      rockLedges(g,shape,stone,crop,left,top,false);
+      return;
+    }
+
+    // An upright crest can stand above, but never in front of, its
+    // surveyed toe. Clip it at the actual near edge on each diagonal.
+    const lift=height+h*.45;
+    const draw=q=>{
+      q.save();
+      q.translate(left,top);
+      q.clip(shape.face);
+      q.imageSmoothingEnabled=true;
+      if(flip){q.translate(width,0);q.scale(-1,1);}
+      q.drawImage(im,width*.035,height-lift,width*.93,lift-height*.12);
+      q.restore();
+      rockLedges(q,shape,stone,crop,left,top,true);
+    };
+    if(!shape.face){
+      const face=shape.face=new Path2D();
+      // Ease steep drops into the neighbouring face instead of cutting
+      // a vertical line through a painted peak at the end of a column.
+      const line=[];
+      for(let x=0;x<=width;x+=2){
+        const depth=MountainTerrain.frontDepth(shape,shape.lo-1+x/T);
+        line.push(Number.isFinite(depth)?(depth-shape.back)*T/2:-lift);
+      }
+      for(let i=1;i<line.length;i++)line[i]=Math.min(line[i],line[i-1]+3);
+      for(let i=line.length-2;i>=0;i--)line[i]=Math.min(line[i],line[i+1]+3);
+      face.moveTo(0,-lift);
+      for(let i=0;i<line.length;i++){
+        face.lineTo(i*2,Math.max(-lift,line[i]-hash(i,shape.lo,71)*2));
+      }
+      face.lineTo(width,-lift);face.closePath();
+    }
+    const focus=tallyView.focus;
+    if(focus&&layer[0]>focus.depth)
+      revealRock(g,draw,focus,[left-16,top+height-lift-16,left+width+16,top+height+4]);
+    else draw(g);
+  }
+
+  function revealRock(g,draw,focus,box) {
+    const transform=g.getTransform();
+    const {a:scale,b,c,d,e:offsetX,f:offsetY}=transform;
+    if(b||c||d!==scale||scale<=0){
+      TallyportArchitecture.reveal(g,draw,focus,box);
+      return;
+    }
+    const pad=2;
+    const reach=focus.r+pad;
+    const patch=[
+      Math.max(box[0],focus.x-reach),Math.max(box[1],focus.y-reach),
+      Math.min(box[2],focus.x+reach),Math.min(box[3],focus.y+reach)
+    ];
+    if(patch[0]>=patch[2]||patch[1]>=patch[3]){
+      draw(g);
+      return;
+    }
+    // Use the same integer backing-pixel bounds as the shared reveal.
+    // Outside its small crop the crest paints directly onto the scene.
+    const {width,height}=g.canvas;
+    const x0=Math.max(0,Math.floor((patch[0]-pad)*scale+offsetX));
+    const y0=Math.max(0,Math.floor((patch[1]-pad)*scale+offsetY));
+    const x1=Math.min(width,Math.ceil((patch[2]+pad)*scale+offsetX));
+    const y1=Math.min(height,Math.ceil((patch[3]+pad)*scale+offsetY));
+    if(x0>=x1||y0>=y1){
+      draw(g);
+      return;
+    }
+    // A small face is cheaper to composite once than to paint twice.
+    const fullWidth=Math.min(width,Math.ceil((box[2]+pad)*scale+offsetX))-
+      Math.max(0,Math.floor((box[0]-pad)*scale+offsetX));
+    const fullHeight=Math.min(height,Math.ceil((box[3]+pad)*scale+offsetY))-
+      Math.max(0,Math.floor((box[1]-pad)*scale+offsetY));
+    if(2*(x1-x0)*(y1-y0)>=fullWidth*fullHeight){
+      TallyportArchitecture.reveal(g,draw,focus,box);
+      return;
+    }
+    const outside=new Path2D();
+    outside.rect(0,0,width,height);
+    outside.rect(x0,y0,x1-x0,y1-y0);
+    g.save();
+    g.setTransform(1,0,0,1,0,0);
+    g.clip(outside,'evenodd');
+    g.setTransform(transform);
+    draw(g);
+    g.restore();
+    TallyportArchitecture.reveal(g,draw,focus,patch);
+  }
+
+  function rockLedges(g,shape,im,crop,left,top,front) {
+    const [sx,sy,sw,sh]=crop;
+    for(const {near,path,x,y,a,b} of shape.ledges){
+      if(near!==front||left+x>vw||left+x+84<0||top+y>vh||top+y+62<0)continue;
+      const w=Math.min(im.width*sw,84*K),h=Math.min(im.height*sh,62*K);
+      g.save();
+      g.translate(left,top);
+      g.clip(path);
+      g.imageSmoothingEnabled=true;
+      // Let the grain of the full-size painting carry through the lip.
+      // At the snowy edge use the shadowed stone, not a bright snow cap.
+      g.globalAlpha=front?.72:.52;
+      g.drawImage(im,im.width*sx+(im.width*sw-w)*a,im.height*sy+(im.height*sh-h)*b,w,h,x,y,84,62);
+      g.fillStyle='rgba(20,16,18,.32)';
+      g.fillRect(x,y,84,62);
+      g.restore();
+    }
+  }
+
   function clearProtectedRockOverlaps(m,rocks,paintedSolids,reserved){
     const props=new Set(m.props),removed=new Set(),kept=new Set();
     const protectedCell=i=>m.t[i]===4||protectedRockCell(m,i,reserved);
@@ -2361,6 +2568,10 @@
     fitRegionalTravelRoads(m);
     // Preserve the established camp surveys and road fitting before removing scenery that overlaps them.
     const visibleRocks=clearProtectedRockOverlaps(m,rocks,paintedSolids,rockReserved);
+    for(const rock of visibleRocks){
+      const cells=rock.anchor==null||rock.cells.includes(rock.anchor)?rock.cells:[...rock.cells,rock.anchor];
+      rockFootings.set(rock.art,Uint32Array.from(cells));
+    }
     m.rangeIndex = MountainTerrain.indexRanges(m.ranges);
     if(fittedRock){
       const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
@@ -2376,7 +2587,9 @@
           if(m.t[i]===6)counts.bridges++;
         }
       }
-      m.rockAudit={...counts,rangeCells,...fittedRock};
+      m.rockAudit={...counts,rangeCells,...fittedRock,footing:rockFooting,placements:visibleRocks.map(rock=>({
+        art:rock.art,cells:rockFootings.get(rock.art),range:!!rock.range
+      }))};
     }
     yield 0.72;
     fitSurfaceEntrances(m,EE,lamp,visibleRocks);
@@ -4257,7 +4470,7 @@
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x)||map.estates?.treeClearance.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x)||map.estates?.treeClearance.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); const margin=o.rockBase==null?12:Math.max(12,Math.ceil((h*1.5+lw(s.c)*sc/2)/T)+1); if (tallyView ? o.x<x0-12||o.x>x1+margin||o.y<y0-12||o.y>y1+margin : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         if(tallyView){const [sx,sy]=tallyView.project(o.x+.5,o.y+.5);g.drawImage(s.c,sx-s.ax*sc,sy-s.ay*sc,lw(s.c)*sc,h);}
         else g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
@@ -4281,14 +4494,24 @@
         const contact=ship?(o.kind==='ship_ferry'?1.12:.94):.5;
         layer.tallyAnchor=[o.x+.5,o.y+contact];layer.tallyFoot=o.y*T+15;
         if(ship||['dock_5','dock_7','pi_fence','fence','gate'].includes(o.kind))layer.tallyShear=true;
-        if(o.rockBase!=null)layer.rockContact=[o.x+.5,o.rockBase];
+        if(o.rockBase!=null){layer.rockContact=[o.x+.5,o.rockBase];layer.footing=rockFooting(o);}
       }
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
-    if (map.rangeIndex) for (const o of MountainTerrain.visibleRanges(map.rangeIndex,x0,y0,x1+1,y1+1)) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if(im){
-      const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
-      layer.drawnHeight=o.h*T;layer.rockContact=[o.x+o.w/2,o.y];list.push(layer);
-    } }
+    if(map.rangeIndex)for(const o of MountainTerrain.visibleRanges(map.rangeIndex,x0-1,y0-1,x1+64,y1+64)){
+      // A crest projects towards smaller world coordinates on both axes.
+      const margin=Math.ceil((o.w+o.h)/4+.45*o.h)+1;
+      if(o.x+o.w<x0-1||o.x>x1+margin||o.y<y0-1||o.y-o.h>y1+margin)continue;
+      // Ranges load serially in the background. Keep a stone face on the
+      // same footprint during a cold arrival until its own painting loads.
+      const im=rangeImg(o.k)||spr('sc_cliff',curR)?.c;
+      if(!im)continue;
+      const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/lw(im)];
+      layer.drawnHeight=o.h*T;
+      layer.rockContact=[o.x+o.w/2,o.y];
+      layer.footing=rockFooting(o);
+      list.push(layer);
+    }
     for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){if(!o.inside&&vFloor?.building!==o)woodedParcels.push(o);householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
@@ -4383,9 +4606,9 @@
         const animal=host.farmMount?.();
         const farmKey=animal&&Object.entries(Farm.animals).find(([,v])=>v.sprite===animal.sprite)?.[0];
         const breed=({hart:'marsh-hart',ram:'hill-ram',elk:'snow-elk',glasshorn:'glasshorn'})[farmKey]||host.mountedBreed?.()||'highwatch-black';
-        actorImage=CharacterField.mount(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle)||baseImage;
+        actorImage=CharacterField.riding(CharacterIdentity.resolve(host.app()),breed,pictureFacing,moving,P.run&&!P.waterRide,P.wd||0,P.mountCycle)||baseImage;
       }else if(me&&P.swim){
-        actorImage=CharacterField.rescue(host.app(),pictureFacing,P.swimClock||0)||(baseImage&&shipWaterFrame(baseImage));
+        actorImage=CharacterField.swim(host.app(),pictureFacing,P.swimClock||0)||(baseImage&&shipWaterFrame(baseImage));
       }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7){
         actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time)||shipWaterFrame(baseImage);
       }
@@ -4411,7 +4634,7 @@
       const flip = native || me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : actorFlip, bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
-      if(me&&P.wading&&moving){
+      if(me&&P.wading&&moving&&host.mounted?.()){
         const ripple = [depth-.12,null,g=>{
           const phase = (P.wd * .9) % 1;
           g.save();
@@ -4428,7 +4651,7 @@
       if(native){
         const shadow=NativeCreatureView.shadow(direction), scale=sc*1.52;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
-      }else if(s.registered&&!(me&&P.swim)){
+      }else if(s.registered&&!(me&&(P.swim||heroWade))){
         const shadow=humanShadow(), scale=sc*1.35;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale*.58,false,scale]);
       }
@@ -4440,6 +4663,11 @@
       }
       if(me)heroPaintImage=im;
       list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
+      if(me&&heroWade){
+        const layer=list.at(-1);
+        layer.wade=heroWade;
+        layer[3]+=wadeLowering(heroWade)*sc;
+      }
     };
     drawingNpcFrames = true;
     const visibleActors=frame?frame.actors:vFloor?map.ents.filter(e=>{
@@ -4505,9 +4733,9 @@
       }
     }
     boatLayers(list,ox0,oy0,heroDepth);
-    const heroStart=list.length;
+    const heroStart=list.length,heroWade=frame?0:wadeDepth();
     if (!frame) {
-      if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
+      if(P.spr&&P.spr.doll&&!heroWade&&!P.swim&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
       if (P.flash > 0) P.flash -= .016; ent(P, true);
     }
     const fishingActorLayer=list.length>heroStart?list.at(-1):null;
@@ -4524,18 +4752,27 @@
       g.restore();continue;
     }
     if(tallyView&&layer.rockContact){
-      g.save();
-      g.translate(X+w/2,Y);
-      g.transform(1,tallyView.b,0,1,0,0);
-      if(flip)g.scale(-1,1);
-      if(im.sm)g.imageSmoothingEnabled=true;
-      g.drawImage(im,-w/2,0,w,h);
-      g.restore();
+      paintRock(g,layer,im,X,Y,w,h,flip);
       continue;
     }
     if(layer.tallyShear){
       g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;
-    }if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    }
+    if(layer.wade){
+      // Clip the existing actor pass, including edge, flash and gear effects.
+      // Keep the original canvas and palm metadata for fishingRodLayer.
+      const surface=Y+((im.originY??im.height)/K-wadeHeight(layer.wade))*sc;
+      g.save();
+      g.beginPath();
+      g.rect(X-4,Y-4,w+8,surface-Y+4);
+      g.clip();
+    }
+    if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; if(layer.wade)g.restore(); continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1;
+    if(layer.wade){
+      g.restore();
+      wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
+    }
+    }
     if (map.ship) shipOverlay(g);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);

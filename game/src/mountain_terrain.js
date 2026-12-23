@@ -120,6 +120,31 @@ const MountainTerrain = (() => {
     return available.includes(width) ? style.art : [];
   }
 
+  // On the diagonal surface u = x - y and depth = x + y. A tile's
+  // front corner is two depth units beyond its back corner. Between
+  // adjacent columns the two possible front edges have slopes ±1.
+  function contact(cells, stride) {
+    let lo=Infinity,hi=-Infinity,back=Infinity,front=-Infinity;
+    for(const i of cells){
+      const x=i%stride,y=Math.floor(i/stride);
+      lo=Math.min(lo,x-y);hi=Math.max(hi,x-y);
+      back=Math.min(back,x+y);front=Math.max(front,x+y+2);
+    }
+    if(!cells.length)return null;
+    const edge=new Uint16Array(hi-lo+1);
+    for(const i of cells){
+      const x=i%stride,y=Math.floor(i/stride),k=x-y-lo;
+      edge[k]=Math.max(edge[k],x+y+2);
+    }
+    return {lo,hi,back,front,edge};
+  }
+
+  function frontDepth({lo,edge},u) {
+    const k=Math.floor(u)-lo,t=u-Math.floor(u);
+    return Math.max((edge[k]||-Infinity)-t,(edge[k+1]||-Infinity)-(1-t),
+      t===0&&edge[k-1]?edge[k-1]-1:-Infinity);
+  }
+
   const bucketSize = 64;
   function indexRanges(ranges) {
     const bins = new Map();
@@ -148,6 +173,6 @@ const MountainTerrain = (() => {
     }
   }
 
-  return { regions, widths, plan, artFor, saddle, indexRanges, visibleRanges };
+  return { regions, widths, plan, artFor, saddle, contact, frontDepth, indexRanges, visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

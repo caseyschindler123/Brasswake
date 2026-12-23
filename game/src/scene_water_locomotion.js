@@ -21,6 +21,78 @@
       !world.boatObstacles?.has(i);
   }
 
+  const wadeSample={};
+  function neighbouringDepth(x,y) {
+    const mode=waterMode(x,y,false,wadeSample);
+    if(wadeSample.ice!=='open'||!openFooting(x,y,wadeSample))return 0;
+    return mode==='swim'?1.5:mode==='wade'?1:0;
+  }
+
+  function wadeDepth() {
+    if(!P.wading||P.swim||P.waterRide||host.mounted?.()||!waterSurface()||
+        waterMode(P.fx,P.fy,false,wadeSample)!=='wade'||wadeSample.ice!=='open')return 0;
+    return WaterLocomotion.immersion(P.fx,P.fy,neighbouringDepth);
+  }
+
+  // The measured knee is 18 native pixels above the registered ground.
+  // Ease down on the deep lip until the surface meets the swim anchor.
+  const wadeHeight=depth=>18*depth/K;
+  const wadeLowering=depth=>Math.max(0,depth-1)*2*wadeHeight(depth);
+
+  // All positions here are on the final projected actor layer. The W10 feet
+  // move independently of the ground anchor shared by idle, travel and rod.
+  const wadeSteps={actor:null,distance:0,mask:0,starts:[0,0]};
+  function wadeContact(g,im,x,y,flip,scale,depth,alpha,now) {
+    const unit=scale/K;
+    const cx=x+(im.originX==null?im.width/2:flip?im.width-im.originX:im.originX)*unit;
+    const cy=y+(im.originY??im.height)*unit-wadeHeight(depth)*scale;
+    const reduced=SeasonalEnvironment.settings().reducedEffects||host.visionReduced?.();
+    const steps=wadeSteps,distance=ActorRig.distance(P);
+    const moving=P.moving&&!reduced&&im.feet&&!P.swim&&!document.hidden&&!host.waterPaused?.();
+    const fresh=steps.actor!==P||distance<steps.distance||distance-steps.distance>1;
+    if(fresh||!moving)steps.mask=0;
+    const advanced=fresh||distance!==steps.distance;
+    steps.actor=P;
+    steps.distance=distance;
+    g.save();
+    g.translate(cx,cy);
+    g.scale(scale,scale);
+    g.globalAlpha=alpha*Math.min(1,depth);
+    g.lineWidth=.55;
+    g.strokeStyle='rgba(173,224,224,.55)';
+    g.beginPath();
+    g.ellipse(0,0,4.3,.86,0,.05,Math.PI-.05);
+    g.stroke();
+    if(moving){
+      for(let i=0;i<2;i++){
+        const foot=im.feet[i], bit=1<<i;
+        if(im.flight||!im.supports?.some(p=>p[0]===foot[0]&&p[1]===foot[1])){
+          steps.mask&=~bit;
+          continue;
+        }
+        if(!(steps.mask&bit)&&advanced){
+          steps.starts[i]=now;
+          steps.mask|=bit;
+        }
+        const t=(now-steps.starts[i])/190;
+        if(!(steps.mask&bit)||t>=1)continue;
+        const dx=(foot[0]-im.originX)*(flip?-1:1)/K, dy=(foot[2]-im.originY)/K;
+        g.globalAlpha=alpha*(1-t)*Math.min(1,depth);
+        g.strokeStyle='#d8f4f0';
+        g.beginPath();
+        g.ellipse(dx,dy,1.6+3*t,.6+t,0,0,Math.PI*2);
+        g.stroke();
+        for(const side of [-1,1]){
+          g.beginPath();
+          g.arc(dx+side*(1.8+2*t),dy-.7-2.4*Math.sin(Math.PI*t),.53-.25*t,0,Math.PI*2);
+          g.fillStyle='#d5f2f4';
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+
   function surfaceWaterStep(dt, manual, chartTile) {
     if (!waterSurface()) return false;
     if (host.waterPaused?.()) return true;

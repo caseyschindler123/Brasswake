@@ -1,5 +1,7 @@
 # mount records
 
+**Planned field registration · 22 December 2026.** Compare each W34 free coat, tack and rider at the same phase against the ground grid. Preserve breed markings, near and far contact, saddle, stirrup, grip and bit. Check the separate ground origin and bareback fit on all four farm mounts. See the [field measurements](measurements/mounted-field-fit.md).
+
 [Register and conventions](README.md)
 
 The base bay supplies the common 168 × 152 frame and (84,117) origin. Its [packed gait registration](../../src/artmount.js) records distance per full cycle, bit, rider seat and near/far mask placement. The ten named breed records below inherit that frame. Walk speed follows the regular character run speed and gallop scales it by 1.7 at full pace in [the riding rules](../../src/mounts.js).

@@ -54,6 +54,8 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 ## People
 
+**In review · Field movement.** Compare the [mounted rider](character-assets/measurements/mounted-field-fit.md) and [swimmer](character-assets/measurements/playable-swim-fit.md) to the same person running at the same camera scale. Keep planted hooves steady during support. On foot in water, keep the surface against the legs at rest, omit the dry shadow and show small splashes on contact.
+
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
 
 Creation combines the fitted frontal doll for a still front view with the fitted directional actor for turns and walking. Check skin tone, hair and clothing in that preview and again on the Marigold with the same saved appearance. Use the original [walk and run study](PAINTED_MOVEMENT_REFERENCE.md) for silhouette and timing references. For current movement, use the [body and heading records](character-assets/gait.md) and the actual equipped actor at its authored gait phase. Follow the painted finish and the elevated gameplay camera for combat. The frontal inventory doll has a separate projection and registration.
@@ -365,9 +367,11 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 
 ## Decision log
 
-- 2026-12-21 — [Journal shortcut](plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). A standalone wax-sealed scroll replaces the bright page in the exploration menu. The other three shortcuts keep their original paintings.
-
 - 2026-12-21 — The seasons release derives winter canopies from registered foliage cuts and traced root anchors. Crop dormancy follows the farm rule, including greenhouse exceptions. Vision marks draw over atmospherics, and attack warnings draw over both.
+
+- 2026-12-22 · In review. Use the running character as the scale reference for riding and swimming. Align the waterline to the registered feet across idle, travel and rod poses.
+
+- 2026-12-21 — [Journal shortcut](plans/2026-12-21-sql-boost-pause.md#top-bar-and-preview-adjustment). A standalone wax-sealed scroll replaces the bright page in the exploration menu. The other three shortcuts keep their original paintings.
 
 - 2026-12-21. W7 replaces overworld sparkle and streak effects with world-aligned ripples and broken whitewater. The shared water surface, ice and current queries drive the integrated renderer. See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods).
 

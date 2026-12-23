@@ -2,6 +2,8 @@
 
 ## Seasons and livelihoods
 
+**In review · [Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
+
 The [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) records the balance studies and their limits. See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) for the shipped build.
 
 **Time.** A day lasts 90 minutes. Time passes while you read menus and answer SQL. Opening [SQL Boost](RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) pauses the calendar until you select an action or cancel. Ten days make a season and four seasons make a year. Without sleep, a year takes 60 hours. The game stops counting while hidden. Characters in the same world share its date. Tap the calendar just left of HP to check the local forecast. Winter brings one five-minute light snowfall to Tallyport, with colder conditions inland. Brighter nights and reduced effects do not change what can be caught or encountered.
@@ -642,6 +644,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-22 · In review. Allow ordinary shore fishing while standing in open shallow water. Keep the existing rules for ice holes, boats, swimmers and blocked casts.
 - 2026-12-22. The [Seasons release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) extended Power Scrolls to all skills and tied fishing recovery to active play. The [matched advancement study](plans/2026-12-21-seasons-matched-xp.md) supported keeping the existing combat XP policy. Earnings and leveling times still vary by route.
 
 - 2026-12-22 — Add dated exports of the three most recent update generations. Restoration still requires an explicit load.

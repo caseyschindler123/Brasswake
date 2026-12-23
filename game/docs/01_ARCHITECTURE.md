@@ -13,6 +13,8 @@ See the [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) and t
 
 ## Character rendering · 19 December 2026 UTC
 
+**In review · [World movement](plans/2026-12-22-world-movement.md).** The field rider can reuse the last cached mounted pose during a gait change only for a matching appearance and breed. Playable swimming has a distinct frame key so the scripted rescue keeps its original fit. Wading uses the projected foot origin for the waterline and the displayed foot contacts for splashes. The scene supplies a live wading stance on foot. Cast reservation checks that stance again using the actual surface beneath the actor. Dry ground, boat access, guide routes and saved locations retain their existing definitions.
+
 The [W34 plan](plans/2026-12-19-character-integration.md) connects CharacterIdentity, CharacterField, CharacterArmed and CharacterPortrait through a shared bounded CharacterBank. The offline packer filters retired paths before hashing, copying and manifest generation. W10 gait uses collision-limited distance and physical sole heights. The browser still uses 24 timing slots. Weighted attack keys are resolved continuously. The [method register](character-assets/w34-methods.md) owns regeneration, custody and comparison instructions. See the [W34 release](RELEASE_HISTORY.md#w34-player-and-npc-art) for verified package details. Complete verification plans retain all paths and reasons using level 9 deflate under the existing size limits.
 
 This guide covers the runtime, source layout, physical world, saves and build. The repository holds the source, packed assets, tools and master docs. [Release history](RELEASE_HISTORY.md) records published revisions and evidence.
@@ -387,6 +389,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-22 · In review. Keep the rider mounted during a cold gait change. Separate playable and scripted swimming. Use real footing to qualify a shallow cast and leave the visual transition independent of stamina and motion.
 - 2026-12-22. The [released world](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods) uses [shared water queries](../src/hydrology.js) for [wading and swimming](../src/water_locomotion.js) and [boat clearance](../src/boat_routes.js). Keep [route crossings](WORLD_ROUTES.md#route-and-crossing-records) consistent with the same surface after a freeze or thaw.
 
 - 2026-12-22 — Keep the existing account and file formats. Preserve up to three original device generations before bundle updates. Export a dated copy for explicit restoration through the normal validated import.

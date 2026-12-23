@@ -75,6 +75,17 @@ const CharacterField=(()=>{
     return frameMetadata(o,look,action,(x-l)*scale,(y-t)*scale,
       [((anchor?.[1]??b.t)-t)*scale,((anchor?.[0]??x)-l)*scale,9]);
   }
+  // The scene rounds the draw position to a native pixel. Crop on that
+  // same grid so a changing tail or wake cannot shift the whole image.
+  function registered(c,look,action,scale,x,y){
+    const b=bounds(c);if(!b)return null;
+    const ox=1-Math.floor((b.l-x)*scale),oy=1-Math.floor((b.t-y)*scale);
+    const w=ox+Math.ceil((b.r+1-x)*scale)+1,h=oy+Math.ceil((b.b+1-y)*scale)+1;
+    const o=create(w,h),g=context(o);
+    g.imageSmoothingQuality='high';
+    g.drawImage(c,ox-x*scale,oy-y*scale,c.width*scale,c.height*scale);
+    return frameMetadata(o,look,action,ox,oy,[oy+(b.t-y)*scale,ox,9]);
+  }
   const travelSuit=look=>look.cloak&&look.suit==='tunic'?look.cloak:look.suit;
   const travelFrames=action=>action==='Run'?14:12;
   function clothCell(look,action,dir,phase,suit){
@@ -112,13 +123,19 @@ const CharacterField=(()=>{
     // Cloth sheets can have a different number of samples from the head and cloak.
     return [look.key,action,dir,clamp(phase*r.frames,r.frames),clamp(phase*n,n)].join('|');
   }
-  function activity(look,name,dir,phase){
+  function activity(look,name,dir,phase,swimming=false){
     const r=daily.get([family(look.suit),body(look),name].join('/'));if(!r)return null;
     const {width:w,height:h,seq}=r,a=source.indexOf(dir),i=seq[clamp(phase*seq.length,seq.length)];
     const c=crop(CharacterBank.image('activity/'+r.file),Math.min(a,8-a)*w,i*h,w,h,a>4);
     if(!c)return null;
     const b=bounds(c);if(!b)return null;
     if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:Math.max(b.h,230),activity:name,phase:i}))return null;
+    if(swimming){
+      // W33 paints the wake at row 232. Keep the water plane three rows
+      // above it, independent of the reaching hand or the current outfit.
+      const head=look.sex==='w'?49:53;
+      return registered(c,look,name,72*.175/head,w/2,229);
+    }
     const ref=name==='fall'||name==='recover'?290:Math.max(220,b.h);
     return finish(c,look,name,72/ref,w/2,b.b-3);
   }
@@ -267,6 +284,7 @@ const CharacterField=(()=>{
     }
     return keep(key,c,rasterKey);
   }
+  const mountedKeys=new WeakMap();
   function mount(look,breed,direction,moving,running,travel,cycle,saddled=false){
     const gait=moving?running?'gallop':'walk':'idle',mode=look?(look.sex==='w'?'f':'m'):saddled?'tack':'wild';
     const r=rides.find(r=>r.key===breed&&r.mode===mode&&r.gait===gait);
@@ -285,10 +303,30 @@ const CharacterField=(()=>{
     if(missing)return null;
     const c=create(564,516);
     try{render(context(c),k)}catch(error){if(error===CharacterIdentity)return null;throw error}
-    const b=bounds(c);if(!b)return null;
-    const m=finish(c,look,gait,.46,282,3*[121,129,136,127,127,127,136,129][direction],[282,b.t]);
-    if(m)m.mounted=true;
+    // CharacterSources paints three pixels per registered ground pixel.
+    // The same 48 px/tile applies to the free coat, tack and seated rider.
+    // The farm sheets use a common baseline even on the oblique views.
+    const ground=r.farm===undefined?[121,129,136,127,127,127,136,129][direction]:136;
+    const m=registered(c,look,gait,1/3,282,3*ground);
+    if(m){
+      m.mounted=true;
+      if(look)mountedKeys.set(m,id);
+    }
     return keep(id,m);
+  }
+  // Only the player may hold the previous pose across a sheet change.
+  // Retain a cache key, never a second copy or a substitute under the new key.
+  let lastRide;
+  function riding(look,breed,direction,moving,running,travel,cycle){
+    const image=mount(look,breed,direction,moving,running,travel,cycle);
+    if(image){
+      lastRide={key:mountedKeys.get(image),breed,appearance:look.key};
+      return image;
+    }
+    if(lastRide&&lastRide.breed===breed&&lastRide.appearance===look.key)
+      return cache.get(lastRide.key)||null;
+    lastRide=null;
+    return null;
   }
   async function warm(a,e){
     const l=CharacterIdentity.resolve(a,e);
@@ -317,13 +355,18 @@ const CharacterField=(()=>{
       }
     }
   }
-  function rescue(a,d,t){
-    const look=CharacterIdentity.resolve(a),dir=headings[d],name=t<2.2?'swim':'rescue';
-    const phase=t<2.2?t%1:Math.min(.999,(t-2.2)/1.5);
+  function waterFrame(a,d,name,phase,swimming){
+    const look=CharacterIdentity.resolve(a),dir=headings[d];
     const r=daily.get([family(look.suit),body(look),name].join('/'));
     if(!r)return null;
-    const key=[look.key,dir,name,Math.floor(phase*r.seq.length)].join('|');
-    return cache.get(key)||keep(key,activity(look,name,dir,phase));
+    const key=[look.key,dir,swimming?'surface':name,clamp(phase*r.seq.length,r.seq.length)].join('|');
+    return cache.get(key)||keep(key,activity(look,name,dir,phase,swimming));
   }
-  return {stats,warmContacts,frame,cast,fish,castClock,castAxis,warm,mount,travel,activity,strike,rescue};
+  function swim(a,d,t=0){
+    return waterFrame(a,d,'swim',t%1,true);
+  }
+  function rescue(a,d,t){
+    return t<2.2?waterFrame(a,d,'swim',t%1,false):waterFrame(a,d,'rescue',Math.min(.999,(t-2.2)/1.5),false);
+  }
+  return {stats,warmContacts,frame,cast,fish,castClock,castAxis,warm,mount,riding,travel,activity,strike,swim,rescue};
 })();

@@ -513,7 +513,14 @@ const BoatRoutes = (() => {
     if (actor.swimming || !castWater(m,x,y)) return null;
     const profile=waterProfile(m,x,y);
     if (!profile) return null;
-    if (boatId) {
+    if (actor.wading) {
+      // Only a live on-foot origin opts in. Chart banks, patch discovery and
+      // migration probes must keep their existing dry-shore requirements.
+      if (boatId || actor.mounted || !m.hydrology || sx===x&&sy===y ||
+          hydrology.iceAt(m,x,y)!=='open' || !castLane(m,sx,sy) || m.boatObstacles?.has(cell(m,sx,sy))) return null;
+      const stand=hydrology.sample(m,sx+.5,sy+.5);
+      if (stand.ice!=='open' || stand.footing!=='wade' || !clearCastLane(m,sx,sy,x,y)) return null;
+    } else if (boatId) {
       if (profile.iceHole !== undefined || !passable(m,sx,sy,hull) || !clearCastLane(m,sx,sy,x,y)) return null;
     } else if (profile.iceHole !== undefined || onIce(m,sx,sy)) {
       if (!shoreCastClear(m,sx,sy,x,y)) return null;

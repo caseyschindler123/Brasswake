@@ -311,12 +311,13 @@ After diagnosis, use GitHub’s **Re-run failed jobs** action on the original ve
 
 ## Decision log
 
+- 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
+
 - 2026-12-23 — The [Gameplay release](RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) used the independently reviewed test repair verifier at `c5581b6f`. Casey authorized a single controlled update. The owner restored and verified protection before updating the matching pin. The local recovery runner stayed separate from the shared installation.
 
 - 2026-12-22 — Casey authorized [retiring superseded verifications](plans/2026-12-22-review-retirement.md) on future submissions. Preserve both ongoing Gameplay reviews, the installed queue and all existing release gates.
 
 - 2026-12-22 — Casey authorized the [read-only selector refinement](plans/2026-12-22-selector-reads.md) as a separately tested process commit with the next Gameplay repair, conditional on covering every known failure. Shared installation remains gated on an idle queue.
-- 2026-12-22 — Casey approved everyday pre-release checks, comprehensive save protection, a nightly regression sweep and bounded recovery. Keep the exact package, hosted checks, rollback and owner reservations.
 
 - 2026-12-21 — The first nine failed browser jobs in the seasons review took 34–88 minutes from first failing case to final browser summary. Extend the local journey audit and report the first failure of each shard while preserving its original process, exit, full coverage, replay and publication gates. Hosted notification latency awaits measurement.
 

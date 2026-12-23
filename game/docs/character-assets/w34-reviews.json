@@ -1,4 +1,13 @@
 {
+  "movementSprites": {
+    "sources": ["02417690d77264d317e38b87fff0d97f61639a55", "89dedf43d3e3af1e9662fac403b03128dc4f249e", "game/src/character_field.js", "game/test/movement-sprites.cjs", "game/test/movement-sprites.test.js", "game/test/browser/movement-sprites.js"],
+    "views": ["W25 Highwatch and W26 profiles", "W33 mounts 9000–9119 and farm mounts", "W33 8505 E frame 3, scripted rescue and playable swim", "Equal zoom boards at 390 × 720, 844 × 390 and 1280 × 800"],
+    "reused": ["W10 contacts, W26 clothing, W30 equipment corrections, W32 cast and W33 activity, identity and mount sources"],
+    "changes": ["Normalized character_field.js SHA-256 de19a266578ac4767ca0d5cad54fe02392576577ca305fc3efb355e9fa3c7b47. Draw mounts on the registered ground grid and reuse one compatible cached player pose during a cold change. Separate the playable four-key stroke and water pivot from scripted rescue."],
+    "checks": ["24 original bank, rig and armed checks. Chromium and WebKit comparisons against 02417690 each matched RGBA and metadata in 768 motion, 96 clothing, 768 fishing and 961 activity samples. Compared 1344 mount projections to independent full-grid draws and checked 384 playable frames with and without held gear.", "All three sprite browser cases and the existing equipped stride control passed on phone Chromium, phone WebKit and desktop Chromium in the isolated renderer fixture."],
+    "reproduction": ["The coordinator independently reproduced all six Chromium counts for the exact field digest and inspected the 390 × 720 and 1280 × 800 boards. The coordinator approved the five field method entries. Integrated mounted visibility rose from 169/172 to 172/172 through gallop and 181/190 to 190/190 in profile."],
+    "limits": ["The coordinator owns combined scene verification, side-by-side clips and release. No new source paintings or personal approval. Physical handset profiling remains open."]
+  },
   "travelReuse": {
     "sources": ["80891e88b4bca4631c6791d796ef602805019f17", "game/src/character_field.js", "game/test/character-field-raster.cjs"],
     "views": ["Tallyport and travel boards at 390 × 720 and 1280 × 800", "Activity 8505 east frame 3, Highwatch gallop, mirrored gait, cloaked plate, tunic and robe strikes"],

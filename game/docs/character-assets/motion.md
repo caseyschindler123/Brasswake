@@ -8,6 +8,8 @@ The illustrated human combat action bank shipped on December 8. The [production 
 
 ## Surface swimming
 
+**Planned field fit · 22 December 2026.** Match playable swim head and exposed torso to the same running actor at equal zoom. On the way in, register the wading line against projected ground through idle, gait, long robes, rod carry and cast. Keep the scripted rescue independent. See [water measurements](measurements/playable-swim-fit.md) and [mounted gait measurements](measurements/mounted-field-fit.md) for the adjacent riding transition.
+
 Surface locomotion reuses the rescue swim poses in all eight directions, with four frames per direction. Check both bodies and supported outfits, including near and far arm overlap, hair, waterline, hidden held equipment and return to the normal rig on shore. Check stationary treading and the scripted Marigold rescue separately. No source artwork was regenerated for the movement work.
 
 - 2026-12-22. Surface swimming shipped in the [Seasons release](../RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The [field measurements](measurements/equipped-field-poses.md) cover mounted, swimming and return sequences. The [mount journeys](../../test/browser/mounts.js) check dismount, saved water position and bank recovery. Keep the [swimming and rescue register](#swimming-and-rescue) as the source for the art review revision.

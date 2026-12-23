@@ -877,11 +877,11 @@ A checked box records evidence for the named task. Only explicit decisions count
 
 ### Seated rider · `surface/rider`
 
-- [x] verify · integration check · Stable, ownership, reload, import and mount render sweep
+- [x] verify · integration check · Stable, ownership, reload, import and mount render sweep. Field controls cover Highwatch contact, full-grid registration and cold pose changes. See measurements/mounted-field-fit.md.
 
 ### Ship and rescue · `surface/ship`
 
-- [x] verify · integration check · Ship crew, W33 recovery frames and phone Chromium rescue through arrival ashore
+- [x] verify · integration check · Ship crew, W33 recovery frames and phone Chromium rescue through arrival ashore. Separate field controls compare scripted rescue and playable strokes. See measurements/playable-swim-fit.md.
 
 ## Inventory
 

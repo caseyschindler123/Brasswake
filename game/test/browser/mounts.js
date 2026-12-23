@@ -586,3 +586,5 @@ test('mounts · a purchased horse survives device reload and import in its origi
   });
   expect(errors).toEqual([]);
 });
+
+require('./movement-sprites');

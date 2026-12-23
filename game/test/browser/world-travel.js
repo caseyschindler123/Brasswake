@@ -1456,3 +1456,6 @@ test('a traveler can approach and use a fixed fire',async({page},info)=>{
   await worldRequests.get(page)();
   await screenshot(page,info,'riverside-fire-desktop');
 });
+
+require('./movement-water');
+require('./mountain-contact');
