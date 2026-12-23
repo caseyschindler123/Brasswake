@@ -55,11 +55,56 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
       Object.assign(S.app,{body:0,build:0,wear:0});
     });
     await saveNow(page);await page.waitForLoadState('networkidle');
+    const inspect=async(label,tab)=>{
+      try {
+        const snapshot=await tab.evaluate(async root=>{
+          const prefix='brasswake-offline-v1:'+new URL(root).pathname+':';
+          const names=(await caches.keys()).filter(n=>n.startsWith(prefix));
+          const result={names,control:navigator.serviceWorker.controller?.state,registration:(await navigator.serviceWorker.getRegistration(root))?.active?.state};
+          for (const name of names){
+            const cache=await caches.open(name), keys=await cache.keys();
+            if(name===prefix+'meta'){
+              result.active=await (await cache.match(root+'__offline_active'))?.json();
+              result.metaKeys=keys.map(k=>new URL(k.url).pathname.replace(/pin_.*/,'pin'));
+              continue;
+            }
+            const marker=await (await cache.match(root+'__offline_complete__'))?.json();
+            const urls=new Set(keys.map(k=>k.url));
+            const missing=marker?.files.filter(f=>!urls.has(root+f.url)).map(f=>f.url);
+            const html=await cache.match(root+'index.html');
+            result[name]={count:keys.length,marker:marker?.version,manifest:marker?.files.length,missing:missing?.length,examples:missing?.slice(0,5),index:html?.status,bytes:(await html?.arrayBuffer())?.byteLength};
+          }
+          return result;
+        },url);
+        console.log('Cold snapshot '+label,JSON.stringify(snapshot));
+      } catch(e){console.log('Cold snapshot '+label+' failed',e.message);}
+    };
+    const profileSize=label=>{
+      try {
+        const files=fs.readdirSync(directory,{recursive:true,withFileTypes:true}).filter(x=>x.isFile()&&/cacheStorage/i.test(x.parentPath));
+        console.log('Cold disk '+label,files.length,files.reduce((n,x)=>n+fs.statSync(path.join(x.parentPath,x.name)).size,0));
+      }catch(e){console.log('Cold disk '+label+' failed',e.code);}
+    };
+    await inspect('before-close',page);
     await context.close();context=null;await stopServer();
+    profileSize('closed');
     /* The original server is gone, in addition to the browser's offline flag. */
     await expect(async()=>{await fetch(url,{signal:AbortSignal.timeout(2000)});}).rejects.toThrow();
     context=await type.launchPersistentContext(profile,{...options,offline:true});
-    page=context.pages()[0]||await context.newPage();await page.goto(launchURL);
+    page=context.pages()[0]||await context.newPage();
+    try{await page.goto(launchURL);}
+    catch(error){
+      profileSize('failed');
+      try {
+        const observer=await context.newPage();
+        const probe=new URL('/__read_only__',url).href;
+        await observer.route(probe,r=>r.fulfill({contentType:'text/html',body:'<title>cache inspection</title>'}));
+        await observer.goto(probe,{timeout:5000});
+        await inspect('after-failure',observer);
+      }catch(e){console.log('Cold offline observation failed',e.message);}
+      throw error;
+    }
+    await inspect('after-launch',page);
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
     await sessionAction(page,'offline').click();
     await expect(offlineStatus(page)).toHaveText('Ready for offline play',{timeout:20000});
