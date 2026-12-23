@@ -2485,11 +2485,22 @@ test('Reid · forced remote routes and an island reunion give one rare report',a
   expect(stops.at(-1).island).toBe('Heron Rock');
   const talk=page.locator('#world-contact');
   await expect(talk).toHaveAccessibleName('Reid Wagner');
+  // The daily tie-break can pick a tier-three animal or plant without a legend flag.
+  // Require the exact available lead on this date, including its region, on both visits.
+  const expected=await page.evaluate(()=>{
+    const d=new Date(), day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
+    const reid=Scene.debug().world.travelingReid;
+    const hint=FieldTravelers.choose(__bw.S,reid,day,(book,id,entry,r)=>
+      Scene.fieldSites(book,id,entry,r).length?{broad:'Habitat'}:null);
+    if(!hint)throw Error('Expected an available lead from Reid');
+    return {code:hint.book+':'+hint.id,region:hint.region};
+  });
   await talk.click();
-  const reports=()=>page.evaluate(()=>Object.entries(__bw.S.fieldJournal?.pages||{}).flatMap(([code,page])=>{
+  const reports=()=>page.evaluate(expected=>Object.entries(__bw.S.fieldJournal?.pages||{}).flatMap(([code,page])=>{
     const entry=FieldJournal.species(...code.split(':'));
-    return (page.notes||[]).map(n=>[n.speaker,page.total,!!(entry.legend||entry.denominator||entry.legendary)]);
-  }));
+    const topTier=!!(entry.legend||entry.denominator||entry.legendary)||(entry.rarity??entry.band)===3;
+    return (page.notes||[]).map(n=>[n.speaker,page.total,topTier&&code===expected.code&&n.region===expected.region]);
+  }),expected);
   await expect.poll(reports).toEqual([['Reid Wagner',0,true]]);
   await screenshot(page,info,'reid-remote');
   await speech(page);
