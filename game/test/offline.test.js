@@ -34,8 +34,8 @@ function harness(){
     async message(type,version=current.version,id='first'){
       const messages=[];let promise;handlers.message({data:{type,version},source:{id,url:root},ports:[{postMessage:m=>messages.push(m)}],waitUntil:p=>promise=p});await promise;return messages;
     },
-    async fetch(relative,{navigation=false,id='first',result='new'}={}){
-      let response;handlers.fetch({request:{url:new URL(relative,root).href,method:'GET',mode:navigation?'navigate':'cors'},clientId:id,resultingClientId:result,respondWith:p=>response=p});return response ? await response : null;
+    async fetch(relative,{navigation=false,id='first',result='new',signal}={}){
+      let response;handlers.fetch({request:{url:new URL(relative,root).href,method:'GET',signal,mode:navigation?'navigate':'cors'},clientId:id,resultingClientId:result,respondWith:p=>response=p});return response ? await response : null;
     }
   };
 }
@@ -57,6 +57,116 @@ test('interruption and quota failure preserve the working copy, and retry resume
   assert.equal((await h.message('download')).at(-1).version,h.current.version);
   assert.equal(h.requests.filter(u=>u.endsWith('vendor/sql-asm.js')).length,2,'A verified partial file is not downloaded again');
 });
+// Interrupt one cache operation in the synthetic worker. Never touch the live browser profile.
+function interrupt(store,method,path,kind,once=true){
+  const original=store[method].bind(store);
+  let attempts=0;
+  store[method]=(key,...args)=>{
+    if(key===path && (++attempts===1 || !once)){
+      if(kind==='missing')return undefined;
+      throw new DOMException('Cache operation unavailable','InvalidStateError');
+    }
+    return original(key,...args);
+  };
+  return ()=>attempts;
+}
+
+test('cold navigation rechecks the complete active pack after a transient miss and a rejected network request',async t=>{
+  for(const [path,method,kind] of [
+    ['__offline_active','get','missing'],['__offline_active','get','error'],
+    ['__offline_complete__','get','missing'],['index.html','get','missing'],['__offline_pin_new','set','error']
+  ])await t.test(path+' '+kind,async()=>{
+    const h=harness();await h.message('download');h.offline=true;
+    const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+    const pack=[...h.stores.values()].find(c=>c.has(h.root+'index.html'));
+    const attempts=interrupt(path==='__offline_complete__'||path==='index.html'?pack:meta,method,h.root+path,kind);
+    h.requests.length=0;
+    const response=await h.fetch('./',{navigation:true});
+    assert.equal(await response.text(),'<html>one</html>');
+    assert.deepEqual(h.requests,[h.root],'one network request');
+    assert.equal(attempts(),2);
+    assert.equal(await meta.get(h.root+'__offline_pin_new').clone().json(),h.current.version);
+  });
+});
+
+test('cold recovery rejects incomplete or unpinnable packs and never repeats network or asset requests',async t=>{
+  for(const fault of ['pointer','asset','marker','index','pin'])await t.test(fault,async()=>{
+    const h=harness();await h.message('download');h.offline=true;
+    const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+    const pack=[...h.stores.values()].find(c=>c.has(h.root+'index.html'));
+    if(fault==='asset')pack.delete(h.root+'art/later.webp');
+    if(fault==='marker')pack.delete(h.root+'__offline_complete__');
+    if(fault==='index')interrupt(pack,'get',h.root+'index.html','missing',false);
+    if(fault==='pin')interrupt(meta,'set',h.root+'__offline_pin_new','error',false);
+    const attempts=interrupt(meta,'get',h.root+'__offline_active','error',fault!=='pointer');
+    h.requests.length=0;
+    await assert.rejects(h.fetch('index.html',{navigation:true}),/network/);
+    assert.equal(attempts(),2);
+    assert.equal(meta.has(h.root+'__offline_pin_new'),false);
+    pack.delete(h.root+'art/later.webp');
+    await assert.rejects(h.fetch('art/later.webp'),/network/);
+    assert.deepEqual(h.requests,[h.root+'index.html',h.root+'art/later.webp']);
+  });
+});
+
+test('a working online response wins after an unavailable active pointer',async()=>{
+  const h=harness();await h.message('download');h.release('two');
+  const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+  const attempts=interrupt(meta,'get',h.root+'__offline_active','error');
+  assert.equal(await(await h.fetch('index.html',{navigation:true})).text(),'<html>two</html>');
+  assert.equal(attempts(),1);
+  assert.equal(meta.has(h.root+'__offline_pin_new'),false);
+});
+
+test('the launch shell must match the manifest before any client pin is created',async()=>{
+  for(const bad of [new Response('<html>one</html>',{status:500}),new Response('cut'),new Response('<html>bad</html>')]){
+    const h=harness();await h.message('download');h.offline=true;
+    const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+    const pack=[...h.stores.values()].find(c=>c.has(h.root+'index.html'));
+    pack.set(h.root+'index.html',bad);
+    await assert.rejects(h.fetch('./',{navigation:true}),/network/);
+    assert.equal(meta.has(h.root+'__offline_pin_new'),false);
+  }
+});
+
+test('navigation recovery uses the newly active version without repinning the previous tab',async()=>{
+  const h=harness();await h.message('download');const old=h.current.version;
+  const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+  h.release('two');await h.message('download',old);h.offline=true;
+  const active=meta.get(h.root+'__offline_active');
+  meta.set(h.root+'__offline_active',new Response(JSON.stringify(old)));
+  const oldPack=[...h.stores.entries()].find(([name])=>name.endsWith(old))[1];
+  const get=oldPack.get.bind(oldPack);
+  oldPack.get=key=>{
+    if(key===h.root+'index.html'){
+      meta.set(h.root+'__offline_active',active);
+      return undefined;
+    }
+    return get(key);
+  };
+  assert.equal(await(await h.fetch('./',{navigation:true})).text(),'<html>two</html>');
+  assert.equal(await(await h.fetch('vendor/sql-asm.js',{id:'first'})).text(),'SQL one');
+  assert.equal(await(await h.fetch('vendor/sql-asm.js',{id:'new'})).text(),'SQL two');
+});
+
+test('HTTP errors, cancelled launches and visual fixtures do not trigger recovery',async()=>{
+  for(const status of [404,503,'cancel']){
+    const h=harness();await h.message('download');
+    const meta=[...h.stores.values()].find(c=>c.has(h.root+'__offline_active'));
+    const attempts=interrupt(meta,'get',h.root+'__offline_active','missing');
+    assert.equal(await h.fetch('./?visual_test=1',{navigation:true}),null);
+    if(status==='cancel'){
+      h.offline=true;
+      await assert.rejects(h.fetch('./',{navigation:true,signal:AbortSignal.abort()}),/network/);
+    }else{
+      h.responses.set(h.root+'index.html',[status]);
+      assert.equal((await h.fetch('index.html',{navigation:true})).status,status);
+    }
+    assert.equal(attempts(),1);
+    assert.equal(meta.has(h.root+'__offline_pin_new'),false);
+  }
+});
+
 test('update activation keeps older tabs on their original assets and reopens the new release',async()=>{
   const h=harness();await h.message('download');const first=h.current.version;await h.message('status',first,'second');h.release('two');
   await h.message('download',first);h.offline=true;

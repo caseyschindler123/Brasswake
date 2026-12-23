@@ -106,6 +106,21 @@ self.addEventListener('message', e => {
     } catch (error) { send({type:'error', error:error.name === 'QuotaExceededError' ? 'quota' : error.message === 'integrity' ? 'integrity' : 'download'}); }
   })());
 });
+// Bind the shell and any new client pin to the same complete release.
+async function offlineNavigation(clientId) {
+  try {
+    const version=await read('active'), copy=await complete(version);
+    if (!copy) return;
+    const index=await copy.cache.match(new URL('index.html', ROOT).href);
+    if (index?.status !== 200) return;
+    const file=copy.manifest.files.find(f=>f.url==='index.html');
+    const body=await index.clone().arrayBuffer();
+    if (body.byteLength !== file.bytes || await digest(body) !== file.sha256) return;
+    if (clientId) await write('pin_' + clientId, version);
+    return index;
+  } catch (_) { /* Unavailable storage cannot establish a usable offline copy. */ }
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), base = new URL(ROOT);
   if (e.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
@@ -114,20 +129,26 @@ self.addEventListener('fetch', e => {
   /* Local diagnostic fixtures must keep their normal server responses. */
   if (url.searchParams.has('visual_test')) return;
   e.respondWith((async () => {
+    if (navigation) {
+      const index=await offlineNavigation(e.resultingClientId);
+      if (index) return index;
+      try { return await fetch(e.request); }
+      catch (error) {
+        // Cold storage may have been transiently unavailable. Revalidate once
+        // only if the network rejected the navigation, never on an HTTP error.
+        if (!e.request.signal?.aborted) {
+          const recovered=await offlineNavigation(e.resultingClientId);
+          if (recovered && !e.request.signal?.aborted) return recovered;
+        }
+        throw error;
+      }
+    }
     try {
-      if (navigation) {
-        const version=await read('active'), copy=await complete(version);
-        if (copy) {
-          if (e.resultingClientId) await write('pin_' + e.resultingClientId, version);
-          return await copy.cache.match(new URL('index.html', ROOT).href);
-        }
-      } else {
-        const pin = e.clientId && await read('pin_' + e.clientId);
-        const version = pin || await read('active');
-        if (versionOK(version)) {
-          const cache=await caches.open(PREFIX + version), response=await cache.match(new URL(relative, ROOT).href);
-          if (response) return response;
-        }
+      const pin = e.clientId && await read('pin_' + e.clientId);
+      const version = pin || await read('active');
+      if (versionOK(version)) {
+        const cache=await caches.open(PREFIX + version), response=await cache.match(new URL(relative, ROOT).href);
+        if (response) return response;
       }
     } catch (_) { /* Storage access can fail even when the network is available. */ }
     return fetch(e.request);
