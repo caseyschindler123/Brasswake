@@ -85,15 +85,16 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
         console.log('Cold disk '+label,files.length,files.reduce((n,x)=>n+fs.statSync(path.join(x.parentPath,x.name)).size,0));
       }catch(e){console.log('Cold disk '+label+' failed',e.code);}
     };
-    await inspect('before-close',page);
     await context.close();context=null;await stopServer();
-    profileSize('closed');
     /* The original server is gone, in addition to the browser's offline flag. */
     await expect(async()=>{await fetch(url,{signal:AbortSignal.timeout(2000)});}).rejects.toThrow();
+    const coldStart=async cycle=>{
     context=await type.launchPersistentContext(profile,{...options,offline:true});
     page=context.pages()[0]||await context.newPage();
+    const start=Date.now();
     try{await page.goto(launchURL);}
     catch(error){
+      console.log('Cold failure',cycle,Date.now()-start,error.message);
       profileSize('failed');
       try {
         const observer=await context.newPage();
@@ -104,7 +105,10 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
       }catch(e){console.log('Cold offline observation failed',e.message);}
       throw error;
     }
-    await inspect('after-launch',page);
+    console.log('Cold navigation',cycle,Date.now()-start);
+    await inspect('after-launch-'+cycle,page);
+    };
+    await coldStart(1);
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
     await sessionAction(page,'offline').click();
     await expect(offlineStatus(page)).toHaveText('Ready for offline play',{timeout:20000});
@@ -138,6 +142,12 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await closeRegisteredPage(registeredPage(page,'character.detail'));
     await sandboxQuery(page,'SELECT 91 AS restart_check','91');
     await screenshot(page,info,'offline-restarted-browser-query');
+    // Diagnostic only. Every launch must work, and the first error ends the observation.
+    for(let cycle=2;cycle<=6;++cycle){
+      await context.close();context=null;
+      await coldStart(cycle);
+      await titleReady(page);
+    }
   }finally{
     if(context)await context.close();
     await stopServer();
