@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 const { screenshot, observeErrors } = require('./flow');
 const { drivePath } = require('./movement');
 
@@ -375,7 +376,7 @@ async function liveFight(f,stats,answer,limit=60,options){
   expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
   await dismiss(f);
-  const take=lootMenu(f).getByRole('button',{name:'Take all',exact:true});if(await take.isVisible())await take.click();
+  await collectSatchel(lootMenu(f));
   await closeSheet(f,options);
   if(stats.expedition)await restoreAfterCombat(f,stats);
 }
@@ -409,7 +410,7 @@ async function win(f, stats) {
   const loot=lootMenu(f);
   if(await loot.isVisible()){
     await dismiss(f);
-    const take=lootMenu(f).getByRole('button',{name:'Take all',exact:true});if(await take.isVisible())await take.click();
+    await collectSatchel(lootMenu(f));
   }else await registered(f,'combat.details').locator('[data-menu-action="combat.finish"]').click();
   await closeSheet(f);
 }

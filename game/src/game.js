@@ -18,8 +18,8 @@
   MenuInput.attach({
     document, host: registeredHost,
     shell: {
-      current: () => registeredLegacy || registeredStartup && startupPending
-        ? undefined : registeredMenus?.current(),
+      current: target => registeredLegacy || registeredStartup && startupPending ||
+        fieldLootInput(target) ? undefined : registeredMenus?.current(),
       dispatchInput: input => registeredMenus?.dispatchInput(input)
     },
     activity: registeredActivityInput,
@@ -1181,7 +1181,7 @@
   const HELP = {
     fight: 'Choose an attack or a support action. Each action gives the foe a chance to respond. Watch your health and its next move. Writing SQL pauses the fight; your query sets the action’s power.',
     fprompt: 'Write a query that returns the requested result. A correct answer gives full power; a useful partial answer gives less. Tap Tables to inspect the data.',
-    loot: 'Choose one item or Take all. Tap the body to reopen its loot.',
+    loot: 'Tap once to inspect and again to collect. Tap the body to reopen its loot.',
     bag: 'Tap food or a draught to see how much health it restores. Read a scroll to learn its page. Keep materials for crafting or sell them to a trader.',
     hero: 'Earn XP from completed encounters and work. Open Character development to invest your points. A retraining scroll can return invested points to the same pool.',
     map: 'Walking uncovers the terrain around you. Ask a cartographer to set a waypoint, or buy a survey to unlock travel within the region while you’re there.',
@@ -1255,7 +1255,7 @@
   const helpButton = (action, id, label = 'What is this?') =>
     `<button type="button" class="qm" data-a="${action}" data-id="${esc(id)}" aria-label="${esc(label)}">?</button>`;
   const qm = id => HELP[id] ? helpButton('why', id) : '';
-  /* ---------- a body opens like a container: the things on it as pictures. Tap one to take it; Take all takes the lot. What is left stays on the body. ---------- */
+  /* Creature satchels and personal recovery share the existing transfer rules. */
   const inventoryContext = () => ({actor:S,worldId:A.world,farm:farmState()});
   const personalLoot = body => body.profession.entries.map(entry=>{
     const {ref,item,count,id}=entry;
@@ -1277,7 +1277,7 @@
     if(fieldLeaf)L.push({k:'field-page',id:fieldLeaf.code,ic:'scroll',nm:'Sealed field page',rar:'rare'});
     for(const [id,n] of Object.entries(o.farm||{}))if(n>0&&Farm.good(id))L.push({k:'farm',id,n,ic:'herbs',nm:farmScreen.name(id)});
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
-  function lootWeight(part) {
+  function lootWeight(part, compact=false) {
     const counted = {
       gold:{store:'coinage',key:'gold'}, sigils:{store:'mats',key:'sigil'}, hide:{store:'mats',key:'hide'},
       meat:{store:'meat'}, runes:{store:'runes'}, bless:{store:'blessd'}, gscr:{store:'gscr'},
@@ -1289,7 +1289,23 @@
       part.k === 'pscr' ? {store:'pscr',value:part.x} :
       counted[part.k] || {store:keyed[part.k],key:part.t ?? part.id};
     const count = part.n ?? 1;
-    return weightLabel(ref,count);
+    return weightLabel(ref,count,compact);
+  }
+  function activeSatchel(entry = registeredMenus?.current()) {
+    return entry?.pageId === 'loot' && !!LB?.satchel && entry.params?.subject === jMenuId(LB) &&
+      LB.owner === S && LB.worldId === A.world && currentMenuEntry(entry);
+  }
+  function fieldLootInput(target) {
+    const entry = registeredMenus?.current();
+    if (!entry || !target?.closest || target.closest('[inert],[hidden],#registered-menu')) return false;
+    if (target.closest('#combat-sql-feedback')) return canInspectCombatSql(entry);
+    return activeSatchel(entry) && !!target.closest('#combat-bar,#combat-context,#combat-target,#stage,#combat-result');
+  }
+  function currentSatchel(claim) {
+    const e=claim.e;
+    return claim===LB && claim.owner===S && claim.worldId===A.world &&
+      e.kind==='corpse' && !e.empty && e.decay>0 && Scene.ents().includes(e) &&
+      (!e.bodyKey || !!S.surfaceBodies?.[e.bodyKey]) && e.loot===claim.source;
   }
   function lootOpen(e, victory) {
     if (!e || e.kind !== 'corpse') return;
@@ -1300,11 +1316,14 @@
       if (!victory) toast(e.empty ? 'Picked clean' : 'Nothing on it');
       if (!e.empty) Scene.emptied(e);
       if (gid()==='loot'&&!e.mine) gDone('loot');
-      if (!victory) return;
+      return;
     }
-    LB = {e, L, victory, owner:S, worldId:A.world, bodyId:body?.profession?.id, nm:e.name.replace(', dead', '')};
-    if (L.length && gid()!=='loot') coach('loot');
+    const satchel = !e.mine && !e.adventurer ? MenuActivityLoot.satchelFor(e, L) : null;
+    LB = {e, L:satchel?.parts ?? L, satchel, source:e.loot, victory, owner:S, worldId:A.world,
+      bodyId:body?.profession?.id, nm:e.name.replace(', dead', '')};
+    if (!satchel && gid()!=='loot') coach('loot');
     lootDraw();
+    if (satchel && activeSatchel() && sceneUp && !livePaused()) Scene.resume();
   }
   function lootDraw() {
     if (!LB) return;
@@ -1327,6 +1346,8 @@
       const gold = (part.k === 'gold' || part.ref?.store === 'gold') && Number.isSafeInteger(part.n) && part.n > 0;
       return { label: part.nm, icon: gold ? undefined : part.ic, coinAmount: gold ? part.n : undefined,
         count: part.n, weight: lootWeight(part),
+        detail: !loot.satchel ? undefined : !item ? lootWeight(part,true) :
+          full ? 'Sells for gold · Bag full' : [item.rarity, item.slot && bagSlotName(item.slot)].filter(Boolean).join(' · '),
         taken: part.taken, inspect: !!item, takeReason,
         ...(item && loot.L[index] === part && !part.taken ? {
           details: lootGearDetails(item, lootWeight(part),
@@ -1338,6 +1359,7 @@
     const revision = JSON.stringify(loot.L.map(part => [jMenuId(part), Boolean(part.taken), part.n]));
     return MenuActivityLoot.readLoot({
       contextId: subject, title: loot.nm, revision, parts,
+      satchel:loot.satchel, selected:loot.selected, notice:loot.notice,
       receipt: victory?.gains?.join('\n'), comparison: victory?.feedback ? victory.comparison : undefined,
       victoryPower: victory?.feedback ? victory.power : undefined, note: victory?.note, expired
     }, index);
@@ -1431,7 +1453,27 @@
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
   function lootDone() { if (!LB || LB.bodyId) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
+  function tapSatchel(index) {
+    const entry=registeredMenus.current(), claim=LB, part=claim?.L[index];
+    if (!activeSatchel(entry) || !part || part.taken || S.hp<=0 || choosingBoost || staleDevice() || !currentSatchel(claim) ||
+        !MenuActivityLoot.liveParts(claim,lootParts(claim.e.loot))) return false;
+    claim.notice='';
+    if (claim.selected!==index) {
+      claim.selected=index;
+      return true;
+    }
+    const received=lootTake(index,true);
+    if (!received) {
+      claim.notice=part.k==='farm' ? 'Make room in your Field Satchel.' : 'Make room in your Bag.';
+      return true;
+    }
+    claim.selected=undefined;
+    lootDone();
+    if (!LB && claim.L.every(p=>p.taken) && currentMenuEntry(entry)) registeredMenus.invalidate('');
+    return true;
+  }
   function lootAll() {
+    if (LB?.satchel) return;
     if(!LB)return;
     if(LB.bodyId)return takePersonal(LB.L);
     const all={gold:0,mats:{},items:[],scrolls:[],food:{},dyes:{},sigils:0,meat:0,hide:0,runes:0};
@@ -1520,7 +1562,7 @@
   function closeSheet() {
     invalidateProfessionCommerce();
     merchantReview = null;
-    LB = null;
+    if (!LB?.satchel) LB = null;
     pendingSale = null;
     deedQuote = null;
     $('#sheet').hidden = true;
@@ -4387,6 +4429,59 @@
   let F = null, CE = null, DG = null, combatAutoResult = null, combatSequenceCue = null;
   const guidedCombat=e=>S.tut<2||gOn()||!!e?.tutorial||S.firstDay?.stage==='hunt'&&FirstDay.gull(e);
   let choosingBoost=false;
+  // An answered combat question can outlive the fight. Keep the short-lived
+  // invitation separate from the corpse, its claims and the review being read.
+  let sqlInvitation, sqlReading, previousAnswer, sqlExpiry;
+  function dismissSqlInvitation() {
+    clearTimeout(sqlExpiry);
+    sqlInvitation=undefined;
+    $('#combat-sql-feedback').hidden=true;
+  }
+  function canReadCombatSql(note) {
+    return !!note && note.owner===S && note.world===A.world && sceneUp && tab==='world' &&
+      !startupPending && !registeredLegacy && !choosingBoost && !staleDevice();
+  }
+  function offerCombatSql(fight,defeated=false) {
+    if (!fight?.live || fight.ent?.rankedOpponent) return;
+    const review=fight.sqlReview;
+    if (review && review.task===fight.task && !fight.instant && fight.origin!=='automatic') {
+      previousAnswer={owner:S,world:A.world,enemy:fight.ent,review,grade:fight.res?.grade,
+        comparison:fight.comparison,power:fight.queryPower,compareOpen:true,
+        attackTier:fight.definition?.target==='self'?0:fight.attackAssistTier,
+        xpShare:fight.killXpShare ?? (fight.attackAssistTier && fight.definition?.target!=='self'
+          ? LiveCombat.assistXpShare(fight.attackAssistTier) : undefined)};
+    } else if (!defeated || !previousAnswer || previousAnswer.enemy!==fight.ent) return;
+    if (!canReadCombatSql(previousAnswer)) return;
+    dismissSqlInvitation();
+    const note=sqlInvitation=previousAnswer;
+    const button=$('#combat-sql-feedback');
+    const percent=Math.round(Math.min(1,Math.max(0,note.power??0))*100);
+    const mark=note.review.ok?'✓':note.grade==='wrong'?'×':'◐';
+    button.dataset.grade=note.review.ok?'correct':note.grade==='wrong'?'wrong':'partial';
+    const symbol=document.createElement('span');
+    symbol.textContent=mark;
+    button.replaceChildren('SQL ',symbol,' '+percent+'%');
+    button.setAttribute('aria-label','Review SQL · '+button.dataset.grade+' · '+percent+'% power');
+    button.hidden=false;
+    sqlExpiry=setTimeout(()=>{if(sqlInvitation===note)dismissSqlInvitation();},5000);
+  }
+  function canInspectCombatSql(current) {
+    return canReadCombatSql(sqlInvitation) && !sqlReading &&
+      (!current || activeSatchel(current) || (current.pageId==='combat.details' && F?.kick &&
+        current.params?.subject===jMenuId(F) && currentMenuEntry(current)));
+  }
+  function inspectCombatSql() {
+    const note=sqlInvitation, current=registeredMenus.current();
+    if (!canInspectCombatSql(current)) return;
+    sqlReading=note;
+    const result=openJActivity('combat.details',jMenuId(note),!!current);
+    if (result?.status!=='ok') { sqlReading=undefined; return; }
+    dismissSqlInvitation();
+    Scene.pause();
+  }
+  function readingCombatSql(subject) {
+    return canReadCombatSql(sqlReading) && jMenuId(sqlReading)===subject;
+  }
   function livePaused(theftTarget=null,checkingAction=false){
     if(choosingBoost&&!checkingAction)return true;
     const conversation=!!SB;
@@ -4775,7 +4870,7 @@
       openF(encounter);
       winF({grade:'correct'},gains);
     },
-    finish:(note,gains)=>{if(!F)return;F.activityResult=activityFightResult(note,gains);if(F.ent)Scene.FX.free(F.ent);Scene.FX.lock(false);Scene.FX.bars([]);drawF();renderHud();},
+    finish:(note,gains)=>{if(!F)return;F.activityResult=activityFightResult(note,gains);if(F.ent)Scene.FX.free(F.ent);Scene.FX.lock(false);Scene.FX.bars([]);drawF();renderHud();offerCombatSql(F);},
   });
   const combatUiState=()=>Combat.snapshot();
   function runLiveSQL(provided){
@@ -5227,7 +5322,7 @@
         : (fight.utility ? 'This demonstration gives no useful support effect.' : 'This attack will have only 5% power.') +
         ' It grants no skill or attribute practice. The penalty lasts for this exchange, including if you change actions.',
       result: fight.activityResult || (fight.res ? (GRADE_N[fight.res.grade] ?? 'Action resolved') : ''),
-      feedbackId: fight.res ? subject : undefined, finishLabel: fight.kick ? 'Wake up' : fight.over ? 'Continue' : fight.live ? 'Continue moving' : 'Choose next action'
+      feedbackId: fight.res && !fight.kick ? subject : undefined, finishLabel: fight.kick ? 'Wake up' : fight.over ? 'Continue' : fight.live ? 'Continue moving' : 'Choose next action'
     });
   }
 
@@ -5652,6 +5747,7 @@
     S.hp=Math.min(S.hp,maxHp()); S.mana=Math.min(S.mana,Progression.maxMana(S)); S.stamina=Math.min(S.stamina,maxStamina()); const g = grant(body ? {} : o); f.over = true; tick();
     if(!S.pendingCombatAdvancement||settleCombatAdvancement()!==true)save();
     renderHud();
+    offerCombatSql(f);
     if (body) return finishCorpseVictory(f, body, gl);
     barsF();
     f.activityResult = activityVictoryReceipt(head, note, g, gl);
@@ -5681,6 +5777,7 @@
     tick(); if(!F.kick)save(); renderHud(); barsF();
     F.activityResult = activityFightResult(head + '\n' + msg, gl);
     F.st = 'after'; drawF();
+    if (F?.kick) offerCombatSql(F,true);
   }
   function flee() {
     if(F?.live)return Combat.cancel();
@@ -5860,6 +5957,10 @@
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
     const now=performance.now();if(!force&&now-combatUiTick<80)return;combatUiTick=now;
+    if (LB?.satchel && activeSatchel() && !currentSatchel(LB)) registeredMenus.close();
+    if (sqlInvitation && (sqlInvitation.owner!==S || sqlInvitation.world!==A.world || !sceneUp ||
+        tab!=='world' || F?.st==='prompt' || choosingBoost)) dismissSqlInvitation();
+    if (sqlInvitation) $('#combat-sql-feedback').hidden=!canInspectCombatSql(registeredMenus?.current());
     const view=combatView();
     const rivalDialogue = SB?.speaker?.kind === 'rival' && registeredMenus?.current()?.pageId === 'town.rivals';
     const speakingTheft = SB && !rivalDialogue && view?.actions.some(action => action.id === 'steal') &&
@@ -12523,7 +12624,10 @@
         combat: subject => registeredFightInput('combat', subject),
         'combat.help': subject => registeredFightInput('combat.help', subject),
         'combat.answer': subject => registeredFightInput('combat.answer', subject),
-        'combat.details': subject => registeredFightInput('combat.details', subject),
+        'combat.details': subject => readingCombatSql(subject)
+          ? {contextId:subject,title:'SQL feedback',workspaceId:subject,details:sqlReading.review.task.ask,
+            layout:'sheet',actions:[]}
+          : registeredFightInput('combat.details', subject),
         loot: subject => readCorpseLoot(subject),
         'loot.lock': readTreasureLock,
         'loot.cache': readSurfaceCache,
@@ -12588,11 +12692,14 @@
         'fishing.practice.query': fishingPracticeWorkspace,
         'games.poker': registeredPokerWorkspace,
         'games.blackjack': (id, facts) => MenuActivityGames.blackjackWorkspace(id, facts.blackjack),
-        'combat.details': subject => F && jMenuId(F) === subject ? sqlReviewWorkspace(subject,
+        'combat.details': subject => readingCombatSql(subject)
+          ? sqlReviewWorkspace(subject,sqlReading.review,MenuActivityLoot.feedbackWorkspace(subject,sqlReading))
+          : F && jMenuId(F) === subject ? sqlReviewWorkspace(subject,
           F.st==='after'&&F.sqlReview?.task===F.task?F.sqlReview:null,MenuActivityLoot.feedbackWorkspace(subject, {
             comparison: F.comparison, power: F.queryPower, attackTier:F.definition?.target==='self'?0:F.attackAssistTier, compareOpen: F.detailsExpanded !== false
           })) : undefined,
-        loot: subject => LB && jMenuId(LB) === subject ? sqlReviewWorkspace(subject,LB.victory?.sqlReview,
+        loot: (subject,facts) => facts.satchel ? MenuActivityLoot.satchelWorkspace(subject,facts.size) :
+          LB && jMenuId(LB) === subject ? sqlReviewWorkspace(subject,LB.victory?.sqlReview,
           LB.victory?MenuActivityLoot.feedbackWorkspace(subject, LB.victory, { collapseForLoot: true }):undefined) : undefined,
         'loot.item': (id, facts) => MenuBag.equipmentWorkspace(id, facts.equipment)
       },
@@ -12651,13 +12758,19 @@
           else closeF();
         },
         'combat.details'(subject, details) {
+          if (sqlReading && jMenuId(sqlReading)===subject) {
+            sqlReading=undefined;
+            if (details.reason==='back' && activeSatchel() && sceneUp && !livePaused()) Scene.resume();
+            return;
+          }
           if (details.reason === 'invalidate' || !F || jMenuId(F) !== subject || F.busy) return;
           if (F.over) closeF();
           else if (F.live) Combat.cancel();
           else if (F.st === 'after') { F.st = 'choose'; drawF(); }
         },
-        loot(subject) {
+        loot(subject, details) {
           if (LB && jMenuId(LB) !== subject) return;
+          if (LB?.satchel && details.reason==='replace' && sceneUp) Scene.pause();
           LB = null;
           // Take all can clear the corpse before the registered frame disposes.
           // Retire its suspended coach before the scene can resume it.
@@ -12854,6 +12967,7 @@
           return openJActivity('loot.item', { corpse, index }, true);
         },
         'loot.take'(subject, _revision, index) {
+          if (LB?.satchel) return commandOutcome(tapSatchel(index));
           const outcome = lootTake(index);
           lootDone();
           return commandOutcome(outcome);
@@ -15618,6 +15732,7 @@
     combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
+    sqlfeedback: inspectCombatSql,
     combatdetails: () => F?.live && F.res ? openJActivity('combat.details', jMenuId(F)) : undefined,
     queryhelp:()=>kbView('help'),
     charactersettings:()=>registeredSession.openSettings(),
@@ -15946,7 +16061,7 @@
 
   function registeredBlocksWorld() {
     const entry = registeredMenus?.current();
-    return !registeredLegacy && !!entry &&
+    return !registeredLegacy && !!entry && !activeSatchel(entry) &&
       (entry.pageId !== 'estate.placement' || !!registeredHost.querySelector('.menu-ui-confirmation'));
   }
 
@@ -19934,7 +20049,14 @@
           (event.nativeDefault && event.action !== 'dismiss' ? { preserveDefault:true } : false)
       },
       decorateView(view, entry) {
-        if (entry.pageId === 'bag.item') view = { ...view, layout: view.layout ?? 'sheet' };
+        if (entry.pageId==='combat.details' && readingCombatSql(entry.params.subject)) {
+          return { ...view,returnOnClose:true };
+        }
+        if (entry.pageId === 'bag.item') {
+          const {kitId, sourceInstanceId} = entry.params ?? {};
+          view = { ...view, layout: view.layout ?? 'sheet',
+            returnOnClose: !kitId && !!sourceInstanceId && sourceInstanceId === entry.callerInstanceId };
+        }
         if (entry.pageId === 'dialogue.town' && CE) {
           return { ...view, layout: view.layout ?? 'sheet', portrait: view.portrait ?? 'speaker-' + entry.npcId,
             subtitle: view.subtitle ?? CE.sub, actionLayout: view.actionLayout ?? 'choices' };
@@ -20036,8 +20158,9 @@
         else registeredHost.style.removeProperty('--hud-menu-top');
       }
       registeredHost.toggleAttribute('data-hud-switches', !!inset);
+      const liveLoot = activeSatchel(entry);
       nav.inert = !!entry && (!switchPage || !hudSwitchIsExposed(switchPage));
-      $('#stage').inert = choosingBoost || active && registeredMenus.current().pageId !== 'estate.placement';
+      $('#stage').inert = choosingBoost || active && !liveLoot && entry.pageId !== 'estate.placement';
     }
     syncHudSwitches();
     new MutationObserver(records => {
@@ -20223,7 +20346,7 @@
   },true);
   const nativeActionSurface = [
     '#practice-bar', '#nav', '#hud', '#stage', '#combat-target', '#combat-context',
-    '#combat-result', '#combat-bar', '#fight', '#odq', '#enc', '#sheet', '#title', '#coach'
+    '#combat-result', '#combat-sql-feedback', '#combat-bar', '#fight', '#odq', '#enc', '#sheet', '#title', '#coach'
   ].join(', ');
 
   function nativeMenuAction(control) {
@@ -20231,7 +20354,7 @@
     if (!control.isConnected || control.closest('[hidden], [inert], #registered-menu') ||
         !control.closest(nativeActionSurface)) return;
     if (registeredLegacy && !currentMenuEntry(registeredLegacy.caller)) return;
-    if (registeredMenus?.current() && !registeredLegacy &&
+    if (registeredMenus?.current() && !registeredLegacy && !fieldLootInput(control) &&
         !(PracticeBoot.active && control.closest('#practice-bar') && control.hasAttribute('data-document-navigation'))) return;
     if (id === 'journal' && control.closest('#nav')) return openHudJournal;
     if (Object.hasOwn(ACT, id)) return ACT[id];

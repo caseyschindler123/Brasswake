@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 require('./menu-foundation');
 require('./menu-gallery');
 const {screenshot,observeErrors}=require('./flow');
@@ -133,9 +134,11 @@ test('natural wildlife and hostile rewards survive real victories and collection
     if(scenario==='wolf-repeat')expect(loot.gold).toBeLessThan(leaderPurse);
     if(scenario==='dungeon-rat')expect(loot.hide).toBe(1);
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    const takeAll=registeredPage(page,'loot').getByRole('button',{name:'Take all',exact:true});
-    await expect(takeAll).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
-    await takeAll.click();
+    const satchel=registeredPage(page,'loot');
+    await expect(satchel.locator('.satchel-leather')).toBeVisible();
+    await expect(page.locator('#toast > div')).toHaveCount(0);
+    await screenshot(page,info,'creature-loot-'+scenario);
+    await collectSatchel(satchel);
     const after=await inventory(), lootIds=loot.items.map(item=>item.id);
     if(scenario==='gull')expect(after.gold-before.gold).toBe(0);else expect(after.gold-before.gold).toBeGreaterThan(0);
     expect(after.meat-before.meat).toBe(loot.meat||0);expect(after.hide-before.hide).toBe(loot.hide||0);

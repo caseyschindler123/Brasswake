@@ -1,0 +1,67 @@
+# Creature loot satchel
+
+**In verification · December 23, 2026.** Casey authorized this release after Seasons. [Gameplay](../02_GAMEPLAY.md#7-rewards-the-faucets) describes the current loot sheet.
+
+## Delivery
+
+This change is complex because attacks, death and corpse expiry can now coincide with a pickup. Preserve existing reward and save rules and recheck the live claim on each tap.
+
+- [x] Build the satchel layout, selection and Bag highlight in isolation.
+- [x] Implement separate combat SQL feedback and live looting with guarded item transfers. Exercise expiry, interrupted selection and independent corpses in local logic checks. Browser verification remains open below.
+- [ ] After handoff, reconcile the verified baseline, review every affected test and run the selected checks including all three browser profiles.
+- [ ] Verify the published build and player flows, then link the release record.
+
+Players can grab a valuable item immediately, inspect a drop at their own pace or leave the rest behind when another monster approaches. Time spent looting leaves the character exposed.
+
+## Open and scatter the loot
+
+Open a simple, worn leather satchel as soon as a creature dies with loot. Use minimal edging and loose item icons without visible squares. Start with nothing selected and no description. Skip the satchel for an empty drop.
+
+Size the satchel automatically for the drop. Count each stack once. A pile of 12 gold uses one icon with a small quantity label. Draw the loot icons about 25% smaller than in the first loose-item mockup and keep their touch targets generous.
+
+Randomize positions and angles for each new drop. Allow overlap, especially in a full bag. Show the entire pile at once, without scrolling, paging or an expand button. Keep part of every item visible and independently tappable, and keep stack counts legible. Preserve access to HP, movement and combat controls in both orientations.
+
+## Selection in the satchel and Bag
+
+Bring the selected item to the foreground, brighten its colors slightly and give it a soft, steady golden halo that follows its silhouette. The glow should trace a key's shaft and a bottle's curves. Leave surrounding items unchanged. Avoid a circular outline or pulsing animation. The mockup's **Next item** control is for comparisons only.
+
+Use the same halo in the regular Bag. Darken the selected slot behind the icon for contrast against the parchment. When the player closes item details, return to the same place in the Bag with that item highlighted. Keep the Bag's grid, icon sizes and existing item actions.
+
+## Inspect and collect
+
+1. Tap an item once to highlight it immediately. Show only its name and one short detail along the bottom, such as **Healing draught · Restores HP**. Keep the icons in place as the description appears.
+2. Tap the same item again to collect it or its whole stack. The selection lasts while the player reads. A quick double tap performs both steps and collects exactly once.
+3. Tap a different item to transfer the halo and replace the description. Neither item is collected.
+4. After collection, clear the halo and description. Keep the satchel size and all remaining positions and angles steady. A stray tap in an empty gap does nothing.
+5. Close automatically after the last successful pickup. Closing early leaves unclaimed loot on that corpse until normal decay. Keep the same arrangement when reopening that corpse during play.
+
+Omit Take, Take All, separate item detail screens and pickup confirmation dialogs from the satchel. Keep the optional five-second SQL feedback prompt independent. A correct answer shows **SQL ✓ 100%** with a green check. Opening, closing or ignoring that prompt must never claim loot.
+
+## Combat stays live
+
+Enemies keep pursuing and attacking. Taking a hit updates HP and leaves the satchel open with the same selection. If a second creature dies, keep the first satchel in place. The player can open the second corpse separately. Player death ends the interaction.
+
+Limit live looting and two-tap collection to creature corpses. Preserve player remains, chests, SQL Boost pauses, drop rates, inventory limits, ownership and save rules. Validate the selected item and corpse again at pickup so an expired or stale selection cannot grant a reward.
+
+## Local progress · December 22
+
+The GitHub workflow owner confirmed isolated development can proceed while Seasons retains its release and browser workers. Await its verified live revision and explicit handoff before integration, release queue operations or browser runs. Review the final delta against that revision, including any overlap in combat, scene and test coverage.
+
+Before handoff, 474 focused Node tests across 21 files passed in a serial run with no skips. They cover randomized pile layout, exact drop identity, failed transfers, player and world changes, prompt expiry and returning from a review. All 26 edited JavaScript files parsed. Browser cases are prepared for real interaction, including HP loss, Boost, player death, recovery, persistence and opening two bodies independently. Captures, device checks and exact release evidence are pending.
+
+## December 23 handoff and verification
+
+The GitHub workflow owner confirmed Seasons closure on hosted b39a0ae9 and documentation tip 777260f0. Integration retained both gameplay decisions. Only the satchel, Bag return and optional combat SQL feedback are in this release. No save changes, generated art or separate tooling changes.
+
+The 390×720 phone Chromium, 844×390 phone WebKit and 1280×800 desktop Chromium runs passed all nine targeted menu gallery journeys covering Bag details, enemy loot, personal remains and protected overflow. Reviewed phone and desktop captures. Reproduced two issues before fixing them. The returning HUD clamped gear scrolling by one row, and WebKit could lose the Worked solution tap. Exact Bag checks passed on all profiles after restoring the offset when the HUD settles. WebKit disclosure passed with the scoped touch handler. No physical phone tested.
+
+Local release coverage binds the new pickup and feedback handlers to live combat, dungeon, inventory, query feedback and menu cases on all three profiles. Retain the broad fallback and all consumer files for shared declarations outside the current mapping. Keep the complete review for claim ownership and device revalidation.
+
+## Checks for implementation
+
+- [ ] Try repeated drops of 1, 4, 8, 12 and 16 entries and the largest supported drop. Review 390×720 portrait, 844×390 landscape and desktop captures. Confirm layouts vary, all items can be collected without scrolling, quantities stay readable and controls remain reachable.
+- [ ] Select a key, potion, gold, herbs, gem and scroll in the same pile. Confirm exactly one silhouette glows, the description matches and overlapping items remain reachable. Check the [regular Bag](../../test/browser/menu-gallery-player.js) with a sword, key, potion and coins after closing details.
+- [ ] Exercise a slow second tap, fast double tap, change of selection and extra tap in an empty gap. Verify the exact inventory change and that neighboring items stay put.
+- [ ] Loot under attack. Verify actual HP loss, usable combat controls, a second kill, player death and the existing SQL pause and resume behavior.
+- [ ] Check full inventory, partial collection, reopening, saving and reloading, expiry and final auto-close. Verify no duplicate claims or lost unclaimed items before expiry.
+- [ ] Review the [loot menu](../../test/browser/menu-gallery-activity.js), [live combat](../../test/browser/live-combat.js) and [dungeon](../../test/browser/dungeons.js) scenarios across phone Chromium, phone WebKit and desktop Chromium. Preserve checks for other kinds of loot and record any physical device limits.

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 const {prepareFishingKit}=require('./first-day-helper');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
@@ -270,7 +271,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await expect(loot).toBeVisible();
   await expect(f.locator('#fight')).toBeHidden();
   await expect(loot.getByRole('button',{name:/^Sealed field page(?: · Weight .+)?$/})).toBeVisible();
-  await loot.getByRole('button',{name:'Take all',exact:true}).click();
+  await collectSatchel(loot);
   await expect(loot).toBeHidden();
   await expect(f.locator('#toast').getByText('This menu is no longer available.',{exact:true})).toHaveCount(0);
   expect(await f.evaluate(() => __bw.S.stats.kills)).toBeGreaterThan(0);

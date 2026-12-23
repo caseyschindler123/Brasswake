@@ -1,4 +1,5 @@
 'use strict';
+const {collectSatchel}=require('./satchel-helper');
 
 const {expect} = require('@playwright/test');
 const {observeErrors} = require('./flow');
@@ -457,10 +458,30 @@ async function hostileLoot(page,info,helpers) {
   expect(proof.gear).toHaveLength(1);
   const entered=await readRouteEvidence(page);
   const containerCapture=await helpers.capture(page,info,'M100',loot);
+  const gear=action(loot,'loot.take').filter({hasText:proof.gear[0].name});
+  await gear.click();
+  await expect(gear).toHaveAttribute('aria-pressed','true');
+  await expect(loot.locator('.menu-ui-message')).toContainText(proof.gear[0].name);
+  await expect(action(loot,'loot.inspect')).toHaveCount(0);
+  await collectSatchel(loot);
+  await expect(loot).toHaveCount(0);
+  expect(await page.evaluate(({id,gold})=>__bw.S.inv.filter(item=>item.id===id).length===1&&__bw.S.gold>gold,
+    {id:proof.gear[0].id,gold:proof.gold})).toBe(true);
+  await helpers.record(page,info,'M100','real-bandit-victory-loot',containerCapture,before,entered);
+
+  // Only personal remains still open the full equipment comparison page.
+  const recovered=await page.evaluate(()=>{
+    const [x,y]=Scene.pos();
+    const item=__bw.makeItem('common',1,'shield');
+    __bw.HOST.interact(Scene.remains(x,y,{items:[item]},300,'Your body'));
+    return {name:item.name,id:item.id};
+  });
+  await expect(loot).toBeVisible();
+  const recovery=await readRouteEvidence(page);
   const inspect=action(loot,'loot.inspect');
   await inspect.click();
   const item=registeredPage(page,'loot.item');
-  await expect(item.getByRole('heading',{name:proof.gear[0].name,exact:true})).toBeVisible();
+  await expect(item.getByRole('heading',{name:recovered.name,exact:true})).toBeVisible();
   await expect(action(item,'loot.take')).toBeEnabled();
   const inspected=await readRouteEvidence(page);
   const itemCapture=await helpers.capture(page,info,'M101',item);
@@ -469,10 +490,8 @@ async function hostileLoot(page,info,helpers) {
   const back=(await readRouteEvidence(page)).entry;
   await action(loot,'loot.takeAll').click();
   await expect(loot).toHaveCount(0);
-  expect(await page.evaluate(({id,gold})=>__bw.S.inv.filter(item=>item.id===id).length===1&&__bw.S.gold>gold,
-    {id:proof.gear[0].id,gold:proof.gold})).toBe(true);
-  await helpers.record(page,info,'M100','real-bandit-victory-loot',containerCapture,before,entered);
-  await helpers.record(page,info,'M101','real-bandit-victory-loot',itemCapture,entered,inspected,back);
+  expect(await page.evaluate(id=>__bw.S.inv.filter(item=>item.id===id).length,recovered.id)).toBe(1);
+  await helpers.record(page,info,'M101','personal-remains-gear',itemCapture,recovery,inspected,back);
 }
 async function lootOverflow(page, info, helpers) {
   await prepareGalleryHunt(page, true);
@@ -496,7 +515,15 @@ async function lootOverflow(page, info, helpers) {
   await expect(loot.getByRole('button', {name: new RegExp(proof.name)})).toBeVisible();
   const entered = await readRouteEvidence(page);
   const capture = await helpers.capture(page, info, 'P03', loot);
-  await action(loot, 'loot.takeAll').click();
+  const gold=loot.getByRole('button',{name:/^Gold ·/});
+  await gold.click();
+  await expect(gold).toHaveAttribute('aria-pressed','true');
+  await gold.click();
+  const protectedDrop=loot.getByRole('button',{name:new RegExp(proof.name)});
+  await protectedDrop.click();
+  await expect(protectedDrop).toHaveAttribute('aria-pressed','true');
+  await protectedDrop.click();
+  await expect(loot.locator('.menu-ui-message')).toContainText('Make room');
   await expect(loot).toBeVisible();
   const remaining = () => page.evaluate(proof => {
     const {S,LB} = __bw;
@@ -506,7 +533,7 @@ async function lootOverflow(page, info, helpers) {
   const first = await remaining();
   expect(first).toEqual({gold: expect.any(Number), size: 60, stored: false, onCorpse: true});
   expect(first.gold).toBeGreaterThan(proof.gold);
-  await action(loot, 'loot.takeAll').click();
+  await protectedDrop.click();
   expect(await remaining()).toEqual(first);
   await closeRegisteredPage(loot);
   await helpers.record(page, info, 'P03', 'full-bag-dungeon-hunt-find', capture, before, entered);

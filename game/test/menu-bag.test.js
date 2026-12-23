@@ -43,6 +43,22 @@ function fixture(guide = {}) {
 const main = { pageId: 'bag.items', actorId: 'gardener' };
 const satchel = { ...main, pageId: 'bag.kit', params: { kitId: 'field' } };
 
+test('Bag inspection highlights one live row in the same visit without equipping it', () => {
+  const { bag, menu } = fixture();
+  const page = { ...main, instanceId: 41 };
+  bag.items = ['key','draught'].map(id => ({id, name:id, container:'supplies', count:2}));
+  const rows = menu.view(page).rows;
+  assert.equal(menu.view(page).inventory.inspectedRowId, undefined);
+  for (const row of rows.slice(0, 2)) {
+    assert.equal(menu.dispatch('bag.inspect', row.id, page).status, 'ok');
+    assert.equal(menu.view(page).inventory.inspectedRowId, row.id);
+    assert.equal(menu.view(page).rows.find(r => r.id === row.id).selected, undefined);
+  }
+  assert.equal(menu.view({ ...page, instanceId:42 }).inventory.inspectedRowId, undefined);
+  bag.items.pop();
+  assert.equal(menu.view(page).inventory.inspectedRowId, undefined);
+});
+
 test('Bag sections and Field Satchel route through stable return targets', () => {
   const { context, calls, menu } = fixture();
   const before = structuredClone(context.actor);

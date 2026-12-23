@@ -2050,9 +2050,12 @@ test('cartography · collect a persisted corpse underneath Tamsin by tapping its
   const feet=await f.evaluate(p=>Scene.projectGround(...p),point);
   const options={position:{x:feet[0],y:feet[1]}};
   const stage=f.locator('#stage');
-  const collect=f.locator('[data-menu-page="loot"]:visible').getByRole('button',{name:'Take all',exact:true});
+  const collect=f.locator('[data-menu-page="loot"]:visible').getByRole('button',{name:/^Meat ·/});
   if(info.project.use.hasTouch)await stage.tap(options);else await stage.click(options);
   await expect(collect).toBeVisible();
+  if(info.project.use.hasTouch)await collect.tap();else await collect.click();
+  await expect(collect).toHaveAttribute('aria-pressed','true');
+  expect(await f.evaluate(key=>!!__bw.S.surfaceBodies?.[key]?.loot?.meat,key)).toBe(true);
   if(info.project.use.hasTouch)await collect.tap();else await collect.click();
   expect(await f.evaluate(key=>!!__bw.S.surfaceBodies?.[key]?.loot?.meat,key)).toBe(false);
 });

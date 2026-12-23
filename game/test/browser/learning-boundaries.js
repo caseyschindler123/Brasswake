@@ -689,7 +689,8 @@ test('first-day boundaries · battle XP settles once on victory and leaves inves
   }finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;delete window.gainTestRandom;});}
   const loot=registeredPage(page,'loot');
   await expect(loot).toBeVisible();
-  await expect(loot.getByRole('button',{name:'Take all',exact:true})).toBeEnabled();
+  await expect(loot.locator('.satchel-leather')).toBeVisible();
+  await expect(loot.locator('[data-menu-action="loot.take"]').first()).toBeEnabled();
   const won=await page.evaluate(()=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,kills:__bw.S.stats.kills,won:!!__bw.LB?.victory}));
   expect(won).toMatchObject({skill:before.skill,kills:before.kills+1,won:true});
   expect(won.xp).toBeGreaterThan(before.xp);

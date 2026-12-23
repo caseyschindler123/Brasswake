@@ -550,6 +550,13 @@ const MenuComponents = (() => {
         parts.main = main = next;
       }
       li.dataset.menuRow = row.id;
+      if (row.satchelPoint) {
+        const {x,y,angle,diameter,depth,hit,tx=13,ty=12} = row.satchelPoint;
+        for (const [key,value] of Object.entries({
+          x:x+'%', y:y+'%', angle:angle+'deg', scale:diameter/48, depth,
+          hit:hit+'px', tx:tx+'px', ty:ty+'px'
+        })) li.style.setProperty('--drop-'+key,String(value));
+      }
       if (view.collapsibleGroups && row.group) {
         li.dataset.menuDisclosureGroup = row.group;
         li.hidden = row.group !== 'Tracking' && !state.openRowGroups?.has(row.group);

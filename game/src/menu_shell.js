@@ -92,7 +92,16 @@ const MenuShell = (() => {
     function restoreRegions(root, positions = {}) {
       for (const region of scrollRegions(root)) {
         const key = region.dataset.menuScrollRegion;
-        if (Object.hasOwn(positions, key)) region.scrollTop = positions[key];
+        if (!Object.hasOwn(positions, key)) continue;
+        const top = positions[key];
+        region.scrollTop = top;
+        // The HUD inset returns in a mutation observer after Back. Until then
+        // the taller grid can clamp its last row. Retry only that stale offset.
+        const applied = region.scrollTop;
+        if (applied < top) queueMicrotask(() => {
+          if (!root.hidden && !root.inert && host.contains(root) && root.contains(region) &&
+              region.dataset.menuScrollRegion === key && region.scrollTop === applied) region.scrollTop = top;
+        });
       }
     }
 
@@ -482,7 +491,9 @@ const MenuShell = (() => {
 
     function navigateFromControl(entry, source, method) {
       if (router.current()?.instanceId !== entry.instanceId) return;
-      const audible = available(mounted.get(entry.instanceId), source) && audibleControl(source);
+      const record = mounted.get(entry.instanceId);
+      if (method === 'close' && entry.callerInstanceId && record?.view?.returnOnClose) method = 'back';
+      const audible = available(record, source) && audibleControl(source);
       return activationSound(audible ? source : null, transition(method));
     }
 

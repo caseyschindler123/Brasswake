@@ -17,6 +17,94 @@ function loadHostFunction(name, context, closing = "\n  }") {
   return vm.runInNewContext('(' + source.slice(start, end + closing.length) + '\n)', context);
 }
 
+test('live creature pickup rechecks the exact drop, capacity, actor, life and expiry at the second tap', () => {
+  const S={hp:5,inv:[],gold:0}, A={world:'harbor'};
+  const reward={id:'one',name:'Glove',huntFind:true};
+  const source={gold:5,meat:2,items:[reward]};
+  const e={kind:'corpse',decay:10,loot:source};
+  const entry={pageId:'loot',params:{subject:1}};
+  let current=entry;
+  const calls=[];
+  const c={S,A,MenuActivityLoot:require('../src/menu_activity_loot'),Scene:{ents:()=>[e]},
+    currentMenuEntry:x=>x===current, jMenuId:()=>1,staleDevice:()=>false,choosingBoost:false,
+    FieldJournal:{leaf:()=>null},
+    registeredMenus:{current:()=>current,invalidate:reason=>{assert.equal(reason,'');current=null;}},
+    grant(one){calls.push(one); S.gold+=one.gold||0; S.inv.push(...one.items);return one;},
+    lootDone(){if(c.LB.L.every(p=>p.taken))c.LB=null;}
+  };
+  for(const name of ['lootParts','lootTake','currentSatchel','activeSatchel','tapSatchel']){
+    c[name]=loadHostFunction(name,c,name==='lootParts'?'return L; }':name==='lootTake'?'return g; }':'\n  }');
+  }
+  const claim=c.LB={owner:S,worldId:A.world,e,source,L:c.lootParts(source),satchel:{}};
+  assert.ok(c.tapSatchel(0));
+  assert.ok(c.tapSatchel(1));
+  assert.equal(claim.selected,1);
+  assert.equal(calls.length,0);
+  for(const [object,key,bad] of [[S,'hp',0],[A,'world','another'],[e,'decay',0],[e,'empty',true],
+      [source,'meat',3],[e,'loot',{...source}],[c,'choosingBoost',true],[c,'staleDevice',()=>true],
+      [c.Scene,'ents',()=>[]],[entry.params,'subject',7],[claim,'owner',{}]]) {
+    const original=object[key];
+    object[key]=bad;
+    assert.equal(c.tapSatchel(1),false,key);
+    object[key]=original;
+    assert.equal(calls.length,0);
+  }
+  assert.ok(c.tapSatchel(1));
+  assert.equal(calls[0].meat,2);
+  assert.equal(c.tapSatchel(1),false);
+  assert.equal(claim.selected,undefined);
+  assert.ok(c.tapSatchel(0) && c.tapSatchel(0));
+  assert.equal(S.gold,5);
+  assert.equal(c.tapSatchel(0),false);
+  S.inv.length=60;
+  assert.ok(c.tapSatchel(2) && c.tapSatchel(2));
+  assert.equal(source.items[0],reward);
+  assert.match(claim.notice,/Make room/);
+  S.inv.pop();
+  assert.ok(c.tapSatchel(2));
+  assert.equal(S.inv[59],reward);
+  assert.equal(source.items.length,0);
+  assert.equal(current,null);
+  assert.equal(calls.length,3);
+});
+
+test('SQL invitation expires after five seconds, cannot claim loot and reopens only on a matching defeat', () => {
+  const button={dataset:{},replaceChildren(a,b,d){this.text=a+b.textContent+d;},setAttribute(){}};
+  const timers=[],opened=[],task={ask:'Which captains?'},ent={};
+  const fight={live:true,ent,task,sqlReview:{task,ok:true},queryPower:1,res:{grade:'correct'}};
+  const c={S:{},A:{world:'home'},sceneUp:true,tab:'world',choosingBoost:false,
+    sqlExpiry:null,sqlInvitation:null,sqlReading:null,previousAnswer:null,
+    startupPending:false,registeredLegacy:null,staleDevice:()=>false,document:{createElement:()=>({})},
+    $:id=>{assert.equal(id,'#combat-sql-feedback');return button;},
+    clearTimeout(){},setTimeout(fn,delay){assert.equal(delay,5000);timers.push(fn);},
+    registeredMenus:{current:()=>({pageId:'loot'})},activeSatchel:()=>true,jMenuId:()=>8,
+    openJActivity(...args){opened.push(args);return {status:'ok'};},Scene:{pause(){}},
+    LB:Object.freeze({selected:1}),lootTake:()=>assert.fail('SQL must never claim an item')
+  };
+  for(const name of ['dismissSqlInvitation','canReadCombatSql','offerCombatSql','canInspectCombatSql','inspectCombatSql'])
+    c[name]=loadHostFunction(name,c);
+  c.offerCombatSql(fight);
+  assert.equal(button.text,'SQL ✓ 100%');
+  timers.shift()();
+  assert.equal(button.hidden,true);
+  c.inspectCombatSql();
+  assert.deepEqual(opened,[]);
+  c.offerCombatSql({live:true,instant:true,ent:{}},true);
+  assert.equal(button.hidden,true);
+  c.offerCombatSql({live:true,instant:true,ent},true);
+  assert.equal(button.hidden,false);
+  c.A.world='away';
+  c.inspectCombatSql();
+  assert.deepEqual(opened,[]);
+  c.A.world='home';
+  c.inspectCombatSql();
+  timers.shift()();
+  assert.equal(button.hidden,true);
+  assert.deepEqual(opened,[['combat.details',8,true]]);
+  assert.equal(c.sqlReading.review.task.ask,task.ask);
+  assert.equal(c.LB.selected,1);
+});
+
 test('SQL reviews only show the reference on an eligible settled receipt', () => {
   const context = {
     SqlAssist: require('../src/sql_assist'),
@@ -143,7 +231,11 @@ test('HUD sync defers and coalesces resize writes while tracking live menu chang
   const end = source.indexOf('    const dialog = coachDialog();', start);
   assert.ok(start >= 0 && end > start);
   let choosing=false;
+  const S={}, A={world:'home'};
+  const LB={owner:S,worldId:A.world,satchel:{}};
+  const activeSatchel=loadHostFunction('activeSatchel',{S,A,LB,jMenuId:()=>7,currentMenuEntry:e=>e===entry});
   vm.runInNewContext(source.slice(start, end), {
+    activeSatchel,
     get choosingBoost(){return choosing;},
     $: id => ({ '#nav':nav, '#stage':stage, '#app':{getBoundingClientRect:()=>({top:0})} })[id],
     registeredHost: host,
@@ -201,6 +293,16 @@ test('HUD sync defers and coalesces resize writes while tracking live menu chang
   choosing=false;
   mutate([{target:host}]);
   assert.equal(stage.inert,false);
+  entry={pageId:'loot',params:{subject:7}};
+  mutate([{target:host}]);
+  assert.equal(stage.inert,false);
+  choosing=true;
+  mutate([{target:host}]);
+  assert.equal(stage.inert,true);
+  choosing=false;
+  A.world='other';
+  mutate([{target:host}]);
+  assert.equal(stage.inert,true);
 });
 
 test('healer offers individual bandages at the regional rate through the final carry slot', () => {
@@ -1311,6 +1413,12 @@ test('delegated native actions require a live surface and reject registered or i
   };
   context.$ = selector => selector === '#nav' ? { contains: control => Boolean(control.closest('#nav')) } : null;
   context.registeredHost = { hasAttribute: () => false };
+  context.S = {};
+  context.A = {world:'home'};
+  context.LB = {owner:context.S,worldId:'home',satchel:{}};
+  context.jMenuId = () => 7;
+  context.activeSatchel = loadHostFunction('activeSatchel',context);
+  context.fieldLootInput = loadHostFunction('fieldLootInput',context);
   context.currentHudSwitchControl = loadHostFunction('currentHudSwitchControl', context);
   const resolve = loadHostFunction('nativeMenuAction', context);
   const button = (id, selectors, attached = true) => ({
@@ -1334,6 +1442,12 @@ test('delegated native actions require a live surface and reject registered or i
   context.registeredLegacy = undefined;
   context.PracticeBoot.active = true;
   assert.equal(resolve(button('menu', ['native surface', '#practice-bar'])), menu);
+  active = {pageId:'loot',params:{subject:7}};
+  const field = button('menu',['native surface','#combat-bar,#combat-context,#combat-target,#stage,#combat-result']);
+  assert.equal(resolve(field), menu);
+  assert.equal(resolve(button('menu',['native surface','#nav'])), undefined);
+  context.A.world='other';
+  assert.equal(resolve(field), undefined);
 });
 
 test('player commands require the currently active entry and live session identity', () => {

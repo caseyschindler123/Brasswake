@@ -173,6 +173,17 @@ test('menu gallery · Bag keeps the paper doll and fixed kits with independent g
   expect(await items.evaluate(node => node.scrollTop)).toBe(originalItems);
   expect((await kits.boundingBox()).y).toBeCloseTo(originalKits.y, 0);
 
+  const last=gear.locator('button[data-menu-action="bag.inspect"]').last();
+  await last.scrollIntoViewIfNeeded();
+  const scrollTop=await gear.evaluate(node=>node.scrollTop);
+  await last.click();
+  await closeRegisteredPage(registeredPage(page,'bag.item'));
+  await expect(last).toBeFocused();
+  await expect(bag.locator('[data-bag-inspected]')).toHaveCount(1);
+  await expect(last.locator('.menu-inventory-art')).toHaveCSS('filter',/drop-shadow/);
+  expect(await gear.evaluate(node=>node.scrollTop)).toBe(scrollTop);
+  await screenshot(page,info,'bag-inspected-gear');
+
   const kit = kits.getByRole('button', {name: /Tackle Box/});
   await kit.click();
   const tackle = registeredPage(page, 'bag.kit');

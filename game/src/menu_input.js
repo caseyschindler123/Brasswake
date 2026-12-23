@@ -66,7 +66,7 @@ const MenuInput = (() => {
     }
 
     function context(target) {
-      const entry = shell.current();
+      const entry = shell.current(target);
       if (!entry) return null;
       const dialog = host.querySelector('.menu-ui-confirmation');
       const hidden = target?.closest?.('[hidden], [inert]');
@@ -119,6 +119,8 @@ const MenuInput = (() => {
       // These settled reviews own their text directly, without a live SQL editor.
       const pageId = summary.closest('[data-menu-page]')?.dataset.menuPage;
       if (pageId === 'loot' && disclosure.matches('details.loot-sql-review')) return disclosure;
+      if (pageId === 'combat.details' &&
+          (disclosure.matches('details.sql-worked') || disclosure.matches('details.sql-explain'))) return disclosure;
       if ((pageId === 'combat.details' || pageId === 'loot') && disclosure.matches('details.query-disclosure')) {
         return disclosure;
       }

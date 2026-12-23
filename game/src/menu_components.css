@@ -2763,6 +2763,95 @@ details.lesson:is(.sql-explain,.sql-worked) > pre {
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows:not(:has(button:is(:hover,:active))) button:focus-visible > .menu-ui-row-copy,
 .menu-ui-page.menu-ui-surface-loot .menu-ui-rows button:is(:hover,:active) > .menu-ui-row-copy { display: block; }
 .menu-ui-surface-loot .menu-ui-row-note { font-size: 12px; font-weight: 400; }
+/* Creature satchel. The registered page keeps the controls and claim bindings. */
+#app > .menu-ui-host > .menu-ui-page[data-satchel] {
+  --pack-width: 252px;
+  --pack-height: 275px;
+  --pack-bottom: 6px;
+  position: relative;
+  isolation: isolate;
+  align-self: end;
+  justify-self: start;
+  inline-size: min(var(--pack-width), 100cqw - 245px);
+  block-size: min(var(--pack-height), 100cqh - 82px);
+  margin: 0 0 var(--pack-bottom) clamp(84px, 13cqw, 140px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffedcb;
+  text-shadow: 0 1px 2px #210c04;
+  filter: drop-shadow(0 5px 4px #100702ac);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app .menu-ui-host > .menu-ui-page[data-satchel="0"] { --pack-width: 236px; --pack-height: 206px; }
+#app .menu-ui-host > .menu-ui-page[data-satchel="1"] { --pack-height: 241px; }
+@container registered-viewport (orientation:portrait) or (width < 500px) {
+  #app > .menu-ui-host > .menu-ui-page[data-satchel] {
+    --pack-bottom: clamp(124px, 25cqh, 181px);
+    margin-inline: 0;
+    justify-self: center;
+    inline-size: min(var(--pack-width) + 18px, 100cqw - 12px);
+    block-size: min(var(--pack-height) + 6px, 100cqh - var(--pack-bottom) - 84px);
+  }
+}
+#registered-menu [data-satchel] .satchel-leather {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+}
+#registered-menu [data-satchel] .menu-ui-header {
+  position: absolute; inset: 22px 15px auto; height: 44px; margin: 0;
+  display: flex; align-items: center; justify-content: end; box-shadow: none;
+}
+#registered-menu [data-satchel] .menu-ui-heading {
+  position: absolute; inset: auto 33px auto 13px; display: block; text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0;
+  font: 700 16px/1.2 var(--title,serif); color: #ffe6b9;
+}
+#registered-menu [data-satchel] .menu-ui-content {
+  position: absolute; inset: 72px 18px 17px; padding: 0; margin: 0;
+  overflow: visible; display: block;
+}
+#registered-menu [data-satchel] .menu-ui-rows {
+  position: absolute; inset: 0 0 40px; margin: 0; padding: 0;
+  display: block; overflow: visible; background: none; border: 0;
+}
+#registered-menu [data-satchel] .menu-ui-row {
+  position: absolute; top: var(--drop-y); left: var(--drop-x); z-index: var(--drop-depth);
+  transform: translate(-50%, -50%); display: block; width: var(--drop-hit); height: var(--drop-hit);
+  min-height: 0; min-width: 0; border: 0; padding: 0; margin: 0; background: none; box-shadow: none;
+}
+#registered-menu [data-satchel] .menu-ui-row-main {
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+  min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 0;
+  background: none; box-shadow: none; touch-action: manipulation;
+}
+#registered-menu [data-satchel] .menu-ui-row-main .menu-ui-icon {
+  width: 44px; height: 44px; overflow: visible; position: absolute; inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%) rotate(var(--drop-angle)) scale(var(--drop-scale));
+  filter: drop-shadow(1px 2px 1px #1b0801c7) brightness(1.08);
+  pointer-events: none;
+}
+#registered-menu [data-satchel] .menu-ui-icon > .ico { transform: translate(-50%,-50%); }
+#registered-menu [data-satchel] .menu-ui-icon .menu-ui-coin { --coin-size: 44px; }
+#registered-menu [data-satchel] .menu-ui-row[data-menu-row-selected="true"] { z-index: 30; }
+#registered-menu [data-satchel] .menu-ui-row-main[aria-pressed="true"] .menu-ui-icon {
+  filter: brightness(1.16) saturate(1.21) drop-shadow(0 0 1px #fff9c4)
+    drop-shadow(0 0 1.6px #ffe475) drop-shadow(0 0 4px #ffc127) drop-shadow(0 0 7px #ffaf21d9);
+}
+#registered-menu [data-satchel] .menu-ui-row-main > :is(.menu-ui-row-copy,.menu-ui-check),
+#registered-menu [data-satchel] .menu-ui-workspace-inline { display: none; }
+#registered-menu [data-satchel] .menu-ui-count {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%) translate(var(--drop-tx),var(--drop-ty));
+  font: 700 13px/1 var(--body); background: none; color: #fff6da; padding: 0;
+  pointer-events: none; text-shadow: 0 1px 2px black,1px 0 1px #170500,-1px 0 1px #170500;
+}
+#registered-menu [data-satchel] .menu-ui-message {
+  position: absolute; inset: auto 0 3px; text-align: center; padding: 1px 0; margin: 0;
+  color: #ffedcb; font: 700 14px/1.1 var(--body); background: linear-gradient(90deg,transparent,#25100685 24%,#25100685 76%,transparent);
+  max-height: 34px; overflow: hidden; text-wrap: balance;
+}
 .loot-sql-review {
   border-block: 1px solid #957246;
   background: #fff2db80;

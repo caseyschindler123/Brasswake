@@ -1124,7 +1124,8 @@ test('forage · Wavy Cap mastery survives expiration of its vision',async({page}
   await page.evaluate(()=>{__bw.S.visionEffect.remainingMs=250;__bw.save();});
   const openDetail=detail.getByRole('button',{name:'Close',exact:true});
   if(await openDetail.isVisible())await openDetail.click();
-  else if(await bag.isVisible())await bag.getByRole('button',{name:'Close',exact:true}).click();
+  if(await bag.isVisible())await bag.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(bag).toBeHidden();
   await expect.poll(mastery).toEqual({stock:1,vision:null,cap:105,claimed:true});
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});

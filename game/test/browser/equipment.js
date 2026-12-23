@@ -145,6 +145,10 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await expect(itemDetail.locator('[data-equipment-mitigation]')).toContainText('60%');
 
   await closeRegisteredPage(itemDetail);
+  const inspected=nativeBag(page).locator('[data-bag-inspected]');
+  await expect(inspected).toHaveAttribute('data-id',fixture.armor.id);
+  await expect(inspected).toBeFocused();
+  await closeRegisteredPage(nativeBag(page));
   await approachBench(page);
   const bench = registeredPage(page, 'profession.workbench');
   const list = registeredPage(page, 'profession.enchant');

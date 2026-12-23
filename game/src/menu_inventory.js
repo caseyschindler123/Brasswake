@@ -126,6 +126,8 @@ const MenuInventory = (() => {
             const quantity = typeof row.count === 'number' ? row.count : undefined;
             const selectedQuantity = model.layout === 'grid' && row.selected ? row.selectedQuantity ?? 1 : undefined;
             node.dataset.menuRow = row.id;
+            if (model.layout === 'bag' && row.id === model.inspectedRowId) node.dataset.bagInspected = '';
+            else delete node.dataset.bagInspected;
             if (row.id === trackedRowId && group.id === 'gear') {
               node.dataset.bagTrackedItem = '';
               node.setAttribute('aria-description', 'Tracked objective item');

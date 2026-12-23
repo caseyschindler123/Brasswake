@@ -180,6 +180,9 @@ async function bag(page, info, helpers) {
   await expect(comparison.active.locator('[data-equipment-mitigation]').getByRole('row', {name: /Physical damage/})).toBeVisible();
   await run.record('M048', comparison);
   await run.back(comparison);
+  await expect(spare).toHaveAttribute('data-bag-inspected','');
+  await expect(spare.locator('.menu-inventory-art')).toHaveCSS('filter',/drop-shadow/);
+  await expect(root.active.locator('[data-bag-inspected]')).toHaveCount(1);
 
   const ring = await run.enter(root.active.locator('.menu-inventory-doll [data-gear-slot="ring"].empty'), 'bag.slot');
   await heading(ring.active, 'Ring');
@@ -243,6 +246,9 @@ async function bag(page, info, helpers) {
   await expect(draught.active.getByRole('button', {name: 'Drink', exact: true})).toBeEnabled();
   await run.record('M051', draught);
   await run.back(draught);
+  await expect(tonic).toHaveAttribute('data-bag-inspected','');
+  await expect(root.active.locator('[data-bag-inspected]')).toHaveCount(1);
+  await expect(spare).not.toHaveAttribute('data-bag-inspected','');
   const before = await page.evaluate(() => ({hp: __bw.S.hp, count: __bw.S.tonics}));
   await tonic.click();
   await draught.active.getByRole('button', {name: 'Drink', exact: true}).click();

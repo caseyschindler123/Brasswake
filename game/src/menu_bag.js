@@ -59,6 +59,8 @@ const MenuBag = (() => {
   }
 
   function create(host) {
+    // A detail return identifies the last inspected item, independent of equipped state.
+    let inspected;
     // Bag item rows use container and id from the live inventory, including fixed slots and stacks.
     function items(entry) {
       const bag = host.readBag(entry);
@@ -238,7 +240,9 @@ const MenuBag = (() => {
             return {
               surface: 'inventory', balance: data.balance, summary: data.capacity ? undefined : data.summary,
               actions: data.capacity ? [{ id: 'bag.capacity', label: 'Inventory capacity' }] : [],
-              inventory: { layout: 'bag', capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId, groups: [
+              inventory: { layout: 'bag', capacity: data.capacity, capacityActionId: 'bag.capacity', atlasHome: data.atlasHome, trackedRowId,
+                inspectedRowId: inspected && inspected.instance === entry.instanceId &&
+                  data.rows.some(item => item.rowId === inspected.id) ? inspected.id : undefined, groups: [
                 { id: 'gear', label: 'Gear', rowIds: gear.map(item => item.rowId),
                   fillVisible: true, emptyLimit },
                 { id: 'items', label: 'Items', rowIds: supplies.map(item => item.rowId),
@@ -293,6 +297,7 @@ const MenuBag = (() => {
         const model = kitId ? kit(entry) : items(entry);
         const item = model?.rows.find(row => row.rowId === targetId);
         if (!item || item.reason) return rejected(item?.reason || 'This item is no longer available.');
+        if (entry.pageId === 'bag.items' && !kitId) inspected = { instance: entry.instanceId, id: item.rowId };
         if (item.inspect) {
           return host.execute({
             type: 'bag.inspect', operation: item.inspect.id, ref: item.inspect.ref,

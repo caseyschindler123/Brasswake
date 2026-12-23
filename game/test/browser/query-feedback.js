@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 const { observeErrors, screenshot } = require('./flow');
 const { registeredPage: menu, registeredAction } = require('./menu-helpers');
 const action = (f, id) => f.locator('button[data-menu-action=' + JSON.stringify(id) + ']:visible');
@@ -143,8 +144,7 @@ async function finish(f) {
     await f.evaluate(() => { Math.random = window.__feedbackFinishRandom; delete window.__feedbackFinishRandom; });
   }
   await dismiss(f);
-  await expect(action(f, 'loot.takeAll')).toBeVisible();
-  await action(f, 'loot.takeAll').click();
+  await collectSatchel(loot(f));
 }
 
 for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query feedback · played battle with ${scenario} correction`, async ({ page }, info) => {
@@ -514,18 +514,24 @@ for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .8
           strikes:fight.strikes, pips:sequence.pips, bonus:sequence.bonusPercent};
       });
       expect(first).toEqual({ok:true, power:1, tier, strikes:Array(setup.swings).fill(setup.hit), pips:4, bonus:0});
-      await expect(loot(f)).toBeVisible({timeout:15000});
+      // Check the actual submitted answer before the remaining automatic strikes.
+      const prompt=f.locator('#combat-sql-feedback');
+      await expect(prompt).toHaveText('SQL ✓ 100%');
+      await expect(feedback(f)).toBeHidden();
+      if(info.project.use.hasTouch)await prompt.tap();
+      else await prompt.press('Enter');
+      const review=menu(f,'combat.details');
       await expect(feedback(f)).toContainText('Assist '+tier+' · '+Math.round(100*damageShare)+'% damage · '+Math.round(100*xpShare)+'% kill XP');
-      const review = loot(f).locator('.loot-sql-review');
-      await expect(review).toHaveJSProperty('open', false);
-      await toggleReview(review, info, true);
       await expect(feedback(f).locator('.query-power')).toBeVisible();
-      await toggleReview(review, info, false);
-      await expect(feedback(f).locator('.query-power')).toBeHidden();
-      await review.locator(':scope > summary').click();
-      await expect(feedback(f).locator('.query-power')).toBeVisible();
-      await expect(loot(f).locator('.sql-explain summary').first()).toHaveText('Explain my SQL');
-      await expect(loot(f).locator('.sql-worked pre')).toHaveText(reference);
+      await expect(review.locator('.sql-explain summary').first()).toHaveText('Explain my SQL');
+      await expect(review.locator('.sql-worked pre')).toHaveText(reference);
+      await toggleReview(review.locator('.sql-worked'),info,true);
+      await toggleReview(review.locator('.sql-worked'),info,false);
+      await closeDetails(f);
+      await expect(feedback(f)).toBeHidden();
+      await expect(loot(f)).toBeVisible({timeout:15000});
+      await expect(loot(f).locator('.loot-sql-review,.query-power')).toHaveCount(0);
+      await expect(prompt).toBeHidden();
       const settlement = () => f.evaluate(circle => {
         const {remainingHp, queryCounts, state} = window.feedbackAssistCombat;
         const s = __bw.S, world = __bw.A.worlds[__bw.A.world];
@@ -542,7 +548,7 @@ for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .8
         damage, queryCounts:Array(5).fill(setup.queries+1), afterDeath:0, xp:setup.xp+setup.xpAward, kills:setup.kills+1,
         mastery:setup.mastery, practice:setup.practice
       });
-      await action(f, 'loot.takeAll').click();
+      await collectSatchel(loot(f));
       await expect(loot(f)).toBeHidden();
       expect(await settlement()).toEqual(final);
     } finally {

@@ -1,4 +1,5 @@
 const { sessionAction } = require('./session-ui');
+const {collectSatchel}=require('./satchel-helper');
 const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,waitForWorldRequests}=require('./flow');
@@ -115,7 +116,7 @@ test('first-day migration · saved loot advances to the existing gift, sale and 
     if(!body||body.kind!=='corpse')throw Error('Missing saved Wharf Rat corpse');
     __bw.HOST.interact(body);
   },key);
-  await registeredPage(page,'loot').getByRole('button',{name:'Take all',exact:true}).click();
+  await collectSatchel(registeredPage(page,'loot'));
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(6);
   const received=await kit(page);
   expect(received.gift).toBeTruthy();

@@ -4081,6 +4081,40 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
 .calendar-details p { margin: .35em 0; }
 
 /* Combat time stops, while the existing controls stay bright and operable. */
+#combat-sql-feedback {
+  --verdict: #83e79a;
+  position: absolute;
+  z-index: 85;
+  top: calc(var(--hud-bottom, 38px) + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 11px;
+  min-inline-size: 104px;
+  height: 31px;
+  border: 1px solid #b89659;
+  border-radius: 7px;
+  background: linear-gradient(#172824f5,#0e1918f7);
+  color: #fff0d1;
+  font: 700 15px/1 var(--body);
+  white-space: nowrap;
+  box-shadow: 0 2px 5px #10080096;
+  touch-action: manipulation;
+}
+#combat-sql-feedback::before { content: ""; position: absolute; inset: -6px -3px -7px; }
+#combat-sql-feedback[data-grade="partial"] { --verdict: #ffd582; }
+#combat-sql-feedback[data-grade="wrong"] { --verdict: #ff9d85; }
+#combat-sql-feedback > span { color: var(--verdict); font: bold 17px/1 sans-serif; }
+#combat-sql-feedback::after {
+  content: ""; position: absolute; bottom: 0; left: 5px; width: calc(100% - 10px);
+  height: 2px; background: var(--verdict); transform-origin: left;
+}
+@keyframes sql-feedback-countdown { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  #combat-sql-feedback::after { animation: sql-feedback-countdown 5s linear forwards; }
+}
+@media (orientation: portrait) {
+  #combat-sql-feedback { left: auto; right: calc(var(--edge-right, 0px) + 10px); transform: none; }
+}
 #app.choosing-boost .world-scene { filter:saturate(.42) brightness(.85); }
 #app.choosing-boost .world-scene::after {
   content:""; position:absolute; inset:0; pointer-events:none;

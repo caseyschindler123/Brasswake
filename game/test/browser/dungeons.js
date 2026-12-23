@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 const {screenshot,observeErrors,warmCharacterPickerAudio,waitForWorldRequests}=require('./flow');
 const {waitForSavedCharacter}=require('./intro-helper');
 const {registeredPage,registeredAction}=require('./menu-helpers');
@@ -653,7 +654,12 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   expect(victory.xp).toBeGreaterThan(wounded.xp);
   await expect(f.locator('[data-menu-page="loot"]')).toBeVisible();await dismiss(f);
   const cash=f.locator('[data-menu-page="loot"]').getByRole('button',{name:/^Gold(?: ·|$)/});
-  await expect(cash).toBeVisible();await cash.click();
+  await expect(cash).toBeVisible();
+  const initialGold=await f.evaluate(()=>__bw.S.gold);
+  await cash.click();
+  await expect(cash).toHaveAttribute('aria-pressed','true');
+  expect(await f.evaluate(()=>__bw.S.gold)).toBe(initialGold);
+  await cash.click();
   const balance=await f.evaluate(()=>__bw.S.gold);
   expect(await f.evaluate(id=>__bw.DP.current().bodies[id].loot.gold,id)).toBe(0);
   await reopen();
@@ -669,7 +675,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   if(info.project.use.hasTouch)await contact.tap();
   else await contact.click();
   await expect.poll(()=>f.evaluate(()=>__bw.LB?.e.id)).toBe(id);
-  await f.locator('[data-menu-page="loot"]').getByRole('button',{name:'Take all',exact:true}).click();
+  await collectSatchel(f.locator('[data-menu-page="loot"]'));
   expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp}),rest[0]))
     .toEqual({balance,owned:1,skill:victory.skill,xp:victory.xp});
   expect(errors).toEqual([]);

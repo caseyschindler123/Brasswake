@@ -122,6 +122,7 @@ function fixture({ guarded = false, workspace = false, input, command, inline = 
         pages,
         dispatchSection,
         view: entry => ({
+          returnOnClose: entry.params?.returnOnClose === true,
           actions: visible && !inline ? [{ id: 'trade', targetId: 'oats', enabled, reason: 'Sold out' }] : [],
           rows: inline ? [{ id: 'skill-row', inlineActions: visible
             ? [{ id: 'trade', targetId: inlineTarget, enabled, reason: 'Sold out' }] : [] }] : undefined,
@@ -176,6 +177,22 @@ test('dispatch authorizes only the live inline action and its exact target', () 
   assert.equal(onAction('trade', 'wheat').status, 'stale');
   assert.deepEqual(calls.filter(call => Array.isArray(call) && call[0] === 'execute'),
     [['execute', 'trade', 'oats', 'sell']]);
+});
+
+test('a temporary review returns to its calling sheet while normal Close still exits the stack', () => {
+  const {shell,host,calls}=fixture();
+  shell.open({pageId:'market'});
+  const caller=shell.current().instanceId;
+  shell.push({pageId:'market',params:{returnOnClose:true}});
+  const review=host.children[1];
+  review.controls.onClose(review.querySelector('button'));
+  assert.equal(shell.current().instanceId,caller);
+  assert.equal(calls.some(row=>row[0]==='restore scene'),false);
+  shell.push({pageId:'market'});
+  const ordinary=host.children[1];
+  ordinary.controls.onClose(ordinary.querySelector('button'));
+  assert.ok(!shell.current());
+  assert.equal(calls.filter(row=>row[0]==='restore scene').length,1);
 });
 
 test('only accepted activations from available menu controls request a click', async () => {
@@ -494,6 +511,25 @@ test('keyed scroll regions survive independent scrolling, refresh and Back', () 
   assert.deepEqual([gear.scrollTop, items.scrollTop], [72, 16]);
 });
 
+
+test('Back restores a clamped grid after HUD layout without overriding later scrolling', async () => {
+  const { shell, host } = fixture();
+  shell.open({ pageId: 'market', section: 'sell' });
+  const [gear, items] = host.children[0].querySelectorAll('[data-menu-scroll-region]');
+  let limit = 236;
+  for (const grid of [gear, items]) {
+    let top = limit;
+    Object.defineProperty(grid, 'scrollTop', { get: () => top, set: value => { top = Math.min(limit, value); } });
+  }
+  shell.push({ pageId: 'market', section: 'buy' });
+  limit = 187;
+  queueMicrotask(() => { limit = 236; });
+  shell.back();
+  assert.equal(gear.scrollTop, 187);
+  items.scrollTop = 20;
+  await Promise.resolve();
+  assert.deepEqual([gear.scrollTop, items.scrollTop], [236, 20]);
+});
 
 test('Close restores the pressed scene launcher when a touch leaves focus on the body', () => {
   const { shell, doc, sceneLauncher } = fixture();

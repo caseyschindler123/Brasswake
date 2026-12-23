@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {collectSatchel}=require('./satchel-helper');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {openRequiredBasic}=require('./dungeon-helper');
 const {openSettings, sessionAction, sessionPage, backSession}=require('./session-ui');
@@ -784,7 +785,7 @@ test('live combat: a prepared bag draught settles once during weapon recovery',a
   expect(errors).toEqual([]);
 });
 
-test('live combat: a real victory opens loot on the right and keeps the area music',async({page},info)=>{
+test('live combat: victory opens a live satchel with independent SQL review and keeps the area music',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
   const view=page.locator('#stage');
   const stage=await view.boundingBox();
@@ -814,31 +815,48 @@ test('live combat: a real victory opens loot on the right and keeps the area mus
     expect(await page.evaluate(()=>__bw.S.stats.kills)).toBe(1);
     expect(await page.evaluate(()=>__bw.Combat.active())).toBe(false);
     expect(await view.boundingBox()).toEqual(stage);
-    expect((await loot.boundingBox()).x).toBeGreaterThan(stage.x+stage.width/2);
+    const panel=await loot.boundingBox();
+    expect(panel.x).toBeGreaterThanOrEqual(stage.x);
+    expect(panel.x+panel.width).toBeLessThanOrEqual(stage.x+stage.width);
     expect(await page.evaluate(()=>window.victorySounds)).not.toContain('win');
     expect(await page.evaluate(()=>Sound.trackFor(Scene.musicContext()))).toBe(setup.music);
     const coach=page.locator('#coach [data-a=coachok]');
     if(await coach.isVisible())await coach.click();
-    await expect(loot.locator('.loot-sql-review > summary')).toBeInViewport();
-    await expect(loot.locator('.menu-ui-rows')).toHaveCSS('display','grid');
-    await screenshot(page,info,'live-victory-right-loot');
+    const signal=page.locator('#combat-sql-feedback');
+    await expect(signal).toBeInViewport();
+    await expect(signal).toHaveText('SQL ✓ 100%');
+    await expect(loot.locator('.loot-sql-review,.query-power')).toHaveCount(0);
+    await expect(loot.locator('.menu-ui-rows')).toHaveCSS('display','block');
+    const firstDrop=loot.locator('[data-menu-action="loot.take"]').first();
+    await firstDrop.click();
+    await expect(firstDrop).toHaveAttribute('aria-pressed','true');
+    const beforeReview=await page.evaluate(()=>[__bw.LB.selected,JSON.stringify(__bw.LB.e.loot),__bw.S.gold]);
+    await signal.click();
+    const review=registeredPage(page,'combat.details');
+    await expect(review.locator('.query-power')).toBeVisible();
+    await expect(review).toContainText(await page.evaluate(()=>__bw.LB.victory.sqlReview.task.ask));
+    await review.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(firstDrop).toHaveAttribute('aria-pressed','true');
+    expect(await page.evaluate(()=>[__bw.LB.selected,JSON.stringify(__bw.LB.e.loot),__bw.S.gold])).toEqual(beforeReview);
+    await screenshot(page,info,'live-victory-satchel');
     if(info.project.use.hasTouch){
       await page.setViewportSize({width:390,height:720});
-      await expect(loot.getByRole('button',{name:'Take all',exact:true})).toBeInViewport();
-      expect((await loot.boundingBox()).x).toBeGreaterThan(195);
+      await expect(firstDrop).toBeInViewport();
+      const portrait=await loot.boundingBox();
+      expect(Math.abs(portrait.x+portrait.width/2-195)).toBeLessThan(3);
       await screenshot(page,info,'portrait-loot');
     }
     await loot.getByRole('button',{name:'Close',exact:true}).click();
     expect(await page.evaluate(()=>__bw.S.gold)).toBe(setup.gold);
     await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.kind==='corpse'&&e.id===id)),setup.id);
     await expect(loot).toBeVisible();
-    await loot.getByRole('button',{name:'Take all',exact:true}).click();
+    await collectSatchel(loot);
     expect(await page.evaluate(()=>__bw.S.gold)).toBeGreaterThan(setup.gold);
   }finally{await page.evaluate(()=>window.restoreVictoryFixture());}
   expect(errors).toEqual([]);
 });
 
-test('corpse gold uses the standard one-coin and hundred-plus artwork and still takes all',async({page})=>{
+test('corpse gold uses the standard one-coin and hundred-plus artwork and a double tap claims one stack',async({page})=>{
   const errors=observeErrors(page);
   await open(page);
   const before=await page.evaluate(()=>__bw.S.gold);
@@ -858,15 +876,15 @@ test('corpse gold uses the standard one-coin and hundred-plus artwork and still 
     expect(weight).toMatch(/(?:lb|oz|mg|g|µg)/);
     await expect(row).toHaveAccessibleName('Gold · '+amount+' · '+weight);
     await expect(row.locator('.menu-ui-coin[data-menu-coin="'+tier+'"]')).toBeVisible();
-    await loot.getByRole('button',{name:'Take all',exact:true}).click();
-    await expect(loot).toBeHidden();
-    await expect(page.locator('#coach').filter({hasText:'Choose one item or Take all'})).toBeHidden();
-    const reward=page.locator('#toast').getByRole('status').filter({hasText:'+'+amount+' gold'});
-    await expect(reward).toHaveText('+'+amount+' gold');
-    const art=reward.locator('.menu-ui-coin[data-menu-coin="'+tier+'"]');
-    await expect(art).toBeVisible();
+    const art=row.locator('.menu-ui-coin[data-menu-coin="'+tier+'"]');
     await expect(art).toHaveAttribute('aria-hidden','true');
     await expect(art).toHaveCSS('background-image',/gold-design-02\.png/);
+    const gold=await page.evaluate(()=>__bw.S.gold);
+    await row.dblclick();
+    await expect(loot).toBeHidden();
+    expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold+amount);
+    await expect(page.locator('#coach').filter({hasText:'Choose one item or Take all'})).toBeHidden();
+    await expect(page.locator('#toast').getByRole('status').filter({hasText:'+'+amount+' gold'})).toHaveCount(0);
   }
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(before+126);
   expect(errors).toEqual([]);
@@ -897,13 +915,142 @@ test('live combat: simultaneous creature defeats keep both corpses independently
   expect(bodies.gold.every(g=>g>0)).toBe(true);
   const coach=page.locator('#coach [data-a=coachok]');
   if(await coach.isVisible())await coach.click();
-  const take=page.locator('[data-menu-page="loot"]').getByRole('button',{name:'Take all',exact:true});
-  await take.click();
+  const satchel=registeredPage(page,'loot');
+  await collectSatchel(satchel);
   expect(await page.evaluate(id=>Scene.find(e=>e.id===id).loot.gold,bodies.ids[1])).toBeGreaterThan(0);
   await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.id===id)),bodies.ids[1]);
-  await expect(take).toBeVisible();
-  await take.click();
+  await expect(satchel).toBeVisible();
+  await collectSatchel(satchel);
   expect(await page.evaluate(ids=>ids.every(id=>Scene.find(e=>e.id===id).empty),bodies.ids)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('live combat: loose drops stay reachable and keep their places through pickup and reopen',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const loot=registeredPage(page,'loot');
+  const drops=loot.locator('[data-menu-action="loot.take"]');
+  const press=control=>info.project.use.hasTouch?control.tap():control.click();
+  const positions=()=>drops.evaluateAll(nodes=>nodes.map(node=>{
+    const box=node.getBoundingClientRect();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    const hit=node.contains(document.elementFromPoint(x,y));
+    return {x,y,hit,angle:getComputedStyle(node).getPropertyValue('--drop-angle')};
+  }));
+  if(info.project.use.hasTouch)await page.setViewportSize({width:844,height:390});
+  for(const count of [1,4,8,12,16]){
+    const id=await page.evaluate(count=>{
+      const [id]=Dev.spawn({monster:'b104'});
+      const body=Scene.find(e=>e.id===id);
+      const loot={gold:125,items:[]};
+      if(count>1)Object.assign(loot,{meat:2,hide:3,gscr:1});
+      if(count>=8)Object.assign(loot,{mats:{1:4,2:2},dyes:{ember:2},runes:1});
+      for(let i=8;i<count;i++)loot.items.push(__bw.makeItem('common',1,['head','feet','weapon','shield'][i%4]));
+      Scene.corpse(body,loot);
+      __bw.HOST.interact(body);
+      return id;
+    },count);
+    await expect(drops).toHaveCount(count);
+    const before=await positions();
+    expect(before.every(p=>p.hit)).toBe(true);
+    await press(drops.first());
+    await expect(loot.locator('.menu-ui-message')).toContainText('Gold');
+    await expect(drops.first().locator('.menu-ui-icon')).toHaveCSS('filter',/drop-shadow/);
+    if(count===1){
+      await press(drops.first());
+      await expect(loot).toBeHidden();
+      continue;
+    }
+    const last=drops.last();
+    await press(last);
+    await expect(loot.locator('[aria-pressed="true"]')).toHaveCount(1);
+    await expect(last).toHaveAttribute('aria-pressed','true');
+    await expect(loot.locator('.menu-ui-message')).toContainText(await last.locator('.menu-ui-row-label').textContent());
+    expect(await positions()).toEqual(before);
+    if(count===4||count===16)await screenshot(page,info,'loose-drops-'+count);
+    await press(last);
+    await expect(drops).toHaveCount(count-1);
+    await expect(loot.locator('[aria-pressed="true"]')).toHaveCount(0);
+    expect(await positions()).toEqual(before.slice(0,-1));
+    await press(loot.getByRole('button',{name:'Close',exact:true}));
+    await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.id===id)),id);
+    await expect(drops).toHaveCount(count-1);
+    expect(await positions()).toEqual(before.slice(0,-1));
+    if(count===16&&info.project.use.hasTouch){
+      await page.setViewportSize({width:390,height:720});
+      await expect.poll(async()=> (await positions()).filter(p=>p.hit).length).toBe(15);
+      await press(drops.first());
+      await screenshot(page,info,'loose-drops-portrait');
+    }
+    if(count===16)await collectSatchel(loot);
+    else await press(loot.getByRole('button',{name:'Close',exact:true}));
+  }
+  expect(errors).toEqual([]);
+});
+
+test('live combat: a selected drop survives a hit, pauses for Boost and closes on death',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    const wild=Scene.ents().find(e=>e.kind==='mon' && e.r===1 && !Geography.inTown(e.x,e.y));
+    const at=Scene.safePosition([wild.x,wild.y+2],1);
+    Dev.teleport({region:1,x:at[0],y:at[1]});
+    for(const e of Scene.ents())if(e.kind==='mon')e.agg=0;
+    Dev.grant({weapon:'magery'});
+    Dev.resources({mana:Progression.maxMana(__bw.S),hp:__bw.maxHp()});
+    const [corpseId]=Dev.spawn({monster:'b104'});
+    const corpse=Scene.find(e=>e.id===corpseId);
+    Scene.corpse(corpse,{gold:41,meat:2});
+    const [id]=Dev.spawn({monster:'b104'});
+    const enemy=Scene.find(e=>e.id===id);
+    __bw.Combat.selectTarget(enemy);
+    const world=__bw.A.worlds[__bw.A.world];
+    const circle=__bw.Combat.descriptor('basic.magery').sqlCircle;
+    world.sqlMastery=SqlMastery.fresh();
+    Learning.introduce(__bw.A.learning||(__bw.A.learning=Learning.fresh()),Learning.CONCEPTS.map(item=>item.id));
+    Object.assign(world.sqlMastery.circles[circle],{attempts:30,recent:Array(20).fill(1),masteredAt:Date.now()});
+    Scene.combatEngage(enemy);
+    enemy.combat.cooldown=120;
+    __bw.render();
+    __bw.HOST.interact(corpse);
+    __bw.Combat.selectTarget(enemy);
+    return {id,corpseId,hp:__bw.S.hp,gold:__bw.S.gold};
+  });
+  const loot=registeredPage(page,'loot');
+  const coin=loot.getByRole('button',{name:/^Gold ·/});
+  const press=control=>info.project.use.hasTouch?control.tap():control.click();
+  const boost=page.locator('#combat-bar .combat-sql-control');
+  await press(coin);
+  await expect(coin).toHaveAttribute('aria-pressed','true');
+  await press(boost);
+  await expect(boost).toHaveAttribute('aria-pressed','true');
+  const frozen=await page.evaluate(()=>Scene.tacticalTime());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(()=>Scene.tacticalTime())).toBe(frozen);
+  await press(boost);
+  await expect(boost).toHaveAttribute('aria-pressed','false');
+  const restore=await page.evaluateHandle(id=>{
+    const old=Math.random;
+    Math.random=()=>.01;
+    Scene.find(e=>e.id===id).combat.cooldown=0;
+    return ()=>{Math.random=old;};
+  },setup.id);
+  try {
+    await page.waitForFunction(hp=>__bw.S.hp<hp,setup.hp,{timeout:15000});
+    await expect(coin).toHaveAttribute('aria-pressed','true');
+    expect(await page.evaluate(()=>[__bw.LB.e.id,__bw.S.gold,__bw.LB.e.loot.gold])).toEqual([setup.corpseId,setup.gold,41]);
+    await page.evaluate(id=>{
+      Dev.resources({hp:1});
+      Scene.find(e=>e.id===id).combat.cooldown=0;
+    },setup.id);
+    await page.waitForFunction(()=>__bw.F?.kick===true,null,{timeout:15000});
+    await expect(loot).toBeHidden();
+    expect(await page.evaluate(()=>__bw.LB)).toBeNull();
+    await expect(registeredPage(page,'combat.details')).toBeVisible();
+  } finally {
+    await restore.evaluate(fn=>fn());
+    await restore.dispose();
+  }
   expect(errors).toEqual([]);
 });
 

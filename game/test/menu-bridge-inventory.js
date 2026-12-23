@@ -23,7 +23,7 @@ const groups = [
   ["game/src/game.js", "Shell restores scene focus and isolates the active surface", [
     ["c67c3809218c247af22f","$('#stage').inert = false;"],
     ["ef971fcdcf6c3b07ca48","saved.action && button.dataset.a === saved.action && button.dataset.t === saved.target);"],
-    ["f292809d07cc8112b89b","$('#stage').inert = choosingBoost || active && registeredMenus.current().pageId !== 'estate.placement';"],
+    ["b1bfc7cf8a048abac654","$('#stage').inert = choosingBoost || active && !liveLoot && entry.pageId !== 'estate.placement';"],
   ]],
   ["game/src/style.css", "Legacy workspace containment", [
     ["81a8f64dc406b721564a","#registered-menu .menu-ui-workspace > #view {"],
@@ -156,7 +156,7 @@ const scopedGameBridges = [
   {
     start: "  function nativeOverlayOpen() {",
     end: "  const fmt = v => v === null || v === undefined ? '<span class=\"nul\">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);",
-    digest: '66616c650a73a9e12931edaa8ec20dca61761040a842e82aae012e1f91d6ecca',
+    digest: 'a4fa87a7c032b80d65bfd3caa00a69b9d631f94331a569b7ca113433f11710c5',
     markers: ["8db61f58b0faf34924fa","6e81852ff7de694ecb80","57d1fbef339a49ff3f9b"],
     reason: "Hide and clean up the active native overlay before returning to the guarded caller",
   },
@@ -170,8 +170,8 @@ const scopedGameBridges = [
   {
     start: "  const nativeActionSurface = [",
     end: "  /* ---------- boot ---------- */",
-    digest: '5bc5852726e1ccb88f8f575726673f65e4e85c09441cc2aa63a2839ed946cb4a',
-    markers: ['8ae63525f2c5563d3922', '632f97a7fb09c9b985fa', 'b6be3d4fb49edb74a223', 'b6ad329a11520deeb941', 'd9f048e4edc96ee4e425', '54ab30c5f453e3939c6d', 'e814fbb3c2844daf7821'],
+    digest: 'f0a6fc6f4ef218866f0fb7448e952ef4b9ffc7ae5099c61ab0164a7e8977bd03',
+    markers: ['8ae63525f2c5563d3922', '5697c7acfb2c164e8bc6', 'b6be3d4fb49edb74a223', 'b6ad329a11520deeb941', 'd9f048e4edc96ee4e425', '54ab30c5f453e3939c6d', 'e814fbb3c2844daf7821'],
     reason: "Native input adapter admits only listed active surfaces and protects the registered shell and Practice handoff",
   },
 ];
@@ -203,7 +203,7 @@ function scopedBridgeMarkers(file, text, reviewed) {
 // preserves the same mounted control across a native gesture.
 const practiceHostScopes = [
   {start: '  MenuInput.attach({', end: '  const practiceRoute = PracticeBoot.route(PracticeScenarios.groups);',
-    digest: 'b0d1741dd46471f84e2abe975230f9373d6e937cd438034e7f146415f4e9a17a'},
+    digest: 'c5fd908eeed996697d569e8c5d5a393d87a3ff48431dc343761e97ecd18454cc'},
   {start: '  function exitHostedPractice() {', end: '  function enterPractice() {',
     digest: 'fade9de1a7e01d1942e4df1f908b7501e63eb2deb25c2efb9ef3c58e5c2e524b'},
 ];
@@ -214,7 +214,7 @@ const practiceInputSurface = {
 // The two reviewed connectors delegate to the identical guarded host callback.
 const practiceInputSurfaces = [
   'bc9164fa06d1dd7cb7e0513d5ad99f9fe8a6897d51eaf62099bdc27292e42eb6',
-  '05ef6f05f2108d1b62b8771203fed131e60f3a110fc10fb25fb7044023a8af39',
+  '02f31941a6ff9d1a9d430c5f5b6d433061b1e143215f96a46a31f946870678e6',
 ];
 const practiceTouchScope = {
   start: '    function touchButton(ctx, button) {',
@@ -626,7 +626,10 @@ function sourceInventory(sources) {
   const backupLauncher = backupHandlers.length === 1 && backupBindings.length === 1 &&
     createHash('sha256').update(backupHandlers[0]).digest('hex') ===
     '66d371c1176ba0139fbeebae9a3656748c4cad76aa79701748467513d7194bed';
+  const sqlReviewLauncher = text.split('\n').filter(line => line === '    sqlfeedback: inspectCombatSql,').length === 1;
   const approved = [...inventory, ...practiceToolbarInventory(sources, text),
+    ...(sqlReviewLauncher ? [{file:'game/src/shell.html', fingerprint:'55426e9359786e873ec9', count:1,
+      owner:'A', retireBy:'5', reason:'Combat HUD launcher for the active optional SQL review'}] : []),
     ...(backupLauncher ? [{ file: 'game/src/shell.html', fingerprint: '64726359bd4a6ef2402c',
       count: 1, owner: 'A', retireBy: '5', reason: 'Scoped external launcher for settings.saves.backup' }] : []),
     ...(historical ? records(file, 'A', retiredRolloutRows) : []),

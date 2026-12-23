@@ -574,6 +574,9 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Creature loot and Bag selection, in development.** The [worn satchel](plans/2026-12-22-creature-loot-satchel.md) opens on a kill. All drops appear together in a loose pile. Tap once for a brief description and a steady gold highlight, then tap the same item again to collect it. A quick double tap collects one stack. Switching the selection or closing the satchel leaves the remaining items in place. Combat continues while the satchel is open. Player remains keep their recovery sheet and Take all. The regular Bag highlights the item you just inspected when you return from details.
+- **Optional combat SQL review, in development.** A correct answer at full power shows **SQL ✓ 100%** for five seconds. Tap the prompt for the question and feedback. After a defeat the player can review the last answer against that enemy, if there was one. Reading, dismissing or ignoring the prompt leaves the loot untouched.
+
 - In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
 - Duel opponent speed needs playtest tuning.
@@ -646,6 +649,12 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-22. Casey authorized the [loot and feedback update](plans/2026-12-22-creature-loot-satchel.md) for the next release after the current deployment closes. Creature loot stays live and separate from SQL review. The selected item and corpse must still match when the player taps again. Retain normal inventory limits, decay and the SQL Boost pause.
+
+- 2026-12-22. Casey approved the [golden selection halo](plans/2026-12-22-creature-loot-satchel.md#selection-in-the-satchel-and-bag) for the planned satchel and regular Bag. Scatter smaller loot icons at random for each new drop and allow overlap. The full pile stays visible and items keep their positions as the player collects them.
+
+- 2026-12-22. Casey chose the [expandable satchel](plans/2026-12-22-creature-loot-satchel.md) for future creature loot. Keep items in place during pickup, remove Take All and keep optional SQL feedback separate. The current loot sheet remains in use.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Open shallows allow a standing cast. Swimming still prevents it. Town music follows arrival time and outdoor themes follow the season.
 

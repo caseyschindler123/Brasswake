@@ -80,6 +80,9 @@ test('supplies explain full health, consume once, and restore the actual amount'
   await expect(eat).toBeDisabled();
   await screenshot(page,info,'bread-full-health-explanation');
   await closeRegisteredPage(item);
+  await expect(loaf).toBeFocused();
+  await expect(loaf).toHaveAttribute('data-bag-inspected','');
+  await closeRegisteredPage(bag);
   const hp=await f.evaluate(()=>{__bw.S.hp-=5;return __bw.S.hp;});
   await openBag();
   await loaf.click();

@@ -1,4 +1,5 @@
 const {registeredPage,registeredAction,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
+const {collectSatchel}=require('./satchel-helper');
 const {sessionPage,sessionAction,sessionField,openSettings}=require('./session-ui');
 const { test, expect } = require('@playwright/test');
 const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
@@ -856,7 +857,7 @@ for(const prize of [false,true]) {
       expect(corpse).toEqual({dead:1,gold:expect.closeTo(19.2,8),mats:3,sigils:1,items:1});
       await expect(loot).toContainText('Brass Sigil');
       await coach(f);
-      await loot.getByRole('button',{name:'Take all',exact:true}).click();
+      await collectSatchel(loot);
       const killed=await theftPayout(f);
       expect(killed.kills-lifted.kills).toBe(1);
       expect(killed.sigils-lifted.sigils).toBe(1);

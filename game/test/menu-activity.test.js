@@ -93,6 +93,46 @@ test('the board displays the real fee and reveals only reached bracket rounds', 
 });
 
 
+test('loose drops vary by corpse, keep reachable centers and preserve partial positions', () => {
+  const {satchelFor, liveParts, readLoot} = require('../src/menu_activity_loot');
+  let seed=137;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const count of [1,2,4,5,8,10,12,16,22]) {
+    for(let run=0;run<25;run++){
+      const body={}, parts=Array.from({length:count},(_,index)=>({k:'mat',t:index,n:index+2}));
+      const bag=satchelFor(body,parts,rng);
+      assert.notDeepEqual(satchelFor({},parts,rng).points,bag.points);
+      const {points,size}=bag;
+      for (const p of points) {
+        assert.ok(p.x>0 && p.x<100 && p.y>0 && p.y<100);
+        for(const q of points)if(p!==q)assert.ok(Math.hypot((p.x-q.x)*[2,2.12,2.16][size],
+          (p.y-q.y)*[.76,1.11,1.45][size])>p.hit/2+3,'no icon center is covered');
+      }
+      const snapshot=structuredClone(points);
+      const claim={L:parts};
+      assert.ok(liveParts(claim,structuredClone(parts)));
+      assert.ok(!liveParts(claim,[{...parts[0],n:999},...parts.slice(1)]));
+      const input={contextId:4,title:'Wharf Rat',revision:'one',satchel:bag,parts:parts.map(p=>({
+        label:'Drop '+p.t,count:p.n,detail:'Crafting material'
+      }))};
+      const initial=readLoot(input);
+      assert.equal(initial.rows.length,count);
+      assert.equal(initial.message,undefined);
+      assert.deepEqual(initial.actions,[]);
+      assert.ok(initial.rows.every(row=>row.action.id==='loot.take'&&!row.selected));
+      assert.equal(readLoot(input,0),null);
+      const selected=readLoot({...input,selected:0});
+      assert.equal(selected.message,'Drop 0 · Crafting material');
+      assert.equal(selected.rows.filter(r=>r.selected).length,1);
+      parts[0].taken=true;
+      const rest=parts.slice(1);
+      assert.ok(liveParts(claim,rest));
+      assert.equal(satchelFor(body,rest,rng),bag);
+      assert.deepEqual(bag.points,snapshot);
+    }
+  }
+});
+
 test('a refreshed loot list cannot apply a previous part index to a different item', () => {
   const { readLoot } = require('../src/menu_activity_loot');
   let frame;

@@ -586,7 +586,7 @@ function disclosureFixture(pageId = 'journal.active', kind = 'journal') {
   }
   const wrapper = {journal: 'details.menu-ui-row-disclosure', legacy: 'details.query-instructions',
     modern: 'details.combat-query-instructions', loot: 'details.loot-sql-review',
-    comparison: 'details.query-disclosure'}[kind];
+    worked: 'details.sql-worked', explanation: 'details.sql-explain', comparison: 'details.query-disclosure'}[kind];
   const details = node(kind === 'legacy' ? owner : slot, [wrapper]);
   details.isConnected = true;
   details.matches = selector => selector === wrapper;
@@ -669,7 +669,8 @@ test('native instructions collapse and reopen once in both mounted SQL workbench
 });
 
 test('settled SQL reviews toggle once and ignore drags, stale views and unrelated pages', async () => {
-  for (const [pageId, kind] of [['loot', 'loot'], ['loot', 'comparison'], ['combat.details', 'comparison']]) {
+  for (const [pageId, kind] of [['loot', 'loot'], ['loot', 'comparison'], ['combat.details', 'comparison'],
+    ['combat.details','worked'], ['combat.details','explanation']]) {
     for (const scenario of ['tap', 'native', 'drag', 'cancel', 'stale', 'detached']) {
       const {f, label, details, clicks, press} = disclosureFixture(pageId, kind);
       f.send('pointerdown', label, press);
@@ -683,7 +684,8 @@ test('settled SQL reviews toggle once and ignore drags, stale views and unrelate
       assert.ok(f.send('click', label, {...mouse, pointerId: 1, isTrusted: true}).defaultPrevented);
     }
   }
-  for (const [pageId, kind] of [['combat.details', 'loot'], ['ledger.progress', 'comparison']]) {
+  for (const [pageId, kind] of [['combat.details', 'loot'], ['ledger.progress', 'comparison'],
+    ['loot','worked'], ['combat','explanation']]) {
     const {f, label, press, clicks} = disclosureFixture(pageId, kind);
     f.send('pointerdown', label, press);
     f.send('pointerup', label, press);

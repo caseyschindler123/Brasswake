@@ -98,6 +98,14 @@
 .menu-inventory[data-inventory-layout="bag"] .menu-inventory-slot:not([data-inventory-empty="true"]) {
   background: #f8ecc8;
 }
+.menu-inventory[data-inventory-layout="bag"] .menu-inventory-slot[data-bag-inspected]:not([data-inventory-empty="true"]) {
+  background: radial-gradient(ellipse, #97602d, #593521 95%);
+  box-shadow: inset 0 1px 4px #28180da6;
+}
+.menu-inventory-slot[data-bag-inspected] .menu-inventory-art {
+  filter: brightness(1.13) saturate(1.18) drop-shadow(0 0 .9px #fffbc8)
+    drop-shadow(0 0 2.3px #ffd650) drop-shadow(0 0 4px #ffad26ed);
+}
 .menu-inventory[data-inventory-layout="bag"] [data-inventory-group="kits"] .menu-inventory-grid {
   grid-template-columns: repeat(5, 44px);
   overflow: visible;

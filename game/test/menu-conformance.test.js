@@ -109,12 +109,13 @@ test('exact exemptions survive line shifts but flag copied, changed and removed 
 
 test('a reviewed bridge marker is bound to its file and occurrence', () => {
   const game = 'game/src/game.js';
-  const text = "$('#stage').inert = choosingBoost || active && registeredMenus.current().pageId !== 'estate.placement';";
+  const text = "$('#stage').inert = choosingBoost || active && !liveLoot && entry.pageId !== 'estate.placement';";
   const code = new Map([[game, text]]);
   const {bridges} = sourceInventory(code);
   const marker = bridges.find(entry => entry.file === game && entry.excerpt === text);
   assert.ok(marker);
   assert.match(auditSources(new Map([[game,text.replace('choosingBoost || ', '')]]),[],[marker])[0],/shell-reference/);
+  assert.match(auditSources(new Map([[game,text.replace('!liveLoot', 'liveLoot')]]),[],[marker])[0],/shell-reference/);
   assert.deepEqual(auditSources(code, [], [marker]), []);
   assert.match(auditSources(sources(text), [], [marker])[0], /shell-reference/);
   assert.match(auditSources(new Map([[game, text + '\n' + text]]), [], [marker])[0], /:2 shell-reference/);
