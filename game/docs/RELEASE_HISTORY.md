@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## SQL Boost and optional quest tracking
+
+**Published and verified December 23, 2026 UTC.** [Source f974a9d8](https://github.com/caseyschindler123/Brasswake/commit/f974a9d89902d4f5bd0942bf18ae722b67167db9) pauses combat while the player picks a SQL Boost action. Required queries open directly. Optional tasks need an explicit tracking choice. The compact HUD includes level XP, forecast access and a wax-sealed Journal scroll. See the [implementation and repair history](plans/2026-12-21-sql-boost-pause.md).
+
+- **Local evidence** includes 594 Node tests and 273 browser cases. One two-worker recovery retained 223 passes on this revision and passed all 50 remaining cases after earlier timeouts and laptop sleep. Phone Chromium, phone WebKit and desktop Chromium were exercised. No physical iPhone was tested.
+- **Comprehensive coverage** used the [original review](https://github.com/caseyschindler123/Brasswake/actions/runs/51124361898/attempts/2) and [independent Tallyport comparison](https://github.com/caseyschindler123/Brasswake/actions/runs/51174183911) to reconcile all 1,872 browser entries. Of these, 1,848 passed and 24 had approved profile exclusions. The comparison retained 1,722 parent entries and checked 150 on the repaired suite. Its SHA-256 is `524854f63f2a4776734ab416381f25f13d35db2c3cb0e7b37e3fd58993f12a50`.
+- **[Final verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51206410869)** passed on the first attempt with the exact comparison, fresh core checks and archive SHA-256 `94305ebd2738ba5395f35554655f543045385f7a62a9f65cb9ef5c2b331f12c8`. The [selector](plans/2026-12-22-selector-reads.md) and [review retirement](plans/2026-12-22-review-retirement.md) changes shipped with this batch. Missing earlier WebKit setup receipts kept the full scope and prevented retirement.
+- **[Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/51207978526)** passed all eight hosted checks on the first attempt. The public receipt, HTML, offline manifest and service worker matched the verified package. HTML SHA-256 `20795f89861548276d2b3c48c91c5a53090d4f43e3d84f8fae7aab03ab368c33`. Integration through hosted workflow completion took 11 h 2 min 22 s, from December 22 at 13:31:45 to December 23 at 00:34:07 UTC, including repairs and sleep.
+
 ## Pre-update save recovery
 
 **Published and verified December 22, 2026.** [Source 36ddc9bd](https://github.com/caseyschindler123/Brasswake/commit/36ddc9bd30d9de7db984d7a624d3a412558f6fa1) protects up to three distinct previous device saves before writing from a new bundle. Use [Your saves](02_GAMEPLAY.md) to export a file before changing devices or clearing storage. A dated backup must be explicitly loaded to restore it.

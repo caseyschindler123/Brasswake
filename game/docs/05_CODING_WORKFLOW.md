@@ -280,7 +280,7 @@ For an eligible final receipt on a strict fixture-repair verification ref, inclu
 
 The read-only preparation job requires the repository administrator's `BW_REPAIR_CONTROL_SHA` to match the head of the independently protected `brasswake-release-control/fixture-reuse-v1` branch. It checks out that SHA separately and reruns the trusted comparison before staging the archive for Pages. An already deployed candidate still requires the same approved comparison and package on recovery. The hosted job checks the existing live bytes and skips deployment when they match that candidate.
 
-An unprotected or missing control branch blocks schema 2. The December 10 trust check found zero protected branches and a Pages environment branch policy without a required reviewer. Casey's explicit approval and the repository owner's dispatch remain the external authorization for publication. Establishing the protected control and pin is a separate administrator decision.
+An unprotected or missing control branch blocks schema 2. Verify the lock and pin on every use. Changing either requires a separate administrator decision. Follow [deployment authority](#deployment-authority) for each release and keep the repository owner dispatch.
 5. Use `git bw-release finish <candidate> <publication-run> <attempt>` after successful guarded publication and matching playable evidence. For a batch that has no game publication, finish against its recorded final verification. A changed source or live baseline needs new evidence and approval.
 
 Keep unpublished drafts, ready entries and run links when a release is paused. A superseding repair preserves its comparison baseline, refreshes its combined evidence and gets one final review. Follow the [release skill](../../.agents/skills/brasswake-release/SKILL.md) for routing, recovery and ownership.
@@ -310,6 +310,8 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-23 — The [Gameplay release](RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) used the independently reviewed test repair verifier at `c5581b6f`. Casey authorized a single controlled update. The owner restored and verified protection before updating the matching pin. The local recovery runner stayed separate from the shared installation.
 
 - 2026-12-22 — Casey authorized [retiring superseded verifications](plans/2026-12-22-review-retirement.md) on future submissions. Preserve both ongoing Gameplay reviews, the installed queue and all existing release gates.
 

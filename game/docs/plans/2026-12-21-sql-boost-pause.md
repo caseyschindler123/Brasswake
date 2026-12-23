@@ -1,6 +1,6 @@
 # Pausing to choose a SQL Boost
 
-Planned for a separate release. Both handoffs completed December 22 after seasons 00cbe5f1, the workflow rollout, verified save protection 36ddc9bd and the final test repairs. Integrate the seven original commits f066cd29 through e9597dc6 together on 02417690. Preserve the released save reader, earlier save generations, camp fixes and test repairs. The original branch retains the individual gameplay, quest, control and art commits.
+Published and verified December 23, 2026. See the [release record](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking). Both handoffs completed December 22 after seasons 00cbe5f1, the workflow rollout, verified save protection 36ddc9bd and the final test repairs. Integration combined the seven original commits f066cd29 through e9597dc6 on 02417690 and preserved the released save reader, earlier save generations, camp fixes and test repairs. The original branch retains the individual gameplay, quest, control and art commits.
 
 Complex because an automatic attack can consume a voluntary choice, duplicate a pending roll or spend an item while the SQL editor opens. Keep the choice transient, guard it in the controller, and use the existing world pause and SQL settlement paths.
 
@@ -10,7 +10,7 @@ Complex because an automatic attack can consume a voluntary choice, duplicate a 
 - [x] Open required questions directly. Retain the same draw and draft when cancelled. An armed selection must never trigger a competing prompt.
 - [x] Offer actual bonuses for basic attacks, healing, recovery, theft and hiding where eligible. Preserve instant regular supplies, Assist rules, single costs and cooldowns.
 - [x] Verify controller timing, stale actions, editor, cancellation, rewards and input on the phone and desktop. Inspect portrait 390×720, landscape and desktop captures including reduced motion.
-- [ ] Reconcile with released combat repairs and verify the exact committed revision under the updated workflow. Register separately after both holds clear.
+- [x] Reconcile with released combat repairs, register separately after both holds clear and verify the exact published revision.
 
 ## Evidence
 
@@ -87,4 +87,18 @@ Observe the actual dungeon projectile while capturing its windup because a short
 
 [WebKit setup 157806615489](https://github.com/caseyschindler123/Brasswake/actions/runs/51103735144/job/157806615489) exceeded its Ubuntu installation limit before WebKit 4/4 could run. Together with the earlier missing 3/4 receipt this requires Comprehensive verification. Preserve all 237 cases and every additional failure. No replay or publication of the known faulty build.
 
-All 27 focused browser checks passed in 5.6 minutes with three workers. Phone Chromium, phone WebKit and desktop Chromium each passed exposure and Stop, the theft follow-up, the dungeon reload and partial claim, victory XP, both ranged attacks, syntax repair, graded attack damage and confirmed household reset. Browser emulation only. A new combined local receipt and full remote verification are still required.
+All 27 focused browser checks passed in 5.6 minutes with three workers. Phone Chromium, phone WebKit and desktop Chromium each passed exposure and Stop, the theft follow-up, the dungeon reload and partial claim, victory XP, both ranged attacks, syntax repair, graded attack damage and confirmed household reset. Browser emulation only. The next review required a fresh combined receipt and full remote verification.
+
+### Fourth review and Tallyport repair
+
+[Comprehensive review](https://github.com/caseyschindler123/Brasswake/actions/runs/51124361898/attempts/2) on `68ebabd7` followed 594 local Node tests, 258 local browser cases and nine additional checks. Ubuntu dependencies failed to install in [WebKit setup](https://github.com/caseyschindler123/Brasswake/actions/runs/51124361898/job/157879302851). One failed-jobs-only recovery ran the entire missing shard. The only remaining failure was turning east around the Tallyport cargo on phone WebKit.
+
+Local traces showed the joystick delivered the input. The character could stand between the barrels but the east step from there would hit one. The test now uses the joystick to return to the approach before turning. It checks both the released distance and southward progress. The original collisions, clearances, controls, recovery and time limits remain. Only the body of that test changed in `f974a9d8`. It passed twice on each profile. Removing only the retreat in [the negative control](https://github.com/caseyschindler123/Brasswake/actions/runs/51167538013) triggered the new distance assertion on phone WebKit.
+
+The independently reviewed verifier advanced to `c5581b6f` under one-time authorization. The branch was relocked and protection settings verified before the matching pin changed. [Protected comparison](https://github.com/caseyschindler123/Brasswake/actions/runs/51174183911) preserved 1,722 results from the parent and accounted for 150 on the repaired test suite, including 148 passes and two approved exclusions. The cargo case passed on all three profiles.
+
+### Local recovery
+
+The four-worker run on the repaired commit finished all 70 groups. Seven groups had timing failures under load and four desktop groups were interrupted during laptop sleep. The original receipt `7a1a0de6` and diagnoses were preserved. The separately verified local runner `19580e6a` checked the protected comparison and every case ID. It retained 223 successful cases from this revision, inherited none from the previous one and scheduled all 50 cases in the eleven affected groups with two workers and the original limits. The local runner was kept separate from the game release.
+
+All eleven groups passed on their one recovery in 24 minutes 10 seconds. The combined receipt `1a7779c8` accounted for all 273 browser cases on phone Chromium, phone WebKit and desktop Chromium. No test limits changed. Captures of the same game at 390×720, 844×390 and 1280×800 were reviewed alongside the 320×568 layout. No physical iPhone was tested. See the [release record](../RELEASE_HISTORY.md#sql-boost-and-optional-quest-tracking) for the verified package, deployed hashes, hosted checks and elapsed time.
