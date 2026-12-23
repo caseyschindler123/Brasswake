@@ -61,6 +61,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
           const prefix='brasswake-offline-v1:'+new URL(root).pathname+':';
           const names=(await caches.keys()).filter(n=>n.startsWith(prefix));
           const result={names,control:navigator.serviceWorker.controller?.state,registration:(await navigator.serviceWorker.getRegistration(root))?.active?.state};
+          if(await caches.has('cold-observation')) result.cold=await (await (await caches.open('cold-observation')).match(root+'__cold__')).json();
           for (const name of names){
             const cache=await caches.open(name), keys=await cache.keys();
             if(name===prefix+'meta'){
@@ -146,7 +147,9 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     for(let cycle=2;cycle<=6;++cycle){
       await context.close();context=null;
       await coldStart(cycle);
-      await titleReady(page);
+      await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+      await sessionAction(page,'offline').click();
+      await expect(offlineStatus(page)).toHaveText('Ready for offline play',{timeout:20000});
     }
   }finally{
     if(context)await context.close();

@@ -114,11 +114,19 @@ self.addEventListener('fetch', e => {
   /* Local diagnostic fixtures must keep their normal server responses. */
   if (url.searchParams.has('visual_test')) return;
   e.respondWith((async () => {
+    const cold={stage:'entry',navigation,mode:e.request.mode,stamp:Date.now()};
     try {
       if (navigation) {
-        const version=await read('active'), copy=await complete(version);
+        cold.stage='active';
+        const version=await read('active');
+        cold.version=version;
+        cold.stage='complete';
+        const copy=await complete(version);
+        cold.complete=!!copy;
         if (copy) {
+          cold.stage='pin';
           if (e.resultingClientId) await write('pin_' + e.resultingClientId, version);
+          cold.stage='index';
           return await copy.cache.match(new URL('index.html', ROOT).href);
         }
       } else {
@@ -129,7 +137,11 @@ self.addEventListener('fetch', e => {
           if (response) return response;
         }
       }
-    } catch (_) { /* Storage access can fail even when the network is available. */ }
+    } catch (error) {cold.name=error.name;cold.error=error.message;}
+    if(navigation){
+      cold.elapsed=Date.now()-cold.stamp;
+      try{await (await caches.open('cold-observation')).put(new URL('__cold__', ROOT).href,new Response(JSON.stringify(cold)));}catch{}
+    }
     return fetch(e.request);
   })());
 });
