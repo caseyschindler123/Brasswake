@@ -6,7 +6,7 @@ const { runInNewContext } = require('node:vm');
 const scene = readFileSync(require.resolve('../src/scene_b'), 'utf8');
 function section(start, end) {
   const first = scene.indexOf(start);
-  const last = scene.indexOf(end, first);
+  const last = typeof end === 'string' ? scene.indexOf(end, first) : first + scene.slice(first).search(end);
   assert(first >= 0 && last > first);
   return scene.slice(first, last);
 }
@@ -139,7 +139,7 @@ test('combat plates save one text measurement and ordinary labels retain their t
 });
 
 test('world prop culling preserves paint order, sprite requests and special prop setup', t => {
-  const loop = section('    const cullWorldProps=', '    if (map.rangeIndex)');
+  const loop = section('    const cullWorldProps=', /^    if[ \t]*\(map\.rangeIndex\)/m);
   const baseline = loop.replace('diagonalHouseholds&&!map.layout?.diagonal', 'false');
   assert.notEqual(baseline, loop);
 

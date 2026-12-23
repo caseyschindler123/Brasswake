@@ -1,7 +1,8 @@
 'use strict';
 const {test,expect}=require('@playwright/test');
 
-test.beforeEach(async({page})=>{
+// The suite registry shares one Playwright file with unrelated tests.
+async function prepareSpriteProbe(page) {
   await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof CharacterField!=='undefined'&&CharacterBank.data('mounts'));
   await page.evaluate(()=>{
@@ -20,9 +21,10 @@ test.beforeEach(async({page})=>{
       }
     };
   });
-});
+}
 
 test('movement sprites · horse contact and rider fit',async({page})=>{
+  await prepareSpriteProbe(page);
   const result=await page.evaluate(async()=>{
     const {actor,draw}=window.spriteProbe;
     // Follow the opaque center at the bottom of the supporting shoe.
@@ -76,6 +78,7 @@ test('movement sprites · horse contact and rider fit',async({page})=>{
 });
 
 test('movement sprites · swimming and rescue remain independent',async({page})=>{
+  await prepareSpriteProbe(page);
   const result=await page.evaluate(async()=>{
     const {actor,draw}=window.spriteProbe;
     let checked=0;
@@ -106,6 +109,7 @@ test('movement sprites · swimming and rescue remain independent',async({page})=
 });
 
 test('movement sprites · turns and cache recovery',async({page})=>{
+  await prepareSpriteProbe(page);
   const result=await page.evaluate(async()=>{
     const {actor,draw}=window.spriteProbe;
     const man=CharacterIdentity.resolve(actor(1)),woman=CharacterIdentity.resolve(actor(6,'dark','robe'));
