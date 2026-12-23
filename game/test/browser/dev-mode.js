@@ -5,7 +5,7 @@ require('./menu-gallery');
 const {screenshot,observeErrors}=require('./flow');
 const {openRequiredBasic,waitForRequiredBasic,submitCombatQuery}=require('./dungeon-helper');
 const {registeredPage}=require('./menu-helpers');
-async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
+async function open(page,seed=1){await page.goto('/__dev/game?visual_test=1&seed='+seed);await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 test('developer commands prepare real gear, skills, monsters and reset without leaking storage',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__health');await page.evaluate(()=>localStorage.setItem('player-sentinel','keep'));
   await open(page);
@@ -38,7 +38,7 @@ module.exports={open};
 
 test('natural wildlife and hostile rewards survive real victories and collection',async({page},info)=>{
   test.setTimeout(120000);
-  const errors=observeErrors(page);await open(page);
+  const errors=observeErrors(page);await open(page,17);
   const lootRoll=.01;
   expect(await page.evaluate(roll=>[
     AdvancementRewards.roll('combat',2,roll),
@@ -48,10 +48,14 @@ test('natural wildlife and hostile rewards survive real victories and collection
   const inventory=()=>page.evaluate(()=>({gold:__bw.S.gold,meat:__bw.S.meat||0,
     hide:__bw.S.mats.hide||0,ids:__bw.S.inv.map(item=>item.id)}));
   let leaderPurse;
-  for(const scenario of ['gull','wolf-leader','wolf-repeat','bandit','dungeon-rat']){
+  // Play the surface encounters in one seeded world. The bandit must face
+  // an available scroll before the wolf consumes it. Reset before the dungeon
+  // so the leader's cooldown cannot mask an incorrect rat reward.
+  for(const scenario of ['gull','bandit','wolf-leader','wolf-repeat','dungeon-rat']){
     await page.evaluate(async scenario=>{
-      if(scenario!=='wolf-repeat'){
-        await Dev.reset(17);__bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.S.pages.h1=1;Dev.skills({swords:100,tactics:100,anatomy:100});Dev.attributes({str:100,dex:100,int:25});Dev.resources({hp:Progression.maxHp(__bw.S)});Dev.grant({weapon:'swords',rarity:'legendary',tier:8});
+      if(scenario==='dungeon-rat')await Dev.reset(17);
+      if(scenario==='gull'||scenario==='dungeon-rat'){
+        __bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.S.pages.h1=1;Dev.skills({swords:100,tactics:100,anatomy:100});Dev.attributes({str:100,dex:100,int:25});Dev.resources({hp:Progression.maxHp(__bw.S)});Dev.grant({weapon:'swords',rarity:'legendary',tier:8});
       }
       if(scenario==='dungeon-rat'){
         Dev.teleport({region:1,dungeon:0});const e=Scene.find(e=>e.species==='d11'&&e.kind==='mon');if(!e)throw Error('Missing dungeon rat');window.lootTarget=e;__bw.DP.fight(e);
@@ -76,6 +80,7 @@ test('natural wildlife and hostile rewards survive real victories and collection
       const orders=__bw.A.worlds[__bw.A.world].advancementOrders;
       return {readyAt:orders?.nextReceipt?.combat||0,work:orders?.work?.combat||0};
     });
+    if(scenario!=='wolf-repeat')expect(receiptBefore.work).toBeGreaterThanOrEqual(receiptBefore.readyAt);
     const attack=page.locator('#combat-bar [data-id="basic.swords"]');
     await expect(attack).toHaveAttribute('aria-disabled','false');
     await openRequiredBasic(page,attack);
@@ -150,7 +155,8 @@ test('natural wildlife and hostile rewards survive real victories and collection
       expect(await page.evaluate(()=>({empty:!!lootTarget.empty,left:lootTarget.loot}))).toEqual({empty:true,left:{}});
       await page.evaluate(()=>__bw.HOST.interact(lootTarget));
       await expect(page.locator('#toast')).toContainText('Picked clean');
-      await expect(takeAll).toBeHidden();
+      await expect(satchel).toBeHidden();
+      await expect(satchel.locator('[data-menu-action="loot.takeAll"]')).toHaveCount(0);
       expect(await inventory()).toEqual(after);
     }
   }

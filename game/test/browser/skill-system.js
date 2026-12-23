@@ -35,10 +35,27 @@ async function coach(f) {
   if (await dismiss.isVisible()) await dismiss.click();
 }
 
-async function adventure(page) {
-  await page.goto('/__visual?scene=tallyport');
-  await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
-  const f = page.frames().find(frame => frame.url().includes('visual_test=1'));
+async function savedMage(page) {
+  // Start the long theft, collection and respawn journey on the quay. Use
+  // the normal Play control and keep the generated world and live spawns.
+  const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const account=fixtureAccount(), mage=fixtureCharacter({name:'Visual Tester',path:'mage'});
+  Object.assign(account.worlds[0],{cur:0,main:0});
+  account.worlds[0].slots[0]=mage;
+  await page.addInitScript(save=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',save);
+  },JSON.stringify(account));
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await registeredAction(sessionPage(page,'start.world'),'session.play',mage.uid).click();
+  await waitForSavedCharacter(page);
+  await require('./surface-fixture').waitForSurfaceControls(page.mainFrame());
+  expect(await page.evaluate(()=>__bw.S.uid)).toBe(mage.uid);
+  return page.mainFrame();
+}
+
+async function adventure(page,{saved=false}={}) {
+  const f=saved ? await savedMage(page) : await require('./surface-fixture').openTallyport(page);
   await f.evaluate(() => {
     Sound.setMu(false);
     window.__bwFast = true;
@@ -794,7 +811,7 @@ const theftPayout = f => f.evaluate(()=>({
 
 for(const prize of [false,true]) {
   test(`skill system · a successful ${prize?'prize':'purse'} lift exhausts a living elite's theft rewards`,async({page},info)=>{
-    const errors=observeErrors(page),f=await adventure(page);
+    const errors=observeErrors(page),f=await adventure(page,{saved:!prize});
     await theftTarget(f,true);
     const before=await theftPayout(f);
     await beginCombat(f,'steal');

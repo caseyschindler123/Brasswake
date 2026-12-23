@@ -289,14 +289,19 @@ async function huntQuayGulls(page,info,stats){
         if(!before)return;
         expect(await householdSql(frame)).toEqual(before);
         before=null;
-        const {sequence}=await frame.evaluate(()=>__bw.Combat.snapshot());
+        // Observe the HUD and combat state on one frame. The next automatic
+        // strike can finish the gull between separate browser round trips.
+        const {sequence,filled,pressed,queries}=await frame.evaluate(()=>({
+          sequence:__bw.Combat.snapshot().sequence,
+          filled:document.querySelectorAll('#combat-bar .combat-basics .attack-pips .filled').length,
+          pressed:Array.from(document.querySelectorAll('#combat-bar [data-id^="basic."]'),b=>b.getAttribute('aria-pressed')),
+          queries:__bw.S.stats.q
+        }));
         expect(sequence).toMatchObject({pips:4,bonusPercent:0,armed:false,canArm:false});
         await expect(frame.locator('#combat-bar .combat-sql-control')).toBeHidden();
         if(sequence.repeating){
-          const pips=frame.locator('#combat-bar .combat-basics .attack-pips');
-          await expect(pips.locator('.filled')).toHaveCount(4);
-          await expect(frame.locator('#combat-bar [data-id^="basic."]')).toHaveAttribute('aria-pressed','true');
-          const queries=await frame.evaluate(()=>__bw.S.stats.q);
+          expect(filled).toBe(4);
+          expect(pressed).toEqual(['true']);
           // This wait leaves the Attack control untouched while the weapon recovers.
           await frame.waitForFunction(()=>__bw.Combat.snapshot().sequence.pips<4,{},{timeout:15000});
           expect(await frame.evaluate(()=>__bw.S.stats.q)).toBe(queries);

@@ -57,6 +57,28 @@ The 390×720 phone Chromium, 844×390 phone WebKit and 1280×800 desktop Chromiu
 
 Local release coverage binds the new pickup and feedback handlers to live combat, dungeon, inventory, query feedback and menu cases on all three profiles. Retain the broad fallback and all consumer files for shared declarations outside the current mapping. Keep the complete review for claim ownership and device revalidation.
 
+## December 23 repair
+
+Candidate 88ad2c47 passed the core checks and all eight local release-mode journeys. [Comprehensive review](https://github.com/caseyschindler123/Brasswake/actions/runs/51288302913) and the combined local run identified further work. Keep the first review and all failure evidence.
+
+- In the new-player journey Tamsin's reward interrupted the third gull's loot. A focused regression reproduced the interruption. Defer automatic guide speech until the satchel closes, then offer the pending line once. Preserve pursuit, damage and the existing gift conditions.
+- Correct the leftover reference to the removed creature bulk pickup control. Re-interacting with a stripped body must leave the satchel closed, display Picked clean and keep inventory unchanged.
+- Full-limit timeouts affected Assist and the purse-lift journey. The wildlife trace showed 20 separate recorded clicks for one large drop. Use native double clicks in the shared collection helper, with a scoped observer checking the exact command, selection and remaining count between presses. A deliberately missing selection must fail. Keep the separate slow-tap paths, existing assertions and deadlines.
+- Confirm returning to the Bag focuses the inspected ring, then close the Bag before the vendor test. On touch devices wait for the Close action to finish before reopening a body. Phone WebKit passed the corrected 1, 4, 8, 12 and 16 entry sequence, Assist 3 and the purse lift. Chromium and WebKit both caught a deliberately missing selection.
+- The local writer stopped after 32 of 56 groups with 108 of 186 browser results recorded. Its private WebKit copy disappeared during a Windows low-storage cleanup. The installed engines and recorded artifacts still matched. Give the new review its own process-local temporary directory. Repeat all 186 initial local cases, add any other failures, and require a fresh full review for the guide and shared helper changes. No credit for unsealed logs.
+
+### Additional checks before resubmission
+
+A later phone Chromium result sampled the repeating attack, four pips and pressed state on different animation frames. Read those values on one frame and keep the actual automatic strike and query count checks. Phone WebKit's Dreamveil journey found the same Bag return as the vendor. Verify the timer is still paused there, then close the Bag and prove it resumes. The targeted WebKit journey passed.
+
+The first local repair (bc4d85c9) passed the three third-gull, Assist and wildlife checks on each profile. The timed purse journey reached its final theft at the deadline on WebKit and desktop Chromium. Use the real Play control with a saved mage for this journey and read the pile geometry once. Check the command revision, actual first and second press and remaining count during collection. Keep all theft, combat, blocked respawn, replacement and new theft assertions. Desktop passed the isolated journey and both engines caught a missing selection. Preserve the failed evidence and check the new direct repair in full.
+
+### December 23 · One scene loop during combat
+
+The original [waterline job](https://github.com/caseyschindler123/Brasswake/actions/runs/51288302913/job/158433652352) needed 381 seconds for ten victories and timed out at 680 seconds. The first pickup improvements passed 489 focused tests and 12 browser checks on a0bb85e8, but a local waterline run still stalled after ten victories. Combat could open a satchel inside the scene tick. The registered page paused and resumed the scene and queued a callback, then the unfinished frame queued another. Three openings increased callbacks per refresh from one to four.
+
+Keep drawing the frame and schedule the next callback only when resume has not already queued it. The [regression test](../../test/browser/live-combat.js) measured 13 intervals instead of six before the fix, including zero intervals between duplicate updates. Phone Chromium, phone WebKit and desktop Chromium passed after the fix, including repeated opening and closing, a separate Bag pause and continued updates. Retain the original waterline journey, real combat, movement and pause checks.
+
 ## Checks for implementation
 
 - [ ] Try repeated drops of 1, 4, 8, 12 and 16 entries and the largest supported drop. Review 390×720 portrait, 844×390 landscape and desktop captures. Confirm layouts vary, all items can be collected without scrolling, quantities stay readable and controls remain reachable.

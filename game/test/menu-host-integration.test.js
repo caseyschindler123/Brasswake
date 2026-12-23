@@ -17,6 +17,26 @@ function loadHostFunction(name, context, closing = "\n  }") {
   return vm.runInNewContext('(' + source.slice(start, end + closing.length) + '\n)', context);
 }
 
+test('the third gull leaves its satchel open until the player finishes before Tamsin offers the gift', () => {
+  const S={path:'warrior',gd:5,firstDay:{stage:'reward',gulls:3,directions:true,approach:true}};
+  const offers=[];
+  const c={S,sceneOwner:S,LB:{satchel:{}},settlingCreatureVictory:false,document:{hidden:false},
+    tab:'world',HOST:{inputBlocked:()=>false},Q:null,F:null,DU:null,PL:null,rankedBout:null,
+    Scene:{traveling:()=>false},activePursuit:()=>false,boatActive:()=>false,castRuntime:null,
+    ReidLessons:{state:()=>({atPier:false})},GD:[],FirstDay:require('../src/first_day'),
+    guidePresentation:null,tamsin:()=>({name:'Tamsin'}),SB:null,
+    firstDayTalk(speaker,offer){offers.push([speaker.name,offer.id]);c.SB={};}};
+  const present=loadHostFunction('presentGuideConversation',c);
+  present();
+  assert.deepEqual(offers,[]);
+  assert.equal(c.guidePresentation,null);
+  c.LB=null;
+  present();
+  c.SB=null;
+  present();
+  assert.deepEqual(offers,[['Tamsin','gull-reward']]);
+});
+
 test('live creature pickup rechecks the exact drop, capacity, actor, life and expiry at the second tap', () => {
   const S={hp:5,inv:[],gold:0}, A={world:'harbor'};
   const reward={id:'one',name:'Glove',huntFind:true};

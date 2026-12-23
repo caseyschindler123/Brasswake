@@ -58,7 +58,9 @@ async function game(page) {
   return page.frames().find(f => f.url().includes('visual_test=1'));
 }
 async function fixture(page, tpl = 'b101', fast = false, options = {}) {
-  const f = await game(page);
+  const f = options.readyForInput
+    ? await require('./surface-fixture').openTallyport(page,{readyForInput:true})
+    : await game(page);
   await f.evaluate(({ tpl, fast, theft, withTip, family }) => {
     Sound.setMu(false); window.__bwFast = fast;
     const s = __bw.S; s.tut = 2; s.gd = 99; s.pages = { a1: 1 }; s.hp = __bw.maxHp();
@@ -430,7 +432,7 @@ test('query feedback · equivalent SQL gets full power on an independent prompt'
 
 for (const [tier, damageShare, xpShare] of [[1, .95, .85], [2, .90, .70], [3, .85, .55]]) {
   test(`query feedback · Assist ${tier} preserves the full grade and settles five attacks with the stated damage and XP`, async ({ page }, info) => {
-    const errors = observeErrors(page), f = await fixture(page, 'b101', true);
+    const errors = observeErrors(page), f = await fixture(page, 'b101', true, {readyForInput:true});
     const reference = await f.evaluate(() => __bw.F.task.sql);
     await expect(action(f, 'combat.answer')).toHaveCount(0);
     await action(f, 'combat.help').click();

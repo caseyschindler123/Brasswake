@@ -5650,7 +5650,10 @@
       if(continuous&&travelled)host.calendarTrackTraversal?.(CareerContracts.travelTime(elapsed,simulated,travelled));
       host.farmTick?.(elapsed,travelIntent,continuous?CareerContracts.travelTime(elapsed,simulated,walked):0);
     }
-    draw();raf=requestAnimationFrame(loop);
+    draw();
+    // A combat tick can open live loot, pausing and resuming the scene
+    // before this frame ends. Reuse the callback already queued by resume.
+    if(!raf)raf=requestAnimationFrame(loop);
   }
   let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
   function resetCameraZoom() {

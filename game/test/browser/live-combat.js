@@ -973,6 +973,8 @@ test('live combat: loose drops stay reachable and keep their places through pick
     await expect(loot.locator('[aria-pressed="true"]')).toHaveCount(0);
     expect(await positions()).toEqual(before.slice(0,-1));
     await press(loot.getByRole('button',{name:'Close',exact:true}));
+    // A touch can return before WebKit dispatches the resulting Close click.
+    await expect(loot).toHaveCount(0);
     await page.evaluate(id=>__bw.HOST.interact(Scene.find(e=>e.id===id)),id);
     await expect(drops).toHaveCount(count-1);
     expect(await positions()).toEqual(before.slice(0,-1));
@@ -983,7 +985,10 @@ test('live combat: loose drops stay reachable and keep their places through pick
       await screenshot(page,info,'loose-drops-portrait');
     }
     if(count===16)await collectSatchel(loot);
-    else await press(loot.getByRole('button',{name:'Close',exact:true}));
+    else {
+      await press(loot.getByRole('button',{name:'Close',exact:true}));
+      await expect(loot).toHaveCount(0);
+    }
   }
   expect(errors).toEqual([]);
 });
@@ -2002,5 +2007,57 @@ test('combat Run identifies unfinished Assist fields without charging a turn and
   await press(run);
   await expect.poll(()=>page.evaluate(()=>__bw.F?.res?.grade)).toBe('wrong');
   expect(await page.evaluate(()=>__bw.S.stats.q)).toBe(before[0]+2);
+  expect(errors).toEqual([]);
+});
+
+test('live combat: opening loot inside a combat tick keeps one scene loop per frame',async({page})=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const satchel=registeredPage(page,'loot');
+  const sample=()=>page.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    Scene.startFrameCapture();
+    try{
+      for(let i=0;i<7;i++)await frame();
+      return Scene.finishFrameCapture().intervalsMs;
+    }finally{
+      if(Scene.frameCaptureActive())Scene.finishFrameCapture();
+    }
+  });
+  const expectRunning=async()=>{
+    const intervals=await sample();
+    expect(intervals,'one scene update per display frame').toHaveLength(6);
+    expect(intervals.every(ms=>ms>0)).toBe(true);
+  };
+  await expectRunning();
+  for(let i=0;i<3;i++){
+    const restore=await page.evaluateHandle(()=>{
+      const [id]=Dev.spawn({monster:'b104'});
+      const body=Scene.find(e=>e.id===id);
+      const host=__bw.HOST, tick=host.combatTick;
+      // Automatic attacks can open a satchel before the frame finishes.
+      host.combatTick=(...args)=>{
+        host.combatTick=tick;
+        tick(...args);
+        Scene.corpse(body,{gold:15,items:[]});
+        host.interact(body);
+      };
+      return ()=>{host.combatTick=tick;};
+    });
+    try{await expect(satchel).toBeVisible();}
+    finally{await restore.evaluate(fn=>fn());await restore.dispose();}
+    await expectRunning();
+    await satchel.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(satchel).toBeHidden();
+    await expectRunning();
+  }
+  await page.getByRole('button',{name:'Bag',exact:true}).click();
+  const bag=registeredPage(page,'bag.items');
+  await expect(bag).toBeVisible();
+  expect(await sample()).toEqual([]);
+  await bag.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(bag).toBeHidden();
+  await expectRunning();
   expect(errors).toEqual([]);
 });

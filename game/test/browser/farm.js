@@ -1248,7 +1248,16 @@ test('forage · cave Dreamveil reaches the Bag, Atlas and Nell’s recurring acc
   expect(remaining).toBe(1800000);
   await expect.poll(async()=>(await readClocks()).calendar).toBeGreaterThan(beforeMenu.calendar+250);
   expect((await readClocks()).vision).toBe(remaining);
-  await page.locator('#registered-menu').getByRole('button',{name:'Close',exact:true}).click();
+  // Using the last specimen already returns to the Bag. Otherwise Close
+  // returns from the remaining stack to the same paused inventory.
+  if(count>1){
+    await detail.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(registeredAction(bag,'bag.inspect',JSON.stringify(['items','farm','specimen:fungus-dreamveil']))).toBeFocused();
+  }
+  await expect(bag).toBeVisible();
+  expect((await readClocks()).vision).toBe(remaining);
+  await bag.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(bag).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>VisionEffects.active(__bw.S)?.remainingMs)).toBeLessThan(remaining);
   await visitNell();
   await page.getByRole('button',{name:'Read local accounts',exact:true}).click();

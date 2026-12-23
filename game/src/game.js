@@ -7757,7 +7757,9 @@
     return true;
   }
   function presentGuideConversation() {
-    if(settlingCreatureVictory||sceneOwner!==S||!S?.path||document.hidden||tab!=='world'||HOST.inputBlocked()||
+    // Loot leaves combat live, but a pending guide must wait for the player to
+    // close or empty the satchel before taking over the conversation.
+    if(settlingCreatureVictory||LB?.satchel||sceneOwner!==S||!S?.path||document.hidden||tab!=='world'||HOST.inputBlocked()||
        Q||F&&!hasResolvedCombat()||DU||PL||rankedBout||Scene.traveling()||activePursuit())return;
     if(boatActive()){
       if(Prologue.canStartDeckTalk(S.prologue))boatAdvance('spoke');

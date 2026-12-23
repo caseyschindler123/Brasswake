@@ -228,6 +228,9 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await expect(inspection.getByRole('button',{name:'Equip',exact:true})).toBeVisible();
   await expect(inspection.getByRole('button',{name:/sell/i})).toHaveCount(0);
   await closeRegisteredPage(inspection);
+  await expect(bag).toBeVisible();
+  await expect(bag.locator('[data-inventory-group="gear"] [data-id="'+fixtures.ring.id+'"]')).toBeFocused();
+  await closeRegisteredPage(bag);
   const shop=registeredPage(page,'shop.stallkeeper');
   const scrolls=registeredPage(page,'shop.special-sales');
   await page.evaluate(()=>__bw.ACT.sellcommon());
