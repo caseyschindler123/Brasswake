@@ -952,7 +952,7 @@ for(const seed of [137,311])test('profession curriculum · earns apprentice pay 
       await page.mouse.up();
     }
   };
-  const direction=async (origin)=>page.evaluate(origin=>{
+  const direction=async (origin,heading)=>page.evaluate(({origin,heading})=>{
     const {P,movementClear,movementTile,map}=Scene.debug();
     const directions=[[-1,0],[1,0],[0,-1],[0,1]];
     const goals=directions.map(([dx,dy])=>{
@@ -963,10 +963,13 @@ for(const seed of [137,311])test('profession curriculum · earns apprentice pay 
       const distance=Math.abs(x-origin[0])+Math.abs(y-origin[1]);
       return {vector:[dx,dy],steps,score:Math.min(3,steps)*5-Math.max(0,distance-8)};
     }).filter(goal=>goal.steps).sort((a,b)=>b.score-a.score);
-    const best=goals[0];
+    // Prefer a continuous walk over reversing on every sample when two
+    // clear routes score equally. A blocked or lower-scoring leg still turns.
+    const best=goals.find(g=>g.score===goals[0].score&&heading&&
+      g.vector[0]===heading[0]&&g.vector[1]===heading[1])||goals[0];
     const job=__bw.A.worlds[__bw.A.world].careerContracts.active[__bw.S.uid];
-    return {direction:best&&Scene.projectHeading(...best.vector),pos:[P.x,P.y],credited:job.credited};
-  },origin);
+    return {direction:best&&Scene.projectHeading(...best.vector),heading:best?.vector,pos:[P.x,P.y],credited:job.credited};
+  },{origin,heading});
   const wall=await page.evaluate(()=>{
     const {P,movementClear,movementTile,map}=Scene.debug();
     const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
@@ -1019,10 +1022,11 @@ for(const seed of [137,311])test('profession curriculum · earns apprentice pay 
   const x=stick.x+stick.width/2,y=stick.y+stick.height/2,reach=stick.width*.28;
   await page.mouse.move(x,y);
   await page.mouse.down();
-  let last=origin;
+  let last=origin,heading=null;
   try {
     for(let leg=0;leg<125;leg++){
-      const next=await direction(origin);
+      const next=await direction(origin,heading);
+      heading=next.heading;
       stats.steps+=Math.abs(next.pos[0]-last[0])+Math.abs(next.pos[1]-last[1]);
       last=next.pos;
       if(next.credited===60000)break;
