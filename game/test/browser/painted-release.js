@@ -126,8 +126,12 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
   const town=view.world.ents.filter(e=>['npc','stablekeep','venuefolk','ferry','banker','rival'].includes(e.kind));
   const roster=view.world.ents.filter(entity=>NpcAppearance.isHuman(entity));
   const unresolved=roster.filter(entity=>!entity.npcLook||!PaintedIdentity.file(entity.npcLook)).map(entity=>entity.name);
-  const names=['Ilse Fenn','Tam Osk','Varrick Stone','Road Bandit','Smuggler'];
+  const names=['Ilse Fenn','Tam Osk','Road Bandit','Smuggler'];
   const actors=names.map(name=>view.world.ents.find(e=>e.name===name));
+  if(view.world.ents.some(e=>e.kind==='boss'))throw Error('Unexpected examiner in the current world');
+  const historical={name:'Varrick Stone',kind:'boss',r:1};
+  historical.npcLook=NpcAppearance.describe(historical);
+  actors.push(historical);
   const check=async(e)=>{
    if(!e?.npcLook)throw Error('Missing human appearance');
    const look=e.npcLook,row=e.venueSeated?23:-1,gait=row===23?'sit':'idle';

@@ -4269,8 +4269,11 @@
       plate.title.hidden=!subtitle;
       plate.label.setAttribute('aria-description',calling?'Over here! Walk over and tap Odalys.':
         selected?(subtitle?subtitle+'. ':'')+'Tap again to interact.':'Select character.');
+      plate.label.classList.remove('job-above');
       plate.width=plate.label.offsetWidth;
       plate.height=plate.label.offsetHeight;
+      plate.nameWidth=plate.name.offsetWidth+10;
+      plate.nameHeight=Math.max(24,plate.name.offsetHeight+8);
     }
     plate.x=x;plate.y=y;
   }
@@ -4290,10 +4293,17 @@
       label.style.top=bottom+'px';
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
-      const covered=(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
+      const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
         labelTargets.some(t=>left<t.x+t.width/2&&right>t.x-t.width/2&&
           top<(t.plate?t.y+13:(t.band?.bottom??t.y+3))&&
           bottom>(t.plate?t.y-13:(t.band?.top??t.y-12)));
+      // A long job title can expand over a fixture after the first tap.
+      // Keep the second tap on the original name and the fixture reachable.
+      let covered=overlaps(left,right,top);
+      const above=covered && plate.selected && !plate.calling && !plate.title.hidden &&
+        !overlaps(x-plate.nameWidth/2,x+plate.nameWidth/2,bottom-plate.nameHeight);
+      label.classList.toggle('job-above',above);
+      if(above)covered=false;
       label.style.pointerEvents=covered?'none':'';
       if(!covered && fixtureAt && fixtureAt.x>=left-2 && fixtureAt.x<=right+2 &&
           fixtureAt.y>=top-2 && fixtureAt.y<=bottom+2)obstructed=true;

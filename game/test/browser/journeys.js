@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,person,beginnerFight,expectSparringOrders}=require('./first-day-helper');
+const {speech,person,beginnerFight,expectSparringOrders,finishLegacyGuide}=require('./first-day-helper');
 
 const {finishNewGuidedDay}=require('./guided-gulls');
 

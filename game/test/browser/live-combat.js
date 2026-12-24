@@ -810,16 +810,24 @@ test('live combat: victory opens a live satchel with independent SQL review and 
     await run(page,await page.evaluate(()=>__bw.F.task.sql));
     const loot=page.locator('[data-menu-page="loot"]');
     await expect(loot).toBeVisible();
+    // Read the whole victory state in one frame. Multiple WebKit round trips
+    // can outlast the five-second invitation on a busy runner.
     await expect(page.locator('#fight')).toBeHidden();
-    expect(await page.evaluate(()=>__bw.F)).toBeNull();
-    expect(await page.evaluate(()=>__bw.S.stats.kills)).toBe(1);
-    expect(await page.evaluate(()=>__bw.Combat.active())).toBe(false);
-    expect(await view.boundingBox()).toEqual(stage);
-    const panel=await loot.boundingBox();
+    const snapshot=await loot.evaluate(element=>{
+      const box=el=>{const {x,y,width,height}=el.getBoundingClientRect();return {x,y,width,height};};
+      return {fight:__bw.F===null,kills:__bw.S.stats.kills,active:__bw.Combat.active(),
+        stage:box(document.querySelector('#stage')),panel:box(element),
+        sounds:window.victorySounds,music:Sound.trackFor(Scene.musicContext())};
+    });
+    expect(snapshot.fight).toBe(true);
+    expect(snapshot.kills).toBe(1);
+    expect(snapshot.active).toBe(false);
+    expect(snapshot.stage).toEqual(stage);
+    const {panel}=snapshot;
     expect(panel.x).toBeGreaterThanOrEqual(stage.x);
     expect(panel.x+panel.width).toBeLessThanOrEqual(stage.x+stage.width);
-    expect(await page.evaluate(()=>window.victorySounds)).not.toContain('win');
-    expect(await page.evaluate(()=>Sound.trackFor(Scene.musicContext()))).toBe(setup.music);
+    expect(snapshot.sounds).not.toContain('win');
+    expect(snapshot.music).toBe(setup.music);
     const coach=page.locator('#coach [data-a=coachok]');
     if(await coach.isVisible())await coach.click();
     const signal=page.locator('#combat-sql-feedback');

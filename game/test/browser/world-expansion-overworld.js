@@ -106,13 +106,19 @@ test('Four Fords preserves NPC routes schedules and services',async({page})=>{
       e.regionalDuty.b.plan.id===e.venueId);
     return {failures,duty:duty.length,homes:homes.length,
       kraken:byName('The River Kraken').map(e=>[e.x,e.y]),
+      officials:world.ents.filter(e=>e.r===4&&e.kind==='pilgrimageBoard'&&e.pilgrimageMode==='official')
+        .map(e=>[[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>{
+          const at=[e.x+dx,e.y+dy],i=cell(at);
+          return !world.solid[i]&&world.t[i]!==4&&!!chart.navigator.route(town,at,[],16384);
+        })),
       corwin:byName('Corwin the Herbalist').map(e=>[e.x,e.y]),
       grounds:world.blds.filter(b=>b.r===4&&b.townCore&&b.y>1710).map(b=>b.plan.id)};
   });
   expect(audit.failures).toEqual([]);
   expect(audit.homes).toBe(audit.duty);
   expect(audit.duty).toBeGreaterThan(0);
-  expect(audit.kraken).toEqual([[1097,1647]]);
+  expect(audit.kraken).toEqual([]);
+  expect(audit.officials).toEqual([true]);
   expect(audit.corwin).toEqual([[1106,1646]]);
   expect(audit.grounds).toEqual([]);
   expect(errors).toEqual([]);

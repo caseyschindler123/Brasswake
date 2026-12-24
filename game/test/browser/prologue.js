@@ -116,6 +116,7 @@ for(const skip of [true,false]){
       // are exercised separately by the visible rescue journey.
       await page.evaluate(()=>{
         Object.assign(__bw.S.prologue,{phase:'arrival',pos:[12,18]});
+        Object.assign(__bw.S.pilgrimage.campaign.completed,{'M-01':true,'M-02':true,'M-03':true,'M-04':true});
         __bw.save();
       });
       await page.waitForLoadState('networkidle');
@@ -154,7 +155,11 @@ for(const skip of [true,false]){
     await expect(page.locator('#onboard')).toBeHidden();
     await expect.poll(saved).toMatchObject({phase:'done',gd:skip?15:3,tut:skip?3:0,pos:[expect.any(Number),expect.any(Number)]});
     expect(await page.evaluate(()=>Scene.inShip())).toBe(false);
-    if (!skip) await expect(registeredPage(page,'dialogue.story')).toContainText('Odalys Brine');
+    if (!skip) {
+      const arrival=page.getByRole('dialog',{name:'Story',exact:true});
+      await expect(arrival).toContainText('Odalys');
+      await expect(arrival).toContainText('monastery');
+    }
   });
 }
 
@@ -173,16 +178,21 @@ test('an old dock checkpoint goes directly to the dojo introduction and direct b
   await page.goto('/index.html?visual_test=1');
   await sessionAction(page,'play').first().click();
   await waitForSavedCharacter(page);
-  await expect(registeredPage(page,'dialogue.story')).toContainText('Odalys Brine');
+  await expect(page.locator('#tracked-task')).toContainText('Odalys');
   expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
-  expect(await page.evaluate(()=>__bw.HOST.taskTarget())).toBeNull();
-  await closeRegisteredPage(registeredPage(page,'dialogue.story'));
+  await expect(registeredPage(page,'dialogue.story')).toBeHidden();
   const guide=await page.evaluate(()=>{
-    const target=__bw.HOST.taskTarget(), [x,y]=Scene.pos(), dojo=Scene.spots().dojo1;
-    return {target,heading:Scene.taskHeading(target),expected:Scene.projectHeading(dojo[0]-x,dojo[1]-y),
+    const target=__bw.HOST.taskTarget(), [x,y]=Scene.pos();
+    const teacher=Scene.debug().world.ents.find(e=>e.kind==='odalys'&&e.r===1);
+    const hall=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
+    if(!teacher||!hall)throw Error('Missing actor or hall '+JSON.stringify([!!teacher,!!hall,target,Scene.taskDestination(target,true),Scene.taskDestination(target)]));
+    const door=hall.plan.doors[0].outside;
+    return {target,heading:Scene.taskHeading(target),expected:Scene.projectHeading(teacher.x-x,teacher.y-y),
+      approach:Scene.taskDestination(target),entrance:[hall.x+door.x,hall.y+door.y],
       saved:__bw.S.cartography.waypoint};
   });
-  expect(guide.target).toMatchObject({kind:'spot',id:'dojo1'});
+  expect(guide.target).toEqual({kind:'npc',role:'odalys',region:1});
+  expect(guide.approach).toEqual(guide.entrance);
   expect(guide.heading).toEqual(guide.expected);
   expect(guide.saved).toBeNull();
   await screenshot(page,info,'landscape-dojo-compass');
@@ -476,7 +486,13 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await sessionAction(page,'new').first().click();await chooseCreationAppearance(page,'Mara',"thief",'1');await sessionAction(page,'begin').click();
   await waitForCharacterEntry(page);
   await expect(page.locator('[data-a=boatskiprescue]')).toBeVisible();
-  await page.evaluate(()=>{__bw.S.name='';__bw.S.prologue.named=false;__bw.save();});
+  await page.evaluate(()=>{
+    // Preserve the historical deck controls and repeated switching path.
+    // The current saved conversation has a separate checkpoint journey.
+    __bw.S.name='';__bw.S.prologue.named=false;
+    Object.assign(__bw.S.pilgrimage.campaign.completed,{'M-01':true,'M-02':true,'M-03':true,'M-04':true});
+    __bw.save();
+  });
   await reloadAfterWorldWarmup();
   await sessionAction(page,'play').first().click();
   await waitForCharacterEntry(page);

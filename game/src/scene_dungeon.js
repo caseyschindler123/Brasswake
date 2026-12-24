@@ -454,7 +454,7 @@
     for(const source of layout.entities){
       const e=Object.assign({r,floor:f},source);
       if(opt.pilgrimage && e.kind==='ltable' && !opt.tutorial)continue;
-      if(opt.pilgrimage && e.kind==='dlore' && !e.docket && !e.record && !Dungeons.specialLayout(layout)) {
+      if(opt.pilgrimage && e.kind==='dlore' && !e.notice && !e.docket && !e.record && !Dungeons.specialLayout(layout)) {
         const reading=PilgrimageExpeditions.regionalReading(r,f,{vaultOpened:!!p.vaultOpened});
         if(reading){e.name=reading.title;e.text=reading.fullText;}
         else if(f===3){e.name='Sealed note';e.text='';}

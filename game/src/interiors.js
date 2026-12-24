@@ -65,7 +65,7 @@ const Interiors = (() => {
     healer: { pieces: [['bed',1.45,2.85],['cupboard',3.85,1.75],['!venue_medicine',3.65,2.05]],
       resident: ['Patient', 'Waiting for the healer', [1,1], 'f', 'I’m resting here until the healer has a moment.', true] },
     guild: { pieces: [['shelf',1.5,2.15],['ltable',3.25,3.4],['!venue_records',3.2,2.75]],
-      resident: ['Hall attendant', 'Keeping the hall', [5,2], 'l', 'The Trials clerk can help you with your marks.'] },
+      resident: ['Hall attendant', 'Keeping the hall', [5,2], 'l', 'Check the board at the stadium for the next meeting.'] },
     work: { pieces: [['shelf',1.6,1.7],['chest',4.65,1.85],['!venue_tools',3.45,2.4]],
       resident: ['Apprentice', 'Sorting tools', [4,2], 'l', 'The small tools go back on the bench. You can use them when I’m done sorting them.'] },
     dojo: { pieces: [['bench',1.8,2.4],['!venue_training_mat',4.4,3.7]],

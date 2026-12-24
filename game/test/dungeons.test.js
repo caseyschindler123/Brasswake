@@ -354,6 +354,8 @@ test('the Aldermoot side challenger shares the floor and awards no story or vaul
   assert.equal(challenger.room,'z');
   assert.equal(Dungeons.roomAt(map,challenger.x,challenger.y).id,'z');
   const notice=map.entities.find(e=>e.id==='r8-mastery-notice');
+  assert.equal(notice.notice,true);
+  assert.equal(map.entities.filter(e=>e.kind==='dlore'&&!e.record&&!e.docket)[0].notice,undefined);
   assert.match(notice.text,/118–120/);
   const blocked=new Set([entityId(map,challenger),entityId(map,notice)]);
   for(const e of map.entities.filter(e=>e.kind==='ltable'||e.kind==='chest'||e.storyKeeper))

@@ -420,7 +420,14 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await chooseCreationAppearance(page,'Nora Vale','warrior');
   await sessionAction(page,'begin').click();
   await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
-  await page.evaluate(()=>{__bw.S.prologue={...Prologue.fresh(),phase:'cargo',named:true};__bw.save();__bw.render();});
+  await page.evaluate(()=>{
+    // Revisit the older guided controls after the current ship conversation.
+    const s=__bw.S;
+    s.prologue={...Prologue.fresh(),phase:'cargo',named:true,tools:['map','bag','hero','ledger']};
+    Object.assign(s.pilgrimage.campaign.completed,{'M-01':true,'M-02':true,'M-03':true,'M-04':true});
+    if(!__bw.save())throw Error('Could not prepare the legacy cargo controls');
+    __bw.render();
+  });
   const open=()=>page.getByRole('button',{name:'Help with the rope',exact:true}).click();
   const next=label=>cargoReply(page,label);
   const cargo=registeredPage(page,'dialogue.story');

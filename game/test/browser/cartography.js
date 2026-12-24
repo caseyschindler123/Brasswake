@@ -2037,16 +2037,19 @@ test('cartography · an overlapping pair keeps separate named conversation choic
 });
 
 test('cartography · collect a persisted corpse underneath Tamsin by tapping its feet',async({page},info)=>{
-  const key='1:harbor-rat:0',x=1023,y=2075;
+  const key='1:harbor-rat:0',x=989,y=2105;
   const body={x,y,r:1,name:'Wharf Rat, dead',inst:{tpl:'b101',elite:false},
     loot:{meat:1,items:[],scrolls:[],mats:{}},until:Date.now()+300000};
-  const f=await openCartographer(page,'Wharf reader',{fields:{pos:[x,y+1],surfaceBodies:{[key]:body}}});
+  const f=await openCartographer(page,'Wharf reader',{fields:{wv:4,tallyportLayout:2,regionalLayout:2,pos:[x,y+1],surfaceBodies:{[key]:body}}});
   await dismissCoach(f);
   const point=await f.evaluate(key=>{
     const corpse=Scene.find(e=>e.bodyKey===key);
     if(!corpse)throw Error('Saved corpse was not restored');
     const guide=Scene.guidePut(corpse.x,corpse.y);
-    if(guide.x!==corpse.x||guide.y!==corpse.y)throw Error('Fixture requires a shared reachable tile');
+    if(guide.x!==corpse.x||guide.y!==corpse.y){
+      const m=Scene.debug().world,k=corpse.y*m.w+corpse.x;
+      throw Error('Fixture requires a shared reachable tile '+JSON.stringify([Scene.pos(),[corpse.x,corpse.y],[guide.x,guide.y],m.solid[k],m.t[k],m.occ.get(k)?.kind,m.venueRoofs.get(k)?.slot]));
+    }
     return [corpse.x+.5,corpse.y+.2];
   },key);
   await f.waitForFunction(()=>Scene.debug().viewSettled);

@@ -280,6 +280,9 @@ table.res .nul { color: var(--dim); font-style: italic; }
 }
 .npc-nameplate small {display:block;margin-top:2px;color:#ffefcb;font:600 12px/1.05 var(--body);paint-order:stroke fill}
 .npc-nameplate small[hidden] {display:none}
+.npc-nameplate.job-above small {
+  position:absolute;bottom:100%;left:50%;transform:translateX(-50%);pointer-events:none
+}
 .npc-nameplate.dojo-call small {
   font:italic 700 15px/1.1 Georgia,serif;color:#ffdf88;
 }

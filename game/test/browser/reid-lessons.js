@@ -297,11 +297,13 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     return {pos:e.pos,town:Scene.debug().forageInTown(...e.pos)};
   });
   const surveyed=await f.evaluate(()=>({oats:Geography.fromTownSurvey(1,351,902),gate:Geography.fromTownSurvey(1,349,909)}));
-  expect(patch).toEqual({pos:surveyed.oats,town:false});
+  // The stadium moved the first suitable wild square within the surveyed verge.
+  expect(patch.town).toBe(false);
+  expect(Math.max(...patch.pos.map((n,i)=>Math.abs(n-surveyed.oats[i])))).toBeLessThanOrEqual(4);
   await walk(f,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true},false);
   await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(surveyed.gate);
   await screenshot(page,info,'haverly-gate');
-  await contactOats(f,info,surveyed.oats,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true});
+  await contactOats(f,info,patch.pos,surveyed.gate,{fixture:false,steps:0,fullSurfaceJourney:true});
   await expect(f.locator('#enc #sql')).toBeVisible();
   const instructions=f.locator('#enc .query-instructions');
   const promptToggle=instructions.locator(':scope > summary');

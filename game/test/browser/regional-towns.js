@@ -270,7 +270,12 @@ test('all eight town walks use the approved entrances and physical grade graph',
         count++;
       }
     }
-    const pairs=world.blds.filter(b=>b.r===8&&b.partySeams).length;
+    const shared=world.blds.filter(b=>b.r===8&&b.partySeams);
+    const pairs=shared.length;
+    // Only actual neighbours share wall collision after the move.
+    for(const b of shared)if(!b.partySeams.some(([x,y,a,c])=>
+      (a===b||c===b)&&x===a.x+a.w&&x===c.x&&y>=Math.max(a.y,c.y)&&y<Math.min(a.y+a.h,c.y+c.h)))
+      failures.push({id:b.plan.id,reason:'detached party wall'});
     const elevated=world.blds.filter(b=>b.r===2&&b.regionalRise>0).length;
     const mapRoom=world.cartography.destinations.find(p=>p.r===2&&p.type==='cartographer'&&p.building.cartographer);
     const mapRoomStreet=!!world.cartography.navigator.route(world.cartography.named.get('town2').at,mapRoom.at,[],16384);
@@ -286,7 +291,7 @@ test('all eight town walks use the approved entrances and physical grade graph',
     return {count,failures,pairs,elevated,mapRoomStreet,shops,casino:Geography.toTownSurvey(3,casino.x,casino.y)[0],courtyard,rivalApproach};
   });
   // The expanded shoreline places the Map Room on a different dry parcel.
-  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:14,mapRoomStreet:true,shops:6,casino:580,courtyard:false,rivalApproach:true});
+  expect(proof).toEqual({count:189,failures:[],pairs:8,elevated:14,mapRoomStreet:true,shops:6,casino:580,courtyard:false,rivalApproach:true});
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
   for(const id of ['building-2-607-1026','building-2-662-1028','building-6-610-427','building-7-628-165']){
     const [outside,sill,inside]=await frame.evaluate(id=>{
@@ -764,6 +769,7 @@ test('Kell archive consultation and gathering footprints preserve the terrace ro
   const nell=frame.locator('.npc-nameplate[aria-label="Nell Vesper"]');
   await nell.click();
   await expect(nell).toHaveAttribute('aria-pressed','true');
+  // The bench shares her reach. Tap her name again, not the nearest object.
   await nell.click();
   await expect(frame.getByText(/I’m Nell Vesper/)).toBeVisible();
   await frame.getByRole('button',{name:'Identify a specimen'}).click();

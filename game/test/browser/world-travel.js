@@ -1271,32 +1271,36 @@ test('the painted range north of Tallyport follows the grade beside its walking 
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(foothold.edge);
   await drivePath(frame,[foothold.lateral],false);
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(foothold.lateral);
-  const alignment=await frame.evaluate(range=>{
-    const scene=Scene.debug(), {zoom,TS}=scene, backing=TS/16;
-    const asset='/mt/U'+String(range.k).padStart(2,'0')+'.webp';
-    const grade=scene.regionalElevation(range.x+range.w/2-.5,range.y-.5);
-    const expected=[range.x,range.x+range.w].map(x=>Scene.projectGround(x,range.y,grade).map(n=>n/zoom));
-    const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage, draws=[];
+  // The fitted relief is composited in patches. Inspect the actual transform
+  // of this rock's footprint clip at both surveyed endpoints, on the game canvas.
+  const measureFooting=async({range,boulder})=>{
+    const scene=Scene.debug(),{world,zoom,TS}=scene,backing=TS/16;
+    const rock=range?world.ranges.find(e=>e.x===range.x&&e.y===range.y&&e.k===range.k)
+      :world.props.find(e=>e.kind==='sc_boulders'&&e.x===boulder[0]&&e.y===boulder[1]);
+    const shape=world.rockAudit.footing(rock);
+    const y=range?rock.y:rock.rockBase,center=rock.x+(range?rock.w/2:.5);
+    const width=range?rock.w:scene.spr('sc_boulders',7).c.width/backing/16;
+    const grade=scene.regionalElevation(center-.5,y-.5);
+    const ends=[center-width/2,center+width/2];
+    const expected=ends.map(x=>Scene.projectGround(x,y,grade).map(n=>n/zoom));
+    const g=document.querySelector('canvas.game').getContext('2d'),clip=g.clip,draws=[];
     try{
-      proto.drawImage=function(image,...args){
-        if(image?.src?.endsWith(asset)&&args.length===4&&Math.abs(args[2]-range.w*16)<.01
-          &&Math.abs(args[3]-range.h*16)<.01){
-          const [x,y,w,h]=args,tr=this.getTransform();
-          const endpoints=[x,x+w].map(px=>{
-            const at=tr.transformPoint({x:px,y:y+h});
+      g.clip=function(path,...args){
+        if(path===shape.path){
+          const tr=this.getTransform();
+          draws.push(ends.map(x=>{
+            const at=tr.transformPoint({x:(x-y-shape.lo+1)*16,y:(x+y-shape.back)*8});
             return [at.x/backing,at.y/backing];
-          });
-          endpoints.sort((a,b)=>a[0]-b[0]);
-          draws.push(endpoints);
+          }));
         }
-        return draw.call(this,image,...args);
+        return clip.call(this,path,...args);
       };
       scene.draw();
-    }finally{proto.drawImage=draw;}
+    }finally{g.clip=clip;}
     const error=points=>Math.max(...points.map((at,i)=>Math.hypot(at[0]-expected[i][0],at[1]-expected[i][1])));
-    draws.sort((a,b)=>error(a)-error(b));
     return {expected,rendered:draws[0],error:draws.length?error(draws[0]):null};
-  },foothold.range);
+  };
+  const alignment=await frame.evaluate(measureFooting,{range:foothold.range});
   expect(alignment.rendered,JSON.stringify(alignment)).toBeDefined();
   expect(alignment.error,JSON.stringify(alignment)).toBeLessThan(.25);
   await screenshot(page,info,'north-tallyport-range');
@@ -1336,23 +1340,18 @@ test('the painted range north of Tallyport follows the grade beside its walking 
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.edge);
     await holdWorldHeading(page,frame,site.heading,()=>page.waitForTimeout(600));
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.edge);
-    const paint=()=>frame.evaluate(site=>{
-      const {draw,TS,zoom,spr,landscape}=Scene.debug(), [x,y]=site.boulder, backing=TS/16;
+    const paint=()=>!site.legacy?frame.evaluate(measureFooting,site).then(r=>r.error):frame.evaluate(site=>{
+      const {draw,TS,zoom,landscape}=Scene.debug(), [x,y]=site.boulder, backing=TS/16;
       const variant=(x+Math.round(y/3))%4, size=[.94,.89,.96,1][variant];
-      const catalog=landscape.images.get('rock'+variant)?.c, terrain=spr('sc_boulders',7)?.c;
-      if(!terrain)return null;
-      const base=site.legacy?y+.5:y+1;
-      const width=terrain.width/backing;
-      const projected=(x,y)=>Scene.projectGround(x,y).map(n=>n/zoom);
-      const expected=site.legacy?[projected(x+.5,base)]:
-        [projected(x+.5-width/32,base),projected(x+.5+width/32,base)];
+      const catalog=landscape.images.get('rock'+variant)?.c;
+      if(!catalog)return null;
+      const expected=[Scene.projectGround(x+.5,y+.5).map(n=>n/zoom)];
       const proto=CanvasRenderingContext2D.prototype, realDraw=proto.drawImage, calls=[];
       try{
         proto.drawImage=function(image,...args){
-          if(args.length===4&&(site.legacy?image===catalog:image===terrain)){
-            const tr=this.getTransform(),[px,py,w,h]=args;
-            const points=site.legacy?[[px+100/backing*size,py+172/backing*size]]:
-              [[px,py+h],[px+w,py+h]];
+          if(args.length===4&&image===catalog){
+            const tr=this.getTransform(),[px,py]=args;
+            const points=[[px+100/backing*size,py+172/backing*size]];
             const actual=points.map(([x,y])=>{
               const p=tr.transformPoint({x,y});return [p.x/backing,p.y/backing];
             });
@@ -1363,7 +1362,7 @@ test('the painted range north of Tallyport follows the grade beside its walking 
         draw();
       }finally{proto.drawImage=realDraw;}
       const error=call=>Math.max(...call.actual.map(([x,y],i)=>Math.hypot(x-expected[i][0],y-expected[i][1])));
-      const matches=calls.filter(call=>Math.abs(call.shear-(site.legacy?0:.5))<.01);
+      const matches=calls.filter(call=>Math.abs(call.shear)<.01);
       return matches.length?Math.min(...matches.map(error)):null;
     },site);
     const tolerance=site.legacy?1.5:.25;

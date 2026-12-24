@@ -175,6 +175,15 @@ test('Highwatch west flank reveals the runner behind the crest without hiding th
 
 test('the Highwatch terrain boulder stays behind the player at fractional contact',async({page},info)=>{
   const errors=observeErrors(page),frame=await surface(page);
+  // Same fixed terrain approach as the world-travel check. A randomly
+  // placed gathering node must not replace the boulder under test.
+  await frame.evaluate(()=>{
+    const {world:m}=Scene.debug();
+    for(const y of [446,447]){
+      const node=m.occ.get(y*m.w+1591);
+      if(node?.kind==='node'&&node.terr)Scene.kill(node);
+    }
+  });
   await enter(frame,[1591,447],7);
   const stop=await push(frame,[0,-1],async()=>{
     await frame.waitForFunction(()=>Scene.debug().P.fy<445.7);

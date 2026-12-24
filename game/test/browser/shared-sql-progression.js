@@ -47,8 +47,12 @@ async function visitContact(page, kind) {
   }, kind);
   await walk(page, target.at, {steps: 0, fullSurfaceJourney: true}, true);
   const nearby = page.locator('#world-contact').and(page.getByRole('button', {name: target.name, exact: true}));
-  if (await nearby.isVisible()) await nearby.click();
-  else await clickWorld(page, target.at, kind);
+  if (await nearby.isVisible()) {
+    // Use the native mobile gesture. A traced WebKit mouse down/up pair
+    // can span the game's 500ms hold boundary even with no requested delay.
+    if (kind==='farmnursery' && test.info().project.use.hasTouch) await nearby.tap();
+    else await nearby.click();
+  } else await clickWorld(page, target.at, kind);
   const surface = registeredPage(page, contactRoutes[kind]);
   const conversation = registeredPage(page, 'dialogue.town').or(registeredPage(page, 'dialogue.story'));
   if (await conversation.isVisible()) {

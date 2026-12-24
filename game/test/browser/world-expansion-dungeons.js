@@ -32,9 +32,11 @@ test('dungeon journeys preserve reciprocal stairs progression and return pads',a
   const vaultId=await frame.evaluate(()=>Scene.find(e=>e.kind==='chest'&&!e.tutorial).id);
   await interact(frame,vaultId,stats);
   const reward = frame.locator('[data-menu-page="dungeon.reward"]');
-  await expect(reward).toBeVisible();
+  const offer=frame.getByRole('dialog',{name:'Story',exact:true});
+  await expect(offer).toContainText('The vault chest');
+  await expect(offer.getByRole('button',{name:'Open vault',exact:true})).toHaveCount(0);
   expect(await frame.evaluate(()=>DungeonProgress.canVault(__bw.DP.current(),4))).toBe(false);
-  await reward.getByRole('button',{name:'Close',exact:true}).click();
+  await offer.getByRole('button',{name:'Leave',exact:true}).click();
   const free=await frame.evaluate(()=>Scene.find(e=>e.repeatable&&!e.difficulty).id);
   const gold=await frame.evaluate(()=>__bw.S.gold);
   await interact(frame,free,stats);

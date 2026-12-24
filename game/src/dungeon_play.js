@@ -379,7 +379,7 @@ const DungeonPlay = (() => {
       const d=dg(),p=current(); if(!d||!e) return;
       if(e.kind==='dtravel')return travel(e.id);
       if(pilgrimage() && !d.tutorial && e.kind==='chest' && !e.tutorial) return vaultOffer(e);
-      if(pilgrimage() && e.kind==='dlore' && !e.docket && !e.record && !d.tutorial)
+      if(pilgrimage() && e.kind==='dlore' && !e.notice && !e.docket && !e.record && !d.tutorial)
         return special(d.r) ? depthReading(e) : regionalRecord(e);
       if (e.kind === 'dlore' && a.openActivity) {
         if (!closeEnough(e)) return false;

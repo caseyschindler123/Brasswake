@@ -160,6 +160,32 @@ test('assigned lesson requires each input and saves ordinary feedback before an 
   assert.ok(Campaign.memory(state.personal,state.ctx));
 });
 
+test('four supporting characters get their own monastery greetings in all eight regions',()=>{
+  const main=start({name:'Marin',place:'monastery',quiet:true});
+  Object.assign(main.personal,{owner:main.ctx.characterId,worldId:0,heardOffer:true,privacy:'named'});
+  const resident={name:'Teacher',resident:true,publicResult:true,privateTopic:true,authorizedRecipient:true};
+  for(let region=1;region<=8;region++){
+    const visitor={...main.ctx,region};
+    const greeting=Campaign.town(main.personal,main.shared,visitor,resident);
+    assert.equal(greeting.key,'house:'+region);
+    for(let i=1;i<=4;i++){
+      const id='visitor-'+i;
+      const other=start({...visitor,characterId:id,isMain:false,name:'Guest '+i});
+      Object.assign(other.personal,{owner:id,worldId:0});
+      const {personal,ctx}=other;
+      assert.equal(Campaign.town(main.personal,main.shared,ctx,resident),null);
+      const welcome=Campaign.town(personal,main.shared,ctx,resident);
+      assert.equal(welcome.key,'welcome:'+region);
+      assert.doesNotMatch(welcome.line.text,/Marin/);
+      assert.equal(Campaign.next(personal,main.shared,ctx).objective,null);
+      assert.equal(Campaign.journal(personal,ctx).entries.length,0);
+      assert.equal(Campaign.townAction(personal,main.shared,ctx,{
+        actor:resident,key:greeting.key,revision:personal.revision}).ok,false);
+      assert.equal(Campaign.open(personal,main.shared,ctx,'M-05').ok,false);
+    }
+  }
+});
+
 test('supports and practices away from the assignment stay independent', () => {
   const main = start();
   assert.equal(lesson(main,'L2-basics','run',{sql:'SELECT order_date FROM orders'}).passed,true);

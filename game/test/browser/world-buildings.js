@@ -431,6 +431,7 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
   await choose(sites.accepted);
   await expect(confirm).toBeEnabled();
   await confirm.click();
+  await expect.poll(()=>frame.evaluate(()=>__bw.S.homes.length)).toBe(sites.before+1);
   const corners=await frame.evaluate(price=>{
     const h=__bw.S.homes.at(-1),{world}=Scene.debug();
     const ring=Estates.setback(h.x,h.y,h.w,h.h);

@@ -304,11 +304,18 @@ test('venues · all eight towns have correctly staffed and furnished public buil
     const free = (x, y) => !world.solid[y * world.w + x] && !world.occ.has(y * world.w + x) && world.t[y * world.w + x] !== 4;
     const cardinal = [[0, 1], [1, 0], [-1, 0], [0, -1]];
     const roles = [['healer', 'healer'], ['banker', 'bank'], ['shopkeep', 'shop'], ['tavern', 'tavern'],
-      ['casino', 'casino'], ['registrar', 'guild'], ['bench', 'work']];
+      ['casino', 'casino'], ['attendant', 'guild'], ['bench', 'work']];
     return Array.from({ length: 8 }, (_, i) => i + 1).flatMap(r => roles.map(([kind, slot]) => {
-      const person = world.ents.find(e => e.r === r && e.kind === kind);
-      if(r===1&&['registrar','bench'].includes(kind)){
-        const label=kind==='bench'?'Workbench':'Trials clerk';
+      const person = world.ents.find(e => e.r === r && (kind==='attendant'
+        ? (r===1 ? e.kind==='venuefolk' && e.name==='Hall attendant' : e.kind==='npc' && e.i===0)
+        : e.kind===kind));
+      if(kind==='attendant'){
+        const boards=world.ents.filter(e=>e.r===r&&e.kind==='pilgrimageBoard'&&e.pilgrimageMode==='official');
+        if(boards.length!==1 || world.ents.some(e=>e.r===r&&e.kind==='registrar'))
+          throw Error('Expected one official board and no retired clerk in region '+r);
+      }
+      if(r===1&&kind==='bench'){
+        const label='Workbench';
         const [,x,y]=TallyportPlan.fixtures.find(([name])=>name===label);
         const route=cardinal.some(([dx,dy])=>free(x+dx,y+dy)&&world.cartography.navigator.route(Geography.fromTownSurvey(1,310,931),[x+dx,y+dy],[]));
         return {r,kind,outdoor:true,inside:person?.x===x&&person?.y===y&&!world.venueRoofs.has(y*world.w+x),
@@ -339,7 +346,7 @@ test('venues · all eight towns have correctly staffed and furnished public buil
   expect(result).toHaveLength(56);
   expect(result.filter(room => !room.inside || !room.occupied || !room.accessible)).toEqual([]);
   const purpose = { healer: [/Infirmary/, 'bed'], banker: [/Counting House|Wool Bank/, 'bankctr'], shopkeep: [/Provisioners/, 'counter'],
-    tavern: [/./, 'bar'], casino: [/Card Room/, 'rtable'], registrar: [/Guildhall/, 'ltable'], bench: [/Workshop/, 'chest'] };
+    tavern: [/./, 'bar'], casino: [/Card Room/, 'rtable'], attendant: [/Guildhall/, 'ltable'], bench: [/Workshop/, 'chest'] };
   const missingFittings = [];
   for (const room of result) {
     if(room.outdoor)continue;
@@ -731,7 +738,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(traveler.interior).toEqual(expected);
   expect(traveler.pos).toEqual(route.ground);
   await frame.evaluate(({traveler,at})=>{
-    __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',uid:'ground-floor-visitor',interior:null,pos:at};
+    __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',uid:'ground-floor-visitor',pilgrimage:undefined,interior:null,pos:at};
     __bw.save();
   },{traveler,at:route.ground});
   await frame.evaluate(()=>{Scene.debug().draw();Scene.pause();});

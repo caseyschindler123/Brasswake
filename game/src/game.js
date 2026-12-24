@@ -17900,6 +17900,8 @@
     const encounter=residentEncounter(e,resident);
     if (!encounter) return null;
     const {greeting,story,actor,ctx}=encounter;
+    // Preserve the teacher's own introduction ahead of the generic visitor greeting.
+    if(e.dojoStudy && e.venueLine && greeting.key.startsWith('welcome:'))return null;
     if (topics) for (const item of greeting.choices || []) {
       if (item.reply) topics.push({t:item.label,a:'roadtopic',
         d:{key:greeting.key,revision:story.revision,choice:item.id}});
