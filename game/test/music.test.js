@@ -73,6 +73,71 @@ test('character entry waits for destination music and first contact samples', as
   assert.match(f.Sound.status().effects.lastSample, /^s_step_stone_/);
 });
 
+async function retryWithFullEffects() {
+  const f = fixture({autoUnlock:false});
+  const town = {region:1, town:true, phase:'day', minuteOfDay:740};
+  f.set({title:true});
+  f.listeners.pointerdown();
+  await f.drainEffects();
+  const destination = () => f.calls.filter(c => c.url.endsWith('/m_tallyport_day.mp3')).at(-1);
+  const first = f.Sound.prepareEntry(town);
+  destination().reject(new Error('503'));
+  await f.settle();
+  await f.drainEffects();
+  f.tickEntry();
+  assert.equal(await first, 'retry');
+  f.listeners.pointerdown();
+  f.Sound.sfx('click');
+  const second = f.Sound.prepareEntry(town);
+  destination().resolve();
+  await f.settle();
+  await f.drainEffects();
+  f.tickEntry();
+  assert.equal(await second, 'ready');
+  f.Sound.cancelEntryAudio(); // The cover closes before the game calls finishEntry.
+  f.set(town);
+  return f;
+}
+
+async function warmHarbour(f) {
+  f.Sound.primeVoice('a2','deer');
+  f.Sound.primeVoice('a7','goat');
+  f.Sound.sfx('ambient','harbour');
+  await f.drainEffects();
+  const fx = f.Sound.status().effects;
+  assert.ok(fx.cached.length <= 24 && fx.bytes <= 4 * 1024 * 1024);
+  assert.ok(fx.cached.includes('s_call_a2') && fx.cached.includes('s_ambient_harbour'));
+  return fx.cached;
+}
+
+test('character entry keeps first contacts ready through nearby voice warming after a retry', async () => {
+  const f = await retryWithFullEffects();
+  f.Sound.finishEntry(true);
+  f.advanceInput(1000);
+  const cached = await warmHarbour(f);
+  for (const id of ['s_click','s_step_stone_1','s_door_open','s_swing','s_hit','s_hoof_snow_1'])
+    assert.ok(cached.includes(id), id + ' must survive the first ambient and nearby loads');
+  f.Sound.sfx('click');
+  assert.equal(f.Sound.status().effects.lastSample, 's_click');
+  f.Sound.sfx('step','stone');
+  assert.equal(f.Sound.status().effects.lastSample, 's_step_stone_1');
+});
+
+test('normal effect eviction resumes on expiry, continue, cancellation, mute or hiding', async () => {
+  for (const route of ['expiry','continue','cancel','mute','hide']) {
+    const f = await retryWithFullEffects();
+    f.Sound.finishEntry(route !== 'continue');
+    if (route === 'expiry') f.advanceInput(3001);
+    if (route === 'cancel') f.Sound.cancelEntryAudio();
+    if (route === 'mute') { f.Sound.setFx(false); f.Sound.setFx(true); }
+    if (route === 'hide') {
+      f.document.hidden = true; f.listeners.visibilitychange();
+      f.document.hidden = false; f.listeners.visibilitychange(); await f.settle();
+    }
+    assert.ok(!(await warmHarbour(f)).includes('s_step_stone_1'), route);
+  }
+});
+
 test('character entry audio keeps blocked gestures and stalls recoverable', async () => {
   const context = { region: 1, town: true, phase: 'night' };
   const blocked = fixture({ autoUnlock: false, audioState: 'suspended' });
@@ -136,7 +201,7 @@ function entryHarness() {
   const end = game.indexOf("  $('#startup-retry').addEventListener", start);
   assert.ok(start >= 0 && end > start);
   let resolveAudio, preparations = 0, restores = 0, finishes = 0, unlocks = 0;
-  let attempts = 0, recoveries = 0, replaced = false;
+  let attempts = 0, recoveries = 0, replaced = false, prepared;
   const controls = new Map();
   const control = name => {
     if (!controls.has(name)) controls.set(name, {
@@ -147,7 +212,7 @@ function entryHarness() {
   const Scene = { prepareSurface: async () => true, warmScene: async () => {} };
   const Sound = {
     prepareEntry() { attempts++; return new Promise(resolve => { resolveAudio = resolve; }); },
-    finishEntry() { unlocks++; }, cancelEntryAudio() {}, unlock() {}
+    finishEntry(ready) { prepared = ready; unlocks++; }, cancelEntryAudio() {}, unlock() {}
   };
   const request = { owner: {}, account: {world: 0}, world: 0,
     restoreScene() { restores++; }, finish() { finishes++; } };
@@ -164,7 +229,7 @@ function entryHarness() {
   return {
     run: () => runEntry(request), inputBlocked, control,
     replaceWorld() { replaced = true; }, respond(result) { resolveAudio(result); },
-    counts: () => ({preparations, restores, finishes, unlocks, attempts, recoveries})
+    counts: () => ({preparations, restores, finishes, unlocks, attempts, recoveries, prepared})
   };
 }
 
@@ -188,6 +253,13 @@ test('character entry keeps input locked after scene warmup and supports retry o
   assert.equal(inputBlocked(), false);
   assert.equal(counts().finishes, 1);
   assert.equal(counts().unlocks, 1);
+  assert.equal(counts().prepared, false);
+  const next = entryHarness();
+  const pending = next.run();
+  await new Promise(resolve => setImmediate(resolve));
+  next.respond('ready');
+  await pending;
+  assert.equal(next.counts().prepared, true);
 });
 
 test('a stale world cannot enter through audio completion, retry or continue', async () => {

@@ -872,6 +872,8 @@ const Sound = (() => {
 
   /* ---------- generated effects: bounded loads/cache/voices ---------- */
   const FX_CACHE = 24, FX_BYTES = 4 * 1024 * 1024, FX_LOADS = 2, FX_QUEUE = 16, FX_VOICES = 12;
+  const FIRST_ACTION_MS = 3000;
+  let firstActionUntil = 0;
   const fxBuffers = new Map(), fxLoads = new Map(), fxQueue = [], fxRetry = {}, fxVoices = new Set(), synthVoices = new Set();
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
@@ -906,8 +908,18 @@ const Sound = (() => {
   }
   const sampleDuration = id => SAMPLES[id] || (isCue(id) ? MUSIC[id].b : 0);
   function trimEffects() {
+    // Nearby voices can fill the cache on the first frame. Evict older
+    // background sounds first while entering and just after the cover closes.
+    const protectedIds = entryAudio?.effects || (performance.now() < firstActionUntil ? ENTRY_EFFECTS : null);
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
-      const id = fxBuffers.keys().next().value, b = fxBuffers.get(id);
+      let id = fxBuffers.keys().next().value;
+      // Fall back to the oldest buffer if the protected set alone exceeds a cap.
+      if (protectedIds) {
+        for (const key of fxBuffers.keys()) {
+          if (!protectedIds.includes(key)) { id = key; break; }
+        }
+      }
+      const b = fxBuffers.get(id);
       fxBytes -= b.length * b.numberOfChannels * 4; fxBuffers.delete(id);
     }
   }
@@ -959,6 +971,7 @@ const Sound = (() => {
     ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1')
   ];
   function cancelEntryAudio() {
+    firstActionUntil = 0;
     if (!entryAudio) return;
     const { track, effects } = entryAudio;
     entryAudio = null;
@@ -971,13 +984,16 @@ const Sound = (() => {
     const request = musicLoads.get(track);
     if (request) { request.entryCanceled = true; request.controller.abort(); }
   }
-  function finishEntry() {
+  function finishEntry(prepared = true) {
     cancelEntryAudio();
+    if (prepared && level('fx') && !document.hidden && ctx?.state === 'running')
+      firstActionUntil = performance.now() + FIRST_ACTION_MS;
     surface = candidate = null;
     tick();
     warmEffects();
   }
   async function prepareEntry(context, current = () => true) {
+    firstActionUntil = 0;
     const base = trackFor(context);
     const key = areaOf.get(base) || base, prior = visits.get(key);
     const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
@@ -1019,6 +1035,7 @@ const Sound = (() => {
     voice.disconnect();
   }
   function silenceEffects() {
+    firstActionUntil = 0;
     for (const v of [...fxVoices]) stopVoice(v, fxVoices);
     for (const v of [...synthVoices]) stopVoice(v, synthVoices);
     fxQueue.length = 0; fxWarmed = false;
