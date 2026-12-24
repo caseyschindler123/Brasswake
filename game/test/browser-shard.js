@@ -18,7 +18,10 @@ function timedPartition(cases, project, count, history = timings) {
   const positive = value => Number.isFinite(value) && value > 0;
   const profile = Array.isArray(history.profiles) ? history.profiles.indexOf(project) : -1;
   const measurements = history.observationsByProfile?.[project];
-  const source = timingIdentity(history.caseSource);
+  // Last complete four-shard observation for this engine. Never attribute
+  // WebKit costs to a newer Chromium run with a missing WebKit shard.
+  const source = timingIdentity(history.caseSourceByProfile ?
+    history.caseSourceByProfile[project] : history.caseSource);
   const sourceRuns = Array.isArray(history.sourceRuns) ? history.sourceRuns.map(String).filter(run => /^[1-9]\d*$/.test(run)) : [];
   const fileMedians = history.medianSecondsByFile || {};
   // Use an upper-quartile estimate for unknown suites, and 60 seconds when a
@@ -258,7 +261,7 @@ function benchmark() {
         modeledWorkerMinutes:partition.reduce((sum, shard) => sum + shard.load, 0) / 60 });
     }
   }
-  console.log(JSON.stringify({ source:timings.caseSource, rows,
+  console.log(JSON.stringify({ source:timings.caseSourceByProfile || timings.caseSource, rows,
     limits:'Discovery and modeled case time only. Check quota, queue, setup, storage and cost before enabling six.' }));
 }
 

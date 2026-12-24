@@ -147,6 +147,21 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ## Commit, CI and publication
 
+### Local and GitHub responsibilities
+
+For a new ordinary Comprehensive candidate, prepare the complete combined plan first. Start with focused developer checks, the required core and SQL rules, local regression witnesses, save and identity protection and checks that depend on the PC, browser or device. Keep the complete three-profile GitHub suite authoritative for broad regression. Preserve hosted verification and rollback readiness.
+
+From the clean candidate use the matching reviewed queue. Write both JSON files outside the checkout. In PowerShell use UTF-8 without a BOM and check each command succeeded before continuing.
+
+```text
+git bw-release local-plan <candidate> <complete.json> > <plan.json>
+git bw-release path <candidate> <plan.json>
+```
+
+Inspect the profile, title and reason for each transfer printed on stderr. Keep the full proposal. Mark an explicitly requested local group with `keepLocal: true` before compilation. The compiler preserves it unchanged unless it recognizes a reviewed data audit by Git blob, registration IDs and title, finds a desktop control and a separate local witness in each phone group, and validates all required cases and consumer suites again. The compiled plan embeds the original affected groups. Never trim it by hand. A requested local witness, uncertainty or inconsistent evidence requires keeping the full proposed checks locally. Use the complete plan directly for repairs, rollback, previously reported failures, pending work and other paths. Preserve the checks on a diagnosed same-input replay and append the reason to the exact plan already in use.
+
+Carry the chosen JSON unchanged through evidence and review. For split coverage the queue binds the decision to the local evidence and requires the exact mandatory pass set across profiles from the final GitHub aggregate. A missing, skipped or substituted mandatory case blocks promotion. When a transfer reveals a failure, record it as a required local regression for the repair. Compare elapsed time and new failure discoveries with [the rollout record](plans/2026-12-23-local-coverage.md).
+
 ### Deployment test review
 
 Apply the [early feedback procedure](plans/2026-12-21-early-browser-feedback.md) on each review and repair. The path report requires affected journeys across the three browser profiles, including legacy scenarios for seasonal fishing, combat credit, harbor travel, climate and movement. Match every previous failure to an exact required check in `knownFailures`. Keep those groups small so the existing local runner can prioritize them and preserve other completed groups on an eligible retry. Review any additional failure outside the automatic mapping.
@@ -158,7 +173,7 @@ The verification pilot requires a review on **every proposed release and every r
 1. Use `git bw-release prepare --auto <main> <live> <selected-shas...>` under the usual selection authority. The existing `--quick` option is equivalent. Use `--full` for reserved full checks. Build and install locked dependencies in the clean assembled checkout. Inspect `git bw-release path <candidate>` there, redirecting JSON outside tracked source. The report lists changed files, affected controls, transitive consumers, actual registered browser IDs and titles, profiles, permitted skips, exclusions and required local journeys. The standalone read-only equivalent is `node game/test/deployment-preflight.js <live> <candidate> [--full] [plan.json]`.
 2. Review changed rules, controls, labels, coordinates, art and timing against registered tests. Trace dynamic calls, unresolved fixtures and shared helpers manually. Reproduce the original defect or supply a meaningful negative control. For a new behavior add a regression test and enroll it in the selected GitHub inventory. For an intentional behavior change correct stale fixtures and retain unchanged guarantees. When existing tests suffice, identify what they exercise. Never loosen assertions, deadlines, retries, skips, selectors or visual baselines to obtain a pass. Record each prior failure and original profile, case and resolution. Group shared causes, then check every affected case.
 3. In the ordinary combined JSON plan, include a `testReview` array. Each row groups related changed files from `testReviewFiles`, describes the behavior and failure witness, and cites actual required local node-test or browser check IDs. All listed files must be covered. An updated decision must include its changed test or workflow file. Every runtime group must name a required non-skipped case in the selected GitHub inventory on each profile. Use a representative desktop interaction for touch-only controls. The operator evaluates the explanation and quality of the witness. The tool enforces coverage and identity, not the meaning of the prose.
-4. Validate with `git bw-release path <candidate> <plan.json>`. A missing case, unresolved required title, missing consumer, missing review or inconsistent profile blocks verification. Run required core and hosted-style checks and inspect captures as usual. Run `git bw-release evidence <plan.json>` from the candidate. For an explicit upgrade of a quick candidate to a full review, also pass `--full` to evidence and push. Never submit a narrower path to resolve a failure.
+4. Apply the [local and GitHub responsibilities](#local-and-github-responsibilities) below before the first full review. Validate with `git bw-release path <candidate> <plan.json>`. A missing case, unresolved required title, missing consumer, missing review or inconsistent profile blocks verification. Run required core and hosted-style checks and inspect captures as usual. Run `git bw-release evidence <plan.json>` from the candidate. For an explicit upgrade of a quick candidate to a full review, also pass `--full` to evidence and push. Never submit a narrower path to resolve a failure.
 5. The queue rechecks sealed evidence and exact discovery at push. GitHub independently selects against verified live, checks every job and returns its actual browser inventory digest. The queue compares both scope and inventory before promotion. A coverage discrepancy requires reconciliation. If baseline health forces a broader review, reconcile the baseline and collect matching full evidence. Protected repair comparison retains its stricter independent proof requirements.
 
 Example row for a reviewed, isolated table adjustment. The three check IDs must resolve to real required cases in the plan.
@@ -184,6 +199,12 @@ These are targets. Compare the [seasons retrospective](plans/2026-12-22-everyday
 Use the exact committed [policy](../test/everyday-config.json) and [fallback sample](../test/everyday-sample.json). The sample includes one named case from each of 61 files. Register new feature files, including imported consumers. The selector expands matching feature families, the fixture and journey audit and the nightly neighbour map. It takes the union across profiles and retains explicit misses even above the shared limit. A missing test blocks reconciliation. Check the actual IDs in the preflight report. Full suite names are used for discovery and do not imply execution of every discovered ID. If inspecting a delta reveals any unrecognized storage or identity risk, require full and repair the selector. Change mode to full and verify it before inviting other players.
 
 The [nightly procedure](NIGHTLY.md) covers scheduling, map refresh, autonomous repairs, escalation and reporting. Preserve failures. One same-input replay with written evidence is the limit. After another failure diagnose and repair. Run the new impact selection on a changed candidate. Never rerun unrelated passed work on unchanged inputs. After each release record staging through hosted confirmation with the deployment metrics report.
+
+### Browser setup on GitHub
+
+On revisions with the [browser launcher](plans/2026-12-22-browser-runtime.md), the review and regression matrices check the Node and Playwright versions. Both Chromium profiles retain the locked native installer. WebKit uses the reviewed Linux image and opens a disposable persistent profile twice before testing. Require stored data to survive reopening, a working audio context after a gesture, and successful decoding of a packaged sound and music track. Only transient download failures qualify for one automatic setup retry within the ten-minute setup limit. Keep the first failure in the log. A second outage, wrong digest, package mismatch or failed launch stops that job. No browser case is retried by setup.
+
+For a Playwright upgrade, update the lockfile, Linux AMD64 image manifest digest and configuration ID together. Verify Chromium and WebKit launches, all three profiles, early alerts and final receipts. Check the setup durations and any retry warnings on the next review. Keep same-run recovery on its original workflow. A new workflow first applies to a new revision.
 
 ### Parallel verification
 
@@ -303,6 +324,24 @@ Open applicable visual captures and record device limits. Record the published S
 
 Record the build SHA for local screenshots and prepared saves. For geometry changes, pair native movement or touch evidence with opened captures. For saved-rule changes, exercise the current action and load a historically valid save. Use the [documentation index](README.md#current-game-references) to find existing browser and compatibility coverage.
 
+### Observe before replacing repeated preparation
+
+Each release still uses the [deployment test review](#deployment-test-review). The [exploration suite](../test/exploration.test.js) runs inside the core workflow group. Include it early in local preflight for rule changes. Run focused risk checks first when available. The [nightly procedure](NIGHTLY.md#synthetic-exploration) expands the search. Use reproducible findings to add exact witnesses on every affected profile. Keep save, identity and unknown impacts on Comprehensive.
+
+Browser jobs record passive `browser-cost.json` in test results. Use `node game/test/browser-cost.js <report...>` on files from one attempt and compare profiles with the full execution receipts. Record missing reports. Totals add test time across workers. The four-worker floor assumes perfect distribution and excludes startup, queueing and publication. Continue tracking actual time to first diagnosis and verified hosted play in the deployment timeline. Never extrapolate a best-case estimate from a short diagnostic.
+
+Nested actions and concurrent waits are counted once. Readiness measures identifiable fixture waits. The restore category includes the shared new and saved entry check. Assertions can include waiting for the game. Unclassified time remains visible. Compare cold and proposed preparation on the same package with fresh contexts, unchanged earned actions and deadlines and matching actor, world, state and observations. Keep the original on divergence, a missing control, an unexplained failure or negligible savings. Retain real first boot, touch, rendering, audio, storage, offline restart and hosted checks. No automatic check removal.
+
+### Local recovery for independent cases
+
+The [throughput plan](plans/2026-12-23-verification-throughput.md) is pending separate verification. Use the same reviewed queue for the entire release. Do not use a new runner on an open batch.
+
+Before the first local evidence run, mark a browser group with `"independentCases": true` only after confirming every test uses a fresh context and isolated fixtures. Keep shared setup, serial dependencies, linked journeys and uncertain cases on whole-group recovery. A plan cannot opt in retrospectively.
+
+After a complete run, inspect the original report, logs and attachments. For an isolated transient failure, append one new diagnosis to `knownFailures` with a unique `id`, the exact group in `check`, the evidence and reason in `detail`, and all failed Playwright IDs for this group in `localCaseIds` (one to six). Carry every other field unchanged. Use the original evidence command once. Check the new result's `caseReplay` against the predecessor seal, retained IDs, replayed IDs and complete inventory. The original report and artifacts remain required. Global errors, missing outcomes, previous diagnoses for that group, changed inputs or an exhausted replay cannot receive this partial recovery. Never spend a second attempt to improve a result. Source changes still require the ordinary successor process.
+
+Use the per-profile timing source in `browser-shard-timings.json` only for scheduling. Review the exact run, attempt, source and four disjoint receipts for each profile. Keep only positive durations attached to first-attempt passing cases. Keep fallbacks for missing data and preserve independent discovery and coverage verification. Developer entry can request the same SQL and image bytes during parsing in `/__dev/game`. Verify the real cold shell separately and retain the unchanged startup path if a matched check cannot justify the hints.
+
 ## Completion and boundaries
 
 Report classification, outcome, actual checks, commit/local status, applicable deployment status and material limitations. No routine cost attribution. Discuss costs only when requested or needed for paid-action approval; existing paid-image/settings approval boundaries remain unchanged. Never expose credentials, overwrite unrelated work, force-push or bypass sandbox controls. Delegate only bounded independent work when the benefit warrants it; prefer one agent for coupled/simple work.
@@ -316,6 +355,18 @@ Start with the failing case, its actual trace and a reproducible explanation. Wh
 After diagnosis, use GitHub’s **Re-run failed jobs** action on the original verification run. A later browser job can replay the exact failed cases when the original job recorded a complete inventory and the same run, source, plan, profile and package still apply. The final check reconciles the whole inventory using the original results and the successful replay. An unavailable or incomplete result triggers a complete group run. A failed replay blocks verification. The original reports stay available by attempt. A changed revision requires its own verification. Mixed attempts cannot serve as the baseline for a cross-revision comparison. [Exact browser retry plan](plans/2026-12-14-exact-browser-retries.md)
 
 ## Decision log
+
+- 2026-12-23. Planned [local and GitHub responsibilities](plans/2026-12-23-local-coverage.md). Allow previously reviewed data audits to avoid duplicate phone runs on the PC only when full GitHub evidence covers every mandatory case. Keep actual audio, physical input, save safety, local failures and visual checks in place.
+
+- 2026-12-23. Pending the separate post-Gameplay tooling release, keep five additional rule checks in the complete core suite. They cover deleting one of several identically named characters, rejecting an expired sleep choice, transferring the final cargo unit, keeping the maximum quantity and preserving the quantity row's markup. Keep the existing combat rank boundary check. These scenarios came from controlled faults in the deployment study. They give no approval to narrow real browser testing.
+
+- 2026-12-23. [Verification throughput](plans/2026-12-23-verification-throughput.md) is planned for a separate tooling review. Keep setup changes isolated, use measured scheduling weights, exercise movement early and require an exact diagnosis for local case reuse.
+
+- 2026-12-23. [Synthetic exploration and timing](plans/2026-12-23-agentic-verification.md) are planned as separate verification tooling. Keep the existing release checks until equivalent coverage has been proved.
+
+- 2026-12-23 · Planned [WebKit setup recovery](plans/2026-12-22-browser-runtime.md). Keep Chromium native, isolate the writable profile and check sound and persistence before the first WebKit case. Provisional alerts can name a nested failed operation and its location. Raw inputs and expected or actual values stay out of the alert.
+
+- 2026-12-22 — After three Ubuntu download stalls, Casey authorized a [preinstalled browser image and bounded setup recovery](plans/2026-12-22-browser-runtime.md) for new reviews. No change to gameplay, case deadlines, test retries, rollback or publication.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). The combined release used automatic Everyday selection with four jobs per profile. The two Windows recovery tools were isolated local tools and did not ship in the game.
 

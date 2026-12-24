@@ -31,6 +31,21 @@ test('early diagnostics identify an operation and failing line without leaking p
   assert.doesNotMatch(runtime.message,/private/);
   assert.equal(diagnosis({error:{message:'expect(locator).toBeVisible()'}}).kind,'assertion');
 });
+test('a nested failed Playwright step supplies a redacted location when the top-level alert is unknown',()=>{
+  const {diagnosis}=require('./browser-feedback');
+  const detail = diagnosis({status:'failed',duration:32405,error:{message:'Error',location:{file:'/internal/runner.js',line:3}},
+    steps:[{category:'test.step',steps:[
+      {category:'expect',title:'expect.toBeLessThan secret-value ::error::',error:{message:'hidden account 123'},
+        location:{file:'C:\\game\\test\\browser\\skill-system.js',line:530}}
+    ]}]});
+  assert.deepEqual(detail,{kind:'assertion',message:'toBeLessThan',at:{file:'skill-system.js',line:530},durationMs:32405});
+  assert.equal(diagnosis({steps:[{category:'expect',title:'expect.toBe(40)'}]}).kind,'unknown');
+  assert.equal(diagnosis({steps:[{error:{},title:'page.waitForSecretValue'}]}).message,'unknown');
+  assert.equal(diagnosis({steps:[{category:'hook',title:'After Hooks',steps:[
+    {error:{message:'Timeout 300ms exceeded'}}]}]}).kind,'unknown');
+  assert.deepEqual(diagnosis({error:{message:'Error'},steps:[{error:{message:'locator.click: Timeout 5000ms exceeded.'},
+    location:{file:'/private/unrelated.js',line:4}}]}),{kind:'timeout',message:'locator.click - Timeout 5000ms exceeded',durationMs:null});
+});
 const source = 'c'.repeat(40);
 
 function workspace(t) {

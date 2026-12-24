@@ -129,3 +129,19 @@ test('environmental events stage in order and failed transactions restore the re
   assert.deepEqual(world.cargo, ['freeze', 'thaw']);
   assert.deepEqual(Transitions.between(world, from, to, [provider]), []);
 });
+
+test('confirming an old sleep choice cannot rewind play after its wake time has passed', () => {
+  const state = Clock.fresh(17);
+  const stale = Clock.sleepPreview(state, 'day');
+  assert.equal(stale.ok, true);
+  Clock.advance(state, Clock.DAY);
+  assert.ok(state.elapsedMs > stale.wake.elapsedMs);
+  const current = structuredClone(state);
+  assert.equal(Clock.sleepCommit(state, stale), false);
+  assert.deepEqual(state, current);
+  const fresh = Clock.sleepPreview(state, 'day');
+  assert.equal(fresh.ok, true);
+  assert.equal(Clock.sleepCommit(state, fresh), true);
+  assert.equal(state.elapsedMs, fresh.wake.elapsedMs);
+  assert.equal(state.revision, current.revision + 1);
+});

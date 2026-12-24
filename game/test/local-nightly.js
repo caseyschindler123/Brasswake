@@ -36,6 +36,7 @@ async function main() {
     const name=project+'-'+i;
     work.push([name,['test/browser-shard.js',project,i+'/4','--receipt',path.join(dir,name+'.json')]]);
   }
+  work.push(['exploration',['test/exploration/run.js','nightly',path.join(dir,'exploration.json')]]);
   const active=()=>git('for-each-ref','--format=%(refname)','refs/brasswake/active');
   const check=async()=>available({source,active:active(),dirty:git('status','--porcelain'),
     live:(await publishedSource()).commit});

@@ -137,11 +137,28 @@ jobs:
           npx playwright install --with-deps chromium
           node test/rollback-verification.js
 
+      - name: Explore synthetic gameplay on the scheduled source
+        if: github.event_name == 'schedule' && hashFiles('game/test/exploration/run.js') != ''
+        timeout-minutes: 3
+        working-directory: game
+        env:
+          BW_SOURCE: ${{ needs.scope.outputs.candidate }}
+        run: node test/exploration/run.js nightly "$RUNNER_TEMP/exploration.json"
+      - name: Retain independent exploration results
+        if: always() && github.event_name == 'schedule' && hashFiles('game/test/exploration/run.js') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exploration-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exploration.json
+          if-no-files-found: error
+          retention-days: 14
+
   browser:
     # The repair probe reads the profile and shard from this stable job name.
     # A browser suffix denotes the unsharded affected-profile inventory.
     name: browser (${{ matrix.project }}, ${{ contains(fromJSON(needs.scope.outputs.shards || '[1,2,3,4]'), 4) && matrix.shard || matrix.browser }})
     env:
+      BW_BROWSER_ENGINE: ${{ matrix.browser }}
       BW_UI_WORKERS: '1'
       BW_UI_SUITES: ${{ needs.scope.outputs.suites }}
       BW_SCENES: ${{ needs.scope.outputs.scenes }}
@@ -186,14 +203,27 @@ jobs:
           BW_SOURCE: ${{ needs.scope.outputs.candidate }}
         run: env GITHUB_SHA="$BW_SOURCE" node build.js
       - name: Install this profile's browser
+        id: runtime
+        timeout-minutes: 10
         working-directory: game
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: |
+          if git cat-file -e HEAD:game/test/browser-runtime.js 2>/dev/null; then
+            node test/browser-runtime.js prepare
+          else
+            # A pinned historical source may predate the image launcher.
+            [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]
+            node node_modules/@playwright/test/cli.js install --with-deps "$BW_BROWSER_ENGINE"
+            echo "historical=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Verify every selected suite in this profile
         working-directory: game
         env:
           BW_NEIGHBOUR_DIR: ${{ github.event_name == 'schedule' && format('{0}/game/nightly-observations', github.workspace) || '' }}
           BW_NEIGHBOUR_SOURCE: ${{ needs.scope.outputs.candidate }}
-        run: node test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/${{ contains(fromJSON(needs.scope.outputs.shards || '[1,2,3,4]'), 4) && '4' || '1' }}
+        run: |
+          launcher=(node test/browser-runtime.js)
+          if [[ "${{ steps.runtime.outputs.historical }}" == "true" ]]; then launcher=(node); fi
+          "${launcher[@]}" test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/${{ contains(fromJSON(needs.scope.outputs.shards || '[1,2,3,4]'), 4) && '4' || '1' }}
       - name: Retain profile evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

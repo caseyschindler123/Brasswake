@@ -116,6 +116,8 @@ function validPlan(plan, root) {
     if (!ID.test(item?.id || '') || !validText(item.detail)) return false;
     const resolution = plan.checks.find(check => check.required && check.id === item.check);
     if (item.check != null && !resolution) return false;
+    if (item.localCaseIds !== undefined && !(resolution?.type === 'browser' && resolution.independentCases === true &&
+        boundedCases(resolution.profile,item.localCaseIds) && !item.probe)) return false;
     if (item.probe == null) return true;
     return boundedCases(item.probe.profile, item.probe.caseIds) && (!resolution ||
       resolution.type === 'hosted-browser' && resolution.profile === item.probe.profile &&
@@ -282,11 +284,14 @@ function nodeOutcome(output, minimum, files) {
 function browserOutcome(report, check, keepAttachments = true) {
   const completed = [];
   const attachments = [];
+  let independent = check.independentCases === true && report.errors?.length === 0;
   function visit(suite) {
     for (const spec of suite.specs || []) {
       for (const test of spec.tests || []) {
-        if (test.projectName !== check.profile) continue;
+        if (test.projectName !== check.profile) { independent = false; continue; }
         const result = test.results?.[0];
+        independent &&= test.expectedStatus === 'passed' && test.results?.length === 1 && result.retry === 0 &&
+          ['passed','failed','timedOut'].includes(result.status);
         completed.push({
           id: spec.id,
           title: spec.title,
@@ -303,8 +308,10 @@ function browserOutcome(report, check, keepAttachments = true) {
   const key = check.caseIds ? item => item.id : item => item.file + '\0' + item.title;
   const expected = (check.caseIds ? [...check.caseIds] : check.cases.map(key)).sort();
   const actual = completed.map(key).sort();
+  if (check.replayingCases && !independent)
+    return { status:'failed',completed,attachments,detail:'Ambiguous exact replay report.' };
   if (report.errors?.length || completed.some(item => ['failed', 'timedOut'].includes(item.status)))
-    return { status: 'failed', completed, attachments };
+    return { status: 'failed', completed, attachments, ...(independent ? {isolatedFailure:true} : {}) };
   if (completed.some(item => item.status === 'skipped')) return { status: 'skipped', completed, attachments };
   if (JSON.stringify(expected) !== JSON.stringify(actual) || completed.some(item => item.status !== 'passed'))
     return { status: 'incomplete', completed, attachments, detail: 'Required browser case identities or passing outcomes did not match.' };
@@ -509,7 +516,7 @@ function browserBuilds(game, profiles, directory, copyTo) {
 function browserInventory(root, checks, normalized) {
   const game = path.join(root, 'game');
   const cli = require.resolve('@playwright/test/cli', { paths: [game] });
-  const inventory = new Map(), ids = new Map();
+  const inventory = new Map(), ids = new Map(), registrations = new Map();
   for (const check of checks) {
     const suites = JSON.stringify(normalized.get(check.id));
     const key = check.profile + suites;
@@ -539,8 +546,9 @@ function browserInventory(root, checks, normalized) {
       check.cases.every(c => matches.some(item => item.file === c.file && item.title === c.title)),
     'Browser registration differs from the exact requested cases: ' + check.id);
     ids.set(check.id, matches.map(item => item.id).sort());
+    registrations.set(check.id, matches);
   }
-  return { inventory: hashJson([...inventory]), ids };
+  return { inventory: hashJson([...inventory]), ids, registrations };
 }
 
 function environmentDigest(env) {
@@ -559,12 +567,12 @@ function inputIdentity(root, plan, selectionDigest, declarations, checks) {
   if (!checks.length) return { inputs, ids: new Map() };
   ensure(inputs.lockfile, 'Browser evidence requires locked dependencies.');
   const { suites, directory, packageDigest } = browserInputs(game, plan.revision, checks);
-  const { inventory, ids } = browserInventory(root, checks, suites);
+  const { inventory, ids, registrations } = browserInventory(root, checks, suites);
   Object.assign(inputs, { inventory, package: packageDigest, directory: path.resolve(game, directory),
     config: fingerprint(path.join(game, 'playwright.config.js')),
     browsers: browserBuilds(game, checks.map(c => c.profile), directory),
     dependencies: fingerprint(path.join(game, 'node_modules/.package-lock.json')) });
-  return { inputs, ids, suites };
+  return { inputs, ids, suites, registrations };
 }
 
 function scheduleAlone(check) {
@@ -594,6 +602,59 @@ function recovery(previous, plan, inputs, identity, workers, benchmark) {
   return previous.results.filter(result => result.status === 'passed' &&
     !added.some(item => item.check === result.id) &&
     plan.checks.some(check => check.id === result.id && check.type !== 'hosted-browser'));
+}
+
+// An explicit, predeclared set of independent cases may be recovered below
+// group granularity. Never infer independence from the number of failures.
+function caseReplays(previous, seal, plan, inputs, ids, workers, benchmark, archive) {
+  const replay = new Map();
+  const before = previous?.plan.knownFailures || [];
+  const added = (plan.knownFailures || []).filter(row => !before.some(old => old.id === row.id));
+  for (const diagnosis of added.filter(row => row.localCaseIds !== undefined)) {
+    const check = plan.checks.find(c => c.id === diagnosis.check);
+    const prior = previous?.results.find(r => r.id === check?.id);
+    const unchanged = {...plan};
+    if (previous?.plan.knownFailures === undefined) delete unchanged.knownFailures;
+    else unchanged.knownFailures = before;
+    ensure(!benchmark && !archive && previous?.finishedAt && !previous.invalidated && !previous.benchmark &&
+      previous.runner === runner && previous.version === VERSION && previous.workers === workers &&
+      previous.inputs.plan === hashJson(previous.plan) && hashJson(unchanged) === previous.inputs.plan &&
+      previous.identity === hashJson({inputs:{...inputs,plan:previous.inputs.plan},workers,benchmark:false}) &&
+      before.every(old => plan.knownFailures.some(row => hashJson(row) === hashJson(old))) &&
+      !before.some(row => row.check === check?.id) && added.filter(row => row.check === check?.id).length === 1 &&
+      !previous.replayed?.includes(check?.id) &&
+      check?.type === 'browser' && check.required && check.independentCases === true && !scheduleAlone(check) &&
+      prior?.status === 'failed' && prior.exit === 1 && !prior.signal && prior.isolatedFailure && !prior.caseReplay,
+    'Exact local replay needs a completed independent failure on identical inputs.');
+    verifyArtifacts(previous);
+    const passed = prior.completed.filter(row => row.status === 'passed');
+    const failed = prior.completed.filter(row => ['failed','timedOut'].includes(row.status));
+    const expected = rows => hashJson(rows.map(row => row.id).sort());
+    ensure(passed.length && failed.length && expected([...passed,...failed]) === hashJson(ids.get(check.id)) &&
+      Array.isArray(diagnosis.localCaseIds) && expected(failed) === hashJson([...diagnosis.localCaseIds].sort()) &&
+      check.cases.every(c => prior.completed.some(row => row.file === c.file && row.title === c.title)),
+    'Exact local replay must include all and only failed cases.');
+    const cases = failed.map(({file,title}) => ({file,title}));
+    // Grep matches suffixes. An ambiguous subset cannot silently pick up a peer.
+    ensure(prior.completed.filter(row => cases.some(c => row.title.endsWith(c.title))).length === failed.length,
+      'Ambiguous exact local replay titles.');
+    replay.set(check.id, {prior,passed,failed,cases,seal});
+  }
+  return replay;
+}
+
+function joinCaseReplay(result, replay) {
+  const {passed, failed, prior, seal} = replay;
+  result.caseReplay = {seal, retained:passed.map(r=>r.id), rerun:failed.map(r=>r.id)};
+  result.artifacts.push(...prior.artifacts);
+  const rows = result.completed || [];
+  if (result.status === 'passed' && (rows.length !== failed.length ||
+    !failed.every(old => rows.some(r => r.id === old.id && r.file === old.file &&
+      r.title === old.title && r.status === 'passed')))) {
+    result.status = 'incomplete';
+    result.detail = 'Exact browser replay did not reproduce the failed registration.';
+  }
+  result.completed = [...passed,...rows];
 }
 
 // A failed complete run was archived when a second invocation began. Accept
@@ -784,10 +845,16 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
       }
       return declaration;
     });
-    const { inputs, ids, suites } = inputIdentity(root, plan, selectionDigest, declarations, browser);
+    const { inputs, ids, suites, registrations } = inputIdentity(root, plan, selectionDigest, declarations, browser);
     const identity = hashJson({ inputs, workers, benchmark: Boolean(benchmark) });
     const retained = archive ? archivedGroups(store, previous, plan, inputs, ids, workers, archive)
       : recovery(previous, plan, inputs, identity, workers, benchmark);
+    const partial = caseReplays(previous, previousSeal, plan, inputs, ids, workers, benchmark, archive);
+    for (const check of plan.checks) {
+      if (previous?.replayed?.includes(check.id) && !retained.some(r => r.id === check.id) &&
+          previous.plan.knownFailures?.some(row => row.check === check.id && row.localCaseIds !== undefined))
+        throw Error('Exact local replay already spent. Preserve the evidence and investigate: '+check.id);
+    }
     if (preview) {
       const pending = plan.checks.filter(c => !retained.some(r => r.id === c.id))
         .map(c => ({...c, caseIds:ids.get(c.id)}));
@@ -816,6 +883,10 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
       ...(archive ? {recoveredFrom:archive.seal} : {}), resumed: retained.map(item => item.id) };
     writeSealed(file, store, data);
     const record = result => {
+      if (result.isolatedFailure && !registrations?.get(result.id)?.every(item =>
+        item.expected === 'passed' && result.completed.some(r =>
+          r.id === item.id && r.file === item.file && r.title === item.title))) delete result.isolatedFailure;
+      if (partial.has(result.id)) joinCaseReplay(result, partial.get(result.id));
       // A process may be interrupted immediately after any checkpoint.
       // Verify the private inputs before sealing a resumable browser pass.
       if (ids.has(result.id) && result.status === 'passed' &&
@@ -838,7 +909,8 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     };
     const pending = plan.checks.filter(check => !data.resumed.includes(check.id))
       .map(check => check.type === 'browser' ? { ...check, suites: suites.get(check.id),
-        privateBrowsers, serial: scheduleAlone(check) } : check);
+        privateBrowsers, serial: scheduleAlone(check),
+        ...(partial.has(check.id) ? {cases:partial.get(check.id).cases,serial:true,replayingCases:true} : {}) } : check);
     if (previous) console.error('Verified groups retained — ' + (data.resumed.join(', ') || 'none') +
       '. Running — ' + pending.map(check => check.id).join(', '));
     while (pending.length) {

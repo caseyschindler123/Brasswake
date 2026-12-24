@@ -36,6 +36,8 @@ module.exports = defineConfig({
   workers: process.env.BW_UI_WORKERS ? Number(process.env.BW_UI_WORKERS) : 2,
   outputDir: live ? 'test-results-live' : 'test-results',
   reporter: [['list'], ['html', { outputFolder: live ? 'playwright-report-live' : 'playwright-report', open: 'never' }],
+    ...(!live && (process.env.GITHUB_ACTIONS === 'true' || process.env.BW_BROWSER_EXECUTION_EVENTS)
+      ? [['./test/browser-cost.js']] : []),
     ...(process.env.BW_BROWSER_EXECUTION_EVENTS ?
       [['./test/browser-execution-reporter.js', { file:process.env.BW_BROWSER_EXECUTION_EVENTS }]] : [])],
   use: {

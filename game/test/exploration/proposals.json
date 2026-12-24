@@ -1,0 +1,33 @@
+{
+  "ownership": [
+    ["prepare","delete","replace","write"],
+    ["prepare","switch","reload","write"],
+    ["prepare","race","write"],
+    ["prepare","quota","write","write"],
+    ["prepare","reject","write"]
+  ],
+  "economy": [
+    ["quote","winter","reload","sell"],
+    ["quote","sell","sell","reload","sell","sell"],
+    ["sow","buy","reload","buy","sow"],
+    ["winter","quote","sell","sell","sell"]
+  ],
+  "battle": [
+    ["engage","tick","tick","tick","tick","pause","dodge","tick","tick","loot","kill","reload","duplicate"],
+    ["kill","kill","reload","duplicate","loot"]
+  ],
+  "learning": [
+    ["answer","reload","repeat","assisted","wrong"],
+    ["assisted","reload","answer","repeat"],
+    ["wrong","repeat","answer"]
+  ],
+  "movement": [
+    ["rush","rush","slide","reload","retreat","turn","rush"],
+    ["creep","retreat","reload","rush","turn","slide"]
+  ],
+  "time": [
+    ["sleep","day","season","repeat"],
+    ["sleep","reload","repeat"],
+    ["day","season","season","season","season","reload"]
+  ]
+}

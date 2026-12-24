@@ -849,3 +849,23 @@ test('hosted real discovery retains one smoke, affected checks and all eight ful
     assert.ok(cases.every(t=>all.some(c=>c.title===t.title)));
   }
 });
+
+test('each engine uses only its own measured shard history, with independent fallback',()=>{
+  const data=require('./browser-shard-timings.json');
+  const projects=['phone-chromium','desktop-chromium','phone-webkit'];
+  for (const project of projects) {
+    const rows=Object.entries(data.observationsByProfile[project]);
+    const cases=rows.map(([id])=>({id,file:'ui.spec.js'}));
+    const parts=timedPartition(cases,project,4,data);
+    const assigned=parts.flatMap(shard=>shard.cases);
+    assert.deepEqual(assigned.map(c=>c.id).sort(),cases.map(c=>c.id).sort());
+    for (const c of assigned) {
+      assert.equal(c.kind,'case');
+      assert.deepEqual(c.source,data.caseSourceByProfile[project]);
+      assert.equal(c.seconds,data.observationsByProfile[project][c.id]/1000);
+    }
+    const missing=structuredClone(data);
+    delete missing.caseSourceByProfile[project];
+    assert(timedPartition(cases,project,4,missing).every(s=>s.cases.every(c=>c.kind!=='case')));
+  }
+});

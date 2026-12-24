@@ -44,6 +44,23 @@ function executedDigest(evidence) {
   return inventoryDigest(inventory);
 }
 
+// The reviewed skip list is a ceiling. A listed case that actually ran can
+// never compensate for a missing mandatory pass on this or another profile.
+function requiredPassDigest(byProfile) {
+  const approved = require('./browser-approved-skips.json');
+  return inventoryDigest(Object.fromEntries(Object.entries(byProfile).map(([profile,ids]) =>
+    [profile, ids.filter(id => !approved[profile].includes(id))])));
+}
+
+// Only after verifyBrowserCoverage, including the reconciled results of a retry.
+function passedDigest(evidence) {
+  const passed = {};
+  for (const {browser} of Object.values(evidence)) {
+    if (browser) (passed[browser.project] ??= []).push(...browser.passed);
+  }
+  return requiredPassDigest(passed);
+}
+
 // One matrix contract for selection, retry, local handoff and publication.
 // The exact-source capacity review is read once by the scope job.
 function browserShardCount(plan, shards = 4) {
@@ -60,6 +77,14 @@ function verifyHandoff(expected, selection, receipt) {
   assert.equal(expected.scopeDigest, route.scopeDigest, 'Local and GitHub verification paths differ.');
   assert(/^[a-f0-9]{64}$/.test(expected.inventoryDigest || ''), 'Missing inventory digest.');
   assert.equal(expected.inventoryDigest, receipt.inventoryDigest, 'Local and GitHub browser inventories differ.');
+  if (expected.localCoverage) {
+    assert(route.path === 'Comprehensive' && !selection.rollback && !receipt.repair &&
+      selection.plan.ui && selection.plan.core && selection.plan.coreGroups.includes('all'),
+      'Split verification requires ordinary full coverage.');
+    const {requiredPassDigest, decisionDigest} = expected.localCoverage;
+    assert([requiredPassDigest,decisionDigest].every(id=>/^[a-f0-9]{64}$/.test(id || '')) &&
+      receipt.requiredPassDigest === requiredPassDigest, 'Missing or different mandatory GitHub passes.');
+  }
   const shards = selection.fullShards;
   assert([4,6].includes(shards) && receipt.fullShards === shards &&
     (shards === 4 || !selection.rollback), 'Unrecognized job matrix.');
@@ -105,4 +130,4 @@ function verifyTestReview(plan, files, inventory, selected) {
   }
   assert(!pending.size,'Test review omitted changes: ' + [...pending].join(', '));
 }
-module.exports = { recommend, digest, inventoryDigest, executedDigest, browserShardCount, verifyHandoff, reviewFiles, verifyTestReview };
+module.exports = { passedDigest, requiredPassDigest, recommend, digest, inventoryDigest, executedDigest, browserShardCount, verifyHandoff, reviewFiles, verifyTestReview };

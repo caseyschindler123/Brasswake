@@ -110,7 +110,12 @@ function needsReport(batch) {
     git('ls-tree','--name-only',exact(sha),'--','game/test/deployment-policy.js',
       ...(batch.releaseId ? ['game/test/ci-verify.js'] : [])));
 }
-function candidateReport(batch, plan, receipt, forceFull = false) {
+function candidateReport(batch, plan, receipt, forceFull = false, compile = false) {
+  if (compile || plan?.localCoverage) {
+    assert(!batch.previous && !batch.exactRepair && batch.mode !== 'rollback',
+      'Use complete local checks for repairs and rollback.');
+    if (compile) assert(!batch.review && !batch.pushStarted, 'Compile before starting a review.');
+  }
   const folder = batch.folder || git('rev-parse','--show-toplevel');
   const script = path.resolve(folder,'game/test/deployment-preflight.js');
   assert(fs.existsSync(script), 'Candidate lacks deployment preflight. Use its reviewed compatible queue.');
@@ -124,7 +129,7 @@ function candidateReport(batch, plan, receipt, forceFull = false) {
   let report;
   try {
     report = JSON.parse(command(process.execPath,[script,exact(batch.live),exact(batch.candidate),
-      ...(full ? ['--full'] : []),'-'], {cwd:folder,env,input:JSON.stringify({plan,receipt})}));
+      ...(full ? ['--full'] : []),'-'], {cwd:folder,env,input:JSON.stringify({plan,receipt,compile})}));
   } catch (error) {
     throw Error('Deployment preflight failed. ' + (error.stderr || error.message));
   }
@@ -136,6 +141,8 @@ function candidateReport(batch, plan, receipt, forceFull = false) {
   assert(policy.recommend(report.selection).scopeDigest === report.summary.scopeDigest,
     'Installed policy and candidate disagree on scope.');
   if (plan) policy.verifyTestReview(plan,delta,report.inventory,report.selected);
+  if (plan?.localCoverage) assert(report.summary.localCoverage?.decisionDigest===policy.digest(plan.localCoverage),
+    'Candidate did not verify the local coverage decision.');
   const repairFiles = batch.previous ?
     git('diff','--no-renames','--name-only','-z',batch.previous,batch.candidate,'--').split('\0').filter(Boolean).sort() : [];
   report.repairRoute = repairRoute(batch, repairFiles, report.summary.path);
@@ -992,6 +999,11 @@ async function promote(sha, id, attempt, approvedArchive, approvalLink, approved
   assertMain(batch);
   const reference = approval(approvalLink);
   const evidence = requireEvidence('combined', sha, batch.live, { expectedSeal: batch.review?.seal });
+  if (evidence.plan.localCoverage) {
+    const local = batch.review?.coverage?.localCoverage;
+    assert(local && local.decisionDigest === require('./deployment-policy').digest(evidence.plan.localCoverage),
+      'Release coverage does not match the sealed local plan.');
+  }
   requireHeldSupplementEvidence(batch);
   assert(batch.review?.final, 'Final verification must finish before promotion.');
   const receipt = verifiedCandidate(batch, id, attempt);
@@ -1268,6 +1280,15 @@ async function cli([action, ...args]) {
       }
       return { receipt: result.file, seal: result.seal, revision: result.revision,
         ...(report ? {route:report.summary,resumed:result.resumed} : {}) };
+    }
+    case 'local-plan': {
+      assert(args.length===2, 'Use local-plan <candidate> <original-combined.json>.');
+      const batch = getActive(args[0]);
+      const report = candidateReport(batch,readJson(args[1]),undefined,false,true);
+      const {plan,delegated,reason} = report.localPlan;
+      console.error(report.summary.path+' · '+reason+' '+delegated.length+' local duplicates moved to GitHub.');
+      for (const item of delegated) console.error(item.profile+' '+item.title+' · '+item.reason);
+      return plan;
     }
     case 'path': {
       const batch = getActive(args[0]);

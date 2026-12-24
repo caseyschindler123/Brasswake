@@ -12,7 +12,7 @@ const { encodeSelection } = require('./selection-transport');
 const { PROFILES } = require('./scope-policy');
 const { repairRequest, validateRepairBinding } = require('./trusted-repair-proof');
 const { validSelection } = require('./ui-suites');
-const { recommend, executedDigest, browserShardCount } = require('./deployment-policy');
+const { recommend, executedDigest, passedDigest, browserShardCount } = require('./deployment-policy');
 
 const game = path.resolve(__dirname, '..');
 const root = path.dirname(game);
@@ -310,6 +310,7 @@ function finish(context, selection) {
     coverageBase:selection.base, publishedBase:selection.publishedBase,
     tier:plan.tier, severity:plan.severity, rollback:selection.rollback, planSha256:process.env.BW_PLAN_SHA256,
     ...(repair ? {} : {inventoryDigest:executedDigest(evidence)}),
+    ...(!repair && plan.ui && plan.tier==='full' ? {requiredPassDigest:passedDigest(evidence)} : {}),
     plan, packageSha256:process.env.BW_PACKAGE_SHA256 || null,
     packageArtifactId:process.env.BW_PACKAGE_ARTIFACT_ID || null,
     package:artifact ? { ...artifact.package, archiveSha256:artifact.archiveSha256 } : null, jobs,
@@ -367,7 +368,7 @@ async function main(action, jobKey) {
       }
     }
     try {
-      execute('test/browser-shard.js', [job.project, job.shard, '--receipt', receiptPath], {
+      execute('test/browser-runtime.js', ['test/browser-shard.js', job.project, job.shard, '--receipt', receiptPath], {
         BW_UI_WORKERS:'1', BW_UI_SUITES:JSON.stringify(plan.suites), BW_SCENES:JSON.stringify(plan.scenes),
         BW_SCENE_PROFILES:JSON.stringify(plan.sceneProfiles), BW_UI_SESSION_PROFILE:'',
           BW_EVERYDAY:plan.everyday ? JSON.stringify(plan.everyday) : '',

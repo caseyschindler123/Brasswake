@@ -14,19 +14,33 @@ function atomic(file, value) {
 
 // Send only recognized message fragments. Never serialize locator targets, actual
 // values, player data, URLs, query text or a worker's complete stack.
+function failedStep(steps) {
+  if (!Array.isArray(steps)) return;
+  for (const step of steps) {
+    if (!step || (step.category === 'hook' && step.title === 'After Hooks')) continue;
+    const match = failedStep(step.steps);
+    if (match) return match;
+    if (step.error) return step;
+  }
+}
 function diagnosis(result = {}) {
+  const step = failedStep(result.steps);
   const error = result.error || result.errors?.[0] || {};
-  const message = String(error.message || '').replace(/\x1b\[[0-9;]*m/g,'');
+  // A generic test failure can still have a precise failed action. Use its
+  // operation and source line only. Never send a raw step title or argument.
+  const message = [error.message,step?.error?.message,step?.title].filter(Boolean).join('\n')
+    .replace(/\x1b\[[0-9;]*m/g,'');
   const kind = result.status === 'interrupted' ? 'interrupted'
     : result.status === 'timedOut' || /\btimeout|timed out/i.test(message) ? 'timeout'
     : /\b(?:TypeError|ReferenceError|RangeError|SyntaxError)\b/.test(message) ? 'runtime'
-    : /expect\(|AssertionError/.test(message) ? 'assertion'
+    : (step?.category === 'expect' || /expect[.(]|AssertionError/.test(message)) ? 'assertion'
     : /worker process|browser has been closed/i.test(message) ? 'worker' : 'unknown';
-  const operation = message.match(/\b(?:locator|page|browserContext)\.(?:click|fill|goto|evaluate|waitFor\w*|reload|press|tap|check|focus)\b|\bto(?:BeVisible|BeHidden|HaveCount|BeInViewport|HaveText|ContainText|Equal|BeEnabled|HaveAttribute|BeTruthy|Be)\b/)?.[0];
+  const operation = message.match(/\b(?:locator|page|browserContext)\.(?:click|fill|goto|evaluate|waitFor(?:Function|Selector|URL|Response|Request|LoadState|Timeout|Event|Navigation)?|reload|press|tap|check|focus)\b|\bto(?:BeVisible|BeHidden|HaveCount|BeInViewport|HaveText|ContainText|Equal|BeEnabled|HaveAttribute|BeTruthy|BeFalsy|BeLessThanOrEqual|BeGreaterThanOrEqual|BeGreaterThan|BeLessThan|BeCloseTo|MatchObject|StrictEqual|Contain|Match|Be)\b/)?.[0];
   const fragment = message.match(/\b(?:Cannot read properties of (?:undefined|null)|Test timeout of \d{1,9}ms exceeded|Timeout \d{1,9}ms exceeded|Timed out \d{1,9}ms|strict mode violation|Target page, context or browser has been closed|worker process exited unexpectedly|ReferenceError|TypeError|RangeError|SyntaxError|AssertionError)\b/i)?.[0];
-  const location = error.location;
-  const frame = String(error.stack || '').match(/[\\/]test[\\/]browser[\\/]([\w.-]+\.js):(\d+):\d+/);
-  const file = location?.file ? path.basename(location.file) : frame?.[1];
+  const frame = [error.stack,step?.error?.stack].join('\n').match(/[\\/]test[\\/]browser[\\/]([\w.-]+\.js):(\d+):\d+/);
+  const location = [error.location,step?.location].find(loc=>loc?.file &&
+    (/^[\w.-]+\.js$/.test(loc.file) || /[\\/]test[\\/]browser[\\/]/.test(loc.file)));
+  const file = location ? path.win32.basename(location.file) : frame?.[1];
   const line = Number(location?.line ?? frame?.[2]);
   const at = /^[\w.-]+\.js$/.test(file || '') && Number.isSafeInteger(line) && line > 0 ? {file,line} : undefined;
   return {kind, message:[operation,fragment].filter(Boolean).join(' - ') || kind,

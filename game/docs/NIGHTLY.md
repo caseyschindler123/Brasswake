@@ -10,6 +10,8 @@ When the PC is available, inspect the shared active release ref and current owne
 
 When the nightly workflow changes, the combined local plan must run both `game/test/protocol.test.js` and `game/test/workflow.test.js`. Together they verify the exact schedule, separate queue, worker cap, runtime observations and publication boundary before another GitHub review.
 
+Use the [same browser setup](05_CODING_WORKFLOW.md#browser-setup-on-github) as the candidate matrix when the exact source includes the launcher. A historical checkout that predates the launcher keeps its own locked installer. Review the pinned source, local and hosted identities and observation artifacts even when setup fails. Never count an unstarted group as coverage.
+
 ## When a sweep finishes after another version goes live
 
 Keep the nightly red. A single first-attempt scheduled failure can qualify for [Everyday recovery](plans/2026-12-22-superseded-nightly.md) after the scope job checked out a strict ancestor of the currently verified live game before publication. Check the actual game in the scope log. The workflow revision on main can be different.
@@ -36,3 +38,18 @@ The committed misses include both seasonal watering cases, cross-character crop 
 Record each event with UTC time, source, package, profile, case ID, owner, diagnostic and result. Separate regressions, obsolete expectations, unstable setup, deadlines, host-specific behavior and unknown causes. Continue unaffected checks. Group cases by root cause and reserve shared changes with one owner. Verify every repair with the original failure and a meaningful negative control. A confirmed temporary event permits one explained replay. Two failed repair attempts per cause stop autonomous work on that issue. Carry the history between sweeps. For lost progress, save corruption or an unplayable build, notify Casey immediately and evaluate verified rollback against save compatibility. Never overwrite an older backup to make a check pass.
 
 If idle, compare the live revision again, reconcile against the current game, rerun selection, and publish verified repairs within authorization. Preserve any personal hold. After every sweep, tell Casey what broke, what was fixed, what remains, and elapsed time. For each changed expectation state “the game now does X instead of Y”. List each lengthened timeout, skip or removal and its reason, including a clear none where applicable. Distinguish pending local validation from hosted success. Never retry until green.
+
+## Synthetic exploration
+
+The scheduled core job runs [exploration](../test/exploration/run.js) on the actual published checkout when available. A historical game without the driver gets no exploration credit. Retrieve the attempt's exploration artifact and verify run, source, attempt, completeness and policy digest before diagnosis. Local nightly yields to releases before its separate exploration group. The JSON report and events stay with the nightly evidence. A finding or incomplete run makes the sweep red. Independent browser work continues. These results never authorize publication.
+
+The runner compares interrupted and uninterrupted state and checks independent rules for owner changes, purchases, crops, sales, skill progress, live combat, loot, SQL grading and mastery, movement along a rock face, clock and season transitions. It uses synthetic data only. It varies bounded sequences with a daily seed and retains prefixes reaching novel transitions. The fixed [agent proposals](../test/exploration/proposals.json) are reviewed inputs. The model does not decide success, change expected values or call external services. A command list exercises rule boundaries. It does not prove player reachability.
+
+For each new failure, preserve the original event and symptom. Group by confirmed cause. Use the minimized command list to build a player-level witness on the actual package and demonstrate the negative and correction on the same condition. Preserve a credible save risk immediately. Store a reviewed regression and observed missed consumers. Report unexercised goals separately. Do not classify a failed assertion as harmless because the game later played successfully.
+
+From the repository root on the matching clean checkout, use a fresh report path under an existing ignored work directory.
+
+- `node game/test/exploration/run.js probe work/probe.json` runs a short diagnostic. An optional final file can supply bounded goal sequences with the same schema as the reviewed proposals. Reject unknown operations. Never feed player data to an agent.
+- `node game/test/exploration/run.js replay work/probe.json 0` replays a minimized finding at row zero. Record the reason first. This gives no retry credit for an existing test.
+- `node game/test/exploration/run.js calibration work/calibration.json` and `node game/test/exploration/run.js challenge work/challenge.json` compare identical budgets on four and twelve synthetic faulty and clean pairs. Log missed faults, false alerts, unresolved execution and time. Cases designed together with the implementation are engineering controls. They cannot establish real defect recall. Freeze inputs before subsequent independent trials.
+- `node game/test/exploration/device.js <older-sha> <fixed-sha>` compares two fully reviewed local sources and their actual write boundaries against disposable storage. Run only with trusted source revisions. No real account or real cross-process timing is involved.

@@ -52,13 +52,16 @@ function playwright() {
       'cartography · in-world backup restore recovers fog and a waypoint' : 'case ' + i;
     if (grep && !grep.test(title)) continue;
     const id = '1'.repeat(20) + '-' + String(i).padStart(20, '0');
-    const once = mode === 'once' && i === 1 && !listing && !fs.existsSync('dist/attempted');
+    const once = ['once','global','swap'].includes(mode) && i === 1 && !listing && !fs.existsSync('dist/attempted');
     if (once) fs.writeFileSync('dist/attempted', '');
     const status = (mode === 'fail' && i === 1 || once) ? 'failed' : 'passed';
-    specs.push({ file: 'example.js', title, id, tests: [{ projectName, timeout: 60000,
-      results: listing ? [] : [{ status, attachments: i === 1 ? [{ path: attachment }] : [] }] }] });
+    specs.push({ file: 'example.js', title, id, tests: [{ projectName, timeout: 60000, expectedStatus:'passed',
+      results: listing ? [] : [{ status, retry:0, attachments: i === 1 ? [{ path: attachment }] : [] }] }] });
   }
-  const report = JSON.stringify({ suites: [{ specs }], errors: [] });
+  const failed = !listing && specs.some(s => s.tests[0].results[0].status === 'failed');
+  if(failed && mode==='swap') [specs[0].id,specs[1].id]=[specs[1].id,specs[0].id];
+  if (failed) process.exitCode=1;
+  const report = JSON.stringify({ suites: [{ specs }], errors: failed && mode==='global' ? [{message:'global'}] : [] });
   if (listing) process.stdout.write(report);
   else fs.writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, report);
 }
@@ -398,4 +401,41 @@ test('linked legacy recovery previews without writing, reruns just four and reje
   assert.equal(done.results.at(-1).completed.length,4);
   assert.deepEqual(done.blockers,[]);
   assert.equal(verify().seal,done.seal);
+});
+
+test('independent exact replay keeps peer proofs, demands exact diagnosis and checks the old artifacts',t=>{
+  const {run,plan,verify,mode}=fixture(t);
+  plan.checks[1].independentCases=true;
+  fs.writeFileSync(mode,'once');
+  const first=run();
+  assert.deepEqual(first.blockers,['first: failed']);
+  const [bad,good]=first.results[1].completed;
+  plan.knownFailures=[{id:'probe',check:'first',detail:'Transient interruption at the final gesture, rerun case one.',localCaseIds:[good.id]}];
+  assert.throws(run,/only failed cases/);
+  plan.knownFailures[0].localCaseIds=[bad.id];
+  assert.throws(()=>run({workers:2}),/identical inputs/);
+  const recovered=run();
+  const joined=verify().results.find(row=>row.id==='first');
+  assert.equal(joined.caseReplay.seal,first.seal);
+  assert.deepEqual(joined.caseReplay.rerun,[bad.id]);
+  assert.equal(joined.caseReplay.retained.length,322);
+  assert.equal(joined.completed.length,323);
+  assert.equal(recovered.previousSeal,first.seal);
+  assert.deepEqual(recovered.replayed,['first']);
+  assert.deepEqual(joined.command.args[joined.command.args.indexOf('--grep')+1],'(?:case 1)$');
+  fs.appendFileSync(first.results[1].artifacts[0].file,'changed');
+  assert.throws(verify,/altered evidence/);
+});
+for(const problem of ['global','swap'])
+test(problem+' report cannot be converted into independent case replay',t=>{
+  const {run,plan,mode}=fixture(t);
+  plan.checks[1].independentCases=true;
+  fs.writeFileSync(mode,problem);
+  const first=run();
+  plan.knownFailures=[{id:'fault',check:'first',detail:'Check one',localCaseIds:[first.results[1].completed[0].id]}];
+  assert.throws(run,/independent failure/);
+  delete plan.knownFailures[0].localCaseIds;
+  const second=run();
+  assert.deepEqual(second.blockers,[]);
+  assert(!second.results.some(r=>r.caseReplay));
 });

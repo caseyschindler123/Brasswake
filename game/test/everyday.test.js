@@ -343,3 +343,23 @@ test('movement changes retain the gameplay files for each contact and stance',()
     for(const stem of required)assert(result.everyday.owners.includes(stem+'.js'),file+' needs '+stem);
   }
 });
+
+test('nightly 158784289973 remains a required witness for each affected file',()=>{
+  const map=require('./everyday-neighbours.json');
+  const witness="cartography.js\ncartography · eight real shops have reachable keepers and road signs read their approaches";
+  for (const file of ["game/src/scene_b.js","game/src/scene_cartography.js","game/src/world_atlas.js"]) {
+    assert.equal(map.misses[file].filter(id=>id===witness).length,1);
+    const result=plan(file,{map,current:false});
+    assert(result.everyday.broad && result.everyday.neighbours.includes(witness));
+  }
+});
+
+test('nightly 158784290275 remains a required witness for each affected file',()=>{
+  const map=require('./everyday-neighbours.json');
+  const witness="deletion.js\ndeletion · backing up keeps both character confirmations valid and stale hot data cannot undo deletion";
+  for (const file of ["game/src/game.js","game/src/menu_session.js","game/src/deletion_rules.js"]) {
+    assert.equal(map.misses[file].filter(id=>id===witness).length,1);
+    const result=plan(file,{map,current:false});
+    assert(result.everyday.broad && result.everyday.neighbours.includes(witness));
+  }
+});

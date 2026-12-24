@@ -22,5 +22,5 @@ const entries=[
   ['Offline storage and server', ['--test','test/server.test.js','test/offline.test.js']],
 ];
 const names=['assets','engine','actors','world','engine','world','world','cards','cards','effects','world','audio','actors','build','protocol','protocol','packaging'];
-entries.find(([label])=>label==='Workflow tooling')[1].push('test/everyday.test.js','test/review-retirement.test.js');
+entries.find(([label])=>label==='Workflow tooling')[1].push('test/everyday.test.js','test/review-retirement.test.js','test/browser-runtime.test.js','test/exploration.test.js');
 module.exports = {entries, names};

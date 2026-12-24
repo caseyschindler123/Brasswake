@@ -257,9 +257,9 @@ jobs:
           tar -xf "$archive" -C dist
       - run: npm ci
         timeout-minutes: 5
-      - name: Install the locked browser and OS dependencies
+      - name: Install the pinned browser environment and check readiness
         timeout-minutes: 10
-        run: node node_modules/@playwright/test/cli.js install --with-deps "$BW_BROWSER_ENGINE"
+        run: node test/browser-runtime.js prepare
       - name: Retrieve the first attempt's failed browser receipt
         timeout-minutes: 5
         id: initial_browser_receipt

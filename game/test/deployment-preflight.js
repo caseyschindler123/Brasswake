@@ -57,7 +57,7 @@ function requireWorkflowTests(files,checks) {
       'Nightly workflow changed. Require the exact local contract: '+file);
 }
 
-function report(base, revision, {full=false,plan,receipt}={}) {
+function report(base, revision, {full=false,plan,receipt,compile=false}={}) {
   assert.equal(git('rev-parse','HEAD'),revision,'Inspect the exact candidate checkout.');
   assert(!git('status','--porcelain','--untracked-files=normal'),'Inspect a clean checkout.');
   const audit = inspect(base,revision,{cwd:root});
@@ -68,15 +68,38 @@ function report(base, revision, {full=false,plan,receipt}={}) {
   const {inventory,inventoryDigest:ids,fullInventoryDigest} = collectInventory(selection);
   if (selection.tier === 'full') require('./browser-fixture-audit').validateJourneyTitles(inventory);
   const required = requirements(audit);
-  const selected = plan ? verifyLocalCases(plan, audit, inventory, receipt) : [];
+  // Reuse discovery across the original and compiled plan, never across revisions.
+  const cache = new Map();
+  function list(profile,suites) {
+    const key = JSON.stringify([profile,suites]);
+    if (!cache.has(key)) cache.set(key,listCases(profile,suites));
+    return cache.get(key);
+  }
+  function validate(input, sealed) {
+    const local = verifyLocalCases(input,audit,inventory,sealed,list);
+    verifyTestReview(input,selection.files,inventory,local);
+    require('./superseded-nightly').checkLocal(selection,inventory,local,input.checks);
+    return local;
+  }
+  const selected = plan ? validate(plan, receipt) : [];
   const summary = { ...route, inventoryDigest:ids };
   // Bind exact local case IDs in addition to the complete CI inventory.
-  if (plan) {
-    verifyTestReview(plan,selection.files,inventory,selected);
-    require('./superseded-nightly').checkLocal(selection,inventory,selected,plan.checks);
+  let localPlan;
+  if (compile || plan?.localCoverage) {
+    const {split,restore,confirm} = require('./local-coverage');
+    assert(plan && (!compile || (!plan.localCoverage && !receipt)), 'Use the original combined plan before execution.');
+    const original = compile ? plan : restore(plan);
+    const projected = split(original,compile ? selected : validate(original),audit,selection,inventory,
+      file=>git('rev-parse',revision+':'+file));
+    if (compile) {
+      if (projected.delegated.length) validate(projected.plan);
+      localPlan = projected;
+    } else {
+      summary.localCoverage = confirm(plan,projected,inventory);
+    }
   }
   const selectionDigest = digest({summary,selected,workflow:audit.verification.workflowBlob,review:plan?.testReview});
-  return { base, revision, summary, selectionDigest, automatic:recommend(automatic), selection,
+  return { base, revision, summary, localPlan, selectionDigest, automatic:recommend(automatic), selection,
     testReviewFiles:reviewFiles(selection.files),
     reason:automatic.reason, reasons:automatic.reasons, systems:automatic.systems,
     required, controls:audit.controls, changedFixtures:audit.fixtures, hosted:audit.hostedSuites,

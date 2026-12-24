@@ -73,3 +73,29 @@ test('inventory presentation loads in the native concatenated browser script', (
   const src = readFileSync(join(__dirname, '../src/inventory_presentation.js'), 'utf8');
   assert.equal(runInNewContext(src + "\nInventoryPresentation.merchantRows([], {})"), '');
 });
+
+test('the last cargo unit retains an enabled transfer command and a one-unit input', () => {
+  const html = Inventory.compactList([{
+    name: 'Salt Crystals', quantity: 1, actionLabel: 'Unload',
+    quantityInput: {label: 'Quantity of crystals', max: 1, value: 1},
+    command: {action: 'boatcargo', data: {id: 'salt', revision: 4}}
+  }]);
+  assert.match(html, /<input [^>]*min="1"[^>]*max="1"[^>]*value="1"/);
+  assert.match(html, /<button [^>]*data-a="boatcargo"[^>]*data-id="salt"[^>]*data-revision="4"[^>]*>Unload<\/button>/);
+  assert.doesNotMatch(html, /\bdisabled\b/);
+});
+
+test('choosing the entire stack keeps the inclusive maximum selected', () => {
+  const amount = value => Inventory.quantityChooser({max: 7, value});
+  assert.match(amount(7), /<input [^>]*max="7"[^>]*value="7"/);
+  assert.match(amount(8), /<input [^>]*max="7"[^>]*value="1"/);
+});
+
+test('the inventory quantity row wraps the labelled numeric input', () => {
+  const html = Inventory.quantityChooser({label: 'Oats', max: 2});
+  const wrapper = html.match(/^<div class="([^"]+)"><label>Oats <input [^>]*type="number"[^>]*><\/label><\/div>$/);
+  assert.ok(wrapper, 'The label and number input must be inside the same container');
+  const classes = wrapper[1].split(/\s+/);
+  assert.ok(classes.includes('row'));
+  assert.ok(classes.includes('inventory-quantity'));
+});
