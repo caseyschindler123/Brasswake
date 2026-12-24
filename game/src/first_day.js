@@ -87,6 +87,11 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     const stage = actor.firstDay?.stage;
     return stage === 'activity' && reidActivity(actor) ? 'farewell' : stage;
   }
+  function keepGear(actor, context = {}) {
+    if (!context.pilgrimage || step(actor) !== 'sell') return false;
+    actor.firstDay.stage = 'introduction';
+    return true;
+  }
   function finishGuide(actor, {trackVault=false, alreadySealed=false}={}) {
     if (step(actor) !== 'farewell') return false;
     actor.firstDay.stage = 'done';
@@ -104,15 +109,16 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     actor.firstDay.vaultIntro = 'complete';
     return true;
   }
-  function conversation(actor, guideStep) {
+  function conversation(actor, guideStep, context = {}) {
     if (!actor?.path) return null;
     const day = actor.firstDay;
     const line = (id, action) => ({id, action});
-    if (actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
+    if (!context.pilgrimage && actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
       return line('legacy-farewell', 'legacyFarewell');
     }
     if (actor.gd < 0 || actor.gd >= 15) return null;
     if (!day || day.stage === 'dojo') {
+      if (context.pilgrimage) return null;
       if (!guideStep || !(guideStep.say ?? guideStep.id !== 'chest') ||
           actor.seen?.['guide.read.' + actor.gd]) return null;
       return line('legacy-' + guideStep.id, 'legacy');
@@ -126,6 +132,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
         return day.equipDirections ? null : line('equip-gift', 'equip');
       case 'sell':
+        if (context.pilgrimage) return line('keep-or-sell-weapon', 'keepGear');
         if (!actor.inv?.some(it => it.id === day.oldWeapon)) return line('old-weapon-unavailable', 'missing');
         return day.saleDirections ? null : line('sell-old-weapon', 'sell');
       case 'introduction': return line('reid-introduction', 'introduction');
@@ -133,7 +140,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       default: return null;
     }
   }
-  const pending = (actor, guideStep) => !!conversation(actor, guideStep);
+  const pending = (actor, guideStep, context) => !!conversation(actor, guideStep, context);
   function trackedObjectives(actor,context={}) {
     if(!actor?.path)return {tasks:[],tamsinPending:false};
     const tasks=[], day=actor.firstDay, stage=step(actor);
@@ -148,7 +155,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       const actions={rescue:'Hold on for Tamsin’s rescue',name:'Tell Tamsin your name',home:'Tell Tamsin where you are from',walk:'Walk over to Tamsin on deck',cargo:'Help with the rope',arrival:'Walk down the gangplank'};
       const names={map:'the map',bag:'your Bag',hero:'Character',ledger:'the Ledger'};
       task('ship-'+phase,tool&&!viewed?'Open '+names[tool]:actions[phase]||'Speak to Tamsin aboard the Marigold',context.guideStep?.target||null);
-    } else if((!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
+    } else if(!context.pilgrimage && (!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
       const legacy=context.guideStep;
       task(legacy.id,legacy.action,legacy.target||null);
     }
@@ -161,6 +168,10 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         break;
       }
       case 'sell': {
+        if(context.pilgrimage){
+          task('keep-or-sell','Talk to Tamsin about keeping or selling your old weapon',tamsin);
+          break;
+        }
         const carried=actor.inv?.some(it=>it.id===day.oldWeapon);
         const banked=actor.bank?.items?.some(it=>it.id===day.oldWeapon);
         if(carried)task(stage,'Sell your old weapon at the stall',target('npc',{role:'stallkeep',region:1,itemId:day.oldWeapon}));
@@ -185,7 +196,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     }else if(day?.vaultIntro === 'complete'){
       tasks.push({taskId:'first-day',stepId:'vault-seal',action:'Recovered the first Bilge Vaults seal',status:'complete',target:null});
     }
-    if(day?.dojoReturn && actor.path) {
+    if(!context.pilgrimage && day?.dojoReturn && actor.path) {
       let rank=1;
       while(rank<=8 && actor.dj?.[rank]?.ranked)rank++;
       const known=rank===1 || actor.region===rank || actor.been?.[rank];
@@ -194,8 +205,8 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         action:'Challenge '+name+' at the '+Content.REGIONS[rank-1].name+' dojo',
         status:'available',target:target('npc',{role:'master',region:rank})});
     }
-    return {tasks,tamsinPending:pending(actor,context.guideStep)};
+    return {tasks,tamsinPending:pending(actor,context.guideStep,context)};
   }
-  return { begin, gull, victory, reidActivity, step, finishGuide, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
+  return { begin, gull, victory, reidActivity, step, keepGear, finishGuide, recordVaultSeal, conversation, pending, trackedObjectives, columns, rows, script, tasks, deckTask, techniqueRound, dummyTask, tableChoice, grade, dialogue };
 })();
 if (typeof module !== 'undefined') module.exports = FirstDay;

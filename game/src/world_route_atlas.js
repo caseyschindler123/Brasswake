@@ -139,7 +139,22 @@ const WorldRouteAtlas = (() => {
     [135,15,["camp","wilderness",false],[[332,1522],[337,1501],[350.02,1491.47],[366,1490]]],
   ];
   const northernCrossings = [[[1310,914],[1299,908],8],[[1464,489],[1462,493],9],[[1333,552],[1325,552],9],[[1340,524],[1340,529],120]];
-  const streamCrossings = [[2,"plank",[[1034,2090]]],[4,"plank",[[1453,1452]]],[18,"plank",[[1028,2107]]],[19,"plank",[[1498,1204]]],[21,"ford",[[977,1969]]],[54,"ford",[[1608,1110]]],[61,"ford",[[1621,462]]],[91,"ford",[[1421,413]]]];
+  // The inclusive deck ends sit on dry banks. Both rows share one walking surface.
+  const planks = [
+    {route:2, west:1035, east:1039, north:2088},
+    {route:4, west:1452, east:1456, north:1449,
+      // Turn inside the pool on the east. The old straight exit led into water.
+      before:[[1451,1452],[1451,1451]],
+      after:[[1457,1451],[1456,1451],[1456,1452],[1456,1453],[1456,1454],[1457,1454]]},
+    {route:18, west:1027, east:1029, north:2106},
+    {route:19, west:1497, east:1499, north:1203,
+      // Pass west of the household and turn east below the rock at 1501,1200.
+      trail:[[1500,1202],[1500,1201],[1501,1201],[1502,1201],[1502,1200]]}
+  ];
+  const streamCrossings = [
+    ...planks.map(p=>[p.route,'plank',[[(p.west+p.east)/2,p.north+1]],p]),
+    [21,"ford",[[977,1969]]],[54,"ford",[[1608,1110]]],[61,"ford",[[1621,462]]],[91,"ford",[[1421,413]]]
+  ];
   // Existing footpaths between the northern woodlands. Leave the natural
   // terrain visible where the paths cross the regional boundaries.
   const woodlandPaths=[

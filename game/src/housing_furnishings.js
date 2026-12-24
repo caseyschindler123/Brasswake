@@ -24,7 +24,8 @@ const HousingFurnishings = (() => {
     item('seal-desk', 'Aldermoot seal desk', 'scroll', 175, 'desk'),
   ];
   const stock = region => local[region - 1] ? [...common, local[region - 1]] : [];
-  const catalogItem = key => common.find(row => row.key === key) || local.find(row => row.key === key);
+  const prize = item('p-exp-furnishing','The Porter’s Cup','draught',0,'cup');
+  const catalogItem = key => key===prize.key ? prize : common.find(row => row.key === key) || local.find(row => row.key === key);
   const BAG_LIMIT = 60;
   const stackMaps = ['food', 'mats', 'scr', 'dyes', 'farmGoods', 'furniture', 'houseGoods'];
   const counters = ['meat', 'bandages', 'tonics', 'hints', 'runes', 'blessd', 'gscr', 'prepared'];

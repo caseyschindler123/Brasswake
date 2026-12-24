@@ -5,6 +5,9 @@ const CreatureAttacks = (() => {
   const spell = shot('spark');
   const arrow = shot(null,7,.65,13);
   const fireball = shot('fire',8,1.2,6,{radius:.5,burst:1.1,stagger:true,power:2.05,notice:.65});
+  const measureBolt = shot('crystal',8,1.3,6.5,{power:1.08});
+  const measureSweep = {type:'line',style:'storm',range:8,windup:1.48,delay:.12,radius:.45,magic:false,power:1.12,measure:true};
+  const measureOverlap = {...measureSweep,windup:1.65,followup:measureBolt};
   const named = {
     b104:shot('spark',5,.7,10,{notice:1}),
     d22:shot('marsh',7,.9,8,{notice:.85}), l08:shot('marsh',7,.9,8),
@@ -31,13 +34,20 @@ const CreatureAttacks = (() => {
   const fireCone={type:'cone',style:'fire',pattern:'sweep',range:4.6,windup:1.25,magic:true};
   const identity=e=>e.species || e.inst?.lk || e.inst?.art || e.inst?.tpl || e.tpl;
   function select(e, opponent, profile) {
+    if(e.challengeBoss)return measureSweep;
     if(!['mon','dmon','guard'].includes(e.kind)||e.rankedOpponent||e.mastery||e.deepBoss||e.lieutenant||e.tutorial||opponent?.trial||opponent?.animal)return null;
     const id=identity(e), attack=named[id];
     if(attack)return attack;
     if(opponent?.pattern)return null;
     return profile.magic?spell:profile.ranged?arrow:null;
   }
-  const choose=(attack, distance)=>attack===fireball&&distance<=2.4?fireCone:attack;
+  function choose(attack, distance, state) {
+    if(attack===measureSweep && state){
+      if(state.hp<=state.max*.4 && state.round%3===2)return measureOverlap;
+      if(state.round%2===1)return measureBolt;
+    }
+    return attack===fireball&&distance<=2.4?fireCone:attack;
+  }
   function point(origin, aim, reach) {
     const x=aim[0]-origin[0],y=aim[1]-origin[1],d=Math.hypot(x,y)||1;
     return [origin[0]+x/d*reach,origin[1]+y/d*reach];

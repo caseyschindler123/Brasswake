@@ -162,10 +162,16 @@ test('cold entry checks household furniture and avoids a stair tread before the 
   const building={home:{},x:1,y:1};
   world.estates={building:new Map([[2*world.w+3,building]])};
   const checks=[];
-  const blocked=vm.runInNewContext(collision+'\nplayerBlocked',{
+  const arena=fs.readFileSync(path.resolve(__dirname,'../src/scene_pilgrimage.js'),'utf8');
+  const arenaCollision=arena.slice(arena.indexOf('function pilgrimageGroundPlayerBlocked('),arena.indexOf('function pilgrimageGroundCover('));
+  const blocked=vm.runInNewContext(arenaCollision+collision+'\nplayerBlocked',{
+    pilgrimageBout:null,
     P:null,world,map:world,householdBlocked:(home,floor,x,y)=>{checks.push([floor,x,y]);return true;}
   });
   assert.equal(blocked(3,2),true);
+  assert.deepEqual(checks,[[0,2,1]]);
+  world.pilgrimageCells=new Map([[2*world.w+4,{solid:()=>true}]]);
+  assert.equal(blocked(4,2),true);
   assert.deepEqual(checks,[[0,2,1]]);
   api.map=world;
   api.P=null;

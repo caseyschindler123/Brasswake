@@ -61,7 +61,7 @@
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: true, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
-  const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: 1, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
+  const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldExpansionSave.revision, tallyportLayout: TallyportPlan.layoutRevision, regionalLayout: TownPosition.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, ilvaRevision: 1, ilvaWork: {}, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
@@ -110,6 +110,10 @@
     const bout=rankedBout?.owner===s?rankedBout:null;
     const o={...s,...bout?.resources};
     if(bout&&!Object.hasOwn(bout.resources,'healingRecovery'))delete o.healingRecovery;
+    if (bout?.config) {
+      PilgrimageCompetitionFight.restore(o,bout.resources);
+      o.pos=Scene.pilgrimageSavePosition() || o.pos;
+    }
     delete o.homes; delete o.codex;
     return o;
   }
@@ -173,6 +177,7 @@
     calendarSavedAt = calendarSnapshot().elapsedMs;
     calendarResetTick();
     resetTactics();
+    PilgrimageState.migrate(A,pilgrimageRules());
     for (const world of A.worlds) {
       Estates.preservePaidEstates(world);
       WorldProgress.migrateAccount(world);
@@ -185,6 +190,7 @@
       const time=now();
       world.slots=world.slots.map(slot=>{
         if(!slot)return null;
+        TownPosition.migrate(slot,world.homes);
         const actor=migrate(slot);
         VisionEffects.migrate(actor,time);
         return actor;
@@ -227,6 +233,62 @@
   let calendarSuspended = false, calendarExplicitPause = false, calendarFraction = 0;
   let calendarWeatherCache;
 
+  function pilgrimageRules() {
+    return {campaign:PilgrimageCampaign, competition:PilgrimageCompetition, expeditions:PilgrimageExpeditions};
+  }
+  function journeyTicket(event,terms) {
+    if (!S?.path || loadError || PracticeBoot.active || staleDevice()) return null;
+    return PilgrimageState.prepare(A,S,event,terms);
+  }
+  function journeyCommit(ticket,stage) {
+    const result = PilgrimageState.commit({
+      ticket, stage, now, write:commitDevice,
+      current:()=>!staleDevice() && !loadError && !PracticeBoot.active && {account:A,actor:S},
+      project(actor) {
+        const active = slotOut(actor);
+        if (sceneUp && sceneOwner===actor) {
+          active.interior=Scene.venueState();
+          const landing=Scene.pilgrimageSavePosition?.() || Scene.venueGround();
+          if (landing) active.pos=landing;
+          else if (Scene.inCave()) active.cave=Scene.caveState();
+          else if (!Scene.inDungeon() && !Scene.inInterior() && !Scene.inShip()) active.pos=Scene.pos();
+        }
+        return active;
+      },
+      installed() {
+        linkS(S);
+        trackedCache=null;
+        calendarSavedAt=calendarSnapshot().elapsedMs;
+        deviceSave.ok=true;
+        deviceSave.at=A.at;
+        if (Cloud.ref) {
+          Cloud.dirty=true;
+          clearTimeout(Cloud.timer);
+          Cloud.timer=setTimeout(flush,2500);
+        }
+      }
+    });
+    if (result.reason==='write' || staleDevice()) deviceSave.ok=false;
+    drawSaveStatus();
+    return result.ok;
+  }
+  function journeyReceipt(player=S,world=calendarWorld()) {
+    return {author:{uid:player.uid,name:player.name},calendar:WorldCalendar.snapshot(world.calendar),
+      place:tName(player.region)};
+  }
+  function pilgrimageDeepDefeat({region,floor,deepBoss,day,stage}) {
+    const ticket=journeyTicket('guardian',{region,floor,day});
+    const first=!calendarWorld().pilgrimage.expeditions.trophies[region];
+    const saved=journeyCommit(ticket,({shared,player,world})=>{
+      if (!DG || DG.r!==region || DG.f!==floor || day!==dayKey() || !stage(player)) return false;
+      const rules=PilgrimageExpeditions;
+      if (rules.viewTrophy(shared.expeditions,region)) return {ok:true};
+      return rules.recordDeepDefeat(shared.expeditions,{region,floor,deepBoss,day,
+        author:journeyReceipt(player,world).author});
+    });
+    if (saved && first) toast('A mark on the trophy catches your eye. You trace it in Unusual Findings.');
+    return saved;
+  }
   function calendarWorld() { return A?.worlds[A.world]; }
   function calendarSnapshot() { return WorldCalendar.snapshot(calendarWorld()?.calendar); }
   function calendarWeather(regionNumber) {
@@ -847,7 +909,7 @@
     for(const child of Object.values(value))if(child&&typeof child==='object')equipmentTree(child,seen);
     return value;
   }
-  const activePursuit=()=>sceneUp&&Scene.find(e=>!e.dead&&(e.combat?.phase==='chase'||e.chase>0||e.engaged));
+  const activePursuit=()=>sceneUp&&Scene.find(e=>!e.dead&&!e.pilgrimageSpectator&&(e.combat?.phase==='chase'||e.chase>0||e.engaged));
   const heal = (n, quiet) => { const b = S.hp; S.hp = Math.max(0, Math.min(maxHp(), Math.round(S.hp + n))); if (!quiet && S.hp > b && typeof Scene !== 'undefined') Scene.FX.heal(); return S.hp - b; };
   const diffOf = (t, elite, boss) => Math.min(100, (t - 1) * 12 + 8 + (elite ? 8 : 0) + (boss ? 14 : 0));
   const bestWeapon = () => Object.keys(WEAP).reduce((a, b) => rv(b) > rv(a) ? b : a, 'swords');
@@ -1662,7 +1724,6 @@
   function practiceQueryAdapter(task) {
     if (task.sandbox) return {mode:'open', exampleSql:'SELECT 2 + 3 AS total;',runExample:Engine.runRead};
     if (task.curriculum) return {gradeSql:(current,sql)=>ProfessionLearning.grade(current,sql,{SQL:curriculumSQL})};
-    if (Q?.task===task && Q.kind==='dungeon-form') return {mode:'binary',gradeSql:nativePracticeGrade};
     if (Q?.task===task && Q.kind==='farm' && Q.teachingRow) return {mode:'binary',
       gradeSql:(current,sql)=>practiceRead(current.careSheet.script,sql,(db,query)=>FirstDay.grade(db,current,query,Engine))};
     if(Q?.kind==='town-quest'&&Q.task===task)return {gradeSql:(current,sql)=>TownQuests.grade(current,sql,Engine)};
@@ -3819,7 +3880,6 @@
     if(Q.reidBench)return runTeachingBrew(sql);
     if(Q.sharedForge||Q.kind==='craft'&&Q.workDecision)return runSharedForge(sql);
     if(Q.work==='craft'&&Q.workDecision)return runSkillCraft(sql);
-    if(Q.kind==='dungeon-form')return runDungeonForm(sql);
     if(Q.kind==='farm')return runFarmQuery(sql);
     if(Q.kind==='town-quest')return runTownWork(sql);
     if(Q.kind==='circle-lesson')return runCircleLesson(sql);
@@ -3851,18 +3911,6 @@
     if (Q.kind === 'intro' && Q.tasks && Q.i < Q.tasks.length - 1) { S.seen['intro.rep.' + Q.i] = 1; Q.result = `<h2>That query worked</h2><p>Each row still represents one purchase.</p>${tableHTML(res.got, 8)}<p>Read the column headings and one row before continuing.</p>`; Q.step = 'practice-result'; save(); return drawQ(); }
     if (Q.tasks && Q.i < Q.tasks.length - 1) { Q.i++; Q.task = Q.tasks[Q.i]; delete Q.assistTier; delete Q.assistState; Q.tries = 0; toast('Correct'); save(); return drawQ(); }
     finishQ(res);
-  }
-  function runDungeonForm(sql) {
-    const grade = Engine.grade(Q.task,sql);
-    rememberSqlResult(Q,sql,grade);
-    if (!grade.ok) {
-      $('#q-out').innerHTML='<p class="tip">'+esc(grade.err||grade.msg||'Check your SQL and try again.')+'</p>'+resultExplanation(Q,false);
-      return showOut();
-    }
-    settleNativeSqlMotion(grade);
-    Q.result='<h2>SQL complete</h2><p>'+esc(Q.station.outcome)+'</p>'+tableHTML(grade.got,8);
-    Q.step='result';
-    drawQ();
   }
   const starterAction = () => S.path === 'mage' ? 'Spark' : 'Attack';
 
@@ -4292,7 +4340,10 @@
       if(!commits)return true;
       if(receipt&&!ProfessionLearning.resolveRpg(activeLearningWorld(),{scope:receipt.scope,identity:receipt.identity,result:work.result}))return 'The forge could not record the result.';
       commitWorkSql(question.workDecision);
-      if(!WorkshopKits.consume(workshopContext(WorkshopKits.kitFor(recipe),bench),r,work.costs))
+      const refund=csk==='smith' && wearingRelic('u_w5') && PilgrimageExpeditions.relicWork(S.pilgrimage.expeditions,
+        {equipped:'u_w5',day:dayKey(),success:work.result==='success',eligible:true,baseMaterials:work.costs.material});
+      const costs=refund?{...work.costs,material:work.costs.material-refund.refund}:work.costs;
+      if(!WorkshopKits.consume(workshopContext(WorkshopKits.kitFor(recipe),bench),r,costs))
         return 'The materials are no longer available.';
       const strength=origin==='automatic'?automaticWork:grade;
       gained=gain(csk,diff,queryQuality(strength));
@@ -4305,6 +4356,8 @@
         }else{
           crafted=(question.craftedGear ??= craftEquipment(question,strength,page,fine));
           give(crafted.item);
+          if (fine && csk==='smith' && S.pilgrimage && !PracticeBoot.active)
+            recordFieldActivity('smithing','fine-gear');
         }
         levelBefore=progressionView();
         xp=experience(S,{source:'profession',activity:'craft',tier:r,opportunity:question,skill:csk,notify:false});
@@ -4543,6 +4596,15 @@
     return !!e.unseen&&!e.alert;
   }
   const encounterCircle=e=>Dungeons.combatProfile(e).sql;
+  function wearingRelic(id) {
+    return !!S?.pilgrimage && Object.values(S.eq || {}).some(key=>key===id || itemById(key)?.pilgrimageId===id);
+  }
+  function relicTrigger(e,id,kind,details={}) {
+    if (!e?.combat || rankedBout || !wearingRelic(id)) return null;
+    const encounter=combatLife(e).relicEncounter ||= crypto.randomUUID();
+    return PilgrimageExpeditions.encounterEffect(S.pilgrimage.expeditions,
+      {equipped:id,encounter,kind,success:true,...details});
+  }
   function combatLife(e) {
     if(!e)return null;
     const key=e.lifeKey || (e.inst?.dungeon ? 'd:'+e.id : e.kind==='boss' ? 'examiner:'+e.r : '');
@@ -4650,7 +4712,7 @@
     return o;
   }
   function liveEncounter(e){
-    if(e.rankedOpponent)return rankedDojoEncounter(e);
+    if(e.rankedOpponent)return rankedBout?.config || rankedDojoEncounter(e);
     const inst=e.inst||{};
     if(inst.dungeon||['guard','keeper'].includes(e.kind))return Dungeons.encounter(e,mkFoe);
     const opponent=Dungeons.combatProfile(e),r=Math.max(1,opponent.circle),boss=e.kind==='boss'?BOSSES[r-1]:null;
@@ -4703,6 +4765,7 @@
     renderCombatUI(true);
   });
   const Combat=CombatController.create({state:()=>S,weapon:()=>itemById(S.eq.weapon),entities:()=>sceneUp?Scene.ents():[],facts:e=>sceneUp?Scene.combatFacts(e):null,
+    relic:relicTrigger,
     swimming:combatSwimming,
     shield:()=>!!itemById(S.eq.shield),
     fight:()=>F,paused:e=>livePaused(e,true),selecting:active=>selectCombatBoost(active),pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
@@ -4756,7 +4819,7 @@
       if(d.target==='enemy'&&S.firstDay?.stage==='hunt'&&!S.firstDay.directions&&FirstDay.gull(e))
         return 'Talk to Tamsin before attacking.';
       if(!rankedBout)return '';
-      if(d.target==='enemy'&&e!==rankedBout.master)return 'Finish the ranked bout first.';
+      if(d.target==='enemy'&&e!==rankedBout.master)return 'Finish the bout first.';
       if(d.effect==='hide'||d.id==='steal')return 'Unavailable during a ranked bout.';
       return '';
     },
@@ -4847,7 +4910,7 @@
       const depthPower=!opponentCombat&&SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const masteryPower=1+(d.id?.startsWith('basic.')?(f.damageBonusPct||0):0)/100;
       const strikePower=masteryPower*LiveCombat.assistDamage(f.attackAssistTier);
-      const timingPower=1+(f.countercast||0)+(f.aimedShot?.1:0);
+      const timingPower=(1+(f.countercast||0)+(f.aimedShot?.1:0))*(es.relicCounter || 1);
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
         accuracyLimits:opponentCombat?[0,100]:undefined,pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:timingPower*depthPower*defense*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;
@@ -4862,6 +4925,7 @@
         }
         hits.push(hit);damage+=hit;
       }
+      if(damage>0)delete es.relicCounter;
       const guardLimited=opposed&&SliceTrials.guardLimited(opposed.power,damage,es.max);
       return {damage,hits,accuracy:strike.accuracy,guardLimited,bonusDamage};
     },
@@ -4881,11 +4945,16 @@
         const gs=[];practiceDefense(e,spell?'resisting':shield?'parrying':null,practiceQuality,gs);
         if(gs.length){save();toast(gs.filter(g=>g.after>g.before).map(g=>rpgName(g.id)+' +'+(g.after-g.before).toFixed(1)).join(' · '));}
       }
-      if(parried){Scene.FX.hit('me','blocked','#9be0da',!!release);return 0;}
+      if(parried){
+        const counter=relicTrigger(e,'u_w3','parry');
+        if(counter)es.relicCounter=counter.counterMultiplier;
+        Scene.FX.hit('me','blocked','#9be0da',!!release);return 0;}
       const opponentCombat=opponent?.combat;
       const mitigation=opponentCombat?BattleRules.rankMitigation(bonus('def'),bonus('warding'),spell):
         EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100;
-      const protection=(1-mitigation)*(spell?Progression.resistFactor(S):1)*(1-defended);
+      const protection=(1-mitigation)*(spell?Progression.resistFactor(S):1)*(1-defended)*
+        (spell && es.relicMagic ? es.relicMagic : 1)*(es.relicGuard>0?.85:1);
+      if(spell)delete es.relicMagic;
       const roll=opponentCombat?rint(opponentCombat.low,opponentCombat.high):
         (es.config.tutorialSafe||es.config.animal?rint(3,6):rint(6,10)+(es.config.boss?2:0))+2*(opponent?.dangerCircle||es.config.r);
       const force=Math.round(roll*intent.damage*protection*(release?.attack.power??1)*(trial?SliceTrials.enemyDamage(skill,trial):1));
@@ -4942,7 +5011,7 @@
     F.queryPower=LiveCombat.assistTier(F.assistTier)?QueryFeedback.power(result):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
   }
-  const trialMarkCount = () => Object.values(S.boss||{}).filter(Boolean).length;
+  const trialMarkCount = () => PilgrimageCompetition.markCount(S.pilgrimage.competition);
   const knowsCorin = () => !!S.seen['town.corin'];
   function sponsorshipSource(e) {
     if(!isMain()||SliceTrials.sponsored(S)||e?.r!==1)return null;
@@ -5034,7 +5103,154 @@
     }
     return best;
   }
+  // Called inside farmCommit. Roll back the observation with its source action.
+  function recordFieldActivity(kind,subject) {
+    const world=calendarWorld();
+    const result=PilgrimageExpeditions.recordActivity(world.pilgrimage.expeditions,
+      {kind,subject,settled:true,...journeyReceipt()});
+    if (result.ok) world.pilgrimage.rev++;
+    return result.ok;
+  }
+  function showPilgrimageSeal(entity) {
+    if (!entity?.portal || Scene.pilgrimageSite('pw-portal')!==entity || !sceneUp || sceneOwner!==S ||
+        HOST.inputBlocked() || document.hidden || !S?.path || PracticeBoot.active ||
+        !ready || tab!=='world' || openingPresentation() || registeredMenus.current() || legacyVisible() ||
+        Q || F || DU || DG || ODX || rankedBout || activePursuit() || S.hp<=0 || Scene.ghostNow()) return false;
+    const actor=S, world=calendarWorld(), dialog=document.createElement('dialog');
+    const dismiss=document.createElement('button'), seal=document.createElement('img');
+    dialog.className='pilgrimage-seal';
+    dialog.setAttribute('aria-label','A still pattern of gold lines');
+    dismiss.type='button';
+    dismiss.setAttribute('aria-label','Return to the arch');
+    seal.alt='A gold circle of paths and turns around a four-pointed star.';
+    seal.src='art/app/seal.png';
+    seal.draggable=false;
+    dismiss.append(seal);
+    dialog.append(dismiss);
+    const close=event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      if (storyScene!==dialog) return;
+      clearStoryScene();
+      if (sceneUp && actor===S && sceneOwner===actor && calendarWorld()===world && tab==='world' &&
+          !registeredMenus.current() && !openingPresentation() && !Q && !F) Scene.resume();
+    };
+    dismiss.addEventListener('click',close);
+    dialog.addEventListener('click',event=>{ if(event.target===dialog)close(event); });
+    dialog.addEventListener('cancel',close);
+    dialog.addEventListener('keydown',event=>event.stopPropagation());
+    storyScene=dialog;
+    $('#app').append(dialog);
+    Scene.pause();
+    dialog.showModal();
+    return true;
+  }
+  function pilgrimageSiteMenu(entity) {
+    if (!entity || Scene.pilgrimageSite(entity.id)!==entity || activePursuit()) return;
+    if (entity.portal) return showPilgrimageSeal(entity);
+    CE=entity;
+    const rules=PilgrimageExpeditions, data=calendarWorld().pilgrimage.expeditions;
+    const actions=[], lines=[];
+    const issue=(label,run)=>actions.push({t:label,run});
+    const ticket=journeyTicket('site',{id:entity.id});
+    function update(fn) {
+      let result;
+      const ok=journeyCommit(ticket,({shared,player,world})=>{
+        if (Scene.pilgrimageSite(entity.id)!==entity) return false;
+        return result=fn(shared.expeditions,journeyReceipt(player,world));
+      });
+      if (ok) {
+        clearStoryScene();leaveStartup();
+        if (result.leaf) toast('You add a page to Unusual Findings.');
+        return pilgrimageSiteMenu(entity);
+      }
+      const status=storyScene?.querySelector('[data-site-status]');
+      if (status) status.textContent=result?.reason==='already-earned'?'You have a copy.':
+        result?.reason==='unavailable'?'You can’t make out the marks yet.':result?.reason || 'Could not save. Try again.';
+    }
+    const sources=entity.sources || [entity.source];
+    for (const [index,source] of sources.entries()) {
+      const existing=Object.values(data.leaves).some(rows=>rows.some(row=>row.source===source));
+      if (existing) lines.push('I’ve already copied this into my journal.');
+      else issue(sources.length===1?entity.sub:'Copy sheet '+(index+1),
+        ()=>update((h,receipt)=>rules.recordSource(h,{source,...receipt})));
+    }
+    issue('Leave',()=>{clearStoryScene();leaveStartup();});
+    storyCards([{who:entity.name,t:lines.join('\n') || entity.sub,opts:actions,journey:true}],null,'pilgrimage');
+    const status=document.createElement('p');
+    status.dataset.siteStatus='';
+    status.setAttribute('role','status');
+    storyScene.querySelector('#story-conversation-text').append(status);
+  }
+  function expeditionWorkshop(bench) {
+    const rules=PilgrimageExpeditions, household=calendarWorld().pilgrimage.expeditions;
+    if (bench.r!==4 || PracticeBoot.active || activePursuit()) return false;
+    const visits=['fishing','vision','taming'].filter(kind=>{
+      const visit=rules.fieldVisit(household,kind);
+      return visit && !visit.arranged;
+    });
+    const titleNotice=rules.ledger(household,S.pilgrimage.expeditions,S.uid).titleNotice;
+    if (!visits.length && !titleNotice) return false;
+    const actions=[], ticket=journeyTicket('workshop');
+    const close=()=>{clearStoryScene();leaveStartup();};
+    const add=(t,run)=>actions.push({t,run});
+    function update(fn) {
+      const ok=journeyCommit(ticket,({shared,player,world})=>farmReach(bench) &&
+        fn(shared.expeditions,journeyReceipt(player,world)));
+      if (!ok) return toast('The work could not be saved. Try again.');
+      close();
+      if (!expeditionWorkshop(bench)) openWorkbench(bench,true);
+    }
+    for (const kind of visits)
+      add('Arrange a field visit · '+kind,()=>update(h=>rules.arrangeFieldVisit(h,kind)));
+    if (titleNotice) {
+      add('Open the steward’s note',()=>update((h,receipt)=>rules.recordSource(h,
+        {source:h.title.author.uid===S.uid?'f10':'f10-copy',...receipt})));
+    }
+    add('Use the workbench',()=>{close();openWorkbench(bench,true);});
+    add('Leave',close);
+    storyCards([{who:bench.name,t:'Someone has left a few notes under a weight on the bench.',
+      opts:actions,journey:true}],null,'pilgrimage');
+    return true;
+  }
+  function expeditionReading(speaker,text,options) {
+    if (!DG || !['chest','dlore'].includes(speaker.kind) ||
+        options.some(o=>!['dexpedition','closesheet','bye'].includes(o.a)))
+      return dlg(speaker,text,options);
+    if (activePursuit() || Combat.active() || F || Q || !sceneUp) return false;
+    const run=DG, floor=run.f, entity=Scene.find(e=>e.id===speaker.id && e.kind===speaker.kind);
+    if (!entity || entity.hidden) return false;
+    const opts=options.map(o=>({t:o.t,run(){
+      clearStoryScene();leaveStartup();
+      if (DG!==run || DG.f!==floor || !Scene.ents().includes(entity) || entity.hidden || activePursuit()) return;
+      if (o.a==='dexpedition') DP.expeditionCommand(o.d.id,o.d.command);
+    }}));
+    storyCards([{who:speaker.name,t:[text].flat().join('\n\n'),journey:true,opts}],null,'pilgrimage');
+    return true;
+  }
+  function pilgrimageExpeditionAction(command,payload) {
+    // Only the eight regional dungeons can issue a finding. A completed
+    // notebook never grants passage or calls a dormant encounter handler.
+    if (command!=='finding' || !DG || !Number.isInteger(DG.r) || DG.r<1 || DG.r>8) return false;
+    const ticket=journeyTicket('expedition:finding',{source:payload.source});
+    const run=DG, floor=run.f;
+    let result;
+    const saved=journeyCommit(ticket,({world,player,shared})=>{
+      if (DG!==run || run.f!==floor) return false;
+      result=PilgrimageExpeditions.recordSource(shared.expeditions,
+        {...journeyReceipt(player,world),source:payload.source});
+      return result.ok ? result : false;
+    });
+    if (saved && result?.leaf) toast('You make a sketch in Unusual Findings.');
+    if (!saved && result?.reason==='already-earned') toast('You already recorded this.');
+    return saved;
+  }
+
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
+    deepDefeat:pilgrimageDeepDefeat,
+    expeditionState:()=>({personal:S.pilgrimage.expeditions,shared:calendarWorld().pilgrimage.expeditions}),
+    expeditionAction:pilgrimageExpeditionAction,
+    engageDepth:enemy=>{Scene.combatEngage(enemy);return Combat.selectTarget(enemy,false)!==false;},
     fieldPage:awardFieldPage,
     guideStart:()=>{S.gd++;save();gEnter();},guideChest:()=>{if(gid()==='chest')setTimeout(()=>gDone('chest'),50);else if(S.firstDay?.stage==='done')S.seen['intro.optionalCellar']=1;},
     record: openDungeonRecord,
@@ -5050,7 +5266,7 @@
         Math.hypot(e.x-m.x,e.y-m.y)<=7&&Scene.combatFacts(m)?.visible);
       if(guard)Scene.combatEngage(guard);
     },
-    difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,dyeName:id=>spec(id)?.n,dyeIcon:id=>ico('dye-'+id),pickupDye,unlock:(e,cb)=>lockOffer(e,cb)});
+    difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:expeditionReading,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,dyeName:id=>spec(id)?.n,dyeIcon:id=>ico('dye-'+id),pickupDye,unlock:(e,cb)=>lockOffer(e,cb)});
   function barsF() { if (!F) return; const b = F.foe ? [{ e: 'me', pct: S.hp / maxHp() }] : []; if (F.foe && F.ent) b.push({ e: F.ent, pct: F.foe.hp / F.foe.max, name: F.title }); Scene.FX.bars(b); }
   let uiLayoutFrame=0;
   function fitPanel() { if(!uiLayoutFrame)uiLayoutFrame=requestAnimationFrame(()=>{uiLayoutFrame=0;fitGameLayout();}); }
@@ -5750,7 +5966,7 @@
   }
   function settleCombatVictory(res, gl, f) {
     if(!f||f.over||f.ent?.dead||f.ent?.npcHunter||staleDevice())return;
-    if(f.kind==='ranked-dojo')return finishRankedBout(true);
+    if(f.kind==='pilgrimage-bout' || f.kind==='ranked-dojo')return finishRankedBout(true);
     if(f.act==='fight'&&f.ent){Backstab.forget(WOUNDS,f.ent);Scene.endChase(f.ent);}
     if (f.kind === 'boss' && f.act === 'fight') Scene.FX.defeat?.(f.ent);
     if (f.act === 'fight' && !isCreatureVictory(f)) Sound.sfx('win');
@@ -5762,7 +5978,7 @@
       if(!st&&dn)FirstDay.recordVaultSeal(S,DG,f.ent);
       if(st){S.stats.steals++;experience(S,{source:'profession',activity:'theft',tier:t,stream:'creature-theft',opportunity:life,eligibleXpShare:LiveCombat.assistXpShare(f.assistTier)});}
       else{S.stats.kills++;f.killXpShare=LiveCombat.killXpShare(f.live?f.ent?.combat:f.foe);experience(S,{source:'kill',danger,opportunity:life,eligibleXpShare:f.killXpShare});}
-      o=monsterSpoils(f,lk);
+      if (!f.ent.challengeBoss || DG?.rematch) o=monsterSpoils(f,lk);
       if(!st&&(f.inst?.elite||f.ent?.lieutenant||f.ent?.storyKeeper))combatReceipt(t,life,o);
       head=st?'Clean lift':f.title+' falls';
       if (st) {
@@ -5974,7 +6190,7 @@
   function renderHud() {
     const hud=$('#hud');
     // Keep the level button mounted so a resource refresh preserves its animation and focus.
-    if(!hud.firstElementChild)hud.innerHTML='<div class="hud-row"><div class="hud-id"><b></b></div><div class="hud-resources resource-line" aria-label="Resources"></div><button class="hud-level" data-a="progression" hidden><span></span><span class="hud-level-progress"><i></i></span></button></div>';
+    if(!hud.firstElementChild)hud.innerHTML='<div class="hud-row"><div class="hud-id"><b></b></div><div class="hud-resources resource-line" aria-label="Resources"></div><button id="hud-progression" class="hud-level" data-a="progression" hidden><span></span><span class="hud-level-progress"><i></i></span></button></div>';
     mountCalendarLauncher();
     calendarUpdateHud();
     const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)}/${max}</b></span></div>`;
@@ -5983,8 +6199,11 @@
     if(firstLevelCueOwner!==S)firstLevelCueOwner=null;
     badge.classList.toggle('first-level-cue',firstLevelCueOwner===S);
     badge.hidden=!p?.ok;
+    const unspent=p?.ok && (p.skill.unspent>0 || p.stat.unspent>0);
+    badge.classList.toggle('points-available',unspent);
     if(p?.ok){
-      badge.setAttribute('aria-label','Character development, level '+p.level+', '+(p.atCap?'at level cap':p.xpToNext+' XP to go'));
+      const reminder=unspent ? ', '+p.skill.unspent+' skill points and '+p.stat.unspent+' attribute points available' : '';
+      badge.setAttribute('aria-label','Character development, level '+p.level+', '+(p.atCap?'at level cap':p.xpToNext+' XP to go')+reminder);
       badge.firstElementChild.textContent='Lv '+p.level+' XP';
       const earned=p.xp-p.levelStartXp, goal=earned+p.xpToNext;
       const bar=badge.querySelector('.hud-level-progress i');
@@ -6123,7 +6342,7 @@
       const t=view.target;
       const status=Scene.approaching(t.id)?(CONCEAL.hidden?'Walking into reach…':'Running into range…'):t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
       const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
-      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Ranked dojo bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
+      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Stadium bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
     }
     if(!result.hidden){
@@ -6146,6 +6365,8 @@
     const button = MenuCharacter.actionButton(document, action, {
       disabled, drawArt: slot => { slot.innerHTML = ico(combatIcon(action)); }
     });
+    // The scene restores controls outside the navigation bar by stable ID.
+    if (Number.isInteger(action.slot)) button.id = 'hud-action-slot-' + action.slot;
     if (handler) button.setAttribute('data-a', handler);
     return button.outerHTML;
   }
@@ -7166,6 +7387,8 @@
       const slot=CR.slot; if (A.slots[slot]) return menuRejected('That character slot is occupied.'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
       resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id,weapon)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', weapon,{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null; if(main)FirstDay.begin(S).stage='dojo';
+      if (!calendarWorld().pilgrimage) PilgrimageState.initialize(calendarWorld(),A.world,pilgrimageRules(),false);
+      PilgrimageState.initialize(S,A.world,pilgrimageRules(),true);
       CR = null; DG = null; Q = null; F = null; if(sceneUp){guidePresentation=null;Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
       title();
       enterPreparedScene(()=>{leaveStartup();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
@@ -7214,7 +7437,7 @@
   }
   function boatActive() {return !!(S && S.path && S.gd<0 && S.tut===0 && Prologue.active(S.prologue));}
   function coldOpen() {leaveStartup();boatRender();}
-  function boatRender(error) {
+  function boatRender(error,nativeStep=false) {
     if(startupPending || !boatActive() || openingPresentation())return;
     const panel=$('#onboard'),p=S.prologue,free=['walk','arrival'].includes(p.phase);
     if (Q?.kind === 'cargo') { panel.hidden = true; return; }
@@ -7230,6 +7453,11 @@
     coast.hidden=false;$('#minimap canvas').hidden=true;
     if(!sceneUp){panel.classList.remove('boat-dialogue','boat-hint');panel.innerHTML='<p>'+esc(engineErr||'The Marigold is coming into view…')+'</p><button class="btn" data-a="reset">Return to characters</button>';return;}
     Scene.enterShip(S,p.phase,p.pos);sceneOwner=S;Scene.FX.lock(!free);Scene.resume();
+    // The ship runs the physical rescue and the two identity replies. Let
+    // those controls (including skip confirmation and settings) finish before
+    // handing the conversation to the saved campaign.
+    if (!nativeStep && !['rescue','name','home','arrival'].includes(p.phase) && !PracticeBoot.active &&
+        openPilgrimageAt(1,'ship',null)) return;
     const beat=Prologue.beat(p,S.name,S.path), spoken=!free&&p.phase!=='rescue';
     panel.classList.toggle('boat-hint',free);panel.classList.toggle('boat-dialogue',spoken);panel.dataset.phase=p.phase;
     const deckReply=p.phase==='decktalk'&&S.seen['intro.deckReply'];
@@ -7284,7 +7512,21 @@
     S.seen['intro.deckReply']=feeling==='better'?'“Anyone would have done it. I just happened to be closest to the rail.”':'“That’s not surprising. Take it slowly. Nobody’s going to rush you.”';
     save();boatRender();
   }
-  function boatAdvance(action,input) {if(!boatActive())return;S.prologue=Prologue.advance(S.prologue,action,input);save();boatRender();}
+  function boatAdvance(action,input) {
+    if (!boatActive()) return;
+    if (action==='continue' && S.pilgrimage?.campaign.active==='M-03') {
+      const ctx=campaignContext(1,'ship'),beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
+      const tool=PilgrimagePlay.tool(beat);
+      if (!tool || tool!==Prologue.toolFor[S.prologue.phase] || PilgrimagePlay.gate(beat,S.prologue)) return;
+      const ticket=journeyTicket('ship:'+tool,{cursor:beat.cursor,revision:beat.revision});
+      if (!journeyCommit(ticket,draft=>PilgrimagePlay.stage(draft,ctx,'advance',
+        PilgrimagePlay.move(beat,{action:beat.action})))) return boatRender('Could not save. Try again.',true);
+      return drawPilgrimage(ctx);
+    }
+    S.prologue=Prologue.advance(S.prologue,action,input);
+    save();
+    boatRender();
+  }
   function boatManifest() {
     if (!boatActive() || S.prologue.phase !== 'cargo') return;
     const owner = S;
@@ -7297,12 +7539,29 @@
   function boatName(){const name=Prologue.cleanName($('#boat-name')?.value??S.name);if(!name)return boatRender('Tell Tamsin what to call you.');S.name=name;boatAdvance('named',name);renderHud();}
   function boatLand(skip) {
     if(entry||!boatActive()||!skip&&S.prologue.phase!=='arrival')return;
-    save();
+    if (!skip && S.pilgrimage.campaign.active==='M-04') {
+      const ctx=campaignContext(1,'ship');
+      const beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
+      if (beat?.action!=='land' || !journeyCommit(journeyTicket('gangplank'),
+        draft=>PilgrimagePlay.stage(draft,ctx,'advance',PilgrimagePlay.move(beat,{action:'land'})))) return;
+    }
+    if (!save()) {
+      const status=storyScene?.querySelector('[data-save-result]');
+      if (status) status.textContent='Could not save. Your place is kept. Try again.';
+      return;
+    }
+    if (skip && STY?.flow==='pilgrimage') {clearStoryScene();leaveStartup();}
     $('#onboard').hidden=true;$('#onboard').innerHTML='';$('#app').classList.remove('prologue');$('#nav').classList.remove('boat-menu-only');$('#nav').hidden=false;closeSay();Scene.FX.inset(0);Scene.pause();
     enterPreparedScene(()=>{
       S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
       sceneOwner=S;S.pos=Scene.pos();CMap.moved(...S.pos);HOST._k=null;
-      if(skip)gSkip();else{S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();}
+      const story=S.pilgrimage.campaign;
+      story.arrival='shore';
+      story.active='';
+      if(skip)gSkip();else{
+        S.gd=gix('odalys'); FirstDay.begin(S).stage='dojo'; save();gEnter();render();
+        openPilgrimageAt(1,'pier',null,'landing');
+      }
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
@@ -7311,11 +7570,21 @@
       restoreFishingSurvey();
     });
   }
+  function reachPilgrimageDeck() {
+    if (!S.pilgrimage) return false;
+    const ctx=campaignContext(1,'ship');
+    const beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
+    if (beat?.action!=='reach-tamsin') return false;
+    if (journeyCommit(journeyTicket('deck'),draft=>PilgrimagePlay.stage(draft,ctx,'advance',
+      PilgrimagePlay.move(beat,{action:beat.action})))) drawPilgrimage(ctx);
+    return true;
+  }
   function boatTalk(e) {
     if(e.shipPerson==='tamsin'){
       if(S.prologue.phase==='walk'){
         if(!Prologue.canStartDeckTalk(S.prologue))
           return presentPlaceSpeech(e,'“Take a few steps first. I want to know you can stand without falling over.”');
+        if (reachPilgrimageDeck()) return;
         return boatAdvance('spoke');
       }
       return presentPlaceSpeech(e,'“Cross the gangplank. I’ll meet you on the pier.”');
@@ -7444,7 +7713,7 @@
     state: () => S, account: () => A, scene: Scene, region, save:()=>!!S?.path&&save(), toast,
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
     huntProfile: () => ({ weapon: itemById(S.eq.weapon)?.w || null, learning: learningState() }),
-    blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
+    blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => !e.pilgrimageSpectator && e.chase > 0))),
     guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
     resized: fitPanel, afterTravel: surfaceBodies,
     errands: () => currentErrands(dayKey()).map(job => ({ id: job.id, title: job.what,
@@ -7663,11 +7932,11 @@
     if(!quest)return;
     const {phase}=townState(quest.r);
     if(phase==='available'){
-      const copy=quest.repeatOffer&&S.seen['town.quest.offer']?quest.repeatOffer:quest.offer;
+      const copy=PilgrimageCampaignTowns.jobCopy(quest.r,'available',null,false)?.line?.text || quest.offer;
       if(quest.repeatOffer&&!S.seen['town.quest.offer']){S.seen['town.quest.offer']=1;save();}
       return dlg(CE,copy,[{t:'Offer to help',a:'townaccept'},back]);
     }
-    if(phase==='worked')return dlg(CE,quest.return,[{t:'Collect '+quest.gold+' gold',a:'townclaim'},back]);
+    if(phase==='worked')return dlg(CE,PilgrimageCampaignTowns.jobCopy(quest.r,'worked',townState(quest.r).path,false)?.line?.text || quest.return,[{t:'Collect '+quest.gold+' gold',a:'townclaim'},back]);
     const options=quest.paths.map(path=>{
       const {skill,diff}=townWorkRating(quest,path);
       return {t:path.label,n:rpgName(skill)+' · '+townWorkChance(skill,diff,'correct')+'% if correct',a:'townwork',d:{id:path.id}};
@@ -7688,7 +7957,7 @@
     const quest=townContact();
     if(!quest||!TownQuests.advance(S,quest,'accept'))return;
     save();
-    dlg(CE,quest.accept,[bye]);
+    dlg(CE,PilgrimageCampaignTowns.jobCopy(quest.r,'accept',null,false)?.line?.text || quest.accept,[bye]);
   }
   function townStart(id) {
     const quest=townContact();
@@ -7722,7 +7991,9 @@
     if(!success)TownQuests.advance(S,quest,'retry');
     save();
     renderHud();
-    const [narration,...replies]=success?path.success:path.retry;
+    const [narration,...original]=success?path.success:path.retry;
+    const reply=PilgrimageCampaignTowns.jobCopy(quest.r,success?'succeeded':'failed',path.id,true)?.line?.text;
+    const replies=reply?[reply]:original;
     Q.sqlReviewSettled=success;
     settleNativeSqlMotion(result);
     Q.result='<p class="rollline"><b class="g-'+result.grade+'">'+GRADE_N[result.grade]+'</b> query · '+chance+'% chance</p>'+
@@ -7740,7 +8011,8 @@
     S.gold+=quest.gold;
     save();
     renderHud();
-    dlg(CE,'',[bye],{note:'+'+quest.gold+' gold'});
+    dlg(CE,PilgrimageCampaignTowns.jobCopy(quest.r,'completed',townState(quest.r).path,false)?.line?.text || '',
+      [bye],{note:'+'+quest.gold+' gold'});
   }
   function townJournal(r) {
     const quest=TownQuests.forTown(r);
@@ -7789,6 +8061,7 @@
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
     const replies=[{t:labels[step],a:'firstdayadvance',d:{step}}];
+    if(step==='sell') replies.push({t:'Keep my gear and meet Reid',a:'firstdayadvance',d:{step:'keepGear'}});
     if(step==='farewell'){
       const vault=S.dungeons?.[1];
       if(vault?.day!==dayKey()||!vault.seals?.[0])
@@ -7827,9 +8100,30 @@
   function firstDaySet(stage,index) {
     S.firstDay.stage=stage; S.gd=index; save(); HOST._k=null; render();
   }
+  function offerPilgrimageGuide(e) {
+    const copy=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),{stage:'offer'});
+    if (!copy) return false;
+    const ticket=journeyTicket('optional-guide');
+    storyCards([{who:e.name,t:copy.text,journey:true,opts:copy.choices.map(choice=>({t:choice.label,run(){
+      if (choice.id==='begin' && !journeyCommit(ticket,({player})=>{
+        if (!player.firstDay?.guideOffered) return false;
+        delete player.firstDay.guideOffered;
+        player.firstDay.stage='hunt';
+        player.gd=gix('fight');
+        return {ok:true};
+      })) return;
+      clearStoryScene();leaveStartup();
+      if (choice.id==='begin') gEnter();
+      render();
+    }}))}],null,'pilgrimage');
+    return true;
+  }
   function firstDayTalk(e, automaticGuide = null) {
     const day=S.firstDay, stage=FirstDay.step(S);
-    let line=firstDayLines[stage], options;
+    const guide=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),
+      {stage:stage==='introduction'?'reid':stage,weapon:itemById(S.gk)?.name,gulls:day.gulls,
+        inBag:!!itemById(S.gk),retreat:day.gulls>0});
+    let line=guide?.text || firstDayLines[stage], options;
     if(stage==='hunt' && day.directions && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
     else if(stage==='sell' && !itemById(day.oldWeapon)){
       const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
@@ -7839,7 +8133,7 @@
     }else if(stage==='equip' && !itemById(S.gk)){
       line='“If you put the new weapon away, you can fetch it or carry on with the gear you have.”';
       options=firstDayOptions('storedGift');
-    }else if(FirstDay.pending(S)){
+    }else if(FirstDay.pending(S,null,{pilgrimage:!!S.pilgrimage})){
       if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Tap Sell, choose your '+day.oldName+', then tap Review sale and confirm.”';
       options=firstDayOptions(stage);
     }
@@ -7863,6 +8157,9 @@
     if(step==='approach' && stage==='hunt' && day.directions && day.approachOffered){ day.approach=true; }
     else if(step==='storedGift' && stage==='equip' && !itemById(S.gk)){ day.stage=day.sold?'introduction':'sell';S.gd=7; }
     else if(step==='missing' && stage==='sell' && !itemById(day.oldWeapon))day.stage='introduction';
+    else if(step==='keepGear' && stage==='sell') {
+      if (!FirstDay.keepGear(S,{pilgrimage:true})) return;
+    }
     else if(step!==stage)return;
     else if(step==='hunt')day.directions=true;
     else if(step==='reward'){ gGift(false);day.stage='equip';S.gd=6;S.gn='bag'; }
@@ -7900,11 +8197,11 @@
     if(settlingCreatureVictory||LB?.satchel||sceneOwner!==S||!S?.path||document.hidden||tab!=='world'||HOST.inputBlocked()||
        Q||F&&!hasResolvedCombat()||DU||PL||rankedBout||Scene.traveling()||activePursuit())return;
     if(boatActive()){
-      if(Prologue.canStartDeckTalk(S.prologue))boatAdvance('spoke');
+      if(Prologue.canStartDeckTalk(S.prologue) && !reachPilgrimageDeck())boatAdvance('spoke');
       return;
     }
     if(castRuntime?.blocking() || (ReidLessons.state(S).atPier && FishingCast.recentLanding(S,A.world,now())))return;
-    const step=GD[S.gd], next=FirstDay.conversation(S,step);
+    const step=GD[S.gd], next=FirstDay.conversation(S,step,{pilgrimage:!!S.pilgrimage});
     if(!next){guidePresentation=null;return;}
     // The road farewell belongs on the surface after the cellar exit.
     if(next.action==='legacy'&&step.id==='road'&&Scene.inDungeonMap())return;
@@ -7951,7 +8248,7 @@
     // The road lesson has ended. Retain Tamsin as the speaker after her scene actor leaves.
     Scene.guideOff();
     CE=e;
-    dlg(e,['“That stone ring is where Varrick Stone holds the Trials. He’s the Examiner for Tallyport. Hesper at the dojo can tell you all about it if you’re curious.”',
+    dlg(e,['“That’s the stadium. Hesper can tell you when they’re taking names. You’ll find her at the monastery.”',
       '“I have to get back to the Marigold. We’re loading tonight.”'],
       [{t:'Will I see you again?',a:'guidefarewell',d:{reply:'later'}},{t:'Thank you for everything.',a:'guidefarewell',d:{reply:'thanks'}},bye],{automaticGuide:presentation});
     if(SB)SB.guideAcknowledgment={actor:S,step:S.gd,farewell:true};
@@ -8020,22 +8317,15 @@
     const facts = { contextId:subject, title:actor.name, details:current.line };
     if (page === 'dojo.note') return { ...facts, title:'A note', workspaceId:ART && ArtData.dojo ? subject : undefined };
     if (page !== 'dojo.training') return facts;
-    const rank = actor.r;
-    const state = DJ(rank);
-    const prize = !A.djp['m'+rank];
-    const control = (id,label,note) => ({ label, note, action:{ id } });
-    return { ...facts, rows:[
-      sponsorshipSource(actor)==='hesper' && control('dojo.sponsor','Represent Tallyport in the Trials'),
-      SliceTrials.profile(rank,'dojo') && control('dojo.openRank','Ranked bout',state.ranked?'Rank earned · Spar again':'Live, nonlethal combat'),
+    const control = (id,label,note) => ({label,note,action:{id}});
+    return {...facts,rows:[
+      availableVisit(actor) && control('dojo.conversation','Talk with '+actor.name,'Continue your journey'),
+      control('dojo.study','Study the local exercise','Try a query or return to the basics'),
+      control('dojo.openTournament','Official meeting','Dates, eligibility and your place in the draw'),
       control('dojo.learn','Learn and practice SQL','Free, untimed specialist lessons'),
-      rank===1 && S.seen['intro.practice'] && control('dojo.replay','Replay the first sparring match'),
-      control('dojo.openTournament','The tournament','Bracket and fee'),
-      control('dojo.advancement','Advancement goods and orders','Tomes, scrolls and commissions'),
-      state.champ && control('dojo.rematch',state.master?'Spar again':prize?'Spar for the prize':'Spar with the master',
-        prize?Dojo.PRIZES[rank-1].name:'First to two rounds'),
-      rank===8 && isMain() && state.ranked && !S.seen['ilva.s3'] && control('dojo.archive','Visit the old archive'),
-      (state.master || state.ranked) && isMain() && control('dojo.askIlva','Ask about Ilva Thorne')
-    ].filter(Boolean) };
+      actor.r===1 && S.seen['intro.practice'] && control('dojo.replay','Watch a practice match'),
+      control('dojo.advancement','Advancement goods and orders','Tomes, scrolls and commissions')
+    ].filter(Boolean)};
   }
 
   function readRankedOffer(subject) {
@@ -8075,10 +8365,77 @@
     renderHud();
     return true;
   }
+  function beginFieldBout(region,opponent,mode) {
+    if (!ready || !opponent || rankedBout || F || Q || DU || !fieldContact(region) || staleDevice()) return false;
+    const rules=PilgrimageCompetitionFight;
+    const stamp=mode==='official'?PilgrimageCompetition.ticket(S.pilgrimage.competition,
+      {worldId:A.world,entrantId:S.uid}):null;
+    if (mode==='official' && !stamp) return false;
+    const entity=Scene.beginPilgrimageBout(region,opponent,mode);
+    if (!entity) return false;
+    const config=rules.encounter(entity,opponent,mode);
+    rankedBout={owner:S,master:entity,resources:rules.snapshotResources(S),mode,config,stamp,
+      ticket:stamp && journeyTicket(stamp.outcomeId,{region})};
+    rules.rest(S,{hp:maxHp(),mana:Progression.maxMana(S),stamina:maxStamina()});
+    Sneaking.reveal(CONCEAL);
+    Combat.resetBout(entity);
+    Combat.prepare(config);
+    Scene.combatEngage(entity);
+    renderHud();
+    return true;
+  }
+  function finishFieldBout(won,conceded) {
+    const bout=rankedBout;
+    if (!bout || bout.owner!==S || bout.finishing) return;
+    bout.finishing=true;
+    const outcome=won && S.hp<=0?'tie':conceded?'yield':won?'win':'loss';
+    let event;
+    const saved=bout.mode!=='official'||journeyCommit(bout.ticket,({world,player,personal,shared})=>{
+      const rules=PilgrimageCompetition;
+      event=rules.settleDraft({personal:personal.competition,shared:shared.competition,
+        calendar:world.calendar},bout.stamp,outcome);
+      if (!event) return false;
+      if (outcome==='win') curriculumPractical(player,'spar');
+      if (event.kind==='bout') return {ok:true};
+      const ctx=campaignContext(event.region,'stadium',null,player,world);
+      const story=PilgrimageCampaign.award(personal.campaign,shared.campaign,ctx,event);
+      if (!story.ok) return false;
+      personal.campaign=story.personal;
+      shared.campaign=story.shared;
+      const purse='c'+event.region;
+      if (!world.djp[purse]) {
+        world.djp[purse]=1;
+        player.gold+=120*event.region;
+      }
+      if (event.kind==='title' && !shared.expeditions.title) {
+        const result=PilgrimageExpeditions.awardTitle(shared.expeditions,
+          {author:journeyReceipt(player,world).author,awardId:event.id});
+        if (!result.ok) return false;
+      }
+      return {ok:true};
+    });
+    clearRankedBout();
+    retireLiveFight();
+    if (saved && won) Sound.sfx('win');
+    const text=!saved?'The result could not be saved. Your place is kept at the same bell.':
+      bout.mode!=='official'?'Exhibition over. Your supplies have been restored.':
+      outcome==='tie'?'A draw. Return to the same bell.':
+      event.kind==='title'?'Grand Champion · Your victory is recorded.':
+      event.kind==='mark'?'Mark earned · '+tName(event.region):
+      won?'Bout won. Return to the board for the next bell.':'Your draw has ended. The next meeting is on the board.';
+    toast(text);
+    renderHud();
+  }
   function clearRankedBout() {
     const bout=rankedBout;
     if(!bout)return;
     rankedBout=null;
+    if (bout.config) {
+      PilgrimageCompetitionFight.restore(bout.owner,bout.resources);
+      Combat.resetBout(bout.master);
+      Scene.endPilgrimageBout();
+      return;
+    }
     delete bout.owner.healingRecovery;
     Object.assign(bout.owner,bout.resources);
     Scene.endChase(bout.master);
@@ -8088,6 +8445,7 @@
     Combat.resetBout(bout.master);
   }
   function finishRankedBout(won, conceded=false) {
+    if (rankedBout?.config) return finishFieldBout(won,conceded);
     if (won && rankedBout?.owner===S)curriculumPractical(S,'spar');
     const bout=rankedBout;
     if(!bout)return;
@@ -8667,27 +9025,6 @@
       const dojo={kind:'master',region:r};
       if(S.techniques?.dojo?.[r] || (!gOn() || S.tut>=3) && (r===S.region || S.been?.[r]))add('techniques.'+r,'Technique training','Complete free technique training at '+tName(r),dojo,
         S.techniques?.dojo?.[r]?'complete':'available');
-      if(!isMain())continue;
-      if(r>1 && S.dj?.[r-1]?.sorrel && Dojo.NOTES[r-2])add('note.'+r,'Journal',
-        'Read the note at the '+tName(r)+' dojo',{kind:'rnote',region:r},S.djn?.[r]?'complete':'available');
-      if(S.letter && (S.region===r||S.been?.[r]) && IlvaStory.stage(S)==='work' && !S.ilvaWork?.[r])add('work.'+r,'Journal',
-        'Complete a Circle Master exercise in '+tName(r),r===1?{kind:'npc',role:'odalys',region:1}:{kind:'npc',region:r,i:0},'available',
-        {label:'Regions worked',current:IlvaStory.memories(S).length,total:IlvaStory.requiredMemories});
-      if(entrances.has(String(r)) && S.letter && (S.dungeons?.[r]?.storyKeeper||S.tabs?.[r])){
-        const floor=Dungeons.get(r).storyFloor,defeated=S.dungeons?.[r]?.storyKeeper;
-        add('scroll.'+r,'Journal',defeated?'Read the scroll in the '+tName(r)+' dungeon':'Find the keeper in the '+tName(r)+' dungeon',
-          {kind:defeated?'ltable':'storyKeeper',region:r,floor},S.tabs?.[r]?'complete':'available');
-      }
-      if(S.jr?.[r] || S.letter && Scene.surveyedSpot('page'+r))add('page.'+r,'Journal','Find the journal page near '+tName(r),
-        {kind:'page',region:r},S.jr?.[r]?'complete':'available');
-    }
-    if(isMain()&&!PracticeBoot.active){
-      if(S.letter||S.seen['intro.practice']||haveT(1)||S.boss[1]||S.dj?.[1]?.ranked)
-        add('letter','Journal','Ask Odalys about the letter',{kind:'npc',role:'odalys',region:1},S.letter?'complete':'available');
-      if(S.letter && S.dj?.[8]?.ranked)add('archive','Journal','Ask the Aldermoot master about the archive',
-        {kind:'master',region:8},S.archive||S.tabs?.[8]?'complete':'available');
-      if(['ready','complete'].includes(IlvaStory.stage(S)))add('tower.visit','Journal','Visit the harbor tower',
-        {kind:'lookout',region:1},S.ending?'complete':'available');
     }
   }
   function householdTasks(add,regionId) {
@@ -8727,20 +9064,24 @@
   function trackedTasks() {
     if(!S?.path || !sceneUp || sceneOwner!==S)return {rows:[],selected:null,tamsinPending:false};
     const date=dayKey(), floor=DG?.f, regionId=S.region, boatPhase=boatActive()?S.prologue.phase:null;
-    if(trackedCache?.actor===S && trackedCache.rev===S.rev && trackedCache.date===date &&
+    const clock=calendarSnapshot(), phaseKey=clock.absoluteDay+'-'+clock.phase;
+    if(trackedCache?.actor===S && trackedCache.phaseKey===phaseKey && trackedCache.rev===S.rev && trackedCache.date===date &&
       trackedCache.boatPhase===boatPhase && trackedCache.floor===floor && trackedCache.region===regionId && trackedCache.id===S.trackedTask)return trackedCache;
     const guideStep=currentGuideStep();
-    const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep,dungeon:DG}) || {tasks:[],tamsinPending:false};
+    const competition=S.pilgrimage.competition, campaign=S.pilgrimage.campaign;
+    const boardRegion=PilgrimageCompetition.progressRegion(competition) || 8;
+    const ctx=campaignContext(regionId,boatPhase?'ship':Scene.inHall()?'monastery':'road-book');
+    const next=PilgrimageCampaign.next(campaign,calendarWorld().pilgrimage.campaign,ctx);
+    const pilgrimage={next,board:PilgrimageCompetition.board(competition,competitionContext(boardRegion))};
+    const intro=FirstDay.trackedObjectives?.(S,{isMain:isMain(),guideStep,dungeon:DG,pilgrimage}) || {tasks:[],tamsinPending:false};
     const rows=intro.tasks.map(row=>{
       const item=row.target?.itemId && itemById(row.target.itemId);
-      if(row.taskId==='dojo-return')return {...row,group:'Ranked bouts',progress:{label:'Dojo ranks',
-        current:Object.values(S.dj||{}).filter(d=>d.ranked).length,total:8}};
       return item?{...row,action:row.action+' · '+item.name}:row;
     });
     function snapshot() {
-      const selection=S.trackedTask===undefined&&guideStep?'first-day':S.trackedTask;
+      const selection=TaskTracking.selection(S,{pilgrimage,guideStep,rows});
       const selected=TaskTracking.selected(rows,selection);
-      trackedCache={actor:S,id:S.trackedTask,rev:S.rev,date,boatPhase,floor,region:regionId,rows,selected,tamsinPending:intro.tamsinPending};
+      trackedCache={actor:S,phaseKey,id:S.trackedTask,rev:S.rev,date,boatPhase,floor,region:regionId,rows,selected,tamsinPending:intro.tamsinPending};
       return trackedCache;
     }
     if(boatPhase)return snapshot();
@@ -8750,7 +9091,7 @@
     const target=sqlTeacher(S.sqlLesson);
     if(target)add('sql-lesson','SQL lessons','Study '+target.concept.title+' with '+target.name+' · '+tName(target.region),
       {kind:'student',role:'dojo',region:target.region,i:target.index},'available');
-    rows.push(...TaskTracking.regional(S,{main:isMain(),showOffers:S.tut>=3 || !gOn(),hasRankTask:rows.some(row=>row.taskId==='dojo-return'),trials:SliceTrials,towns:TownQuests,regions:REGIONS,folk:FOLK,
+    rows.push(...TaskTracking.regional(S,{main:isMain(),showOffers:true,pilgrimage,hasRankTask:rows.some(row=>row.taskId==='dojo-return'),trials:SliceTrials,towns:TownQuests,regions:REGIONS,folk:FOLK,
       masters:Dojo.MASTERS,bosses:BOSSES,rumors:RUMORS,rumorReady}));
     const entrances=knownTaskDungeons();
     reidTasks(add);
@@ -10196,6 +10537,7 @@
       const orderSite=saleWater==='pooled'?[water.region,water.bodyId,water.waterHabitat].join(':'):fid;
       const school=tappedRiverboat ? FishingSchools.at(water,tappedRiverboat) : fishingSchoolAt(water);
       const context=localFishContext(water,equipped,school);
+      context.fieldVisit=PilgrimageExpeditions.activeFieldVisit(calendarWorld().pilgrimage.expeditions,'fishing');
       const {skill}=context, rig=FishingCatalog.tackle(equipped);
       const bait=setup.bait ? OutdoorEcology.item(setup.bait.id) : OutdoorEcology.species(S.ecologyBait);
       if(bait && S.farmGoods?.[OutdoorEcology.specimen(bait.id)])context.baitTarget=bait.baitTarget;
@@ -10439,6 +10781,7 @@
         assistTier:SqlAssist.workTier(session)});
       if(!ended)return null;
       motionVerdict = verdict;
+      if (landed && ended.candidate.id==='fish-bellwater-tench') recordFieldActivity('fishing',ended.candidate.id);
       if(!release)commitWorkSql(decision);
       if(power)Object.assign(S.fishingCast.last,{grade:verdict?.grade,chance,draw:active.candidate.landingDraw});
       if(verdict){
@@ -11135,7 +11478,8 @@
       }
     });
   }
-  function openWorkbench(bench = CE) {
+  function openWorkbench(bench = CE, skipProject=false) {
+    if (!skipProject && bench && expeditionWorkshop(bench)) return true;
     workbenchStarterKits(bench);
     return openProfessionFeature('profession.workbench', bench, benchSection);
   }
@@ -11748,6 +12092,184 @@
   let STY = null;
   const haveT = r => !!S.tabs?.[r];
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
+  function openPilgrimageAt(region,place,actor,requested) {
+    if (!S?.pilgrimage || !sceneUp || PracticeBoot.active || staleDevice() || rankedBout || Q || F || DU ||
+        sceneOwner!==S || activePursuit() || S.deathPending) return false;
+    const ctx=campaignContext(region,place,actor);
+    if (place==='ship' && S.prologue?.named) ctx.shipPhase=S.prologue.phase;
+    const state=S.pilgrimage.campaign, shared=calendarWorld().pilgrimage.campaign;
+    const id=requested || PilgrimagePlay.route(state,shared,ctx);
+    if (!id) return false;
+    if (state.active!==id && !journeyCommit(journeyTicket('open:'+id),
+      draft=>PilgrimagePlay.stage(draft,ctx,'open',id))) return false;
+    return drawPilgrimage(ctx);
+  }
+  function studyActions(lesson,body,add,submit) {
+    body.push(lesson.narration?.join('\n') || lesson.prompt);
+    if (lesson.kind==='demonstration') {
+      body.push(lesson.example);
+      add('Watch the query',()=>submit('demonstrate'));
+    } else if (lesson.choices) {
+      for (const choice of lesson.choices) add(choice.label,()=>submit(lesson.kind,choice.id));
+    } else {
+      const query=()=>storyScene.querySelector('textarea').value;
+      add('Run query',()=>submit('run',null,query()));
+      if(lesson.example)add('Show example',()=>{
+        const example=storyScene.querySelector('.sql-workbench-example');
+        if(example){example.open=true;example.scrollIntoView({block:'nearest'});}
+      });
+      add('Save draft',()=>submit('draft',null,query()));
+    }
+  }
+  function drawPilgrimage(ctx,feedback,rows) {
+    const beat=PilgrimagePlay.current(S,calendarWorld(),ctx);
+    if (!beat) return false;
+    if (ctx.place==='ship' && (PilgrimagePlay.tool(beat) || PilgrimagePlay.gate(beat,S.prologue))) {
+      // The physical deck, portrait, tool instructions and skip guard have
+      // one owner. Re-enter only the native view of this saved step.
+      clearStoryScene();
+      leaveStartup();
+      boatRender(undefined,true);
+      return true;
+    }
+    const lesson=beat.kind==='lesson' && PilgrimageCampaign.lesson(S.pilgrimage.campaign,ctx,beat.lessonId);
+    const ticket=journeyTicket('scene:'+beat.sceneId,{cursor:beat.cursor,revision:beat.revision});
+    const advance=extra=>perform('advance',PilgrimagePlay.move(beat,{action:beat.action,...extra}));
+    const submit=(action,value,sql)=>perform('submitLesson',{id:beat.lessonId,revision:beat.revision,action,value,sql});
+    function perform(method,input) {
+      let result;
+      const saved=journeyCommit(ticket,draft=>{
+        result=PilgrimagePlay.stage(draft,ctx,method,input,Engine.grade);
+        if (!result) return false;
+        const player=draft.player;
+        if (result.passed && input.id==='L2-assigned' && player.firstDay?.stage==='dojo') {
+          player.firstDay.stage='done';
+          player.firstDay.guideOffered=true;
+          player.gd=GD.length;
+          player.tut=3;
+        }
+        return result;
+      });
+      if (!saved) {
+        const status=storyScene?.querySelector('[data-save-result]');
+        if (status) status.textContent='Could not save. Your place is kept. Try again.';
+        return;
+      }
+      if (result.effects.some(effect=>effect.kind==='incident')) {
+        const dummy=Scene.find(e=>e.kind==='dummy');
+        if (dummy) {
+          Scene.FX.swing('me',dummy,'spell');
+          Scene.FX.hit(dummy,'✦','#ffe9a0');
+        }
+        Sound.sfx('win');
+      }
+      if (S.pilgrimage.campaign.active && method!=='close') return drawPilgrimage(ctx,result.feedback,result.rows);
+      clearStoryScene();
+      leaveStartup();
+      if (ctx.place==='ship') return boatRender();
+      if (method!=='close' && (result.passed && input.id==='L2-assigned' || beat.sceneId==='M-06')) {
+        if (openPilgrimageAt(ctx.region,ctx.place,null)) return;
+      }
+      if (S.firstDay?.stage==='hunt') gEnter();
+      render();
+    }
+    const options=[];
+    const add=(t,run)=>options.push({t,run});
+    const body=[feedback,studyRows(rows),beat.historical && 'An earlier account',beat.text,beat.sql,beat.entries?.map(e=>e.text).join('\n')];
+    if (lesson) {
+      studyActions(lesson,body,add,submit);
+    } else if (beat.choices) {
+      for (const choice of beat.choices) add(choice.label,()=>advance({choice:choice.id}));
+    } else add(beat.label || 'Continue',()=>advance({value:S.name}));
+    if (ctx.place!=='ship') add('Return later',()=>perform('close',PilgrimagePlay.move(beat)));
+    else {
+      const prologue=S.prologue;
+      add('Skip the crossing',()=>confirmSkip(true));
+      add('Keep learning',()=>confirmSkip(false));
+      add('Skip and go ashore',()=>{
+        if (boatActive() && S.prologue===prologue) boatLand(true);
+      });
+      $('#onboard').hidden=true;
+    }
+    // Keep the current editor and unsent query mounted during confirmation.
+    // Both choices use the same session and actor checks as a normal reply.
+    function confirmSkip(show,focus=true) {
+      const replies=storyScene.querySelectorAll('.conversation-replies button');
+      const first=replies.length-2;
+      replies.forEach((button,i)=>{button.hidden=(i>=first)!==show;});
+      if (focus) replies[show?first:first-1].focus({preventScroll:true});
+    }
+    storyCards([{who:beat.speaker || (lesson?'Practice':'Road book'),t:body.filter(Boolean).join('\n\n'),
+      opts:options,journey:true}],null,'pilgrimage');
+    if (ctx.place==='ship') confirmSkip(false,false);
+    const text=storyScene.querySelector('#story-conversation-text');
+    attachStudyInputs(text,lesson);
+    return true;
+  }
+  function attachStudyInputs(text,lesson) {
+    if (lesson) {
+      for (const [name,data] of Object.entries(lesson.reference)) {
+        const pre=document.createElement('pre');
+        pre.textContent=[name,data.columns.join('  '),...data.rows.map(row=>row.join('  '))].join('\n');
+        text.append(pre);
+      }
+      if (lesson.kind==='query') {
+        const slot=document.createElement('div');
+        slot.className='pilgrimage-study';
+        text.append(slot);
+        const workspace=PilgrimagePlay.studyWorkspace(lesson.id||lesson.title,lesson);
+        storyScene.study=workspace;
+        workspace.mount(slot);
+      }
+    }
+    const status=document.createElement('p');
+    status.dataset.saveResult='';
+    status.setAttribute('role','status');
+    text.append(status);
+  }
+  function studyRows(rows) {
+    if (!rows) return '';
+    if (!rows.length) return 'No rows returned.';
+    return rows.slice(0,20).map(row=>row.join('  ')).join('\n')+(rows.length>20?'\nFirst 20 rows shown.':'');
+  }
+  function localStudy(actor,id='L4-'+actor.r,result) {
+    if (Scene.inHall()!==actor.r || staleDevice() || !S?.pilgrimage) return false;
+    const ctx=campaignContext(actor.r,'monastery',actor);
+    const story=S.pilgrimage.campaign;
+    const ticket=journeyTicket('study:'+id);
+    const lesson=id==='memory'?null:PilgrimageCampaign.lesson(story,ctx,id);
+    const opts=[], add=(t,run)=>opts.push({t,run});
+    const body=[result?.feedback,studyRows(result?.rows)];
+    function submit(action,value,sql) {
+      let updated;
+      const saved=Scene.inHall()===actor.r && journeyCommit(ticket,draft=>{
+        updated=PilgrimagePlay.stage(draft,ctx,'submitLesson',{action,id,value,sql,revision:lesson.revision},Engine.grade);
+        return updated;
+      });
+      if (!saved) {
+        storyScene.querySelector('[data-save-result]').textContent='Could not save. Your place is kept. Try again.';
+        return;
+      }
+      localStudy(actor,id,updated);
+    }
+    if (lesson) {
+      studyActions(lesson,body,add,submit);
+      if (lesson.basics) add('Review the basics',()=>localStudy(actor,lesson.basics));
+      if (lesson.passed) add('Try again',()=>submit('restart'));
+    } else if (id==='memory' && story.incident==='shown') {
+      const memory=PilgrimageCampaign.memory(story,ctx);
+      body.push(memory.narrative,memory.sql,studyRows(memory.rows));
+      if (memory.explain) add('Study this part',()=>localStudy(actor,memory.explain));
+    } else return false;
+    if (id!=='L4-'+actor.r) add('Local exercise',()=>localStudy(actor));
+    if (id!=='L3' && PilgrimageCampaign.lesson(story,ctx,'L3')) add('Choosing columns',()=>localStudy(actor,'L3'));
+    if (id==='L3') add('All columns',()=>localStudy(actor,'L3-all'));
+    if (id!=='memory' && story.incident==='shown') add('Recall the first lesson',()=>localStudy(actor,'memory'));
+    add('Leave',()=>{clearStoryScene();leaveStartup();render();});
+    storyCards([{who:lesson?.title || actor.name,t:body.filter(Boolean).join('\n\n'),opts,journey:true}],null,'pilgrimage');
+    attachStudyInputs(storyScene.querySelector('#story-conversation-text'),lesson);
+    return true;
+  }
   function storyCards(cards, done, flow) {
     registeredSession.closeStart();
     cancelEntry();
@@ -11769,12 +12291,15 @@
   function clearStoryScene(){
     STY=null;
     if(!storyScene)return;
+    storyScene.study?.dispose();
     storyScene.close();
     storyScene.remove();
     storyScene=undefined;
   }
   function storyDraw() {
     const scene = storyScene, story = STY, index = story.i;
+    scene.study?.dispose();
+    scene.study=null;
     const c = story.cards[index], last = index === story.cards.length - 1, art = ART && ArtData;
     const bg = c.bg && art && (c.bg === 'Z01' ? art.z01 : (art.story_bg || []).indexOf(+c.bg.slice(1)) >= 0)
       ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '';
@@ -11802,6 +12327,7 @@
             STY !== story || story.i !== index || story.actor !== S || story.world !== A.world ||
             story.sessionId !== menuScope().sessionId || staleDevice() || PracticeBoot.active ||
             !button.isConnected || !scene.contains(button) || button.closest('[hidden], [inert], :disabled')) return;
+        if (c.journey) return c.opts[option].run();
         switch (action) {
           case 'sbeat': return storyNext();
           case 'storyreply': return storyReply(option);
@@ -11957,6 +12483,7 @@
       if(kind==='house'){pay(quote.price);S.deeds.splice(index,1);}
       else if(kind==='upgrade'){
         const pieces=HousingFurnishings.pieces(home);
+        PilgrimageExpeditions.clearSupport(houseWorld().pilgrimage.expeditions,home.id);
         if(!HousingFurnishings.editable(home))return 'Open this save with the game version that furnished it.';
         if(pieces.length){
           houseWorld().householdRecovery=[...HousingFurnishings.recovery(houseWorld()),...pieces];
@@ -12187,6 +12714,7 @@
     const result=farmCommit(()=>{
       const payload=existing?list.find(p=>p.id===piece.id)?.payload:HousingFurnishings.take(S,row.source,qty);
       if(!payload)return 'This item or quantity is no longer available.';
+      if(existing)PilgrimageExpeditions.clearSupport(houseWorld().pilgrimage.expeditions,home.id,piece.id);
       const entry={...piece,payload};
       updated=HousingFurnishings.withPieces(home,[...next,entry]);
       S.homes[S.homes.indexOf(home)]=updated;
@@ -12203,6 +12731,7 @@
     if(group.length>1&&!confirmed)return toast('Review the furnishing and its contents first.');
     const updated=HousingFurnishings.withPieces(room.home,list.filter(p=>!group.includes(p)));
     const result=farmCommit(()=>{
+      PilgrimageExpeditions.clearSupport(houseWorld().pilgrimage.expeditions,room.home.id,id);
       if(group.some(p=>!HousingFurnishings.receive(S,p.payload,100)))return 'Make room in your bag before picking this up.';
       S.homes[S.homes.indexOf(room.home)]=updated;
       return true;
@@ -12234,6 +12763,7 @@
     if(farm.parcels[id]||Object.values(home.stalls||{}).length||farm.chests[id])return toast('This estate still supports a farm. Remove its farm installations before abandoning it.');
     const displays=HousingFurnishings.pieces(home);
     const result=farmCommit(()=>{
+      PilgrimageExpeditions.reconcileTrophies(world.pilgrimage.expeditions,p=>p.homeId!==id);
       const packed=(home.chest||[]).map(item=>({id:crypto.randomUUID(),name:item.name,icon:item.ic,payload:{store:'inv',value:item}}));
       world.householdRecovery=[...HousingFurnishings.recovery(world),...displays,...packed];
       if(world.atlas?.homeId===id)world.atlas={...world.atlas,homeId:null};
@@ -12269,11 +12799,12 @@
     CMap.restore();
     return moved;
   }
-  function presentTownGuide(e) { if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
+  function presentTownGuide(e) { if(S.pilgrimage?.competition.title && openPilgrimageAt(1,'pier',e))return; if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e); const g = gOn() && GD[S.gd];
     if(offerLegacyStoredGift(e))return;
     dlg(e, (g && g.say) || '"Keep going. I’m right here."', [ g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); }
 
   function presentHarborLookout(e) {
+    if (openPilgrimageAt(1,'berth',e)) return;
     CE = e;
     const map = { t: 'Open the Map', a: 'tab', d: { t: 'map' } };
     if (gid() === 'tower') {
@@ -12282,30 +12813,22 @@
         'Tamsin says, “That road goes to Brackwater, and then on to the other towns. I’ve only been as far as Haverly.”'],
         [map, bye]);
     }
-    const stage = IlvaStory.stage(S), options = [map, bye];
-    let note;
-    if (!PracticeBoot.active && isMain()) {
-      if (stage === 'ready') options.unshift({ t: 'Meet Ilva', a: 'ilvavisit' });
-      else if (stage !== 'complete') note = IlvaText.hints[stage] + (stage === 'work'
-        ? ' · ' + IlvaStory.memories(S).length + ' of ' + IlvaStory.requiredMemories : '');
-    }
-    return dlg(e, 'From the top you can see the coast and where the road turns north.', options, {note});
-    }
+    return dlg(e, 'From the top you can see the coast and where the road turns north.', [map, bye]);
+  }
 
   function presentTownNpc(e) {
     const t = e.r;
     const key=t+'.'+e.i, first=!S.met[key];
     S.met[key]=1;
-    const copy=TownDialogue.towns[t-1], candidate=isMain()&&trialMarkCount()>0;
+    const copy=TownDialogue.towns[t-1];
     const quest=TownQuests.forTown(t), completed=e.i===quest.giver&&townState(t).phase==='completed';
-    const line=e.i===0?(!first||t===1&&S.seen['intro.practice']?copy.circle.repeat:candidate&&copy.circle.marked.length?
-      (t===8?[...copy.circle.opening,...copy.circle.marked]:copy.circle.marked):copy.circle.opening):
-      completed?quest.done:t===8&&e.i===2&&(S.won||S.boss[8])?
-        '“Good to see you again. Tallyport’s councillor sits on the left now. Her name’s on the door.”':copy.locals[e.i-1][first?0:1];
+    const topics=[];
+    const line=pilgrimageGreeting(e,false,topics) || (e.i===0?'“We can go over a query together, if you like.”':
+      completed?quest.done:copy.locals[e.i-1][first?0:1]);
     if(first)save();
-    const options=[...(e.i===0?circleReplies(e):[]),
+    const options=[...topics,...(e.i===0?circleReplies(e):[]),
       t===1&&e.i===1&&{t:'Ask about studying with Odalys',a:'circlenovice'},
-      e.i>0&&isMain()&&S.letter&&{t:'Ask about Ilva Thorne',a:'ask',d:{k:'witness'}},
+
       {t:'This place',a:'ask',d:{k:'place'}}];
     return openRegisteredTown(e,line,options);
     }
@@ -12323,12 +12846,11 @@
     }
 
   function presentTrialRegistrar(e) {
-    const n = Object.keys(S.boss).length;
-    const line = !isMain() ? `"${mainName()} is the one on the Trials roll. Seven regional Examiners award the first seven marks, and the council at Aldermoot awards the eighth at the Eighth Trial."` :
-      n >= 8 ? '"You’ve earned all eight marks, and the council has restored Tallyport’s seat."' :
-      `"You have ${n} of the eight marks. Seven Examiners hold their tests at stone rings outside their towns. Bring their marks and a ranked win from the Aldermoot dojo to sit the Eighth Trial."`;
-    dlg(e, line, [bye]);
-    }
+    const ctx=competitionContext(e.r || S.region);
+    const board=PilgrimageCompetition.board(S.pilgrimage.competition,ctx);
+    const report=MenuActivityDojo.meetingReport({contextId:e.id,board,field:false,venueName:tName});
+    return dlg(e,report.details,[bye]);
+  }
 
   function presentTownAdventurer(e) {
     const a=e.adventurer;
@@ -12536,8 +13058,11 @@
     let dungeonMapWorkspace;
     function mapInputs(floor) {
       const chart = DG?.f === floor && Scene.dungeonChart();
-      if (!chart || chart.f !== floor || chart.r !== DG.r || staleDevice()) return null;
-      return { contextId: jMenuId(DG) + ':' + floor, chart, definition: Dungeons.get(DG.r),
+      if (!chart || chart.f !== floor || (chart.layout?.expedition || chart.r) !== DG.r || staleDevice()) return null;
+      const exit=wearingRelic('u_w8') && PilgrimageExpeditions.explorationEffect({
+        equipped:'u_w8',point:Scene.pos(),surveyedExits:MenuActivityDungeon.mapSites(chart)
+          .filter(s=>s.kind==='dtravel').map(s=>({id:s.id,point:[s.x,s.y],surveyed:true}))})?.exit;
+      return { contextId: jMenuId(DG) + ':' + floor, chart, exit, definition: Dungeons.get(DG.r),
         progress: DP.current(), objective: dungeonStatus(), danger: HuntCharts.floorInfo(DG.r, floor, chart.layout) };
     }
     function editMapWaypoint(floor, id) {
@@ -12985,21 +13510,7 @@
           duRound();
           return menuOk();
         },
-        'dojo.enter'(regionId) {
-          const entered = farmCommit(() => Boolean(Dojo.enterBracket(S, regionId, rnd)));
-          if (entered !== true) return menuRejected(entered || 'The bracket is unavailable.');
-          Scene.refreshHall(hallFill(regionId));
-          toast('You’re in the bracket');
-          registeredMenus.refresh();
-          renderHud();
-          return menuOk();
-        },
-        'dojo.continue'() {
-          const exit = registeredMenus.close();
-          if (exit.status !== 'ok') return exit;
-          djFight();
-          return menuOk();
-        },
+        ...meetingCommands(),
         'dungeon.return': (subject, revision) => registeredDungeonCommand('dungeon.return', subject, revision),
         'dungeon.open': (subject, revision) => registeredDungeonCommand('dungeon.open', subject, revision),
         'dungeon.pickLock': (subject, revision) => registeredDungeonCommand('dungeon.pickLock', subject, revision),
@@ -13120,6 +13631,18 @@
           const close = registeredMenus.close();
           if (close.status !== 'ok') return close;
           return commandOutcome(startRankedBout());
+        },
+        'dojo.conversation'() {
+          const actor=CE, visit=availableVisit(actor);
+          if (!visit || actor.kind!=='master' || Scene.inHall()!==actor.r) return menuRejected('Return to the teacher.');
+          registeredMenus.invalidate();
+          return openPilgrimageAt(actor.r,'monastery',actor,visit)?menuOk():menuRejected('Return to the teacher.');
+        },
+        'dojo.study'() {
+          const actor=CE;
+          if (actor?.kind!=='master' || Scene.inHall()!==actor.r || staleDevice()) return menuRejected('Return to the teacher.');
+          registeredMenus.invalidate();
+          return localStudy(actor)?menuOk():menuRejected('Return to the teacher.');
         },
         'dojo.learn': () => openDojoLessons(CE.r),
         'dojo.readLessons': (_subject,_revision,region) => openDojoLessons(region),
@@ -13669,6 +14192,9 @@
     farmTick, calendarTrackTraversal, vision:()=>VisionEffects.active(S),
     visionReduced:()=>SeasonalEnvironment.preference('reducedEffects')||matchMedia('(prefers-reduced-motion: reduce)').matches,
     farmField:farmFieldEntities, farmCave:populateCaveForage, farmPatches:()=>A?.worlds[A.world].farm?.patches, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
+    findForage:distance=>wearingRelic('u_w4') && !!PilgrimageExpeditions.explorationEffect({
+      equipped:'u_w4',onFoot:!S.horse?.mounted && !Scene.piloting(),exploring:!F && !Q && !rankedBout,
+      visibleForage:[{visible:true,distance,id:'nearby'}]})?.forage?.length,
     farmTool:id=>FarmField.hasTool(S,id,fieldContext()),fieldPlotMode,fieldPlotIntent:entity=>farmScreen.plotIntent?.(entity),workFieldPlot,
     estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
@@ -13682,7 +14208,11 @@
     combatDryFoot:()=>!combatSwimming()&&!mounted(),
     combatCountercast:()=>itemById(S.eq.weapon)?.w==='magery'&&rv('magery')>=25,
     combatOpening:e=>Combat.combatOpening(e),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
+    pilgrimageHomes:()=>A?.homes??[],
+    pilgrimagePlayerHp:()=>S?.hp,
+    pilgrimagePlayerHealing:()=>!!S?.healingRecovery,
+    pilgrimageWatchFinished:()=>{Scene.endPilgrimageWatch();renderHud();},
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>{if(e.challengeBoss){Combat.reset(e);return DP.resetDepthBoss(e);}return e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e);},
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -13765,7 +14295,7 @@
       const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
       return a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext());
     }, inspectService: inspectServiceLocation, ghostMoved: updateEstateGroundPreview, runMul: () => (gift('run') ? 1.15 : 1)*(mounted()?1:ActorRig.armorRunScale(CharacterIdentity.item(itemById(S.eq?.armor)))), keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
-    app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => DUNGEONS[r - 1].name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
+    app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => Dungeons.get(r)?.name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
     tpls: r => BOUNTIES.filter(b => b.r === r).map(b => b.id), habitat: t => HAB[t] || 'open', wild: (r, h) => (WILD[r] || []).filter(w => w[1] === h || (h === 'coast' && w[1] === 'water') || (h === 'water' && w[1] === 'coast')).map(w => w[0]), hunts: t => !!HUNT[t], cacheOpen: id => S.cache[id] === dayKey(),
@@ -13807,6 +14337,12 @@
       const route = Scene.cartographyGuide(target.id,null,target);
       return {id:target.id,name:target.name,at:route?.at || door,distance:route?.distance,tutorial:true};
     },
+    householdTrophies:(home,floor,supports)=>PilgrimageExpeditions.displayed(A?.worlds?.[A.world]?.pilgrimage?.expeditions,home,floor,supports),
+    travelTrophy(region){
+      const result=householdTrophy(null,region,'travel');
+      if(result?.reason)toast(result.reason);
+    },
+    portal:showPilgrimageSeal,
     householdTap(x,y){furnishingAt(x,y);registeredPlacementChanged();},
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() {
@@ -13830,13 +14366,14 @@
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
     interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
       if(e.lessonRole==='tamsin'){
+        if (S.pilgrimage.competition.title && openPilgrimageAt(1,'berth',e)) return;
+        if (S.firstDay?.guideOffered && offerPilgrimageGuide(e)) return;
         if(S.firstDay && gOn() && gid()!=='odalys')return firstDayTalk(e);
         const first=!S.met['intro.tamsin'];
         if(first){S.met['intro.tamsin']=1;save();}
         const line=first&&!isMain()?'“Hi! I’m Tamsin. I crew on the Marigold. Are you new in town?”':
           first&&!S.seen['intro.cargo']?'“There you are! I’m Tamsin. I don’t know if you remember much from the ship. I’m glad you’re up and about.”':
-          trialMarkCount()?'“I heard you’re Tallyport’s candidate now! Hesper must be so pleased.”':
-          S.dj?.[1]?.ranked?'“Someone said you beat Hesper at the dojo. Is that true? That’s amazing!”':
+          S.pilgrimage.competition.marks[1]?'“You ought to have heard the noise from the quay. We could tell who won from all the way down here!”':
           Object.keys(ReidLessons.titles).some(id=>ReidLessons.completed(S,id))?'“Reid says you’ve been out with him. I hope he didn’t make you hold any frogs.”':
           '“Hey, it’s good to see you! How are you getting on?”';
         return dlg(e,line,[bye]);
@@ -13846,6 +14383,12 @@
       if (e.kind === 'stock') {
         const id = Effects.voiceId(e);
         if (id) Sound.sfx('animal', id);
+      }
+      if (e.kind==='pilgrimage-site') return pilgrimageSiteMenu(e);
+      if (e.kind==='pilgrimageBoard') {
+        CE=e;
+        pendingWithdrawal=null;
+        return djBoard(e.r);
       }
       interactWithSceneEntity(e);
       if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); }
@@ -14678,6 +15221,8 @@
     const homes=world.homes.slice(), revision=A.rev, savedAt=A.at;
     const sleepDebtBefore = world.calendar?.sleepDebtMs;
     const {householdRecovery,atlas,cmds:oldCommands,learning:oldLearning,learningHistory:oldHistory,sqlMastery:oldMastery,advancementOrders:oldOrders}=world;
+    const previousJourney=world.pilgrimage;
+    if (previousJourney) world.pilgrimage=structuredClone(previousJourney);
     const previousWater=world.fishingWater;
     const oldCareers=world.careerContracts, oldMarkets=world.regionalMarkets;
     if(oldCareers)world.careerContracts=structuredClone(oldCareers);
@@ -14694,6 +15239,7 @@
     const pendingWork=S.sqlWork?.circles?.[pendingCircle];
     function restore(){
       A.rev=revision;A.at=savedAt;
+      if (previousJourney) world.pilgrimage=previousJourney;
       if (sleepDebtBefore !== undefined) world.calendar.sleepDebtMs = sleepDebtBefore;
       world.homes.splice(0,world.homes.length,...homes);
       if(householdRecovery===undefined)delete world.householdRecovery;
@@ -14737,10 +15283,22 @@
     if(death||S.deathPending&&!actor.deathPending){DG=null;sceneOwner=null;}
     let saved;
     try{saved=save();}
-    catch(error){if(fishing||work)restore();throw error;}
+    catch(error){restore();throw error;}
     finally{DG=dungeon;sceneOwner=owner;}
     if(!saved){restore();return 'The save could not be written. Try the same action again.';}
     if (work) calendarWorkSessions.delete(question);
+    if (previousJourney && world.pilgrimage.rev!==previousJourney.rev) {
+      const old=previousJourney.expeditions.leaves;
+      if (world.pilgrimage.expeditions.imprint && !previousJourney.expeditions.imprint)
+        toast('The cooling metal shows a fine line. You trace it in Unusual Findings.');
+      const book=PilgrimageExpeditions.ledger(world.pilgrimage.expeditions,S.pilgrimage.expeditions,S.uid);
+      for (const page of book.found) {
+        if (page.entries.length<=(old[page.id]?.length || 0)) continue;
+        const entry=page.entries.at(-1);
+        toast(entry.kind==='firsthand' ? 'You trace the strange pattern in '+book.tab+'.' :
+          (entry.drawing || page.title)+' · Added to '+book.tab);
+      }
+    }
     renderHud();
     return true;
   }
@@ -14873,7 +15431,10 @@
   function talkTraveler(e){
     currentTraveler={actor:S,world:A.world,e,day:dayKey()};
     if(e.fieldId==='reid')return askTraveler();
-    return presentPlaceSpeech(e,'I’ve been out on the trails around '+region(e.r).name+'. What would you like to know?',
+    const rumor=(calendarSnapshot().absoluteDay+e.r)%9===0;
+    const greeting=rumor?'“An arch on its own, miles from any wall. I walked under it twice. Both times my footprints ended where they began.”':
+      'I’ve been out on the trails around '+region(e.r).name+'. What would you like to know?';
+    return presentPlaceSpeech(e,greeting,
       [{t:e.ask,a:'fieldask'}]);
   }
   function askTraveler(){
@@ -14990,7 +15551,9 @@
       const blocked=VisionEffects.restriction(S,row.key,time);
       if(blocked)return blocked;
       if(!Farm.change(bag,key,-1))return 'That specimen is no longer in your bag.';
-      return VisionEffects.start(S,row.key,time);
+      const used=VisionEffects.start(S,row.key,time);
+      if (used===true && row.key==='dreamveil') recordFieldActivity('vision',row.key);
+      return used;
     }
     if(op==='bait'&&row.use==='Bait'){
       S.ecologyBait=row.id;
@@ -15463,6 +16026,7 @@
           fieldContext(isTame?'taming':'field',Q.req.offering));
       }
       if(!result)return Q.req.op==='harvest'?'Check space in your Field Satchel and that the plant is still ready.':'This attempt has already changed.';
+      if (result.tamed && result.progress?.specimen==='courser') recordFieldActivity('taming','courser');
       if(teachingCrop&&!result.progress&&!result.practice)result.message='The soil is still dry. Choose Row '+Q.teachingRow+' again for a free retry.';
       if(teachingCrop&&(result.progress||result.practice)){
         if(!Farm.tend(teachingCrop,S.uid)||!ReidLessons.record(S,{type:'water',row:Q.teachingRow,care:teachingCrop.care}))
@@ -15611,6 +16175,7 @@
     const farm=farmState();
     const entities=lessonOats?FarmField.populateLessonOats(farm,site,markChanged):[];
     if(allowField)entities.push(...FarmField.populate(farm,region,site,rnd,markChanged,ecologySite,{calendar,region,
+        fieldVisit:PilgrimageExpeditions.activeFieldVisit(calendarWorld().pilgrimage.expeditions,region===5?'taming':'vision'),
       forSpecies(species) {
         const sight=farm.sightings[species];
         return {calendar,region,protected:Boolean(sight&&(sight.attempt||hasInspection({kind:'farmwild',species,life:sight.life})))};
@@ -16425,15 +16990,23 @@
 
   function explainCircleProgress() {
       if(!circleMasterContact())return;
-      const copy=TownDialogue.towns[CE.r-1].circle.onward;
-      dlg(CE,CE.r===8?copy[trialMarkCount()>=7?0:1]:copy,[back]);
+      const state=S.pilgrimage.competition;
+      const r=PilgrimageCompetition.progressRegion(state) || CE.r;
+      const board=PilgrimageCompetition.board(state,competitionContext(r));
+      const report=MenuActivityDojo.meetingReport({contextId:'progress',board,field:false,venueName:tName});
+      dlg(CE,[report.title,report.details],[back]);
     }
 
   function introduceCircleNovice() { return CE?.kind==='npc'&&CE.r===1&&CE.i===1&&dlg(CE,
       ['“I’m her novice. It means I’m learning to teach one day. I’m not supposed to talk about it much, sorry. It’s not a big secret or anything, it’s just how they do things.”',
-        '“You’ll find her in the Harbour Training Hall.”'],[back]); }
+        '“You’ll find her in the monastery by the harbour.”'],[back]); }
 
-  function answerTownQuestion(d) { const t = CE.r, r = region(t), sp = Scene.spots(), tw = Scene.towns()[t], dir = p => p ? (Math.abs(p[1] - tw[1]) > Math.abs(p[0] - tw[0]) ? (p[1] < tw[1] ? 'north' : 'south') : (p[0] < tw[0] ? 'west' : 'east')) : 'out'; dlg(CE, d.k === 'place' ? `${TALK.place[t - 1].slice(0, -1)} The examiner’s ring is ${dir(sp['boss' + t])} of town, and ${DUNGEONS[t - 1].name} lies to the ${dir(sp['dun' + t])}."` : t===1&&CE.i===2?'“I was on the quay when the Marigold brought Ilva in, years ago now. Wenna Tull was the captain then. She had the Marigold before Bram did.”':SAY[t - 1][CE.i], [back]); }
+  function answerTownQuestion() {
+    const t=CE.r, tw=Scene.towns()[t], p=Scene.spots()['dun'+t];
+    const dir=p && tw && (Math.abs(p[1]-tw[1])>Math.abs(p[0]-tw[0]) ?
+      (p[1]<tw[1]?'north':'south'):(p[0]<tw[0]?'west':'east'));
+    dlg(CE,dir ? TALK.place[t-1].slice(0,-1)+' '+DUNGEONS[t-1].name+' lies to the '+dir+'.”' : TALK.place[t-1],[back]);
+  }
 
   function explainCircleOrder() { return circleMasterContact()&&CE.r===1&&dlg(CE,
       '“It’s where people come to learn SQL. There’s one in every town, and each has a master who teaches anyone who asks.”',
@@ -16539,10 +17112,23 @@
       return { available: true, name: 'Paint ' + home.name, summary: estateMoney(PAINT_C) + ' a coat', commands };
     }
     const trophies = Object.keys(S.boss).map(r => BOSSES[r - 1].name)
-      .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(lair => lair.id === id)?.name).filter(Boolean),
-        Object.values(S.dungeonTrophies || {}));
+      .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(lair => lair.id === id)?.name).filter(Boolean));
+    const collection=PilgrimageExpeditions.trophyCollection(houseWorld().pilgrimage.expeditions);
     if (visit.decorations === 'trophies') {
-      return { available: true, name: 'Trophy shelf', summary: trophies.join(' · '), commands };
+      for (const trophy of collection) {
+        const where=trophy.placement, here=where?.homeId===home.id && where.floor===room?.floor;
+        if (here) {
+          add('travel-trophy',trophy.label,undefined,String(trophy.region));
+          add('pack-trophy','Pack '+trophy.title,undefined,String(trophy.region));
+        } else {
+          const reason=where?'On display at '+(homeById(where.homeId)?.name || 'another house')+' · Floor '+(where.floor+1):
+            outside?'Enter the house to display this trophy.':undefined;
+          add('display-trophy','Display '+trophy.title,reason,String(trophy.region));
+        }
+      }
+      if (!outside && collection.length===8 && collection.every(t=>t.placement?.homeId===home.id))
+        add('compare-trophies','Take a rubbing',undefined,'0');
+      return { available:true, name:'Trophy shelf', summary:trophies.concat(collection.map(t=>t.title+' · '+t.inscription)).join('\n'), commands };
     }
     add('storage', 'Open chest');
     if (usesLegacyFittings(home)) {
@@ -16552,7 +17138,7 @@
       }
     }
     add('paint-select', 'Paint · ' + estateMoney(PAINT_C) + ' a coat');
-    if (trophies.length) add('trophies', 'Trophy shelf · ' + trophies.length);
+    if (trophies.length || collection.length) add('trophies', 'Trophy shelf · ' + (trophies.length+collection.length));
     const atlas = CMap.atlasCustody();
     if (atlas && atlas.home?.id !== home.id) add('install-atlas', atlas.home ? 'Move atlas here' : 'Install atlas');
     if ((home.xch || 0) < 4) add('house-upgrade', 'Another chest · ' + estateMoney(xchC(home)),
@@ -16580,6 +17166,65 @@
     if (canStudy(home)) add('study', 'Study · +2.5% XP for 10 minutes');
     if (outside) add('abandon', 'Abandon house');
     return { available: true, name: home.name, access: region(home.r).name, commands, confirmation: visit.confirmation };
+  }
+
+  function householdTrophy(entry, target, action) {
+    const room=Scene.householdContext(), visit=entry && registeredPlacesVisit(entry);
+    const id=entry?visit?.homeId:action==='travel' && room?.home.id;
+    const home=id && homeById(id), rules=PilgrimageExpeditions;
+    const region=Number(target);
+    if (!home || room?.home!==home || !HousingFurnishings.editable(home) ||
+        !Number.isInteger(region) || sceneOwner!==S) return menuRejected('Return to the trophy shelf.');
+    const floor=room.floor;
+    const current=()=>Scene.householdContext()?.home===home &&
+      Scene.householdContext()?.floor===floor && homeById(home.id)===home && !staleDevice();
+    const valid=address=>address.homeId===home.id && address.floor===floor && current();
+    const ticket=journeyTicket('trophy:'+action,{region,homeId:home.id,floor});
+    let outcome;
+    const saved=journeyCommit(ticket,({shared,player,world})=>{
+      const household=shared.expeditions;
+      if (!current()) return false;
+      const trophy=rules.viewTrophy(household,region);
+      if (action==='compare') {
+        outcome=rules.compareTrophies(household,journeyReceipt(player,world),home.id,
+          address=>address.homeId===home.id && current());
+      } else if (!trophy) return false;
+      else if (action==='pack') {
+        if (!trophy.placement || !valid(trophy.placement)) return false;
+        outcome=rules.packTrophy(household,region);
+      } else if (action==='display') {
+        if (trophy.placement) return false;
+        const spot=rules.displays(home,floor,Scene.householdSurfaces)
+          .find(piece=>Scene.householdReach(piece) && !Scene.householdCheck(piece));
+        if (!spot) {
+          outcome={ok:false,reason:'Stand beside a shelf, table or desk with an empty space.'};
+          return false;
+        }
+        outcome=rules.placeTrophy(household,region,{homeId:home.id,floor,surfaceId:spot.surfaceId},valid);
+      } else if (action==='travel') {
+        outcome=rules.travelTrophy(household,region,{
+          current,reachable:address=>valid(address) && rules.displayed(household,home,floor,Scene.householdSurfaces)
+            .some(piece=>piece.region===region && Scene.householdReach(piece) && !Scene.householdCheck(piece)),
+          blocked:()=>!!(DG || F || Q || DU || PL || rankedBout || S.deathPending || S.hp<=0 ||
+            S.horse?.mounted || activePursuit() || Combat.active() ||
+            Scene.traveling() || Scene.piloting() || Scene.inCave() || Scene.inShip()),
+          entrance:id=>({id,region,position:Scene.dungeonReturn(region,null,true)}),
+          safe:({position})=>Scene.dungeonReturn(region,null,true)?.every((v,i)=>v===position[i])
+        });
+        if (outcome.ok) Object.assign(player,{pos:outcome.arrival.position,region,interior:null,dungeon:null});
+      }
+      return outcome;
+    });
+    if (!saved) return menuRejected(outcome?.reason || 'The shelf could not be updated. Try again.');
+    if (outcome.arrival) {
+      registeredMenus.invalidate();
+      tab='world';
+      Scene.load(outcome.arrival.position,region);
+      sel=region;
+      render();
+      return menuOk();
+    }
+    return registeredMenus.refresh();
   }
 
   function registeredPlacesEstateCommands() {
@@ -16677,6 +17322,10 @@
       'paint-select': entry => registeredPlacesOpen('estate.manage', {
         homeId: visitHome(entry).id, decorations: 'paint'
       }) ? menuOk() : menuRejected('Paint is unavailable.'),
+      'display-trophy': (entry,target)=>householdTrophy(entry,target,'display'),
+      'pack-trophy': (entry,target)=>householdTrophy(entry,target,'pack'),
+      'travel-trophy': (entry,target)=>householdTrophy(entry,target,'travel'),
+      'compare-trophies': (entry,target)=>householdTrophy(entry,target,'compare'),
       trophies: entry => registeredPlacesOpen('estate.manage', {
         homeId: visitHome(entry).id, decorations: 'trophies'
       }) ? menuOk() : menuRejected('The trophy shelf is unavailable.'),
@@ -16788,7 +17437,13 @@
         registeredMenus.invalidate('');
         return menuOk();
       }
-      case 'firstdayranks': return explainFirstRankedBouts();
+      case 'firstdayranks': return explainMeetings();
+      case 'roadinvite': {
+        const actor=CE;
+        if (actor?.kind!=='odalys' || availableVisit(actor)!=='invitation') return menuRejected('Return to Odalys.');
+        registeredMenus.invalidate();
+        return openPilgrimageAt(1,'practice',actor,'invitation')?menuOk():menuRejected('Return to Odalys.');
+      }
       case 'learninghub': return CE?.kind === 'odalys' && Scene.inHall() === 1
         ? openDojoLessons(1) : menuRejected('Return to the dojo.');
 
@@ -16852,6 +17507,7 @@
         break;
       case 'townclaim': townClaim(); break;
       case 'circlelesson': circleLesson(); break;
+      case 'roadtopic': return replyToResident(CE,d);
       case 'ask': answerTownQuestion(d); break;
       case 'circlenovice': introduceCircleNovice(); break;
       case 'circleonward': explainCircleProgress(); break;
@@ -16866,7 +17522,7 @@
     return menuOk();
   }
 
-  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
+  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadinvite', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
     'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
@@ -17107,16 +17763,17 @@
     if (resident.kellVoice) return presentPlaceSpeech(resident, KellArchive.voices[resident.kellVoice]);
     if (resident.shipPerson) return boatTalk(resident);
     if (resident.dojoStudy) {
-      return presentPlaceSpeech(resident, resident.venueLine, [{ t: 'Review lessons', a: 'dojostudy' }]);
+      return presentPlaceSpeech(resident, pilgrimageGreeting(resident,true) || resident.venueLine, [{ t: 'Review lessons', a: 'dojostudy' }]);
     }
     if (gid() === 'folk') return presentPlaceSpeech(resident,
       '“Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once.”');
+    const topics=[];
+    const spoken=pilgrimageGreeting(resident,false,topics);
+    if (spoken) return presentPlaceSpeech(resident,spoken,topics);
     if (resident.venueLine) return presentPlaceSpeech(resident, resident.venueLine);
-    const marks = trialMarkCount();
-    const regional = TownDialogue.towns[resident.r - 1]?.townsfolk.filter(line =>
-      (!line.marks || isMain() && marks >= line.marks) && (!line.seat || S.won) &&
-      (!line.sponsored || isMain() && SliceTrials.sponsored(S))).map(line => line.text) ?? [];
-    return presentPlaceSpeech(resident, pick(regional.concat(TALK.bark, marks ? TALK.marked : [])));
+    const regional=TownDialogue.towns[resident.r-1]?.townsfolk
+      .filter(line=>!line.marks && !line.seat && !line.sponsored).map(line=>line.text) || [];
+    return presentPlaceSpeech(resident,pick(regional.concat(TALK.bark)));
   }
 
   function presentVenueFolk(resident) {
@@ -17143,19 +17800,22 @@
       return openJActivity('fishing.practice', e.fid, true);
   }
 
-  function explainFirstRankedBouts() {
-    if (CE?.kind !== 'odalys' || !S.firstDay?.dojoReturn) return;
-    const lines = [
-      '“A ranked bout is a fight with the master on the dojo floor. Hesper’s is the first. Win here to open the next town’s bout. There are eight in all.”',
-      '“Practice is free. The tournament board is for a separate bracket with an entry fee.”'
-    ];
-    if (isMain() && !SliceTrials.sponsored(S)) {
-      lines.push('“After your first ranked win, Hesper can sponsor you in the Trials. You can also ask Varrick at the ring before you fight her.”');
-    }
-    return presentPlaceSpeech(CE, lines);
+  function availableVisit(actor) {
+    if (!actor || !S.pilgrimage || PracticeBoot.active || !isMain()) return null;
+    const ctx=campaignContext(actor.r,actor.kind==='odalys'?'practice':'monastery',actor);
+    return PilgrimagePlay.route(S.pilgrimage.campaign,calendarWorld().pilgrimage.campaign,ctx);
+  }
+  function explainMeetings() {
+    if (CE?.kind !== 'odalys') return;
+    return presentPlaceSpeech(CE, [
+      '“The stadium opens for entry at sunrise on the second, fifth and eighth days of every season. You have until dusk to sign up.”',
+      '“Three bouts make a meeting. You can rest between them. Read the board at the stadium when you’re ready to go back in.”'
+    ]);
   }
 
   function presentOdalys(e, contactTarget) {
+      const visit=availableVisit(e);
+      if (visit && visit!=='invitation' && openPilgrimageAt(1,'practice',e,visit)) return;
       if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',
         [{t:'Begin technique training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
@@ -17165,17 +17825,16 @@
           '“Welcome to Tallyport. Watch what happens when I cast.”'],
           [{t:'Watch Odalys',a:'odx',d:{n:1}}],{contactTarget});
       }
-      const letter=isMain()&&!S.letter&&(S.seen['intro.practice']||haveT(1)||S.boss[1]||S.dj?.[1]?.ranked);
+      const invitation=isMain() && availableVisit(e)==='invitation';
       const first=!S.met['1.0'];
       if(first||S.odp===1){
         S.met['1.0']=1;
         if(S.odp===1)S.odp=2;
         save();
       }
-      const circle=TownDialogue.towns[0].circle;
-      const line=letter?'“I have a letter for you in the tower. Ilva asked me to hold it until I met someone who knew what it was to come ashore here.”':
-        first?circle.opening:circle.repeat;
-      return presentPlaceSpeech(e,line,[letter&&{t:'Read Ilva’s letter',a:'letter'},S.firstDay?.dojoReturn&&{t:'How do ranked bouts work?',a:'firstdayranks'},S.firstDay?.dojoReturn&&{t:'Free technique training',a:'learnpractice',d:{r:1,guided:1}},...circleReplies(e),
+      const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
+      return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
+        {t:'How do meetings work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
     }
@@ -17188,16 +17847,63 @@
       : openFarmFeature(e, 'practice', params);
   }
 
+  function residentEncounter(e,resident=false) {
+    if (!e || !S.pilgrimage || PracticeBoot.active) return null;
+    const region=e.r || S.region;
+    const ctx=campaignContext(region,resident?'monastery':'town',e);
+    ctx.weather=calendarWeather(region)?.kind;
+    ctx.season=calendarSnapshot().season;
+    const publicResult=calendarWorld().pilgrimage.competition.results[region];
+    const actor=PilgrimageCampaignTowns.fromEntity(e,ctx,S,TownQuests,{
+      resident,presentActors:Scene.ents().filter(a=>!a.hidden && (!a.r || a.r===region)).map(a=>a.name),
+      publicResult:publicResult?.entrantId===S.uid && ['mark','title'].includes(publicResult.kind),
+      publicLocalMark:publicResult?.entrantId===S.uid && publicResult.kind==='mark',
+      attendingNext:S.pilgrimage.competition.draw?.region===region,
+      helped:townState(region)?.phase==='completed'
+    });
+    const story=S.pilgrimage.campaign;
+    const greeting=PilgrimageCampaign.town(story,calendarWorld().pilgrimage.campaign,ctx,actor);
+    return greeting?.line ? {greeting,story,actor,ctx} : null;
+  }
+  function replyToResident(e,choice) {
+    const live=residentEncounter(e);
+    if (!live || live.greeting.key!==choice.key || live.story.revision!==choice.revision ||
+        !live.greeting.choices.some(item=>item.id===choice.choice && item.reply))
+      return menuRejected('This conversation has changed.');
+    let result;
+    if (!journeyCommit(journeyTicket('topic'),draft=>{
+      result=PilgrimagePlay.stage(draft,live.ctx,'townAction',{...choice,actor:live.actor});
+      return result;
+    })) return menuRejected('Could not save. Try again.');
+    const reply=result.effects.find(effect=>effect.kind==='town-reply')?.reply;
+    if (reply) dlg(e,reply.speaker===e.name?reply.text:reply.speaker+' · '+reply.text,[back]);
+    return menuOk();
+  }
+  function pilgrimageGreeting(e,resident=false,topics) {
+    const encounter=residentEncounter(e,resident);
+    if (!encounter) return null;
+    const {greeting,story,actor,ctx}=encounter;
+    if (topics) for (const item of greeting.choices || []) {
+      if (item.reply) topics.push({t:item.label,a:'roadtopic',
+        d:{key:greeting.key,revision:story.revision,choice:item.id}});
+    }
+    if (!topics?.length && !story.townSeen[greeting.key] && !journeyCommit(journeyTicket('greeting'),
+      draft=>PilgrimagePlay.stage(draft,ctx,'townAction',{actor,key:greeting.key,revision:story.revision}))) return null;
+    const lines=greeting.lines?.length?greeting.lines:[greeting.line];
+    return lines.map(line=>line.speaker && line.speaker!==e.name ? line.speaker+' · '+line.text : line.text);
+  }
   function presentDojoMaster(e) {
-      const r = e.r, d = DJ(r), first = !d.met;
-      d.met = 1;
-      save();
-      const line = (r===1&&hesperGreeting())||(first ? (r===6?['Aurel turns toward the sound of the door.',Dojo.SAY[r-1].hi]:Dojo.SAY[r - 1].hi) : d.master ? '"Come back for another round whenever you like."' :
-        d.champ ? '"If you’re ready to spar, I can take you now."' : '"You can enter the tournament at the board. I’m here if you want a lesson first."');
-      return openDojoActor(e,line,'dojo.training');
+    // Visits are elective. A deferred conversation must leave the training desk usable.
+    const line=pilgrimageGreeting(e,true) || '“Come in. We can study here or look at the next meeting.”';
+    return openDojoActor(e,line,'dojo.training');
   }
 
-  function presentDojoStudent(e) { return openDojoLessons(e.r,Learning.specialists(e.r)[e.i%3].id); }
+  function presentDojoStudent(e) {
+    const lesson=()=>openDojoLessons(e.r,Learning.specialists(e.r)[e.i%3].id);
+    const line=pilgrimageGreeting(e,true);
+    if (!line) return lesson();
+    return storyCards(line.map(t=>({who:e.name,t})),lesson,'pilgrimage');
+  }
 
   function presentSpecialist(e) {
     if (!registeredContactAllowed(e, 'shop.specialist') ||
@@ -17668,6 +18374,7 @@
             return registeredMarket.open(visit.vendor, 'shop.stallkeeper', 'buy', fields);
           }
           if (visit.vendor.kind === 'bench') {
+            if (expeditionWorkshop(visit.vendor)) return menuOk();
             workbenchStarterKits(visit.vendor);
             return shopFeatureHost.profession.open('profession.workbench', visit.vendor, fields, benchSection);
           }
@@ -18478,6 +19185,8 @@
       '% fire damage to frost creatures and +' + embers * EquipmentRules.creatureProfile('Ember Moth').fireFactor +
       '% to fire creatures.');
     if (item.stats && Object.keys(item.stats).length) details.push(registeredGearStats(item.stats));
+    const benefit=PilgrimageExpeditions.relicBenefit(item.pilgrimageId || item.id);
+    if (benefit) details.push(benefit);
     if (item.unique || item.bless) details.push('Blessed');
     else if (item.ins) details.push('Insured · ' + insFee(item) + ' gold per fall');
     if (!item.trophy && !item.advancement) actions.push({ id: worn ? 'unequip' : 'equip',
@@ -18688,7 +19397,39 @@
     return { ...live, rows, selected };
   }
 
+  function markJournalRead(id) {
+    const personal=S?.pilgrimage;
+    if (!personal || PracticeBoot.active) return true;
+    if (/^road-M-\d{2}$/.test(id)) {
+      const key=id.slice(5), state=personal.campaign;
+      if (!isMain() || !state.slips[key]) return false;
+      if (state.slips[key].read) return true;
+      const ctx=campaignContext(S.region,'road-book');
+      return journeyCommit(journeyTicket('read:'+key),draft=>PilgrimagePlay.stage(draft,ctx,'journalAction',
+        {action:'read',id:key,revision:state.revision}));
+    }
+    if (/^field-\d+$/.test(id)) {
+      const page=Number(id.slice(6));
+      if (personal.expeditions.last===page && personal.expeditions.read[page]) return true;
+      return journeyCommit(journeyTicket('read:'+id),draft=>
+        PilgrimageExpeditions.readLeaf(draft.shared.expeditions,draft.personal.expeditions,page));
+    }
+    return true;
+  }
   function registeredJournalRecords(section) {
+    if (section === 'story' && S.pilgrimage) {
+      const records=PilgrimagePlay.reading(S,calendarWorld(),campaignContext(S.region,'road-book'));
+      const state=S.pilgrimage.competition;
+      const region=PilgrimageCompetition.progressRegion(state);
+      if (isMain() && region && (state.reminder===region || state.draw || state.pendingAwards[region])) {
+        const board=PilgrimageCompetition.board(state,competitionContext(region));
+        const summary=MenuActivityDojo.meetingReport({contextId:'road-book',board,field:false,venueName:tName});
+        const label={resume:'Continue the meeting',award:'Collect the report',eligible:'Marked meeting',
+          closed:'Marked meeting',settlement:'Marked meeting'}[board.status];
+        if (label) records.unshift({id:'road-meeting',label,note:summary.title,details:summary.details});
+      }
+      return records;
+    }
     if (section === 'story') {
       const pages = Object.keys(S.jr).map(Number).filter(id => JOURNAL[id - 1]);
       const records = pages.sort((a, b) => a - b).map(id => ({
@@ -18706,20 +19447,19 @@
       return records;
     }
     if (section === 'discoveries') {
-      const marks = Object.keys(S.boss).map(Number).filter(id => REGIONS[id - 1]);
       const quest = TownQuests.forTown(S.region);
+      const competition=S.pilgrimage.competition;
+      const marks=Object.keys(competition.marks).map(Number);
+      const region=PilgrimageCompetition.progressRegion(competition) || 8;
+      const board=PilgrimageCompetition.board(competition,competitionContext(region));
+      const summary=MenuActivityDojo.meetingReport({contextId:'journal',board,field:false,venueName:tName});
       const records = [{
-        id:'trials', label:'The Trials', note:marks.length+' of 8 marks',
-        details:[isMain() ? SliceTrials.sponsored(S) ? 'You represent Tallyport in the Trials.' :
-          'Win Tallyport’s ranked bout and speak to Hesper Coyle, or ask Varrick Stone to put your name forward.' :
-          mainName()+' represents your account in the Trials.',
-        'Seven Examiners award marks. Bring all seven and an Aldermoot ranked win to the council for the eighth examination.',
-        S.won?'Tallyport holds its council seat again.':undefined].filter(Boolean).join('\n')
+        id:'pilgrimage',label:'Road book',note:summary.title,details:summary.details
       },{
         id:'world-help', label:'How to play',
         details:[
           'Push the joystick gently to walk or farther to run. Tap a nearby person or object to interact.',
-          'A white exclamation mark identifies optional town work. Dojos teach combat techniques, which you equip from your Technique Book.',
+          'A white exclamation mark identifies optional town work. Monasteries teach combat techniques, which you equip from your Technique Book.',
           'Choose a ready action to pause the world and write SQL. A first query that cannot run allows one free repair. A second execution error spends the turn.',
           'A creature’s Circle sets the difficulty of basic attacks. Techniques can ask for SQL one or two Circles above it.',
           'Sell spare gear to a stallkeeper or travelling trader. Choose Sell goods and review the items before confirming.'
@@ -18961,7 +19701,7 @@
         ['defence', 'Defence', Math.min(60, bonus('def')) + '%'], ['gold', 'Gold bonus', '+' + bonus('gold') + '%'],
         ['gear-xp', 'XP bonus from gear', '+' + Math.min(10, learnPct() / 4) + '%'], ['luck', 'Luck', '+' + luck() + '%'],
         ['queries', 'Queries run', S.stats.q], ['accuracy', 'Correct', S.stats.ok + ' (' + accuracy + '%)'],
-        ['exercises', 'Exercises', Object.keys(S.done).length], ['marks', 'Marks', Object.keys(S.boss).length],
+        ['exercises', 'Exercises', Object.keys(S.done).length], ['marks', 'Marks', trialMarkCount()],
         ['pages', 'Journal pages', Object.keys(S.jr).length], ['kills', 'Creatures', S.stats.kills],
         ['thefts', 'Thefts', S.stats.steals], ['chests', 'Dungeon chests', S.stats.dungeons],
         ['falls', 'Times fallen', S.stats.falls], ['streak', 'Best streak', S.best]
@@ -18980,12 +19720,17 @@
       })
     );
     const values = draft?.kind === kind ? draft.values : {};
-    const allocated = Object.values(values).reduce((total, value) => total + value, 0);
+    const stagedBudget = Object.values(draft?.values ?? {}).reduce((total, value) => total + value, 0);
+    const allocated = draft?.kind === kind ? stagedBudget : 0;
     const budget = stat ? progress?.stat : progress?.skill;
     const charge = retrain && DevelopmentPresentation.points(S, {
       mode: kind, changes: values, retrain: retrainSource(retrain.id)
     });
     return {
+      pointBudget: charge ? undefined : {
+        skills: Math.max(0, (progress?.skill?.unspent ?? 0) - (draft?.kind === 'skills' ? stagedBudget : 0)),
+        attributes: Math.max(0, (progress?.stat?.unspent ?? 0) - (draft?.kind === 'stats' ? stagedBudget : 0))
+      },
       inlinePoints: Boolean(budget?.unspent || allocated), retraining: Boolean(charge),
       summary: (charge ? (charge.chargeAfter ?? 0) + ' reclaimable' : (Math.max(0, (budget?.unspent ?? 0) - allocated)) +
         (stat ? ' unspent attribute points' : ' unspent skill points')) + (allocated ? ' · ' + allocated + ' staged' : ''),
@@ -19933,15 +20678,111 @@
     return menuOk();
   }
 
+  let pendingWithdrawal=null;
+  function campaignContext(region,place,actor,player=S,world=calendarWorld()) {
+    const clock=WorldCalendar.snapshot(world.calendar);
+    return {worldId:A.world,characterId:player.uid,isMain:world.cur===world.main,region,place,
+      actor:actor?.name,name:player.name,startingClass:player.path,origin:Prologue.home(player.prologue||{}),
+      day:clock.absoluteDay,phase:clock.phase,entered:!!player.pilgrimage.competition.draw,
+      meeting:PilgrimageCompetition.meeting(world.calendar)};
+  }
+  function competitionContext(region,player=S,world=calendarWorld()) {
+    const story=player.pilgrimage.campaign;
+    return {region,entrantId:player.uid,main:world.cur===world.main,calendar:world.calendar,
+      openingLesson:!!story.completed['M-06'],accepted:story.accepted,
+      name:player.name,acquainted:!!story.completed['M-08']};
+  }
+  function fieldContact(region) {
+    return CE?.kind==='pilgrimageBoard' && CE.r===region && Scene.ents().includes(CE) &&
+      (Scene.theftFacts(CE)?.distance ?? Infinity)<=2.2;
+  }
   function registeredTournament(regionId) {
-    if (!S?.path || Scene.inHall() !== regionId || staleDevice()) return null;
-    const blocked = F || Q || DU || rankedBout || activePursuit();
-    const reason = blocked ? 'Find safety before entering a bout.' : undefined;
-    return MenuActivityDojo.readBoard({
-      contextId: menuScope().sessionId + ':' + regionId,
-      region: regionId, gold: S.gold, bracket: S.djb,
-      enterReason: reason, continueReason: reason
+    if (!S?.path || !S.pilgrimage || staleDevice()) return null;
+    const field=fieldContact(regionId);
+    const practice=field && CE.pilgrimageMode==='practice';
+    if (!field && Scene.inHall()!==regionId) return null;
+    const rules=PilgrimageCompetition, personal=S.pilgrimage.competition;
+    const board=rules.board(personal,competitionContext(regionId));
+    if (!board) return null;
+    const withdrawal=pendingWithdrawal?.actor===S && pendingWithdrawal.serial===board.draw?.serial &&
+      pendingWithdrawal.region===regionId && board.draw && rules.meeting(calendarWorld().calendar,calendarSnapshot().absoluteDay).next;
+    return MenuActivityDojo.meetingReport({contextId:menuScope().sessionId+':'+regionId,
+      board,revision:personal.revision,field,withdrawal,venueName:tName,practice,
+      visit:field && !!regionalVisit(regionId),letter:field && regionId===8 && !!regionalVisit(8,true),
+      blocked:!ready || F || Q || DU || rankedBout || activePursuit() || S.horse?.mounted ?
+        'Finish your activity and approach on foot.':undefined});
+  }
+  function regionalVisit(region,letter=false) {
+    const place=letter?'coliseum':['practice-yard','raised-walk','sewing-bench','bridgehead',
+      'quench-trough','east-court','sheltered-bench','passage'][region-1];
+    const ctx=campaignContext(region,place);
+    const next=PilgrimageCampaign.next(S.pilgrimage.campaign,calendarWorld().pilgrimage.campaign,ctx);
+    const id=letter?'M-18':['M-09','M-10','M-11','M-12','M-13','M-14','M-15','M-19'][region-1];
+    const selected=next.scenes.includes(id)?id:!letter && region===1 && next.scenes.includes('M-08')?'M-08':null;
+    return selected && {place,id:selected};
+  }
+  function meetingCommands() {
+    return Object.fromEntries(['enter','continue','custom-tamsin','custom-odalys','custom-private','watch','exhibition','withdraw','confirmWithdraw','keep','remind','award','visit','letter']
+      .map(action=>['dojo.'+action,(region,revision)=>meetingCommand(action,region,revision)]));
+  }
+  function meetingCommand(action,region,revision) {
+    const report=registeredTournament(region);
+    const option=report?.actions.find(item=>item.id==='dojo.'+action);
+    if (!option || option.reason || revision!==option.revision)
+      return menuRejected(option?.reason || 'The meeting has changed. Read the board again.');
+    const rules=PilgrimageCompetition, personal=S.pilgrimage.competition;
+    if (action==='withdraw' || action==='keep') {
+      pendingWithdrawal=action==='keep'?null:{actor:S,serial:personal.draw.serial,region};
+      return registeredMenus.refresh();
+    }
+    if (action==='visit' || action==='letter') {
+      const visit=regionalVisit(region,action==='letter');
+      if (!visit) return menuRejected('This visit is unavailable.');
+      const closed=registeredMenus.close();
+      if (closed.status!=='ok') return closed;
+      return openPilgrimageAt(region,visit.place,null,visit.id)?menuOk():menuRejected('Return to the board.');
+    }
+    if (action==='watch' || action==='exhibition') {
+      const closed=registeredMenus.close();
+      if (closed.status!=='ok') return closed;
+      if (action==='watch') {
+        if (!Scene.watchPilgrimageBout(region)) return menuRejected('Step closer to the field.');
+      }
+      else if (!beginFieldBout(region,rules.exhibition(region),CE.pilgrimageMode==='practice'?'practice':'exhibition'))
+        return menuRejected('Step closer to the field.');
+      return menuOk();
+    }
+    const ticket=journeyTicket('meeting:'+action,{region,revision});
+    const saved=journeyCommit(ticket,({player,world,personal,shared})=>{
+      const p=personal.competition,ctx=competitionContext(region,player,world);
+      if (p.revision!==revision) return false;
+      if (action==='confirmWithdraw') return {ok:rules.withdraw(p,{...ctx,confirm:true},shared.competition)};
+      if (action==='award') return {ok:rules.finishAward(p,ctx)};
+      if (action==='remind') return {ok:rules.remind(p,ctx)};
+      if (!fieldContact(region)) return false;
+      if (action==='enter') return {ok:rules.enter(p,ctx)};
+      if (action.startsWith('custom-')) return {ok:rules.recordCustom(p,ctx,action.slice(7))};
+      if (action!=='continue' || !rules.readyBell(p,ctx)) return false;
+      if (!p.draw.appeared && !rules.noteAppearance(p,ctx,rules.slate(p).opponent.id)) return false;
+      return {ok:true};
     });
+    if (!saved) return menuRejected('Your place could not be updated. Check the board and try again.');
+    pendingWithdrawal=null;
+    if (action==='continue') {
+      const opponent=rules.slate(S.pilgrimage.competition).opponent;
+      const closed=registeredMenus.close();
+      if (closed.status!=='ok') return closed;
+      return beginFieldBout(region,opponent,'official')?menuOk():menuRejected('The field is occupied. Your place is kept.');
+    }
+    if (action==='award') {
+      const closed=registeredMenus.close();
+      if (closed.status!=='ok') return closed;
+      const visit=regionalVisit(region);
+      if (visit && fieldContact(region)) openPilgrimageAt(region,visit.place,null,visit.id);
+      return menuOk();
+    }
+    renderHud();
+    return registeredMenus.refresh();
   }
 
   function openSaveWarningBackup(event) {
@@ -20129,7 +20970,7 @@
         if (kitId === 'taming' && (item.id === FarmField.tools.crook.id || item.id === 'crook')) return 'crook';
       },
       command: registeredPlayerCommand,
-      tasks: registeredJournalTasks, journalRecords: registeredJournalRecords,
+      tasks: registeredJournalTasks, journalRecords: registeredJournalRecords, markJournalRead,
       character: registeredCharacter, guardCharacter: registeredCharacterGuard,
       selectTask: id => {const saved=selectTrackedTask(id); if(saved)renderTrackedHud(); return saved;}
     });
@@ -20142,21 +20983,7 @@
         'dungeon.cache': subject => DP.readActivity('dungeon.cache', subject)
       },
       commands: {
-        'dojo.enter'(regionId) {
-          const entered = farmCommit(() => Boolean(Dojo.enterBracket(S, regionId, rnd)));
-          if (entered !== true) return menuRejected(entered || 'The bracket is unavailable.');
-          Scene.refreshHall(hallFill(regionId));
-          toast('You’re in the bracket');
-          registeredMenus.refresh();
-          renderHud();
-          return menuOk();
-        },
-        'dojo.continue'() {
-          const exit = registeredMenus.close();
-          if (exit.status !== 'ok') return exit;
-          djFight();
-          return menuOk();
-        },
+        ...meetingCommands(),
         'dungeon.return': (subject, revision) => registeredDungeonCommand('dungeon.return', subject, revision),
         'dungeon.open': (subject, revision) => registeredDungeonCommand('dungeon.open', subject, revision),
         'dungeon.pickLock': (subject, revision) => registeredDungeonCommand('dungeon.pickLock', subject, revision)

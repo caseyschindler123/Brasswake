@@ -32,6 +32,39 @@ test('three visible horse coats keep the same loading images across draw calls',
   for(const [i,coat] of coats.entries())assert.equal(MountView.preload(false,coat),sheets[i]);
 });
 
+test('browser horse checks await the exact cold sheet, reuse it warm and fail on a broken coat',async()=>{
+  const vm=require('node:vm'), fs=require('node:fs');
+  const {waitForMountSheet}=require('./browser/mount-readiness');
+  const requests=[];
+  class Image {
+    constructor(){
+      requests.push(this);
+      this.task=new Promise((resolve,reject)=>{this.finish=resolve;this.fail=reject;});
+    }
+    decode(){return this.task;}
+  }
+  const context=vm.createContext({Image,MountArt:require('../src/artmount'),HorseCatalog:Mounts.breeds});
+  for (const source of ['character_data','character_bank','mount_view'])
+    vm.runInContext(fs.readFileSync(require.resolve('../src/'+source),'utf8'),context);
+  const page={evaluate(fn,breed){return vm.runInContext('('+fn.toString()+')',context)(breed);}};
+  for (const breed of [undefined,'cinder-draft','tideglass-grey']){
+    const count=requests.length;
+    const cold=waitForMountSheet(page,breed);
+    assert.equal(requests.length,count+1);
+    const image=requests[count];
+    assert.ok(image.src.endsWith('/stride-'+(breed||'highwatch-black')+'.webp'));
+    assert.equal(vm.runInContext('CharacterBank.status().pending',context),1);
+    Object.assign(image,{width:168,height:152,naturalWidth:168,naturalHeight:152});
+    image.finish();
+    await cold;
+    await waitForMountSheet(page,breed);
+    assert.equal(requests.length,count+1);
+  }
+  const broken=waitForMountSheet(page,'northpass-fjord');
+  requests.at(-1).fail(Error('unreadable sheet'));
+  await assert.rejects(broken,/Mount sheet unavailable: horses\/stride-northpass-fjord/);
+});
+
 test('horse ownership survives serialization and rejects a mounted-only state', () => {
   assert.deepEqual(Mounts.normalize(undefined), { owned: false, mounted: false });
   assert.deepEqual(Mounts.normalize({ mounted: true }), { owned: false, mounted: false });

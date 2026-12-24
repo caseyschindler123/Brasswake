@@ -220,6 +220,7 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await tab(f, 'hero');
   await expect(character(f).locator('[data-menu-action="character.inspect"]')).toHaveCount(23);
   expect(await f.evaluate(()=>CharacterLevels.view(__bw.S).skill)).toMatchObject({spent:89,entitlement:104,unspent:15});
+  await character(f).locator('summary').filter({hasText:'Crafting & Gathering'}).click();
   await investPoint(f, 'fishing', 'Invest 1 in Fishing');
   await screenshot(page, info, 'skill-controls');
   await expect(progressDetail(f, 'fishing').locator('.menu-ui-count')).toHaveText('20');
@@ -299,6 +300,7 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await registeredAction(sessionPage(page,'start.world'),'session.play',active.uid).click();
   await waitForSavedCharacter(page);
   await tab(page, 'hero');
+  await character(page).locator('summary').filter({hasText:'Crafting & Gathering'}).click();
   await expect(progressDetail(page, 'fishing').locator('.menu-ui-count')).toHaveText('20');
   await selectRegisteredSection(character(page),'attributes','character.section');
   await expect(progressDetail(page, 'dex').locator('.menu-ui-count')).toHaveText('40');

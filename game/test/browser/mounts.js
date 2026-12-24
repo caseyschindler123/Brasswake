@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { waitForMountSheet } = require('./mount-readiness');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
@@ -256,7 +257,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   expect(await horse(page)).toMatchObject({ owned: true, mounted: true });
   const riding = await joystickRun(page, 1, 0, 500);
   expect(riding.speed / running.speed).toBeCloseTo(1.7, 1);
-  await page.evaluate(() => MountView.preload().decode());
+  await waitForMountSheet(page);
   await page.waitForFunction(() => Scene.debug().P.spr?.idle8);
   await expect.poll(()=>page.evaluate(paintedMount)).toBe(true);
   await expect(page.locator('#toast > div')).toHaveCount(0);
@@ -492,7 +493,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await stageSafeRoad(page, [fixture.road[0]+4,fixture.road[1]]);
   await toggleHorse(page, 'Mount horse');
   await page.evaluate(()=>{Scene.debug().P.d8=6;Scene.debug().draw();});
-  await page.evaluate(id=>MountView.preload(false,id).decode(),breed);
+  await waitForMountSheet(page,breed);
   await expect.poll(()=>page.evaluate(paintedMount,breed)).toBe(true);
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page,info,'purchased-cinder-draft');

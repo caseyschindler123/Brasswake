@@ -4,6 +4,25 @@ const test = require('node:test');
 const MenuCharacter = require('../src/menu_character');
 const MenuRegistry = require('../src/menu_registry');
 
+test('point rows preview a draft immediately without spending or changing a retraining rank', () => {
+  const model = { rows: [{ id: 'swords', label: 'Swordsmanship', count: 32, points: { staged: 2 },
+    group: 'Combat', note: 'Cap 50' }], pointBudget: { skills: 1, attributes: 2 }, inlinePoints: true };
+  const menu = MenuCharacter.create({ readCharacter: () => model });
+  const entry = { pageId: 'character', section: 'skills', instanceId: 1 };
+  const view = menu.view(entry);
+  assert.equal(view.collapsibleGroups, true);
+  assert.deepEqual(view.pointBudget, { skills: 1, attributes: 2 });
+  assert.equal(view.rows[0].count, 34);
+  assert.equal(view.rows[0].note, '+2');
+  assert.equal(model.rows[0].count, 32);
+  model.rows[0].points.staged = 0;
+  assert.equal(menu.view(entry).rows[0].count, 32);
+  model.rows[0].points.staged = 1;
+  model.retraining = true;
+  assert.equal(menu.view(entry).rows[0].count, 32);
+  assert.equal(menu.view(entry).pointBudget, undefined);
+});
+
 test('Character retains real source identity through inspection and revalidates point commands', () => {
   const calls = [];
   const spend = { id: 'spend', operation: 'points.stage', label: 'Add point', ref: { id: 'arms', amount: 1 } };

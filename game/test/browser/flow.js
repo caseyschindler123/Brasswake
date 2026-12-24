@@ -135,11 +135,17 @@ async function playerFlow(page, info) {
       await batch.getByRole('spinbutton', { name: /^Magery/ }).fill('2');
       await registeredAction(batch, 'character.command', 'batch-reclaim').click();
     } else {
+      await characterMenu.locator('summary').filter({ hasText: 'Crafting & Gathering' }).click();
       const add = registeredAction(characterMenu, 'character.command', JSON.stringify([skill,'add-point']));
       await add.click();
       await add.click();
     }
-    await expect(registeredAction(characterMenu,'character.inspect',skill)).toContainText('2 staged');
+    const preview = registeredAction(characterMenu,'character.inspect',skill);
+    if (line.startsWith('Reclaim')) await expect(preview).toContainText('2 staged');
+    else {
+      await expect(preview.locator('.menu-ui-row-note')).toHaveText('+2');
+      await expect(preview.locator('.menu-ui-count')).toHaveText('32');
+    }
     await characterMenu.getByRole('button', {name: 'Review changes', exact: true}).click();
     await expect(pointReview).toContainText(line);
     await registeredAction(pointReview, 'character.command', 'confirm-points').click();
@@ -203,6 +209,7 @@ async function playerFlow(page, info) {
   await openDevelopment();
   await expect(characterMenu.getByRole('heading', {name: 'Character development', exact: true})).toBeVisible();
   await expect(registeredAction(characterMenu, 'character.inspect', 'magery')).toContainText('38');
+  await characterMenu.locator('summary').filter({ hasText: 'Crafting & Gathering' }).click();
   await expect(registeredAction(characterMenu, 'character.inspect', 'alchemy')).toContainText('32');
   await selectRegisteredSection(characterMenu, 'development', 'character.section');
   await expect(registeredAction(characterMenu, 'character.inspect', 'retrain-creation')).toContainText('8');

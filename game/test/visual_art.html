@@ -51,12 +51,25 @@ frame.onload = async () => {
       await until(() => visible(mage)?.getAttribute('aria-pressed') === 'true', 'Mage chosen');
       await click('[data-menu-action="session.appearance"]');
       await click('[data-menu-action="session.begin"]');
-      await until(()=>d.querySelector('[data-a=boatskiprescue]') || d.querySelector('[data-a=boatname]'), 'boat intro');
+      const allowQuietEntry=()=>{
+        // This fixture can only synthesize clicks. If the browser requires
+        // a trusted audio gesture, use the visible quiet entry. An actual
+        // media error or retry prompt must still fail the fixture.
+        if(visible('#startup-sound-retry')?.textContent==='Enable sound')
+          visible('#startup-sound-continue')?.click();
+      };
+      await until(()=>{
+        allowQuietEntry();
+        return visible('[data-a=boatskiprescue]') || visible('[data-a=boatname]');
+      }, 'boat intro');
       if(visible('[data-a=boatskiprescue]')) await click('[data-a=boatskiprescue]');
       await until(()=>d.querySelector('[data-a=boatname]'), 'name aboard');
       await click('[data-a=boatname]');await click('[data-a=skipguide]');
       await click('[data-confirm-skip]');
-      await until(()=>d.querySelector('#artload')?.hidden, 'landing art');
+      await until(()=>{
+        allowQuietEntry();
+        return d.querySelector('#artload')?.hidden;
+      }, 'landing art');
       const bw=w.__bw;
       bw.ACT.closesheet(); bw.S.tut=3; bw.S.tabs={bag:1,hero:1,map:1,ledger:1};
       await until(()=>sc.debug().map, 'world map');

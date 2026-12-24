@@ -5,6 +5,36 @@ const vm = require('node:vm');
 const path = require('node:path');
 const source = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
 
+test('defeat leaves only a brief ground mark for known living creatures, never the rising burst', () => {
+  const scene = source('scene_b.js');
+  const start = scene.indexOf('  function corpse(e, loot)');
+  const end = scene.indexOf('\n  }',start);
+  assert.ok(start >= 0 && end > start);
+  const runtime = vm.runInNewContext(source('effects.js') + '\n' + scene.slice(start,end+4) +
+    '\n({corpse,slashes})', {
+    performance, slashes: [], FX: {defeat(e){e.fallSound=true;}}, map: {w:8,occ:new Map()},
+    CreatureLoot:{identity:e=>e.tpl}
+  });
+  for (const tpl of ['b101','b104','b102','b501','b304','b601','l16','k1','b702','b802','unknown']) {
+    const count = runtime.slashes.length, e = {tpl,x:2,y:1}, loot = {gold:4};
+    runtime.corpse(e,loot);
+    assert.equal(e.kind,'corpse');
+    assert.equal(e.fallSound,true);
+    assert.equal(e.loot,loot);
+    assert.equal(e.decay,300);
+    const living = ['b101','b104'].includes(tpl);
+    assert.equal(runtime.slashes.length,count+Number(living),tpl);
+    if (living) {
+      const mark = runtime.slashes.at(-1);
+      assert.equal(mark.groundMark,true);
+      assert.ok(mark.d > 0 && mark.d <= .35);
+      assert.equal(mark.row,undefined);
+    }
+    runtime.corpse(e,loot);
+    assert.equal(runtime.slashes.length,count+Number(living));
+  }
+});
+
 function harness() {
   const scheduled = [], nodes = [], listeners = {}, storage = {};
   const param = label => ({ value: 0, setValueAtTime(v, t) { scheduled.push([label, v, t]); }, exponentialRampToValueAtTime(v, t) { scheduled.push([label, v, t]); }, setTargetAtTime() {} });

@@ -364,6 +364,8 @@ test('level progression · compact top bar shows current level XP and opens deve
   await expect(badge).toHaveAccessibleName(/level 50, at level cap/);
   await expect(badge.locator('.hud-level-progress')).toHaveText('MAX');
   await openManual(page);
+  await closeRegisteredPage(character(page));
+  await expect(badge).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -433,6 +435,7 @@ for(const reducedMotion of ['no-preference','reduce']){
     await returnToRoster(page);
     await enter(page);
     await expect(badge).toHaveAccessibleName(/level 1, 1 XP to go/);
+    await expect(badge).not.toHaveClass(/points-available/);
     await expect(badge).not.toHaveClass(/first-level-cue/);
     await badge.evaluate(el=>{
       window.firstLevelBadge=el;
@@ -447,6 +450,8 @@ for(const reducedMotion of ['no-preference','reduce']){
     const state=await defeat(page,{fights:0,queries:0},opponent);
     expect(state).toMatchObject({xp:52,kills:1,ranks:{swords:40}});
     await expect(badge).toHaveAccessibleName(/level 2/);
+    await expect(badge).toHaveAccessibleName(/8 skill points and 2 attribute points available/);
+    await expect(badge).toHaveClass(/points-available/);
     await expect(badge).toHaveClass(/first-level-cue/);
     const cue=await badge.evaluate(el=>{
       const animation=el.getAnimations().find(a=>a.animationName==='first-level-pulse');
@@ -492,6 +497,7 @@ for(const reducedMotion of ['no-preference','reduce']){
     await screenshot(page,info,'first-level-review-'+profile+'-'+reducedMotion);
     await confirmPoints(page).click();
     expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
+    await expect(badge).toHaveAccessibleName(/7 skill points and 2 attribute points available/);
     expect((await actual(page)).ranks.swords).toBe(41);
     await expect(character(page)).not.toContainText(firstPoints);
     expect((await readSave(page)).worlds[0].slots[0].seen).toMatchObject({firstLevelCue:'shown',firstPointInvested:true});

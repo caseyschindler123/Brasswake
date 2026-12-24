@@ -1,4 +1,5 @@
 const { estatePreview, confirmEstatePreview, cancelEstatePreview } = require('./estate-site-fixture');
+const { waitForMountSheet } = require('./mount-readiness');
 const {test,expect}=require('@playwright/test');
 const {sessionAction,sessionPage,backSession}=require('./session-ui');
 const {registeredAction,advanceDialogueUntil}=require('./menu-helpers');
@@ -1644,7 +1645,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   await approach(page,'farmwild',4,'pony');
   await expect(registeredFarmPage(page,'field.taming').locator('.menu-ui-detail-art svg image'))
     .toHaveAttribute('href','art/characters/mounts/mounts/stride-'+breed+'.webp');
-  await page.evaluate(b=>MountView.preload(false,b).decode(),breed);
+  await waitForMountSheet(page,breed);
   async function expectHorse(ridden){
     await expect.poll(()=>page.evaluate(({ridden,breed})=>{
       const {world,draw,P}=Scene.debug();
@@ -1859,6 +1860,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await page.locator('#nav [data-t=hero]').click();
   await farmMenuAction(page,'character','character.section','skills').click();
   const detail=registeredFarmPage(page,'character.detail');
+  await registeredFarmPage(page,'character').locator('summary').filter({hasText:'Crafting & Gathering'}).click();
   const progress=farmMenuAction(page,'character','character.inspect','taming');
   await progress.click();
   const points=()=>page.evaluate(()=>({

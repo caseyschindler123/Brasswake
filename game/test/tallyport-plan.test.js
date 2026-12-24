@@ -18,10 +18,10 @@ test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occup
   const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
   assert.deepEqual(geography.city(1),[...tile(294,909),...tile(346,944)]);
   const expected = [
-    [300,922,10,6],[313,923,7,5],[332,922,13,7],[300,935,12,9],[313,936,14,7],
-    [325,951,7,7],[333,938,6,4],[340,936,6,5],[314,911,7,5],[322,910,8,7],
-    [314,901,12,8],[300,909,5,4],[307,909,5,4],[338,903,5,4],[341,910,5,4],
-    [300,953,13,9],[320,970,12,9],[284,989,11,8]
+    [300,922,10,6],[313,923,7,5],[336,923,13,7],[300,935,12,9],[336,952,14,7],
+    [325,951,7,7],[336,936,6,4],[349,935,6,5],[314,911,7,5],[300,909,8,7],
+    [315,899,12,8],[299,901,5,4],[306,902,5,4],[338,903,5,4],[341,910,5,4],
+    [299,953,13,9],[320,970,12,9],[284,989,11,8]
   ];
   assert.deepEqual(town.buildings.map(b=>[b.x,b.y,b.w,b.h]),expected.map(([x,y,w,h])=>[...tile(x,y),w,h]));
   assert.equal(town.buildings.flatMap(b=>b.doors).length,26);
@@ -68,10 +68,11 @@ test('the teaching nursery keeps Quay Street and registered entrances open', () 
   assert.deepEqual(nursery.beds.map(({row})=>row),[1,2,3,1,2,3]);
   const streets=new Set(town.roads.filter(([name])=>name!=='Town square').flatMap(([,x,y,w,h])=>[...tiles(x,y,w,h)].map(([x,y])=>key(x,y))));
   const footpaths=new Set(town.spurs.flatMap(({path})=>path.map(([x,y])=>key(x,y))));
-  const [ax,ay,aw,ah,,,architectWalk]=regional.architects[1];
-  const [architectX,architectY]=geography.fromTownSurvey(1,ax,ay);
+  const [ax,ay,aw,ah,side,offset]=regional.architects[1];
+  const [architectX,architectY]=require('../src/pilgrimage_town_plan').destination(1,...geography.fromTownSurvey(1,ax,ay));
+  assert.deepEqual([architectX,architectY,side],[982,2116,'south']);
   const architectArea=new Set([...tiles(architectX,architectY,aw,ah),
-    ...architectWalk.map(([x,y])=>geography.fromTownSurvey(1,x,y))].map(([x,y])=>key(x,y)));
+    [architectX+offset,architectY+ah]].map(([x,y])=>key(x,y)));
   const otherFixtures=new Set(town.fixtures.filter(([name])=>name!=='Town nursery').map(([,x,y])=>key(x,y)));
   for(const [x,y] of garden){
     const point=key(x,y);

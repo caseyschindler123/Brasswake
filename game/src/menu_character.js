@@ -107,6 +107,7 @@ const MenuCharacter = (() => {
         id: 'character.command', targetId: command.id, label: command.label,
         enabled: !command.reason, reason: command.reason, primary: command.primary
       }));
+      const pointBudget = !detail && !picker && !model.retraining ? model.pointBudget : undefined;
       if (!detail && model.retraining) dock.push({ id: 'character.batch', label: 'Reclaim from several' });
       if (!detail && model.review) dock.push({ id: 'character.review', label: 'Review changes', primary: true });
       return {
@@ -114,17 +115,23 @@ const MenuCharacter = (() => {
         title: detail ? record.label : picker ? 'Action slot ' + (entry.params.slot + 1) :
           entry.params?.retrain ? 'Retrain points' : entry.params?.development ? 'Character development' : 'Character',
         subtitle: detail ? record.subtitle : model.subtitle,
-        summary: detail ? record.summary : model.summary,
+        summary: detail ? record.summary : pointBudget ? undefined : model.summary,
         details: detail ? record.details : model.details,
         detailIcon: record?.icon,
         workspace: detail ? pointWorkspace(entry, record) : undefined,
         listKind: 'progress',
-        rows: detail ? [] : rows.map(row => ({
-          id: row.id, label: row.label, count: row.count, note: row.note, icon: row.icon, selected: row.selected,
-          group: row.group,
-          actionId: validSlot(row.slot) ? 'character.loadout' : 'character.inspect',
-          inlineActions: !picker && !model.retraining && model.inlinePoints ? inlineCommands(row) : undefined
-        })),
+        pointBudget,
+        collapsibleGroups: !!pointBudget && section === 'skills',
+        rows: detail ? [] : rows.map(row => {
+          const added = pointBudget ? row.points?.staged || 0 : 0;
+          return {
+            id: row.id, label: row.label, count: added ? row.count + added : row.count,
+            note: pointBudget ? (added ? '+' + added : undefined) : row.note,
+            icon: row.icon, selected: row.selected, group: row.group,
+            actionId: validSlot(row.slot) ? 'character.loadout' : 'character.inspect',
+            inlineActions: !picker && !model.retraining && model.inlinePoints ? inlineCommands(row) : undefined
+          };
+        }),
         message: picker && !rows.length ? 'No techniques learned in this discipline yet.' : model.message,
         dock: dock.length ? { actions: dock } : undefined
       };

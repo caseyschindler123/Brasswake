@@ -3,6 +3,113 @@ const measureNamedWorker=require('../measure-town-window.cjs');
 const {drivePath}=require('./movement');
 const {observeErrors,screenshot}=require('./flow');
 
+// Independent December 23 survey. Lot x/y/w/h, door x/y, outside x/y, width in tiles.
+const surveyedDoors=require('./pilgrimage-doors.json');
+const grounds=require('../../src/pilgrimage_competition_grounds');
+const townPlan=require('../../src/pilgrimage_town_plan');
+
+test('eight town surveys preserve all public entrances and round trips to the tournament gates',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  const sites=Array.from({length:8},(_,i)=>{
+    const {id,region,parcel,gate,approach,board}=grounds.surveyed(i+1);
+    return {id,region,parcel,gate,approach,board};
+  });
+  expect(surveyedDoors).toHaveLength(189);
+  const failures=await frame.evaluate(({doors,moves,sites})=>{
+    const {world:m}=Scene.debug(),failed=[];
+    const index=(x,y)=>x+y*m.w;
+    const same=(a,b)=>a?.[0]===b[0]&&a?.[1]===b[1];
+    const find=m.ents.find(e=>e.pid==='p4-1'),marker=m.sites.find(s=>s.id==='p4-1');
+    if(!find||!marker||marker.x!==find.x||marker.y!==find.y||
+      ![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+        const i=index(find.x+dx,find.y+dy);
+        return m.t[i]!==4&&!m.solid[i]&&!m.occ.has(i)&&!m.pilgrimageSiteCells.has(i);
+      }))failed.push(['Four Fords rural approach']);
+    if(m.surveyCrossingFailures?.length!==0||m.surveyRoadCrossings.filter(c=>c.plank).length!==4)
+      failed.push(['small bridge survey',m.surveyCrossingFailures]);
+    const lot=(x,y,w,h)=>m.blds.find(b=>b.x===x&&b.y===y&&b.w===w&&b.h===h&&b.enter);
+    for(const [x,y,w,h,u,v,a,b,span] of doors){
+      const building=lot(x,y,w,h);
+      const d=building?.plan?.doors.find(p=>x+p.x===u&&y+p.y===v);
+      if(!d||x+d.outside.x!==a||y+d.outside.y!==b||(d.span||1)!==span){
+        failed.push(['door',x,y,u,v]);continue;
+      }
+      for(let j=0;j<span;j++)for(let k=0;k<3;k++){
+        const tx=a+j*(b-v)+k*(a-u),ty=b+j*(a-u)+k*(b-v),i=index(tx,ty);
+        if(tx===1535&&ty===1095)continue; // Kell turns onto the side stairs.
+        if(m.t[i]===4||m.solid[i]||m.venueRoofs.has(i))failed.push(['approach',u,v,tx,ty]);
+      }
+    }
+    for(const [r,,,x,y,w,h] of moves){
+      const b=lot(x,y,w,h);
+      if(b?.r!==r){failed.push(['move',r,x,y]);continue;}
+      for(const venue of m.venues.values()){
+        if(venue.building!==b)continue;
+        const {stair,street,landing}=venue,i=index(stair.x,stair.y);
+        const registered=venue.measuredFlight?m.measuredStairs.get(i)?.includes(venue):m.venueStairs.get(i)===venue;
+        if(!registered||[[stair.x,stair.y],street,landing].some(([a,b])=>a<x||a>=x+w||b<y||b>=y+h))
+          failed.push(['stair return',r,x,y]);
+      }
+    }
+    for(const [x,y] of [[1028,2087],[1679,2691],[1681,2690],[1516,415],[1518,415],[1518,417]]){
+      const i=index(x,y);
+      if(m.o[i]||m.solid[i]||m.t[i]>1)failed.push(['gate sightline',x,y]);
+    }
+    const barrier=(i,j)=>m.regionalBarriers.has(Math.min(i,j)+':'+Math.max(i,j));
+    if(!barrier(index(1535,1094),index(1535,1095)))failed.push(['Kell rail']);
+    for(const {id,region:r,parcel,gate,board,approach} of sites){
+      const pitch=m.pilgrimageGrounds.get(id),chart=m.cartography;
+      if(!pitch?.parcel||Object.keys(parcel).some(k=>pitch.parcel[k]!==parcel[k])||
+        !same(pitch.gate,gate)||!same(pitch.approach,approach)){
+        failed.push(['official site',r]);continue;
+      }
+      const npc=m.ents.find(e=>e.id===id+'-board');
+      if(!npc||!same([npc.x,npc.y],board))failed.push(['board',r]);
+      if(barrier(index(...pitch.entrance),index(...pitch.railView)))failed.push(['closed aisle',r]);
+      const view=index(...pitch.watchView);
+      if(m.solid[view]||m.occ.has(view)||!m.rockTravelLandings.has(view))failed.push(['watch rail',r]);
+      const start=m.spots['dojo'+r];
+      for(const mode of ['official','practice']){
+        const at=chart.named.get('pilgrimage:'+mode+':'+r)?.at;
+        const target=m.pilgrimageGrounds.get('pilgrimage-'+mode+'-'+r);
+        if(!at||!target||!same(at,target.gate)||!start||
+          !chart.navigator.route(start,at,[])?.path||!chart.navigator.route(at,start,[])?.path)
+          failed.push(['round trip',r,mode]);
+      }
+    }
+    return failed;
+  },{doors:surveyedDoors,moves:townPlan.moves,sites});
+  expect(failures).toEqual([]);
+  for(const {region,approach} of sites){
+    await frame.evaluate(at=>Scene.hop(...at),approach);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    await screenshot(page,info,'town-'+region+'-stadium-approach');
+  }
+  // Exercise a real board while the crowd is present. Nearby exhibition
+  // fighters used to enter the player's combat HUD as two hostile pursuers.
+  const rail=await frame.evaluate(()=>{
+    const pitch=Scene.pilgrimageGround(8);
+    __bw.A.worlds[__bw.A.world].calendar.elapsedMs=WorldCalendar.phaseStart(1,'day')+7000;
+    Scene.hop(...pitch.gate);
+    __bw.HOST.interact(Scene.find(e=>e.id===pitch.id+'-board'));
+    return pitch.watchView;
+  });
+  await frame.getByRole('button',{name:'Watch a bout',exact:true}).click();
+  await frame.waitForFunction(()=>Scene.pilgrimageWatching()?.region===8&&Scene.debug().viewSettled);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(rail);
+  expect(await frame.evaluate(()=>Scene.ents().filter(e=>e.pilgrimageSpectator).length)).toBe(2);
+  await expect(frame.locator('#toast')).not.toContainText('This menu is no longer available.');
+  await screenshot(page,info,'town-8-exhibition');
+  expect(await frame.evaluate(()=>Scene.endPilgrimageWatch())).toBe(true);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(sites[7].gate);
+  expect(errors).toEqual([]);
+});
+
 for(const first of [1,3,5,7])test('regional architect shops have native doors, interior vendors and chart approaches in towns '+first+' and '+(first+1),async({page})=>{
   test.setTimeout(90000);
   const errors=observeErrors(page);

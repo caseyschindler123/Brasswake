@@ -19,7 +19,7 @@ const ItemMass = (() => {
     dyes: {iri:65, pearl:65, ember:65, frost:65, witch:65, void:65, gold:75},
     furniture: {chest:14000, bed:36000, shelf:9800},
     houseGoods: {
-      cup:140, stool:2900, chair:4600, rug:3200, chest:8600, shelf:7200,
+      cup:140, 'p-exp-furnishing':140, stool:2900, chair:4600, rug:3200, chest:8600, shelf:7200,
       bench:11500, table:23000, desk:26000, bed:31000, frame:920,
       'tally-desk':29000, 'reed-basket':410, 'wool-rug':4900, 'ford-bench':15700,
       'copper-lamp':1100, bookstand:6400, 'weather-chart':830, 'seal-desk':34000,

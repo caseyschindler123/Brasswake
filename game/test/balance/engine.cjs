@@ -80,7 +80,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('const SLOTS =','function give(it)'),
   g('function stall()','function tick()'),
   g('const guidedCombat=','function livePaused('),
-  g('function combatLife(e)','function surfaceLife'),
+  g('function wearingRelic(id)','function surfaceLife'),
   g('function monsterSpoils(f','function retireLiveFight'),
   g('const SPECIAL = [','const spec ='),
   g('function maybeDye(chance)','function dyeActions'),
@@ -104,7 +104,8 @@ const createRuntime = new Function('lib','S','rnd','io',[
 // Terrain, rendering and player controls are adapted for the study.
 const createArena = new Function('LiveCombat','ActorRig','Movement','InteractionRules','DungeonDiagonal','map','P','host','geometry','noop',[
   '"use strict";',
-  'const locked=false,document={hidden:false},world=null,revealedVenue=()=>false;',
+  // These isolated encounters have no world stadium or simultaneous meeting.
+  'const locked=false,document={hidden:false},world=null,pilgrimageBout=null,revealedVenue=()=>false;',
   'const clearSight=(...coords)=>LiveCombat.clearLine(...coords,combatOpaque);',
   'const creatureRelease=(actor,attack)=>host.creatureRelease?.(actor,attack);',
   'const clearSceneControls=()=>Movement.stop(P), onTile=noop, advanceGait=noop, landmarkStepClear=(_map,...step)=>geometry.clearStep?.(...step)??true;',

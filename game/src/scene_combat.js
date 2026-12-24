@@ -1,5 +1,5 @@
   /* Scene-owned spatial facts; game host owns resources, SQL and rewards. */
-  const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null);
+  const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null && !(e.challengeBoss && e.hidden));
   let combatPlateLayer;
   const combatPlates=new Map();
   let combatTapRegions = [];
@@ -116,6 +116,7 @@
   function combatState(e) { return combatEntity(e) && host.combatEnemy ? host.combatEnemy(e) : null; }
   function combatOpaque(x,y) {
     if (!map || x<0 || y<0 || x>=map.w || y>=map.h) return true;
+    if(map===world&&pilgrimageGroundCover(map,x,y))return true;
     if (map.opaque) return !!map.opaque[y*map.w+x];
     /* On the surface water stops feet, not sight. Building walls remain solid. */
     return !!map.solid[y*map.w+x] && !(map === world && map.t[y*map.w+x]===4);
@@ -247,7 +248,9 @@
     if(!map.creatureFlights?.length)return;
     const scene=map;
     for(const flight of scene.creatureFlights){
-      if(host.safeGround?.(flight.source)){flight.done=true;continue;}
+      if(pilgrimageBout && flight.source!==pilgrimageBout.entity){flight.done=true;continue;}
+      if(host.safeGround?.(flight.source) || flight.source?.challengeBoss &&
+          (flight.source.dead || flight.source.dying!=null || flight.state.phase!=='chase')){flight.done=true;continue;}
       const result=LiveCombat.attacks.advance(flight,dt,[P.fx,P.fy],clearSight);
       if(!result)continue;
       flight.done=true;
@@ -289,6 +292,10 @@
     const publicApproach=stairPathPassage(scene,P);
     stepCreatureFlights(dt);
     if(map!==scene||!host.combatRunning?.())return;
+    if(pilgrimageBout){
+      stepPilgrimageOpponent(dt,pilgrimageBout.entity);
+      return;
+    }
     for(const e of map.ents){
       if(!combatEntity(e)||e.npcHunter)continue;
       const s=combatState(e);if(!s)continue;
@@ -339,7 +346,7 @@
       }else e.returning=false;
       if(s.phase==='chase'||s.phase==='return'){
         const oldWindup=s.windup;
-        const attack=oldWindup?s.chargedAttack:LiveCombat.attacks.choose(p.attack,d);
+        const attack=oldWindup?s.chargedAttack:LiveCombat.attacks.choose(p.attack,d,s);
         const range=attack?.range??p.range;
         const pattern=attack?attack.pattern:s.config.opponent?.pattern;
         const launches=attack&&['shot','line','mark'].includes(attack.type);
@@ -366,6 +373,12 @@
             if (typeof illustratedMouth === 'function') flight.artMouth = illustratedMouth(e);
             (map.creatureFlights??=[]).push(flight);
             if(typeof creatureRelease==='function')creatureRelease(e,attack);
+            if(attack.followup){
+              const followup=LiveCombat.attacks.release(attack.followup,origin,s.aim,e,s);
+              followup.windupPosition=s.windupPosition;
+              followup.artMouth=flight.artMouth;
+              map.creatureFlights.push(followup);
+            }
           }else if(attack?.type==='cone'){
             if(typeof creatureBreath==='function')creatureBreath(e,attack,s.aim);
             if(visible&&detectable&&LiveCombat.hitsPattern(pattern,origin,s.aim,target))

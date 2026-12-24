@@ -57,7 +57,7 @@ const bindings = {
   query_feedback:['QueryFeedback','game menu_activity_loot menu_sql_workbench practice_answers'],
   practice_answers:['PracticeAnswers','game'],
   sqled:['SqlEd','game menu_sql_workbench'],
-  menu_sql_workbench:['MenuSqlWorkbench','game menu_activity_combat menu_activity_games'],
+  menu_sql_workbench:['MenuSqlWorkbench','game menu_activity_combat menu_activity_games pilgrimage_play'],
   effects:['Effects','audio game scene_b'],
   audio:['Sound','game'],
   npc_appearance:['NpcAppearance','game scene_b scene_regional_diagonal scene_regional_interiors scene_tallyport_architecture scene_venues'],
@@ -77,6 +77,7 @@ const terminalCoverage = {
   'landscape:scene_environment': {suites: ['world-expansion'], groups: ['actors']},
   'menu_sql_workbench:game': {suites: ['first-day', 'reid-lessons', 'profession-curriculum', 'dungeons'], groups: []},
   'menu_sql_workbench:menu_activity_combat': {suites: ['live-combat'], groups: []},
+  'menu_sql_workbench:pilgrimage_play': {suites: ['first-day', 'prologue', 'level-progression', 'world-buildings'], groups: ['engine', 'world']},
   'menu_sql_workbench:menu_activity_games': {suites: ['venues'], groups: ['cards']},
   'query_feedback:menu_activity_loot': {suites: ['live-combat'], groups: []},
 };

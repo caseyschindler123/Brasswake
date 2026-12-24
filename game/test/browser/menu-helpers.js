@@ -19,13 +19,18 @@ async function selectRegisteredSection(menu, id, actionId, section) {
   const button = registeredAction(menu, actionId, id);
   const picker = menu.getByRole('combobox', {name: 'Section', exact: true});
   await expect(button.or(picker)).toHaveCount(1);
-  if (await picker.isVisible()) {
-    await picker.selectOption(id);
-    await expect(picker).toHaveValue(id);
-  } else {
-    await button.click();
-    await expect(button).toHaveAttribute('aria-current', 'true');
-  }
+  const usedPicker = await picker.isVisible();
+  if (usedPicker) await picker.selectOption(id);
+  else await button.click();
+  if (actionId === 'character.section') {
+    // Point controls can change the available width. Both representations
+    // must agree after remeasurement, with exactly one exposed to the player.
+    await expect(menu.locator('button' + attr('data-menu-action', actionId) + attr('data-menu-target', id)))
+      .toHaveAttribute('aria-current', 'true');
+    await expect(menu.locator('select[aria-label="Section"]')).toHaveValue(id);
+    await expect(button.or(picker)).toHaveCount(1);
+  } else if (usedPicker) await expect(picker).toHaveValue(id);
+  else await expect(button).toHaveAttribute('aria-current', 'true');
   if (section) await expect(section).toBeVisible();
 }
 

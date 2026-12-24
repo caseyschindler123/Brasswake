@@ -609,6 +609,16 @@ function disclosureFixture(pageId = 'journal.active', kind = 'journal') {
     suspend: () => { mounted = false; }, setInput: value => { input = value; }};
 }
 
+test('character skill disclosure toggles once on touch and ignores the compatibility click', async () => {
+  const {f, summary, details, clicks, press} = disclosureFixture('character');
+  f.send('pointerdown', summary, press);
+  f.send('pointerup', summary, press);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(details.open, true);
+  f.send('click', summary, {...mouse, pointerId: 1, isTrusted: true});
+  assert.deepEqual(clicks, [true]);
+});
+
 test('a current Journal summary replays WebKit’s touch once, even on a child of the summary', async () => {
   const {f, summary, details, label, clicks, press} = disclosureFixture();
   f.send('pointerdown', label, press);

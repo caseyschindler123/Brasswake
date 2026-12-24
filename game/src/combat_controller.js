@@ -1,6 +1,6 @@
 /* Gameplay adapter: presentation consumes snapshots; all mutations revalidate here. */
 const CombatController = (() => {
-  const claimReason=e=>e?.npcHunter?'An adventurer is already fighting this creature.':'';
+  const claimReason=e=>e?.pilgrimageSpectator?'These fighters are in an exhibition.':e?.npcHunter?'An adventurer is already fighting this creature.':'';
   function create(h) {
     const swimmingReason = 'Reach solid ground before fighting.';
     let owner=null,ownerScope=null,target=null,theftTarget=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
@@ -62,11 +62,12 @@ const CombatController = (() => {
       } else if(!actor.techniques)Techniques.normalize(actor);
       ownerScope=nextScope;
     };
-    const active=()=>h.entities().some(e=>!e.dead&&!e.npcHunter&&e.combat?.phase==='chase'&&e.combat.hp>0);
+    const pursuing=e=>!e.dead&&!e.npcHunter&&!e.pilgrimageSpectator&&e.combat?.phase==='chase'&&e.combat.hp>0;
+    const active=()=>h.entities().some(pursuing);
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
     function enemy(e,cfg) {
-      if(!e||!(['mon','boss','guard','keeper'].includes(e.kind)||e.rankedOpponent)||e.dead)return null;
+      if(!e||e.pilgrimageSpectator||!(['mon','boss','guard','keeper'].includes(e.kind)||e.rankedOpponent)||e.dead)return null;
       if(!e.id)e.id='live-'+(++serial);
       if(cfg)e.combatConfig=cfg;
       if(e.combat&&e.combat.owner===state().uid)return e.combat;
@@ -106,7 +107,7 @@ const CombatController = (() => {
     }
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
-      if(armed||!e||!h.facts(e)||e.dead)return false;
+      if(armed||!e||e.pilgrimageSpectator||!h.facts(e)||e.dead)return false;
       if(!automatic)theftTarget=e;
       if(claimReason(e)){if(!automatic)h.message(claimReason(e));return false;}
       if(automatic&&(loopTarget||validTarget(target)))return true;
@@ -119,7 +120,7 @@ const CombatController = (() => {
       }
       target=e;enemy(e);h.changed();return true;
     }
-    function selectContact(e){sync();if(armed)return;theftTarget=e;target=null;repeating=false;pending=null;h.changed();}
+    function selectContact(e){sync();if(armed||e?.pilgrimageSpectator)return;theftTarget=e;target=null;repeating=false;pending=null;h.changed();}
     const baseline=id=>{
       if(id==='recover')return {id,name:'Recover',discipline:'support',target:'self',effect:'recover',power:1,mana:0,stamina:0,sqlOffset:0,range:0,recovery:3};
       if(id==='supply'||id==='drink'){
@@ -132,7 +133,7 @@ const CombatController = (() => {
       if(id==='brace')return {id,name:'Brace Shield',discipline:'support',target:'self',effect:'brace',mana:0,stamina:8,sqlOffset:0,range:0,recovery:3.5};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);
     };
-    function validTarget(e){const facts=e&&!e.npcHunter&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
+    function validTarget(e){const facts=e&&!e.npcHunter&&!e.pilgrimageSpectator&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
     const targetCircle = e => {
       const config=enemy(e).config;
       return config.opponent?.sql??LiveCombat.sqlCircle(e,config.r);
@@ -146,7 +147,7 @@ const CombatController = (() => {
     }
     function descriptor(id) {
       const d=baseline(id);if(!d)return null;
-      const s=state(),e=id==='steal'?theftTarget:id==='brace'?referenceTarget():d.target==='self'?(active()?h.entities().filter(e=>!e.dead&&e.combat?.phase==='chase').sort(harderFirst)[0]:null):referenceTarget(),facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):h.facts(e));
+      const s=state(),e=id==='steal'?theftTarget:id==='brace'?referenceTarget():d.target==='self'?(active()?h.entities().filter(pursuing).sort(harderFirst)[0]:null):referenceTarget(),facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):h.facts(e));
       const baseCircle=e?(id==='steal'?e.r:targetCircle(e)):h.circle(), circle=baseCircle===0?0:baseCircle+d.sqlOffset, mana=manaFor(d,e);
       let reason='';
       if(!matchingBasic(d))reason='Equip the matching weapon.';
@@ -636,13 +637,18 @@ const CombatController = (() => {
             riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,
             assistTier:f.attackAssistTier,practice:quality,ward:d.effect==='ward',
             bracedFor:shieldTiming?e:null,braceRound:es?.round,brace:shieldTiming?.2*q:0};
+          const shieldRelic=es && h.relic?.(e,'u_w7','defense');
+          if(shieldRelic)es.relicMagic=shieldRelic.magicDamageMultiplier;
           note=shieldTiming?'Your shield is braced for the coming blow.':'Protection holds for five seconds of active combat.';
         }
       }else if(es&&q>0){
         const facts=h.facts(e);
         f.stopThrust=d.id==='fencing.stop-thrust'&&!!es.config.opponent?.combat&&es.windup>0;
         f.aimedShot=!!f.settledAim&&!!es.config.opponent?.combat&&facts?.distance>=3.25&&!facts.moving;
-        const strike=h.attack(d,e,q,f),landed=Math.min(es.hp,strike.damage);f.strikes=strike.hits||[];
+        const strike=h.attack(d,e,q,f);
+        const guard=e.pilgrimageOpponent && es.guard && !d.piercing && d.discipline!=='magery';
+        const landed=Math.min(es.hp,guard?Math.round(strike.damage*.62):strike.damage);
+        f.strikes=strike.hits||[];
         h.credit?.(f,d.discipline,quality,es.hp,landed,gains);
         f.bonusDamage=strike.bonusDamage>0?landed-Math.min(es.hp,strike.damage-strike.bonusDamage):0;
         LiveCombat.recordDamage(es,landed,f.attackAssistTier);
@@ -655,9 +661,20 @@ const CombatController = (() => {
             f.counterMana=s.mana-before;
             if(f.counterMana>0)h.counterRecovered?.(f.counterMana);
           }
-          if(d.effect==='slow'){es.slow=LiveCombat.RULES.maxSlow*q;es.slowTime=4*q;}
+          if(d.discipline==='magery'){
+            const spell=h.relic?.(e,'u_w6','spell',{independence:independent&&!auto,cost:f.manaSpent,power:landed});
+            if(spell)s.mana=Math.min(h.maxMana(),s.mana+spell.mana);
+          }
+          if(d.effect==='slow'){
+            const bonus=h.relic?.(e,'u_w2','slow');
+            es.slow=LiveCombat.RULES.maxSlow*q;
+            es.slowTime=4*q+(bonus?.durationMs || 0)/1000;
+          }
           if(d.effect==='bleed'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality,assistTier:f.attackAssistTier};}
-          if(['interrupt','disrupt'].includes(d.effect)||f.stopThrust)LiveCombat.interrupt(es,f.stopThrust?.65:d.rare?1.8:1.1);
+          if((['interrupt','disrupt'].includes(d.effect)||f.stopThrust)&&LiveCombat.interrupt(es,f.stopThrust?.65:d.rare?1.8:1.1)){
+            const bonus=h.relic?.(e,'u_w1','interrupt');
+            if(bonus)s.stamina=Math.min(h.maxStamina(),s.stamina+bonus.stamina);
+          }
           if(d.effect==='push')h.push(e,Math.ceil(2*q));
           if(d.effect==='expose')es.exposed=4*q;
           if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Drained ${restored} mana from the caster.`;}
@@ -673,6 +690,8 @@ const CombatController = (() => {
             `Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
         }
       }
+      if(es && independent && !auto && q>0 && !basic(d) && d.kc===8 &&
+          h.relic?.(e,'p-exp-offhand','technique',{independence:true,circle:d.kc})?.protection)es.relicGuard=4;
       h.settled(e);
       f.pline=note;f.chips='';f.busy=false;f.st='after';
       if(es&&es.hp<=0){
@@ -690,7 +709,7 @@ const CombatController = (() => {
       h.save();h.changed();
     }
     function hit(e,es,release) {
-      if(armed||h.paused()||state().hp<=0||e.npcHunter)return;
+      if(armed||h.paused()||state().hp<=0||e.npcHunter||e.pilgrimageSpectator)return;
       const s=state(),p=es.profile,magic=release?.attack.magic??p.magic;
       const intent=BattleRules.intent({role:es.config.drole,boss:!!es.config.boss,magic,circle:es.config.r},release?.round??es.round-1);
       if(intent.swings===0){h.changed();return;}

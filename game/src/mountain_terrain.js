@@ -145,6 +145,400 @@ const MountainTerrain = (() => {
       t===0&&edge[k-1]?edge[k-1]-1:-Infinity);
   }
 
+  // Visual elevation in canvas pixels. Only the rock footprint is solid.
+  const reliefStyles = [
+    null,
+    { rise: 50, pitch: 21, grain: 9, beds: 2.9, ledge: .22, color: '#8b8067', light:'#dcd2a4', dark:'#403d2c' },
+    { rise: 30, pitch: 12, grain: 14, beds: 3.6, ledge: .12, color: '#746f51', light:'#b9b683', dark:'#303927' },
+    { rise: 63, pitch: 25, grain: 8, beds: 3.1, ledge: .29, color: '#a17b57', light:'#e0b680', dark:'#563b30' },
+    { rise: 36, pitch: 16, grain: 13, beds: 3.8, ledge: .15, color: '#8b8266', light:'#d4c593', dark:'#413d2a' },
+    { rise: 66, pitch: 25, grain: 7, beds: 2.6, ledge: .25, color: '#62524a', light:'#ad8d7f', dark:'#261e25' },
+    { rise: 65, pitch: 25, grain: 6, beds: 2.3, ledge: .29, color: '#6a6577', light:'#ada5b4', dark:'#272637' },
+    { rise: 96, pitch: 31, grain: 12, beds: 3.4, ledge: .21, color: '#85898e', light:'#edf0ec', dark:'#344751' },
+    { rise: 54, pitch: 20, grain: 13, beds: 3.6, ledge: .20, color: '#9b907e', light:'#ded1b5', dark:'#4f4240' }
+  ];
+
+  function stoneSeed(a,b) {
+    let n=Math.imul(a+301,374761393)+Math.imul(b+569,668265263);
+    n=Math.imul(n^(n>>>13),1274126177);
+    return (n^(n>>>16))>>>0;
+  }
+
+  function reliefNoise(x,y,grain) {
+    const u=x/grain,v=y/grain,i=Math.floor(u),j=Math.floor(v);
+    const ease=t=>t*t*(3-2*t);
+    const a=ease(u-i),b=ease(v-j);
+    return ((stoneSeed(i,j)*(1-a)+stoneSeed(i+1,j)*a)*(1-b)+
+      (stoneSeed(i,j+1)*(1-a)+stoneSeed(i+1,j+1)*a)*b)/4294967296;
+  }
+
+  // Emit the same vertices for shared corners. Exterior corners stay
+  // on grade, including the banks of a gap inside the rock footprint.
+  function reliefMesh(cells,stride,region,tile,emit,heightLimit) {
+    if(!cells.length)return;
+    let left=stride,top=Infinity,right=0,bottom=0;
+    for(const i of cells){
+      const x=i%stride,y=Math.floor(i/stride);
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const w=right-left+1,h=bottom-top+1,steps=cells.length<=24?4:2;
+    const occupied=new Uint8Array(w*h);
+    for(const i of cells)occupied[(Math.floor(i/stride)-top)*w+i%stride-left]=1;
+    const has=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&occupied[y*w+x];
+    const columns=w*steps+1,rows=h*steps+1;
+    const depth=new Float32Array(columns*rows);
+    for(let y=1;y<rows-1;y++)for(let x=1;x<columns-1;x++){
+      const a=Math.floor(x/steps),b=Math.floor(y/steps);
+      const west=a-Number(x%steps===0),north=b-Number(y%steps===0);
+      if(has(a,b)&&has(west,b)&&has(a,north)&&has(west,north))depth[y*columns+x]=Infinity;
+    }
+    const diagonal=Math.SQRT2;
+    for(let y=1;y<rows-1;y++)for(let x=1;x<columns-1;x++){
+      const i=y*columns+x;
+      if(depth[i])depth[i]=Math.min(depth[i-1]+1,depth[i-columns]+1,
+        depth[i-columns-1]+diagonal,depth[i-columns+1]+diagonal);
+    }
+    for(let y=rows-2;y>0;y--)for(let x=columns-2;x>0;x--){
+      const i=y*columns+x;
+      if(depth[i])depth[i]=Math.min(depth[i],depth[i+1]+1,depth[i+columns]+1,
+        depth[i+columns-1]+diagonal,depth[i+columns+1]+diagonal);
+    }
+    const style=reliefStyles[region]||reliefStyles[1];
+    const z=(x,y,d)=>{
+      if(d<=0)return 0;
+      const fold=reliefNoise(x+.27*y,y-.17*x,style.grain);
+      const breaks=reliefNoise(x+9,y-13,style.grain*.38);
+      const width=1-Math.exp(-d*style.pitch/style.rise);
+      const drift=Math.min(1,d/.58);
+      if(region===1||region===7){
+        // Broad shoulders break into lobes where the crest bends inland.
+        // Adjacent faces share these world-space vertices at tile edges.
+        const lobe=region===7?reliefNoise(x-.48*y,y+.34*x,6.5):
+          reliefNoise(x-y,(x+y)*.32,5.4);
+        const inlet=reliefNoise(x*.66+y*.37,y*1.3-x*.28,3.7);
+        const mass=region===7?.42+.32*fold+.24*lobe+.11*breaks:
+          .35+.15*fold+.47*smooth((lobe-.16)/.65)+.1*breaks;
+        // Tallyport has low stone below the larger shoulders. Recess the
+        // raised faces by different amounts along that low rocky apron.
+        const apron=region===1?1.55*smooth((.74-lobe)*2.25)*smooth((inlet+.27)*1.25):0;
+        const grade=region===1?smooth(d/(.58+apron)):drift;
+        const shoulder=width*style.rise*mass*grade*(2-grade);
+        const riseAt=region===7?.6+2*inlet+.9*lobe:.52+1.5*inlet+.8*breaks;
+        const ledge=smooth((d-riseAt)/(.68+.78*lobe))*smooth((lobe-.23)*2.4);
+        const lift=(region===7?22:16)*ledge;
+        const slope=shoulder+lift*(1-shoulder/style.rise);
+        return heightLimit?heightLimit(x,y,slope):slope;
+      }
+      const layer=(d+.17*x-.13*y+2.5*(fold-.5)+1.1*(breaks-.5))/style.beds;
+      const eroded=(.5+.5*Math.cos(layer*2*Math.PI))**6;
+      const slope=width*style.rise*(.45+.34*fold+.18*breaks)*(1-style.ledge*eroded)*
+        drift*(2-drift);
+      return heightLimit?heightLimit(x,y,slope):slope;
+    };
+    const heights=new Float32Array(depth.length);
+    const roundBack=region===1&&cells.length>24;
+    const insetX=roundBack?new Float32Array(depth.length):null;
+    const insetY=roundBack?new Float32Array(depth.length):null;
+    for(let y=1;y<rows-1;y++)for(let x=1;x<columns-1;x++){
+      const i=y*columns+x;
+      const d=depth[i]/steps;
+      if(!d)continue;
+      const worldX=left+x/steps,worldY=top+y/steps;
+      let rise=z(worldX,worldY,d);
+      if(roundBack&&d<1.5){
+        // Recess a few shallow parts of the uphill-facing rim. Adjacent
+        // tiles share these vertices; downhill toes stay on their footing.
+        const backX=Math.max(0,depth[i+1]-depth[i-1]);
+        const backY=Math.max(0,depth[i+columns]-depth[i-columns]);
+        const back=backX+backY;
+        if(back>0){
+          const across=worldX-worldY,along=(worldX+worldY)*.44;
+          const recess=smooth((.38*reliefNoise(across,along,2.8)+.62*reliefNoise(across,along,1.5)-.13)*1.53);
+          const inset=.29*recess*(1-smooth(d/.95));
+          insetX[i]=inset*backX/back;
+          insetY[i]=inset*backY/back;
+          const dip=10*recess*smooth(d/.44)*(1-smooth((d-.58)/.92));
+          rise=Math.max(0,rise-dip);
+          if(heightLimit&&rise>0)rise=heightLimit(worldX+insetX[i],worldY+insetY[i],rise);
+        }
+      }
+      heights[i]=rise;
+    }
+    const point=(u,v)=>{
+      const i=v*columns+u;
+      const gx=(heights[i+Number(u<columns-1)]-heights[i-Number(u>0)])*steps/2;
+      const gy=(heights[i+Number(v<rows-1)*columns]-heights[i-Number(v>0)*columns])*steps/2;
+      return [left+u/steps+(insetX?.[i]??0),top+v/steps+(insetY?.[i]??0),heights[i],depth[i]/steps,gx/tile,gy/tile];
+    };
+    const face=(a,b,c)=>{
+      const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+      const rise=c[2]-a[2],mx=c[0]-a[0],my=c[1]-a[1];
+      const nx=(dy*rise-dz*my)/tile,ny=(dz*mx-dx*rise)/tile,nz=dx*my-dy*mx;
+      const sun=(.58*nx-.69*ny+.43*nz)/Math.hypot(nx,ny,nz);
+      const shade=Math.max(0,Math.min(7,Math.round(3+6*(sun-.43))));
+      emit(a,b,c,shade);
+    };
+    for(const i of cells){
+      const x=(i%stride-left)*steps,y=(Math.floor(i/stride)-top)*steps;
+      for(let v=y;v<y+steps;v++)for(let u=x;u<x+steps;u++){
+        const a=point(u,v),b=point(u+1,v),c=point(u+1,v+1),d=point(u,v+1);
+        // Follow the flatter diagonal through a shoulder. A four-sided
+        // fan would put a visible apex on each tile.
+        if(Math.abs(a[2]-c[2])<=Math.abs(b[2]-d[2])){
+          face(a,b,c);face(a,c,d);
+        }else{
+          face(a,b,d);face(b,c,d);
+        }
+      }
+    }
+  }
+
+  // Project compact geometry in world space. The renderer can bin each
+  // triangle once, then paint only the patches that reach the camera.
+  function reliefVertex([x,y,z,edge,dx,dy],shape,tile) {
+    return [(x-y-shape.lo+1)*tile,(x+y-shape.back)*tile/2-z,
+      x+y,edge,(dx-dy)*.5,dx+dy];
+  }
+
+  const reliefPatch={side:64,pixels:80,detail:88,gutter:1,minDetail:4,byteLimit:1410592,archBytes:19200};
+  function reliefScratch(size=reliefPatch.pixels) {
+    const n=size*size,padded=(size+2)**2;
+    return {depth:new Float32Array(n),edges:new Float32Array(n),dx:new Float32Array(n),
+      dy:new Float32Array(n),bump:new Float32Array(padded),grain:new Float32Array(padded)};
+  }
+
+  function reliefCache(demand,maxDetail=reliefPatch.detail) {
+    const {pixels,gutter,minDetail,byteLimit,archBytes}=reliefPatch;
+    const solve=pixels+2;
+    // Four solve planes, two padded lighting planes and one coarse RGBA buffer.
+    const scratchBytes=4*(5*solve**2+2*(solve+2)**2);
+    const available=byteLimit-archBytes-scratchBytes;
+    const backing=Math.sqrt(available/(4*(demand+1)))-2*gutter;
+    const resolution=Math.min(maxDetail,Math.max(minDetail,Math.floor(backing/minDetail)*minDetail));
+    // Reserve one backing for the shared ImageData before counting canvases.
+    const capacity=Math.floor(available/(4*(resolution+2*gutter)**2))-1;
+    return {detail:resolution,capacity};
+  }
+
+  const stonePalettes=[null,
+    [139,132,106,.19,.15,34],[115,119,87,.12,.33,39],[167,117,75,.12,-.16,22],
+    [133,128,101,.17,.23,46],[78,69,65,.02,.23,34],[98,96,116,.35,-.26,28],
+    [115,127,144,-.18,-.38,35],[147,137,123,.15,.25,49]
+  ];
+  const talusPalettes=[null,
+    [111,105,82],[92,98,68],[137,100,69],[110,104,78],
+    [63,57,55],[78,77,98],[119,139,159],[115,109,89]
+  ];
+  const unit=n=>Math.max(0,Math.min(1,n));
+  const smooth=n=>{n=unit(n);return n*n*(3-2*n);};
+  const seam=n=>Math.abs(n-Math.round(n));
+
+  function referenceStone(bump,grain,j,X,Y,ice) {
+    // Displaced stone plates come from uneven neighboring centers. This
+    // avoids drawing a periodic fracture or ledge across an entire face.
+    const warp=reliefNoise(X,Y,31)-.5,small=reliefNoise(X,Y,8)-.5;
+    const broad=reliefNoise(X*.88,Y*.67,52)-.5;
+    const u=(X+(ice?-.32:.19)*Y+18*warp+4*small)/(ice?44:26);
+    const v=(Y+(ice?.27:-.34)*X+(ice?36:24)*broad+(ice?8:4)*small)/(ice?16:32);
+    const ix=Math.floor(u),iy=Math.floor(v);
+    let nearest=Infinity,runnerUp=Infinity,centerV=0,chip=0;
+    for(let y=iy-1;y<=iy+1;y++)for(let x=ix-1;x<=ix+1;x++){
+      const seed=stoneSeed(x,y);
+      const a=u-x-.13-(seed&255)*.74/255;
+      const b=v-y-.13-((seed>>>8)&255)*.74/255;
+      const dist=a*a+b*b;
+      if(dist<nearest){runnerUp=nearest;nearest=dist;centerV=b;chip=(seed>>>24)/255;}
+      else if(dist<runnerUp)runnerUp=dist;
+    }
+    const joint=smooth((.21-(runnerUp-nearest))*4.8);
+    const fracture=joint*smooth((small+.19+broad*.86)*2.5)*smooth((centerV+.16)*4.1)*chip;
+    const crown=smooth((.42-nearest)*2.7);
+    const slab=crown*(ice?.36+.64*chip:chip**1.7)*(ice?1-.76*centerV:1+.3*centerV);
+    const mineral=reliefNoise(X*1.22,Y*1.55,2.3)-.5;
+    bump[j]=(ice?33:31)*broad+13*warp+(ice?6.1:7.7)*slab-
+      (ice?1.7:1.3)*fracture+1.9*small+.75*mineral;
+    grain[j]=16*warp+18*small+34*mineral+6*slab-6*fracture;
+  }
+
+  function paintReliefPatch(out,scratch,triangles,indices,region,anchorX,anchorY,ox,oy,
+    size=reliefPatch.pixels,span=reliefPatch.side,clearance) {
+    const {depth,edges,dx,dy,bump,grain}=scratch;
+    depth.fill(-Infinity);
+    out.fill(0);
+    const step=span/size,rx=1/step,wide=size+2;
+    for(const at of indices){
+      const ax=triangles[at],ay=triangles[at+1],bx=triangles[at+6],by=triangles[at+7],
+        cx=triangles[at+12],cy=triangles[at+13];
+      const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+      if(Math.abs(det)<1e-7)continue;
+      const left=Math.max(0,Math.ceil((Math.min(ax,bx,cx)-ox)*rx-.5));
+      const right=Math.min(size-1,Math.floor((Math.max(ax,bx,cx)-ox)*rx-.5));
+      const top=Math.max(0,Math.ceil((Math.min(ay,by,cy)-oy)*rx-.5));
+      const bottom=Math.min(size-1,Math.floor((Math.max(ay,by,cy)-oy)*rx-.5));
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        const X=ox+(x+.5)*step-cx,Y=oy+(y+.5)*step-cy;
+        const a=((by-cy)*X+(cx-bx)*Y)/det,b=((cy-ay)*X+(ax-cx)*Y)/det,c=1-a-b;
+        if(Math.min(a,b,c)<-1e-5)continue;
+        const j=y*size+x;
+        const blend=k=>triangles[at+k]*a+triangles[at+6+k]*b+triangles[at+12+k]*c;
+        const z=blend(2);
+        if(z<depth[j])continue;
+        depth[j]=z;edges[j]=blend(3);dx[j]=blend(4);dy[j]=blend(5);
+      }
+    }
+    const [red,green,blue,lean,tilt,beds]=stonePalettes[region]||stonePalettes[1];
+    const talus=talusPalettes[region]||talusPalettes[1];
+    const ice=region===7,fire=region===5,sand=region===3,reference=region===1||ice;
+    for(let y=0;y<wide;y++)for(let x=0;x<wide;x++){
+      const X=anchorX+ox+(x-.5)*step,Y=anchorY+oy+(y-.5)*step,j=y*wide+x;
+      if(reference){referenceStone(bump,grain,j,X,Y,ice);continue;}
+      // Tilt and perturb the strata as in the design study. The small
+      // relief field supplies cracks and grain, separate from the slope.
+      const broad=reliefNoise(X*.87,Y,38)-.5;
+      const rough=reliefNoise(X,Y*1.18,13)-.5;
+      const drift=reliefNoise(X*.9+29,Y*.72,77)-.5;
+      const u=X+lean*Y+18*broad+8*rough,v=Y+tilt*X+28*broad+11*rough+28*drift;
+      // Bedding runs through a shoulder at different lengths. Faults
+      // peter out and offset the beds instead of drawing a grid.
+      const bed=v/beds+.32*rough+.7*drift;
+      const vertical=u/(fire?24:62)+.45*rough+.8*drift;
+      const bedCut=smooth((.095-seam(bed))/.095)*smooth((.25-rough+drift*.48)*2.8);
+      const fault=smooth((.065-seam(vertical))/.065)*smooth((rough+.22+drift*.6)*2.5);
+      const crack=Math.max(bedCut*(sand?.87:.57),fault*(fire?.91:.48));
+      const fold=seam(u/(sand?55:74)+.9*broad+.84*drift);
+      const chip=reliefNoise(u*1.7,v*.84,4.8)-.5,dust=reliefNoise(X*1.7,Y,2.5)-.5;
+      bump[j]=fold*(fire?9:16)+11*broad+4*rough+2.1*chip+.65*dust-crack*(fire?4.6:3.5);
+      grain[j]=19*broad+11*rough+15*chip+10*dust-13*crack;
+    }
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const j=y*size+x;
+      if(depth[j]===-Infinity)continue;
+      const clear=clearance?Number(clearance(ox+(x+.5)*step,oy+(y+.5)*step)):1;
+      if(!clear)continue;
+      const k=(y+1)*wide+x+1,Z=bump[k],d=edges[j];
+      const textureSlope=(reference?.43:.54)*rx;
+      const nx=(bump[k+1]-bump[k-1])*textureSlope+dx[j]*.62;
+      const ny=(bump[k+wide]-bump[k-wide])*textureSlope+dy[j]*.52;
+      const norm=1/Math.sqrt(nx*nx+ny*ny+1);
+      const sun=unit((.68*nx+.68*ny+.39)*norm);
+      const shade=1/(1+.065*Math.max(0,bump[k-1]-Z,bump[k-wide]-Z));
+      const light=(.57+.88*sun)*shade,tone=grain[k];
+      let r=red*light+tone,g=green*light+tone,b=blue*light+tone+(1-light)*12;
+      const u=anchorX+ox+(x+.5)*step,v=anchorY+oy+(y+.5)*step;
+      const mottled=reliefNoise(u,v,23);
+      if(reference){
+        const upper=ny*norm;
+        const recess=Math.max(0,bump[k-1]-Z,bump[k-wide]-Z)*rx;
+        const visibility=1/(1+.37*recess);
+        const lighting=(ice?.62:.51)+(ice?.68:.9)*sun*(.55+.45*visibility);
+        if(ice){
+          // Fill the illuminated shelves with snow. Steep exposed faces
+          // keep the blue shadows that separate the overlapping ledges.
+          const elevation=smooth((Z+8)/21);
+          const basin=reliefNoise(u*.83,v*1.17,44);
+          const drift=reliefNoise((u+.37*v)*.88,v*.87,21);
+          const snow=smooth((.43*elevation+.23*mottled+.32*basin+.15*drift+.31*upper+.14*visibility-
+            .19*Math.abs(nx*norm)-.49)*3.1);
+          const white=159+31*visibility+31*sun+23*upper+tone*.48;
+          r=110*lighting+tone;g=123*lighting+tone;b=139*lighting+tone;
+          r+=(white-r)*snow;g+=(white+11-g)*snow;b+=(white+24-b)*snow;
+        }else{
+          // Pale limestone catches the sun on each buttress. Moss picks
+          // up along broad shoulders and breaks into smaller patches.
+          const moss=smooth((.55*mottled+.42*reliefNoise(u*.81,v*.93,66)+
+            .22*upper-.29*Math.abs(nx*norm)-.18*smooth((d-1.2)/1.45)-.31)*4.0);
+          const sunStone=smooth((sun-.49)*2.4);
+          r=(171+20*sunStone-39*moss)*lighting+tone;
+          g=(166+15*sunStone-23*moss)*lighting+tone;
+          b=(147+13*sunStone-44*moss)*lighting+tone;
+        }
+      }else if(sand){
+        const layer=(reliefNoise(u*.23,v-.21*u+Z,10)-.5)*26;
+        r+=layer*.75;g+=layer;b+=layer*.8;
+      }else if(region===2||region===4||region===8){
+        const moss=smooth((mottled-.45-Math.abs(nx*norm)*.22)*3.3);
+        r-=moss*13;g+=moss*3;b-=moss*15;
+      }else if(fire){
+        const rust=smooth((mottled-.5)*3.1)*(1-sun*.56);
+        r+=18*rust;g+=5*rust;b-=2*rust;
+      }
+      // Short fans of weathered material interrupt the toe. Keep the fade
+      // inside the emitted surface and leave the protected pad transparent.
+      const fan=reliefNoise(u*.73+29,v*1.15,7.5);
+      const chips=reliefNoise(u,v*1.27,2.8);
+      const edgeBase=.025+.22*(1-fan)**2+.075*(.5-chips);
+      const bank=region===1?reliefNoise(u*.76,v*.42,14):0;
+      const cutoff=region===1?Math.min(.28,edgeBase+.2*smooth((bank-.15)*1.48)):edgeBase;
+      const width=region===1?.22:.34+.24*(1-fan);
+      const edge=smooth((d-cutoff)/width);
+      const weather=(1-smooth(d/(region===1?.64+1.04*bank:.82)))*(.36+.48*fan);
+      const dust=tone*.66+(chips-.5)*16;
+      const moss=region===1?smooth((bank-.45)*1.9)*12:0;
+      r+=(talus[0]+dust-moss-r)*weather;
+      g+=(talus[1]+dust+moss*.49-g)*weather;
+      b+=(talus[2]+dust-moss*.81-b)*weather;
+      const i=j*4;
+      out[i]=r;out[i+1]=g;out[i+2]=b;out[i+3]=Math.round(edge*255*clear);
+    }
+    return out;
+  }
+
+  // Keep the relief solve at its original density. Resample one padded
+  // patch at a slightly finer display scale, then pick out mineral grain
+  // at that scale. The final patches share the same world sampling lattice.
+  function finishReliefPatch(out,source,region,anchorX,anchorY,ox,oy,size=reliefPatch.detail,
+    solve=reliefPatch.pixels,span=reliefPatch.side,clearance,gutter=reliefPatch.gutter) {
+    const stride=(solve+2)*4,step=span/size,density=solve/size;
+    const width=size+2*gutter;
+    const startX=Math.round((anchorX+ox)*size/span),startY=Math.round((anchorY+oy)*size/span);
+    const fleck=(x,y)=>{
+      let k=Math.imul(x+241,374761393)^Math.imul(y-157,668265263);
+      k=Math.imul(k^(k>>>13),1274126177);
+      return (k^(k>>>16))>>>0;
+    };
+    for(let row=0;row<width;row++){
+      const y=row-gutter,v=(y+.5)*density+.5,vy=Math.floor(v),fy=v-vy,gy=startY+y;
+      const nextRow=fy?stride:0;
+      for(let col=0;col<width;col++){
+        const x=col-gutter,at=(row*width+col)*4;
+        const clear=clearance?Number(clearance(ox+(x+.5)*step,oy+(y+.5)*step)):1;
+        if(!clear){out.fill(0,at,at+4);continue;}
+        const u=(x+.5)*density+.5,ux=Math.floor(u),fx=u-ux,gx=startX+x;
+        // At equal densities the outer samples already sit on the exact
+        // edge of the solve buffer. Keep zero weights inside that buffer.
+        const nextCol=fx?4:0;
+        const a=vy*stride+ux*4,b=a+nextCol,c=a+nextRow,d=c+nextCol;
+        const w0=source[a+3]*(1-fx)*(1-fy),w1=source[b+3]*fx*(1-fy),
+          w2=source[c+3]*(1-fx)*fy,w3=source[d+3]*fx*fy;
+        const alpha=w0+w1+w2+w3;
+        if(alpha<.5){out.fill(0,at,at+4);continue;}
+        const color=k=>(source[a+k]*w0+source[b+k]*w1+source[c+k]*w2+source[d+k]*w3)/alpha;
+        const red=color(0),green=color(1),blue=color(2),luma=(red+2*green+blue)/4;
+        const fine=fleck(gx,gy),cluster=fleck((gx+gy*.31)|0,gy>>2);
+        let micro=((fine&255)-127)*.085+((cluster&255)-127)*.06;
+        if(region===1||region===7){
+          // Small fractures and mineral flakes stay fixed to the rock.
+          // Their lengths taper before they can read as another long vein.
+          const X=anchorX+ox+(x+.5)*step,Y=anchorY+oy+(y+.5)*step;
+          const pocket=reliefNoise(X,Y,10);
+          const flake=reliefNoise(X*1.8+.7*Y+5*pocket,Y-.21*X,3.4);
+          const chip=smooth((pocket-.27)*2.7);
+          micro+=(region===7?16:22)*(flake-.5)+(region===7?18:25)*chip*
+            (smooth((flake-.66)*7)-.73*smooth((.24-flake)*6));
+        }
+        const scale=region===7?1.15:region===5?.90:1;
+        const grit=(fine>>>24)>246&&(cluster>>>24)>91?(region===7&&luma>145?25:17):
+          (fine>>>24)<11?-14:0;
+        out[at]=red+scale*micro+grit*(region===7?.8:1);
+        out[at+1]=green+scale*micro+grit;
+        out[at+2]=blue+scale*micro+grit*(region===7?1.12:.85);
+        out[at+3]=Math.min(alpha,clear*255);
+      }
+    }
+    return out;
+  }
+
   // Fit the upright painting into the available space on its existing
   // footing. The ground painting and collision keep the surveyed cells.
   // Clearance is measured in short horizontal bands so a road at one
@@ -238,6 +632,7 @@ const MountainTerrain = (() => {
     }
   }
 
-  return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, indexRanges, visibleRanges };
+  return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, reliefStyles, reliefMesh,
+    reliefVertex,reliefPatch,reliefCache,reliefScratch,paintReliefPatch,finishReliefPatch,indexRanges,visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

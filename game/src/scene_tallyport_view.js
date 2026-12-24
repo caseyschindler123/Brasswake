@@ -50,7 +50,14 @@
     const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
     const focus=(preferences?.transparency??.8)>0?{x:heroX,y:heroY,r:preferences?.radius??32,
       depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
-    tallyView={weight,a,b,c,d,project,projectX,unproject,focus,bounds:[
+    // While watching, a foreground tree should reveal the combatants just
+    // as it reveals the player. Preserve the player's visibility settings.
+    const ringFocus=focus&&map===world&&typeof pilgrimageWatch!=='undefined'&&pilgrimageWatch
+      ? pilgrimageWatch.match.actors.map(e=>{
+        const [x,y]=project(e.fx+.5,e.fy+.5,regionalElevation(map,e.fx,e.fy)+.9);
+        return {...focus,x,y,depth:e.fx+e.fy+1};
+      }) : null;
+    tallyView={weight,a,b,c,d,project,projectX,unproject,focus,ringFocus,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};

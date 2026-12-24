@@ -43,7 +43,8 @@ function runtime(storage, revision=v9Release) {
     dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
     dependencies.splice(dependencies.indexOf('geography'),1);
     dependencies.unshift('world_atlas','geography');
-    if (!revision) dependencies.unshift('watershed_atlas','seasonal_surface','farm_seasons',
+    if (!revision) dependencies.unshift('pilgrimage_town_plan','pilgrimage_competition_grounds',
+      'watershed_atlas','seasonal_surface','farm_seasons',
       'regional_markets','mushroom_effects','wild_forage','career_contracts');
     dependencies.push('legacy_fishing_water','world_expansion_fishing','world_expansion_save');
   }
@@ -63,6 +64,9 @@ function runtime(storage, revision=v9Release) {
   };
   let storageListener;
   const context = vm.createContext({
+    ...(!revision ? {PilgrimageState:require('../src/pilgrimage_state'),
+      PilgrimageCampaign:require('../src/pilgrimage_campaign'),PilgrimageCompetition:require('../src/pilgrimage_competition'),
+      PilgrimageExpeditions:require('../src/pilgrimage_expeditions')} : {}),
     ...(!revision ? {registeredSession:{isStartOpen:()=>false},entry:null,queueMicrotask:quiet,
       tab:'world',livePaused:()=>false,ruralCalendar:()=>null,RuralCareers:{creditWalk:()=>0},F:null,
       renderTrackedHud:quiet, mountContext:()=>({})} : {}),
@@ -262,6 +266,39 @@ test('an older household relocates both Tallyport characters exactly once across
   assert.deepEqual(positions(),[[1,[302,925]],[1,[341,938]]]);
   runtime(storage).writeFixture(saved());
   assert.deepEqual(positions(),[[1,[302,925]],[1,[341,938]]]);
+});
+
+test('all five town positions migrate after expansion and survive a failed write and reload', () => {
+  const CharacterLevels = require('../src/character_levels');
+  const storage = new Map(), game = runtime(storage, null);
+  const account = game.account(), world = account.worlds[0];
+  world.cur = world.main = 0;
+  const positions = [[330,923],[1004,2104],[964,741],[1021,2070],[1004,2104]];
+  for (const [i,pos] of positions.entries()) {
+    world.slots[i] = {...game.fresh(),...CharacterLevels.newProgression('warrior'),
+      name:'Resident '+i,region:i===2?8:1,path:'warrior',tut:3,pos};
+    if (i < 4) world.slots[i].regionalLayout = 1;
+  }
+  world.slots[0].wv = 3;
+  world.slots[1].interior = {v:1,id:'dojo-1',r:1,f:1,x:3,y:2,back:[1004,2104]};
+  const before = JSON.stringify(account);
+  storage.set(v10Key,before);
+  storage.rejectWrites = true;
+  game.loadDevice();
+  assert.equal(game.staleDevice(),false,'the writer still owns the pre-migration snapshot');
+  assert.equal(game.save(),false);
+  assert.equal(storage.get(v10Key),before);
+  storage.rejectWrites = false;
+  for (let attempt=0;attempt<2;attempt++) {
+    const reader = runtime(storage,null);
+    reader.loadDevice();
+    assert.equal(reader.save(),true);
+    const slots = JSON.parse(storage.get(v10Key)).worlds[0].slots;
+    assert.deepEqual(slots.map(s=>s.uid),Array.from(world.slots,s=>s.uid));
+    assert.deepEqual(slots.map(s=>s.pos),[[1004,2104],[1008,2105],[862,753],[1025,2084],[1004,2104]]);
+    assert.deepEqual(slots.map(s=>s.regionalLayout),[2,2,2,2,2]);
+    assert.deepEqual(slots[1].interior,{v:1,id:'dojo-1',r:1,f:1,x:3,y:2,back:[1008,2105]});
+  }
 });
 
 test('the device save keeps a riverfront upper room across the layout change', () => {

@@ -529,7 +529,11 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .tt-story { font: 400 21px/1.4 var(--display); color: #fff3d6; text-shadow: 0 1px 3px #000; text-align: left; margin-bottom: 8px; }
 #title.story-dialogue { align-items:center; padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px)); }
 .story-conversation { position:relative; display:flex; min-height:0; width:min(100%,720px); }
-.story-conversation .tt-story { color:inherit; text-shadow:none; }
+.story-conversation .tt-story { color:inherit; text-shadow:none; white-space:pre-line; }
+.story-conversation pre { max-width:100%; overflow:auto; font:14px/1.45 monospace; }
+.story-conversation textarea { box-sizing:border-box; width:100%; padding:9px; min-height:82px; font:16px/1.4 monospace; color:#2e1f10; background:#fff9eb; }
+.story-conversation [data-save-result]:empty { display:none; }
+.story-conversation .conversation-replies { max-height:32dvh; }
 .tt-btn { min-height: 56px; padding: 8px 16px; border-radius: 9px; border: 2px solid #d8a942; background: linear-gradient(#8a5a1c, #5b3a10); color: #fff3d0; font: 400 23px/1.1 var(--display); letter-spacing: .03em; box-shadow: inset 0 0 0 2px #2a1a0c, 0 4px 0 #1c1108, 0 6px 10px rgba(0, 0, 0, .5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .tt-btn small { font: 400 13.5px var(--body); color: #e7d3a0; letter-spacing: .04em; }
 .tt-btn.quiet { background: linear-gradient(#4a3620, #2e2012); border-color: #a8873e; }
@@ -2662,6 +2666,12 @@ body.ui .taming-actions .btn { border-image:none; }
   border-radius:5px; white-space:nowrap;
 }
 #hud .hud-level > :first-child { color:#ffdc8a; }
+#hud .hud-level.points-available { position: relative; }
+#hud .hud-level.points-available::after {
+  content: '+'; position: absolute; right: -2px; top: -1px; pointer-events: none;
+  width: 13px; height: 13px; border-radius: 50%; background: #27623b; color: #fff5c5;
+  font: bold 13px/13px sans-serif; text-align: center; box-shadow: 0 0 0 1px #e6c877;
+}
 .hud-level.first-level-cue {
   border-color: #ffe9aa;
   animation: first-level-pulse 3s ease-in-out 1;
@@ -4142,4 +4152,26 @@ button.tracked-item {outline:2px solid #efc35b;outline-offset:2px}
   @keyframes boost-pulse { to { filter:brightness(1.35); } }
   #app.choosing-boost .combat-sql-control span { animation:boost-pulse 1.15s ease-in-out infinite alternate; }
   #app.choosing-boost .world-scene { transition:filter .18s; }
+}
+
+/* A passive, dismissible surface. The notebook never changes this image. */
+#app dialog.pilgrimage-seal {
+  inset:0; margin:0; padding:0; width:100%; height:100%;
+  max-width:none; max-height:none; border:0; background:#03090c; overflow:hidden;
+}
+#app .pilgrimage-seal button {
+  display:grid; place-items:center; width:100%; height:100%; border:0; padding:0;
+  background:none; box-shadow:none; cursor:pointer; touch-action:manipulation;
+}
+#app .pilgrimage-seal button:focus-visible { outline:2px solid #f0c077; outline-offset:-5px; }
+#app .pilgrimage-seal img {
+  width:min(100vw,100dvh,1024px); max-width:100%; max-height:100%; aspect-ratio:1;
+  object-fit:contain; pointer-events:none; user-select:none; animation:seal-breath 7s ease-in-out infinite;
+}
+@keyframes seal-breath { 0%,100% {opacity:.89} 50% {opacity:1} }
+@media (prefers-reduced-motion:reduce) { #app .pilgrimage-seal img {animation:none} }
+#app .journal-tracing {
+  display:block; width:min(100%,320px); height:auto; margin:0 auto 1em; aspect-ratio:1;
+  color:#58391d; background:radial-gradient(ellipse at 50% 43%,#fff1c7,#ddbc86);
+  box-shadow:inset 0 0 1.25em #79441733; border-radius:3px;
 }

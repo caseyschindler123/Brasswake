@@ -1,8 +1,8 @@
 [
   {
     "path": "art/app/icon-180.png",
-    "size": 46906,
-    "sha256": "92f13592dadfabdc84914d878d467547b27ba55f69ecf91ab11fb3ed95af17da",
+    "size": 59337,
+    "sha256": "5cc3437b95d93093dbce63adf46c9f6b917d61e319a855b40c13b18a5a12852e",
     "dimensions": [
       180,
       180
@@ -10,8 +10,8 @@
   },
   {
     "path": "art/app/icon-192.png",
-    "size": 52753,
-    "sha256": "b26c022672ed2171f6224130bb9b1e61a1fef0ed0ff40514fd9f41502bdded82",
+    "size": 66669,
+    "sha256": "0ff6c209724466774d49ab549df599115ed4962e08f9e49e2e19f557130e5c43",
     "dimensions": [
       192,
       192
@@ -19,8 +19,8 @@
   },
   {
     "path": "art/app/icon-512.png",
-    "size": 344133,
-    "sha256": "af574c4b0644ccf618f6d3bec90a706b709b72c88126dfc6bfb62a8fd59b5036",
+    "size": 412967,
+    "sha256": "c0879bb86787ac983d33aa74e218d8ff329331ea00f4108da981a3b3775f3f5f",
     "dimensions": [
       512,
       512
@@ -28,11 +28,20 @@
   },
   {
     "path": "art/app/icon-maskable.png",
-    "size": 198195,
-    "sha256": "f4ca422fa75e4bf3e435940bbf15943c4a1295a3b10cca687c42cf9fd18d870c",
+    "size": 311649,
+    "sha256": "1d4a39fd4b413aa1257e644608f05968595a0bed745b6f8d895490d00a01dd8f",
     "dimensions": [
       512,
       512
+    ]
+  },
+  {
+    "path": "art/app/seal.png",
+    "size": 1636050,
+    "sha256": "84f11e862b1b31880a193d6a846d844e9b1d6dde8067df5161de5ff4c030de51",
+    "dimensions": [
+      1024,
+      1024
     ]
   },
   {

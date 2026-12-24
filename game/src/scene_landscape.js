@@ -205,8 +205,12 @@
       *(1-winter*.78);
     const base=tallyView?.focus;
     const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
-    const focus=actor&&depth>actor.depth&&(householdCrossing||plant.key.startsWith('tree'))&&
-      canopyOverHero(winterImage&&winter>.5?winterImage:im,x,y,plant,flip,shear,actor)?actor:null;
+    const canopy=winterImage&&winter>.5?winterImage:im;
+    const tree=plant.key.startsWith('tree');
+    const fighter=tree&&tallyView?.ringFocus?.find(point=>depth>point.depth&&
+      canopyOverHero(canopy,x,y,plant,flip,shear,point));
+    const focus=fighter || (actor&&depth>actor.depth&&(householdCrossing||tree)&&
+      canopyOverHero(canopy,x,y,plant,flip,shear,actor)?actor:null);
     if(focus){
       const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear,winterImage,winter);
       const margin=Math.abs(shear)*h+1;

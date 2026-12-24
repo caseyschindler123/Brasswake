@@ -708,7 +708,7 @@ test('game startup composes the real activity host with no arguments and resolve
     'let pokerMenuWorkspace;',
     'const pokerMenuOwners = new WeakMap();',
     ...['createActivityMenuHost', 'readPokerRules', 'pkOpenTable', 'pokerSession',
-      'readPokerTable', 'readPokerHistory', 'registeredPokerWorkspace', 'registeredTournament',
+      'readPokerTable', 'readPokerHistory', 'registeredPokerWorkspace', 'registeredTournament', 'meetingCommands',
       'readDojoPractice', 'dojoPracticeWorkspace', 'registeredFightWorkspace',
       'readHookedFishing', 'hookedFishingWorkspace', 'fishingWaterFacts', 'fishingPracticeFacts', 'readShipCargo', 'casinoDirectoryFacts',
       'dungeonEntranceFacts', 'readRankedOffer', 'readCombatReadiness', 'readDungeonRecord', 'dungeonRecordWorkspace', 'readTreasureLock', 'readSurfaceCache',

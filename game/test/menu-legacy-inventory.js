@@ -66,7 +66,7 @@ const groups = [
     ["82e9e50dcab132c4533d",1,"if (F || !$('#sheet').hidden || SB) {"],
     ["618f368017e0a0ddda64",1,"!$('#title').hidden || !$('#sheet').hidden || !$('#enc').hidden ||"],
     ["d2ca90534a8a286419c3",1,"!$('#fight').hidden || !$('#combat-result').hidden)return;"],
-    ["51c498263887c2816be6",1,"if(!hud.firstElementChild)hud.innerHTML='<div class=\"hud-row\"><div class"],
+    ["15d5e4ec77bd85cd932b",1,"if(!hud.firstElementChild)hud.innerHTML='<div class=\"hud-row\"><div class"],
     ["f5c0eb7f48d7bd47b9f4",1,"const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boa"],
     ["77d386f1ad90dd6ec30e",1,"mini.hidden=!sceneUp||tab!=='world'||!$('#title').hidden||!$('#enc').h"],
     ["fe39c8fabd1dd4598680",1,"? '<div class=\"combat-outcome heal-outcome\"><div><b>'+esc(F.verb||'Heali"],

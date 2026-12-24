@@ -270,11 +270,11 @@ test('production SQL feedback and editing follow the shared workbench consumers'
   for (const stem of ['query_feedback', 'sqled']) {
     const result = plan('game/src/' + stem + '.js');
     assert.equal(result.tier, 'focused', result.reason);
-    for (const consumer of ['game', 'menu_activity_combat', 'menu_activity_games']) {
+    for (const consumer of ['game', 'menu_activity_combat', 'menu_activity_games', 'pilgrimage_play']) {
       assert.ok(result.reasons.includes('Reviewed runtime integration: menu_sql_workbench → ' + consumer), consumer);
     }
     for (const suite of ['query-feedback', 'live-combat', 'first-day', 'playability', 'reid-lessons',
-      'profession-curriculum', 'dungeons', 'venues']) {
+      'profession-curriculum', 'dungeons', 'venues', 'prologue', 'level-progression', 'world-buildings']) {
       assert.ok(result.suites.includes(suite), suite);
     }
   }

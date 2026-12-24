@@ -9,6 +9,19 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - W3 supplies fresh water classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
+### Planned Pilgrimage plank crossings
+
+The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
+
+| Route | Deck columns | Deck rows | Connection |
+|---|---|---|---|
+| 18 · Tallyport east stream | 1027–1029 | 2106–2107 | Align the offset roads on opposite banks. |
+| 2 · Tallyport northeast road | 1035–1039 | 2088–2089 | Carry both lanes over the diagonal stream. |
+| 4 · Pool bend | 1452–1456 | 1449–1450 | Turn the eastern approach south before the pool. |
+| 19 · South of Kell | 1497–1499 | 1203–1204 | Reach the eastern trail by turning south of the rock at 1501,1200. |
+
+One timber deck spans the two rows. A dry tile on each bank carries a stone sill and a short slope to the walking surface. Each rail blocks sideways passage along its edge, leaving both lanes open at the ends. The original stream remains below the deck with no central pier or boat clearance. The four marked fords, raised bridges and Brackwater boardwalk keep their separate rules.
+
 ## Fixed fires
 
 - Fit 40 fixed traveler fires to dry clearings off the main tread. Retain the legacy fire positions and Wayfarers where legal. Keep the nearest safe contact pads open and exclude regular wild creature spawning from each clearing. Existing pursuit continues to govern restoration.
@@ -16,6 +29,8 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire.
 
 ## Decision log
+
+- 2026-12-23. Planned Pilgrimage change. Casey approved the four measured plank crossings. Fit each surveyed pair of dry landings before changing any water tiles and reserve the approaches for the road ledger. Recheck both walking lanes, rail collision and the retained stream under each span.
 
 - 2026-12-21. The eight public stairways use their fitted path, landing and sill for passage. Ordinary free-roaming creatures cannot begin a new ambush on these cells. A traveler can still provoke a fight. An existing chase or attack continues, and hostile camps and ranked opponents keep their normal detection. Off the marked path, detection works as before. The eastern Crystal Vaults survey now checks the reshaped three-cell channel and both banks.
 

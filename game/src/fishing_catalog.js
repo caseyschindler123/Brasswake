@@ -423,6 +423,11 @@ const FishingCatalog = (() => {
   function candidate(context, rolls) {
     if (!drawValid(rolls?.species) || !drawValid(rolls?.legendary)) return null;
     const pool = eligible(context);
+    // A specialist points to a particular cove. Tackle, skill, time and the actual landing retain their ordinary rules.
+    if(context.fieldVisit==='fish-bellwater-tench' && context.access==='shore' && profileId(context)==='lake-cove'){
+      const guided=pool.find(row=>row.id===context.fieldVisit);
+      if(guided)return guided;
+    }
     if (typeof FishingEncounters !== 'undefined' && selectedRig(context)?.layers.some(layer => layer === 'surface' || layer === 'middle')) {
       const encounter = FishingEncounters.candidate({...context,method:context.method ?? 'hook'},rolls.species);
       if (encounter) return get(encounter);

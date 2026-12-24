@@ -194,13 +194,14 @@ test('registered Character Skills exposes the original ordered groups', () => {
     assert.ok(match, name + ' exists');
     return vm.runInNewContext(match[1]);
   };
+  let draft, stat;
   const readCharacter = loadHostFunction('registeredCharacter', {
     RPG: Progression.skills,
     SKILL_GROUPS: declaration('SKILL_GROUPS'),
     STAT_ROWS: declaration('STAT_ROWS'),
     S: { sk: { magery: 30 }, attr: {} },
-    progressionView: () => ({ skill: { unspent: 3, caps: { magery: 45 } } }),
-    characterDraft: () => null,
+    progressionView: () => ({ skill: { unspent: 3, caps: { magery: 45 } }, stat }),
+    characterDraft: () => draft,
     characterRetrainSelection: () => null,
     characterReviewForEntry: () => null,
     SqlMastery: { title: () => ({ current: 'Apprentice' }) },
@@ -225,6 +226,18 @@ test('registered Character Skills exposes the original ordered groups', () => {
   const attributes = menu.view({ ...entry, section: 'attributes' }).rows;
   assert.deepEqual(Array.from(attributes, row => [row.id, row.group]),
     [['str', undefined], ['dex', undefined], ['int', undefined]]);
+  assert.equal(menu.view(entry).pointBudget.attributes, 0);
+  stat = { unspent: 2, ceiling: 40 };
+  draft = { kind: 'skills', values: { magery: 2, swords: 1 } };
+  const skillPreview = menu.view(entry);
+  assert.equal(skillPreview.rows.find(row => row.id === 'magery').count, 32);
+  assert.equal(skillPreview.rows.find(row => row.id === 'magery').inlineActions[0].enabled, false);
+  assert.deepEqual({ ...menu.view({ ...entry, section: 'attributes' }).pointBudget }, { skills: 0, attributes: 2 });
+  draft = { kind: 'stats', values: { str: 1 } };
+  assert.deepEqual({ ...menu.view(entry).pointBudget }, { skills: 3, attributes: 1 });
+  const strength = menu.view({ ...entry, section: 'attributes' }).rows[0];
+  assert.equal(strength.note, '+1');
+  assert.equal(strength.count, 1);
 });
 
 test('HUD sync defers and coalesces resize writes while tracking live menu changes immediately', () => {

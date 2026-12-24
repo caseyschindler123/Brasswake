@@ -41,6 +41,53 @@ test('creation · unavailable preview art leaves the creation controls usable',a
   await expect(page.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Preview Reader');
 });
 
+test('story checkpoint resumes the earned reply on the same character and keeps skip optional',async({page})=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  const name='Harbour Reader';
+  const scene=page.locator('dialog[data-story-scene]');
+  const text=scene.locator('#story-conversation-text');
+  const reply=scene.locator('.conversation-replies button').first();
+  const option=label=>scene.getByRole('button',{name:label,exact:true});
+  const checkpoint=()=>page.evaluate(()=>{
+    const {worlds}=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const {uid,name,pilgrimage:{campaign}}=worlds[0].slots[0];
+    const {active,scenes}=campaign;
+    return {uid,name,active,cursor:scenes[active]?.cursor};
+  });
+  await page.goto('/index.html?visual_test=1');
+  await sessionAction(page,'new').first().click();
+  await chooseCreationAppearance(page,name,'warrior');
+  await sessionAction(page,'begin').click();
+  await nameAboard(page,name);
+  await page.locator('[data-a=boathome]').click();
+  await expect(text).toBeVisible();
+  const first=await checkpoint();
+  expect(first).toMatchObject({name,active:'M-01',cursor:'line:33'});
+  expect(first.uid).toBeTruthy();
+  await reply.click();
+  await expect.poll(async()=>(await checkpoint()).cursor).not.toBe(first.cursor);
+  const earned=await checkpoint(),line=await text.innerText();
+  expect(earned).toMatchObject({uid:first.uid,name,active:first.active});
+  expect(earned.cursor).toBeTruthy();
+  await expect(option('Skip and go ashore')).toBeHidden();
+  await option('Skip the crossing').click();
+  await expect(option('Skip and go ashore')).toBeVisible();
+  await option('Keep learning').click();
+  await expect(reply).toBeVisible();
+  await expect(text).toHaveText(line);
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await sessionAction(page,'play').first().click();
+  await waitForSavedCharacter(page);
+  await expect(text).toHaveText(line);
+  expect(await checkpoint()).toEqual(earned);
+  await reply.click();
+  await expect.poll(async()=>(await checkpoint()).cursor).not.toBe(earned.cursor);
+  expect(await checkpoint()).toMatchObject({uid:first.uid,name,active:first.active});
+  expect(errors).toEqual([]);
+});
+
 for(const skip of [true,false]){
   test(`creation · ${skip?'skipped':'guided'} landfall survives a reload during preparation`,async({page},info)=>{
     test.setTimeout(150000);

@@ -4,6 +4,8 @@ const Dungeons = (() => {
   const Diagonal = typeof DungeonDiagonal !== 'undefined' ? DungeonDiagonal : require('./dungeon_diagonal.js');
   const Trials = typeof SliceTrials !== 'undefined' ? SliceTrials : require('./slice_trials.js');
   const CombatProfiles = typeof CreatureCombatProfiles !== 'undefined' ? CreatureCombatProfiles : require('./creature_combat_profiles.js');
+  const Depths = typeof PilgrimageExpeditionDepths === 'undefined'
+    ? (typeof require === 'function' ? require('./pilgrimage_expeditions_depths') : null) : PilgrimageExpeditionDepths;
   const WALL = 0, FLOOR = 1, WATER = 2, HAZARD = 3, BRIDGE = 4;
   const W = 124, H = 109;
 
@@ -241,6 +243,13 @@ const Dungeons = (() => {
     pattern:'line-of-sight', tell:'Silver ink gathers around the wraith. Break sight behind a wall before it strikes.',
   });
 
+  if (Depths) {
+    addSpecies('pw-depths-shade', 'Deep Seam Shade', 'b603', 'caster', 1.09, 8, 120,
+      { tell:'Light gathers around the shade.', pattern:'line-of-sight', mult:1.65 });
+    addSpecies(Depths.BOSS_ID, 'Keeper of the Measure', 'k8', 'caster', 1.22, 8, 120,
+      { tell:'The keeper’s bell lifts as the rail gathers light.', pattern:'lane', mult:3.2, fixedHealth:345 });
+  }
+
   // Common approaches become more dangerous by depth. Species retain their SQL
   // and training profiles, and the old side rooms still provide gentler pockets.
   const routeCircles = [
@@ -257,9 +266,9 @@ const Dungeons = (() => {
     const harmless=!examiner&&(wildlife||id==='b102'||id==='b103');
     const fallbackCircle = /^b[1-8]0\d/.test(id) ? Number(id[1])
       : /^l\d+/.test(id) ? lairCircles[Number(id.slice(1))-1] : 1;
-    const circle=harmless ? 0 : examiner ? enemy.r : record.circle ?? circles[id] ?? (keeper ? Number(id[1]) : fallbackCircle);
+    const circle=Depths && enemy?.expedition===Depths.ID ? Depths.CIRCLE : harmless ? 0 : examiner ? enemy.r : record.circle ?? circles[id] ?? (keeper ? Number(id[1]) : fallbackCircle);
     const role=record.role || (examiner?'caster':'');
-    const special=examiner||keeper||enemy?.mastery||enemy?.deepBoss||enemy?.lieutenant||!!inst.elite;
+    const special=examiner||keeper||enemy?.mastery||enemy?.deepBoss||enemy?.challengeBoss||enemy?.lieutenant||!!inst.elite;
     const adjustment=examiner?14:record.mult||keeper?6:role==='brute'?4:role==='armored'?2:role==='caster'?1:0;
     const region=enemy?.r||circle, floor=enemy?.floor??enemy?.f;
     const throughRoute=Number.isInteger(floor)&&!enemy?.tutorial&&(
@@ -280,7 +289,7 @@ const Dungeons = (() => {
     const combat = authored||trial||harmless ? null : CombatProfiles.get(enemy,id,region,floor,dangerCircle);
     return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,combat,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
       trainingDifficulty,tutorial:!!enemy?.tutorial,
-      tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
+      tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:record.fixedHealth??trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
   }
 
   function encounter(enemy, makeFoe) {
@@ -433,7 +442,7 @@ const Dungeons = (() => {
       ret:'inspection, result',sql:'SELECT inspection, result FROM equipment_checks',tables:['equipment_checks'],kw:['SELECT','FROM'],
       practiceSetup:"CREATE TABLE equipment_checks (inspection TEXT, result TEXT); INSERT INTO equipment_checks VALUES ('Brake','Pass'),('Harness','Pass'),('Anchor','Review');"}
   };
-  const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
+  const get=r=>Depths && r===Depths.ID ? Depths.definition : dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
   const geometry=spec=>Layouts.compile({...spec,w:spec.r===1?spec.oldW:W,h:spec.r===1?spec.oldH:H});
   const routeOf=spec=>[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
   const arrivalAt=(spec,code)=>{
@@ -604,6 +613,7 @@ const Dungeons = (() => {
   }
   const compiled=new Map();
   function build(r,f=0){
+    if(Depths && r===Depths.ID)return Depths.build(f,Diagonal);
     const key=r+':'+f;
     if(!compiled.has(key)){
       const old=previousBuild(r,f);

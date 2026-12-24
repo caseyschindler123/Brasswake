@@ -127,7 +127,8 @@ async function character(page, info, helpers) {
   await expect(registeredAction(root.active, 'character.inspect', 'stat-budget')).toContainText('Unspent attribute points');
   await run.record('M043', root);
   await selectRegisteredSection(root.active, 'attributes', 'character.section');
-  await expect(root.active.locator('.menu-ui-summary')).toContainText('unspent attribute points');
+  const available = await page.evaluate(() => CharacterLevels.view(__bw.S).stat.unspent);
+  await expect(root.active.locator('[data-menu-section=attributes] .menu-ui-point-budget')).toHaveText(available + ' available');
   await expect(registeredAction(root.active, 'character.inspect', 'str')).toBeVisible();
   const attribute = await run.enter(registeredAction(root.active, 'character.inspect', 'str'), 'character.detail');
   await heading(attribute.active, 'Strength');

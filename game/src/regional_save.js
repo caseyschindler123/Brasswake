@@ -1,5 +1,5 @@
-// Persistent coordinates remain on the surface grid. Only the Haverly
-// Card Room moved. Saved upper-floor coordinates are local and never move.
+// Revision 1 uses the original, pre-expansion grid. Run this pass before
+// WorldExpansionSave moves the household to today's surface coordinates.
 function migrateRegionalPosition(slot) {
   if(!slot||slot.regionalLayout>=1)return;
   const casino=RegionalWalks[3].buildings['casino-3'];
@@ -25,4 +25,65 @@ function migrateRegionalPosition(slot) {
     [slot.remains.x,slot.remains.y]=translate([slot.remains.x,slot.remains.y]);
   slot.regionalLayout=1;
 }
-if(typeof module!=='undefined')module.exports=migrateRegionalPosition;
+
+// Revision 2 is applied after expansion. Floor coordinates stay relative to
+// the same venue. The overlapping lots make a single lookup per point essential.
+const TownPosition = ((plan, grounds) => {
+  const revision = 2;
+  const sites = plan.streets.map((_, r) => r ? grounds.surveyed(r) : null);
+  const inside = (x, y, left, top, w, h) =>
+    x >= left && y >= top && x < left + w && y < top + h;
+  const destination = (x, y) => plan.moves.find(([, , , u, v, w, h]) => inside(x, y, u, v, w, h));
+  const site = (x, y) => sites.find(p => p && inside(x, y, p.parcel.x, p.parcel.y, p.parcel.w, p.parcel.h));
+
+  function street(r, x, y, free, radius = Infinity) {
+    let at = null, best = radius * radius;
+    for (const line of plan.streets[r] || []) plan.walk(line, (u, v) => {
+      const distance = (x - u) ** 2 + (y - v) ** 2;
+      if (distance > best || (at && distance === best) || destination(u, v) || site(u, v) || !free(u, v)) return;
+      at = [u, v];
+      best = distance;
+    });
+    return at;
+  }
+
+  function migrate(slot, homes = []) {
+    if (!slot || slot.regionalLayout >= revision) return;
+    const outsideHome = (x, y) => !homes.some(b => b && inside(x, y, b.x, b.y, b.w, b.h));
+    function move(point) {
+      if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isSafeInteger)) return point;
+      const [x, y] = point;
+      if (!outsideHome(x, y)) return point;
+      const from = plan.moves.find(([, a, b, , , w, h]) => inside(x, y, a, b, w, h));
+      if (from) {
+        const [, a, b, u, v] = from;
+        return [u + x - a, v + y - b];
+      }
+      // Open land may now be a stand, a closed field, or an unrelated room.
+      const pitch = site(x, y);
+      if (pitch) {
+        // A private plot or its door apron keeps the old land in use and
+        // forces the scene to select a different tournament site.
+        const {x:u, y:v, w, h} = pitch.parcel;
+        if (homes.some(b => b && u < b.x+b.w+1 && b.x < u+w+1 && v < b.y+b.h+2 && b.y < v+h+1)) return point;
+        return pitch.approach.slice();
+      }
+      const lot = destination(x, y);
+      return lot ? street(lot[0], x, y, outsideHome) || point : point;
+    }
+    const estate = typeof slot.interior?.id === 'string' && slot.interior.id.startsWith('estate:');
+    if (!estate) {
+      if (slot.pos && !slot.boats?.active) slot.pos = move(slot.pos);
+      if (slot.interior?.back) slot.interior.back = move(slot.interior.back);
+    }
+    if (slot.dungeon?.back) slot.dungeon.back = move(slot.dungeon.back);
+    if (slot.deathPending?.at) slot.deathPending.at = move(slot.deathPending.at);
+    for (const body of [slot.remains, ...Object.values(slot.surfaceBodies || {})]) {
+      if (body && typeof body === 'object') [body.x, body.y] = move([body.x, body.y]);
+    }
+    slot.regionalLayout = revision;
+  }
+  return { revision, migrate, street };
+})(typeof module === 'undefined' ? PilgrimageTownPlan : require('./pilgrimage_town_plan'),
+   typeof module === 'undefined' ? PilgrimageCompetitionGrounds : require('./pilgrimage_competition_grounds'));
+if (typeof module !== 'undefined') module.exports = Object.assign(migrateRegionalPosition, { TownPosition });

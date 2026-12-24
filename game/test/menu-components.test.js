@@ -303,6 +303,23 @@ test('intrinsic conversations place choices using the available viewport', () =>
   assert.equal(frames.size, 0);
 });
 
+test('character balances describe stable section names and do not change the selected action', () => {
+  const page = {
+    id: 'character', title: 'Character', family: 'player', slots: [], actions: [{ id: 'section', label: 'Section' }],
+    sections: ['Skills', 'Attributes'].map(label => ({ label, id: label.toLowerCase(), actionId: 'section' }))
+  };
+  const view = { section: 'skills', listKind: 'progress', pointBudget: { skills: 3, attributes: 2 } };
+  const root = MenuComponents.render(document(), page, view);
+  const tab = byAction(root, 'section', 'skills');
+  assert.equal(tab.getAttribute('aria-description'), '3 skill points available');
+  assert.equal(tab.firstElementChild.getAttribute('aria-hidden'), 'true');
+  assert.equal(tab.firstElementChild.textContent, '3 available');
+  assert.equal(tab.getAttribute('aria-current'), 'true');
+  assert.equal(byAction(root, 'section', 'attributes').getAttribute('aria-description'), '2 attribute points available');
+  assert.equal(walk(root).find(node => node.tag === 'select').selectedOptions[0].textContent, 'Skills · 3 available');
+  assert.throws(() => MenuComponents.update(root, {...view, pointBudget: {skills: -1, attributes: 2}}), /budget/);
+});
+
 test('title section counts describe the existing tabs and picker without changing the action', () => {
   const calls = [];
   const view = { surface: 'title', section: 'goods1', sectionCounts: {

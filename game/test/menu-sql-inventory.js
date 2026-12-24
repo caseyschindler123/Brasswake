@@ -152,6 +152,7 @@ function auditEditors(sources) {
   for (const [file, adapter] of [
     ['menu_activity_combat.js', 'queryWorkspace'],
     ['menu_activity_games.js', 'sqlPracticeWorkspace'],
+    ['pilgrimage_play.js', 'studyWorkspace'],
   ]) {
     const factory = functionBody(sources[file] ?? '', adapter);
     if (!factory.includes("require('./menu_sql_workbench') : MenuSqlWorkbench") ||

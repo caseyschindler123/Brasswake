@@ -125,6 +125,20 @@ async function deckSteps(page, steps, {visibleOnly=false}={}) {
     },{steps,visibleOnly});
   }finally{await page.mouse.up();}
 }
+// Advance only ordinary spoken lines. Never skip a choice, a physical
+// control or a query. The public rehearsal has no debug account hooks.
+async function crossingLines(page,limit){
+  const panel=page.locator('dialog[data-story-scene]');
+  const next=panel.getByRole('button',{name:'Continue',exact:true});
+  let count=0;
+  while(count<limit && await next.isVisible()){
+    await expect(panel.locator('#story-conversation-text')).not.toBeEmpty();
+    await next.click();
+    count++;
+  }
+  await expect(next).toBeHidden();
+  return count;
+}
 async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true,visibleOnly=false}={}){
   await waitForCharacterEntry(page);
   await expect(page.locator('#onboard')).toContainText('Hold on');
@@ -138,20 +152,35 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await expect(page.locator('[data-a=boathome]')).toHaveCount(1);
   await expect(page.locator('[data-a=boathome]')).toContainText('Sunspire');
   await page.locator('[data-a=boathome]').click();
-  await expect(page.locator('#onboard')).toContainText(name);
-  await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('weeks away');
-  await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('another three days');
-  await expect(page.locator('#onboard .conversation-panel .opt[data-a=boatnext]')).toBeVisible();
-  if(screenshot)await screenshot(page,info,'bound-for-tallyport');
-  await page.locator('[data-a=boatnext]').click();
-  await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
-  await deckSteps(page,3,{visibleOnly});
-  await expect(page.locator('#onboard')).toContainText('How are you feeling?');
-  await expect(page.locator('#onboard')).not.toContainText('SQL');
-  await page.getByRole('button',{name:'Better. Thank you for pulling me out.'}).click();
-  if(screenshot)await screenshot(page,info,'meet-tamsin-on-deck');
-  await page.locator('[data-a=boatnext]').click();
-  await orientAboard(page,info,screenshot);
+  const story=page.locator('dialog[data-story-scene]');
+  const guided=await story.isVisible();
+  if(guided){
+    await expect(story).toContainText('weeks by sea');
+    if(screenshot)await screenshot(page,info,'bound-for-tallyport');
+    expect(await crossingLines(page,12)).toBeGreaterThanOrEqual(7);
+    await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');
+    await deckSteps(page,3,{visibleOnly});
+    await expect(story).toBeVisible();
+    await expect(story).not.toContainText('SQL');
+    if(screenshot)await screenshot(page,info,'meet-tamsin-on-deck');
+    expect(await crossingLines(page,14)).toBeGreaterThanOrEqual(9);
+    await orientAboard(page,info,screenshot,undefined,true);
+  }else{
+    await expect(page.locator('#onboard')).toContainText(name);
+    await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('weeks away');
+    await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('another three days');
+    await expect(page.locator('#onboard .conversation-panel .opt[data-a=boatnext]')).toBeVisible();
+    if(screenshot)await screenshot(page,info,'bound-for-tallyport');
+    await page.locator('[data-a=boatnext]').click();
+    await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
+    await deckSteps(page,3,{visibleOnly});
+    await expect(page.locator('#onboard')).toContainText('How are you feeling?');
+    await expect(page.locator('#onboard')).not.toContainText('SQL');
+    await page.getByRole('button',{name:'Better. Thank you for pulling me out.'}).click();
+    if(screenshot)await screenshot(page,info,'meet-tamsin-on-deck');
+    await page.locator('[data-a=boatnext]').click();
+    await orientAboard(page,info,screenshot);
+  }
   await expect(page.locator('#onboard')).toContainText('three days later');
   const arrivalText=page.locator('#onboard .boat-content');
   await expect(arrivalText).toContainText('Walk down the gangplank');
@@ -166,6 +195,17 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   });
   await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('#hud')).toContainText(name);
+  if(guided){
+    await expect(story).toContainText('Odalys');
+    await expect(story).toContainText('monastery');
+    expect(await crossingLines(page,12)).toBe(4);
+    await expect(story.getByRole('button',{name:'Will you come with me?',exact:true})).toBeVisible();
+    await story.getByRole('button',{name:/like to ask her myself/}).click();
+    await expect(story).toContainText('already had my turn');
+    expect(await crossingLines(page,1)).toBe(1);
+    await expect(story).toBeHidden();
+    return;
+  }
   const arrival = registeredPage(page, 'dialogue.story');
   await expect(arrival.getByRole('heading', {name: 'Tamsin', exact: true})).toBeVisible();
   await expect(arrival).toContainText('Odalys Brine');
@@ -184,7 +224,7 @@ async function cargoReply(page,label) {
   await expect(reply).toBeInViewport({ratio:1});
   await reply.click();
 }
-async function orientAboard(page,info,screenshot,reopen){
+async function orientAboard(page,info,screenshot,reopen,guided=false){
   // Keep extra layout probes out of the existing frame-throughput stress runs.
   const review=!/reduced frame throughput|120 ms bursts/.test(info.title);
   for(const [phase,tab]of [['chart','map'],['kit','bag'],['hero','hero'],['ledger','ledger']]){
@@ -263,6 +303,21 @@ async function orientAboard(page,info,screenshot,reopen){
     if(review)await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
     await expect(page.locator('#onboard [data-a=boatnext]')).toBeEnabled();
     await page.locator('#onboard [data-a=boatnext]').click();
+    if(guided && tab!=='ledger')expect(await crossingLines(page,1)).toBe(1);
+  }
+  if(guided){
+    const story=page.locator('dialog[data-story-scene]');
+    expect(await crossingLines(page,3)).toBe(2);
+    await story.getByRole('button',{name:'Make the line fast',exact:true}).click();
+    expect(await crossingLines(page,6)).toBeGreaterThanOrEqual(4);
+    const editor=story.locator('textarea');
+    await expect(editor).toBeEditable();
+    await editor.fill('SELECT order_id FROM orders');
+    await story.getByRole('button',{name:'Run query',exact:true}).click();
+    await expect(editor).toHaveCount(0);
+    expect(await crossingLines(page,6)).toBeGreaterThanOrEqual(4);
+    await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
+    return;
   }
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
   if(reopen)await reopen('cargo');

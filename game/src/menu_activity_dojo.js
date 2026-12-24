@@ -27,9 +27,11 @@ const MenuActivityDojo = (() => {
       { id: 'dojo.claimAdvancement', label: 'Claim', role: 'primary', command: 'dojo.claimAdvancement' }
     ]
   }, {
-    id: 'dojo.training', title: 'Dojo training', family: 'directory', entryPoints: ['master'],
+    id: 'dojo.training', title: 'Monastery training', family: 'directory', entryPoints: ['master'],
     states: ['ready', 'champion', 'ranked'], fixtures: ['dojo.master'],
     actions: [
+      { id: 'dojo.conversation', label: 'Continue the conversation', role: 'primary', command: 'dojo.conversation' },
+      { id: 'dojo.study', label: 'Study the local exercise', role: 'secondary', command: 'dojo.study' },
       { id: 'dojo.openRank', label: 'Ranked bout', role: 'primary', command: 'dojo.openRank', destination: 'dojo.rank' },
       { id: 'dojo.learn', label: 'Learn and practice SQL', role: 'secondary', command: 'dojo.learn' },
       { id: 'dojo.openTournament', label: 'The tournament', role: 'secondary', command: 'dojo.openTournament', destination: 'dojo.tournament' },
@@ -62,7 +64,17 @@ const MenuActivityDojo = (() => {
     states: ['ready', 'locked', 'active', 'lost'], fixtures: ['dojo.entry', 'dojo.bracket'],
     actions: [
       { id: 'dojo.enter', label: 'Enter tournament', role: 'primary', command: 'dojo.enter' },
-      { id: 'dojo.continue', label: 'Next bout', role: 'primary', command: 'dojo.continue' }
+      ...['tamsin','odalys','private'].map(id=>({id:'dojo.custom-'+id,label:'Answer the usher',role:'secondary',command:'dojo.custom-'+id})),
+      { id: 'dojo.continue', label: 'Next bout', role: 'primary', command: 'dojo.continue' },
+      { id: 'dojo.award', label: 'Collect report', role: 'secondary', command: 'dojo.award' },
+      { id: 'dojo.visit', label: 'Visit the teacher', role: 'secondary', command: 'dojo.visit' },
+      { id: 'dojo.letter', label: 'Read correspondence', role: 'secondary', command: 'dojo.letter' },
+      { id: 'dojo.watch', label: 'Watch', role: 'secondary', command: 'dojo.watch' },
+      { id: 'dojo.exhibition', label: 'Exhibition', role: 'secondary', command: 'dojo.exhibition' },
+      { id: 'dojo.withdraw', label: 'Review withdrawal', role: 'secondary', command: 'dojo.withdraw' },
+      { id: 'dojo.confirmWithdraw', label: 'Withdraw', role: 'destructive', command: 'dojo.confirmWithdraw' },
+      { id: 'dojo.keep', label: 'Keep my place', role: 'secondary', command: 'dojo.keep' },
+      { id: 'dojo.remind', label: 'Mark meeting', role: 'secondary', command: 'dojo.remind' }
     ]
   }];
 
@@ -94,6 +106,72 @@ const MenuActivityDojo = (() => {
         reason: enterReason ?? (active ? 'You have an active bracket at another dojo.'
           : gold < fee ? 'You need ' + fee + ' gold.' : undefined) }];
     return { contextId, title: 'Tournament', rows, actions };
+  }
+
+  function meetingReport({contextId, board, revision, field, blocked, withdrawal, venueName, practice, visit, letter}) {
+    if (!board) return null;
+    const {status,meeting,draw,opponent,marks,nextVenue}=board;
+    const date = d => d ? d.season[0].toUpperCase()+d.season.slice(1)+' '+d.day+', year '+d.year : 'the next meeting';
+    const where = nextVenue && venueName(nextVenue);
+    const when = meeting.eligible ? 'Entry closes at dusk on '+date(meeting.now)+' · '+Math.ceil(meeting.untilMs / 60000)+' min of play left' :
+      'Next entry at sunrise on '+date(meeting.next);
+    const messages = {
+      eligible:'Registration is open. Take breaks between bouts. Your place is kept.',
+      closed:'Registration opens on days 2, 5 and 8 of each season.',
+      support:'You can watch or practise here. Only the main character enters the official meeting.',
+      qualification:'The next meeting on your road is at '+where+'.',
+      settlement:'Your draw has ended. You can enter at the next meeting.',
+      lesson:'Speak to Odalys in the Tallyport monastery for your first lesson.',
+      invitation:'Visit Odalys in Tallyport to accept the invitation.',
+      complete:'You have won here. You can return for exhibitions.',
+      resume:draw && 'Bout '+(draw.round+1)+' of 3 · '+opponent?.name,
+      elsewhere:draw && 'Resume your draw at '+venueName(draw.region)+'.',
+      award:'Your victory is recorded. Collect the report when you are ready.'
+    };
+    const actions=[];
+    const offer=(id,label,reason=blocked)=>actions.push({id:'dojo.'+id,label,revision,reason});
+    if (practice) {
+      offer('exhibition','Practise on the field');
+      return {contextId,title:board.venue+' · Practice ring',details:'Free practice. Your supplies return after the bout.',actions};
+    }
+    const dialogue=board.dialogue;
+    const details=[messages[status]];
+    if (['eligible','closed','settlement'].includes(status)) {
+      details.push(when);
+      if (board.reminder?.region===board.region) details.push('Marked in the Road book. Entry still requires a visit to the stadium board.');
+    }
+    if (status==='resume') details.push('Your place is kept between bouts, even after registration closes.');
+    if (dialogue?.report) details.push(dialogue.report);
+    if (!field && ['award','eligible','resume'].includes(status)) details.push('Go to the board at the outdoor stadium.');
+    if (withdrawal && draw) {
+      details.push('Withdraw from '+venueName(draw.region)+'? You will lose this place. You can enter again on '+date(withdrawal)+'.');
+      offer('keep','Keep my place');
+      offer('confirmWithdraw','Withdraw from the draw');
+    } else {
+      if (visit && status!=='award') offer('visit','Visit the teacher');
+      if (letter) offer('letter','Read correspondence');
+      if (field && status==='eligible') offer('enter','Enter the tournament');
+      if (status==='award') offer('award','Collect the report');
+      if (status==='resume') {
+        if (field && dialogue?.custom) {
+          details.push('Usher · '+dialogue.custom.question,dialogue.custom.reason);
+          for (const choice of dialogue.custom.choices) offer('custom-'+choice.id,choice.label);
+        }
+        if (dialogue?.answer && field) details.push('Usher · '+dialogue.answer);
+        if (dialogue?.caller) details.push('Caller · '+dialogue.caller);
+        if (dialogue?.entry) details.push(opponent.name+' · '+dialogue.entry);
+        details.push(opponent.study);
+        if (field) offer('continue','Take the field');
+      }
+      if (field && meeting.open) offer('watch','Watch a bout');
+      if (field) offer('exhibition',status==='complete'?'Fight an exhibition':'Practise on the field');
+      if (draw && ['resume','elsewhere'].includes(status)) offer('withdraw','Review withdrawal');
+      if (['closed','settlement','eligible'].includes(status) && board.reminder?.region!==board.region)
+        offer('remind','Mark this meeting in the road book');
+    }
+    return {contextId,title:board.venue+' · '+marks+' of 7 marks', details:details.join('\n'), actions,
+      rows:status==='resume'?draw.order.map((fighter,i)=>({id:fighter.id,label:fighter.name,
+        note:i<draw.round?'Won':i===draw.round?'Next bout':fighter.study})):[]};
   }
 
   function readPractice({ contextId, workspaceId, revision, mode, stage, title, question, result, advanceLabel }) {
@@ -164,7 +242,7 @@ const MenuActivityDojo = (() => {
     };
   }
 
-  return { pages, isConversation, noteWorkspace, readBoard, readPractice, practiceWorkspace };
+  return { pages, isConversation, noteWorkspace, readBoard, meetingReport, readPractice, practiceWorkspace };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = MenuActivityDojo;

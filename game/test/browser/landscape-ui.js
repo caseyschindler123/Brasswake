@@ -1043,6 +1043,17 @@ test('Compact character views group skills and show technique requirements',asyn
   const expectedSkills = await page.evaluate(()=>Progression.skills.map(([id])=>id).sort());
   expect(skillIds).toEqual(expectedSkills);
   await expect(view.locator('[data-menu-row]')).toHaveCount(23);
+  const headings = view.locator('summary.menu-ui-group-heading');
+  await expect(headings).toHaveText(['Combat','Magic','Crafting & Gathering','Thievery']);
+  const combat = headings.first();
+  const swords = registeredAction(view, 'character.inspect', 'swords');
+  await expect(swords).toBeVisible();
+  if (info.project.use.hasTouch) await combat.tap();
+  else await combat.press('Enter');
+  await expect(swords).toBeHidden();
+  await expect(registeredAction(view, 'character.inspect', 'eval')).toBeVisible();
+  await combat.press('Space');
+  await expect(swords).toBeVisible();
   await selectRegisteredSection(view, 'attributes', 'character.section');
   await expect(view.locator('[data-menu-row]')).toHaveCount(3);
   await selectRegisteredSection(view, 'skills', 'character.section');

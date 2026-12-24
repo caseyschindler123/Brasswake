@@ -29,6 +29,8 @@ const ProgressionSnapshots = (() => {
     const result = reset.convert(raw, { targetEra: ERA });
     if(!result.ok)return null;
     const account=result.account;
+    const journey = typeof PilgrimageState !== 'undefined' ? PilgrimageState : require('./pilgrimage_state');
+    if (!journey.compatible(account)) return null;
     if(typeof CharacterLevels !== 'undefined' &&
         account.worlds.some(world=>world.slots.some(character=>character && !CharacterLevels.view(character).ok))) return null;
     return account;

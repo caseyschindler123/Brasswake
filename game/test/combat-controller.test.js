@@ -12,6 +12,27 @@ function setup(){
     attack:()=>({damage:20}),present:()=>{},settled:()=>{},push:()=>{},victory:()=>{},finish:()=>paused=false,enemyDamage:()=>5,defeat:()=>{}};
   const c=create(h);c.snapshot();c.selectTarget(e);return {c,e,host:h,get s(){return s;},get f(){return f;},setDraft:v=>draft=v,tasks:()=>tasks,replace:()=>{s={...s,techniques:undefined,pages:{}};}};
 }
+test('exhibition fighters never enter the player HUD or compete with a real pursuer',()=>{
+  const {c,e,host}=setup();
+  const pair=[1,2].map(id=>({id:'watch-'+id,kind:'foe',pilgrimageSpectator:true,
+    combat:{phase:'chase',hp:90,config:{r:8}}}));
+  host.entities=()=>pair;
+  c.resetBout();
+  assert.equal(c.active(),false);
+  assert.equal(c.selectTarget(pair[0]),false);
+  assert.equal(c.selectTarget(pair[1].id,true),false);
+  c.selectContact(pair[0]);
+  assert.equal(c.contactIs(pair[0]),false);
+  assert.doesNotThrow(()=>c.snapshot());
+  assert.equal(c.selectTarget(e),true);
+  e.combat.phase='chase';
+  host.entities=()=>[...pair,e];
+  assert.equal(c.active(),true);
+  assert.equal(c.descriptor('basic.magery').targetId,e.id);
+  assert.doesNotThrow(()=>c.descriptor('recover'));
+  assert.doesNotThrow(()=>c.snapshot());
+  assert.equal(c.selected(e),true);
+});
 test('swimming blocks new and prepared attacks while retaining incoming danger',()=>{
   const x=setup();
   let swimming=false;

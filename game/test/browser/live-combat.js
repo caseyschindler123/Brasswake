@@ -861,12 +861,18 @@ test('corpse gold uses the standard one-coin and hundred-plus artwork and a doub
   await open(page);
   const before=await page.evaluate(()=>__bw.S.gold);
   for (const [amount,tier] of [[1,1],[125,5]]) {
-    await page.evaluate(amount=>{
+    const defeat=await page.evaluate(amount=>{
       const [id]=Dev.spawn({monster:'b104'});
       const creature=Scene.find(e=>e.id===id);
+      const effects=Scene.debug().effects.slashes;
+      const start=effects.length;
       Scene.corpse(creature,{gold:amount});
+      const cues=effects.slice(start);
       __bw.HOST.interact(creature);
+      return cues;
     },amount);
+    expect(defeat).toEqual([expect.objectContaining({groundMark:true,d:.32})]);
+    expect(defeat[0]).not.toHaveProperty('rise');
     const coach=page.locator('#coach [data-a=coachok]');
     if(await coach.isVisible()) await coach.click();
     const loot=page.locator('[data-menu-page="loot"]:visible');

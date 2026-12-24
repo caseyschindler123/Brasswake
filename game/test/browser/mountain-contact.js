@@ -47,26 +47,23 @@ function playerPixels() {
 }
 
 function rangePixels({asset,points}) {
-  const {draw,TS,zoom}=Scene.debug();
+  const {draw,TS,zoom,world}=Scene.debug(),audit=world.rockAudit;
   const g=document.querySelector('canvas.game').getContext('2d');
   const samples=points.map(([x,y])=>Scene.projectGround(x+.5,y+.5)
     .map(v=>Math.round(v*TS/16/zoom)));
   const capture=()=>samples.map(([x,y])=>g.getImageData(x-2,y-2,5,5).data);
-  const proto=CanvasRenderingContext2D.prototype,original=proto.drawImage;
   const clock=performance.now,at=clock.call(performance);
-  let draws=0,skip=false;
+  const previous=audit.maskedRange,previousDraws=audit.rangeDraws;
+  const kind=Number(asset.slice(1));
   try {
     performance.now=()=>at;
-    proto.drawImage=function(im,...args){
-      if(im.src?.endsWith('/art/mt/'+asset+'.webp')){
-        if(skip)return;
-        draws++;
-      }
-      return original.call(this,im,...args);
-    };
+    audit.rangeDraws=new Map();
     draw();
+    const draws=audit.rangeDraws.get(kind)||0;
     const before=capture();
-    skip=true;
+    // Mask both production passes, including the shaded relief and any
+    // color beneath its stone sample. Compare the final composited pixels.
+    audit.maskedRange=kind;
     draw();
     const after=capture();
     const covered=before.map((pixels,i)=>{
@@ -80,8 +77,9 @@ function rangePixels({asset,points}) {
     });
     return {draws,covered};
   } finally {
+    audit.maskedRange=previous;
+    audit.rangeDraws=previousDraws;
     performance.now=clock;
-    proto.drawImage=original;
     // Leave the real artwork on the canvas for the following screenshot.
     draw();
   }
@@ -324,8 +322,19 @@ test('Highwatch interior gap keeps the runner and the foreground crest visible',
   await screenshot(page,info,'highwatch-interior-gap');
   await drivePath(frame,path.slice(3));
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(path[4]);
-  const ridge={asset:'U04',points:[path[2]]};
-  await expect.poll(async()=>(await frame.evaluate(rangePixels,ridge)).covered[0]).toBeGreaterThan(0);
+  const flank=await frame.evaluate(([x,y])=>{
+    const {world}=Scene.debug();
+    const {cells}=world.rockAudit.placements.find(({range,art})=>range&&art.x===1783&&art.y===377);
+    return [...cells].map(i=>[i%world.w,Math.floor(i/world.w)])
+      .filter(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<=4);
+  },path[2]);
+  expect(flank.length).toBeGreaterThan(0);
+  const ridge={asset:'U04',points:[path[2],...flank]};
+  await expect.poll(async()=>(await frame.evaluate(rangePixels,ridge)).draws).toBeGreaterThan(0);
+  const sample=await frame.evaluate(rangePixels,ridge);
+  expect(sample.draws).toBeGreaterThan(0);
+  expect(sample.covered[0]).toBe(0);
+  expect(sample.covered.slice(1).some(pixels=>pixels>0)).toBe(true);
   expect(errors).toEqual([]);
 });
 

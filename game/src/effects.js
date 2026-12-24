@@ -84,6 +84,8 @@ const Effects = (() => {
     return null;
   }
   const reaction = e => reactions.get(voiceId(e));
+  const living = new Set(['rodent','imp','goblin','wing','frog','canine','rabbit','deer','boar','goat','seal','cat','reptile','dragon']);
+  const leavesMark = e => living.has(reaction(e));
   const attackSound = e => voiceId(e) || creature(e?.name);
   function distantCall(region, calendar) {
     if (!(region >= 1 && region <= 8)) return null;
@@ -149,5 +151,5 @@ const Effects = (() => {
     }
     return null;
   }
-  return { labelSlot, spell, creature, voiceId, reaction, attackSound, distantCall, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
+  return { labelSlot, spell, creature, voiceId, reaction, leavesMark, attackSound, distantCall, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
 })();
