@@ -358,20 +358,23 @@ test('the Bilge sealed scroll contact stays separate from the descent',async({pa
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
-  await f.evaluate(()=>{
+  const note=await f.evaluate(()=>{
     const {map}=Scene.debug();
     __bw.DP.current().storyKeeper=true;
     for(const e of map.ents){
       if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
     }
-    const scroll=map.ents.find(e=>e.kind==='ltable');
+    const scroll=map.ents.find(e=>e.kind==='dlore'&&!e.record&&!e.docket);
+    if(map.ents.some(e=>e.kind==='ltable'))throw Error('Retired scroll must not compete with dungeon contacts');
     Scene.hop(scroll.x,scroll.y+1);
+    return {id:scroll.id,...PilgrimageExpeditions.regionalReading(1,0)};
   });
   const contact=f.locator('#world-contact');
-  await expect(contact).toContainText('Sealed scroll');
+  await expect(contact).toContainText(note.title);
   await contact.click();
-  await expect.poll(()=>f.evaluate(()=>({floor:__bw.DG.f,unlocked:!!__bw.S.tabs[1]})))
-    .toEqual({floor:0,unlocked:true});
+  await expect(f.getByRole('dialog',{name:'Story',exact:true})).toContainText(note.fullText);
+  await expect.poll(()=>f.evaluate(id=>({floor:__bw.DG.f,read:!!__bw.DP.current().lore[id],unlocked:!!__bw.S.tabs[1]}),note.id))
+    .toEqual({floor:0,read:true,unlocked:false});
 });
 
 test('dungeon strata keep opaque, aligned joins at native and fractional zoom, including archive masonry',async({page})=>{
@@ -714,11 +717,21 @@ test('five fully mapped characters compact local and cloud saves and reload an i
     }
     const legacy=JSON.stringify(maps);
     for(let i=0;i<5;i++){
-      const s=JSON.parse(JSON.stringify(__bw.S));s.name='Map keeper '+i;s.uid='map-keeper-'+i;s.dungeons=JSON.parse(JSON.stringify(maps));__bw.A.slots[i]=s;
+      const s=structuredClone(__bw.S);
+      s.name='Map keeper '+i;
+      s.uid='map-keeper-'+i;
+      s.dungeons=JSON.parse(legacy);
+      // Preserve the five full maps while creating independent progress records.
+      delete s.pilgrimage;
+      PilgrimageState.initialize(s,__bw.A.world,{
+        campaign:PilgrimageCampaign,competition:PilgrimageCompetition,expeditions:PilgrimageExpeditions
+      },true);
+      __bw.A.slots[i]=s;
     }
     __bw.S.dungeons=maps;__bw.save();
     const inspect=()=>{
       const raw=localStorage.getItem('brasswake.acct.v10'),a=JSON.parse(raw),world=a.worlds[a.world];
+      if(!PilgrimageState.compatible(a))throw Error('Map fixture has conflicting character owners');
       return {bytes:raw.length*2,revision:a.rev,current:__bw.A.rev,slots:world.slots.filter(Boolean).length,
         compact:world.slots.every(s=>Object.values(s.dungeons).every(p=>Object.values(p.seen).every(v=>typeof v==='string')))};
     };
@@ -752,7 +765,9 @@ test('five fully mapped characters compact local and cloud saves and reload an i
   expect(cloud.bytes).toBeLessThan(1048576);expect(cloud.cloudBytes).toBeLessThan(1048576);
   await screenshot(page,info,'five-mapped-characters');
   await page.locator('[data-menu-page="start.world"] [data-menu-action="session.play"]').nth(4).click();
-  expect(await page.evaluate(()=>__bw.S.name)).toBe('Map keeper 4');
+  await require('./intro-helper').waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>[__bw.S.name,__bw.S.uid,__bw.S.pilgrimage.uid]))
+    .toEqual(['Map keeper 4','map-keeper-4','map-keeper-4']);
   expect(await page.evaluate(()=>{
     const size=Dungeons.build(8,3).tiles.length;
     return DungeonProgress.unpackSeen(__bw.S.dungeons[8].seen[3],size).reduce((sum,v)=>sum+v,0)===size;
@@ -942,7 +957,7 @@ for(let r=1;r<=8;r++){
     const practiceIds=[],salvageDeadlines=[];
     for(let floor=0;floor<count;floor++){
       expect(await f.evaluate(()=>__bw.DG.f)).toBe(floor);
-      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,name:e.name,repeatable:e.repeatable,record:e.record,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
+      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,name:e.name,repeatable:e.repeatable,record:e.record,docket:e.docket,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
       const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
       await assertPortalArt(f,up,r,'up');
       if(floor===0)await capturePortal(f,page,info,'dungeon-'+r+'-entrance');
@@ -953,9 +968,24 @@ for(let r=1;r<=8;r++){
         await f.locator('[data-menu-page="dungeon.interaction"] [data-menu-action="dungeon.open"]').click();
         expect(await f.evaluate(id=>!!__bw.DP.current().gates[id],kind==='dlever'?await f.evaluate(id=>Scene.find(e=>e.id===id).target,e.id):e.id)).toBe(true);
       }
-      const lore=entities.find(e=>e.kind==='dlore');await interact(f,lore.id,stats);
-      await expect(f.locator('[data-menu-page="dungeon.interaction"]')).toContainText('An old note reads:');
-      await closeSheet(f);
+      const lore=entities.find(e=>e.kind==='dlore'&&!e.record&&!e.docket);
+      const reading=f.getByRole('dialog',{name:'Story',exact:true});
+      const readFloor=async opened=>{
+        await interact(f,lore.id,stats);
+        const page=await f.evaluate(opened=>PilgrimageExpeditions.regionalReading(__bw.DG.r,__bw.DG.f,{vaultOpened:opened}),opened);
+        if(page){
+          await expect(reading).toContainText(page.title);
+          await expect(reading.locator('.tt-story')).toHaveText(page.fullText);
+          practiceIds.push(lore.id);
+        }else{
+          expect(floor).toBe(3);
+          await expect(reading).toContainText('Open the vault chest to read this note.');
+        }
+        expect(await f.evaluate(id=>!!__bw.DP.current().lore[id],lore.id)).toBe(!!page);
+        await reading.getByRole('button',{name:'Leave',exact:true}).click();
+        await expect(reading).toBeHidden();
+      };
+      await readFloor(false);
       const record=entities.find(e=>e.record);
       if(record) {
         await interact(f,record.id,stats);
@@ -1026,26 +1056,9 @@ for(let r=1;r<=8;r++){
         markStage('deep boss defeated');
         await screenshot(page,info,'dungeon-'+r+'-deep-boss');
       }
-      const table=entities.find(e=>e.kind==='ltable');
-      if(table){
-        if(r===8)expect(await f.evaluate(()=>!!__bw.S.seen['ilva.s3'])).toBe(false);
-        await interact(f,table.id,stats);await closeSheet(f);
-        if(r===8){
-          // The Story dialog hosts both narration and named conversation.
-          const story=f.getByRole('dialog',{name:'Story',exact:true});
-          await expect(story).toBeVisible();
-          const next=story.locator('button[data-a=sbeat], button[data-a=storyreply][data-i="0"]');
-          for(let beat=0;beat<12&&await story.isVisible();beat++){
-            if(info.project.use.hasTouch)await next.tap();
-            else await next.click();
-          }
-          await expect(story).toBeHidden();
-          expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
-          await expect(f.locator('#movement-joystick')).toHaveAttribute('aria-disabled','false');
-          markStage('travel-note conversation closed');
-        }else while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
-        expect(await f.evaluate(r=>!!__bw.S.tabs[r],r)).toBe(true);
-      }
+      // Former story tables must not appear or write an obsolete chapter.
+      expect(entities.some(e=>e.kind==='ltable')).toBe(false);
+      expect(await f.evaluate(r=>!!__bw.S.tabs[r],r)).toBe(false);
       stats.floors.push(floor+1);
       markStage('floor '+(floor+1)+' explored');
       console.log('Dungeon '+r+' floor '+(floor+1)+' explored; '+stats.fights+' fights, '+stats.queries+' queries.');
@@ -1058,14 +1071,35 @@ for(let r=1;r<=8;r++){
         await f.waitForFunction(expected=>__bw.DG.f===expected,floor+1);
       }else{
         const chest=entities.find(e=>e.kind==='chest');await interact(f,chest.id,stats);
+        await expect(reading).toContainText('The vault chest');
+        await reading.getByRole('button',{name:'Open vault',exact:true}).click();
         const vaultReward=f.locator('[data-menu-page="dungeon.reward"]');
         await expect(vaultReward).toContainText('The vault chest');await screenshot(page,info,'dungeon-'+r+'-vault');
         await vaultReward.getByRole('button',{name:'Close',exact:true}).click();
         const gold=await f.evaluate(()=>__bw.S.gold);await interact(f,chest.id,stats);expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold);
+        // Optional dye stays on the chest until taken, even after the vault has paid out.
+        const dye=await f.evaluate(()=>__bw.DP.current().pendingDyes?.vault);
+        if(dye){
+          const count=()=>f.evaluate(id=>__bw.S.dyes?.[id]||0,dye);
+          const before=await count();
+          const take=vaultReward.locator('[data-menu-action="dungeon.takeDye"]');
+          await expect(take).toHaveAccessibleName(/^Take .+ dye$/);
+          await take.click();
+          await expect(vaultReward).toBeHidden();
+          expect(await count()).toBe(before+1);
+          expect(await f.evaluate(()=>!!__bw.DP.current().pendingDyes?.vault)).toBe(false);
+          await interact(f,chest.id,stats);
+          expect(await count()).toBe(before+1);
+          expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold);
+        }
+        await expect(reading).toContainText('Collected today.');
+        await expect(reading.getByRole('button',{name:'Open vault',exact:true})).toHaveCount(0);
+        await reading.getByRole('button',{name:'Leave',exact:true}).click();
+        await readFloor(true);
         markStage('vault opened and repeat payout rejected');
       }
     }
-    expect(practiceIds).toHaveLength(r===1?0:1);
+    expect(new Set(practiceIds).size).toBe(count+(r===1?0:1));
     // A reload must preserve the final floor, discoveries and claimed vault.
     await f.evaluate(()=>__bw.save());
     const mapped=await f.evaluate(()=>Array.from(Scene.debug().map.discovered).flatMap((v,i)=>v?[i]:[]));
@@ -1094,7 +1128,11 @@ for(let r=1;r<=8;r++){
       return deadlines.every(([id,until])=>until<=now||caches?.[id]?.restock===until);
     },salvageDeadlines)).toBe(true);
     expect(await f.evaluate(indices=>indices.every(i=>Scene.debug().map.discovered[i]===1),mapped)).toBe(true);
-    if(r===8)expect(await f.evaluate(()=>__bw.S.seen['ilva.s3'])).toBe(1);
+    expect(await f.evaluate(region=>{
+      const {A,S,DP}=__bw;
+      const trophy=A.worlds[A.world].pilgrimage.expeditions.trophies[region];
+      return [!!S.seen['ilva.s3'],!!DP.current().vaultOpened,trophy?.author?.uid===S.uid];
+    },r)).toEqual([false,true,true]);
     markStage('saved floor, vault and discoveries restored');
     await f.evaluate(on=>{window.__bwFast=true;Sound.setMu(on);},musicOn);
     for(let floor=count-1;floor>=0;floor--){

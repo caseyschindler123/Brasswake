@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { registeredPage } = require('./menu-helpers');
+const { waitForSavedCharacter } = require('./intro-helper');
 const { returnToCharacters, sessionAction } = require('./session-ui');
 
 const combat = frame => registeredPage(frame,'combat');
@@ -359,9 +360,11 @@ test('Backstab · Examiner pursuit and brief re-entry keep wounds and committed 
 // is covered by pure rules. Supply every route cell to the native driver's budget.
 test('Backstab · keeper pursuit stays in the dungeon and full return restores its anchor health',async({page})=>{
   test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'keeper'});
+  await expect(frame.locator('#tracked-task')).toContainText('Talk with Odalys in Tallyport');
+  await frame.evaluate(()=>{__bw.S.trackedTask=false;__bw.render();});
   await expect(frame.locator('#tracked-task')).toBeHidden();
   await frame.evaluate(()=>{__bw.S.trackedTask='dojo-return';__bw.render();});
-  await expect(frame.locator('#tracked-task')).toContainText('dojo');
+  await expect(frame.locator('#tracked-task')).toContainText('Talk with Odalys in Tallyport');
   await frame.evaluate(()=>{__bw.Combat.selectTarget(backstabFixtureTarget);backstabFixtureTarget.combat.profile.leash=8;backstabFixtureTarget.combat.profile.range=1.35;});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeLessThan(wounded.max);
   await frame.locator('#combat-result [data-a=combatdetails]').click();
   const details = registeredPage(frame,'combat.details');
@@ -394,9 +397,13 @@ test('Backstab · pursuit entry cannot bypass the Council marks or main-characte
 });
 
 test('Backstab · switching character clears pursuit and wounds from the previous owner',async({page},info)=>{
-  const errors=observeErrors(page),{frame,lane}=await fixture(page);const reserve=await frame.evaluate(({x,y,length})=>{__bw.save();const a=__bw.A,slot=(a.cur+1)%a.slots.length;a.slots[slot]={...structuredClone(a.slots[a.cur]),uid:'reserve-owner',name:'Reserve tester',pos:[x+length-1,y]};return slot;},lane);await hideAndApproach(frame,lane);await engage(frame);const initial=await combatState(frame);await beginBackstab(frame);await finishAction(frame);expect((await combatState(frame)).foe).toBeLessThan(initial.max);await frame.evaluate(()=>__bw.Combat.cancel());expect(await frame.evaluate(()=>__bw.Combat.active())).toBe(true);
+  const errors=observeErrors(page),{frame,lane}=await fixture(page);const reserve=await frame.evaluate(({x,y,length})=>{__bw.save();const a=__bw.A,slot=(a.cur+1)%a.slots.length;a.slots[slot]={...structuredClone(a.slots[a.cur]),uid:'reserve-owner',name:'Reserve tester',pilgrimage:undefined,pos:[x+length-1,y]};return slot;},lane);await hideAndApproach(frame,lane);await engage(frame);const initial=await combatState(frame);await beginBackstab(frame);await finishAction(frame);expect((await combatState(frame)).foe).toBeLessThan(initial.max);await frame.evaluate(()=>__bw.Combat.cancel());expect(await frame.evaluate(()=>__bw.Combat.active())).toBe(true);
   await returnToCharacters(frame);
   expect(reserve).toBeGreaterThanOrEqual(0);
-  await sessionAction(frame,'play').filter({hasText:'Reserve tester'}).click();await expect(frame.locator('#title')).toBeHidden();expect(await frame.evaluate(()=>__bw.S.name)).toBe('Reserve tester');expect(await frame.evaluate(()=>({chase:backstabFixtureTarget.chase,hunt:!!backstabFixtureTarget.hunt}))).toEqual({chase:0,hunt:false});
+  await sessionAction(frame,'play').filter({hasText:'Reserve tester'}).click();
+  await waitForSavedCharacter(frame);
+  await expect(frame.locator('#title')).toBeHidden();
+  expect(await frame.evaluate(()=>[__bw.S.name,__bw.S.uid,__bw.A.cur])).toEqual(['Reserve tester','reserve-owner',reserve]);
+  expect(await frame.evaluate(()=>({chase:backstabFixtureTarget.chase,hunt:!!backstabFixtureTarget.hunt}))).toEqual({chase:0,hunt:false});
   await frame.evaluate(()=>{const e=backstabFixtureTarget;Scene.hallMove(e,e.x,e.y);Scene.hop(e.x+1,e.y);__bw.Combat.selectTarget(e);});const clean=await combatState(frame);expect(clean.foe).toBe(initial.max);expect(clean.round).toBe(0);expect(await frame.evaluate(()=>__bw.CONCEAL.hidden)).toBe(false);await screenshot(page,info,'backstab-live-owner-clean');expect(errors).toEqual([]);
 });

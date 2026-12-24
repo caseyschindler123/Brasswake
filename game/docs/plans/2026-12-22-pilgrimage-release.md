@@ -1,14 +1,18 @@
 # Brasswake • The Pilgrimage release plan
 
-**24 December 2026 Pacific · integrated locally · unpublished**
+**24 December 2026 Pacific · full review in progress · publication blocked**
 
 The verified Tallyport hotfix closed at `48d976cd` and the documentation tip was `824417ee`. Storyline is the next single game release. The towns, progression, skills and defeat changes and approved seventh mountain stack are together in the isolated branch. The [current handoff](pilgrimage/READINESS.md#december-24-2026-pacific--storyline-ownership-and-tooling-dependency) supersedes the earlier waiting instructions. The tooling review closed and verified main `839936a2` was merged locally. Keep [both WebKit failures](pilgrimage/READINESS.md#required-backup-and-stable-checks) as required local checks across all profiles. Follow the [verification order](pilgrimage/READINESS.md#handoff-and-verification-order). Casey approved all eight stadiums as presented on December 24. Proceed with a single Comprehensive release after verification.
 
-The [integrated street survey](pilgrimage/TOWNS.md#integrated-survey-december-24) and local checkpoint reload pass on synthetic data. The [independent browser review](pilgrimage/READINESS.md#independent-browser-review-after-capacity-returned) covers real character entry in a synthetic world. The [personal stadium review](pilgrimage/TOWNS.md#stadium-review-december-24) is complete. The [required rehearsal](pilgrimage/READINESS.md#local-repairs-and-required-rehearsal), remaining full journeys and publication checks are pending.
+The [integrated street survey](pilgrimage/TOWNS.md#integrated-survey-december-24) and local checkpoint reload pass on synthetic data. The [independent browser review](pilgrimage/READINESS.md#independent-browser-review-after-capacity-returned) covers real character entry in a synthetic world. The [personal stadium review](pilgrimage/TOWNS.md#stadium-review-december-24) is complete. The [production rehearsal](pilgrimage/READINESS.md#first-full-review) passed on the first submitted package. That review found failures. A corrected package needs fresh verification.
 
 ## December 24 local rehearsal
 
 The first unsubmitted package passed 2,263 core tests. Four of eight local production journeys failed. The [repair record](pilgrimage/READINESS.md#first-production-rehearsal) covers the failures and the new checks. Keep all eight approved stadiums, the sealed portal, the original icon and household scope together. Fresh package verification, local browser coverage, full review and hosted confirmation remain open.
+
+## December 24 full review
+
+[First full review](pilgrimage/READINESS.md#first-full-review) covers source, local checks and blocking findings. Casey authorized autonomous deployment subject to the existing checks and approvals. Preserve all outcomes through the successor review.
 
 ## Original authorization
 
@@ -122,6 +126,7 @@ Before any future human, wearable, held-item or mount design, use the [character
 - [x] Explicit instruction to begin game work, December 23. Isolated development from 777260f0 with manuscript and plan preserved at daaa15af.
 - [x] 2026-12-23. Local checkpoint `fdc720f0` connects the three feature branches, staged saves, live controller adapters and focused tests. See [verification and outstanding work](pilgrimage/READINESS.md). No release registered.
 - [ ] Complete steps 0–5 with the actual predecessor changes, full contact audit, earned play and device evidence, then repeat independent integrated review.
-- [ ] Separately authorized publication and hosted verification.
+- [x] December 24. Autonomous deployment authorized after approvals and passing verification.
+- [ ] Publish and verify the exact package on the hosted game.
 
 The schedule, bracket size, migration treatment, physical layouts, combat tuning and optional equipment effects are proposed implementation decisions. Validate them against the manuscript and observed play. No milestone authorizes itself.

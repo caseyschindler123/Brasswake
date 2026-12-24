@@ -457,6 +457,7 @@
       if(opt.pilgrimage && e.kind==='dlore' && !e.docket && !e.record && !Dungeons.specialLayout(layout)) {
         const reading=PilgrimageExpeditions.regionalReading(r,f,{vaultOpened:!!p.vaultOpened});
         if(reading){e.name=reading.title;e.text=reading.fullText;}
+        else if(f===3){e.name='Sealed note';e.text='';}
       }
       if(e.kind==='dmon'||e.kind==='keeper'){
         if(e.tutorial&&!opt.tutorial)continue;

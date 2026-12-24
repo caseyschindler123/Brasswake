@@ -350,6 +350,9 @@ const DungeonPlay = (() => {
         if(pilgrimage()){
           const reading=expedition.vaultReading(t,!p.vaultOpened && !s().dungeonTrophies?.[t]);
           p.vaultOpened = true;
+          const noteEntity=a.scene.find(e=>e.kind==='dlore'&&!e.record&&!e.docket);
+          const page=expedition.regionalReading(t,d.f,{vaultOpened:true});
+          if(noteEntity&&page){noteEntity.name=page.title;noteEntity.text=page.fullText;}
           if(reading)note+=(note?' ':'')+reading.text;
         }else{
           s().dungeonTrophies ||= {};
@@ -443,7 +446,11 @@ const DungeonPlay = (() => {
       if(!closeEnough(e) || activityBlock())return false;
       const wasRead=p.lore[e.id] && !full;
       const reading=expedition.regionalReading(d.r,d.f,{ read:wasRead, vaultOpened:p.vaultOpened, seal:!!p.seals[d.f] });
-      if(!reading)return false;
+      if(!reading){
+        if(d.f!==3 || p.vaultOpened)return false;
+        a.dialog({...e,name:'Sealed note'},'Open the vault chest to read this note.',[dismiss]);
+        return true;
+      }
       const finding=findingSites[d.r+':'+d.f];
       const actions=[];
       if(wasRead)actions.push(expeditionButton(e.id,'full-note','Read the full note'));

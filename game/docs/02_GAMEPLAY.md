@@ -157,6 +157,8 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 
 ### Dungeons
 
+Planned for the Pilgrimage release. Each floor has a regional note. On the fourth floor, the note stays sealed until the character opens the vault. The player can read it immediately afterward without leaving the floor.
+
 Each dungeon has four floors with a distinct roster on each floor. Earlier levels support campaign encounters and the deepest floors support Grandmaster hunts in every region. The [measured dungeon redesign](DUNGEON_DESIGN.md) uses diagonal views, visible landmarks, physical cover and short routes between areas. The planned Still Hand build keeps the guided Bilge starter cellar and optional dungeon practice forms. Physical wayfinding cues appear before the exercise.
 
 | Dungeon | Floors |
@@ -654,6 +656,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-24 · Planned Pilgrimage floor notes. A sealed note explains how to open it. Opening the vault updates the note in place. Reading it records the discovery without paying a second reward.
 - 2026-12-24 · Planned Pilgrimage corrections. The first lesson counts toward shared SQL study. A return visit keeps practice available alongside optional conversation. Accepting the first-day guide shows its current task unless the player chose a different task or turned tracking off. Sale directions stop reopening after acknowledgement. Ordinary dungeon charts and saves use the region number even on authored floors.
 - 2026-12-24 · Planned [stadium review](plans/pilgrimage/TOWNS.md#stadium-review-december-24). Watching an exhibition places the character beside the rail and returns them to the gate. Keep the two fighters out of player targeting and pursuit. Preserve camera visibility preferences while watching. The board closes before moving the player.
 

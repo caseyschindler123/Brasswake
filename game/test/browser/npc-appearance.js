@@ -340,6 +340,11 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   const approachProof = await frame.evaluateHandle(() => {
     const { map, world, npcPose, movementClear } = Scene.debug();
     const e = world.ents.find(actor => actor.kind === 'odalys');
+    // A return visit uses the regular conversation panel. The first visit is
+    // exercised in the story portrait case below.
+    const campaign=__bw.S.pilgrimage.campaign;
+    campaign.heardOffer=true;
+    Object.assign(campaign.completed,{'M-05':true,'M-06':true,'M-07':true});
     const initial = npcPose(e).direction;
     const approach = [[1, 0], [-1, 0], [0, -1]].find(([dx, dy]) => {
       const index = (e.x + dx) + (e.y + dy) * map.w;
@@ -491,8 +496,20 @@ test('named dialogue and story portraits follow the person across legacy picture
   });
   const odalysService=registeredPage(frame,'services.town').getByRole('button',{name:'Talk to Odalys',exact:true});
   if(await odalysService.isVisible())await odalysService.click();
-  await registeredPage(frame,'dialogue.story')
-    .getByRole('button',{name:'Read Ilva’s letter',exact:true}).click();
+  const opening=frame.getByRole('dialog',{name:'Story',exact:true});
+  const image=opening.locator('img.tt-pt');
+  await expect(opening).toContainText('Odalys Brine');
+  await expect(image).toHaveAttribute('src','art/p/named/odalys-brine.webp');
+  await expect.poll(()=>image.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  await opening.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(image).toHaveCount(0);
+  await opening.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(image).toHaveAttribute('src','art/p/named/odalys-brine.webp');
+  await opening.getByRole('button',{name:'Return later',exact:true}).click();
+  await expect(opening).toBeHidden();
+  // Preserve the historical card and fitted portrait checks without
+  // offering the retired letter in the new conversation.
+  await frame.evaluate(()=>__bw.ACT.letter());
   const letter=registeredPage(frame,'journal.letter');
   const next=letter.getByRole('button',{name:'Continue',exact:true});
   await expect(next).toBeVisible();

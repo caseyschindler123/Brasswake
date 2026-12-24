@@ -8,7 +8,7 @@ const {sessionPage}=require('./session-ui');
 
 test.use({trace:'off', screenshot:'off', video:'off'});
 
-async function openLookout(frame) {
+async function openLookout(frame,startsStory=false) {
   const name=await frame.evaluate(()=>{
     const tower=Scene.find(entity=>entity.kind==='lookout'&&entity.r===1);
     if(!tower)throw Error('The Harbor tower must exist in the live scene');
@@ -23,12 +23,31 @@ async function openLookout(frame) {
   await expect(contact).toBeVisible();
   await expect(contact).toContainText(name);
   await contact.click();
+  if(startsStory)return frame.getByRole('dialog',{name:'Story',exact:true});
   const lookout=registeredPage(frame,'town.harbor');
   await expect(lookout.getByRole('heading',{name,exact:true})).toBeVisible();
   return lookout;
 }
 
 const meetIlva=lookout=>lookout.getByRole('button',{name:'Meet Ilva',exact:true});
+async function earn(frame,first,last){
+  await frame.evaluate(({first,last})=>{
+    const {A,S}=__bw, w=A.worlds[A.world];
+    const ctx={worldId:A.world,characterId:S.uid,isMain:A.main===A.cur,region:1,place:'berth',name:S.name,day:1};
+    const state=S.pilgrimage;
+    state.campaign.accepted=state.campaign.heardOffer=true;
+    for(let region=first;region<=last;region++){
+      const event={id:'meeting:fixture:'+region,entrantId:S.uid,characterId:S.uid,region,
+        kind:region===8?'title':'mark',round:2,outcome:'win',day:1,opponentId:PilgrimageCompetition.exhibition(region).id};
+      const result=PilgrimageCampaign.award(state.campaign,w.pilgrimage.campaign,ctx,event);
+      if(!result.ok)throw Error(result.reason);
+      state.campaign=result.personal;
+      if(region===8)state.competition.title=event;
+      else state.competition.marks[region]=event;
+    }
+    if(!__bw.save())throw Error('Could not save tournament fixture');
+  },{first,last});
+}
 const newMarks=()=>Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,1]));
 
 async function waitForStoryScene(page){
@@ -65,7 +84,9 @@ test.describe('protected story progression',()=>{
     test.setTimeout(130000);
     let errors=0;
     page.on('pageerror',()=>{errors++;});
-    await page.goto('/__visual?scene=tallyport');
+    // This journey interacts immediately. Use the fixture's input mode,
+    // which omits the two fixed delays reserved for posed art captures.
+    await page.goto('/__visual?scene=tallyport&ready=input');
     const frame=await waitForStoryScene(page);
     const marks=newMarks();
     const owner=await frame.evaluate(marks=>{
@@ -114,18 +135,27 @@ test.describe('protected story progression',()=>{
     await closeRegisteredPage(lookout);
     await frame.evaluate(main=>{__bw.A.main=main;},main);
 
+    // Even a complete legacy record and seven regional wins cannot bypass qualification.
+    await earn(frame,1,7);
     lookout=await openLookout(frame);
-    await expect(meetIlva(lookout)).toBeEnabled();
-    await meetIlva(lookout).click();
-    const story=frame.getByRole('dialog',{name:'Story',exact:true});
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+    await earn(frame,8,8);
+    await frame.evaluate(()=>{__bw.A.main=-1;});
+    lookout=await openLookout(frame);
+    await expect(meetIlva(lookout)).toHaveCount(0);
+    await closeRegisteredPage(lookout);
+    await frame.evaluate(main=>{__bw.A.main=main;},main);
+
+    const story=await openLookout(frame,true);
     const passage=story.locator('.tt-story');
     await expect(passage).toBeVisible();
     const firstCard=await passage.textContent();
     const action=['ilvaoptiona','ilvaoptionb'][variant];
-    const other=['ilvaoptiona','ilvaoptionb'][1-variant];
-    const ending=['home','stay'][variant];
-    const choice=story.locator('button[data-a="'+action+'"]');
-    const otherChoice=story.locator('button[data-a="'+other+'"]');
+    const ending=['A','B'][variant];
+    const reply=i=>story.locator('button[data-a="storyreply"][data-i="'+i+'"]');
+    const branch=()=>frame.evaluate(()=>__bw.S.pilgrimage.campaign.branch||'');
+    const choice=reply(variant),otherChoice=reply(1-variant);
     await story.evaluate((dialog,id)=>{
       const forged=document.createElement('button');
       forged.dataset.a=id;
@@ -134,9 +164,10 @@ test.describe('protected story progression',()=>{
       forged.remove();
     },action);
     expect(await frame.evaluate(()=>!!__bw.S.ending)).toBe(false);
-    await expect(choice).toHaveCount(0);
+    expect(await branch()).toBe('');
+    await expect(story.locator('[data-a='+action+']')).toHaveCount(0);
 
-    const continueStory=story.getByRole('button',{name:'Continue',exact:true});
+    const continueStory=reply(0);
     await continueStory.press('Escape');
     await expect(story).toBeVisible();
     await continueStory.evaluate(button=>{
@@ -154,37 +185,48 @@ test.describe('protected story progression',()=>{
     await expect(passage).toHaveText(firstCard);
     await continueStory.click();
     await expect(passage).not.toHaveText(firstCard);
-    const advance=story.locator('button[data-a="sbeat"],button[data-a="storyreply"]').first();
-    for(let i=0;i<64&&await advance.isVisible();i++)await advance.click();
+    const finishVisit=async()=>{
+      for(let i=0;i<32&&await story.isVisible();i++)await reply(0).click();
+      await expect(story).toBeHidden();
+      await expect(frame.locator('#stage')).toBeVisible();
+    };
+    await finishVisit();
+    await openLookout(frame,true);
+    const defer=story.getByRole('button',{name:'Leave the choice open',exact:true});
+    for(let i=0;i<80&&!await defer.isVisible();i++)await reply(0).click();
+    await expect(defer).toBeVisible();
     await expect(choice).toBeVisible();
     await expect(otherChoice).toBeVisible();
     const originalChoice=await choice.elementHandle();
     const detachedAlternative=await otherChoice.elementHandle();
     await choice.click();
-    expect(await frame.evaluate(()=>__bw.S.ending)).toBe(ending);
+    expect(await branch()).toBe('');
+    await reply(0).click();
+    await expect(story.getByRole('button',{name:'Back',exact:true})).toBeVisible();
+    expect(await branch()).toBe('');
+    await reply(0).click();
+    expect(await branch()).toBe(ending);
+    await expect(story).toBeHidden();
+    await openLookout(frame,true);
     await expect(passage).toBeVisible();
     const response=await passage.textContent();
     expect(response).not.toBe(firstCard);
     await originalChoice.evaluate(button=>button.click());
     await detachedAlternative.evaluate(button=>button.click());
-    expect(await frame.evaluate(()=>__bw.S.ending)).toBe(ending);
+    expect(await branch()).toBe(ending);
     await expect(passage).toHaveText(response);
-
-    const finish=story.locator('button[data-a="sbeat"]');
-    for(let i=0;i<8&&await finish.isVisible();i++)await finish.click();
-    await expect(story).toBeHidden();
-    await expect(frame.locator('#stage')).toBeVisible();
-    lookout=await openLookout(frame);
-    await expect(meetIlva(lookout)).toHaveCount(0);
-    await closeRegisteredPage(lookout);
+    await finishVisit();
+    const completed=variant?'M-23':'M-22';
+    expect(await frame.evaluate(id=>!!__bw.S.pilgrimage.campaign.completed[id],completed)).toBe(true);
     expect(await frame.evaluate(()=>__bw.save())).toBe(true);
     const saved=await frame.evaluate(({world,slot})=>{
       const account=JSON.parse(localStorage.getItem(ProgressionSnapshots.DEVICE_KEY));
       const household=account.worlds[world];
       return {world:account.world,slot:household.cur,uid:household.slots[slot]?.uid,
-        ending:household.slots[slot]?.ending};
+        ending:household.slots[slot].pilgrimage.campaign.branch,
+        shared:household.pilgrimage.campaign.outcome.branch,author:household.pilgrimage.campaign.outcome.owner};
     },owner);
-    expect(saved).toEqual({...owner,ending});
+    expect(saved).toEqual({...owner,ending,shared:ending,author:owner.uid});
 
     // Unload the live fixture before booting the same device save in a fresh document.
     await page.goto('/index.html?visual_test=1');
@@ -198,10 +240,11 @@ test.describe('protected story progression',()=>{
       return A.world===owner.world&&A.cur===owner.slot&&S.uid===owner.uid&&A.slots[A.cur]?.uid===owner.uid;
     },owner);
     expect(sameOwner,'Restored the original player in the original world and slot').toBe(true);
-    const restored=await page.evaluate(ending=>{
-      const {A,S}=__bw;
-      return S.ending===ending&&A.main===A.cur&&IlvaStory.stage(S)==='complete';
-    },ending);
+    const restored=await page.evaluate(({ending,completed})=>{
+      const {A,S}=__bw, campaign=S.pilgrimage.campaign, outcome=A.worlds[A.world].pilgrimage.campaign.outcome;
+      return !S.ending&&A.main===A.cur&&campaign.branch===ending&&!!campaign.completed[completed]&&
+        !campaign.completed[completed==='M-23'?'M-22':'M-23']&&outcome.branch===ending&&outcome.owner===S.uid;
+    },{ending,completed});
     expect(restored).toBe(true);
     expect(errors).toBe(0);
   });
