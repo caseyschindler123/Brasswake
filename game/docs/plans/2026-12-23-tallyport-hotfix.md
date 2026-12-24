@@ -6,7 +6,19 @@ The public site served the approved files from `79fdaf65`. [Hosted verification]
 
 This is a complex repair because a delayed entry must still belong to the same world and character. Stop the optional queue when entry begins, finish only the picker requests already in flight within their existing limits, then check ownership before building the world. Exercise direct Play, interrupted warmup, mute, stalled requests and replacement during the wait. Keep the original input, error checks, loading limits and required assets. Track pending requests before deliberate reloads. Verify the exact production build locally and require all eight hosted journeys together. Keep the release open until verified.
 
-23 December 2026 UTC · Complex · Planned, not shipped
+### Repair verification and remaining release checks
+
+The earlier build passed 322 local browser cases and all release gates before publication. During hosted checks the portrait test reloaded 15 ms after a mountain image request started. Its old page reported cancellation. The second attempt passed the portrait test. The player journey twice selected Play within 100 ms of a picker request starting. The game had to load the door and stone effects again on the first attempt and the hit sound on the second. Each file returned HTTP 200 and matched its package hash on both independent reads.
+
+The isolated repair waits for at most the two in-flight picker effects alongside the first paint. Queued optional work stops immediately. The original eight-second request deadline still bounds each active load. After settling, entry rechecks ownership. The tests now observe pending requests before intentional reloads in addition to the original navigation check. No assertion, error report, skip or test deadline was relaxed.
+
+On `e629d916`, the boundary control passed after failing against the previous game. The focused run passed 149 rules, the shared creation, export, import and reload journey on all three profiles, and the eight local production journeys. The separate adoption check exercised the affected sound and reload cases across all three profiles. None of these checks substitutes for fresh final evidence.
+
+The automatic selector considers only changes since the currently served package. It would select Everyday for the narrow repair. Since the served save and identity changes have yet to pass hosted verification, retain Comprehensive review. Preserve the 322 local checks, the three ferry cases and all 92 additional consumers of the changed helper. Run the full browser inventory on GitHub and require all eight hosted checks together. The verified release and handoff remain pending.
+
+## Initial scope
+
+23 December 2026 UTC · Complex · Served with hosted verification pending
 
 The starting point is the hosted movement and audio release `b39a0ae9` and its documentation tip `777260f0`. Integrate on the verified Gameplay release after it closes. Hold Storyline publication until these repairs are verified on the hosted game.
 
