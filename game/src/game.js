@@ -979,14 +979,14 @@
     }
   }
   function supportGains(ids,diff,q,list) { for(const id of ids) {const g=gain(id,diff,q*.35,true);if(g)list.push(g);} }
-  function rankName() {
+  const rankName = () => {
     if (!isMain()) return 'Adventurer';
     const standing=S.pilgrimage?.competition;
     if (standing?.title) return 'Tournament champion';
     const marks=Object.keys(standing?.marks || {}).length;
     if (marks) return 'Pilgrim · '+marks+(marks===1?' mark':' marks');
     return S.pilgrimage?.campaign.accepted && !gOn() ? 'Pilgrim' : 'New arrival';
-  }
+  };
   // SQL concepts are still tracked underneath: they decide which query patterns come back
   const sk = id => S.skills[id] || (S.skills[id] = { v: 0, t: 0, n: 0 });
   const rusty = id => { const s = S.skills[id]; return !!s && s.v >= 10 && now() - s.t > 20 * 3600e3; };
