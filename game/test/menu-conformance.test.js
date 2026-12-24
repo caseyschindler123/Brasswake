@@ -361,6 +361,7 @@ test('startup sound controls require their guarded, unique bindings and exact lo
   for (const [before, after] of [
     ['!entry?.audioIssue||!entryStillCurrent(entry)', '!entry?.audioIssue'],
     ['if(entry?.audioIssue)finishPreparedEntry(entry);', 'entry.finish();'],
+    ['Sound.finishEntry(!request.audioIssue);', 'Sound.finishEntry(true);'],
     ['if (loadError || staleDevice()) {\n      title();', 'if (loadError) {\n      title();'],
   ]) {
     const changed = script.replace(before, after);

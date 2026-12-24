@@ -930,6 +930,18 @@ test('optional town work retries, switches route, reloads and pays once',async({
   await f.evaluate(()=>{window.__bwFast=true;});
   const contact=index=>townContactThroughWorld(f,1,index);
   const phase=()=>f.evaluate(()=>TownQuests.state(__bw.S,TownQuests.forTown(1)).phase);
+  const identity=()=>f.evaluate(()=>({world:__bw.A.world,slot:__bw.A.cur,uid:__bw.S.uid}));
+  const owner=await identity();
+  const reopenQuest=async()=>{
+    await page.goto('/index.html?visual_test=1');
+    f=page.mainFrame();
+    await f.evaluate(()=>{window.__bwFast=true;});
+    await expect(f.locator('#artload')).toBeHidden({timeout:45000});
+    await activeMenu(f,'start.world').locator('button[data-menu-action="session.play"][data-menu-target='+
+      JSON.stringify(owner.uid)+']').click();
+    await waitForSavedCharacter(f);
+    expect(await identity()).toEqual(owner);
+  };
   await contact(2);
   await chooseReply(f,'townquest');
   await chooseReply(f,'townaccept');
@@ -956,14 +968,26 @@ test('optional town work retries, switches route, reloads and pays once',async({
     const key='brasswake.acct.v10', prior=localStorage.getItem(key);
     const updated=JSON.parse(prior);
     updated.rev++;
-    window.restoreQuestTestSave=()=>localStorage.setItem(key,prior);
-    localStorage.setItem(key,JSON.stringify(updated));
+    const newer=JSON.stringify(updated);
+    window.restoreQuestTestSave=()=>{
+      const newerIntact=localStorage.getItem(key)===newer;
+      localStorage.setItem(key,prior);
+      const saved=__bw.save();
+      return {newerIntact,saved,priorIntact:localStorage.getItem(key)===prior};
+    };
+    localStorage.setItem(key,newer);
   });
   await query(f,'SELECT sample FROM examples ORDER BY sequence');
   await expect(f.locator('#enc')).toBeHidden();
   await expect(f.locator('#toast')).toContainText('A newer save is open. Reload before continuing.');
   await expect.poll(phase).toBe('accepted');
-  await f.evaluate(()=>{window.restoreQuestTestSave();});
+  // Restoring the same bytes must not give this stale document permission to save.
+  expect(await f.evaluate(()=>window.restoreQuestTestSave())).toEqual({
+    newerIntact:true,saved:false,priorIntact:true
+  });
+  await reopenQuest();
+  expect(await phase()).toBe('accepted');
+  expect(await f.evaluate(()=>!!__bw.S.ilvaWork?.[1])).toBe(false);
   await contact(1);
   await chooseReply(f,'townquest');
   await chooseReply(f,'townwork',{id:'line'});
@@ -975,12 +999,8 @@ test('optional town work retries, switches route, reloads and pays once',async({
   await expect.poll(phase).toBe('worked');
   expect(await f.evaluate(()=>__bw.S.ilvaWork?.[1])).toBe(1);
   const gold=await f.evaluate(()=>__bw.S.gold);
-  await page.goto('/index.html?visual_test=1');
-  f=page.mainFrame();
-  await f.evaluate(()=>{window.__bwFast=true;});
-  await expect(f.locator('#artload')).toBeHidden({timeout:45000});
-  await activeMenu(f,'start.world').locator('button[data-menu-action="session.play"]').first().click();
-  await waitForSavedCharacter(f);
+  await reopenQuest();
+  expect(await phase()).toBe('worked');
   await contact(2);
   await chooseReply(f,'townquest');
   await chooseReply(f,'townclaim');

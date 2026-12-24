@@ -740,8 +740,9 @@ const Sound = (() => {
     return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
   }
+  const DECODE_MS = 8000;
   function decodeRequest(controller, bytes) {
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), DECODE_MS);
     const decoded = bytes.then(ab => {
       if (controller.signal.aborted) throw new Error('Audio request canceled');
       return new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject));
@@ -753,7 +754,7 @@ const Sound = (() => {
   }
   function load(id) {
     const controller = new AbortController();
-    const request = pending = { id, controller }; musicLoads.set(id,request);
+    const request = pending = { id, controller, expires:performance.now()+DECODE_MS }; musicLoads.set(id,request);
     const prepared = id === 'm_title' && titleBytes;
     const bytes = prepared ? prepared.then(data => data.slice(0)) : musicBytes(id, controller.signal);
     request.promise = decodeRequest(controller, bytes)
@@ -872,6 +873,8 @@ const Sound = (() => {
 
   /* ---------- generated effects: bounded loads/cache/voices ---------- */
   const FX_CACHE = 24, FX_BYTES = 4 * 1024 * 1024, FX_LOADS = 2, FX_QUEUE = 16, FX_VOICES = 12;
+  const FIRST_ACTION_MS = 3000;
+  let firstActionUntil = 0;
   const fxBuffers = new Map(), fxLoads = new Map(), fxQueue = [], fxRetry = {}, fxVoices = new Set(), synthVoices = new Set();
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
@@ -906,8 +909,18 @@ const Sound = (() => {
   }
   const sampleDuration = id => SAMPLES[id] || (isCue(id) ? MUSIC[id].b : 0);
   function trimEffects() {
+    // Nearby voices can fill the cache on the first frame. Evict older
+    // background sounds first while entering and just after the cover closes.
+    const protectedIds = entryAudio?.effects || (performance.now() < firstActionUntil ? ENTRY_EFFECTS : null);
     while (fxBuffers.size > FX_CACHE || fxBytes > FX_BYTES) {
-      const id = fxBuffers.keys().next().value, b = fxBuffers.get(id);
+      let id = fxBuffers.keys().next().value;
+      // Fall back to the oldest buffer if the protected set alone exceeds a cap.
+      if (protectedIds) {
+        for (const key of fxBuffers.keys()) {
+          if (!protectedIds.includes(key)) { id = key; break; }
+        }
+      }
+      const b = fxBuffers.get(id);
       fxBytes -= b.length * b.numberOfChannels * 4; fxBuffers.delete(id);
     }
   }
@@ -916,7 +929,7 @@ const Sound = (() => {
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
       if (fxBuffers.has(id) || fxLoads.has(id) || fxRetry[id] > ctx.currentTime) continue;
-      const controller = new AbortController(), request = { controller, canceled: false };
+      const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+DECODE_MS };
       fxLoads.set(id, request);
       const bytes = fetch((MUSIC[id] ? 'art/mu/' : 'art/fx/') + id + '.wav', { signal: controller.signal, cache: 'no-cache' })
         .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
@@ -933,7 +946,11 @@ const Sound = (() => {
   function loadEffect(id, priority) {
     if (!sampleDuration(id) || typeof fetch !== 'function' || typeof AbortController !== 'function' || fxBuffers.has(id) || fxLoads.has(id) || fxQueue.includes(id) || fxRetry[id] > ctx.currentTime) return;
     if (fxQueue.length >= FX_QUEUE) { if (!priority) return; fxQueue.pop(); }
-    if (priority) fxQueue.unshift(id); else fxQueue.push(id);
+    // An uncached ambient sound is for the next interval. Let the opening
+    // warmup finish first so its burst cannot immediately evict that sample.
+    if (priority && !(id.startsWith('s_ambient_') && performance.now() < firstActionUntil))
+      fxQueue.unshift(id);
+    else fxQueue.push(id);
     pumpEffects();
   }
   // Warm only nearby actors. A completed fetch must never replay a stale hit.
@@ -949,6 +966,9 @@ const Sound = (() => {
   }
   function warmEffects() {
     if (entryAudio || fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
+    // A Play gesture can be followed by a long synchronous world build.
+    // Warm menu feedback now. The restored scene requests its own pack.
+    if (src()?.title) { loadEffect('s_click', false); return; }
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
@@ -959,6 +979,7 @@ const Sound = (() => {
     ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1')
   ];
   function cancelEntryAudio() {
+    firstActionUntil = 0;
     if (!entryAudio) return;
     const { track, effects } = entryAudio;
     entryAudio = null;
@@ -971,13 +992,16 @@ const Sound = (() => {
     const request = musicLoads.get(track);
     if (request) { request.entryCanceled = true; request.controller.abort(); }
   }
-  function finishEntry() {
+  function finishEntry(prepared = true) {
     cancelEntryAudio();
+    if (prepared && level('fx') && !document.hidden && ctx?.state === 'running')
+      firstActionUntil = performance.now() + FIRST_ACTION_MS;
     surface = candidate = null;
     tick();
     warmEffects();
   }
   async function prepareEntry(context, current = () => true) {
+    firstActionUntil = 0;
     const base = trackFor(context);
     const key = areaOf.get(base) || base, prior = visits.get(key);
     const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
@@ -986,10 +1010,28 @@ const Sound = (() => {
     const request = entryAudio = { track, effects };
     if ((!level('mu') && !level('fx')) || !makeCtx() ||
         typeof fetch !== 'function' || typeof AbortController !== 'function') return 'ready';
-    const deadline = performance.now() + 10000;
+    const started = performance.now(), deadline = started + 10000;
     // Retry the entry's own sounds without inheriting a previous failure cooldown.
-    if (track && level('mu')) { want = track; delete retry[track]; }
-    for (const id of effects) delete fxRetry[id];
+    if (track && level('mu')) {
+      want = track;
+      delete retry[track];
+      const priorTrack = musicLoads.get(track);
+      if (priorTrack && priorTrack.expires <= started) {
+        priorTrack.entryCanceled = true;
+        priorTrack.controller.abort();
+      }
+    }
+    for (const id of effects) {
+      delete fxRetry[id];
+      // World preparation can block delivery of an old warmup's abort timer.
+      // Retire only already-expired work before it can charge this entry a
+      // cooldown. Its slot stays occupied until the normal finally runs.
+      const priorLoad = fxLoads.get(id);
+      if (priorLoad && priorLoad.expires <= started) {
+        priorLoad.canceled = true;
+        priorLoad.controller.abort();
+      }
+    }
     // Existing foreground work keeps its in-flight slots. Reserve queued slots for entry.
     fxQueue.length = 0;
     fxWarmed = false;
@@ -1019,6 +1061,7 @@ const Sound = (() => {
     voice.disconnect();
   }
   function silenceEffects() {
+    firstActionUntil = 0;
     for (const v of [...fxVoices]) stopVoice(v, fxVoices);
     for (const v of [...synthVoices]) stopVoice(v, synthVoices);
     fxQueue.length = 0; fxWarmed = false;
