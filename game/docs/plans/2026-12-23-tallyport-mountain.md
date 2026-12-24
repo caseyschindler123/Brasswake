@@ -2,7 +2,7 @@
 
 ## Status
 
-Complex. Implemented locally from `777260f094bb9e83b076b9c70a78045cafdc3a0c`. A mountain fit can misrepresent a walkable lane or break a legal route. Geometry and focused Node checks passed. Browser verification and release review are pending. The coordinator owns combined verification and release.
+Complex. Implemented locally from `777260f094bb9e83b076b9c70a78045cafdc3a0c`. A mountain fit can misrepresent a walkable lane or break a legal route. Geometry and focused Node checks passed. [Verified release](../RELEASE_HISTORY.md#tallyport-roads-audio-and-save-continuity) on December 24, 2026 UTC. All three profiles passed the north road and ridge checks. The revised mountain artwork remains separate.
 
 ## Milestones
 
@@ -22,13 +22,13 @@ The source-level world run found 116,666 distinct fitted rock cells. Every surve
 - Projected opaque crest hits on road and route centers fell from 655 to zero across the survey. This is a geometry result based on the measured source silhouette. The renderer fits 181 of 4,903 paintings. Eleven small props use their detailed ground painting and ledges where a raised face will not fit.
 - The actual movement predicates and swept-foot routine traversed `(1013, 2012)` to `(1013, 2002)` and stopped beside the same range at `(1024.34, 1997)`. The browser case runs into that stop from `(1019, 1997)`, samples the painted road and rides back along the fitted route. The Highwatch interior gap at `x=1799, y=350–354` has a separate runner and crest pixel check.
 - The north gate test can start at `(1013, 2081)` in wilderness and finish at `(1013, 2094)` in town. The change in `Scene.musicContext()` occurs at `y=2082`. The source test checked movement in both directions from `y=2073` through `y=2094`.
-- Twenty-one focused Node tests cover the geometry control, movement, route rules and mountain and cave rules. Browser checks remain pending while Gameplay has the test slot. The local geometry run provides no evidence about live frame pacing, town arrival memory or physical iPhone rendering.
+- Twenty-one focused Node tests cover the geometry control, movement, route rules and mountain and cave rules. The integrated checks covered movement on foot and horseback, the lower ledge and the Highwatch gap. The local geometry run provides no evidence about live frame pacing, town arrival memory or physical iPhone rendering.
 
 ## Lower mountain edges
 
 Casey's live phone screenshot shows the foothills and lower face crossing the road bend. The upright artwork includes slopes down to the foot of the mountain. The ground pass also adds separate low ledges and a dark outline.
 
-The follow-up world audit sampled 6,587 protected road and landing positions for those ground components. The clipped ground fill had zero hits in both runs. The original renderer produced 393 rear ledge hits, four front ledge hits and 174 outline hits. Clipping those details to the rock footing near roads brought all three counts to zero. The screenshot alone does not locate the exact road tile. The pending browser checks include samples across the width of the north road and a dedicated lower ledge case at `(949,1062)`.
+The follow-up world audit sampled 6,587 protected road and landing positions for those ground components. The clipped ground fill had zero hits in both runs. The original renderer produced 393 rear ledge hits, four front ledge hits and 174 outline hits. Clipping those details to the rock footing near roads brought all three counts to zero. The screenshot alone does not locate the exact road tile. The completed browser checks include samples across the width of the north road and a dedicated lower ledge case at `(949,1062)`.
 
 The tree, beach texture and minimap in the reported view most closely match the bend near `(1013,2005)`. The route ledger confirms that position lies between the two original captures. Keep the continuous run and ride, then walk back up the road and capture the full artwork at this estimated position. Check the nine shoulder samples again from this camera angle at phone and desktop sizes.
 

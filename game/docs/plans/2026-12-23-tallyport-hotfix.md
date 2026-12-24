@@ -1,12 +1,14 @@
 # Tallyport roads, sound at entry and save continuity
 
+[Verified release](../RELEASE_HISTORY.md#tallyport-roads-audio-and-save-continuity) on December 24, 2026 UTC. The hotfix includes road clearance, audio entry and save protection. The separate mountain redesign was approved for the following release.
+
 ## Picker handoff repair · 24 December 2026 UTC
 
-The public site served the approved files from `79fdaf65`. [Hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51587575756) remains incomplete. The first attempt passed six journeys. The one permitted replay passed seven, including the portrait reload. The full player journey twice pressed Play during optional picker loads. The response headers arrived, but the browser reported canceled bodies before fresh loads succeeded. No missing public asset was found.
+The public site served the approved files from `79fdaf65`. [Hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51587575756) failed for that version. The first attempt passed six journeys. The one permitted replay passed seven, including the portrait reload. The full player journey twice pressed Play during optional picker loads. The response headers arrived, but the browser reported canceled bodies before fresh loads succeeded. No missing public asset was found.
 
 This is a complex repair because a delayed entry must still belong to the same world and character. Stop the optional queue when entry begins, finish only the picker requests already in flight within their existing limits, then check ownership before building the world. Exercise direct Play, interrupted warmup, mute, stalled requests and replacement during the wait. Keep the original input, error checks, loading limits and required assets. Track pending requests before deliberate reloads. Verify the exact production build locally and require all eight hosted journeys together. Keep the release open until verified.
 
-### Repair verification and remaining release checks
+### Repair verification
 
 The earlier build passed 322 local browser cases and all release gates before publication. During hosted checks the portrait test reloaded 15 ms after a mountain image request started. Its old page reported cancellation. The second attempt passed the portrait test. The player journey twice selected Play within 100 ms of a picker request starting. The game had to load the door and stone effects again on the first attempt and the hit sound on the second. Each file returned HTTP 200 and matched its package hash on both independent reads.
 
@@ -14,13 +16,13 @@ The isolated repair waits for at most the two in-flight picker effects alongside
 
 On `e629d916`, the boundary control passed after failing against the previous game. The focused run passed 149 rules, the shared creation, export, import and reload journey on all three profiles, and the eight local production journeys. The separate adoption check exercised the affected sound and reload cases across all three profiles. None of these checks substitutes for fresh final evidence.
 
-The automatic selector considers only changes since the currently served package. It would select Everyday for the narrow repair. Since the served save and identity changes have yet to pass hosted verification, retain Comprehensive review. Preserve the 322 local checks, the three ferry cases and all 92 additional consumers of the changed helper. Run the full browser inventory on GitHub and require all eight hosted checks together. The verified release and handoff remain pending.
+The selector proposed Everyday for the incremental audio change. The earlier publication had left save and identity changes without verified hosted coverage, so the release retained Comprehensive checks. The 417 local browser cases included all 322 earlier cases, the three ferry checks and 92 additional users of the changed test helper. GitHub ran the full inventory. All eight hosted journeys passed together.
 
 ## Initial scope
 
-23 December 2026 UTC · Complex · Served with hosted verification pending
+23 December 2026 UTC · Complex · Verified December 24
 
-The starting point is the hosted movement and audio release `b39a0ae9` and its documentation tip `777260f0`. Integrate on the verified Gameplay release after it closes. Hold Storyline publication until these repairs are verified on the hosted game.
+The starting point is the hosted movement and audio release `b39a0ae9` and its documentation tip `777260f0`. Integration followed the verified Gameplay release. Storyline remained separate.
 
 ## What players reported
 
@@ -51,12 +53,12 @@ The existing saddle survey and cave check stay in place. Add a joystick trip alo
 - Initial inspection found independent risks in roster freshness, handling of storage errors and the gap between scene warmup and audio. No player data was inspected. The cause of the town interruption remains open.
 - **Save and entry controls.** Reproduced a stale roster and an unsafe failed-read decision with synthetic data. The delayed entry control admitted the retired character without the final ownership check. It now rejects stale completion, retry and continue. Both character and world changes retain the current selection on failure. A simulated blocked read leaves the creature drop available. Restoring the unsafe read decision in a negative control granted the gold.
 - **Sound.** Character entry now waits for the restored destination track and a bounded set of immediate effects. After a stall the player can retry or explicitly continue. The remaining variations load during play. The [audio plan](2026-12-23-entry-audio.md) records limits and checks.
-- **Mountains.** The [terrain survey](2026-12-23-tallyport-mountain.md) found the raised painting crossed an open lane. The projected road sample fell from 655 opaque overlaps to zero with the same collision mask. The 116,666 surveyed solid cells rejected entry. Physical movement and visual overlap need separate browser confirmation.
-- **Integration in progress.** The private preview with pending Gameplay registered 180 local browser checks across three profiles, including the prior sibling-save incident and live combat music and frame timing. That count covers discovery only. Recompute against the actual live source after Gameplay finishes.
+- **Mountains.** The [terrain survey](2026-12-23-tallyport-mountain.md) found the raised painting crossed an open lane. The projected road sample fell from 655 opaque overlaps to zero with the same collision mask. The 116,666 surveyed solid cells rejected entry. The browser checks also verified travel and terrain contact.
+- **Integration.** The private preview registered 180 browser checks. The final selection was recomputed against the actual served source and included the earlier sibling-save incident, music during combat and frame timing.
 - **Browser preview.** The first desktop and WebKit checks found eight failures across the new audio and world tests. Chromium's service worker bypassed page-level fault injection. Windows WebKit had no Web Audio constructor. The ownership test also replaced the household during graphics preparation and reloaded before some image transfers finished. Isolate the deliberate faults, check the real unsupported path when necessary and wait for the final sound handoff. Keep the service worker active for normal offline checks.
 - **Follow-up preview.** The game HTML stayed unchanged. Six updated cases passed on desktop and WebKit, and all 15 selected phone Chromium checks passed. Both tabs observed the same final revision and the stale tab failed to save. Offline restart, actual north-road travel and collision, Highwatch, repeated town crossings and roster recovery passed locally across the previews. No physical iPhone was used. A separate simultaneous download probe reached the entry assertions, then lost the progress element in the other tab. Confirm download completion via the underlying status events on the final package.
-- **Remaining gates.** Review the packaged browser traces and phone and desktop images, confirm real sound and terrain behavior, exercise repeated town entry, complete Comprehensive verification and verify publication. The reported interruption has not been reproduced.
-- **Exploration witness pending.** Retain the independent delayed handoff and normal saved-entry cases. Also combine a tagged music failure with actual world deletion in a second game tab, read the exact resulting bytes in an inert third document and challenge the stale control before an ordinary reload. Record whether focus canceled entry earlier. Without Web Audio, verify stale Play and report missing audio coverage. Use only the synthetic account.
+- **Verification.** Repeated town crossings, ownership controls, the concurrent offline download and all three device profiles passed. The reported town interruption could not be reproduced.
+- **Cross-tab witness.** The suite exercised deletion in a second tab while the original page waited for delayed or failed audio. It verified the persisted world and prevented stale entry. Unsupported audio environments exercised the stale selection check.
 
 ## Deployment test review · 24 December 2026
 
@@ -74,7 +76,7 @@ Complex follow-up before release. The desktop calendar test recorded two tabs go
 - Reproduce the extra scheduled farm write after a full account save and the delayed change event after a conflicting write. Preserve the original desktop evidence.
 - Count a successful full save of the active farm toward its existing five-second checkpoint. Keep changes to other farms, failed saves and paid settlements independent.
 - Revoke authority on a conflicting device event even if a subsequent read sees this page's own bytes again. Do not write back an event payload or silently merge competing saves.
-- Keep the original sibling test and deadlines on all three profiles, then verify deletion, entry, offline return, pickup and save recovery under Comprehensive review. Check final evidence against actual hosted files. Pending.
+- Keep the original sibling test and deadlines on all three profiles, then verify deletion, entry, offline return, pickup and save recovery under Comprehensive review. The hosted files matched the final package.
 
 The isolated adapter reproduced both problems. After 4.8 seconds of farm time, a successful character switch and another 0.2 seconds triggered a redundant write. A competing event for a different record with the same revision also left the document writable when its own bytes were already back. With the repair the next periodic write waits for five seconds of unsaved farm time. A rejected save leaves the old checkpoint due. Separate tests verify that a competing record, removal or clear makes the old writer refuse further saves without restoring the event payload. Unrelated keys and session storage leave the save alone.
 

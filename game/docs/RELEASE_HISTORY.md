@@ -4,6 +4,19 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Tallyport roads, audio and save continuity
+
+**Verified December 24, 2026 UTC.** [Source 48d976cd](https://github.com/caseyschindler123/Brasswake/commit/48d976cdd156c343104a34bb1e34925f44f6083c) · [Comprehensive review](https://github.com/caseyschindler123/Brasswake/actions/runs/51598369057/attempts/2) · [Publication and hosted checks](https://github.com/caseyschindler123/Brasswake/actions/runs/51627869901/attempts/1) · [Integration record](plans/2026-12-23-tallyport-hotfix.md)
+
+The [mountain edges](plans/2026-12-23-tallyport-mountain.md) now leave the road north of Tallyport clear. Character entry waits for [destination music and first actions](plans/2026-12-23-entry-audio.md) when sound is enabled. A player can retry stalled audio or choose to proceed. [Save checks](plans/2026-12-22-save-recovery.md) prevent a stale page from acting on a deleted household after detecting an ownership change. A failed device read blocks writes.
+
+The [previous publication](https://github.com/caseyschindler123/Brasswake/actions/runs/51587575756) served the intended files but twice failed a strict check for interrupted requests. The repair lets active picker effects settle before world preparation and checks the selected world and character again. Verification took about 14 hours and 50 minutes from the initial assembly at 02:08 UTC, including diagnosis, repairs and publication. The last candidate entered verification at 13:21 UTC and the hosted checks finished at 16:57 UTC.
+
+- Local verification passed 2,171 core tests, all 417 browser cases in the combined plan and all eight production rehearsals. On each profile the game loaded the intended saved character while another tab downloaded the offline package. All three downloads finished. Chromium played Tallyport music at entry. Local Windows WebKit exercised the unsupported audio path.
+- GitHub verified 1,929 passes and 24 existing approved exclusions across three profiles. One targeted replay covered the map restore, victory SQL review and fishing water panel failures on phone WebKit. The fishing panel failed to reopen after rapid input. The underlying cause remains uncertain. No test deadline was extended for the replay.
+- All eight public journeys passed. The public root, index, release identity, offline manifest and service worker matched the reviewed package. HTML SHA-256 `69ccd05bb9851e506e98030b28620df09c6769fa3ddced38b77d40d807da7438`.
+- The reported interruption on entering town was never reproduced. A conflicting storage event blocks later writes but cannot undo simultaneous writes. Tests used disposable saves and browser profiles. No physical iPhone or exhaustive listening test was performed. The replacement mountain artwork is separate.
+
 ## Verification tools and browser setup
 
 **Verified December 24, 2026 UTC.** [Source 3f897800](https://github.com/caseyschindler123/Brasswake/commit/3f8978000fdd7355e6c876b469787270421f916c) · [Everyday review](https://github.com/caseyschindler123/Brasswake/actions/runs/51473602124/attempts/1) · [Browser runtime](plans/2026-12-22-browser-runtime.md) · [Exploration](plans/2026-12-23-agentic-verification.md) · [Timing](plans/2026-12-23-verification-throughput.md) · [Local coverage](plans/2026-12-23-local-coverage.md)
