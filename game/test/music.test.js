@@ -73,6 +73,59 @@ test('character entry waits for destination music and first contact samples', as
   assert.match(f.Sound.status().effects.lastSample, /^s_step_stone_/);
 });
 
+test('an idle picker primes the original action sounds only after a real gesture settles', async () => {
+  const f = fixture({autoUnlock:false});
+  f.set({title:true,picker:true});
+  f.listeners.pointerdown({isTrusted:false});
+  f.advanceInput(1600); f.tick();
+  await f.drainEffects();
+  assert.deepEqual(f.Sound.status().effects.cached,['s_click']);
+  f.listeners.pointerdown({isTrusted:true});
+  f.advanceInput(400); f.tick();
+  assert.deepEqual(f.Sound.status().effects.loading,[]);
+  f.advanceInput(400); f.tick();
+  await f.drainEffects();
+  const fx=f.Sound.status().effects;
+  for (const id of ['s_hit','s_hurt','s_bow','s_door_close']) assert.ok(fx.cached.includes(id),id);
+  assert.deepEqual(fx.loading,[]);
+  assert.deepEqual(fx.queued,[]);
+});
+
+test('leaving the picker prevents stale idle work and stops refilling its optional queue', async () => {
+  const f = fixture({autoUnlock:false});
+  f.set({title:true,picker:true});
+  f.listeners.pointerdown({isTrusted:true});
+  await f.completeEffect('s_click');
+  f.set({title:true,picker:false});
+  f.advanceInput(1200); f.tick();
+  assert.equal(f.fxCalls.length,1);
+  f.set({title:true,picker:true});
+  f.listeners.pointerdown({isTrusted:true});
+  f.advanceInput(1000); f.tick();
+  assert.equal(f.Sound.status().effects.loading.length,2);
+  assert.ok(f.Sound.status().effects.queued.length>0);
+  f.set({title:true,picker:false});
+  await f.drainEffects();
+  assert.equal(f.fxCalls.length,3);
+  assert.ok(f.fxCalls.every(c=>!c.aborted));
+  assert.deepEqual(f.Sound.status().effects.queued,[]);
+});
+
+test('a delayed resume, mute or hidden picker cannot schedule stale foreground work', async () => {
+  for (const change of ['entry','mute','hide']) {
+    const f=fixture({autoUnlock:false,audioState:'suspended'});
+    f.set({title:true,picker:true});
+    f.listeners.pointerdown({isTrusted:true});
+    if(change==='entry') f.set({title:true,picker:false});
+    if(change==='mute') f.Sound.setFx(false);
+    if(change==='hide'){f.document.hidden=true;f.listeners.visibilitychange();}
+    f.advanceInput(9000);
+    await f.settle(); f.tick();
+    assert.ok(f.fxCalls.every(c=>c.url.endsWith('/s_click.wav')),change);
+    assert.deepEqual(f.Sound.status().effects.queued,[]);
+  }
+});
+
 test('Play warms only the menu click before building the world and prepares the full scene before entry', async () => {
   const f = fixture({autoUnlock:false});
   f.set({title:true});
@@ -88,7 +141,8 @@ test('Play warms only the menu click before building the world and prepares the 
   f.tickEntry();
   assert.equal(await entry,'ready');
   const pack = f.Sound.status().effects.cached;
-  assert.equal(pack.length,15);
+  assert.equal(pack.length,16);
+  assert.ok(pack.includes('s_door_close'));
   for (const id of ['s_click','s_swing','s_step_stone_1','s_step_soil_1','s_hoof_grass_1'])
     assert.ok(pack.includes(id),id);
   f.set(town);
@@ -200,6 +254,9 @@ test('character entry keeps first contacts ready through nearby voice warming af
   assert.equal(f.Sound.status().effects.lastSample, 's_click');
   f.Sound.sfx('step','stone');
   assert.equal(f.Sound.status().effects.lastSample, 's_step_stone_1');
+  f.Sound.sfx('hit');
+  f.Sound.sfx('door','closing');
+  assert.equal(f.Sound.status().effects.lastSample,'s_door_close');
 });
 
 test('normal effect eviction resumes on expiry, continue, cancellation, mute or hiding', async () => {

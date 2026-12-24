@@ -14577,7 +14577,9 @@
     return c;
   }
   function soundUp() {
-    Sound.init(() => openingPresentation() ? { title: true } : sceneSoundContext());
+    Sound.init(() => openingPresentation() ? {
+      title: true, picker: !entry && !loadError && registeredMenus?.current()?.pageId === 'start.world'
+    } : sceneSoundContext());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
     const X = Scene.FX, sw = X.swing;
     X.swing = (a, b, kind, style) => {

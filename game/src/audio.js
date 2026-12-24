@@ -714,6 +714,10 @@ const Sound = (() => {
     if (leavesDocument(event?.target) && (event.type !== 'keydown' || event.key === 'Enter' || event.key === ' ')) return;
     const c = makeCtx();
     if (!c) return;
+    // A click may immediately start building a world. Only prefetch the
+    // optional actions if the player stays on the picker after that gesture.
+    if (event?.isTrusted && !entryAudio && src()?.picker && !document.hidden && level('fx'))
+      pickerWarmAt = performance.now() + 800;
     if (c.state !== 'running') c.resume().then(() => { tick(); warmEffects(); }).catch(() => { }); else { tick(); warmEffects(); }
   }
   document.addEventListener('pointerdown', unlock, true);
@@ -833,6 +837,13 @@ const Sound = (() => {
   function tick() {
     if (!ctx) return;
     updateEffectContext();
+    if (pickerWarmAt != null) {
+      if (entryAudio || !src()?.picker || document.hidden || !level('fx')) pickerWarmAt = null;
+      else if (ctx.state === 'running' && performance.now() >= pickerWarmAt) {
+        pickerWarmAt = null;
+        warmEffects(true);
+      }
+    }
     if (!level('mu') || document.hidden) { want = cueId = surface = candidate = null; stopCur(.15); return; }
     if (entryAudio || ctx.state !== 'running') { candidate = null; return; }
     let s = null; try { s = src(); } catch (e) { }
@@ -875,6 +886,7 @@ const Sound = (() => {
   const FX_CACHE = 24, FX_BYTES = 4 * 1024 * 1024, FX_LOADS = 2, FX_QUEUE = 16, FX_VOICES = 12;
   const FIRST_ACTION_MS = 3000;
   let firstActionUntil = 0;
+  let pickerWarmAt = null, warmingPicker = false;
   const fxBuffers = new Map(), fxLoads = new Map(), fxQueue = [], fxRetry = {}, fxVoices = new Set(), synthVoices = new Set();
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
@@ -925,6 +937,11 @@ const Sound = (() => {
     }
   }
   function pumpEffects() {
+    if (warmingPicker && !entryAudio && !src()?.picker) {
+      // Leave in-flight requests alone. The new scene owns its own queue.
+      fxQueue.length = 0;
+      warmingPicker = fxWarmed = false;
+    }
     if (!ctx || (ctx.state !== 'running' && !entryAudio) || !level('fx') || document.hidden) return;
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
@@ -964,11 +981,12 @@ const Sound = (() => {
     }
     return fxBuffers.has('s_call_' + id);
   }
-  function warmEffects() {
+  function warmEffects(idlePicker = false) {
     if (entryAudio || fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     // A Play gesture can be followed by a long synchronous world build.
     // Warm menu feedback now. The restored scene requests its own pack.
-    if (src()?.title) { loadEffect('s_click', false); return; }
+    if (src()?.title && !idlePicker) { loadEffect('s_click', false); return; }
+    warmingPicker = idlePicker;
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
@@ -976,7 +994,8 @@ const Sound = (() => {
   const ENTRY_EFFECTS = [
     's_click', 's_door_open', 's_swing', 's_hit',
     ...['stone', 'wood', 'soil', 'snow', 'sand'].map(surface => 's_step_' + surface + '_1'),
-    ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1')
+    ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1'),
+    's_door_close'
   ];
   function cancelEntryAudio() {
     firstActionUntil = 0;
@@ -1001,6 +1020,8 @@ const Sound = (() => {
     warmEffects();
   }
   async function prepareEntry(context, current = () => true) {
+    pickerWarmAt = null;
+    warmingPicker = false;
     firstActionUntil = 0;
     const base = trackFor(context);
     const key = areaOf.get(base) || base, prior = visits.get(key);
@@ -1061,6 +1082,8 @@ const Sound = (() => {
     voice.disconnect();
   }
   function silenceEffects() {
+    pickerWarmAt = null;
+    warmingPicker = false;
     firstActionUntil = 0;
     for (const v of [...fxVoices]) stopVoice(v, fxVoices);
     for (const v of [...synthVoices]) stopVoice(v, synthVoices);
