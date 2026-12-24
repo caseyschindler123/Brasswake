@@ -470,6 +470,7 @@ test('generated effects play on the effects bus and stop independently of music'
     const playing = await f.evaluate(() => Sound.status());
     expect(playing.playing).toBe(null);
     expect(playing.effects.serial).toBeGreaterThan(before);
+    await info.attach('effect-observation',{contentType:'application/json',body:Buffer.from(JSON.stringify({before,playing}))});
     expect(playing.effects.lastSample).toBe('s_door_close');
     await f.waitForFunction(() => ['s_fish_cast', 's_fish_catch', 's_fish_empty'].every(id => Sound.status().effects.cached.includes(id)));
     expect(await f.evaluate(() => ['fishCast', 'fishCatch', 'fishEmpty'].map(cue => {
