@@ -91,6 +91,52 @@ test('an idle picker primes the original action sounds only after a real gesture
   assert.deepEqual(fx.queued,[]);
 });
 
+test('Play finishes only the two active picker effects before world construction', async () => {
+  const f = fixture({autoUnlock:false});
+  f.set({title:true,picker:true});
+  f.listeners.pointerdown({isTrusted:true});
+  await f.completeEffect('s_click');
+  f.advanceInput(800); f.tick();
+  assert.deepEqual(f.Sound.status().effects.loading,['s_door_open','s_door_close']);
+  f.set({title:true,picker:false});
+  let done = false;
+  const wait = Promise.resolve(f.Sound.finishPickerWarmup()).then(()=>{done=true;});
+  await f.completeEffect('s_door_close');
+  assert.equal(done,false);
+  assert.deepEqual(f.Sound.status().effects.queued,[]);
+  await f.completeEffect('s_door_open');
+  await wait;
+  assert.equal(f.fxCalls.length,3);
+  assert.ok(f.fxCalls.every(c=>!c.aborted));
+  f.advanceInput(22000);
+  const entry=f.Sound.prepareEntry({region:1,town:true,phase:'day',minuteOfDay:740});
+  await f.complete(); await f.drainEffects(); f.tickEntry();
+  assert.equal(await entry,'ready');
+  assert.equal(f.fxCalls.length,16);
+  assert.ok(f.fxCalls.every(c=>!c.aborted));
+});
+
+test('picker handoff honors mute, hiding and the existing request limit without starting more loads', async () => {
+  for (const stop of ['mute','hidden','deadline']) {
+    const f=fixture({autoUnlock:false});
+    f.set({title:true,picker:true});
+    f.listeners.pointerdown({isTrusted:true});
+    await f.completeEffect('s_click');
+    f.advanceInput(800); f.tick();
+    const done=f.Sound.finishPickerWarmup();
+    f.set({title:true,picker:false});
+    if (stop==='mute') f.Sound.setFx(false);
+    if (stop==='hidden') { f.document.hidden=true; f.listeners.visibilitychange(); }
+    if (stop==='deadline') f.tickEntry(8000,8000);
+    await done;
+    assert.equal(f.fxCalls.length,3);
+    assert.ok(f.fxCalls.slice(1).every(call=>call.aborted));
+    assert.deepEqual(f.Sound.status().effects.loading,[]);
+    assert.deepEqual(f.Sound.status().effects.queued,[]);
+    assert.equal(f.Sound.finishPickerWarmup(),undefined,'no extra work on an idle or empty picker');
+  }
+});
+
 test('leaving the picker prevents stale idle work and stops refilling its optional queue', async () => {
   const f = fixture({autoUnlock:false});
   f.set({title:true,picker:true});
@@ -331,7 +377,7 @@ test('character entry audio bypasses muted or unsupported channels and isolates 
   assert.equal(f.Sound.playing(), f.Sound.trackFor(next));
 });
 
-function entryHarness() {
+function entryHarness(picker) {
   const game = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
   const start = game.indexOf('  function entryStillCurrent(request)');
   const end = game.indexOf("  $('#startup-retry').addEventListener", start);
@@ -347,6 +393,7 @@ function entryHarness() {
   };
   const Scene = { prepareSurface: async () => true, warmScene: async () => {} };
   const Sound = {
+    finishPickerWarmup: () => picker,
     prepareEntry() { attempts++; return new Promise(resolve => { resolveAudio = resolve; }); },
     finishEntry(ready) { prepared = ready; unlocks++; }, cancelEntryAudio() {}, unlock() {}
   };
@@ -368,6 +415,25 @@ function entryHarness() {
     counts: () => ({preparations, restores, finishes, unlocks, attempts, recoveries, prepared})
   };
 }
+
+test('picker handoff precedes world work and rechecks ownership while covered', async () => {
+  for (const replaced of [false,true]) {
+    let release;
+    const h=entryHarness(new Promise(resolve=>{ release=resolve; }));
+    const running=h.run();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(h.inputBlocked(),true);
+    assert.equal(h.counts().preparations,0,'world work must not strand a pending picker response');
+    if (replaced) h.replaceWorld();
+    release();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(h.counts().preparations,replaced?0:1);
+    if (!replaced) h.respond('ready');
+    await running;
+    assert.equal(h.counts().finishes,replaced?0:1);
+    assert.equal(h.counts().recoveries,replaced?1:0);
+  }
+});
 
 test('character entry keeps input locked after scene warmup and supports retry or continue', async () => {
   const {run, inputBlocked, control, respond, counts} = entryHarness();

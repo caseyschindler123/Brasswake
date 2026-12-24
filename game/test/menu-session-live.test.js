@@ -319,7 +319,7 @@ test('entry rechecks the actual request and device after pending preparation bef
       preparation:()=>{startPreparation();return {promise:work};},
       boatActive:()=>true, sceneUp:false, ready:false,
       restoreEntryScene:()=>{starts++;}, Scene:{warmScene:async()=>{}},
-      Sound:{prepareEntry:async()=>'ready',finishEntry(){}}, sceneSoundContext:()=>({region:1}),
+      Sound:{finishPickerWarmup(){},prepareEntry:async()=>'ready',finishEntry(){}}, sceneSoundContext:()=>({region:1}),
       $:()=>({addEventListener(){}}), app:()=>null,
     });
     vm.runInContext(between('  function entryStillCurrent(', "  $('#startup-retry').addEventListener"),context);

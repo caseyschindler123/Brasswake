@@ -946,11 +946,12 @@ const Sound = (() => {
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
       if (fxBuffers.has(id) || fxLoads.has(id) || fxRetry[id] > ctx.currentTime) continue;
-      const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+DECODE_MS };
+      const controller = new AbortController(), request = { controller, canceled: false, expires:performance.now()+DECODE_MS,
+        picker: warmingPicker || !!src()?.picker };
       fxLoads.set(id, request);
       const bytes = fetch((MUSIC[id] ? 'art/mu/' : 'art/fx/') + id + '.wav', { signal: controller.signal, cache: 'no-cache' })
         .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-      decodeRequest(controller, bytes)
+      request.settled = decodeRequest(controller, bytes)
         .then(b => {
           if (request.canceled) return;
           if (!(b.duration > 0 && Math.abs(b.duration - sampleDuration(id)) < .003 && b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
@@ -990,6 +991,17 @@ const Sound = (() => {
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
+  }
+  function finishPickerWarmup() {
+    pickerWarmAt = null;
+    if (warmingPicker) {
+      fxQueue.length = 0;
+      warmingPicker = fxWarmed = false;
+    }
+    // World construction can occupy the main thread longer than the audio
+    // deadline. Let the bounded in-flight picker work finish before that.
+    const active = [...fxLoads.values()].filter(request => request.picker);
+    if (active.length) return Promise.all(active.map(request => request.settled));
   }
   const ENTRY_EFFECTS = [
     's_click', 's_door_open', 's_swing', 's_hit',
@@ -1267,7 +1279,7 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, unlock, prepareTitle, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, unlock, prepareTitle, finishPickerWarmup, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,

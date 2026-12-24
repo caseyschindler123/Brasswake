@@ -1,5 +1,11 @@
 # Tallyport roads, sound at entry and save continuity
 
+## Picker handoff repair · 24 December 2026 UTC
+
+The public site served the approved files from `79fdaf65`. [Hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51587575756) remains incomplete. The first attempt passed six journeys. The one permitted replay passed seven, including the portrait reload. The full player journey twice pressed Play during optional picker loads. The response headers arrived, but the browser reported canceled bodies before fresh loads succeeded. No missing public asset was found.
+
+This is a complex repair because a delayed entry must still belong to the same world and character. Stop the optional queue when entry begins, finish only the picker requests already in flight within their existing limits, then check ownership before building the world. Exercise direct Play, interrupted warmup, mute, stalled requests and replacement during the wait. Keep the original input, error checks, loading limits and required assets. Track pending requests before deliberate reloads. Verify the exact production build locally and require all eight hosted journeys together. Keep the release open until verified.
+
 23 December 2026 UTC · Complex · Planned, not shipped
 
 The starting point is the hosted movement and audio release `b39a0ae9` and its documentation tip `777260f0`. Integrate on the verified Gameplay release after it closes. Hold Storyline publication until these repairs are verified on the hosted game.

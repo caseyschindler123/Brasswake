@@ -1,5 +1,7 @@
 # Audio readiness at character entry · 23 December 2026
 
+The [picker handoff repair](2026-12-23-tallyport-hotfix.md#picker-handoff-repair--24-december-2026-utc) follows two hosted traces of Play interrupting a speculative sound request. Active picker effects now get the remainder of their original eight seconds while the cover is up. Empty queues add no timer. The normal destination audio checks still apply. Integrated verification is pending.
+
 Complex · implemented in isolation · planned for the Tallyport hotfix. The destination is available while the roster still selects title music, and playback may require a user gesture. Slow or stalled audio preparation can otherwise expose gameplay too early or block entry indefinitely.
 
 - [x] Reproduce early input release when graphics are ready and destination audio is still pending. Add a regression check for the entry boundary.

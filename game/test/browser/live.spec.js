@@ -1,6 +1,6 @@
 const {chooseCreationAppearance, sessionAction, sessionPage, backSession}=require('./session-ui');
 const { test, expect } = require('@playwright/test');
-const { observeErrors, playerFlow, screenshot } = require('./flow');
+const { observeErrors, playerFlow, screenshot, waitForWorldRequests } = require('./flow');
 const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
 const {speech,registeredSpeech,speechText,clickWorld,readFirstSql,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
@@ -388,6 +388,7 @@ if (selected.has('arrival')) test('the published rescue reaches Tallyport and a 
 
 if (selected.has('arrival')) test('the published intro keeps character selection in its portrait menu and resumes a name draft',async({page},info)=>{
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
+  const settled=waitForWorldRequests(page);
   const landscape=page.viewportSize();
   await page.setViewportSize({width:390,height:720});
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -417,6 +418,7 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   const roster = sessionPage(page, 'start.world');
   await expect(roster).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await settled();
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await expect(roster).toBeVisible();

@@ -32,6 +32,7 @@ async function screenshot(page, info, name) {
 }
 
 async function playerFlow(page, info) {
+  const settled = waitForWorldRequests(page);
   const {sessionPage, sessionAction, sessionField, backSession, openSettings, chooseCreationAppearance} = require('./session-ui');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
@@ -182,6 +183,7 @@ async function playerFlow(page, info) {
     });
   }
   await page.waitForLoadState('networkidle');
+  await settled();
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   const roster = sessionPage(page, 'start.world');

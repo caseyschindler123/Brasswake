@@ -20626,7 +20626,7 @@
     syncStartupInput();
     paintEntry();
     try{
-      await afterPaint();
+      await Promise.all([Sound.finishPickerWarmup(),afterPaint()]);
       if(!entryStillCurrent(request))return;
       const work=preparation(S.region||1);
       request.assets=work;
