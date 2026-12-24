@@ -25,6 +25,28 @@ async function skipArrival(page,name){
 }
 async function waitForCharacterEntry(page) {
   // Creation, saved-slot selection and restore release input after entry.
+  const started=Date.now();
+  try {
+    await originalEntryCheck(page);
+  } finally {
+    const elapsed=Date.now()-started;
+    const state=await page.evaluate(()=>{
+      const byId=id=>document.getElementById(id);
+      const sound=Sound.status();
+      return {visible:!document.hidden,gesture:navigator.userActivation?.hasBeenActive,
+        cover:!byId('artload')?.hidden,progress:byId('startup-progress')?.value,
+        recovery:!byId('startup-sound-actions')?.hidden&&byId('startup-sound-retry')?.textContent,
+        status:byId('startup-status')?.textContent?.slice(0,80),
+        inert:byId('app')?.inert,roster:document.querySelector('[data-menu-page^="start."]')?.dataset.menuPage,
+        audio:Sound.state(),loading:sound.loading,cached:sound.cached,fx:sound.effects.cached,
+        queued:sound.effects.queued,pending:sound.effects.loading,
+        recent:performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.wav'))
+          .slice(-12).map(e=>[new URL(e.name).pathname.split('/').pop(),Math.round(e.duration)])};
+    }).catch(()=>({unavailable:true}));
+    require('@playwright/test').test.info().annotations.push({type:'post-entry',description:JSON.stringify({elapsed,state})});
+  }
+}
+async function originalEntryCheck(page) {
   const entry = await page.waitForFunction(() => {
     const active = selector => [...document.querySelectorAll(selector)].find(node => !node.closest('[hidden], [inert]'));
     const retry = active('[data-menu-action="session.retry"]');
