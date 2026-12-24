@@ -364,7 +364,7 @@ After diagnosis, use GitHub’s **Re-run failed jobs** action on the original ve
 
 ## Decision log
 
-- 2026-12-24. [Storyline release readiness](plans/2026-12-24-release-readiness.md) covers initial shared checks, mapped local witnesses, alert journaling, automatic joining and resource checks. Use the separately verified tooling after adoption. Keep full review for save and identity changes.
+- 2026-12-24. [Storyline release readiness](plans/2026-12-24-release-readiness.md) covers initial shared checks, mapped local witnesses, alert journaling, automatic joining and resource checks. Use the [verified tooling](RELEASE_HISTORY.md#storyline-release-tooling) from the updated source. Keep full review for save and identity changes.
 
 - 2026-12-24. Adopted the [verified tooling release](RELEASE_HISTORY.md#verification-tools-and-browser-setup) after Gameplay. Keep the locked runtime checks, timed assignment, failure evidence, additional rule cases and measured local coverage safeguards. The first save-sensitive deployment still requires Comprehensive verification. The preload experiment remains excluded.
 

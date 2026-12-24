@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Storyline release tooling
+
+**Verified December 24, 2026 UTC.** [Tooling source 2c9509dd](https://github.com/caseyschindler123/Brasswake/commit/2c9509dde191e6bca32ecd821a078ed659e016e3) · [Everyday review](https://github.com/caseyschindler123/Brasswake/actions/runs/51643654639/attempts/2) · [Plan and limits](plans/2026-12-24-release-readiness.md)
+
+The queue now checks available disk and memory, rehearses shared entry controls early, protects local failure witnesses when assigning duplicate checks to GitHub, and records early failures while local and remote checks run together. A passing local run can join the exact pending review automatically. Publication still requires both results.
+
+The local tooling checks passed 80/80 and the full local core passed. GitHub verified 355 passes and two existing approved desktop skips across three profiles. On the first attempt, a WebKit horse test requested an image before it was ready and a WebKit backup restoration test reached its deadline after the final assertions. Both passed in one targeted replay. No timeouts, expectations or skip rules changed.
+
+The game package matched [the existing hosted release](https://github.com/caseyschindler123/Brasswake/actions/runs/51627869901/attempts/1) at `48d976cd`. The public HTML SHA-256 remained `69ccd05bb9851e506e98030b28620df09c6769fa3ddced38b77d40d807da7438`. The release owner verified the public receipt, HTML, offline manifest and service worker. No game publication or new hosted journeys were required.
+
 ## Tallyport roads, audio and save continuity
 
 **Verified December 24, 2026 UTC.** [Source 48d976cd](https://github.com/caseyschindler123/Brasswake/commit/48d976cdd156c343104a34bb1e34925f44f6083c) · [Comprehensive review](https://github.com/caseyschindler123/Brasswake/actions/runs/51598369057/attempts/2) · [Publication and hosted checks](https://github.com/caseyschindler123/Brasswake/actions/runs/51627869901/attempts/1) · [Integration record](plans/2026-12-23-tallyport-hotfix.md)

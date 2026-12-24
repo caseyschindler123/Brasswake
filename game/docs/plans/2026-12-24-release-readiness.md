@@ -9,4 +9,4 @@ Complex. A premature submission or a missing local failure witness could give fa
 
 Verify with focused protocol, queue, receipt and failure-injection tests, historic plans and automatic selection. Keep receipts and all prior gates through verification-only closure. No changes to game, workflow capacity, timeouts, test expectations or exclusions. Compare first useful signal, dispatch, last local result, join and publication on the next real release. Do not count time saved in parallel twice.
 
-Status pending verification.
+Adopted December 24 in [the verified tooling release](../RELEASE_HISTORY.md#storyline-release-tooling). GitHub took 37 minutes 21 seconds from submission to verified coverage including one targeted replay. The first backup alert reached the journal in about 49 seconds and the riding alert in about 10 seconds. Both timing risks remain on the Storyline checklist. This tooling release used Everyday verification. Measure the effect on a Comprehensive game release separately. The installed alias was left unchanged. Use the reviewed queue from the updated source.
