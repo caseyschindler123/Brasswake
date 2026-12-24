@@ -870,7 +870,11 @@ test('each regional Floor Manager supplies the contact name and Games heading', 
     });
     assert.equal(contact.kind, 'casino');
     assert.equal(contact.spr, 'croup' + r);
-    const label = {style: {}, classList:{toggle(){}}, addEventListener() {}, append(name) { visibleName = name.textContent; },
+    const classes=new Set();
+    const label = {style: {}, classList:{
+      toggle(name,on) { if (on) classes.add(name); else classes.delete(name); },
+      remove(name) { classes.delete(name); }
+    }, addEventListener() {}, append(name) { visibleName = name.textContent; },
       setAttribute(key, value) { if (key === 'aria-label') accessibleName = value; }};
     loadFunction(scene, 'renderNpcLabel', {
       npcLabels: new Map(), npcJob: () => null,
