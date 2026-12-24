@@ -393,6 +393,9 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-24 · Planned [first-action audio](plans/2026-12-23-entry-audio.md). Keep prepared effects available when nearby creatures start loading sounds. Prefer other buffers for eviction during preparation and for three seconds after successful entry. The existing count and byte limits always apply.
+- 2026-12-24 · Planned saved-character entry shares active effect requests. If building the world delayed an expired background request's timer, retire that request before preparing the character. Release its slot through normal cleanup. A failure during entry still requires the existing recovery controls.
+
 - 2026-12-23 · [Fishing banks](plans/2026-12-22-creature-loot-satchel.md#fishing-banks-and-live-checks). Reserve all fitted named fishing approaches before placing the first gathering nodes. Use the same protected cells for initial placement and respawn.
 
 - 2026-12-23 · [Map persistence on entry](plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.

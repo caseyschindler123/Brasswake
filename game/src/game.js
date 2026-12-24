@@ -20681,7 +20681,7 @@
     if(!entryStillCurrent(request))return;
     cancelEntry();
     try { request.finish(); }
-    finally { Sound.finishEntry(); }
+    finally { Sound.finishEntry(!request.audioIssue); }
   }
   async function waitForEntrySound(request,audio){
     if(!entryStillCurrent(request))return;

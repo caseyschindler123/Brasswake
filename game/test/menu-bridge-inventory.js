@@ -609,7 +609,7 @@ function entryAudioInventory(sources, game) {
   }) || !scopedBridgeBody(game, {
     start: '  function paintEntry(){',
     end: '  function enterPreparedScene(finish,restoreScene){',
-    digest: 'f015b849a6998ec6bf3d1f9c747f19bb0bfb44806bcfe8080fda8d544ace0e55',
+    digest: '749dfd5c4a01a787a12f29b32dad6dbff2d0b481786216f2cba3e1b31e8b40e7',
   })) return [];
   const ids = [...shell.matchAll(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
     .map(match => match[1] ?? match[2] ?? match[3]);
