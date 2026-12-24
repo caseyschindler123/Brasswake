@@ -367,6 +367,14 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
 
 test('a coastal cottage requires a dry perimeter and can be walked around',async({page},info)=>{
   test.setTimeout(90000);
+  // The cottage is built after the world loads. Keep late resource entries
+  // observable even when startup art and sound have filled the default buffer.
+  await page.addInitScript(()=>performance.setResourceTimingBufferSize(4096));
+  const materials=[];
+  page.on('response',response=>{
+    if(response.url().endsWith('/art/estates/household-materials.png')&&response.ok())
+      materials.push(response.url());
+  });
   const errors=observeErrors(page),frame=await surface(page);
   if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
   const sites=await frame.evaluate(()=>{
@@ -465,6 +473,13 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
   })).toEqual({fences:false,gate:false,land:false});
   await frame.waitForFunction(()=>performance.getEntriesByType('resource')
     .some(e=>e.name.endsWith('/art/estates/household-materials.png')));
+  const atlas=await frame.evaluate(()=>{
+    const resources=performance.getEntriesByType('resource');
+    const index=resources.findIndex(e=>e.name.endsWith('/art/estates/household-materials.png'));
+    return {url:resources[index].name,position:index+1,total:resources.length};
+  });
+  expect(materials,'successful cottage atlas response').toContain(atlas.url);
+  info.annotations.push({type:'cottage-atlas',description:atlas.position+' of '+atlas.total});
   await estateScreenshot(frame,page,info,'estate-open-coastal-setback');
   expect(errors).toEqual([]);
 });
