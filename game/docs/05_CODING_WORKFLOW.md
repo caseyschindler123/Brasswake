@@ -356,6 +356,8 @@ After diagnosis, use GitHub’s **Re-run failed jobs** action on the original ve
 
 ## Decision log
 
+- 2026-12-24. Adopted the [verified tooling release](RELEASE_HISTORY.md#verification-tools-and-browser-setup) after Gameplay. Keep the locked runtime checks, timed assignment, failure evidence, additional rule cases and measured local coverage safeguards. The first save-sensitive deployment still requires Comprehensive verification. The preload experiment remains excluded.
+
 - 2026-12-23. Planned [local and GitHub responsibilities](plans/2026-12-23-local-coverage.md). Allow previously reviewed data audits to avoid duplicate phone runs on the PC only when full GitHub evidence covers every mandatory case. Keep actual audio, physical input, save safety, local failures and visual checks in place.
 
 - 2026-12-23. Pending the separate post-Gameplay tooling release, keep five additional rule checks in the complete core suite. They cover deleting one of several identically named characters, rejecting an expired sleep choice, transferring the final cargo unit, keeping the maximum quantity and preserving the quantity row's markup. Keep the existing combat rank boundary check. These scenarios came from controlled faults in the deployment study. They give no approval to narrow real browser testing.

@@ -1,5 +1,11 @@
 # Local and GitHub verification responsibilities
 
+## Verification outcome
+
+Adopted December 24, 2026 in the [verified tooling release](../RELEASE_HISTORY.md#verification-tools-and-browser-setup). The policy is on main. This Everyday tooling review did not exercise a transfer from the PC. On the first eligible Comprehensive review compare the original case list to the local selection and the final GitHub results before claiming any savings.
+
+## Original plan
+
 Planned for an independent tooling release after Gameplay. This is a complex change because removing a repeated browser check can hide a device-specific failure, and an inventory alone can include skipped cases.
 
 1. Compare local and GitHub evidence at the same source. Preserve every unresolved difference, save and character check, interaction, visual capture, audio decoder and offline journey. Preserve all rule and SQL checks.

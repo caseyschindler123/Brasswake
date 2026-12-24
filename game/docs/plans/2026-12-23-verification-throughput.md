@@ -1,5 +1,11 @@
 # Verification throughput · 23 December 2026
 
+## Verification outcome
+
+Adopted December 24, 2026 in the [verified tooling release](../RELEASE_HISTORY.md#verification-tools-and-browser-setup). All twelve shards used timed assignment and the same inventory. The slowest desktop shard used about 232 seconds more case time than its estimate. The developer preload experiment was excluded. Measure future runs against their own baselines.
+
+## Original plan
+
 Complex. The main risk is crediting a passing case from a different browser, package or environment after a failure. Casey requested all four improvements in isolation before the urgent hotfixes. Gameplay closed with verified publication of 63819bab on 23 December. Ship separately and recompute selection against the real hosted game. These changes are planned until verified.
 
 1. Evaluate starting downloads for the developer playground during HTML parsing. Keep the real entry, renderer, decoding, SQL, assets, fresh browser and all readiness assertions. Do not alter production, offline or cold controls. Inspect the developer server response and actual browser timings.

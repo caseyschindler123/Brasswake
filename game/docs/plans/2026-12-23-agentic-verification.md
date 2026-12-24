@@ -1,5 +1,11 @@
 # Accelerated verification and independent exploration · 23 December 2026
 
+## Verification outcome
+
+Adopted December 24, 2026 in the [verified tooling release](../RELEASE_HISTORY.md#verification-tools-and-browser-setup). The core controls and six synthetic domains are in the reviewed tooling. The earlier sweep used an older source. Check first scheduled exploration and cost reports when the published game includes them. The deleted-world entry witness remains part of the separate hotfix.
+
+## Original plan
+
 Complex. A faster test can falsely clear a broken save or a player action the simulator did not reach. Casey authorized the redesign before the urgent hotfix. Gameplay retains exclusive release and browser use until its verified handoff. Ship process separately. Keep Storyline behind the hosted hotfix. All work below is planned until evidence is recorded.
 
 1. Preserve the separate WebKit installation and alert changes. Observe browser costs without additional player actions, untrusted text, timing changes, changed receipts or missing failures. Account for parallel and nested steps once.

@@ -4,6 +4,14 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Verification tools and browser setup
+
+**Verified December 24, 2026 UTC.** [Source 3f897800](https://github.com/caseyschindler123/Brasswake/commit/3f8978000fdd7355e6c876b469787270421f916c) · [Everyday review](https://github.com/caseyschindler123/Brasswake/actions/runs/51473602124/attempts/1) · [Browser runtime](plans/2026-12-22-browser-runtime.md) · [Exploration](plans/2026-12-23-agentic-verification.md) · [Timing](plans/2026-12-23-verification-throughput.md) · [Local coverage](plans/2026-12-23-local-coverage.md)
+
+The separate tooling change reached main with identical live content. The queue closed verification-only. The public game stayed at [63819bab](#creature-loot-and-sql-feedback) with HTML SHA-256 `43b263b46d5154c6f46a36aedd2e22d5c877e5e25e229927a4b852c7fa24aa8b`. Both entry URLs, the public release receipt, offline manifest and worker matched. No new publication or hosted run was required.
+
+Local verification included 238 focused tests and the full core run. GitHub finished all 16 jobs on the first attempt in 28 minutes 45 seconds. All 345 registrations matched the selection. Both phone profiles passed 115 each. Desktop passed 113 with its two approved exclusions for phone rotation and keyboard pan. No new skips, removals, longer test deadlines or gameplay expectation changes. The Linux WebKit probes reached audio readiness in 24–39 seconds. The slowest browser group used about 25.8 minutes of case time against a 21.9 minute estimate. The result measures this tooling review only. Full review, exploratory nightly results and time to a playable game still require separate measurement.
+
 ## Creature loot and SQL feedback
 
 **Published and verified December 23, 2026 UTC.** [Source 63819bab](https://github.com/caseyschindler123/Brasswake/commit/63819bab0ed07f3f15d30f7dd5702acf51ce50db) · [Delivery plan](plans/2026-12-22-creature-loot-satchel.md) · [Comprehensive review](https://github.com/caseyschindler123/Brasswake/actions/runs/51398385636/attempts/1) · [Publication](https://github.com/caseyschindler123/Brasswake/actions/runs/51464803649/attempts/1) · [Hosted verification](https://github.com/caseyschindler123/Brasswake/actions/runs/51464803649/attempts/2)

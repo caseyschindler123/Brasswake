@@ -1,5 +1,11 @@
 # WebKit setup and earlier failure diagnosis
 
+## Verification outcome
+
+Adopted December 24, 2026 in the [verified tooling release](../RELEASE_HISTORY.md#verification-tools-and-browser-setup). All four Linux WebKit groups passed the pinned browser check, including WAV and MP3 decode. No failure alert fired during this run. The next changed game still needs its own entry and offline checks.
+
+## Original plan
+
 Complex, planned for a separate tooling release. If the runner changes browser capabilities or loses a receipt, a successful test report could misrepresent the actual game. Keep the Gameplay owner, release queue, active workflows, current installation and production site undisturbed. Protect the subsequent save hotfix with Comprehensive review.
 
 ## Evidence and decision
