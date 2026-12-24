@@ -5,40 +5,213 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const source = fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8');
 
-function fixture({ cachedDuration, preferences } = {}) {
+function fixture({ cachedDuration, preferences, audio = true, autoUnlock = true, audioState = 'running', stallDecode = false } = {}) {
   const listeners = {}, windowListeners = {}, calls = [], fxCalls = [], sources = [], effectNodes = [], gains = [], timers = new Map();
+  const delays = new Map();
   const store = preferences ? { 'brasswake.sound': JSON.stringify(preferences) } : {};
   let interval, context = { region: 1 }, timerId = 0, clock = 0;
   const param = () => ({ value: 1, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime(v) { this.value = v; },
     exponentialRampToValueAtTime(v) { this.value = v; }, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
   const node = () => ({ connect(target) { this.target = target; }, disconnect() {}, gain: param(), frequency: param(), Q: param() });
-  const ctx = { currentTime: 0, sampleRate: 100, state: 'running', destination: {},
+  const ctx = { currentTime: 0, sampleRate: 100, state: audioState, destination: {},
     createGain() { const n = node(); gains.push(n.gain); return n; }, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
     createDynamicsCompressor: () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
     createBiquadFilter: node,
     createOscillator() { const n = { ...node(), start() {}, stop() {} }; effectNodes.push(n); return n; },
     createBufferSource() { const n = { ...node(), playbackRate: param(), start(t, off) { n.offset = off; n.started = true; }, stop() { n.stopped = true; } }; sources.push(n); return n; },
-    decodeAudioData(ab, done, fail) { if (ab.invalid) return fail(new Error('decode')); const duration = ab.duration || 240; done({ duration, length: Math.round(duration * 44100), numberOfChannels: 1 }); },
+    decodeAudioData(ab, done, fail) { if (stallDecode) return; if (ab.invalid) return fail(new Error('decode')); const duration = ab.duration || 240; done({ duration, length: Math.round(duration * 44100), numberOfChannels: 1 }); },
     suspend() { ctx.state = 'suspended'; return Promise.resolve(); }, resume() { ctx.state = 'running'; return Promise.resolve(); } };
   const document = { hidden: false, addEventListener(k, fn) { listeners[k] = fn; } };
   const Sound = new Function('window', 'navigator', 'document', 'localStorage', 'setInterval', 'setTimeout', 'clearTimeout', 'fetch', 'AbortController', 'performance', source + '; return Sound;')(
-    { AudioContext: function () { return ctx; }, addEventListener(k, fn) { windowListeners[k] = fn; } }, {}, document,
+    { AudioContext: audio ? function () { return ctx; } : undefined, addEventListener(k, fn) { windowListeners[k] = fn; } }, {}, document,
     { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = v; } }, fn => { interval = fn; return 1; },
-    fn => { timers.set(++timerId, fn); return timerId; }, id => timers.delete(id),
+    (fn, ms) => { timers.set(++timerId, fn); delays.set(timerId, ms); return timerId; },
+    id => { timers.delete(id); delays.delete(id); },
     (url, options) => new Promise((resolve, reject) => {
       const effect = url.includes('/fx/');
       const call = { url, done: false, resolve: (duration = 240, invalid = false) => { call.done = true; const actual = cachedDuration != null && options.cache !== 'no-cache' ? cachedDuration : duration; resolve({ ok: true, arrayBuffer: () => Promise.resolve({ duration: actual, invalid }) }); }, reject };
-      options.signal.addEventListener('abort', () => {call.aborted=true;reject(new Error('aborted'));}); (effect ? fxCalls : calls).push(call);
+      options.signal.addEventListener('abort', () => {call.aborted=true;call.done=true;reject(new Error('aborted'));}); (effect ? fxCalls : calls).push(call);
     }), AbortController, {now:()=>clock});
-  Sound.init(() => context); listeners.pointerdown();
+  Sound.init(() => context); if (autoUnlock) listeners.pointerdown();
   const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
   const complete = async (duration) => { calls.at(-1).resolve(duration); await settle(); };
   const completeEffect = async id => { const call = fxCalls.find(c => !c.done && c.url.endsWith('/' + id + '.wav')); assert.ok(call, id); call.resolve(Sound.SAMPLES[id]); await settle(); };
   const drainEffects = async () => { for (let n = 0; n < 100; n++) { const waiting = fxCalls.filter(c => !c.done); if (!waiting.length) break; for (const c of waiting) { const id = path.basename(c.url, '.wav'); c.resolve(Sound.SAMPLES[id]); } await settle(); } };
   return { Sound, ctx, calls, fxCalls, sources, effectNodes, store, document, listeners, windowListeners, timers, settle, complete, completeEffect, drainEffects,
     musicGain: gains[1], effectsGain: gains[2],
+    tickEntry: (ms = 50, delay = 50) => {
+      clock += ms;
+      for (const [id, fn] of [...timers]) {
+        if (delays.get(id) !== delay) continue;
+        timers.delete(id); delays.delete(id); fn();
+      }
+    },
     tick: () => interval(), set: s => { context = s; interval(); }, advanceInput: ms => {clock+=ms;} };
 }
+
+test('character entry waits for destination music and first contact samples', async () => {
+  const f = fixture();
+  f.set({ title: true });
+  const context = { region: 1, phase: 'day', minuteOfDay: 740, town: true };
+  let result;
+  const entry = f.Sound.prepareEntry(context).then(value => { result = value; });
+  await f.settle();
+  const destination = f.calls.find(c => c.url.endsWith('/m_tallyport_day.mp3'));
+  assert.ok(destination);
+  destination.resolve();
+  await f.settle();
+  assert.equal(result, undefined, 'music alone cannot uncover the scene');
+  assert.equal(f.Sound.playing(), null, 'preloading does not start the destination while in the roster');
+  await f.drainEffects();
+  f.tickEntry();
+  await entry;
+  assert.equal(result, 'ready');
+  f.set(context);
+  f.Sound.finishEntry();
+  assert.equal(f.Sound.playing(), 'm_tallyport_day');
+  f.Sound.sfx('step', 'stone');
+  assert.match(f.Sound.status().effects.lastSample, /^s_step_stone_/);
+});
+
+test('character entry audio keeps blocked gestures and stalls recoverable', async () => {
+  const context = { region: 1, town: true, phase: 'night' };
+  const blocked = fixture({ autoUnlock: false, audioState: 'suspended' });
+  const pending = blocked.Sound.prepareEntry(context);
+  await blocked.complete();
+  await blocked.drainEffects();
+  blocked.tickEntry(10000);
+  assert.equal(await pending, 'gesture');
+  blocked.listeners.pointerdown();
+  assert.equal(await blocked.Sound.prepareEntry(context), 'ready', 'genuine unlock reuses prepared audio');
+
+  const stalled = fixture({ autoUnlock: false, stallDecode: true });
+  const attempt = stalled.Sound.prepareEntry(context);
+  const first = stalled.calls[0];
+  first.resolve();
+  await stalled.settle();
+  stalled.tickEntry(8000, 8000);
+  await stalled.settle();
+  stalled.tickEntry();
+  assert.equal(await attempt, 'retry');
+  assert.equal(stalled.Sound.status().loading.length, 0, 'a stalled decoder releases the music slot');
+  const retry = stalled.Sound.prepareEntry(context);
+  assert.equal(stalled.calls.length, 2, 'retry starts a fresh request');
+  stalled.Sound.cancelEntryAudio();
+  stalled.tickEntry();
+  assert.equal(await retry, 'canceled');
+  assert.equal(stalled.calls[1].aborted, true);
+});
+
+test('character entry audio bypasses muted or unsupported channels and isolates an obsolete request', async () => {
+  const context = { region: 1, town: true };
+  for (const opts of [{ audio: false }, { preferences: { mu: 0, fx: 1, fxVolume: 0 } }]) {
+    const f = fixture(opts);
+    assert.equal(await f.Sound.prepareEntry(context), 'ready');
+    assert.equal(f.calls.length + f.fxCalls.length, 0);
+  }
+  const f = fixture({ autoUnlock: false, preferences: { fx: 0 } });
+  let current = true;
+  const old = f.Sound.prepareEntry(context, () => current);
+  f.set(context);
+  current = false;
+  f.Sound.cancelEntryAudio();
+  f.tickEntry();
+  assert.equal(await old, 'canceled');
+  await f.settle();
+  assert.equal(f.calls[0].aborted, true);
+  assert.equal(f.fxCalls.length, 0);
+  const next = { region: 1, town: false, season: 'winter' };
+  const newer = f.Sound.prepareEntry(next);
+  await f.complete();
+  f.tickEntry();
+  assert.equal(await newer, 'ready');
+  f.set(next);
+  f.Sound.finishEntry();
+  assert.equal(f.Sound.playing(), f.Sound.trackFor(next));
+});
+
+function entryHarness() {
+  const game = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
+  const start = game.indexOf('  function entryStillCurrent(request)');
+  const end = game.indexOf("  $('#startup-retry').addEventListener", start);
+  assert.ok(start >= 0 && end > start);
+  let resolveAudio, preparations = 0, restores = 0, finishes = 0, unlocks = 0;
+  let attempts = 0, recoveries = 0, replaced = false;
+  const controls = new Map();
+  const control = name => {
+    if (!controls.has(name)) controls.set(name, {
+      hidden: true, addEventListener(type, callback) { this[type] = callback; }, focus() {}
+    });
+    return controls.get(name);
+  };
+  const Scene = { prepareSurface: async () => true, warmScene: async () => {} };
+  const Sound = {
+    prepareEntry() { attempts++; return new Promise(resolve => { resolveAudio = resolve; }); },
+    finishEntry() { unlocks++; }, cancelEntryAudio() {}, unlock() {}
+  };
+  const request = { owner: {}, account: {world: 0}, world: 0,
+    restoreScene() { restores++; }, finish() { finishes++; } };
+  const { runEntry, inputBlocked } = new Function(
+    'entry', 'Scene', 'Sound', '$', 'preparation', 'staleDevice', 'recover',
+    "const S = entry.owner, A = entry.account, loadError = false, resetSceneForEntry = false; " +
+    "let startupPending = false, sceneUp = true, ready; " +
+    "const paintEntry = () => {}, syncStartupInput = () => {}, afterPaint = async () => {}, app = () => {}, " +
+    "sceneSoundContext = () => ({ region: 1 }), cancelEntry = () => { entry = null; startupPending = false; }, " +
+    "title = () => { cancelEntry(); recover(); };\n" +
+    game.slice(start, end) + '\nreturn { runEntry, inputBlocked: () => startupPending };'
+  )(request, Scene, Sound, control, () => { preparations++; return { promise: Promise.resolve() }; },
+    () => replaced, () => { recoveries++; });
+  return {
+    run: () => runEntry(request), inputBlocked, control,
+    replaceWorld() { replaced = true; }, respond(result) { resolveAudio(result); },
+    counts: () => ({preparations, restores, finishes, unlocks, attempts, recoveries})
+  };
+}
+
+test('character entry keeps input locked after scene warmup and supports retry or continue', async () => {
+  const {run, inputBlocked, control, respond, counts} = entryHarness();
+  const entry = run();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(inputBlocked(), true, 'warm visuals alone cannot release input');
+  assert.equal(counts().finishes, 0);
+  respond('retry');
+  await entry;
+  assert.equal(inputBlocked(), true);
+  assert.equal(counts().finishes, 0);
+  control('#startup-sound-retry').click();
+  respond('retry');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(inputBlocked(), true);
+  control('#startup-sound-continue').click();
+  assert.equal(counts().preparations, 1, 'sound retry does not re-enter the save or scene preparation path');
+  assert.equal(counts().restores, 1);
+  assert.equal(inputBlocked(), false);
+  assert.equal(counts().finishes, 1);
+  assert.equal(counts().unlocks, 1);
+});
+
+test('a stale world cannot enter through audio completion, retry or continue', async () => {
+  for (const route of ['ready', 'retry', 'continue']) {
+    const h = entryHarness();
+    const waiting = h.run();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(h.inputBlocked(), true);
+    if (route === 'ready') {
+      h.replaceWorld();
+      h.respond('ready');
+      await waiting;
+    } else {
+      h.respond('retry');
+      await waiting;
+      h.replaceWorld();
+      h.control('#startup-sound-' + route).click();
+    }
+    assert.equal(h.counts().finishes, 0, route + ' cannot release the old character');
+    assert.equal(h.counts().unlocks, 0, route + ' cannot start stale audio');
+    assert.equal(h.counts().attempts, 1, route + ' cannot request another old track');
+    assert.equal(h.counts().recoveries, 1, route + ' returns to recovery');
+  }
+});
 
 test('UI click cooldown advances even when a running device audio clock is stalled',async()=>{
   const f=fixture();await f.completeEffect('s_click');

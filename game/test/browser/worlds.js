@@ -893,3 +893,177 @@ test('calendar repays verified travel, pauses safely, and renders the single Tal
   }
   expect(errors).toEqual([]);
 });
+
+test('a replaced world cannot finish entering Tallyport when delayed music arrives', async ({page}) => {
+  const key = 'brasswake.acct.v10';
+  const original = fixtureAccount();
+  const world = original.worlds[0];
+  world.main = world.cur = 0;
+  world.slots[0] = fixtureCharacter({name: 'Retired Sailor'});
+  await page.addInitScript(({key, value}) => {
+    if (!sessionStorage.getItem('seeded-entry')) {
+      sessionStorage.setItem('seeded-entry', 'yes');
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  }, {key, value: original});
+  const errors = observeErrors(page);
+  const requestsSettled = require('./flow').waitForWorldRequests(page);
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  const play = sessionAction(page, 'play');
+  await expect(play).toContainText('Retired Sailor');
+
+  // Delay only the destination track. The title, graphics and real input still run.
+  const music = /\/art\/mu\/m_tallyport(?:_day|_night)?\.mp3(?:\?.*)?$/;
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  const audioAvailable = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  if (audioAvailable) {
+    await page.route(music, async route => { await delayed; await route.continue(); });
+  } else {
+    // Without Web Audio there is no destination request. Hold only the
+    // return of the real preparation, at the same ownership boundary.
+    await page.evaluate(() => {
+      const prepare = Sound.prepareEntry;
+      const gate = new Promise(resolve => { window.releaseEntryAudio = resolve; });
+      Sound.prepareEntry = async (...args) => {
+        const result = await prepare(...args);
+        window.entryAudioObserved = {
+          result, state: Sound.state(), track: Sound.trackFor(args[0])
+        };
+        await gate;
+        return result;
+      };
+    });
+  }
+  const replacement = fixtureAccount();
+  replacement.world = 1;
+  replacement.worlds[1].main = replacement.worlds[1].cur = 0;
+  replacement.worlds[1].slots[0] = fixtureCharacter({name: 'Current Sailor'});
+  let bytes;
+  try {
+    if (audioAvailable) {
+      await Promise.all([page.waitForRequest(music, {timeout: 45000}), play.click()]);
+    } else {
+      await play.click();
+      await expect.poll(() => page.evaluate(() => window.entryAudioObserved), {timeout: 45000})
+        .toEqual({result:'ready', state:'none', track:expect.stringMatching(/^m_tallyport(?:_day|_night)?$/)});
+    }
+    expect(await page.locator('#app').evaluate(app => app.inert)).toBe(true);
+    await expect(page.locator('#artload')).toBeVisible();
+    // Let the visual warmup finish. Otherwise its independent ownership check
+    // can cancel the track before this test reaches the audio handoff.
+    await expect(page.locator('#startup-status')).toHaveText('Preparing sound…');
+    // Model another tab's write *before* the storage event is delivered. Only
+    // the final ownership check can see this change before entry resumes.
+    bytes = await page.evaluate(({key, replacement}) => {
+      const previous = JSON.parse(localStorage.getItem(key));
+      replacement.rev = previous.rev + 1;
+      replacement.at = Date.now();
+      const next = JSON.stringify(replacement);
+      localStorage.setItem(key, next);
+      return next;
+    }, {key, replacement});
+  } finally {
+    release();
+    if (!audioAvailable) await page.evaluate(() => window.releaseEntryAudio());
+  }
+  const recovery = sessionPage(page, 'settings.saves.recovery');
+  await expect(recovery.getByRole('heading', {name: 'Save needs recovery'})).toBeVisible();
+  await expect(recovery).not.toContainText('Retired Sailor');
+  await expect(play).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(bytes);
+  if (audioAvailable) {
+    expect(await page.evaluate(() => Sound.status().cached)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^m_tallyport(?:_day|_night)?$/)]));
+  }
+  // Reloading during final terrain image transfers would abort those requests.
+  await requestsSettled();
+  await page.reload();
+  await ready(page);
+  await expect(play).toContainText('Current Sailor');
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  expect(saved.world).toBe(1);
+  expect(saved.worlds[0].slots.every(slot => slot === null)).toBe(true);
+  expect(saved.worlds[1].slots[0].uid).toBe('current-sailor');
+  expect(errors).toEqual([]);
+});
+
+test('running into Tallyport from the northern gate keeps the same world and character', async ({page}, info) => {
+  const {drivePath} = require('./movement');
+  const [, x, north] = require('../../src/tallyport_plan').roads.find(([name]) => name === 'East Road');
+  // The gate's venue district extends seven tiles north of East Road.
+  // Start one tile beyond it so the journey includes the audio boundary.
+  const outside = north - 8, inside = north + 5;
+  const account = fixtureAccount(), world = account.worlds[0];
+  world.cur = world.main = 0;
+  world.slots[0] = fixtureCharacter({name: 'Gate Runner', pos: [x, outside], tallyportLayout: 2});
+  await page.addInitScript(value => {
+    const key = 'brasswake.acct.v10';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
+  }, account);
+  const errors = observeErrors(page);
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await sessionAction(page, 'play').click();
+  await waitForSavedCharacter(page);
+  await page.waitForFunction(() => Scene.debug().viewSettled);
+  const navigations = [];
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations.push(frame.url()); });
+  const observations = [];
+  async function inspect(y, town) {
+    const sample = await page.evaluate(() => {
+      const cache = Scene.debug().regionalBuildingCache();
+      const acct = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+      return {
+        pos: Scene.pos(), town: Scene.musicContext().town, uid: __bw.S.uid,
+        world: __bw.A.world, saved: acct.worlds[acct.world].slots[0]?.uid,
+        track: Sound.playing(), effectsBytes: Sound.status().effects.bytes,
+        buildings: cache.bytes, budget: cache.budgetBytes,
+        surfaces: cache.surfaces, surfaceBudget: cache.surfaceBudget
+      };
+    });
+    observations.push(sample);
+    expect(sample).toMatchObject({pos: [x, y], town, uid: 'gate-runner', world: 0, saved: 'gate-runner'});
+    expect(sample.buildings).toBeLessThanOrEqual(sample.budget);
+    expect(sample.surfaces).toBeLessThanOrEqual(sample.surfaceBudget);
+    await expect(sessionPage(page, 'start.world')).toHaveCount(0);
+    await expect(page.locator('#app:not([inert])')).toBeVisible();
+  }
+  await inspect(outside, false);
+  const audioAvailable = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  if (audioAvailable) expect(observations[0].track).toMatch(/^m_wild_coast(?:_|$)/);
+  else {
+    expect(await page.evaluate(() => Sound.state())).toBe('none');
+    expect(observations[0].track).toBeNull();
+    expect(await page.evaluate(() => Sound.trackFor(Scene.musicContext()))).toMatch(/^m_wild_coast(?:_|$)/);
+  }
+  const inbound = Array.from({length: inside - outside}, (_, i) => [x, outside + i + 1]);
+  const outbound = Array.from({length: inside - outside}, (_, i) => [x, inside - i - 1]);
+  for (const sound of [true, false]) {
+    if (!sound) await page.evaluate(() => { Sound.setMu(false); Sound.setFx(false); });
+    expect(await page.evaluate(() => [!!Sound.pref().mu, !!Sound.pref().fx])).toEqual([sound, sound]);
+    await page.evaluate(() => Scene.startFrameCapture());
+    try {
+      await drivePath(page, inbound);
+      await inspect(inside, true);
+      // Stay long enough for the real area transition and music decode.
+      if (sound && audioAvailable) {
+        await expect.poll(() => page.evaluate(() => Sound.playing())).toMatch(/^m_tallyport(?:_|$)/);
+      } else {
+        expect(observations.at(-1).track).toBeNull();
+        expect(await page.evaluate(() => Sound.trackFor(Scene.musicContext()))).toMatch(/^m_tallyport(?:_|$)/);
+        if (!audioAvailable) expect(await page.evaluate(() => Sound.state())).toBe('none');
+      }
+      await drivePath(page, outbound);
+      await inspect(outside, false);
+    } finally {
+      const report = await page.evaluate(() => Scene.finishFrameCapture());
+      await info.attach(sound ? 'gate-with-sound' : 'gate-muted',
+        {body: JSON.stringify({report, observations}), contentType: 'application/json'});
+      expect(report?.samples).toBeGreaterThan(0);
+    }
+  }
+  expect(navigations).toEqual([]);
+  expect(errors).toEqual([]);
+});

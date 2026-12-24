@@ -46,6 +46,47 @@ function playerPixels() {
   }
 }
 
+function rangePixels({asset,points}) {
+  const {draw,TS,zoom}=Scene.debug();
+  const g=document.querySelector('canvas.game').getContext('2d');
+  const samples=points.map(([x,y])=>Scene.projectGround(x+.5,y+.5)
+    .map(v=>Math.round(v*TS/16/zoom)));
+  const capture=()=>samples.map(([x,y])=>g.getImageData(x-2,y-2,5,5).data);
+  const proto=CanvasRenderingContext2D.prototype,original=proto.drawImage;
+  const clock=performance.now,at=clock.call(performance);
+  let draws=0,skip=false;
+  try {
+    performance.now=()=>at;
+    proto.drawImage=function(im,...args){
+      if(im.src?.endsWith('/art/mt/'+asset+'.webp')){
+        if(skip)return;
+        draws++;
+      }
+      return original.call(this,im,...args);
+    };
+    draw();
+    const before=capture();
+    skip=true;
+    draw();
+    const after=capture();
+    const covered=before.map((pixels,i)=>{
+      let count=0;
+      for(let j=0;j<pixels.length;j+=4){
+        const delta=Math.abs(pixels[j]-after[i][j])+Math.abs(pixels[j+1]-after[i][j+1])+
+          Math.abs(pixels[j+2]-after[i][j+2]);
+        if(delta>24)count++;
+      }
+      return count;
+    });
+    return {draws,covered};
+  } finally {
+    performance.now=clock;
+    proto.drawImage=original;
+    // Leave the real artwork on the canvas for the following screenshot.
+    draw();
+  }
+}
+
 async function enter(frame,at,region) {
   await frame.evaluate(({at,region})=>{
     for(const e of Scene.debug().world.ents)if(e.inst){e.agg=0;e.alert=0;}
@@ -169,6 +210,122 @@ test('the Highwatch terrain boulder stays behind the player at fractional contac
   expect(order).toContain('boulder');
   expect(order.at(-1)).toBe('player');
   await screenshot(page,info,'highwatch-boulder-stop');
+  expect(errors).toEqual([]);
+});
+
+test('Tallyport north road stays visible for a runner and rider beside the range',async({page},info)=>{
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await surface(page);
+  const south=[1013,2012],north=[1013,2002];
+  await enter(frame,south,1);
+  await frame.evaluate(()=>Scene.debug().environmentLight(.5));
+  const route=await frame.evaluate(({south,north})=>{
+    const {world,movementTile,movementClear}=Scene.debug();
+    const ledger=world.worldRouteLedger.get(1);
+    const start=ledger.path.findIndex(([x,y])=>x===south[0]&&y===south[1]);
+    const finish=ledger.path.findIndex(([x,y])=>x===north[0]&&y===north[1]);
+    if(start<0||finish<=start)throw Error('Missing fitted north road section');
+    const path=ledger.path.slice(start,finish+1);
+    const clear=path.every(([x,y],i)=>!movementTile(x,y)&&
+      (!i||movementClear(...path[i-1],x,y)));
+    return {path,clear};
+  },{south,north});
+  expect(route.clear).toBe(true);
+
+  await drivePath(frame,route.path.slice(1));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(north);
+  const runner=await frame.evaluate(playerPixels);
+  expect(runner.visible,JSON.stringify(runner)).toBeGreaterThan(100);
+  await screenshot(page,info,'tallyport-north-road-run');
+
+  // Measure the range's actual contribution at three road centers from
+  // the north. A physical route audit passes even if these pixels are
+  // covered by the raised face.
+  const road={asset:'U10',points:[2003,2004,2005].flatMap(y=>
+    [1013.75,1014,1014.25].map(x=>[x,y]))};
+  await expect.poll(async()=>(await frame.evaluate(rangePixels,road)).draws).toBeGreaterThan(0);
+  expect((await frame.evaluate(rangePixels,road)).covered).toEqual(road.points.map(()=>0));
+
+  await frame.evaluate(()=>{
+    __bw.S.horse={owned:true,mounted:true,breed:Mounts.regionalBreed(1)};
+  });
+  await drivePath(frame,route.path.slice(0,-1).reverse());
+  expect(await frame.evaluate(()=>[Scene.pos(),__bw.S.horse.mounted])).toEqual([south,true]);
+  const rider=await frame.evaluate(playerPixels);
+  expect(rider.visible,JSON.stringify(rider)).toBeGreaterThan(100);
+  await screenshot(page,info,'tallyport-north-road-ride');
+
+  // Revisit the bend from the south. The tree, shoreline and road shoulder
+  // line up here with the reported view of the lower slope.
+  await frame.evaluate(()=>{__bw.S.horse=Mounts.dismount(__bw.S.horse);});
+  const bend=route.path.findIndex(([x,y])=>x===1013&&y===2005);
+  expect(bend).toBeGreaterThan(0);
+  await drivePath(frame,route.path.slice(1,bend+1));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([1013,2005]);
+  const walker=await frame.evaluate(playerPixels);
+  expect(walker.visible,JSON.stringify(walker)).toBeGreaterThan(100);
+  await expect.poll(async()=>(await frame.evaluate(rangePixels,road)).draws).toBeGreaterThan(0);
+  expect((await frame.evaluate(rangePixels,road)).covered).toEqual(road.points.map(()=>0));
+  await screenshot(page,info,'tallyport-north-road-bend');
+
+  // The same range still stops a runner from its northeast side.
+  await enter(frame,[1019,1997],1);
+  const contact=await push(frame,[1,0],async()=>{
+    await frame.waitForFunction(()=>Scene.debug().P.fx>1024.3);
+    await frame.waitForTimeout(400);
+    return frame.evaluate(playerPixels);
+  });
+  expect(contact.fx).toBeCloseTo(1024.34,4);
+  expect(contact.fy).toBeCloseTo(1997,4);
+  expect(contact.visible,JSON.stringify(contact)).toBeGreaterThan(100);
+  await screenshot(page,info,'tallyport-north-range-stop');
+  expect(errors).toEqual([]);
+});
+
+test('the range keeps its lower ledges off the fitted road edge',async({page},info)=>{
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await surface(page);
+  const at=[949,1062];
+  const fixture=await frame.evaluate(([x,y])=>{
+    const {world,movementTile}=Scene.debug();
+    const tile=y*world.w+x;
+    const range=world.rockAudit.placements.find(({range,art})=>range&&art.x===950&&art.y===1074);
+    return {region:world.reg[tile],open:!movementTile(x,y),range:range?.art.k};
+  },at);
+  expect(fixture).toMatchObject({open:true,range:10});
+  await enter(frame,at,fixture.region);
+  await frame.evaluate(()=>Scene.debug().environmentLight(.5));
+  const road={asset:'U10',points:[[949.35,1061.65],[949.35,1062]]};
+  await expect.poll(async()=>(await frame.evaluate(rangePixels,road)).draws).toBeGreaterThan(0);
+  expect((await frame.evaluate(rangePixels,road)).covered).toEqual([0,0]);
+  await screenshot(page,info,'range-lower-ledge-at-road-edge');
+  expect(errors).toEqual([]);
+});
+
+test('Highwatch interior gap keeps the runner and the foreground crest visible',async({page},info)=>{
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await surface(page);
+  await enter(frame,[1799,350],7);
+  await frame.evaluate(()=>Scene.debug().environmentLight(.5));
+  const path=[[1799,350],[1799,351],[1799,352],[1799,353],[1799,354]];
+  const gap=await frame.evaluate(path=>{
+    const {world,movementTile}=Scene.debug();
+    const cells=world.rockAudit.placements.find(({range,art})=>range&&art.x===1783&&art.y===377)?.cells;
+    if(!cells)return false;
+    const row=352*world.w;
+    return path.every(([x,y])=>!movementTile(x,y))&&
+      cells.some(i=>i>=row&&i<row+1799)&&cells.some(i=>i>row+1799&&i<row+world.w);
+  },path);
+  expect(gap).toBe(true);
+  await drivePath(frame,path.slice(1,3));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(path[2]);
+  const runner=await frame.evaluate(playerPixels);
+  expect(runner.visible,JSON.stringify(runner)).toBeGreaterThan(100);
+  await screenshot(page,info,'highwatch-interior-gap');
+  await drivePath(frame,path.slice(3));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(path[4]);
+  const ridge={asset:'U04',points:[path[2]]};
+  await expect.poll(async()=>(await frame.evaluate(rangePixels,ridge)).covered[0]).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs/promises');
+const { screenshot } = require('./flow');
 const { waitForSavedCharacter } = require('./intro-helper');
 const { open: openDev } = require('./dev-helper');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
@@ -239,3 +240,96 @@ test('the world deletion warning keeps the original world through a rejected phr
 const {checkEvidence, registerSessionCreationTest} = require('./menu-gallery-lanes');
 registerSessionCreationTest(test);
 require('./menu-gallery-places').registerTownServicesTest(checkEvidence);
+
+test('a resumed roster drops a household deleted in a different tab and cannot revive it', async ({ page, context }, info) => {
+  if (info.project.use.isMobile) await page.setViewportSize({width:390,height:720});
+  test.setTimeout(120000);
+  const url='/index.html?visual_test=1';
+  const account=fixtureAccount();
+  for (const [i,name] of ['Retained Rowan','Deleted Ash'].entries()) {
+    account.worlds[i].slots[0]=fixtureCharacter({name});
+    account.worlds[i].main=account.worlds[i].cur=0;
+  }
+  account.world=1;
+  await page.addInitScript(value=>{
+    if (!sessionStorage.getItem('roster-replacement-seeded')) {
+      localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
+      sessionStorage.setItem('roster-replacement-seeded','yes');
+    }
+    // A suspended document may miss the original storage event.
+    addEventListener('storage',event=>event.stopImmediatePropagation(),{capture:true});
+  },account);
+  await page.goto(url);
+  const roster=route(page,'start.world');
+  const oldPlay=roster.getByRole('button',{name:/Deleted Ash/});
+  await expect(oldPlay).toBeVisible({timeout:45000});
+  const oldControl=await oldPlay.elementHandle();
+  const editor=await context.newPage();
+  try {
+    await editor.goto(url);
+    await route(editor,'start.world').getByRole('button',{name:'Delete this world'}).click();
+    await route(editor,'start.delete.warning').getByRole('button',{name:'Continue to verification'}).click();
+    const verify=route(editor,'start.delete.verify');
+    await verify.getByRole('textbox',{name:'Confirmation'}).fill('DELETE WORLD 2');
+    await verify.getByRole('button',{name:'Permanently delete world'}).click();
+    await expect(route(editor,'start.world').getByRole('button',{name:/Deleted Ash/})).toHaveCount(0);
+    const removed=await editor.evaluate(()=>localStorage.getItem('brasswake.acct.v10'));
+    expect(JSON.parse(removed).worlds[1].slots.every(slot=>slot===null)).toBe(true);
+
+    await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    const recovery=route(page,'settings.saves.recovery');
+    await expect(recovery.getByText('The save on this device changed.',{exact:false})).toBeVisible();
+    await expect(roster).toHaveCount(0);
+    await expect(recovery.getByRole('button',{name:'Back up progress from this tab'})).toBeVisible();
+    await expect(recovery.getByRole('button',{name:'Load a v10 backup'})).toHaveCount(0);
+    await screenshot(page, info, 'recovery-replaced-world');
+    await oldControl.evaluate(button=>{
+      if (button.isConnected) throw new Error('The old Play control was not retired');
+      button.click();
+    });
+    expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBe(removed);
+
+    await page.reload();
+    await expect(roster.getByRole('button',{name:/New character/}).first()).toBeVisible({timeout:45000});
+    await expect(roster.getByRole('button',{name:/Deleted Ash/})).toHaveCount(0);
+    await chooseWorld(page,0);
+    await expect(roster.getByRole('button',{name:/Retained Rowan/})).toBeVisible();
+    expect((await stored(page)).worlds[1].slots.every(slot=>slot===null)).toBe(true);
+  } finally {
+    await editor.close();
+  }
+});
+
+test('a device read failure keeps a valid save untouched until a normal reload can read it', async ({ page }, info) => {
+  if (info.project.use.isMobile) await page.setViewportSize({width:390,height:720});
+  const account=fixtureAccount();
+  account.worlds[0].slots[0]=fixtureCharacter({name:'Saved Rowan'});
+  account.worlds[0].main=account.worlds[0].cur=0;
+  const before=JSON.stringify(account);
+  await page.addInitScript(raw=>{
+    const key='brasswake.acct.v10';
+    if (sessionStorage.getItem('test-read-recovery')) return;
+    sessionStorage.setItem('test-read-recovery','yes');
+    localStorage.setItem(key,raw);
+    const get=Storage.prototype.getItem;
+    window.readsRejected=0;
+    Storage.prototype.getItem=function(name) {
+      if (this===localStorage && name===key) {
+        window.readsRejected++;
+        throw new DOMException('Synthetic blocked device read','SecurityError');
+      }
+      return get.call(this,name);
+    };
+    window.originalDeviceBytes=()=>get.call(localStorage,key);
+  },before);
+  await page.goto('/index.html?visual_test=1');
+  const recovery=route(page,'settings.saves.recovery');
+  await expect(recovery.getByText('Brasswake cannot read device storage.',{exact:false})).toBeVisible({timeout:45000});
+  await expect(recovery.getByRole('button',{name:/^(Load a v10 backup|Back up)/})).toHaveCount(0);
+  expect(await page.evaluate(()=>window.readsRejected)).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>window.originalDeviceBytes())).toBe(before);
+  await screenshot(page, info, 'recovery-blocked-read');
+  await page.reload();
+  await expect(route(page,'start.world').getByRole('button',{name:/Saved Rowan/})).toBeVisible({timeout:45000});
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBe(before);
+});

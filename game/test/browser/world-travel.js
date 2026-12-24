@@ -161,6 +161,44 @@ test('Highwatch saddle stays open and a cave passage works through both mouths',
   expect(errors).toEqual([]);
 });
 
+test('Highwatch saddle can be crossed on foot and ridden back through the same pass', async ({page},info)=>{
+  // Two full 48-tile journeys including the turns, with one initial scene load.
+  test.setTimeout(120000);
+  if(info.project.use.isMobile)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await world(page);
+  await dismissCoach(frame);
+  const route=await frame.evaluate(()=>{
+    const {world}=Scene.debug();
+    const path=world.saddle.path.map(([x,y])=>[x,y]);
+    for(const e of world.ents)if(e.inst){e.agg=0;e.alert=0;}
+    Scene.load(path[0],7);
+    Scene.debug().environmentLight(.5);
+    return path;
+  });
+  expect(route).toHaveLength(49);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const check=async(at,mounted)=>{
+    expect(await frame.evaluate(()=>[Scene.pos(),!!__bw.S.horse?.mounted])).toEqual([at,mounted]);
+  };
+  await check(route[0],false);
+  for(const mounted of [false,true]){
+    const course=mounted?[...route].reverse():route;
+    if(mounted)await frame.evaluate(()=>{
+      __bw.S.horse={owned:true,mounted:true,breed:Mounts.regionalBreed(7)};
+    });
+    let start=0;
+    for(const end of [12,24,36,48]){
+      // The long diagonal is 11 tiles on each axis. Use the normal full
+      // thumb deflection for both the runner and rider.
+      await drivePath(frame,course.slice(start+1,end+1));
+      await check(course[end],mounted);
+      await screenshot(page,info,'highwatch-pass-'+(mounted?'ride':'run')+'-'+end);
+      start=end;
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test('cave travel preserves the surface save and rolls back a rejected crossing', async ({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);

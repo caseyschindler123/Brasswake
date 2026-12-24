@@ -673,7 +673,7 @@ const Sound = (() => {
   const buf = {}, order = [], retry = {}, pos = {};
   const musicLoads = new Map(), MUSIC_LOAD_LIMIT = 2;
   let cur = null, want = null, pending = null, cueId = null, cueDeadline = 0;
-  let titleBytes = null;
+  let titleBytes = null, entryAudio = null;
   let surface = null, candidate = null;
   // An arrival can rearm only after a real departure. A timer alone never restarts music.
   const REVISIT = 20 * 60, visits = new Map();
@@ -740,13 +740,23 @@ const Sound = (() => {
     return fetch('art/mu/' + id + (isCue(id) ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
   }
+  function decodeRequest(controller, bytes) {
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const decoded = bytes.then(ab => {
+      if (controller.signal.aborted) throw new Error('Audio request canceled');
+      return new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject));
+    });
+    const canceled = new Promise((_, reject) => {
+      controller.signal.addEventListener('abort', () => reject(new Error('Audio request canceled')), { once: true });
+    });
+    return Promise.race([decoded, canceled]).finally(() => clearTimeout(timeout));
+  }
   function load(id) {
-    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
+    const controller = new AbortController();
     const request = pending = { id, controller }; musicLoads.set(id,request);
     const prepared = id === 'm_title' && titleBytes;
     const bytes = prepared ? prepared.then(data => data.slice(0)) : musicBytes(id, controller.signal);
-    request.promise = bytes
-      .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+    request.promise = decodeRequest(controller, bytes)
       .then(b => {
         /* One-shots play the whole buffer; rounded duration is not a loop boundary. */
         if (!(b.duration + (MUSIC[id].loop ? 0 : .05) >= MUSIC[id].b)) throw new Error('Music shorter than expected');
@@ -755,12 +765,13 @@ const Sound = (() => {
       })
       .catch(() => {
         // A gesture may be required before Web Audio can decode the track.
+        if (controller.signal.aborted && request.entryCanceled) return;
         if (prepared && ctx.state !== 'running') return;
         if (prepared) titleBytes = null;
         retry[id] = ctx.currentTime + 10;
         if (want === id && !(areaOf.has(id) && cur && cur.id === surface)) stopCur(XFADE);
       })
-      .finally(() => { clearTimeout(timeout); musicLoads.delete(id); if(pending===request)pending=null; tick(); });
+      .finally(() => { musicLoads.delete(id); if(pending===request)pending=null; tick(); });
     return request.promise;
   }
   function prepareTitle() {
@@ -822,7 +833,7 @@ const Sound = (() => {
     if (!ctx) return;
     updateEffectContext();
     if (!level('mu') || document.hidden) { want = cueId = surface = candidate = null; stopCur(.15); return; }
-    if (ctx.state !== 'running') { candidate = null; return; }
+    if (entryAudio || ctx.state !== 'running') { candidate = null; return; }
     let s = null; try { s = src(); } catch (e) { }
     const base = trackFor(s);
     const bossFight = s?.fight && s.boss;
@@ -838,7 +849,7 @@ const Sound = (() => {
     const id = route && !MUSIC[route].loop && !isCue(route) ? arrival(route) : route;
     if (!id && route !== surface && areaOf.has(route)) { surface = route; candidate = null; }
     want = id;
-    if (cur && cur.id === id) return;
+    if (cur && cur.id === id) { if (areaOf.has(id)) surface = id; return; }
     if (!id) { stopCur(XFADE); return; }
     if (buf[id]) {
       stopCur(isCue(id) || id === 'm_examiner' ? .3 : XFADE);
@@ -901,23 +912,22 @@ const Sound = (() => {
     }
   }
   function pumpEffects() {
-    if (!ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
+    if (!ctx || (ctx.state !== 'running' && !entryAudio) || !level('fx') || document.hidden) return;
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
       if (fxBuffers.has(id) || fxLoads.has(id) || fxRetry[id] > ctx.currentTime) continue;
       const controller = new AbortController(), request = { controller, canceled: false };
-      const timeout = setTimeout(() => controller.abort(), 8000);
       fxLoads.set(id, request);
-      fetch((MUSIC[id] ? 'art/mu/' : 'art/fx/') + id + '.wav', { signal: controller.signal, cache: 'no-cache' })
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(ab => new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject)))
+      const bytes = fetch((MUSIC[id] ? 'art/mu/' : 'art/fx/') + id + '.wav', { signal: controller.signal, cache: 'no-cache' })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+      decodeRequest(controller, bytes)
         .then(b => {
           if (request.canceled) return;
           if (!(b.duration > 0 && Math.abs(b.duration - sampleDuration(id)) < .003 && b.length * b.numberOfChannels * 4 <= FX_BYTES)) throw new Error('Invalid effect buffer');
           fxBuffers.set(id, b); fxBytes += b.length * b.numberOfChannels * 4; trimEffects();
         })
         .catch(() => { if (!request.canceled) fxRetry[id] = ctx.currentTime + 10; })
-        .finally(() => { clearTimeout(timeout); fxLoads.delete(id); pumpEffects(); });
+        .finally(() => { fxLoads.delete(id); pumpEffects(); });
     }
   }
   function loadEffect(id, priority) {
@@ -928,7 +938,7 @@ const Sound = (() => {
   }
   // Warm only nearby actors. A completed fetch must never replay a stale hit.
   function primeVoice(id, family) {
-    if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
+    if (entryAudio || !ctx || ctx.state !== 'running' || document.hidden || !level('fx')) return;
     if (id.startsWith('far_')) { loadEffect('s_' + id, false); return; }
     loadEffect('s_call_' + id, false);
     if (family) {
@@ -938,11 +948,69 @@ const Sound = (() => {
     return fxBuffers.has('s_call_' + id);
   }
   function warmEffects() {
-    if (fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
+    if (entryAudio || fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
   }
+  const ENTRY_EFFECTS = [
+    's_click', 's_door_open', 's_swing', 's_hit',
+    ...['stone', 'wood', 'soil', 'snow', 'sand'].map(surface => 's_step_' + surface + '_1'),
+    ...['stone', 'wood', 'soil', 'snow', 'sand', 'grass'].map(surface => 's_hoof_' + surface + '_1')
+  ];
+  function cancelEntryAudio() {
+    if (!entryAudio) return;
+    const { track, effects } = entryAudio;
+    entryAudio = null;
+    for (const id of effects) {
+      const index = fxQueue.indexOf(id);
+      if (index !== -1) fxQueue.splice(index, 1);
+      const request = fxLoads.get(id);
+      if (request) { request.canceled = true; request.controller.abort(); }
+    }
+    const request = musicLoads.get(track);
+    if (request) { request.entryCanceled = true; request.controller.abort(); }
+  }
+  function finishEntry() {
+    cancelEntryAudio();
+    surface = candidate = null;
+    tick();
+    warmEffects();
+  }
+  async function prepareEntry(context, current = () => true) {
+    const base = trackFor(context);
+    const key = areaOf.get(base) || base, prior = visits.get(key);
+    const visit = prior && (key === place || ctx?.currentTime - prior.left < REVISIT) ? prior : null;
+    const track = visit ? (visit.finished ? null : visit.id) : base;
+    const effects = context && !context.title ? ENTRY_EFFECTS : ['s_click'];
+    const request = entryAudio = { track, effects };
+    if ((!level('mu') && !level('fx')) || !makeCtx() ||
+        typeof fetch !== 'function' || typeof AbortController !== 'function') return 'ready';
+    const deadline = performance.now() + 10000;
+    // Retry the entry's own sounds without inheriting a previous failure cooldown.
+    if (track && level('mu')) { want = track; delete retry[track]; }
+    for (const id of effects) delete fxRetry[id];
+    // Existing foreground work keeps its in-flight slots. Reserve queued slots for entry.
+    fxQueue.length = 0;
+    fxWarmed = false;
+    for (;;) {
+      if (entryAudio !== request) return 'canceled';
+      if (!current()) { cancelEntryAudio(); return 'canceled'; }
+      if (document.hidden) return 'retry';
+      const needMusic = level('mu') && track && !buf[track];
+      const needEffects = level('fx') && effects.some(id => !fxBuffers.has(id));
+      if (!needMusic && !needEffects && (ctx.state === 'running' || (!level('mu') && !level('fx')))) return 'ready';
+      if ((needMusic && retry[track] > ctx.currentTime) ||
+          (needEffects && effects.some(id => fxRetry[id] > ctx.currentTime))) return 'retry';
+      if (performance.now() >= deadline) return ctx.state === 'running' ? 'retry' : 'gesture';
+      if (needMusic && !musicLoads.has(track) && musicLoads.size < MUSIC_LOAD_LIMIT) {
+        load(track);
+      }
+      if (needEffects) for (const id of effects) loadEffect(id, false);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  }
+
   function stopVoice(voice, collection) {
     if (!collection.has(voice)) return;
     collection.delete(voice);
@@ -1133,7 +1201,7 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, prepareTitle, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, unlock, prepareTitle, prepareEntry, cancelEntryAudio, finishEntry, sfx, buttonClick, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor, primeVoice,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,

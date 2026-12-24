@@ -113,6 +113,27 @@ async function waitForHostedOfflineDownload(page){
   }
 }
 
+async function expectOfflineEntryAudio(page) {
+  // Read once on entry, before further gestures can unlock or warm sound.
+  const audio = await page.evaluate(() => ({
+    supported: !!(window.AudioContext || window.webkitAudioContext),
+    scene: Scene.musicContext(),
+    preferences: Sound.pref(),
+    context: Sound.state(),
+    playing: Sound.playing(),
+    cached: Sound.status().effects.cached
+  }));
+  expect(audio.scene).toMatchObject({ region: 1, town: true });
+  expect(audio.preferences).toMatchObject({ mu: 1, fx: 1 });
+  if (!audio.supported) {
+    expect(audio.context).toBe('none');
+    return;
+  }
+  expect(audio.context).toBe('running');
+  expect(audio.playing).toMatch(/^m_tallyport(?:_day|_night)?$/);
+  expect(audio.cached).toEqual(expect.arrayContaining(['s_click', 's_step_stone_1']));
+}
+
 async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   const pageErrors=[];page.on('pageerror',e=>pageErrors.push(String(e)));
   /* Exercise browser downloads predictably; the native share path has separate coverage. */
@@ -150,6 +171,7 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   for(const asset of assets){expect(asset).toBeTruthy();const bytes=await reopened.evaluate(async url=>[...new Uint8Array(await(await fetch(url)).arrayBuffer())],asset.url);expect(sha(Buffer.from(bytes))).toBe(asset.sha256);}
   await sessionAction(reopened,'play').click();
   await waitForSavedCharacter(reopened);
+  await expectOfflineEntryAudio(reopened);
   await hero(reopened);await openMagery(reopened);
   await closeRegisteredPage(registeredPage(reopened,'character.detail'));
   await sandboxQuery(reopened,'SELECT 43 AS airplane_check','43');
@@ -175,4 +197,4 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   expect(pageErrors).toEqual([]);await reopened.close();await context.setOffline(false);
 }
 
-module.exports={offlineFlow,hero,newHero,openMagery,setMagery,HOSTED_DOWNLOAD_TIMEOUT_MS,offlineStatus,titleReady,openSaveOptions,saveNow,sandboxQuery};
+module.exports={offlineFlow,expectOfflineEntryAudio,hero,newHero,openMagery,setMagery,HOSTED_DOWNLOAD_TIMEOUT_MS,offlineStatus,titleReady,openSaveOptions,saveNow,sandboxQuery};

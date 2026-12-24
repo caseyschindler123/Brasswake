@@ -83,11 +83,11 @@ const scopedGameBridges = [
     },
   },
   {
-    start: '  function selectWorld(index,presentation){',
+    start: '  function saveBeforeSessionSwitch() {',
     end: "  let practicePickerMessage='';",
-    digest: 'd4ae6474ee9eebea17bb627e3315f409606bbeed4df6ac39744d60cd7b25a065',
-    markers: ['7037099a664b061f9d17'],
-    reason: 'World selection tears down the outgoing actor and retires startup before replacing the world',
+    digest: 'cd16f21e1478ae3d8d769d95d041535dd747a38a749fffdfb2b9a81272cfff41',
+    markers: ['1301be0c399b82b0e3e1'],
+    reason: 'World selection saves the outgoing actor and verifies ownership before teardown and startup retirement',
     companion: {
       start: '    function closeStart(){',
       end: '    function openStart(presentation){',
@@ -597,12 +597,38 @@ const retiredFarmMarketRows = [
   ["300d85f4d0b06f072bb6",1,"heading(host.region(entity.r)+' farmers’ market',wallet()+`<div class=\"r"],
 ];
 
+// Startup recovery lives outside the inert game panel. Admit only the two
+// reviewed loading-cover controls with their current character and save guards.
+function entryAudioInventory(sources, game) {
+  const file = 'game/src/shell.html';
+  const shell = sources.get(file)?.replace(/\r\n/g, '\n') ?? '';
+  if (!scopedBridgeBody(shell, {
+    start: '<section id="artload" aria-label="Loading Brasswake">',
+    end: '<template id="game-styles"><style>',
+    digest: 'ff8b28cfba910bea7effc206f9cfb05c9bf2f627eca1d4ec12605babe695da91',
+  }) || !scopedBridgeBody(game, {
+    start: '  function paintEntry(){',
+    end: '  function enterPreparedScene(finish,restoreScene){',
+    digest: 'f015b849a6998ec6bf3d1f9c747f19bb0bfb44806bcfe8080fda8d544ace0e55',
+  })) return [];
+  const ids = [...shell.matchAll(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
+    .map(match => match[1] ?? match[2] ?? match[3]);
+  for (const id of ['startup-sound-retry', 'startup-sound-continue']) {
+    if (ids.filter(found => found === id).length !== 1 ||
+        game.split("$('#" + id + "').addEventListener(").length !== 2) return [];
+  }
+  return ['61f68d7ad8e9d1450c99', '93fad426425ce773c69f'].map(fingerprint => ({
+    file, fingerprint, count: 1, owner: 'A', retireBy: '5',
+    reason: 'Guarded sound recovery on the startup cover while the game is inert'
+  }));
+}
+
 function sourceInventory(sources) {
   const file = 'game/src/game.js';
   const text = sources.get(file)?.replace(/\r\n/g, '\n') ?? '';
   const digest = createHash('sha256').update(text).digest('hex');
   const historical = digest === standaloneGame || digest === preActivityGame;
-  const inventory = !historical ? legacy : [
+  const inventory = !historical ? [...legacy, ...entryAudioInventory(sources, text)] : [
     ...legacy.map(entry => entry.file === file && entry.fingerprint === "b4e86a969ae670638418"
       ? {...entry, count: entry.count + 2} : entry),
     ...retiredActivityRows.map(([fingerprint, count, excerpt]) =>

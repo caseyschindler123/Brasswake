@@ -145,6 +145,71 @@ const MountainTerrain = (() => {
       t===0&&edge[k-1]?edge[k-1]-1:-Infinity);
   }
 
+  // Fit the upright painting into the available space on its existing
+  // footing. The ground painting and collision keep the surveyed cells.
+  // Clearance is measured in short horizontal bands so a road at one
+  // end can leave a taller face on the other flank.
+  function fitCrest(shape, tile, sourceHeight, roadElevation) {
+    const width = (shape.hi - shape.lo + 2) * tile;
+    const height = (shape.front - shape.back) * tile / 2;
+    const left = width * .035, right = width - left;
+    const top = -.45 * sourceHeight, bottom = height * .88;
+    const original = {left, top, width: right - left, height: bottom - top};
+    const band = tile / 2, bands = Math.ceil(width / band);
+    const clearance = new Float64Array(bands).fill(top);
+    let constrained = false;
+    for (let j = 0; j < bands; j++) {
+      const lo = Math.max(left, j * band), hi = Math.min(right, (j + 1) * band);
+      if (hi <= lo) continue;
+      const u0 = shape.lo - 1 + lo / tile, u1 = shape.lo - 1 + hi / tile;
+      const front = Math.max(frontDepth(shape, u0), frontDepth(shape, u1));
+      if (!Number.isFinite(front)) continue;
+      // Integer tile centers on the diagonals. The projected diamond
+      // spans one tile to either side and half a tile up and down.
+      for (let u = Math.ceil(u0 - 1); u <= Math.floor(u1 + 1); u++) {
+        const side = Math.max(u0 - u, u - u1, 0);
+        const halfDepth = 1 - side;
+        // Include raised road decks and landings outside the flat-plane
+        // bounds. Their actual projected elevation is applied below.
+        const lastX = Math.floor((front + halfDepth + u - 1) / 2) + 3;
+        const firstX = Math.floor((shape.back + 2 * top / tile + u - 1) / 2) - 3;
+        for (let x = firstX; x <= lastX; x++) {
+          const y = x - u, depth = x + y + 1;
+          const elevation = roadElevation(x, y);
+          if (elevation == null) continue;
+          const center = (depth - shape.back) * tile / 2 - elevation;
+          const halfHeight = halfDepth * tile / 2;
+          const lower = center + halfHeight + 1;
+          const upper = center - halfHeight - 1;
+          const face = (front - shape.back) * tile / 2;
+          if (lower <= top || upper >= Math.min(face, bottom)) continue;
+          clearance[j] = Math.max(clearance[j], lower);
+          constrained = true;
+        }
+      }
+    }
+    if (!constrained) return original;
+
+    let best = null, bestArea = 0;
+    const available = right - left;
+    for (const fraction of [1, .8, .6, .4]) {
+      const span = available * fraction;
+      for (const position of fraction === 1 ? [0] : [0, .5, 1]) {
+        const start = left + (available - span) * position;
+        let safeTop = top;
+        for (let j = Math.floor(start / band); j < Math.ceil((start + span) / band); j++) {
+          safeTop = Math.max(safeTop, clearance[j]);
+        }
+        const rise = bottom - safeTop;
+        const area = span * rise;
+        if (rise < tile / 2 || area <= bestArea) continue;
+        best = {left: start, top: safeTop, width: span, height: rise};
+        bestArea = area;
+      }
+    }
+    return best;
+  }
+
   const bucketSize = 64;
   function indexRanges(ranges) {
     const bins = new Map();
@@ -173,6 +238,6 @@ const MountainTerrain = (() => {
     }
   }
 
-  return { regions, widths, plan, artFor, saddle, contact, frontDepth, indexRanges, visibleRanges };
+  return { regions, widths, plan, artFor, saddle, contact, frontDepth, fitCrest, indexRanges, visibleRanges };
 })();
 if (typeof module !== 'undefined') module.exports = MountainTerrain;

@@ -349,15 +349,46 @@ test('save warning gets one native launcher only with its reviewed scope and bac
   assert.match(check(attached, html + '<button>Unreviewed control</button>')[0], /raw-button/);
 });
 
+test('startup sound controls require their guarded, unique bindings and exact loading cover', () => {
+  const file = 'game/src/shell.html', game = 'game/src/game.js';
+  const shell = baseline.get(file).replace(/\r\n/g, '\n');
+  const script = baseline.get(game).replace(/\r\n/g, '\n');
+  const findings = (code, html) => {
+    const {legacy} = sourceInventory(new Map(baseline).set(game, code).set(file, html));
+    return auditSources(new Map([[file, html]]), legacy.filter(item => item.file === file));
+  };
+  assert.deepEqual(findings(script, shell), []);
+  for (const [before, after] of [
+    ['!entry?.audioIssue||!entryStillCurrent(entry)', '!entry?.audioIssue'],
+    ['if(entry?.audioIssue)finishPreparedEntry(entry);', 'entry.finish();'],
+    ['if (loadError || staleDevice()) {\n      title();', 'if (loadError) {\n      title();'],
+  ]) {
+    const changed = script.replace(before, after);
+    assert.notEqual(changed, script);
+    assert.ok(findings(changed, shell).some(line => /raw-button.*startup-sound/.test(line)), before);
+  }
+  for (const id of ['startup-sound-retry', 'startup-sound-continue']) {
+    const extra = script + "\n$('#" + id + "').addEventListener('click', bypass);";
+    assert.ok(findings(extra, shell).some(line => line.includes(id)));
+    assert.ok(findings(script, shell + '\n<div id="' + id + '"></div>').some(line => line.includes(id)));
+    assert.ok(findings(script, shell.replace('id="' + id + '"', 'id="' + id + '" onclick="bypass()"'))
+      .some(line => line.includes(id)));
+  }
+});
+
 test('world switching and mounted shop queries keep their exact teardown and input guards', () => {
   const game = 'game/src/game.js';
   const original = baseline.get(game).replace(/\r\n/g, '\n');
   const boundaries = [
     {
-      fingerprint: '7037099a664b061f9d17',
+      fingerprint: '1301be0c399b82b0e3e1',
       finding: /legacy-dispatch.*discardEncounter\(\); closeSheet\(\); closeSay\(\);/,
-      duplicate: 'save(); discardEncounter(); closeSheet(); closeSay();',
+      duplicate: 'discardEncounter(); closeSheet(); closeSay();',
       changes: [
+        ["    if(outgoing.status!=='ok')return outgoing;", '    // Ignored outgoing save failure.'],
+        ["      accepted=saved&&ownership==='current';", '      accepted=saved;'],
+        ["    if(outgoing.status!=='ok')return outgoing;\n    DELETE=null;\n    cancelEntry();\n    discardEncounter(); closeSheet(); closeSay();",
+          "    DELETE=null;\n    cancelEntry();\n    discardEncounter(); closeSheet(); closeSay();\n    if(outgoing.status!=='ok')return outgoing;"],
         ['if(!Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;',
           'if(false)return;'],
         ['    registeredSession.closeStart();\n    CharacterWorlds.select(A,index); loadCur(); cmdBackfill();learningBackfill();',

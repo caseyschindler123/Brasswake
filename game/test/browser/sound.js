@@ -18,6 +18,316 @@ test('production audio uses generated samples and persistent independent control
   expect(errors).toEqual([]);
 });
 
+// These cases inject faults in individual audio requests. The production sound
+// and offline tests keep their normal service worker.
+const audioFaultTest = test.extend({ serviceWorkers: 'block' });
+
+async function expectUnavailableEntrySound(page) {
+  const state = await page.evaluate(() => ({
+    standard: !!window.AudioContext,
+    prefixed: !!window.webkitAudioContext,
+    context: Sound.state(),
+    playing: Sound.playing()
+  }));
+  expect(state).toEqual({ standard: false, prefixed: false, context: 'none', playing: null });
+  await expect(page.locator('#artload')).toBeHidden();
+  await expect(page.locator('#startup-sound-actions')).toBeHidden();
+}
+
+audioFaultTest('character entry holds gameplay for delayed music and effects', async ({ page, baseURL }, info) => {
+  test.setTimeout(120000);
+  const url = new URL('/index.html', baseURL);
+  url.hostname = '127.0.0.1';
+  await page.goto(url.href);
+  await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
+  const { available, preferences } = await page.evaluate(() => ({
+    available: !!(window.AudioContext || window.webkitAudioContext), preferences: Sound.pref()
+  }));
+  const holds = [/\/art\/mu\/m_wild_coast(?:_[a-z]+)?\.mp3$/, /\/art\/fx\/s_step_snow_1\.wav$/].map(pattern => ({
+    pattern, requested: false, gate: Promise.withResolvers()
+  }));
+  if (available) {
+    for (const hold of holds) await page.route(hold.pattern, async route => {
+      hold.requested = true;
+      await hold.gate.promise;
+      await route.continue();
+    });
+  }
+  const cover = page.locator('#artload'), app = page.locator('#app');
+  try {
+    await page.locator('[data-menu-page="start.world"]:visible [data-menu-action="session.new"]:not([aria-disabled="true"])').first().click();
+    await require('./creation-helper').chooseCreationAppearance(page, 'Cold Audio', 'mage');
+    await page.locator('[data-menu-page="start.appearance"]:visible').getByRole('button', { name: 'Begin', exact: true }).click();
+    if (available) {
+      await expect.poll(() => holds.every(hold => hold.requested), { timeout: 45000 }).toBe(true);
+      await expect(cover).toBeVisible();
+      expect(await app.evaluate(el => el.inert)).toBe(true);
+      await screenshot(page, info, 'entry-audio-loading');
+      holds[0].gate.resolve();
+      await page.waitForFunction(() => Sound.status().cached.some(id => id.startsWith('m_wild_coast')));
+      expect(await app.evaluate(el => el.inert)).toBe(true);
+      holds[1].gate.resolve();
+    }
+    await expect(cover).toBeHidden({ timeout: 45000 });
+    expect(await app.evaluate(el => el.inert)).toBe(false);
+    if (available) {
+      const first = await page.evaluate(() => ({ playing: Sound.playing(), effects: Sound.status().effects.cached }));
+      expect(first.playing).toMatch(/^m_wild_coast(?:_|$)/);
+      expect(first.effects).toEqual(expect.arrayContaining(['s_click', 's_step_snow_1']));
+    } else {
+      await expectUnavailableEntrySound(page);
+      await expect(page.locator('#hud .hud-id b')).toHaveText('Cold Audio');
+      expect(await page.evaluate(() => Sound.pref())).toEqual(preferences);
+      expect(holds.map(hold => hold.requested)).toEqual([false, false]);
+    }
+  } finally {
+    for (const hold of holds) hold.gate.resolve();
+  }
+});
+
+async function expectStartupLayout(cover) {
+  const problems = await cover.evaluate(root => {
+    const problems = [];
+    const elements = [...root.querySelectorAll('h1, #startup-status, progress, button')]
+      .filter(node => node.getClientRects().length > 0);
+    const bounds = root.getBoundingClientRect();
+    const right = Math.min(bounds.right, window.innerWidth);
+    const bottom = Math.min(bounds.bottom, window.innerHeight);
+    const rects = elements.map(node => node.getBoundingClientRect());
+    elements.forEach((node, index) => {
+      const rect = rects[index];
+      const label = node.id || node.tagName;
+      if (rect.left < Math.max(0, bounds.left) || rect.top < Math.max(0, bounds.top) ||
+          rect.right > right || rect.bottom > bottom) problems.push(label + ' extends past the visible cover');
+      for (const other of rects.slice(index + 1)) {
+        if (rect.left < other.right && rect.right > other.left && rect.top < other.bottom &&
+            rect.bottom > other.top) problems.push(label + ' overlaps another element');
+      }
+      if (node.tagName === 'BUTTON') {
+        if (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1)
+          problems.push(label + ' clips its label');
+        const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (!node.contains(target)) problems.push(label + ' cannot receive a tap');
+      }
+    });
+    return problems;
+  });
+  expect(problems).toEqual([]);
+}
+
+async function checkAudioEntryRecovery(page, baseURL, info, retry) {
+  const { chooseCreationAppearance, openSettings, sessionAction, sessionPage } = require('./session-ui');
+  const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
+  if (info.project.use.isMobile) await page.setViewportSize({ width: 390, height: 720 });
+  const name = retry ? 'Retry Traveller' : 'Continue Crew';
+  const url = new URL('/index.html', baseURL);
+  url.hostname = '127.0.0.1';
+  const cover = page.locator('#artload');
+  await page.goto(url.href);
+  await expect(cover).toBeHidden({ timeout: 45000 });
+  await sessionAction(page, 'new').first().click();
+  await chooseCreationAppearance(page, name, 'mage');
+  await sessionAction(page, 'begin').click();
+  await skipArrival(page, name);
+  await openSettings(page);
+  const coach = page.locator('[data-a=coachok]');
+  if (await coach.isVisible()) await coach.click();
+  const settings = sessionPage(page, 'settings');
+  const music = settings.getByRole('slider', { name: 'Music volume' });
+  const effects = settings.getByRole('slider', { name: 'Effects volume' });
+  await music.press('ArrowLeft');
+  await effects.press('ArrowLeft');
+  await expect(music).toHaveAttribute('aria-valuetext', '44%');
+  await expect(effects).toHaveAttribute('aria-valuetext', '69%');
+  const preferences = await page.evaluate(() => Sound.pref());
+  expect(preferences).toEqual({ mu: 1, fx: 1, muVolume: 44, fxVolume: 69 });
+
+  await page.reload();
+  await expect(cover).toBeHidden({ timeout: 45000 });
+  expect(await page.evaluate(() => Sound.pref())).toEqual(preferences);
+  const available = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  const townMusic = /\/art\/mu\/m_tallyport(?:_day|_night)?\.mp3$/;
+  const firstFailure = Promise.withResolvers();
+  const resumeAfterEntry = Promise.withResolvers();
+  let destination = '';
+  const deliberateFailures = [], otherFailures = [], pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(String(error)));
+  page.on('response', response => {
+    if (response.status() < 400) return;
+    if (response.url() === destination && response.status() === 503 &&
+        response.headers()['x-brasswake-test-failure'] === 'audio-entry') deliberateFailures.push(response.url());
+    else otherFailures.push({ url: response.url(), status: response.status() });
+  });
+  if (available) await page.route(townMusic, async route => {
+    if (destination) {
+      if (!retry) await resumeAfterEntry.promise;
+      return route.continue();
+    }
+    destination = route.request().url();
+    await firstFailure.promise;
+    await route.fulfill({ status: 503, headers: { 'x-brasswake-test-failure': 'audio-entry' }, body: '' });
+  });
+  try {
+    const app = page.locator('#app');
+    await sessionAction(page, 'play').filter({ hasText: name }).click();
+    if (available) {
+      await expect.poll(() => destination, { timeout: 45000 }).toMatch(townMusic);
+      await expect(cover).toBeVisible();
+      expect(await app.evaluate(node => node.inert)).toBe(true);
+      await expectStartupLayout(cover);
+      await screenshot(page, info, 'audio-entry-loading');
+
+      firstFailure.resolve();
+      const retryButton = cover.getByRole('button', { name: 'Try sound again', exact: true });
+      const continueButton = cover.getByRole('button', { name: 'Continue without waiting', exact: true });
+      await expect(retryButton).toBeVisible({ timeout: 45000 });
+      await expect(continueButton).toBeVisible();
+      expect(deliberateFailures).toEqual([destination]);
+      expect(await app.evaluate(node => node.inert)).toBe(true);
+      await expectStartupLayout(cover);
+      await screenshot(page, info, 'audio-entry-recovery');
+
+      const action = retry ? retryButton : continueButton;
+      if (info.project.use.hasTouch) await action.tap();
+      else await action.click();
+    }
+    await waitForSavedCharacter(page);
+    await expect(page.locator('#hud')).toContainText(name);
+    const state = await page.evaluate(() => ({
+      audio: Sound.status(),
+      preferences: Sound.pref(),
+      persisted: JSON.parse(localStorage.getItem('brasswake.sound'))
+    }));
+    if (available) {
+      const id = path.basename(new URL(destination).pathname, '.mp3');
+      if (retry) {
+        expect(state.audio.playing).toBe(id);
+        expect(state.audio.effects.cached).toEqual(expect.arrayContaining(['s_click', 's_step_stone_1']));
+      } else {
+        expect(state.audio.cached).not.toContain(id);
+      }
+    } else {
+      await expectUnavailableEntrySound(page);
+      expect(deliberateFailures).toEqual([]);
+      expect(await app.evaluate(node => node.inert)).toBe(false);
+    }
+    expect(state.preferences).toEqual(preferences);
+    expect(state.persisted).toEqual(preferences);
+    expect(otherFailures).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    firstFailure.resolve();
+    resumeAfterEntry.resolve();
+  }
+}
+
+audioFaultTest('character entry retries failed destination music through the loading screen', async ({ page, baseURL }, info) => {
+  test.setTimeout(240000);
+  await checkAudioEntryRecovery(page, baseURL, info, true);
+});
+
+audioFaultTest('character entry can continue after failed destination music without changing sound preferences', async ({ page, baseURL }, info) => {
+  test.setTimeout(240000);
+  await checkAudioEntryRecovery(page, baseURL, info, false);
+});
+
+// A real second document edits the same synthetic account. A missed event
+// models a suspended first tab. No API in this test edits the live game.
+audioFaultTest('deleted world stays gone when another tab continues after an audio load failure', async ({page,context,baseURL},info)=>{
+  test.setTimeout(240000);
+  const {sessionAction,sessionPage,chooseWorld}=require('./session-ui');
+  const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const key='brasswake.acct.v10', account=fixtureAccount();
+  account.world=1;
+  for (const [i,name] of ['Keeper','Retired'].entries()) {
+    const w=account.worlds[i];
+    w.cur=w.main=0;
+    w.slots[0]=fixtureCharacter({name});
+  }
+  const url=new URL('/index.html',baseURL);
+  url.hostname='127.0.0.1';
+  const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
+  const failures=[],errors=[];
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.addInitScript(({key,account})=>{
+    if (sessionStorage.getItem('seeded-owner')) return;
+    sessionStorage.setItem('seeded-owner','yes');
+    localStorage.setItem(key,JSON.stringify(account));
+    addEventListener('storage',e=>{if(e.key===key)e.stopImmediatePropagation();},{capture:true});
+  },{key,account});
+  await page.goto(url.href);
+  const cover=page.locator('#artload');
+  await expect(cover).toBeHidden({timeout:45000});
+  const play=sessionAction(page,'play').filter({hasText:'Retired'});
+  await expect(play).toBeVisible();
+  const audio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
+  const proceed=cover.getByRole('button',{name:'Continue without waiting',exact:true});
+  page.on('response',r=>{if(r.status()>=400) failures.push([r.status(),r.headers()['x-test-episode']]);});
+  if (audio) {
+    await page.route(/\/art\/mu\/m_tallyport(?:_day|_night)?\.mp3(?:\?.*)?$/,route=>
+      route.fulfill({status:503,headers:{'x-test-episode':'missing-track'},body:''}),{times:1});
+    await play.click();
+    await expect(proceed).toBeVisible({timeout:60000});
+    expect(await page.locator('#app').evaluate(n=>n.inert)).toBe(true);
+    expect(failures).toEqual([[503,'missing-track']]);
+  } else {
+    expect(await page.evaluate(()=>Sound.state())).toBe('none');
+    await info.attach('audio-unavailable',{body:'No Web Audio. Verify the same two-tab stale Play boundary.',contentType:'text/plain'});
+  }
+  const observer=await context.newPage(), editor=await context.newPage();
+  try {
+    editor.on('pageerror',error=>errors.push(String(error)));
+    const blank=new URL('/read-only-observer',url).href;
+    await observer.route(blank,r=>r.fulfill({contentType:'text/html',body:'<title>Observer</title>'}));
+    await observer.goto(blank);
+    await editor.goto(url.href);
+    await expect(sessionAction(editor,'play')).toContainText('Retired',{timeout:45000});
+    const previous=JSON.parse(await read(observer));
+    await sessionAction(editor,'deleteWorld').click();
+    await sessionPage(editor,'start.delete.warning').getByRole('button',{name:'Continue to verification'}).click();
+    const verify=sessionPage(editor,'start.delete.verify');
+    await verify.getByRole('textbox',{name:'Confirmation'}).fill('DELETE WORLD 2');
+    await verify.getByRole('button',{name:'Permanently delete world'}).click();
+    await expect(sessionPage(editor,'start.world').getByRole('button',{name:/New character/}).first()).toBeVisible();
+    const removed=await read(editor);
+    const saved=JSON.parse(removed);
+    expect(saved.rev).toBeGreaterThan(previous.rev);
+    expect(saved.worlds[1].slots.every(slot=>slot===null)).toBe(true);
+    expect(saved.worlds[0].slots[0].uid).toBe('keeper');
+    await expect.poll(()=>read(observer)).toBe(removed);
+    await expect.poll(()=>read(page)).toBe(removed);
+    const recovery=sessionPage(page,'settings.saves.recovery');
+    // A focus/visibility check may already have canceled entry.
+    const canceled=await recovery.isVisible();
+    await info.attach('ownership-boundary',{contentType:'application/json',
+      body:JSON.stringify({audio,trigger:canceled?'early-owner-check':audio?'continue':'stale-play'})});
+    if (!canceled) {
+      const stale=audio?proceed:play;
+      if(info.project.use.hasTouch) await stale.tap();
+      else await stale.click();
+    }
+    await expect(recovery.getByRole('heading',{name:'Save needs recovery'})).toBeVisible();
+    await expect(play).toHaveCount(0);
+    await expect(proceed).toBeHidden();
+    // The persistent HUD shell is behind the recovery sheet. It must not
+    // identify the deleted player or permit movement.
+    await expect(page.locator('#hud')).not.toContainText('Retired');
+    await expect(page.locator('[aria-label="Movement joystick"]:not([aria-disabled="true"]):visible')).toHaveCount(0);
+    await expect(recovery).toContainText('The save on this device changed.');
+    await expect(sessionAction(page,'play')).toHaveCount(0);
+    expect(await read(page)).toBe(removed);
+    expect(await read(observer)).toBe(removed);
+    await page.reload();
+    await expect(sessionPage(page,'start.world').getByRole('button',{name:/New character/}).first()).toBeVisible({timeout:45000});
+    await expect(play).toHaveCount(0);
+    await chooseWorld(page,0);
+    await expect(sessionAction(page,'play')).toContainText('Keeper');
+    expect(JSON.parse(await read(page)).worlds[1].slots.every(s=>s===null)).toBe(true);
+    expect(failures).toEqual(audio?[[503,'missing-track']]:[]);
+    expect(errors).toEqual([]);
+  } finally { await editor.close(); await observer.close(); }
+});
+
 async function fixture(page) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });

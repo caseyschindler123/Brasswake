@@ -52,19 +52,28 @@ function runtime(storage, revision=v9Release) {
   let timerId = 0, itemId = 99;
   const quiet = () => {};
   const localStorage = {
-    getItem: name => storage.get(name) ?? null,
+    getItem: name => {
+      if (storage.rejectReads && name === 'brasswake.acct.v10') throw new Error('Device storage unreadable');
+      return storage.get(name) ?? null;
+    },
     setItem: (name, value) => {
       if (storage.rejectWrites) throw new Error('Device storage unavailable');
       storage.set(name, value);
     },
   };
+  let storageListener;
   const context = vm.createContext({
+    ...(!revision ? {registeredSession:{isStartOpen:()=>false},entry:null,queueMicrotask:quiet,
+      tab:'world',livePaused:()=>false,ruralCalendar:()=>null,RuralCareers:{creditWalk:()=>0},F:null,
+      renderTrackedHud:quiet, mountContext:()=>({})} : {}),
     ...(v10?{ProfessionInventory:require('../src/profession_inventory'), WorldCalendar:require('../src/world_calendar')} : {}),
     ...(modern?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
     URL, location: {href:'https://example.test/Brasswake/index.html'},
-    window: {localStorage},
+    window: {localStorage,addEventListener(type,cb){if(type==='storage')storageListener=cb;}},
     localStorage,
     Scene: {
+      inShip:()=>false,region:()=>1,inCave:()=>false,inDungeon:()=>false,inInterior:()=>false,
+      venueState:quiet,venueGround:quiet,pos:()=>[10,10],
       cartographyAtlas: quiet,
       cartographyCatalogue: () => [],
       ownedBoatSites: () => [{id:'boat-dock:1',kind:'boatdock',name:'Tallyport boat seller',x:907,y:2130,r:1}],
@@ -92,6 +101,11 @@ function runtime(storage, revision=v9Release) {
   if (modern) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
   if (v10) sections.push(between(code, '  const equipmentRequirement', '  function supportGains'));
   if (revision===null) sections.push(between(code,'  function saveRestoredScene(', '  function restoreAccountScene('));
+  if (!revision) sections.push(
+    between(code,'  let farmFraction=', '  function populateCaveForage('),
+    between(code,"  window.addEventListener('storage'", "  document.addEventListener('visibilitychange'"),
+    'const farmState=()=>A.worlds[A.world].farm ||= Farm.create();',
+    'loadA();');
   sections.push(`globalThis.saveProbe = {
     fresh, account: CharacterWorlds.fresh,
     activateFixture(account) { A = account; loadCur(); },
@@ -110,10 +124,18 @@ function runtime(storage, revision=v9Release) {
     charterHome: () => CMap.charterHome(),
     waypoint: () => S.cartography?.waypoint?.id,
     save,
+    ${!revision ? `staleDevice, commitDevice,
+      tickFarm(ms) {
+        const select=$;
+        sceneOwner=S; sceneUp=true;
+        $=()=>({hidden:true});
+        try {farmTick(ms/1000);} finally {sceneUp=false; $=select;}
+      },` : ''}
   };`);
   vm.runInContext(sections.join('\n'), context, { filename: (revision || 'working tree') + ':save-adapter' });
   return {
     ...context.saveProbe,
+    observe(key,newValue,storageArea=localStorage){storageListener({key,newValue,storageArea});},
     pendingMapWrites: () => [...timers.values()].filter(t=>t.delay===1500).length,
     runStartingAutosave() {
       const pending = [...timers.values()].filter(timer => timer.delay === 1500);
@@ -122,6 +144,52 @@ function runtime(storage, revision=v9Release) {
     },
   };
 }
+
+test('a successful full save resets the active farm checkpoint and a failed save leaves it due',()=>{
+  for(const failed of [false,true]){
+    const storage=new Map(), game=runtime(storage,null), account=game.account(), world=account.worlds[0];
+    world.cur=world.main=0;
+    world.slots[0]={...game.fresh(),name:'Winter Traveler',path:'warrior'};
+    world.slots[1]={...game.fresh(),name:'Winter Partner',path:'warrior'};
+    world.regionalMarkets=require('../src/regional_markets').fresh();
+    game.writeFixture(account);
+    game.tickFarm(4800);
+    account.cur=1;
+    game.activateFixture(account);
+    storage.rejectWrites=failed;
+    assert.equal(game.save(),!failed);
+    storage.rejectWrites=false;
+    const entry=storage.get(v10Key);
+    game.tickFarm(200);
+    if(!failed){
+      assert.equal(JSON.parse(entry).worlds[0].farm.time,4800);
+      assert.ok(storage.get(v10Key)===entry,'a completed switch must not be followed by the previous checkpoint');
+      game.tickFarm(4600);
+      assert.ok(storage.get(v10Key)===entry,'only 4800 ms since the account save');
+      game.tickFarm(200);
+    }
+    const stored=JSON.parse(storage.get(v10Key));
+    assert.equal(stored.rev,JSON.parse(entry).rev+(failed?2:1));
+    assert.equal(stored.worlds[0].farm.time,failed?5000:9800);
+    assert.equal(stored.worlds[0].cur,1);
+  }
+});
+
+test('a delayed device event retires a conflicting same-revision writer even after its own bytes return',()=>{
+  for(const kind of ['other save','deletion','clear']){
+    const storage=new Map(), game=runtime(storage,null);
+    game.writeFixture(game.account());
+    const bytes=storage.get(v10Key);
+    const other=JSON.stringify({...JSON.parse(bytes),differentOwner:true});
+    game.observe(v10Key+'.cloud',other);
+    game.observe(v10Key,other,{});
+    assert.equal(game.staleDevice(),false,'unrelated keys and session storage do not change ownership');
+    game.observe(kind==='clear'?null:v10Key,kind==='other save'?other:null);
+    assert.equal(game.staleDevice(),true,'a late '+kind+' event still proves a conflict');
+    assert.equal(game.save(),false);
+    assert.equal(storage.get(v10Key),bytes,'never restore event bytes over a different save');
+  }
+});
 
 test('restoring an undiscovered landing saves once, clears its timer and leaves movement deferred',()=>{
   const C=require('../src/cartography'), towns=require('../src/geography').towns;
@@ -532,4 +600,71 @@ test('the previous v10 reader can save and return a world calendar without dropp
   current.loadDevice();
   assert.equal(current.save(), true);
   assert.deepEqual(JSON.parse(storage.get(v10Key)).worlds.map(world => world.calendar), calendars);
+});
+
+test('a failed initial read never grants this document permission to write the primary save', () => {
+  const storage=new Map();
+  const account=runtime(storage,null).account();
+  const original=JSON.stringify(account);
+  storage.set(v10Key,original);
+  storage.set(v10Key+'.before-update','retain exact history bytes');
+  storage.rejectReads=true;
+  const game=runtime(storage,null);
+  assert.equal(game.save(),false);
+  storage.rejectReads=false;
+  assert.equal(game.staleDevice(),true);
+  assert.throws(()=>game.commitDevice(JSON.stringify({...account,rev:90})),/cannot read device storage/);
+  assert.equal(storage.get(v10Key),original);
+  assert.equal(storage.get(v10Key+'.before-update'),'retain exact history bytes');
+  const reopened=runtime(storage,null);
+  reopened.loadDevice();
+  assert.equal(reopened.save(),true);
+});
+
+test('write ownership fails closed during a read fault and stays lost after another document replaces the save', () => {
+  const storage=new Map();
+  const original=JSON.stringify(runtime(storage,null).account());
+  storage.set(v10Key,original);
+  const game=runtime(storage,null);
+  game.loadDevice();
+  storage.rejectReads=true;
+  assert.equal(game.save(),false);
+  storage.rejectReads=false;
+  assert.equal(storage.get(v10Key),original);
+  assert.equal(game.staleDevice(),false);
+  const newer=JSON.stringify({...JSON.parse(original),rev:17});
+  storage.set(v10Key,newer);
+  assert.equal(game.save(),false);
+  assert.equal(storage.get(v10Key),newer);
+  storage.set(v10Key,original);
+  assert.equal(game.staleDevice(),true,'an observed replacement invalidates the original document even if bytes return');
+  assert.equal(game.save(),false);
+});
+
+test('a blocked device read leaves the same creature drop available for one valid pickup', () => {
+  const storage = new Map();
+  const original = JSON.stringify(runtime(storage, null).account());
+  storage.set(v10Key, original);
+  const game = runtime(storage, null);
+  game.loadDevice();
+  const drop = { k: 'gold', taken: false };
+  const corpse = { kind: 'corpse', decay: 30, loot: { gold: 7 } };
+  const grants = [];
+  const take = vm.runInNewContext(
+    between(source('game', null), '  function lootTake(i, quiet)', '  function lootDone()') + '\nlootTake',
+    { LB: { L: [drop], e: corpse }, staleDevice: game.staleDevice,
+      grant(receipt) { grants.push(receipt.gold); return receipt; } }
+  );
+  storage.rejectReads = true;
+  assert.equal(take(0, true), null);
+  assert.equal(drop.taken, false);
+  assert.equal(corpse.loot.gold, 7);
+  assert.deepEqual(grants, []);
+  assert.equal(storage.get(v10Key), original);
+  storage.rejectReads = false;
+  assert.equal(take(0, true).gold, 7);
+  assert.equal(drop.taken, true);
+  assert.equal(corpse.loot.gold, 0);
+  assert.equal(take(0, true), null);
+  assert.deepEqual(grants, [7]);
 });

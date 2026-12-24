@@ -1541,7 +1541,7 @@
 
   // Keep render geometry out of save data. Resolve it lazily, after
   // permanent roads, entrances and cave landings have been fitted.
-  const rockFootings=new WeakMap(),rockShapes=new Map();
+  const rockFootings=new WeakMap(),rockShapes=new Map(),rockCrests=new WeakMap();
   const rangeStone=[.34,.42,.32,.25];
   function rockFooting(art) {
     const stamped=rockFootings.get(art);
@@ -1555,6 +1555,7 @@
     shape.stone=art.kind==='sc_arch'?[.71,.25,.12,.15]:
       art.kind==='sc_peak2'?[.40,.56,.20,.14]:rangeStone;
     shape.material=art.kind?MountainTerrain.regions[art.r].art[0]:art.k;
+    shape.art=art;
     const path=new Path2D();
     for(let j=0;j<cells.length;j++){
       const i=cells[j],x=i%world.w,y=Math.floor(i/world.w);
@@ -1571,8 +1572,10 @@
     const ledges=new Map(),lip=new Path2D();
     for(const i of cells){
       const x=i%world.w,y=Math.floor(i/world.w);
+      let exposed=false;
       for(const [dx,dy] of D4){
         if(world.solid[i+dx+dy*world.w])continue;
+        exposed=true;
         const col=x-y+(dx-dy)*.5,depth=x+y+1+(dx+dy)*.5;
         const near=depth>=MountainTerrain.frontDepth(shape,col);
         const u=(col-shape.lo+1)*T,v=(depth-shape.back)*T/2;
@@ -1599,6 +1602,9 @@
         }
         edge.closePath();
       }
+      // The raised ledge and its outline can project past the tile edge.
+      // Keep them inside the footing wherever the neighboring ground is a route.
+      if(exposed&&!shape.travelEdge)shape.travelEdge=rockNearRoad(world,x,y);
     }
     shape.ledges=[...ledges.values()];
     shape.lip=lip;
@@ -1606,6 +1612,36 @@
     if(rockShapes.size>=96)rockShapes.delete(rockShapes.keys().next().value);
     rockShapes.set(stamped,shape);
     return shape;
+  }
+
+  const rockRoad=t=>t===2||t===3||t===6||t===7||t===8;
+  const rockTravelCell=(m,i)=>rockRoad(m.t[i])||m.rockTravelLandings?.has(i);
+  function rockNearRoad(m,x,y) {
+    // Cover the ledge height and the projection of nearby raised road decks.
+    for(let b=Math.max(y-3,0);b<=Math.min(y+3,m.h-1);b++){
+      for(let a=Math.max(x-3,0);a<=Math.min(x+3,m.w-1);a++){
+        if(rockTravelCell(m,b*m.w+a))return true;
+      }
+    }
+    return false;
+  }
+
+  function rockPublicElevation(m,x,y) {
+    if(x<0||x>=m.w||y<0||y>=m.h)return null;
+    const cell=y*m.w+x;
+    if(!rockTravelCell(m,cell))return null;
+    return regionalElevation(m,x,y)*TALLY_METRE;
+  }
+
+  function rockCrest(shape,h,rx,ry) {
+    if(rockCrests.has(shape.art))return rockCrests.get(shape.art);
+    const grade=regionalElevation(world,rx-.5,ry-.5)*TALLY_METRE;
+    const crest=MountainTerrain.fitCrest(shape,T,h,(x,y)=>{
+      const elevation=rockPublicElevation(world,x,y);
+      return elevation==null?null:elevation-grade;
+    });
+    rockCrests.set(shape.art,crest);
+    return crest;
   }
 
   function paintRock(g,layer,im,X,Y,w,h,flip) {
@@ -1625,8 +1661,9 @@
       g.strokeStyle='rgba(17,12,11,.32)';
       g.lineWidth=2;
       g.lineJoin='round';
+      if(shape.travelEdge)g.clip(shape.path);
       g.stroke(shape.lip);
-      g.clip(shape.path);
+      if(!shape.travelEdge)g.clip(shape.path);
       g.imageSmoothingEnabled=true;
       const [sx,sy,sw,sh]=crop;
       g.drawImage(stone,stone.width*sx,stone.height*sy,stone.width*sw,stone.height*sh,0,0,width,height);
@@ -1638,22 +1675,26 @@
       if(stone!==im&&(shape.material===4||shape.material===7))g.globalAlpha=.24;
       g.drawImage(im,-w/2,-h,w,h);
       g.restore();
-      rockLedges(g,shape,stone,crop,left,top,false);
+      rockLedges(g,shape,stone,crop,left,top,false,shape.travelEdge);
       return;
     }
 
     // An upright crest can stand above, but never in front of, its
     // surveyed toe. Clip it at the actual near edge on each diagonal.
     const lift=height+h*.45;
+    const crest=rockCrest(shape,h,rx,ry);
+    const fitted=!crest||crest.top>-.45*h||crest.width<width*.93-1e-6;
     const draw=q=>{
-      q.save();
-      q.translate(left,top);
-      q.clip(shape.face);
-      q.imageSmoothingEnabled=true;
-      if(flip){q.translate(width,0);q.scale(-1,1);}
-      q.drawImage(im,width*.035,height-lift,width*.93,lift-height*.12);
-      q.restore();
-      rockLedges(q,shape,stone,crop,left,top,true);
+      if(crest){
+        q.save();
+        q.translate(left,top);
+        q.clip(shape.face);
+        q.imageSmoothingEnabled=true;
+        if(flip){q.translate(2*crest.left+crest.width,0);q.scale(-1,1);}
+        q.drawImage(im,crest.left,crest.top,crest.width,crest.height);
+        q.restore();
+      }
+      rockLedges(q,shape,stone,crop,left,top,true,fitted||shape.travelEdge);
     };
     if(!shape.face){
       const face=shape.face=new Path2D();
@@ -1727,8 +1768,14 @@
     TallyportArchitecture.reveal(g,draw,focus,patch);
   }
 
-  function rockLedges(g,shape,im,crop,left,top,front) {
+  function rockLedges(g,shape,im,crop,left,top,front,clipToFooting) {
     const [sx,sy,sw,sh]=crop;
+    if(clipToFooting){
+      g.save();
+      g.translate(left,top);
+      g.clip(shape.path);
+      g.translate(-left,-top);
+    }
     for(const {near,path,x,y,a,b} of shape.ledges){
       if(near!==front||left+x>vw||left+x+84<0||top+y>vh||top+y+62<0)continue;
       const w=Math.min(im.width*sw,84*K),h=Math.min(im.height*sh,62*K);
@@ -1744,6 +1791,7 @@
       g.fillRect(x,y,84,62);
       g.restore();
     }
+    if(clipToFooting)g.restore();
   }
 
   function clearProtectedRockOverlaps(m,rocks,paintedSolids,reserved){
@@ -2674,6 +2722,22 @@
     // Fit the cave mouth and both dry pads against completed hydrology and
     // final permanent travel collision, including bridge and camp approaches.
     fitCaveEntrances(m);
+    m.rockTravelLandings=new Set([...m.doorApproaches,...m.stairApproaches]);
+    // The fitted ledger can keep an approach on its existing material.
+    // Include the unpaved cells without duplicating the painted roads.
+    for(const {path,area} of m.worldRouteLedger.values()){
+      for(const points of [path,area])for(const [x,y] of points||[]){
+        const cell=ix(x,y);
+        if(!rockRoad(m.t[cell]))m.rockTravelLandings.add(cell);
+      }
+    }
+    for(const cave of m.caves.values())for(const end of cave.endpoints){
+      for(const [x,y] of [end.approach,end.returnPad,end.recoveryPad])m.rockTravelLandings.add(ix(x,y));
+    }
+    for(const [x,y,radius] of m.saddle?.path||[])for(let dy=-radius;dy<=radius;dy++){
+      const cell=ix(x,y+dy);
+      if(fittedReachable[cell]&&!m.solid[cell])m.rockTravelLandings.add(cell);
+    }
     m.riverSurface=RiverSurface.prepare(m,WorldAtlas,Geography.freshwaterAt);
     yield 0.96;
     groundKinds(m);

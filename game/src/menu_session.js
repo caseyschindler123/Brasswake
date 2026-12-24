@@ -19,7 +19,7 @@ const MenuSession = (() => {
     'settings.saves.code': ['Save code', 'settings.saveCode', 'save.code', 'copy', true],
     'settings.saves.import': ['Load save', 'settings.load start.recoveryImport', 'save.import', 'load checkFile', true],
     'settings.saves.conflict': ['Choose a saved version', 'settings.conflict', 'save.conflict', 'cloudBackup cloudChoose'],
-    'settings.saves.recovery': ['Save needs recovery', 'start.recovery', 'save.unreadable', 'rawBackup import practiceMode'],
+    'settings.saves.recovery': ['Save needs recovery', 'start.recovery', 'save.unreadable', 'rawBackup import saveFile practiceMode'],
     'dev.practice': ['Developer mode', 'dev.start', 'practice.picker', 'practiceGroup scenario practiceExit', true],
     'dev.practice.options': ['Practice options', 'dev.options', 'practice.options', 'practiceStart', true]
   };
@@ -110,7 +110,7 @@ const MenuSession = (() => {
 
     function offered(model, type, target) {
       const id = 'session.' + type;
-      if (type === 'world') return sections.some(section => section.id === target);
+      if (type === 'world') return !model.blocked && sections.some(section => section.id === target);
       return [...(model.actions ?? []), ...(model.rows ?? [])].some(item =>
         (item.actionId ?? item.id) === id &&
         (item.actionId ? item.id : item.targetId) === target && item.enabled !== false);

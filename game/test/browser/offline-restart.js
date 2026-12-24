@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
-const {newHero,hero,openMagery,setMagery,titleReady,offlineStatus,saveNow,sandboxQuery}=require('./offline-flow');
+const {expectOfflineEntryAudio,newHero,hero,openMagery,setMagery,titleReady,offlineStatus,saveNow,sandboxQuery}=require('./offline-flow');
 const {sessionAction,sessionPage,backSession}=require('./session-ui');
 const {registeredPage,closeRegisteredPage}=require('./menu-helpers');
 const {waitForSavedCharacter}=require('./intro-helper');
@@ -68,6 +68,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await screenshot(page,info,'offline-restarted-browser-title');
     await sessionAction(page,'play').click();
     await waitForSavedCharacter(page);
+    await expectOfflineEntryAudio(page);
     await hero(page);
     const coldSwing=await page.evaluate(async()=>{
       const scene=Scene.debug(), P=scene.P;

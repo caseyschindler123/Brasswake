@@ -16,6 +16,7 @@ const MenuSessionViews = (() => {
   const form = (fields, options = {}) => ({ fields, ...options });
 
   function roster(data) {
+    if (data.blocked) return {title:'Brasswake', blocked:true, message:data.entryStatus};
     const loadingReason = data.busy ? 'World is loading.' : undefined;
     return {
       title: 'Brasswake',
@@ -148,7 +149,7 @@ const MenuSessionViews = (() => {
         };
       case 'settings.saves':
         return {
-          summary: data.status, actions: [
+          summary: data.status, actions: data.blocked ? [action('backup', 'Back up progress from this tab')] : [
             ...(data.conflict ? [action('conflict', 'Choose saved version')] : []),
             action('save', 'Save now'), action('backup', 'Back up save'), action('import', 'Load save')
           ]
@@ -184,9 +185,13 @@ const MenuSessionViews = (() => {
         };
       case 'settings.saves.recovery':
         return {
-          summary: 'Brasswake could not read the save on this device. The stored copy is still available.',
-          actions: [action('rawBackup', 'Back up stored save'), action('import', 'Load a v10 backup'),
-            action('practiceMode', 'Developer mode')]
+          summary: data.blocked ? data.message : 'Brasswake could not read the save on this device.',
+          actions: [
+            ...(data.rawBackup ? [action('rawBackup', 'Back up stored save')] : []),
+            ...(data.exportProgress ? [action('saveFile', 'Back up progress from this tab')] : []),
+            ...(!data.blocked && data.rawBackup ? [action('import', 'Load a v10 backup')] : []),
+            action('practiceMode', 'Developer mode')
+          ]
         };
       case 'dev.practice':
         return {

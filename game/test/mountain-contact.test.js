@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { contact, frontDepth, indexRanges, visibleRanges } = require('../src/mountain_terrain');
+const { contact, frontDepth, fitCrest, indexRanges, visibleRanges } = require('../src/mountain_terrain');
 const Movement = require('../src/movement');
 
 test('Highwatch boulder stops a real swept foot beyond the old sheared painting', () => {
@@ -38,4 +38,31 @@ test('visible range buckets retain flipped and raised paintings only once across
   const index=indexRanges([a,b]);
   assert.deepEqual([...visibleRanges(index,60,60,75,75)],[a]);
   assert.deepEqual([...visibleRanges(index,128,0,220,60)],[b]);
+});
+
+test('a projected road behind a rock face constrains the crest while the ground stays blocked', () => {
+  const stride = 100;
+  const cells = new Set();
+  for (let y=12; y<=16; y++) for (let x=10; x<=15; x++) cells.add(y*stride+x);
+  const shape = contact([...cells],stride);
+  const roads = [[9,12],[9,13],[9,14]];
+  const old = fitCrest(shape,16,128,()=>null);
+  const fitted = fitCrest(shape,16,128,(x,y)=>roads.some(([a,b])=>a===x&&b===y)?0:null);
+  function obscures(crest,[x,y]) {
+    const depth = x+y+1, column = x-y;
+    const px = (column-shape.lo+1)*16, py = (depth-shape.back)*8;
+    return depth<frontDepth(shape,column) && px>=crest.left && px<=crest.left+crest.width &&
+      py>=crest.top && py<=crest.top+crest.height;
+  }
+  assert.ok(roads.some(road=>obscures(old,road)));
+  assert.ok(fitted.height>64);
+  assert.ok(roads.every(road=>!obscures(fitted,road)));
+  // The face sits behind a road on the viewer's side of the rock.
+  assert.deepEqual(fitCrest(shape,16,128,(x,y)=>x===15&&y===17?0:null),old);
+  const blocked = (x,y)=>cells.has(y*stride+x);
+  const runner = {x:9,y:14,fx:9,fy:14};
+  Movement.advanceOnFoot(runner,0,-1,2,blocked);
+  assert.equal(runner.y,12);
+  Movement.advanceOnFoot(runner,1,0,3,blocked);
+  assert.ok(Math.abs(runner.fx-9.34)<1e-6);
 });

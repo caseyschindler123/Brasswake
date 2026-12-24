@@ -85,7 +85,7 @@
   /* Three independent worlds share geography; each world has one main and four supporting characters. */
   const AKEY = ProgressionSnapshots.DEVICE_KEY, NSLOT = CharacterWorlds.slots;
   const CLOUD_META = AKEY + '.cloud';
-  let deviceSnapshot, loadError = false;
+  let deviceSnapshot, loadError = false, deviceChanged = false;
   // Use the immutable bundle identity for hosted and offline updates.
   const deviceBuild = typeof document === 'undefined' ? null :
     /\/vendor\/game-([a-f0-9]{64})\.js(?:\?|$)/.exec(document.currentScript?.src ||
@@ -94,6 +94,7 @@
   const freshA = CharacterWorlds.fresh;
   let A = null;
   let rankedBout = null;
+  let farmSavedAt=0,farmTickWorld;
   const deviceSave = {ok:null, at:0};
   function saveMessage(){return deviceSave.ok===false?'Progress could not be saved. Back up your save before closing.':deviceSave.at?'Saved on this device at '+new Date(deviceSave.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.':'Progress saves automatically on this device, including offline.';}
   function drawSaveStatus(){
@@ -115,7 +116,7 @@
   function loadA() {
     try {
       deviceSnapshot = practiceStorage.getItem(AKEY);
-      if (!deviceSnapshot) return null;
+      if (deviceSnapshot === null) return null;
       const next = ProgressionSnapshots.accountFrom(JSON.parse(deviceSnapshot));
       if (!next) throw new Error('Could not read the saved account');
       return CharacterWorlds.normalize(next);
@@ -133,20 +134,37 @@
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function staleDevice() {
-    try { return deviceSnapshot!==undefined&&practiceStorage.getItem(AKEY)!==deviceSnapshot; }
-    catch (_) { return false; }
+  function deviceOwnership() {
+    if (PracticeBoot.active) return 'current';
+    if (deviceChanged) return 'changed';
+    if (deviceSnapshot === undefined) return 'unavailable';
+    try {
+      // Once this document sees another version, it cannot reclaim write authority.
+      deviceChanged = practiceStorage.getItem(AKEY) !== deviceSnapshot;
+      return deviceChanged ? 'changed' : 'current';
+    } catch (_) {
+      return 'unavailable';
+    }
+  }
+  function staleDevice() { return deviceOwnership() !== 'current'; }
+  function deviceOwnershipMessage(ownership) {
+    return ownership === 'changed'
+      ? 'The save on this device changed. Reload to see the current characters.'
+      : 'Brasswake cannot read device storage. Reload when storage is available.';
+  }
+  function requireDeviceOwnership() {
+    const ownership = deviceOwnership();
+    if (ownership === 'current') return;
+    calendarStale = true;
+    calendarResetTick();
+    throw Error(deviceOwnershipMessage(ownership));
   }
   function commitDevice(data = JSON.stringify(A)) {
-    // Serializing and collecting scene state can overlap a write from another tab.
-    if (staleDevice()) {
-      calendarStale = true;
-      calendarResetTick();
-      throw Error('A newer save is open on this device.');
-    }
+    requireDeviceOwnership();
     if (!PracticeBoot.active && deviceBuild && !protectedBuild) {
       ProgressionSnapshots.protect(practiceStorage,deviceSnapshot,deviceBuild);
       protectedBuild=true;
+      requireDeviceOwnership();
     }
     practiceStorage.setItem(AKEY,data);
     deviceSnapshot=data;
@@ -266,8 +284,20 @@
     calendarWorkEdit = { question, world, at, value, editor: event.target };
   }
   function calendarCheckOwnership() {
+    if (!A || !registeredSession) return;
     calendarStale = staleDevice();
     calendarResetTick();
+    if (calendarStale && !loadError && deviceSave.ok!==false) {
+      deviceSave.ok=false;
+      drawSaveStatus();
+    }
+    if (calendarStale && (entry || registeredSession.isStartOpen())) {
+      if (entry || registeredMenus.current()?.pageId !== 'settings.saves.recovery') title();
+      else registeredSession.refresh();
+    } else if (!calendarStale && registeredSession.isStartOpen() &&
+        registeredMenus.current()?.pageId === 'settings.saves.recovery' && !loadError) {
+      title();
+    }
   }
   function calendarApplyEvent(world, event) {
     return calendarStageTransition.every(stage => stage(world, event) !== false);
@@ -633,14 +663,25 @@
     if(A.cur>=0&&S?.path){S.rev++;S.at=now();}
     syncA();
     A.rev++;A.at=now();
-    try{commitDevice();deviceSave.ok=true;deviceSave.at=A.at;calendarSavedAt=calendarSnapshot().elapsedMs;}
+    try{
+      commitDevice();
+      // A full account write already includes the farm. A pending checkpoint
+      // from the previous character must not fire just after the switch.
+      if(farmTickWorld && A.worlds[A.world]?.farm===farmTickWorld)farmSavedAt=farmTickWorld.time;
+      deviceSave.ok=true;deviceSave.at=A.at;calendarSavedAt=calendarSnapshot().elapsedMs;
+    }
     catch(_){deviceSave.ok=false;}
     drawSaveStatus();
     if(deviceSave.ok&&Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
     if(sceneUp && tab==='world'){queueMicrotask(renderTrackedHud);fitPanel();}
     return deviceSave.ok;
   }
-  function saveCode(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(A))));}
+  function saveCode(){
+    // An explicit export can retain this tab's progress without writing to device storage.
+    if(!loadError && staleDevice())syncA();
+    else save();
+    return btoa(unescape(encodeURIComponent(JSON.stringify(A))));
+  }
   function historicalCopies(){
     if(PracticeBoot.active)return [];
     try{return ProgressionSnapshots.history(practiceStorage).copies;}
@@ -664,7 +705,7 @@
     catch (_) { return {}; }
   }
   function pinCloud(data, baseId) {
-    if(PracticeBoot.active)return;
+    if(PracticeBoot.active||staleDevice())return;
     practiceStorage.setItem(CLOUD_META, JSON.stringify({id:data.id,baseId,rev:JSON.parse(data.json).rev}));
   }
   function readSnapshot(snap) {
@@ -673,16 +714,17 @@
   function replaceAccount(raw) {
     const normalized = ProgressionSnapshots.accountFrom(raw);
     if (!normalized) throw new Error('Invalid progression account');
-    if (staleDevice()) return false;
+    const next=CharacterWorlds.normalize(normalized);
+    if (!commitSessionAccount(next)) return false;
     registeredMenus.invalidate();
     cancelEntry(); discardEncounter(); closeSheet();
-    A=CharacterWorlds.normalize(normalized);
+    A=next;
     resetSceneForEntry=true;
     loadCur(); cmdBackfill(); learningBackfill();
     Q=null; F=null; DG=null; CE=null;
     $('#enc').hidden=true; $('#fight').hidden=true; $('#nav').hidden=false;
     if (sceneUp && !openingPresentation()) restoreEntryScene();
-    syncA(); commitDevice();
+    syncA();
     // The committed account supersedes the old menus. Retire them before opening the new roster.
     registeredMenus.invalidate('');
     title(); render();
@@ -699,7 +741,7 @@
     const conflict=Cloud.conflict;
     if(!conflict || !['local','remote'].includes(side))return;
     const remote=readSnapshot(await Cloud.ref.get());
-    if(!stillCurrent()||Cloud.conflict!==conflict)return menuRejected('The saved versions changed. Choose again.');
+    if(!stillCurrent()||Cloud.conflict!==conflict||staleDevice())return menuRejected('The saved versions changed. Choose again.');
     if(remote?.id!==conflict.remote?.id){cloudConflict(conflict.local,remote);return menuRejected('The account save changed. Choose again.');}
     if(side==='remote'){
       if(!remote || !replaceAccount(JSON.parse(remote.json)))return;
@@ -717,7 +759,7 @@
   async function flush() {
     if(PracticeBoot.active)return;
     if (Cloud.busy) { try{await Cloud.flight;}catch(_){} return; }
-    if (!Cloud.dirty || !Cloud.ref || Cloud.conflict || loadError || !deviceSnapshot) return;
+    if (!Cloud.dirty || !Cloud.ref || Cloud.conflict || loadError || !deviceSnapshot || staleDevice()) return;
     Cloud.busy = true; Cloud.dirty = false;
     const meta=cloudMeta();
     const local=meta.id&&meta.rev===A.rev?{id:meta.id,json:deviceSnapshot}:checkpoint(deviceSnapshot);
@@ -725,6 +767,7 @@
     try {
       pinCloud(local,meta.baseId||null);
       const remote=readSnapshot(await ref.get());
+      if (Cloud.ref!==ref || staleDevice()) return;
       const action=ProgressionSnapshots.transition({local,remote,baseId:meta.baseId||null});
       if(action==='conflict'||action==='invalid')return cloudConflict(local,remote);
       if(action==='download'){
@@ -735,9 +778,11 @@
       if(action==='upload'){
         const child=ProgressionSnapshots.descendant(local,remote);
         await Cloud.archive(child.id).set(child);
+        if (Cloud.ref!==ref || staleDevice() || local.json!==deviceSnapshot) return;
         Cloud.flight=ref.set(child);
         await Cloud.flight;
         const verified=readSnapshot(await ref.get());
+        if(Cloud.ref!==ref || staleDevice())return;
         if(verified?.id!==local.id)return cloudConflict(local,verified);
       }
       pinCloud(local,local.id);
@@ -765,10 +810,12 @@
       const path='data/users/'+id+'/';
       const ref=db.doc(path+ProgressionSnapshots.CLOUD_DOCUMENT);
       const remote=readSnapshot(await check(ref.get()));
+      if (staleDevice()) return;
       Cloud.ref=ref;
       Cloud.archive=checkpointId=>db.doc(path+ProgressionSnapshots.CLOUD_DOCUMENT+'-'+checkpointId);
       if(remote && !deviceSnapshot){
-        if(replaceAccount(JSON.parse(remote.json)))pinCloud(remote,remote.id);
+        if(!replaceAccount(JSON.parse(remote.json)))return;
+        pinCloud(remote,remote.id);
       }else if(deviceSnapshot){Cloud.dirty=true;await flush();}
       Cloud.state='account';
     } catch (_) { Cloud.state='device'; }
@@ -6477,13 +6524,32 @@
     render();
     return menuOk();
   }
+  function saveBeforeSessionSwitch() {
+    const animal=farmRider();
+    const rider=animal?.rider;
+    let accepted=false, ownership;
+    // A successful outgoing save includes the dismount. Restore the live link if it fails.
+    if(animal)animal.rider=null;
+    try {
+      const saved=save();
+      ownership=deviceOwnership();
+      accepted=saved&&ownership==='current';
+    } finally {
+      if(!accepted&&animal)animal.rider=rider;
+    }
+    if(accepted)return menuOk();
+    if(ownership==='current')return menuRejected(saveMessage());
+    calendarCheckOwnership();
+    return menuRejected(deviceOwnershipMessage(ownership));
+  }
   function selectWorld(index,presentation){
-    DELETE=null;
     if(!Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;
     if(index===A.world){if(!entry&&!worldWarmup)warmSelectedWorld();return;}
+    const outgoing=saveBeforeSessionSwitch();
+    if(outgoing.status!=='ok')return outgoing;
+    DELETE=null;
     cancelEntry();
-    const rider=farmRider();if(rider)rider.rider=null;
-    save(); discardEncounter(); closeSheet(); closeSay();
+    discardEncounter(); closeSheet(); closeSay();
     registeredSession.closeStart();
     CharacterWorlds.select(A,index); loadCur(); cmdBackfill();learningBackfill();
     sceneOwner=null;
@@ -6659,35 +6725,60 @@
     if(!DELETE)return menuRejected('The selection changed. Start deletion again.');
     return {status:'ok',params:{ticketId:String(++sessionDeletionId)}};
   }
+  function cleanDeletedCharacter(world, uid) {
+    if (!uid) return;
+    const farm=world.farm;
+    if(world.advancementOrders){
+      delete world.advancementOrders.active[uid];
+      delete world.advancementOrders.ready[uid];
+    }
+    if(world.careerContracts)delete world.careerContracts.active[uid];
+    for(const animal of Object.values(farm?.stable.animals||{}))if(animal.rider===uid)animal.rider=null;
+    for(const sight of Object.values(farm?.sightings||{}))if(sight.attempt?.owner===uid)delete sight.attempt;
+  }
   function deletionCommit(phrase){
     const ticket=DELETE;
-    if(!DeletionRules.valid(ticket,A))return menuRejected('The selection changed. Nothing was deleted.');
-    if(ticket.stage!==2||String(phrase||'').trim()!==ticket.phrase)return menuRejected('The confirmation does not match. Nothing was deleted.');
+    if(loadError||staleDevice()||!DeletionRules.valid(ticket,A))
+      return menuRejected('The selection changed. Nothing was deleted.');
+    if(ticket.stage!==2||String(phrase||'').trim()!==ticket.phrase)
+      return menuRejected('The confirmation does not match. Nothing was deleted.');
     const selected=ticket.kind==='world'||A.cur===ticket.index;
-    if(selected){discardEncounter();sceneOwner=null;}
     const deletedUid=ticket.kind==='character'?A.slots[ticket.index]?.uid:null;
-    if(!DeletionRules.commit(ticket,A,phrase,CharacterWorlds.freshWorld))return;
-    if(deletedUid){
-      const world=A.worlds[A.world], farm=world.farm;
-      if(world.advancementOrders){delete world.advancementOrders.active[deletedUid];delete world.advancementOrders.ready[deletedUid];}
-      if(world.careerContracts)delete world.careerContracts.active[deletedUid];
-      for(const animal of Object.values(farm?.stable.animals||{}))if(animal.rider===deletedUid)animal.rider=null;
-      for(const sight of Object.values(farm?.sightings||{}))if(sight.attempt?.owner===deletedUid)delete sight.attempt;
-    }
+    syncA();
+    const draft=JSON.parse(JSON.stringify(A));
+    const target=DeletionRules.begin(draft,ticket.kind,ticket.index);
+    const verified=DeletionRules.advance(target,draft);
+    const replacementWorld=ticket.kind==='world'?CharacterWorlds.freshWorld():null;
+    const freshWorld=()=>replacementWorld;
+    if(!DeletionRules.commit(verified,draft,phrase,freshWorld))
+      return menuRejected('The selection changed. Nothing was deleted.');
+    cleanDeletedCharacter(draft.worlds[draft.world],deletedUid);
+    draft.rev++;
+    draft.at=now();
+    // Commit the tombstone before retiring live objects or rebuilding the scene.
+    if(!commitSessionAccount(draft))return menuRejected('Could not save the deletion. Nothing was deleted.');
+    if(selected){discardEncounter();sceneOwner=null;}
+    DeletionRules.commit(ticket,A,phrase,freshWorld);
+    cleanDeletedCharacter(A.worlds[A.world],deletedUid);
+    A.rev=draft.rev;
+    A.at=draft.at;
     deletionEpoch++;
     DELETE=null;
-    // Commit the tombstone locally before any scene construction can fail.
-    save();void flushDeletion();
+    if(Cloud.ref)Cloud.dirty=true;
+    void flushDeletion();
     if(selected){resetSceneForEntry=true;loadCur();DG=null;Q=null;F=null;CE=null;tab='world';closeSheet();closeSay();$('#enc').hidden=true;$('#fight').hidden=true;$('#nav').hidden=false;if(sceneUp)restoreEntryScene();}
     save();title();render();
     return menuOk();
   }
   function playSlot(i) {
-    if(!A.slots[i]||entry?.working)return;
+    if(!A.slots[i]||entry?.working||loadError||staleDevice())return;
+    const switching=i!==A.cur;
+    if(switching){
+      const outgoing=saveBeforeSessionSwitch();
+      if(outgoing.status!=='ok')return outgoing;
+    }
     cancelEntry();
-    if(i!==A.cur){
-      const rider=farmRider();if(rider)rider.rider=null;
-      save();
+    if(switching){
       discardEncounter();
       A.cur=i;
       loadCur();
@@ -6723,9 +6814,11 @@
       if(page.startsWith('dev.'))return registeredStartup&&PracticeBoot.active&&
         (page==='dev.practice'||!!scenario(params.targetId));
       if(PracticeBoot.active)return false;
-      if(page==='settings.saves.recovery')return registeredStartup&&loadError;
+      if(page==='settings.saves.recovery')return registeredStartup&&(loadError||staleDevice());
       if(page==='start.world')return registeredStartup&&!loadError;
-      if(page==='settings.saves.import')return loadError||!staleDevice();
+      if(page==='settings.saves.import')return !staleDevice();
+      if(page==='settings.saves'||page==='settings.saves.backup')return !loadError;
+      if(page==='settings.saves.code')return !loadError&&!!backupCode;
       if(loadError||staleDevice())return false;
       if(page==='session.champion')return !openingPresentation()&&sceneUp&&sceneOwner===S&&!!S?.path&&!!S.won&&!!S.ended;
       if(page.startsWith('start.')){
@@ -6755,12 +6848,27 @@
     }
     function read(page,params){
       switch(page){
-        case 'start.world':
+        case 'start.world': {
+          const ownership=deviceOwnership();
+          if(ownership!=='current'){
+            queueMicrotask(calendarCheckOwnership);
+            return {slots:[],blocked:true,entryStatus:deviceOwnershipMessage(ownership)};
+          }
           const sectionCounts=Object.fromEntries(A.worlds.map((world,index)=>[
             'world-'+(index+1),{used:world.slots.filter(Boolean).length,limit:NSLOT}
           ]));
-          return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working||staleDevice(),retry:!!entry?.error,
-            entryStatus:(staleDevice()?'This device has a newer save. Reload to continue.':entry?.error)||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
+          return {worldId:worldId(),sectionCounts,slots:slots(),busy:entry?.working,retry:!!entry?.error,
+            entryStatus:entry?.error||(worldWarmup&&!worldWarmup.done?'Preparing world…':'')};
+        }
+        case 'settings.saves.recovery': {
+          const ownership=deviceOwnership();
+          return {
+            blocked:ownership!=='current',
+            message:deviceOwnershipMessage(ownership),
+            rawBackup:loadError && typeof deviceSnapshot==='string',
+            exportProgress:!loadError && (!!deviceSnapshot || A.worlds.some(world=>world.slots.some(Boolean)))
+          };
+        }
         case 'start.delete': return {slots:slots()};
         case 'start.character': {
           const index=slotIndex(params.targetId);
@@ -6790,7 +6898,11 @@
             reveal:Object.entries(revealControls).map(([id,control])=>({id,...control,value:revealPrefs[id]})),
             equipment:boatActive()&&Prologue.toolsAvailable(S.prologue),frameTiming:!PracticeBoot.active&&!boatActive(),
             recording:Scene.frameCaptureActive(),frameReport};
-        case 'settings.saves': return {status:saveMessage(),conflict:!!Cloud.conflict};
+        case 'settings.saves': {
+          const ownership=deviceOwnership();
+          return {status:ownership==='current'?saveMessage():deviceOwnershipMessage(ownership),
+            blocked:ownership!=='current',conflict:!!Cloud.conflict};
+        }
         case 'settings.saves.backup': return {copies:historicalCopies().map(c=>c.at)};
         case 'settings.saves.code': return {code:backupCode};
         case 'settings.offline': return Offline.status();
@@ -6816,7 +6928,7 @@
       cancelEntry();
       closeStart();
       registeredStartup=true;
-      const pageId=PracticeBoot.active?'dev.practice':loadError?'settings.saves.recovery':'start.world';
+      const pageId=PracticeBoot.active?'dev.practice':(loadError||staleDevice())?'settings.saves.recovery':'start.world';
       const result=registeredMenus.open(pageId==='start.world'?{...presentation,pageId,section:worldId()}:{pageId});
       if(sceneUp)Scene.pause();
       return result;
@@ -6838,6 +6950,10 @@
       return registeredMenus.open({pageId:'session.champion'});
     }
     function execute({type,targetId,values,params},source){
+      if(source.pageId.startsWith('start.') && staleDevice()) {
+        calendarCheckOwnership();
+        return menuRejected('The saved characters changed. Open the current roster after reloading.');
+      }
       switch(type){
         case 'carryOn': return registeredMenus.close();
         case 'world': {
@@ -6857,8 +6973,7 @@
         case 'play': {
           const index=actorIndex(targetId);
           if(index<0||entry?.working||staleDevice())return menuRejected('This character cannot be opened now.');
-          playSlot(index);
-          return menuOk();
+          return playSlot(index)??menuOk();
         }
         case 'retry':
           if(entry?.error)void runEntry(entry);
@@ -6937,7 +7052,8 @@
           if(!save())return menuRejected(saveMessage());
           toast('Saved on this device');
           return menuOk();
-        case 'saveFile': return saveFile();
+        case 'saveFile':
+          return loadError ? menuRejected('No current progress is available to export.') : saveFile();
         case 'priorFile': {
           const copy=historicalCopies().find(c=>'prior-'+c.at===targetId);
           return copy?saveFile(copy):menuRejected('That copy is no longer available.');
@@ -6948,7 +7064,7 @@
         case 'load': return importSessionSave(values.code);
         case 'checkFile': return importSessionSave(values.code,true);
         case 'rawBackup':
-          if(!loadError||!deviceSnapshot)return menuRejected('No stored save is available.');
+          if(!loadError||typeof deviceSnapshot!=='string')return menuRejected('No stored save is available.');
           try{recoveryFile(JSON.parse(deviceSnapshot),'Brasswake-saved-account.txt');}
           catch{
             const link=document.createElement('a');
@@ -7055,17 +7171,33 @@
       enterPreparedScene(()=>{leaveStartup();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
     return menuOk();
   }
+  function commitSessionAccount(account) {
+    try {
+      commitDevice(JSON.stringify(account));
+      deviceSave.ok=true;
+      deviceSave.at=account.at;
+    } catch (_) {
+      deviceSave.ok=false;
+    }
+    drawSaveStatus();
+    return deviceSave.ok;
+  }
   function importSessionSave(code, checkOnly=false) {
       try {
         const o = JSON.parse(decodeURIComponent(escape(atob(String(code??'').trim()))));
         if(checkOnly)return CharacterWorlds.supports(o?.v)?menuOk():menuRejected('That file is not a valid Brasswake save.');
         const account=ProgressionSnapshots.accountFrom(o);
         if (!account) return menuRejected('Use a valid save from the current progression version.');
+        const next=CharacterWorlds.normalize(account);
+        next.rev=Math.max(A.rev,next.rev)+1;
+        next.at=now();
+        // Keep the old in-memory account and scene until storage accepts the import.
+        if(!commitSessionAccount(next))return menuRejected('Could not write the replacement save. Your current progress is still here.');
         loadError=false;
         cancelEntry();
-        discardEncounter(); const revision=Math.max(A.rev,o.rev||0); A = CharacterWorlds.normalize(account); A.rev=revision; resetSceneForEntry=true;
+        discardEncounter(); A=next; resetSceneForEntry=true;
         loadCur(); cmdBackfill();learningBackfill(); DG = null; Q = null; F = null; CE = null; closeSheet();
-        if(A.cur<0){save();title();return menuOk();}
+        if(A.cur<0){title();return menuOk();}
         registeredSession.closeStart();
         registeredMenus.invalidate();
         enterPreparedScene(()=>{leaveStartup();save();render();toast('Game loaded');});
@@ -14425,27 +14557,27 @@
   }
 
   /* ---------- sound: what plays where (see src/audio.js) ---------- */
+  function sceneSoundContext() {
+    if (!sceneUp || !S || !S.path) return null;
+    const c = Scene.musicContext(); if (!c) return null;
+    const { phase, minuteOfDay, season } = calendarSnapshot();
+    Object.assign(c, { phase, minuteOfDay, season });
+    const pursuingBoss = Scene.find(e=>!e.dead && !e.dying && e.combat?.config?.boss &&
+      e.combat.phase === 'chase' && e.combat.hp > 0);
+    c.boss = !!(F?.boss && !F.over || pursuingBoss);
+    c.fight = c.boss || !!(F?.act === 'fight' && !F.over);
+    const talking = !!SB || (!$('#sheet').hidden && !!$('#sheet .shop-head, #sheet .merchant-conversation'));
+    const activePage = registeredLegacy ? null : registeredMenus?.current();
+    const directory = activePage?.pageId === 'games.directory' &&
+      liveService('casino') && jMenuId(CE) === activePage.params?.subject;
+    const tableRules = activePage?.pageId === 'games.poker.rules' &&
+      Boolean(readPokerRules(activePage.params?.subject));
+    if (PK || WH || BJ || directory || tableRules || (talking && CE && CE.kind === 'casino')) c.venue = 'cards';
+    else if (talking && CE && CE.kind === 'tavern') c.venue = 'tavern';
+    return c;
+  }
   function soundUp() {
-    Sound.init(() => {
-      if (openingPresentation()) return { title: true };
-      if (!sceneUp || !S || !S.path) return null;
-      const c = Scene.musicContext(); if (!c) return null;
-      const { phase, minuteOfDay, season } = calendarSnapshot();
-      Object.assign(c, { phase, minuteOfDay, season });
-      const pursuingBoss = Scene.find(e=>!e.dead && !e.dying && e.combat?.config?.boss &&
-        e.combat.phase === 'chase' && e.combat.hp > 0);
-      c.boss = !!(F?.boss && !F.over || pursuingBoss);
-      c.fight = c.boss || !!(F?.act === 'fight' && !F.over);
-      const talking = !!SB || (!$('#sheet').hidden && !!$('#sheet .shop-head, #sheet .merchant-conversation'));
-      const activePage = registeredLegacy ? null : registeredMenus?.current();
-      const directory = activePage?.pageId === 'games.directory' &&
-        liveService('casino') && jMenuId(CE) === activePage.params?.subject;
-      const tableRules = activePage?.pageId === 'games.poker.rules' &&
-        Boolean(readPokerRules(activePage.params?.subject));
-      if (PK || WH || BJ || directory || tableRules || (talking && CE && CE.kind === 'casino')) c.venue = 'cards';
-      else if (talking && CE && CE.kind === 'tavern') c.venue = 'tavern';
-      return c;
-    });
+    Sound.init(() => openingPresentation() ? { title: true } : sceneSoundContext());
     const g = Engine.grade; Engine.grade = (t, q) => { const r = g(t, q); if (r && !r.err && r.grade) Sound.sfx(r.grade); return r; };
     const X = Scene.FX, sw = X.swing;
     X.swing = (a, b, kind, style) => {
@@ -15391,7 +15523,7 @@
     }
     if(expired)toast('The vision fades.');
   });
-  let farmFraction=0,farmTravelFraction=0,farmSavedAt=0,farmTickWorld,farmTickActor;
+  let farmFraction=0,farmTravelFraction=0,farmTickActor;
   function farmTick(dt,travel=false,travelSeconds=travel?dt:0){
     if(!A||!sceneUp||sceneOwner!==S||!S.path||livePaused()||!$('#title').hidden||
       !$('#sheet').hidden||!$('#fight').hidden||!$('#enc').hidden||tab!=='world'||Scene.inShip())return;
@@ -15440,10 +15572,9 @@
         world.farm=before; world.slots[world.cur]=oldSlot;
         return;
       }
-      farmSavedAt=f.time;
       if(f.gold!==gold)renderHud();
     }else if(f.time-farmSavedAt>=5000&&(careers?.active[S.uid]||A.worlds[A.world].regionalMarkets||Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length||f.rural||Object.keys(f.patches).some(key=>key.startsWith('ecology:')))){
-      if(save())farmSavedAt=f.time;
+      save();
     }
   }
   function populateCaveForage(sites) {
@@ -20453,8 +20584,12 @@
   function paintEntry(){
     if(entry){
       const cover=$('#artload'), status=$('#startup-status'), progress=$('#startup-progress');
-      cover.hidden=!entry.working&&registeredSession.isStartOpen();
-      const message=entry.working?'Preparing character…':entry.error;
+      cover.hidden=!entry.working&&!entry.audioIssue&&registeredSession.isStartOpen();
+      const message=entry.audioIssue?'Sound is taking longer to get ready.':
+        entry.waitingForAudio?'Preparing sound…':entry.working?'Preparing character…':entry.error;
+      $('#startup-sound-actions').hidden=!entry.audioIssue;
+      const retrySound=$('#startup-sound-retry'), soundAction=entry.audioIssue==='gesture'?'Enable sound':'Try sound again';
+      if(retrySound.textContent!==soundAction)retrySound.textContent=soundAction;
       if(status.textContent!==message)status.textContent=message;
       progress.hidden=!entry.working;
       progress.value=Math.max(entry.progress,entry.assets?.progress||0);
@@ -20465,12 +20600,23 @@
   function cancelEntry(){
     if(!entry)return;
     entry=null;
+    Sound.cancelEntryAudio();
     startupPending=false;
+    $('#startup-sound-actions').hidden=true;
     $('#artload').hidden=true;
     syncStartupInput();
     paintEntry();
   }
+  function entryStillCurrent(request) {
+    if (entry !== request || S !== request.owner || A !== request.account || A.world !== request.world) return false;
+    if (loadError || staleDevice()) {
+      title();
+      return false;
+    }
+    return true;
+  }
   async function runEntry(request){
+    if(!entryStillCurrent(request))return;
     request.working=true;
     request.error='';
     request.progress=0;
@@ -20479,16 +20625,16 @@
     paintEntry();
     try{
       await afterPaint();
-      if(entry!==request||S!==request.owner)return;
+      if(!entryStillCurrent(request))return;
       const work=preparation(S.region||1);
       request.assets=work;
       await work.promise;
-      if(entry!==request||S!==request.owner)return;
+      if(!entryStillCurrent(request))return;
       request.progress=80;
       if(request.restoreScene||!boatActive()){
         if(!sceneUp){Scene.init($("#stage"),HOST);sceneUp=true;}
         if(resetSceneForEntry){Scene.resetWorld();resetSceneForEntry=false;}
-        const current=()=>entry===request&&S===request.owner;
+        const current=()=>entryStillCurrent(request);
         const prepared=await Scene.prepareSurface(current,value=>{
           request.progress=80+15*value;
           paintEntry();
@@ -20497,17 +20643,23 @@
       }
       if(request.restoreScene)request.restoreScene();
       else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
+      if(!entryStillCurrent(request))return;
       ready=true;
+      const audio=prepareEntrySound(request);
       await Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
-        request.progress=95+n*5/t;
+        request.progress=95+n*4/t;
         paintEntry();
       });
-      if(entry!==request||S!==request.owner)return;
-      cancelEntry();
-      request.finish();
+      await waitForEntrySound(request,audio);
     }catch(error){
       if(entry!==request||S!==request.owner)return;
+      Sound.cancelEntryAudio();
+      request.waitingForAudio=false;
+      if(!entryStillCurrent(request)){
+        console.error(error);
+        return;
+      }
       request.working=false;
       request.error=error?.message||'Brasswake could not finish loading.';
       startupPending=!registeredSession.isStartOpen();
@@ -20516,10 +20668,49 @@
       (registeredHost.querySelector('[data-menu-action="session.retry"]')||$('#startup-retry')).focus({preventScroll:true});
     }
   }
+  // The audio poll checks references only. Re-read storage at each handoff,
+  // including recovery gestures that may happen minutes after the first attempt.
+  function currentEntrySound(request){
+    return entry===request&&S===request.owner&&A===request.account&&A.world===request.world;
+  }
+  async function prepareEntrySound(request){
+    try { return await Sound.prepareEntry(sceneSoundContext(),()=>currentEntrySound(request)); }
+    catch (_) { return 'retry'; }
+  }
+  function finishPreparedEntry(request){
+    if(!entryStillCurrent(request))return;
+    cancelEntry();
+    try { request.finish(); }
+    finally { Sound.finishEntry(); }
+  }
+  async function waitForEntrySound(request,audio){
+    if(!entryStillCurrent(request))return;
+    request.waitingForAudio=true;
+    paintEntry();
+    const status=await audio;
+    if(status==='ready')return finishPreparedEntry(request);
+    if(!entryStillCurrent(request))return;
+    request.waitingForAudio=false;
+    request.working=false;
+    request.audioIssue=status;
+    paintEntry();
+    $('#startup-sound-retry').focus({preventScroll:true});
+  }
+  $('#startup-sound-retry').addEventListener('click',event=>{
+    if(!entry?.audioIssue||!entryStillCurrent(entry))return;
+    Sound.unlock(event);
+    const request=entry;
+    request.working=true;
+    request.audioIssue=null;
+    void waitForEntrySound(request,prepareEntrySound(request));
+  });
+  $('#startup-sound-continue').addEventListener('click',()=>{
+    if(entry?.audioIssue)finishPreparedEntry(entry);
+  });
   $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
   function enterPreparedScene(finish,restoreScene){
     worldWarmup=null;
-    entry={owner:S,finish,restoreScene};
+    entry={owner:S,account:A,world:A.world,finish,restoreScene};
     void runEntry(entry);
   }
   function storeDeparture() {
@@ -20544,17 +20735,32 @@
   });
   window.addEventListener('focus', calendarCheckOwnership);
   window.addEventListener('storage', event => {
-    if (event.key === AKEY || event.key === null) calendarCheckOwnership();
+    if (PracticeBoot.active || (event.key !== AKEY && event.key !== null)) return;
+    // A competing write can arrive as an event after our own write has
+    // replaced it. Reading the current bytes alone would miss that conflict.
+    try {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.newValue !== deviceSnapshot) deviceChanged = true;
+    } catch (_) {
+      deviceChanged = true;
+    }
+    calendarCheckOwnership();
   });
   document.addEventListener('visibilitychange', () => {
     calendarResetTick();
     if(document.hidden)storeDeparture();
     else{calendarCheckOwnership();if(!SB)guidePresentation=null;fitPanel();}
   });
+  function startupSnapshot(device, hot) {
+    if (!device || hot?.deviceSnapshot!==deviceSnapshot || staleDevice()) return null;
+    const account=ProgressionSnapshots.accountFrom(hot.acct);
+    return account && CharacterWorlds.normalize(account);
+  }
   async function start(hot) {
     const device=PracticeBoot.active ? null : loadA();
-    const snapshot=!PracticeBoot.active&&hot?.acct?.v===10&&CharacterWorlds.normalize(hot.acct);
-    A=!snapshot?device||freshA():!device?snapshot:device.rev>snapshot.rev||device.rev===snapshot.rev&&device.at>snapshot.at?device:snapshot;
+    const snapshot=startupSnapshot(device,hot);
+    const useSnapshot=snapshot && (snapshot.rev>device.rev || snapshot.rev===device.rev && snapshot.at>=device.at);
+    A=useSnapshot?snapshot:device||freshA();
     let practiceSetupError = false;
     try {
       if(practiceRoute)preparePractice();
@@ -20607,7 +20813,7 @@
   function curl(n) { if (n.nodeType === 3) { if (n.data.indexOf('"') < 0) return; const p = n.parentElement; if (!p || p.closest(RAW)) return; const v = cq(n.data); if (v !== n.data) n.data = v; } else if (n.nodeType === 1 && !n.matches(RAW)) for (const c of n.childNodes) curl(c); }
   try { curl(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') curl(m.target); else m.addedNodes.forEach(curl); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   const hot = !PracticeBoot.active && window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => { syncA(); return { acct: A, tab }; });
+  if (hot && hot.snapshot) hot.snapshot(() => { syncA(); return { acct: A, tab, deviceSnapshot }; });
   document.addEventListener('input', calendarRecordWorkEdit, true);
   document.addEventListener('focusout', event => {
     if (event.target === calendarWorkEdit?.editor) calendarWorkEdit = null;

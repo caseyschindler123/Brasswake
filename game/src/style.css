@@ -742,7 +742,8 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
 .pk-body { gap: 4px; } .pk-seat { grid-template-columns: 1fr auto; } .pk-names { gap: 4px; flex-wrap: wrap; min-height: 0; } .pk-names .btn { min-height: 30px; padding: 0 8px; background: rgba(251, 240, 208, .94); color: #2b2116; font: 500 13px var(--mono); }
 .hs-res { background: #fbf6e6; color: #2b2116; border-radius: 6px; padding: 4px 6px; overflow-x: auto; font-size: 13px; } .hs-res table { width: 100%; } .pk-sizes .btn.on { background: #e9c46a; border-color: #e9c46a; } .pk-dock .row .pk-readb { flex: 1; }
 #enc.pk { background-size: cover; background-position: center; } .pk-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 6px; border: 1px solid #e9c46a; }
-#startup-retry { min-height:44px; padding:0 18px; border:1px solid #c7a266; border-radius:4px; background:#644328; color:#fff0cb; }
+#startup-sound-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+#startup-retry, #startup-sound-actions button { min-height:44px; padding:0 18px; border:1px solid #c7a266; border-radius:4px; background:#644328; color:#fff0cb; }
 #enc.fi { background: #12374a; } .fi-ask { background: #f6ecd0; color: #2b2116; border-radius: 8px; padding: 10px 12px; font-size: 16px; line-height: 1.4; } .fi-ask p { margin: 0 0 4px; } .fi .spoils { color: #f3e7c4; } .fi .gain { color: #f3e7c4; }
 
 .wmap .dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f4e6c3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); pointer-events: none; }

@@ -179,7 +179,7 @@ Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedbac
   - `#fight`: fight panel
   - `#enc`: exercise
   - `#title`: title and character select
-  - `#artload`: the shell's full-screen loading cover. At startup the title track can download and decode before audio is unlocked, with a 2.5-second maximum startup wait for music. Character entry reuses the cover until the scene is ready and returns to the roster for a retry if preparation fails.
+  - `#artload`: the shell's full-screen loading cover. At startup the title track can download and decode before audio is unlocked, with a 2.5-second maximum startup wait for music. Character entry reuses the cover until the scene is ready and returns to the roster for a retry if preparation fails. The [planned audio readiness fix](plans/2026-12-23-entry-audio.md) prepares destination music and first-action effects alongside scene warmup, with separate audio recovery on the cover.
   - `#toast`, `#hud`, `#nav`
 
   Buttons carry `data-a="action"` plus `data-*` arguments. One delegated listener calls `ACT[a](dataset)`. Every new button is an `ACT` entry.
@@ -235,6 +235,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 ## State and saves
 
 **Update protection.** Before the first account write by a new content-addressed game bundle, keep the original stored bytes in a separate device record under the account key plus `.before-update`. Keep the newest three distinct update generations. Confirm the history write and unchanged source before replacing the account. An interrupted migration retains a recoverable copy. On quota or read-back failure preserve the primary record and signal a failed save. Practice mode never accesses the device history. Inline previews without a bundle ID have no update detection. [Protection proof](plans/2026-12-22-save-recovery.md)
+
+**Device save ownership.** A document may save only while the primary record matches the bytes it read at startup or last wrote. A failed read blocks writes, account replacement and character entry. A document that observes a different record loses write authority until reload. This includes a delayed local storage event that reports competing bytes even when the current record already matches this document again. A successful full account save includes the active farm, so its next periodic checkpoint comes due after another five seconds of farm time. A failed save cannot postpone that checkpoint. Refresh checks run when the page resumes, and entry checks run again after asynchronous preparation. A stale roster retires its old characters and offers a separate export of this tab’s progress when available. Explicit import and deletion commit before replacing the in-memory account or completing the action. Save formats and pre-update history retain their existing rules. These checks detect observed conflicts. Browser storage has no atomic compare-and-swap operation across tabs.
 
 **Household entry.** On a cold load, the scene checks a safe ground position before creating the player and restoring the saved floor. Respect ground-floor furniture and reserve stair treads until the arriving player has an approach direction. The [interior tests](../test/interiors.test.js) exercise this order without a prior player.
 
@@ -396,6 +398,9 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 - 2026-12-23 · [Map persistence on entry](plans/2026-12-22-creature-loot-satchel.md#arrival-and-save-ownership). Save a new landing reveal at the end of scene restoration, including reveals from the saved position. Leave ordinary movement on the existing delayed save. This closes one opportunity for competing writes without serializing independent tabs.
 
 - 2026-12-23 · [Offline launch during satchel verification](plans/2026-12-22-creature-loot-satchel.md#offline-launch-check). Require the exact manifest length and SHA-256 of the cached HTML before pinning a launch. If storage yields no usable launch and the navigation request rejects, check the complete active release once more. Preserve HTTP responses, cancellation and existing asset routing.
+- 2026-12-23 · Planned. [Protect saved characters during entry](plans/2026-12-23-tallyport-hotfix.md). Require a successful save before switching actors or worlds. Check device ownership again after asynchronous scene and audio preparation and before acting on a sound recovery choice. A superseded page offers export of its progress and cannot write over another world.
+
+- 2026-12-23 · Planned. Gate character entry on the enabled destination track and a bounded set of first-action effects. Keep audio retry and the choice to continue on the startup cover. See the [entry audio plan](plans/2026-12-23-entry-audio.md).
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Keep separate rendering paths for mounted travel, playable swimming and the rescue. The offline build contains 56 music tracks and 292 effects.
 
