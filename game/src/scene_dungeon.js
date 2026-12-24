@@ -454,7 +454,7 @@
     for(const source of layout.entities){
       const e=Object.assign({r,floor:f},source);
       if(opt.pilgrimage && e.kind==='ltable' && !opt.tutorial)continue;
-      if(opt.pilgrimage && e.kind==='dlore' && !e.docket && !e.record && !layout.expedition) {
+      if(opt.pilgrimage && e.kind==='dlore' && !e.docket && !e.record && !Dungeons.specialLayout(layout)) {
         const reading=PilgrimageExpeditions.regionalReading(r,f,{vaultOpened:!!p.vaultOpened});
         if(reading){e.name=reading.title;e.text=reading.fullText;}
       }
@@ -478,7 +478,7 @@
         if(e.kind==='dlever')e.obj=dungeonClueArt(e,'control');
         if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark');
         if(e.kind==='dlore')e.obj=dungeonArt('lore',r);
-        if(layout.expedition&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
+        if(Dungeons.specialLayout(layout)&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
         addEnt(m,e);
       }
     }
@@ -558,7 +558,7 @@
     return addEnt(m,e);
   }
   function resetPilgrimageKeeper(e) {
-    if(!e?.challengeBoss || e.dead || !map?.layout?.expedition || !map.ents.includes(e))return false;
+    if(!e?.challengeBoss || e.dead || !Dungeons.specialLayout(map?.layout) || !map.ents.includes(e))return false;
     const [x,y]=e.home;
     const at = y*map.w+x, occupied=map.occ.get(at);
     if(occupied && occupied!==e)return false;
@@ -582,7 +582,7 @@
         e.hidden=opened;
         if(opened){const i=e.y*m.w+e.x;if(m.occ.get(i)===e)m.occ.delete(i);e.solid=0;e.sub='Open passage';}
       }
-      if(m.layout.expedition&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
+      if(Dungeons.specialLayout(m.layout)&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
       if(e.repeatable)repeatableCacheArt(m,e,time);
       else if(e.kind==='dcache'||e.kind==='chest'){const id=e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id;if(p.claimed[id]){e.ok='chestopen';e.obj=spr(e.ok,m.r);e.sub='Collected today';}}
       if(e.kind==='ltable'&&host.haveTable(m.r)){e.ok='pi_pedestal0';e.obj=spr(e.ok,m.r);}

@@ -12,6 +12,17 @@ const attacks = require('../src/creature_attacks');
 const transactions = require('../src/world_transaction');
 const battle = require('../src/battle_rules');
 
+test('regional expedition geometry never replaces the dungeon identity for charts or saves',()=>{
+  for(let r=1;r<=8;r++)for(const {f} of dungeons.get(r).floors){
+    const layout=dungeons.build(r,f);
+    assert.equal(dungeons.mapRegion({layout,r}),r);
+    assert.equal(dungeons.specialLayout(layout),false);
+  }
+  const layout=dungeons.build(depths.ID,0);
+  assert.equal(dungeons.specialLayout(layout),true);
+  assert.equal(dungeons.mapRegion({layout,r:depths.SURFACE}),depths.ID);
+});
+
 const author = {uid:'c1', name:'The First Writer'};
 const support = {uid:'c2', name:'A Second Writer'};
 const calendar = {year:2,season:'autumn',day:8};

@@ -113,12 +113,12 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
     if (!actor?.path) return null;
     const day = actor.firstDay;
     const line = (id, action) => ({id, action});
-    if (!context.pilgrimage && actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
+    if ((!context.pilgrimage || !day) && actor.gd === 15 && actor.seen?.['guide.farewell.pending']) {
       return line('legacy-farewell', 'legacyFarewell');
     }
     if (actor.gd < 0 || actor.gd >= 15) return null;
     if (!day || day.stage === 'dojo') {
-      if (context.pilgrimage) return null;
+      if (context.pilgrimage && (day || actor.gd<4)) return null;
       if (!guideStep || !(guideStep.say ?? guideStep.id !== 'chest') ||
           actor.seen?.['guide.read.' + actor.gd]) return null;
       return line('legacy-' + guideStep.id, 'legacy');
@@ -132,7 +132,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         if (!actor.inv?.some(it => it.id === actor.gk)) return line('gift-unavailable', 'storedGift');
         return day.equipDirections ? null : line('equip-gift', 'equip');
       case 'sell':
-        if (context.pilgrimage) return line('keep-or-sell-weapon', 'keepGear');
+        if (context.pilgrimage && !day.saleDirections) return line('keep-or-sell-weapon', 'keepGear');
         if (!actor.inv?.some(it => it.id === day.oldWeapon)) return line('old-weapon-unavailable', 'missing');
         return day.saleDirections ? null : line('sell-old-weapon', 'sell');
       case 'introduction': return line('reid-introduction', 'introduction');
@@ -155,7 +155,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
       const actions={rescue:'Hold on for Tamsin’s rescue',name:'Tell Tamsin your name',home:'Tell Tamsin where you are from',walk:'Walk over to Tamsin on deck',cargo:'Help with the rope',arrival:'Walk down the gangplank'};
       const names={map:'the map',bag:'your Bag',hero:'Character',ledger:'the Ledger'};
       task('ship-'+phase,tool&&!viewed?'Open '+names[tool]:actions[phase]||'Speak to Tamsin aboard the Marigold',context.guideStep?.target||null);
-    } else if(!context.pilgrimage && (!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
+    } else if((!context.pilgrimage || !day && actor.gd>=4) && (!day || stage==='dojo') && actor.gd>=0 && actor.gd<15 && context.guideStep?.action) {
       const legacy=context.guideStep;
       task(legacy.id,legacy.action,legacy.target||null);
     }
@@ -168,7 +168,7 @@ CREATE VIEW items AS SELECT name, colour AS category, mass AS unit_price FROM sp
         break;
       }
       case 'sell': {
-        if(context.pilgrimage){
+        if(context.pilgrimage && !day.saleDirections){
           task('keep-or-sell','Talk to Tamsin about keeping or selling your old weapon',tamsin);
           break;
         }

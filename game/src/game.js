@@ -979,7 +979,14 @@
     }
   }
   function supportGains(ids,diff,q,list) { for(const id of ids) {const g=gain(id,diff,q*.35,true);if(g)list.push(g);} }
-  const rankName = () => { if(!isMain())return 'Adventurer'; const m = Object.keys(S.boss).length; return S.won ? 'Winner of the Trials' : m ? `Tallyport’s champion · ${m} mark${m > 1 ? 's' : ''}` : S.tut<3?'New arrival':'Tallyport’s candidate'; };
+  function rankName() {
+    if (!isMain()) return 'Adventurer';
+    const standing=S.pilgrimage?.competition;
+    if (standing?.title) return 'Tournament champion';
+    const marks=Object.keys(standing?.marks || {}).length;
+    if (marks) return 'Pilgrim · '+marks+(marks===1?' mark':' marks');
+    return S.pilgrimage?.campaign.accepted && !gOn() ? 'Pilgrim' : 'New arrival';
+  }
   // SQL concepts are still tracked underneath: they decide which query patterns come back
   const sk = id => S.skills[id] || (S.skills[id] = { v: 0, t: 0, n: 0 });
   const rusty = id => { const s = S.skills[id]; return !!s && s.v >= 10 && now() - s.t > 20 * 3600e3; };
@@ -8042,7 +8049,7 @@
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('piercast'), 1, 0), arrow: () => SP('piercast'), say: '"Reid left you a Tackle Box with a pole and two lures. Want to try casting off the pier?"' },
     { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"These are the Bilge Vaults. A young man from town named Corin Hale died down there not long ago. He was Tallyport’s champion. We’re only going as far as the entrance today."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying), say: '“Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait.”' },
-    { id: 'road', ob: 'Walk with Tamsin to the examiner’s ring on the road out', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
+    { id: 'road', ob: 'Walk with Tamsin to the stadium gate', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come on, I’ll walk you to the road out of town."' }];
   const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? (S.firstDay && S.firstDay.stage!=='dojo' ? FirstDay.step(S) : GD[S.gd].id) : null, gix = id => GD.findIndex(g => g.id === id);
   const gTabs = () => { const t = ['world']; for (let i = 0; i <= Math.min(S.gd, GD.length - 1); i++) (GD[i].tabs || []).forEach(x => t.push(x)); return t; };
   const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
@@ -8056,7 +8063,7 @@
     introduction:'“Let’s find Reid Wagner at the town nursery. Pick any one of his lessons, then come and find me.”',
     meet:'“Reid works at the town nursery. Let’s go say hello.”',
     activity:'“Pick something you’d like to try with Reid. Come and tell me how it went.”',
-    farewell:'“The Bilge Vaults are under the harbor. If you fancy a challenge, the Drowned Knight guards the first seal on Floor 1. The Admiral of the Wrecks holds the deepest vault. The starter cellar and dojo are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
+    farewell:'“The Bilge Vaults are under the harbor. If you fancy a challenge, the Drowned Knight guards the first seal on Floor 1. The Admiral of the Wrecks holds the deepest vault. The starter cellar and monastery are open if you want more practice. Here’s a Hint Key for the road. I’d better get back to the Marigold.”'
   };
   function firstDayOptions(step) {
     const labels={hunt:'Show me the gulls',approach:'Got it',reward:'Take the weapon and bread',equip:'Open my bag',sell:'I’ll visit the stall',introduction:'Let’s meet Reid',farewell:'Goodbye, Tamsin',missing:'Continue without selling',storedGift:'Keep my current gear'};
@@ -8123,7 +8130,9 @@
     const guide=PilgrimageCampaign.guidance(S.pilgrimage.campaign,campaignContext(1,'pier',e),
       {stage:stage==='introduction'?'reid':stage,weapon:itemById(S.gk)?.name,gulls:day.gulls,
         inBag:!!itemById(S.gk),retreat:day.gulls>0});
-    let line=guide?.text || firstDayLines[stage], options;
+    // Keep the destination and controls in Tamsin's directions. Reid introduces himself in person.
+    const directions=stage==='introduction' || stage==='farewell' || stage==='hunt' && !day.directions;
+    let line=directions ? firstDayLines[stage] : guide?.text || firstDayLines[stage], options;
     if(stage==='hunt' && day.directions && day.approachOffered && !day.approach){ line=firstDayLines.approach;options=firstDayOptions('approach'); }
     else if(stage==='sell' && !itemById(day.oldWeapon)){
       const stored=S.bank?.items?.some(it=>it.id===day.oldWeapon);
@@ -8133,7 +8142,7 @@
     }else if(stage==='equip' && !itemById(S.gk)){
       line='“If you put the new weapon away, you can fetch it or carry on with the gear you have.”';
       options=firstDayOptions('storedGift');
-    }else if(FirstDay.pending(S,null,{pilgrimage:!!S.pilgrimage})){
+    }else if(stage==='sell' || FirstDay.pending(S,null,{pilgrimage:!!S.pilgrimage})){
       if(stage==='sell' && day.oldName)line='“The stallkeeper buys used gear. Tap Sell, choose your '+day.oldName+', then tap Review sale and confirm.”';
       options=firstDayOptions(stage);
     }
@@ -12142,6 +12151,9 @@
         result=PilgrimagePlay.stage(draft,ctx,method,input,Engine.grade);
         if (!result) return false;
         const player=draft.player;
+        if (result.passed && input.id==='L2-assigned') {
+          Learning.introduce(draft.world.learning ||= Learning.fresh(),['select']);
+        }
         if (result.passed && input.id==='L2-assigned' && player.firstDay?.stage==='dojo') {
           player.firstDay.stage='done';
           player.firstDay.guideOffered=true;
@@ -13058,7 +13070,7 @@
     let dungeonMapWorkspace;
     function mapInputs(floor) {
       const chart = DG?.f === floor && Scene.dungeonChart();
-      if (!chart || chart.f !== floor || (chart.layout?.expedition || chart.r) !== DG.r || staleDevice()) return null;
+      if (!chart || chart.f !== floor || Dungeons.mapRegion(chart) !== DG.r || staleDevice()) return null;
       const exit=wearingRelic('u_w8') && PilgrimageExpeditions.explorationEffect({
         equipped:'u_w8',point:Scene.pos(),surveyedExits:MenuActivityDungeon.mapSites(chart)
           .filter(s=>s.kind==='dtravel').map(s=>({id:s.id,point:[s.x,s.y],surveyed:true}))})?.exit;
@@ -14327,7 +14339,9 @@
     taskInspection:e=>hasInspection(e)?orderInspectionSite(e).kind:null,
     manualTaskGuide:()=>!!S.trackedTask && trackedCache?.selected?.taskId===S.trackedTask,
     dojoGuide() {
-      if(S.trackedTask===false || HOST.manualTaskGuide() || (trackedCache?.selected && trackedCache.selected.target?.kind!=='guide-step'))return null;
+      const targetTask=trackedCache?.selected?.target;
+      const firstTeacher=targetTask?.kind==='npc' && targetTask.role==='odalys' && targetTask.region===1;
+      if(S.trackedTask===false || HOST.manualTaskGuide() || (trackedCache?.selected && targetTask?.kind!=='guide-step' && !firstTeacher))return null;
       if (gid() !== 'odalys' || S.region !== 1 || !HOST.guideActive() || DU ||
           (S.tut >= 1 && activePursuit()) ||
           Scene.inHall() || Scene.inDungeon() || Scene.inInterior() || Scene.inShip()) return null;
@@ -14347,7 +14361,7 @@
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() {
       if(HOST.manualTaskGuide())return trackedDirection();
-      if(gid()==='odalys' && !Scene.inHall() && (!FirstDay.trackedObjectives || trackedCache?.selected?.target?.kind==='guide-step'))return null;
+      if(gid()==='odalys' && !Scene.inHall() && (!FirstDay.trackedObjectives || trackedCache?.selected?.target?.kind==='guide-step' || HOST.dojoGuide()))return null;
       if(FirstDay.trackedObjectives || !gOn()){
         if(!gOn() && (S.cartography?.waypoint || Scene.dungeonChart()?.chartWaypoint))return null;
         return trackedDirection();
@@ -17438,11 +17452,13 @@
         return menuOk();
       }
       case 'firstdayranks': return explainMeetings();
+      case 'roadstay':
       case 'roadinvite': {
         const actor=CE;
-        if (actor?.kind!=='odalys' || availableVisit(actor)!=='invitation') return menuRejected('Return to Odalys.');
+        const visit = option.a==='roadstay' ? 'R1' : 'invitation';
+        if (actor?.kind!=='odalys' || availableVisit(actor)!==visit) return menuRejected('Return to Odalys.');
         registeredMenus.invalidate();
-        return openPilgrimageAt(1,'practice',actor,'invitation')?menuOk():menuRejected('Return to Odalys.');
+        return openPilgrimageAt(1,'practice',actor,visit)?menuOk():menuRejected('Return to Odalys.');
       }
       case 'learninghub': return CE?.kind === 'odalys' && Scene.inHall() === 1
         ? openDojoLessons(1) : menuRejected('Return to the dojo.');
@@ -17522,7 +17538,7 @@
     return menuOk();
   }
 
-  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadinvite', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
+  const registeredStoryActions = new Set(['firstdayadvance', 'legacytraining', 'bankopen', 'dojostudy', 'firstattack', 'intropractice', 'odx', 'learnpractice', 'sparreplay', 'firstdayranks', 'roadinvite','roadstay', 'roadtopic', 'learninghub', 'gskip', 'gnext', 'guidefarewell',
     'cargostep', 'fieldask', 'reidpicker', 'reidgo', 'reidlesson', 'reidfarewell', 'reidreply', 'reidtackle', 'letter', 'ctrade', 'eroffer', 'eraccept', 'erdefer', 'song', 'start', 'tab', 'ilvavisit', 'townaccept', 'townwork', 'townclaim',
     'sponsoroffer', 'sponsoraccept', 'sponsordefer', 'varrickinfo', 'lichsentinel', 'trialbriefing', 'ask', 'circlenovice', 'circlelesson', 'circleonward', 'circleorder', 'circlerobes', 'pages', 'back', 'talk', 'closesheet']);
 
@@ -17814,8 +17830,8 @@
   }
 
   function presentOdalys(e, contactTarget) {
-      const visit=availableVisit(e);
-      if (visit && visit!=='invitation' && openPilgrimageAt(1,'practice',e,visit)) return;
+      const visit=gid()==='page' && !S.firstDay ? null : availableVisit(e);
+      if (visit && visit!=='invitation' && visit!=='R1' && openPilgrimageAt(1,'practice',e,visit)) return;
       if(gid()==='page')return presentPlaceSpeech(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',
         [{t:'Begin technique training',a:'learnpractice'}]);
       if(gid()==='odalys'&&!S.seen['intro.practice']){
@@ -17834,6 +17850,7 @@
       }
       const line=pilgrimageGreeting(e,true) || '“Let’s see what you remember. Take your time.”';
       return presentPlaceSpeech(e,line,[invitation&&{t:'Discuss the invitation',a:'roadinvite'},
+        visit==='R1'&&{t:'Could I stay a little longer?',a:'roadstay'},
         {t:'How do meetings work?',a:'firstdayranks'},{t:'Free technique training',a:'learnpractice',d:{r:1}},...circleReplies(e),
         {t:'Review the first lesson',a:'start',d:{k:'intro'}},{t:'Learn and practice SQL',a:'learninghub',d:{r:1}},S.seen['intro.practice']&&{t:'Replay the match',a:'sparreplay'},
         {t:'This place',a:'ask',d:{k:'place'}},bye]);
@@ -21633,7 +21650,7 @@
     else if(!PracticeBoot.active)void cloudInit();
   }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),escape:esc,requirement:equipmentRequirement,weight:item=>weightMeta(gearMassRef(item)),skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p});
-  if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, surfaceBodies, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get curriculumQuestion() { return curriculumMenuQuestion; }, get F() { return F; }, get LB() { return LB; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, HOST, SH, START, ACT: Object.assign(Object.create(ACT), {
+  if (!PracticeBoot.active && (location.protocol === 'file:' || location.hostname === 'localhost')) window.__bw = { openCargoLesson, Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, surfaceBodies, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get Q() { return Q; }, get curriculumQuestion() { return curriculumMenuQuestion; }, get F() { return F; }, get LB() { return LB; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, setCE: e => { CE = e; }, legacySponsorship: sponsorshipOffer, HOST, SH, START, ACT: Object.assign(Object.create(ACT), {
     equip: data => changeDevelopmentEquipment(data, true),
     unequip: data => changeDevelopmentEquipment(data, false)
   }), render, save, odds, gain, diffOf };

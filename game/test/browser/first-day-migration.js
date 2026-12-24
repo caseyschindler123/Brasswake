@@ -285,11 +285,11 @@ test('first-day · saying goodbye gives the key without assigning a dungeon ques
   await enter(page);
   await advanceToPassage(page,'Drowned Knight');
   await speech(page,'[data-a=firstdayadvance][data-step=farewell]');
-  await expect(page.locator('#tracked-task')).toBeHidden();
+  await expect(page.locator('#tracked-task')).toContainText('Talk with Odalys in Tallyport');
   expect(await page.evaluate(()=>{
     const {S}=__bw;
-    return [S.hints,S.knownEntrances[1],S.firstDay.stage,!!S.firstDay.vaultIntro,!!S.trackedTask,!!__bw.HOST.taskTarget()];
-  })).toEqual([1,true,'done',false,false,false]);
+    return [S.hints,S.knownEntrances[1],S.firstDay.stage,!!S.firstDay.vaultIntro,!!S.trackedTask,__bw.HOST.taskTarget()];
+  })).toEqual([1,true,'done',false,false,{kind:'npc',role:'odalys',region:1}]);
   expect(errors).toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 const { expect } = require('@playwright/test');
 const { screenshot } = require('./flow');
 const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
-const { registeredPage, advanceDialogueUntil } = require('./menu-helpers');
+const { registeredPage } = require('./menu-helpers');
 const { chooseCreationAppearance, openSettings, sessionAction, sessionPage, backSession } = require('./session-ui');
 
 // Public save import prepares post-tutorial access and a nearby location.
@@ -43,36 +43,33 @@ async function prepareTraveller(page, name, region, locate, {injured = false, sh
 
 async function battleRelease(page, info, { hosted = true } = {}) {
   await prepareTraveller(page, 'Battle Review', 1, () => {
-    const e = Scene.find(e => e.kind === 'boss' && e.r === 1);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const p = [e.x + dx, e.y + dy], safe = Scene.safePosition(p, 1);
-      if (safe[0] !== p[0] || safe[1] !== p[1]) continue;
-      if (Scene.find(other => other !== e && !other.hidden && Math.abs(other.x - p[0]) + Math.abs(other.y - p[1]) <= 1)) continue;
-      return p;
+    // Use a real field encounter. The legacy examiner has no world entity.
+    for (const e of Scene.ents()) {
+      if (e.kind !== 'mon' || e.r !== 1 || e.hidden || e.dead || !e.inst?.tpl?.startsWith('b') || e.tutorial) continue;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const at = [e.x + dx,e.y + dy], safe = Scene.safePosition(at,1);
+        if (!safe?.every((v,i)=>v===at[i])) continue;
+        if (Scene.find(other=>other!==e && !other.hidden && Math.hypot(other.x-at[0],other.y-at[1])<1.5)) continue;
+        return at;
+      }
     }
-    throw Error('No clear approach to the First Circle Examiner');
+    throw Error('No clear combat approach in Tallyport');
   });
   const press = target => info.project.use.hasTouch ? target.tap() : target.click();
-  const say = registeredPage(page, 'town.rivals');
-  async function chooseReply(name) {
-    const reply = say.getByRole('button', {name, exact:true});
-    const next = say.getByRole('button', {name:'Continue', exact:true});
-    await advanceDialogueUntil(say, reply, next, press, 12);
-    await press(reply);
-  }
-
   const coach = page.locator('[data-a=coachok]');
-  const contact = page.locator('#world-contact');
-  await expect(contact).toHaveAccessibleName('Varrick Stone');
-  await press(contact);
-  await expect(say).toBeVisible();
-  await chooseReply('Represent Tallyport');
-  await chooseReply('See the examination');
-  const examination = page.getByRole('button', {name:'Stand the examination', exact:true});
-  await expect(examination).toBeEnabled();
-  await press(examination);
+  const opponent=await page.evaluate(()=>{
+    const [x,y]=Scene.pos();
+    const nearest=Scene.ents().filter(e=>e.kind==='mon' && e.r===1 && !e.hidden && !e.dead)
+      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+    return nearest.id;
+  });
+  const plate=page.locator('.creature-plate[data-creature-id="'+opponent+'"]');
+  await expect(plate).toBeVisible();
+  await press(plate);
   if (await coach.isVisible()) await press(coach);
-  await press(page.locator('#combat-bar [data-id="basic.swords"]'));
+  const basic=page.locator('#combat-bar [data-id="basic.swords"]');
+  await expect(basic).toHaveAttribute('aria-disabled','false');
+  await press(basic);
   if (await coach.isVisible()) await press(coach);
   const combat = registeredPage(page, 'combat');
   await combat.getByRole('textbox').fill('SELECT -987654321 AS unrelated_result');

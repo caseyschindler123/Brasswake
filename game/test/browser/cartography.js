@@ -1883,8 +1883,9 @@ test('cartography · Ledger selection updates the play objective without changin
   expect(await f.evaluate(()=>({tracked:__bw.S.trackedTask,waypoint:JSON.stringify(__bw.S.cartography?.waypoint)})))
     .toEqual({tracked:false,waypoint:original});
   await press(detail.getByRole('button', {name:'Back',exact:true}));
-  await openTaskGroup('Ranked bouts');
-  const ranks = taskButton('dojo-return');
+  await openTaskGroup('Pilgrimage');
+  const ranks = taskButton('pilgrimage.road');
+  const roadAction=await ranks.locator('.menu-ui-row-label').innerText();
   await press(ranks);
   await press(detail.getByRole('button', {name:'Track',exact:true}));
   const entry=await f.evaluate(()=>{
@@ -1906,14 +1907,16 @@ test('cartography · Ledger selection updates the play objective without changin
     s.dj[1]={...s.dj[1],ranked:true};
     __bw.save();__bw.render();
     return s.trackedTask;
-  })).toBe('dojo-return');
-  await expect(hud).toContainText('1/8');
+  })).toBe('pilgrimage.road');
+  await expect(hud).toContainText(roadAction);
   await openTasks();
-  await expect(ranks).toContainText('Challenge the master');
+  // The selected objective is pinned above the collapsed groups.
+  await expect(ranks).toBeVisible();
+  await expect(ranks).toContainText(roadAction);
   await expect(ranks).toHaveAttribute('aria-pressed', 'true');
-  await openTaskGroup('Trials');
-  for(const id of ['sponsor.hesper','sponsor.varrick'])
-    await expect(taskButton(id)).toBeVisible();
+  for(const id of ['dojo-return','sponsor.hesper','sponsor.varrick'])
+    await expect(taskButton(id)).toHaveCount(0);
+  expect(await f.evaluate(()=>JSON.stringify(__bw.S.cartography?.waypoint))).toBe(original);
   await closeTasks();
   await press(f.getByRole('button',{name:'Settings',exact:true}));
   await expect(sessionPage(f,'settings')).toBeVisible();

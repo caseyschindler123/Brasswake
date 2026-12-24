@@ -85,12 +85,8 @@ async function openTeachingBeds(page,info,stats){
 }
 
 async function finishNewGuidedDay(page,info,stats,study){
-  await expect(page.locator('#enc')).toContainText('Hesper Coyle');
-  await expect(page.locator('#enc')).toContainText(/first bout.*open/i);
-  await expect(page.locator('#enc')).toContainText('Tamsin is waiting outside.');
-  await page.locator('[data-a=qleave]').last().click();
   const speaker=speechName(page);
-  await expect(page.locator('#enc')).toBeHidden();
+  expect(await page.evaluate(()=>__bw.S.firstDay.guideOffered)).toBe(true);
   const hearDirections=async()=>{
     await expect(speaker).toContainText('Tamsin');
     const action=await page.evaluate(()=>__bw.Combat.snapshot().actions[0].name);
@@ -107,7 +103,7 @@ async function finishNewGuidedDay(page,info,stats,study){
     else await speech(page);
   }
   if(study)await earnedDojoReadiness(page,info,stats);
-  await visit(page,'hallexit',stats);
+  await require('./first-day-helper').acceptOptionalGuide(page,stats);
   if(!await page.evaluate(()=>__bw.S.firstDay.directions)){
     await talkToTamsin(page,stats);
     await hearDirections();

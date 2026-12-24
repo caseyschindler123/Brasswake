@@ -1052,6 +1052,7 @@ for(const source of ['varrick','hesper']){
     await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
     const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
     await f.evaluate(()=>{window.__bwFast=true;});
+    if(source==='varrick')await require('./legacy-examiner').legacyExaminer(f);
     await f.evaluate(source=>{
       if(source==='hesper'){
         // A saved first ranked win. The repeated dialogue is the flow under test.
@@ -1074,7 +1075,13 @@ for(const source of ['varrick','hesper']){
       if (source === 'hesper') {
         const directory = activeMenu(f, 'services.town');
         if (await directory.isVisible()) await directory.getByRole('button', {name: 'Talk to the master'}).click();
-        await activeMenu(f, 'dojo.training').locator('[data-menu-action="dojo.sponsor"]').click();
+        // There is no standalone sponsor in the new directory. Resume the
+        // historic conversation directly to exercise its saved replies.
+        const training=activeMenu(f,'dojo.training');
+        await expect(training.locator('[data-menu-action="dojo.sponsor"]')).toHaveCount(0);
+        await expect(training.locator('[data-menu-action="dojo.openTournament"]')).toBeVisible();
+        await training.getByRole('button',{name:'Close',exact:true}).click();
+        await f.evaluate(()=>__bw.legacySponsorship(Scene.find(e=>e.r===1&&e.kind==='master')));
       }
       const conversation = activeMenu(f, 'town.rivals');
       await expect(conversation.getByRole('heading', {name: source === 'hesper' ? 'Hesper Coyle' : 'Varrick Stone'})).toBeVisible();

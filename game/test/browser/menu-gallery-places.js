@@ -337,6 +337,7 @@ async function rivalAndSponsorship(context) {
   await report(context,'M118','town.rivals','tallyport-rival-offered-purse');
   expect(await at(page)).toEqual(rival.position);
 
+  await require('./legacy-examiner').legacyExaminer(page);
   const examiner = await contact(page,'boss',{r:1});
   await expect(heading(choices,examiner.name)).toBeVisible();
   await readPassages(choices);

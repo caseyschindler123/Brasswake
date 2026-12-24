@@ -97,7 +97,8 @@ test('NPC names stay anchored and a tap selects the speaker and reveals the job'
   if(await masterService.isVisible())await press(masterService);
   const training=registeredPage(frame,'dojo.training');
   await expect(training.getByRole('heading',{name:'Hesper Coyle',exact:true})).toBeVisible();
-  const entries=['Ranked bout','Learn and practice SQL','The tournament','Advancement goods and orders'];
+  const entries=['Study the local exercise','Official meeting','Learn and practice SQL','Advancement goods and orders'];
+  if(await frame.evaluate(()=>!!__bw.S.seen['intro.practice']))entries.push('Watch a practice match');
   await expect(training.getByRole('list').getByRole('button')).toHaveCount(entries.length);
   for(const label of entries){
     const option=training.getByRole('button',{name:new RegExp('^'+label)});
@@ -509,6 +510,7 @@ test('named dialogue and story portraits follow the person across legacy picture
 test('human examiner cards show their illustrations and retain the Grand Audit entry requirement',async({page})=>{
   const frame=await scene(page,'tallyport');
   for(const [region,slug] of [[1,'varrick-stone'],[8,'the-council']]){
+    await require('./legacy-examiner').legacyExaminer(frame,region);
     await frame.evaluate(r=>{
       const examiner=Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r);
       const {world}=Scene.debug();

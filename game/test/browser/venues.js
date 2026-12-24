@@ -615,7 +615,9 @@ test('venues · the second beginner student has an open teaching approach beside
   const {visit}=require('./first-day-helper');
   await visit(frame,'student',{fixture:false,steps:0},{i:1});
   const services=registeredPage(frame,'services.town');
-  await services.getByRole('button',{name:'Talk to the student',exact:true}).click();
+  await expect(services.or(frame.locator('dialog[data-story-scene]'))).toBeVisible();
+  if(await services.isVisible())await services.getByRole('button',{name:'Talk to the student',exact:true}).click();
+  await require('./first-day-helper').studentGreeting(frame);
   const specialist=registeredPage(frame,'ledger.lessons.specialist');
   await expect(registeredAction(specialist,'open.ledger.lessons.reader','limit')).toBeVisible();
   await screenshot(page,info,'dojo-second-student-lesson');
@@ -643,7 +645,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   expect(anchors.dy).toBeLessThanOrEqual(1);
   expect(anchors.speechBottom).toBeLessThan(0);
   expect(await frame.evaluate(()=>Scene.debug().labels.some(label=>label.e.kind==='dummy'))).toBe(false);
-  await expect(frame.locator('#tracked-task')).toContainText('Walk over and tap Odalys');
+  await expect(frame.locator('#tracked-task')).toContainText('Talk with Odalys in Tallyport');
   await frame.waitForTimeout(650);
   await expect(registeredPage(frame,'dialogue.story')).toBeHidden();
   await drive(frame,[door[2]]);

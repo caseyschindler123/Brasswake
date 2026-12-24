@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot, waitForWorldRequests } = require('./flow');
 const {fullArrival,waitForCharacterEntry}=require('./intro-helper');
 const {drivePath}=require('./movement');
-const {speech,registeredSpeech,speechText,clickWorld,readFirstSql,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
+const {speech,registeredSpeech,speechText,clickWorld,expectSparringOrders}=require('./first-day-helper');
 const {registeredPage,selectRegisteredSection,closeRegisteredPage}=require('./menu-helpers');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
@@ -227,9 +227,10 @@ async function meetDojoTeacher(page, name) {
 
 async function firstDojoLesson(page,info) {
   await meetDojoTeacher(page,'Odalys Brine');
-  await speech(page,'[data-a=odx][data-n="1"]');
-  await watchOdalysStrike(page);
-  await speech(page,'[data-a=odx][data-n="2"]');
+  await require('./first-day-helper').completeMonasteryLesson(page);
+  // Sparring remains a playable replay after the new practice route.
+  await meetDojoTeacher(page,'Odalys Brine');
+  await speech(page,'[data-a=sparreplay]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [turn,columns] of ['order_id','order_id, order_date','*'].entries()){
     await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
@@ -245,16 +246,8 @@ async function firstDojoLesson(page,info) {
     await expect(spar.locator('.f-result')).toContainText('strikes');
     if(turn<2)await spar.getByRole('button',{name:'Next turn'}).click();
   }
-  await spar.getByRole('button',{name:'Try the dummy'}).click();
-  const lesson=page.locator('#enc');
-  await expect(lesson.locator('#sql')).toHaveCount(0);
-  await lesson.getByRole('button',{name:'Attack',exact:true}).click();
-  await readFirstSql(page);
-  await require('./first-day-helper').finishFirstSql(page);
-  await expect(lesson).toContainText('Your first ability');
-  await screenshot(page,info,'published-dojo-dummy');
-  await lesson.locator('[data-a=qleave]').last().click();
-  await expect(lesson).toBeHidden();
+  await spar.getByRole('button',{name:'Done',exact:true}).click();
+  await expect(spar).toBeHidden();
 }
 
 // Answer from the published wording. Each row is a way a player could apply
@@ -274,11 +267,14 @@ async function learnSorting(page, info) {
   await meetDojoTeacher(page,'Davy Pruitt');
   const specialist=registeredPage(page,'ledger.lessons.specialist');
   const contact=registeredPage(page,'services.town');
-  await expect(specialist.or(contact)).toBeVisible();
+  await expect(specialist.or(contact).or(page.locator('dialog[data-story-scene]'))).toBeVisible();
   if(await contact.isVisible()){
     await expect(contact.getByRole('heading',{name:'Davy Pruitt',exact:true})).toBeVisible();
     await contact.getByRole('button',{name:'Talk to the student',exact:true}).click();
   }
+  const greeting=page.getByRole('dialog',{name:'Story',exact:true});
+  await expect(greeting).toContainText('Davy Pruitt');
+  await greeting.getByRole('button',{name:'Close',exact:true}).click();
   await specialist.getByRole('button',{name:/^Sorting rows\b/}).click();
   const reader=registeredPage(page,'ledger.lessons.reader');
   await expect(reader.getByRole('heading',{name:'Sorting rows',exact:true})).toBeVisible();

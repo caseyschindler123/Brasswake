@@ -56,6 +56,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
+  if(kind==='boss')await require('./legacy-examiner').legacyExaminer(frame,region);
   const lane = await frame.evaluate(({ kind, region, elite, fencing, clearReentry, armored, species }) => {
     Sound.setMu(false);
     window.__bwFast = true;

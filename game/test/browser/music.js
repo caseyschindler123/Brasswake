@@ -132,6 +132,7 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     await games.getByRole('button', {name:'Close', exact:true}).click();
     await f.waitForFunction(() => Sound.playing() === 'm_brackwater', null, { timeout: 20000 });
     const beginMusicFight = async boss => {
+      if(boss)await require('./legacy-examiner').legacyExaminer(f,2);
       const actionId = await f.evaluate(boss => {
          const { map } = Scene.debug(), e = Scene.find(e => e.kind === (boss ? 'boss' : 'mon') && e.r === 2 && !e.dead && !e.dying);
         if (!e) throw Error('Missing music combat target');

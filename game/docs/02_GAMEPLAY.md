@@ -654,6 +654,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-24 · Planned Pilgrimage corrections. The first lesson counts toward shared SQL study. A return visit keeps practice available alongside optional conversation. Accepting the first-day guide shows its current task unless the player chose a different task or turned tracking off. Sale directions stop reopening after acknowledgement. Ordinary dungeon charts and saves use the region number even on authored floors.
 - 2026-12-24 · Planned [stadium review](plans/pilgrimage/TOWNS.md#stadium-review-december-24). Watching an exhibition places the character beside the rail and returns them to the gate. Keep the two fighters out of player targeting and pursuit. Preserve camera visibility preferences while watching. The board closes before moving the player.
 
 - 2026-12-24 · Planned Pilgrimage release. Keep the opening name and home replies and the four ship tool visits on their familiar controls. Save each story reply with the active character. Confirm a skip even during dialogue. Use the shared SQL editor for lessons. The distributed game contains the eight regional dungeon journeys and the sealed portal. It omits the retired destination maps.

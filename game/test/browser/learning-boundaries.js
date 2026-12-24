@@ -552,10 +552,10 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await expect(journalMenu).toContainText('Your next step');
   await expect(journalMenu.locator('.menu-ui-summary')).toContainText('Complete Odalys’s free technique training');
   await expect(journalMenu.getByRole('button',{name:'Optional SQL practice',exact:true})).toBeVisible();
-  await expect(journalMenu).not.toContainText('separate from your Technique Book');
+  await expect(journalMenu).not.toContainText('Your road book follows your journey. Everyone in this household can read Unusual Findings.');
   await screenshot(page,info,'journal-next-step');
   await selectRegisteredSection(journalMenu, 'story', 'journal.section');
-  await expect(journalMenu).toContainText('separate from your Technique Book');
+  await expect(journalMenu).toContainText('Your road book follows your journey. Everyone in this household can read Unusual Findings.');
   await closeRegisteredPage(journalMenu);
   await page.evaluate(()=>Dev.resources({gold:1000}));
   expect(await page.evaluate(()=>Scene.ents().some(e=>e.name==='Odalys Brine'))).toBe(false);
@@ -608,28 +608,30 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   if (await ledgerCaller.isVisible()) await closeRegisteredPage(ledgerCaller);
   await expect(bankTask).toBeVisible();
   await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
-  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.save();__bw.render();});
+  // Explicitly untrack before choosing the new public campaign objective.
+  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.S.trackedTask=false;__bw.save();__bw.render();});
   await journal.click();
   await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Choose a task in View tasks and tap Track to show it on the map.');
-  expect(await page.evaluate(()=>!!__bw.S.trackedTask)).toBe(false);
+  expect(await page.evaluate(()=>__bw.S.trackedTask)).toBe(false);
   await journalMenu.getByRole('button',{name:'View tasks',exact:true}).click();
   const tasks=registeredPage(page,'journal.active');
-  const dojo=tasks.locator('[data-menu-row="dojo-return"]');
-  await expect(dojo).toContainText('Challenge Hesper Coyle at the Tallyport dojo');
-  await expect(dojo.locator('[data-menu-action="journal.inspect"]')).toHaveAttribute('aria-pressed','false');
-  const sponsor = tasks.locator('[data-menu-row="sponsor.varrick"]');
-  if (!await sponsor.isVisible()) {
-    const group = await sponsor.getAttribute('data-menu-disclosure-group');
+  await expect(tasks.locator('[data-menu-row="dojo-return"], [data-menu-row="sponsor.varrick"]')).toHaveCount(0);
+  const road=tasks.locator('[data-menu-row="pilgrimage.road"]');
+  if (!await road.isVisible()) {
+    const group = await road.getAttribute('data-menu-disclosure-group');
     await tasks.locator('.menu-ui-row-disclosure summary').filter({hasText:group}).click();
   }
-  await registeredAction(tasks,'journal.inspect','sponsor.varrick').click();
+  const title=await road.locator('.menu-ui-row-label').innerText();
+  const inspect=registeredAction(tasks,'journal.inspect','pilgrimage.road');
+  await expect(inspect).toHaveAttribute('aria-pressed','false');
+  await inspect.click();
   const detail = registeredPage(page,'journal.detail');
   await expect(detail.getByRole('button',{name:'Track',exact:true})).toBeVisible();
   await detail.getByRole('button',{name:'Back',exact:true}).click();
-  await registeredAction(tasks,'journal.track','sponsor.varrick').click();
-  await expect(registeredAction(tasks,'journal.untrack','sponsor.varrick')).toBeFocused();
+  await registeredAction(tasks,'journal.track','pilgrimage.road').click();
+  await expect(registeredAction(tasks,'journal.untrack','pilgrimage.road')).toBeFocused();
   await tasks.getByRole('button',{name:'Back',exact:true}).click();
-  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText('Ask Varrick Stone about representing Tallyport');
+  await expect(journalMenu.locator('.menu-ui-summary')).toHaveText(title);
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page,info,'journal-after-the-guide');
 });

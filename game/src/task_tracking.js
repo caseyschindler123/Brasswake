@@ -10,7 +10,7 @@ const TaskTracking = (() => {
     if (!pilgrimage) return saved === undefined && guideStep ? 'first-day' : saved;
     if (saved === 'dojo-return' || /^(?:trial|tournament|sponsor)\./.test(saved || '')) return campaignTask;
     if (saved !== undefined) return saved;
-    if (guideStep && rows?.some(row => row.taskId === 'first-day' && row.stepId.startsWith('ship-'))) return 'first-day';
+    if (guideStep && rows?.some(row => row.taskId === 'first-day' && row.status === 'active')) return 'first-day';
     if (pilgrimage.next?.objective) return campaignTask;
     return undefined;
   }

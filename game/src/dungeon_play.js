@@ -29,7 +29,7 @@ const DungeonPlay = (() => {
     const current = () => { const d = dg(); return d && progress(d.r); };
     function snapshot(departing = false) {
       clearTimeout(movementSave);movementSave=0;
-      const d=dg(),m=a.scene.debug().map;if(!d||!m||!m.dungeonFloor||(m.layout?.expedition||m.r)!==d.r||m.f!==d.f)return;
+      const d=dg(),m=a.scene.debug().map;if(!d||!m||!m.dungeonFloor||Dungeons.mapRegion(m)!==d.r||m.f!==d.f)return;
       DungeonProgress.compact(s(),a.now());
       const p=current();p.seen[d.f]=DungeonProgress.packSeen(m.discovered||[]);
       for(const e of m.ents)if(!e.challengeBoss&&(e.home||e.dungeonPursuit))DungeonProgress.rememberPursuit(p,e,d.f,a.now(),departing);

@@ -417,6 +417,7 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   };
   await expectOwnedItems(f);
   await closeRegisteredPage(bag(f));
+  await require('./legacy-examiner').legacyExaminer(f);
   await f.evaluate(() => {
     const e = Scene.find(e => e.kind === 'boss' && e.r === 1);
     if (!e) throw Error('Could not find the First Circle Examiner');

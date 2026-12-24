@@ -6,6 +6,10 @@ The verified Tallyport hotfix closed at `48d976cd` and the documentation tip was
 
 The [integrated street survey](pilgrimage/TOWNS.md#integrated-survey-december-24) and local checkpoint reload pass on synthetic data. The [independent browser review](pilgrimage/READINESS.md#independent-browser-review-after-capacity-returned) covers real character entry in a synthetic world. The [personal stadium review](pilgrimage/TOWNS.md#stadium-review-december-24) is complete. The [required rehearsal](pilgrimage/READINESS.md#local-repairs-and-required-rehearsal), remaining full journeys and publication checks are pending.
 
+## December 24 local rehearsal
+
+The first unsubmitted package passed 2,263 core tests. Four of eight local production journeys failed. The [repair record](pilgrimage/READINESS.md#first-production-rehearsal) covers the failures and the new checks. Keep all eight approved stadiums, the sealed portal, the original icon and household scope together. Fresh package verification, local browser coverage, full review and hosted confirmation remain open.
+
 ## Original authorization
 
 Casey authorized local implementation on December 23. Gameplay Updates goes first, followed by a separate urgent hotfix. Wait for explicit verified hotfix closure and handoff before any release activity. Keep the manuscript private. Paid assets and changes to generation settings need separate approval. [Integration checklist](pilgrimage/READINESS.md)

@@ -72,3 +72,31 @@ test('FirstDay retires compulsory prompts and keeps already earned guide state p
   assert.deepEqual(sale.inv,[{id:'kept'}]);
   assert.equal(sale.firstDay.stage,'introduction');
 });
+
+test('optional guide tracks accepted work and releases the player after sale directions',()=>{
+  const actor={path:'warrior',gd:7,firstDay:{stage:'sell',oldWeapon:'axe'},inv:[{id:'axe'}]};
+  const pilgrimage={next:opening},ctx={guideStep,pilgrimage};
+  const {tasks:rows}=FirstDay.trackedObjectives(actor,ctx);
+  assert.equal(Tasks.selection(actor,{...ctx,rows}),'first-day');
+  for(const id of [false,'town.chosen','pilgrimage.road'])
+    assert.equal(Tasks.selection({...actor,trackedTask:id},{...ctx,rows}),id);
+  assert.equal(FirstDay.pending(actor,guideStep,ctx),true);
+  actor.firstDay.saleDirections=true;
+  assert.equal(FirstDay.trackedObjectives(actor,ctx).tasks[0].target.role,'stallkeep');
+  assert.equal(FirstDay.pending(actor,guideStep,ctx),false);
+  actor.inv=[];
+  assert.equal(FirstDay.conversation(actor,guideStep,ctx).action,'missing');
+  assert.equal(Tasks.selection(actor,{...ctx,rows:[]}),'pilgrimage.road');
+});
+
+test('a legacy guide with no firstDay record can finish without reviving the examiner',()=>{
+  const actor={path:'warrior',gd:14};
+  const ctx={pilgrimage:true,guideStep:{id:'road',say:true,action:'Walk to the stadium gate',target:{kind:'guide-step'}}};
+  assert.equal(FirstDay.conversation(actor,ctx.guideStep,ctx).action,'legacy');
+  assert.equal(FirstDay.trackedObjectives(actor,ctx).tasks[0].stepId,'road');
+  actor.gd=15;
+  actor.seen={'guide.farewell.pending':1};
+  assert.equal(FirstDay.conversation(actor,null,ctx).action,'legacyFarewell');
+  delete actor.seen['guide.farewell.pending'];
+  assert.equal(FirstDay.conversation(actor,null,ctx),null);
+});

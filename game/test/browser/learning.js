@@ -39,11 +39,12 @@ async function meet(page, index) {
     return { ...spec, name: student.name };
   }, index);
   const services = registeredPage(page, 'services.town');
-  await expect(services.or(specialistMenu(page))).toBeVisible();
+  await expect(services.or(specialistMenu(page)).or(page.locator('dialog[data-story-scene]'))).toBeVisible();
   if (await services.isVisible()) {
     await expect(services.getByRole('heading', { name: expected.name, exact: true })).toBeVisible();
     await services.getByRole('button', { name: 'Talk to the student', exact: true }).click();
   }
+  await require('./first-day-helper').studentGreeting(page,expected.name);
   await expect(specialistMenu(page).getByRole('heading', { level: 2, name: expected.title, exact: true })).toBeVisible();
   await expect(registeredAction(specialistMenu(page), 'ledger.command', 'mixed'))
     .toHaveAccessibleName('Practice ' + expected.title);

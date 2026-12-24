@@ -693,7 +693,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   const errors=observeErrors(page);
   const {chooseCreationAppearance}=require('./creation-helper');
   const {fullArrival}=require('./intro-helper');
-  const {person,readFirstSql,watchOdalysStrike}=require('./first-day-helper');
+  const {person,completeMonasteryLesson,acceptOptionalGuide}=require('./first-day-helper');
   const stats={fixture:false,steps:0,queries:0,fullSurfaceJourney:true};
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -705,14 +705,9 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await speech(page);
   await person(page,'dojo',stats);
   await person(page,'odalys',stats);
-  const talk=registeredPage(page,'services.town').getByRole('button',{name:'Talk to Odalys',exact:true});
-  const odalys=registeredSpeech(page).getByRole('heading',{name:'Odalys Brine',exact:true});
-  await expect(talk.or(odalys)).toBeVisible();
-  if(await talk.isVisible())await talk.click();
-  await expect(odalys).toBeVisible();
-  await speech(page,'[data-a=odx][data-n="1"]');
-  await watchOdalysStrike(page);
-  await speech(page,'[data-a=odx][data-n="2"]');
+  await completeMonasteryLesson(page);
+  await person(page,'odalys',stats);
+  await speech(page,'[data-a=sparreplay]');
   const spar=page.locator('#fight.lesson-spar');
   const button=name=>spar.getByRole('button',{name,exact:true});
   for(let turn=0;turn<3;turn++){
@@ -723,12 +718,9 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
     await button('Watch strike').click();
     if(turn<2)await button('Next turn').click();
   }
-  await button('Try the dummy').click();
-  await page.locator('[data-a=practicepage]').click();
-  await readFirstSql(page);
-  await require('./first-day-helper').finishFirstSql(page);
-  await expect(page.locator('#enc')).toContainText('Your first ability');
-  await page.locator('#enc [data-a=qleave]').last().click();
+  await button('Done').click();
+  await acceptOptionalGuide(page,stats);
+  if(!await registeredSpeech(page).isVisible())await visit(page,'guide',stats);
   const expectedStep=await page.evaluate(()=>__bw.S.gd);
   expect(expectedStep).toBe(4);
   const speaker=registeredSpeech(page).getByRole('heading');
@@ -737,7 +729,7 @@ test('a fresh arrival can gather Reid’s wild oats before the first guided figh
   await expect(speaker).toContainText('Tamsin');
   await speech(page,'[data-a=firstdayadvance][data-step=hunt]');
   expect(await page.evaluate(()=>__bw.S.firstDay.directions)).toBe(true);
-  await visit(page,'hallexit',stats);
+  expect(await page.evaluate(()=>!!Scene.inHall())).toBe(false);
 
   const hud=page.locator('#tracked-task');
   async function track(id, action){

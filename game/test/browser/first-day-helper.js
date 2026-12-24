@@ -93,6 +93,7 @@ const speechPanel = frame => frame.locator('#say:visible').or(registeredSpeech(f
 const speechName = frame => frame.locator('#say:visible .say-name b').or(registeredSpeech(frame).getByRole('heading'));
 const speechText = frame => frame.locator('#say-text:visible').or(registeredSpeech(frame).locator('.menu-ui-summary:visible'));
 const contactName = (frame, name) => speechName(frame).and(frame.getByText(name, {exact:true}))
+  .or(frame.locator('dialog[data-story-scene]').getByText(name,{exact:true}))
   .or(registeredSpeech(frame).locator('.menu-ui-subtitle').and(frame.getByText(name, {exact:true})));
 
 async function waitForRegisteredPassage(panel) {
@@ -298,8 +299,8 @@ async function query(f,sql){
 }
 
 async function tapPerson(f,person,kind) {
-  const guide=kind==='guide',reid=kind==='reidactor';
-  const opened=guide||reid?contactName(f,person.name)
+  const guide=kind==='guide',resident=kind==='reidactor'||kind==='reidtamsin';
+  const opened=guide||resident?contactName(f,person.name)
     :registeredPage(f,'shop.stallkeeper').or(f.locator('#sheet [data-a=sellcommon]:visible'));
   if(await opened.isVisible())return true;
   if(guide) {
@@ -329,7 +330,7 @@ async function tapPerson(f,person,kind) {
         if(error.name!=='TimeoutError')throw error;
       }
     }
-    if(reid&&!clicked){
+    if(resident&&!clicked){
       const contact=f.locator('#world-contact').and(f.getByRole('button',{name:person.name,exact:true}));
       if(await contact.isVisible()){
         try{
@@ -380,7 +381,7 @@ async function tapPerson(f,person,kind) {
         if(reapproach)return false;
       }
     }
-    if(guide||reid)await expect(opened).toHaveText(person.name);
+    if(guide||resident)await expect(opened).toHaveText(person.name);
     else await expect(opened).toBeVisible();
     return true;
   } finally {
@@ -443,7 +444,7 @@ async function visit(f,kind,stats,extra={}){
   await speech(f,undefined,preserveGuide);
   if(await guideSpeaking())return;
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
-  if(kind==='guide'||kind==='stallkeep'||kind==='reidactor'){
+  if(kind==='guide'||kind==='stallkeep'||kind==='reidactor'||kind==='reidtamsin'){
     if(!await tapPerson(f,e,kind)){
       // A blocked guide step can leave her feet beyond the adjacent grid cell.
       adjacent=false;
@@ -545,11 +546,12 @@ async function earnedDojoReadiness(f,info,stats){
     }, i);
     expect(teacher.concepts).toContain(id);
     await visit(f,'student',stats,{i});
-    await expect(directory.or(specialist)).toBeVisible();
+    await expect(directory.or(specialist).or(f.locator('dialog[data-story-scene]'))).toBeVisible();
     if (await directory.isVisible()) {
       await expect(directory.getByRole('heading',{name:teacher.name,exact:true})).toBeVisible();
       await directory.getByRole('button',{name:'Talk to the student',exact:true}).click();
     }
+    await studentGreeting(f,teacher.name);
     await expect(specialist.getByRole('heading',{name:teacher.title,exact:true})).toBeVisible();
     await practise(id);
   }
@@ -694,4 +696,59 @@ async function finishFirstSql(page) {
     if(field!=='*')await lesson.getByRole('button',{name:'Continue',exact:true}).click();
   }
 }
-module.exports={finishFirstSql,watchOdalysStrike,expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};
+async function studentGreeting(frame,name) {
+  const story=frame.locator('dialog[data-story-scene]');
+  const lessons=registeredPage(frame,'ledger.lessons.specialist');
+  await expect(story.or(lessons)).toBeVisible();
+  for(let i=0;i<8 && await story.isVisible();i++) {
+    if(name)await expect(story).toContainText(name);
+    await story.getByRole('button',{name:/^(Continue|Close)$/}).click();
+  }
+  await expect(lessons).toBeVisible();
+}
+
+async function acceptOptionalGuide(page,stats){
+  await visit(page,'hallexit',stats);
+  await visit(page,'reidtamsin',stats);
+  const offer=page.locator('dialog[data-story-scene]');
+  await expect(offer).toContainText('Tamsin');
+  await offer.getByRole('button',{name:'Show me.',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>__bw.S.firstDay.stage)).toBe('hunt');
+}
+
+async function completeMonasteryLesson(page,tryMistake=false){
+  const lessonPanel=page.locator('dialog[data-story-scene]');
+  const reply=name=>lessonPanel.getByRole('button',{name,exact:true});
+  const next=reply('Continue');
+  await expect(lessonPanel).toBeVisible();
+  for(let i=0;i<8&&await next.isVisible();i++)await next.click();
+  await reply('Watch the query').click();
+  await reply('104').click();
+  await reply('order_date').click();
+  const query=lessonPanel.locator('textarea');
+  await expect(query).toBeEditable();
+  if(tryMistake){
+    await query.fill('SELECT order_total FROM orders');
+    await reply('Run query').click();
+    await expect(query).toBeEditable();
+    expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(false);
+  }
+  await query.fill('SELECT order_date FROM orders');
+  await reply('Run query').click();
+  await expect(query).toHaveCount(0);
+  // Choose the first offered response on this disposable character.
+  for(let step=0;step<72 && await lessonPanel.isVisible();step++){
+    const answer=lessonPanel.locator('.conversation-replies button:visible').filter({hasNotText:'Return later'}).first();
+    await expect(answer).toBeVisible();
+    await answer.click();
+  }
+  await expect(lessonPanel).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>{
+    const data=JSON.parse(localStorage.getItem('brasswake.acct.v10')||localStorage.getItem('brasswake.acct.v9'));
+    const world=data.worlds[data.world],actor=world.slots[world.cur];
+    return [actor.pilgrimage.campaign.incident,actor.pilgrimage.campaign.firstPractice,
+      !!actor.seen['intro.practice'],!!world.learning.introduced.select];
+  })).toEqual(['shown',true,true,true]);
+}
+
+module.exports={studentGreeting,acceptOptionalGuide,completeMonasteryLesson,finishFirstSql,watchOdalysStrike,expectSparringOrders,registeredSpeech,speechPanel,speechName,speechText,advanceToPassage,readFirstSql,openPierFishing,holdFishingWater,prepareFishingKit,prepareFishingRod,equipStarterPole,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishLegacyGuide,earnedDojoReadiness,beginnerAnswer};

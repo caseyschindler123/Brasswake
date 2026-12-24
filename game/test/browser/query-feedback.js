@@ -765,10 +765,11 @@ test('query feedback · mark a teacher without losing the SQL draft or spending 
   await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='student'&&e.i===0)));
   const lesson = menu(f, 'ledger.lessons.specialist');
   const services = menu(f, 'services.town');
-  await expect(services.or(lesson)).toBeVisible();
+  await expect(services.or(lesson).or(f.locator('dialog[data-story-scene]'))).toBeVisible();
   if (await services.isVisible()) {
     await services.getByRole('button', { name: 'Talk to the student', exact: true }).click();
   }
+  await require('./first-day-helper').studentGreeting(f);
   await expect(lesson).toContainText('Your marked lesson');
   const begin = registeredAction(lesson, 'ledger.command', 'suggested');
   await expect(begin).toHaveAccessibleName('Begin lesson');

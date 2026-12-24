@@ -122,13 +122,14 @@ async function dojoStudent(page, info, helpers) {
   const student = await visitActor(page, 'student', {hall: true, index: 0});
   const menu = registeredPage(page, 'ledger.lessons.specialist');
   const services = registeredPage(page, 'services.town');
-  await expect(menu.or(services)).toBeVisible();
+  await expect(menu.or(services).or(page.locator('dialog[data-story-scene]'))).toBeVisible();
   let caller = before;
   if (await services.isVisible()) {
     await expect(services.getByRole('heading', {name: student.name, exact: true})).toBeVisible();
     caller = await readRouteEvidence(page);
     await services.getByRole('button', {name: 'Talk to the student', exact: true}).click();
   }
+  await require('./first-day-helper').studentGreeting(page,student.name);
   const mixed = registeredAction(menu, 'ledger.command', 'mixed');
   await expect(mixed).toHaveAccessibleName(/^Practice /);
   const entered = await readRouteEvidence(page);

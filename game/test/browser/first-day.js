@@ -34,7 +34,7 @@ test('first-day · road farewell completes across actual-distance phases before 
     await expect(registeredSpeech(f)).toBeVisible();
     // Reveal both passages on the capture pass while checking the same
     // farewell trigger and state at every movement phase.
-    await advanceToPassage(f,'Varrick Stone');
+    await advanceToPassage(f,'the stadium');
     if(phase===.8){
       await advanceToPassage(f,'Marigold');
       await expect(registeredSpeech(f).getByRole('button',{name:'Will I see you again?',exact:true})).toBeVisible();

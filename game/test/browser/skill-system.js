@@ -737,6 +737,7 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
     s.inv.push(sword);
     s.eq.weapon = sword.id;
   });
+  await require('./legacy-examiner').legacyExaminer(f);
   await standBy(f, 'boss');
   await speech(f, '#say [data-a=sponsoraccept]');
   expect(await f.evaluate(() => SliceTrials.sponsored(__bw.S))).toBe(true);

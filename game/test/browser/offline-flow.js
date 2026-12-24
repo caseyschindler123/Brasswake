@@ -24,8 +24,8 @@ async function openMagery(page){
   const menu=registeredPage(page,'character');
   const skill=registeredAction(menu,'character.inspect','magery');
   await expect(skill).toContainText('38');
-  await expect(skill).toContainText('Cap 45');
   await skill.click();
+  await expect(registeredPage(page,'character.detail')).toContainText('38 / 45');
   await expect(registeredPage(page,'character.detail').getByRole('heading',{name:'Magery'})).toBeVisible();
 }
 async function sandboxQuery(page,query,result){

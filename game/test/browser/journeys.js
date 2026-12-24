@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 require('./farm');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,person,query,beginnerFight,finishLegacyGuide,readFirstSql,expectSparringOrders,watchOdalysStrike}=require('./first-day-helper');
+const {speech,person,beginnerFight,expectSparringOrders}=require('./first-day-helper');
 
 const {finishNewGuidedDay}=require('./guided-gulls');
 
@@ -19,9 +19,14 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await require('./intro-helper').fullArrival(page,info,screenshot);await expect(page.locator('[data-a=conceal]')).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(3);await speech(page);
   await person(page,'dojo',stats);await expect.poll(()=>page.evaluate(()=>Scene.inHall())).toBe(1);
-  await person(page,'odalys',stats);await speech(page,'[data-a=odx][data-n="1"]');
-  await watchOdalysStrike(page);
-  await speech(page,'[data-a=odx][data-n="2"]');
+  const gold=await page.evaluate(()=>__bw.S.gold);
+  await person(page,'odalys',stats);
+  await require('./first-day-helper').completeMonasteryLesson(page,true);
+  stats.queries++;
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold+25);
+  await screenshot(page,info,'safe-first-ability');
+  await person(page,'odalys',stats);
+  await speech(page,'[data-a=sparreplay]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [i,columns] of [['1','order_id'],['2','order_id, order_date'],['3','*']]){
     await expect(spar.locator('.f-head b')).toContainText(i+'/3');
@@ -38,18 +43,9 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
     await expect(spar.locator('.f-result')).toContainText('strikes');
     if(i!=='3')await spar.getByRole('button',{name:'Next turn'}).click();
   }
-  const gold=await page.evaluate(()=>__bw.S.gold);
-  await spar.getByRole('button',{name:'Try the dummy'}).click();
+  await spar.getByRole('button',{name:'Done',exact:true}).click();
   expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold+25);
-  await expect(page.locator('#sql')).toHaveCount(0);
-  await page.locator('[data-a=practicepage]').click();
-  await readFirstSql(page);
-  await query(page,'SELECT order_total FROM orders');
-  await expect(page.locator('#q-out')).toContainText('Not yet');
-  await require('./first-day-helper').finishFirstSql(page);stats.queries++;
-  await expect(page.locator('#enc')).toContainText('Your first ability');
-  expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
-  await screenshot(page,info,'safe-first-ability');
+  expect(await page.evaluate(()=>!!__bw.S.seen['intro.spar'])).toBe(true);
   await finishNewGuidedDay(page,info,stats,path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
   if(process.env.BW_EARNED_GUIDED_SAVE==='1'){

@@ -159,7 +159,8 @@ case 'M-18': return [
       case 'M-22-return': return [...range(964,968),action(970,'offer-line','Offer the line'),...range(972,986)];
       case 'M-23-return': return [...range(1024,1028),action(1030,'take-loose-end','Take the loose end'),...range(1032,1048)];
       case 'M-24': return [...(p.branch === 'A' ? range(1070,1074) : range(1078,1082)),...range(1086,1090)];
-      case 'R1': return [line(9,copy.returns),line(11,copy.returns),line(p.privacy === 'named' ? 13 : 15,copy.returns)];
+      case 'R1': return [line(9,copy.returns,0,{speaker:'Odalys'}),line(11,copy.returns),
+        line(p.privacy === 'named' ? 13 : 15,copy.returns,0,{speaker:'Odalys'})];
       case 'R1-belief': return range(19,25,copy.returns);
       case 'R1-garden': return range(33,37,copy.returns);
       case 'R4-title': return [...range(87,91,copy.returns),

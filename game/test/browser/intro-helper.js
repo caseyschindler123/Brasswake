@@ -350,7 +350,10 @@ async function prepareOpeningDojo(frame, lessonComplete) {
   return frame.evaluate(lessonComplete=>{
     __bw.ACT.closesheet();
     const actor=__bw.S;
-    // The visual preview skipped the guide. Restore the opening dojo checkpoint.
+    // Restore the historical practice checkpoint for the old editor and
+    // strike regression cases. Fresh arrivals play the entire current route
+    // in journeys.js and the public rehearsal.
+    actor.pilgrimage.campaign.completed['M-05']=true;
     FirstDay.begin(actor).stage='dojo';
     actor.gd=3;
     actor.seen['guide.read.3']=1;

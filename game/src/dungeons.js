@@ -442,6 +442,10 @@ const Dungeons = (() => {
       ret:'inspection, result',sql:'SELECT inspection, result FROM equipment_checks',tables:['equipment_checks'],kw:['SELECT','FROM'],
       practiceSetup:"CREATE TABLE equipment_checks (inspection TEXT, result TEXT); INSERT INTO equipment_checks VALUES ('Brake','Pass'),('Harness','Pass'),('Anchor','Review');"}
   };
+  // Regional layouts store their authored map object under expedition.
+  // Only an explicit alternate dungeon ID can override the surface region.
+  const specialLayout=layout=>!!Depths && layout?.expedition===Depths.ID;
+  const mapRegion=map=>specialLayout(map.layout) ? Depths.ID : map.r;
   const get=r=>Depths && r===Depths.ID ? Depths.definition : dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
   const geometry=spec=>Layouts.compile({...spec,w:spec.r===1?spec.oldW:W,h:spec.r===1?spec.oldH:H});
   const routeOf=spec=>[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
@@ -627,7 +631,7 @@ const Dungeons = (() => {
     }
     return compiled.get(key);
   }
-  return { get, floor, build, roomAt, REVISION:Diagonal.revision, districtFinds:Diagonal.districtFinds, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+  return { get, floor, build, roomAt, specialLayout, mapRegion, REVISION:Diagonal.revision, districtFinds:Diagonal.districtFinds, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
     ...(typeof module!=='undefined'?{legacyBuild:buildLegacy,previousBuild}:{}) };
 })();
 
