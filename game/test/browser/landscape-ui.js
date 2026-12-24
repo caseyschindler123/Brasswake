@@ -1,3 +1,4 @@
+const {practiceEntry}=require('./practice-entry');
 const {registeredPage, registeredAction, selectRegisteredSection, closeRegisteredPage} = require('./menu-helpers');
 const {chooseCreationAppearance, sessionAction, sessionField, sessionPage, backSession}=require('./session-ui');
 const {test,expect}=require('@playwright/test');
@@ -794,7 +795,7 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
 // Hosted Practice still exposes the shared game keyboard and insertable schema controls.
 async function openPracticeSql(page,touch){
   await page.goto('/Brasswake/index.html?practice=contract&practice.job=read');
-  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  await practiceEntry(page);
   const panel=page.locator('#enc.battle-workspace');
   const write=page.locator('#enc [data-a=qturn]');
   const fill=page.getByRole('button',{name:'Fill incorrect',exact:true});

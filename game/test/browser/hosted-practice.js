@@ -1,3 +1,4 @@
+const {practiceEntry}=require('./practice-entry');
 const {test, expect} = require('@playwright/test');
 const {screenshot} = require('./flow');
 const {openRequiredBasic}=require('./dungeon-helper');
@@ -90,7 +91,7 @@ async function exerciseSandbox(page) {
   const fill = sandbox.getByRole('button',{name:'Fill example SQL'});
   const editor = sandbox.getByRole('textbox',{name:'SQL query',exact:true});
   const results = sandbox.getByRole('region',{name:'Query results',exact:true});
-  await expect(fill).toBeVisible({timeout:45000});
+  await practiceEntry(page,fill);
   await expect(sandbox.locator('.practice-sql')).toContainText('Ungraded SQL');
   await expect(results).toHaveText(/The sandbox has/);
   await fill.click();
@@ -107,18 +108,49 @@ async function exerciseSandbox(page) {
 async function practiceNavigation(page,name,press,arrived) {
   const control=page.locator('#practice-bar').getByRole('button',{name,exact:true});
   await expect(control).toHaveAttribute('data-document-navigation','');
-  const effects=[];
-  const watchEffects=request=>{
-    if(new URL(request.url()).pathname.includes('/art/fx/'))effects.push(request.url());
+  // Reset commits a fresh practice document. Its scene must load its own
+  // effects. The outgoing document must still start no effect requests.
+  const effects=[], arrivalEffects=[], commits=[], source=page.url();
+  const onCommit=frame=>{
+    if(frame===page.mainFrame())commits.push(frame.url());
   };
+  const watchEffects=request=>{
+    const asset=new URL(request.url());
+    if(!asset.pathname.includes('/art/fx/'))return;
+    if(name==='Reset' && commits.length)arrivalEffects.push(asset.href);
+    else effects.push(asset.href);
+  };
+  page.on('framenavigated',onCommit);
   page.on('request',watchEffects);
   try{
     await press(control);
     await arrived();
   }finally{
     page.off('request',watchEffects);
+    page.off('framenavigated',onCommit);
   }
   expect(effects).toEqual([]);
+  if(name==='Reset'){
+    expect(commits).toEqual([source]);
+    const audio=await page.evaluate(()=>({
+      supported:!!(window.AudioContext||window.webkitAudioContext),
+      state:Sound.state(), cached:Sound.status().effects.cached, enabled:Sound.pref().fx,
+    }));
+    if(!audio.supported){
+      expect(audio.state).toBe('none');
+      expect(arrivalEffects).toEqual([]);
+      return;
+    }
+    expect(audio.enabled).toBe(1);
+    expect(audio.state).toBe('running');
+    const entry=['s_click','s_door_open','s_swing','s_hit',
+      ...['stone','wood','soil','snow','sand'].map(s=>'s_step_'+s+'_1'),
+      ...['stone','wood','soil','snow','sand','grass'].map(s=>'s_hoof_'+s+'_1')];
+    expect(audio.cached).toEqual(expect.arrayContaining(entry));
+    const allowed=new Set([...entry,'s_door_close','s_thrust','s_hurt','s_bow','s_miss',
+      's_fish_cast','s_fish_catch','s_fish_empty'].map(id=>new URL('art/fx/'+id+'.wav',source).href));
+    expect(arrivalEffects.filter(url=>!allowed.has(url))).toEqual([]);
+  }
 }
 
 async function openPracticeSettings(page) {
@@ -162,7 +194,7 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await settleEffects(page);
   const other=await context.newPage();
   await other.goto(url(baseURL,'?practice=sandbox'));
-  await expect(other.locator('#practice-bar')).toBeVisible({timeout:45000});
+  await practiceEntry(other);
   await expect(other.getByRole('button',{name:'Fill example SQL'})).toBeVisible();
   // Saving a preference and submitting a query use the normal in-document state.
   const practiceSettings = await openPracticeSettings(page);
@@ -216,7 +248,7 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await expect(fill).toBeVisible();
   await settlePickerAssets(page);
   await practiceNavigation(page,'Reset',button=>button.click(),async()=>{
-    await expect(fill).toBeVisible({timeout:45000});
+    await practiceEntry(page,fill);
     await expect.poll(()=>page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
   });
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(changed));
@@ -224,13 +256,13 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await expect(resetSettings.getByRole('combobox',{name:'Weight units',exact:true})).toHaveValue('metric');
   await settlePickerAssets(page);
   await page.reload();
-  await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
+  await practiceEntry(page,page.getByRole('button',{name:'Fill example SQL'}));
   await settlePickerAssets(page);
   await page.goBack();
   await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible({timeout:45000});
   await settlePickerAssets(page);
   await page.goForward();
-  await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
+  await practiceEntry(page,page.getByRole('button',{name:'Fill example SQL'}));
   await settlePickerAssets(page);
   // Holding the button briefly leaves time for a premature audio unlock.
   await practiceNavigation(page,'Activities',button=>button.click({delay:300}),async()=>{
@@ -260,7 +292,7 @@ test('hosted practice uses the real contract grader and leaves the receipt until
   if(info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
   const errors = pageErrors(page);
   await page.goto(url(baseURL,'?practice=contract&practice.job=read'));
-  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  await practiceEntry(page);
   const write = page.locator('#enc [data-a=qturn]');
   await expect.poll(async()=>await write.isVisible() || await page.getByRole('button',{name:'Fill correct'}).isVisible()).toBe(true);
   if(await write.isVisible())await write.click();
@@ -306,7 +338,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
   const sizes=touch?[[390,720],[844,390],[844,320]]:[[1280,800]];
   await page.setViewportSize({width:sizes[0][0],height:sizes[0][1]});
   await page.goto(url(baseURL,'?practice=contract&practice.job=read'));
-  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  await practiceEntry(page);
   const write=page.locator('#enc [data-a=qturn]');
   const fill=page.getByRole('button',{name:'Fill incorrect'});
   await expect(write.or(fill)).toBeVisible();
@@ -418,7 +450,7 @@ test('hosted practice shares a readable SQL workspace across phone rotation',asy
 test('hosted practice opens the ropewalk form with a physical direction',async({page,baseURL})=>{
   const errors=pageErrors(page);
   await page.goto(url(baseURL,'?practice=dungeon&practice.job=docket'));
-  await expect(page.locator('#practice-bar')).toBeVisible({timeout:45000});
+  await practiceEntry(page);
   const form=registeredPage(page,'dungeon.record');
   await expect(form).toContainText('A blue coil is painted');
   await expect(form.getByRole('button',{name:'Fill partial',exact:true})).toHaveCount(0);
@@ -443,7 +475,7 @@ test('hosted practice switches from an open contract to live combat through Acti
   const original=fingerprints(await bytes(page));
   await page.goto(url(baseURL,'?practice=contract&practice.job=read'));
   const bar=page.locator('#practice-bar');
-  await expect(bar).toBeVisible({timeout:45000});
+  await practiceEntry(page,bar);
   const turn=page.locator('#enc [data-a=qturn]');
   const fill=page.getByRole('button',{name:'Fill correct'});
   await expect(turn.or(fill)).toBeVisible();
