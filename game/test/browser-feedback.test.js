@@ -199,3 +199,29 @@ test('seasonal changes require related legacy journeys on every profile, unrelat
   }
   assert.deepEqual(missingCoverage(audit,selected),[]);
 });
+
+test('partial artifact counts stream known failures immediately and cannot finish a watch',async t=>{
+  const {snapshot,journal}=require('./browser-alerts');
+  const run={id:42,head_sha:source,path:'.github/workflows/verify.yml',run_attempt:2,status:'completed'};
+  const report={revision:source,inventory:{'phone-webkit':[{id,file:'x.js',title:'example'}]}};
+  const item={id:6,name:'bw-alert-2-phone-webkit-2-'+id,workflow_run:run};
+  const file=path.join(workspace(t),'journal');
+  const out=journal(file);
+  try {
+    const list=Array.from({length:100},(_,i)=>({name:'other',id:i+10}));
+    const missing=snapshot(run,report,()=>({total_count:10,artifacts:[item,...list.slice(0,8)]}));
+    const complete=snapshot(run,report,n=>({total_count:101,artifacts:n===1?list:[item]}));
+    assert.equal(complete.firstFailurePerShard[0].id,id);
+    const reads=[missing,complete];
+    await watch(()=>reads.shift(),x=>out.write(x),async ms=>{
+      assert.equal(ms,2000);
+      const line=JSON.parse(fs.readFileSync(file,'utf8'));
+      assert.equal(line.firstFailurePerShard[0].id,id);
+      assert.equal(line.incomplete.listed,9);
+    });
+    assert.equal(fs.readFileSync(file,'utf8').trim().split('\n').length,2);
+    assert.throws(()=>journal(file),/EEXIST/);
+    await assert.rejects(watch(()=>missing,()=>{},async()=>{}),/still incomplete/);
+    assert.throws(()=>snapshot(run,report,()=>({total_count:1,artifacts:[{...item,workflow_run:{...run,id:99}}]})));
+  } finally {out.close();}
+});

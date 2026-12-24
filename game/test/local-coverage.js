@@ -18,7 +18,7 @@ const reviewed = [
     }
   },
   {
-    file:'game/test/browser/world-travel.js', blob:'f32d75a92daf06723cf08e1653d5c211a14d23c0',
+    file:'game/test/browser/world-travel.js', blob:'295634259a73f3bde2336aa1e577a747313ed667',
     title:'fixed traveler fires and atlas roads have legal surface approaches',
     reason:'Compare route, crossing and camp data. Actual traversal, collision, saves and captures stay local on every profile.',
     ids:{
@@ -35,20 +35,32 @@ function split(plan, selected, audit, selection, inventory, blob, map = neighbou
   if (plan.kind !== 'combined' || selection.tier !== 'full' || !selection.ui ||
       !selection.core || !selection.coreGroups.includes('all') || selection.everyday)
     return keep('Retain local checks outside ordinary Comprehensive verification.');
-  if (plan.knownFailures?.length || plan.supplements?.length || audit.unresolvedFixtures.length ||
-      !map.misses || !Array.isArray(map.additional))
-    return keep('Retain local checks for diagnoses, supplements or incomplete information.');
+  const findings = plan.knownFailures ?? [];
+  if (plan.supplements?.length || audit.unresolvedFixtures.length || audit.unclassifiedRuntime?.length ||
+      !map.misses || !Array.isArray(map.additional) || !Array.isArray(findings))
+    return keep('Retain local checks for supplements or incomplete information.');
+  // Never drop a witness from a diagnosed group or a sibling registration.
+  // A free-form note, hosted probe or unbound finding is not sufficient proof.
+  const protectedFiles = new Set();
+  for (const f of findings) {
+    const group = plan.checks.filter(c=>c.required && c.id===f?.check && ['browser','node-test'].includes(c.type));
+    if (!f?.id || !f.detail?.trim() || f.probe || f.localCaseIds || group.length!==1 ||
+        !(group[0].type==='browser' ? group[0].cases : group[0].files)?.length)
+      return keep('Unresolved or indirect diagnosis. Keep the complete local plan.');
+    // Node resolutions remain mandatory, byte for byte, under this projection.
+    if (group[0].type==='browser') for (const item of group[0].cases) protectedFiles.add(item.file);
+  }
   const protectedKeys = new Set([...Object.values(map.misses).flat(), ...map.additional]);
   const delegated = [];
   let remaining = selected;
   for (const {file,title,blob:expected,ids,reason} of reviewed) {
     const match = item => item.file === file && item.title === title;
-    if (selection.files.includes(file) || protectedKeys.has(file.split('/').pop()+'\n'+title) ||
+    if (protectedFiles.has(file) || selection.files.includes(file) || protectedKeys.has(file.split('/').pop()+'\n'+title) ||
         blob(file) !== expected) continue;
     const rows = remaining.filter(match);
     if (rows.some(row=>{
       const check = plan.checks.find(c=>c.id===row.check);
-      return !check || check.keepLocal || check.serial || check.independentCases;
+      return !check || !check.required || check.keepLocal || check.rehearsal || check.serial || check.independentCases;
     })) continue;
     if (rows.length !== PROFILES.length || !PROFILES.every(profile=>{
       const local = rows.filter(row=>row.profile===profile);
@@ -72,6 +84,7 @@ function split(plan, selected, audit, selection, inventory, blob, map = neighbou
   const checks = plan.checks.map(c=>originals.includes(c) ? {...c,cases:c.cases.filter(test=>
     !delegated.some(item=>item.check===c.id && item.file===test.file && item.title===test.title))} : c);
   const localCoverage = {version:1,sourceDigest:digest({...plan,knownFailures:[]}),originals,delegated};
+  if (findings.length) localCoverage.protectedFindings = findings;
   return {plan:{...plan,checks,localCoverage},delegated,reason:'Retain one desktop audit and require complete GitHub passes.'};
 }
 
@@ -81,13 +94,22 @@ function restore(plan) {
   // Existing evidence and parallelBinding separately bind all appended findings.
   const {originals} = localCoverage;
   assert(Array.isArray(originals) && originals.length, 'Missing original local checks.');
+  const protectedFindings = localCoverage.protectedFindings;
+  if (protectedFindings) {
+    assert(Array.isArray(protectedFindings) && protectedFindings.length);
+    assert.deepEqual(knownFailures?.slice(0,protectedFindings.length),protectedFindings,
+      'Keep every protected diagnosis in order.');
+    initial.knownFailures = protectedFindings;
+  }
   return {...initial, checks:initial.checks.map(c=>originals.find(o=>o.id===c.id) || c)};
 }
 
 function confirm(plan, projected, inventory) {
   assert(projected.delegated.length, 'Local delegation no longer eligible.');
   const {knownFailures,...current} = plan;
-  assert.deepEqual(current, projected.plan, 'Local coverage decision changed.');
+  const {knownFailures:original, ...expected} = projected.plan;
+  if (original) assert.deepEqual(knownFailures?.slice(0,original.length),original);
+  assert.deepEqual(current, expected, 'Local coverage decision changed.');
   const byProfile = Object.fromEntries(PROFILES.map(p=>[p,inventory[p].map(c=>c.id)]));
   return {decisionDigest:digest(plan.localCoverage), requiredPassDigest:requiredPassDigest(byProfile)};
 }

@@ -15,7 +15,8 @@ const CASE_ID = /^[a-f0-9]{20}-[a-f0-9]{20}$/;
 const RUN_NUMBER = /^[1-9]\d*$/;
 const BROWSER_ARTIFACT = 'exact-browser-diagnostic';
 const digest = data => createHash('sha256').update(data).digest('hex');
-const runnerDigest = () => digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion'))]));
+const runnerDigest = () => digest(Buffer.concat([fs.readFileSync(__filename), fs.readFileSync(require.resolve('./release-promotion')),
+  fs.readFileSync(require.resolve('./release-operations'))]));
 const runner = runnerDigest();
 const validText = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 2000;
 const frozenHeldRunner = '2f46c4130d3f6a86f676784c6724cfe770b5af67a5dca6a88699a4d1ee3c3678';
@@ -26,6 +27,9 @@ const pilotRunner = 'a7f0fce8facbeeb6440689ec1b760214a36bda8b1bd9639d298f47fa065
 // resume failed work from that version.
 const groupRunner = '73d49d67016347d262f252e94ca7d843957843c5e51d7b0564c4f268552bbda0';
 const approvedWorkers = 2;
+// Already registered, exact developer seals from 824417ee remain readable.
+// Never resume a combined writer or grant a new registration under that runner.
+const preRehearsalRunner = '184a6ae1d063b4f8dd7029ea3060a4db5e478d2061225d834d257f64273c3c0c';
 const stableRunner = '4961adbb8038e2771d7ffaccaf123fab7214024a5ab1b9075da4ef9bc3c18067';
 const hashJson = value => digest(JSON.stringify(value));
 
@@ -575,6 +579,54 @@ function inputIdentity(root, plan, selectionDigest, declarations, checks) {
   return { inputs, ids, suites, registrations };
 }
 
+// A small first wave of existing groups. The selection cannot remove a case,
+// change its fixture, or promote a synthetic check to release evidence.
+const signals = [
+  ['picker and reload','desktop-chromium','arming.js','paper doll in the Bag reflects equip, unequip, legacy gear and reload'],
+  ['first sound','phone-chromium','sound.js','generated effects play on the effects bus and stop independently of music'],
+  ['cold character entry','phone-webkit','sound.js','character entry holds gameplay for delayed music and effects'],
+  ['saved household','phone-webkit','worlds.js','newer cloud saves normalize every world before selecting the active character']
+];
+function withRehearsal(plan,selection,inventory) {
+  if (plan.kind!=='combined' || selection.tier!=='full' || !selection.ui ||
+      !selection.files.some(file=>/^game\/(src\/|art\/|vendor\/|build\.js$|test\/browser\/)/.test(file))) return plan;
+  const checks=plan.checks.slice();
+  for (const [why,profile,name,title] of signals) {
+    const file='game/test/browser/'+name;
+    const match=c=>c.file===file && c.title===title;
+    const rows=inventory[profile]?.filter(match);
+    ensure(rows?.length===1 && rows[0].approvedSkip===false, 'Review missing or skipped rehearsal registration: '+title);
+    if (checks.some(c=>c.type==='browser' && c.required && c.profile===profile && c.cases.some(match))) continue;
+    const id='rehearsal-'+name.slice(0,-3)+'-'+profile;
+    ensure(!checks.some(c=>c.id===id),'Rehearsal check ID already in use: '+id);
+    checks.push({type:'browser',id,profile,required:true,rehearsal:true,keepLocal:true,
+      acceptance:'Shared '+why+' passes on the reviewed package.',suites:[name.slice(0,-3)],cases:[{file,title}]});
+  }
+  return {...plan,checks};
+}
+function rehearsal(plan) {
+  if (plan.kind !== 'combined') return [];
+  const groups = plan.checks.filter(c => c.required && c.type === 'browser');
+  const picked = new Map();
+  const take = (group, why) => {
+    if (group && !picked.has(group.id)) picked.set(group.id,{id:group.id,profile:group.profile,why});
+  };
+  for (const c of groups) if (c.rehearsal === true) take(c,'release owner');
+  // Match the exact consumers that revealed the picker and door regressions.
+  // Prefer a different profile for each signal. Never substitute an optional check.
+  for (const [why,preferred,file,title] of signals) {
+    const matches = groups.filter(c => c.cases.some(x=>x.file==='game/test/browser/'+file && x.title===title));
+    take(matches.find(c=>c.profile===preferred) || matches[0],why);
+  }
+  if (groups.length > 1 && ![...picked.keys()].some(id=>groups.find(c=>c.id===id).cases.some(x=>x.file==='game/test/browser/worlds.js'))) {
+    const saved = groups.filter(c=>c.cases.some(x=>x.file==='game/test/browser/worlds.js' &&
+      /world|character|household|slot/i.test(x.title)));
+    take(saved.find(c=>c.profile==='phone-webkit' && c.cases.length===1) ||
+      saved.find(c=>c.cases.length===1) || saved[0],'world and character');
+  }
+  return [...picked.values()];
+}
+
 function scheduleAlone(check) {
   return check.serial === true || check.cases.some(c =>
     c.title === 'cartography · in-world backup restore recovers fog and a waypoint' ||
@@ -865,6 +917,9 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
     const profiles = browser.map(check => check.profile);
     const game = path.join(root, 'game');
     if (browser.some(check => !retained.some(r => r.id === check.id))) {
+      const ops = require('./release-operations');
+      ops.guard(ops.browserSpace(inputs.directory,profiles));
+      ops.guard(ops.measure('local receipts',0,store));
       privateBrowsers = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-engines-'));
       ensure(browserBuilds(game, profiles, inputs.directory, privateBrowsers) === inputs.browsers &&
         browserBuilds(game, profiles, privateBrowsers) === inputs.browsers,
@@ -913,6 +968,9 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
         ...(partial.has(check.id) ? {cases:partial.get(check.id).cases,serial:true,replayingCases:true} : {}) } : check);
     if (previous) console.error('Verified groups retained — ' + (data.resumed.join(', ') || 'none') +
       '. Running — ' + pending.map(check => check.id).join(', '));
+    const early = new Set(rehearsal(plan).map(row=>row.id));
+    const stage = check => check.type !== 'browser' ? 0 : early.has(check.id) ? 1 : 2;
+    if (early.size) pending.sort((a,b)=>stage(a)-stage(b));
     while (pending.length) {
       const check = pending.shift();
       if (check.type !== 'browser' || check.serial === true) {
@@ -920,7 +978,8 @@ function runEvidence(plan, { cwd = process.cwd(), workers = approvedWorkers, ben
         continue;
       }
       const checks = [check];
-      while (pending[0]?.type === 'browser' && pending[0].serial !== true) checks.push(pending.shift());
+      while (pending[0]?.type === 'browser' && pending[0].serial !== true &&
+        stage(pending[0]) === stage(check)) checks.push(pending.shift());
       browserPool({ root, plan, checks, ids, folder, workers, record });
     }
     try {
@@ -959,6 +1018,11 @@ function parallelBinding(data, prior) {
   return {fixed,diagnoses};
 }
 
+function requireRehearsal(plan,passed) {
+  const missing = rehearsal(plan).filter(row=>!passed.has(row.id));
+  ensure(!missing.length,'Wait for the local rehearsal: '+missing.map(row=>row.id).join(', '));
+}
+
 function pendingEvidence(revision, base, cwd = process.cwd()) {
   const { root, store } = context(cwd);
   const file = receiptPath(store,'combined',revision,base);
@@ -977,6 +1041,7 @@ function pendingEvidence(revision, base, cwd = process.cwd()) {
     data.plan.checks.every(c=>c.type==='browser' || passed.has(c.id)) &&
     (data.plan.knownFailures || []).every(f=>f.check),
     'Wait for passing prerequisites and resolve any failures before parallel review.');
+  requireRehearsal(data.plan,passed);
   verifyArtifacts(data);
   return {plan:data.plan,selectionDigest:data.selectionDigest,pending:parallelBinding(data)};
 }
@@ -988,7 +1053,9 @@ function verifyEvidence(kind, revision, base, { cwd = process.cwd(), expectedSea
   const { data, seal } = readSealed(file, store);
   ensure(!expectedSeal || expectedSeal === seal, 'Evidence changed. Review and register the current receipt.');
   ensure(!data.benchmark, 'Benchmark evidence cannot authorize a release.');
-  ensure(data.version === VERSION && (data.runner === runner || expectedSeal && [previousRunner, pilotRunner, groupRunner, stableRunner].includes(data.runner) ||
+  ensure(data.version === VERSION && (data.runner === runner ||
+      kind === 'developer' && expectedSeal && data.runner === preRehearsalRunner ||
+      expectedSeal && [previousRunner, pilotRunner, groupRunner, stableRunner].includes(data.runner) ||
       historicalRunner && data.runner === historicalRunner),
     'Evidence runner changed. Verify this revision again.');
   ensure(data.revision === revision && data.base === base && data.plan.kind === kind &&
@@ -1012,4 +1079,4 @@ function requireFrozenHeldEvidence(kind, revision, base, expectedSeal, cwd = pro
 }
 
 module.exports = { runEvidence, requireEvidence, requireFrozenHeldEvidence, readJson, browserOutcome, hostedSource,
-  parallelBinding, pendingEvidence };
+  parallelBinding, pendingEvidence, rehearsal, requireRehearsal, withRehearsal, claim };

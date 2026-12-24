@@ -54,22 +54,63 @@ function download(run, alert) {
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
 
+// GitHub may update total_count before the artifact becomes listable. Emit
+// any visible exact alerts even when the listing is incomplete. Never turn
+// an incomplete last page into a completed observation.
+function snapshot(run, report, page) {
+  const seen = new Map();
+  let count;
+  for (let n=1; n<=20; n++) {
+    const result = page(n);
+    assert(Number.isSafeInteger(result.total_count) && result.total_count>=0 &&
+      Array.isArray(result.artifacts) && result.artifacts.length<=100);
+    count ??= result.total_count;
+    for (const item of result.artifacts) {
+      assert(Number.isSafeInteger(item.id) && item.id>0);
+      seen.set(item.id,item);
+    }
+    if (result.artifacts.length<100 || n*100>=result.total_count) {
+      const value = alerts(run,[...seen.values()],report);
+      if (count!==result.total_count || count!==seen.size)
+        value.incomplete = {expected:result.total_count,listed:seen.size};
+      return value;
+    }
+  }
+  throw Error('Inspect unusually large artifact inventory directly.');
+}
+
+function journal(file) {
+  const fd=fs.openSync(file,'wx',0o600);
+  return {
+    write(value) {
+      fs.writeFileSync(fd,JSON.stringify({...value,observedAt:new Date().toISOString()})+'\n');
+      fs.fsyncSync(fd);
+    },
+    close() { fs.closeSync(fd); }
+  };
+}
+
 async function watch(read, print, pause) {
-  let previous;
+  let previous, retries=0;
   for (;;) {
     const result = read();
     const key = JSON.stringify(result);
     if (key !== previous) print(result);
-    if (result.status === 'completed') return;
+    if (result.incomplete) {
+      if (++retries>3) throw Error('Artifact listing still incomplete. Inspect run and final receipts.');
+    } else {
+      retries=0;
+      if (result.status === 'completed') return;
+    }
     previous = key;
-    await pause();
+    await pause(retries ? 2000*retries : 60000);
   }
 }
 
 if (require.main === module) {
-  const [id,file,flag] = process.argv.slice(2);
-  assert(/^[1-9]\d+$/.test(id) && file && (!flag || flag==='--watch'),
-    'Use browser-alerts.js <run-id> <path-report.json> [--watch]');
+  const [id,file,flag,output,...extra] = process.argv.slice(2);
+  assert(/^[1-9]\d+$/.test(id) && file && !extra.length && (!flag || flag==='--watch'),
+    'Use browser-alerts.js <run-id> <path-report.json> [--watch [new-journal.ndjson]]');
   const report = JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
   const api = suffix => JSON.parse(execFileSync('gh',['api','--hostname','github.com',
     'repos/caseyschindler123/Brasswake/actions/runs/'+id+suffix],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024}));
@@ -77,9 +118,7 @@ if (require.main === module) {
   const read = () => {
     const run = api('');
     assert.equal(String(run.id),id);
-    const list = api('/artifacts?per_page=100');
-    assert.equal(list.total_count,list.artifacts.length,'Inspect paginated run artifacts directly.');
-    const result = alerts(run,list.artifacts,report);
+    const result = snapshot(run, report,n=>api('/artifacts?per_page=100&page='+n));
     for (const alert of result.firstFailurePerShard) {
       const key = [run.run_attempt,alert.profile,alert.shard,alert.id].join('/');
       try {
@@ -89,8 +128,17 @@ if (require.main === module) {
     }
     return result;
   };
-  const print = value => console.log(JSON.stringify(value,null,2));
-  if (flag) watch(read,print,()=>require('node:timers/promises').setTimeout(60000));
-  else print(read());
+  const log = output && journal(output);
+  const print = value => {
+    log?.write(value);
+    fs.writeSync(1,JSON.stringify(value)+'\n');
+  };
+  if (flag) watch(read,print,ms=>require('node:timers/promises').setTimeout(ms))
+    .finally(()=>log?.close());
+  else {
+    const result=read();
+    print(result);
+    assert(!result.incomplete,'Incomplete provisional inventory. Inspect again.');
+  }
 }
-module.exports = { alerts, watch, readDetail };
+module.exports = { alerts, watch, readDetail, snapshot, journal };

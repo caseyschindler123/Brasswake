@@ -88,8 +88,8 @@ function report(base, revision, {full=false,plan,receipt,compile=false}={}) {
   if (compile || plan?.localCoverage) {
     const {split,restore,confirm} = require('./local-coverage');
     assert(plan && (!compile || (!plan.localCoverage && !receipt)), 'Use the original combined plan before execution.');
-    const original = compile ? plan : restore(plan);
-    const projected = split(original,compile ? selected : validate(original),audit,selection,inventory,
+    const original = compile ? require('./verification-receipt').withRehearsal(plan,selection,inventory) : restore(plan);
+    const projected = split(original,original===plan ? selected : validate(original),audit,selection,inventory,
       file=>git('rev-parse',revision+':'+file));
     if (compile) {
       if (projected.delegated.length) validate(projected.plan);

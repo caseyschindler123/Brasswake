@@ -439,3 +439,55 @@ test(problem+' report cannot be converted into independent case replay',t=>{
   assert.deepEqual(second.blockers,[]);
   assert(!second.results.some(r=>r.caseReplay));
 });
+
+test('the selected rehearsal runs first and blocks parallel review until its sealed checkpoint',t=>{
+  const {plan,cwd,run,verify}=fixture(t);
+  plan.checks[2].rehearsal=true;
+  const ids=[];
+  run({selectionDigest:'b'.repeat(64),onCheckpoint({result}){
+    ids.push(result.id);
+    const snapshot=()=>pendingEvidence(plan.revision,plan.base,cwd);
+    if (result.id==='diff') assert.throws(snapshot,/local rehearsal: last/);
+    if (result.id==='last') assert.equal(snapshot().plan.checks.length,3);
+  }});
+  assert.deepEqual(ids,['diff','last','first']);
+  assert.equal(verify().results.flatMap(c=>c.completed||[]).length,358);
+});
+
+test('picker, first sound, entry and household canaries preserve the actual plan',()=>{
+  const {rehearsal,requireRehearsal}=require('./verification-receipt');
+  const entries=[
+    ['arming','paper doll in the Bag reflects equip, unequip, legacy gear and reload'],
+    ['sound','generated effects play on the effects bus and stop independently of music'],
+    ['sound','character entry holds gameplay for delayed music and effects'],
+    ['worlds','household save and load']
+  ];
+  const plan={kind:'combined',checks:entries.map(([file,title],i)=>({id:'g'+i,required:true,
+    profile:'phone-chromium',type:'browser',cases:[{file:'game/test/browser/'+file+'.js',title}]}))};
+  const before=structuredClone(plan);
+  assert.deepEqual(rehearsal(plan).map(row=>row.id),['g0','g1','g2','g3']);
+  assert.throws(()=>requireRehearsal(plan,new Set(['g0','g1','g2'])),/g3/);
+  assert.deepEqual(plan,before);
+  assert.deepEqual(rehearsal({...plan,kind:'developer'}),[]);
+});
+
+test('full game compilation adds only missing witnesses and rejects a stale registration',()=>{
+  const {withRehearsal,rehearsal}=require('./verification-receipt');
+  const plan={kind:'combined',checks:[{id:'diff',type:'diff'}]};
+  const inventory={};
+  const add=(p,name,title)=>(inventory[p]??=[]).push({title,file:'game/test/browser/'+name+'.js',approvedSkip:false});
+  add('desktop-chromium','arming','paper doll in the Bag reflects equip, unequip, legacy gear and reload');
+  add('phone-chromium','sound','generated effects play on the effects bus and stop independently of music');
+  add('phone-webkit','sound','character entry holds gameplay for delayed music and effects');
+  add('phone-webkit','worlds','newer cloud saves normalize every world before selecting the active character');
+  const scope={tier:'full',ui:true,files:['game/src/game.js']};
+  const compiled=withRehearsal(plan,scope,inventory);
+  assert.equal(compiled.checks.length,5);
+  assert.equal(plan.checks.length,1);
+  assert.equal(rehearsal(compiled).length,4);
+  assert.deepEqual(withRehearsal(compiled,scope,inventory),compiled);
+  assert.equal(withRehearsal(plan,{...scope,tier:'focused'},inventory),plan);
+  inventory['phone-webkit'][0].approvedSkip=true;
+  assert.throws(()=>withRehearsal(plan,scope,inventory),/skipped/);
+  assert.throws(()=>withRehearsal(plan,scope,{}),/missing/);
+});

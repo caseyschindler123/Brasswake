@@ -200,3 +200,28 @@ test('promotion requires authenticated full-profile pass sets even if discovery 
   phone.passed.push(lost,lost);
   assert.throws(()=>passedDigest(evidence),/duplicate/);
 });
+
+test('a fully mapped unrelated finding preserves the local group and exact diagnosis while allowing proven duplicates',()=>{
+  const {restore,confirm}=require('./local-coverage');
+  const {original,project,inventory,reviewed}=portableFixture();
+  const knownFailures=[{id:'earlier',check:'extra',detail:'Prior picker regression.'}];
+  const group={...original.checks[2],id:'extra',cases:[{file:'game/test/browser/arming.js',title:'picker'}]};
+  const plan={...original,checks:[...original.checks,group],knownFailures};
+  const out=project({plan});
+  assert.equal(out.delegated.length,4);
+  assert.deepEqual(restore(out.plan),plan);
+  assert.deepEqual(out.plan.checks.at(-1),group);
+  const replay={...out.plan,knownFailures:[...knownFailures,{id:'new',check:'extra',detail:'Additional observation.'}]};
+  confirm(replay,project({plan:restore(replay)}),inventory);
+  assert.throws(()=>restore({...out.plan,knownFailures:[]}));
+  const rules=project({plan:{...plan,knownFailures:[{...knownFailures[0],check:'rules'}]}});
+  assert.equal(rules.delegated.length,4);
+  assert.deepEqual(rules.plan.checks[1],original.checks[1]);
+  for(const patch of [{check:'diff'},{check:'unknown'},{probe:{}},{localCaseIds:['x']}])
+    assert.deepEqual(project({plan:{...plan,knownFailures:[{...knownFailures[0],...patch}]}}).delegated,[]);
+  assert.deepEqual(project({plan:{...plan,knownFailures:[{...knownFailures[0],check:original.checks[2].id}]}}).delegated,[]);
+  group.cases[0].file=reviewed[0].file;
+  const sameFile=project({plan});
+  assert.equal(sameFile.delegated.length,2);
+  assert(sameFile.delegated.every(row=>row.file!==reviewed[0].file));
+});

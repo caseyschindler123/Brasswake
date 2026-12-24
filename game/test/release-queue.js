@@ -276,6 +276,8 @@ function orderedSelection(shas, base) {
   return ordered;
 }
 function assemble(base, items) {
+  const ops = require('./release-operations');
+  ops.guard(ops.assembly(exact(base)));
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-batch-'));
   const candidateDir = path.join(folder, 'candidate');
   git('worktree', 'add', '--detach', candidateDir, exact(base));
@@ -723,6 +725,8 @@ function push(sha, phase = 'final', request = {}, readRuns = reviewRuns, readCom
   assert(phase === 'final', pushUsage);
   const batch = getActive(sha);
   assertMain(batch);
+  if (request.joinOnly) assert(batch.review?.pending && batch.review.seal==='pending-local' &&
+    batch.review.final===request.branch,'Expected an existing pending review. No dispatch allowed.');
   const evidence = requireEvidence('combined', sha, batch.live);
   requireHeldSupplementEvidence(batch);
   if (batch.exactRepair) requireExactRepairEvidence(batch.exactRepair, batch.previous, sha);
@@ -1234,9 +1238,36 @@ function hostedReceipt(run, sha, requirePlayable) {
     return receipt;
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 }
+async function joinPendingReview(plan,owner,active=getActive,refreshMain=refresh,readLive=publishedSource,submit=push) {
+  const current=active(plan.revision);
+  assert(owner && current.owner===owner && current.live===plan.base && current.candidate===plan.revision,
+    'Local release identity changed before join.');
+  if (!current.review?.pending)
+    return {joined:false,started:false,reason:'No pending review. Check queue before submitting.'};
+  assert(current.review.seal==='pending-local' && current.review.final,'Invalid pending review.');
+  refreshMain();
+  assert((await readLive()).commit===current.live,'Live changed before join.');
+  const join=submit(plan.revision,'final',{joinOnly:true,branch:current.review.final});
+  assert(join.joined && join.started===false && join.published===false,'Unexpected join result.');
+  return join;
+}
+
 async function cli([action, ...args]) {
   const currentOwner = process.env.CODEX_THREAD_ID;
   switch (action) {
+    case 'resources': {
+      const ops=require('./release-operations');
+      return ops.assembly(exact(args[0] || git('rev-parse','HEAD')));
+    }
+    case 'rehearse': {
+      assert(args.length===1,'Use rehearse <candidate>.');
+      const batch=getActive(exact(args[0]));
+      assertReleaseOwner(batch,currentOwner);
+      assert(currentOwner && batch.folder && !batch.pushStarted && !batch.review,'Use the pre-review owner checkout.');
+      const common=git('rev-parse','--path-format=absolute','--git-common-dir');
+      return require('./release-operations').rehearse(batch.folder,batch.candidate,
+        path.join(common,'brasswake-evidence'),require('./verification-receipt').claim);
+    }
     case 'ci-base': {
       const env = repairCoverage(process.env.BW_DIFF_BASE, process.env.BW_RELEASE_BASE);
       if (env) fs.appendFileSync(process.env.GITHUB_ENV, env);
@@ -1247,8 +1278,9 @@ async function cli([action, ...args]) {
     case 'evidence': {
       const plan = readJson(args[0]);
       const four = action === 'evidence' && args.includes('--workers=4');
-      if (action === 'evidence') assert(args.slice(1).every(arg=>['--full','--workers=4'].includes(arg)),
-        'Use evidence <plan.json> [--full] [--workers=4].');
+      const joinPending=action==='evidence' && args.includes('--join-pending');
+      if (action === 'evidence') assert(args.slice(1).every(arg=>['--full','--workers=4','--join-pending'].includes(arg)),
+        'Use evidence <plan.json> [--full] [--workers=4] [--join-pending].');
       const active = plan.kind === 'combined' && record(activeRef);
       const batch = active && active.candidate === plan.revision && needsReport(active) ? active : null;
       const archive = action === 'evidence' ? undefined : {seal:args[1], invocation:args[2]};
@@ -1258,6 +1290,8 @@ async function cli([action, ...args]) {
         assertReleaseOwner(batch,currentOwner);
       }
       const start = new Date().toISOString();
+      if (joinPending) assert(batch && currentOwner && batch.owner===currentOwner && batch.live===plan.base,
+        'Only the active combined owner can join an existing review.');
       if (four && batch) assertReleaseOwner(batch,currentOwner);
       const report = batch && candidateReport(batch,plan,undefined,action==='evidence' && args.includes('--full'));
       if (action === 'preview-recovery')
@@ -1265,6 +1299,7 @@ async function cli([action, ...args]) {
       if (report) {
         event(batch,'plan',report.summary.targetMinutes ? {path:report.summary.path} : {});
         console.error('Testing path — ' + report.summary.path + '. ' + report.reason);
+        console.error('Rehearsal before overlap — '+JSON.stringify(require('./verification-receipt').rehearsal(plan)));
       }
       if (batch) event(batch,'local',{at:start,result:'pending'});
       let result;
@@ -1278,7 +1313,10 @@ async function cli([action, ...args]) {
         console.log(JSON.stringify({ receipt: result.file, blockers: result.blockers }, null, 2));
         throw Error('Verification evidence is incomplete.');
       }
-      return { receipt: result.file, seal: result.seal, revision: result.revision,
+      // No shell pipeline, polling or stderr parsing. Only a successful
+      // local writer may take this branch. Never start a new review here.
+      const join=joinPending && await joinPendingReview(plan,currentOwner);
+      return { receipt: result.file, seal: result.seal, revision: result.revision, ...(join ? {join} : {}),
         ...(report ? {route:report.summary,resumed:result.resumed} : {}) };
     }
     case 'local-plan': {
@@ -1292,7 +1330,8 @@ async function cli([action, ...args]) {
     }
     case 'path': {
       const batch = getActive(args[0]);
-      return candidateReport(batch,args[1] ? readJson(args[1]) : undefined);
+      const plan=args[1] ? readJson(args[1]) : undefined;
+      return {...candidateReport(batch,plan),...(plan ? {rehearsal:require('./verification-receipt').rehearsal(plan)} : {})};
     }
     case 'migration-check': {
       const active = record(activeRef);
@@ -1495,4 +1534,4 @@ module.exports = { ready, inventory, prepare, push, abandon, repair, getActive, 
   validatePromotedCompletion, requireIdle, changes, repairCoverage, routeFailure, authorizedLive, resumeHeld,
   compareSupplementInputs, savePromotion, clearGitEnvironment, installedAlias, reviewPushArgs, failedReview,
   verifyRepairControl, originalSelectionIsFull, readOriginalSelection, repairRoute, retryRoute, releaseIdentity, requireReviewReason,
-  parallelReview,finishParallel,everydayHistory,claimRetirement };
+  parallelReview,finishParallel,everydayHistory,claimRetirement,joinPendingReview };

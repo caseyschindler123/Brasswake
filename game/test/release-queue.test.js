@@ -194,7 +194,7 @@ test('Git init and configuration belong to scratch', t => {
   for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
     'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js',
     'deployment-metrics.js', 'deployment-policy.js', 'everyday-transition.js', 'save-impact.js',
-    'browser-execution.js', 'browser-approved-skips.json', 'browser-alerts.js', 'review-retirement.js'])
+    'browser-execution.js', 'browser-approved-skips.json', 'browser-alerts.js', 'review-retirement.js', 'release-operations.js'])
     fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
   for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
     if (fs.existsSync(path.join(__dirname, file))) fs.copyFileSync(path.join(__dirname, file), path.join(tools, file));
@@ -794,6 +794,7 @@ test('exact revision and comparison, actual file digests, and runner version all
   assert.equal(check.status, 'passed');
   assert.deepEqual(check.command.args, ['--test', '--test-reporter=tap', 'game/test/green.test.js']);
   const shallowCopy = path.join(dir, 'stale-runner.cjs');
+  fs.copyFileSync(require.resolve('./release-operations'), path.join(dir, 'release-operations.js'));
   fs.copyFileSync(require.resolve('./release-promotion'), path.join(dir, 'release-promotion.js'));
   fs.writeFileSync(shallowCopy, fs.readFileSync(require.resolve('./verification-receipt'), 'utf8') + '\n// changed runner\n');
   assert.throws(() => require(shallowCopy).requireEvidence('developer', source, base), /Evidence runner changed/);
@@ -1235,4 +1236,92 @@ test('a verified package with identical live contents can finish without any pub
   queue.complete(promoted, evidence);
   assert.equal(git('for-each-ref', '--format=%(refname)', 'refs/brasswake/active'), '');
   assert.equal(git('for-each-ref', '--format=%(refname)', 'refs/brasswake/finished'), 'refs/brasswake/finished/' + base);
+});
+
+test('release capacity blocks inadequate space and low memory before copying a checkout',()=>{
+  const {guard,budget}=require('./release-operations');
+  const GiB=1024**3;
+  assert.doesNotThrow(()=>guard(budget('build',GiB,5*GiB,3*GiB)));
+  assert.throws(()=>guard(budget('build',GiB,GiB,3*GiB)),/Insufficient/);
+  assert.throws(()=>guard(budget('build',0,5*GiB,128)),/Insufficient/);
+  assert.throws(()=>budget('build',-1,5*GiB,3*GiB));
+});
+
+test('rehearsal owns only new scratch, preserves logs, failures and unknown files',t=>{
+  const {scratch}=require('./release-operations');
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'bw-scratch-test-'));
+  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
+  const first=scratch(base,{ORIGINAL:'yes'});
+  assert.equal(first.env.ORIGINAL,'yes');
+  assert.equal(first.env.TMP,first.env.TEMP);
+  assert.equal(first.env.CHROME_LOG_FILE,path.join(first.env.TMPDIR,'chrome.log'));
+  fs.writeFileSync(path.join(first.folder,'debug.log'),'warning');
+  first.finish(true,base);
+  assert.equal(fs.readFileSync(path.join(base,'debug.log'),'utf8'),'warning');
+  assert(!fs.existsSync(first.folder));
+  const second=scratch(base,{});
+  fs.writeFileSync(path.join(second.folder,'unknown'),'retain');
+  second.finish(true,base);
+  assert(fs.existsSync(path.join(second.folder,'unknown')));
+  const failed=scratch(base,{});
+  fs.writeFileSync(path.join(failed.folder,'chrome.log'),'failure');
+  failed.finish(false,base);
+  assert(fs.existsSync(path.join(failed.folder,'chrome.log')));
+});
+
+test('local completion joins only the active pending branch and never starts a new review',async()=>{
+  const plan={revision:'a'.repeat(40),base:'b'.repeat(40)};
+  const current={owner:'owner',candidate:plan.revision,live:plan.base,
+    review:{pending:{},final:reviewBranch(plan.revision,true),seal:'pending-local'}};
+  const calls=[];
+  const join=(batch,live=plan.base)=>queue.joinPendingReview(plan,'owner',()=>batch,()=>{},
+    async()=>({commit:live}),(...args)=>{
+      calls.push(args);
+      return {joined:true,started:false,published:false};
+    });
+  assert.equal((await join({...current,review:null})).joined,false);
+  await assert.rejects(join({...current,owner:'different'}));
+  await assert.rejects(join({...current,review:{...current.review,seal:'already joined'}}));
+  await assert.rejects(join(current,'c'.repeat(40)));
+  assert.equal(calls.length,0);
+  assert.equal((await join(current)).joined,true);
+  assert.deepEqual(calls,[[plan.revision,'final',{joinOnly:true,branch:current.review.final}]]);
+});
+
+test('production rehearsal owns the pool and private log path and never accepts a stale success after a failed child',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'bw-rehearsal-test-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+  git('init','-q');
+  const put=(name,data)=>{
+    fs.mkdirSync(path.dirname(path.join(root,name)),{recursive:true});
+    fs.writeFileSync(path.join(root,name),data);
+  };
+  put('.gitignore','game/dist/\nwork/\n');
+  put('game/test/server.js',"console.log('Browser fixture: http://localhost:41901');setInterval(()=>{},1000);");
+  put('game/test/live.js',[
+    "const fs=require('node:fs'),path=require('node:path'),e=process.env;",
+    "if(!fs.existsSync('../.git/evidence/browser-pool.lock') || e.BW_LIVE_UI!=='1' || e.BW_SELECTION || e.BW_LIVE_SUITES ||",
+    "   e.BW_BASE_URL!=='http://127.0.0.1:41901/Brasswake/' || e.CHROME_LOG_FILE!==path.join(e.TEMP,'chrome.log'))process.exit(2);",
+    "fs.writeFileSync(e.CHROME_LOG_FILE,'diagnostic');",
+    "if(fs.existsSync('dist/fail')) process.exit(3);",
+    "fs.mkdirSync('../work',{recursive:true});",
+    "fs.writeFileSync('../work/live-playable.json',JSON.stringify({commit:e.BW_EXPECT_COMMIT,htmlSha256:e.BW_EXPECT_HTML_SHA256,playable:true}));"
+  ].join('\n'));
+  git('add','.');
+  git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture');
+  const revision=git('rev-parse','HEAD');
+  const store=path.join(root,'.git/evidence');
+  const htmlSha256=require('node:crypto').createHash('sha256').update('content').digest('hex');
+  put('game/dist/index.html','content');
+  put('game/dist/release.json',JSON.stringify({commit:revision,htmlSha256}));
+  const run=()=>require('./release-operations').rehearse(root,revision,store,require('./verification-receipt').claim);
+  const proof=await run();
+  assert(proof.localOnly);
+  assert.equal(fs.readFileSync(path.join(proof.archive,'chrome.log'),'utf8'),'diagnostic');
+  put('game/dist/fail','');
+  await assert.rejects(run,/Production rehearsal failed/);
+  assert(!fs.existsSync(path.join(store,'browser-pool.lock')));
+  put('game/dist/index.html','changed');
+  await assert.rejects(run,/Expected values/);
 });

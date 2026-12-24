@@ -38,7 +38,7 @@ const target = fs.mkdtempSync(path.join(common,'brasswake-tools-'+revision+'-'))
 const tools = ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js',
   'verification-receipt.js', 'release-promotion.js', 'publication-dispatch.js',
   'deployment-metrics.js', 'deployment-policy.js', 'everyday-transition.js', 'save-impact.js',
-  'browser-execution.js', 'browser-approved-skips.json', 'browser-alerts.js', 'review-retirement.js'];
+  'browser-execution.js', 'browser-approved-skips.json', 'browser-alerts.js', 'review-retirement.js', 'release-operations.js'];
 for (const file of ['trusted-repair-proof.js', 'test-repair-projection.js', 'scope-policy.js'])
   if (fs.existsSync(path.join(__dirname, file))) tools.push(file);
 for (const file of tools)
