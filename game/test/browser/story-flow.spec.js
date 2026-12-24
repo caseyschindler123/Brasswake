@@ -31,14 +31,42 @@ async function openLookout(frame) {
 const meetIlva=lookout=>lookout.getByRole('button',{name:'Meet Ilva',exact:true});
 const newMarks=()=>Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,1]));
 
+async function waitForStoryScene(page){
+  // The visual fixture uses DOM clicks. When the browser requires a trusted
+  // gesture, its outer loading overlay intercepts pointers but not the keyboard.
+  const deadline=performance.now()+45000;
+  const remaining=()=>{
+    const timeout=Math.floor(deadline-performance.now());
+    if(timeout<=0)throw Error('Tallyport did not open within 45 seconds');
+    return {timeout};
+  };
+  const ready=page.locator('body[data-ready="tallyport"]');
+  const enable=page.frameLocator('iframe[title="Brasswake"]').locator('#startup-sound-actions')
+    .getByRole('button',{name:'Enable sound',exact:true});
+  await expect.poll(async()=>await ready.isVisible()||await enable.isVisible(),
+    {...remaining(),intervals:[100,200,250]}).toBe(true);
+  const prompted=await enable.isVisible();
+  if(prompted){
+    await test.step('Enable sound on the blocked entry screen',async()=>{
+      await enable.press('Enter',remaining());
+    });
+  }
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',remaining());
+  const frame=page.frames().find(child=>child.url().includes('visual_test=1'));
+  if(prompted){
+    expect(await frame.evaluate(()=>Sound.state())).toBe('running');
+    test.info().annotations.push({type:'entry',description:'Enabled sound with Enter and confirmed running audio'});
+  }
+  return frame;
+}
+
 test.describe('protected story progression',()=>{
   for(const variant of [0,1])test('sequence '+(variant+1)+' survives a reload',async({page})=>{
     test.setTimeout(130000);
     let errors=0;
     page.on('pageerror',()=>{errors++;});
     await page.goto('/__visual?scene=tallyport');
-    await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
-    const frame=page.frames().find(child=>child.url().includes('visual_test=1'));
+    const frame=await waitForStoryScene(page);
     const marks=newMarks();
     const owner=await frame.evaluate(marks=>{
       const {A,S}=__bw;
