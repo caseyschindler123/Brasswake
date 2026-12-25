@@ -153,6 +153,8 @@ module.exports.deckMenus = async function deckMenus(ctx) {
     await use('[data-menu-action="session.play"][data-menu-target="'+uid+'"]:visible');
   }
   const next = () => use(page.locator('[data-story-scene]').getByRole('button',{name:'Continue',exact:true}));
+  // Run every layout assertion, retaining one before/after pair within the capture budget.
+  const tour = {...ctx, capture:label => label.endsWith('-map') && ctx.capture(label)};
   const cursor = () => page.evaluate(() => {
     const a = JSON.parse(localStorage.getItem('brasswake.acct.v10')), w = a.worlds[a.world];
     const p = w.slots[w.cur];
@@ -177,14 +179,14 @@ module.exports.deckMenus = async function deckMenus(ctx) {
       await see('#boat-dialogue-text', instruction);
       assert.deepEqual(await cursor(), [uid,'action:99']);
     }
-    await checkpoint(ctx, 'instruction-'+tool);
+    await checkpoint(tour, 'instruction-'+tool);
     await use('[data-guide-control="'+tool+'"]');
     await use(button('Close'));
     await page.locator('#registered-menu').waitFor({state:'hidden'});
     assert.deepEqual(await cursor(), [uid,'line:'+line], 'Closing '+tool+' must advance exactly once');
     await see(story, words);
     assert.ok(await page.locator('#onboard').isHidden());
-    await checkpoint(ctx, 'after-'+tool);
+    await checkpoint(tour, 'after-'+tool);
     if (tool === 'bag') {
       await use(button('I remember how to do it. I just don’t feel as strong as I used to.'));
       await see(story, /nearly drowned/);
