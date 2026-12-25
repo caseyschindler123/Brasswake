@@ -453,21 +453,58 @@ test('creature calls, landed damage, defeat and hoof samples follow actual scene
   }
 });
 
+// Boot a real saved slot. The art-review fixture removes all characters and
+// recreates the entire arrival on every reload, including synthetic gestures.
+async function soundReader(page) {
+  const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const {sessionAction}=require('./session-ui');
+  const {waitForSavedCharacter}=require('./intro-helper');
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Sound Reader',uid:'sound-reader',path:'mage',pos:[320,933]});
+  await page.addInitScript(account=>{
+    const key='brasswake.acct.v10';
+    if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(account));
+  },JSON.parse(JSON.stringify(account)));
+  const enter=async()=>{
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await sessionAction(page,'play').first().click();
+    await waitForSavedCharacter(page);
+    expect(await page.evaluate(()=>[__bw.S.uid,Scene.region(),Scene.inShip()])).toEqual(['sound-reader',1,false]);
+    await page.evaluate(()=>Scene.pause());
+  };
+  await page.goto('/index.html?visual_test=1');
+  await enter();
+  return enter;
+}
+
 test('generated effects play on the effects bus and stop independently of music', async ({ page }, info) => {
-  const f = await fixture(page);
+  await soundReader(page);
+  const f=page;
   await f.getByRole('button', {name:'Settings', exact:true}).click();
   if (await f.locator('[data-a=coachok]').isVisible()) await f.locator('[data-a=coachok]').click();
   const settings = f.locator('#registered-menu [data-menu-page="settings"]:visible');
   await expect(settings).toBeVisible();
   const available = await f.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   if (available) {
-    await f.waitForFunction(() => Sound.status().effects.cached.includes('s_hit'), null, { timeout: 20000 });
+    await f.waitForFunction(() => {
+      const cached=Sound.status().effects.cached;
+      return Sound.state()==='running' && !document.hidden &&
+        ['s_hit','s_door_close'].every(id=>cached.includes(id));
+    }, null, { timeout: 20000 });
     const musicEnabled = settings.getByRole('checkbox', {name:'Music', exact:true});
     const effectsEnabled = settings.getByRole('checkbox', {name:'Effects', exact:true});
     await musicEnabled.uncheck();
-    const before = await f.evaluate(() => Sound.status().effects.serial);
-    await f.evaluate(() => { Sound.sfx('hit'); Sound.sfx('door', 'closing'); });
-    const playing = await f.evaluate(() => Sound.status());
+    const {before,hit,playing}=await f.evaluate(()=>{
+      const before=Sound.status().effects.serial;
+      Sound.sfx('hit');
+      const hit=Sound.status().effects;
+      Sound.sfx('door','closing');
+      return {before,hit,playing:Sound.status()};
+    });
+    expect(hit.serial).toBe(before+1);
+    expect(hit.lastSample).toBe('s_hit');
+    expect(playing.effects.serial).toBe(hit.serial+1);
     expect(playing.playing).toBe(null);
     expect(playing.effects.serial).toBeGreaterThan(before);
     expect(playing.effects.lastSample).toBe('s_door_close');
@@ -490,7 +527,8 @@ test('generated effects play on the effects bus and stop independently of music'
 });
 
 test('sound controls unlock supported audio and persist effects mute across reload', async ({ page }, info) => {
-  let f = await fixture(page);
+  const enter=await soundReader(page);
+  const f=page;
   await f.getByRole('button', {name:'Settings', exact:true}).click();
   if (await f.locator('[data-a=coachok]').isVisible()) await f.locator('[data-a=coachok]').click();
   const settings = f.locator('#registered-menu [data-menu-page="settings"]:visible');
@@ -505,8 +543,8 @@ test('sound controls unlock supported audio and persist effects mute across relo
   if (available) await expect.poll(() => f.evaluate(() => Sound.state())).toBe('running');
   else expect(await f.evaluate(() => Sound.state())).toBe('none');
   await page.waitForLoadState('networkidle');
-  await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
-  f = page.frames().find(f => f.url().includes('visual_test=1'));
+  await page.reload();
+  await enter();
   expect(await f.evaluate(() => Sound.pref().fx)).toBe(0);
 });
 

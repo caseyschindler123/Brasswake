@@ -161,8 +161,17 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const press=button=>info.project.use.hasTouch?button.tap():button.click();
     await advanceDialogueUntil(registeredDialogue,reply,next,async control=>{
       const turn=await control.getAttribute('data-menu-target');
+      const action=await control.getAttribute('data-menu-action');
       try {
         await press(control);
+        // Observe this precise turn before requesting the next. A replacement
+        // of the same control during the text reveal does not count as progress.
+        if(action==='continue'){
+          const same=registeredAction(registeredDialogue,'continue',turn);
+          await expect(same).toHaveCount(0);
+        }else{
+          await expect(registeredPage(f,'dialogue.activity')).toBeVisible();
+        }
       } catch(error) {
         const match=/^(.*:)(\d+)$/.exec(turn??'');
         if(!match||!/not attached to the DOM/.test(error.message)||await control.evaluate(node=>node.isConnected))throw error;
