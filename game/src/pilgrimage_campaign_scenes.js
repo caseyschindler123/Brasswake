@@ -34,13 +34,13 @@ const PilgrimageCampaignScenes = (() => {
     return [
       choices('mark-reply', [
         ['tell','Tell this teacher','line:private-intro'], ['sealed','Read the sealed account','line:sealed'],
-        ['later','Keep walking','choice:mark-reply']
+        ['later','Leave for now','choice:mark-reply']
       ]),
       {id: 'line:private-intro', kind: 'line', speaker: 'You',
-        text: 'Odalys asked you about a practice form. I’m the one who tried it. I’d like to hear what you found.'},
+        text: 'Odalys asked you about a query someone used in practice. That was me. What did you find out?'},
       {id: 'line:private-reply', kind: 'line', speaker: master, text: 'I’ll keep that between us.', direct: after},
       {id: 'line:sealed', kind: 'letter', text: index < 7 ? slip :
-        'The empty column is for the person who came out of the water. Leave it empty as long as you need.', direct: 'choice:mark-reply'}
+        'The empty column is for the person who came out of the water. You can leave it blank until you’re ready.', direct: 'choice:mark-reply'}
     ];
   }
 
@@ -67,7 +67,7 @@ const PilgrimageCampaignScenes = (() => {
   function decision() {
     return [
       choices('decision', [
-        ['A','Keep the hold in Tallyport','line:918'], ['B','Release the hold and repair the ship','line:922'],
+        ['A','Use the ring for harbour rescues','line:918'], ['B','Release the hold and repair the ship','line:922'],
         ['defer','Leave the choice open','line:926']
       ]),
       line(918, copy.main, 0, {direct: 'choice:confirm-A'}),
@@ -140,8 +140,8 @@ case 'M-18': return [
         const frame = !!row.answers['choice:trace-frame'];
         const weight = !!row.answers['choice:trace-weight'];
         const traceOptions = [
-          ...(frame ? [] : [['frame','Trace the frame','line:834']]),
-          ...(weight ? [] : [['weight','Trace the weight','line:835']]),
+          ...(frame ? [] : [['frame','Check how the pieces fit together','line:834']]),
+          ...(weight ? [] : [['weight','Check the total weight','line:835']]),
           ['all','Turn the page','action:837']
         ];
         return [...(row.variant?.recap ? range(818,822) : []),...range(826,830),choices('trace',traceOptions),
@@ -152,11 +152,11 @@ case 'M-18': return [
           action('demo-b','see-second-demonstration','Watch the second demonstration','performance',{cue:'second-demonstration'}),
           ...range(893,913),...decision()];
       }
-      case 'M-22': return [action(940,'hold-line','Take the line'),...range(942,960),
+      case 'M-22': return [action(940,'hold-line','Take the rope'),...range(942,960),
         action(962,'finish-berth-work','Go ashore','world')];
-      case 'M-23': return [action(1004,'take-line','Take the line'),...range(1006,1020),
+      case 'M-23': return [action(1004,'take-line','Take the rope'),...range(1006,1020),
         action(1022,'finish-berth-work','Return to the berth','world')];
-      case 'M-22-return': return [...range(964,968),action(970,'offer-line','Offer the line'),...range(972,986)];
+      case 'M-22-return': return [...range(964,968),action(970,'offer-line','Offer the rope'),...range(972,986)];
       case 'M-23-return': return [...range(1024,1028),action(1030,'take-loose-end','Take the loose end'),...range(1032,1048)];
       case 'M-24': return [...(p.branch === 'A' ? range(1070,1074) : range(1078,1082)),...range(1086,1090)];
       case 'R1': return [line(9,copy.returns,0,{speaker:'Odalys'}),line(11,copy.returns),

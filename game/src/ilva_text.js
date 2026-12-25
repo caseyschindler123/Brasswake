@@ -1,49 +1,49 @@
 const IlvaText = {
-  "firstPractice": "The dummy tips after your strike. Odalys braces its far side and keeps her hand there until you have both feet back under you.",
+  "firstPractice": "Your strike tips the dummy over. Odalys holds it steady while you find your footing.",
   "letter": [
     {
       "bg": "J07",
-      "t": "Odalys takes an envelope out from under a folded coat in the harbour tower."
+      "t": "In the harbour tower, Odalys lifts a folded coat and takes out an envelope."
     },
     {
       "bg": "J07",
       "who": "Odalys Brine",
-      "t": "Before you go, I have something for you. An old student of mine, Ilva Thorne, left this with me in the spring. She asked me to give it to the next person the Marigold brought in from the sea. To be honest, I didn't think there would be one. Sit here if you want to read it in peace."
+      "t": "An old student of mine, Ilva Thorne, left this letter with me in the spring. She asked me to give it to the next person the Marigold rescued at sea. I never thought I’d get the chance. You can sit here and read it if you like."
     },
     {
       "bg": "J08",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Hello. My name is Ilva Thorne. If you're reading this, the Marigold pulled you out of the water, the way it pulled me out a long time ago. I remember how strange those first days were. Something happened to me that night that I've never been able to explain, and I've spent years thinking about it."
+      "t": "My name is Ilva Thorne. The crew of the Marigold pulled me out of the sea a long time ago, just as they did for you. I remember how confusing those first few days were. I’ve spent years trying to understand what happened to me that night."
     },
     {
       "bg": "J08",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "I'm travelling this spring, but I'll be at the old archive in Aldermoot later this season. If you ever get that far, I'd love to hear about your crossing, in your own words. Take your time. You don't owe me anything. — Ilva"
+      "t": "I’m travelling this spring. I’ll be at the old archive in Aldermoot later this season. If you come that way, I’d like to hear what you remember about your crossing. Take your time, and only tell me what you want to. — Ilva"
     },
     {
       "bg": "J07",
       "who": "Odalys Brine",
-      "t": "(when you look up) She used to live up here, you know. In this tower. I hope she's all right. She hasn't written in a while."
+      "t": "Ilva used to live here in the tower. I hope she’s all right. It’s been a while since she wrote to me."
     }
   ],
   "archiveStart": {
     "bg": "J10",
-    "t": "The archive door has been propped open with a stone. A grey-haired woman is carrying an armful of blankets out to a waiting handcart. She stops when she sees you."
+    "t": "A stone holds the archive door open. A grey-haired woman stops on her way to a handcart. She’s carrying a pile of blankets."
   },
   "archiveGreeting": [
     {
       "bg": "J10",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Oh, hello. I'm Ilva Thorne. I used to live in Tallyport, in the harbour tower. (looks at you more closely) You came in on the Marigold, didn't you? I can always tell. We look at the sea differently."
+      "t": "Hello, I’m Ilva Thorne. I used to live in the harbour tower in Tallyport. Did the crew of the Marigold rescue you?"
     },
     {
       "bg": "J10",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Oh! You must be the one Odalys wrote to me about. Or the one who got my letter, anyway. I'm Ilva."
+      "t": "Hello, I’m Ilva. I think you’re the person Odalys gave my letter to."
     }
   ],
   "archiveShared": [
@@ -51,27 +51,27 @@ const IlvaText = {
       "bg": "J10",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Will you tell me about your crossing? Just what you remember.",
+      "t": "Would you tell me what you remember about your crossing?",
       "opts": [
         {
-          "t": "\"I was at home. Then I was in the water.\"",
+          "t": "\"I was at home. The next thing I knew, I was in the water.\"",
           "cards": [
             {
               "bg": "J10",
               "who": "Ilva Thorne",
               "pt": "ilva",
-              "t": "(quietly) Yes. That's how it was for me, too. One day I was at home, and the next I was holding on to a rope."
+              "t": "That’s what happened to me too. I was at home, and suddenly I was in the sea holding on to a rope."
             }
           ]
         },
         {
-          "t": "\"I don't really want to talk about it.\"",
+          "t": "\"I’d rather not talk about it.\"",
           "cards": [
             {
               "bg": "J10",
               "who": "Ilva Thorne",
               "pt": "ilva",
-              "t": "That's all right. I didn't either, for a long time."
+              "t": "That’s all right. It took me a long time to feel ready to talk about it."
             }
           ]
         }
@@ -81,13 +81,13 @@ const IlvaText = {
       "bg": "J10",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "I've finished what I came here to do. I'm taking these blankets up for the road crews, and then I'm going home to Tallyport, the long way round, by the coast."
+      "t": "I’ve finished my work here. Once I’ve delivered these blankets to the road crews, I’ll follow the coast back to Tallyport."
     },
     {
       "bg": "J10",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Come and find me at the harbour tower when the Trials are over. There's something I'd like to show you from the water. Not before. You've got things to finish first, and I don't want to get in the way of them.",
+      "t": "Come and see me at the harbour tower after the Trials. There’s something I’d like to show you from a boat. I can wait until you’ve finished what you came here to do.",
       "opts": [
         {
           "t": "\"What is it?\"",
@@ -96,18 +96,18 @@ const IlvaText = {
               "bg": "J10",
               "who": "Ilva Thorne",
               "pt": "ilva",
-              "t": "It's much easier to show you than to tell you. I promise it's worth the wait."
+              "t": "It’s hard to explain from here. You’ll understand when we’re out on the water."
             }
           ]
         },
         {
-          "t": "\"I'll be there.\"",
+          "t": "\"I’ll be there.\"",
           "cards": [
             {
               "bg": "J10",
               "who": "Ilva Thorne",
               "pt": "ilva",
-              "t": "Good. I'll put the kettle on."
+              "t": "Good. I’ll have some tea ready for us."
             }
           ]
         }
@@ -115,7 +115,7 @@ const IlvaText = {
     },
     {
       "bg": "J10",
-      "t": "She picks up the last of the blankets and heads up the stairs. At the turn she stops and waits until you've passed."
+      "t": "Ilva picks up the last few blankets and heads upstairs. She stops at the landing to let you pass."
     }
   ],
   "archiveSupplement": {
@@ -125,189 +125,189 @@ const IlvaText = {
         "bg": "J10",
         "who": "Ilva Thorne",
         "pt": "ilva",
-        "t": "(after a moment) I heard on the road, in Kell. I taught him, you know. He used to bring me tea and leave with half my books. (pause) Thank you for asking me. Most people don't."
+        "t": "I heard about Corin when I was in Kell. He was one of my students. He used to bring me tea and borrow my books. I miss him. Thank you for asking."
       }
     ]
   },
   "visit": [
     {
       "bg": "J11",
-      "t": "At the foot of the tower, Ilva brings a little rowing boat alongside the steps. You kneel to hold it steady while she ships the oars. Tamsin is there too, with a coil of rope over her shoulder."
+      "t": "Ilva rows up to the steps at the foot of the tower. You hold the boat steady while she puts the oars away. Tamsin’s waiting beside you with a coil of rope."
     },
     {
       "bg": "J11",
       "who": "Tamsin",
-      "t": "Ilva asked me to come. She wouldn't say why. I'm guessing it's not fishing."
+      "t": "Ilva asked me to bring a rope. Has she told you where we’re going?"
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "It's not fishing. Get in, both of you. Tamsin, keep hold of that line."
+      "t": "Just past the harbour wall. Climb in, both of you. Tamsin, keep hold of the rope."
     },
     {
       "bg": "J11",
-      "t": "Ilva rows you out past the end of the harbour wall. The water is calm. Then, out where there should be nothing but sea, a set of stone steps rises out of the water."
+      "t": "Ilva rows past the harbour wall. A set of stone steps rises out of the water ahead of you."
     },
     {
       "bg": "J11",
-      "t": "You know the worn edge of the bottom step. You've sat on it a thousand times. The last time you stood on it, you were at home."
+      "t": "You recognize the worn edge of the bottom step. You used to sit there back home."
     },
     {
       "bg": "J11",
-      "t": "Tamsin feels you go still. Without saying anything, she lets out another arm's length of rope so the boat can drift closer."
-    },
-    {
-      "bg": "J11",
-      "who": "Ilva Thorne",
-      "pt": "ilva",
-      "t": "I know. I saw mine once too, a long time ago. Wenna Tull was rowing that night. I'd been telling everyone how much I wanted to go home, and when I saw my step, I nearly went over the side trying to reach it. Wenna put out a hand and caught me. She held the boat still. And even after I asked her to take me home, she waited for me to point."
+      "t": "You stop moving. Tamsin lets out a little more rope so the boat can drift closer."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "I didn't point. I've wondered ever since why I could see it that night and not any of the nights before."
+      "t": "I saw the steps from my home too, years ago. Wenna Tull was rowing. I wanted to go home so badly I almost fell overboard trying to reach them. Wenna caught me and held the boat steady. I asked her to take me home. She waited for me to point to where I wanted to go."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "That's what I've been doing all spring. I went back to every town, to everyone I'd ever worked beside. And every one of them remembered the same thing about me. Not anything I said. A moment when they were holding one end of something, a plank, an oar, a gate, a lantern, and I was holding the other, and neither of us let go until the other one was ready."
+      "t": "I never did point to those steps. I’ve always wondered why I could see them that night. I’d looked so many times before."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "I think the way home only shows itself to someone who isn't alone any more. Not when you're desperate. When you're held."
+      "t": "I spent the spring visiting people I’d worked with in every town. They all remembered a time we’d worked together. Sometimes we were carrying a plank or holding a gate. We each had one end, and we waited until the other person was ready before we let go."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Everyone who ever came out of the sea thought they were stuck here. None of us were. We just never looked from the water with someone else holding the boat."
+      "t": "I think you can only see the way home once you have people here you can depend on."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "You've been doing it too, haven't you? I asked around on the way home."
+      "t": "Those of us who came out of the sea thought we were stuck here. We’d never gone out to look with someone we trusted holding the boat steady for us."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Every one of them was holding the other end."
+      "t": "I asked about you on my way back. People remembered working with you too."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "When you hold one end of something and someone else holds the other, there's a moment where you can't tell whose hands are whose. I think that's most of what we are. Not one person on our own. All the other ends we've held."
+      "t": "You helped each other, just as we did."
+    },
+    {
+      "bg": "J11",
+      "who": "Ilva Thorne",
+      "pt": "ilva",
+      "t": "Think about what it takes to carry something heavy together. You have to pay attention to the other person and trust them to do the same for you. I think that’s why you can see those steps now."
     },
     {
       "bg": "J11",
       "who": "Tamsin",
-      "t": "(quietly) Is that why the Circle folk call themselves what they do? The Still Hand?"
+      "t": "Is that why the people who teach the Circles call themselves the Still Hand?"
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "(smiling) I've never asked them. I think they'd rather I didn't."
+      "t": "I’ve never asked them. I don’t know."
     },
     {
       "bg": "J11",
-      "t": "The boat swings gently on the current. You reach across the bench and take the slack from Tamsin. Ilva watches your hand on the line."
+      "t": "The boat turns in the current. You reach across the bench and take the rope from Tamsin."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "It's your choice. Nobody's going to make it for you. Not me, and not Tamsin. So, where shall we put in?"
+      "t": "Do you want to go home or head back to Tallyport? It’s up to you."
     }
   ],
   "visitChoices": [
     {
-      "t": "\"That's my front step.\"",
+      "t": "\"That’s my front step.\"",
       "cards": []
     },
     {
-      "t": "(say nothing)",
+      "t": "Say nothing",
       "cards": []
     }
   ],
   "visitReply": {
-    "t": "\"Why could you?\"",
+    "t": "\"Why do you think you could see the steps that night?\"",
     "cards": []
   },
   "reflection": "{worker name} in {town} says you helped them {act}.",
   "optionLabels": [
-    "Hold the boat at the far steps",
-    "Bring the boat back to Tallyport"
+    "Go home by the stone steps",
+    "Stay in Brasswake and return to Tallyport"
   ],
   "home": [
     {
       "bg": "J11",
       "who": "Tamsin",
-      "t": "(taking the line back) Go on. We've got the boat."
+      "t": "Pass me the rope when you get to the steps. We’ll keep the boat steady for you."
     },
     {
       "bg": "J11",
-      "t": "You take the strain until Ilva has the boat against the far step. She keeps both hands on the oars while you climb out."
+      "t": "Ilva brings the boat alongside the steps. You hand the rope to Tamsin and climb out while Ilva keeps both hands on the oars."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "Thank you for coming out with me. Really."
+      "t": "I’m glad we came out here together. Thank you."
     },
     {
       "bg": "J11",
-      "t": "You look back once. Tamsin is still standing in the boat where the tower light falls across the water, holding the line, waiting until you've got both feet on the step."
+      "t": "You look back. Tamsin keeps hold of the rope until you have both feet on the step."
     }
   ],
   "stay": [
     {
       "bg": "J11",
-      "t": "You take in the line until Tamsin can catch the bow. The far steps are still there behind you. You don't look away from them until the harbour wall is between you."
+      "t": "You pull in the rope until Tamsin can reach the front of the boat. You watch the steps until the harbour wall blocks your view."
     },
     {
       "bg": "J11",
       "who": "Tamsin",
-      "t": "(very quietly) Okay. (then, normally) Okay. I'm really glad."
+      "t": "You’re staying? I’m really glad."
     },
     {
       "bg": "J11",
-      "t": "Ilva lets you tie the boat off before she steps ashore. You all head up the wet steps together, one of you carrying the rope and another carrying the oars."
+      "t": "You tie up the boat and help Ilva ashore. The three of you carry the rope and oars up the steps."
     },
     {
       "bg": "J11",
       "who": "Ilva Thorne",
       "pt": "ilva",
-      "t": "It'll still be there, you know. If you ever change your mind. That's the bit nobody knew."
+      "t": "I think the steps will still be there if you ever want to see them again. I wish I’d known that years ago."
     }
   ],
   "hints": {
     "letter": "Odalys has something for you after your first lesson.",
-    "archive": "Ilva Thorne said she'd be at the old archive in Aldermoot this season.",
+    "archive": "Ilva Thorne plans to visit the old archive in Aldermoot this season.",
     "trials": "Ilva will meet you at the harbour tower after the Trials.",
-    "work": "Ilva isn't back in Tallyport yet. She's taking the long way round. Spend some time in the towns.",
+    "work": "Ilva’s still on her way back to Tallyport. Help people with their work in different towns while you wait.",
     "ready": "Meet Ilva"
   },
   "journalAfter": {
-    "stay": "Ilva's back in her tower. I can't tell you how happy that makes me. Whatever the two of you talked about, thank you.",
-    "home": "Ilva told me you went out in the boat with her. She hasn't said anything else. I suppose that's her story to tell."
+    "stay": "I’m glad Ilva’s back in the tower. Thank you for spending time with her.",
+    "home": "Ilva told me you went out in the boat with her. She hasn’t said what happened, and I haven’t asked."
   },
   "archiveChoices": [
     {
-      "t": "\"How can you tell?\"",
+      "t": "\"How did you know?\"",
       "cards": [
         {
           "bg": "J10",
           "who": "Ilva Thorne",
           "pt": "ilva",
-          "t": "(smiling) I don't know. Maybe you just looked out of the door before you looked at me."
+          "t": "I saw you look out at the water before you noticed me. I used to do that too."
         }
       ]
     },
@@ -318,7 +318,7 @@ const IlvaText = {
           "bg": "J10",
           "who": "Ilva Thorne",
           "pt": "ilva",
-          "t": "I'm glad. I wasn't sure anyone ever would."
+          "t": "I’m glad you got it. I wasn’t sure anyone ever would."
         }
       ]
     }
