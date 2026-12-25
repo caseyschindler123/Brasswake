@@ -4,6 +4,20 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Murderer System
+
+Verified December 25, 2026 UTC. [PR #7](https://github.com/caseyschindler123/Brasswake/pull/7) merged at [70e5ed89](https://github.com/caseyschindler123/Brasswake/commit/70e5ed89de87464272686471d0efb2ce36cbc849), replacing Living Wilderness `bf72f52f`. The [independent feature](plans/2026-12-25-murderer-system.md) adds permanent travelers, guards, criminal standing, optional combat and pursuit, witnessed clues, bounty hunting, bandit offers and the painted Death Robe. The main storyline and its requirements remain independent.
+
+The [first review](https://github.com/caseyschindler123/Brasswake/actions/runs/51841402904) passed in 24m 47s. All 120 browser cases passed across phone Chromium (39), phone WebKit (40) and desktop Chromium (41). The local handoff included 154 checks and disposable saves for recovery and failed payments. A separate comparison built 384 synthetic traveler records with the previous live code across three worlds. Their identities and bank balances survived migration, reload and respawn.
+
+[Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51844564381) published once. The [first phone Chromium job](https://github.com/caseyschindler123/Brasswake/actions/runs/51844564381/job/160283484677) received HTTP 503 for a character image before SQL practice opened. The restored file matched the packaged image and the same hosted practice link opened in an isolated profile. [Only that job ran again](https://github.com/caseyschindler123/Brasswake/actions/runs/51844564381/attempts/2). All 24 hosted checks passed. Verified at 20:49:14 UTC, 39m 10s after review began, including failure diagnosis and replay. The feature audit and development began earlier, around 18:32 UTC.
+
+- Archive SHA-256 `db0c833220629690d7d148bcd6536a5be825517e67bee9b85a7682c7347e9864`
+- Package SHA-256 `9dc74a3c7ac49f05eff4deba93338cb82da8b1b16b27acaa1b300269501e4d8d`
+- Public receipt, root and index HTML SHA-256 `ba08a2298712e9cf20db1a24db2d53de76c94300e4f5fb185381d689b178e713`
+
+Phone profiles used emulation. Crowded nameplates can overlap. The mounted fit check covered one horse breed. Travel recovery used a saved approach. Full voyages, long-run earnings and sustained performance remain unmeasured.
+
 ## Living Wilderness
 
 Verified December 25, 2026 UTC. [Source bf72f52f](https://github.com/caseyschindler123/Brasswake/commit/bf72f52f230973dd2c1a4b859db0a12e356638bb) replaces `b818be62`. [Living Wilderness](plans/2026-12-23-living-wilderness.md) adds regional encounters and forage, group behavior, 137 painted movement sets, 226 creature studies, discovery and taming. It includes [high bridge swimming](plans/2026-12-23-high-bridge-swimming.md), proximity-based crowd sound and the Attack and Spark SQL Boost correction. Special crafting drops remain deferred.

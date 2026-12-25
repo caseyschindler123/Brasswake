@@ -10,5 +10,5 @@ Complex. An older game project can accidentally replace current saves, artwork o
 
 ## Remaining milestones
 
-- [ ] Adapt the independent Murderer System to the current game. Preserve the main story, character and world identity, and current painted motion. Test old saves, new play, protection boundaries, failure and recovery. Review the full PR and verify the exact release and hosted behavior before closing its plan.
+- [x] [Murderer System verified live](../RELEASE_HISTORY.md#murderer-system). Preserve the independent main story, character and world identity, and current painted motion. The [verification record](2026-12-25-murderer-system.md) covers prior saves, new play, protection boundaries, failure and recovery.
 - [ ] After verified closure, independently audit retained source, assets, storage policy and reproducibility. Prove that the game can be rebuilt and tested without the proposed removals. Require review of the itemized scope before permanent deletion. Keep private paths, recovery details and approvals outside the repository. Verify again after cleanup.

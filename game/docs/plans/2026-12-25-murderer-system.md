@@ -1,6 +1,6 @@
 # Murderer System
 
-**Complex · Locally verified, release pending.** Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Verified gameplay baseline `bf72f52f`.
+**Complex · [Verified live December 25, 2026 UTC](../RELEASE_HISTORY.md#murderer-system).** [PR #7](https://github.com/caseyschindler123/Brasswake/pull/7) integrated the development branch at `70e5ed89`. Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Previous public game `bf72f52f`.
 
 The December 12 plan at `f33f4473` and the approved Astra compatibility audit define the scope. The audit adds 216 permanent travelers, dungeon capacity limits, witness approaches, higher rewards, thief warrants and bandit shakedowns. The main storyline is outside this project.
 
@@ -14,11 +14,11 @@ The December 12 plan at `f33f4473` and the approved Astra compatibility audit de
 | M5 | Bandit demands use victim level. Short offers resolve once at offered gold divided by demand. Witnesses and the Bilge Vaults introduction use real scenes. | Implemented |
 | M6 | Lawful town watches, Death Robe, warrants and clues work on real controls. | Implemented |
 | M7 | Blackwake supports physical arrival, services, housing, suspicion and private passage. Keep discovery character owned. | Implemented |
-| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Local handoff ready |
+| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Verified live |
 
 ## Build evidence
 
-Local gameplay source `1867014132887a152eeb73601f4f8f7509746340` built with HTML SHA-256 `ba08a2298712e9cf20db1a24db2d53de76c94300e4f5fb185381d689b178e713` and package SHA-256 `04939fc466bbdc0654dd4ad98976db1212fa171bdc9a296a7f978e4723648106`. The active release baseline remains `bf72f52f`. Final integrated review and publication belong to the deployment coordinator. The `git bw-release` command was unavailable in this checkout. The local feature branch and this plan record the handoff.
+The preview at `18670141` and the final integration share the same HTML hash. The [release record](../RELEASE_HISTORY.md#murderer-system) identifies the deployed archive, exact source, 120 browser cases, 24 public checks and one hosted infrastructure replay. The local handoff at `1bcbfc3b` precedes the merge.
 
 - Developer checks passed 154 cases across 25 files. Focused rules cover identity retention, capacity, legal attribution, partial-offer boundaries, death, guard protection and physical routes. A deliberate change to the offer comparison exposed the incorrect exact-boundary acceptance.
 - On `18670141`, desktop Chromium and phone WebKit passed the sanctuary, mandatory banking at murderer standing, and an NPC's approach to share a real sighting. The credited current-life defeat used the combat and SQL controls and paid once. Reentry kept the corpse and retired warrant.
