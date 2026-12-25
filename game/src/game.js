@@ -4591,6 +4591,7 @@
   }
   const humanLaw = () => A?.worlds?.[A.world] ? (A.worlds[A.world].criminalLaw ||= CriminalLaw.fresh()) : CriminalLaw.fresh();
   const humanLevel = () => progressionView()?.level || 1;
+  const murderFloorNotice = 'Protected from unprovoked attacks until level 10.';
   const watchKey=e=>'w:'+e.watchId.replaceAll(':','.');
   function humanRef(entity) {
     if (!entity) {
@@ -4946,7 +4947,7 @@
           !active && contract ? 'Drop your current bounty to accept this one.' : '')]};
     }
     if(entry.pageId==='bounty.shakedown'){
-      const demand=law.demands.find(d=>d.id===params.demandId&&!d.result&&d.until>law.clock&&CriminalLaw.same(d.victim,humanRef(null)));
+      const demand=CriminalLaw.pendingDemand(law,humanRef(null),params.demandId);
       const bandit=demand && humanEntity(demand.bandit.id);
       if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return null;
       const paid=S.gold>=demand.amount, revision=S.gold+':'+demand.victim.life;
@@ -4989,7 +4990,8 @@
     const rows=profile?[{id:'profession',name:'Discipline',note:profile.mage?'Mage':'Warrior'},
       {id:'health',name:'Health',note:Math.ceil(e.adventurer.hp)+' / '+profile.hp}]:[];
     return {title:e.name,subtitle:actor?plate.word+' · Circle '+plate.circle+' · Lv '+actor.level:'',rows,
-      summary:safe?'This person is protected here.':confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':
+      summary:safe?'This person is protected here.':choice?.reason==='murder-floor'?murderFloorNotice:
+        confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':
         e.name==='The Red Widow' && S.metRedWidow ? (player.level>=55?
           '“You’ve come a long way since the vaults. Perhaps we can have that conversation now.”':
           '“I remember you from the vaults. Take care on the deeper floors.”'):'',
@@ -5012,7 +5014,8 @@
     }
     if(id==='drop')return criminalTransaction([],()=>{delete S.criminalBounty;return true;})?menuOk():fail();
     if(entry.pageId==='bounty.shakedown'){
-      const demand=law.demands.find(d=>d.id===+target && !d.result);
+      if(target!==String(entry.params.demandId))return fail();
+      const demand=CriminalLaw.pendingDemand(law,humanRef(null),entry.params.demandId);
       const bandit=demand && humanEntity(demand.bandit.id);
       return bandit && finishHumanDemand(bandit,demand,id==='offer'?'pay':id)?end():fail();
     }
@@ -5054,7 +5057,10 @@
   function humanGate(e, apply, exchange) {
     const attacker=humanRef(null), victim=humanRef(e), facts=humanFacts(null,e);
     const gate=CriminalLaw.eligibility(humanLaw(),attacker,victim,facts);
-    if(!gate.ok){toast('This person is protected here.');return false;}
+    if(!gate.ok){
+      toast(gate.reason==='murder-floor'?murderFloorNotice:'This person is protected here.');
+      return false;
+    }
     const spatial=Scene.combatFacts(e);
     if(apply && (!spatial?.lineOfFire || spatial.distance>(exchange?.definition?.range||1.35)))return false;
     const confirmation=confirmedHuman;
@@ -5074,10 +5080,12 @@
   }
 
   function humanEffectAllowed(e,source) {
-    if(!source || !CriminalLaw.same(source.attacker,humanRef(null)) || !CriminalLaw.same(source.victim,humanRef(e)))return false;
+    const attacker=humanRef(null), victim=humanRef(e);
+    if(!source || !CriminalLaw.same(source.attacker,attacker) || !CriminalLaw.same(source.victim,victim))return false;
     const facts=humanFacts(null,e);
-    return !facts.protected && facts.scene===source.scene &&
-      CriminalLaw.incident(humanLaw(),source.attacker,source.victim,source.scene)?.id===source.id;
+    if(facts.scene!==source.scene)return false;
+    const gate=CriminalLaw.eligibility(humanLaw(),attacker,victim,facts);
+    return gate.ok && gate.active?.id===source.id;
   }
 
   function humanVictory(e,source) {
@@ -5085,7 +5093,7 @@
     const body=e.adventurer, oldHp=body?.hp;
     let settled;
     const result=criminalTransaction([body],()=>{
-      settled=settleHumanDeath(e,source.victim,source.attacker,{id:source.id,
+      settled=settleHumanDeath(e,humanRef(e),humanRef(null),{id:source.id,
         crime:CriminalLaw.incident(humanLaw(),source.attacker,source.victim,source.scene)?.crime});
       return true;
     });
@@ -5117,7 +5125,7 @@
   function resumeHumanDemand() {
     if(F || activePursuit() || registeredMenus?.current() || openingPresentation())return;
     const victim=humanRef(null), law=humanLaw();
-    const demand=law.demands.find(d=>!d.result && d.until>law.clock && CriminalLaw.same(d.victim,victim));
+    const demand=CriminalLaw.nextDemand(law,victim);
     if(!demand || !Scene.viewSettled())return;
     const bandit=humanEntity(demand.bandit.id);
     if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return;

@@ -51,6 +51,15 @@ Local browser work uses emulated phones. The bounty dossier and bandit choices w
 
 The charter test boards at a real wharf and restores a disposable save near arrival. It checks both ends of the voyage without timing the full route. The desktop crowd journey observed 26 nearby actors at its busy stop. It is a short regression check. Sustained frame performance, long-run criminal contact and travel patterns, and average bounty earnings remain unmeasured.
 
+## Level 10 follow-up
+
+**Simple · Planned for the combined script rewrite release.** The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
+
+Base `492bf9e5`. The feature worktree reuses the locked browser engines and rebuilds one local package. The development owner retains the source branch and local evidence. The deployment coordinator owns the combined documentation fingerprint, integrated review and publication.
+
+Local acceptance covers level 9, level 10 and level 11, varied murderer profiles, NPC target selection, older save references, exact quote IDs, lawful exceptions and the normal browser controls. The two positive bandit fixtures use a level 10 player. They retain payment, rejected writes, short offers, reload and death recovery assertions.
+
 ## Decision log
 
+- 2026-12-13. Casey chose a hard level floor for murder. Bandits skip protected targets. An older pending demand against a protected character cannot collect gold or trigger a fight.
 - 2026-12-25. Casey authorized the approved M0–M8 scope through the deployment coordinator. The development owner integrates locally on the feature branch. The coordinator owns the PR, integrated review and publication.

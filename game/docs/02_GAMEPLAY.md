@@ -169,6 +169,8 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 
 ### Crime and bounties
 
+Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns. Level 10 is the first level at risk. Theft, lawful self-defense, guard enforcement, accepted bounty combat, and fights with creatures still follow their usual rules.
+
 Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
 
 A bandit’s demand follows the victim’s level. Pay the full amount to get safe passage from that bandit for 150 active seconds measured from the start of the encounter. If you are short, the share of the demand you can pay is your chance of acceptance. You get one offer and keep the gold if they reject it. You can also refuse, flee or fight.
@@ -675,6 +677,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
+- 2026-12-13. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
 - 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](plans/2026-12-25-murderer-system.md).
 
 - 2026-12-25. [Living Wilderness](plans/2026-12-23-living-wilderness.md) combines regional animal groups, field studies and roaming taming with route forage, threats, high bridge swimming, crowd fades and one ordinary attack check per successful Boost sequence.

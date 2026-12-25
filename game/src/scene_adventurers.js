@@ -641,7 +641,8 @@
       engagement.seenAt=view.roster.clock;
     }
     if(engagement.flee&&travelerEscape(a,rt,e,target,dt))return true;
-    if(engagement.avoid)return false;
+    if(engagement.avoid || CriminalLaw.murderProtected(ref.level) &&
+        !CriminalLaw.eligibility(host.humanLaw(),host.humanRef(e),ref,host.humanFacts(e,target)).ok)return false;
     const pursue=at=>{
       engagement.chasing=(engagement.chasing||0)+dt;
       if(engagement.chasing>12)return false;
@@ -797,7 +798,7 @@
     if(role==='bandit' && !rt.engagement){
       const refused=current.demands.find(d=>entryMatches(d.bandit,ref) &&
         ['fight','flight'].includes(d.result) && d.until>current.clock);
-      const target=refused && options.find(o=>entryMatches(refused.victim,o.other));
+      const target=refused && options.find(o=>entryMatches(refused.victim,o.other)&&!CriminalLaw.murderProtected(o.other.level));
       if(target && !host.humanFacts?.(e,target.target)?.protected){
         travelerEngage(view,rt,target,{action:'attack',until:view.roster.clock+18});
         return;
@@ -818,7 +819,7 @@
     if(role==='bandit'){
       const demand=Object.values(current.demands||{}).find(entry=>entryMatches(entry.bandit,ref)&&
         ['fight','flight'].includes(entry.result)&&entry.until>current.clock&&entry.id!==rt.respondedDemand);
-      const victim=demand&&options.find(value=>entryMatches(demand.victim,value.other));
+      const victim=demand&&options.find(value=>entryMatches(demand.victim,value.other)&&!CriminalLaw.murderProtected(value.other.level));
       if(victim&&!host.humanFacts?.(e,victim.target)?.protected){
         rt.respondedDemand=demand.id;
         travelerEngage(view,rt,victim,{action:'attack',until:view.roster.clock+18});
@@ -833,6 +834,7 @@
       const facts=host.humanFacts?.(e,target);
       if(!facts||facts.protected)return false;
       if(role==='hunter')return !!facts.warrant;
+      if((hunting || role==='bandit') && CriminalLaw.murderProtected(other.level))return false;
       if(role==='bandit'&&candidateDemand(current,ref,other))return false;
       return ['player','adventurer','hunter'].includes(other.role);
     }).sort((first,second)=>walkDistance(pointOf(first.target||P),pointOf(e))-
