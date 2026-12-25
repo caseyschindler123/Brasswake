@@ -1,0 +1,19 @@
+{
+  "source": "839936a2",
+  "files": {
+    "characters/mounts/mounts/approved-fwalk.webp": "d7a3464678db38b039add5b81ca9d8d0b3394c045bb82c2a9d7ac1e7b9ef4c1b",
+    "characters/mounts/mounts/approved-fgallop.webp": "60c55dd8846dab1515d913c371551efdcd18e54aecb4be5d6d4eff1c61a52af7",
+    "characters/mounts/mounts/approved-mwalk.webp": "0b270d5da481179d67488785e0b4cedc4062d19e26029bf060402dbba5bafcb2",
+    "characters/mounts/mounts/approved-mgallop.webp": "df5adf731d5e192a090434879fa48b4dcc1a48bf0a0537992537fe9cbf8a5b62",
+    "characters/mounts/mounts/approved-wildwalk.webp": "6f54d6fd7815fe043414d886b3e75aa6d7deb0c5648a657ce0a24bb69be77a18",
+    "characters/mounts/mounts/approved-wildgallop.webp": "04cc897e664448900496fc2c21d64b1bd2fcfeffa896a9b1f2e12108fb0a0120",
+    "characters/mounts/mounts/approved-tackwalk.webp": "41df583cb1a2f6c4c580bfab9bc88ba54a99784a710431f73fc30b8053284632",
+    "characters/mounts/mounts/approved-tackgallop.webp": "5baf2da0795314ae891106e7706a3cd5a8c8025179508712e73a8b7a83880dc9"
+  },
+  "metadata": {
+    "folio/mounts/banks.json": "f9433d5693fa2bbec7d4011fd67431a95f1f523398cb7aea1b07dab4a283a5b5",
+    "folio/mounts/profiles.json": "12e19fdbf3345713fb95403bb9be5ef7509d77f25a88b01c5d4395cbde9add9d",
+    "contact": "1a3d862a0f364faea6dbe8ae1f0e929c08cceba8cec046e05ac620224fe59924",
+    "elevation": "1625c829d7fd39a16a651c1761136394645151490088e24be8f8f062d1e75150"
+  }
+}

@@ -62,3 +62,37 @@ test('all breeds expose idle, walk, gallop and valid saddle and bridle registrat
     }
   }
 });
+
+test('shipped mount gait sheets and their registration data retain reviewed digests', () => {
+  const baseline = require('./reference/mounts.json');
+  const hash = value => require('node:crypto').createHash('sha256').update(value).digest('hex');
+  assert.equal(Object.keys(baseline.files).length,8);
+  assert.equal(Object.keys(baseline.metadata).length,4);
+  for (const [file,expected] of Object.entries(baseline.files)) {
+    assert.equal(hash(fs.readFileSync(path.join(art,file))), expected, file);
+  }
+  for (const [key,expected] of Object.entries(baseline.metadata)) {
+    assert.equal(hash(JSON.stringify(bank.data(key))), expected, key);
+  }
+});
+
+test('reference body retains the licensed 47-bone skeleton and 176 weighted fit landmarks', () => {
+  // This checks reference integrity only. It does not measure the rendered characters.
+  const body = require('./reference/character-fit-landmarks.json');
+  assert.equal(body.license,'CC0-1.0');
+  assert.equal(body.bones.length,47);
+  assert.equal(body.height,1.8);
+  assert.equal(body.vertices.length,176*3);
+  assert.equal(body.normals.length,body.vertices.length);
+  assert.equal(body.skin.length,176*8);
+  for (let i=0;i<body.skin.length;i+=8) {
+    let total = 0;
+    for (let j=i;j<i+8;j+=2) {
+      assert.ok(body.bones[body.skin[j]]);
+      const weight = body.skin[j+1];
+      assert.ok(weight>=0 && weight<=1);
+      total += weight;
+    }
+    assert.ok(Math.abs(total-1)<1e-6);
+  }
+});

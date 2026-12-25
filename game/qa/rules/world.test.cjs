@@ -120,3 +120,73 @@ test('estate prices, foundation limits and furnished interior access agree acros
     }
   }
 });
+
+test('continuous movement respects a furnished entry, solid walls and a newly occupied cell', () => {
+  const Buildings = require('../../src/buildings');
+  const Movement = require('../../src/movement');
+  const Interaction = require('../../src/interaction_rules');
+  const plan = Buildings.compile({id:'test-house',w:7,h:6});
+  const occupant = new Map([[2*7+3,{kind:'desk'}]]);
+  const blocked = (x,y) => Buildings.contains(plan,x,y) &&
+    (!Buildings.walkable(plan,x,y) || occupant.has(7*y+x));
+  const walk = x => {
+    const actor = {x,y:6,fx:x,fy:6};
+    Movement.advanceOnFoot(actor,0,-1,5,blocked);
+    return actor;
+  };
+  assert.equal(walk(2).y,6);
+  const actor = walk(3);
+  assert.equal(actor.y,3);
+  assert.ok(actor.fy-Movement.radius>2.5);
+  const map = {w:7,h:7,solid:[],occ:occupant};
+  const chest = {kind:'chest',fx:4,fy:2};
+  assert.equal(Interaction.distance(actor,chest,map,null,1.75),Infinity);
+  occupant.clear();
+  assert.ok(Interaction.distance(actor,chest,map,null,1.75)<1.75);
+  // NPC reserves a tile the player already overlaps. The exit must remain open.
+  occupant.set(2*7+3,{kind:'npc'});
+  actor.fy = 2.6;
+  assert.equal(Movement.advanceOnFoot(actor,0,-1,.5,blocked),0);
+  assert.ok(Movement.advanceOnFoot(actor,0,1,.5,blocked)>.49);
+  assert.ok(actor.fy>3);
+});
+
+test('mountain art stays behind a road across the entire projected frontage', () => {
+  const Terrain = require('../../src/mountain_terrain');
+  const cells = [];
+  for (let x=10;x<=14;x++) for (let y=10;y<=14;y++) cells.push(y*32+x);
+  const shape = Terrain.contact(cells,32);
+  const original = Terrain.fitCrest(shape,32,300,()=>null);
+  assert.ok(original.top < -100);
+  for (const raised of [0,16,32]) {
+    const fit = Terrain.fitCrest(shape,32,300,(x,y)=>x+y===17 ? raised : null);
+    // Road lower edge is one 16px half-tile above the back of the mountain.
+    assert.ok(fit && fit.top > -16-raised);
+    assert.ok(fit.width>0 && fit.height>0 && fit.top>original.top);
+  }
+});
+
+test('a paid cottage keeps its deed, chest and recovery assets through normalization', () => {
+  const Worlds = require('../../src/character_worlds');
+  const Farm = require('../../src/farm');
+  const account = Worlds.fresh();
+  Worlds.select(account,1);
+  const world = account.worlds[1];
+  world.slots[0] = { uid:'anne', deeds:[{uid:'deed',blueprint:'1-cottage'}] };
+  world.cur = world.main = 0;
+  world.homes = [{id:'house',x:20,y:20,w:5,h:5,blueprint:'1-cottage',chest:[{id:'pole'}]}];
+  world.householdRecovery = [{id:'loose-chair',owner:'anne'}];
+  world.farm = Farm.create();
+  world.farm.gold = 101;
+  assert.ok(Farm.claimTile(world.farm,'house','2,3'));
+  assert.ok(Farm.sow(world.farm,world.farm.parcels.house.tiles['2,3'],{'seed:oats':1},'oats',100));
+  delete world.estateVersion;
+  const loaded = Worlds.normalize(JSON.parse(JSON.stringify(account)));
+  const restored = loaded.worlds[1];
+  Estates.preservePaidEstates(restored);
+  assert.deepEqual(restored.homes,world.homes);
+  assert.deepEqual(restored.householdRecovery,world.householdRecovery);
+  assert.deepEqual(restored.slots[0].deeds,world.slots[0].deeds);
+  assert.equal(restored.farm.parcels.house.tiles['2,3'].crop.id,'oats');
+  assert.deepEqual(loaded.worlds[0].homes,[]);
+});

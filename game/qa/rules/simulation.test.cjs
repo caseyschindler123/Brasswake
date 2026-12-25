@@ -137,6 +137,7 @@ simulate('generated obstacle maps match shortest cardinal distance or no route',
   const expected = shortest(rows);
   trace({ n, expected });
   if (expected === null) return assert.equal(route, null);
+  assert.ok(route, 'a traversable map must have a route');
   assert.equal(route.distance, expected);
   assert.equal(route.path.length, expected + 1);
   assert.deepEqual(route.path[0], start);
