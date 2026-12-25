@@ -231,13 +231,22 @@ async function townWork(ctx) {
     return [actor.townQuests?.['landing-stage'], actor.gold, actor.ilvaWork?.[1]||0, w.slots[4].gold];
   },key);
   const reload = async () => {
-    // A navigation while the current scene loads an outfit can abort the
-    // image request. Wait for the loaded scene before leaving it.
-    await page.waitForFunction(()=>{
-      const fx=Sound.status().effects;
-      return !fx.loading.length && !fx.queued.length && Array.from(document.images).every(i=>i.complete);
-    });
+    // A view may have reached networkidle earlier. Canvas outfits use
+    // detached images and can request another layer on the next draw.
     await page.waitForLoadState('networkidle');
+    await page.waitForFunction(async ()=>{
+      const revision=CharacterBank.status().revision;
+      for(let frame=0;frame<5;frame++){
+        await new Promise(requestAnimationFrame);
+        const art=CharacterBank.status(),fx=Sound.status().effects;
+        if (!Scene.debug().viewSettled || art.pending || art.revision!==revision ||
+            fx.loading.length || fx.queued.length || !Array.from(document.images).every(i=>i.complete)) return false;
+      }
+      return true;
+    });
+    const art=await page.evaluate(()=>CharacterBank.status());
+    assert.deepEqual(art.failed,[]);
+    ctx.log('Reload after character layers settled at revision '+art.revision);
     await page.reload({waitUntil:'domcontentloaded'});
     await play();
   };

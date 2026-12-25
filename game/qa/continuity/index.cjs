@@ -306,6 +306,7 @@ async function offline(env) {
   const terminal = page.locator('[data-session-offline-status]:visible').filter({hasText:/Ready for offline play|Download incomplete/});
   await terminal.waitFor({timeout: 280000});
   assert.equal(await terminal.textContent(), 'Ready for offline play');
+  await effectsSettled(page);
   log(phone ? 'Offline copy complete, disconnecting WebKit' : 'Offline copy complete, relaunching temporary browser profile');
   if (phone) await context.setOffline(true);
   // Only this uncached update check should fail after disconnection. Playwright
@@ -336,7 +337,25 @@ async function offline(env) {
   await selected(cold, 'c90001');
   await cold.waitForFunction(() => typeof window.initSqlJs === 'function');
   await cold.getByText(/Preparing world/).waitFor({state:'hidden'});
+  // The trusted world click starts delayed picker audio. The load queue
+  // can still be empty before the first tick. Verify both affected door
+  // samples from the installed copy, even on devices without Web Audio.
+  const audio=await cold.evaluate(async ()=>{
+    for(const name of ['s_door_open','s_door_close']){
+      const response=await fetch('art/fx/'+name+'.wav',{cache:'no-cache'});
+      const bytes=await response.arrayBuffer();
+      if(!response.ok || bytes.byteLength<=44 || new DataView(bytes).getUint32(0)!==0x52494646)
+        throw Error('Missing offline sound '+name);
+    }
+    return Sound.state();
+  });
+  if(audio==='running'){
+    await cold.waitForFunction(()=>['s_door_open','s_door_close','s_fish_empty']
+      .every(id=>Sound.status().effects.cached.includes(id)));
+  }
+  await cold.waitForFunction(()=>!CharacterBank.status().pending && Array.from(document.images).every(i=>i.complete));
   await effectsSettled(cold);
+  log('Offline door effects verified before refresh, audio context '+audio);
   await disconnectedLoad(() => cold.reload({waitUntil:'domcontentloaded'}));
   await ready(cold);
   await selected(cold, 'c90001');
