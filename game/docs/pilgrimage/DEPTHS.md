@@ -1,6 +1,6 @@
 # Depths and field accounts
 
-*Planned manuscript. Director and script team only. All exchanges, placements and rewards below describe the proposed script.*
+*Pilgrimage manuscript. Director and script team only. All exchanges, placements and rewards below describe the proposed script.*
 
 ## D-Shared Ledger at home
 

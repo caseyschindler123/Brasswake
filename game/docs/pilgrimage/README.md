@@ -1,8 +1,8 @@
 # Brasswake • The Pilgrimage
 
-**Complete writing manuscript, 22 December 2026. Planned game content.**
+**Complete writing manuscript, 22 December 2026. Adapted for the [25 December release](../RELEASE_HISTORY.md#pilgrimage).**
 
-This page is safe to share. All linked volumes contain spoilers, including stage directions, headings and continuity notes. The story is complete on the page. It has not been installed in the game.
+This page is safe to share. All linked volumes contain spoilers, including stage directions, headings and continuity notes. The manuscript records the writing and staging. Check the [gameplay guide](../02_GAMEPLAY.md) for the shipped mechanics.
 
 ## Reading copy for the team
 
@@ -20,4 +20,4 @@ Read the principal script in order and insert the other books on their cues. A s
 
 ## Editorial status
 
-The [editorial record](../plans/2026-12-22-pilgrimage-manuscript.md) records scope and checks. The [writing guide](../04_WRITING_STYLE.md) governs spoken prose. Current game documentation and source describe a different version. A future adaptation would require separate authorization.
+The [editorial record](../plans/2026-12-22-pilgrimage-manuscript.md) records scope and checks. The [writing guide](../04_WRITING_STYLE.md) governs spoken prose. The [integration record](../plans/pilgrimage/READINESS.md) documents the playable adaptation and its limits.

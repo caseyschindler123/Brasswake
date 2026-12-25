@@ -4,6 +4,12 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Release documentation checks, 25 December 2026 UTC
+
+[Tooling b356b9dc](https://github.com/caseyschindler123/Brasswake/commit/b356b9dc1485d2a2606fc6d1bd6de597d3e0b29e) passed [all five review jobs](https://github.com/caseyschindler123/Brasswake/actions/runs/51811957174) in 13m 20s. The three profiles passed 86 browser cases with one archive, SHA-256 `61edda51d7d66c430959cd8cc4b236ab1c93ee553b5e7e174ee2ade79c778f6f`. See the [documentation plan](plans/2026-12-25-release-documentation.md) for two earlier failures, the reload check repair and the final guide corrections.
+
+Main gained the [release review requirement](05_CODING_WORKFLOW.md#documentation-before-publication). Production inputs were identical. No Pages deployment occurred. The public receipt still identified [Pilgrimage](#pilgrimage) at `b818be62`. The root and index matched its HTML SHA-256 `f7be03f08e826993fa91252c4a864a1ab771cae121309fffeb8e94eb01bf33ee`. Phone browsers used emulation. The first game release with the new requirement still needs its own review and delivery checks.
+
 ## Pilgrimage
 
 Verified on December 25, 2026 UTC. [Source b818be62](https://github.com/caseyschindler123/Brasswake/commit/b818be624cffaa4fbb9f5a77cd6c9d2b259389b3) replaced `48d976cd`. The [combined release](plans/2026-12-22-pilgrimage-release.md) includes the eight towns and venues, personal progression, household discoveries, [character and defeat changes](plans/2026-12-23-storyline-skills-and-defeat.md), [mountain relief](plans/option-a-mountain-relief.md), touch handling and ambiguous identity protection. The portal remains closed.

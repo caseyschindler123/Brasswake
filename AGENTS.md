@@ -18,7 +18,7 @@ Treat ideas, questions, investigations and recommendations as read-only. Impleme
 
 - Follow [scope criteria](game/docs/05_CODING_WORKFLOW.md#scope-based-criteria). Use the actual inventory. Protect saves, character and world identity, restore/export and interrupted offline updates. Use synthetic data. Preserve failure evidence and approved art baselines. Inspect relevant 390×720 and desktop captures and state device limits.
 - Add coverage for changed behavior, prove the failure on bad inputs and preserve real player actions. Disclose any changed assertions, thresholds, timeouts, skips or exclusions. No retries to green.
-- Update the topic owner and dated decision log for lasting changes. Mark unshipped work as planned. Leave generated coordinates and game/dist to build tools.
+- Replace obsolete guidance, document new behavior in each affected guide and update its dated decision log. Follow [documentation before publication](game/docs/05_CODING_WORKFLOW.md#documentation-before-publication) for every game release. Mark unshipped work as planned. Leave generated coordinates and game/dist to build tools.
 - Commit only intended files. Follow the [developer handoff](.agents/skills/brasswake-developer/SKILL.md). For authorized deployment use the [release skill](.agents/skills/brasswake-release/SKILL.md). Require exact source, tested package, public identity and hosted play. Record one [verified release](game/docs/RELEASE_HISTORY.md) with source, run, date, HTML hash and limitations. Follow [nightly recovery and storage limits](game/docs/NIGHTLY.md).
 - Report classification, outcome, checks, commit or local status, deployment and limitations. The main agent owns integration. Delegate bounded independent work when it materially helps.
 

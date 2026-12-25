@@ -22,7 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          sparse-checkout: game/qa
+          sparse-checkout: |
+            game/qa
+            game/docs
+            .agents/skills
           persist-credentials: false
       - id: mode
         run: |
@@ -34,6 +37,14 @@ jobs:
           fi
       - id: pin
         run: node game/qa/proof.cjs pin
+      - name: Check current documentation against the published game
+        if: steps.mode.outputs.mode == 'release'
+        env:
+          BW_BASE: ${{ steps.pin.outputs.live }}
+        run: |
+          [[ "$BW_BASE" =~ ^[a-f0-9]{40}$ ]]
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$BW_BASE"
+          node game/qa/docs.cjs verify "$BW_BASE"
 
   play:
     needs: pin

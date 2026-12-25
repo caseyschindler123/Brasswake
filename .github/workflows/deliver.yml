@@ -41,6 +41,11 @@ jobs:
       - run: node game/qa/proof.cjs guard "$GITHUB_SHA" "$BW_BASE" "$REVIEW"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Check current documentation against the published game
+        run: |
+          [[ "$BW_BASE" =~ ^[a-f0-9]{40}$ ]]
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$BW_BASE"
+          node game/qa/docs.cjs verify "$BW_BASE"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           github-token: ${{ github.token }}

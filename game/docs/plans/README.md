@@ -36,7 +36,7 @@ The [verified December 22 release](../RELEASE_HISTORY.md#seasons-world-travel-an
 
 ## Development and verification records
 
-The [quality rebuild](2026-12-25-quality-rebuild.md) records the replacement process. See the [coding workflow](../05_CODING_WORKFLOW.md) for current checks and delivery.
+The [quality rebuild](2026-12-25-quality-rebuild.md) records the replacement process. The [documentation review](2026-12-25-release-documentation.md) covers additions, corrections and retirement of old instructions. See the [coding workflow](../05_CODING_WORKFLOW.md) for current checks and delivery.
 
 ## Art production and review records
 

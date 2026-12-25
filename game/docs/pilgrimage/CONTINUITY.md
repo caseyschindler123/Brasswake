@@ -1,6 +1,6 @@
 # The Pilgrimage • story bible and editorial key
 
-*Private. Contains the ending. This is the planned manuscript’s authority for continuity. The [live story bible](../STORY_BIBLE.md) and [historical coverage](../STORY_COVERAGE.md) remain records of the game as it exists.*
+*Private. Contains the ending. This is the continuity reference for the [published Pilgrimage](../STORY_BIBLE.md). [Historical coverage](../STORY_COVERAGE.md) concerns the previous story.*
 
 ## A hand at either end
 

@@ -234,17 +234,24 @@ async function townWork(ctx) {
     // A view may have reached networkidle earlier. Canvas outfits use
     // detached images and can request another layer on the next draw.
     await page.waitForLoadState('networkidle');
-    await page.waitForFunction(async ()=>{
-      const revision=CharacterBank.status().revision;
-      for(let frame=0;frame<5;frame++){
-        await new Promise(requestAnimationFrame);
-        const art=CharacterBank.status(),fx=Sound.status().effects;
-        if (!Scene.debug().viewSettled || art.pending || art.revision!==revision ||
-            fx.loading.length || fx.queued.length || !Array.from(document.images).every(i=>i.complete)) return false;
-      }
-      return true;
-    });
-    const art=await page.evaluate(()=>CharacterBank.status());
+    // Pause only after the view settles. The final draw can start another
+    // layer during pause itself. Drain it before checking the five frames.
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    await page.evaluate(()=>Scene.pause());
+    // A promise is truthy to waitForFunction in the pinned runner, even
+    // when it resolves to false. Poll synchronously once per animation frame.
+    const settled=await page.waitForFunction(()=>{
+      const art=CharacterBank.status(),fx=Sound.status().effects;
+      const prev=window.shoreStable;
+      const ready=Scene.debug().viewSettled && !art.pending &&
+        !fx.loading.length && !fx.queued.length && Array.from(document.images).every(i=>i.complete);
+      const frames=ready ? (prev?.revision===art.revision ? prev.frames+1 : 1) : 0;
+      window.shoreStable={revision:art.revision,frames};
+      return frames>=5 && {frames,art};
+    },undefined,{polling:'raf'});
+    const {art,frames}=await settled.jsonValue();
+    assert.equal(frames,5,'Require five consecutive stable animation frames');
+    assert.equal(art.pending,0,'Character layers still in flight at reload');
     assert.deepEqual(art.failed,[]);
     ctx.log('Reload after character layers settled at revision '+art.revision);
     await page.reload({waitUntil:'domcontentloaded'});
@@ -290,6 +297,10 @@ async function townWork(ctx) {
   await use(job);
   await reply('Collect 25 gold');
   const paid=[{phase:'completed',path:'line'},165,1,115];
+  assert.deepEqual(await state(),paid);
+  // A paused payout dialogue can leave the arrival banner on screen.
+  await reply('Finish conversation');
+  await page.locator('[data-menu-page="dialogue.story"]:visible').waitFor({state:'hidden'});
   assert.deepEqual(await state(),paid);
   await reload();
   await talk(2);

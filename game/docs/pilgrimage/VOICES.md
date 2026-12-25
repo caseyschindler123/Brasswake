@@ -1,6 +1,6 @@
 # Pilgrimage town dialogue
 
-Planned manuscript. [Main story](MAIN.md) owns private plot beats and personal scenes. [Tournaments](ARENAS.md) owns registration, results, eligibility and practice.
+Pilgrimage manuscript. [Main story](MAIN.md) owns private plot beats and personal scenes. [Tournaments](ARENAS.md) owns registration, results, eligibility and practice.
 
 ### V-00 — Reading the scenes
 

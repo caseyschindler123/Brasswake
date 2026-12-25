@@ -31,6 +31,25 @@ Before each candidate or repair, inspect the entire diff from the published comm
 
 Use the complete release inventory on every candidate. All devices run in parallel on GitHub. The desktop worker also runs the pure rules, fault controls and art verification. One author checks the change locally and one exact combined revision goes through remote review. An existing green run applies only to the identical source, baseline and package. Add tests where the inventory does not cover a changed behavior. Reserve real interactions for controls, rendering, persistence and integration, including the normal first session. Practice shortcuts cannot establish that a player earned an unlock.
 
+## Documentation before publication
+
+Check the entire difference from the **published** game, including earlier work on main. Read the [topic index](README.md#current-game-references). For each changed behavior follow the player from prerequisites to result, including refusal, save and reload where relevant. Check the actual controls, rewards, values and exceptions. Search the current guides for former terms, aliases, numbers and links. Replace or remove obsolete passages wherever repeated. Update the index, cross-references, relevant architecture and dated decisions. Preserve the historical record and distinguish unfinished projects from current rules.
+
+The release owner stages the integrated changes, runs `node game/qa/docs.cjs draft` from the repository root and uses its output to replace **one** rolling `game/docs/release-review.json`. Keep the generated live revision and input fingerprint. Split the generated paths into one entry per distinct behavior. Repeat shared files as needed. Packed assets share one path. Each entry names a guide relative to game/docs and explains the observed behavior, supporting check and other places searched in `why`. Cite distinctive, exact Markdown excerpts of at least twelve characters.
+
+| Situation | before | after |
+| --- | --- | --- |
+| Replaced rule | Former wording from the live revision | New wording in the owning guide |
+| New behavior | Empty string | New wording |
+| Removed behavior | Obsolete wording | Empty string |
+| Existing rule restored or no behavior change | Existing rule | The same rule, with a specific explanation in the rationale |
+
+For example, when entry moves from day 1 to day 2, quote the sentence giving day 1 and its replacement. Search the travel, schedule and gameplay references for other promises about day 1. Name each distinct obsolete instruction. Scope an excerpt to the rule it describes so unrelated uses of a number remain valid.
+
+Use `02_GAMEPLAY.md` for player rules and the relevant [owner guide](../qa/docs.cjs) for other contracts. Add a new dated bullet under `## Decision log` for a changed rule. Keep current rules in topic sections. Stage the review and guides, then run `node game/qa/docs.cjs check`. After a production repair compare the new draft and refresh the affected entries. QA-only repairs leave the production fingerprint unchanged. Documentation and tooling alone still receive link and writing-mirror checks.
+
+Both the local operator and GitHub check the committed revision before review and delivery. A failed check stops publication. The release owner must compare the text with verified behavior, look for contradictions in other wording, and reject inaccurate rationales or unrelated citations. No automatic check can establish the truth of a description. After hosted success, update release history, remove temporary release labels and close the affected plans. Use the [release procedure](#commit-ci-and-publication).
+
 ## Development and release selection
 
 Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The local branch and project record identify ready work.
@@ -59,5 +78,7 @@ Keep a single entry in [release history](RELEASE_HISTORY.md) per verified public
 Record total elapsed time to verified live, including repair cycles. Aim for seconds for a small local change, five minutes for feature feedback, and ten, thirty or sixty minutes to live for a small fix, ordinary release or major change. Investigate overruns. No budget permits skipping a required assertion. Require a distinct failure mode for every new costly startup. Prefer extending a related journey or exercising pure code. Physical phone and human judgment limitations must be explicit. Preserve art baselines, credentials and Casey's paid-generation approvals.
 
 ## Decision log
+
+- 2026-12-25. Check current and retired documentation against the published game before review and delivery. See the [documentation plan](plans/2026-12-25-release-documentation.md).
 
 - 2026-12-25. Use independent rule checks, player journeys and restore tests, immutable build verification, an explicit publishing decision and a [pinned nightly](NIGHTLY.md). See the [replacement plan](plans/2026-12-25-quality-rebuild.md).

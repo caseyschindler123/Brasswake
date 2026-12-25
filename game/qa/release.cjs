@@ -66,6 +66,7 @@ async function mainCommand([action,sha,run,hash,...extra]){
   assert(hex.test(remote));
   git('merge-base','--is-ancestor',remote,sha);
   git('merge-base','--is-ancestor',baseline,sha);
+  require('./docs.cjs').check(baseline,sha);
   if(action==='review'){
     assert(!run);
     git('diff','--check',baseline,sha);
