@@ -1,5 +1,5 @@
   /* Scene-owned spatial facts; game host owns resources, SQL and rewards. */
-  const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null && !(e.challengeBoss && e.hidden));
+  const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent || e.adventurer || e.watchId) && !e.dead && e.dying == null && !(e.challengeBoss && e.hidden));
   let combatPlateLayer;
   const combatPlates=new Map();
   let combatTapRegions = [];
@@ -299,6 +299,73 @@
     if(phase==='return'||!nearby||!e.agg)return false;
     return !(publicApproach&&e.kind==='mon'&&e.terr&&!e.terr.camp&&!e.rankedOpponent);
   }
+  let activeHumanPath=null;
+  function endHumanPursuit(){
+    if(activeHumanPath && P)Movement.stop(P);
+    activeHumanPath=null;
+  }
+  function moveHumanPursuit(e){
+    if(!inputAvailable() || P.venueFloor || !visibleTarget(e) || !sight(e))return false;
+    if(activeHumanPath?.entity===e && P.path.length)return true;
+    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],(x,y)=>playerBlocked(x,y)||x===e.x&&y===e.y,
+      {range:1.35,maxNodes:180,edgeClear:playerMovementClear});
+    if(!next || !playerMovementClear(P.fx,P.fy,...next))return false;
+    activeHumanPath={entity:e};
+    P.run=true;
+    P.path=[next];
+    return true;
+  }
+
+  function stepWatchCombat(dt){
+    if(map!==world || P.venueFloor || host.humanFacts?.(null,null)?.protected)return;
+    const law=host.humanLaw?.(), player=host.humanRef?.(null);
+    if(!law || !player || player.dead)return;
+    const watchers=Array.from(world.townWatch?.values()||[]).filter(guard=>Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<23);
+    for(const guard of watchers){
+      const saved=host.humanRef(guard);
+      if(saved?.dead){guard.dead=true;guard.watchEngaged=null;guard.chase=0;continue;}
+      if(guard.dead){
+        guard.dead=false;
+        guard.combat=null;
+        [guard.x,guard.y]=guard.watchPost;
+        guard.fx=guard.x;guard.fy=guard.y;guard.tx=guard.ty=null;
+      }
+      if(!guard.watchEngaged && ['murderer','wanted'].includes(player.standing) && sight(guard) &&
+          Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<8){
+        guard.watchEngaged={victim:player,until:law.clock+35};
+      }
+      const pursuit=guard.watchEngaged;
+      if(!pursuit)continue;
+      const target=CriminalLaw.same(pursuit.victim,player) ? null :
+        map.ents.find(e=>e.adventurer && CriminalLaw.same(pursuit.victim,host.humanRef(e)));
+      const facts=host.humanFacts(guard,target);
+      const person=target||P;
+      if(target===undefined || host.humanRef(target)?.dead || facts.protected || !facts.watch || pursuit.until<=law.clock ||
+          Math.hypot(guard.fx-guard.watchPost[0],guard.fy-guard.watchPost[1])>23){
+        guard.watchEngaged=null;guard.chase=0;continue;
+      }
+      guard.chase=pursuit.until-law.clock;
+      if(guard.tx!=null){combatMove(guard,null,dt,ActorRig.speed(true));continue;}
+      const distance=Math.hypot(guard.fx-person.fx,guard.fy-person.fy);
+      if(distance<=1.35 && clearSight(guard.fx,guard.fy,person.fx,person.fy)){
+        if((guard.nextWatchStrike||0)<=law.clock){
+          const result=host.humanIntent(guard,target,'attack',{damage:32});
+          if(result){
+            guard.nextWatchStrike=law.clock+1.8;
+            FX.swing(guard,target||'me','swords');
+          }
+        }
+        continue;
+      }
+      if((guard.nextWatchPath||0)>law.clock)continue;
+      const next=LiveCombat.pathStep([guard.x,guard.y],[person.x,person.y],(x,y)=>
+        !world.townPublic[y*world.w+x]||blocked(x,y,guard)||heroOverlaps(x,y),
+        {range:1.2,maxNodes:140,edgeClear:creatureEdgeClear});
+      if(next)combatMove(guard,next,dt,ActorRig.speed(true));
+      guard.nextWatchPath=law.clock+.2;
+    }
+  }
+
   function combatStep(dt) {
     if(!map||!P||!host.combatEnabled?.())return;
     const paused=locked||map.pending||document.hidden||!host.combatRunning?.();
@@ -306,6 +373,7 @@
     host.combatTick?.(dt,!!(P.moving||P.path.length));
     // A repeating attack can open its question in this tick, before incoming shots move.
     if(!host.combatRunning?.())return;
+    if(host.humanLaw)stepWatchCombat(dt);
     const time=Date.now();
     const scene=map, targetPosition=[P.fx,P.fy], lastPosition=scene.creatureTarget;
     scene.creatureTarget=targetPosition;
@@ -320,6 +388,15 @@
     }
     for(const e of map.ents){
       if(!combatEntity(e)||e.npcHunter)continue;
+      if(e.adventurer||e.watchId){
+        const state=e.combat;
+        if(state?.bleed>0&&state.bleedTime>0){
+          state.bleedTime-=dt;
+          state.bleedTick=(state.bleedTick||0)+dt;
+          if(state.bleedTick>=1){state.bleedTick-=1;host.combatBleed?.(e,state.bleed);}
+        }
+        continue;
+      }
       const s=combatState(e);if(!s)continue;
       if(s.striking>0)s.striking=Math.max(0,s.striking-dt);
       const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),oldPhase=s.phase;

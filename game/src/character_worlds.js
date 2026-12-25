@@ -51,7 +51,9 @@ const CharacterWorlds = (() => {
   function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
     world.estateVersion=source.estateVersion===1?1:0;
-    world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index]) ? clone(source.slots[index]) : null);
+    const criminalRules = typeof CriminalLaw === 'undefined' ? require('./criminal_law') : CriminalLaw;
+    world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index])
+      ? criminalRules.normalizeCharacter(clone(source.slots[index])) : null);
     // An interrupted legacy upgrade must derive the same schedule on retry.
     world.calendar = migrationCalendar({ slots:world.slots, calendar:source.calendar }, index);
     if(source.landmarkSurvey===1||source.landmarkSurvey===2)world.landmarkSurvey=source.landmarkSurvey;
@@ -72,6 +74,9 @@ const CharacterWorlds = (() => {
     if (record(source.adventurers)) {
       const rules = typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
       world.adventurers = rules.normalize(source.adventurers,index+1);
+    }
+    if (record(source.criminalLaw)) {
+      world.criminalLaw = criminalRules.normalize(source.criminalLaw);
     }
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
     if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);

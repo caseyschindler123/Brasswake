@@ -311,11 +311,13 @@
     for(let y0=0;y0<m.h;y0+=64){
       const frame=g.createImageData(m.w,Math.min(64,m.h-y0)),pixels=frame.data;
       for(let off=0;off<pixels.length/4;off++){
-        const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w),k=m.t[i],bio=m.b[i];
+        const i=y0*m.w+off,x=i%m.w,y=Math.floor(i/m.w);
+        const privateTile=blackwakeChartCell(m,x,y,i);
+        const k=privateTile?.tile??m.t[i],bio=privateTile?.bio??m.b[i],woods=privateTile?.woods??m.fo[i];
         const fresh=k===4&&m.freshwater?.has(i)&&Geography.freshwaterAt(x,y);
         const base=fresh?freshwater[fresh.depth]:colours[bio][k];
-        const c=m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),m.fo[i],k===9):base;
-        const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(m.fo[i]?.62:.85):1;
+        const c=!privateTile&&m.north&&NorthernBiomes.natural(m,i)?NorthernBiomes.tone(northTone,colours[8][k],m.north.at(x,y,northClimate),woods,k===9):base;
+        const gain=k===9?(hash(x,y,5)<.5?.72:m.pal[bio].cap?1.5:.95):k<2?(woods?.62:.85):1;
         for(let cidx=0;cidx<3;cidx++)pixels[off*4+cidx]=Math.min(255,c[cidx]*gain);
         pixels[off*4+3]=255;
       }
@@ -323,6 +325,7 @@
     }
     g.fillStyle='#5a3a2a';
     for(const b of m.blds){
+      if(b.blackwake)continue;
       if(!b.plan){g.fillRect(b.x,b.y,b.w,b.h);continue;}
       for(const [i,roof] of b.plan.roof.entries())if(roof)g.fillRect(b.x+i%b.w,b.y+Math.floor(i/b.w),1,1);
     }

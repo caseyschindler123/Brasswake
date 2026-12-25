@@ -114,6 +114,7 @@ const CharacterIdentity = (() => {
       gear.weapon = null;
     }
     if (!gear.head && gear.relic==='dojo-8') gear.head='dojo-8';
+    if (a.murderer || e?.humanStanding === 'murderer') gear.cloak = 'death-robe';
     const hat = suit === 'hood' || suit === 'death' ? 'head-3' : cap[gear.head] || 'none';
     const named = row?.[15] && (row[8]||null) === (gear.head||null) ? id.slice(7) : null;
     const look = {id,role,sex,shade,cut,colors,suit,hat,named,cloak:cloaks[gear.cloak] || null,
@@ -510,6 +511,10 @@ const CharacterIdentity = (() => {
     if (['turn','walk','run'].includes(seat.activity)) clearLocks(frame,m,look);
     if (!seat.skinPainted && !seat.skipFinish && !seat.overlay) colorGarment(frame,m,look);
     if (!seat.skinPainted) paintSkin(frame,m,look,heading);
+    // The regular gait and armed renderers already compose the fitted cloak.
+    // Give the remaining painted poses the same mantle using their own torso fit.
+    if (look.cloak === 'mark' && seat.markMantle &&
+        !CharacterArmed.markMantle(frame, m, look, heading, seat.markMantle)) return false;
     const {x,y,h}=m,angle=m.angle||0;
     // Save the already tinted near hand before applying the head. A source
     // sheet stamp here would reintroduce the original skin and hair.
@@ -588,7 +593,7 @@ const CharacterIdentity = (() => {
     if (cells.has(key)) return cells.get(key);
     const out=blank(288,288);
     out.getContext('2d').drawImage(sheet,fr.x,fr.y,288,288,0,0,288,288);
-    if (!apply(out,look,heading,{bodyHeight:240,rider:true})) return null;
+    if (!apply(out,look,heading,{bodyHeight:240,rider:true,markMantle:'seated'})) return null;
     if (cells.size>=32) cells.delete(cells.keys().next().value);
     cells.set(key,out);
     return out;

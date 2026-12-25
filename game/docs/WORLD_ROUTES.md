@@ -36,7 +36,13 @@ Supplementary forage, roaming animals and threats use seeded patches beside the 
 - Rest keeps the half-max-HP heal, the health check, the pursuit lock and the 120-second cooldown. Eligible sleep is available independently of current health. Preview next dawn or dusk and ask for confirmation of the wake time, forecast and sleep eligibility.
 - The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire.
 
+## Private voyages
+
+A discovered private wharf offers passage to known lawful coastal ports. The player boards from the wharf and arrives at a checked landing after active sailing time. A saved passage must still match the route before arrival. Some roaming criminals sail eligible routes in their own skiffs. Private vessels and destinations are excluded from public chart guidance.
+
 ## Decision log
+
+- 2026-12-25. Add private voyages, restore their trip state and preserve existing public crossings.
 
 - 2026-12-25. Preserve pedestrian bridge access above connected wet cells, including saved footing. Use the finished road ledger for the countryside survey.
 

@@ -4589,6 +4589,671 @@
   function readingCombatSql(subject) {
     return canReadCombatSql(sqlReading) && jMenuId(sqlReading)===subject;
   }
+  const humanLaw = () => A?.worlds?.[A.world] ? (A.worlds[A.world].criminalLaw ||= CriminalLaw.fresh()) : CriminalLaw.fresh();
+  const humanLevel = () => progressionView()?.level || 1;
+  const watchKey=e=>'w:'+e.watchId.replaceAll(':','.');
+  function humanRef(entity) {
+    if (!entity) {
+      if (!S?.uid) return null;
+      const player = {id:'p:'+S.uid,life:S.humanLife||0,role:'player',level:humanLevel(),dead:S.hp<=0};
+      player.standing=CriminalLaw.status(humanLaw(),player);
+      return player;
+    }
+    const traveler=entity.adventurer;
+    if (!traveler && !entity.watchId) return null;
+    const look=traveler && (entity.travelerProfile || Adventurers.describe(traveler));
+    const actor=traveler ? {id:'n:'+traveler.id,life:traveler.life,role:look.role,level:look.level,
+      dead:entity.dead || traveler.hp<=0} :
+      {id:watchKey(entity),life:humanLaw().watch[watchKey(entity)]?.life||0,role:'townwatch',level:70,
+        dead:humanLaw().watch[watchKey(entity)]?.returnAt>humanLaw().clock};
+    actor.standing=CriminalLaw.status(humanLaw(),actor);
+    return actor;
+  }
+
+  function humanPlace() {
+    const current = Scene.location();
+    const dungeon = Scene.inDungeonMap() && DG;
+    return {region:dungeon?.r || current?.region || here(), hidden:!!Scene.inBlackwakeTerritory?.(),
+      place:dungeon ? Dungeons.get(dungeon.r).name+' · Floor '+(dungeon.f+1) : region(current?.region || here()).name};
+  }
+
+  function humanFacts(from,to) {
+    const source=humanRef(from),target=humanRef(to), map=sceneUp && Scene.debug().map;
+    const dungeon=Scene.inDungeonMap() && DG;
+    const scene=dungeon ? 'dungeon:'+dungeon.r+':'+dungeon.f : map ? 'surface' : '';
+    const present = e => !e || Scene.ents().includes(e);
+    const safe= !map || !S?.path || S.tut<2 || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
+      openingPresentation() || !!rankedBout || Scene.inShip() || Scene.inInterior() || Scene.inCave() ||
+      Scene.isSwimming() || boatActive() || S.blackwakeVoyage || dungeon && (dungeon.tutorial || dungeon.r===1 && dungeon.f===0);
+    const watch = !dungeon && !Scene.inBlackwake?.() && !!Scene.musicContext()?.town;
+    const w = target && CriminalLaw.warrantFor(humanLaw(),target);
+    return {scene,protected:!!(safe || !source || !target || !present(from) || !present(to)),watch,
+      warrant:!!w && (source?.role==='hunter' || source?.role==='townwatch' && watch ||
+        source?.role==='player' && S.criminalBounty?.warrantId===w.id)};
+  }
+
+  function humanContract() {
+    const contract=S.criminalBounty;
+    if (!contract) return null;
+    const w=CriminalLaw.warrantFor(humanLaw(),contract.target);
+    return w?.id===contract.warrantId ? contract : null;
+  }
+
+  // Preserve the live roster objects on rollback. Scene actors hold their references.
+  function criminalTransaction(actors, action, options) {
+    const world=A.worlds[A.world], original=structuredClone(humanLaw());
+    const snapshots=actors.filter(Boolean).map(a=>[a,structuredClone(a)]);
+    let result;
+    try { result=farmCommit(action,options); }
+    catch (error) { result=error.message; }
+    if (result===true) return true;
+    world.criminalLaw=original;
+    for(const [actor,prior] of snapshots){
+      for(const key of Object.keys(actor)) if(!Object.hasOwn(prior,key)) delete actor[key];
+      Object.assign(actor,prior);
+    }
+    if(typeof result==='string') toast(result);
+    return false;
+  }
+
+  function settleHumanDeath(entity, victim, attacker, source) {
+    const contract=humanContract();
+    const claim=attacker?.role==='player' && CriminalLaw.same(contract?.target,victim) && !source?.crime;
+    const settled=CriminalLaw.settleDeath(humanLaw(),victim,{attacker,sourceId:source?.id,
+      claimId:contract?.warrantId,eligibleClaim:!!claim});
+    if (settled.reward) S.gold+=settled.reward;
+    if (S.criminalBounty?.warrantId===settled.retired && settled.retired) {
+      S.criminalBounty={...S.criminalBounty,closed:true,reward:settled.reward};
+    }
+    if (entity?.adventurer) {
+      if (attacker) entity.adventurer.roleMemory={killer:attacker.id,until:(A.adventurers?.clock||0)+900};
+      Adventurers.die(entity.adventurer,true);
+    }
+    if (entity?.watchId) {
+      humanLaw().watch[victim.id]={life:victim.life+1,returnAt:humanLaw().clock+300};
+    }
+    return settled;
+  }
+
+  function humanDamage(entity, target, attacker, victim, entry, damage) {
+    if (!Number.isFinite(damage) || damage < 0) return false;
+    if (!target) {
+      const impact=Math.max(0,Math.round(damage*(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),false)/100)));
+      if (impact>=S.hp && S.hp>0) return criminalTransaction([],()=>{
+        S.hp=0;
+        settleHumanDeath(null,victim,attacker,entry);
+        return prepareDeath()!==false;
+      },{death:true}) && showHumanDefeat(entity);
+      S.hp=Math.max(0,S.hp-impact);
+      if (impact) DP.interrupt(true);
+      renderHud();
+      return true;
+    }
+    const body=target.adventurer;
+    const hp=body?.hp ?? target.combat?.hp ?? 455;
+    if (damage < hp) {
+      if (body) body.hp-=damage;
+      if (target.combat) target.combat.hp=hp-damage;
+      return true;
+    }
+    return criminalTransaction([body],()=>{
+      settleHumanDeath(target,victim,attacker,entry);
+      return true;
+    }) && (target.combat && (target.combat.hp=0),target.watchId && (target.dead=true),true);
+  }
+
+  function showHumanDefeat(attacker) {
+    retireLiveFight();
+    const encounter=humanEncounter(attacker);
+    openF({...encounter,kind:'monster',live:true,st:'after',instant:true,
+      res:{grade:'wrong'},queryPower:0,pline:attacker.name+' landed a lethal attack.'});
+    loseF({grade:'wrong'},[]);
+    return true;
+  }
+
+  function humanIntent(entity,target,action,detail = {}) {
+    if (staleDevice() || !S?.path || entity && !Scene.ents().includes(entity)) return false;
+    const law=humanLaw(),attacker=humanRef(entity),victim=humanRef(target),facts=humanFacts(entity,target);
+    if (action==='tip') return humanTip(entity,detail);
+    if (action==='sighting') {
+      if (!victim || victim.dead || facts.protected || humanPlace().hidden) return false;
+      return CriminalLaw.addLead(law,{...humanPlace(),target:victim,detail:detail.detail});
+    }
+    if (action==='report') {
+      const entry=law.incidents.find(i=>i.id===detail.incidentId);
+      if (!entry?.crime || humanPlace().hidden || !CriminalLaw.same(entry.attacker,victim)) return false;
+      return CriminalLaw.addLead(law,{...humanPlace(),target:victim,id:entry.id,detail:entry.crime},true);
+    }
+    if (facts.protected || livePaused()) return false;
+    if (action==='defend') return CriminalLaw.joinDefense(law,attacker,victim,humanRef(detail.victim),facts);
+    if (action==='shakedown') return beginHumanDemand(entity,target,attacker,victim,facts);
+    if (action==='theft') return npcHumanTheft(entity,target,attacker,victim,facts);
+    if (action==='attack' || action==='private hostility') {
+      const entry=CriminalLaw.commit(law,attacker,victim,facts);
+      if(!entry)return false;
+      if(action==='private hostility' && entity){
+        entity.humanHostile={target:victim,until:law.clock+25};
+        return {ok:true};
+      }
+      const before=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
+      if(!humanDamage(entity,target,attacker,victim,entry,detail.damage||0))return false;
+      const remaining=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
+      return {ok:true,damage:Math.max(0,before-remaining)};
+    }
+    return false;
+  }
+
+  function npcHumanTheft(entity,target,attacker,victim,facts) {
+    if (!entity?.adventurer || attacker.role!=='thief') return false;
+    const wallet=target?.adventurer;
+    const carried=target ? wallet?.purse||0 : S.gold;
+    if (carried<=0) return false;
+    const gold=Math.min(carried, Math.max(1,Math.round(2+victim.level*.7)));
+    const result=criminalTransaction([entity.adventurer,wallet],()=>{
+      if(!CriminalLaw.commit(humanLaw(),attacker,victim,{...facts,crime:'theft'}))return false;
+      if(rnd()<.28) return true;
+      if(wallet) wallet.purse-=gold;
+      else S.gold-=gold;
+      entity.adventurer.purse+=gold;
+      CriminalLaw.propertyCrime(humanLaw(),attacker,gold);
+      return true;
+    });
+    if(result && !target){toast(entity.name+(S.gold===carried?' tried to pick your pocket.':' stole '+gold+' gold.'));renderHud();}
+    return result;
+  }
+
+  function beginHumanDemand(entity,target,bandit,victim,facts) {
+    if (!entity?.adventurer || bandit.role!=='bandit' || !target && (F || activePursuit())) return false;
+    const wallet=target?.adventurer;
+    let demand,outcome;
+    const done=criminalTransaction([entity.adventurer,wallet],()=>{
+      demand=CriminalLaw.shakedown(humanLaw(),bandit,victim,facts,entity.travelerProfile?.greed??.5,rnd());
+      if(!demand)return false;
+      if(wallet){
+        outcome=CriminalLaw.answer(humanLaw(),bandit,victim,demand.id,'pay',wallet.purse,facts);
+        wallet.purse-=outcome.gold;
+        entity.adventurer.purse+=outcome.gold;
+      }
+      return true;
+    });
+    if(!done)return false;
+    if(wallet)return outcome;
+    entity.chase=0;
+    registeredMenus.open({pageId:'bounty.shakedown',params:{demandId:demand.id}});
+    return demand;
+  }
+
+  function finishHumanDemand(entity,demand,choice) {
+    const bandit=humanRef(entity), victim=humanRef(null), facts=humanFacts(entity,null);
+    let result;
+    const done=criminalTransaction([entity.adventurer],()=>{
+      result=CriminalLaw.answer(humanLaw(),bandit,victim,demand.id,choice,S.gold,facts);
+      if(!result)return false;
+      S.gold-=result.gold;
+      entity.adventurer.purse+=result.gold;
+      return true;
+    });
+    if(!done)return false;
+    renderHud();
+    if(result.result==='paid')toast(entity.name+' lets you pass.');
+    else if(choice==='attack')Combat.selectTarget(entity);
+    return result;
+  }
+
+  function bountyTarget(warrantId) {
+    if(!Number(warrantId))return null;
+    const law=humanLaw();
+    for(const actor of (A.adventurers?.people||[])){
+      if(law.people['n:'+actor.id]?.warrant?.id!==Number(warrantId))continue;
+      const look=Adventurers.describe(actor);
+      const target={id:'n:'+actor.id,life:actor.life,role:look.role,level:look.level};
+      const warrant=CriminalLaw.warrantFor(law,target);
+      if(actor.hp>0 && warrant?.id===Number(warrantId))return {actor,look,target,warrant};
+    }
+    return null;
+  }
+
+  function bountyFacts(entity) {
+    const current=humanContract();
+    if(!current || !entity)return [];
+    const target=bountyTarget(current.warrantId);
+    if(!target)return [];
+    const law=humanLaw(), regionId=entity.watchRegion || entity.r;
+    const learned=S.criminalKnowledge?.[target.target.id] || {};
+    const used=S.criminalClues || [];
+    const clues=[];
+    for(const entry of entity.adventurer?.witnessMemory||[]){
+      if(CriminalLaw.same(entry.target,target.target) && law.clock-entry.at<300)
+        clues.push({...entry,key:'sighting:'+entry.id,label:'Eyewitness sighting'});
+    }
+    if((entity.watchId || entity.kind==='tavern') && target.look.role==='murderer'){
+      const habits=target.look.habits;
+      const regions=[habits?.favorite,habits?.secondary];
+      for(const [index,r] of regions.entries()){
+        const id='dungeon'+index, place=Dungeons.get(+r)?.name;
+        if(place && !learned[id])clues.push({key:'habit:'+id,habit:id,place,label:index?'Secondary dungeon':'Favorite dungeon'});
+      }
+      const range=habits?.wilderness || target.look.wilderness;
+      if(range && !learned.wilderness) clues.push({key:'habit:wilderness',habit:'wilderness',
+        label:'Preferred wilderness',place:region(+range).name+' countryside'});
+    }
+    if((entity.watchId || entity.kind==='tavern') && ['thief','bandit'].includes(target.look.role) && !learned.turf){
+      const district=region(target.look.region).name;
+      const ground=target.look.role==='thief'?district+' market':'Roads around '+district;
+      clues.push({key:'habit:turf',habit:'turf',label:'Usual territory',place:ground});
+    }
+    if(entity.watchId)for(const entry of law.reports){
+      if(entry.region===regionId && CriminalLaw.same(entry.target,target.target) && law.clock-entry.at<600)
+        clues.push({...entry,key:'report:'+entry.id,label:'Reported crime'});
+    }
+    return clues.filter(clue=>!used.includes(clue.key) && clue.place);
+  }
+
+  function shareHumanClue(entity, clue) {
+    const contract=humanContract();
+    const quarry=contract && bountyTarget(contract.warrantId);
+    if(!quarry || !clue || staleDevice())return false;
+    const done=criminalTransaction([],()=>{
+      if(clue.habit){
+        const knowledge=S.criminalKnowledge ||= {};
+        (knowledge[quarry.target.id] ||= {})[clue.habit]=clue.place;
+      }else{
+        S.criminalClues=[...(S.criminalClues||[]),clue.key].slice(-96);
+        const leads=contract.leads ||= {};
+        const field=clue.key.startsWith('report')?'report':'sighting';
+        if(!leads[field] || clue.at>leads[field].at)leads[field]=clue;
+      }
+      return true;
+    });
+    if(done)toast(entity.name+' · '+(clue.habit?'Look around '+clue.place+'.':
+      'You’re looking for '+quarry.look.name+'? '+(clue.label==='Reported crime'?'There was a report near ':'I saw them near ')+clue.place+'.'));
+    return done;
+  }
+
+  let nextBountyTip=0;
+  function humanTip(entity, detail) {
+    const clue=bountyFacts(entity).find(c=>c.key.startsWith('sighting'));
+    if(!clue || livePaused() || activePursuit() || humanPlace().hidden || humanLaw().clock<nextBountyTip)return false;
+    if(detail.distance>2)return detail.distance<=10?{approach:entity.travelerProfile?.altruism!=='cowardly'}:false;
+    if(!shareHumanClue(entity,clue))return false;
+    nextBountyTip=humanLaw().clock+20;
+    return {ok:true};
+  }
+
+  function humanPlate(e) {
+    if(e?.storyVisitor)return {standing:'murderer',level:70,circle:8,word:'Murderer'};
+    if(!e || !e.adventurer && !e.watchId) {
+      return e && (e.blackwakeSuspicion || e.kind==='tavern') ? {suspicion:e.blackwakeSuspicion,clue:bountyFacts(e).length>0} : null;
+    }
+    const actor=humanRef(e), profile=e.travelerProfile || (e.adventurer && Adventurers.describe(e.adventurer));
+    return {standing:actor.standing,level:actor.level,circle:profile?.circle ?? (e.watchId?8:1),
+      clue:bountyFacts(e).length>0,suspicion:e.blackwakeSuspicion,
+      word:e.watchId?'Guard':actor.standing==='murderer'?'Murderer':actor.standing==='wanted'?'Wanted criminal':
+        actor.role==='thief'?'Thief':actor.role==='bandit'?'Bandit':actor.standing==='criminal'?'Criminal':'Adventurer'};
+  }
+
+  const humanEntity = id => sceneUp ? Scene.ents().find(e=>humanRef(e)?.id===id) : null;
+
+  const bountyButton=(id,target,revision,label,reason)=>({id:'bounty.'+id,target:String(target),revision,label,reason});
+  function readBountyMenu(entry) {
+    const params=entry.params || {};
+    const law=humanLaw();
+    if(entry.pageId==='bounty.board'){
+      const rows=Object.values(law.people).flatMap(row=>{
+        const quarry=bountyTarget(row.warrant?.id);
+        if(!quarry)return [];
+        const {look,target,warrant}=quarry;
+        const recent=law.sightings.filter(item=>CriminalLaw.same(item.target,target)).at(-1);
+        const report=law.reports.filter(item=>CriminalLaw.same(item.target,target)).at(-1);
+        const sightAge=recent?law.clock-recent.at:Infinity, reportAge=report?law.clock-report.at:Infinity;
+        return [{id:warrant.id,name:look.name,subtitle:estateMoney(warrant.amount),
+          active:humanContract()?.warrantId===warrant.id,
+          category:look.role==='thief'?'thieves':look.role==='murderer'?'murderers':'criminals',
+          note:sightAge<300?'Recently sighted':Math.min(sightAge,reportAge)<1200?'Active':'Whereabouts unknown'}];
+      });
+      return {title:'Bounty board',rows};
+    }
+    if(entry.pageId==='bounty.dossier'){
+      const quarry=bountyTarget(params.warrantId || S.criminalBounty?.warrantId);
+      if(!quarry)return {title:'Bounty dossier',message:'This warrant is closed.'};
+      const {look,target,warrant}=quarry, contract=humanContract();
+      const active=contract?.warrantId===warrant.id;
+      const learned=S.criminalKnowledge?.[target.id] || {};
+      const facts=look.role==='murderer' ? [['dungeon0','Favorite dungeon'],['dungeon1','Secondary dungeon'],['wilderness','Preferred wilderness']] :
+        [['turf','Usual territory']];
+      const rows=facts.map(([id,name])=>({id,name,note:learned[id]||'Unknown'}));
+      if(active)for(const clue of Object.values(contract.leads||{})){
+        const age=law.clock-clue.at;
+        if(age<(clue.key.startsWith('sighting')?300:600))
+          rows.push({id:clue.key,name:clue.label,note:clue.place+' · '+Math.max(0,Math.floor(age/60))+' min ago'});
+      }
+      return {title:look.name,subtitle:'Circle '+look.circle+' · Lv '+look.level,rows,
+        summary:estateMoney(warrant.amount),portrait:'bounty-person:'+warrant.id,
+        actions:[bountyButton(active?'drop':'accept',warrant.id,warrant.life,active?'Drop bounty':'Accept bounty',
+          !active && contract ? 'Drop your current bounty to accept this one.' : '')]};
+    }
+    if(entry.pageId==='bounty.shakedown'){
+      const demand=law.demands.find(d=>d.id===params.demandId&&!d.result&&d.until>law.clock&&CriminalLaw.same(d.victim,humanRef(null)));
+      const bandit=demand && humanEntity(demand.bandit.id);
+      if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return null;
+      const paid=S.gold>=demand.amount, revision=S.gold+':'+demand.victim.life;
+      const amount=Math.floor(S.gold/demand.amount*100);
+      return {title:bandit.name,summary:'“'+demand.amount+' gold. Then you may pass.”',gold:S.gold,
+        actions:[...(S.gold>0?[bountyButton(paid?'pay':'offer',demand.id,revision,
+          paid?'Pay '+demand.amount+' gold':'Offer '+S.gold+' gold · '+amount+'% chance')]:[]),
+          ...[['refuse','Refuse'],['flee','Attempt to flee'],['attack','Attack']].map(([id,name])=>bountyButton(id,demand.id,revision,name))]};
+    }
+    return readHumanInspect(params);
+  }
+
+  let inspectedHuman=null, confirmedHuman=null;
+  function inspectHuman(entity) {
+    if(!entity || !Scene.ents().includes(entity))return false;
+    inspectedHuman=entity;
+    confirmedHuman=null;
+    return registeredMenus.open({pageId:'bounty.inspect',params:{}});
+  }
+
+  function readHumanInspect() {
+    const e=inspectedHuman;
+    if(!e || !sceneUp || !Scene.ents().includes(e) || !Scene.sight(e))return null;
+    const law=humanLaw(), actor=humanRef(e), player=humanRef(null), facts=humanFacts(null,e);
+    const safe=facts.protected, choice=actor?CriminalLaw.eligibility(law,player,actor,facts):null;
+    const clue=bountyFacts(e)[0], plate=humanPlate(e), opts=[];
+    const id=actor?.id || e.kind, revision=actor?.life || 0;
+    if(clue)opts.push(bountyButton('ask',clue.key,revision,'Ask about bounty'));
+    if((e.watchId || e.kind==='tavern') && facts.watch)opts.push(bountyButton('board',id,revision,'Bounty board'));
+    if(choice?.ok && !actor.dead){
+      opts.push(bountyButton('attack',id,revision+(confirmedHuman?.target===e?':confirm':''),
+        confirmedHuman?.target===e?'Attack anyway':'Attack'));
+      if(e.humanFleeing)opts.push(bountyButton('pursue',id,revision,'Pursue'));
+    }
+    if(humanPursuit)opts.push(bountyButton('stop',id,revision,'Stop pursuit'));
+    if(facts.watch && law.incidents.some(i=>CriminalLaw.same(i.victim,player)))
+      opts.push(bountyButton('call',id,revision,'Call guards'));
+    opts.push(bountyButton('cancel',id,revision,'Leave'));
+    const profile=e.travelerProfile || (e.adventurer && Adventurers.describe(e.adventurer));
+    const rows=profile?[{id:'profession',name:'Discipline',note:profile.mage?'Mage':'Warrior'},
+      {id:'health',name:'Health',note:Math.ceil(e.adventurer.hp)+' / '+profile.hp}]:[];
+    return {title:e.name,subtitle:actor?plate.word+' · Circle '+plate.circle+' · Lv '+actor.level:'',rows,
+      summary:safe?'This person is protected here.':confirmedHuman?.target===e?'This attack is a crime. Guards may intervene.':
+        e.name==='The Red Widow' && S.metRedWidow ? (player.level>=55?
+          '“You’ve come a long way since the vaults. Perhaps we can have that conversation now.”':
+          '“I remember you from the vaults. Take care on the deeper floors.”'):'',
+      actions:opts};
+  }
+
+  function applyBountyMenu(action,entry) {
+    const fail=()=>({status:'rejected',changes:[],reason:'That action is no longer available.'});
+    if(staleDevice())return fail();
+    const id=action.id.slice(7), target=action.target, law=humanLaw();
+    const end=()=>{queueMicrotask(()=>registeredMenus.close());return menuOk();};
+    if(id==='accept'){
+      const quarry=bountyTarget(target);
+      if(!quarry || humanContract())return fail();
+      return criminalTransaction([],()=>{
+        S.criminalBounty={warrantId:quarry.warrant.id,target:quarry.target,leads:{}};
+        S.criminalClues=[];
+        return true;
+      })?menuOk():fail();
+    }
+    if(id==='drop')return criminalTransaction([],()=>{delete S.criminalBounty;return true;})?menuOk():fail();
+    if(entry.pageId==='bounty.shakedown'){
+      const demand=law.demands.find(d=>d.id===+target && !d.result);
+      const bandit=demand && humanEntity(demand.bandit.id);
+      return bandit && finishHumanDemand(bandit,demand,id==='offer'?'pay':id)?end():fail();
+    }
+    const e=inspectedHuman;
+    if(!e || !Scene.ents().includes(e))return fail();
+    if(id==='board')return registeredMenus.push({pageId:'bounty.board'});
+    if(id==='cancel')return end();
+    if(id==='ask')return shareHumanClue(e,bountyFacts(e).find(c=>c.key===target))?menuOk():fail();
+    if(id==='stop'){stopHumanPursuit();return end();}
+    if(id==='pursue')return beginHumanPursuit(e)?end():fail();
+    if(id==='call'){
+      const offense=law.incidents.find(i=>i.crime && CriminalLaw.same(i.victim,humanRef(null)));
+      if(!offense)return fail();
+      alertTownWatch(offense);return end();
+    }
+    if(id==='attack'){
+      const victim=humanRef(e), facts=humanFacts(null,e);
+      const choice=CriminalLaw.eligibility(law,humanRef(null),victim,facts);
+      if(!choice.ok)return fail();
+      if(choice.confirm && confirmedHuman?.target!==e){
+        confirmedHuman={owner:S,target:e,life:victim.life,scene:facts.scene};
+        return menuOk();
+      }
+      queueMicrotask(()=>{registeredMenus.close();Combat.selectTarget(e);});
+      return menuOk();
+    }
+    return fail();
+  }
+
+  const isHumanCombatant=e=>!!(e?.adventurer || e?.watchId);
+  function humanEncounter(e) {
+    const p=e.travelerProfile || (e.adventurer && Adventurers.describe(e.adventurer));
+    const r=p?.circle || 8, hp=p?.hp || 455;
+    return {kind:'human',act:'fight',ent:e,r,diff:p?.skill || 120,title:e.name,
+      drole:p?.mage?'caster':'armored',foe:{hp:e.adventurer?.hp??hp,max:hp},
+      opponent:{circle:r,sql:r,dangerCircle:r}};
+  }
+
+  function humanGate(e, apply, exchange) {
+    const attacker=humanRef(null), victim=humanRef(e), facts=humanFacts(null,e);
+    const gate=CriminalLaw.eligibility(humanLaw(),attacker,victim,facts);
+    if(!gate.ok){toast('This person is protected here.');return false;}
+    const spatial=Scene.combatFacts(e);
+    if(apply && (!spatial?.lineOfFire || spatial.distance>(exchange?.definition?.range||1.35)))return false;
+    const confirmation=confirmedHuman;
+    const confirmed=confirmation?.owner===S && confirmation.target===e &&
+      confirmation.life===victim.life && confirmation.scene===facts.scene;
+    if(gate.confirm&&!confirmed){
+      if(!livePaused())inspectHuman(e);
+      return false;
+    }
+    if(!apply)return true;
+    const entry=CriminalLaw.commit(humanLaw(),attacker,victim,{...facts,confirmed});
+    if(!entry)return false;
+    exchange.humanSource={id:entry.id,attacker,victim,scene:facts.scene};
+    confirmedHuman=null;
+    if(entry.crime && facts.watch)alertTownWatch(entry);
+    return true;
+  }
+
+  function humanEffectAllowed(e,source) {
+    if(!source || !CriminalLaw.same(source.attacker,humanRef(null)) || !CriminalLaw.same(source.victim,humanRef(e)))return false;
+    const facts=humanFacts(null,e);
+    return !facts.protected && facts.scene===source.scene &&
+      CriminalLaw.incident(humanLaw(),source.attacker,source.victim,source.scene)?.id===source.id;
+  }
+
+  function humanVictory(e,source) {
+    if(!isHumanCombatant(e) || !humanEffectAllowed(e,source))return false;
+    const body=e.adventurer, oldHp=body?.hp;
+    let settled;
+    const result=criminalTransaction([body],()=>{
+      settled=settleHumanDeath(e,source.victim,source.attacker,{id:source.id,
+        crime:CriminalLaw.incident(humanLaw(),source.attacker,source.victim,source.scene)?.crime});
+      return true;
+    });
+    if(!result){
+      if(e.combat)e.combat.hp=Math.max(1,oldHp || 1);
+      return false;
+    }
+    if(e.watchId){e.dead=true;e.watchEngaged=null;e.chase=0;}
+    retireLiveFight();
+    toast(settled.reward ? 'Bounty claimed · '+estateMoney(settled.reward)+' gold' :
+      settled.murder ? 'Murder recorded' : e.name+' falls.');
+    renderHud();
+    return true;
+  }
+
+  let humanPursuit=null;
+  function stopHumanPursuit() {
+    humanPursuit=null;
+    Scene.endHumanPursuit?.();
+  }
+  function beginHumanPursuit(e) {
+    const actor=humanRef(e), facts=humanFacts(null,e);
+    if(!actor || actor.dead || !e.humanFleeing || facts.protected || S.stamina<=0 || S.horse?.mounted)return false;
+    humanPursuit={e,actor,owner:S,scene:facts.scene,seconds:0,lost:0};
+    queueMicrotask(()=>Combat.selectTarget(e));
+    return true;
+  }
+  function humanCombatTick(dt,moving,swimming) {
+    if(!livePaused() && S?.path){
+      CriminalLaw.tick(humanLaw(),dt,humanRef(null));
+      tickBlackwakeVoyage(dt);
+      checkBilgeIntroduction();
+    }
+    let closing=false;
+    const chase=humanPursuit;
+    if(chase && !livePaused()){
+      const facts=humanFacts(null,chase.e), sight=Scene.combatFacts(chase.e);
+      chase.seconds+=dt;
+      chase.lost=sight?.lineOfFire ? 0 : chase.lost+dt;
+      if(chase.owner!==S || facts.protected || facts.scene!==chase.scene || !sight ||
+          !CriminalLaw.same(chase.actor,humanRef(chase.e)) || !chase.e.humanFleeing ||
+          sight.distance<=LiveCombat.RULES.meleeRange || sight.distance>LiveCombat.RULES.leash ||
+          chase.seconds>=12 || chase.lost>=3 || S.stamina<=0 || S.horse?.mounted){
+        stopHumanPursuit();
+      }else if(sight.lineOfFire){
+        closing=!!Scene.moveHumanPursuit?.(chase.e);
+        if(closing)S.stamina=Math.max(0,S.stamina-5*dt);
+      }
+    }
+    Combat.tick(dt,moving,swimming,closing);
+  }
+  function alertTownWatch(entry) {
+    const entity=humanEntity(entry.attacker.id);
+    const target=entry.attacker.id.startsWith('p:')?null:entity;
+    const candidates=Array.from(Scene.watchActors?.()||[]).filter(guard=>{
+      if(guard.dead || guard.watchEngaged || !Scene.ents().includes(guard))return false;
+      const origin=target?[target.fx,target.fy]:Scene.pos();
+      return Math.hypot(guard.fx-origin[0],guard.fy-origin[1])<=14;
+    }).slice(0,2);
+    for(const guard of candidates)guard.watchEngaged={victim:entry.attacker,until:humanLaw().clock+35};
+    if(candidates.length)toast('The town watch responds.');
+  }
+
+  let widowDialog=null;
+  function checkBilgeIntroduction() {
+    if(!sceneUp || !DG || DG.r!==1 || DG.tutorial || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
+        openingPresentation() || activePursuit() || registeredMenus?.current()) return;
+    const meeting=DG.f===0 && !S.metRedWidow;
+    const descent=DG.f===1 && S.metRedWidow && !S.warnedBilgeDescent;
+    if(!meeting && !descent || widowDialog?.open)return;
+    const person=meeting && (A.adventurers?.people||[]).find(person=>Adventurers.describe(person).name==='The Red Widow');
+    const profile=person && Adventurers.describe(person);
+    if(person && !Scene.showWidowVisit(profile,person))return;
+    const actor=S, node=document.createElement('dialog');
+    widowDialog=node;
+    node.className='pilgrimage-seal';
+    const title=document.createElement('h2');
+    title.textContent=meeting?'The Red Widow · Circle VIII · Lv 70':'Leaving protected territory';
+    node.append(title);
+    if(meeting){
+      if(person){
+        const model={kind:'adventurer',r:profile.region,name:profile.name,adventurer:person,
+          outfit:profile.outfit,carried:profile.gear,humanStanding:'murderer'};
+        const look=NpcAppearance.describe(model);
+        if(look)Scene.humanPortrait({...look,murderer:true},model).then(source=>{
+          if(!source || !node.isConnected)return;
+          const portrait=document.createElement('img');portrait.src=source;portrait.alt='The Red Widow in her Death Robe';
+          portrait.className='pilgrimage-seal-image';title.after(portrait);
+        }).catch(()=>{});
+      }
+    }
+    const lines=meeting?[
+      'See this red robe? Five innocent lives earn you one.',
+      'Some of us have a code. I leave people alone while they’re learning to survive. Others would kill you for the copper in your pocket.',
+      'This floor is safe from people like me. The creatures can still hurt you. Below these stairs, keep your eyes open.',
+      'If we meet again when you’re stronger, we might have a more interesting conversation.'
+    ]:['Travelers can attack or steal below this floor.'];
+    for(const line of lines){
+      const text=document.createElement('p');text.textContent=line;node.append(text);
+    }
+    const finish=()=>{
+      if(actor!==S){node.close();return;}
+      if(!criminalTransaction([],()=>{
+        if(meeting)S.metRedWidow=true;
+        else S.warnedBilgeDescent=true;
+        return true;
+      }))return;
+      node.close();
+    };
+    for(const label of meeting?['Continue','Skip']:['Continue']){
+      const button=document.createElement('button');
+      button.type='button';button.textContent=label;button.addEventListener('click',finish);node.append(button);
+    }
+    node.addEventListener('cancel',event=>{event.preventDefault();finish();});
+    node.addEventListener('close',()=>{
+      node.remove();
+      if(widowDialog===node)widowDialog=null;
+      if(meeting)Scene.dismissWidowVisit();
+      if(sceneUp)Scene.resume();
+    },{once:true});
+    document.body.append(node);
+    Scene.pause();
+    node.showModal();
+  }
+
+  function tickBlackwakeVoyage(dt) {
+    const voyage=S.blackwakeVoyage;
+    if(!voyage)return;
+    if(!Scene.blackwakeVoyageValid(voyage)){
+      criminalTransaction([],()=>{delete S.blackwakeVoyage;return true;});
+      toast('The captain cancels the passage.');
+      return;
+    }
+    voyage.remaining=Math.max(0,voyage.remaining-dt);
+    if(voyage.remaining>0)return;
+    const at=Scene.safePosition(voyage.at,voyage.region);
+    if(!at || at.some((x,i)=>x!==voyage.at[i])){
+      delete S.blackwakeVoyage;
+      save();toast('The landing is blocked. The captain returns you to the wharf.');
+      return;
+    }
+    if(!criminalTransaction([],()=>{
+      delete S.blackwakeVoyage;
+      S.pos=at;
+      S.region=voyage.region;
+      S.interior=null;
+      return true;
+    },{death:true}))return;
+    Scene.load(at,voyage.region);
+  }
+
+  function blackwakeContact(entity) {
+    if(entity.blackwakeAction==='warning'){
+      return registeredPlacesOpen('map.location',{vendor:entity,report:{title:entity.name,
+        description:Scene.blackwakeWarning(entity)||'Beyond this mark, no guard will answer.'}});
+    }
+    if(entity.blackwakeAction==='guild'){
+      return dlg(entity,'Keep your hands quick and your quarrels off the doorstep.',[bye]);
+    }
+    const routes=Scene.blackwakePassages(entity).filter(p=>!p.exit||unlocked(p.region));
+    if(!routes.length)return dlg(entity,'No captain is sailing for a port you know.',[bye]);
+    const picker=document.createElement('dialog'), heading=document.createElement('h2');
+    heading.textContent='Private passage';picker.append(heading);
+    for(const destination of routes){
+      const button=document.createElement('button');
+      button.type='button';button.textContent='Sail to '+destination.name;
+      button.onclick=()=>{
+        const plan=Scene.blackwakePassageArrival(entity,destination.id);
+        if(!plan||activePursuit()||staleDevice())return;
+        if(criminalTransaction([],()=>{S.blackwakeVoyage={...plan,remaining:plan.duration};return true;}))picker.close();
+      };
+      picker.append(button);
+    }
+    const leave=document.createElement('button');leave.type='button';leave.textContent='Leave';leave.onclick=()=>picker.close();picker.append(leave);
+    picker.addEventListener('close',()=>{picker.remove();Scene.resume();},{once:true});
+    document.body.append(picker);
+    Scene.pause();
+    picker.showModal();
+    return true;
+  }
+
   function livePaused(theftTarget=null,checkingAction=false){
     if(choosingBoost&&!checkingAction)return true;
     const conversation=!!SB;
@@ -4602,7 +5267,7 @@
     if(e.kind==='adventurer')return !!e.quarry||(SB?.speaker===e?e.unseen:Scene.behind(e));
     return !!e.unseen&&!e.alert;
   }
-  const encounterCircle=e=>Dungeons.combatProfile(e).sql;
+  const encounterCircle=e=>isHumanCombatant(e)?humanEncounter(e).r:Dungeons.combatProfile(e).sql;
   function wearingRelic(id) {
     return !!S?.pilgrimage && Object.values(S.eq || {}).some(key=>key===id || itemById(key)?.pilgrimageId===id);
   }
@@ -4722,6 +5387,7 @@
     return o;
   }
   function liveEncounter(e){
+    if(isHumanCombatant(e))return humanEncounter(e);
     if(e.rankedOpponent)return rankedBout?.config || rankedDojoEncounter(e);
     const inst=e.inst||{};
     if(inst.dungeon||['guard','keeper'].includes(e.kind))return Dungeons.encounter(e,mkFoe);
@@ -4775,7 +5441,7 @@
     renderCombatUI(true);
   });
   const Combat=CombatController.create({state:()=>S,weapon:()=>itemById(S.eq.weapon),entities:()=>sceneUp?Scene.ents():[],facts:e=>sceneUp?Scene.combatFacts(e):null,
-    relic:relicTrigger,
+    relic:relicTrigger,human:isHumanCombatant,humanGate,humanEffectAllowed,
     swimming:combatSwimming,
     shield:()=>!!itemById(S.eq.shield),
     fight:()=>F,paused:e=>livePaused(e,true),selecting:active=>selectCombatBoost(active),pausedForLoadout:()=>!!Q||!!DU||!!SB,retire:retireLiveFight,resume:()=>{closeSay();closeSheet();if(sceneUp)Scene.resume();},
@@ -4848,6 +5514,7 @@
       if(e.kind==='mon'&&e.combat?.phase==='chase')return 'The creature is alert.';
       if(e.kind==='rival'&&rival(e.r).away>0)return 'This rival is unavailable.';
       if(e.kind==='adventurer'){
+        if(humanFacts(null,e).protected)return 'This traveler is protected here.';
         if(e.adventurer.theft)return 'You already tried stealing from this adventurer.';
         if(!e.adventurer.purse&&!e.adventurer.bag.length)return 'They have nothing to lift.';
       }
@@ -4941,7 +5608,7 @@
     },
     effectDamage:(es,source,amount)=>SliceTrials.guardHolds(rv(source?.skill),es.config.opponent?.trial)?0:amount,
     present:(e,d,n,guardHeld,boost)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?(boost?'#ffc24d':'#ffe9a0'):'#cfd6d8',false,false,!guardHeld && n>0 && e.combat?.hp>0);},
-    settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
+    settled:e=>{if(e?.adventurer&&e.combat?.hp>0)e.adventurer.hp=e.combat.hp;if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0,release)=>{
       const spell=release?.attack.magic??es.profile.magic,shield=!!itemById(S.eq.shield);
       const opponent=es.config.opponent, trial=opponent?.trial;
@@ -4977,6 +5644,7 @@
     },
     defeat:(e,es)=>{if(e.rankedOpponent)return finishRankedBout(false);retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains,f)=>{
+      if(isHumanCombatant(f.ent))return humanVictory(f.ent,f.humanSource);
       if(f.origin==='automatic'){
         if(isCreatureVictory(f))return winF(res,gains,f);
         openF({...f,instant:true});
@@ -4989,6 +5657,7 @@
       if(gains.length)renderHud();
     },
     effectVictory:(e,es,gains)=>{
+      if(isHumanCombatant(e))return humanVictory(e,es.bleedSource?.humanSource);
       if(e.dead||staleDevice())return;
       const encounter={...es.config,live:true,ent:e,st:'after',instant:true,foe:{hp:0,max:es.max,diff:es.config.diff}};
       if(isCreatureVictory(encounter))return winF({grade:'correct'},gains,encounter);
@@ -5380,6 +6049,7 @@
     Scene.FX.fall();
     if(dropBody()===false)return false;
     const r=S.region,t=Scene.towns()[r],at=[t[0]-13,t[1]+10];
+    S.humanLife=(S.humanLife||0)+1;
     S.deathPending={r,at};S.pos=at;S.dungeon=null;S.waterFooting=null;delete S.cave;
     return true;
   }
@@ -6004,10 +6674,16 @@
       } const guidedKill=!dn && FirstDay.victory(S,f.ent,life); Scene.corpse(f.ent, o); if(guidedKill)toast('Harbor Gulls '+S.firstDay.gulls+'/3'+(S.firstDay.gulls===3?' · Talk to Tamsin':'')); body = f.ent; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === f.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } f.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (!S.firstDay && gid() === 'fight') { S.gd++; gEnter(); } } }
     else if (k === 'adventurer') {
       const prize=f.prize==='prize';
+      if(humanFacts(null,f.ent).protected)return closeF();
       const a=f.ent.adventurer;
       const loot=Adventurers.lift(a,prize?f.prizeGood:null);
       if(!loot)return closeF();
       o={...loot,raw:true};
+      const thief=humanRef(null), victim=humanRef(f.ent);
+      const place=humanFacts(null,f.ent);
+      const crime=CriminalLaw.commit(humanLaw(),thief,victim,{...place,confirmed:true,crime:'theft'});
+      CriminalLaw.propertyCrime(humanLaw(),thief,(loot.gold||0)+(loot.items||[]).reduce((sum,item)=>sum+worth(item),0));
+      if(crime&&place.watch)alertTownWatch(crime);
       a.event={kind:'theft',time:A.adventurers.clock};
       Adventurers.pursue(a,S.uid,A.adventurers.clock);
       S.stats.steals++;
@@ -6031,10 +6707,13 @@
     if (F.kind === 'rival') { fine = Math.min(S.gold, (F.act === 'steal' ? 15 : 10) * t); S.gold -= fine; S.rival[t].away = 4; S.rival[t].taken = true; head = F.act === 'steal' ? 'Caught' : 'Duel lost'; msg = `${F.act!=='steal'&&TownDialogue.towns[t-1].rival[3]?(isMain()&&SliceTrials.sponsored(S)?TownDialogue.towns[t-1].rival[3]:TownDialogue.towns[t-1].rival[3].replace(' Go and tell them in Tallyport.','').replace(" That's what Tallyport's got?",''))+' ':''}${F.title} ${F.act === 'steal' ? 'catches your hand in the purse' : 'answers first'}. You pay ${fine} gold.`; }
     else if (F.kind === 'adventurer') {
       const a=F.ent.adventurer;
-      if(a.theft||a.hp<=0||staleDevice())return closeF();
+      if(a.theft||a.hp<=0||staleDevice()||humanFacts(null,F.ent).protected)return closeF();
       fine=Math.min(S.gold,5*t); S.gold-=fine;
       a.theft=true;
       a.purse+=fine;
+      const place=humanFacts(null,F.ent);
+      const crime=CriminalLaw.commit(humanLaw(),humanRef(null),humanRef(F.ent),{...place,confirmed:true,crime:'theft'});
+      if(crime&&place.watch)alertTownWatch(crime);
       Adventurers.pursue(a,S.uid,A.adventurers.clock);
       head='Caught'; msg=`${F.title} catches your wrist. You pay ${fine} gold to settle it.`;
     }
@@ -6132,6 +6811,7 @@
     },
     monster: e => { if(e.inst?.dungeon)return DP.fight(e); if(e.inst?.lair)(S.lairs ||= {})[e.inst.lair]=1; openF(liveEncounter(e)); },
     adventurer: (d,e=CE) => {
+      if(e?.kind==='adventurer'&&humanFacts(null,e).protected)return;
       const page = bestPage('shadow');
       if (!page || e?.kind !== 'adventurer' || e.adventurer.theft || !theftOpening(e) ||
           (!e.adventurer.purse&&!e.adventurer.bag.length)) return;
@@ -14266,7 +14946,7 @@
     pilgrimagePlayerHp:()=>S?.hp,
     pilgrimagePlayerHealing:()=>!!S?.healingRecovery,
     pilgrimageWatchFinished:()=>{Scene.endPilgrimageWatch();renderHud();},
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>{if(e.challengeBoss){Combat.reset(e);return DP.resetDepthBoss(e);}return e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e);},
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1&&!Scene.inCave(),combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>{if(S.firstDay?.stage==='hunt' && FirstDay.gull(e) && (!S.firstDay.directions||firstDayApproach()))return false;return !rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false;},combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>humanCombatTick(dt,moving,Scene.swimSeconds?.() || (combatSwimming() ? dt : 0)),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>{if(e.challengeBoss){Combat.reset(e);return DP.resetDepthBoss(e);}return e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e);},
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -14275,7 +14955,24 @@
     },
     wildDamage(e,state,damage){creditCombatHit({...state.config,ent:e},null,0,state.hp,damage,[]);},
     wildSettled:save,
-    adventurerRoster:()=>A.adventurers ||= Adventurers.normalize(null,A.world+1),
+    humanLaw,humanRef,humanIntent,humanFacts,humanContract,humanPlace,humanPlate,stopHumanPursuit,
+    blackwakeKnown:()=>!!S?.blackwakeKnown,
+    blackwakeVoyage:()=>S?.blackwakeVoyage||null,
+    discoverBlackwake:()=>S.blackwakeKnown || criminalTransaction([],()=>{S.blackwakeKnown=true;return true;}),
+    blackwakeStatus:()=>{
+      const active=humanContract();
+      if(active&&bountyTarget(active.warrantId)?.look.homeSite==='blackwake')return 'hunter';
+      return humanRef(null)?.standing || 'innocent';
+    },
+    adventurerRoster:()=>{
+      const roster=A.adventurers ||= Adventurers.normalize(null,A.world+1);
+      const law=humanLaw();
+      if(!law.seeded)CriminalLaw.initialWarrants(law,roster.people.map(person=>{
+        const profile=Adventurers.describe(person);
+        return {id:'n:'+person.id,life:person.life,role:profile.role,level:profile.level};
+      }));
+      return roster;
+    },
     adventurerWorth:worth,
     adventurerTarget:()=>S.uid,
     adventurerStrike(e,look,casting) {
@@ -14304,7 +15001,7 @@
         act:'fight',kind:e.inst?.dungeon||e.kind==='dmon'?'dungeon':'monster'},0);
     },
     encounterCircle, dojoWin:()=>Techniques.highestDojoWin(S),
-    inputBlocked: () => registeredBlocksWorld() || startupPending || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !!SB || !$('#enc').hidden || !!ODX || !$('#coach').hidden || !$('#title').hidden,
+    inputBlocked: () => !!S?.blackwakeVoyage || registeredBlocksWorld() || startupPending || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !!SB || !$('#enc').hidden || !!ODX || !$('#coach').hidden || !$('#title').hidden,
     withWorldContactLauncher(button, entity, activate) {
       if (sceneOwner !== S || button !== $('#world-contact') || worldContactEntity !== entity || !button.isConnected ||
           button.closest('[hidden], [inert], :disabled') || button.getAttribute('aria-disabled') === 'true') return activate();
@@ -15036,7 +15733,7 @@
     let wi = -1, wk = '', st = 'swing';
     if (wp) { const V = wp.v != null && WV.find(x => x.v === wp.v); if (V) { wi = V.v; wk = V.k; st = V.s; } else { const ix = (WN[wp.w] || []).findIndex(n => wp.name.indexOf(n) >= 0); wi = (WPN[wp.w] || WPN.swords)[Math.min(3, ix < 0 ? g(wp) : ix)]; wk = wp.w === 'magery' ? 'staff' : wp.w === 'archery' ? 'bow' : wi === 2 ? 'long' : wi === 14 || wi === 15 ? 'dagger' : 'sword'; st = wp.w === 'magery' ? 'cast' : wp.w === 'swords' ? 'swing' : 'thrust'; } }
     const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : -1;
-    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:typeof CharacterIdentity!=='undefined'?CharacterIdentity.item(arm):/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: (cl?.farmViolet||arm?.farmViolet)?'#8657b3':sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:{...PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),...(held?.fieldTool&&typeof CharacterIdentity!=='undefined'?{weapon:CharacterIdentity.item(held)}:{})},weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
+    return { murderer:humanRef(null)?.standing==='murderer', combo: L.body * 5 + outfit + 1, build:L.build,armorGear:typeof CharacterIdentity!=='undefined'?CharacterIdentity.item(arm):/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: (cl?.farmViolet||arm?.farmViolet)?'#8657b3':sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:{...PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),...(held?.fieldTool&&typeof CharacterIdentity!=='undefined'?{weapon:CharacterIdentity.item(held)}:{})},weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
       wpn: wi, wkind: wk, style: st, glow: wg ? wg.c || '#e0d8ff' : wp?.equipment?.enchantment?({embers:'#e89143',power:'#83b8dd',slaying:'#d2d8c2',focus:'#b49bd4',precision:'#a8b77c'}[wp.equipment.enchantment.id]||null):null, shield: sh ? (sh.off != null ? sh.off : SHD[Math.min(3, g(sh))]) : -1, gl: hn && /Thief/.test(hn.name) ? 1 : 0 };
   }
   let APPK = '', APPV = null; const app = () => { const a = appNow(), k = JSON.stringify(a); if (k !== APPK) { APPK = k; APPV = a; } return APPV; };
@@ -18200,7 +18897,9 @@
   }
 
   function interactWithSceneEntity(entity) {
-    if (!entity || registeredPlacesOpenServices(entity)) return;
+    if (!entity || entity.storyVisitor) return;
+    if (entity.blackwakeAction && ['warning','guild','broker','passage'].includes(entity.blackwakeAction))return blackwakeContact(entity);
+    if (registeredPlacesOpenServices(entity)) return;
     switch (entity.kind) {
       case 'caveEntry':
       case 'caveExit': return travelCave(entity);
@@ -18210,7 +18909,8 @@
       case 'home': return presentHouseholdResident(entity);
       case 'myhome': return homeSheet(homeById(entity.hid));
       case 'registrar': return presentTrialRegistrar(entity);
-      case 'adventurer': return presentTownAdventurer(entity);
+      case 'adventurer':
+      case 'townwatch': return inspectHuman(entity);
       case 'rival': return presentTownRival(entity);
       case 'stock': return toast(STOCKSAY[entity.st || entity.tpl] || 'It ignores you.');
       case 'node': return gatherRegionalMaterial(entity);
@@ -21140,7 +21840,8 @@
       document, host: registeredHost, registry: MenuRegistry.create(), components: MenuComponents,
       navigation: MenuNavigation, providers: [...MenuManifest.create({
         places, market, player, shop: market.shop, activity: registeredActivity, session: registeredSession
-      }), { create: registeredKitGuide }, { create: registeredBagSlot }, { create: registeredBagFinds },
+      }), { create: () => MenuBounty.create({read:readBountyMenu,apply:applyBountyMenu,
+        route:({pageId,params})=>registeredMenus.push({pageId,params})}) }, { create: registeredKitGuide }, { create: registeredBagSlot }, { create: registeredBagFinds },
         { create: registeredSqlReference }, { create: registeredCalendarSleep }],
       scope: worldContext.scope,
       resolveContext: entry => registeredStartup ? registeredContext(entry) : worldContext.resolveContext(entry),
@@ -21196,6 +21897,22 @@
         return view;
       },
       renderArt(slot,key) {
+        if(typeof key==='string' && key.startsWith('bounty-person:')){
+          const quarry=bountyTarget(key.slice('bounty-person:'.length));
+          if(!quarry)return;
+          const {actor,look}=quarry;
+          const entity={kind:'adventurer',name:look.name,r:look.region,adventurer:actor,
+            outfit:look.outfit,carried:look.gear,humanStanding:look.role==='murderer'?'murderer':'wanted'};
+          const appearance=NpcAppearance.describe(entity);
+          if(appearance)Scene.humanPortrait(appearance,entity).then(source=>{
+            if(!source || !slot.isConnected || slot.dataset.artKey!==key)return;
+            const image=document.createElement('img');
+            image.className='menu-ui-portrait-image';
+            image.src=source;image.alt=look.name;
+            slot.append(image);
+          }).catch(()=>{});
+          return;
+        }
         const painting = inventoryPainting(key);
         if (painting) { slot.innerHTML = painting; return; }
         if (renderShopFeatureArt(slot, key)) return;

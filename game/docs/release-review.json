@@ -1,166 +1,75 @@
 {
-  "live": "b818be624cffaa4fbb9f5a77cd6c9d2b259389b3",
-  "inputs": "a37ef740428c167560db222541a4b5163a9afb40bacdc429dda52db03666aed6",
+  "live": "bf72f52f230973dd2c1a4b859db0a12e356638bb",
+  "inputs": "ea5febaf04f215cffb5f60bee1e87a1ba19e9f0b06539f829e3ae66abac29716",
   "changes": [
     {
       "paths": [
-        "game/src/wilderness_species.js",
-        "game/src/wilderness_population.js",
-        "game/src/scene_wilderness_sites.js",
-        "game/src/scene_world.js",
-        "game/src/scene_wilderness.js",
-        "game/src/farm_field.js"
+        "game/src/blackwake_plan.js",
+        "game/src/cartography_screen.js",
+        "game/src/scene_blackwake.js",
+        "game/src/scene_cartography.js",
+        "game/src/scene_estates.js",
+        "game/src/scene_regional_towns.js",
+        "game/src/scene_services.js",
+        "game/src/scene_town_watch.js",
+        "game/src/town_watch.js"
       ],
-      "guide": "02_GAMEPLAY.md",
+      "guide": "TOWN_DESIGN.md",
       "before": "",
-      "after": "Each world has its own territories.",
-      "why": "Add a seeded road and patch survey with habitat fitting, legally reachable verge forage and protected town approaches. Check wilderness-road and the seeded habitat cases in wilderness.test.cjs against WORLD_ROUTES and the field rules."
+      "after": "Eight named watches serve each lawful town.",
+      "why": "Checked the settlement plan, regional services, world routes, player chart and existing watch role. Private-settlement-discovery exercised the placed watch posts and character-specific discovery."
     },
     {
       "paths": [
-        "game/src/wilderness_groups.js",
-        "game/src/scene_b.js",
-        "game/src/scene_wilderness.js",
-        "game/src/wilderness_population.js",
-        "game/src/wilderness_species.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "Protective adults can turn toward danger and shelter their young.",
-      "why": "Choose coordinated behavior from social and threat traits while preserving each member’s independent collision and life state. Check protective turns, prey spacing and cancellation in wilderness.test.cjs and the movement guide."
-    },
-    {
-      "paths": [
-        "game/src/scene_wilderness.js",
-        "game/src/scene_wilderness_sites.js",
-        "game/src/farm_field.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "Some of these are outdoor counterparts of dangerous creatures.",
-      "why": "Fit missing species without transferring dungeon objectives, stock or protected bosses into the stable. Check each fitted habitat in wilderness-painted against the regional profiles and guide."
-    },
-    {
-      "paths": [
-        "game/src/game.js",
-        "game/src/farm.js",
-        "game/src/farm_screen.js",
-        "game/src/farm_tasks.js",
-        "game/src/farm_field.js",
-        "game/src/scene_b.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "One successful taming takes one member into care without a kill.",
-      "why": "Resolve the actual animal at the moment of offering food. Preserve stall reservations and trust through ordinary SQL and reload. Check wilderness-sketch-tame and every offer in wilderness.test.cjs against the journal and farm rules."
-    },
-    {
-      "paths": [
-        "game/src/field_journal.js",
-        "game/src/field_guide_art.js",
-        "game/src/style.css",
-        "game/src/game.js",
-        "game/build.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "",
-      "after": "The first clear sighting saves a pencil and watercolor study for that character.",
-      "why": "Register the species, keep observations on the current character and show a nonblocking first-discovery notice. Check character and household isolation in wilderness-sketch-tame against the discovery rules and artwork guide."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json",
-        "game/src/field_guide_art.js"
-      ],
-      "guide": "03_ART_STYLE.md",
-      "before": "",
-      "after": "Use the same study on discovery and in the guide.",
-      "why": "Pin a distinct pencil and wash study to each of the 226 species, retaining the original drawings. Check the 226 study identities and harbor-gull-sketch against both art and gameplay references."
-    },
-    {
-      "paths": [
-        "game/art/",
-        "arttools/packed_manifest.json",
-        "game/src/artwildernessmotion.js",
-        "game/src/native_creature_view.js",
-        "game/src/scene_a.js",
-        "game/src/scene_b.js",
-        "game/build.js"
-      ],
-      "guide": "CREATURE_ANIMATION.md",
-      "before": "",
-      "after": "Four traveling poses play with distance.",
-      "why": "Render eight bearings from five original views with stable anchors, a stationary pose and a separate defensive pose. Compare wilderness-painted with wildlife-motion.test.cjs, the painted horse reference and the creature scale rule."
-    },
-    {
-      "paths": [
-        "game/src/creature_attacks.js",
-        "game/src/creature_combat_profiles.js",
-        "game/src/creature_loot.js",
-        "game/src/dungeons.js",
-        "game/src/quests.js",
-        "game/src/scene_combat.js",
-        "game/src/game.js"
-      ],
-      "guide": "01_ARCHITECTURE.md",
-      "before": "",
-      "after": "A natural encounter keeps its actual species for artwork, taming and combat while its exercise uses a regional SQL template.",
-      "why": "Natural threats use their own combat and loot identity. Do not miscredit the bounty that supplies an exercise. Check wild combat classification in wilderness-combat.test.cjs and the creature reward and hunt rules."
-    },
-    {
-      "paths": [
-        "game/src/scene_b.js",
-        "game/src/scene_a.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "Most rodents and birds are about 0.3–0.45",
-      "after": "Small creatures such as Harbor Gulls have a visibility floor of about half a traveler.",
-      "why": "Fit animals against a standing traveler and preserve the lower size limit for small or young animals. Check harbor-gull-quay and wildlife-body against the art and animation references."
-    },
-    {
-      "paths": [
-        "game/src/scene_water_locomotion.js",
-        "game/src/scene_regional_grade.js",
-        "game/src/scene_tallyport_view.js",
-        "game/src/water_locomotion.js",
-        "game/src/scene_b.js"
+        "game/src/boat_routes.js",
+        "game/src/scene_personal_boats.js",
+        "game/src/scene_traveler_boats.js"
       ],
       "guide": "WORLD_ROUTES.md",
       "before": "",
-      "after": "Approach through the channel to swim or wade beneath the same deck.",
-      "why": "Separate wet channel movement and saves from pedestrians at fixed high crossings, while retaining closed supports and low bridges. Check wilderness-river and the lower-level movement tests against WORLD_ROUTES and the save rules."
+      "after": "Some roaming criminals sail eligible routes in their own skiffs.",
+      "why": "Reviewed the existing route graph and hull placement. Owned traveler vessel tests cover route validation, conflicts with player berths and saved passage. The private journey exercises boarding and arrival."
     },
     {
       "paths": [
-        "game/src/audio.js",
-        "game/src/scene_b.js",
-        "game/src/game.js"
+        "game/src/scene_red_widow.js"
       ],
-      "guide": "02_GAMEPLAY.md",
+      "guide": "DUNGEON_DESIGN.md",
       "before": "",
-      "after": "One nearby resident alone is silent.",
-      "why": "Distance weighting removes the strongest single speaker and smooths changes to the town mix. Check wilderness-crowd and its solo control against the architecture and gameplay audio sections."
+      "after": "Bilge Vaults Floor 1 allows ordinary monster fights and protects travelers against human attack and theft.",
+      "why": "Reviewed normal dungeon arrival separately from the guided cellar and checked sanctuary with the criminal law controls. The temporary presentation carries no claimable combat life."
     },
     {
       "paths": [
-        "game/src/combat_controller.js",
-        "game/src/game.js"
-      ],
-      "guide": "02_GAMEPLAY.md",
-      "before": "A pending required roll takes precedence when boosting the same action.",
-      "after": "A correct SQL Boost answer for Attack or Spark satisfies the ordinary check for five strikes.",
-      "why": "The existing required task is answered once. Count any immediate opening strike, preserve drafts and award bonus damage only for independent success. Check Attack and Spark in boost.test.cjs against the mastery and gameplay descriptions."
-    },
-    {
-      "paths": [
-        "game/src/audio.js",
-        "game/src/game.js"
+        "game/src/adventurers.js",
+        "game/src/character_worlds.js",
+        "game/src/criminal_law.js"
       ],
       "guide": "01_ARCHITECTURE.md",
       "before": "",
-      "after": "The picker waits for an in-flight activating click before building the world.",
-      "why": "A click may begin after the picker closes and otherwise expire during terrain construction. Check the late click in wilderness.test.cjs and the synthetic traveler entry against the picker and sound architecture."
+      "after": "Incidents and warrants bind to an actor and life generation.",
+      "why": "Reviewed the saved roster, account reader, progression and continuity fixtures. Focused rule cases exercise identity, regeneration, ownership, redemption and one-time settlement."
+    },
+    {
+      "paths": [
+        "game/build.js",
+        "game/src/character_armed.js",
+        "game/src/character_field.js",
+        "game/src/character_identity.js",
+        "game/src/combat_controller.js",
+        "game/src/game.js",
+        "game/src/menu_bounty.js",
+        "game/src/npc_appearance.js",
+        "game/src/scene_adventurers.js",
+        "game/src/scene_b.js",
+        "game/src/scene_combat.js",
+        "game/src/scene_controls.js",
+        "game/src/style.css"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "Each world has 128 named travelers, with 16 based in each town.",
+      "after": "Each world has 128 lawful adventurers, with 16 based in each lawful town.",
+      "why": "Reviewed traveler identity, player targeting, palette, controls, pursuit and bounty filters against the current combat and art guides. The focused board and bandit cases exercise the registered menu path."
     }
   ]
 }

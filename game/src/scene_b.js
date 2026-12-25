@@ -889,13 +889,16 @@
         if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
       }
     }
-    const look = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
+    const storyLook = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
       { ...e.npcLook, wpn:1, wkind:'sword', key:e.npcLook.key+':lesson-sword' } : e.npcLook;
+    const murderer = e.humanStanding === 'murderer' || e.travelerProfile?.role === 'murderer';
+    const look = murderer ? {...storyLook, murderer:true, key:storyLook.key+':death-robe'} : storyLook;
     const riding = e.mounted && !e.dead && !e.quarry;
     const sourceImage = npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose,e);
     const horse = riding && CharacterField.mount(CharacterIdentity.resolve(look,e),Mounts.regionalBreed(e.r),pose.direction,e.tx!=null,true,e.wd||0);
-    const image = horse || sourceImage || lastHumanFrame.get(e);
-    if(horse||sourceImage)lastHumanFrame.set(e,image);
+    const previous = lastHumanFrame.get(e);
+    const image = horse || sourceImage || (previous?.murderer === murderer && previous.image);
+    if(horse||sourceImage)lastHumanFrame.set(e,{murderer,image});
     if (!image) return false;
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor;
@@ -1139,6 +1142,8 @@
     }
     if(map.cave)return {id:'cave:'+map.cave.id,name:'Cave',town:false,region:map.r,cave:true};
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(Dungeons.mapRegion(map)),town:false,region:map.r};
+    const privateTown=blackwakeAt();
+    if(privateTown)return {id:'town:blackwake',name:'Blackwake',town:true,region:privateTown.region,privateTown:true};
     const c=musicContext(),ward=map.regionalTownNamed?.get(P.x+P.y*map.w);
     if(ward)return {id:'town:'+c.region,name:ward,town:true,region:c.region,camp:false};
     const water=map===world&&!c.town&&namedFreshwater(map,P.x,P.y);
@@ -1309,7 +1314,7 @@
     e.fx = e.x; e.fy = e.y;
     if (e.dir == null) e.dir = 'f';
     if (e.solid == null) e.solid = 1;
-    const look = NpcAppearance.describe(['reid','tamsin'].includes(e.lessonRole)?{...e,kind:'folk'}:e);
+    const look = e.presentationLook || NpcAppearance.describe(['reid','tamsin'].includes(e.lessonRole)?{...e,kind:'folk'}:e);
     if (look) e.npcLook = { ...look, key: JSON.stringify(look) };
     m.ents.push(e);
     if (e.solid) m.occ.set(e.y * m.w + e.x, e);
@@ -3595,8 +3600,10 @@
     yield 0.83;
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     yield 0.9;
+    fitBlackwake(m,fittedReachable);
     Hydrology.prepare(m,WorldAtlas);
     BoatRoutes.prepare(m,m.roadScratch.queue);
+    fitBlackwakePassages(m);
     registerCampLandings(m);
     yield 0.92;
     fitNamedFishingWaters(m,fittedReachable);
@@ -3614,6 +3621,7 @@
     installPilgrimageGrounds(m,fittedReachable);
     placePilgrimagePortal(m,fittedReachable);
     cartographyPilgrimage(m);
+    placeTownWatch(m);
     m.rockTravelLandings=new Set([...m.doorApproaches,...m.stairApproaches]);
     // The fitted ledger can keep an approach on its existing material.
     // Include the unpaved cells without duplicating the painted roads.
@@ -4239,10 +4247,21 @@
   const interactionAvailable = () => inputAvailable() && fade <= .3;
   let npcLabelLayer, selectedNpc=null;
   const npcLabels = new Map();
-  const npcIdentity = e => !e.dead && !e.empty && !combatEntity(e) &&
+  const humanNameplate = e => !!e.adventurer || e.kind === 'townwatch' || e.storyVisitor;
+  const npcIdentity = e => !e.dead && !e.empty && (!combatEntity(e) || humanNameplate(e)) &&
     (NpcAppearance.isHuman(e) || e.lessonRole==='reid' || e.lessonRole==='tamsin');
   const npcJob = e => e.job || (e.shipPerson || ['npc','home','guide','master','odalys'].includes(e.kind) ? e.sub : null) ||
     ({student:'Student', adventurer:e.sub||'Adventurer'}[e.kind]);
+  const humanBadges = {
+    innocent: ['', 'Innocent'],
+    criminal: ['†', 'Criminal'],
+    wanted: ['⚖', 'Wanted'],
+    murderer: ['☠', 'Murderer'],
+    guard: ['⛨', 'Town guard']
+  };
+  const circleNumbers = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  const circleReadiness = (circle, dojoWin) =>
+    !dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
   function activateNpcPlate(e,label) {
     const plate=npcLabels.get(e);
     if(plate?.label!==label||!label.isConnected||label.style.visibility==='hidden'||
@@ -4257,6 +4276,8 @@
     host.selectContact?.(e);
   }
   function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
+    const human = humanNameplate(e) || e.blackwakeResident || e.kind === 'tavern'
+      ? host.humanPlate?.(e) : null;
     let plate = npcLabels.get(e);
     if (!plate) {
       const label = document.createElement('button');
@@ -4267,13 +4288,49 @@
       const name = document.createElement('b'), title=document.createElement('small');
       name.textContent = e.name;
       title.hidden=true;
-      label.append(name,title);
+      const circle = document.createElement('span'), badge = document.createElement('span'),
+        level = document.createElement('span'), clue = document.createElement('span'),
+        suspicion = document.createElement('span'), health = document.createElement('span');
+      circle.className = 'creature-circle';
+      badge.className = 'human-status-badge';
+      level.className = 'human-level';
+      clue.className = 'human-clue';
+      suspicion.className = 'human-suspicion';
+      health.className = 'creature-health';
+      for (const part of [circle,badge,level,clue,suspicion,health]) {
+        part.hidden = true;
+        part.setAttribute('aria-hidden','true');
+      }
+      label.append(circle,name,badge,level,title,clue,suspicion,health);
       npcLabelLayer.append(label);
-      plate = {label,name,title};
+      plate = {label,name,title,circle,badge,level,clue,suspicion,health};
       npcLabels.set(e, plate);
     }
     const glyph=mark?.[0]||'',color=mark?.[1]||'';
-    if(plate.calling!==calling||plate.selected!==selected||plate.glyph!==glyph||plate.color!==color){
+    const standing = human?.standing;
+    const numeral = human ? circleNumbers[human.circle] : '';
+    const readiness = human ? circleReadiness(human.circle,host.dojoWin?.()) : '';
+    const humanKey = [standing,numeral,readiness,human?.level,!!human?.clue].join('/');
+    const suspicion = Number.isFinite(e.blackwakeSuspicion) ? Math.round(e.blackwakeSuspicion*100) :
+      Number.isFinite(human?.suspicion) ? Math.round(human.suspicion) : null;
+    if(plate.suspicionValue!==suspicion){
+      plate.suspicionValue = suspicion;
+      plate.suspicion.hidden = suspicion === null;
+      if (suspicion !== null) plate.suspicion.style.setProperty('--suspicion',suspicion+'%');
+    }
+    if(plate.calling!==calling||plate.selected!==selected||plate.glyph!==glyph||plate.color!==color||
+        plate.humanKey!==humanKey){
+      plate.humanKey=humanKey;
+      const [badge,description] = Object.hasOwn(humanBadges,standing) ? humanBadges[standing] : [];
+      plate.circle.textContent = numeral || '';
+      plate.circle.hidden = !numeral;
+      plate.circle.dataset.readiness = readiness;
+      plate.badge.textContent = badge || '';
+      plate.badge.hidden = !badge;
+      plate.level.textContent = human?.level ? ' · Lv '+human.level : '';
+      plate.level.hidden = !human?.level;
+      plate.clue.hidden = !human?.clue;
+      plate.label.dataset.standing = standing || '';
       if(glyph||plate.glyph){
         plate.name.setAttribute('data-mark',glyph);
         plate.name.style.setProperty('--mark-color',color);
@@ -4284,17 +4341,26 @@
       plate.selected=selected;
       plate.label.classList.toggle('dojo-call',calling);
       plate.label.setAttribute('aria-pressed',String(selected));
-      const job=npcJob(e);
+      const job=humanNameplate(e) ? null : npcJob(e);
       const subtitle=calling?'Over here!':selected&&job&&job!==e.name?job:'';
       plate.title.textContent=subtitle;
       plate.title.hidden=!subtitle;
-      plate.label.setAttribute('aria-description',calling?'Over here! Walk over and tap Odalys.':
-        selected?(subtitle?subtitle+'. ':'')+'Tap again to interact.':'Select character.');
+      plate.label.setAttribute('aria-label',[e.name,description,numeral && 'Circle '+numeral,
+        human?.level && 'Level '+human.level,human?.clue && 'Has bounty information'].filter(Boolean).join(', '));
+      plate.help = calling?'Over here! Walk over and tap Odalys.':
+        selected?(subtitle?subtitle+'. ':'')+'Tap again to interact.':'Select character.';
+      plate.label.setAttribute('aria-description',plate.help);
       plate.label.classList.remove('job-above');
       plate.width=plate.label.offsetWidth;
       plate.height=plate.label.offsetHeight;
       plate.nameWidth=plate.name.offsetWidth+10;
       plate.nameHeight=Math.max(24,plate.name.offsetHeight+8);
+    }
+    const help = suspicion === null ? plate.help : plate.help + ' Suspicion ' + suspicion + ' percent.';
+    if (human && combatEntity(e)) combatLabels(plate.label,plate.health,e,selected,help);
+    else {
+      plate.health.hidden = true;
+      if(plate.label.getAttribute('aria-description')!==help)plate.label.setAttribute('aria-description',help);
     }
     plate.x=x;plate.y=y;
   }
@@ -4512,7 +4578,7 @@
   }
   function interactNear(e) {
     if(isSwimming())return;
-    if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
+    if(host.combatEnabled?.()&&combatEntity(e)&&!humanNameplate(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
     if (interactionDistance(e) === Infinity) { if(e.entrance)return;host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
     selectedNpc=null;
@@ -4592,6 +4658,7 @@
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
     updatePilgrimageWatch(dt);
     if(pilgrimageWatch){syncSceneControls(false);return;}
+    updateBlackwake();
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
     if(map.marketDrawbridge)marketBridgeTick(dt);
     if(stepCombatApproach(dt))return;
@@ -4623,7 +4690,7 @@
       if (playerBlocked(nx, ny)||!playerMovementClear(P.fx,P.fy,nx,ny)) stopManualStep();
       else {
         const dx = nx - P.fx, dy = ny - P.fy, d = Math.hypot(dx, dy);
-        const speed = host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK, distance = speed * dt;
+        const speed = (activeHumanPath ? 1.08 : 1) * (host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK), distance = speed * dt;
         const sx = nx - P.x, sy = ny - P.y;
         P.dg = sx && sy ? (sy > 0 ? 'd' : 'u') + (sx > 0 ? 'r' : 'l') : null;
         P.d8 = D8(sx, sy);
@@ -4649,6 +4716,9 @@
     reidLessonStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
+    stepTownWatch(dt);
+    stepWidowVisit(dt);
+    stepBlackwakeSuspicion(dt);
     if(map===world&&!locked){
       map.wildernessClock=(map.wildernessClock||0)+dt;
       updateWildActivity(map,dt);
@@ -5347,7 +5417,17 @@
   }
 
   let spareChargeActors = [];
-  function draw() { heroPaintImage=null; if (P && host.app) { const ak = artVer + JSON.stringify(host.app()); if (P.sv !== ak) { P.sv = ak;P.gaitProfile=paintedProfile(host.app()); P.spr = heroArt(); } }
+  function draw() {
+    heroPaintImage=null;
+    const paintedHero = P && host.app?.();
+    if (P && host.app) {
+      const key = artVer + JSON.stringify(paintedHero);
+      if (P.sv !== key) {
+        P.sv=key;
+        P.gaitProfile=paintedProfile(paintedHero);
+        P.spr=heroArt();
+      }
+    }
     beginRockRelief();
     WORLD_BUILDING_CACHE.beginFrame();
     const chargeActors = spareChargeActors || [];
@@ -5664,8 +5744,12 @@
         actorImage=CharacterField.rescue(host.app(),pictureFacing,map.ship.time)||shipWaterFrame(baseImage);
       }
       if(me){
-        if(actorImage)lastHumanFrame.set(P,actorImage);
-        else actorImage=lastHumanFrame.get(P);
+        const murderer = !!paintedHero?.murderer;
+        if(actorImage)lastHumanFrame.set(P,{murderer,image:actorImage});
+        else {
+          const previous = lastHumanFrame.get(P);
+          if(previous?.murderer === murderer)actorImage=previous.image;
+        }
       }
       const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature||e.kind==='farmwild'&&e.spr?.art||e.kind==='fieldcat'?
         readableCreatureScale(s,baseScale,e):baseScale;
@@ -5939,12 +6023,12 @@
       if(mark&&!named)drawQuestMark(mark,sx,sy);
       if(diagonalHouseholds&&e.kind==='myhome'&&d<2.3)continue;
       const selected = !locked && host.combatSelected?.(e);
-      const plate = !locked && combatEntity(e) && visibleTarget(e) && sight(e);
+      const plate = !locked && !person && combatEntity(e) && visibleTarget(e) && sight(e);
       if (person) {
         if (named) {
           const calling=e.kind==='odalys'&&e.r===1&&!!host.dojoCall?.();
           const y=e.rendered?.headY!=null?(e.rendered.headY-oy0)*z:sy;
-          renderNpcLabel(e,sx/dpr,y/dpr,e===selectedNpc,calling,mark);
+          renderNpcLabel(e,sx/dpr,y/dpr,e===selectedNpc||!!selected,calling,mark);
           drawnNpcs.add(e);
         }
         if (e.kind === 'rival' && e.alert > 0 && host.thief() && !locked) {
@@ -5971,8 +6055,8 @@
         const measuredCaption=Boolean(e.flight&&danger);
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
-          const circle=host.encounterCircle(e), numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
-          const readiness=!dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
+          const circle=host.encounterCircle(e), numeral=circleNumbers[circle];
+          const readiness=circleReadiness(circle,dojoWin);
           const text=(e.inst?.elite?'Gilded ':'')+e.name;
           const markWidth=combatLabelTraits(e).mark?19:0;
           const width = Math.max(48 * dpr, o.measureText(text).width + (numeral?32:12) * dpr + markWidth*dpr);
@@ -6064,6 +6148,7 @@
       }
     }
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    drawBlackwakeSailing(o,now);
     if (!locked && !map.ship && miniCanvas && !miniCanvas.parentElement.hidden) {
       const o = miniContext, MS = 44, ms = miniCanvas.width/MS;
       const [a,b,c,d]=chartAxes(), det=a*d-b*c;
@@ -6895,6 +6980,16 @@
       const islandVisit=savedIsland&&fleet.some(boat=>boat.bodyId==='central-lake'&&
         BoatRoutes.landings(world,boat.x,boat.y).some(at=>Geography.lakeIslandAt(...at)===savedIsland));
       const footing = restorePilot && host.savedWaterFooting?.();
+      if(restorePilot&&Array.isArray(pos)&&!host.blackwakeKnown?.()&&(resume||footing)){
+        const [sx,sy]=pos.map(Math.round);
+        if(world.blackwake?.original.get(sy*world.w+sx)?.tile===4){
+          const shore=shorelineRing(world,[sx,sy],(x,y)=>{
+            const i=y*world.w+x;
+            return !world.blackwake.original.has(i)&&world.seen[i]&&chartRouteOpen(world,x,y);
+          });
+          pos=shore||null;
+        }
+      }
       const sample = footing && pos && WaterLocomotion.sample(world,...pos,{});
       const savedMode=savedWaterMode(pos,sample,footing);
       const restoreWater=!!sample && sample.ice!=='hole' && footing===footingFor(savedMode,sample);
@@ -7024,6 +7119,7 @@
     estateRemoveScenery(m,h);
     const r = m.reg[y * m.w + x] || 1;
     const o = { x, y, w, h: hh, slot: 'home', home: h, r:h.layout===2?Estates.plan(h.blueprint).style:r, by: (y + hh) * T - 1 };
+    if(m.blackwake?.housingCells.has(y*m.w+x))o.blackwake=true;
     estateReserveFoundation(m,o);
     if(h.layout===2)estateBuilding(m,o);
     else for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1;
@@ -7784,6 +7880,12 @@
     fishingTargets:settling=>localFishingTargets(performance.now(),settling),
     boatDock, boatHoldAccess, boatBerths:(r,hull)=>{const dock=boatDock(r);return dock?BoatRoutes.availableBerths(world,dock,mooringFleet(),hull):[];},
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, interactionDistance, taskDestination, taskHeading, validateFieldClaim,
+    inBlackwake:()=>!!blackwakeAt(), blackwakeMarks, blackwakePassages, blackwakePassageArrival,
+    inBlackwakeTerritory, blackwakePlaceVisible, blackwakeVoyageValid,
+    blackwakeWarning:entity=>entity?.blackwakeAction==='warning'&&map===world&&world.ents.includes(entity)?
+      entity.warning:null,
+    moveHumanPursuit,endHumanPursuit,showWidowVisit,dismissWidowVisit,
+    watchActors:()=>world&&map===world?Array.from(world.townWatch?.values()||[]):[],
     surveyedSpot(id){const at=world?.spots[id];return !!(at&&world.seen[at[1]*world.w+at[0]]);}, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({
       ...(new URLSearchParams(location.search).has('visual_test')&&{environmentFixture:fixture=>{environmentFixture=fixture;clearEnvironment();},

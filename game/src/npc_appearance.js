@@ -152,7 +152,7 @@ const NpcAppearance = (() => {
   const HUMAN = new Set([
     'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival', 'architect',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
-    'foe', 'cartographer', 'boatseller', 'stablekeep', 'venuefolk', 'adventurer',
+    'foe', 'cartographer', 'boatseller', 'stablekeep', 'venuefolk', 'adventurer', 'townwatch',
   ]);
   function encounter(e){
     if(e.kind==='keeper'&&e.deepBoss&&['deep2','deep6'].includes(e.species))return ENCOUNTERS[e.inst?.art];
@@ -164,7 +164,10 @@ const NpcAppearance = (() => {
   const named = name => Object.prototype.hasOwnProperty.call(NAMED, name) && NAMED[name];
 
   function stableIdentity(e) {
-    if(e.adventurer)return ['adventurer',e.adventurer.id,e.adventurer.life].join('|');
+    if (e.adventurer) {
+      const {id, life, identityLife} = e.adventurer;
+      return ['adventurer', id, identityLife ?? life].join('|');
+    }
     if (named(e.name) || (Number.isInteger(e.dojoStudentIndex))) return e.name;
     // Repeated occupation labels identify distinct extras by their original placements.
     const place = e.hid || e.venueId || e.route || (e.kind === 'folk' || e.kind === 'peddler' ? [e.x, e.y].join(',') : '');

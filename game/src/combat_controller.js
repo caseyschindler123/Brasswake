@@ -67,7 +67,7 @@ const CombatController = (() => {
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
     function enemy(e,cfg) {
-      if(!e||e.pilgrimageSpectator||!(['mon','boss','guard','keeper'].includes(e.kind)||e.rankedOpponent)||e.dead)return null;
+      if(!e||e.pilgrimageSpectator||!(['mon','boss','guard','keeper'].includes(e.kind)||e.rankedOpponent||h.human?.(e))||e.dead)return null;
       if(!e.id)e.id='live-'+(++serial);
       if(cfg)e.combatConfig=cfg;
       if(e.combat&&e.combat.owner===state().uid)return e.combat;
@@ -381,6 +381,7 @@ const CombatController = (() => {
       }
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.stale?.()){h.message('A newer save is open. Reload before continuing.');return false;}
+      if(view.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,false))return false;
       const action=buildAction(view,e);
       if(basic(view)&&h.guidedGull?.(e)){
         if(!guidedSequence)endSequence();
@@ -501,9 +502,9 @@ const CombatController = (() => {
         weapon()==='magery'&&(state().sk.magery||0)>=50&&
         cooldown.discipline==='magery'&&cooldown.remaining>0)cooldown.remaining=Math.min(.12,cooldown.remaining);
     }
-    function tick(dt,moving,swimSeconds=0) {
+    function tick(dt,moving,swimSeconds=0,closing=false) {
       sync();if(armed||h.paused())return;
-      LiveCombat.advanceRecovery(cooldown,dt,moving);
+      LiveCombat.advanceRecovery(cooldown,dt,moving && !(closing && ['swords','fencing','macing'].includes(cooldown.discipline)));
       LiveCombat.advanceRecovery(healing,dt,moving);
       braceRecovery=Math.max(0,braceRecovery-dt);
       if(shieldBrace&&(swimSeconds>0||(shieldBrace.left-=dt)<=0))shieldBrace=null;
@@ -568,6 +569,11 @@ const CombatController = (() => {
       }
       const mana=manaFor(d,e);
       if(s.stamina<(d.stamina||0)||s.mana<mana&&!(s.prepared>0&&d.discipline==='magery')){f.round--;f.st='prompt';h.message('The action is no longer affordable.');return;}
+      if(d.target==='enemy'&&h.human?.(e)&&!h.humanGate(e,true,f)){
+        f.busy=false;
+        h.retire();
+        return;
+      }
       f.committed=true;
       f.countercast=countercast(d,e);
       if(f.countercast>0)e.combat.evasiveOpening=0;
@@ -683,7 +689,7 @@ const CombatController = (() => {
             es.slow=LiveCombat.RULES.maxSlow*q;
             es.slowTime=4*q+(bonus?.durationMs || 0)/1000;
           }
-          if(d.effect==='bleed'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality,assistTier:f.attackAssistTier};}
+          if(d.effect==='bleed'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality,assistTier:f.attackAssistTier,humanSource:f.humanSource};}
           if((['interrupt','disrupt'].includes(d.effect)||f.stopThrust)&&LiveCombat.interrupt(es,f.stopThrust?.65:d.rare?1.8:1.1)){
             const bonus=h.relic?.(e,'u_w1','interrupt');
             if(bonus)s.stamina=Math.min(h.maxStamina(),s.stamina+bonus.stamina);
@@ -756,6 +762,7 @@ const CombatController = (() => {
       h.changed();if(s.hp<=0){endSequence();h.defeat(e,es);}
     }
     function damageOverTime(e,es,amount,source){
+      if(h.human?.(e)&&!h.humanEffectAllowed(e,source?.humanSource))return;
       const before=es.hp;
       const landed=Math.min(before,h.effectDamage?.(es,source,amount)??amount);
       if(!landed)return;

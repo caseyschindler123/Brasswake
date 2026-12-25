@@ -130,7 +130,7 @@ The riverboat has a 100 kg hold. It drifts downstream when you pause in a river.
   - The countryside retains all 56 homesteads, 56 roaming people, 88 points of interest, 16 lairs and 73 fishing sites (including the guided pier). Stable IDs preserve discovery, rewards and errand targets. Find/delivery directions and target names update to the actual moved sites without resetting progress.
   - **Regional wildlife** (`WILD` in quests.js, `host.wild`): each region has four wildlife creatures tagged by habitat (coast, water, open, forest). Every other animal spawn picks from the region's list for its habitat, in place of the common animals.
   - Wreckers’ Beach has a Circle 3 chief, the Bog Witch is Circle 4, the Marauder War Camp’s chief is Circle 6, and the Dragon Roost and Troll Hollow leaders are Circle 8. Their entrances and outer hunts give players room to scout and turn back.
-- **Regional adventurers.** Each world has 128 named travelers, with 16 based in each town. Most outings stay near home. Travelers can walk around town, ride on outdoor routes, explore landmarks or hunt ordinary creatures. Warriors and mages wear different gear and use different fighting ranges. Beginners can hunt on the first floor of a dungeon. Only Grandmasters hunt on floor 4. A hunter can return with wounds and a full bag, sell hides or spare gear at a stall, and bank the proceeds and other supplies. Travelers leave guided encounters, seals, keepers and vault bosses to players. The player’s selected or engaged creature is reserved for the player. A creature already fighting an adventurer is unavailable to the player until the adventurer lets it go. Their activity advances during active play. A qualified thief can use a Shadows opening to take real gold or cargo once per traveler life. Both a successful theft and a caught attempt make the traveler give chase at a sprint and attack within reach. They give up after 150 seconds of active world time. A fallen traveler can leave carried belongings on their body, and a new traveler of the same experience takes their place after three minutes.
+- **Regional adventurers.** Each world has 128 lawful adventurers, with 16 based in each lawful town. Thieves, bandits, murderers and bounty hunters travel in the same world. Most outings stay near home. Travelers can walk around town, ride on outdoor routes, explore landmarks or hunt ordinary creatures. Warriors and mages wear different gear and use different fighting ranges. Beginners can hunt on the first floor of a dungeon. Only Grandmasters hunt on floor 4. A hunter can return with wounds and a full bag, sell hides or spare gear at a stall, and bank the proceeds and other supplies. Travelers leave guided encounters, seals, keepers and vault bosses to players. The player’s selected or engaged creature is reserved for the player. A creature already fighting an adventurer is unavailable to the player until the adventurer lets it go. Their activity advances during active play. A qualified thief can use a Shadows opening to take real gold or cargo once per traveler life. Both a successful theft and a caught attempt make the traveler give chase at a sprint and attack within reach. They give up after 150 seconds of active world time. A fallen traveler can leave carried belongings on their body, and a new traveler of the same experience takes their place after three minutes.
 - **Respawn** (`respT`):
   - camps 150–300 s
   - lair guards 480 s
@@ -167,7 +167,17 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 - A persistent location label distinguishes town from Wilderness; boundary announcements update independently of the music buffer.
 - Pale shallows along natural banks blend continuously into deeper water with distance from shore. Working harbour basins retain their deep-water textures. Exposed wooden bridges, piers and boardwalks have timber rims and end boards. Paved waterfronts have fitted stone coping above textured retaining faces.
 
+### Crime and bounties
+
+Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share reported crimes and known hunting grounds. Adventurers share their own recent observations. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
+
+Bandits demand carried gold according to the victim’s level. If you are short, the share of the demand you can pay is your chance of safe passage. You keep the gold if they reject the offer. You can also refuse, flee or fight.
+
+A skull identifies a murderer. A grey name marks criminal standing. Inspect a traveler before deciding whether to fight. Three active murders make a player wanted. Five require the Death Robe. An active murder clears after two hours of eligible play without a new murder.
+
 ### Dungeons
+
+The first ordinary floor of the Bilge Vaults protects people from human attacks and theft. Monsters remain dangerous. The Red Widow explains the protection on the first eligible visit.
 
 Each floor has a regional note. On the fourth floor, the note stays sealed until the character opens the vault. The player can read it immediately afterward without leaving the floor.
 
@@ -658,6 +668,8 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](plans/2026-12-25-murderer-system.md).
 
 - 2026-12-25. [Living Wilderness](plans/2026-12-23-living-wilderness.md) combines regional animal groups, field studies and roaming taming with route forage, threats, high bridge swimming, crowd fades and one ordinary attack check per successful Boost sequence.
 

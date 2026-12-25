@@ -241,6 +241,10 @@ A checked box records evidence for the named task. Only explicit decisions count
 - [x] combat · study · w26 · view 3932 · 16d4c2d6fe5f0234
 - [x] icon · study · w24 · view 2150 · 9685b4aac0395db3
 
+Murderer System fitting uses the W26 red mark paintings through current W34 field, equipped and paper-doll consumers. The appearance overrides the displayed cloak only. The underlying equipment, dye and bonuses remain attached. Seated and riding poses use the actor's shoulder fit and a shorter fall of cloth. Swimming confines the painted mantle to the visible figure.
+
+Local renderer captures `Death-Robe-W34-Chromium.png` and `Death-Robe-W34-WebKit.png` exercise both bodies, leather and plate, an armed strike, a run, riding, a bench, swimming, fishing and the paper doll. A separate Chromium check compared 48 coast cob poses across both bodies, eight headings and three gaits against their equipped cloak. The side gallop and western swim show a small glimpse of red. Front armor and the near weapon can obscure most of the cloak during a strike. Keep the skull and color legible in the actual nameplate. These are renderer samples. Full game scenes, additional mounts and revision-specific approval remain open.
+
 ### Kraken-Hide Cloak · `gear/relic-u_b4`
 
 - [x] doll · study · w26 · view 3938 · 16d4c2d6fe5f0234

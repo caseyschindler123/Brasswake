@@ -129,7 +129,8 @@ const CharacterField=(()=>{
     const c=crop(CharacterBank.image('activity/'+r.file),Math.min(a,8-a)*w,i*h,w,h,a>4);
     if(!c)return null;
     const b=bounds(c);if(!b)return null;
-    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:Math.max(b.h,230),activity:name,phase:i}))return null;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:Math.max(b.h,230),activity:name,phase:i,
+      markMantle:swimming?'water':name==='bench'?'seated':'standing'}))return null;
     if(swimming){
       // W33 paints the wake at row 232. Keep the water plane three rows
       // above it, independent of the reaching hand or the current outfit.
@@ -150,7 +151,8 @@ const CharacterField=(()=>{
     g.save();g.translate(280,374);if(row.flip)g.scale(-1,1);
     g.drawImage(im,f.sx,f.sy,f.width,f.height,f.x,f.y,f.w,f.h);g.restore();
     const height=look.sex==='w'?282:300;
-    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:height,activity:hit?'hit':'jab',phase:k,cut:suit}))return null;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:height,activity:hit?'hit':'jab',phase:k,cut:suit,
+      markMantle:'standing'}))return null;
     return finish(c,look,'jab',72/300,280,374);
   }
   function fish(look,dir,k){
@@ -161,7 +163,8 @@ const CharacterField=(()=>{
     const f=frames[k],im=CharacterBank.image(prefix+file);if(!im)return null;
     const c=crop(suit==='knight'?CharacterSources.knight(im,frames,C):im,f.sx,f.sy,C,C,d>4);
     const x=q=>d>4?C-(q-f.left):q-f.left,sole=f.floor-f.top;
-    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:190,activity:'cast',phase:k,cut}))return null;
+    if(!CharacterIdentity.apply(c,look,dir,{bodyHeight:190,activity:'cast',phase:k,cut,
+      markMantle:'standing'}))return null;
     const origin=x((frames[0].foot[0]+frames[0].front[0])/2),z=72/194;
     const o=finish(c,look,'cast',z,origin,sole);
     if(!o)return null;
