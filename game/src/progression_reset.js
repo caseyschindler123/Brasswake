@@ -51,11 +51,16 @@ const ProgressionReset = (() => {
     for (const key of ['codex', 'paid', 'djp', 'cmds', 'farm', 'atlas', 'adventurers']) {
       if (world[key] != null && !record(world[key])) return field + '.' + key;
     }
+    // Roster actions address a character by ID within its world. Never guess the slot.
+    const actorIds = new Set();
     for (const [index, slot] of world.slots.entries()) {
       if (slot === null) continue;
       const path = field + '.slots.' + index;
       if (!record(slot) || !Object.keys(slot).length) return path;
-      if (account.v === accountVersion && !uid(slot.uid)) return path + '.uid';
+      if (account.v === accountVersion) {
+        if (!uid(slot.uid) || actorIds.has(slot.uid)) return path + '.uid';
+        actorIds.add(slot.uid);
+      }
       if (account.v === accountVersion && slot.progression?.era !== account.era) return path + '.progression';
       if (account.v !== accountVersion && slot.progression?.era != null) return path + '.progression';
     }

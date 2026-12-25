@@ -414,3 +414,28 @@ module.exports = [
   {name:'offline-phone-refresh', profiles:['phone-webkit'], localOnly:true, deep:true,
     timeout:360000, run:offline}
 ];
+
+// Exercise the same ambiguity on cold device load and during import over a valid roster.
+async function identityConflict(env) {
+  const {page}=env;
+  const damaged=account();
+  damaged.worlds[0].slots[4].uid=damaged.worlds[0].slots[0].uid;
+  const raw=JSON.stringify(damaged);
+  await boot(env,raw);
+  assert.equal(Buffer.from((await downloaded(page,'rawBackup')).toString(),'base64').toString(),raw);
+  assert.equal(await read(page),raw);
+  assert.equal(await act(page,'play').count(),0);
+  await effectsSettled(page);
+  const valid=JSON.stringify(account());
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,valid]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  await play(page,'c90000').waitFor();
+  await act(page,'saves').click();
+  await act(page,'import').click();
+  const before=await read(page);
+  await pressLoad(page,Buffer.from(Buffer.from(raw).toString('base64')));
+  await page.getByText(/valid save from the current progression version/).first().waitFor();
+  assert.equal(await read(page),before);
+}
+module.exports.push({name:'duplicate-identity-recovery',localOnly:true,run:identityConflict});

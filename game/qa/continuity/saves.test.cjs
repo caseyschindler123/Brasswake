@@ -220,3 +220,15 @@ if (process.env.BW_DEEP === '1') test('Every active position survives serializat
     assert.equal(after.slots[i].uid, 'slot-' + w + '-' + i);
   }
 });
+
+test('Duplicate character IDs cannot authorize a different slot in the same household', () => {
+  const save = account();
+  const [a,b] = save.worlds;
+  b.slots[4].name = b.slots[0].name;
+  b.slots[4].uid = a.slots[0].uid;
+  assert.ok(saves.accountFrom(save), 'matching names or a matching ID in a different world are safe');
+  b.slots[4].uid = b.slots[0].uid;
+  const before = JSON.stringify(save);
+  assert.equal(saves.accountFrom(save) === null, true, 'ambiguous household must be recoverable without authorizing play');
+  assert.equal(JSON.stringify(save), before);
+});
