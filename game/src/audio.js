@@ -992,7 +992,7 @@ const Sound = (() => {
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss',
       's_fish_cast', 's_fish_catch', 's_fish_empty'].forEach(id => loadEffect(id, false));
   }
-  function finishPickerWarmup() {
+  async function finishPickerWarmup(painted) {
     pickerWarmAt = null;
     if (warmingPicker) {
       fxQueue.length = 0;
@@ -1000,7 +1000,10 @@ const Sound = (() => {
     }
     // World construction can occupy the main thread longer than the audio
     // deadline. Let the bounded in-flight picker work finish before that.
-    const active = [...fxLoads.values()].filter(request => request.picker);
+    // The activating button can start its click after the picker closes,
+    // during the same event. Include that request before blocking on terrain.
+    await painted;
+    const active = [...fxLoads.values()].filter(request => request.picker || request === fxLoads.get('s_click'));
     if (active.length) return Promise.all(active.map(request => request.settled));
   }
   const ENTRY_EFFECTS = [

@@ -382,6 +382,8 @@ function routeCensus(){
   const path=m.worldRouteLedger.get(1).path;
   const wild=m.ents.filter(e=>e.kind==='mon'&&!e.dead&&!e.hidden&&!e.terr?.lair);
   const forage=m.wilderness.filter(t=>t.type==='forage');
+  const gathered=m.ents.filter(e=>e.kind==='farmplant'&&e.farmKey?.startsWith('verge:')&&
+    path.some(([x,y])=>Math.max(Math.abs(x-e.x),Math.abs(y-e.y))<=8));
   const rows=path.map(([x,y])=>{
     const near=t=>Math.max(Math.abs(t.x-x),Math.abs(t.y-y))<=8;
     const present=wild.filter(near);
@@ -407,15 +409,16 @@ function routeCensus(){
     if(nearby.length&&!m.occ.has(y*m.w+x)&&!m.solid[y*m.w+x])
       sites.push([x,y,nearby.map(e=>e.lifeKey)]);
   }
-  return {sample:survey(rows),empty,sites,seed:__bw.A.worlds[__bw.A.world].calendar.seed};
+  return {sample:survey(rows),empty,sites,verges:gathered.length,seed:__bw.A.worlds[__bw.A.world].calendar.seed};
 }
 
 async function road(ctx){
   const {page,profile,log}=ctx;
   if(profile.startsWith('phone'))await page.setViewportSize({width:844,height:390});
   await traveler(ctx);
-  const {sample,empty,sites,seed}=await page.evaluate(routeCensus);
-  log('Four Fords to Tallyport '+JSON.stringify({seed,sample,empty}));
+  const {sample,empty,sites,seed,verges}=await page.evaluate(routeCensus);
+  log('Four Fords to Tallyport '+JSON.stringify({seed,sample,empty,verges}));
+  assert.ok(verges>0,'No actual harvestable verge plant near the road');
   const covered=s=>s.points>500&&s.coverage.every(n=>n>0)&&s.longest<s.points/3;
   assert.equal(covered(empty),false);
   assert.ok(covered(sample),'A route category is missing or a third of the road is empty');
@@ -438,7 +441,57 @@ async function road(ctx){
   await checkpoint(ctx,'four-fords-wildlife');
 }
 
+// Inspect an actual fitted home and approach a live member with the ordinary
+// camera. The subject, artwork, resting days and authored lives are untouched.
+async function wildlifeArt(ctx){
+  const {page,log}=ctx;
+  await traveler(ctx);
+  const observation=await page.evaluate(()=>{
+    const {world:m}=Scene.debug();
+    const homes=m.wilderness.filter(t=>t.type==='animal');
+    const ids=new Set(homes.filter(t=>!t.aquatic||t.shore).map(t=>WildernessSpecies.canonical(t.tpl)));
+    const missing=Object.values(WildernessSpecies.species).filter(p=>
+      (p.site||p.surface&&p.kind!=='monster')&&!ids.has(p.id)).map(p=>p.id);
+    const available=m.ents.filter(e=>e.terr?.type==='animal'&&WildernessMotionArt[e.inst?.tpl]&&
+      !e.dead&&!e.agg&&!e.hidden&&!e.terr.resting&&!e.npcHunter);
+    const rank=e=>e.inst.tpl==='bison'?0:e.inst.tpl==='capybara'?1:e.terr.n>2?2:3;
+    for(const e of available.sort((a,b)=>rank(a)-rank(b))){
+      for(const [dx,dy] of [[0,3],[3,0],[-3,0],[0,-3],[2,2],[-2,-2]]){
+        const x=e.x+dx,y=e.y+dy,i=y*m.w+x;
+        if(!m.seen[i]||m.t[i]>1||m.solid[i]||m.occ.has(i))continue;
+        Scene.hop(x,y);
+        if(Scene.sight(e))return {id:e.inst.tpl,life:e.lifeKey,missing,live:available.length,
+          count:ids.size,resting:homes.filter(t=>t.resting).length};
+      }
+    }
+    throw Error('No accessible, awake painterly wildlife');
+  });
+  log('Regional homes '+JSON.stringify(observation));
+  assert.deepEqual(observation.missing,[]);
+  assert.ok(observation.resting>0);
+  await page.waitForFunction(({life,id})=>{
+    const e=Scene.debug().world.ents.find(actor=>actor.lifeKey===life);
+    return e?.spr?.native===WildernessMotionArt[id]&&e.rendered?.creature&&Scene.sight(e);
+  },observation);
+  const proof=await page.evaluate(async({life,id})=>{
+    const e=Scene.debug().world.ents.find(actor=>actor.lifeKey===life);
+    const entry=e.spr.native;
+    const sample=t=>NativeCreatureView.frame(entry,'s',NativeCreatureView.frameIndex(entry,true,t*entry.stride),performance.now());
+    const start=performance.now();
+    while(!sample(.25)&&performance.now()-start<7000)await new Promise(requestAnimationFrame);
+    const images=[0,.26,.51,.76].map(t=>sample(t));
+    return {id:Scene.wildernessObservation(e)?.id,frames:new Set(images.map(im=>im?.toDataURL())).size,
+      complete:images.every(im=>im&&im.originX===entry.anchor[0]&&im.originY===entry.anchor[1])};
+  },observation);
+  assert.equal(proof.id,observation.id);
+  assert.ok(proof.complete);
+  assert.equal(proof.frames,4);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await checkpoint(ctx,'wildlife-body');
+}
+
 module.exports=[
+  {name:'wilderness-painted',localOnly:true,run:wildlifeArt},
   {name:'wilderness-road',localOnly:true,run:road},
   {name:'wilderness-sketch-tame',localOnly:true,run:sketchTame},
   {name:'wilderness-river',localOnly:true,run:river},

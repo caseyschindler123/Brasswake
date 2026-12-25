@@ -22,9 +22,13 @@ The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. T
 
 One timber deck spans the two rows. A dry tile on each bank carries a stone sill and a short slope to the walking surface. Each rail blocks sideways passage along its edge, leaving both lanes open at the ends. The original stream remains below the deck with no central pier or boat clearance. The four marked fords, raised bridges and Brackwater boardwalk keep their separate rules.
 
-### Planned high bridge passage
+### High bridge passage
 
 On a fixed high river bridge, approach by the stairs to cross on foot. Approach through the channel to swim or wade beneath the same deck. Depth, current and stamina still apply. The saved water footing distinguishes a swimmer or wader from someone standing on the deck. Low planks, the moving Market drawbridge and vessel clearance retain their existing rules.
+
+### Travel between towns
+
+Supplementary forage, roaming animals and threats use seeded patches beside the route. Keep camp approaches, reserved land and doorways free. A fixed home can be resting, depleted or out of season. Tallyport and Four Fords use the same country survey in either direction.
 
 ## Fixed fires
 
@@ -33,6 +37,8 @@ On a fixed high river bridge, approach by the stairs to cross on foot. Approach 
 - The camp supplies its current site ID through the Scene contact check. The shared calendar owns sleep guards, the preview receipt, event staging, world debt and durable commitment. The camp view requires a public preview summary or a structured wake date and rejects a commitment if the actor leaves the fire.
 
 ## Decision log
+
+- 2026-12-25. Preserve pedestrian bridge access above connected wet cells, including saved footing. Use the finished road ledger for the countryside survey.
 
 - 2026-12-23. Planned Pilgrimage change. Casey approved the four measured plank crossings. Fit each surveyed pair of dry landings before changing any water tiles and reserve the approaches for the road ledger. Recheck both walking lanes, rail collision and the retained stream under each span.
 

@@ -48,3 +48,15 @@ node --test qa/rules/graphics.test.cjs
 The build emits action atlases, a generated runtime register and updated inventory records. The evidence folder records the approved inputs and source hashes. The regional release has 2,724 packed cels and 92 retained walking slots across 43 effective illustrated bodies. Six bodies retain some legacy walking slots. The eight-direction Guard uses four walking and eight attack cels per bearing. Ashwing uses six walking and six attack cels per bearing. Species aliases and finish variants resolve through the [runtime adapter](../src/illustrated_creature_view.js).
 
 The packer caps each decoded page at 8 MiB. Illustrated and native motion share a 20 MiB decoded budget. Until a page loads or when many actors compete for the cache, the runtime can use a neutral or legacy draw. Check eight bearings, repeated attack and turn transitions, busy crowds, phone WebKit cold start and offline reopen against real packed assets. Keep the scope and fallback observations with the [illustrated release plan](plans/2026-12-05-illustrated-creature-motion.md).
+
+## Living Wilderness paintings
+
+The [review samples](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/wildlife.html) establish the camera, body proportions and painted finish. The production sheets use a five-by-five grid. A row runs south, southeast, east, northeast, north. The three reflected directions complete the turn. A column runs rest, reach, pass, opposite reach and defense. Wings rise and fall, tails turn or a body bends in place of a footfall. Four traveling poses play with distance. The preparation pose holds during windup, the defensive pose lands at contact and the body settles back to neutral.
+
+Each [source receipt](../../arttools/wilderness_paintings.json) pins an original transparent painting by SHA-256. Keep the original files as `<species>.png`. The [offline packer](../../arttools/pack_wilderness.cjs) isolates connected silhouettes, checks the pose count and mirrors marked directions. It measures the median moving height per view and keeps the same scale for the strike. Long bodies and flyers use the larger dimension. Frames keep a fixed ground or center origin. The standing traveler measures about 64 pixels in the review projection. The production set adds 107 regional bodies and 30 for special encounters. All 137 have a separate neutral strip and a five-column movement page. No per-frame asset download is required.
+
+Run `node arttools/pack_wilderness.cjs <original-folder>` with sharp 0.34.5 available to Node. Verify both WebP pages against the generated registry and packed manifest. Check movement on actual terrain, including open water and a smaller member of a group. The new pages share the existing native motion budget.
+
+## Decision log
+
+- 2026-12-25. Casey approved the bison, capybara and green anaconda studies beside the traveler. Keep the projected camera and separate color-pencil guide drawings. Store each production facing as a painted body and preserve eight travel directions.

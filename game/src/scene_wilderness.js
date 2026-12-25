@@ -45,6 +45,7 @@ function fitWilderness(m){
       (host.habitat(id)===hab||hab==='snow'&&host.habitat(id)==='open'||hab==='open'&&host.habitat(id)==='road'))
   });
   fitWildernessSites(m,seed);
+  WildernessPopulation.townEdges(m,seed,(x,y,r)=>wildernessGround(m,x,y,r));
   m.wildernessGroups=new Map();
   for(const t of m.wilderness){
     if(t.type==='forage')continue;
@@ -84,7 +85,7 @@ function updateWildActivity(m,dt){
     if(t.resting||!far(t))continue;
     const members=[...(m.wildernessGroups.get(t)?.members.values()||[])].filter(e=>!e.dead&&e.dying==null);
     if(members.some(e=>!far(e)||e.busy||e.pinned||e.engaged||e.chase>0||e.returning||
-      e.wildSpecies||host.combatSelected?.(e)||['chase','return','attack'].includes(e.combat?.phase)))continue;
+      host.combatSelected?.(e)||['chase','return','attack'].includes(e.combat?.phase)))continue;
     t.resting=true;
     for(const e of members){
       const k=e.y*m.w+e.x;
@@ -134,6 +135,12 @@ function wildernessStepClear(e,dx,dy){
   return !heroOverlaps(x,y)&&!map.occ.has(k)&&!map.estates?.building.has(k)&&
     (shore.wet.has(k)?Hydrology.iceAt(map,x,y)==='open':shore.dry.has(k)&&wildernessGround(map,x,y,e.r));
 }
+// A preview tags the actor for the menu. It does not reserve the animal.
+function hasWildOffer(e){
+  if(!e.wildSpecies)return false;
+  const sight=host.wildAttempt?.(e.wildSpecies);
+  return !!sight?.attempt&&sight.wildKey===e.lifeKey&&sight.wildGeneration===e.lifeGeneration;
+}
 function herdIntent(e){
   const t=e.terr,group=map.wildernessGroups.get(t);
   if(!group)return;
@@ -145,7 +152,7 @@ function herdIntent(e){
     if(!threat&&(t.mode==='pack'||t.mode==='ambush')){
       // Observe and stalk nearby prey without resolving combat, loot or kills.
       threat=map.ents.find(a=>a.terr?.type==='animal'&&a.terr!==t&&a.terr.mode!=='pack'&&
-        a.terr.mode!=='ambush'&&!a.dead&&!a.hidden&&!a.busy&&!a.engaged&&!a.wildSpecies&&
+        a.terr.mode!=='ambush'&&!a.dead&&!a.hidden&&!a.busy&&!a.engaged&&!hasWildOffer(a)&&
         a.dying==null&&Math.hypot(a.x-e.x,a.y-e.y)<8&&clearSight(a.fx,a.fy,e.fx,e.fy));
     }else if(!threat)threat=map.ents.find(a=>a.kind==='mon'&&a.terr!==t&&!a.dead&&!a.hidden&&
       (a.agg||a.terr?.mode==='pack'||a.terr?.mode==='ambush')&&

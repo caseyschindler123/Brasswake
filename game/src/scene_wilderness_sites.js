@@ -59,6 +59,15 @@ function fitWildernessSites(m,seed,options={}){
           const cell=edge[(i+offset)%edge.length];
           yield [cell%m.w,Math.floor(cell/m.w)];
         }
+      }else{
+        // Rare strips such as high ledges and old roads may have no survey
+        // anchor nearby. Visit each dry candidate at most once, from a
+        // seeded offset. The ordinary habitat and protection tests still apply.
+        const start=Math.floor(roll()*m.t.length);
+        for(let j=0;j<m.t.length;j++){
+          const i=(start+j)%m.t.length;
+          if(m.reg[i]===r&&m.t[i]<=1)yield [i%m.w,Math.floor(i/m.w)];
+        }
       }
     }
     for(const [x,y] of candidates()){

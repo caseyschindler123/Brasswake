@@ -378,11 +378,13 @@ Use the three leather covers in `art/profession-books/` as the actual guide cont
 
 ## Creature field studies
 
-**Planned locally for [Living Wilderness](plans/2026-12-23-living-wilderness.md).** A trained observer working quickly leaves open contours, construction circles and corrections visible. Put a few dark strokes around characteristic features and leave most of the paper bare. Use a small wash of a characteristic color such as the drake’s green head. Avoid polished, fully colored plates, traced sprites and monochrome filters. Use the same study on discovery and in the guide. Keep portraits used in care, riding and the field separate.
+**[Living Wilderness](plans/2026-12-23-living-wilderness.md).** A trained observer working quickly leaves open contours, construction circles and corrections visible. Put a few dark strokes around characteristic features and leave most of the paper bare. Use a small wash of a characteristic color such as the drake’s green head. Avoid polished, fully colored plates, traced sprites and monochrome filters. Use the same study on discovery and in the guide. Keep portraits used in care, riding and the field separate.
 
-The [source receipt](../../arttools/creature_sketches.json) identifies seven built-in ImageGen sheets and crops. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
+The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-in ImageGen sheets and crops for 226 individual studies. To rebuild, place sharp 0.34.5 on NODE_PATH and run `node arttools/creature_sketches.cjs <original-folder>` from the repository root. The original PNGs remain in the local generated image archive. [The packer](../../arttools/creature_sketches.cjs) checks their hashes and the journal roster before writing 432 px WebP files. Review the assembled studies at discovery and page sizes. Preserve the palette of each animal, including the two horse breeds.
 
 ## Decision log
+
+- 2026-12-25. Complete the creature book in loose pencil and sparse color. Use the approved shoulder, coat and scale studies as the reference for [directional world paintings](CREATURE_ANIMATION.md).
 
 - 2026-12-23 · Planned Pilgrimage release. Build [eight outdoor venues](plans/pilgrimage/TOWNS.md) with the scene projection, local surface textures, regional colours, tiered stands and a visible entry aisle. Inspect rail alignment, sightlines, crowd depth, cloth movement and the raster budget at phone and desktop play scale.
 

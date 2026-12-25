@@ -86,7 +86,7 @@ const Scene = (() => {
   }
   const nativeCreatureStills = new Map();
   function nativeCreatureStill(id, scale, request) {
-    const native = NativeCreatureArt[id];
+    const native = WildernessMotionArt[id] || NativeCreatureArt[id];
     if (!native) return null;
     if (!have(native.still)) {
       if (request) img(native.still);
@@ -224,6 +224,10 @@ const Scene = (() => {
   const LFB = { l01: 'b401', l02: 'b401', l03: 'b401', l04: 'b401', l05: 'b401', l06: 'b401', l07: 'b401', l08: 'b402', l09: 'b202', l10: 'b504', l11: 'b504', l12: 'b501', l13: 'b303', l14: 'boss5', l15: 'b601', l16: 'b601', k1: 'b104', k2: 'b204', k3: 'b304', k4: 'b404', k5: 'b504', k6: 'b604', k7: 'b704', k8: 'b804', l17: 'b401', l18: 'b401', l19: 'b501', l20: 'b501', l21: 'b303', l22: 'b303', l23: 'b501', l24: 'b303', l25: 'b601', l26: 'b401', l27: 'b601', l28: 'b601', l29: 'b303', l30: 'b402', l31: 'b401', l32: 'b402' };   // lair creatures until their own pictures arrive
   const familySprites = new Map();
   function monSprite(tpl,requestTurns=false) {
+    // Aliased sprites keep the encounter identity for SQL, loot and care.
+    if(tpl==='ram'||tpl==='elk')tpl=WildernessSpecies.get(tpl).sprite;
+    const wild=WildernessMotionArt[tpl];
+    if(wild)return nativeCreatureStill(tpl,wild.scale,requestTurns);
     const spec=Dungeons.species[tpl];
     if(MonsterFamilyArt[tpl])return paintedCreatureTurns(tpl,spec.scale,requestTurns);
     if(spec?.rating){

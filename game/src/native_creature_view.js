@@ -45,6 +45,14 @@ const NativeCreatureView = (() => {
   }
 
   function frameIndex(entry, moving, distance, combat) {
+    // The painted atlas holds a neutral, reach, pass, opposite reach and
+    // species-specific strike. Footfalls advance only with actual travel.
+    if(entry.painted){
+      if(combat?.windup>0)return 2;
+      if(combat?.striking>0)return combat.striking>.09?4:0;
+      if(!moving)return -1;
+      return Math.floor(((distance||0)%entry.stride)/entry.stride*4);
+    }
     if (entry.attack && combat) {
       // Special attacks keep their current presentation. The normal melee pose is a bite.
       const melee = !(combat.chargedAttack?.magic ?? combat.profile?.magic) &&

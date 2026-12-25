@@ -45830,5 +45830,2471 @@
       432,
       432
     ]
+  },
+  {
+    "path": "art/wildlife/anaconda-still.webp",
+    "size": 62462,
+    "sha256": "bffbf517c4d31fb4d01231d2dfb862d28900aa4614099c53400ddf6ec0b48424",
+    "dimensions": [
+      162,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/anaconda-motion.webp",
+    "size": 351514,
+    "sha256": "2a56abf47265ac9d9df732ae5c875ea8380ed229a59a72be39069c55cdacfefe",
+    "dimensions": [
+      810,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/anchor-crab-still.webp",
+    "size": 42468,
+    "sha256": "55700dde43c021811fa4fc0f695950edf19a767d9c541ac1bc2f150292f53b92",
+    "dimensions": [
+      106,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/anchor-crab-motion.webp",
+    "size": 212548,
+    "sha256": "0e6b47e9a21811c622bce30c1e558f33f2b2f1b08e2e000ab4cf20ebde757cba",
+    "dimensions": [
+      530,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/arctic-wolf-still.webp",
+    "size": 22762,
+    "sha256": "34f9d17d569307eb94b3676e36ed0e0c2af171599074a4b373b29a5e026ffc17",
+    "dimensions": [
+      104,
+      560
+    ]
+  },
+  {
+    "path": "art/wildlife/arctic-wolf-motion.webp",
+    "size": 116484,
+    "sha256": "17e76faf4c66966d552462adbc4ad508345e2eca7b9f4eaa0dee8529266e2007",
+    "dimensions": [
+      520,
+      560
+    ]
+  },
+  {
+    "path": "art/wildlife/ash-phoenix-still.webp",
+    "size": 73526,
+    "sha256": "99839fe70602203943eb99138bdd515aa70320e3cf9189c82ef65cbb52a58854",
+    "dimensions": [
+      148,
+      1184
+    ]
+  },
+  {
+    "path": "art/wildlife/ash-phoenix-motion.webp",
+    "size": 415396,
+    "sha256": "0ca5620de2b798860ca93bed07e55c3b606a4739b38584f60883e5432d6ac973",
+    "dimensions": [
+      740,
+      1184
+    ]
+  },
+  {
+    "path": "art/wildlife/ash-viper-still.webp",
+    "size": 34074,
+    "sha256": "85e4ca5d4cf5141f598c08dd637d66975233e81881609782a93b1cbd819b5482",
+    "dimensions": [
+      106,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/ash-viper-motion.webp",
+    "size": 188256,
+    "sha256": "00c0bf2ae215a908e37c00ed7691f11f23a7713e5a3d0a89fc81f136a88e7e2d",
+    "dimensions": [
+      530,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/ashwing-wyvern-still.webp",
+    "size": 73828,
+    "sha256": "b5964c587ad4050fb0d66f6afdef7b142406c954b0c23cf51f530eddc7e41ee5",
+    "dimensions": [
+      174,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/ashwing-wyvern-motion.webp",
+    "size": 352260,
+    "sha256": "14bd64f86bad706c991e92ae8dba8aa74eafbb97da225141d1c7ae3a2d006321",
+    "dimensions": [
+      870,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/aurora-wolf-still.webp",
+    "size": 24238,
+    "sha256": "f86fa6aafdd95d124d9a0b866e8ca9dbe5594b484ff3ce85bef7f0ebad5db179",
+    "dimensions": [
+      106,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/aurora-wolf-motion.webp",
+    "size": 126374,
+    "sha256": "3d7df11debca34da85c9442afe3ff3f95b95dd376aa6b87e724e992e6b84f9fa",
+    "dimensions": [
+      530,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/basalt-gecko-still.webp",
+    "size": 17732,
+    "sha256": "9281c9a6a66328c455a92eb001b8cc90523d6e98122a33404b16e9cd13c2a197",
+    "dimensions": [
+      90,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/basalt-gecko-motion.webp",
+    "size": 90660,
+    "sha256": "030945da4f558c282471e76bfd97963b6f6bc433e9adf68ebfc0daf7023c4663",
+    "dimensions": [
+      450,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/beaver-still.webp",
+    "size": 16622,
+    "sha256": "515b4a198d833ef6e3d1108256b08009a1bbd359832c00e698d1fea6a332194d",
+    "dimensions": [
+      96,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/beaver-motion.webp",
+    "size": 91228,
+    "sha256": "d1f4d403b1a777ba1c4f318b23bf85d179c08360b69898210c7f7ad45e76814c",
+    "dimensions": [
+      480,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/bellows-drake-still.webp",
+    "size": 66240,
+    "sha256": "df33496704f3770b235e614cf65e3928d8b375f7c321d2c2355629f5734cdf0c",
+    "dimensions": [
+      158,
+      1072
+    ]
+  },
+  {
+    "path": "art/wildlife/bellows-drake-motion.webp",
+    "size": 337120,
+    "sha256": "46b8c55328323609fdd7f8e7a4df19a0e2fd2d1d6ef14bb0747a357485d08c0c",
+    "dimensions": [
+      790,
+      1072
+    ]
+  },
+  {
+    "path": "art/wildlife/bison-still.webp",
+    "size": 46488,
+    "sha256": "f73b25c7f857d8106551aaab209fea11ae473644f06d16c38e704f2f528d2dff",
+    "dimensions": [
+      144,
+      896
+    ]
+  },
+  {
+    "path": "art/wildlife/bison-motion.webp",
+    "size": 244788,
+    "sha256": "bd2952194d68e94592195bf3b2ddc1734915b3c136639d24ccb115e7faf9d0fc",
+    "dimensions": [
+      720,
+      896
+    ]
+  },
+  {
+    "path": "art/wildlife/black-bear-still.webp",
+    "size": 25342,
+    "sha256": "864afb3fe02fecf4229936bfd3a60b86a0227facf774a814b331ec069de969ef",
+    "dimensions": [
+      130,
+      720
+    ]
+  },
+  {
+    "path": "art/wildlife/black-bear-motion.webp",
+    "size": 137540,
+    "sha256": "32041a84bc3e58afde5eb4fb922492401b9df972ec07c7abe0b0640bbba66dd6",
+    "dimensions": [
+      650,
+      720
+    ]
+  },
+  {
+    "path": "art/wildlife/black-vulture-still.webp",
+    "size": 13224,
+    "sha256": "bc9f119cf8d71b57029cbe39d0eecdf3707f9bf7350d8cc22a2446ba3abca742",
+    "dimensions": [
+      72,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/black-vulture-motion.webp",
+    "size": 66062,
+    "sha256": "c364f48c1a163a1289545fb3daee39db66f7c0ac59a8b01713aff0069266aa0e",
+    "dimensions": [
+      360,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/blind-burrower-still.webp",
+    "size": 70694,
+    "sha256": "57fb6e559fd83892240d5f4a7a13c1d8dfd43543ebeb6733e5e701d7c21b0a51",
+    "dimensions": [
+      162,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/blind-burrower-motion.webp",
+    "size": 400694,
+    "sha256": "a6f101cdccbc85d4154529e17160845eef646ec3c26a4f4fb7b5f20419099a12",
+    "dimensions": [
+      810,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/bookworm-still.webp",
+    "size": 36666,
+    "sha256": "4b6e0c75c239d1af17d299fda5ee7a72fe055a6db576598581cb9f6eabd71be9",
+    "dimensions": [
+      100,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/bookworm-motion.webp",
+    "size": 207016,
+    "sha256": "56adba40367b57e0db46d33af5162b7a99a70d9b4c6a69821b07d7517afd16ed",
+    "dimensions": [
+      500,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/burrow-bat-still.webp",
+    "size": 11200,
+    "sha256": "c3539cb40ea65ce9aca8a1a1486ecc291d75d941a17b8954438c1a6283614b83",
+    "dimensions": [
+      60,
+      432
+    ]
+  },
+  {
+    "path": "art/wildlife/burrow-bat-motion.webp",
+    "size": 56172,
+    "sha256": "12a60f6e12256e99c90dac2a5ac0f8d9be6c8bed7a0e911ea3a3787d0028187b",
+    "dimensions": [
+      300,
+      432
+    ]
+  },
+  {
+    "path": "art/wildlife/burrowing-drake-still.webp",
+    "size": 22762,
+    "sha256": "54a3368c4c5de4475ce0b107b36388c1c39b9663ba28219f6064848fd8cec6f7",
+    "dimensions": [
+      98,
+      560
+    ]
+  },
+  {
+    "path": "art/wildlife/burrowing-drake-motion.webp",
+    "size": 118394,
+    "sha256": "a007690123e93d84dce475cca3688153b1a0db5bdac8aebdd71387356f4227e3",
+    "dimensions": [
+      490,
+      560
+    ]
+  },
+  {
+    "path": "art/wildlife/caiman-still.webp",
+    "size": 63898,
+    "sha256": "a6bc89fd828eaaa9de556ba569831de60b5438962dad1c3a59dfc54e0cc49170",
+    "dimensions": [
+      142,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/caiman-motion.webp",
+    "size": 327718,
+    "sha256": "d50d87640b44bbf394e2953fa762549ddaf438a41d670869d3c1c91860770ec0",
+    "dimensions": [
+      710,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/cairn-hound-still.webp",
+    "size": 32944,
+    "sha256": "de5f2d4204a99c4391e73a6857ef7baebb33c376d1a28a285b19b5ac286cf66f",
+    "dimensions": [
+      140,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/cairn-hound-motion.webp",
+    "size": 166888,
+    "sha256": "fefc1864a3399489adb98f938e9fa22c9d32fd247d2f8830a846a4cd66ee69fc",
+    "dimensions": [
+      700,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/capybara-still.webp",
+    "size": 15552,
+    "sha256": "e77dc037c65ccdcb3c9d4a284c748449130ea0338415d3fd8afa38d6b4a88bf0",
+    "dimensions": [
+      84,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/capybara-motion.webp",
+    "size": 78024,
+    "sha256": "e7281f32ee5ff17d9020bdedc5be155ff42e269f338d912bef2095467e2891c9",
+    "dimensions": [
+      420,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/caracal-still.webp",
+    "size": 16010,
+    "sha256": "e175e374466e9e2099a6c190a7492f601cbb06d17959267a515e97630794ea3e",
+    "dimensions": [
+      80,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/caracal-motion.webp",
+    "size": 78740,
+    "sha256": "45f53f958e51e0290b41b3c3ad8de490bb00195e86dc880e80dbb4a4bd690842",
+    "dimensions": [
+      400,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/caribou-still.webp",
+    "size": 50130,
+    "sha256": "582a9efda4b987e652315a4c8930f857aa91e09d38cb6436a17e8934b26f3be6",
+    "dimensions": [
+      134,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/caribou-motion.webp",
+    "size": 241674,
+    "sha256": "88a6af70ea3693704830b477ff7f659e783d32214542c75e04c7aa99cc4500f2",
+    "dimensions": [
+      670,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/cave-moth-still.webp",
+    "size": 13118,
+    "sha256": "9f3062a8bfce08206ef48d3d36625aae7d8c636c2472e8098cc906b52d9ff21e",
+    "dimensions": [
+      60,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cave-moth-motion.webp",
+    "size": 64288,
+    "sha256": "5d0f4fe6d11b82911487889bc4f2f3ad310b4e6471cac0f1c1e4aa9c8fc83810",
+    "dimensions": [
+      300,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cellar-rat-still.webp",
+    "size": 15252,
+    "sha256": "dcb175d7b75fa612d97ab3a6d60caa226d46b45ecbf65c54660d3de2b494cd5d",
+    "dimensions": [
+      88,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cellar-rat-motion.webp",
+    "size": 80018,
+    "sha256": "546424cdb2c1b0b8e508643aa627c680ddf54b8676431fbd1bc2bdb4359c5e4c",
+    "dimensions": [
+      440,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/chime-bat-still.webp",
+    "size": 12300,
+    "sha256": "96a6caa612473b742c7148a97f452de28d1eff52881933495c2e92b3844d0bce",
+    "dimensions": [
+      64,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/chime-bat-motion.webp",
+    "size": 63418,
+    "sha256": "f4abc161cce3a34d8b144e9cafe823eee223f8d4de9af6f65798d172aae59661",
+    "dimensions": [
+      320,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cinder-mouse-still.webp",
+    "size": 15312,
+    "sha256": "c41f52f31ed12d93f8266a4e7fa46d5b6c25321b08e860ecf575e76332f555c2",
+    "dimensions": [
+      76,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cinder-mouse-motion.webp",
+    "size": 76648,
+    "sha256": "74ce57158e1094b5079e3f78fde5eb5d359b1254fba1238597976d9ca019fd09",
+    "dimensions": [
+      380,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cinder-skink-still.webp",
+    "size": 17830,
+    "sha256": "270bb9444e7875f3def4629df0e2a8defc2b29249b0a8c0c9e09f07e0d89c047",
+    "dimensions": [
+      90,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/cinder-skink-motion.webp",
+    "size": 92172,
+    "sha256": "f6b82e33d4c1a601c098f2b9107f1e2b38accea4e08f4c93a53676a5cc449d53",
+    "dimensions": [
+      450,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/cliff-swallow-still.webp",
+    "size": 9960,
+    "sha256": "1555de4f69fb6c0de3841b5eaefc08a72654c28d3bbde75a918b6b293ec29e75",
+    "dimensions": [
+      64,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/cliff-swallow-motion.webp",
+    "size": 52704,
+    "sha256": "e773c10f3414122b46eb99f2abb83b993b712ed1b5d044dc7832c0db0f2a3d39",
+    "dimensions": [
+      320,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/coyote-still.webp",
+    "size": 16548,
+    "sha256": "247dcde874da48026c1b880ba8b26bc7f52b9ca668d04d26feb91e3f0529ec23",
+    "dimensions": [
+      92,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/coyote-motion.webp",
+    "size": 86022,
+    "sha256": "9165cbbc507c9c6c6027437670bd0e6c033f410ef6e867f31f2728b1a8610607",
+    "dimensions": [
+      460,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/crane-still.webp",
+    "size": 17908,
+    "sha256": "232a27e64189d35c84a846d5992b7e32a7d4f89a3fe08acc386ccbca5284c155",
+    "dimensions": [
+      76,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/crane-motion.webp",
+    "size": 95992,
+    "sha256": "8ce244c7df13ce54c995bdbf8cf5a3b93c8f27b91d3a636519c4f157ff4b5679",
+    "dimensions": [
+      380,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/crystal-antler-deer-still.webp",
+    "size": 36564,
+    "sha256": "ba0192e86e872b8d4085a76e372a08af6b17690dee7791de87122cb0e04ac3e0",
+    "dimensions": [
+      116,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/crystal-antler-deer-motion.webp",
+    "size": 179680,
+    "sha256": "31d6fa28c37936abd0b5988925b5ce5014ca9f2871b75e42ca151e4fc8cccfe3",
+    "dimensions": [
+      580,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/desert-tortoise-still.webp",
+    "size": 17306,
+    "sha256": "458af3aa295bb47b704fea72ecfa71ad41e6e315836c48fc58ff6f26b7773f75",
+    "dimensions": [
+      86,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/desert-tortoise-motion.webp",
+    "size": 91266,
+    "sha256": "c0d96a0e9bf017432ff8402b252e5e7075bb6389b588d0693d1c0bd06c5a4911",
+    "dimensions": [
+      430,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/dolphin-still.webp",
+    "size": 32252,
+    "sha256": "816bf03eef0de94b930556792a882a9864b1ad7e9feb87bc29a24e80f5702c86",
+    "dimensions": [
+      128,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/dolphin-motion.webp",
+    "size": 176138,
+    "sha256": "3869942c2356ddf6b27461cdd7b2c183cd205c4dcff6836e14b32d778c915338",
+    "dimensions": [
+      640,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/dragonfly-still.webp",
+    "size": 12356,
+    "sha256": "395ddf286ad39edce8e8dc2940bd22379d7ed3d04d4ec449ba74e2ba2ccb0eb1",
+    "dimensions": [
+      58,
+      416
+    ]
+  },
+  {
+    "path": "art/wildlife/dragonfly-motion.webp",
+    "size": 58060,
+    "sha256": "aed7fc31e5367d4ea3f9436de3d725c32e5be723ee8fe2a9f8c31f3c0d150a71",
+    "dimensions": [
+      290,
+      416
+    ]
+  },
+  {
+    "path": "art/wildlife/dune-ray-still.webp",
+    "size": 31116,
+    "sha256": "bb385e437c6b53b5433bdd37db139a806ee6ddd2eb6ca304b5f2aba6abd5798a",
+    "dimensions": [
+      122,
+      800
+    ]
+  },
+  {
+    "path": "art/wildlife/dune-ray-motion.webp",
+    "size": 166938,
+    "sha256": "62cfe5c52d82d059eec1d1ee26afa566392124cffa301f8983030d0476f1bdfe",
+    "dimensions": [
+      610,
+      800
+    ]
+  },
+  {
+    "path": "art/wildlife/fallow-deer-still.webp",
+    "size": 27690,
+    "sha256": "fe17d486d53b569235fa78b473cd76762a6e0bd02b744a6f6bda1764583335b9",
+    "dimensions": [
+      94,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/fallow-deer-motion.webp",
+    "size": 134726,
+    "sha256": "ef3cc7d2fce19b79a2a8f5644f477fa9898bfb2e48478fd54c3c3b013c2f06e1",
+    "dimensions": [
+      470,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/fennec-fox-still.webp",
+    "size": 14860,
+    "sha256": "bb4496cefc398289dec7f302f1c6e3e4917ce5b71d236da919b0e6ab79b6510d",
+    "dimensions": [
+      66,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/fennec-fox-motion.webp",
+    "size": 75394,
+    "sha256": "97d78ce857ded82dc3993eb141795874293d008af4da7443faeb7b345a5db8cd",
+    "dimensions": [
+      330,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/field-mouse-still.webp",
+    "size": 16710,
+    "sha256": "d9c71ba8dabc7726a03020738225a558908a7df2e096d662dee7d5de92e3ff42",
+    "dimensions": [
+      84,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/field-mouse-motion.webp",
+    "size": 88042,
+    "sha256": "810c6def30365e1ed1ea0e7d71829dd4cc1f2fe152494a08a69f7ac1e88a1270",
+    "dimensions": [
+      420,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/flying-squirrel-still.webp",
+    "size": 11808,
+    "sha256": "a0ca1115884d5184e02974030cbdd60cb451770c302aa3522f4df15af1340c9f",
+    "dimensions": [
+      60,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/flying-squirrel-motion.webp",
+    "size": 61702,
+    "sha256": "2353f0be8c76003e40b3518a1c6235d02a42aa78e2a689df3ff5fd0cd6cdbabf",
+    "dimensions": [
+      300,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/freshwater-turtle-still.webp",
+    "size": 19254,
+    "sha256": "6e9a23915c106a8c38f9ae64a49ef4e5f2f31d19e4282a24607577cd0e20c4a8",
+    "dimensions": [
+      102,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/freshwater-turtle-motion.webp",
+    "size": 99808,
+    "sha256": "14c9eb7bfc0cb55ad98a4d16a6e077b060956ddb9d3b6f8186c980bb89eecf99",
+    "dimensions": [
+      510,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/frosthorn-elk-still.webp",
+    "size": 72018,
+    "sha256": "0153dd95fe3cce8930b83a6f2dce2092e1fb4e951c9d3b34dc6a4aaf5c43ba94",
+    "dimensions": [
+      174,
+      1120
+    ]
+  },
+  {
+    "path": "art/wildlife/frosthorn-elk-motion.webp",
+    "size": 360632,
+    "sha256": "17f8ade07bed7584969f7a3a5647b303118caeb9c815d6050edf214731b898cd",
+    "dimensions": [
+      870,
+      1120
+    ]
+  },
+  {
+    "path": "art/wildlife/furnace-ram-still.webp",
+    "size": 36980,
+    "sha256": "35ed382aeb94bd830d48e10ec85ef2c0916bc6ecd804afc81706fbb26030f3a9",
+    "dimensions": [
+      130,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/furnace-ram-motion.webp",
+    "size": 187216,
+    "sha256": "7b9a0b627a467f79d3616e2b22d84f47b9173da20babef3526e78dd8a17cc807",
+    "dimensions": [
+      650,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/gazelle-still.webp",
+    "size": 19484,
+    "sha256": "b8ac9a13898926fa39b9ab623af0715a136157b7ae27b9bf30082eeabc38a098",
+    "dimensions": [
+      80,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/gazelle-motion.webp",
+    "size": 95616,
+    "sha256": "f9d1bdb38c18444318db9b13066f25107bd3cee63e42b2613e071f3b4130a4a3",
+    "dimensions": [
+      400,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/geode-wyrm-still.webp",
+    "size": 67634,
+    "sha256": "a749ee58fea9c3fd63e4e8c79d2a1a63ab362a6a41220a21dfa5deb77583faf7",
+    "dimensions": [
+      126,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/geode-wyrm-motion.webp",
+    "size": 347808,
+    "sha256": "0119807cc1d02a5830d8bf3069bb76128bb0fc812236bb9d72af5c5a98c65975",
+    "dimensions": [
+      630,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-millipede-still.webp",
+    "size": 37006,
+    "sha256": "a35ff6dc98add3bc76d1eb8672ad9eca368ee37e01246063d4b2f6c6f7c7792c",
+    "dimensions": [
+      108,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-millipede-motion.webp",
+    "size": 206630,
+    "sha256": "41386e096a4109162717dc11d35d0da3df74ff46de34764ecdb4d52e4d3016b1",
+    "dimensions": [
+      540,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-monitor-still.webp",
+    "size": 71932,
+    "sha256": "4b44c859d7520bafc2640c11d22337408fb3b3ebc00ecb1c3562a2cc6df06fcb",
+    "dimensions": [
+      152,
+      1264
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-monitor-motion.webp",
+    "size": 370044,
+    "sha256": "a6e02053e72fddc1cdd086c509e0f0dd594060c81f275f9d50d4dd354a0f967d",
+    "dimensions": [
+      760,
+      1264
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-river-otter-still.webp",
+    "size": 32482,
+    "sha256": "b579fe5816d82204f9ad5580d7bd596c38b4edfd5dbb684968e8ccd220eb963c",
+    "dimensions": [
+      114,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/giant-river-otter-motion.webp",
+    "size": 157324,
+    "sha256": "0bd29debf045ae77eac46bdca930ac7fb58ac2937237474257aef7c0f1fbfe0a",
+    "dimensions": [
+      570,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/gilded-stag-still.webp",
+    "size": 43904,
+    "sha256": "090a6ab9c95c10feab470328472c10f6710b310f0f1f886ec4b36e4b36948ae4",
+    "dimensions": [
+      120,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/gilded-stag-motion.webp",
+    "size": 218562,
+    "sha256": "1d9967f3fbe2d6e0f06553d1e41ae65de9f2ecfa6c4e063f2d4086abca0c2d5f",
+    "dimensions": [
+      600,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/glass-scorpion-still.webp",
+    "size": 27756,
+    "sha256": "8f19a4180aa794762c0f3f3142d16e102973551a04ac04742ec2e60135e3f222",
+    "dimensions": [
+      96,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/glass-scorpion-motion.webp",
+    "size": 138396,
+    "sha256": "ca4cc11d6e78a9b9a281a38a86d6a971dbf41e453746b005cd06de7a4a0afa2d",
+    "dimensions": [
+      480,
+      656
+    ]
+  },
+  {
+    "path": "art/wildlife/glasswing-moth-still.webp",
+    "size": 12324,
+    "sha256": "40714a3b1bfc0511331a12350c52d39143dc9bcaae3b083c02449f868211c9fc",
+    "dimensions": [
+      58,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/glasswing-moth-motion.webp",
+    "size": 56728,
+    "sha256": "ffbedf3b90055e73bd444e82eb7b80146efef1999e2ab254b69436d2f91af4d2",
+    "dimensions": [
+      290,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/glowworm-still.webp",
+    "size": 31290,
+    "sha256": "5b15713555c761eeddc51556852980702da307e10826f76f8d6d6957cc4d5182",
+    "dimensions": [
+      104,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/glowworm-motion.webp",
+    "size": 176230,
+    "sha256": "c46faccef5d09f096fb6d69186129963684e7bfedc17819f3110139125b99d9e",
+    "dimensions": [
+      520,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/golden-eagle-still.webp",
+    "size": 15776,
+    "sha256": "dca4c4084b1e266693a3ab170ac3acc1a20dfec5556a1858a2f3130faa0db427",
+    "dimensions": [
+      68,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/golden-eagle-motion.webp",
+    "size": 83808,
+    "sha256": "12f25448353c12283299edf18ee195f12728b52ee7086bb47c853d7736801ff4",
+    "dimensions": [
+      340,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/great-cairn-hound-still.webp",
+    "size": 41790,
+    "sha256": "ea7b7001ac91a5e89670a8f14ebe4917c706499f3dc15cdb658173dd7cc7ea32",
+    "dimensions": [
+      148,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/great-cairn-hound-motion.webp",
+    "size": 220404,
+    "sha256": "c7cc2d8a66bf3c06cc4eeadf4af6bded1f7dc6236505b66210d48848dd467a70",
+    "dimensions": [
+      740,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/hedge-stalker-still.webp",
+    "size": 38098,
+    "sha256": "db1e3afd0f4d0ccafb27e1f64ef513f691ad200f77a63f349907a21a7c1f5db5",
+    "dimensions": [
+      114,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/hedge-stalker-motion.webp",
+    "size": 197302,
+    "sha256": "95597b95eff3b532da64ab6e087b84791895aa66b23404aeae008da14434f9d1",
+    "dimensions": [
+      570,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/hermit-crab-still.webp",
+    "size": 21540,
+    "sha256": "ce8d2bb47ee9c187917db9ccade6ca280fde1244838d7eb3eb095b9c029e2c1f",
+    "dimensions": [
+      78,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/hermit-crab-motion.webp",
+    "size": 107738,
+    "sha256": "c4ecc114f534814df6cec5e14f05c43dbe81500b122aa5c5a8ec016ceaec2811",
+    "dimensions": [
+      390,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/hollowback-still.webp",
+    "size": 90222,
+    "sha256": "3399f053196599cb4c25da970bcc53275c41f398a1c0eef7bc7538a7595f51d7",
+    "dimensions": [
+      160,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/hollowback-motion.webp",
+    "size": 498624,
+    "sha256": "d5e928fd9b9ba57ea78e4d7e7cb420b4ed332f59d023b2fae8582e58cce31190",
+    "dimensions": [
+      800,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/iron-mantis-still.webp",
+    "size": 40636,
+    "sha256": "37b93d914eaaa9785a7d00ec3c6d618dece08e090ec145b4e8c9737daf457e6a",
+    "dimensions": [
+      114,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/iron-mantis-motion.webp",
+    "size": 206148,
+    "sha256": "613a3501b87afa2c877464079b973c919634f08946b16dad2195dbd2eaef09fd",
+    "dimensions": [
+      570,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/jaguar-still.webp",
+    "size": 24882,
+    "sha256": "98e03ff73b10d349d080d5e87f0556c248940b4ed282f914ed1224499104e1ca",
+    "dimensions": [
+      108,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/jaguar-motion.webp",
+    "size": 128112,
+    "sha256": "bb099e44826f97b10703ae32727a19b57894fd8e0e920c13ce49fbe428fe5ee2",
+    "dimensions": [
+      540,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/jerboa-still.webp",
+    "size": 15894,
+    "sha256": "719ad55974c74a325b35b4532a7fe01e020dd28ff41697c4ef9d7ac6ae7f8f7f",
+    "dimensions": [
+      64,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/jerboa-motion.webp",
+    "size": 76224,
+    "sha256": "b3257849cc8af3b252f28ab6c996c9bded1084d62d44e8872ccb6c7f3e430b31",
+    "dimensions": [
+      320,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/keelbreaker-still.webp",
+    "size": 101566,
+    "sha256": "6a1424e922abbd161c4af3eb6c167c778ec8d91107003c0bfc712a7ae596ddd1",
+    "dimensions": [
+      154,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/keelbreaker-motion.webp",
+    "size": 519286,
+    "sha256": "35ab0bc528e7635f332062b1cdbdd3790875f516fd44c7b845da879fc69f8330",
+    "dimensions": [
+      770,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/kelp-pony-still.webp",
+    "size": 36522,
+    "sha256": "90a6e8036bfacf2173837d82a44243d30b359c00085300e20f09a02ac1bc099f",
+    "dimensions": [
+      116,
+      752
+    ]
+  },
+  {
+    "path": "art/wildlife/kelp-pony-motion.webp",
+    "size": 194878,
+    "sha256": "da636be48c56d98772990e39926c34c125fd72bbcd16c647f714ebe10bfc84d4",
+    "dimensions": [
+      580,
+      752
+    ]
+  },
+  {
+    "path": "art/wildlife/kingfisher-still.webp",
+    "size": 13546,
+    "sha256": "e42a8a0293b9940a689a7a5f31bb4af07fe877513cc9872e34e0cb9036496d40",
+    "dimensions": [
+      70,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/kingfisher-motion.webp",
+    "size": 66692,
+    "sha256": "ef020d63657d78f66a47dc87fc7e2eb18afe0eb7293e65f71f01f1cf4793c50c",
+    "dimensions": [
+      350,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/lantern-frog-still.webp",
+    "size": 17674,
+    "sha256": "97154535273b39ca2cf3d2b8e323303c8f3e6aecc0a48bea20a5edd0407f4154",
+    "dimensions": [
+      82,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/lantern-frog-motion.webp",
+    "size": 98928,
+    "sha256": "a05b5dc923154ec9f55595b47e1a2472ce6cec207b86f52d56fbf222a0b41337",
+    "dimensions": [
+      410,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/lantern-seal-still.webp",
+    "size": 19932,
+    "sha256": "6dc251c7235b440ebd57096e2e86b7c955b73bbf0de08a3c2e81f4b0ba327eec",
+    "dimensions": [
+      98,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/lantern-seal-motion.webp",
+    "size": 106124,
+    "sha256": "56d8d92da1190917b11bd671f1ea69c280a2daf36791101f1e2c69110999dc71",
+    "dimensions": [
+      490,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/lynx-still.webp",
+    "size": 19150,
+    "sha256": "1b555c7b029050348eab0696903a78176f03cd0bd6703a31bbfdc2f92e41c439",
+    "dimensions": [
+      96,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/lynx-motion.webp",
+    "size": 101964,
+    "sha256": "5779fac77952f8f043b8f00fb514aa8200558632441bfdc1d2fdd4fe98a51e68",
+    "dimensions": [
+      480,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/magma-tortoise-still.webp",
+    "size": 69986,
+    "sha256": "b32b75369d4b12c1d84c34535c5b13109521e52cc7f0423a7b49818e78952a55",
+    "dimensions": [
+      174,
+      1168
+    ]
+  },
+  {
+    "path": "art/wildlife/magma-tortoise-motion.webp",
+    "size": 357784,
+    "sha256": "acee986f8bac6d8886856a8f07682632d0de4b532935cc66b1f272da49e80c55",
+    "dimensions": [
+      870,
+      1168
+    ]
+  },
+  {
+    "path": "art/wildlife/mangrove-walker-still.webp",
+    "size": 42938,
+    "sha256": "5453065713ea7ff423f49ce4580cb4199092228056cd5e874689e6ad25cbe1fc",
+    "dimensions": [
+      120,
+      1008
+    ]
+  },
+  {
+    "path": "art/wildlife/mangrove-walker-motion.webp",
+    "size": 231114,
+    "sha256": "be57024a49dfea19a9ff89dfde285275c76567f546f71643d4ea4bbbed3f5b32",
+    "dimensions": [
+      600,
+      1008
+    ]
+  },
+  {
+    "path": "art/wildlife/marble-lion-still.webp",
+    "size": 42178,
+    "sha256": "2423732d10c478a0601fa7f468365e1da4a9d56f1c5cdccfb13c6df66ab043f5",
+    "dimensions": [
+      148,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/marble-lion-motion.webp",
+    "size": 228024,
+    "sha256": "bb5e555e813adb21f3a6a697b60bbb16199897b460907836edfadce6ee18b37f",
+    "dimensions": [
+      740,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/marmot-still.webp",
+    "size": 15074,
+    "sha256": "95cf3b28e45980d9cd8411a933e8e8ac057d9c787a34223520e0e950d472d6ed",
+    "dimensions": [
+      86,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/marmot-motion.webp",
+    "size": 78802,
+    "sha256": "832716e3f1873870bd4a4a5bea9c4d260aff8d5e5c1b62e957c1c5c718985746",
+    "dimensions": [
+      430,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/mirage-gazelle-still.webp",
+    "size": 23174,
+    "sha256": "29d670a7ed1a5a58a2c5ad72488719374608b4f17c4ce59c00761b256d4c4f4a",
+    "dimensions": [
+      86,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/mirage-gazelle-motion.webp",
+    "size": 111148,
+    "sha256": "b519a341c6f9c6bbb5c024a04599596de5bed72f37b761e56dac923086cf4805",
+    "dimensions": [
+      430,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/mire-serpent-still.webp",
+    "size": 82118,
+    "sha256": "ae889e299260fc28fa5c21e1062f0bfef11aff01fea6bffae33ef661ca040312",
+    "dimensions": [
+      162,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/mire-serpent-motion.webp",
+    "size": 426266,
+    "sha256": "9942106c46cf3e0675d70511bcd7003d23bdece78eca67d9aa8a3627ca81245b",
+    "dimensions": [
+      810,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/mist-stag-still.webp",
+    "size": 36986,
+    "sha256": "c5e07e50ea4ae16ec63e55babe4192891d2810cf95c36ea61113afd52e2d30a0",
+    "dimensions": [
+      110,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/mist-stag-motion.webp",
+    "size": 185786,
+    "sha256": "c1c999e46e39ce12d1e1b535fcef2b72d8275ff1c8eaef7b16215441a89d0839",
+    "dimensions": [
+      550,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/monkey-still.webp",
+    "size": 18054,
+    "sha256": "ea880db625a39a8baa54a4bed36c78ab8684427b350706de05c5b6140ec8c16c",
+    "dimensions": [
+      78,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/monkey-motion.webp",
+    "size": 91136,
+    "sha256": "e526677dca5447feea75ed5bc4f9bd9d605a171e59bb040339949fb1fe88ed43",
+    "dimensions": [
+      390,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/moose-still.webp",
+    "size": 73330,
+    "sha256": "03d82e4bae1c5dec4f20e40c7199b3a950bbd0abde8fecb7f8195e4f615e0faf",
+    "dimensions": [
+      174,
+      1088
+    ]
+  },
+  {
+    "path": "art/wildlife/moose-motion.webp",
+    "size": 368610,
+    "sha256": "af1423e22da8b86de32097fca0025efb6034599d4dc166fa4d514b8a093b25ec",
+    "dimensions": [
+      870,
+      1088
+    ]
+  },
+  {
+    "path": "art/wildlife/moss-giant-still.webp",
+    "size": 75612,
+    "sha256": "a430ae287186452de3223483348aebc0c08cf3d661206450f1c394c7e32230d4",
+    "dimensions": [
+      174,
+      1120
+    ]
+  },
+  {
+    "path": "art/wildlife/moss-giant-motion.webp",
+    "size": 373124,
+    "sha256": "724b181a7fd508cba7c6d6f69e407d6c7b7cacee0bde10510531e6f4794dd9b5",
+    "dimensions": [
+      870,
+      1120
+    ]
+  },
+  {
+    "path": "art/wildlife/mountain-lion-still.webp",
+    "size": 24292,
+    "sha256": "92fe3661a012207bf943faf2a608f07f52a9bdd84209412d523b5caadafb90b0",
+    "dimensions": [
+      120,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/mountain-lion-motion.webp",
+    "size": 130848,
+    "sha256": "80475ddacd2a9583b97abae6c69f3cbf32f1412477ed37fa00e66f4b60ed1031",
+    "dimensions": [
+      600,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/musk-ox-still.webp",
+    "size": 36310,
+    "sha256": "f10b3ec971fdfa9592171cc3ff3bee18019806aa644d134897847140bf2e92b5",
+    "dimensions": [
+      130,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/musk-ox-motion.webp",
+    "size": 182150,
+    "sha256": "e86be93f985dd5eb401f16db3c9861fcb13dbd83cfdaf0dea2bb87537a5584a9",
+    "dimensions": [
+      650,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/muskrat-still.webp",
+    "size": 15802,
+    "sha256": "ff210816ecfb788ffa54bdafb61d9e0f12a234c2c5adda8599b751c7e0b1646d",
+    "dimensions": [
+      88,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/muskrat-motion.webp",
+    "size": 80774,
+    "sha256": "639354e5f4e44e931d19b66d48b5f1ee3674ca1f648ef2b9a7925cf87b6673e3",
+    "dimensions": [
+      440,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/obsidian-drake-still.webp",
+    "size": 55844,
+    "sha256": "85bb1a5acbb5d35cfa3d248e7cb679f9872cbe1129484516dea8117b7e894bcb",
+    "dimensions": [
+      148,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/obsidian-drake-motion.webp",
+    "size": 279528,
+    "sha256": "37bcc4e58df93c4f57a2d7f4643d392d9c9da43b78f7a9258c807860c3139a09",
+    "dimensions": [
+      740,
+      944
+    ]
+  },
+  {
+    "path": "art/wildlife/orchidmaw-still.webp",
+    "size": 25176,
+    "sha256": "c539fce48d0586ae02727ff56ab710b8bbaf060e943d97abfac74957eca8d0b2",
+    "dimensions": [
+      104,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/orchidmaw-motion.webp",
+    "size": 134298,
+    "sha256": "96c5507d4305457da5bf2b88d1ae0b98b97eda6a4eb4af4a81291e9943d3f8bb",
+    "dimensions": [
+      520,
+      592
+    ]
+  },
+  {
+    "path": "art/wildlife/oryx-still.webp",
+    "size": 35612,
+    "sha256": "c0a6705915127d9554c5addc7c2a93e7fe2ca601544d27e0c3341de4d278e15d",
+    "dimensions": [
+      116,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/oryx-motion.webp",
+    "size": 179612,
+    "sha256": "5d39f3340987355f368b66fcb9bed3fef4d26b131cc033f337762ba1095b62ef",
+    "dimensions": [
+      580,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/paper-moth-still.webp",
+    "size": 12692,
+    "sha256": "cc0f7492b7ce067cd845d1b12dff3cd5651c7b83311d3fda9934fa4339b6f79b",
+    "dimensions": [
+      58,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/paper-moth-motion.webp",
+    "size": 59222,
+    "sha256": "6d514c2cb1dd427dbf45d503488540e838add3d2c2238047cc8ce09283f5d55c",
+    "dimensions": [
+      290,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/paperfinch-still.webp",
+    "size": 11518,
+    "sha256": "5f4a872604bcd4a5bf11ba7a44385c670fea7e69249889295410a5b7b6fdb888",
+    "dimensions": [
+      66,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/paperfinch-motion.webp",
+    "size": 61718,
+    "sha256": "29f1c0b31dd5cc9c129ddc583b1ab692f1724e4d98bc57946cd375a8d3a5051b",
+    "dimensions": [
+      330,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/pine-marten-still.webp",
+    "size": 14292,
+    "sha256": "6231ed998a4e09ccd2d2b6fcfe9a81e43db05ae184d36d63822eae39bc2d9500",
+    "dimensions": [
+      72,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/pine-marten-motion.webp",
+    "size": 71734,
+    "sha256": "3ccbbdf09ed1944527eea06817f8139b4c37aa535953a45b7bafe331c1833e73",
+    "dimensions": [
+      360,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/piranha-still.webp",
+    "size": 15674,
+    "sha256": "e041c43620a021bab83b8bdcea591a2bbe08314f58d0f12dddbaf67a52b7508b",
+    "dimensions": [
+      80,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/piranha-motion.webp",
+    "size": 78768,
+    "sha256": "624091c023eaa723b0b9e355d005ddf076484ebd0e50fe15aeeb322167dbb5b5",
+    "dimensions": [
+      400,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/polar-bear-still.webp",
+    "size": 37376,
+    "sha256": "4763f3a79582bdd23032f6f6090409c2356adf2ad92c288b86f4e495a3f1b849",
+    "dimensions": [
+      152,
+      784
+    ]
+  },
+  {
+    "path": "art/wildlife/polar-bear-motion.webp",
+    "size": 192720,
+    "sha256": "cdafb5e8d37a3865ce3ff06e12dc3fbc15098bf06eaeaa6e9ad4dfe0dd3addf9",
+    "dimensions": [
+      760,
+      784
+    ]
+  },
+  {
+    "path": "art/wildlife/porcelain-crane-still.webp",
+    "size": 19488,
+    "sha256": "2714975bee153c13488ba29c26f50279829ed3c3eecfb8b86df273b8fa9a57f1",
+    "dimensions": [
+      84,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/porcelain-crane-motion.webp",
+    "size": 110092,
+    "sha256": "ac4a8fa0ce4936c0ea90609fa6a1623240064cadc3995a0366af6249095b980c",
+    "dimensions": [
+      420,
+      704
+    ]
+  },
+  {
+    "path": "art/wildlife/porcupine-still.webp",
+    "size": 17870,
+    "sha256": "293d2cfa8203eba1080e66acc43baf147b2cfd6687568af32d9a2799038ff113",
+    "dimensions": [
+      76,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/porcupine-motion.webp",
+    "size": 90450,
+    "sha256": "e9ed98756498660ddbf7240c412afaa0c10c95cf747ffd18a177e966357cdea6",
+    "dimensions": [
+      380,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/prairie-dog-still.webp",
+    "size": 16116,
+    "sha256": "534e29338f5bf3c1c8707dd509ea5b2fea0e5c3acf6bbb2da74ca3ca055829b9",
+    "dimensions": [
+      88,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/prairie-dog-motion.webp",
+    "size": 83260,
+    "sha256": "1f52e7e05c63fc895fb9c87f1f652425e45b96b3514f6e31a12e6d86acf10c97",
+    "dimensions": [
+      440,
+      640
+    ]
+  },
+  {
+    "path": "art/wildlife/pronghorn-still.webp",
+    "size": 21424,
+    "sha256": "8bcf73edc46a604f8dded3a8a640a51781c3409a3b8c3ee9860c8a036ea1c94a",
+    "dimensions": [
+      92,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/pronghorn-motion.webp",
+    "size": 102320,
+    "sha256": "5f0c20707833cf8f20681572b07941ec5fa1412335ceca8ddc73be831fe6bebe",
+    "dimensions": [
+      460,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/quail-still.webp",
+    "size": 12186,
+    "sha256": "3cce3dabd6f3fd4c90b39c04269e0088da70e4031ec9142df761246d40211602",
+    "dimensions": [
+      62,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/quail-motion.webp",
+    "size": 66562,
+    "sha256": "5f57491673341db1f0cbedaca4599b949883b0db3db3319c9f7995c0d52ee21d",
+    "dimensions": [
+      310,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/quartz-beetle-still.webp",
+    "size": 17666,
+    "sha256": "2d280ac6fd0f1be3e071861f2652f5cd2fbc83c2f6615ee8aab80f5532254c3a",
+    "dimensions": [
+      76,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/quartz-beetle-motion.webp",
+    "size": 86334,
+    "sha256": "cfd39be10c3b473ba15779581a74d2fc711a21f1181b47fc0ee0de2076f1890e",
+    "dimensions": [
+      380,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/raccoon-still.webp",
+    "size": 15010,
+    "sha256": "6597a5a66a1fdd77b46ad7bc9cd81cfc676f9a6e3cc354676a4423e6c5351d2d",
+    "dimensions": [
+      74,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/raccoon-motion.webp",
+    "size": 75402,
+    "sha256": "ae4cf423289b755d2420723fddd28861e61d0673293800124dcfdac653b3ec04",
+    "dimensions": [
+      370,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/red-deer-still.webp",
+    "size": 31526,
+    "sha256": "7f23205d08a2ff5bddf33cf335c5e171a88b8735b514b07295c5291fbe69c094",
+    "dimensions": [
+      100,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/red-deer-motion.webp",
+    "size": 163162,
+    "sha256": "7e0aaff5ba5a0eddf40cc41b06f5290008597273dedbdf17a3f879d940942462",
+    "dimensions": [
+      500,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/red-kite-still.webp",
+    "size": 13036,
+    "sha256": "fae30ed56b53d724edef55091317a6f27914e8d8d4facc68caaca2ec8c3b3477",
+    "dimensions": [
+      68,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/red-kite-motion.webp",
+    "size": 70350,
+    "sha256": "46a18c9c14e3fdf334b6eda88e0c145cfcf4fd7cdc3ed3b2553c652d69e63850",
+    "dimensions": [
+      340,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/red-squirrel-still.webp",
+    "size": 14544,
+    "sha256": "1d3c1a94c87a07f70a9bf8df4d3ba231e04b6e3803f534a2fd720e1d9ca8c5b3",
+    "dimensions": [
+      64,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/red-squirrel-motion.webp",
+    "size": 75364,
+    "sha256": "fdf94f0ac441edff30b0a94e0ec1d578da05a078057dfe5f8e172cf576499236",
+    "dimensions": [
+      320,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/redactor-still.webp",
+    "size": 43458,
+    "sha256": "da54a4d5101950f3043e8a38702a684565e90b1d27d6f352a22389d9fdad8056",
+    "dimensions": [
+      144,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/redactor-motion.webp",
+    "size": 216280,
+    "sha256": "c19df84a50f89ba17d2ac36bdec49b7a1a9dbbd142b694ca5e798b40e1b843eb",
+    "dimensions": [
+      720,
+      832
+    ]
+  },
+  {
+    "path": "art/wildlife/reed-sprite-still.webp",
+    "size": 13704,
+    "sha256": "4960164a6ce7e8940bb2038550a2f1c59cbe2cf6441c7be9d00e50ea5decd70f",
+    "dimensions": [
+      60,
+      432
+    ]
+  },
+  {
+    "path": "art/wildlife/reed-sprite-motion.webp",
+    "size": 65104,
+    "sha256": "efd80183ad1c79f75a4d2ca5aff1969a23e596512fb52cf254a7e54e825b376a",
+    "dimensions": [
+      300,
+      432
+    ]
+  },
+  {
+    "path": "art/wildlife/reedback-leech-still.webp",
+    "size": 35766,
+    "sha256": "99d2a291a15b34676464794a64e542db8750237226ae0d1513b404d6b7c2738b",
+    "dimensions": [
+      114,
+      896
+    ]
+  },
+  {
+    "path": "art/wildlife/reedback-leech-motion.webp",
+    "size": 218594,
+    "sha256": "6df4a91ca73b1958f3520544a9f9599f9f5b69bfc291488948a5b6e409a1576a",
+    "dimensions": [
+      570,
+      896
+    ]
+  },
+  {
+    "path": "art/wildlife/river-kelpie-still.webp",
+    "size": 46590,
+    "sha256": "9e60101da08d5035b7ab8ad4aa3bdefb433df7d0db972b30fcb06e535bfae3bf",
+    "dimensions": [
+      140,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/river-kelpie-motion.webp",
+    "size": 241974,
+    "sha256": "c096baa35131e9f2c1fcb67abec381500cd2cedc4eb9453e3b43b325625e2aa0",
+    "dimensions": [
+      700,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/root-dragon-still.webp",
+    "size": 101752,
+    "sha256": "bb61be09a0062b41ec605000101355d6265b81d0b0712879edc5cfd9e9a6def3",
+    "dimensions": [
+      172,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/root-dragon-motion.webp",
+    "size": 511200,
+    "sha256": "58a785bd688e24b092975563b8d7786835396264d82e646fc07b146f56c8cb83",
+    "dimensions": [
+      860,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/root-strangler-still.webp",
+    "size": 76070,
+    "sha256": "23efb582c5c6f8331beb34796fec5dcff309e4ee76c594d99d1025e7e3ff672f",
+    "dimensions": [
+      166,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/root-strangler-motion.webp",
+    "size": 391930,
+    "sha256": "d2d35978090018179f69d1c403f3706593734c436907ffd7754a49c899d6a125",
+    "dimensions": [
+      830,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/sand-monitor-still.webp",
+    "size": 49622,
+    "sha256": "f6badad2da516a891741c5c8c433114c64490495e58dfc91b682d127c609e8b9",
+    "dimensions": [
+      128,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/sand-monitor-motion.webp",
+    "size": 244860,
+    "sha256": "590ae2ea388264c13866be4a307570aa761bcb43ba49ee7742c59cb473163a35",
+    "dimensions": [
+      640,
+      1040
+    ]
+  },
+  {
+    "path": "art/wildlife/sand-wyrm-still.webp",
+    "size": 73690,
+    "sha256": "714ef0b00ad265bda5c80a47a6b19cb92d92a994b04aeecc12d07f72f40707bf",
+    "dimensions": [
+      150,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/sand-wyrm-motion.webp",
+    "size": 407708,
+    "sha256": "809cf6987c03477ee3612ceec00fe403aa322038557de6d18b753cc42af55c3d",
+    "dimensions": [
+      750,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/sandgrouse-still.webp",
+    "size": 10018,
+    "sha256": "fc772b39288f511ee6c03db707f844f121b960e6fd526810175908f58a10ff61",
+    "dimensions": [
+      66,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/sandgrouse-motion.webp",
+    "size": 54924,
+    "sha256": "25aece822cfb61e27ba0d1cd137a25dc5da6b164ca1f02c8d6e57b9840a64f0b",
+    "dimensions": [
+      330,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/sandpiper-still.webp",
+    "size": 12756,
+    "sha256": "e54e416d884137c0e673206f6f8d7baf9305dfb0f66c3653d622c8c7aec88c67",
+    "dimensions": [
+      70,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/sandpiper-motion.webp",
+    "size": 70050,
+    "sha256": "10dbc683dfaeedf82eb5db4e8320bcddfbb183391c83ced6b22d04c9b9bb1a04",
+    "dimensions": [
+      350,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/scarlet-ibis-still.webp",
+    "size": 12808,
+    "sha256": "07e47de5bd517884bd4a4fb2e0f9e6d3cb8dbba0076e9563729aed1670c0484e",
+    "dimensions": [
+      62,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/scarlet-ibis-motion.webp",
+    "size": 69052,
+    "sha256": "0f109be3db3b3cec2276aef3fa8dea569ffbd0e5d95290a0ee95845bca2909eb",
+    "dimensions": [
+      310,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/scorpion-still.webp",
+    "size": 19588,
+    "sha256": "d1443f257adb256c1041fbebd09dc43b91ec6d382c5f0a5e119af04be46f6fe1",
+    "dimensions": [
+      76,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/scorpion-motion.webp",
+    "size": 95198,
+    "sha256": "6446e14b808e4ddf080f4ff89e3c3ad9c3d26edff3a705549fce5aaa1cc54caa",
+    "dimensions": [
+      380,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/sea-lion-still.webp",
+    "size": 25502,
+    "sha256": "4f52da8bb8ec6cde874198155b31ce2518e9d6b2bb5c3ca107f478bb6b2440cb",
+    "dimensions": [
+      112,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/sea-lion-motion.webp",
+    "size": 119272,
+    "sha256": "01247bce3256cc813cf95b3925e062eba679ade619406296a6decbdc760818e7",
+    "dimensions": [
+      560,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/sea-turtle-still.webp",
+    "size": 19980,
+    "sha256": "34152e285d6be648fdd3abae3df36832cdf849284a10badca640ae5fe1638986",
+    "dimensions": [
+      102,
+      624
+    ]
+  },
+  {
+    "path": "art/wildlife/sea-turtle-motion.webp",
+    "size": 95338,
+    "sha256": "4eda533044496d6b0357feccda0a9b095273c13d04d12c2702ab700e3fea4b83",
+    "dimensions": [
+      510,
+      624
+    ]
+  },
+  {
+    "path": "art/wildlife/shelf-stalker-still.webp",
+    "size": 23508,
+    "sha256": "ecc9e1831ba411a6ee2e4b76f49a040f62bf6b5235df909f17b261f3d671c9d8",
+    "dimensions": [
+      98,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/shelf-stalker-motion.webp",
+    "size": 119276,
+    "sha256": "db0bf94a759986603d17a650c1a6eda64f01ac6c92708d2b742e2ed0ee975901",
+    "dimensions": [
+      490,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/shellback-still.webp",
+    "size": 61768,
+    "sha256": "f16fe80bdfca6d87cdf3d6a73e438e231cd052d446cd6c54cae0f8e710494232",
+    "dimensions": [
+      140,
+      928
+    ]
+  },
+  {
+    "path": "art/wildlife/shellback-motion.webp",
+    "size": 308534,
+    "sha256": "e48949c196de3db7be1c483befa7a200222052085d4e5f98b7408551b68de19e",
+    "dimensions": [
+      700,
+      928
+    ]
+  },
+  {
+    "path": "art/wildlife/sidewinder-still.webp",
+    "size": 34656,
+    "sha256": "aefc3ae687d3daec7a445078882da25fe7cd320f57aad3f6dad175f86990871a",
+    "dimensions": [
+      104,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/sidewinder-motion.webp",
+    "size": 189502,
+    "sha256": "539ec3826b07dd7cc78dbd4e055d2c2cbe22e9678d2411fb5410b1847d577fee",
+    "dimensions": [
+      520,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/silk-hunter-still.webp",
+    "size": 35958,
+    "sha256": "513743d995360433abab58f398e0653fab4ece70074212cafcc15c15b274a89b",
+    "dimensions": [
+      114,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/silk-hunter-motion.webp",
+    "size": 187988,
+    "sha256": "38a848e672f7297777dfe51ad824a007a6505fc13ec5ca125a7234af44e58667",
+    "dimensions": [
+      570,
+      736
+    ]
+  },
+  {
+    "path": "art/wildlife/silk-weaver-still.webp",
+    "size": 42474,
+    "sha256": "af3640aff190b8d72e063c4e409d7ce33f6677c4f369e89604e5d71b08e17deb",
+    "dimensions": [
+      124,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/silk-weaver-motion.webp",
+    "size": 217178,
+    "sha256": "5688d92654b50a58cbb7ffc6de4fed2d52e4da117d3ee6ed3fd71e167568ef88",
+    "dimensions": [
+      620,
+      768
+    ]
+  },
+  {
+    "path": "art/wildlife/sluice-maw-still.webp",
+    "size": 49460,
+    "sha256": "a398917714d82b20fe4f9a20c504f63dace272bcc85194fa410035b5b84b1eb7",
+    "dimensions": [
+      138,
+      1104
+    ]
+  },
+  {
+    "path": "art/wildlife/sluice-maw-motion.webp",
+    "size": 285968,
+    "sha256": "3061a8d3c287a4a5cccb2cad96181b09915afeb3b1bdb9b86ef80fff9a0fc597",
+    "dimensions": [
+      690,
+      1104
+    ]
+  },
+  {
+    "path": "art/wildlife/snapping-turtle-still.webp",
+    "size": 18684,
+    "sha256": "3bc41401b714bd9fc315d99356db4f7255eb152440ca273681ab8f8a7f0ab5bb",
+    "dimensions": [
+      86,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/snapping-turtle-motion.webp",
+    "size": 97858,
+    "sha256": "e5f3565984c2cbc328cff9c0d9c743bafae1933aa1f17cbadcc106bcdaaf6fca",
+    "dimensions": [
+      430,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-leopard-still.webp",
+    "size": 21212,
+    "sha256": "ba58afcdec4d35159d5f8106db0eae7438f911d08f0e0e45b35e5b7fd14fe9cb",
+    "dimensions": [
+      90,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-leopard-motion.webp",
+    "size": 109262,
+    "sha256": "0a07988aa1c70c3b508b71a87fe534a6606672a7dc5d966c1f432cdb9c59625f",
+    "dimensions": [
+      450,
+      544
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-rat-still.webp",
+    "size": 17174,
+    "sha256": "178b12205e17d88b81933c190063bff38dd5923673e6ec47483c87cdadd1ae74",
+    "dimensions": [
+      90,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-rat-motion.webp",
+    "size": 83172,
+    "sha256": "410b6ea3cca208fd58f0d8f3ee63e471fc8689cc6afeb47447c4a42fa9f280f7",
+    "dimensions": [
+      450,
+      448
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-wyrmling-still.webp",
+    "size": 43810,
+    "sha256": "e86eca7adfcbe4876f8a866dbc89b62bea962322cf431eaa8ea287d39dc060d4",
+    "dimensions": [
+      116,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/snow-wyrmling-motion.webp",
+    "size": 236742,
+    "sha256": "cd56cec01309203b1249d496846aef103430e061af72d2254ac26af83f12823c",
+    "dimensions": [
+      580,
+      864
+    ]
+  },
+  {
+    "path": "art/wildlife/snowy-owl-still.webp",
+    "size": 13958,
+    "sha256": "9f0eddf526671ce58b9fdc1707e2cc41803786f3c9507ee00cea02d15697a523",
+    "dimensions": [
+      66,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/snowy-owl-motion.webp",
+    "size": 74312,
+    "sha256": "c7e42a2718dc8a166be3144dc462291e8dbc8396ed8bb3a6d362c862e6ec3dfe",
+    "dimensions": [
+      330,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/sporeback-still.webp",
+    "size": 26634,
+    "sha256": "f7794b97035a1bdc66318669db16d45463f9880ef2607548feff322baf941b1b",
+    "dimensions": [
+      98,
+      624
+    ]
+  },
+  {
+    "path": "art/wildlife/sporeback-motion.webp",
+    "size": 133684,
+    "sha256": "b34e6a5c9e0defaefc381c2c605de06121d7dff436e460f7a0f97ba98462fafc",
+    "dimensions": [
+      490,
+      624
+    ]
+  },
+  {
+    "path": "art/wildlife/stag-beetle-still.webp",
+    "size": 20154,
+    "sha256": "5aff11deb0122c80f02df39c3d856d6c434f687d9984eaf1bcd06f91071fda08",
+    "dimensions": [
+      100,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/stag-beetle-motion.webp",
+    "size": 97518,
+    "sha256": "709f50b56c485e604467bba02442d7622a71ce444e334b9c05677a5742d40ebd",
+    "dimensions": [
+      500,
+      528
+    ]
+  },
+  {
+    "path": "art/wildlife/sunmane-still.webp",
+    "size": 61388,
+    "sha256": "2eea6d30d57e7182046aa6aa4588475ceb2c82421113a1e0863588838012b7cc",
+    "dimensions": [
+      172,
+      960
+    ]
+  },
+  {
+    "path": "art/wildlife/sunmane-motion.webp",
+    "size": 320576,
+    "sha256": "8036a6e4ed9ec509b1512f7179129bfbf3d1992a4f34cd93ba1fea4bd653d6af",
+    "dimensions": [
+      860,
+      960
+    ]
+  },
+  {
+    "path": "art/wildlife/sunscale-basilisk-still.webp",
+    "size": 101878,
+    "sha256": "5f59af393c32c904c661221442071eb3ae436726ba0974d62ee910bb188a312f",
+    "dimensions": [
+      162,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/sunscale-basilisk-motion.webp",
+    "size": 507486,
+    "sha256": "8a88d4332753e8e32238259c84a88e684c225b1acaf467ed372ecac362d7eac5",
+    "dimensions": [
+      810,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/thunderhorn-still.webp",
+    "size": 58192,
+    "sha256": "3db85dcd09a4e9b526c11be85c47f755d3b480f26ecb02e5079a5ec0a7715ba1",
+    "dimensions": [
+      172,
+      976
+    ]
+  },
+  {
+    "path": "art/wildlife/thunderhorn-motion.webp",
+    "size": 293354,
+    "sha256": "98753bb114a782da16b5a140286e7a25da4e43556af804ac47c149c2d7de33ff",
+    "dimensions": [
+      860,
+      976
+    ]
+  },
+  {
+    "path": "art/wildlife/tomb-beetle-still.webp",
+    "size": 20828,
+    "sha256": "93de960052736b4a450514eeec55f08ba916d87e936e76b5571698f2e9cb930f",
+    "dimensions": [
+      82,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/tomb-beetle-motion.webp",
+    "size": 101174,
+    "sha256": "2802dd1a04fe3f0a2a236d63e39ef7002026d4e5cfcd157058213d7afdb6a3f8",
+    "dimensions": [
+      410,
+      480
+    ]
+  },
+  {
+    "path": "art/wildlife/tree-frog-still.webp",
+    "size": 15160,
+    "sha256": "faee1711f000e02c7f021f3d5500bd5d274eb6df348b7990b95cf4cb55d2ad3e",
+    "dimensions": [
+      76,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/tree-frog-motion.webp",
+    "size": 86342,
+    "sha256": "0ec907a73b348a0b15da736bd06f6d42c9be7481afde73394fc951d373c6080c",
+    "dimensions": [
+      380,
+      496
+    ]
+  },
+  {
+    "path": "art/wildlife/volcanic-tortoise-still.webp",
+    "size": 23738,
+    "sha256": "759207cedf0b08e6c4a1ff4159e5bcf671e0fd55c3732d39a328f86f9f455c39",
+    "dimensions": [
+      94,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/volcanic-tortoise-motion.webp",
+    "size": 121468,
+    "sha256": "8ae69fa0a65d73246f467b1c87b94215a90425f4b25e432cdfaf6cf9d465bcc8",
+    "dimensions": [
+      470,
+      608
+    ]
+  },
+  {
+    "path": "art/wildlife/vulture-still.webp",
+    "size": 16202,
+    "sha256": "90adad0ad4f4da08e36afa11bbbb0106f972551545e3f00ab4b3ec643e451039",
+    "dimensions": [
+      74,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/vulture-motion.webp",
+    "size": 82764,
+    "sha256": "4c0fbce9151e01b30dcf65cbffcd8a6a97f945ffd76341283b90d5f938d6f5b5",
+    "dimensions": [
+      370,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/water-snake-still.webp",
+    "size": 30772,
+    "sha256": "a83bd62d904d640cfc0032ddb1dbd1830de50a90e6571043543fc26bf1bcd1ca",
+    "dimensions": [
+      118,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/water-snake-motion.webp",
+    "size": 162128,
+    "sha256": "3c7a32f218720c584ead80576ec31b213e602196183730f50564919910ab150d",
+    "dimensions": [
+      590,
+      816
+    ]
+  },
+  {
+    "path": "art/wildlife/water-viper-still.webp",
+    "size": 33742,
+    "sha256": "ac8b8c80536bafc4d05461e0595aab361799608898c20fb4e5dbaa10c37e224f",
+    "dimensions": [
+      110,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/water-viper-motion.webp",
+    "size": 191726,
+    "sha256": "63b64149415e6436e46b396f176033af8a282501df7462e31eac40ece1c20548",
+    "dimensions": [
+      550,
+      848
+    ]
+  },
+  {
+    "path": "art/wildlife/weir-hydra-still.webp",
+    "size": 78328,
+    "sha256": "7a978fe21e9781de767f32393fc068d6a66db6a26d3227900b866b183dce67a7",
+    "dimensions": [
+      164,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/weir-hydra-motion.webp",
+    "size": 432034,
+    "sha256": "98359f69a202d9c1087cc4f52371d35a26ba0492b9fe2b1d42b229850f7f03b9",
+    "dimensions": [
+      820,
+      1280
+    ]
+  },
+  {
+    "path": "art/wildlife/wild-camel-still.webp",
+    "size": 71298,
+    "sha256": "1410168c1b6e6b2d366de0fea7f255025105c345e4e4c7de6dd9c5ff8db93641",
+    "dimensions": [
+      174,
+      1072
+    ]
+  },
+  {
+    "path": "art/wildlife/wild-camel-motion.webp",
+    "size": 355224,
+    "sha256": "778df1ffa0015c3ba3625071a04f4d717a074115231dd4dc83d674b666f0a5ed",
+    "dimensions": [
+      870,
+      1072
+    ]
+  },
+  {
+    "path": "art/wildlife/wild-rime-mammoth-still.webp",
+    "size": 60370,
+    "sha256": "919945a023d15283ddc3c98640579a141e49b9bcffb541a8126c1c8dbc05077f",
+    "dimensions": [
+      174,
+      1104
+    ]
+  },
+  {
+    "path": "art/wildlife/wild-rime-mammoth-motion.webp",
+    "size": 323790,
+    "sha256": "fe4b3944edfc35a0c894355d4a5bf47e97f24b1fdb45289b76f9c82d993059e3",
+    "dimensions": [
+      870,
+      1104
+    ]
+  },
+  {
+    "path": "art/wildlife/wolverine-still.webp",
+    "size": 15746,
+    "sha256": "6a0d973c8961847c64635630f3dc77f152f9fa3dcf0ae7aa06cdbe0ee855b234",
+    "dimensions": [
+      88,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/wolverine-motion.webp",
+    "size": 78990,
+    "sha256": "1116f6aebd09f77a1506df52ca64bb5761ff4b1a89de28485142117124f89b46",
+    "dimensions": [
+      440,
+      464
+    ]
+  },
+  {
+    "path": "art/wildlife/woodpecker-still.webp",
+    "size": 10952,
+    "sha256": "3157ed510ca71c76cbccc607f57a20f73b65d474e6a88db073a16af6936b5a05",
+    "dimensions": [
+      64,
+      512
+    ]
+  },
+  {
+    "path": "art/wildlife/woodpecker-motion.webp",
+    "size": 58240,
+    "sha256": "8a4f186f43df03b698a7a78d8519a6622d0e124c08a991f9cb9669d99b7aad91",
+    "dimensions": [
+      320,
+      512
+    ]
   }
 ]

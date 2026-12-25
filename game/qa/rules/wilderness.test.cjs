@@ -179,6 +179,8 @@ test('a surveyed road retains its authored encounter while filling legal verges 
   const opportunities=new Set();
   for(let seed=51;seed<63;seed++){
     const homes=fit(m,seed);
+    const verge=new Set(homes.filter(t=>Math.abs(t.y-48)<=8).map(t=>t.type));
+    assert.deepEqual(verge,new Set(['forage','animal','monster']),'missing road category for seed '+seed);
     assert.ok(homes.some(t=>t.x<312)&&homes.some(t=>t.x>400),'both sides of the reserve');
     for(const [i,t] of homes.entries()){
       opportunities.add(t.type);
@@ -547,4 +549,72 @@ test('hyphenated wildlife IDs keep their identity across placement, reservation 
     assert.equal(Farm.reserveWild(loaded,owner,member).life,claim.life);
     assert.equal(Farm.reserveWild(loaded,owner,{...member,species:'b102'}),null);
   }
+});
+
+test('On a long town approach only the last legal verge can receive a patch, once',()=>{
+  const w=200,h=100,land=new Uint8Array(w*h).fill(1);
+  const m={w,h,b:land,reg:land,fo:new Uint8Array(w*h),t:land,terr:[],wilderness:[],
+    worldRouteLedger:new Map([[1,{id:1,kind:'towns',path:Array.from({length:160},(_,i)=>[20+i,50])}]])};
+  Population.townEdges(m,29,()=>false);
+  assert.equal(m.wilderness.length,0);
+  const available=(x,y)=>x===116&&y===44;
+  Population.townEdges(m,29,available);
+  Population.townEdges(m,29,available);
+  assert.deepEqual(m.wilderness.map(t=>[t.type,t.x,t.y]),[['forage',116,44]]);
+});
+
+test('an unpaid preview cannot hold a distant herd awake or shelter prey after cancellation',()=>{
+  const code=require('fs').readFileSync(require.resolve('../../src/scene_wilderness.js'),'utf8');
+  const t={x:100,y:100,r:1,type:'animal',tpl:'bison'};
+  const e={x:102,y:101,slot:0,wildSpecies:'bison',lifeKey:'wild:1:100:100::bison:0:0',lifeGeneration:2};
+  const sight={wildKey:e.lifeKey,wildGeneration:2,attempt:{owner:'visitor'}};
+  const m={w:200,wilderness:[t],wildernessGroups:new Map([[t,{members:new Map([[0,e]])}]]),
+    occ:new Map([[20302,e]]),ents:[e]};
+  const {updateWildActivity,hasWildOffer}=new Function('host','WildernessSpecies','WildernessPopulation','P','vw','vh','T',
+    code+';return {updateWildActivity,hasWildOffer}')({wildAttempt:()=>sight},Species,{active:()=>false},{fx:0,fy:0},390,720,48);
+  assert.ok(hasWildOffer(e));
+  assert.equal(hasWildOffer({...e,lifeGeneration:3}),false);
+  updateWildActivity(m,9);
+  assert.deepEqual(m.ents,[e]);
+  delete sight.attempt;
+  assert.equal(hasWildOffer(e),false);
+  updateWildActivity(m,9);
+  assert.equal(m.ents.length,0);
+  assert.equal(m.occ.size,0);
+  assert.equal(m.respawn.length,1);
+  assert.equal(m.respawn[0].terr,t);
+  assert.equal(m.respawn[0].slot,0);
+});
+
+test('entry drains the activating click even when it starts after the picker closed',async()=>{
+  const audio=require('fs').readFileSync(require.resolve('../../src/audio.js'),'utf8');
+  const code=audio.slice(audio.indexOf('async function finishPickerWarmup('),audio.indexOf('const ENTRY_EFFECTS'));
+  const loads=new Map(),queue=['optional'];
+  const finish=new Function('fxLoads','fxQueue','let pickerWarmAt=1,warmingPicker=true,fxWarmed=true;'+code+';return finishPickerWarmup')(loads,queue);
+  const click=Promise.withResolvers();
+  let ready=false;
+  const entry=finish(Promise.resolve()).then(()=>ready=true);
+  assert.deepEqual(queue,[]);
+  loads.set('s_click',{picker:false,settled:click.promise});
+  loads.set('unrelated',{picker:false,settled:new Promise(()=>{})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(ready,false);
+  click.resolve();
+  await entry;
+  assert.equal(ready,true);
+});
+
+test('a remote northern ledge offers a marmot home only when legal and unoccupied',()=>{
+  const {fitWildernessSites}=require('../../src/scene_wilderness_sites');
+  const w=640,h=40,n=w*h;
+  const m={w,h,reg:new Uint8Array(n).fill(7),b:new Uint8Array(n).fill(11),t:new Uint8Array(n),
+    fo:new Uint8Array(n),sites:[{r:7,x:30,y:20}],wilderness:[],terr:[]};
+  const opts={catalog:{...Species,species:{marmot:Species.get('marmot')}},population:Population,
+    legal:(map,x,y)=>x===600&&y===20,shore:()=>false};
+  fitWildernessSites(m,9999,opts);
+  assert.deepEqual(m.wilderness.map(t=>[t.tpl,t.x,t.y]),[['marmot',600,20]]);
+  m.wilderness=[];
+  m.terr.push({r:7,x:600,y:21});
+  fitWildernessSites(m,9999,opts);
+  assert.deepEqual(m.missingWildSites,['marmot']);
 });

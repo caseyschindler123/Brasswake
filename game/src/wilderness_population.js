@@ -91,7 +91,7 @@ const WildernessPopulation=(()=>{
     function animalsForThreat(r,hab,id){
       return roster(r,hab).find(a=>a.kind==='monster'&&a.sprite===id);
     }
-    function place(x,y,roll,nearRoad){
+    function place(x,y,roll,nearRoad,requested){
       if(x<6||y<6||x>=m.w-6||y>=m.h-6)return false;
       const i=y*m.w+x,r=m.reg[i];
       if(!r||!legal(x,y,r)||close(x,y,nearRoad?17:28))return false;
@@ -102,11 +102,14 @@ const WildernessPopulation=(()=>{
       });
       const {animals,threats}=pools.get(key);
       const choice=roll();
-      let type=choice<.4?'animal':choice<.66?'monster':'forage';
+      let type=requested||(choice<.4?'animal':choice<.66?'monster':'forage');
       const room=a=>a.condition!=='extensive'||[[12,0],[-12,0],[0,12],[0,-12]].every(([dx,dy])=>
         x+dx>=3&&y+dy>=3&&x+dx<m.w-3&&y+dy<m.h-3&&legal(x+dx,y+dy,r)&&habitat(m,x+dx,y+dy)==='desert');
       const profile=type==='animal'&&pick(animals.filter(room),roll);
-      if(type==='animal'&&!profile||type==='monster'&&!threats.length)type='forage';
+      if(type==='animal'&&!profile||type==='monster'&&!threats.length){
+        if(requested)return false;
+        type='forage';
+      }
       const home={x,y,r,hab,type,rad:5,n:1,wilderness:true};
       if(type==='animal'){
         home.tpl=profile.id;
@@ -158,8 +161,68 @@ const WildernessPopulation=(()=>{
         if(place(cx+Math.floor(roll()*32),cy+Math.floor(roll()*32),roll,false))break;
       }
     }
+    // On long journeys a whole category can miss every random draw. Try
+    // one more legal verge for the missing opportunity. Daily activity and
+    // weather still decide whether an animal is actually there.
+    for(const {id,kind,path} of m.worldRouteLedger.values()){
+      if(kind!=='towns'||path.length<300)continue;
+      const nearby=new Set();
+      for(let j=0;j<path.length;j+=2){
+        const [x,y]=path[j];
+        for(const dx of [-32,0,32])for(const dy of [-32,0,32]){
+          for(const t of cells.get(cell(x+dx,y+dy))||[])
+            if(t.wilderness&&Math.max(Math.abs(t.x-x),Math.abs(t.y-y))<=8)nearby.add(t.type);
+        }
+        if(nearby.size===3)break;
+      }
+      for(const type of ['animal','monster','forage']){
+        if(nearby.has(type))continue;
+        const roll=random(seed+':gap:'+id+':'+type);
+        for(let k=0;k<240;k++){
+          const [ax,ay]=path[12+Math.floor(roll()*(path.length-24))];
+          const angle=roll()*Math.PI*2,distance=4+roll()*4;
+          if(place(ax+Math.round(distance*Math.cos(angle)),ay+Math.round(distance*Math.sin(angle)),roll,true,type))break;
+        }
+      }
+    }
     return homes;
   }
-  return {fit,random,habitat,pick,active,matches,behavior,suitable};
+  // Long protected approaches leave very little wild ground. Check both
+  // directions after the ordinary survey so a reachable verge can still host
+  // one patch. No monsters, extra groups or alterations to existing life keys.
+  function townEdges(m,seed,legal){
+    const reserved=[...m.terr,...m.wilderness];
+    for(const {id,kind,path} of m.worldRouteLedger.values()){
+      if(kind!=='towns'||path.length<100)continue;
+      for(const end of [0,1]){
+        const at=j=>path[end?path.length-1-j:j];
+        if(m.wilderness.some(t=>{
+          if(t.type==='animal')return false;
+          for(let j=0;j<90;j+=3){
+            const [x,y]=at(j);
+            if(Math.max(Math.abs(x-t.x),Math.abs(y-t.y))<=8)return true;
+          }
+          return false;
+        }))continue;
+        const roll=random(seed+':approach:'+id+':'+end);
+        let home;
+        for(let j=28;j<=98&&!home;j+=2){
+          const [ax,ay]=at(j),start=Math.floor(roll()*289);
+          for(let k=0;k<289;k++){
+            const tile=(start+k*83)%289,dx=tile%17-8,dy=Math.floor(tile/17)-8;
+            if(dx*dx+dy*dy<16)continue;
+            const x=ax+dx,y=ay+dy,r=m.reg[y*m.w+x];
+            if(!r||!legal(x,y,r)||reserved.some(t=>(x-t.x)**2+(y-t.y)**2<15**2))continue;
+            home={x,y,r,hab:habitat(m,x,y),type:'forage',rad:5,n:1,wilderness:true,
+              cropRoll:random(seed+':forage:'+r+':'+x+':'+y)()};
+            m.wilderness.push(home);
+            reserved.push(home);
+            break;
+          }
+        }
+      }
+    }
+  }
+  return {fit,townEdges,random,habitat,pick,active,matches,behavior,suitable};
 })();
 if(typeof module!=='undefined')module.exports=WildernessPopulation;

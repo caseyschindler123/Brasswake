@@ -1105,6 +1105,12 @@
   const CREATURE_MIN_HEIGHT=14;
   function readableCreatureScale(sprite, scale, animal) {
     const ratio=animal?.wildSize||1;
+    // Painted wildlife is calibrated against a 64-pixel standing traveler.
+    // The long bodies are already measured along their principal axis.
+    if(sprite.native?.painted){
+      const height=WildernessSpecies.get(animal?.inst?.tpl||animal?.species)?.height||.5;
+      return scale*Math.max(ratio,.5/height);
+    }
     if(CREATURE_SCALES.has(sprite))return Math.max(scale*ratio,CREATURE_SCALES.get(sprite));
     const frames=new Set([sprite.f,sprite.dl,sprite.l,sprite.ul,sprite.b,sprite.ur,sprite.s,sprite.dr].flat().filter(Boolean));
     const heights=[...frames].map(frame=>{
@@ -1281,7 +1287,7 @@
     if (e.wk || e.ak) {
       if (e.hop && e.spr && !e.spr.l) e.spr.one = 1;
     } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper' ||
-      e.kind==='corpse'&&Dungeons.species[e.inst?.art]?.rating) {
+      e.kind==='corpse'&&(Dungeons.species[e.inst?.art]?.rating||WildernessMotionArt[e.inst?.tpl])) {
       e.spr = monSprite(e.inst?.art || e.inst?.lk || e.inst?.tpl || 'k'+e.r,true);
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = pastureHorse(e) ? null : monSprite(e.tpl,true);
@@ -4733,7 +4739,8 @@
   /* ---------- drawing ---------- */
   const OBJK = [null, 'tree0', 'tree1', 'tree2', 'rock0', 'rock1', 'bush', 'flowers', null, null, 'bones'];
   function pastureHorse(e){
-    return e.kind==='stock'&&(e.st||e.tpl)==='s4'||['farmwild','estateanimal'].includes(e.kind)&&e.sprite==='s4';
+    return e.kind==='stock'&&(e.st||e.tpl)==='s4'||e.inst?.wilderness&&e.inst.tpl==='s4'||
+      ['farmwild','estateanimal'].includes(e.kind)&&e.sprite==='s4';
   }
   function pastureFrame(e,direction,moving){
     return CharacterField.mount(null,e.breed||Mounts.regionalBreed(Farm.animals[e.species]?.region||e.r),direction,moving,false,e.wd||0);
@@ -5600,7 +5607,8 @@
         const shadow=humanShadow();
         list.push([depth-.1,shadow,bx-lw(shadow)/2,by-2]);
       }
-      if(!me && drawIllustrated(e,bx,by,depth,now,list)) return;
+      const paintedWild=!me&&WildernessMotionArt[e.inst?.tpl||e.sprite];
+      if(!me&&!paintedWild&&drawIllustrated(e,bx,by,depth,now,list))return;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list,now);return;}
       if(pastureHorse(e)){
         const horse=pastureFrame(e,tallyView?tallyFacing(FACING_D8[e.dir]??0):FACING_D8[e.dir],e.tx!=null);
@@ -5612,7 +5620,7 @@
         return;
       }
       if (!e.spr) return;
-      const binding = !me && !e.dead && IllustratedCreatureView.binding(e);
+      const binding = !me && !paintedWild && !e.dead && IllustratedCreatureView.binding(e);
       const s = (binding && artMob(binding,true)) || e.spr;
       const moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
       const facing=me?(castFocus?NpcAppearance.direction(cast.target.x-P.fx,cast.target.y-P.fy,P.d8??0):P.falling?.facing??(P.atk>0?P.atkFacing:null)??P.d8??0):(FACING_D8[e.dir]??0);
@@ -5692,7 +5700,18 @@
         ripple.waterContact = true;
         list.push(ripple);
       }
-      if(native){
+      const swimming=!!(e.terr?.shore&&e.terr.shore.wet.has(e.y*map.w+e.x));
+      if(swimming){
+        list.push([depth-.1,null,g=>{
+          g.save();
+          g.strokeStyle='rgba(224,249,238,.56)';
+          g.lineWidth=.6;
+          g.beginPath();
+          g.ellipse(bx-ox0,by-oy0,7+Math.sin(now/350),2.2+Math.sin(now/350)*.5,0,0,2*Math.PI);
+          g.stroke();g.restore();
+        }]);
+        list.at(-1).waterContact=true;
+      }else if(native){
         const shadow=NativeCreatureView.shadow(direction), scale=sc*1.52;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
       }else if(s.registered&&!(me&&(P.swim||heroWade))){
@@ -5707,6 +5726,11 @@
       }
       if(me)heroPaintImage=im;
       list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
+      if(swimming&&native?.painted&&native.anchor[1]>im.height*.8){
+        const layer=list.at(-1);
+        layer.submerged=lh(im)*.26*sc;
+        layer[3]+=layer.submerged;
+      }
       if(me&&heroWade){
         const layer=list.at(-1);
         layer.wade=heroWade;
@@ -5802,6 +5826,9 @@
     if(layer.tallyShear){
       g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;
     }
+    if(layer.submerged){
+      g.save();g.beginPath();g.rect(X-4,Y-4,w+8,h+4-layer.submerged);g.clip();
+    }
     if(layer.wade){
       // Clip the existing actor pass, including edge, flash and gear effects.
       // Keep the original canvas and palm metadata for fishingRodLayer.
@@ -5812,6 +5839,7 @@
       g.clip();
     }
     if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; if(layer.wade)g.restore(); continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1;
+    if(layer.submerged)g.restore();
     if(layer.wade){
       g.restore();
       wadeContact(g,im,X,Y,flip,sc,layer.wade,al,now);
@@ -7327,7 +7355,7 @@
     const species=WildernessSpecies.get(id);
     if(species?.site)return world.wilderness.filter(t=>t.wildSite&&t.tpl===species.id&&t.r===r).map(({x,y})=>({x,y,at:[x,y]}));
     if(species?.surface&&species.ready){
-      const range=world.wilderness.filter(t=>t.r===r&&WildernessPopulation.matches(species,r,t.hab));
+      const range=world.wilderness.filter(t=>t.r===r&&t.tpl&&WildernessSpecies.canonical(t.tpl)===species.id);
       if(range.length)return range.slice(0,6).map(({x,y})=>({x,y,at:[x,y]}));
     }
     const live=world.ents.filter(e=>(e.kind==='farmwild'||e.kind==='fieldcat')&&e.r===r&&e.species===id&&!e.dead);

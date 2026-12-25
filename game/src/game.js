@@ -15381,6 +15381,12 @@
         const accessibility=label?' role="img" aria-label="'+esc(label)+'"':' aria-hidden="true"';
         return '<svg class="'+(label?'field-plate':'farm-portrait')+'"'+accessibility+' viewBox="'+profile.viewBox+'"><image href="'+profile.src+'"/></svg>';
       }
+      const motion=WildernessMotionArt[animal.sprite];
+      if(motion){
+        const [w,h]=motion.cell;
+        const attributes=label?' role="img" aria-label="'+esc(label)+'"':' aria-hidden="true"';
+        return '<svg class="'+(label?'field-plate':'farm-portrait')+'"'+attributes+' viewBox="0 '+(6*h)+' '+w+' '+h+'"><image href="art/'+motion.still+'" width="'+w+'" height="'+(8*h)+'"/></svg>';
+      }
       const src=Scene.farmPortrait(animal.sprite);
       return src?'<img class="'+(label?'field-plate':'farm-portrait')+'" src="'+esc(src)+'" alt="'+esc(label||'')+'">':'';
   };
@@ -21587,7 +21593,7 @@
     syncStartupInput();
     paintEntry();
     try{
-      await Promise.all([Sound.finishPickerWarmup(),afterPaint()]);
+      await Sound.finishPickerWarmup(afterPaint());
       if(!entryStillCurrent(request))return;
       const work=preparation(S.region||1);
       request.assets=work;
