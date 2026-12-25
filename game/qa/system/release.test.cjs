@@ -52,3 +52,42 @@ test('Nightly, candidate and delivery jobs have separate permissions, fixed depe
     }
   }
 });
+
+test('Every profile exercises real play and recovery before and after publication',()=>{
+  const inventory=require('../browser.cjs').cases();
+  for(const profile of profiles){
+    const remote=select(inventory,profile,{hosted:true}).map(c=>c.name);
+    const deep=select(inventory,profile,{deep:true}).map(c=>c.name);
+    for(const id of ['new-arrival','query-retry','combat-miss','farm-harvest','sandbox-reset',
+      'world-slot-resume','restore-before-update','stale-tab-export'])assert(remote.includes(id),profile+' missing '+id);
+    for(const id of [...remote,'duplicate-identity-recovery','interrupted-first-write','field-surface',
+      'night-alchemy','journey-controls'])assert(deep.includes(id),profile+' missing '+id);
+  }
+});
+
+test('A wrong commit, changed bytes or an unlisted asset fails package verification',t=>{
+  const {verify,digest}=require('../package.cjs');
+  const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'brasswake-proof-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  fs.mkdirSync(path.join(root,'vendor'));
+  const put=(name,data)=>fs.writeFileSync(path.join(root,name),data);
+  const runtime='vendor/game-'+digest('runtime')+'.js';
+  const version=digest('fixture');
+  const html=version+runtime;
+  const assets={'index.html':html,'manifest.webmanifest':'{"icons":[]}',[runtime]:'runtime',
+    'vendor/sql-asm.js':'sql','vendor/SQL-LICENSE':'notice'};
+  const files=Object.entries(assets).map(([url,data])=>{
+    put(url,data);
+    return {url,bytes:data.length,sha256:digest(data)};
+  });
+  put('release.json',JSON.stringify({commit:sha,htmlSha256:digest(html)}));
+  put('offline-manifest.json',JSON.stringify({files,version,bytes:files.reduce((n,f)=>n+f.bytes,0)}));
+  put('service-worker.js',fs.readFileSync(path.join(__dirname,'../../src/service-worker.js')));
+  verify(sha,root);
+  assert.throws(()=>verify('c'.repeat(40),root),/revision/);
+  put(runtime,'damaged');
+  assert.throws(()=>verify(sha,root),/vendor/);
+  put(runtime,'runtime');
+  put('unexpected.js','');
+  assert.throws(()=>verify(sha,root),/unexpected/);
+});

@@ -371,8 +371,6 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-25. Planned with Storyline. A trusted touch can activate class selection on WebKit. An ambiguous duplicate slot ID within a world opens recovery instead of choosing the first character. The raw export remains available. See the [quality rebuild](plans/2026-12-25-quality-rebuild.md).
-
 - 2026-12-25. Reject duplicate character IDs within one household at the existing save boundary. Preserve raw recovery and do not rewrite ambiguous identities. Apply the guarded touch completion path to character class choices so WebKit can advance after one tap. Publication evidence belongs in [release history](RELEASE_HISTORY.md).
 
 - 2026-12-24 · Shipped [first-action audio](plans/2026-12-23-entry-audio.md). Keep prepared effects available when nearby creatures start loading sounds. Prefer other buffers for eviction during preparation and for three seconds after successful entry. The existing count and byte limits always apply.
