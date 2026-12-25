@@ -234,6 +234,10 @@ async function townWork(ctx) {
     // A view may have reached networkidle earlier. Canvas outfits use
     // detached images and can request another layer on the next draw.
     await page.waitForLoadState('networkidle');
+    // Pause only after the view settles. The final draw can start another
+    // layer during pause itself. Drain it before checking the five frames.
+    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    await page.evaluate(()=>Scene.pause());
     await page.waitForFunction(async ()=>{
       const revision=CharacterBank.status().revision;
       for(let frame=0;frame<5;frame++){
@@ -244,7 +248,11 @@ async function townWork(ctx) {
       }
       return true;
     });
-    const art=await page.evaluate(()=>CharacterBank.status());
+    const art=await page.evaluate(async ()=>{
+      await new Promise(requestAnimationFrame);
+      return CharacterBank.status();
+    });
+    assert.equal(art.pending,0,'Character layers still in flight at reload');
     assert.deepEqual(art.failed,[]);
     ctx.log('Reload after character layers settled at revision '+art.revision);
     await page.reload({waitUntil:'domcontentloaded'});
@@ -290,6 +298,10 @@ async function townWork(ctx) {
   await use(job);
   await reply('Collect 25 gold');
   const paid=[{phase:'completed',path:'line'},165,1,115];
+  assert.deepEqual(await state(),paid);
+  // A paused payout dialogue can leave the arrival banner on screen.
+  await reply('Finish conversation');
+  await page.locator('[data-menu-page="dialogue.story"]:visible').waitFor({state:'hidden'});
   assert.deepEqual(await state(),paid);
   await reload();
   await talk(2);

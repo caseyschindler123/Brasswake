@@ -43,6 +43,8 @@ test('Block stale evidence, unrelated edits, missing paths and claims buried in 
   assert.throws(()=>verify(record,before,after),/dated decision/);
   assert.throws(()=>verify(record,before,log+'\n'+after),/Current rule/);
   assert.throws(()=>verify(record,before,'## 13. Planned, not built\n'+after+log),/Current rule/);
+  assert.throws(()=>verify(record,before,'### Seasonal entry (planned)\n'+after+log),/Current rule/);
+  assert.throws(()=>verify(record,before,'- **Planned entry update.** '+after+log),/Current rule/);
   assert.throws(()=>verify(record,before,'Planned locally. '+after+log),/Current rule/);
   assert.throws(()=>validate(scope,record,(f,old)=>old||f.endsWith('WORLD_ROUTES.md')?before:after+log),/Obsolete/);
   assert.throws(()=>verify(record,before,'<!-- '+after+' -->'+log),/Current rule/);

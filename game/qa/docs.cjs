@@ -32,14 +32,21 @@ function scope(base,head){
 const normalize=text=>text.replace(/\s+/g,' ').trim();
 function sections(md){
   const body=[],active=[],log=[];
-  let dest=body,fenced=false;
+  let dest=body,fenced=false,future=0;
   for(const line of md.split(/\r?\n/)){
     if(/^\s*\x60\x60\x60/.test(line)){fenced=!fenced;continue;}
     if(fenced)continue;
-    if(/^## /.test(line))dest=/^## Decision log\b/i.test(line)?log:/^## .*planned, not built/i.test(line)?null:body;
-    if(/^#/.test(line))continue;
-    dest?.push(line);
-    if(dest===body&&!/\b(planned locally|planned for (?:release|the next)|pending (?:deployment|publication|release)|not yet (?:shipped|implemented|released))\b/i.test(line))active.push(line);
+    const heading=/^(#{1,6})\s+(.+)/.exec(line);
+    if(heading){
+      const depth=heading[1].length;
+      if(depth<=2)dest=/^Decision log\b/i.test(heading[2])?log:body;
+      if(depth<=future)future=0;
+      if(!future&&/\b(planned|future work|deferred|not yet built)\b/i.test(heading[2]))future=depth;
+      continue;
+    }
+    if(future)continue;
+    dest.push(line);
+    if(dest===body&&!/(?:^[\s*\-]*planned\b|\b(?:pending (?:deployment|publication|release)|not yet (?:shipped|implemented|released))\b)/i.test(line))active.push(line);
   }
   const clean=rows=>normalize(rows.join('\n').replace(/<!--[\s\S]*?-->/g,''));
   return {body:clean(body),active:clean(active),log};
