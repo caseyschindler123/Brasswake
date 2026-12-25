@@ -53,13 +53,20 @@ The charter test boards at a real wharf and restores a disposable save near arri
 
 ## Level 10 follow-up
 
-**Simple · Planned for the combined script rewrite release.** The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
+**Simple · Locally implemented and planned for the combined script rewrite release.** The same floor applies to players and travelers. Before level 10, deliberate criminal attacks and bandit demands are unavailable. Level 10 is eligible. Lawful defense, warrants, enforcement, theft, creatures and existing sanctuaries keep their rules.
 
 Base `492bf9e5`. The feature worktree reuses the locked browser engines and rebuilds one local package. The development owner retains the source branch and local evidence. The deployment coordinator owns the combined documentation fingerprint, integrated review and publication.
 
 Local acceptance covers level 9, level 10 and level 11, varied murderer profiles, NPC target selection, older save references, exact quote IDs, lawful exceptions and the normal browser controls. The two positive bandit fixtures use a level 10 player. They retain payment, rejected writes, short offers, reload and death recovery assertions.
 
+- Gameplay source `25656756cf9582c2c95741b60733ef2d21e2cf14`. Local HTML SHA-256 `2700973c99e5205d255baf6f8488121677770714ad8ffd57ea7c4aff2e3db119`. Local package SHA-256 `972082330bf67f24342ddcdc459c8edd78fad684b359ea39f02753cd78b0c926`.
+- The developer suite passed 159 checks. Reducing the floor to level 9 made the boundary, theft escalation and saved-incident checks fail. Reintroducing a missing-ID fallback made the quote check report an unauthorized five-gold payment. Both controls ran in memory.
+- A temporary staged review validated the four changed gameplay files against live `70e5ed89` and checked the documentation links. The combined release owns the rolling review file.
+- Desktop Chromium passed all six criminal journeys. Local phone WebKit passed five, including the new level 9 save-and-contact case and both level 10 bandit cases. Its warrant run paid 118 gold and saved the correct corpse before timing out on the existing correct-answer audio transfer requirement.
+- The Windows WebKit audio diagnostic recorded `Sound.state() === 'none'`, an empty decoded effect cache and zero grade-correct resource transfers. A standalone trusted touch reported both `AudioContext` and `webkitAudioContext` as undefined. Desktop Chromium completed and decoded that 18,788-byte effect on the same package. Phone Chromium completed the payout, correct-answer transfer and reload assertions. The existing request watcher then reported a canceled `s_hit.wav`. The coordinator owns the audio-queue drain in the combined branch. The warrant sound listener and reload gate remain as they were.
+- Inspected the protection notice and Leave control in the live 1280×800 desktop and 390×720 emulated phone captures. Physical phone playback remains unmeasured.
+
 ## Decision log
 
-- 2026-12-13. Casey chose a hard level floor for murder. Bandits skip protected targets. An older pending demand against a protected character cannot collect gold or trigger a fight.
+- 2026-12-25. Casey chose a hard level floor for murder. Bandits skip protected targets. An older pending demand against a protected character cannot collect gold or trigger a fight.
 - 2026-12-25. Casey authorized the approved M0–M8 scope through the deployment coordinator. The development owner integrates locally on the feature branch. The coordinator owns the PR, integrated review and publication.

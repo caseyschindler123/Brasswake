@@ -695,7 +695,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 - 2026-12-25. The planned writing revision gives players the practice table and examples when each is discussed. Circle notes stay beside the exercise. Keep the full dates visible on phones and show when the player can scroll down. The [writing plan](plans/2026-12-25-plain-english.md) tracks release evidence.
 
-- 2026-12-13. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
+- 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
 
 - 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](plans/2026-12-25-murderer-system.md).
 
