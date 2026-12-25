@@ -1,6 +1,6 @@
 {
   "live": "70e5ed89de87464272686471d0efb2ce36cbc849",
-  "inputs": "519b3a0ce40eae62b1737a99534d62fe5fc99b4ab05efec753dca2687db5655b",
+  "inputs": "e6d2355594c07ed4aa3fa16fadcc18a01224c19550e5c3ce3deeb56e62d844b8",
   "changes": [
     {
       "paths": [
@@ -107,6 +107,29 @@
       "before": "",
       "after": "On a 390-pixel phone, all four practice columns fit across the screen.",
       "why": "Inspect the dates, scroll cue, available replies and entry field. Expand and close the notes with a draft in place on phone and desktop."
+    },
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/criminal_law.js",
+        "game/src/game.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "",
+      "after": "Players and travelers below level 10 are protected from unprovoked human attacks and bandit shakedowns.",
+      "why": "Check players and travelers at levels 9, 10 and 11. Review automatic attacks, combat choices and the protection message. Check theft, defense, guards and bounties for unintended restrictions."
+    },
+    {
+      "paths": [
+        "game/src/criminal_law.js",
+        "game/src/game.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "01_ARCHITECTURE.md",
+      "before": "",
+      "after": "Target selection, attack resolution, delayed damage and saved quote handling respect the level 10 floor.",
+      "why": "Exercise pending offers across reloads and delayed hits against the current life of the intended target. Verify that a missing or stale quote cannot spend gold. Review saved incidents and the progression reader for compatibility."
     }
   ]
 }

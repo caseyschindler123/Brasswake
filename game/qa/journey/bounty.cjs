@@ -4,6 +4,16 @@ const {account,key}=require('../continuity/data.cjs');
 const {controls,scene,checkpoint}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
+
+// A combat effect can start after the query sound and the first page load.
+// Let the real queue drain before a scripted reload interrupts its fetches.
+async function finishCombatAudio(page) {
+  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(()=>{
+    const {loading,queued}=Sound.status().effects;
+    return loading.length===0 && queued.length===0;
+  },undefined,{timeout:12000});
+}
 const Levels=require('../../src/character_levels');
 
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
@@ -363,7 +373,7 @@ async function bountySettlement(ctx) {
   }
   const permitted=await page.evaluate(key=>!!ProgressionSnapshots.accountFrom(JSON.parse(localStorage.getItem(key))),key);
   assert.equal(permitted,true,'The post-claim bytes pass the standard progression reader.');
-  await page.waitForLoadState('networkidle');
+  await finishCombatAudio(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
   const saved=await page.evaluate(key=>{
@@ -487,8 +497,7 @@ async function shakedownLoss(ctx) {
   assert.equal(loss.purse,initial.purse,'Rejection did not transfer carried gold.');
   assert.equal(loss.life,initial.life+1);
   assert.equal(loss.body,true);
-  // Finish the local sound requests before exercising save reload.
-  await page.waitForLoadState('networkidle');
+  await finishCombatAudio(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
