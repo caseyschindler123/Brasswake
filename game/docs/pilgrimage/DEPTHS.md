@@ -864,7 +864,7 @@
 
 *First landing, **Waiting Steps · Circle VIII**. The stair ends in a long landing with seat marks worn into both walls. An unlit grate guards the dry walk ahead. **Read the stay notice** is reachable beside the ascent.*
 
-**Stay notice** “There’s a return stair behind you. If the lower work takes the wind from you, come back to this step. I left a seat here because I’ve had to use it.”
+**Stay notice** “The stairs behind you lead back up. If you need to rest, I left a seat here. I’ve used it a few times myself.”
 
 *On first sight of the landing.*
 
@@ -876,13 +876,13 @@
 
 *An Iron Ram and Prism Weaver hold separate pockets. The first encounter gives a view of the second’s wind-up before reaching it. Retreat behind the solid gate footing. **Lift the grate** beyond both anchors exposes a bypass from the stairs and makes **Continue down** and **Read the tablet** accessible. Either remains after the guards reset. Nothing needs to be looted.*
 
-**Sister Mera’s tablet** “This was a bench for whoever drew dry shifts at the lower trough. They used to leave the cup sitting upside down so the next person knew the water line had been checked.”
+**Sister Mera’s tablet** “The crew at the lower trough used this bench. After they checked the water level, they turned the cup upside down so the next shift would know they’d done it.”
 
 **[Character]** “They left the cup.”
 
 *On reread.*
 
-**[Character]** “The cup’s still on its rim. The work below must have stopped before the next shift.”
+**[Character]** “The cup’s still upside down. It looks like they stopped work before the next shift.”
 
 ### D-The Far Crank
 
@@ -890,7 +890,7 @@
 
 *From the first refuge, **Inspect the relief gears**. A character with eligible Blacksmithing or Carpentry can use **Brace the return catch** through the ordinary independent repair form. A character with eligible Inscription can use **Read the catch formula** through the equivalent Circle VIII form. Either success permanently opens a shared parallel return path. Failure or cancel leaves the outer walk available.*
 
-**[Character]** “The return catch works, but it drops if you take a hand off it. Work I can leave here would save somebody having to stand and hold it.”
+**[Character]** “The catch drops as soon as I let go. If I fix it, nobody will have to stand here holding it.”
 
 *Repair completed.*
 
@@ -910,15 +910,15 @@
 
 *The rings in the work records were copied from places where the people taking a shift already looked. Set the plate down to see the working side. An optional practice puzzle opens a recovery bench on the near side of the final chamber. Use separate text beats.*
 
-**Sister Mera’s plate** “I asked SQL to draw evenly on everybody whose name was in the shift book. The night porter took a shift for his sister and came to me about his hands. The water had stayed level from noon and I’d written down a very good result.”
+**Sister Mera’s plate** “I wrote a query to divide the work equally among everyone in the shift book. The water level hadn’t changed since noon. I thought it had worked. Then the night porter came to see me about his hands.”
 
-**Second plate** “The work took the porter’s strength for the share I hadn’t allowed. His hand was already on the far crank when I ran it. I kept both the shift book and his word on what it had cost him.”
+**Second plate** “He’d covered his sister’s shift, so his name wasn’t in the book. He was holding the far crank when I ran the query. It took more of his strength than I’d intended. I kept the shift book and his account of what happened.”
 
 **[Character]** “If I list the hands that actually took a turn, I can see who’s missing from the book.”
 
 *Offer **Compare the two books** and **Continue**. The editor opens a practice copy.*
 
-**Ledger exercise** “Show the names from the handover that have no matching name in the shift book. The handover is the list of who worked.”
+**Ledger exercise** “The handover lists everyone who worked. Show the names in handover that don’t appear in shifts, the table for the shift book.”
 
 *The handover table has one column, name, and contains Mera, Vale and Cenn. The shifts table has one column, name, and contains Mera, Cenn and a blank written as SQL NULL. Accept one column containing Vale alone. Reference query.*
 
@@ -936,7 +936,7 @@
 
 *On wrong answer.*
 
-*If the answer used `NOT IN` and the missing name disappeared, offer **Why no rows?*** “The shift book has an unknown name. SQL can’t tell whether it matches, so the test can’t say for certain that a name is absent. Try checking whether a matching row exists instead.” **Review** opens Silla’s Sixth Circle example or Rosa’s unmatched orders in [the practice rooms](LESSONS.md). Return here with the draft. **Compare the two books** remains available every visit, independent of descent.
+*If the answer used `NOT IN` and the missing name disappeared, offer **Why no rows?*** “One name in shifts is NULL. With NOT IN, SQL can’t rule out a match with that unknown name. Try NOT EXISTS to check for a matching row instead.” **Review** opens Silla’s Sixth Circle example or Rosa’s unmatched orders in [the practice rooms](LESSONS.md). Return here with the draft. **Compare the two books** remains available every visit, independent of descent.
 
 **Ledger** “Start with the handover. A matching name in the shift book rules out that row.”
 
@@ -946,17 +946,17 @@
 
 *Repeat after success.*
 
-**[Character]** “The extra place on the bench is clear. I can stop here if I need to.”
+**[Character]** “There’s room for me to sit down and rest.”
 
 ### D-The Common Measure
 
 *Final landing, **Common Measure · Circle VIII**. The approach ends behind a solid pier. **Read the warning** and ascent are always available. **Enter the measure court** crosses into the fight.*
 
-**Warning plate** “If the bell rings, the old query will look for a hand to finish the work. Stand clear of the crank unless you mean it to use yours.”
+**Warning plate** “Stay clear of the crank when the bell rings. If you’re holding it, the old query can use your strength to finish the job.”
 
 *First approach.*
 
-**[Character]** “There’s an empty place on the rail. That’s where the other hand went.”
+**[Character]** “There’s a gap in the rail where someone else could put a hand.”
 
 *On return before victory.*
 
@@ -966,11 +966,11 @@
 
 *At victory, file both accounts together immediately. At the safe landing **Read the unfinished result** opens them before the first spill choice. Any household member can use the reading clip and **Set the small spill** there after a victory or deferral, without fighting again. Rematches preserve that clip and setting. The bell drops its clapper. The water settles at three levels close to one another.*
 
-**Sister Mera’s last page** “The new water line held. The porter said he couldn’t lift his cup. I got someone to carry the water and sat on the step with him. He’d been standing there with his hand on the crank while I kept checking my numbers.”
+**Sister Mera’s last page** “The water level held steady. The porter told me he couldn’t lift his cup. All that time I’d been checking my numbers, he’d been standing there with his hand on the crank. I asked someone to bring him water and sat down beside him.”
 
-**Sister Mera’s last page** “I wanted to put the work back in order before I wrote my name to this part. He said it would be quicker if I sat still for a moment and let him say what happened. We shut the works together. I left his account beneath mine.”
+**Sister Mera’s last page** “I wanted to fix everything before I signed my report. He asked me to sit still for a minute and listen. When he’d finished telling me what happened, we shut the works down together. His account is below mine.”
 
-**Vale’s account** “I worked the far crank. I was paid for covering my sister. When I came round to tell her I’d done it, she said I’d put her name in the wrong place. She wrote this for me while my hands came right.”
+**Vale’s account** “I worked the far crank that day. They paid me for covering my sister’s shift. When I told her, she said I’d put her name in the wrong place. She wrote this down for me while my hands were getting better.”
 
 **[Character]** “The lower trough still has water in it. I could set the small hand spill to drain without asking the old measure to keep it level. A bucket will take a little longer to fill.”
 

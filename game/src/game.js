@@ -8782,7 +8782,7 @@
     { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome to Tallyport! If you’re still feeling unsteady, I’ll walk with you."' },
     { id: 'run', ob: 'Push the joystick toward its rim to run. Release it to stop.', at: () => off(SP('dock'), 11, 0), say: '"You look steadier already."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people on the dock were asking how you’re doing. Go and say hello. I’ll wait here."' },
-    { id: 'odalys', ob: 'Enter the dojo and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Walk through the open dojo door."' },
+    { id: 'odalys', ob: 'Enter the monastery and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: '"Let’s go and find Odalys Brine. Follow the street around the fence. Go through the open door of the monastery."' },
     { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Want to practise what you learned? There are crabs and rats down by the water."','"If you like being outdoors, my friend Reid Wagner works at the town nursery. He loves showing people around. You should go and say hi sometime."'] },
     { id: 'loot', ob: 'Choose an item or tap Take all.', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"Nice! It dropped something."' },
     { id: 'bag', ob: 'Open your Bag, tap the weapon and choose Equip. Bread restores 12 health.', tabs: ['bag', 'hero'], say: '"We had a spare weapon on the Marigold, so I brought it for you. I brought some bread too, in case you get hungry."' },
@@ -9803,7 +9803,7 @@
   function legacyObjective() {
     if(gid()==='odalys' && !S.met['1.0'] && Scene.inHall()===1)return 'Walk over and tap Odalys';
     if(gid()==='chest'&&S.dungeons?.[DG?.r]?.day===dayKey() && S.dungeons[DG.r].claimed?.tutorialKey)return 'Guardian defeated · open the starter chest';
-    return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practice your first ability with Odalys in the dojo' : GD[S.gd].ob;
+    return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practise your first ability with Odalys in the monastery' : GD[S.gd].ob;
   }
   function currentGuideStep() {
     if(!boatActive())return gOn()?{id:gid(),action:legacyObjective(),say:!!GD[S.gd].say,target:gid()==='bag'?{kind:'menu',tab:'bag',itemId:S.gk}:{kind:'guide-step'}}:null;
@@ -18305,7 +18305,7 @@
       case 'sparreplay': {
         if (CE?.kind !== 'odalys' || Scene.inHall() !== 1 || !ready ||
             (['firstattack', 'odx'].includes(option.a) && gid() !== 'odalys') ||
-            (option.a === 'odx' && ![1, 2].includes(d.n))) return menuRejected('Practice with Odalys at the dojo.');
+            (option.a === 'odx' && ![1, 2].includes(d.n))) return menuRejected('Practise with Odalys in the monastery.');
         const contactTarget = SB?.contactTarget;
         switch (option.a) {
           case 'firstattack': beginFirstQuiz(); break;

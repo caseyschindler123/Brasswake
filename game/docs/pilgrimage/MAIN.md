@@ -392,7 +392,7 @@ If an interlude is available but unfinished, [the road book](RETURNS.md) supplie
 
 **You** “I’d like to think about it.”
 
-**Hesper Coyle** “That’s fine. Come and see me when you’ve made up your mind.”
+**Hesper Coyle** “That’s fine. You can talk to Odalys here in the practice room when you’ve made up your mind.”
 
 *If the player comes back after deferring, offer the choice again.*
 

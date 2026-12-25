@@ -103,10 +103,13 @@ const PilgrimageCampaignLessons = (() => {
     const rows = result.got?.rows;
     if (!result.ok) {
       let feedback = result.err || data.retry;
-      if (id === 'L1' && result.err) feedback = data.retry + ' ' + result.err;
+      if (id === 'L1' && /^no such column:/i.test(result.err)) feedback = data.retry + '\n\n' + result.err;
+      if ((id === 'L1' || guided(id)) && /^no such table:/i.test(result.err)) {
+        feedback = 'The table is called orders. Check the name after FROM.\n\n' + result.err;
+      }
       if (id === 'L1' && rows?.length === 1) feedback = words(32);
       if (id === 'L1' && rows?.length === 4 && rows.every(r => r.length === 1 && r[0] === rows[0][0])) feedback = words(30);
-      if (guided(id) && result.err) feedback = words(64,1) + ' ' + result.err;
+      if (guided(id) && /^no such column:/i.test(result.err)) feedback = words(64,1) + '\n\n' + result.err;
       return done({feedback,rows});
     }
     draft.passed = true;

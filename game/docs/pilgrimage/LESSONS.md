@@ -4,7 +4,7 @@
 
 ## L1 • Tamsin, on deck
 
-Tamsin puts a page under the loose end of the line. The page has four rows. Keep it beside the editor. Repeat the heading when it scrolls.
+Show all four practice orders with Tamsin’s question, the example and the editor. The table can scroll horizontally.
 
 | order_id | customer_id | order_total | order_date |
 |---:|---:|---:|---|
@@ -24,6 +24,8 @@ Tamsin puts a page under the loose end of the line. The page has four rows. Keep
 **Tamsin** “That’s a query. SELECT tells it what information I want, and FROM tells it where to look. I want the order_id column from the orders table. Keep hold of the rope and try it.”
 
 **Try it** “Show all the order numbers in the orders table. Enter your query and tap Run query.”
+
+*If the table name is wrong in either introductory lesson, show “The table is called orders. Check the name after FROM.” Keep the SQL error below the hint. For a syntax error, use the editor’s diagnostic.*
 
 **If the heading is missing** “Check the heading above 101. The column is called order_id, including the underscore.”
 

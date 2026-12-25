@@ -58,14 +58,14 @@ const ReidLessons = (() => {
     write(actor).atPier = !!active;
   }
   const pierFish = {
-    'harbor-sprat':['A little sprat! He’s tiny, but he’s perfect.'],
-    'dock-perch':['A dock perch! That’s a proper fish. That’s dinner!'],
+    'harbor-sprat':['That’s a sprat! Look how small he is.'],
+    'dock-perch':['You caught a dock perch! These are really good to eat.'],
     'sand-goby':['A goby! Look at his little face!'],
-    'common-dab':['A dab! Look, he’s totally flat, and both his eyes are on one side. I love him.'],
-    'sea-bass':['A SEA BASS? Off the pier, on your first lesson? Are you kidding me?'],
-    'brass-scaled-wrasse':['Dude. That’s a brass-scaled wrasse.',
-      'DUDE. That is AWESOME. That’s bigger than anything I’ve ever caught!',
-      'I’ve been fishing off this pier for years and I’ve never even seen one. Dude, that is awesome. Wait till people hear about this!']
+    'common-dab':['Oh, I love dabs! See how both eyes are on the same side of his head?'],
+    'sea-bass':['You caught a sea bass right here off the pier!'],
+    'brass-scaled-wrasse':['Oh, wow. That’s a brass-scaled wrasse!',
+      'Look at the size of it! That’s bigger than anything I’ve caught.',
+      'I’ve fished here for years and I’ve never seen one. Can I get a closer look?']
   };
   function reactToLanding(actor, receipt, now, reel) {
     const progress = state(actor);
@@ -76,7 +76,7 @@ const ReidLessons = (() => {
     progress.lastPierReaction = {castId:receipt.castId, sequence:receipt.sequence};
     progress.caughtAtPier = true;
     const species = typeof receipt.species === 'string' ? receipt.species.replace(/^fish-/,'') : '';
-    return ['Whooooooa, he absolutely GORKED it!', ...(pierFish[species] || [])];
+    return ['You got one!', ...(pierFish[species] || [])];
   }
   function record(actor, event) {
     if (!actor || !event) return false;

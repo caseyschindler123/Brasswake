@@ -32,7 +32,7 @@ Official meetings fall on days 2, 5 and 8 of every season. Enter during daylight
 
 At Aldermoot replace the first answer with **Clerk** “All eight of you have earned seven marks. You’ll need to win three fights to become champion.”
 
-**If the invitation is deferred, only at Hesper’s practice room** **Hesper** “Have you decided whether to enter the pilgrimage?” **Accept the invitation** returns to the M-07 response. **Later** leads back to public options.
+If you want to decide later, return to Odalys at the monastery in Tallyport and choose **Discuss the invitation**.
 
 **First sight of an active field**. A runner with a bandaged wrist cuts across the centre. Her opponent trades a clear shot for time to heal. She sees him reach for the bottle and doubles back before he can finish. The bell sounds. One of the spectators, who has been miming every movement with his good arm, sits down hard.
 

@@ -153,7 +153,7 @@ const PilgrimageCampaignText = (() => {
     310: [["You","I’d like to try the pilgrimage."]],
     311: [["Hesper Coyle","Good. You can sign up at the tournament board for [next meeting]. You’re welcome to practise here in the meantime."]],
     312: [["You","I’d like to think about it."]],
-    313: [["Hesper Coyle","That’s fine. Come and see me when you’ve made up your mind."]],
+    313: [["Hesper Coyle","That’s fine. You can talk to Odalys here in the practice room when you’ve made up your mind."]],
     317: [["Hesper Coyle","The next tournament is [next meeting]. Have you decided whether you’d like to try the pilgrimage?"]],
     327: [["Sorrel Ashby","Could you hold the gate while I get this mud off my boot?"]],
     329: [["You","Sure. Have you come far?"]],

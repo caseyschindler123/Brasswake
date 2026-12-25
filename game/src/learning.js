@@ -716,7 +716,7 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
   contracts('cte', 2, 'c605 c606 c607 c609 c610');
   questions(6, 'cte', 2, [
     ['derived-filter', 'Show the supplier number and count of purchase orders for suppliers with at least five purchase orders. First count by supplier in a subquery in FROM, then filter those counts.', 'supplier_id, n', 'SELECT supplier_id, n FROM (SELECT supplier_id, COUNT(*) AS n FROM purchase_orders GROUP BY supplier_id) AS counts WHERE n >= 5'],
-    ['derived-max-and-count', 'Find the largest account count in one city and the number of cities with a account. Count each city’s customer accounts first using a subquery in FROM.', 'max_courses, city_count', 'SELECT MAX(n), COUNT(*) FROM (SELECT city, COUNT(*) AS n FROM customer_accounts GROUP BY city) AS counts']
+    ['derived-max-and-count', 'Use a subquery in FROM to count the customer accounts in each city. Show the highest count and the number of cities with at least one account.', 'max_courses, city_count', 'SELECT MAX(n), COUNT(*) FROM (SELECT city, COUNT(*) AS n FROM customer_accounts GROUP BY city) AS counts']
   ]);
 
   contracts('rank', 0, 'c701');
@@ -849,7 +849,7 @@ INSERT INTO leads VALUES ('Drew','Chicago'), ('Rin','Seattle');`;
       { kind: 'dml', check: 'SELECT item_id, stock_qty FROM inventory_items ORDER BY item_id' }],
     ['delete-either-group', 'In the practice copy, remove every account in the Bronze tier or with no reps assigned.', 'account_id, tier, rep_id', "DELETE FROM customer_accounts WHERE tier = 'Bronze' OR rep_id IS NULL", null,
       { kind: 'dml', check: 'SELECT account_id, tier, rep_id FROM customer_accounts ORDER BY account_id' }],
-    ['delete-unlinked', 'In the practice copy, remove the items that never appear on a order line.', 'item_id', 'DELETE FROM inventory_items WHERE NOT EXISTS (SELECT 1 FROM sales_order_lines l WHERE l.item_id = inventory_items.item_id)', null,
+    ['delete-unlinked', 'In the practice copy, delete each item that has never been ordered.', 'item_id', 'DELETE FROM inventory_items WHERE NOT EXISTS (SELECT 1 FROM sales_order_lines l WHERE l.item_id = inventory_items.item_id)', null,
       { kind: 'dml', check: 'SELECT item_id FROM inventory_items ORDER BY item_id' }]
   ]);
   questions(8, 'create', 1, [

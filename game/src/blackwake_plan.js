@@ -3,7 +3,7 @@ const BlackwakePlan = (() => {
   const id = 'blackwake';
   const survey = {"warningSign":[1543,135],"townSquare":[1968,196],"privateWharf":[1964,223],"approximateLandOutline":[[1515,84],[1572,75],[1600,88],[1648,74],[1695,100],[1712,120],[1762,111],[1796,134],[1812,127],[1853,143],[1895,135],[1932,153],[1963,139],[2022,155],[2052,184],[2058,234],[2032,281],[2003,301],[1963,292],[1959,276],[1992,272],[2012,245],[1986,224],[1941,215],[1918,228],[1894,211],[1867,216],[1833,194],[1805,197],[1785,183],[1737,191],[1707,178],[1681,184],[1664,157],[1637,146],[1596,155],[1579,147],[1509,165]],"trail":[[1551,136],[1573,134],[1589,140],[1634,133],[1669,148],[1689,172],[1719,172],[1741,181],[1786,170],[1809,186],[1834,182],[1867,202],[1900,199],[1921,216],[1938,202],[1968,196]],"trailLength":459};
   const {warningSign, townSquare, privateWharf, approximateLandOutline: outline, trail} = survey;
-  const warning = 'Beyond this mark, no guard will answer. Turn back while the path is wide.';
+  const warning = 'The guards can’t help you past this sign. Turn back now if you want their protection.';
   const [sx, sy] = townSquare;
   const at = (dx, dy) => [sx + dx, sy + dy];
   const lots = [
