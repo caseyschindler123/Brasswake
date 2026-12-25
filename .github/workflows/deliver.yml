@@ -1,0 +1,136 @@
+name: Deliver verified Brasswake
+on:
+  workflow_dispatch:
+    inputs:
+      review:
+        description: Successful candidate run
+        required: true
+        type: string
+      baseline:
+        description: Expected live commit
+        required: true
+        type: string
+      archive:
+        description: Approved tar SHA256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: brasswake-publication
+  cancel-in-progress: false
+env:
+  BW_BASE: ${{ inputs.baseline }}
+  REVIEW: ${{ inputs.review }}
+  ARCHIVE: ${{ inputs.archive }}
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node game/qa/proof.cjs guard "$GITHUB_SHA" "$BW_BASE" "$REVIEW"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.review }}
+          pattern: result-*
+          merge-multiple: true
+          path: reports
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.review }}
+          name: tested-game
+      - name: Verify approved archive and all three reports
+        run: |
+          [[ "$ARCHIVE" =~ ^[a-f0-9]{64}$ ]]
+          echo "$ARCHIVE  artifact.tar" | sha256sum --check
+          mkdir game/dist
+          tar -xf artifact.tar -C game/dist
+          npm ci --prefix game --ignore-scripts --no-audit --no-fund
+          node game/qa/proof.cjs reports reports release "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: github-pages
+          path: artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: game/qa
+          persist-credentials: false
+      - run: node game/qa/proof.cjs guard "$GITHUB_SHA" "$BW_BASE" "$REVIEW"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: release
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - run: node game/qa/proof.cjs wait
+
+  hosted:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [phone-chromium, phone-webkit, desktop-chromium]
+    container:
+      image: mcr.microsoft.com/playwright@sha256:766137e2d9caad4744187e53cdc89320ba6f2eb57cff097374020944b44dd0a9
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: game
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: github-pages
+      - run: |
+          echo "$ARCHIVE  artifact.tar" | sha256sum --check
+          mkdir game/dist
+          tar -xf artifact.tar -C game/dist
+          node game/qa/check.cjs hosted "${{ matrix.device }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hosted-${{ matrix.device }}
+          path: ${{ runner.temp }}/${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 3
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: failure-${{ matrix.device }}
+          path: /tmp/brasswake-qa-v1/run-*/failure-*.png
+          retention-days: 3
+          if-no-files-found: ignore

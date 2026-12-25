@@ -1,0 +1,124 @@
+name: Examine Brasswake
+on:
+  push:
+    branches: ['candidate/**', 'soak/**']
+  schedule:
+    - cron: '7 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ startsWith(github.ref, 'refs/heads/candidate/') && github.ref || 'brasswake-nightly' }}
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      live: ${{ steps.pin.outputs.live }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: game/qa
+          persist-credentials: false
+      - id: mode
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/candidate/* ]]; then
+            test "$GITHUB_REF" = "refs/heads/candidate/$GITHUB_SHA"
+            echo mode=release >> "$GITHUB_OUTPUT"
+          else
+            echo mode=nightly >> "$GITHUB_OUTPUT"
+          fi
+      - id: pin
+        run: node game/qa/proof.cjs pin
+
+  play:
+    needs: pin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright@sha256:766137e2d9caad4744187e53cdc89320ba6f2eb57cff097374020944b44dd0a9
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [phone-chromium, phone-webkit, desktop-chromium]
+    env:
+      BW_BASE: ${{ needs.pin.outputs.live }}
+      BW_SOURCE: ${{ needs.pin.outputs.mode == 'nightly' && needs.pin.outputs.live || github.sha }}
+      MODE: ${{ needs.pin.outputs.mode }}
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Use the published production files with current checks
+        if: env.MODE == 'nightly'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$BW_SOURCE"
+          git restore --source="$BW_SOURCE" -- game/src game/art game/vendor game/build.js game/character-package.cjs game/retired-art.js game/package-lock.json game/package.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: game
+      - name: Check real game
+        run: node game/qa/check.cjs "$MODE" "$DEVICE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: result-${{ matrix.device }}
+          path: ${{ runner.temp }}/${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 3
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: failure-${{ matrix.device }}
+          path: /tmp/brasswake-qa-v1/run-*/failure-*.png
+          retention-days: 3
+          if-no-files-found: ignore
+      - if: env.MODE == 'release' && env.DEVICE == 'desktop-chromium'
+        run: tar --sort=name --mtime=@0 --owner=0 --group=0 -cf artifact.tar -C game/dist . && sha256sum artifact.tar
+      - if: env.MODE == 'release' && env.DEVICE == 'desktop-chromium'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tested-game
+          path: artifact.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  reconcile:
+    needs: [pin, play]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BW_BASE: ${{ needs.pin.outputs.live }}
+      BW_SOURCE: ${{ needs.pin.outputs.mode == 'nightly' && needs.pin.outputs.live || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: game
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: result-*
+          merge-multiple: true
+          path: reports
+      - if: needs.pin.outputs.mode == 'release'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: tested-game
+      - if: needs.pin.outputs.mode == 'release'
+        run: mkdir game/dist && tar -xf artifact.tar -C game/dist && sha256sum artifact.tar
+      - run: node game/qa/proof.cjs reports reports "${{ needs.pin.outputs.mode }}" "$BW_SOURCE"
