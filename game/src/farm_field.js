@@ -135,6 +135,17 @@ const FarmField = (() => {
       patch=relocate(f,key,patch,pos=>ecologySite(region,key,pos,legend),changed);
       if(patch)out.push(plant(key,patch,ecology.species(id).name,legend.ground));
     }
+    if(region===6 && ecologySite && environment?.fieldVisit==='dreamveil'){
+      const key='ecology:q:pilgrimage:0', id='fungus-dreamveil';
+      let patch=f.patches[key];
+      if(!patch || !patch.id && patch.at<=f.time){
+        const pos=ecologySite(region,key,patch?.pos);
+        if(pos){f.patches[key]=patch={id,pos,life:Farm.nextId(f)};changed();}
+      }else if(patch.id){
+        patch=relocate(f,key,patch,pos=>ecologySite(region,key,pos),changed);
+      }
+      if(patch?.id)out.push(plant(key,patch,ecology.species(id).name,'q'));
+    }
     populateAnimals(f,region,site,roll,out,changed,environment);
     return out;
   }
@@ -190,6 +201,7 @@ const FarmField = (() => {
       return (sight?.attempt?current:wildlife.regionFor(id,animal.region,local))===region;
     });
     const ready=[];
+    const guaranteed=species=>species==='courser' && region===5 && !environment?.space && environment?.fieldVisit===species;
     let used=0;
     for(const [species,a] of cohort){
       const activity=wildlife.activity(species,speciesEnvironment(species));
@@ -215,7 +227,7 @@ const FarmField = (() => {
         continue;
       }
       if(draw.readyAt==null&&draw.next<=f.time){
-        if(roll()<a.chance||draw.misses+1>=a.guarantee)draw.readyAt=f.time;
+        if(guaranteed(species)||roll()<a.chance||draw.misses+1>=a.guarantee)draw.readyAt=f.time;
         else draw.misses++;
         draw.next=f.time+Farm.day;
         changed();
@@ -224,7 +236,7 @@ const FarmField = (() => {
     }
     ready.sort((a,b)=>a[1].readyAt-b[1].readyAt||a[0].localeCompare(b[0],'en'));
     for(const [species,draw] of ready){
-      if(used>=visibleLimit)break;
+      if(used>=visibleLimit&&!guaranteed(species))continue;
       const spot=site(region,species);
       const space=environment?.space;
       if(!spot){draw.retry=f.time+1000;continue;}

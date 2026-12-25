@@ -340,7 +340,7 @@ const MenuComponents = (() => {
     parent.dataset.menuOverflow = entries.length > 5 ? 'always' : entries.length > 3 ? 'narrow' : 'fit';
   }
 
-  function renderSections(state, selected, suppress, counts) {
+  function renderSections(state, selected, suppress, counts, pointBudget) {
     const { page, doc, tabs, picker, sections } = state;
     const entries = page.sections.map(section => ({ ...section, key: section.id }));
     const current = selected ?? entries[0]?.id;
@@ -353,6 +353,17 @@ const MenuComponents = (() => {
       attr(button, 'aria-current', section.id === current ? 'true' : null);
       const count = counts?.[section.id];
       attr(button, 'aria-description', sectionCountDescription(count));
+      const remaining = pointBudget?.[section.id];
+      if (remaining != null) {
+        const badge = region(doc, 'small', 'point-budget', null);
+        text(badge, remaining + ' available');
+        // Keep the tab name stable as the draft changes.
+        badge.setAttribute('aria-hidden', 'true');
+        const kind = section.id === 'skills' ? 'skill' : 'attribute';
+        attr(button, 'aria-description', remaining + ' ' + kind + (remaining === 1 ? ' point' : ' points') + ' available');
+        badge.dataset.empty = String(!remaining);
+        button.append(badge);
+      }
       if (count) {
         const badge = region(doc, 'small', 'section-count', null);
         text(badge, count.used + ' / ' + count.limit);
@@ -363,7 +374,8 @@ const MenuComponents = (() => {
     reconcile(picker, entries, () => element(doc, 'option'), (option, section) => {
       option.value = section.id;
       state.bindings.set(option, { id: section.actionId, target: section.id });
-      text(option, section.label);
+      const remaining = pointBudget?.[section.id];
+      text(option, section.label + (remaining == null ? '' : ' · ' + remaining + ' available'));
       attr(option, 'aria-description', sectionCountDescription(counts?.[section.id]));
     });
     state.section = current;
@@ -472,8 +484,8 @@ const MenuComponents = (() => {
       text(price, view.priceLabel ?? 'Each');
     }
     if (view.collapsibleGroups) {
-      const open = state.openRowGroups ??= new Set(entries.some(row => row.group === 'Tracking') ? ['Tracking'] :
-        entries[0]?.group ? [entries[0].group] : []);
+      const open = state.openRowGroups ??= new Set(view.pointBudget ? ['Combat', 'Magic'] :
+        entries.some(row => row.group === 'Tracking') ? ['Tracking'] : entries[0]?.group ? [entries[0].group] : []);
       for (const row of entries) if (row.groupOpen) open.add(row.group);
     }
     let group;
@@ -493,6 +505,7 @@ const MenuComponents = (() => {
           disclosure.append(region(doc, 'summary', 'group-heading'));
           disclosure.open = entry.groupHeading === 'Tracking' || !!state.openRowGroups?.has(entry.groupHeading);
           disclosure.addEventListener('toggle', () => {
+            if (heading.parentNode !== rows) return;
             const open = state.openRowGroups ??= new Set();
             if (disclosure.open) open.add(entry.groupHeading);
             else open.delete(entry.groupHeading);
@@ -522,10 +535,11 @@ const MenuComponents = (() => {
       rowParts.set(li, { main, icon, label, note, count, price, check, inspect, inline: null });
       return li;
     }, (li, row) => {
+      attr(li, 'data-point-group', view.pointBudget ? row.groupHeading ?? row.group : null);
       if (row.groupHeading) {
         const [heading, details] = li.children;
         if (row.disclosure) {
-          text(heading.children[0], row.groupHeading + ' · ' +
+          text(heading.children[0], view.pointBudget ? row.groupHeading : row.groupHeading + ' · ' +
             entries.filter(entry => entry.group === row.groupHeading).length);
           if (entries.some(entry => entry.group === row.groupHeading && entry.groupOpen)) heading.open = true;
           return;
@@ -573,7 +587,7 @@ const MenuComponents = (() => {
           ...resolveAction(state, action), key: action.id + ':' + (action.targetId ?? '')
         }));
         // Journal tracking swaps the command on the same control when the row moves groups.
-        if (view.collapsibleGroups && actions.length === 1) actions[0].key = 'tracking';
+        if (view.collapsibleGroups && !view.pointBudget && actions.length === 1) actions[0].key = 'tracking';
         reconcile(parts.inline, actions, () => element(doc, 'button'),
           (button, action) => setAction(state, button, action));
         parts.inline.hidden = !actions.length;
@@ -783,7 +797,14 @@ const MenuComponents = (() => {
   function validateView(state, view) {
     const { section, rows = [], actions = [], dock, workspace } = view;
     const journal = /^journal(?:\.|$)/.test(state.page.id);
-    if (view.collapsibleGroups && !journal) throw new TypeError('Only Journal task groups may collapse');
+    if (view.pointBudget && (state.page.id !== 'character' || view.listKind !== 'progress' ||
+      !['skills', 'attributes'].includes(section) || !['skills', 'attributes'].every(id =>
+        Number.isSafeInteger(view.pointBudget[id]) && view.pointBudget[id] >= 0))) {
+      throw new TypeError('Invalid character point budget');
+    }
+    if (view.collapsibleGroups && !journal && !(view.pointBudget && section === 'skills')) {
+      throw new TypeError('Only Journal task groups and character skill groups may collapse');
+    }
     for (const row of rows) {
       if (row.inlineActions !== undefined) {
         if (!(journal || state.page.id === 'character') || !Array.isArray(row.inlineActions) ||
@@ -907,6 +928,7 @@ const MenuComponents = (() => {
     root.className = 'menu-ui-page menu-ui-layout-' + layout;
     state.layout = layout;
     state.surface = view.surface;
+    attr(root, 'data-point-page', view.pointBudget ? view.section : null);
     if (view.surface) root.className += ' menu-ui-surface-' + view.surface;
     if (layout === 'sheet' && page.family === 'merchant' && page.sections.length > 1) {
       root.className += ' menu-ui-fixed-panel';
@@ -930,7 +952,7 @@ const MenuComponents = (() => {
       else setAction(state, button, { id, label: glyph, accessibleLabel: label, role: 'chrome' });
     }
     renderSections(state, view.section, view.inventory?.layout === 'bag' ||
-      (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts);
+      (state.page.id === 'ledger.progress' && view.overviewOnly === true), view.sectionCounts, view.pointBudget);
     const headerAction = capacityAction(view);
     const kitLayout = view.inventory?.layout === 'kit';
     const subtitleParent = kitLayout ? state.header : state.content;
@@ -1004,6 +1026,31 @@ const MenuComponents = (() => {
       }
       text(node, value);
       node.hidden = !node.textContent;
+    }
+    state.details.querySelectorAll?.('[data-journal-drawing]').forEach(node=>node.remove());
+    if (view.drawings?.length) {
+      const doc=state.details.ownerDocument;
+      const svgNS='http://www.w3.org/2000/svg';
+      for (const {path,description,tracing} of view.drawings) {
+        const illustration=doc.createElementNS(svgNS,'svg');
+        illustration.setAttribute('data-journal-drawing','');
+        illustration.setAttribute('role','img');
+        illustration.setAttribute('aria-label',description);
+        illustration.setAttribute('viewBox',tracing?'-520 -520 1040 1040':'0 0 80 52');
+        illustration.setAttribute('width',tracing?'320':'144');
+        illustration.setAttribute('height',tracing?'320':'94');
+        if (tracing) illustration.setAttribute('class','journal-tracing');
+        const stroke=doc.createElementNS(svgNS,'path');
+        stroke.setAttribute('d',path);
+        stroke.setAttribute('stroke','currentColor');
+        stroke.setAttribute('stroke-width',tracing?'15':'1.6');
+        stroke.setAttribute('stroke-linejoin','round');
+        stroke.setAttribute('stroke-linecap','round');
+        stroke.setAttribute('fill','none');
+        illustration.append(stroke);
+        if (tracing) state.details.prepend(illustration);
+        else state.details.append(illustration);
+      }
     }
     paintArt(state, state.portrait, view.portrait);
     paintArt(state, state.detailIcon, view.detailIcon);

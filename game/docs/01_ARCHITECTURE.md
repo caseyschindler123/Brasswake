@@ -1,5 +1,13 @@
 # Brasswake: architecture and engineering practice
 
+## Planned Pilgrimage integration
+
+[Integration evidence](plans/pilgrimage/READINESS.md) tracks unpublished source. The live game still uses the release records below. `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
+
+[Town placement](plans/pilgrimage/TOWNS.md) uses `pilgrimage_town_plan.js` for original and new addresses and `pilgrimage_competition_grounds.js` for stadium parcels. The measured harbour and architects consume the new addresses directly. Other lots move together after forms compile. `scene_pilgrimage_towns.js` transfers stair, staff and doorway records, fits the public walks after grading, and reserves the grounds before town population. The stadium renderer, movement and map pins consume the same pitch. Keep a fallback site for occupied legacy parcels.
+
+`TownPosition` applies regional layout 2 after older regional and world translations. Read each original location once, including when another building reuses that land. Preserve private interiors and active vessels. Resolve blocked arrivals against the loaded surface. Exercise all five slots and interrupted writes before publication.
+
 ## Shared world calendar and travel
 
 See the [combined seasons plan](plans/2026-12-20-seasons-and-rebalance.md) and the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoods). The game owns one calendar per household, shared by its five character slots. [CharacterWorlds](../src/character_worlds.js) and the [legacy converter](../src/progression_reset.js) derive the same initial weather seed from the original slot identity and world index. New households choose their own seeds.
@@ -371,7 +379,15 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
+- 2026-12-25. Planned for Pilgrimage. Keep the paused world visible behind conversations without a painted background. The [arrival journey](../qa/journey/arrival.cjs) checks both the ship and the saved player before proceeding.
 - 2026-12-25. Reject duplicate character IDs within one household at the existing save boundary. Preserve raw recovery and do not rewrite ambiguous identities. Apply the guarded touch completion path to character class choices so WebKit can advance after one tap. Publication evidence belongs in [release history](RELEASE_HISTORY.md).
+- 2026-12-24 · Planned Pilgrimage release. Give the level and action slot buttons stable IDs so closing the Character menu can return focus on touch browsers. These buttons live outside the navigation bar. The [player checks](BROWSER_DEVELOPMENT.md) exercise the launchers after closing a page. Keep the existing guard when another control already has focus.
+
+- 2026-12-23 · Planned Pilgrimage release. Version the town survey independently of campaign progress. Keep old positions readable until conversion and preserve pre-update device history. [Verification](plans/pilgrimage/READINESS.md) remains open.
+
+- 2026-12-23 · Planned [portal and notebook](plans/pilgrimage/EXPEDITIONS.md). Surface placement reserves a walkable footprint after other fixed contacts. The controller presents a modal with no destination. The notebook derives its paths from household proofs on read. Never load geometry or an unlock decision from player input.
+
+- 2026-12-23 · [Pilgrimage, local only](plans/2026-12-22-pilgrimage-release.md). Keep the v10 era 1 envelope and separate private character state from shared household records. Revalidate older readers and stale-world rejection on the verified hotfix before release.
 
 - 2026-12-24 · Shipped [first-action audio](plans/2026-12-23-entry-audio.md). Keep prepared effects available when nearby creatures start loading sounds. Prefer other buffers for eviction during preparation and for three seconds after successful entry. The existing count and byte limits always apply.
 - 2026-12-24 · Shipped [picker handoff](plans/2026-12-23-tallyport-hotfix.md#picker-handoff-repair--24-december-2026-utc). Stop optional preloading when entry begins. Let up to two active picker effects settle within their original deadlines while the cover is visible. Recheck the character, world and device record before beginning world preparation.

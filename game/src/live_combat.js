@@ -147,6 +147,7 @@ const LiveCombat = (() => {
   function advanceEnemy(state, dt, { canAttack = false, paused = false } = {}, p = profile()) {
     if (paused || !(dt > 0)) return false;
     for (const key of ['controlImmune', 'slowTime', 'bleedTime', 'exposed', 'evasiveOpening', 'evasionWard']) state[key] = Math.max(0, number(state[key]) - dt);
+    if (state.relicGuard>0) state.relicGuard=Math.max(0,state.relicGuard-dt);
     if (!state.slowTime) state.slow = 0;
     if (!state.bleedTime) state.bleed = 0;
     if (state.phase !== 'chase') return false;

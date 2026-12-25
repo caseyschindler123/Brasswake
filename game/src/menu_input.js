@@ -105,12 +105,12 @@ const MenuInput = (() => {
       return { ...ctx, surface: button, identity: button, mode: 'native', hudButton: button };
     }
 
-    function journalSummary(target) {
+    function rowGroupSummary(target) {
       const summary = target?.closest?.('summary.menu-ui-group-heading');
       const disclosure = summary?.parentElement;
       if (!disclosure?.matches('details.menu-ui-row-disclosure') || disclosure.firstElementChild !== summary) return null;
       const page = summary.closest('[data-menu-page]');
-      return ['journal', 'journal.active', 'journal.tasks'].includes(page?.dataset.menuPage) ? summary : null;
+      return ['character', 'journal', 'journal.active', 'journal.tasks'].includes(page?.dataset.menuPage) ? summary : null;
     }
 
     function sqlDisclosureOwner(summary) {
@@ -134,11 +134,11 @@ const MenuInput = (() => {
 
     function disclosureSummary(target) {
       const summary = target?.closest?.('summary');
-      return journalSummary(target) ?? (sqlDisclosureOwner(summary) ? summary : null);
+      return rowGroupSummary(target) ?? (sqlDisclosureOwner(summary) ? summary : null);
     }
 
     function disclosureOwner(summary) {
-      return journalSummary(summary) === summary && summary ? summary.parentElement : sqlDisclosureOwner(summary);
+      return rowGroupSummary(summary) === summary && summary ? summary.parentElement : sqlDisclosureOwner(summary);
     }
 
     const heldControl = target => actionable(target) ?? disclosureSummary(target);
@@ -227,7 +227,7 @@ const MenuInput = (() => {
           summary.closest('[hidden], [inert], [aria-disabled="true"]')) return false;
       const page = summary.closest('[data-menu-page]');
       if (page?.parentElement !== host || page.dataset.menuPage !== ctx.entry.pageId) return false;
-      if (journalSummary(summary) === summary) return true;
+      if (rowGroupSummary(summary) === summary) return true;
       const owner = sqlDisclosureOwner(summary);
       if (!owner?.isConnected || owner.closest('[hidden], [inert]') || !page.contains(owner)) return false;
       if (owner === summary.parentElement || summary.parentElement.matches('details.query-instructions')) return true;

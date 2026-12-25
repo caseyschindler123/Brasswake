@@ -580,9 +580,14 @@
     // The survey adds the architects after freshwater. Reserve their approach
     // tiles here before grades are assigned to neighbouring bridge ramps.
     const futureApproaches=new Set();
-    for(let r=1;r<RegionalTownPlans.architects.length;r++)
-      for(const [x,y] of RegionalTownPlans.architects[r][6])
-        futureApproaches.add(index(...Geography.fromTownSurvey(r,x,y)));
+    for(let r=1;r<RegionalTownPlans.architects.length;r++){
+      const [sx,sy,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
+      const [ox,oy]=Geography.fromTownSurvey(r,sx,sy);
+      const [x,y]=PilgrimageTownPlan.destination(r,ox,oy);
+      if(x!==ox||y!==oy){
+        futureApproaches.add(side==='east'?index(x+w,y+offset):index(x+offset,y+h));
+      }else for(const [u,v] of walk)futureApproaches.add(index(...Geography.fromTownSurvey(r,u,v)));
+    }
     for(const [x,y,w,h] of [...Object.values(lakefront.protectedLots),...Object.values(lakefront.parcels).map(p=>[...p.at,...p.span])])
       for(let yy=y;yy<=y+h;yy++)for(let xx=x;xx<x+w;xx++)futureApproaches.add(index(xx,yy));
     const parcel=(x,y)=>m.venueRoofs?.has(index(x,y))||m.doorApproaches?.has(index(x,y))||futureApproaches.has(index(x,y));

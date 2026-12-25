@@ -1,5 +1,9 @@
 # Brasswake: gameplay reference
 
+## Planned progression changes
+
+The [Pilgrimage plan](plans/2026-12-22-pilgrimage-release.md) is in local development. A main character can follow the scheduled outdoor competition while household members explore, study and contribute discoveries. The Road book keeps personal progress. Unusual Findings collects observations for the household. A displayed trophy offers travel from home to a safe approach outside its dungeon. Placement, combat and navigation still need live play checks. The rules below describe the released game.
+
 ## Seasons and livelihoods
 
 **[Fishing in shallow water](plans/2026-12-22-movement-water.md).** Walk into the shallows on foot and stop with the water around your knees. Equip a rod and aim at a fishing spot within the usual shore range. You can set the hook and reel in from there. Once you start swimming, return to shallow water or the bank to cast again.
@@ -152,6 +156,8 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 - Pale shallows along natural banks blend continuously into deeper water with distance from shore. Working harbour basins retain their deep-water textures. Exposed wooden bridges, piers and boardwalks have timber rims and end boards. Paved waterfronts have fitted stone coping above textured retaining faces.
 
 ### Dungeons
+
+Planned for the Pilgrimage release. Each floor has a regional note. On the fourth floor, the note stays sealed until the character opens the vault. The player can read it immediately afterward without leaving the floor.
 
 Each dungeon has four floors with a distinct roster on each floor. Earlier levels support campaign encounters and the deepest floors support Grandmaster hunts in every region. The [measured dungeon redesign](DUNGEON_DESIGN.md) uses diagonal views, visible landmarks, physical cover and short routes between areas. The planned Still Hand build keeps the guided Bilge starter cellar and optional dungeon practice forms. Physical wayfinding cues appear before the exercise.
 
@@ -575,6 +581,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- [Character point spending and creature defeat](plans/2026-12-23-storyline-skills-and-defeat.md) are planned for Main Storyline Progression Mechanics. A green plus on the level button signals unspent points. The Skills and Attributes tabs show separate available counts. Expand or collapse each skill group independently. Pressing + previews the new rank and shows a small green +N alongside the name. Use − or Reset to undo. Review and confirm to spend. A defeated creature leaves its usual body and loot. Certain living creatures also leave a momentary dark red mark. The rising white burst is removed.
+
 - In [First lessons and SQL Assist](plans/2026-12-19-sql-assist-and-first-lessons.md), players identify rows, columns and repeated values, then cast three times on the dummy. Battle, the dummy and watering share one editor layout. Run sits at the lower right. Tap Assist beneath Tables to create a guided draft immediately. The header shows the cost or marks the exercise free. Switching back preserves the original text and any assistance already used. During instruction, a query casts a spell. Its results are for the learner, never a practical report for an NPC.
 
 - Duel opponent speed needs playtest tuning.
@@ -647,6 +655,23 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 - Always pair a coin illustration with its numeric value. The five positive ranges are 1, 2–9, 10–39, 40–99 and 100 or more. A different pile size never changes a price.
 
 ## Decision log
+
+- 2026-12-25. Planned Pilgrimage release. The crossing retains the visible ship during dialogue and offers a reversible skip prompt. Supporting characters share discoveries while their personal records and greetings remain separate. See the [verification checklist](plans/pilgrimage/READINESS.md).
+
+- 2026-12-24 · Planned Pilgrimage floor notes. A sealed note explains how to open it. Opening the vault updates the note in place. Reading it records the discovery without paying a second reward.
+- 2026-12-24 · Planned Pilgrimage corrections. The first lesson counts toward shared SQL study. A return visit keeps practice available alongside optional conversation. Accepting the first-day guide shows its current task unless the player chose a different task or turned tracking off. Sale directions stop reopening after acknowledgement. Ordinary dungeon charts and saves use the region number even on authored floors.
+- 2026-12-24 · Planned town and dungeon guidance. Hall attendants direct visitors to the stadium board. A classroom resident keeps their own introduction when the alternative is a generic welcome. Supporting characters have individual greeting history and do not inherit the main character’s introductions. The side chamber warning is independent of the fourth-floor vault note. If a job title would block a nearby control when selecting a person, it appears above the name so the second tap can still reach them.
+- 2026-12-24 · Planned [stadium review](plans/pilgrimage/TOWNS.md#stadium-review-december-24). Watching an exhibition places the character beside the rail and returns them to the gate. Keep the two fighters out of player targeting and pursuit. Preserve camera visibility preferences while watching. The board closes before moving the player.
+
+- 2026-12-24 · Planned Pilgrimage release. Keep the opening name and home replies and the four ship tool visits on their familiar controls. Save each story reply with the active character. Confirm a skip even during dialogue. Use the shared SQL editor for lessons. The distributed game contains the eight regional dungeon journeys and the sealed portal. It omits the retired destination maps.
+
+- 2026-12-23 · Planned Pilgrimage release. Use the [new town walks](plans/pilgrimage/TOWNS.md) for ordinary errands and scheduled meetings. Official stadiums have a public gate and board. Practice stays independent. Preserve town access during bouts.
+
+- 2026-12-23 · [Sealed portal, unpublished](plans/pilgrimage/EXPEDITIONS.md). All five characters in one world contribute to the same journal drawing. Contributions appear on the sheet automatically. The portal shows only the original design and never transports anyone, even after completion. A future destination needs separate authorization.
+
+- 2026-12-23 · [Pilgrimage, unpublished](plans/pilgrimage/READINESS.md). Give one route responsibility for main progress. The Road book shows marked meetings, saved bouts and pending reports. A current visit points to the stadium board. Earlier memories stay readable without a map pin. Preserve independent dungeon play and voluntary study, household ownership of discoveries, and continued play after completion.
+
+- 2026-12-23 · Include [compact point previews and quieter creature defeats](plans/2026-12-23-storyline-skills-and-defeat.md) with Storyline after the save hotfix. Preserve point costs, confirmation, retraining, player death and loot behavior.
 
 - 2026-12-23 · [Creature loot and SQL feedback](RELEASE_HISTORY.md#creature-loot-and-sql-feedback) shipped together. Keep combat live during collection and let players choose whether to open the last SQL answer.
 

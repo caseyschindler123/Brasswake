@@ -1,6 +1,6 @@
 // Measured Tallyport design. All rectangles are northwest corner, width, depth.
 // World X runs east and Y south. Level room and fitting offsets are parcel-local.
-const TallyportPlan = ((geography) => {
+const TallyportPlan = ((geography, townPlan) => {
   const tileMetres = 1.5, layoutRevision = 2;
   const riverSetbacks = new Map([[6,[2,2]],[7,[1,2]]]);
   function level(name, height, roomRows, openings, fit, form = {}) {
@@ -346,24 +346,33 @@ const TallyportPlan = ((geography) => {
   ];
   const roads = [
     ["Town square", 309, 929, 17, 6, "paved"],
-    ["Quay Street", 299, 929, 50, 3, "street"],
+    ["Quay Street", 299, 929, 37, 3, "street"],
     ["Chandlers’ Lane", 299, 918, 48, 2, "lane"],
     ["Counting Lane", 310, 918, 2, 11, "lane"],
-    ["School Lane", 326, 918, 2, 18, "lane"],
-    ["East Road", 346, 909, 2, 36, "street"],
+    ["Market crossing", 336, 930, 16, 2, "street"],
+    ["School Lane", 349, 918, 2, 14, "lane"],
+    ["East Road", 346, 909, 2, 10, "street"],
+    ["East turn", 346, 918, 5, 2, "street"],
+    ["Trade lane", 345, 932, 2, 13, "street"],
+    ["Map Room frontage", 302, 916, 5, 3, "lane"],
+    ["Mews approach", 300, 907, 28, 1, "lane"],
+    ["North walk", 312, 906, 2, 4, "lane"],
     ["South Market Lane", 299, 944, 49, 2, "lane"],
     ["Exchange Lane", 312, 932, 1, 13, "lane"],
-    ["Card Room frontage", 327, 932, 1, 11, "lane"],
-    ["Card Room lane", 325, 933, 3, 1, "lane"],
-    ["Smiths’ Lane", 338, 932, 2, 6, "lane"],
-    ["Smiths’ Lane", 339, 938, 1, 4, "lane"],
-    ["Smiths’ Lane", 338, 942, 2, 3, "lane"],
-    ["Quayside", 292, 908, 8, 77, "quay"],
+    ["Card Room frontage", 350, 954, 1, 8, "lane"],
+    ["Card Room lane", 332, 961, 19, 1, "lane"],
+    ["Smiths’ Lane", 342, 937, 4, 2, "lane"],
+    ["Shopfront", 346, 940, 6, 1, "lane"],
+    ["Quayside", 292, 908, 7, 77, "quay"],
+    ["Quay link", 298, 929, 2, 3, "quay"],
+    ["North quay link", 298, 918, 2, 2, "quay"],
+    ["South quay link", 298, 944, 2, 2, "quay"],
+    ["Loading walk", 298, 962, 2, 2, "quay"],
     ["North pier", 238, 931, 57, 3, "deck"],
     ["Cargo apron", 278, 931, 17, 11, "deck"],
     ["Middle pier", 238, 950, 57, 3, "deck"],
     ["Ferry pier", 238, 972, 57, 3, "deck"],
-    ["Examiner’s court", 348, 921, 7, 7, "court"],
+    ["Monastery court", 349, 921, 6, 7, "court"],
     ["Gate turn", 346, 907, 4, 3, "lane"],
     ["Stable Mews", 312, 909, 15, 1, "lane"],
     ["Wick Alley", 312, 909, 2, 11, "lane"],
@@ -394,38 +403,38 @@ const TallyportPlan = ((geography) => {
     ["Lookout approach", 293, 930],
     ["Haverly gate", 349, 909],
     ["Four Fords gate", 348, 907],
-    ["Examiner approach", 351, 927],
+    ["Monastery approach", 351, 927],
     ["Dungeon approach", 311, 990]
   ];
   const spurs = [
     ["Harbour Counting House / Customers", [[304,928],[304,929]]],
     ["Harbour Counting House / Staff", [[310,923]]],
     ["Harbour Guildhall / Guild entrance", [[316,928],[316,929]]],
-    ["Harbour Training Hall / Pupils", [[335,929]]],
-    ["Harbour Training Hall / Pupils (second leaf)", [[336,929]]],
-    ["Harbour Training Hall / Court exit", [[342,926],[342,929]]],
+    ["Harbour Training Hall / Pupils", [[341,930]]],
+    ["Harbour Training Hall / Pupils (second leaf)", [[342,930]]],
+    ["Harbour Training Hall / Court exit", [[349,927]]],
     ["Harbour Exchange / Public counter", [[312,939]]],
     ["Harbour Exchange / Cargo entry", [[301,944]]],
     ["Harbour Exchange / Cargo entry (second leaf)", [[302,944]]],
-    ["Harbour Card Room / Evening entrance", [[329,941]]],
+    ["Harbour Card Room / Evening entrance", [[350,957]]],
     ["The Brass Anchor / Guests", [[332,955]]],
     ["The Brass Anchor / Kitchen delivery", [[328,958],[332,958]]],
-    ["Harbour Workshop / Cart doors", [[339,939]]],
-    ["Harbour Workshop / Cart doors (second leaf)", [[339,940]]],
-    ["Harbour Provisioners / Customers", [[342,941],[342,944]]],
-    ["Harbour Provisioners / Stock", [[346,937]]],
+    ["Harbour Workshop / Cart doors", [[342,937]]],
+    ["Harbour Workshop / Cart doors (second leaf)", [[342,938]]],
+    ["Harbour Provisioners / Customers", [[351,940]]],
+    ["Harbour Provisioners / Stock", [[355,936],[355,940],[351,940]]],
     ["Harbour Infirmary / Patients", [[321,914],[321,918]]],
-    ["Tallyport Map Room / Cartographer", [[327,917],[327,918]]],
-    ["Harbour Stables / Horse doors", [[319,909]]],
-    ["Harbour Stables / Horse doors (second leaf)", [[320,909]]],
-    ["Harbour Stables / Keeper", [[326,907],[326,909]]],
-    ["Netmaker’s house / Home", [[301,913],[299,913]]],
-    ["Pilot’s cottage / Home", [[312,911]]],
+    ["Tallyport Map Room / Cartographer", [[304,916],[304,918]]],
+    ["Harbour Stables / Horse doors", [[320,907]]],
+    ["Harbour Stables / Horse doors (second leaf)", [[321,907]]],
+    ["Harbour Stables / Keeper", [[327,905],[327,907]]],
+    ["Netmaker’s house / Home", [[300,905],[300,907]]],
+    ["Pilot’s cottage / Home", [[311,904],[311,907]]],
     ["Chandler’s house / Home", [[341,907],[346,907]]],
     ["Ferryman’s cottage / Home", [[346,912]]],
-    ["Marigold Stores / Cargo", [[306,962]]],
-    ["Marigold Stores / Cargo (second leaf)", [[307,962]]],
-    ["Marigold Stores / Tally clerk", [[313,954],[313,962],[309,962]]],
+    ["Marigold Stores / Cargo", [[305,962]]],
+    ["Marigold Stores / Cargo (second leaf)", [[306,962]]],
+    ["Marigold Stores / Tally clerk", [[312,954],[312,962],[309,962]]],
     ["Harbour Warehouse / Freight", [[324,979]]],
     ["Harbour Warehouse / Freight (second leaf)", [[325,979]]],
     ["Harbour Warehouse / Dispatch", [[332,976]]],
@@ -436,8 +445,8 @@ const TallyportPlan = ((geography) => {
     ["Lookout approach", [[293,930]]],
     ["Haverly gate", [[349,909]]],
     ["Four Fords gate", [[348,907]]],
-    ["Examiner approach", [[351,927]]],
-    ["Dungeon approach", [[311,990],[311,991],[299,991],[299,984]]]
+    ["Monastery approach", [[351,927]]],
+    ["Dungeon approach", [[311,990],[311,991],[298,991],[298,984]]]
   ].map(([name, corners]) => {
     const path = [corners[0]];
     for (let i = 1; i < corners.length; i++) {
@@ -580,8 +589,10 @@ const TallyportPlan = ((geography) => {
   const tile=(x,y)=>geography.fromTownSurvey(1,x,y);
   const shifts=new Map([[3,3],[5,-2],[10,-1]]);
   const moved=buildings.map(b=>{
-    const [dx,dy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
-    const [x,y]=tile(b.x+dx,b.y+dy);
+    const [sx,sy]=riverSetbacks.get(b.id)||[shifts.get(b.id)||0,0];
+    const [u,v]=tile(b.x,b.y);
+    const [x,y]=townPlan.destination(1,u+sx,v+sy);
+    const dx=x-u,dy=y-v;
     return {...b,x,y,old:tile(...b.old),doors:b.doors.map(d=>({...d,
       at:tile(d.at[0]+dx,d.at[1]+dy),out:tile(d.out[0]+dx,d.out[1]+dy),
     }))};
@@ -596,11 +607,11 @@ const TallyportPlan = ((geography) => {
   const streets=roads.map(([name,x,y,...details])=>[name,...tile(x,y),...details]);
   const feature=([name,x,y])=>[name,...tile(x,y)];
   const walk=spurs.map(({name,corners,path})=>{
-    const b=buildings.find(b=>name.startsWith(b.name+" /"));
-    const dx=shifts.get(b?.id)||0,move=([x,y])=>tile(x+dx,y);
-    return {name,corners:corners.map(move),path:path.map(move)};
+    const project=([x,y])=>tile(x,y);
+    return {name,corners:corners.map(project),path:path.map(project)};
   });
   return {buildings:moved,roads:streets,nursery,fixtures:fixtures.map(feature),anchors:anchors.map(feature),
     spurs:walk,migrateSlot,layoutRevision,core:[...tile(294,909),53,36],tileMetres,slabMetres:.25};
-})(typeof module==='undefined'?Geography:require('./geography'));
+})(typeof module==='undefined'?Geography:require('./geography'),
+   typeof module==='undefined'?PilgrimageTownPlan:require('./pilgrimage_town_plan'));
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

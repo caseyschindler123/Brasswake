@@ -12,6 +12,7 @@
   // Route around fixed scenery and staff, and let the player pass moving traffic.
   function chartRouteOpen(m,x,y) {
     if(x<0||x>=m.w||y<0||y>=m.h)return false;
+    if(pilgrimageGroundCover(m,x,y))return false;
     const i=y*m.w+x;
     const frozen=m.t[i]===4 && m.hydrology?.ice?.get(i)==='stable' && !m.o[i] && !m.boatObstacles?.has(i);
     if((!frozen&&!chartDry(m,x,y)&&!roadFordOpen(m,x,y)&&!(m.t[i]!==4&&floorFurnitureReservation(m,null,x,y)))||
@@ -431,6 +432,22 @@
 
   function cartographyCatalogue() { return world && world.cartography ? world.cartography.destinations : []; }
 
+  function cartographyPilgrimage(m) {
+    const { destinations, named } = m.cartography;
+    for (const pitch of m.pilgrimageGrounds.values()) {
+      const { region: r, mode, board: site, gate: at } = pitch;
+      const [x, y] = site;
+      const id = `pilgrimage:${mode}:${r}`;
+      const name = host.regionName(r) + (mode === 'official' ? ' stadium' : ' practice ring');
+      const dest = { id, r, kind: 'poi', name, site, at, x, y };
+      destinations.push(dest);
+      named.set(id, dest);
+      if (mode === 'official') named.set('boss' + r, dest);
+      const sign = m.ents.find(e => e.kind === 'roadsign' && e.r === r && e.name === 'Town signpost');
+      if (sign && !sign.destinations.includes(id)) sign.destinations.push(id);
+    }
+  }
+
   function chartPlan(dest, start, ferries) {
     const chart = world.cartography, path = chart.navigator.route(start, dest.at, ferries);
     if (!path) return null;
@@ -697,6 +714,11 @@
       const entry=world.surfaceEntrances.get(t.region);
       if(!direct&&inside)return doorway(inside,false);
       return direct?point(entry):entry?.entrance.approach;
+    }
+    if(t.kind==='pilgrimageBoard'||t.kind==='boss'){
+      if(!direct&&inside)return doorway(inside,false);
+      const pitch=pilgrimageGround(t.region,t.mode==='practice'?'practice':'official');
+      return pitch?(direct?pitch.board:pitch.gate).slice():null;
     }
     if(t.kind==='spot')return !direct && inside?doorway(inside,false):world.spots[t.id];
     const matches=e=>{

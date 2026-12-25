@@ -62,6 +62,7 @@ const CharacterWorlds = (() => {
     // any ordinary character/world state or changing the account envelope.
     const records = [source.learning,...world.slots.map(s=>s&&s.learningSnapshot)].filter(record);
     if(records.length){records.sort((a,b)=>(b.rev||0)-(a.rev||0));world.learning=learning?learning.normalize(records[0]):clone(records[0]);}
+    if (record(source.pilgrimage)) world.pilgrimage = clone(source.pilgrimage);
     world.sqlMastery = sqlMastery.normalize(source.sqlMastery);
     if (source.learningHistory) {
       const history = typeof LearningHistory !== 'undefined' ? LearningHistory : require('./learning_history');

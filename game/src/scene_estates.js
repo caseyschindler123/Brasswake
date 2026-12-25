@@ -216,7 +216,10 @@
     const submerged=(x,y)=>{
       x+=dx;y+=dy;
       const i=y*m.w+x;
-      return m.t[i]===4||m.regionalWaterUnder?.has(i)||m.freshwater?.has(i)||
+      // Include new public foundations in the existing whole-estate recovery.
+      // Move the house, stalls and crops together, using the same saved offset.
+      return m.pilgrimageLotCells?.has(i)||m.pilgrimageSiteCells?.has(i)||
+        m.t[i]===4||m.regionalWaterUnder?.has(i)||m.freshwater?.has(i)||
         m.freshwaterLandworks?.has(i)||!!Geography.lakeIslandAt(x,y);
     };
     for(let y=h.y-1;y<=h.y+h.h;y++)for(let x=h.x-1;x<=h.x+h.w;x++)
@@ -604,7 +607,8 @@
     const w=turn%2?depth:width,h=turn%2?width:depth;
     return {x,y,z,w,h,turn,sortX,sortY};
   }
-  const householdFloor=(home,floor)=>HousingFurnishings.pieces(home).filter(piece=>piece.transform?.floor===floor);
+  const householdFloor=(home,floor)=>HousingFurnishings.pieces(home).filter(piece=>piece.transform?.floor===floor)
+    .concat(host.householdTrophies?.(home,floor,householdSurfaces) || []);
   const householdBlocker=piece=>piece.transform.kind==='floor'&&piece.shape!=='rug'&&
     Object.hasOwn(householdShapes,piece.shape)&&piece.shape!=='frame';
   const householdCollision=new WeakMap();
@@ -722,7 +726,7 @@
       }
       for(const other of list){
         if(other===piece||tr.kind!==other.transform.kind)continue;
-        if(tr.kind==='surface'&&tr.parent!==other.transform.parent)continue;
+        if(tr.kind==='surface'&&(tr.parent!==other.transform.parent || tr.surface!==other.transform.surface))continue;
         if(tr.kind==='floor'&&((piece.shape==='rug')!==(other.shape==='rug')))continue;
         const next=householdGeometry(other,list);
         if(next&&hits(geo,next))return 'That space is occupied.';
@@ -750,11 +754,34 @@
       householdApertureBytes-=cache.bytes;
     }
   }
-  function householdTap(x,y){
-    if(!householdPreviewPiece)return false;
+  function householdReach(piece,room=householdContext()){
+    if(!room||room.floor!==piece?.transform?.floor)return false;
+    const geo=householdGeometry(piece,HousingFurnishings.pieces(room.home));
+    if(!geo)return false;
+    const [px,py]=room.player;
+    return Math.hypot(px+.5-geo.x,py+.5-geo.y)<=2.15;
+  }
+  function householdTap(x,y,px,py){
+    if(!householdPreviewPiece&&!host.householdTrophies)return false;
     const room=householdContext();
     if(!room)return false;
-    host.householdTap?.(x-room.ox,y-room.oy);
+    if(householdPreviewPiece){
+      host.householdTap?.(x-room.ox,y-room.oy);
+      return true;
+    }
+    const {home,floor,ox,oy}=room, list=householdFloor(home,floor);
+    const base=tallyView?room.elevation:venueLift()/TALLY_METRE;
+    let best=null,distance=14;
+    for(const piece of list){
+      if(!piece.region||piece.id!=='trophy-'+piece.region)continue;
+      const geo=householdGeometry(piece,list);
+      if(!geo)continue;
+      const [sx,sy]=sceneGroundPoint(ox+geo.x,oy+geo.y,base+geo.z*1.5);
+      const d=Math.hypot(sx*zoom-px,(sy-4)*zoom-py);
+      if(d<distance){distance=d;best=piece;}
+    }
+    if(!best)return false;
+    host.travelTrophy?.(best.region);
     return true;
   }
   function householdLayers(home,floor,paint,preview=true){
@@ -784,6 +811,21 @@
       piece.shape==='frame'?kitPiece('w_painting'):piece.shape==='lamp'?kitPiece('w_lamp'):
       householdShapes[piece.shape]&&(worldPiece('f'+style+'_'+key)||worldPiece('f1_'+key));
     const [sx,sy]=project(geo.x,geo.y,geo.z*1.5);
+    if(piece.region && piece.id==='trophy-'+piece.region){
+      g.translate(sx,sy);
+      g.fillStyle='#38271a';g.fillRect(-4,-2,8,2);
+      g.fillStyle='#c49c50';g.fillRect(-3,-2,6,1);g.fillRect(-1,-5,2,3);
+      g.beginPath();
+      const points=3+piece.region;
+      for(let i=0;i<points;i++){
+        const angle=i*Math.PI*2/points-Math.PI/2;
+        g.lineTo(3.5*Math.cos(angle),-6+3.5*Math.sin(angle));
+      }
+      g.closePath();g.fillStyle=['','#b75d41','#739fbd','#97b581','#b184d0','#d7a156','#4b9795','#ba687b','#f0d788'][piece.region];
+      g.strokeStyle='#583b1b';g.lineWidth=.65;g.fill();g.stroke();
+      g.fillStyle='#fff2c0';g.fillRect(-1,-8,1.5,2);
+      return;
+    }
     if(paint){
       if(piece.shape==='rug'){
         const corners=piece.transform.turn%2?[geo.h,geo.w]:[geo.w,geo.h];

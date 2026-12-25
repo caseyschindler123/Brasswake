@@ -1,0 +1,78 @@
+# Pilgrimage • Expeditions and the Field Ledger
+
+[Integrated plan and release hold](../2026-12-22-pilgrimage-release.md)
+
+**Complex · local implementation in progress · one future Pilgrimage release.** A first victory can change shared property while the fighter's vault remains locked. A failed save or a character switch could lose that property, pay twice or credit the wrong writer. Keep durable household discoveries separate from personal expeditions and settle related results together. Casey authorized local implementation on December 23. The release hold remains in effect.
+
+The [manuscript index](../../pilgrimage/README.md) identifies the private D volume and the continuity rules. D governs every line, trigger, variant, illustration, encounter, answer and result. Keep the solution there. Use opaque encounter IDs in shared reports and review revealing captures privately. The mechanics marked proposed below need play evidence.
+
+## December 23 scope correction · controlling decision
+
+The dormant arch replaces the working lock and ninth expedition in this release. This section overrides the earlier designs below, including the manuscript's entrance, reward and route cues. Retain the eight independent regional expeditions and household trophies. Do not show Casey the solution or coordinates.
+
+- An approach on the surface pauses for the original plate only. Tap or dismiss by keyboard to remain on this side. Do not consume progress or offer an entrance, travel, progress meter or hint on the plate.
+- The existing shared expedition receipts for regional victories and first-hand discoveries, plus a first fine smithing impression, select fixed strokes on a single sheet. Copies stay useful as leads. Earned pages belong to the world. Slot replacement, packing a trophy and individual reading do not erase them. Failed settlements cannot add ink.
+- The old entry, lock and restore routes are retired. Earlier internal designs and model fixtures are retained for reference. They do not authorize any accessible destination. Future island planning lives in the [integrated plan](../2026-12-22-pilgrimage-release.md).
+
+## Player routes and boundaries
+
+- **Just travelling.** Walk in before accepting the pilgrimage, read an entrance notice, descend, bypass optional activities and leave. Return after weeks to a familiar way down. A player can finish the whole campaign without entering any dungeon. No expedition pays a competitive mark or replaces a lesson.
+- **Hunting.** A support character reaches the bottom first. The boss falls, a household trophy appears, and the vault names the still missing floors. The hunter can finish today's seals, come back another day or go straight home. A sibling can use the mounted trophy immediately and still has their own floors to explore.
+- **Making discoveries.** A fisher records something before the family owns a house. A smith reads the signed account later, compares sketches, pursues an entirely different trade and contributes another page. A solo player can earn every discovery. One household can divide the work among all five. The wider collection stays open after a solution.
+- **Taking on the ninth.** After a permanent household unlock, a newly created character can attempt the expedition. Skill, supplies, survival, shortcuts earned personally and rewards earned today still matter. Leaving, defeat, changing character outside or returning much later must all be playable.
+
+## Regional expeditions
+
+Keep the [eight existing dungeons](../../02_GAMEPLAY.md#dungeons), all 32 [measured floors](../../DUNGEON_DESIGN.md), reciprocal stairs, surveyed shortcuts, optional records and bypasses, cover, hunting districts, salvage, return pads and surface recovery. Preserve their stable entity and claim IDs. Audit the legacy guided cellar separately with the campaign owner. Retain voluntary starter practice and valid pending claims without sending anyone back to a retired objective.
+
+Map D-Regional to eight first and repeat approaches, 32 local readings with full rereads, eight vault presentations and eight distinct trophies with inscriptions. Replace the old main-only table interactions, travel notes and story rewards. Scan signs, hints, dialogue, map labels, journal and loot descriptions for stale directions. Keep entry by walking and provide **Enter** and **Leave** on the approach notice. Reading stays off the crossing strip and clear of aggression. A previously cleared floor remains readable.
+
+[DungeonProgress](../../../src/dungeon_progress.js) already tracks seals, kills and daily claims. [DungeonPlay](../../../src/dungeon_play.js) currently records the trophy at chest payout. Move first trophy entitlement to confirmed deep defeat and present it once combat is safe. Retain three upper seals and the same day's deep defeat per fighter for **Open vault**. Name missing floors before naming a remaining boss. An upper keeper still pays its seal. The overlapping final keeper pays a single defeat. Distinguish first, repeat and already collected states. Keep the current device-local date used by the dungeon day key for ordinary daily chests and rematch loot. Use the played calendar for discovery dates and tournament events. Never let a sleep advance a real-date claim. At rollover reset daily eligibility without erasing exploration, display rights, unpaid deliveries or independent respawn timers.
+
+## Physical trophies and travel
+
+Replace the estate's text-only dungeon list with **View trophy**, **Read inscription** and **Furnish → Trophies**. Keep unrelated keepsakes distinct. Each earned piece has one household identity, available packed even without a home or free bag space. Bind a placed piece to one owned house, floor and legal shelf or display surface. Check occupancy, reach, facing, stairs and doors. Provide enough affordable display capacity for the full regional collection in one home. Allow inspection across floors and a placement list for split or packed sets. Recheck D's inspection conditions on use. Packing, moving or losing a supporting surface returns the piece safely and preserves discoveries.
+
+One tap on the reachable piece executes **Travel to [dungeon]** for any household member. Keep reading separate. Revalidate the active actor, household, placement, travel restrictions and safe outdoor arrival against the current entrance registry. Land clear of automatic descent, for free, without confirmation or consumables. Preserve ordinary travel rules elsewhere. A blocked action explains why and leaves the control usable. A rejected write leaves the player at home. Ensure the normal walk back stays possible even without the trophy. No return-home spell or new two-way shortcut. Packing disables only that piece's departure.
+
+## Unusual Findings
+
+Own one illustrated **Field Ledger** per household. Expose it through the Field Journal anywhere and **Read Field Ledger** at every owned home's chest. The campaign owns the personal Road book and title award. Keep personal [field records](../../../src/field_journal.js), competition history, letters and professional credit with their actors. Reading gives knowledge without attributing someone else's deed to the reader.
+
+Follow D-Shared for the empty book, first bookmark, last page, comparison remarks and later readings. Render only found entries, with original saved name, source, place, season, day and year when known. Give each drawing a readable text equivalent and accessible comparison view. Distinguish signed leads, firsthand findings, alternate copies and later signed annotations. Preserve the first writer even after slot replacement. Track twelve possible leaves internally and the workshop receipt separately. Never show missing counts, undiscovered tabs, speculative pins or a solution checklist. Let players reread earned directions after a long break. Reveal map information only on the physical discovery specified in D.
+
+Bind D-World to settled activities. Save the rare magical fish sketch on landing and retain it through Keep, Release, interruption and a full bag. Eating the fictional sacred mushroom through the existing confirmed action records the experience beyond its duration, preserving personal report choices. A successful horse tame counts after stall settlement, even if the horse later leaves. Mere possession, failed attempts and canceled actions confer no firsthand credit. Preserve ordinary rewards, tackle, skill, supplies, time, vision exclusions and animal care. Offer repeatable specialist opportunities once eligible, including recovery after seasonal changes or failed attempts. Guarantee access to another attempt while preserving the challenge.
+
+Implement all profession, workshop, environmental, travelling and permanent alternative readings from D. A missing visitor or missed conversation cannot strand a household. Accept valid discoveries in any order. Route eligible crafting through both independent and assisted paths with the manuscript's skill boundary, supplied materials, signature choice, cancellation and recovery. Persist unfinished interactions. Allow free correction of mistakes and departure at each step. Require the player to make the deduction. Verify all valid and invalid states privately against D, including optional accounts obtained afterwards.
+
+## Superseded reference only · ninth expedition and rewards
+
+Build three bespoke measured floors under a distinct expedition ID. Separate surface region, floor, combat Circle and reward identity wherever the current adapter assumes they coincide. Never introduce a ninth campaign region. Keep the entrance, name, atlas, directions and prize previews undisclosed until their individual D cues. Preserve the surrounding site's ordinary services.
+
+Show **VERY HARD** before commitment. Use Circle VIII live combat, distinct enemy groupings, sight breaks, dry retreats, protected arrivals and voluntary final engagement. Follow D's encounter order, optional trade repairs, accessible independent SQL exercise, lesson return with draft intact and limited recovery. Keep shared improvements through enemy resets. Enforce recovery once per character per visit across reload. Check wrong, correct, canceled and equivalent SQL answers with the manuscript's example rows and NULL behavior. No particular profession, weapon, assistance setting or optional puzzle is required to win.
+
+Give the boss more health than any regional deep boss and sustain pressure with movement and overlapping attacks. Read danger from pose, sound and gathered effects. Provide two usable cover positions, a full movement response and an attack or healing window. Keep SQL thinking time safe. Retreat, defeat and interrupted combat reset the boss at the safe approach. Retain discoveries, surface corpse recovery and a reliable exit. Clear hostile effects before presenting results. Secure victory, accounts, loot rights and exit independently of optional follow-up. Support deferred and revised responses with signed history, safe rereads and explicit solo rematches.
+
+Keep original vault gold, materials, dyes, field pages, [named rares](../../../src/quests.js), bad-luck protection and separate hunting finds. **Proposed** regional benefits attach to the eight existing named expedition relics in their single equipped slot. Preserve old stats and source odds. Show the trade-off before equipping. Tune these starting effects against ordinary gear.
+
+| Expedition | Proposed equipped benefit |
+|---|---|
+| Bilge Vaults | The first successful interrupt in a fight restores some stamina. |
+| Sunken Sluice | The first slow in a fight lasts longer for a ranged retreat. |
+| Old Barrows | A successful parry strengthens the next counterattack once per fight. |
+| Tanglewarren | Highlight nearby forage in sight while exploring on foot. |
+| Slagdeep | Return one base material on the first successful eligible smithing job each day. |
+| Crystal Vaults | The first independent damaging spell in a fight refunds part of its mana cost. |
+| Ice Halls | The first successful defensive Technique also cushions the next magical hit. |
+| Sealed Stacks | Mark the nearest previously surveyed exit on the current floor's map. |
+
+Bind limits to actor and encounter or day. Prevent re-equipping, switching targets, reload or automated answers from renewing effects. Cap refunds below expenditure. Keep D's ninth rewards distinct. Use the existing shield slot for the unique offhand, bypassing the generic unique helper's forced relic slot. Route its first qualifying independent Circle VIII combat Technique through existing short protection and stacking rules once per encounter, with the highest Circle equipment requirements. The separate home furnishing reopens the signed accounts. Secure both once per household with recoverable storage and pending claims. Pay ordinary deep loot once per character per local day on rematches.
+
+## Interfaces and acceptance gates
+
+All milestones remain open for the same release.
+
+- [ ] **State and handoffs.** Coordinate one save owner across [world normalization](../../../src/character_worlds.js), device, account, offline, import and upgrade. Persist stable world, actor, event, source, visit and claim identities. Competition supplies the verified title result. Campaign stages its personal callback and Expeditions stages the household entitlement in the same durable transaction, independent of presentation. Field and combat systems supply settled results. Housing supplies placement and travel validation. Expedition rules alone derive shared credits. Commit associated facts atomically and reject stale callbacks. Migrate proven equivalent vault credit from surviving slots once. Check the old dungeon trophy record and equivalent vault claims. A keeper flag alone is insufficient. Recover verified earlier experiences without inventing dates or witnesses. Check interrupted writes, conflicts, slot reuse, all five characters and isolation across three worlds.
+- [ ] **Content and earned play.** Extend dungeon, housing, field, fishing, profession, combat and world checks. Walk every approach, floor, vault and trophy journey with native controls. Test midnight, duplicate inputs, packed displays, missing sources, full storage and recovery. Trace solo, split-household and campaign-only journeys. Independently solve from earned evidence. Compare matched regional and ninth runs across all paths using earned equipment. Record wins, damage, supplies, time, counterplay and effect usage. Require every path to win through skilled play and demonstrate a measurable increase in difficulty. Keep prepared simulations separate from earned play. Compare identical runs with each relic equipped and removed, including crafting costs, exploration visibility and alternate builds.
+- [ ] **Presentation.** Review original physical trophies, page illustrations, fixtures, enemies and motion at source, native and scene scale. Follow the [art register](../../character-assets/README.md) for equipment and mounts and preserve paid-art holds. Give the ninth a distinct score and pair each attack sound with a visible cue. Check combat transitions, muted readability, text scaling, touch targets, keyboard access and offline assets. Open 390×720, rotated phone and desktop captures and watch moving encounters. Record device limits.
+- [ ] **Integration.** Reconcile topic docs and dated decisions. Follow [full save and identity review](../../05_CODING_WORKFLOW.md#deployment-test-review), all browser profiles, actual selected cases and extended expedition runs. Retain failures and evidence. The coordinator closes this plan only against the combined verified release record.

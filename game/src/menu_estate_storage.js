@@ -44,7 +44,8 @@ const MenuEstateStorage = (() => {
         ['calendar-sleep', 'Sleep until a time'], ['study', 'Study'],
         ['plot', 'Till a square'], ['stall', 'Place stall'], ['farm', 'Household farm'],
         ['enter', 'Enter house'], ['install-pad', 'Install teleport pad'], ['install-atlas', 'Install atlas'],
-        ['trophies', 'Trophy shelf'], ['paint-select', 'Paint'], ['paint', 'Choose paint'],
+        ['trophies', 'Trophy shelf'], ['display-trophy', 'Display trophy'], ['pack-trophy', 'Pack trophy'],
+        ['travel-trophy', 'Travel from trophy'], ['compare-trophies', 'Take a rubbing'], ['paint-select', 'Paint'], ['paint', 'Choose paint'],
         ['house-upgrade', 'Buy upgrade'], ['garden-pick', 'Pick garden'], ['install-fitting', 'Install furnishing']],
       project(live) {
         const commands = live.commands ?? [];

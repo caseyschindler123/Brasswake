@@ -133,7 +133,8 @@
       }
       for(const [aId,bId,edges] of district.joins){
         const a=m.blds.find(b=>b.plan?.id===aId),b=m.blds.find(b=>b.plan?.id===bId);
-        if(!a||!b)continue;
+        // Rehoused neighbours no longer share a party wall.
+        if(!a||!b||!edges.some(([x,y])=>parcelAt.get(at(x,y))===a&&parcelAt.get(at(x+1,y))===b))continue;
         a.partySeams=edges.map(([x,y])=>[x+1,y,a,b]);
         b.partySeams=a.partySeams;
         for(const [x,y] of edges){
@@ -163,9 +164,36 @@
         if(water)wet.add(i);
       }
     }
+    fitPlankGrades(m,wallBetween);
     for(const i of grade.keys())gradeCells.add(i);
     m.regionalWaterUnder=new Set([...wet].filter(i=>decks.has(i)));
     for(const i of m.bridgeWater?.keys()||[])m.regionalWaterUnder.add(i);
+  }
+
+  function fitPlankGrades(m,wallBetween){
+    for(const crossing of m.surveyRoadCrossings||[]){
+      if(!crossing.plank)continue;
+      const {west,east,north}=crossing.plank;
+      const bank=x=>regionalCellGrade(m,x,north);
+      const a=bank(west-1),b=bank(east+1),z=Math.max(a,b)+.32;
+      // Elevation samples use tile centres. The outer edge of each dry sill
+      // meets the road at grade, and the inner edge meets the level deck.
+      const lane=crossing.lane={plank:true,knots:[
+        [west-.5,north,a],[west+.5,north,z],[east-.5,north,z],[east+.5,north,b]
+      ]};
+      for(let x=west-1;x<=east+1;x++){
+        const end=x<west||x>east;
+        for(const row of [north,north+1]){
+          const i=row*m.w+x;
+          m.regionalLanes.set(i,lane);
+          m.regionalGrade.set(i,regionalLaneGrade(lane,x,row));
+          if(end)continue;
+          m.regionalDecks.add(i);
+          if(m.bridgeWater.has(i))m.regionalWet.add(i);
+          wallBetween(i,i+(row===north?-m.w:m.w));
+        }
+      }
+    }
   }
 
   function regionalCellGrade(m,x,y){
@@ -269,12 +297,18 @@
   function regionalDesignLayers(list,x0,y0,x1,y1) {
     if(!map.regionalGrade)return;
     const pr=tallyView.project, grade=map.regionalGrade, lanes=map.regionalLanes;
+    for(const crossing of map.surveyRoadCrossings||[]){
+      if(!crossing.plank)continue;
+      const {west,east,north}=crossing.plank;
+      if(west<=x1&&east>=x0&&north<=y1&&north+1>=y0)plankBridgeLayers(list,pr,crossing);
+    }
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=x+y*map.w, z=grade.get(i)||0, deck=map.regionalDecks.has(i);
       if(map.marketDrawbridge?.cells.has(i))continue;
       if(!z&&!deck&&!lanes.has(i))continue;
       if(map.t[i]===4)continue;
       const next=lanes.get(i),raised=next?.raised;
+      if(next?.plank)continue;
       if(next?.bridgeTreads){
         regionalSteppedBridgeLayer(list,pr,next,x,y);
         continue;
@@ -398,6 +432,54 @@
     const bridge=map.marketDrawbridge;
     if(bridge&&bridge.east>=x0-4&&bridge.west<=x1+4&&bridge.south>=y0-4&&bridge.north<=y1+4)
       marketDrawbridgeLayers(list,pr,bridge);
+  }
+
+  function plankBridgeLayers(list,pr,{plank:{west,east,north},lane}){
+    const south=north+2,end=east+1;
+    const grain=continuousMaterial(worldPiece('floor2'));
+    const timber=architecturePiece(2,'post_inner'),sill=regionalRoofField('paving');
+    const h=x=>regionalLaneGrade(lane,x-.5,north);
+    const p=(x,y,dz=0)=>pr(x,y,h(x)+dz);
+    list.push([west+north-.05,null,g=>{
+      // Shadow the two beams over the channel. Short stone seats bear on
+      // the dry ends only, leaving flowing water under the whole span.
+      harbourFill(g,[[west+1,north],[east,north],[east,south+.20],[west+1,south+.20]]
+        .map(([x,y])=>pr(x,y,0)),'#24190e4d');
+      for(const x of [west+.62,east+.03])
+        regionalBox(g,pr,sill,x,north-.045,.35,2.09,h(x)-.37,h(x)-.15,'#88755f');
+      for(const y of [north+.09,south-.09]){
+        regionalFace(g,timber,p(west+1,y,-.05),p(east,y,-.05),p(west+1,y,-.24),
+          '#644127',.42,[east-west-1,.38]);
+      }
+      const count=(end-west)*5;
+      // One board spans both lanes, with short sloped runs on the dry ends.
+      for(let j=0;j<count;j++){
+        const a=west+j/5,b=west+(j+1)/5;
+        const ramp=a<west+1||a>=east;
+        regionalFace(g,grain,p(a,north),p(a,south),p(b,north),
+          '#a77b4c',.04+(j%3)*.045+(ramp?.09:0),[1,.12],[0,j*.12]);
+        harbourFill(g,[p(a,south),p(b,south),p(b,south,-.075),p(a,south,-.075)],'#725034');
+        harbourLine(g,[p(a,north),p(a,south)],'#422c1daa',.52);
+        for(const y of [north+.16,south-.16]){
+          const [x0,y0]=p(a+.10,y);
+          g.fillStyle='#412f22aa';g.fillRect(x0-.37,y0-.37,.74,.74);
+        }
+      }
+    }]);
+    // Sort the low rails by segment, so a walker can pass in front of
+    // the far rail and behind the near rail at any point on the deck.
+    for(const y of [north,south]){
+      for(let x=west;x<=east;x++){
+        list.push([x+.5+y,null,g=>{
+          for(const z of [.26,.55]){
+            harbourLine(g,[p(x,y,z),p(x+1,y,z)],'#58351f',1.75);
+            harbourLine(g,[p(x,y,z+.045),p(x+1,y,z+.045)],'#d7ac70',.65);
+          }
+          for(const u of x===east?[x,end]:[x])
+            regionalBox(g,pr,timber,u-.055,y-.055,.11,.11,h(u)-.055,h(u)+.63,'#7a4a28',grain);
+        }]);
+      }
+    }
   }
 
   function marketDrawbridgeLayers(list,pr,{west,east,north,south,height,angle}) {

@@ -796,7 +796,10 @@
     const windup = e.combat?.windup > 0 && e.chase;
     let physical = still;
     if (action?.facing != null) physical = action.facing;
-    else if (windup) physical = npcFacingTarget(e, P, still);
+    else if (windup) {
+      const aim=(e.pilgrimageOpponent||e.pilgrimageSpectator)&&e.combat.aim;
+      physical = aim ? NpcAppearance.direction(aim[0]-e.fx,aim[1]-e.fy,still) : npcFacingTarget(e, P, still);
+    }
     else if (moving) physical = NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still);
     if (moving || windup) e.npcFacing = physical;
     const direction=projected?tallyFacing(physical):physical;
@@ -820,7 +823,7 @@
       if (e.venueSeated && !moving) row = 23;
     }
     if (AD.painted && windup) {
-      row=e.combat.profile.magic ? 16 : HUMAN_ATTACK_ROWS[e.npcLook.style] ?? 10;
+      row=(e.combat.chargedAttack?.magic??e.combat.profile.magic) ? 16 : HUMAN_ATTACK_ROWS[e.npcLook.style] ?? 10;
       const total=e.combat.windupTotal||e.combat.profile.windup;
       frame=Math.max(0,Math.floor((1-e.combat.windup/total)*((AD.painted.actions||4)/2)));
       return {direction,row,frame,source,flip,scale,lean};
@@ -1128,7 +1131,7 @@
       return {id:'estate:'+id+':'+floor,name,town:false,region:curReg,estate:true,floor};
     }
     if(map.cave)return {id:'cave:'+map.cave.id,name:'Cave',town:false,region:map.r,cave:true};
-    if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
+    if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(Dungeons.mapRegion(map)),town:false,region:map.r};
     const c=musicContext(),ward=map.regionalTownNamed?.get(P.x+P.y*map.w);
     if(ward)return {id:'town:'+c.region,name:ward,town:true,region:c.region,camp:false};
     const water=map===world&&!c.town&&namedFreshwater(map,P.x,P.y);
@@ -1215,6 +1218,7 @@
     return {left,top,right:left+width,bottom:top+height};
   }
   function resetWorld(){
+    pilgrimageBout=pilgrimageWatch=pilgrimageAmbient=null;
     boatGuide=null;
     pause();clearSceneControls();
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
@@ -1543,6 +1547,23 @@
   // permanent roads, entrances and cave landings have been fitted.
   const rockFootings=new WeakMap(),rockShapes=new Map(),rockCrests=new WeakMap();
   const rangeStone=[.34,.42,.32,.25];
+  const visibleRockRelief=new Map();
+  const rockReliefPatches=new Map(),freeRockPatches=[];
+  const {side:rockPatchSide,pixels:rockPatchPixels,detail:rockPatchFine,
+    gutter:rockPatchGutter,minDetail:rockPatchMinDetail}=MountainTerrain.reliefPatch;
+  const rockPatchBinPad=rockPatchSide/(2*rockPatchMinDetail);
+  let rockPatchPlan=MountainTerrain.reliefCache(0),nextRockPatchPlan=rockPatchPlan;
+  let rockPatchBacking=rockPatchPlan.detail+2*rockPatchGutter;
+  let rockPatchWidth=0,rockPatchHeight=0,rockPatchResized=0;
+  let rockPatchScratch=null,rockPatchCoarse=null,rockPatchImage=null;
+  let rockPatchStarted=0,rockPatchCold=0,rockPatchWarm=0,rockPatchPending=0,rockPatchDemand=0;
+  let tallyPatchDemand=0,lastTallyPatchDemand=0,tallyPatchStableFrames=0;
+  let rockPaddedBlits=0,rockDetailPasses=0,rockStoneFaceDraws=0,rockAuthoredPatches=0;
+  let rockPatchClip=null;
+  let rockPatchUnmeasured=false;
+  let highwatchArch=null,highwatchArchSource=null;
+  let rockReliefFrame=0,rockReliefTriangles=0;
+  let rockReliefCold=0,rockReliefWarm=0,rockReliefTextureDraws=0;
   function rockFooting(art) {
     const stamped=rockFootings.get(art);
     if(!stamped)return null;
@@ -1556,6 +1577,12 @@
       art.kind==='sc_peak2'?[.40,.56,.20,.14]:rangeStone;
     shape.material=art.kind?MountainTerrain.regions[art.r].art[0]:art.k;
     shape.art=art;
+    // Keep the authored aperture on the arch. Every other fitted rock
+    // gets the same terrain treatment, including isolated peaks and cliffs.
+    if(art.kind!=='sc_arch'){
+      const x=art.x+Math.floor((art.w||0)/2),y=art.y-Number(!art.kind);
+      shape.reliefRegion=art.r||world.reg[y*world.w+x]||1;
+    }
     const path=new Path2D();
     for(let j=0;j<cells.length;j++){
       const i=cells[j],x=i%world.w,y=Math.floor(i/world.w);
@@ -1569,8 +1596,8 @@
     // Follow exposed tile edges with irregular pieces of the local rock.
     // Keep rear ledges below the crest. Group neighbouring edges so that
     // each small patch uses one continuous, near-native texture sample.
-    const ledges=new Map(),lip=new Path2D();
-    for(const i of cells){
+    const ledges=new Map(),lip=shape.reliefRegion?null:new Path2D();
+    for(const i of shape.reliefRegion?[]:cells){
       const x=i%world.w,y=Math.floor(i/world.w);
       let exposed=false;
       for(const [dx,dy] of D4){
@@ -1604,11 +1631,12 @@
       }
       // The raised ledge and its outline can project past the tile edge.
       // Keep them inside the footing wherever the neighboring ground is a route.
-      if(exposed&&!shape.travelEdge)shape.travelEdge=rockNearRoad(world,x,y);
+      if(exposed&&!shape.travelEdge)shape.travelEdge=rockNearRoad(world,x,y,3);
     }
     shape.ledges=[...ledges.values()];
     shape.lip=lip;
     shape.path=path;
+    if(shape.reliefRegion)shape.reliefCells=cells;
     if(rockShapes.size>=96)rockShapes.delete(rockShapes.keys().next().value);
     rockShapes.set(stamped,shape);
     return shape;
@@ -1616,10 +1644,10 @@
 
   const rockRoad=t=>t===2||t===3||t===6||t===7||t===8;
   const rockTravelCell=(m,i)=>rockRoad(m.t[i])||m.rockTravelLandings?.has(i);
-  function rockNearRoad(m,x,y) {
+  function rockNearRoad(m,x,y,margin) {
     // Cover the ledge height and the projection of nearby raised road decks.
-    for(let b=Math.max(y-3,0);b<=Math.min(y+3,m.h-1);b++){
-      for(let a=Math.max(x-3,0);a<=Math.min(x+3,m.w-1);a++){
+    for(let b=Math.max(y-margin,0);b<=Math.min(y+margin,m.h-1);b++){
+      for(let a=Math.max(x-margin,0);a<=Math.min(x+margin,m.w-1);a++){
         if(rockTravelCell(m,b*m.w+a))return true;
       }
     }
@@ -1644,13 +1672,833 @@
     return crest;
   }
 
+  function rockReliefClearance(shape,style) {
+    // Project open route diamonds into a few-pixel-wide strip. Merge
+    // vertically overlapping intervals before making the clip, including
+    // on graded roads. The wall can rise wherever the strip is clear.
+    const step=4,pad=1.65,width=(shape.hi-shape.lo+2)*T;
+    const height=(shape.front-shape.back)*T/2;
+    const columns=Array.from({length:Math.ceil(width/step)},()=>[]);
+    const rows=new Map(),lines=new Map();
+    let left=world.w,right=0,top=world.h,bottom=0;
+    const mark=(map,k,v)=>{
+      const limits=map.get(k);
+      if(limits){limits[0]=Math.min(limits[0],v);limits[1]=Math.max(limits[1],v);}
+      else map.set(k,[v,v]);
+    };
+    for(const cell of shape.reliefCells){
+      const x=cell%world.w,y=Math.floor(cell/world.w);
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+      mark(rows,y,x);mark(lines,x,y);
+    }
+    const rock=shape.art,rx=rock.kind?rock.x+.5:rock.x+rock.w/2;
+    const ry=rock.kind?rock.rockBase:rock.y;
+    const grade=regionalElevation(world,rx-.5,ry-.5)*TALLY_METRE;
+    const reach=Math.ceil(style.rise/T)+4;
+    const between=(v,bounds)=>bounds&&v>bounds[0]&&v<bounds[1];
+    let hits=0;
+    for(let y=Math.max(0,top-reach);y<=Math.min(world.h-1,bottom+3);y++){
+      for(let x=Math.max(0,left-reach);x<=Math.min(world.w-1,right+3);x++){
+        const i=y*world.w+x;
+        if(world.solid[i])continue;
+        const gap=world.forageReach?.[i]&&(between(x,rows.get(y))||between(y,lines.get(x)));
+        if(!gap&&!rockTravelCell(world,i))continue;
+        const u=(x-y-shape.lo+1)*T,v=(x+y+1-shape.back)*T/2+grade;
+        const first=Math.max(0,Math.floor((u-T-pad)/step));
+        const last=Math.min(columns.length-1,Math.floor((u+T+pad)/step));
+        if(last<first)continue;
+        const z=regionalElevation(world,x,y)*TALLY_METRE;
+        let low=z,high=z;
+        if(z||world.regionalLanes?.has(i)||world.regionalGrade?.has(i)){
+          for(const dx of [-.5,.5])for(const dy of [-.5,.5]){
+            const height=regionalElevation(world,x+dx,y+dy)*TALLY_METRE;
+            low=Math.min(low,height);high=Math.max(high,height);
+          }
+        }
+        for(let j=first;j<=last;j++){
+          const side=Math.max(0,j*step-u,u-(j+1)*step);
+          const half=Math.max(0,T-side)/2+pad;
+          const upper=v-half-high,lower=v+half-low;
+          if(lower< -style.rise||upper>height)continue;
+          columns[j].push([upper,lower]);
+          hits++;
+        }
+      }
+    }
+    if(!hits)return null;
+    const clip=new Path2D();
+    for(let j=0;j<columns.length;j++){
+      const merged=[],x=j*step,w=Math.min(step,width-x);
+      for(const [a,b] of columns[j].sort((p,q)=>p[0]-q[0])){
+        if(merged.length&&a<=merged.at(-1)[1]){
+          const last=merged.at(-1);
+          last[1]=Math.max(last[1],b);
+        }else merged.push([a,b]);
+      }
+      columns[j]=merged;
+      let y=-style.rise-2;
+      for(const [a,b] of merged){
+        if(a>y)clip.rect(x,y,w,a-y);
+        y=Math.max(y,b);
+      }
+      if(y<height+2)clip.rect(x,y,w,height+2-y);
+    }
+    const weathered=shape.reliefRegion===1||shape.reliefRegion===7;
+    const edgeVariation=u=>{
+      const across=(u+(shape.lo-1)*T)/24;
+      const i=Math.floor(across),t=across-i;
+      const a=hash(i,shape.back,271),b=hash(i+1,shape.back,271);
+      return a+(b-a)*t*t*(3-2*t);
+    };
+    const stripRoom=(j,v)=>{
+      let room=Infinity;
+      for(const [a,b] of columns[j]){
+        if(a>v)break;
+        room=Math.min(room,Math.max(0,v-b-pad));
+      }
+      return room;
+    };
+    const easeRise=(rise,room,taper)=>{
+      if(room===0)return 0;
+      const ease=Math.min(room,taper);
+      const onset=room-ease;
+      if(rise<=onset)return rise;
+      return onset+ease*(1-Math.exp(-(rise-onset)/ease));
+    };
+    const neighborRise=(j,v,rise,local,taper,setback)=>{
+      let result=local;
+      for(const [a,b] of columns[j]){
+        if(a>=v)break;
+        const room=Math.max(0,v-b-pad)+setback;
+        const reduced=easeRise(rise,room,taper);
+        if(reduced>=local)continue;
+        // Blend in the adjacent strip's effect beyond its upper edge.
+        // Entering an adjacent strip should not cut a ledge into this one.
+        const t=Math.min(1,(v-a)/step);
+        result=Math.min(result,local+(reduced-local)*t*t*(3-2*t));
+      }
+      return result;
+    };
+    const limit=(x,y,rise)=>{
+      const u=(x-y-shape.lo+1)*T,v=(x+y-shape.back)*T/2;
+      const j=Math.max(0,Math.min(columns.length-1,Math.floor(u/step)));
+      const taper=8+2*Math.cos((x+y)*.65)+(weathered?7*edgeVariation(u):0);
+      const local=easeRise(rise,stripRoom(j,v),taper);
+      if(!weathered||local===0)return local;
+      // The adjacent strips can lower a shoulder before it reaches the
+      // route. Keep the center strip's cap and the protected intervals.
+      const left=j>0?neighborRise(j-1,v,rise,local,taper,1+Math.max(0,u-j*step)):local;
+      const right=j+1<columns.length?neighborRise(j+1,v,rise,local,taper,1+Math.max(0,(j+1)*step-u)):local;
+      return Math.min(left,right);
+    };
+    const room=(x,y)=>{
+      const j=Math.floor(x/step);
+      return j>=0&&j<columns.length&&!columns[j].some(([a,b])=>y>=a&&y<=b);
+    };
+    const roomForStone=(x,y,w,h)=>{
+      const last=Math.floor((x+w)/step);
+      for(let j=Math.floor(x/step);j<=last;j++){
+        if(!columns[j]||columns[j].some(([a,b])=>y<=b&&y+h>=a))return false;
+      }
+      return true;
+    };
+    const coverage=(x,y)=>{
+      const j=Math.floor(x/step);
+      if(j<0||j>=columns.length)return 0;
+      // Only the rock side of an interval can feather. The travel mask
+      // itself stays fully transparent, including at either edge.
+      const margin=weathered?3.2+4*edgeVariation(x):2.6;
+      const reach=Math.ceil(margin/step);
+      let fade=margin;
+      for(let k=Math.max(0,j-reach);k<=Math.min(j+reach,columns.length-1);k++){
+        const dx=Math.max(0,k*step-x,x-(k+1)*step);
+        for(const [a,b] of columns[k]){
+          if(k===j&&y>=a&&y<=b)return 0;
+          const dy=Math.max(0,a-y,y-b);
+          fade=Math.min(fade,dx+dy);
+        }
+      }
+      const f=fade/margin;
+      return f*f*(3-2*f);
+    };
+    return {clip,limit,room,roomForStone,coverage,strips:columns.length,
+      intervals:columns.reduce((n,spans)=>n+spans.length,0)};
+  }
+
+  function rockReliefView(shape) {
+    let view=visibleRockRelief.get(shape);
+    if(!view){
+      const style=MountainTerrain.reliefStyles[shape.reliefRegion];
+      const clearance=rockReliefClearance(shape,style);
+      const worldX=(shape.lo-1)*T,worldY=shape.back*T/2;
+      const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
+      const scree=rockReliefScree(shape,project,clearance);
+      const patchWidth=Math.ceil((shape.hi-shape.lo+2)*T/rockPatchSide);
+      view={shape,style,clearance,scree,patchWidth,worldX,worldY,region:shape.reliefRegion,slots:new Map()};
+      visibleRockRelief.set(shape,view);
+    }
+    view.frame=rockReliefFrame;
+    return view;
+  }
+
+  function rockReliefPaths(view) {
+    const cached=view.mesh||view.transient;
+    if(cached){rockReliefWarm++;return cached;}
+    const {shape,style,clearance,patchWidth,worldX,worldY}=view;
+    const skin=new Path2D(),shoulder=new Path2D();
+    const project=([x,y,z])=>[(x-y)*T-worldX,(x+y)*T/2-worldY-z];
+    const add=(path,vertices)=>{
+      if(vertices.length<3)return;
+      const points=vertices.map(project);
+      const area=points.reduce((sum,[x,y],i)=>{
+        const [a,b]=points[(i+1)%points.length];
+        return sum+x*b-y*a;
+      },0);
+      if(area<0)points.reverse();
+      path.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
+      path.closePath();
+    };
+    const inset=(points,threshold)=>{
+      const out=[];
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[(i+1)%points.length];
+        const inside=a[3]>=threshold,next=b[3]>=threshold;
+        if(inside)out.push(a);
+        if(inside===next)continue;
+        const f=(threshold-a[3])/(b[3]-a[3]);
+        out.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),a[2]+f*(b[2]-a[2]),threshold]);
+      }
+      return out;
+    };
+    let triangles=0;
+    const length=shape.reliefCells.length,vertices=new Float32Array(length*(length<=24?32:8)*18);
+    const bins=new Map();
+    MountainTerrain.reliefMesh(shape.reliefCells,world.w,shape.reliefRegion,T,(a,b,c)=>{
+      const points=[a,b,c];
+      const offset=triangles++*18,projected=points.map(p=>MountainTerrain.reliefVertex(p,shape,T));
+      for(let j=0;j<projected.length;j++)vertices.set(projected[j],offset+j*6);
+      const left=Math.floor((Math.min(...projected.map(p=>p[0]))-rockPatchBinPad)/rockPatchSide);
+      const right=Math.floor((Math.max(...projected.map(p=>p[0]))+rockPatchBinPad)/rockPatchSide);
+      const top=Math.floor((Math.min(...projected.map(p=>p[1]))-rockPatchBinPad)/rockPatchSide);
+      const bottom=Math.floor((Math.max(...projected.map(p=>p[1]))+rockPatchBinPad)/rockPatchSide);
+      for(let y=top;y<=bottom;y++)for(let x=Math.max(0,left);x<=Math.min(right,patchWidth-1);x++){
+        const key=y*patchWidth+x;
+        let indices=bins.get(key);
+        if(!indices)bins.set(key,indices=[]);
+        indices.push(offset);
+      }
+      add(skin,points);
+      const toe=inset(points,.28);
+      add(shoulder,toe);
+    },clearance?.limit);
+    const detail=rockStoneFaceDetail(view,vertices,triangles,bins,inset);
+    const entry={skin,shoulder,triangles,vertices,bins,detail};
+    // Charge geometry only for the active view. Oversized or additional
+    // pieces remain drawable and are released at the end of this draw.
+    if(rockReliefTriangles+triangles<=18000){
+      view.mesh=entry;
+      rockReliefTriangles+=triangles;
+    }else view.transient=entry;
+    rockReliefCold++;
+    return entry;
+  }
+
+  // Interior face crops. The limestone pieces are coordinates in sc.webp.
+  // The snowy pieces are portions of individual faces in U04.
+  const limestoneFaces=[[664,349,114,72],[720,341,79,65],[239,634,100,135],
+    [48,643,114,73],[83,654,87,72]];
+  // Broader native sections of the two low ridge paintings and the cliff.
+  // Opaque rock edges retain their original relief and mineral detail.
+  const limestoneLedges=[[629,328,175,120],[28,631,175,128],
+    [235,630,115,147],[655,348,149,106],[46,646,148,117]];
+  const snowFaces=[[271,141,86,112],[366,177,94,109],[562,293,92,119],
+    [683,265,93,107],[752,209,89,122],[476,341,93,111]];
+
+  function rockFaceBands(w,h,phase,ice) {
+    const bands=ice?[[1,.18],[.71,.49]]:[[1,.16],[.78,.43]];
+    return bands.map(([scale,opacity],band)=>{
+      const contour=[];
+      for(let i=0;i<8;i++){
+        const angle=(i+.3*hash(i,phase,462))*Math.PI/4;
+        const radius=.36+.13*hash(i,phase,469);
+        const lean=(hash(phase,band,472)-.5)*band*.051;
+        contour.push([(Math.cos(angle)*radius*scale+lean)*w,Math.sin(angle)*radius*h*scale]);
+      }
+      const path=new Path2D();
+      const last=contour.at(-1);
+      path.moveTo((last[0]+contour[0][0])*.5,(last[1]+contour[0][1])*.5);
+      for(let i=0;i<contour.length;i++){
+        const [x,y]=contour[i],[a,b]=contour[(i+1)%contour.length];
+        path.quadraticCurveTo(x,y,(x+a)*.5,(y+b)*.5);
+      }
+      path.closePath();
+      return {path,opacity};
+    });
+  }
+
+  function limestoneLedgeBands(w,h,phase) {
+    // Fractured shoulders have long tilted tops and abrupt broken ends.
+    // Never use the rounded material swatch for these native ledges.
+    const corners=[[-.49,.07],[-.40,-.22],[-.21,-.35],[-.03,-.26],
+      [.18,-.43],[.35,-.30],[.49,-.12],[.37,.26],[.17,.44],
+      [-.06,.32],[-.24,.45],[-.42,.28]];
+    return [[1,.18],[.80,.63]].map(([scale,opacity],band)=>{
+      const outline=corners.map(([a,b],i)=>{
+        const dx=(hash(i,phase,624)-.5)*.09;
+        const dy=(hash(i,phase,635)-.5)*.11;
+        return [(a+dx)*w*scale,((b+dy)*scale-band*.023)*h];
+      });
+      const path=new Path2D(),last=outline.at(-1);
+      path.moveTo((last[0]+outline[0][0])*.5,(last[1]+outline[0][1])*.5);
+      for(let i=0;i<outline.length;i++){
+        const [x,y]=outline[i],[a,b]=outline[(i+1)%outline.length];
+        path.quadraticCurveTo(x,y,(x+a)*.5,(y+b)*.5);
+      }
+      path.closePath();
+      return {path,opacity};
+    });
+  }
+
+  function limestoneFront(view,x) {
+    const depth=MountainTerrain.frontDepth(view.shape,x/T+view.shape.lo-1);
+    return Number.isFinite(depth)?(depth-view.shape.back)*T/2:NaN;
+  }
+
+  function bakeLimestoneFace(g,view,x,y,detail) {
+    const source=img('sc.webp');
+    if(!source.ok)return false;
+    const sharp=detail>rockPatchFine;
+    const scale=detail/rockPatchSide,pitch=sharp?45:76,w=sharp?67:142,h=sharp?71:160;
+    // Lay several overlapping interior faces along the real shoulder.
+    // They are world-stable; the raster patch edge is only a sampling crop.
+    const first=Math.floor((view.worldX+x-w/2-15)/pitch);
+    const last=Math.floor((view.worldX+x+rockPatchSide+w/2+15)/pitch);
+    let painted=false;
+    g.save();
+    g.globalCompositeOperation='source-atop';
+    g.imageSmoothingEnabled=true;
+    g.translate(rockPatchGutter-x*scale,rockPatchGutter-y*scale);
+    g.scale(scale,scale);
+    for(let column=first;column<=last;column++){
+      const offset=(hash(column,view.shape.back,525)-.5)*22;
+      const center=(column+.5)*pitch+offset-view.worldX;
+      const bound=(view.shape.hi-view.shape.lo+2)*T;
+      const sample=Math.max(T,Math.min(bound-T,center));
+      const front=limestoneFront(view,sample);
+      if(!Number.isFinite(front))continue;
+      const west=limestoneFront(view,sample-16),east=limestoneFront(view,sample+16);
+      const slope=Number.isFinite(west+east)?Math.min(.46,Math.max(-.46,(east-west)/32)):0;
+      const rows=sharp?3:1;
+      for(let row=0;row<rows;row++){
+        const top=front-h*(.84+row*.64)+(hash(column,row+view.shape.back,537)-.5)*row*11;
+        if(top>y+rockPatchSide+20||top+h<y-20)continue;
+        const id=Math.floor(hash(column,view.shape.back+row,532)*limestoneFaces.length);
+        const [sx,sy,sw,sh]=limestoneFaces[id];
+        g.save();
+        g.translate(center+(row%2)*pitch*.46,top+h*.5);
+        g.transform(1,slope*.68,0,1,0,0);
+        // Keep RGB inside the existing feathered rock alpha. The finer
+        // backing uses smaller overlapping pieces near their native scale.
+        const phase=(column*41+row*79+view.shape.back)|0;
+        for(const {path,opacity} of rockFaceBands(w,h,phase,false)){
+          g.clip(path);
+          g.globalAlpha=opacity*(sharp?.52:.31);
+          g.drawImage(source.im,sx,sy,sw,sh,-w/2,-h/2,w,h);
+        }
+        g.restore();
+        painted=true;
+      }
+    }
+    g.restore();
+    return painted;
+  }
+
+  function rockStoneFaceDetail(view,vertices,triangles,bins,inset) {
+    const {shape,worldX,worldY,region,clearance,patchWidth}=view;
+    if(!usesNativeRockDetail(region)||shape.reliefCells.length<=24)return null;
+    const width=(shape.hi-shape.lo+2)*T;
+    const ice=region===7,faces=(ice?snowFaces:limestoneLedges).length;
+    // Tally ledges follow consistent world columns instead of picking a
+    // few positions per range; a camera crossing a wide ridge keeps seeing
+    // native stone without changing any ledge's source or location.
+    const first=Math.floor(hash(worldX,worldY,441)*faces);
+    const pitch=96;
+    const phase=Math.floor(hash(worldX,worldY,647)*pitch);
+    const start=Math.floor((worldX+phase)/pitch);
+    const slots=ice?2:Math.max(1,Math.ceil((worldX+width+phase)/pitch)-start);
+    const panels=Array.from({length:slots},(_,i)=>{
+      const seed=471+i*11;
+      const target=ice?width*((i?.66:.34)+(hash(worldX,worldY,seed)-.5)*.12):
+        (i+start+.5)*pitch-phase-worldX+(hash(i+start,worldY,seed)-.5)*12;
+      const crop=ice?(first+i*(1+Math.floor(hash(worldX,worldY,seed+2)*(faces-1))))%faces:(first+i*2)%faces;
+      const w=(ice?41:65)+(ice?10:13)*hash(worldX,worldY,seed+3);
+      const h=w*(ice?1.05+.38*hash(worldX,worldY,seed+4):.65+.19*hash(worldX,worldY,seed+4));
+      const angle=(hash(worldX,worldY,seed+6)-.5)*(ice?.32:.31);
+      const c=Math.cos(angle),s=Math.abs(Math.sin(angle));
+      const reachX=(w*c+h*s)*.49,reachY=(h*c+w*s)*.49;
+      const contourSeed=(Math.imul(worldX,37)+worldY+i*511)|0;
+      return {target,crop,w,h,angle,phase:contourSeed,reachX,reachY,score:Infinity,x:0,y:0,fit:1};
+    });
+    for(let at=0;at<triangles*18;at+=18){
+      const d=(vertices[at+3]+vertices[at+9]+vertices[at+15])/3;
+      if(d<(ice?.68:.43))continue;
+      const x=(vertices[at]+vertices[at+6]+vertices[at+12])/3;
+      const y=(vertices[at+1]+vertices[at+7]+vertices[at+13])/3;
+      const panel=panels[ice?Number(x>=width*.5):Math.floor((worldX+x+phase)/pitch)-start];
+      if(!panel)continue;
+      const front=ice?y:limestoneFront(view,x);
+      const distance=Number.isFinite(front)?Math.abs(front-panel.h*.43-y):100;
+      const offset=Math.abs(x-panel.target)-Math.min(2,d)*(ice?13:6)+(ice?0:distance*1.25);
+      if(offset-23>=panel.score)continue;
+      // Stay outside the broader terrain fade as well as the travel mask.
+      for(const fit of [1,.83,.70]){
+        const score=offset-23*fit;
+        if(score>=panel.score)break;
+        const edgeGuard=ice?1:.64;
+        const rx=panel.reachX*fit*edgeGuard+8,ry=panel.reachY*fit*edgeGuard+8;
+        if(clearance&&!clearance.roomForStone(x-rx,y-ry,2*rx,2*ry))continue;
+        panel.x=x;
+        panel.y=y;
+        panel.fit=fit;
+        panel.score=score;
+        break;
+      }
+    }
+    const placed=panels.filter(panel=>Number.isFinite(panel.score)).map(({x,y,w,h,angle,crop,phase,fit})=>{
+      w*=fit;
+      h*=fit;
+      return {x,y,w,h,angle,crop,bands:ice?rockFaceBands(w,h,phase,true):limestoneLedgeBands(w,h,phase)};
+    });
+    if(!placed.length)return null;
+    // Collect just the mesh triangles under a possible panel. The narrow
+    // depth mask cannot tint transparent rubble or paint a shape's outline.
+    const candidates=new Set();
+    for(const {x,y,w,h} of placed){
+      const reach=Math.max(w,h)*.61;
+      for(let row=Math.floor((y-reach)/rockPatchSide);row<=Math.floor((y+reach)/rockPatchSide);row++){
+        for(let col=Math.max(0,Math.floor((x-reach)/rockPatchSide));col<=Math.min(patchWidth-1,Math.floor((x+reach)/rockPatchSide));col++){
+          for(const at of bins.get(row*patchWidth+col)||[])candidates.add(at);
+        }
+      }
+    }
+    const mask=new Path2D();
+    for(const at of candidates){
+      const points=[0,6,12].map(k=>[vertices[at+k],vertices[at+k+1],0,vertices[at+k+3]]);
+      const inside=inset(points,ice?.64:.47);
+      if(inside.length<3)continue;
+      const area=inside.reduce((sum,[x,y],i)=>{
+        const [a,b]=inside[(i+1)%inside.length];
+        return sum+x*b-y*a;
+      },0);
+      if(area<0)inside.reverse();
+      mask.moveTo(inside[0][0],inside[0][1]);
+      for(let i=1;i<inside.length;i++)mask.lineTo(inside[i][0],inside[i][1]);
+      mask.closePath();
+    }
+    return {mask,panels:placed};
+  }
+
+  function rockReliefScree(shape,project,clearance) {
+    const shadow=new Path2D(),face=new Path2D(),light=new Path2D(),stones=[];
+    const fragment=(path,points)=>{
+      path.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
+      path.closePath();
+    };
+    const count=shape.reliefCells.length,w=world.w,chance=Math.min(.9,135/count);
+    const limestone=shape.reliefRegion===1;
+    const rockAtlas=limestone||shape.reliefRegion===7?AD?.obj?.[shape.reliefRegion]:null;
+    for(const cell of shape.reliefCells){
+      const x=cell%w,y=Math.floor(cell/w);
+      for(const [dx,dy] of D4){
+        if(world.solid[cell+dx+dy*w])continue;
+        const seed=193+dx*11+dy*19;
+        // Only the front edge needs dressing. Small groups tucked into
+        // the existing footing soften the toe and carry the local stone.
+        if(rockAtlas&&count>24&&dx+dy>0&&hash(x,y,seed+81)<(limestone?.33:.24)){
+          const size=(limestone?8.2:6.4)+hash(x,y,seed+78)*4.2;
+          const along=hash(x,y,seed+84)*.27-.135;
+          const style=Number(hash(x,y,seed+87)>.5);
+          const [u,v]=project([x+.5+dx*.24-dy*along,y+.5+dy*.24+dx*along,0]);
+          for(let k=0;k<2;k++){
+            const crop=rockAtlas[k===style?'rock1':'rock0'];
+            if(!crop)continue;
+            const sw=k?size*.53:size,sh=sw*crop[3]/crop[2];
+            let left=u-sw*.5+(k?.42*size*(dx-dy):0),top=v-sh+(k?size*.115:0);
+            if(limestone){
+              // Pin the limestone groups close to the toe, where they
+              // are visible beneath the raised face. Keep both bases
+              // inside this tile and try slightly uphill beside the road.
+              const tangent=along+(k?.205:0)*(style?1:-1);
+              const [mx,my]=project([x+.5+dx*.37-dy*tangent,y+.5+dy*.37+dx*tangent,0]);
+              left=mx-sw*.5;top=my-sh;
+              if(clearance&&!clearance.roomForStone(left,top,sw,sh)){
+                const [ix,iy]=project([x+.5+dx*.22-dy*tangent,y+.5+dy*.22+dx*tangent,0]);
+                left=ix-sw*.5;top=iy-sh;
+              }
+            }
+            // The entire sprite, including the painted base shadow, has
+            // to clear the road and the open side of an interior gap.
+            if(clearance&&!clearance.roomForStone(left,top,sw,sh))continue;
+            stones.push({crop,left,top,w:sw,h:sh});
+          }
+        }
+        if(hash(x,y,seed)>chance)continue;
+        const small=j=>j===0&&hash(x,y,seed+51)<.32;
+        for(let j=0;j<3;j++){
+          const n=k=>hash(x*3+j,y,seed+k*37);
+          const along=.08+.84*n(1),inward=.08+n(2)*.25;
+          const a=x+.5+dx*(.5-inward)-dy*(along-.5);
+          const b=y+.5+dy*(.5-inward)+dx*(along-.5);
+          const [u,v]=project([a,b,0]);
+          const radius=.65+(small(j)?6.6:3.2)*n(3)**1.8,high=radius*(.61+n(4)*.55);
+          if(clearance&&!clearance.roomForStone(u-radius*1.2,v-high,2.4*radius,high+radius*.5))continue;
+          const cut=(n(5)-.5)*radius*.7;
+          fragment(shadow,[[u-radius*1.2,v],[u+radius*.5,v-1],[u+radius*1.2,v+1],[u,v+radius*.45]]);
+          fragment(face,[[u-radius,v],[u-radius*.53,v-high*.67],[u+cut,v-high],
+            [u+radius*.79,v-high*.28],[u+radius,v],[u+radius*.36,v+high*.3]]);
+          fragment(light,[[u-radius*.9,v],[u-radius*.46,v-high*.6],[u+cut,v-high],
+            [u+radius*.65,v-high*.32],[u+cut,v-high*.34]]);
+        }
+      }
+    }
+    return {shadow,face,light,stones};
+  }
+
+  function rockPatchFor(view,x,y) {
+    const key=y*view.patchWidth+x;
+    let slot=view.slots.get(key);
+    if(!slot)view.slots.set(key,slot={});
+    if(slot.hasStone===false)return false;
+    let mesh=view.mesh||view.transient;
+    if(slot.hasStone==null){
+      if(!mesh){
+        if(rockReliefCold>=2){rockPatchUnmeasured=true;return null;}
+        mesh=rockReliefPaths(view);
+      }
+      slot.hasStone=mesh.bins.has(key);
+      if(!slot.hasStone)return false;
+    }
+    if(slot.requested!==rockReliefFrame){
+      slot.requested=rockReliefFrame;
+      rockPatchDemand++;
+      if(view.region===1)tallyPatchDemand++;
+    }
+    const cached=rockReliefPatches.get(slot);
+    if(cached){
+      cached.frame=rockReliefFrame;
+      rockPatchWarm++;
+      if(cached.authored)rockAuthoredPatches++;
+      return cached;
+    }
+    // At most four cold patches, and stop after a small measured slice.
+    // A warm camera only blits existing patches.
+    if(rockPatchCold>=4||rockPatchCold&&performance.now()-rockPatchStarted>5)return null;
+    if(!view.mesh&&!view.transient&&rockReliefCold>=2)return null;
+    let canvas=freeRockPatches.pop();
+    if(!canvas&&rockReliefPatches.size<rockPatchPlan.capacity)canvas=mk(rockPatchBacking,rockPatchBacking);
+    if(!canvas)return null;
+    if(!rockPatchCold)rockPatchStarted=performance.now();
+    mesh||=rockReliefPaths(view);
+    rockPatchCold++;
+    const g=canvas.getContext('2d');
+    const maxSolve=rockPatchPixels+2;
+    rockPatchScratch||=MountainTerrain.reliefScratch(maxSolve);
+    rockPatchCoarse||=new Uint8ClampedArray(maxSolve**2*4);
+    rockPatchImage||=g.createImageData(rockPatchBacking,rockPatchBacking);
+    const detail=rockPatchPlan.detail,pixels=Math.min(detail,rockPatchPixels);
+    const step=rockPatchSide/pixels,solve=pixels+2;
+    const ox=x*rockPatchSide,oy=y*rockPatchSide,clearance=view.clearance?.coverage;
+    MountainTerrain.paintReliefPatch(rockPatchCoarse,rockPatchScratch,mesh.vertices,mesh.bins.get(key),
+      view.region,view.worldX,view.worldY,ox-step,oy-step,solve,solve*step,clearance);
+    MountainTerrain.finishReliefPatch(rockPatchImage.data,rockPatchCoarse,view.region,
+      view.worldX,view.worldY,ox,oy,detail,pixels,rockPatchSide,clearance);
+    g.putImageData(rockPatchImage,0,0);
+    const authored=view.region===1&&bakeLimestoneFace(g,view,ox,oy,detail);
+    if(!usesNativeRockDetail(view.region))overlayRockGrain(g,view,ox,oy);
+    const entry={canvas,frame:rockReliefFrame,created:rockReliefFrame,authored};
+    rockReliefPatches.set(slot,entry);
+    if(authored)rockAuthoredPatches++;
+    return entry;
+  }
+
+  const reliefDetailMaterial=[null,'rock','rock','shingle','rock','volcanic','rock','frozen','rock'];
+  const usesNativeRockDetail=region=>region===1||region===7;
+  function overlayRockGrain(g,view,x,y) {
+    const pattern=GPAT[reliefDetailMaterial[view.region]]||GPAT.rock;
+    if(!pattern)return;
+    // Use a little of the existing sharp ground material at native grain.
+    // This is baked once into the patch's alpha. Warm drawing stays a blit.
+    const density=rockPatchPlan.detail/rockPatchSide;
+    const ox=(view.worldX+x)*density-rockPatchGutter,oy=(view.worldY+y)*density-rockPatchGutter;
+    const sx=.68,sy=1.04;
+    g.save();
+    g.globalCompositeOperation='source-atop';
+    g.globalAlpha=view.region===7?.135:.16;
+    g.translate(-ox,-oy);
+    g.scale(sx,sy);
+    g.fillStyle=pattern;
+    g.fillRect(ox/sx,oy/sy,rockPatchBacking/sx,rockPatchBacking/sy);
+    g.restore();
+  }
+
+  function paintNativeRockDetail(g,view,left,top,right,bottom,ready,pending) {
+    const mesh=view.mesh||view.transient;
+    if(!mesh||world.rockAudit?.hideNativeRockDetail)return;
+    const groundOnly=world.rockAudit?.useGroundRockDetail;
+    const pattern=groundOnly?gpat(reliefDetailMaterial[view.region]):null;
+    let image,crops,panels;
+    if(groundOnly){
+      if(!pattern)return;
+    }else{
+      if(!mesh.detail)return;
+      panels=mesh.detail.panels.filter(({x,y,w,h})=>{
+        const reach=Math.max(w,h)*.61;
+        return x+reach>=left&&x-reach<=right&&y+reach>=top&&y-reach<=bottom;
+      });
+      if(!panels.length)return;
+      if(view.region===7){
+        image=rangeImg(4);
+        crops=snowFaces;
+      }else{
+        const source=img('sc.webp');
+        if(source.ok)image=source.im;
+        crops=limestoneLedges;
+      }
+      if(!image)return;
+    }
+    g.save();
+    if(pending.length){
+      // Keep detail on the settled faces while new patches fade in.
+      const settled=new Path2D();
+      for(const [,x,y,alpha] of ready)if(alpha===1)settled.rect(x,y,rockPatchSide,rockPatchSide);
+      g.clip(settled);
+    }
+    g.clip(groundOnly?mesh.shoulder:mesh.detail.mask);
+    if(view.clearance)g.clip(view.clearance.clip);
+    g.globalCompositeOperation=groundOnly||view.region===7?'soft-light':'source-over';
+    if(groundOnly){
+      const scale=view.region===7?.36:.32;
+      g.globalAlpha=view.region===7?.42:.36;
+      g.translate(-view.worldX,-view.worldY);
+      g.scale(scale,scale);
+      g.fillStyle=pattern;
+      g.fillRect((left+view.worldX)/scale,(top+view.worldY)/scale,(right-left)/scale,(bottom-top)/scale);
+    }else{
+      for(const {x,y,w,h,angle,crop,bands} of panels){
+        const [sx,sy,sw,sh]=crops[crop];
+        g.save();
+        g.translate(x,y);
+        g.rotate(angle);
+        // The curved, offset bands use one continuous source placement
+        // and taper the opacity into the surrounding procedural shoulder.
+        for(const {path,opacity} of bands){
+          g.clip(path);
+          g.globalAlpha=opacity;
+          g.drawImage(image,sx,sy,sw,sh,-w/2,-h/2,w,h);
+          rockStoneFaceDraws++;
+        }
+        g.restore();
+      }
+    }
+    g.restore();
+    rockDetailPasses++;
+  }
+
+  function paintReliefSkin(g,left,top,width,height,view) {
+    const {style,clearance}=view;
+    const m=g.getTransform();
+    // The reveal pass uses a smaller canvas and an offset transform. Only
+    // visit the patches visible on that backing buffer.
+    const L=Math.max(0,-left,-m.e/m.a-left),R=Math.min(width,vw-left,(g.canvas.width-m.e)/m.a-left);
+    const A=Math.max(-style.rise,-top,-m.f/m.d-top),B=Math.min(height,vh-top,(g.canvas.height-m.f)/m.d-top);
+    if(R<=L||B<=A)return;
+    const pending=[],ready=[];
+    for(let y=Math.floor(A/rockPatchSide);y<Math.ceil(B/rockPatchSide);y++){
+      for(let x=Math.floor(L/rockPatchSide);x<Math.ceil(R/rockPatchSide);x++){
+        const patch=rockPatchFor(view,x,y);
+        if(patch){
+          const alpha=Math.min(1,(rockReliefFrame-patch.created+1)/2);
+          ready.push([patch.canvas,x*rockPatchSide,y*rockPatchSide,alpha]);
+          if(alpha<1)pending.push([x*rockPatchSide,y*rockPatchSide]);
+        }else if(patch===null)pending.push([x*rockPatchSide,y*rockPatchSide]);
+      }
+    }
+    g.save();
+    g.translate(left,top);
+    if(pending.length){
+      rockPatchPending+=pending.length;
+      const missing=new Path2D();
+      for(const [x,y] of pending)missing.rect(x,y,rockPatchSide,rockPatchSide);
+      g.save();g.clip(missing);
+      if(clearance)g.clip(clearance.clip);
+      const mesh=view.mesh||view.transient;
+      if(mesh){
+        g.fillStyle=style.dark;g.globalAlpha=.2;g.fill(mesh.skin);
+        g.fillStyle=style.color;g.globalAlpha=.85;g.fill(mesh.shoulder);
+      }else{
+        g.fillStyle=style.color;g.globalAlpha=.61;g.fill(view.shape.path);
+      }
+      g.restore();
+    }
+    const detail=rockPatchPlan.detail;
+    if(clearance&&detail<rockPatchPixels)g.clip(clearance.clip);
+    g.imageSmoothingEnabled=true;
+    const nativeDetail=usesNativeRockDetail(view.region);
+    const padded=nativeDetail&&world.rockAudit?.padRockPatchSource;
+    const step=rockPatchSide/detail,border=step*rockPatchGutter,span=rockPatchSide+2*border;
+    const offsetX=(Math.round(m.e+left*m.a)-m.e)/m.a-left;
+    const offsetY=(Math.round(m.f+top*m.d)-m.f)/m.d-top;
+    if(padded&&!rockPatchClip){
+      rockPatchClip=new Path2D();
+      rockPatchClip.rect(0,0,rockPatchSide,rockPatchSide);
+    }
+    for(const [canvas,x,y,alpha] of ready){
+      g.globalAlpha=alpha;
+      if(padded){
+        // Clip in destination space so the scaled image still samples the
+        // gutter. Snap adjacent clips to the same device-pixel boundary.
+        g.save();
+        g.translate(x+offsetX,y+offsetY);
+        g.clip(rockPatchClip);
+        g.drawImage(canvas,-border-offsetX,-border-offsetY,span,span);
+        g.restore();
+        rockPaddedBlits++;
+      }else{
+        g.drawImage(canvas,rockPatchGutter,rockPatchGutter,detail,detail,
+          x,y,rockPatchSide,rockPatchSide);
+      }
+      rockReliefTextureDraws++;
+    }
+    const highDensityTally=view.region===1&&detail>rockPatchFine;
+    if(nativeDetail&&!highDensityTally&&ready.some(patch=>patch[3]===1))paintNativeRockDetail(g,view,L,A,R,B,ready,pending);
+    g.restore();
+  }
+
+  function finishRockRelief() {
+    for(const [shape,entry] of visibleRockRelief){
+      entry.transient=null;
+      if(entry.frame===rockReliefFrame)continue;
+      visibleRockRelief.delete(shape);
+      rockReliefTriangles-=entry.mesh?.triangles||0;
+    }
+    for(const [patch,entry] of rockReliefPatches){
+      if(entry.frame>=rockReliefFrame-1)continue;
+      rockReliefPatches.delete(patch);
+      if(freeRockPatches.length<4)freeRockPatches.push(entry.canvas);
+      else entry.canvas.width=entry.canvas.height=0;
+    }
+    // Wait until all visible meshes have reported demand. Otherwise each
+    // newly discovered shape can trigger another full cache rebuild.
+    if(rockPatchUnmeasured){tallyPatchStableFrames=0;return;}
+    const tallyOnly=tallyPatchDemand>0&&tallyPatchDemand===rockPatchDemand;
+    if(tallyOnly&&!P?.moving&&tallyPatchDemand===lastTallyPatchDemand)tallyPatchStableFrames++;
+    else tallyPatchStableFrames=0;
+    lastTallyPatchDemand=tallyOnly?tallyPatchDemand:0;
+    if(rockPatchDemand>rockPatchPlan.capacity){
+      nextRockPatchPlan=MountainTerrain.reliefCache(rockPatchDemand);
+    }else if(tallyPatchStableFrames>=4&&rockPatchPlan.detail<=rockPatchFine){
+      // A settled, sparse Tallyport view can spend the same backing
+      // allowance on sharper authored texture, with room for a few more patches.
+      const sharp=MountainTerrain.reliefCache(tallyPatchDemand+3,160);
+      if(sharp.detail>=rockPatchFine+16)nextRockPatchPlan=sharp;
+    }else if(!rockPatchDemand&&!rockPatchPending&&rockPatchPlan.detail>rockPatchFine){
+      nextRockPatchPlan=MountainTerrain.reliefCache(0);
+    }else if(!rockPatchPending&&(!rockPatchDemand||rockPatchResized&&rockReliefFrame-rockPatchResized>=12)){
+      // Recover fine detail away from relief or after a settled viewport
+      // change. Avoid rebuilding the cache repeatedly while panning or zooming.
+      rockPatchResized=0;
+      if(rockPatchPlan.detail<rockPatchFine){
+        const improved=MountainTerrain.reliefCache(rockPatchDemand+(rockPatchDemand?4:0));
+        if(improved.detail>rockPatchPlan.detail)nextRockPatchPlan=improved;
+      }
+    }
+  }
+
+  function beginRockRelief() {
+    rockReliefFrame++;
+    rockReliefCold=rockReliefWarm=rockReliefTextureDraws=0;
+    rockPaddedBlits=rockDetailPasses=rockStoneFaceDraws=rockAuthoredPatches=0;
+    rockPatchCold=rockPatchWarm=rockPatchPending=rockPatchDemand=tallyPatchDemand=0;
+    rockPatchUnmeasured=false;
+    if(vw!==rockPatchWidth||vh!==rockPatchHeight){
+      rockPatchWidth=vw;rockPatchHeight=vh;rockPatchResized=rockReliefFrame;
+      tallyPatchStableFrames=0;
+    }
+    if(nextRockPatchPlan.detail===rockPatchPlan.detail)return;
+    for(const {canvas} of rockReliefPatches.values())canvas.width=canvas.height=0;
+    for(const canvas of freeRockPatches)canvas.width=canvas.height=0;
+    rockReliefPatches.clear();
+    freeRockPatches.length=0;
+    rockPatchImage=null;
+    rockPatchPlan=nextRockPatchPlan;
+    rockPatchBacking=rockPatchPlan.detail+2*rockPatchGutter;
+  }
+
+  function frostRockArch(im) {
+    if(highwatchArchSource===im)return highwatchArch;
+    const w=64,h=75;
+    highwatchArch ||= mk(w,h);
+    const g=highwatchArch.getContext('2d');
+    g.save();
+    g.clearRect(0,0,w,h);
+    g.drawImage(im,0,0,w,h);
+    g.globalCompositeOperation='saturation';
+    g.fillStyle='#8c8c8c';g.fillRect(0,0,w,h);
+    g.globalCompositeOperation='color';
+    g.fillStyle='#a0aeb8';g.fillRect(0,0,w,h);
+    // Keep the same authored stone silhouette and open center.
+    g.globalCompositeOperation='destination-in';
+    g.drawImage(im,0,0,w,h);
+    g.restore();
+    highwatchArchSource=im;
+    return highwatchArch;
+  }
+
   function paintRock(g,layer,im,X,Y,w,h,flip) {
     const shape=layer.footing;
     if(!shape)return;
+    if(shape.art.k!=null&&world.rockAudit?.maskedRange===shape.art.k)return;
     const [rx,ry]=layer.rockContact;
     const left=X+w/2+(shape.lo-1-rx+ry)*T,top=Y+h+(shape.back-rx-ry)*T/2;
     const width=(shape.hi-shape.lo+2)*T,height=(shape.front-shape.back)*T/2;
-    if(left>vw+16||left+width< -16||top>vh+h+16||top+height< -8)return;
+    const localStyle=MountainTerrain.reliefStyles[shape.reliefRegion];
+    if(localStyle){
+      const rise=layer.rockFloor?0:localStyle.rise;
+      if(left>vw+1||left+width< -1||top-rise>vh+1||top+height< -1)return;
+    }else if(left>vw+16||left+width< -16||top>vh+h+16||top+height< -8)return;
+    if(shape.art.kind==='sc_arch'&&shape.art.r===7)im=frostRockArch(im);
+    const audit=world.rockAudit;
+    if(shape.art.k!=null&&audit?.rangeDraws)audit.rangeDraws.set(shape.art.k,(audit.rangeDraws.get(shape.art.k)||0)+1);
+    if(layer.rockFloor&&localStyle){
+      const {scree,clearance}=rockReliefView(shape);
+      g.save();g.translate(left,top);
+      g.clip(shape.path);
+      if(clearance&&shape.art.kind==='sc_boulders')g.clip(clearance.clip);
+      g.fillStyle='#18181872';g.fill(scree.shadow);
+      g.fillStyle=localStyle.dark;g.fill(scree.face);
+      g.fillStyle=localStyle.light;g.globalAlpha=.78;g.fill(scree.light);
+      if(shape.art.kind==='sc_boulders'){
+        const [x,y,w,h]=shape.stone;
+        g.save();g.globalAlpha=.17;
+        g.drawImage(im,x*im.width,y*im.height,w*im.width,h*im.height,0,0,width,height);
+        g.restore();
+      }
+      const atlas='o'+shape.reliefRegion+'.webp';
+      if(scree.stones.length&&have(atlas)){
+        g.globalAlpha=.87;
+        g.imageSmoothingEnabled=true;
+        for(const stone of scree.stones){
+          const {crop,left:x,top:y,w,h}=stone;
+          if(left+x+w<0||left+x>vw||top+y+h<0||top+y>vh)continue;
+          g.drawImage(IMG[atlas].im,...crop,x,y,w,h);
+        }
+      }
+      g.restore();
+      return;
+    }
     const stone=rangeImg(shape.material)||im;
     const crop=stone===im?shape.stone:rangeStone;
     if(layer.rockFloor){
@@ -1676,6 +2524,16 @@
       g.drawImage(im,-w/2,-h,w,h);
       g.restore();
       rockLedges(g,shape,stone,crop,left,top,false,shape.travelEdge);
+      return;
+    }
+
+    if(shape.reliefRegion){
+      const view=rockReliefView(shape),{rise}=view.style;
+      const draw=q=>paintReliefSkin(q,left,top,width,height,view);
+      const focus=tallyView.focus;
+      if(focus&&layer[0]>focus.depth)
+        revealRock(g,draw,focus,[left-2,top-rise-2,left+width+2,top+height+2]);
+      else draw(g);
       return;
     }
 
@@ -2179,7 +3037,7 @@
       const horizontal = Math.abs(next[0] - cx) > Math.abs(next[1] - cy);
       const ex = r===4?1097:cx+(horizontal?Math.sign(next[0]-cx)*31:6);
       const ey = r===4?1647:cy+(horizontal?-6:Math.sign(next[1]-cy)*25);
-      // The Examiner and both sides of the fighting court need outdoor ground.
+      // Keep the former court as a public square and legacy route anchor.
       rect(ex - 3, ey - 3, ex + 3, ey + 3, 3, 0);
       for(let y=ey-3;y<=ey+3;y++)for(let x=ex-3;x<=ex+3;x++)m.townPublic[ix(x,y)]=r;
       const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y)
@@ -2276,7 +3134,6 @@
       folk.forEach((f, i) => { const ak = AD && AD.chars.folk[r][i]; E('npc', FP[i][0], FP[i][1], { i, name: f[0], sub: f[1], ak, pt: portOf(r, i), spr: folkSprite(ak, f[0]) }); });
       const inRm = (slot, dx, dy) => { const o = m.blds.find(b => b.r === r && b.slot === slot && b.enter); return o ? [o.x + o.room.keep[0], o.y + o.room.keep[1]] : [dx, dy]; }, tp = inRm('tavern', cx - 13, cy - 1);
       E('tavern', tp[0], tp[1], { name: 'Tavern keeper', sub: host.tavern(r), ak: XA.tavern, pt: 'G09_1', spr: folkSprite(XA.tavern, 'tav' + r, { apron: '#8a7a5a' }) });
-      E('registrar', cx + 4, cy - 3, { name: 'Clerk of the Trials', sub: 'Marks', ak: XA.registrar, pt: 'G09_3', spr: folkSprite(XA.registrar, 'reg' + r, { hat: '#2a2e34', top: '#3a3a52' }) });
       const [mx,my]=townPoint(r,town.market);
       E('stallkeep', mx+1, my+1, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) });
       put(mx,my,'stall',r);
@@ -2310,8 +3167,8 @@
       const rivalAt=r===4?[1099,1668]:[cx+2,cy+2];
       E('rival', ...rivalAt, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: rivalAt, range: 5, t: 2 });
       let placed = 0; for (let k = 0; k < 60 && placed < 8; k++) { const x = cx - 22 + (q() * 45 | 0), y = cy - 16 + (q() * 28 | 0), i = ix(x, y), tt = m.t[i]; if ((tt !== 2 && tt !== 3) || m.solid[i] || m.occ.has(i)) continue; const ak = pool.length ? pool[(r * 7 + placed * 3 + 1) % pool.length] : null, nm = names(r)[placed % 12]; E('folk', x, y, { name: nm, sub: 'Townsfolk', ak, wk: 'K' + String(host.folkIdx(nm) + 1).padStart(2, '0'), spr: folkSprite(ak, nm + r), wander: 2, t: q() * 3 }); placed++; }
-      road([ex, ey + 3], townArrival(r)); for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
-      E('boss', ex, ey, { name: host.bossName(r), sub: 'Examiner', spr: bossSprite(r), big: 1 }); m.spots['boss' + r] = [ex, ey];
+      road([ex, ey + 3], townArrival(r));
+      m.spots['boss' + r] = [ex, ey];
     }
     worldGrowCapital(m, EE, put, lamp);
     m.roadParcels=new Set();
@@ -2674,7 +3531,21 @@
           if(m.t[i]===6)counts.bridges++;
         }
       }
-      m.rockAudit={...counts,rangeCells,...fittedRock,footing:rockFooting,placements:visibleRocks.map(rock=>({
+      m.rockAudit={...counts,rangeCells,...fittedRock,footing:rockFooting,
+        reliefStats:()=>({cold:rockReliefCold,warm:rockReliefWarm,textureDraws:rockReliefTextureDraws,
+          paddedBlits:rockPaddedBlits,detailPasses:rockDetailPasses,stoneFaceDraws:rockStoneFaceDraws,
+          authoredPatches:rockAuthoredPatches,
+          cachedShapes:visibleRockRelief.size,cachedTriangles:rockReliefTriangles,
+          vertexBytes:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.mesh?.vertices.byteLength||0),0),
+          patchCold:rockPatchCold,patchWarm:rockPatchWarm,patchPending:rockPatchPending,
+          patchDemand:rockPatchDemand,patchCapacity:rockPatchPlan.capacity,patchDetail:rockPatchPlan.detail,
+          canvasBytes:(rockReliefPatches.size+freeRockPatches.length)*rockPatchBacking**2*4,
+          archBytes:highwatchArch?highwatchArch.width*highwatchArch.height*4:0,
+          scratchBytes:rockPatchScratch?Object.values(rockPatchScratch).reduce((n,buffer)=>n+buffer.byteLength,0)+
+            (rockPatchImage?.data.byteLength||0)+rockPatchCoarse.byteLength:0,
+          clearanceIntervals:[...visibleRockRelief.values()].reduce((n,entry)=>n+(entry.clearance?.intervals||0),0)}),
+        reliefClearance:shape=>shape.reliefRegion&&rockReliefClearance(shape,MountainTerrain.reliefStyles[shape.reliefRegion]),
+        placements:visibleRocks.map(rock=>({
         art:rock.art,cells:rockFootings.get(rock.art),range:!!rock.range
       }))};
     }
@@ -2684,6 +3555,7 @@
     fitTownNpcApproaches(m,fittedReachable);
     placeFieldBooksellers(m,fittedReachable);
     placeKellArchive(m,fittedReachable);
+    placePilgrimageSites(m,fittedReachable);
     placeFieldGuideCat(m,fittedReachable);
     m.forageReach = fittedReachable;
     const fittedSaddle = MountainTerrain.saddle(m, fittedReachable);
@@ -2722,6 +3594,9 @@
     // Fit the cave mouth and both dry pads against completed hydrology and
     // final permanent travel collision, including bridge and camp approaches.
     fitCaveEntrances(m);
+    installPilgrimageGrounds(m,fittedReachable);
+    placePilgrimagePortal(m,fittedReachable);
+    cartographyPilgrimage(m);
     m.rockTravelLandings=new Set([...m.doorApproaches,...m.stairApproaches]);
     // The fitted ledger can keep an approach on its existing material.
     // Include the unpaved cells without duplicating the painted roads.
@@ -2737,6 +3612,10 @@
     for(const [x,y,radius] of m.saddle?.path||[])for(let dy=-radius;dy<=radius;dy++){
       const cell=ix(x,y+dy);
       if(fittedReachable[cell]&&!m.solid[cell])m.rockTravelLandings.add(cell);
+    }
+    for(const pitch of m.pilgrimageGrounds.values()){
+      for(const [x,y] of [pitch.gate,pitch.board,pitch.approach,pitch.railView,pitch.watchView].filter(Boolean))
+        m.rockTravelLandings.add(ix(x,y));
     }
     m.riverSurface=RiverSurface.prepare(m,WorldAtlas,Geography.freshwaterAt);
     yield 0.96;
@@ -2841,7 +3720,8 @@
         D4.some(([dx,dy])=>dry(x+dx,y+dy)&&landmarkStepClear(m,x,y,x+dx,y+dy)&&
           landmarkStepClear(m,x+dx,y+dy,x,y)))p=home;
     }else p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,(x,y)=>
-      !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
+      !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&
+      !m.pilgrimageSiteCells?.has(y*m.w+x)&&!m.pilgrimageCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
     const inst=host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
@@ -2857,7 +3737,7 @@
     const radius=(t.rad||7)+4;
     const saved=new Set(Object.values(host.farmPatches?.()||{}).map(patch=>patch.pos?.join(',')));
     saved.add(reidOatVerge.join(','));
-    const suitable=m.forageReach?(x,y)=>wildSurfaceGround(m,t.r,x,y)&&!saved.has(x+','+y):undefined;
+    const suitable=m.forageReach?(x,y)=>wildSurfaceGround(m,t.r,x,y)&&!saved.has(x+','+y)&&!m.pilgrimageSiteCells?.has(y*m.w+x)&&!m.pilgrimageCells?.has(y*m.w+x):undefined;
     const p=freeNear(m,t,radius,suitable)||suitable&&forageSearch([t.x,t.y],radius+8,(x,y)=>{
       const cell=y*m.w+x;
       return suitable(x,y)&&m.t[cell]<=1&&!m.keep[cell]&&!m.occ.has(cell)&&
@@ -3283,12 +4163,15 @@
   const blocked = (x,y,ignore)=>{
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
     const i=y*map.w+x;
+    if(map===world && (pilgrimageGroundCover(map,x,y) || ignore?.pilgrimageOpponent &&
+      pilgrimageBout && PilgrimageCompetitionGrounds.blocked(pilgrimageBout.pitch,x,y)))return true;
     if(map.solid[i]||!DungeonDiagonal.fixtureClear(map.layout,x,y,x,y))return true;
     const e=map.occ.get(i);
     return !!e&&e!==ignore;
   };
   function playerBlocked(x,y,continuous=false) {
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
+    if(pilgrimageGroundPlayerBlocked(x,y))return true;
     const index=y*map.w+x;
     const housing=map.estateRoom;
     const household=P?.venueFloor?.type==='estate'?P.venueFloor.building:
@@ -3386,8 +4269,11 @@
       plate.title.hidden=!subtitle;
       plate.label.setAttribute('aria-description',calling?'Over here! Walk over and tap Odalys.':
         selected?(subtitle?subtitle+'. ':'')+'Tap again to interact.':'Select character.');
+      plate.label.classList.remove('job-above');
       plate.width=plate.label.offsetWidth;
       plate.height=plate.label.offsetHeight;
+      plate.nameWidth=plate.name.offsetWidth+10;
+      plate.nameHeight=Math.max(24,plate.name.offsetHeight+8);
     }
     plate.x=x;plate.y=y;
   }
@@ -3407,10 +4293,17 @@
       label.style.top=bottom+'px';
       label.style.zIndex=plate.calling?'3':plate.selected?'2':speaker===GUIDE?'1':'0';
       // Keep existing fixture and combat taps reachable under visible text.
-      const covered=(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
+      const overlaps=(left,right,top)=>(status&&left<status.right&&right>status.left&&top<status.bottom&&bottom>status.top)||
         labelTargets.some(t=>left<t.x+t.width/2&&right>t.x-t.width/2&&
           top<(t.plate?t.y+13:(t.band?.bottom??t.y+3))&&
           bottom>(t.plate?t.y-13:(t.band?.top??t.y-12)));
+      // A long job title can expand over a fixture after the first tap.
+      // Keep the second tap on the original name and the fixture reachable.
+      let covered=overlaps(left,right,top);
+      const above=covered && plate.selected && !plate.calling && !plate.title.hidden &&
+        !overlaps(x-plate.nameWidth/2,x+plate.nameWidth/2,bottom-plate.nameHeight);
+      label.classList.toggle('job-above',above);
+      if(above)covered=false;
       label.style.pointerEvents=covered?'none':'';
       if(!covered && fixtureAt && fixtureAt.x>=left-2 && fixtureAt.x<=right+2 &&
           fixtureAt.y>=top-2 && fixtureAt.y<=bottom+2)obstructed=true;
@@ -3516,7 +4409,7 @@
     if(!body&&!(label&&Number.isFinite(interactionDistance(label)))&&waterTap(wx,wy))return;
     if(piloting()){sailTo(Math.floor(wx),Math.floor(wy));return;}
     if(tapBoatSeller(px,py))return;
-    if(householdTap(wx,wy))return;
+    if(householdTap(wx,wy,px,py))return;
     if (GHOST) {
       if(GHOST.kind==='upgrade')return;
       const targeted=GHOST.kind==='plot';
@@ -3676,6 +4569,8 @@
     if (!host.calendar) clock = (clock + dt / 600) % 1;
     for (const a of anims) { a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d && a.end) a.end(); } anims = anims.filter(a => a.t < a.d);
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
+    updatePilgrimageWatch(dt);
+    if(pilgrimageWatch){syncSceneControls(false);return;}
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
     if(map.marketDrawbridge)marketBridgeTick(dt);
     if(stepCombatApproach(dt))return;
@@ -3722,6 +4617,7 @@
         if(d<=distance)onTile();
       }
     } else P.walk = 0;
+    if (stepPilgrimagePortal(fromX,fromY))return;
     if (map.ship?.phase === 'arrival' && !map.ship.landing && Prologue.atExit(P.x,P.y)) {
       map.ship.landing = true;
       host.shipLanded?.(map.ship.owner);
@@ -3732,7 +4628,7 @@
     reidLessonStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
-    for (const e of map.ents) { if(e.hidden || e.dungeonPursuit || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    for (const e of map.ents) { if(e.hidden || e.dungeonPursuit || e.pilgrimageSpectator || e.pilgrimageOpponent || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -4406,6 +5302,7 @@
 
   let spareChargeActors = [];
   function draw() { heroPaintImage=null; if (P && host.app) { const ak = artVer + JSON.stringify(host.app()); if (P.sv !== ak) { P.sv = ak;P.gaitProfile=paintedProfile(host.app()); P.spr = heroArt(); } }
+    beginRockRelief();
     WORLD_BUILDING_CACHE.beginFrame();
     const chargeActors = spareChargeActors || [];
     spareChargeActors = null;
@@ -4430,8 +5327,9 @@
     const centerX=(frame?baseX:baseX+cameraShift[0])/zoom;
     const centerY=(frame?baseY+vv*zoom*.10:baseY+cameraShift[1])/zoom;
     const target=!castFocus&&viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
-    const focusX=frame ? frame.x : target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
-    const focusY=frame ? frame.y : target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
+    const watchCamera=pilgrimageWatchCamera();
+    const focusX=watchCamera ? watchCamera[0] : frame ? frame.x : target&&!pilgrimageBout&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
+    const focusY=watchCamera ? watchCamera[1] : frame ? frame.y : target&&!pilgrimageBout&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
     setTallyCamera(focusX,focusY,centerX,centerY);
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
     cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
@@ -4517,6 +5415,7 @@
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
     if(tallyView)g.restore();
+    drawPilgrimageGrounds(g,x0,y0,x1,y1);
     const fishingTargets=localFishingTargets(now).filter(target=>!cast?.patch||String(cast.patch.cell)!==String(target.patchCell)), fishingFocused=fishingInput(fishingTargets);
     const rangeOrigin=map===world&&host.fishingEnabled?.()&&!GHOST&&sceneFishingOrigin();
     drawFieldPlots(g);
@@ -4625,7 +5524,7 @@
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(map.ship)shipLayers(list);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
-      if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
+      if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);pilgrimageTerraceRail(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
       tallyBuildings(list,measuredVisible,now);}
     const fr=(now/260|0)%2,heroContact=P.fy*T+15;
     const heroDepth=(tallyView?heroContact:worldHeroSort(heroContact))+(vFloor?1000:0);
@@ -4638,6 +5537,7 @@
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
       if(e.kind==='roadsign')e.obj=roadSignArt(e,!!tallyView)||e.obj;
       if(e.kind==='caveEntry'||e.kind==='caveExit')e.obj=cavePortalArt();
+      if(e.portal && e.kind==='pilgrimage-site')e.obj=pilgrimagePortalArt();
       if (e.obj?.c) {
         const sc=e.objectScale||1;
         let alpha=1;
@@ -4893,6 +5793,17 @@
     drawCreatureBreaths(g,ox0,oy0);
     // blows and bolts
     for (const s of slashes) { if(s.breath)continue; const u=s.t/(s.d||.2),[X,Y]=tallyEffectPoint(s.x,s.y,4+(s.rise||0)*u*T,ox0,oy0);
+      if(s.groundMark){
+        g.save();
+        g.globalAlpha=.82*(1-u*u);
+        g.fillStyle='#752326';
+        g.beginPath();
+        g.ellipse(X-4,Y+3,2.4,1.35,-.3,0,Math.PI*2);
+        g.fill();
+        g.fillRect(X-8,Y+4,1.4,1);
+        g.restore();
+        continue;
+      }
       if (s.style) {
         g.save();
         if(s.line){
@@ -5140,6 +6051,7 @@
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#f3ead5';o.fillText(banner.a,ov.width/2,by,width-24*dpr);
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
+    drawPilgrimageThreat(o,ov.width,ov.height,dpr);
     const dungeonStatus=drawDungeonAreaStatus(o);
     renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus,drawnNpcs);
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-(locationLeft+8)*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(locationLeft*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,(locationLeft+8)*dpr,100*dpr,width-16*dpr);o.restore();}
@@ -5163,11 +6075,14 @@
     } finally {
       chargeActors.length = 0;
       spareChargeActors = chargeActors;
+      finishRockRelief();
       WORLD_BUILDING_CACHE.endFrame();
     }
   }
   function trackedFarmEntity(e){
     const distance=Math.hypot(e.x-P.x,e.y-P.y),sense=host.farmSenses?.();
+    if(e.kind==='farmplant'&&!e.hidden&&distance<=5&&host.findForage?.(distance)&&
+      !P.boatId&&!isSwimming()&&clearSight(P.x,P.y,e.x,e.y))return true;
     if(sense==='hart'&&distance<=8&&e.kind==='farmplant'&&Farm.crops[e.crop]?.regions.includes(2))return true;
     return distance<=12&&(e.kind==='farmwild'||e.kind==='mon')&&(host.farmTracking?.()||sense==='elk'||sense==='glasshorn');
   }
@@ -5892,7 +6807,7 @@
     P={x,y,fx:x,fy:y,dir:'f',path:[],walk:0,wd:0,spr:heroArt()};
   }
   let SHOWB = false;
-  function go(m, x, y, resumeBoat=null, waterRestore=false) { if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y, resumeBoat=null, waterRestore=false) { endPilgrimageBout(false);endPilgrimageWatch(false);clearPilgrimageAmbient();if(P?.boatId){if(!resumeBoat&&P.boatOwner===host.activeBoat?.())host.boatOccupy(null);P.boatId=null;P.boatOwner=null;boatGuide=null;} adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; visualNorth=null; place(x, y, !!resumeBoat, waterRestore); clearEnvironment(); if(resumeBoat){boatPlace(x,y,resumeBoat.id);P.d8=resumeBoat.heading;} updateDojo(); discoverServices(); if(!m.dungeon && !m.cave && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; clearAmbientWildlife(); anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The monastery' : m.dungeon ? host.dungeonName(Dungeons.mapRegion(m)) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r, restorePilot=false) {
     if (!world) { resetCameraZoom(); world = genWorld(); }
     const fleet=restorePilot?boatFleet():[];
@@ -5910,7 +6825,7 @@
       const sample = footing && pos && WaterLocomotion.sample(world,...pos,{});
       const savedMode=WaterLocomotion.mode(sample,footing==='ride-water');
       const restoreWater=!!sample && sample.ice!=='hole' && footing===footingFor(savedMode,sample);
-      const p=restoreWater ? pos.map(Math.round) : safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit);
+      const p=restoreWater ? pos.map(Math.round) : safePosition(r==='dock'?world.spots.dock:pos,r,!!savedIsland&&!islandVisit,restorePilot);
       go(world,p[0],p[1],null,restoreWater);
       if(restoreWater && P.x===p[0] && P.y===p[1]){
         const [x,y]=pos;
@@ -5928,18 +6843,20 @@
     trim();
     return boatsMoved;
   }
-  function dungeonReturn(r,back){
+  function dungeonReturn(r,back,strict=false){
     if(!world)world=genWorld();
     const entry=world.surfaceEntrances.get(r);
     if(entry){
       const [x,y]=entry.entrance.landing;
       for(const [a,b] of [[x,y],[x-1,y],[x+1,y],entry.entrance.approach]){
         const cell=b*WW+a;
-        if(!world.solid[cell]&&world.t[cell]!==4&&!world.occ.has(cell)&&
+        if(a>0&&b>0&&a<world.w-1&&b<world.h-1&&(!strict||world.seen[cell])&&
+          !world.solid[cell]&&world.t[cell]!==4&&!world.occ.has(cell)&&
           landmarkStepClear(world,a,b,a,b))return [a,b];
       }
-      return entry.entrance.approach;
+      return strict?null:entry.entrance.approach;
     }
+    if(strict)return null;
     const land=world.spots['dun'+r];
     const cell=back?.[1]*WW+back?.[0], occupant=world.occ.get(cell);
     const usable=Array.isArray(back)&&back.length===2&&back.every(Number.isInteger)
@@ -5948,11 +6865,11 @@
       && landmarkStepClear(world,back[0],back[1],back[0],back[1]);
     return usable?back:land||back;
   }
-  function safePosition(pos, r, leaveIsland=false) {
+  function safePosition(pos, r, leaveIsland=false, restoring=false) {
     if (!world) world = genWorld();
     r = r > 0 && r <= 8 ? r : pos && Geography.region(pos[0], pos[1]) || 1;
     const free = (x, y) => x > 1 && y > 1 && x < WW - 1 && y < WH - 1 && !world.solid[y * WW + x]
-      && landmarkStepClear(world,x,y,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
+      && landmarkStepClear(world,x,y,x,y) && !pilgrimageGroundCover(world,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
     if(Array.isArray(pos)&&pos.length===2&&pos.every(Number.isFinite)){
       const [px,py]=pos.map(Math.round), key=py*world.w+px;
       if(leaveIsland||world.freshwater?.has(key)&&!free(px,py)){
@@ -5973,6 +6890,15 @@
       if(b&&!free(x,y)){
         const {outside}=b.plan.doors[0], landing=find([b.x+outside.x,b.y+outside.y],1);
         if(landing)return landing;
+      }
+      if(restoring&&Number.isFinite(x)&&Number.isFinite(y)&&!free(x,y)){
+        // A blocked street or stand should return to public ground, even if
+        // the nearest empty tile happens to be inside another building.
+        const pitch=world.pilgrimageCells?.get(y*WW+x);
+        if(pitch?.approach&&free(...pitch.approach))return pitch.approach.slice();
+        const at=TownPosition.street(r,x,y,(u,v)=>free(u,v)&&
+          !world.landmarkCells?.has(v*WW+u)&&!world.estates?.building.has(v*WW+u),6);
+        if(at)return at;
       }
     }
     return find(pos, 24) || find(townArrival(r), 80) || find(world.spots.dock, 80);
@@ -6007,6 +6933,7 @@
     return null;
   }
   function homeFits(x, y, w, h) { const m = world; if (!m) return 'nomap'; if (map !== world) return 'inside';
+    for(let yy=y-2;yy<y+h+2;yy++)for(let xx=x-2;xx<x+w+2;xx++)if(m.pilgrimageCells?.has(yy*m.w+xx))return 'ground';
     for (const [xx, yy] of [[x - 2, y - 2], [x + w + 2, y - 2], [x - 2, y + h + 2], [x + w + 2, y + h + 2]]) if (Geography.inTown(xx, yy, 3) || m.districts.some(d => xx >= d.box[0] && xx <= d.box[2] && yy >= d.box[1] && yy <= d.box[3])) return 'town';
     const blocked=houseGround(m,x,y,w,h,true,true);
     if(blocked)return blocked;
@@ -6399,8 +7326,9 @@
   function corpse(e, loot) {
     if (!map || !e || e.dead) return;
     FX.defeat(e);
-    if (CreatureLoot.identity(e) !== 'b102')
-      slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 });
+    // The body is the defeat cue. Keep the guided gull and ambiguous families clear.
+    if (CreatureLoot.identity(e) !== 'b102' && Effects.leavesMark(e))
+      slashes.push({ x: e.x, y: e.y, t: 0, groundMark: true, d: .32 });
     { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
     if(e.terr){
       const delay=respT(e.terr);
@@ -6739,13 +7667,16 @@
       },sites);
   }
   return { isSwimming, swimSeconds:()=>lastSwimSeconds, reconcileWater, dryRecoveryBank, fixedCampSleepSite, worldRouteAudit:()=>worldRouteAudit(world), syncFieldTravelers, fieldSites, fieldRange, fishingGuideWaters, plantGuideSite, prepareFishingAppearance, riverFishingQuota, waterProfileAt:(x,y)=>BoatRoutes.waterProfile(world,x,y),validFishingMigrationStance, prepareSurface, ecologyLayoutAudit, householdThumb,householdSeamProof,projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, resetCameraZoom, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonFoot: () => [P.fx,P.fy], dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+    pilgrimageSite, pilgrimageReturn, resetPilgrimageKeeper,
+    pilgrimageGround, pilgrimageGroundAudit, beginPilgrimageBout, endPilgrimageBout, pilgrimageSavePosition,
+    watchPilgrimageBout, pilgrimageWatching, endPilgrimageWatch,
     refreshIce, stageSurface, commitSurface, releasedIce,
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
     enterCave, leaveCave, restoreCave, caveState, caveRecovery, caveExitPad, caveEcologySites,
     inCave: () => !!map?.cave,
-    householdContext,householdCheck,householdUpdate,householdSurfaces,
+    householdContext,householdCheck,householdReach,householdUpdate,householdSurfaces,
     householdPreview:piece=>{householdPreviewPiece=piece;},
     inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),

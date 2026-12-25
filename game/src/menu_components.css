@@ -493,6 +493,127 @@ button.btn[aria-label="Dismiss healing result"]:active {
   inset-inline-start: calc(5px + var(--menu-mark-column));
 }
 .menu-ui-rows[data-menu-list-kind="progress"] .menu-ui-count { color: #735130; }
+
+/* Character spending keeps the controls at touch size around compact faces. */
+.menu-ui-page[data-point-page] .menu-ui-tabs {
+  grid-template-columns: 1.6fr 1.9fr 1.2fr 1fr 1.35fr;
+  grid-auto-flow: row;
+}
+.menu-ui-page[data-point-page] .menu-ui-tabs .menu-ui-button {
+  padding-inline: 2px;
+  font-size: clamp(15px, 2.1cqi, 18px);
+}
+.menu-ui-point-budget {
+  display: inline-block;
+  margin-inline-start: 5px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: #256236;
+  color: #fffadc;
+  font: 700 13px/1 var(--body, serif);
+}
+.menu-ui-point-budget[data-empty="true"] { background: #65482e18; color: #65482e; }
+@container (max-width: 699px) {
+  .menu-ui-page[data-point-page] .menu-ui-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .menu-ui-page[data-point-page] .menu-ui-tabs .menu-ui-button { grid-column: span 2; }
+  .menu-ui-page[data-point-page] .menu-ui-tabs .menu-ui-button:nth-child(-n+2) { grid-column: span 3; }
+}
+@media (max-height: 500px) {
+  @container (min-width: 700px) {
+    .menu-ui-page[data-point-page] > .menu-ui-header {
+      block-size: 48px;
+      box-shadow: none;
+      justify-content: space-between;
+    }
+    .menu-ui-page[data-point-page] > .menu-ui-header .menu-ui-heading {
+      flex: 0 0 17%;
+      font-size: 15px;
+      white-space: normal;
+      padding-inline-start: 0;
+    }
+    .menu-ui-page[data-point-page] > .menu-ui-sections {
+      margin-inline: 18% calc(48px + var(--menu-pad));
+      margin-block-start: -48px;
+      min-block-size: 48px;
+    }
+    .menu-ui-page[data-point-page] .menu-ui-tabs {
+      grid-template-columns: 1fr 1fr 1fr 1fr 1.2fr;
+    }
+    .menu-ui-page[data-point-page] .menu-ui-point-budget {
+      display: block;
+      width: fit-content;
+      margin: 1px auto 0;
+      padding: 2px 5px;
+    }
+  }
+}
+[data-point-page] .menu-ui-rows { grid-auto-rows: auto; }
+[data-point-page] .menu-ui-row-group { align-self: stretch; }
+[data-point-page] .menu-ui-group-heading {
+  margin: 0;
+  padding-inline: 10px;
+  border-radius: 4px;
+  color: #613713;
+  background: #a0682320;
+  font: small-caps bold 17px/24px var(--body, serif);
+}
+[data-point-page] details[open] > .menu-ui-group-heading {
+  background: linear-gradient(#764622, #472715);
+  color: #ffebbd;
+}
+@container (min-width: 700px) {
+  [data-point-page="skills"] .menu-ui-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    grid-auto-flow: row dense;
+  }
+  [data-point-page="skills"] [data-point-group] { grid-column: 2; }
+  [data-point-page="skills"] [data-point-group="Combat"],
+  [data-point-page="skills"] [data-point-group="Crafting & Gathering"] { grid-column: 1; }
+}
+.menu-ui-page[data-point-page] .menu-ui-row-main {
+  min-block-size: 44px;
+  font: 700 16px/1.1 var(--body, serif);
+}
+[data-point-page] .menu-ui-row-copy { display: flex; gap: 5px; align-items: center; }
+[data-point-page] .menu-ui-row-note:not(:empty) {
+  padding: 2px 5px;
+  white-space: nowrap;
+  border: 1px solid #72964c;
+  border-radius: 12px;
+  background: #e8efc9;
+  color: #20512d;
+  font: bold 13px/1 var(--body, serif);
+}
+[data-point-page] .menu-ui-count {
+  min-inline-size: 36px;
+  font: 700 16px/1 var(--body, serif);
+  font-variant-numeric: tabular-nums;
+}
+[data-point-page] .menu-ui-row:has(.menu-ui-row-inline:not([hidden])) .menu-ui-count {
+  position: absolute;
+  inset-inline-end: 44px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+[data-point-page] .menu-ui-row-inline { flex-direction: row-reverse; gap: 36px; }
+.menu-ui-page[data-point-page] .menu-ui-row-inline .menu-ui-button {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 9px solid transparent;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px #804816, inset 0 2px 1px #f6d99488;
+  background: linear-gradient(#fff0cb, #e1b678) padding-box;
+  color: #492710;
+  font: bold 17px/1 sans-serif;
+}
+.menu-ui-page[data-point-page] .menu-ui-row-inline .menu-ui-button:first-child {
+  background: linear-gradient(#8e5228, #49230e) padding-box;
+  color: #ffefc8;
+}
+.menu-ui-page[data-point-page] .menu-ui-row-inline .menu-ui-button[aria-disabled="true"] { opacity: .4; }
 .menu-ui-rows[data-menu-list-kind="catalogue"] { --menu-art-column: 52px; }
 .menu-ui-rows[data-menu-list-kind="catalogue"] .menu-ui-row-label { font-weight: 700; }
 .menu-ui-row-label, .menu-ui-row-note, .menu-ui-count { display: block; }

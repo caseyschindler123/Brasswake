@@ -444,6 +444,7 @@
   }
   function genDungeon(r, options) {
     const opt = options && !Array.isArray(options) ? options : {}, f=opt.floor||0, layout=Dungeons.build(r,f), theme=layout.theme;
+    r = layout.r;
     const w=layout.w,h=layout.h,p=opt.progress||{seen:{},gates:{},claimed:{},kills:{}}, b=Object.assign({},BIO[r],{dw:theme.wall,df:theme.floor,g:theme.floor,G:theme.alternate,amb:.17,fx:r===5?'ember':r===7?'snow':'mote',liquid:r===5?'lava':'none'});
     const m={r,f,w,h,t:new Uint8Array(w*h),dt:layout.tiles,opaque:layout.opaque.slice(),b:new Uint8Array(w*h).fill(r),reg:new Uint8Array(w*h).fill(r),solid:new Uint8Array(w*h),o:new Uint8Array(w*h),keep:new Uint8Array(w*h),blds:[],props:[],ents:[],lights:[],pal:[],dungeon:true,dungeonFloor:true,tutorial:!!opt.tutorial,occ:new Map(),chunks:new Map(),terr:[],layout,progress:p,discovered:new Uint8Array(w*h),entry:layout.entry,mini:mk(w*6,h*6),spawnDefs:[]};
     m.pal[r]=b;
@@ -452,6 +453,12 @@
     if(typeof DungeonArt!=='undefined'){img(DungeonArt.image);img(DungeonArt.creatures);}
     for(const source of layout.entities){
       const e=Object.assign({r,floor:f},source);
+      if(opt.pilgrimage && e.kind==='ltable' && !opt.tutorial)continue;
+      if(opt.pilgrimage && e.kind==='dlore' && !e.notice && !e.docket && !e.record && !Dungeons.specialLayout(layout)) {
+        const reading=PilgrimageExpeditions.regionalReading(r,f,{vaultOpened:!!p.vaultOpened});
+        if(reading){e.name=reading.title;e.text=reading.fullText;}
+        else if(f===3){e.name='Sealed note';e.text='';}
+      }
       if(e.kind==='dmon'||e.kind==='keeper'){
         if(e.tutorial&&!opt.tutorial)continue;
         m.spawnDefs.push(e);
@@ -472,6 +479,7 @@
         if(e.kind==='dlever')e.obj=dungeonClueArt(e,'control');
         if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark');
         if(e.kind==='dlore')e.obj=dungeonArt('lore',r);
+        if(Dungeons.specialLayout(layout)&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
         addEnt(m,e);
       }
     }
@@ -545,9 +553,24 @@
     const sp=Dungeons.species[source.species]||{},art=sp.rating?source.species:sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
     const profile=Dungeons.combatProfile(source);
       const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.mastery?'Optional mastery hunt · Skill 118–120':source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':'',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.territoryRange??(source.lieutenant||keeper||source.mastery?2:4),wander:keeper||source.tutorial||source.mastery?0:1,t:2+Math.random()*4,agg:!keeper&&!source.mastery&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
+    if(source.challengeBoss){e.hidden=true;e.sub='';}
     [e.x,e.y]=at;
     if(m.solid[e.y*m.w+e.x]||m.occ.has(e.y*m.w+e.x))return false;
     return addEnt(m,e);
+  }
+  function resetPilgrimageKeeper(e) {
+    if(!e?.challengeBoss || e.dead || !Dungeons.specialLayout(map?.layout) || !map.ents.includes(e))return false;
+    const [x,y]=e.home;
+    const at = y*map.w+x, occupied=map.occ.get(at);
+    if(occupied && occupied!==e)return false;
+    sit(map,e,x,y);
+    Object.assign(e,{fx:x,fy:y,tx:null,ty:null,chase:0,engaged:false,returning:false,alert:0,hidden:true});
+    delete e.combat;
+    delete e.combatConfig;
+    delete e.lastSeen;
+    delete e.pursuitAnchor;
+    map.creatureFlights=map.creatureFlights?.filter(flight=>flight.source!==e) || [];
+    return true;
   }
   function dungeonApply(m,p) {
     if(!m.dungeonFloor)return;
@@ -560,6 +583,7 @@
         e.hidden=opened;
         if(opened){const i=e.y*m.w+e.x;if(m.occ.get(i)===e)m.occ.delete(i);e.solid=0;e.sub='Open passage';}
       }
+      if(Dungeons.specialLayout(m.layout)&&['case','accounts'].includes(e.site))e.hidden=!p.gates['pw-depths-result'];
       if(e.repeatable)repeatableCacheArt(m,e,time);
       else if(e.kind==='dcache'||e.kind==='chest'){const id=e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id;if(p.claimed[id]){e.ok='chestopen';e.obj=spr(e.ok,m.r);e.sub='Collected today';}}
       if(e.kind==='ltable'&&host.haveTable(m.r)){e.ok='pi_pedestal0';e.obj=spr(e.ok,m.r);}
@@ -613,7 +637,7 @@
       for(const e of m.ents)if(e.repeatable)repeatableCacheArt(m,e,time);
     }
     for(const e of m.spawnDefs){
-      if(e.tutorial&&p.claimed.tutorialKey)continue;
+      if(e.tutorial&&p.claimed.tutorialKey||e.challengeBoss)continue;
       if(m.ents.some(x=>x.id===e.id&&!x.dead&&!x.dying)||!DungeonProgress.alive(p,e,time))continue;
       const row=p.pursuers?.[e.id];
       if(row?.floor===m.f){

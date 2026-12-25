@@ -1,5 +1,11 @@
 # Measured town design
 
+## Planned eight-town revision
+
+The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and public walks for the unpublished Pilgrimage release. Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
+
+## Released survey
+
 Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Use the [Tallyport register](../src/tallyport_plan.js) and the [regional plans](../src/regional_town_plans.js) for current lots and routes. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
 
 ## Survey the working settlement
@@ -214,6 +220,8 @@ The fourteen active camps use the approved Eightfold envelopes in the [surface r
 Keep window and threshold glow within the measured aperture. Shutters, jambs and moving people retain their normal depth. A lifted roof and connected stair retain their existing movement and collision. Under cover, weather particles recede and local light keeps the active room readable. Night brightness and reduced visual effects are device settings.
 
 ## Decision log
+
+- 2026-12-23 · Planned Pilgrimage release. Apply the [eight town layouts](plans/pilgrimage/TOWNS.md) together. Preserve the measured footprints, watercourses, private property, ferry access and public routes. Review all venues in play with Casey.
 
 - 2026-12-21 — Give Kell’s evening gathering its own space in the east court. Keep the market and incline approaches open, and spread the residents so each conversation has a clear nameplate.
 

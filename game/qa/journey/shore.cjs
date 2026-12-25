@@ -1,0 +1,267 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {account, key} = require('../continuity/data.cjs');
+const {controls, checkpoint, scene} = require('./player.cjs');
+
+async function enter(ctx, tag, supplies) {
+  const {page,url} = ctx;
+  const {use} = controls(ctx);
+  assert.equal(new URL(url).hostname, 'localhost');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const roster = account();
+  Object.assign(roster.worlds[0].slots[0], {name:tag, ...supplies});
+  await page.addInitScript(({origin,key,raw}) => {
+    if (window !== top || location.origin !== origin || sessionStorage.shoreActor) return;
+    if (localStorage.length) throw Error('Expected disposable empty origin');
+    sessionStorage.shoreActor = 'seeded';
+    localStorage.setItem(key,raw);
+  }, {origin:new URL(url).origin,key,raw:JSON.stringify(roster)});
+
+  const play = async () => {
+    await page.locator('#artload').waitFor({state:'hidden', timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+    await page.waitForFunction(() => Scene.debug().viewSettled);
+    assert.deepEqual(await page.evaluate(() => [__bw.A.world,__bw.S.uid,__bw.S.name]), [0,'c90000',tag]);
+    await scene(page);
+  };
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await play();
+  return play;
+}
+
+// Locate two real shores on the generated surface. A moving body, a water
+// tile and insufficient funds are different reasons for a disabled preview.
+function surveyCoast() {
+  const {world:m} = Scene.debug();
+  const [cx,cy] = Scene.towns()[1];
+  const blueprint = Estates.plan('1-cottage');
+  const {w,h} = blueprint;
+  let dry, wet;
+  const water = cell => {
+    const [x,y] = Estates.xy(cell);
+    return m.t[y*m.w+x] === 4;
+  };
+  const inspect = (x,y) => {
+    const i = y*m.w+x;
+    if (x<6 || y<6 || x+w+6>=m.w || y+h+6>=m.h || m.reg[i]!==1 || m.t[i]>1 || !m.seen[i]) return;
+    // Stay away from moving traffic throughout the interface interaction.
+    let coastal = false;
+    for (let v=y-4;v<y+h+4;v++) for (let u=x-4;u<x+w+4;u++) {
+      if (m.occ.has(v*m.w+u)) return;
+      if (u>=x-3 && u<x+w+3 && v>=y-3 && v<y+h+3 && m.t[v*m.w+u]===4) coastal=true;
+    }
+    if (!coastal) return;
+    const quote = Scene.estateFits({kind:'house',blueprint,x,y});
+    if (!wet && quote.why==='setback' && quote.errors.some(e=>e.why==='setback' && water(e.key))) wet={x,y};
+    if (dry || quote.why || quote.price<=0 || quote.price>__bw.S.gold) return;
+    const [a,b] = Estates.xy(quote.entrance);
+    const approach = (b+1)*m.w+a;
+    if (m.seen[approach] && !m.solid[approach] && m.t[approach]<=1)
+      dry={x,y,price:quote.price,approach:[a,b+1]};
+  };
+  for (let radius=24;radius<=360 && !(wet&&dry);radius+=2) {
+    for (let d=-radius;d<=radius && !(wet&&dry);d+=2) {
+      inspect(cx+d,cy+radius);
+      inspect(cx+d,cy-radius);
+      inspect(cx+radius,cy+d);
+      inspect(cx-radius,cy+d);
+    }
+  }
+  if (!dry || !wet) throw Error('Missing dry clearing or wet setback on this coast');
+  Scene.warp(...dry.approach);
+  const lot={kind:'house',blueprint,x:dry.x,y:dry.y};
+  const arrival=Scene.estateFits(lot);
+  if (arrival.why || arrival.price!==dry.price) throw Error('Lot changed on arrival '+JSON.stringify(arrival.errors));
+  // Occupy exactly one dry border tile for one synchronous quote. The
+  // temporary occupant cannot survive into rendering or a save.
+  const square = Estates.cell(dry.x-1,dry.y-1);
+  const index = (dry.y-1)*m.w+dry.x-1;
+  if (m.occ.has(index)) throw Error('Proposed corner already occupied');
+  try {
+    m.occ.set(index,{kind:'visitor',solid:1});
+    const interrupted=Scene.estateFits(lot);
+    if (interrupted.why!=='setback'||!interrupted.errors.some(e=>e.key===square))
+      throw Error('A body entering the clearance ring must invalidate the quote');
+  } finally {
+    m.occ.delete(index);
+  }
+  return {dry,wet};
+}
+
+// Walk all four sides through the current scene's foot and wall collision
+// functions, including the exact south-facing threshold.
+function walkRing() {
+  const {world,movementTile,movementClear} = Scene.debug();
+  const {x,y,w,h,gate,land} = __bw.S.homes[0];
+  if (gate || land) throw Error('Starter cottage must have an open perimeter');
+  for (const cell of Estates.setback(x,y,w,h)) {
+    const [u,v]=Estates.xy(cell);
+    if (world.t[v*world.w+u]>1 || world.solid[v*world.w+u]) throw Error('Impassable border '+cell);
+  }
+  const foot = {x:x-1,y:y+h,fx:x-1,fy:y+h};
+  // Along the back wall allow for the offset between the body and feet.
+  const north=y-1.18;
+  for (const [u,v] of [[x-1,north],[x+w,north],[x+w,y+h],[x-1,y+h]]) {
+    const dx=u-foot.fx,dy=v-foot.fy;
+    Movement.advanceOnFoot(foot,dx,dy,Math.hypot(dx,dy),movementTile,undefined,movementClear);
+    if (Math.hypot(foot.fx-u,foot.fy-v)>.001) throw Error('Blocked coastal walk to '+[u,v]+' from '+[foot.fx,foot.fy]);
+  }
+}
+
+async function cottage(ctx) {
+  const {page,log} = ctx;
+  const {use,button,see} = controls(ctx);
+  const images = new Set();
+  page.on('response', r => {
+    if (r.ok() && r.url().endsWith('/art/estates/household-materials.png')) images.add(r.url());
+  });
+  await page.addInitScript(()=>performance.setResourceTimingBufferSize(4096));
+  await enter(ctx,'Mara',{gold:4000,deeds:[{blueprint:'1-cottage',uid:'shore-deed'}]});
+  const {dry,wet} = await page.evaluate(surveyCoast);
+  log('Live lot '+JSON.stringify(dry)+' and wet control '+JSON.stringify(wet));
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await use(button('Bag'));
+  await use('[data-menu-page="bag.items"]:visible button[data-menu-action="bag.inspect"][data-menu-target*="shore-deed"]:visible');
+  await use('[data-menu-page="estate.deed"]:visible [data-menu-action="preview-deed"]');
+  const menu = '[data-menu-page="estate.placement"]:visible';
+  const place = page.locator(menu+' [data-menu-action="estate-place"]');
+  await place.waitFor();
+  const preview = site => page.evaluate(({x,y}) => {
+    const ghost = Scene.ghostNow();
+    if (ghost?.kind!=='house') throw Error('Missing deed preview');
+    Scene.ghost({...ghost,x,y});
+    __bw.HOST.ghostMoved();
+    return Scene.ghostNow().quote.why;
+  },site);
+  assert.equal(await preview(wet),'setback');
+  await see(menu,/Leave one buildable square/);
+  assert.equal(await place.isDisabled(),true);
+  assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,__bw.S.homes.length,__bw.S.deeds.length]),[4000,0,1]);
+  assert.equal(await preview(dry),null);
+  await use(place);
+  await page.waitForFunction(()=>__bw.S.homes.length===1);
+  const saved=await page.evaluate(k=>{
+    const w=JSON.parse(localStorage.getItem(k)).worlds[0];
+    const a=w.slots[0];
+    return [w.homes.length,w.homes[0].x,w.homes[0].y,w.homes[0].deedUid,a.gold,a.bank.gold,a.deeds.length];
+  },key);
+  assert.deepEqual(saved,[1,dry.x,dry.y,'shore-deed',4000-dry.price,2040,0]);
+  await page.evaluate(walkRing);
+  await use(page.locator('[data-menu-page="bag.items"]:visible').getByRole('button',{name:'Close',exact:true}));
+  await page.waitForFunction(()=>performance.getEntriesByType('resource')
+    .some(e=>e.name.endsWith('/art/estates/household-materials.png')));
+  const atlas=await page.evaluate(()=>performance.getEntriesByType('resource')
+    .find(e=>e.name.endsWith('/art/estates/household-materials.png')).name);
+  assert.ok(images.has(atlas),'Missing successful response for installed house materials');
+  await checkpoint(ctx,'coastal-home');
+}
+
+async function townWork(ctx) {
+  const {page} = ctx;
+  const {use,button,see} = controls(ctx);
+  const cancelled=[];
+  page.on('requestfailed',r=>cancelled.push([r.url(),r.failure()?.errorText]));
+  const play = await enter(ctx,'Luca',{gold:140});
+
+  const town = page.locator('[data-menu-page="dialogue.town"]:visible');
+  const job = town.locator('[data-menu-action="townquest"]');
+  const talk = async index => {
+    // Position beside the current town resident. Resolve the same in-range
+    // contact as the world interaction and then operate the visible menus.
+    await page.evaluate(i=>{
+      const actor=Scene.find(e=>e.kind==='npc' && e.r===1 && e.i===i);
+      if (!actor) throw Error('Missing town worker '+i);
+      for (const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1]]) {
+        Scene.hop(actor.x+dx,actor.y+dy);
+        if (Scene.farmReach(actor) && Scene.theftFacts(actor)?.distance<=2.5) {
+          __bw.HOST.interact(actor);
+          return;
+        }
+      }
+      throw Error('No reachable approach to worker '+i);
+    },index);
+    await town.waitFor();
+  };
+  const reply = async label => {
+    const speech=page.locator('[data-menu-page="dialogue.story"]:visible');
+    await speech.waitFor();
+    await page.waitForFunction(()=>__bw.SB?.read);
+    while (!await page.evaluate(()=>__bw.SB.done)) {
+      const turn=await page.evaluate(()=>__bw.SB.turn);
+      await use(speech.getByRole('button',{name:'Continue',exact:true}));
+      await page.waitForFunction(old=>__bw.SB?.read && __bw.SB.turn>old,turn);
+    }
+    const choice=speech.getByRole('button',{name:label,exact:true});
+    await use(choice);
+    await choice.waitFor({state:'hidden'});
+  };
+  const state = () => page.evaluate(k=>{
+    const w=JSON.parse(localStorage.getItem(k)).worlds[0];
+    const actor=w.slots[0];
+    return [actor.townQuests?.['landing-stage'], actor.gold, actor.ilvaWork?.[1]||0, w.slots[4].gold];
+  },key);
+  const reload = async () => {
+    // A navigation while the current scene loads an outfit can abort the
+    // image request. Wait for the loaded scene before leaving it.
+    await page.waitForFunction(()=>{
+      const fx=Sound.status().effects;
+      return !fx.loading.length && !fx.queued.length && Array.from(document.images).every(i=>i.complete);
+    });
+    await page.waitForLoadState('networkidle');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await play();
+  };
+  const perform = async (label,sql,roll,outcome) => {
+    await talk(1);
+    await use(job);
+    await reply(label);
+    await page.getByRole('textbox',{name:'SQL query'}).fill(sql);
+    // Fix the dice during this work decision only. The engine still grades
+    // the actual SQL and computes success and settlement itself.
+    await page.evaluate(n=>{
+      if (__bw.Q?.kind!=='town-quest') throw Error('Expected the work prompt');
+      const random=Math.random;
+      window.restoreShoreRoll=()=>{ Math.random=random; delete window.restoreShoreRoll; };
+      Math.random=()=>__bw.Q?.kind==='town-quest' && __bw.Q.step==='turn' ? n : random();
+    },roll);
+    try {
+      await use(button('Run'));
+      await see('#enc',outcome);
+    } finally {
+      await page.evaluate(()=>window.restoreShoreRoll());
+    }
+    await use(button('Continue'));
+    await page.locator('#enc').waitFor({state:'hidden'});
+  };
+
+  await talk(2);
+  await use(job);
+  await reply('Offer to help');
+  await reply('Finish conversation');
+  assert.deepEqual(await state(),[{phase:'accepted'},140,0,115]);
+  await perform('Bolt on another cleat','SELECT 1',.99,/Try again/);
+  assert.deepEqual(await state(),[{phase:'accepted',retried:true},140,0,115]);
+  await perform('Tie the dock to the shore','SELECT sample FROM examples ORDER BY sequence',.02,/Work done/);
+  const worked=[{phase:'worked',path:'line'},140,1,115];
+  assert.deepEqual(await state(),worked);
+  await checkpoint(ctx,'shore-work-done');
+  await reload();
+  assert.deepEqual(await state(),worked);
+  await talk(2);
+  await use(job);
+  await reply('Collect 25 gold');
+  const paid=[{phase:'completed',path:'line'},165,1,115];
+  assert.deepEqual(await state(),paid);
+  await reload();
+  await talk(2);
+  assert.equal(await job.count(),0);
+  assert.deepEqual(await state(),paid);
+  assert.deepEqual(cancelled,[],'Town work must finish with no failed requests');
+}
+
+module.exports = [
+  {name:'shore-cottage', localOnly:true, run:cottage},
+  {name:'shore-town-work', localOnly:true, run:townWork, timeout:180000}
+];

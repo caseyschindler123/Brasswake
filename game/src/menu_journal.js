@@ -1,7 +1,7 @@
 
 /* The Journal owns task tracking, story records and discoveries. */
 const MenuJournal = (() => {
-  const sections = [['active', 'Active'], ['completed', 'Completed'], ['story', 'Story'], ['discoveries', 'Discoveries']]
+  const sections = [['active', 'Active'], ['completed', 'Completed'], ['story', 'Road book'], ['discoveries', 'Discoveries']]
     .map(([id, label]) => ({ id, label, actionId: 'journal.section' }));
   const directories = ['journal', 'journal.active', 'journal.tasks'];
   const reject = reason => ({ status: 'rejected', changes: [], reason });
@@ -48,7 +48,7 @@ const MenuJournal = (() => {
           label: record.selected ? 'Untrack' : 'Track', targetId: record.id
         }] : [];
         if (record.destination) actions.push({ id: 'journal.follow', label: 'Go to task', targetId: record.id });
-        return { title: record.label, summary: record.note, details: record.details, detailIcon: record.icon,
+        return { title: record.label, summary: record.note, details: record.details, detailIcon: record.icon, drawings: record.drawings,
           dock: actions.length ? { actions } : undefined };
       }
       const section = entry.section ?? 'active';
@@ -63,7 +63,7 @@ const MenuJournal = (() => {
       return {
         section, listKind: 'catalogue', collapsibleGroups: available.some(row => row.trackable != null),
         details: entry.pageId === 'journal' && section === 'story'
-          ? 'Ilva’s personal notes are separate from your Technique Book, crafting patterns and covert notes.' : undefined,
+          ? 'Your road book follows your journey. Everyone in this household can read Unusual Findings.' : undefined,
         rows: available.map(record => ({
           id: record.id, label: record.label, note: record.note, group: record.group, selected: record.selected,
           icon: record.icon, actionId: 'journal.inspect', groupOpen: record.id === reveal, inlineActions: record.trackable ? [tracking(record)] : undefined
@@ -81,6 +81,8 @@ const MenuJournal = (() => {
       const record = records(entry).find(row => row.id === target);
       if (!record) return reject('This journal entry has changed.');
       if (id === 'journal.inspect' && directories.includes(entry.pageId)) {
+        if (entry.section==='story' && host.markRead?.(record.id)===false)
+          return reject('Could not save your place. Try again.');
         return host.route({ type: 'push', pageId: 'journal.detail',
           params: { sourceSection: entry.section ?? 'active', recordId: record.id } }, entry);
       }

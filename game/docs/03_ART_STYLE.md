@@ -362,7 +362,7 @@ The anatomical rig at `359f497` is historical provenance. The [character registe
 
 The verified `f8dc391` release retains the existing painted architecture, body/equipment sources and source-generated coordinates. Actual material selects its surface palette independently of rarity: neutral iron, cool steel, blue tempered steel, lavender Moonsteel and green Starsteel; brown/dark/grained woods; tanned, waxed, red-brown boiled, green laminated and violet riveted leather; wool, warm linen, silk, brocade and quilted silk. Source luminance, texture, highlights and alpha survive. Paperdoll masks preserve face/hands and collars; moving material-ID pixels recolour the actual clothing/armour surfaces. Weapon icons use their actual held shape, including axes rather than a generic sword. Tint caches are bounded.
 
-`arttools/app_icon.py` deterministically authors the brass-bound ledger mark at 180, 192 and 512 pixels. Full-bleed opaque teal and inset book/emblem remain readable under phone masks. These are new assets rather than changes to an accepted art baseline.
+Before Pilgrimage, `arttools/app_icon.py` deterministically authors the brass-bound ledger mark at 180, 192 and 512 pixels. Full-bleed opaque teal and inset book/emblem remain readable under phone masks. These are new assets rather than changes to an accepted art baseline.
 
 One new built-in imagegen horse source supplies six consistent raised-camera bay-horse headings. `arttools/mount_art.py` and its input receipt derive the transparent directional/stride atlas and `src/artmount.js`; opposite headings mirror coherent source views. Actual-distance gait phases articulate hoof positions. The runtime composes the existing customized rider at the measured saddle, with foreground head overlap and a ground shadow. The original generated filename and exact prompt/hash are preserved; no existing prompts, models, quality settings or raw art are changed. WebP diagnostic viewers can expose hidden transparent RGB; actual alpha-composited PNG and browser captures are authoritative for silhouette review.
 
@@ -375,6 +375,10 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 Use the three leather covers in `art/profession-books/` as the actual guide controls. Keep the title readable separately. The tackle illustrations and additional catch plates live under `art/fishing/`, and the two workshop sets in `art/workshop/` distinguish the three tiers. The worn pole retains the existing character rig and cast poses. These menu and catalog additions leave character coordinates unchanged. See the [profession review](plans/2026-12-14-profession-containers.md#art-and-review).
 
 ## Decision log
+
+- 2026-12-23 · Planned Pilgrimage release. Build [eight outdoor venues](plans/pilgrimage/TOWNS.md) with the scene projection, local surface textures, regional colours, tiered stands and a visible entry aisle. Inspect rail alignment, sightlines, crowd depth, cloth movement and the raster budget at phone and desktop play scale.
+
+- 2026-12-23 · Planned Pilgrimage artwork. Casey chose the undiscovered original for the home-screen icon. Keep the journal and final design out of all public art. Use `game/art/app/seal.png` as the square opaque master, resized to 180, 192 and 512 pixels. For the 512 maskable icon use a centred 440-pixel copy with 36 pixels of extended edge on each side. The earlier book generator is for the prior release only. Verify installed masks after handoff.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Casey approved the movement clips. Preserve the on-foot scale reference for riders and swimmers.
 

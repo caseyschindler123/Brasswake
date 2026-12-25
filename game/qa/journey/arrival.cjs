@@ -56,15 +56,22 @@ module.exports = async function arrival(ctx) {
   await use(button('Continue after the rescue'));
   await see('#onboard', /Mira/);
   await use('[data-a=boatname]');
+  await see('[data-a=boathome]', /Sunspire/);
   await use('[data-a=boathome]');
-  await see('#onboard', /Mira.*Sunspire.*duelist/s);
+  await see('[data-story-scene] #story-conversation-text', /glass in Tallyport/);
+  await scene(page);
+  assert.ok(await page.locator('[data-story-scene]').evaluate(el =>
+    getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)' && !el.querySelector('.tt-art')),
+    'The crossing should show the ship behind the dialogue');
   const created = await character(page);
   assert.ok(created.uid);
   assert.deepEqual(created, {name:'Mira',uid:created.uid,path:'warrior',main:true,gold:30,
     phase:'recognition',intro:0,starter:true});
   await checkpoint(ctx,'marigold');
   log('Named character saved. Entering Tallyport.');
-  await use('[data-a=skipguide]');
+  await use(button('Skip the crossing'));
+  await use(button('Keep learning'));
+  await use(button('Skip the crossing'));
   await use(button('Skip and go ashore'));
   await atPort();
   const ashore = await character(page);

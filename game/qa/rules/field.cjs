@@ -17,7 +17,7 @@ async function run({page, profile, url, log}) {
   await use(button('Continue after the rescue'));
   await use(page.locator('[data-a=boatname]'));
   await use(page.locator('[data-a=boathome]'));
-  await use(page.locator('[data-a=skipguide]'));
+  await use(button('Skip the crossing'));
   await use(button('Skip and go ashore'));
   await page.locator('#artload[hidden] ~ #app:not([inert]) #minimap').waitFor({timeout:60000});
   await page.locator('#stage .world-location').filter({hasText:/Tallyport/}).waitFor();

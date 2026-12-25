@@ -1,0 +1,99 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {account,key} = require('../continuity/data.cjs');
+const {controls,checkpoint} = require('./player.cjs');
+
+async function run(ctx) {
+  const {page,url,log} = ctx;
+  assert.equal(new URL(url).hostname,'localhost');
+  const {use,button} = controls(ctx);
+  const seed = account();
+  seed.worlds[0].slots[4].progression.xp=1900;
+  await page.addInitScript(({key,seed,origin})=>{
+    if(window===top && location.origin===origin && !sessionStorage.householdCheck) {
+      if(localStorage.length) throw Error('Require a disposable origin');
+      localStorage.setItem(key,JSON.stringify(seed));
+      sessionStorage.householdCheck='1';
+    }
+  },{key,seed,origin:new URL(url).origin});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  const play=page.locator('[data-menu-action="session.play"][data-menu-target="c90005"]:visible');
+  await use(play);
+  await page.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  // The character bank returns null until the requested stride sheet is ready.
+  // Decode the real sheet before checking the user's other character controls.
+  await page.waitForFunction(()=>MountView.preload()?.naturalWidth>0);
+  assert.ok(await page.evaluate(async()=>{
+    const sheet=MountView.preload();
+    await sheet.decode();
+    return sheet.complete && sheet.naturalWidth>0 && sheet.naturalHeight>0;
+  }));
+  const state=()=>page.evaluate(key=>{
+    const a=JSON.parse(localStorage.getItem(key)),w=a.worlds[a.world],s=w.slots[w.cur];
+    return [a.world,w.main,w.cur,s.uid,s.sk,s.attr,w.slots[0].uid,w.slots[0].progression.xp];
+  },key);
+  const original=await state();
+  assert.deepEqual(original.slice(0,4),[0,0,4,'c90005']);
+  assert.deepEqual(original.slice(-2),['c90000',10]);
+  const hud=page.locator('#hud-progression.points-available');
+  await use(hud);
+  const section=id=>page.locator('[data-point-page="'+id+'"]:visible');
+  const skills=section('skills');
+  const combat=skills.locator('details.menu-ui-row-disclosure').filter({hasText:'Combat'});
+  const group=combat.locator('summary');
+  await group.waitFor();
+  assert.ok(await skills.locator('details.menu-ui-row-disclosure').count()>1);
+  const change=async area=>{
+    const plus=area.locator('button[aria-label^="Add point"]:visible:not([aria-disabled=true]):not(:disabled)').first();
+    await use(plus);
+    await area.getByText('+1',{exact:true}).waitFor();
+    await button('Review changes').waitFor();
+    assert.deepEqual(await state(),original,'Staging cannot change saved ranks');
+    await checkpoint(ctx,'staged-'+await area.getAttribute('data-point-page'));
+    await use(button('Reset'));
+    await area.getByText('+1',{exact:true}).waitFor({state:'hidden'});
+  };
+  if(await combat.evaluate(el=>el.open)) {
+    await use(group);
+    await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor({state:'hidden'});
+  }
+  await use(group);
+  await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor();
+  await change(skills);
+  await use(group);
+  await skills.locator('details.menu-ui-row-disclosure[open]').filter({hasText:'Combat'}).waitFor({state:'hidden'});
+  await use(skills.locator('[data-menu-section="attributes"]'));
+  await change(section('attributes'));
+  await use(section('attributes').getByRole('button',{name:'Close',exact:true}));
+  await page.locator('[data-menu-page="character"]').waitFor({state:'hidden'});
+  assert.deepEqual(await state(),original);
+  log('Both previews reset without charging either character');
+
+  // Exercise the actual threshold and dismissal without recording its location.
+  await page.evaluate(()=>{
+    if(Scene.pilgrimageSite('pw-portal'))throw Error('Reached the threshold remotely');
+    const e=Scene.pilgrimageSite('pw-portal',false);
+    if(!e?.portal)throw Error('Missing threshold');
+    // Screen east follows (+x,-y) on the isometric surface.
+    Scene.hop(e.x-1,e.y+1);
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const seal=page.locator('dialog.pilgrimage-seal[open]');
+  assert.equal(await seal.count(),0);
+  await page.keyboard.down('ArrowRight');
+  try{await seal.waitFor();}finally{await page.keyboard.up('ArrowRight');}
+  await page.waitForFunction(()=>document.querySelector('dialog.pilgrimage-seal img')?.naturalWidth>0);
+  await use(button('Return to the arch'));
+  await seal.waitFor({state:'hidden'});
+  assert.ok(await page.evaluate(()=>{
+    const {world,map,P}=Scene.debug(),e=world.pilgrimagePortal;
+    return world===map && Math.abs(P.fx-e.x)<1 && Math.abs(P.fy-e.y)<1 &&
+      __bw.S.uid==='c90005' && !__bw.S.pilgrimage.campaign.active;
+  }));
+  assert.deepEqual(await state(),original);
+  assert.deepEqual(await page.evaluate(()=>['b101','b102','b304','l25','unknown'].map(tpl=>Effects.leavesMark({tpl}))),
+    [true,false,false,false,false]);
+  log('Closed threshold, unchanged world, personal owner and creature reactions verified');
+}
+module.exports=[{name:'household-progress',localOnly:true,run}];

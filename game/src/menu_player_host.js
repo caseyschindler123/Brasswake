@@ -256,6 +256,7 @@ const MenuPlayerHost = (() => {
       readTasks: game.tasks,
       readLedger: (pageId, params, entry) => game.ledger?.(pageId, params, entry),
       readJournal: (section, entry) => game.journalRecords?.(section, entry) ?? [],
+      markRead: id => canAct() ? game.markJournalRead?.(id) : undefined,
       readCharacter: (section, entry) => game.character(section, entry),
       guardCharacter: (entry, request) => game.guardCharacter?.(entry, request),
       trackTask(id, entry, target) {

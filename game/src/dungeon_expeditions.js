@@ -283,7 +283,7 @@ const DungeonExpeditions = (() => {
       const point=choose([cache.cx+2,cache.cy],cache);
       add(challenger,point,{room:cache.id});
       const sign=choose([cache.cx-5,cache.cy-3],cache);
-      add({id:'r8-mastery-notice',r,f,kind:'dlore',name:'Borrower’s passage',
+      add({id:'r8-mastery-notice',r,f,kind:'dlore',notice:true,name:'Borrower’s passage',
         text:'The Borrower’s Wraith waits in this side chamber. Recommended fighting skill 118–120. The vault lies on the main route.'},sign);
     }
     for(const e of templates.filter(e=>e.huntPocket)){

@@ -1,5 +1,6 @@
   function regionalTownSetup(m) {
     applyRegionalForms(m);
+    fitPilgrimageLots(m);
     const index=(x,y)=>y*m.w+x;
     const parcels=new Set();
     for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
@@ -8,12 +9,18 @@
     const reserved=new Set(m.props.map(o=>index(o.x,o.y)));
     for(let r=1;r<RegionalTownPlans.architects.length;r++){
       const [oldX,oldY,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
-      const [x,y]=r===4?lakefront.parcels['architect-4'].at:Geography.fromTownSurvey(r,oldX,oldY);
+      const original=r===4?lakefront.parcels['architect-4'].at:Geography.fromTownSurvey(r,oldX,oldY);
+      const [x,y]=PilgrimageTownPlan.destination(r,...original);
+      const changed=x!==original[0]||y!==original[1];
       const actor=m.ents.find(e=>e.kind==='architect'&&e.r===r);
       if(!actor)throw Error('Missing architect in region '+r);
       const b={x,y,w,h,r,slot:'architect',townCore:true,by:(y+h)*T-1};
       for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){
         const i=index(xx,yy);
+        if(changed&&!parcels.has(i)&&m.t[i]!==4&&!m.bridgeWater.has(i)){
+          if(m.o[i]){m.o[i]=m.fo[i]=m.solid[i]=0;}
+          m.townPublic[i]=0;
+        }
         if(parcels.has(i)||m.solid[i]||m.townPublic[i]||m.t[i]===4||m.occ.has(i)||reserved.has(i))
           throw Error('Blocked architect parcel '+r+' at '+xx+','+yy);
         parcels.add(i);
@@ -38,10 +45,11 @@
         m.venueRoofs.set(index(x+j%w,y+Math.floor(j/w)),b);
       m.keep[index(actor.x,actor.y)]=1;
       // Extend the existing public approach using the local walking surface.
-      const newWalk=r===4?[[x+w,y+offset],[x+w+1,y+offset],[x+w+2,y+offset],
+      const newWalk=changed?[[x+d.outside.x,y+d.outside.y]]:r===4?[[x+w,y+offset],[x+w+1,y+offset],[x+w+2,y+offset],
         [x+w+2,y+offset-1],[x+w+2,y+offset-2],[x+w+2,y+offset-3],[x+w+2,y+offset-4]]:null;
       for(const [xx,yy] of newWalk||walk.map(([sx,sy])=>Geography.fromTownSurvey(r,sx,sy))){
         const i=index(xx,yy);
+        if(changed&&m.o[i])m.o[i]=m.fo[i]=m.solid[i]=0;
         if(m.solid[i]||m.t[i]===4)throw Error('Blocked architect approach '+r);
         if(m.t[i]<2||m.t[i]===5)m.t[i]=r===2?6:r===3||r===7?2:3;
         m.townPublic[i]=r;m.keep[i]=1;
@@ -76,6 +84,7 @@
       }
     }
     applyRegionalGround(m);
+    layPilgrimageStreets(m);
     registerRegionalWallClearance(m);
     fitRegionalStairWidths(m);
     m.venueGroundLandings=new Set([...m.venues.values()].flatMap(v=>{
@@ -198,7 +207,7 @@
       const publicRoad=e.wander>=2;
       const canStand=(x,y,openStreet)=>{
         const i=y*m.w+x;
-        if(m.reg[i]!==e.r||!chartDry(m,x,y)||m.venueRoofs.has(i)||m.doorApproaches.has(i))return false;
+        if(m.pilgrimageSiteCells?.has(i)||m.reg[i]!==e.r||!chartDry(m,x,y)||m.venueRoofs.has(i)||m.doorApproaches.has(i))return false;
         if(m.occ.has(i)&&m.occ.get(i)!==e)return false;
         return !openStreet||(e.roam||m.townPublic[i])&&(publicRoad?publicNpcGround(m,e,i):[2,3,6].includes(m.t[i]));
       };

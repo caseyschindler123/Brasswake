@@ -6,40 +6,66 @@ const DungeonPlay = (() => {
     let movementSave=0,lastMovementSave=0, returnAttempt=null, lockAttempt=null;
     let floorVisit = 0;
     let rewardNotice = null;
+    const depths = typeof PilgrimageExpeditionDepths === 'undefined' ? null : PilgrimageExpeditionDepths;
+    const expedition = typeof PilgrimageExpeditions === 'undefined' ? null : PilgrimageExpeditions;
+    const pilgrimage = () => !!expedition && !!a.expeditionState;
+    const special = r => !!depths && r === depths.ID;
+    const findingSites = { '2:0':['f01-copy','Rub the wheel mark'], '3:0':['f06','Read the smaller letters'],
+      '5:0':['f03-copy','Rub the yard tag'], '5:1':['f07','Turn the work tag'], '8:0':['f08','Open the repair book'] };
+    function challengeGates(p) {
+      const status = a.expeditionState?.()?.shared?.challenge;
+      if (!status) return;
+      p.gates[depths.ID+'-grate'] = status.bypass;
+      p.gates[depths.ID+'-catch'] = !!status.repair;
+      p.gates[depths.ID+'-result'] = !!status.victory;
+    }
     const s = () => a.state(), dg = () => a.run(), progress = r => {
       const p=DungeonProgress.ensure(s(),r,a.day());
       const revision=Dungeons.revision(r);
       if(p.layout!==revision)DungeonProgress.revise(p,Dungeons.get(r).floors.map(f=>Dungeons.build(r,f.f)),revision,a.now());
+      if(special(r))challengeGates(p);
       return p;
     };
     const current = () => { const d = dg(); return d && progress(d.r); };
     function snapshot(departing = false) {
       clearTimeout(movementSave);movementSave=0;
-      const d=dg(),m=a.scene.debug().map;if(!d||!m||!m.dungeonFloor||m.r!==d.r||m.f!==d.f)return;
+      const d=dg(),m=a.scene.debug().map;if(!d||!m||!m.dungeonFloor||Dungeons.mapRegion(m)!==d.r||m.f!==d.f)return;
       DungeonProgress.compact(s(),a.now());
       const p=current();p.seen[d.f]=DungeonProgress.packSeen(m.discovered||[]);
-      for(const e of m.ents)if(e.home||e.dungeonPursuit)DungeonProgress.rememberPursuit(p,e,d.f,a.now(),departing);
+      for(const e of m.ents)if(!e.challengeBoss&&(e.home||e.dungeonPursuit))DungeonProgress.rememberPursuit(p,e,d.f,a.now(),departing);
       p.bodies=p.bodies||{};
       for(const e of m.ents)if(e.kind==='corpse'&&e.id&&e.decay>0)p.bodies[e.id]={x:e.x,y:e.y,floor:d.f,loot:e.loot,empty:!!e.empty,orphan:e.orphan,until:a.now()+e.decay*1000};
       const at=a.scene.dungeonFoot?.()||a.scene.pos();s().dungeon={layout:Dungeons.revision(d.r),r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
     }
     function floor(f, pos) {
       const d = dg(), def = Dungeons.get(d.r);
-      if (!Number.isInteger(f) || f < 0 || f >= def.floors.length) return;
+      if (!Number.isInteger(f) || f < 0 || f >= def.floors.length) return false;
       interrupt();
       snapshot();
+      if (special(d.r) && f !== d.f && a.expeditionAction?.('floor', { visit:d.visit, floor:f }) !== true)
+        return false;
       floorVisit++;
       rewardNotice = null;
       d.f = f; const p = progress(d.r), layout = Dungeons.build(d.r, f);
+      if(special(d.r)){
+        d.fighting=false;
+        d.rematch=false;
+        if(f===2){
+          delete p.kills[depths.ID+'-keeper'];
+          if(p.bodies)delete p.bodies[depths.ID+'-keeper'];
+        }
+      }
       d.left = d.tutorial ? (p.claimed.tutorialKey ? 0 : 1) : DungeonProgress.missing(p, def.floors.length).length;
       d.keeper = p.storyKeeper; d.done = !!p.claimed.vault;
       if(f>0&&!d.tutorial)p.arrivals[f]=true;
       const at = DungeonProgress.validPosition(layout, pos, p, a.now()) ? pos : layout.entry;
       s().dungeon = { layout:Dungeons.revision(d.r), r: d.r, f, x: at[0], y: at[1], back: d.back, tutorial: d.tutorial };
-      a.close(); a.scene.enterDungeon(d.r, { floor: f, progress: p, now: a.now(), tutorial: d.tutorial, pos: at });
+      a.close(); a.scene.enterDungeon(d.r, { floor: f, progress: p, now: a.now(), tutorial:d.tutorial, pos:at, pilgrimage:pilgrimage() });
       a.save(); a.hud();
+      return true;
     }
     function enter(r, resume, shortcut, approach, starter=false) {
+      if (special(r)) return false;
       const saved = resume && s().dungeon;
       const back = saved && saved.back || approach || a.scene.pos();
       a.setRun({ r, f: 0, back, tutorial: saved ? !!saved.tutorial : r===1 && (starter || ['vault','chest'].includes(a.guideId())), done: false, left: 0 });
@@ -49,6 +75,12 @@ const DungeonPlay = (() => {
     }
     function restore() {
       const d = s().dungeon;
+      if (special(d?.r)) {
+        // A retired pre-release room cannot restore behind a sealed portal.
+        // Preserve the character's last saved surface position and household receipts.
+        s().dungeon = null;
+        return false;
+      }
       if (!d || !Dungeons.get(d.r) || !Number.isInteger(d.f) || !Dungeons.get(d.r).floors[d.f]) { s().dungeon = null; return false; }
       enter(d.r, true); return true;
     }
@@ -61,8 +93,15 @@ const DungeonPlay = (() => {
     function exit() {
       const d = dg(), back = d && d.back || s().pos;
       const r=d ? d.r : s().region;
+      if(special(r)){
+        snapshot(true);
+        if(a.expeditionAction?.('leave', { visit:d.visit, back }) !== true)return false;
+        leave(back,depths.SURFACE);
+        return true;
+      }
       const outside=d&&Dungeons.surface(r)&&a.scene.dungeonReturn ? a.scene.dungeonReturn(r,back) : back;
       leave(outside,r);
+      return true;
     }
     function moved(x, y) {
       const d = dg(); if (!d) return;
@@ -73,16 +112,33 @@ const DungeonPlay = (() => {
       else movementSave=setTimeout(()=>{movementSave=0;if(dg())a.save();},600);
     }
     function fight(e) {
-      const d = dg(), p = current(); if (!d || !e || !p) return;
+      const d = dg(), p = current(); if (!d || !e || !p || e.challengeBoss && !d.fighting) return;
       a.fight(Dungeons.encounter(e,a.foe));
     }
+    function stageVictory(player, run, e, at, day) {
+      if(!player || !Dungeons.floor(run?.r, run?.f) || !e?.id)return false;
+      const p = DungeonProgress.ensure(player, run.r, day);
+      if(!DungeonProgress.defeat(p, { ...e, floor:run.f }, at))return false;
+      if(e.tutorial)p.claimed.tutorialKey = true;
+      if(e.storyKeeper && !pilgrimage()) (player.vault ||= {})[run.r] = 1;
+      return true;
+    }
     function victory(e) {
-      const d = dg(), p = current(); if (!d || !e) return;
-      if(!DungeonProgress.defeat(p, Object.assign({}, e, { floor:d.f }), a.now()))return false;
-      if (e.tutorial&&!p.claimed.tutorialKey){p.claimed.tutorialKey = true;a.toast('Entrance guardian defeated. The starter chest is unlocked.');}
+      const d = dg(); if(!d || !e)return false;
+      const newTutorialSeal = e.tutorial && !current().claimed.tutorialKey;
+      const at = a.now(), day = a.day();
+      const stage = player => stageVictory(player,d,e,at,day);
+      if(special(d.r) && e.challengeBoss){
+        if(!d.fighting || a.depthDefeat?.({ visit:d.visit, floor:d.f, enemy:e, stage, rematch:d.rematch, day }) !== true)
+          return false;
+        d.fighting=false;
+      }else if(pilgrimage() && !d.tutorial && e.deepBoss && d.f===3 && a.deepDefeat){
+        if(a.deepDefeat({ region:d.r, floor:d.f, day, deepBoss:true, enemy:e, stage })!==true)return false;
+      }else if(!stage(s()))return false;
+      const p = current();
+      if(newTutorialSeal)a.toast('Entrance guardian defeated. The starter chest is unlocked.');
       d.keeper = p.storyKeeper; d.left = d.tutorial ? (p.claimed.tutorialKey ? 0 : 1) : DungeonProgress.missing(p,Dungeons.get(d.r).floors.length).length;
-      if (e.storyKeeper) s().vault[d.r] = 1;
-      if (e.lieutenant) a.toast('Floor seal recovered. ' + d.left + ' left.');
+      if(e.lieutenant)a.toast(pilgrimage() ? 'Floor seal recovered.' : 'Floor seal recovered. ' + d.left + ' left.');
       return true;
     }
     const foot=()=>a.scene.dungeonFoot?.()||a.scene.pos();
@@ -263,15 +319,20 @@ const DungeonPlay = (() => {
       },LOCK_TIME);
       return true;
     }
-    function reward(e) {
+    function reward(e, confirmed=false) {
       const d = dg(), p = current(); if (!d) return;
       const starter = !!e.tutorial, vault = e.kind === 'chest' && !starter, id = starter ? 'tutorial' : vault ? 'vault' : e.id;
       if (p.pendingDyes?.[id]) return presentReward(e.id, { title: e.name || 'Chest', claim: id });
+      if (vault && pilgrimage() && !d.tutorial && !confirmed) return vaultOffer(e);
       if (p.claimed[id]) return a.toast('Already collected today.');
       if (!vault&&!starter&&a.unlock&&a.unlock(e,()=>reward(e)))return;
       if (starter && !p.claimed.tutorialKey) {
         const details = 'The entrance guardian holds this chest’s key.';
         return presentReward(e.id, { title: e.name || 'Starter chest', details });
+      }
+      if (vault && pilgrimage()) {
+        const status=expedition.vaultStatus(p,d.r);
+        if(status?.state!=='ready')return presentReward(e.id,{ title:e.name || 'Vault chest', details:status?.text });
       }
       if (vault && !DungeonProgress.canVault(p,Dungeons.get(d.r).floors.length)) {
         const need = DungeonProgress.missing(p,Dungeons.get(d.r).floors.length).map(f=>Dungeons.floor(d.r,f).name).join(', ');
@@ -286,8 +347,17 @@ const DungeonPlay = (() => {
       DungeonProgress.claim(p,id);
       if(!starter&&a.fieldPage?.(t))note+=(note?' ':'')+'You found a sealed field page.';
       if(vault){
-        s().dungeonTrophies ||= {};
-        s().dungeonTrophies[t] ||= Dungeons.species[Dungeons.get(t).deepBoss].name;
+        if(pilgrimage()){
+          const reading=expedition.vaultReading(t,!p.vaultOpened && !s().dungeonTrophies?.[t]);
+          p.vaultOpened = true;
+          const noteEntity=a.scene.find(e=>e.kind==='dlore'&&!e.record&&!e.docket);
+          const page=expedition.regionalReading(t,d.f,{vaultOpened:true});
+          if(noteEntity&&page){noteEntity.name=page.title;noteEntity.text=page.fullText;}
+          if(reading)note+=(note?' ':'')+reading.text;
+        }else{
+          s().dungeonTrophies ||= {};
+          s().dungeonTrophies[t] ||= Dungeons.species[Dungeons.get(t).deepBoss].name;
+        }
       }
       if (vault || starter) { s().stats.dungeons++; d.done = true; }
       if (starter) a.guideChest();
@@ -308,6 +378,9 @@ const DungeonPlay = (() => {
     function interact(e) {
       const d=dg(),p=current(); if(!d||!e) return;
       if(e.kind==='dtravel')return travel(e.id);
+      if(pilgrimage() && !d.tutorial && e.kind==='chest' && !e.tutorial) return vaultOffer(e);
+      if(pilgrimage() && e.kind==='dlore' && !e.notice && !e.docket && !e.record && !d.tutorial)
+        return special(d.r) ? depthReading(e) : regionalRecord(e);
       if (e.kind === 'dlore' && a.openActivity) {
         if (!closeEnough(e)) return false;
         p.lore[e.id] = true;
@@ -333,19 +406,132 @@ const DungeonPlay = (() => {
     function travel(id, offset=0) {
       const e=a.scene.find(e=>e.id===id&&e.kind==='dtravel');
       if(!e)return false;
-      if(e.to<0){exit();return true;}
+      if(e.to<0)return exit();
       const at=e.destinationFlight?DungeonDiagonal.arrival(e.destinationFlight,offset):e.arrival;
       if(e.destinationFlight){
-        const layout=Dungeons.build(e.r,e.to), progress=current();
+        const layout=Dungeons.build(dg().r,e.to), progress=current();
         const [dx,dy]=e.destinationFlight.inward;
         const clear=point=>DungeonProgress.validPosition(layout,point,progress,a.now(),true);
         if(!clear(at)||!clear([at[0]+dx*.25,at[1]+dy*.25]))return false;
       }
-      floor(e.to,at);return true;
+      return floor(e.to,at);
     }
     function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast(e.discoveryOnly?'Clue marked.':'Passage opened. Check the dungeon map for the newly open route.');}
     function table(e) {const p=current();if(!a.main())return a.toast('Your main character is following this trail.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.storyKeeper)return a.openActivity ? a.openActivity('dungeon.interaction',e.id) : a.dialog(e,'The keeper stands between you and the note.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
-    return { enter,restore,floor,exit,moved,fight,victory,reward,takeDye,interact,travel,startReturn,interrupt,stealCache,open,table,progress,current,snapshot,
+    const dismiss = { t:'Leave', a:'closesheet' };
+    const expeditionButton = (id, command, label) => ({ t:label, a:'dexpedition', d:{id,command} });
+
+    function vaultOffer(e) {
+      if(!closeEnough(e) || activityBlock())return false;
+      const p=current(), d=dg();
+      if(p.pendingDyes?.vault)return reward(e);
+      const status=expedition.vaultStatus(p,d.r);
+      const actions=[dismiss];
+      if(status.state==='ready')actions.unshift(expeditionButton(e.id,'vault-open',status.action));
+      a.dialog({ ...e,name:status.title }, status.text || 'The seals are in place.',actions);
+      return true;
+    }
+
+    function resetDepthBoss(enemy) {
+      const d=dg();
+      if(!special(d?.r) || !enemy?.challengeBoss || enemy.dead)return false;
+      if(a.scene.resetPilgrimageKeeper?.(enemy)!==true)return false;
+      d.fighting=false;
+      d.rematch=false;
+      return true;
+    }
+
+    function regionalRecord(e, full = false) {
+      const d=dg(), p=current();
+      if(!closeEnough(e) || activityBlock())return false;
+      const wasRead=p.lore[e.id] && !full;
+      const reading=expedition.regionalReading(d.r,d.f,{ read:wasRead, vaultOpened:p.vaultOpened, seal:!!p.seals[d.f] });
+      if(!reading){
+        if(d.f!==3 || p.vaultOpened)return false;
+        a.dialog({...e,name:'Sealed note'},'Open the vault chest to read this note.',[dismiss]);
+        return true;
+      }
+      const finding=findingSites[d.r+':'+d.f];
+      const actions=[];
+      if(wasRead)actions.push(expeditionButton(e.id,'full-note','Read the full note'));
+      if(finding)actions.push(expeditionButton(e.id,'finding',finding[1]));
+      if(reading.afterSeal)actions.push(expeditionButton(e.id,'seal-note',reading.afterSeal.title));
+      p.lore[e.id]=true;
+      a.save();
+      a.dialog({ ...e, name:reading.title }, reading.text, [...actions,dismiss]);
+      return true;
+    }
+
+    function depthReading(e) {
+      if(!closeEnough(e) || activityBlock() || e.hidden)return false;
+      const d=dg(), progress=current(), state=a.expeditionState?.();
+      const challenge=state?.shared?.challenge, reading=depths.readings[e.site];
+      if(!challenge || !reading)return false;
+      const actions=[];
+      let details=reading.text;
+      if(e.site==='lift' && !challenge.bypass)actions.push(expeditionButton(e.id,'grate',reading.action));
+      if(e.site==='tablet' && !challenge.bypass)return false;
+      if(e.site==='tablet' && progress.lore[e.id])details=reading.reread;
+      if(e.site==='repair' && !challenge.repair)actions.push(expeditionButton(e.id,'repair','Work on the return catch'));
+      if(e.site==='repair' && challenge.repair)details='The return catch now carries its own weight.';
+      if(e.site==='books'){
+        details += ' ' + reading.extra;
+        actions.push(expeditionButton(e.id,'exercise',reading.action));
+      }
+      if(e.site==='bench' && challenge.bench && !state.personal.visit?.recovered)
+        actions.push(expeditionButton(e.id,'recover',reading.action));
+      if(e.site==='bench' && !challenge.bench)details='The recovery bench is closed.';
+      if(e.site==='court' && !d.fighting)actions.push(expeditionButton(e.id,'engage',
+        challenge.victory?'Challenge the measure again':reading.action));
+      if(e.site==='case' && !challenge.prizeClaimed)actions.push(expeditionButton(e.id,'prizes',reading.action));
+      if(e.site==='case' && challenge.prizeClaimed)details='The household has collected the case.';
+      if(e.site==='accounts')actions.push(expeditionButton(e.id,'accounts',reading.action));
+      if(e.site==='accounts')details=reading.paragraphs.join('\n\n');
+      progress.lore[e.id]=true;
+      a.save();
+      a.dialog({ ...e, name:reading.title }, details || reading.title, [...actions,dismiss]);
+      return true;
+    }
+
+    function expeditionCommand(id, command) {
+      const d=dg(), e=d&&a.scene.find(entity=>entity.id===id && ['dlore','chest'].includes(entity.kind));
+      if(!d || !e || e.hidden || !closeEnough(e) || activityBlock())return false;
+      if(e.kind==='chest'){
+        if(command!=='vault-open' || d.tutorial || e.tutorial || special(d.r) || expedition.vaultStatus(current(),d.r)?.state!=='ready')return false;
+        reward(e,true);
+        return true;
+      }
+      if(!special(d.r)){
+        if(e.docket || e.record || d.tutorial)return false;
+        const finding=findingSites[d.r+':'+d.f];
+        if(command==='finding'&&finding)return a.expeditionAction?.('finding',{source:finding[0]})===true;
+        if(command==='full-note')return regionalRecord(e,true);
+        if(command!=='seal-note')return false;
+        const seal=expedition.regionalReading(d.r,d.f,{seal:!!current().seals[d.f]})?.afterSeal;
+        if(!seal)return false;
+        a.dialog({ ...e,name:seal.title }, seal.text, [dismiss]);
+        return true;
+      }
+      if(command==='engage' && e.site==='court'){
+        if(d.fighting)return false;
+        const boss=a.scene.find(enemy=>enemy.challengeBoss&&!enemy.dead);
+        if(!boss)return a.toast('Leave the floor and return for a fresh challenge.');
+        const state=a.expeditionState();
+        if(state.shared.challenge.victory && state.personal.rematchDay===a.day())return a.toast('Collected today.');
+        boss.hidden=false;
+        if(a.engageDepth?.(boss)!==true){boss.hidden=true;return false;}
+        d.fighting=true;
+        d.rematch=!!state.shared.challenge.victory;
+        return true;
+      }
+      const expected={lift:'grate',repair:'repair',books:'exercise',bench:'recover',accounts:'accounts',case:'prizes'};
+      if(!Object.hasOwn(expected,e.site)||expected[e.site]!==command)return false;
+      if(a.expeditionAction?.(command,{visit:d.visit})!==true)return false;
+      if(['grate','repair','recover','prizes'].includes(command)){a.close();a.scene.dungeonRefresh(current());a.hud();}
+      return true;
+    }
+
+    return { enter,restore,floor,exit,moved,fight,victory,stageVictory,expeditionCommand,resetDepthBoss,reward,takeDye,interact,travel,startReturn,interrupt,stealCache,open,table,progress,current,snapshot,
       readActivity, runActivity };
   }
   return {create,CACHE_GOLD};

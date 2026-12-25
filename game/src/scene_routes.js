@@ -1,3 +1,29 @@
+  function surveyedPlank(m,plan,stream,dry) {
+    const {west,east,north,before=[],after=[],trail=[]}=plan;
+    const y=north+1, banks=[[west,y],[east,y]], wet=[], approach=[...before,...after,...trail];
+    // Survey both rows before touching the terrain. The diagonal stream does
+    // not occupy the same columns in each row. Never fill its dry corners.
+    for(const row of [north,y]){
+      let water=false;
+      for(let x=west-1;x<=east+1;x++){
+        if(x>west&&x<east&&stream(x,row)){
+          water=true;
+          wet.push([x,row]);
+        }else approach.push([x,row]);
+      }
+      if(!water)return null;
+    }
+    if(approach.some(([x,row])=>!dry(x,row)||m.freshwater.has(row*m.w+x)))return null;
+    for(const [x,row] of approach){
+      const i=row*m.w+x;
+      if(m.t[i]!==3)m.t[i]=2;
+      m.o[i]=m.fo[i]=m.surface[i]=0;
+      m.keep[i]=1;
+    }
+    const walk=[...before,...WorldRoutes.axisPath([west-1,y],[east+1,y]),...after];
+    return {center:[(west+east)/2,y],across:true,banks,wet,walk,plank:plan};
+  }
+
   function surveyedRoadCrossings(m, waterAt=Geography.freshwaterAt) {
     const index=(x,y)=>y*m.w+x;
     const fits=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2;
@@ -11,9 +37,9 @@
       const sample=waterAt(x,y);
       return wet(x,y)&&(sample?.kind==='stream'||sample?.habitat==='stream')&&!m.bridgeWater.has(index(x,y));
     }
-    for(const [id,type,points] of WorldRouteAtlas.streamCrossings){
+    for(const [id,type,points,plan] of WorldRouteAtlas.streamCrossings){
       for(const [sequence,origin] of points.entries()){
-        const span=WorldRoutes.findSpan(origin,stream,dry,3,8);
+        const span=plan?surveyedPlank(m,plan,stream,dry):WorldRoutes.findSpan(origin,stream,dry,3,8);
         if(!span){
           failures.push({id,type,reason:'stream footprint pending or unavailable'});
           continue;
@@ -29,7 +55,7 @@
           }
         }
         if(type==='ford')for(const [x,y] of span.wet)m.roadFordCells.add(index(x,y));
-        crossing.walk=WorldRoutes.axisPath(...span.banks);
+        crossing.walk??=WorldRoutes.axisPath(...span.banks);
         crossings.push(crossing);
       }
     }

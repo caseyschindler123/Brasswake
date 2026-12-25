@@ -1,0 +1,158 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {choose} = require('./arrival.cjs');
+const {controls, checkpoint, scene} = require('./player.cjs');
+
+// Inspect the live surface, including the actor's legacy-site fallback rules.
+// Keep all browser objects here. Only the counts and player-facing gates leave.
+function survey() {
+  const {world:m,map,movementTile,movementClear} = Scene.debug();
+  if (!m || m!==map) throw Error('Expected a loaded outdoor map');
+  const cell=(x,y)=>y*m.w+x;
+  const same=(a,b)=>a[0]===b[0] && a[1]===b[1];
+  const requireAt=(ok,what,at)=>{
+    if(!ok) throw Error(what+' at '+at.join(','));
+  };
+  const dry=(x,y)=>!m.solid[cell(x,y)] && m.t[cell(x,y)]!==4;
+  const destinations=Scene.cartographyCatalogue();
+  const gates=[];
+  let routes=0, entrances=0;
+
+  // Refuse cartography's nearby-tile fallback: a route must end at the gate.
+  function route(from,to) {
+    const result=Scene.cartographyRoute('qa-survey',from,{x:to[0],y:to[1]}, {landOnly:true});
+    requireAt(result?.path.length && same(result.path.at(-1),to),'No land route from '+from.join(','),to);
+    routes++;
+  }
+  function walk(from,to) {
+    const [x,y]=from, actor={x,y,fx:x,fy:y};
+    const dx=to[0]-x,dy=to[1]-y, length=Math.hypot(dx,dy);
+    const distance=Movement.advanceOnFoot(actor,dx,dy,length,movementTile,undefined,movementClear);
+    requireAt(distance>=length-.001 && actor.x===to[0] && actor.y===to[1],'Blocked approach from '+from.join(','),to);
+  }
+
+  for(let r=1;r<=8;r++) {
+    const center=destinations.find(site=>site.id==='town'+r).at;
+    const doors=m.blds.filter(b=>b.r===r && b.enter && b.plan && !b.home &&
+      (b.measured || b.townCore || b.regionalDesign || b.cartographer || b.stalls))
+      .flatMap(b=>b.plan.doors.map(d=>[b.x+d.outside.x,b.y+d.outside.y]));
+    requireAt(doors.length>0,'Missing doorways for region '+r,center);
+    for(const door of doors) requireAt(dry(...door),'Impassable exterior doorway',door);
+    entrances+=doors.length;
+    for (const mode of ['official','practice']) {
+      const pitch=Scene.pilgrimageGround(r,mode);
+      requireAt(pitch && pitch.region===r && pitch.mode===mode,'Missing '+mode+' ground for region '+r,center);
+      const board=m.ents.find(e=>e.kind==='pilgrimageBoard' && e.r===r && e.pilgrimageMode===mode);
+      requireAt(board && same([board.x,board.y],pitch.board) &&
+        Math.hypot(board.x-pitch.gate[0],board.y-pitch.gate[1])<=2.2,'Unreachable '+mode+' board',pitch.gate);
+      route(center,pitch.gate);
+      route(pitch.gate,center);
+      if(mode==='practice')continue;
+
+      // No prior homes on this save. Require each approved full stadium.
+      const plan=PilgrimageCompetitionGrounds.surveyed(r);
+      requireAt(pitch.parcel && same(pitch.approach,plan.approach) && same(pitch.gate,plan.gate) &&
+        pitch.width===plan.width && pitch.depth===plan.depth,'Wrong stadium placement',pitch.gate);
+      for(const point of [pitch.approach,pitch.gate,pitch.board,pitch.watchView,...pitch.starts])
+        requireAt(dry(...point),'Blocked stadium position',point);
+      for(const point of pitch.covers)requireAt(movementTile(...point),'Walkable cover',point);
+      walk(pitch.approach,pitch.entrance);
+      walk(pitch.entrance,pitch.approach);
+      gates.push(pitch.gate);
+    }
+  }
+
+  const spans=m.surveyRoadCrossings;
+  const decks=spans.filter(s=>s.type==='plank');
+  for(const span of spans) {
+    const ledger=m.worldRouteLedger.get(span.route);
+    requireAt(ledger && WorldRoutes.traverses(ledger.path,span.walk),'Road bypasses '+span.id,span.walk[0]);
+    if(span.type!=='plank')continue;
+    const {west,east,north}=span.plank;
+    for(const y of [north,north+1]) {
+      requireAt(dry(west,y) && dry(east,y) && span.wet.some(p=>p[1]===y),'Disconnected plank banks',[west,y]);
+    }
+    for(const p of span.wet) {
+      const i=cell(...p);
+      requireAt(m.bridgeWater.has(i) && m.t[i]===6 && !m.solid[i],'Missing raised deck',p);
+    }
+    // Same production validator must reject a blocked walking surface.
+    const blocked=span.wet.find(p=>p[1]===north+1);
+    const fault=WorldRoutes.audit(span.walk,(x,y)=>!same([x,y],blocked),()=>true);
+    requireAt(fault?.reason==='blocked footing' && same(span.walk[fault.segment],blocked),
+      'Blocked plank accepted',blocked);
+  }
+
+  const rocks=m.rockAudit;
+  const regions=new Set();
+  for(const {art,cells} of rocks.placements) {
+    if(!cells.length)continue;
+    const r=m.reg[cells[0]];
+    if(regions.has(r) || r<1 || r>8)continue;
+    const shape=rocks.footing(art);
+    if(shape?.reliefRegion && shape.reliefCells.length)regions.add(shape.reliefRegion);
+    if(regions.size===8)break;
+  }
+  const saddle=m.saddle.path.map(([x,y])=>[x,y]);
+  const badStep=WorldRoutes.audit(saddle,dry,movementClear);
+  if(badStep)throw Error('Saddle '+badStep.reason+' at '+saddle[badStep.segment]);
+  return {gates,routes,entrances,crossings:spans.length,decks:decks.length,failures:m.surveyCrossingFailures,
+    saddle:saddle.length,regions:[...regions].sort(),surfaces:rocks.surfaces,
+    gaps:rocks.collisionGaps,roadHits:rocks.obstructions,bridgeHits:rocks.bridges};
+}
+
+function saved() {
+  const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+  const w=account.worlds[account.world], s=w.slots[w.cur];
+  if (!PilgrimageState.compatible(account) || !s.uid || s.uid!==window.__bw.S.uid || w.main!==w.cur)
+    throw Error('Invalid save owner at stadium');
+  return {world:account.world,slot:w.cur,uid:s.uid,gold:s.gold,competition:s.pilgrimage.competition};
+}
+
+async function run(ctx) {
+  const {page,log}=ctx;
+  const {button,use,see}=controls(ctx);
+  const url=new URL(ctx.url);
+  assert.equal(url.hostname,'localhost');
+  url.searchParams.set('rock_audit','1');
+  await choose({...ctx,url:url.href});
+  await use(button('Begin'));
+  await use(button('Continue after the rescue'));
+  await use('[data-a=boatname]');
+  await use('[data-a=boathome]');
+  await use(button('Skip the crossing'));
+  await use(button('Skip and go ashore'));
+  await page.locator('#artload[hidden] ~ #app:not([inert]) #minimap').waitFor({timeout:60000});
+  await see('#stage .world-location',/Tallyport/);
+  const before=await page.evaluate(saved);
+  const result=await page.evaluate(survey);
+  log('Generated surface '+JSON.stringify(result));
+  assert.equal(result.routes,32);
+  assert.equal(result.gates.length,8);
+  assert.deepEqual(result.failures,[]);
+  assert.equal(result.crossings,12);
+  assert.equal(result.decks,4);
+  assert.deepEqual(result.regions,[1,2,3,4,5,6,7,8]);
+  assert.ok(result.surfaces>0);
+  assert.equal(result.saddle,49);
+  assert.deepEqual([result.gaps,result.roadHits,result.bridgeHits],[0,0,0]);
+
+  // Position only. The player must use the physical board, and this visitor
+  // has not earned official entry or any marks by being on the grounds.
+  await page.evaluate(gate=>Scene.hop(...gate),result.gates[0]);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  await scene(page);
+  const board=page.locator('#world-contact[aria-label="Official meeting"]');
+  await board.waitFor();
+  await checkpoint(ctx,'tallyport-stadium');
+  await use(board);
+  const menu=await see('[data-menu-page="dojo.tournament"]',/0 of 7 marks/);
+  assert.match(await menu.innerText(),/first lesson/i);
+  await menu.locator('[data-menu-action="dojo.exhibition"]').waitFor();
+  assert.equal(await menu.locator('[data-menu-action="dojo.enter"]').count(),0);
+  await checkpoint(ctx,'first-meeting-board');
+  assert.deepEqual(await page.evaluate(saved),before);
+}
+
+module.exports=[{name:'grounds-and-crossings',localOnly:true,timeout:150000,run}];

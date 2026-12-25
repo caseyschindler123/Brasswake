@@ -1,0 +1,270 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const state = require('../../src/pilgrimage_state');
+const campaign = require('../../src/pilgrimage_campaign');
+const competition = require('../../src/pilgrimage_competition');
+const expeditions = require('../../src/pilgrimage_expeditions');
+const play = require('../../src/pilgrimage_play');
+const calendar = require('../../src/world_calendar');
+const engine = require('../../src/engine');
+const rules = { campaign, competition, expeditions };
+
+function household() {
+  const worlds = [0, 1, 2].map(index => ({
+    main: 2, cur: 2,
+    slots: Array.from({ length: 5 }, (_, slot) => ({
+      uid: 'w' + index + 's' + slot, name: 'Reader ' + slot, met: {}, seen: {}, gold: 10, tut: 0
+    }))
+  }));
+  return state.migrate({ v: 10, era: 1, rev: 0, world: 0, worlds }, rules);
+}
+function reload(account) {
+  return state.migrate(JSON.parse(JSON.stringify(account)), rules);
+}
+function reader(player, isMain = true, region = 1) {
+  return { characterId: player.uid, worldId: 0, name: player.name, isMain, region, place: 'monastery', quiet: true };
+}
+
+test('a real first lesson preserves a wrong answer on reload and pays only once on success', async () => {
+  engine.init(await require('sql.js/dist/sql-asm.js')(), require('../../src/world'));
+  let account = household();
+  const ctx = reader(account.worlds[0].slots[2]);
+  const turn = () => play.current(account.worlds[0].slots[2], account.worlds[0], ctx);
+  function act(method, input) {
+    const world = account.worlds[0], player = world.slots[2];
+    return play.stage({ world, player, personal: player.pilgrimage, shared: world.pilgrimage },
+      ctx, method, input, engine.grade);
+  }
+  assert.equal(act('open', 'M-06'), false);
+  assert.ok(act('open', 'M-05').ok);
+  const old = play.move(turn());
+  assert.ok(act('advance', old).ok);
+  assert.equal(act('advance', old), false);
+  for (let i = 0; i < 12 && turn().kind !== 'lesson'; i++) {
+    assert.ok(act('advance', play.move(turn())).ok);
+  }
+  assert.equal(turn().lessonId, 'L2-assigned');
+  const answer = (action, value) => act('submitLesson', {
+    id: turn().lessonId, revision: turn().revision, action, value, sql: value
+  });
+  assert.ok(answer('demonstrate').ok);
+  assert.ok(answer('row', '104').ok);
+  assert.ok(answer('heading', 'order_date').ok);
+  const wrong = 'SELECT order_id FROM orders';
+  assert.equal(answer('run', wrong).passed, false);
+  account = reload(account);
+  const player = account.worlds[0].slots[2];
+  assert.equal(player.gold, 10);
+  assert.equal(campaign.lesson(player.pilgrimage.campaign, ctx, turn().lessonId).draft, wrong);
+  const correct = { id: turn().lessonId, revision: turn().revision, action: 'run', sql: 'SELECT order_date FROM orders' };
+  assert.ok(act('submitLesson', correct).passed);
+  assert.equal(act('submitLesson', correct), false);
+  assert.equal(player.gold, 35);
+  assert.ok(act('open', 'M-06').ok);
+  const cursor = turn().cursor;
+  account = reload(account);
+  assert.equal(turn().cursor, cursor);
+  assert.equal(account.worlds[0].slots[2].gold, 35);
+});
+
+test('all eight monasteries keep the recognized reader and four household visitors distinct', () => {
+  const account = household(), world = account.worlds[0];
+  const lead = world.slots[world.main];
+  Object.assign(lead.pilgrimage.campaign, {
+    owner: lead.uid, worldId: 0, heardOffer: true, privacy: 'named', incident: 'shown'
+  });
+  const saved = reload(account).worlds[0], shared = saved.pilgrimage.campaign;
+  const actor = { name: 'Visiting teacher', resident: true, publicResult: true, privateTopic: true, authorizedRecipient: true };
+  const personal = saved.slots[saved.main].pilgrimage.campaign;
+  for (let region = 1; region <= 8; region++) {
+    const ctx = reader(lead, true, region);
+    const recognized = campaign.town(personal, shared, ctx, actor);
+    assert.equal(recognized.key, 'house:' + region);
+    for (const player of saved.slots.filter(p => p.uid !== lead.uid)) {
+      const visitor = reader(player, false, region), own = player.pilgrimage.campaign;
+      const greeting = campaign.town(own, shared, visitor, actor);
+      assert.equal(greeting.key, 'welcome:' + region);
+      assert.ok(!greeting.line.text.includes(lead.name));
+      assert.equal(campaign.town(personal, shared, visitor, actor), null);
+      assert.equal(campaign.next(own, shared, visitor).objective, null);
+      assert.equal(campaign.open(own, shared, visitor, 'M-05').ok, false);
+      assert.equal(campaign.memory(personal, visitor), null);
+      const reply = { actor, revision: own.revision, key: recognized.key };
+      assert.equal(campaign.townAction(own, shared, visitor, reply).ok, false);
+      const visit = campaign.townAction(own, shared, visitor, { ...reply, key: greeting.key, choice: 'tables' });
+      assert.ok(visit.ok);
+      assert.equal(visit.personal.owner, player.uid);
+      assert.equal(personal.townSeen[greeting.key], undefined);
+    }
+  }
+  // A private introduction requires a quiet conversation with its intended recipient.
+  const recipient = { ...actor, name: 'Brother Iven' }, ctx = reader(lead);
+  const first = campaign.townAction(personal, shared, ctx, { actor: recipient, revision: personal.revision, key: 'house:1' });
+  assert.ok(first.ok);
+  const meeting = (where, who) => campaign.town(first.personal, shared, where, who)?.key;
+  assert.match(meeting(ctx, recipient), /^resident-brief:/);
+  assert.notEqual(meeting({ ...ctx, quiet: false }, recipient), meeting(ctx, recipient));
+  assert.notEqual(meeting(ctx, { ...recipient, authorizedRecipient: false }), meeting(ctx, recipient));
+  assert.equal(meeting({ ...ctx, worldId: 1 }, recipient), undefined);
+});
+
+test('scheduled contests require the right owner and three wins per venue before the next invitation', () => {
+  let account = household();
+  const first = account.worlds[0].slots[2], ctx = reader(first);
+  Object.assign(first.pilgrimage.campaign, { owner: first.uid, worldId: 0, heardOffer: true, accepted: true });
+  const time = calendar.normalize();
+  const entry = { region: 1, worldId: 0, entrantId: first.uid, main: true, openingLesson: true, accepted: true, calendar: time };
+  const initial = first.pilgrimage.competition;
+  assert.equal(competition.board(initial, entry).status, 'closed');
+  time.elapsedMs = calendar.phaseStart(1, 'day');
+  for (const [change, reason] of [[{ main: false }, 'support'], [{ openingLesson: false }, 'lesson'],
+    [{ accepted: false }, 'invitation'], [{ region: 8 }, 'qualification']]) {
+    assert.equal(competition.board(initial, { ...entry, ...change }).status, reason);
+    assert.equal(competition.enter(initial, { ...entry, ...change }), false);
+  }
+  for (let region = 1; region <= 8; region++) {
+    const world = account.worlds[0], player = world.slots[2], record = player.pilgrimage;
+    const personal = record.competition, shared = world.pilgrimage.competition;
+    const context = { ...entry, region };
+    assert.ok(competition.enter(personal, context));
+    for (let round = 0; round < 3; round++) {
+      assert.ok(competition.readyBell(personal, context));
+      assert.equal(competition.ticket(personal, { ...context, entrantId: world.slots[0].uid }), null);
+      const ticket = competition.ticket(personal, context);
+      const settle = () => competition.settleDraft({ personal, shared, calendar: time }, ticket, 'win');
+      const event = settle();
+      assert.equal(settle(), null);
+      assert.equal(event.kind, round < 2 ? 'bout' : region === 8 ? 'title' : 'mark');
+      const award = campaign.award(record.campaign, world.pilgrimage.campaign, ctx, event);
+      assert.equal(award.ok, round === 2);
+      if (award.ok) {
+        record.campaign = award.personal;
+        assert.equal(campaign.award(record.campaign, award.shared, ctx, event).ok, false);
+        assert.ok(competition.finishAward(personal, context));
+      }
+    }
+    assert.equal(competition.nextVenue(personal), region === 8 ? null : region + 1);
+    assert.equal(campaign.journal(record.campaign, ctx).entries.length, region);
+    assert.deepEqual(campaign.journal(record.campaign, reader(world.slots[1], false)).entries, []);
+    account = reload(account);
+  }
+  const broken = structuredClone(account);
+  broken.worlds[0].slots[2].pilgrimage.competition.marks[1].day++;
+  assert.equal(state.compatible(broken), false);
+  assert.throws(() => reload(broken), /Incompatible account/);
+});
+
+test('five contributors share one tracing, with personal reading state and no unlocked destination', () => {
+  const account = household(), world = account.worlds[0], shared = world.pilgrimage.expeditions;
+  assert.equal(expeditions.pattern(shared), null);
+  const activities = [['fishing', 'fish-bellwater-tench'], ['vision', 'dreamveil'],
+    ['taming', 'courser'], ['smithing', 'fine-gear']];
+  for (const [i, [kind, subject]] of activities.entries()) {
+    const receipt = { kind, subject, author: world.slots[i] };
+    assert.equal(expeditions.recordActivity(shared, { ...receipt, settled: false }).ok, false);
+    assert.ok(expeditions.recordActivity(shared, { ...receipt, settled: true }).ok);
+    assert.equal(expeditions.recordActivity(shared, { ...receipt, settled: true }).ok, false);
+    assert.equal(expeditions.pattern(shared).notes.length, i + 1);
+  }
+  for (let region = 1; region <= 8; region++) {
+    const result = { region, floor: 3, deepBoss: true, day: '1-1-2', author: world.slots[4] };
+    assert.equal(expeditions.recordDeepDefeat(shared, { ...result, floor: 2 }).ok, false);
+    assert.ok(expeditions.recordDeepDefeat(shared, result).ok);
+    assert.equal(expeditions.recordDeepDefeat(shared, result).ok, false);
+    assert.equal(expeditions.regionalReading(region, 3), null);
+    assert.ok(expeditions.regionalReading(region, 3, { vaultOpened: true }).fullText);
+  }
+  assert.ok(expeditions.readLeaf(shared, world.slots[0].pilgrimage.expeditions, 1).ok);
+  const sheet = expeditions.pattern(shared);
+  assert.equal(sheet.notes.length, 12);
+  assert.equal(shared.unlocked, false);
+  // Saved artwork or a forged flag must never replace the earned strokes.
+  shared.unlocked = true;
+  shared.pattern = { drawing: { path: 'invalid' } };
+  const loaded = reload(account), home = loaded.worlds[0], evidence = home.pilgrimage.expeditions;
+  assert.equal(expeditions.pattern(loaded.worlds[1].pilgrimage.expeditions), null);
+  assert.equal(expeditions.depthVisibility(evidence).enter, false);
+  for (const [i, player] of home.slots.entries()) {
+    const personal = player.pilgrimage.expeditions;
+    assert.equal(expeditions.enterDepths(evidence, personal).ok, false);
+    const ledger = expeditions.ledger(evidence, personal, player.uid);
+    assert.equal(ledger.found.find(row => row.id === 1).read, i === 0);
+    assert.ok(sheet.notes.some(note => note.includes(player.name)));
+    const page = play.reading(player, home, reader(player, i === home.main)).find(row => row.id === 'field-tracing');
+    assert.ok(page.drawings[0].path === sheet.drawing.path);
+  }
+});
+
+test('only a displayed, reachable trophy can send a current player to a safe, matching approach', () => {
+  const world = household().worlds[0], shared = world.pilgrimage.expeditions;
+  const spot = { homeId: 'cottage', surfaceId: 'mantel', floor: 0 };
+  const travel = {
+    current: () => true, reachable: address => address.surfaceId === spot.surfaceId,
+    safe: () => true, entrance: id => ({ id, region: 3, position: [12, 18] })
+  };
+  const go = overrides => expeditions.travelTrophy(shared, 3, { ...travel, ...overrides });
+  for (const region of [3, 4]) {
+    assert.ok(expeditions.recordDeepDefeat(shared, { author: world.slots[1], day: '1-1-2', region, floor: 3, deepBoss: true }).ok);
+  }
+  assert.equal(go().ok, false);
+  assert.ok(expeditions.placeTrophy(shared, 3, spot, () => true).ok);
+  assert.equal(expeditions.placeTrophy(shared, 4, spot, () => true).ok, false);
+  for (const guard of [{ blocked: () => true }, { current: () => false }, { reachable: () => false },
+    { safe: () => false }, { entrance: id => ({ ...travel.entrance(id), region: 4 }) }]) {
+    assert.equal(go(guard).ok, false);
+  }
+  assert.deepEqual(go().arrival.position, [12, 18]);
+  assert.ok(expeditions.packTrophy(shared, 3).ok);
+  assert.equal(go().ok, false);
+});
+
+test('failed storage, switched slots and stale tickets cannot install any personal or shared changes', () => {
+  const account = household(), world = account.worlds[0], actor = world.slots[2];
+  const ticket = state.prepare(account, actor, 'journal-entry');
+  const before = structuredClone(account);
+  let bytes;
+  const commit = write => state.commit({
+    ticket, current: () => ({ account, actor: world.slots[world.cur] }), now: () => 500,
+    project: player => structuredClone(player), write,
+    stage({ player, shared }) {
+      player.gold += 10;
+      return expeditions.recordActivity(shared.expeditions, { author: player, kind: 'smithing', subject: 'fine-gear', settled: true });
+    }
+  });
+  const persist = value => { bytes = value; };
+  assert.equal(commit(() => { throw Error('quota'); }).reason, 'write');
+  assert.deepEqual(account, before);
+  world.cur = 4;
+  assert.equal(commit(persist).reason, 'stale');
+  assert.equal(bytes, undefined);
+  world.cur = 2;
+  assert.ok(commit(persist).ok);
+  assert.equal(commit(persist).reason, 'stale');
+  const stored = JSON.parse(bytes);
+  assert.equal(stored.worlds[0].slots[2].gold, 20);
+  assert.equal(stored.worlds[0].pilgrimage.expeditions.imprint.author.uid, actor.uid);
+  assert.deepEqual(account, stored);
+  for (const damage of [
+    copy => { copy.worlds[0].slots[1] = copy.worlds[0].slots[2]; },
+    copy => { copy.worlds[0].pilgrimage = copy.worlds[1].pilgrimage; },
+    copy => { copy.worlds[0].slots[2].pilgrimage.campaign.owner = copy.worlds[0].slots[1].uid; }
+  ]) {
+    const copy = structuredClone(stored);
+    damage(copy);
+    assert.equal(state.compatible(copy), false);
+  }
+});
+
+test('the first-day indicator follows saved directions and missing equipment after reload', () => {
+  const day=require('../../src/first_day');
+  const main={path:'warrior',gd:4,gk:'gift',inv:[{id:'gift'}],firstDay:{stage:'equip'}};
+  const context={pilgrimage:true};
+  assert.equal(day.pending(main,null,context),true);
+  main.firstDay.equipDirections=true;
+  const actor=JSON.parse(JSON.stringify(main));
+  assert.equal(day.pending(actor,null,context),false);
+  actor.inv=[];
+  assert.equal(day.conversation(actor,null,context).action,'storedGift');
+  assert.equal(day.pending(main,null,context),false);
+});

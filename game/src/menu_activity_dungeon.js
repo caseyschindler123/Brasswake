@@ -69,7 +69,7 @@ const MenuActivityDungeon = (() => {
     };
   }
 
-  function mapWorkspace(id, { chart, definition, progress }, at, choose, live = () => true) {
+  function mapWorkspace(id, { chart, definition, progress, exit }, at, choose, live = () => true) {
     let root, syncWaypoint, active = false;
     return {
       id: 'dungeon.map:' + id,
@@ -133,11 +133,13 @@ const MenuActivityDungeon = (() => {
           map.append(marker);
           entry.type = 'button';
           entry.className = 'menu-ui-button';
-          entry.setAttribute('aria-label', site.name);
+          const label=site.id===exit?'Nearest exit · '+site.name:site.name;
+          if (site.id===exit) marker.textContent='↗';
+          entry.setAttribute('aria-label', label);
           Object.assign(entry.style, { display: 'flex', alignItems: 'center', gap: '8px',
             minBlockSize: '44px', inlineSize: '100%', paddingInline: '10px', textAlign: 'start' });
           key.style.minInlineSize = '1.25rem';
-          entry.append(key, site.name);
+          entry.append(key, label);
           entry.addEventListener('click', () => markWaypoint(choose(site.id)));
           li.append(entry);
           list.append(li);
