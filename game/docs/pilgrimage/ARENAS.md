@@ -20,19 +20,19 @@ Official meetings fall on days 2, 5 and 8 of every season. Enter during daylight
 
 [Watch a bout] [Enter] [Practice] [Remind me] [Leave]
 
-**The clerk, on first asking about the rules** “We draw two local opponents for you. If you get past them both, the master steps in. Beat the master and you can carry our mark. You may take a break between fights. Just tell me before you go.”
+**The clerk, on first asking about the rules** “We’ll draw two local opponents for you. If you beat them both, you’ll fight the master. Beat the master and you’ll earn our mark. Tell me if you need a break between fights.”
 
 **Player** “What if I’ve had enough?”
 
-**Clerk** “Raise a hand. You’ll be out of the draw, and we’ll have you back at the next meeting. The marks you’ve earned are yours for life.”
+**Clerk** “Raise your hand if you want to stop. You’ll be out of this tournament, but you’ll keep your marks and you can enter again next time.”
 
 **Player** “Do I have to stay inside that little circle?”
 
-**Clerk** “That’s where you meet to bow. You’ve got the whole field once you hear the bell. If you want to take a lap while somebody’s trying to hit you, I’ve seen it work.”
+**Clerk** “That’s where you bow before the fight. Once you hear the bell, you can use the whole field.”
 
-At Aldermoot replace the first answer with **Clerk** “Eight pilgrims, three rounds. You’ll face the winner from the other side of the draw if you make the final. All eight of you had to bring the same seven marks.”
+At Aldermoot replace the first answer with **Clerk** “All eight of you have earned seven marks. You’ll need to win three fights to become champion.”
 
-**If the invitation is deferred, only at Hesper’s practice room** **Hesper** “Do you want me to hold the book open a moment?” **Accept the invitation** returns to the M-07 response. **Later** leads back to public options.
+**If the invitation is deferred, only at Hesper’s practice room** **Hesper** “Have you decided whether to enter the pilgrimage?” **Accept the invitation** returns to the M-07 response. **Later** leads back to public options.
 
 **First sight of an active field**. A runner with a bandaged wrist cuts across the centre. Her opponent trades a clear shot for time to heal. She sees him reach for the bottle and doubles back before he can finish. The bell sounds. One of the spectators, who has been miming every movement with his good arm, sits down hard.
 
@@ -48,9 +48,9 @@ Use the first applicable line. In all cases the player can watch or ask for a fr
 | Public award at this ring interrupted | “You’re just in time for the call.” **Finish the award**. A private invitation is a separate journal action and never blocks entry |
 | At the ring of a saved draw, any hour | “Ready to go back in?” **Resume** opens P0b |
 | A draw is open elsewhere | “I’ve got you down for [opponent] at [stadium]. You can finish there, or you can give up that place.” **Track the ring** or **Withdraw** |
-| The pilgrim has already won here | “You can give somebody a chance to tell their grandchildren they beat you. Fancy an exhibition?” |
-| The opening lesson is unfinished | “Odalys handles first entries at the Tallyport monastery. Go and see her. Tell her you’d like to learn.” |
-| The traveller has yet to accept the road | “Hesper can put your name in the book at Tallyport. I can’t do that part for her.” |
+| The pilgrim has already won here | “You’ve already won here. Would you like to fight an exhibition match?” |
+| The opening lesson is unfinished | “To enter, you’ll need to finish your first lesson with Odalys at the Tallyport monastery.” |
+| The traveller has yet to accept the road | “Talk to Hesper in Tallyport about starting the pilgrimage.” |
 | Earlier marks missing | “You’re welcome to stay and watch. For the next mark you need [next town]. The master there is [master].” **Track [town]** |
 | Lost by any means or withdrew here on this settlement date | “Your next chance here is [full date]. Shall I save the date for you?” **Remind me** |
 | The meeting is closed | “Our next draw opens [full date] at sunrise. Shall I put a reminder in your journal?” |
@@ -62,7 +62,7 @@ Use the first applicable line. In all cases the player can watch or ask for a fr
 
 ### P0b • Once entered
 
-**Usher** “Check the name opposite yours. Come to me when you want the bell.”
+**Usher** “Look for the name opposite yours. Tell me when you’re ready to begin.”
 
 **Slate** • [round] · [player] and [opponent]
 
@@ -82,9 +82,9 @@ Slot the two named residents in the order printed below. For repeat entries afte
 
 **Withdraw** “Give up your place in this draw? You’ll start with a new first bout on [full date].” **Keep my place** or **Give up my place**. A defeat, yield or withdrawal bars a new official entry in that town on the same date. A meeting held over from a previous date counts on its date of settlement. All next dates for this ring, including reminders and journal entries after a loss, use the first eligible opening strictly after that date.
 
-**Resume** “There you are. You’re still down for [opponent]. Have you got time now?” No repeat of the walk-in or memories the player has already seen.
+**Resume** “Welcome back. Are you ready to fight [opponent]?” No repeat of the walk-in or memories the player has already seen.
 
-**Draw** “Hold on. Both hands went up together. Get your breath back and we’ll do that one again.”
+**Draw** “It’s a draw. You both raised your hands at the same time. Rest for a minute, then we’ll start again.”
 
 **Exhibition, win** “Well struck. Will you stay to show us how you did that?” **Again** or **Leave**. **Loss** “Would you like to see where I got inside your guard?” **Show me** replays the opponent’s study line. **Stop** returns to the rail. No campaign reactions.
 
@@ -92,264 +92,264 @@ Slot the two named residents in the order printed below. For repeat entries afte
 
 At the first registered walk-in, the usher has a needle through the cuff of his good shirt. He takes it out before shaking hands.
 
-**Usher** “May I borrow a name from you? Someone who got you here.”
+**Usher** “Whose name would you like me to sew inside your sleeve? It can be anyone who helped you get here.”
 
-- **Player** “Tamsin.” **Usher** “Short enough for my best stitching.” He asks how she spells it.
-- **Player** “Odalys.” **Usher** “She taught me. Go on, have a look.” He turns up his own sleeve.
-- **Player** “I’d like to keep that to myself.” **Usher** “Then take the needle. I’ll finish up with the others.”
-- **Player** “Why do you do it?” **Usher** “I used to think I’d got here on my own. Then I watched my sister take her shoes off after a double shift so I could train.” Return to the three answers.
+- **Player** “Tamsin.” **Usher** “How does she spell it?”
+- **Player** “Odalys.” **Usher** “She taught me too. I’ve got her name in my sleeve.” He turns up his own sleeve.
+- **Player** “I’d like to keep that to myself.” **Usher** “Of course. Here’s the needle if you’d rather do it yourself.”
+- **Player** “Why do you do it?” **Usher** “My sister used to work extra shifts so I could train. I wear her name to thank her for making that possible.” Return to the three answers.
 
 A narrow strip of linen goes inside the cuff. A private answer stays private. The player can tuck the cloth away. No stat, item requirement or lost chance. The next seven gates recognise the hem without asking the name again.
 
 ## P1 • Tallyport
 
-The outer rail has been mended with a length of ship’s timber. The pitch is wide enough to turn a cart. A row of damp coats hangs at one end. When the bell sounds, someone takes a pie off the rail, just in time.
+The outer rail has been mended with a length of ship’s timber. The pitch is wide enough to turn a cart. A row of damp coats hangs at one end. An attendant clears the rail before the bell.
 
-**Caller** “Welcome to the harbour ring. Those of you on the boats, if you’d like the launches to keep running, will you please sit down?”
+**Caller** “Welcome to the harbour ring. Please stay seated if you’re watching from a boat.”
 
-**Davy Pruitt** “If I win, I get the good shift on the dock. I’ve been up at dawn for six weeks. I hope you’ll forgive me.”
+**Davy Pruitt** “I’ve been working the early shift at the docks for six weeks. If I win today, I get to switch shifts.”
 
-- **Study** “Davy plants his feet to swing. Move past his shoulder and make him turn.”
-- **Win** “Dawn it is, then. Good fight.”
-- **Loss** “I have to plant both feet for that swing. Try slipping past my shoulder while I’m stuck there.”
+- **Study** “Davy plants both feet before he swings. Move past his shoulder while he turns.”
+- **Win** “You got past me. Good fight.”
+- **Loss** “I have to stand still to swing that hard. Next time, try slipping past my shoulder.”
 
-**Ines Marlowe** “My aunt’s the one with the red scarf. If she says I’ve got a weak left side, she’s trying to help me.”
+**Ines Marlowe** “My aunt’s here to watch. She’s the one in the red scarf.”
 
-- **Study** “Ines fires on the move. She circles wide to get her breath back.”
-- **Win** Her aunt whistles through two fingers. “She’s cheering for you now. Did you hear that?”
-- **Loss** “You kept following where I’d been. Try cutting across the middle.”
+- **Study** “Ines moves in a wide circle between shots. Cut across the middle to catch her.”
+- **Win** Her aunt whistles through two fingers. “Well done. I heard my aunt cheering for you too.”
+- **Loss** “You followed me all the way around the ring. Try cutting across the middle next time.”
 
-**Hesper Coyle** removes her sandals and walks the edge of the ground, pressing down a loose peg with her heel. “We’ll stop the moment either of us asks. Do you understand?”
+**Hesper Coyle** removes her sandals and walks the edge of the ground, pressing down a loose peg with her heel. “If either of us asks to stop, we stop right away. Is that clear?”
 
 **Player** “I do.” / **Player** “I need a moment.” The second answer returns to the slate.
 
-**Study** “Hesper closes quickly. Leave yourself a way out if she gets you against the rail.”
+**Study** “Hesper moves in quickly. Leave yourself space to get away from the rail.”
 
-**Loss** “Come here. Let me see that wrist. Can you move it? Good. Come and find me for practice before you enter again.”
+**Loss** “Let me check your wrist. Can you move it? Good. Come and practise with me before you enter again.”
 
-**Award** Hesper takes the player’s wrist in the same careful grip and presses the First Mark into the road book. **Caller** “[Player] has won Tallyport’s mark. The next ring is at Brackwater.”
+**Award** Hesper takes the player’s wrist in the same careful grip and presses the First Mark into the road book. **Caller** “[Player] has earned the first mark here in Tallyport. The next tournament is in Brackwater.”
 
 ## P2 • Brackwater
 
 The boards are dry down the middle. Rushes weave through the low rails. A boatman poles along the outside collecting the hats that blow off.
 
-**Caller** “The ferry will wait for the last bell. Pell’s made me promise twice.”
+**Caller** “The last ferry will wait until the tournament is over.”
 
-**Fen Abbot** “If you hear a hollow board over there, it’s the shape of the hull underneath. I checked it this morning.”
+**Fen Abbot** “I checked these boards this morning. The one by the rail sounds hollow, but it’s safe.”
 
-- **Study** “Fen steps in behind a long staff. Make the first thrust fall short.”
-- **Win** “I thought you’d be watching your feet. That was expensive.”
-- **Loss** “Let me spend that first swing before you come in.”
+- **Study** “Fen has a long reach with his staff. Stay back until he finishes his first attack.”
+- **Win** “You got past the end of my staff. Nicely done.”
+- **Loss** “Wait until I’ve swung the staff before you come any closer.”
 
-**Tad Mossop** kneels and opens his hand outside the rail. A frog slides into the water. “There. We can start.”
+**Tad Mossop** kneels and opens his hand outside the rail. A frog slides into the water. “I’ve put that frog back in the water. I’m ready now.”
 
-- **Study** “Tad mends small wounds early. Close the distance while his hands are busy.”
-- **Win** “I was still trying to get the stopper out.”
-- **Loss** “Every time you went to the far end, I had time for a drink.”
+- **Study** “Tad heals early. Move closer while he’s healing.”
+- **Win** “I couldn’t get my healing draught open in time.”
+- **Loss** “When you backed off, I had time to drink my healing draught.”
 
-**Pell Rushing** “A passenger once got right off my ferry at full tide because I told him we were nearly there. Wait for the bell, will you?”
+**Pell Rushing** “Let’s both wait for the bell before we move.”
 
-**Study** “Pell saves a sweep for anyone who runs straight in. He needs room to turn the staff.”
+**Study** “Pell sweeps his staff across the ground when you run straight at him. Approach from the side.”
 
-**Loss** “Try me again when you’ve got your feet back under you. You were still moving when you meant to strike.”
+**Loss** “You were still moving when you tried to hit me. Get your footing first and try again.”
 
-**Award** The ferries answer the bell with their little brass gongs. **Pell** “That’ll be my old crew. Let them see your Second Mark.” **Caller** “Haverly will receive [player].”
+**Award** The ferries answer the bell with their little brass gongs. **Pell** “That’s my old ferry crew. Let’s show them your second mark.” **Caller** “[player] has earned the second mark in Brackwater and can enter the tournament in Haverly.”
 
 ## P3 • Haverly
 
-Grass terraces run down to a chalk oval. People pass baskets from row to row. In the hush before the first bout a lamb calls and half the hill answers.
+Grass terraces run down to a chalk oval. People pass baskets from row to row. The crowd falls quiet before the first fight.
 
-**Caller** “We’ve moved the east line in a yard. There’s a nest in the bank. Keep your heels this side of the chalk.”
+**Caller** “There’s a nest near the east edge of the field, so we’ve moved the line in a yard. Please stay inside the chalk.”
 
-**Clara Penn** “I’m trying a different bow. If you hear me say anything unkind about it, the man who made it is sitting beside my mother.”
+**Clara Penn** “I’m trying a new bow today. The man who made it came to watch.”
 
-- **Study** “Clara takes a long breath before a strong shot. Move across her aim.”
-- **Win** “That had very little to do with the bow. I’d better go tell him.”
-- **Loss** “You stood still long enough for me to get the string right back.”
+- **Study** “Clara needs time to aim a powerful shot. Move sideways while she draws her bow.”
+- **Win** “I couldn’t get a clear shot at you. Well done.”
+- **Loss** “You stood still long enough for me to draw the bow all the way back.”
 
-**Polly Fairweather** unwinds a strand of wool from her thumb. “I’ve done nearly a whole sock waiting for this.”
+**Polly Fairweather** unwinds a strand of wool from her thumb. “I’ve been knitting while I waited. I’m glad it’s our turn.”
 
-- **Study** “Polly uses short bursts of magic, then falls back to recover. Keep enough strength for the chase.”
-- **Win** “That was a good catch. I thought I’d got away.”
-- **Loss** “I could hear you getting tired. Save a little for when I turn.”
+- **Study** “Polly backs away after casting a few spells. Save some energy to catch up with her.”
+- **Win** “I thought I’d got away from you. You caught up fast.”
+- **Loss** “You sounded tired by the end. Save a little energy for when I turn back.”
 
-**Sela Marrow** “That whole row has a wager on how long I’ll last. My own pupils. Give them something to worry about.”
+**Sela Marrow** “My students are watching today. They’ve been asking how I defend myself up close.”
 
-**Study** “Sela tempts you into spending your best move against her guard. Watch for her hands to drop.”
+**Study** “Sela blocks before she attacks. Wait for her hands to drop before you strike.”
 
-**Loss** “You tried to finish it all at once. Give yourself another breath.”
+**Loss** “You tried to finish the fight too quickly. Give yourself time to recover between attacks.”
 
-**Award** Sela picks a blade of grass off the wet impression before she shuts the book. **Sela** “We’d have had to explain that all the way to Four Fords.” **Caller** “Third Mark to [player]!”
+**Award** Sela picks a blade of grass off the wet impression before she shuts the book. **Sela** “I’ll let the mark dry before I close your book.” **Caller** “[player] has earned the third mark in Haverly. Four Fords is next.”
 
 ## P4 • Four Fords
 
 Two short bridges lead out to one broad platform. The crossing gates close behind both fighters. A pair of small boats tied together serves as the musicians’ stand.
 
-**Caller** “If either drummer finds himself in the lake again, keep fighting. I’ll ring the bell myself.”
+**Caller** “The drummers are on the boats. Listen for the bell before you start fighting.”
 
-**Hob Wheatley** “You’ll see me favour this leg when I walk. I’m fine. I just got off a horse.”
+**Hob Wheatley** “My leg’s a little stiff from the ride over, but I’m fine to fight.”
 
-- **Study** “Hob holds a shield high and takes short steps. Get past the rim before you commit.”
-- **Win** “I lost you behind my own shield.”
-- **Loss** “I could feel every blow coming through that wood. You’ll have more luck round the side.”
+- **Study** “Hob moves forward behind his shield. Get around the side before you attack.”
+- **Win** “I lost sight of you behind my shield.”
+- **Loss** “You hit the shield hard. Try moving around it next time.”
 
-**Rosa Benn** “My mother’s put her cart where you can see it from the ring. If we turn and wave, she’ll leave off calling.”
+**Rosa Benn** “My mother’s come to watch us. Can you give me a moment to wave to her?”
 
-- **Study** “Rosa swaps from her bow to a quick close strike. Give her a reason to switch twice.”
-- **Win** “By the time I had the right thing in my hand, you’d gone.”
-- **Loss** “You came in under the bow nicely. Watch my other hand next time.”
+- **Study** “Rosa switches from her bow to a quick attack at close range. Move in and out to make her switch twice.”
+- **Win** “I couldn’t switch weapons fast enough to catch you.”
+- **Loss** “You got past my bow. Next time, watch what I’m doing with my other hand.”
 
-**Gus Harrow** offers to take the player’s coat. He folds it over his own and checks that neither sleeve trails in the water. “Ready?”
+**Gus Harrow** offers to take the player’s coat. He folds it over his own and checks that neither sleeve trails in the water. “Are you ready?”
 
-**Study** “Gus works along a straight line. Give him the empty length of the platform.”
+**Study** “Gus charges in a straight line. Step sideways before he reaches you.”
 
-**Loss** “We nearly went through that gate together. You can turn sooner than I can. Try it.”
+**Loss** “You can change direction faster than I can. Try stepping to the side when I come at you.”
 
-**Award** Gus returns the coat with the road book tucked inside, Fourth Mark facing out. **Caller** “From Four Fords to Cinderwick, give [player] room on the landing!”
+**Award** Gus returns the coat with the road book tucked inside, Fourth Mark facing out. **Caller** “[player] has earned the fourth mark at Four Fords and can compete in Cinderwick.”
 
 ## P5 • Cinderwick
 
 Air rises through grilles beneath the stone seats. It carries the smell of hot bread from a covered tray. A furnace door opens above the north stair and the whole tier lights up.
 
-**Caller** “The smiths are here on their dinner break. If somebody could move that tray along before they have to go back, we’d all be grateful.”
+**Caller** “The smiths are on their meal break. Please pass the tray along so everyone has time to eat.”
 
-**Cass Ferrow** “Will you take a look at my cheek? Other side. Is it still black? Well, I’ve got another shift anyway.”
+**Cass Ferrow** “Is there still soot on my cheek? I came straight from work.”
 
-- **Study** “Cass takes a hit on the way in to land a heavier one. Move out before the return stroke.”
-- **Win** “You got me exactly where the apron usually goes.”
-- **Loss** “I can take one of those. I didn’t think you’d stay there to see if I could take two.”
+- **Study** “Cass takes a hit so he can strike back harder. Get out of reach as soon as you hit him.”
+- **Win** “That last hit caught me in the ribs. Well done.”
+- **Loss** “I was waiting for you to try a second hit. Try stepping back after the first one.”
 
-**Kit Spindle** has both shoes in one hand. “I’m here. I’m here. Give me one minute to tie these.”
+**Kit Spindle** has both shoes in one hand. “Sorry I’m late. Give me a minute to lace up my shoes.”
 
-- **Study** “Kit breaks away to mend, then cuts across the ring. Keep a clear route back to the middle.”
-- **Win** “I had a good run until the last three feet.”
-- **Loss** “I was all the way back on my feet before you got to me. You might want to take the short way across.”
+- **Study** “Kit backs off to heal and then crosses the ring. Keep a clear path to the middle.”
+- **Win** “You caught me just before I could get away.”
+- **Loss** “I had time to heal before you reached me. Try going straight across the ring.”
 
-**Ness Corrigan** “I’ve been up all night with a cracked flue. If I start looking up at the chimney, do me the kindness of taking the opening.”
+**Ness Corrigan** “I was up most of the night fixing a cracked chimney. I’m glad to get outside for a bit.”
 
-**Study** “Ness sets a hard pace, then stops dead to draw a swing. Hold a little stamina in reserve.”
+**Study** “Ness stops suddenly to tempt you into attacking. Save some stamina for when she starts moving again.”
 
-**Loss** “You can take your time. I’m the one with a flue to fix.”
+**Loss** “You don’t have to attack every time I stop. Wait until you’re sure you can reach me.”
 
-**Award** The smiths knock their cups together. **Ness** “Give it a minute to cool before you touch it. You’ll want the whole print when you reach Kell.” **Caller** “The Fifth Mark is yours, [player].”
+**Award** The smiths knock their cups together. **Ness** “Let the mark cool before you touch it. They’ll check it when you get to Kell.” **Caller** “You’ve earned the fifth mark, [player]. Your next tournament is in Kell.”
 
 ## P6 • Kell
 
 An old quarry opens to the sky. Long planes of crystal catch the crowd in reflections. A runner stands below the seats with two white flags so the fighters can see the start over the echoes.
 
-**Caller** “The first bell’s mine. The next three come off the walls. Watch the flags if you have any doubt.”
+**Caller** “The bell echoes off these walls. If you’re unsure when to start, watch the flags.”
 
-**Lorne Vey** “I can tell which seam a piece came out of by the way it rings. I’ve been here since I was six and I still can’t tell which way a shout came from.”
+**Lorne Vey** “I grew up here and I still have trouble hearing the bell over the echoes. I watch the flags.”
 
-- **Study** “Lorne tries to pin you along the boundary with a bow. Advance on a slant.”
-- **Win** “You found the one angle I can’t see around the grip.”
-- **Loss** “There’s room to get past me even when I’ve backed you up. Try the bow side.”
+- **Study** “Lorne tries to trap you at the edge of the ring. Approach him at an angle.”
+- **Win** “You got close enough that my bow blocked my view.”
+- **Loss** “If I back you up against the edge, try getting past me on the side where I hold my bow.”
 
-**Silla Grey** “There are three of you in that wall. Could we move over a pace?”
+**Silla Grey** “I can see your reflection in the wall behind you. Can we move over a step?”
 
-- **Study** “Silla darts back after a feint. Wait for the second approach.”
-- **Win** “You waited. Almost nobody waits.”
-- **Loss** “When I took a step back you ran after me. That’s when I turned.”
+- **Study** “Silla pretends to attack and then steps back. Wait until she moves in again.”
+- **Win** “You waited for me to come back in. That worked well.”
+- **Loss** “You followed me when I stepped back. That’s when I turned to hit you.”
 
-**Aurel Dunn** makes a small adjustment to the flags so that both fighters have a clear view. “Can you see the one on the left now?”
+**Aurel Dunn** makes a small adjustment to the flags so that both fighters have a clear view. “Can you see the flag on the left now?”
 
-**Study** “Aurel holds the middle and heals in the space you give him. Draw him towards an edge and take the centre.”
+**Study** “Aurel holds the middle and heals when he has room. Draw him to the edge and take his place.”
 
-**Loss** “Once you gave me that patch of ground, I could see everything you were trying to do. Would you like to try it from my side in practice?”
+**Loss** “Once I had the middle of the ring, I had room to heal. Would you like to try taking the middle in practice?”
 
-**Award** The crowd waits for the flags to cross. A roar runs twice round the quarry. **Aurel** “I never get tired of hearing that second one.” **Caller** “[Player] takes the Sixth Mark to Highwatch.”
+**Award** The crowd waits for the flags to cross. A roar runs twice round the quarry. **Aurel** “I can hear them cheering from all the way up here.” **Caller** “[Player] has earned the sixth mark in Kell and can enter the tournament in Highwatch.”
 
 ## P7 • Highwatch
 
 The attendants shovel the last snow off the hard earth. Someone has put knitted sleeves over the metal rail. Rows of faded cloths snap on the lines above the terraces.
 
-**Caller** “If you’ve come up from the valley, sit a while before you take the field. There’s hot broth in the passage.”
+**Caller** “If you’ve just arrived from the valley, take a moment to rest. There’s hot broth in the passage.”
 
-**Britta Lund** “I put my last good glove on the stove to dry. Have a look at this.” She holds up a glove the size of a pear. “I can still get a thumb in it.”
+**Britta Lund** “I had to borrow gloves today. Mine shrank when I dried them by the stove.”
 
-- **Study** “Britta leans into a burst of close strikes. Take a step sideways before the second.”
-- **Win** “I’ll get some new gloves on the way home. I think I’m done making my own.”
-- **Loss** “You nearly got away. I had to turn my whole body to catch you.”
+- **Study** “Britta strikes several times at close range. Step sideways before the second hit.”
+- **Win** “I couldn’t land that last hit. You moved just in time.”
+- **Loss** “I had to turn all the way around to catch you. You nearly got away.”
 
-**Ivo Strand** “We’ve lost a barrel lid over the slope. If you hear my brothers laughing, that’ll be the first of them on the way down after it.”
+**Ivo Strand** “My brothers are watching from the slope. They’ve both come a long way to be here.”
 
-- **Study** “Ivo runs you round the outside. Hold your ground when he turns to check the gap.”
-- **Win** “I’ll take a seat. I can’t get a word out.”
-- **Loss** “You let me pick where we’d meet. Next time, pick it yourself.”
+- **Study** “Ivo runs around the outside of the ring. Hold your ground and watch where he turns.”
+- **Win** “I need to sit down for a minute and catch my breath.”
+- **Loss** “You let me choose where we’d fight. Next time, make me come to you.”
 
-**Signe Vale** offers a warm corner of her cloak while the attendant checks the ground. “Stay here with me until they’re finished. If you go cold now you’ll spend the whole first minute trying to get your fingers back.”
+**Signe Vale** offers a warm corner of her cloak while the attendant checks the ground. “Stay here with me until they finish clearing the snow. You’ll want to keep your fingers warm for the fight.”
 
-**Study** “Signe is quick with a short blade. She can recover while you’re trying to get out of reach. Choose when to close again.”
+**Study** “Signe recovers quickly after a strike with her short blade. Watch her closely before you move back in.”
 
-**Loss** “You got this far. You’ll still be this far when you come back. Go and get something hot in you.”
+**Loss** “You’ve still got your first six marks. Have something hot to eat, then we can talk about what to practise.”
 
-**Award** The steward opens the road book flat to let Signe see the other six impressions. She turns it round for the player. **Signe** “Check them with me. You’d be amazed how often someone leaves here with my mark upside down.” **Caller** “Seven witnessed. [Player] may enter at Aldermoot.”
+**Award** The steward opens the road book flat to let Signe see the other six impressions. She turns it round for the player. **Signe** “Let’s check all seven marks together before you leave.” **Caller** “[Player] has earned all seven marks and can enter the championship at Aldermoot.”
 
 ## P8 • Aldermoot
 
 Keep the first approach playable. The coliseum can be seen long before the gate. At the nearest arch all the sound falls away except the slap of sandals in the stairwell. A boy in a steward’s coat stops the player under the lintel.
 
-**Boy** “You’ll want to see it from here first. Give them a moment to pull the cloth up.”
+**Boy** “You’ll be able to see the whole field from here once they lift the awning.”
 
 The awning rises by hand in sections. A band of sunlight crosses the upper galleries and spills down the white steps. A seller two tiers up is passing a cup down, hand by hand, to somebody at the rail. That person is still passing back the change when the arena comes fully into view.
 
-**Boy** “I stand here every morning. I keep meaning to go up to the top.”
+**Boy** “I watch from here every morning. I’d love to see it from the top row one day.”
 
 **Open draw** The clerk checks every book, including the favourite’s. For a new draw the other quarter-finals are already reported by the time the player reaches the slate. Read the left half as [player] against Granny Wick, Pip Lowell over Finch Tolley. On the right Sorrel Ashby beat Nell Sparrow and Corra Vane beat Brick Dorran. Until the player’s semi-final is settled, the other final place reads **Winner of Ashby and Vane**. On a retry the same seven visiting pilgrims regroup for another session of the open championship. A win recognises that meeting’s champion for life. It never takes a prior winner’s title away.
 
-**Caller** “All eight books are in. The gates are open. Make room for the families coming up from the landing.”
+**Caller** “We’ve checked all eight books. Please leave room for the families coming up from the landing.”
 
 ### Quarter-final
 
-**Granny Wick** “The first time I came to this city the seats ended there, at that dark stripe. I sat with my feet on the wall and dropped a shoe on the man below. We were married for thirty years.”
+**Granny Wick** “See that dark stripe on the wall? That’s where the seats used to end. My husband and I met here. We sat up there together for thirty years.”
 
-- **Player** “Did you get the shoe back?” **Granny Wick** “Next day. He’d put a new sole on it.”
-- **Player** “Would you like a moment?” **Granny Wick** “I’m having a lovely one, thank you.”
+- **Player** “Did he come here to compete too?” **Granny Wick** “No, he came to watch. He used to come to every match.”
+- **Player** “Would you like a minute before we start?” **Granny Wick** “Thanks, but I’m ready.”
 
-**Study** “Wick changes pace when you start matching hers. Keep a reserve for a short fight at close range.”
+**Study** “Granny Wick changes speed when you match her pace. Save some energy for fighting up close.”
 
-**Win** “Go up and see the ground from there when you get a chance. You can see every turn you ought to have taken.”
+**Win** “Watch a fight from the top row when you get a chance. It’s easier to see where each fighter can turn.”
 
-**Loss** “Sit beside me when you’re ready. We can watch the next two together.”
+**Loss** “Come and sit with me when you’re ready. We can watch the next fight together.”
 
 ### Semi-final
 
-**Pip Lowell** rolls up the draw and tucks it into his boot. “My father keeps all my results. I’m taking him this one in person.”
+**Pip Lowell** rolls up the draw and tucks it into his boot. “My father keeps a copy of every result. I’m taking this one home to him myself.”
 
-- **Player** “You’re confident.” **Pip** “I’m in a semi-final here. He’ll have it up on the wall either way.”
-- **Player** “Won’t it get wet?” **Pip** “You’re right.” He hands it to the clerk. “Can I trust you with my most important possession?”
+- **Player** “What if you lose?” **Pip** “He’ll still want to know how I did. I made it to the semi-final.”
+- **Player** “Won’t it get wet?” **Pip** “You’re right.” He hands it to the clerk. “Could you look after this for me?”
 
-**Study** “Pip saves his best attack until you stop to heal. Make space first, or lure him into using it early.”
+**Study** “Pip waits until you stop to heal before he attacks. Move away first or get him to attack early.”
 
 **Win** Pip feels for the draw in his boot. If the clerk kept it, she waves him back at the arch, laughing. Otherwise he unfolds it and blows on the ink.
 
-**Loss** “I’m going to have to ask him to move the kitchen clock.”
+**Loss** “I’m through to the final. I can’t wait to tell my father.”
 
-**After a semi-final victory** The steward slips a new name into the last space. **Caller** “Sorrel Ashby takes the other place. We’ll give the field to the attendants. You can get up and stretch your legs.”
+**After a semi-final victory** The steward slips a new name into the last space. **Caller** “Sorrel Ashby has won the other semi-final. We’ll take a short break before the final.”
 
 ### Final
 
 Offer the letter from [the principal scenes](MAIN.md) before calling the final. Let the player fight to the yield. The result is open.
 
-**Study** “Sorrel can recover behind a retreat and turn on a pursuer. Look for the moment she actually commits before you spend your last strong move.”
+**Study** “Sorrel backs away to recover, then turns on anyone who follows. Wait until she turns before you use your strongest attack.”
 
 **At the rope, before their first final**
 
-- **Met at the gate**. **Sorrel** “I used to picture the two of us getting here. I never got as far as what we’d say.” **You** “Would you mind holding that gate?” She catches it with an elbow. They walk out together.
-- **First meeting**. **Sorrel** “They’ll introduce us in a minute. I’d better say hello while we can still hear each other.” **You** “Hello.” Neither can think of another thing to say.
-- **Extra glance if M-16 played, after the gate greeting**. Sorrel glances up the terraces. **You** “Do you know where to look?” **Sorrel** “I do now.”
+- **Met at the gate**. **Sorrel** “I was hoping we’d both make it to the final. I’m glad you’re here.” **You** “Would you mind holding that gate?” She catches it with an elbow. They walk out together.
+- **First meeting**. **Sorrel** “I’m Sorrel. I wanted to say hello before the crowd gets too loud.” **You** “Hello.” They wait for the bell.
+- **Extra glance if M-16 played, after the gate greeting**. Sorrel glances up the terraces. **You** “Do you know where your mother’s sitting?” **Sorrel** “Yes, I can see her.”
 
-**Caller** “Sorrel Ashby and [player]. Will the first row sit down so the children behind you can see?”
+**Caller** “Sorrel Ashby and [player] are in the final. Please sit down in front so the children behind you can see.”
 
 **First bell** Sorrel touches the inside of her sleeve and gives the player a small nod. The player can return the nod or simply take their stance.
 
-**Win** Sorrel opens her hands. **Sorrel** “Listen to them. I thought I’d hate that sound if it was for somebody else.” She takes a step back to give the player the field. Go to the award.
+**Win** Sorrel opens her hands. **Sorrel** “Congratulations. I’m disappointed I lost, but I’m glad I got to fight you.” She takes a step back to give the player the field. Go to the award.
 
-**Loss** Sorrel waits for the player to gain their feet before she takes the salute. **Caller** “This meeting’s Grand Champion is Sorrel Ashby.” **Sorrel** “I thought I’d know exactly what to say. Can we stay here a minute? I’d like to remember where we were standing.”
+**Loss** Sorrel waits for the player to gain their feet before she takes the salute. **Caller** “Sorrel Ashby is the Grand Champion at Aldermoot!” **Sorrel** “Can we stay here for a minute? I want to remember this.”
 
-**First rematch after her win, replacing both the first greeting and P9, Sorrel** “I’m glad you came back. I’ve had people asking me to show them how you fight. I told them to come and see for themselves.” On any subsequent loss keep the winner call and offer a bow instead of her first-win speech.
+**First rematch after her win, replacing both the first greeting and P9, Sorrel** “I’m glad you came back. I’ve been looking forward to fighting you again.” On any subsequent loss keep the winner call and offer a bow instead of her first-win speech.
 
-**Victory** The attendant holds up the player’s hand. The echo of the bell dies away long before the shouting does. **Caller** “All seven houses have witnessed it. [Player], Grand Champion at Aldermoot!”
+**Victory** The attendant holds up the player’s hand. The echo of the bell dies away long before the shouting does. **Caller** “[Player] is the Grand Champion at Aldermoot!”
 
 Settle the title before the personal conclusion. Queue the household observation from [the discovery book](DEPTHS.md) silently until the next quiet moment, even if the player postpones the conversation. Never interrupt it with a rewards panel. If the result was already recorded, return to the first unanswered line in the closing scene. Keep the coliseum in use for exhibitions, spectators and future meetings.
 
@@ -359,13 +359,13 @@ Do not replay a personal first entrance after a defeat. These are the draw’s r
 
 | Ring | First opponent | Second opponent | Last opponent |
 |---|---|---|---|
-| Tallyport | **Davy** “My shift’s covered today.” | **Ines** “My aunt’s still taking your side.” | **Hesper** “Both ready? Good.” |
-| Brackwater | **Fen** “I’ve checked the boards.” | **Tad** “The field’s clear.” | **Pell** “I’ll listen for the bell if you will.” |
-| Haverly | **Clara** “Same bow. I’m getting fond of it.” | **Polly** “I’ve left the knitting at home.” | **Sela** “They’ve moved the chalk again. Mind your step.” |
-| Four Fords | **Hob** “I walked today.” | **Rosa** “She’s over by the boats.” | **Gus** “I’ll mind your coat.” |
-| Cinderwick | **Cass** “I washed on the way in.” | **Kit** “Look at that. Both laces tied.” | **Ness** “I’ve got all afternoon.” |
-| Kell | **Lorne** “I’ll watch the flags.” | **Silla** “Here’s the clear patch.” | **Aurel** “Good to have you back.” |
-| Highwatch | **Britta** “I’ve got a pair that fit.” | **Ivo** “Let’s see who runs farther this time.” | **Signe** “Let me know when you’re warm.” |
-| Aldermoot | **Wick** “I’ve saved us two places upstairs.” | **Pip** “I’ll let the clerk mind the paper.” | **Sorrel** “Whenever you’re ready.” |
+| Tallyport | **Davy** “Someone’s covering my shift, so I’ve got time for another fight.” | **Ines** “I’ve been practising my shots since we last met.” | **Hesper** “Are you ready to start?” |
+| Brackwater | **Fen** “I’ve checked the boards. We’re ready.” | **Tad** “The field’s clear. Shall we start?” | **Pell** “Ready when you are.” |
+| Haverly | **Clara** “I’m getting used to this bow now.” | **Polly** “I’m ready to start.” | **Sela** “Watch your step. They’ve moved the chalk line.” |
+| Four Fords | **Hob** “I walked here today. My legs feel fine.” | **Rosa** “I’m ready. Let’s get started.” | **Gus** “I’ll put your coat beside mine.” |
+| Cinderwick | **Cass** “I had time to wash up before I came over.” | **Kit** “I’m ready this time.” | **Ness** “I’ve got the whole afternoon free.” |
+| Kell | **Lorne** “I’ll watch the flags for the start.” | **Silla** “I can see you clearly from here.” | **Aurel** “It’s good to have you back.” |
+| Highwatch | **Britta** “I’ve got gloves that fit now.” | **Ivo** “I’d like to see how you handle my turns this time.” | **Signe** “Let me know when you’re warm enough to start.” |
+| Aldermoot | **Wick** “I’ve saved us two seats upstairs for later.” | **Pip** “I’ll leave the paper with the clerk this time.” | **Sorrel** “Whenever you’re ready.” |
 
 Use the name, never the position, to select a line. If the player never met that opponent, play their first lines instead. Never assume a seated relative is present after a time jump. Substitute a nod when the physical detail no longer applies.
