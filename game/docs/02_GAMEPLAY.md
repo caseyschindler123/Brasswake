@@ -677,7 +677,7 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 ## Decision log
 
-- 2026-12-13. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
+- 2026-12-25. Casey set level 10 as the first level at risk of murder. Apply the floor to player and traveler targets, including bandit demands carried in older saves. See the [level 10 follow-up](plans/2026-12-25-murderer-system.md#level-10-follow-up).
 - 2026-12-25. Add permanent criminal travelers, lawful town watches, criminal bounties and protected Bilge Vaults Floor 1. See [Murderer System](plans/2026-12-25-murderer-system.md).
 
 - 2026-12-25. [Living Wilderness](plans/2026-12-23-living-wilderness.md) combines regional animal groups, field studies and roaming taming with route forage, threats, high bridge swimming, crowd fades and one ordinary attack check per successful Boost sequence.

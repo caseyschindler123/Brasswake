@@ -387,7 +387,7 @@ The [universal menu project](plans/2026-12-15-universal-ui-framework.md) moved g
 
 ## Decision log
 
-- 2026-12-13. Apply the criminal level floor to live targets and to saved encounters when their owner resumes play. Keep the existing save format and require the exact quote ID when answering a demand.
+- 2026-12-25. Apply the criminal level floor to live targets and to saved encounters when their owner resumes play. Keep the existing save format and require the exact quote ID when answering a demand.
 - 2026-12-25. Store criminal standing, incidents, warrants and bandit decisions in the affected world. Restore travelers and possessions under their original identity.
 
 - 2026-12-25. Separate seeded wildlife homes, daily activity and per-member life identities from surveyed encounters. Bind the first sighting to the current character and a successful durable write.
