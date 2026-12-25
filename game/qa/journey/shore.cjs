@@ -238,20 +238,19 @@ async function townWork(ctx) {
     // layer during pause itself. Drain it before checking the five frames.
     await page.waitForFunction(()=>Scene.debug().viewSettled);
     await page.evaluate(()=>Scene.pause());
-    await page.waitForFunction(async ()=>{
-      const revision=CharacterBank.status().revision;
-      for(let frame=0;frame<5;frame++){
-        await new Promise(requestAnimationFrame);
-        const art=CharacterBank.status(),fx=Sound.status().effects;
-        if (!Scene.debug().viewSettled || art.pending || art.revision!==revision ||
-            fx.loading.length || fx.queued.length || !Array.from(document.images).every(i=>i.complete)) return false;
-      }
-      return true;
-    });
-    const art=await page.evaluate(async ()=>{
-      await new Promise(requestAnimationFrame);
-      return CharacterBank.status();
-    });
+    // A promise is truthy to waitForFunction in the pinned runner, even
+    // when it resolves to false. Poll synchronously once per animation frame.
+    const settled=await page.waitForFunction(()=>{
+      const art=CharacterBank.status(),fx=Sound.status().effects;
+      const prev=window.shoreStable;
+      const ready=Scene.debug().viewSettled && !art.pending &&
+        !fx.loading.length && !fx.queued.length && Array.from(document.images).every(i=>i.complete);
+      const frames=ready ? (prev?.revision===art.revision ? prev.frames+1 : 1) : 0;
+      window.shoreStable={revision:art.revision,frames};
+      return frames>=5 && {frames,art};
+    },undefined,{polling:'raf'});
+    const {art,frames}=await settled.jsonValue();
+    assert.equal(frames,5,'Require five consecutive stable animation frames');
     assert.equal(art.pending,0,'Character layers still in flight at reload');
     assert.deepEqual(art.failed,[]);
     ctx.log('Reload after character layers settled at revision '+art.revision);
