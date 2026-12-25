@@ -54,6 +54,14 @@ Both the local operator and GitHub check the committed revision before review an
 
 Finish implementation by committing intended files, reporting the SHA, measured checks, limitations, dependencies and holds to the owner. Retain source branches until integrated. Review unmerged work with `git worktree list`, `git branch --no-merged origin/main` and the relevant project records. Integrate only authorized sources into one clean branch using Git. Resolve overlaps against current main and review the cumulative diff. Avoid merging retired tooling from older branches. The local branch and project record identify ready work.
 
+## Coordinated pull requests
+
+The [deployment coordinator](../../.agents/skills/brasswake-deployment-coordinator/SKILL.md) opens a pull request to main for the authorized branch, including documentation closure. Check the exact head, base, full diff, review requirements and mergeability. Record the PR in the project record and link it from the verified release entry for a game change. Keep unrelated work and superseded proposals separate.
+
+For a game change, prepare the integration commit locally from the pinned main and PR head. Preserve both parents when merging. Run the [release procedure](#commit-ci-and-publication) on that exact integration commit. Immediately before publishing, recheck the open PR, its head, base, required approvals, checks, holds and main. Where permitted, the release operator can fast-forward main to the reviewed integration commit that includes the PR head. Confirm GitHub records the PR as merged. If repository rules require a platform merge, follow those rules and review the resulting exact main commit before dispatching Pages. A changed head or base requires reconciliation and a fresh integrated review.
+
+For documentation alone, review the proposed text, links and whitespace, merge the reviewed PR and verify the resulting tree against the expected files. Skip Pages. Confirm that any differences from the public build are understood before starting another release.
+
 ## Commit, CI and publication
 
 The [release skill](../../.agents/skills/brasswake-release/SKILL.md) owns commands. A deployment requires Casey's authorization for that scope. An authorized owner continues autonomously unless Casey reserves personal review, selection or a hold. Honor later holds across repairs. A local hold blocks the operator in all worktrees of this clone. If a dispatch is already in flight, explicitly stop it on GitHub and verify what reached Pages. A paused publisher is never an invitation to take over.
@@ -78,6 +86,8 @@ Keep a single entry in [release history](RELEASE_HISTORY.md) per verified public
 Record total elapsed time to verified live, including repair cycles. Aim for seconds for a small local change, five minutes for feature feedback, and ten, thirty or sixty minutes to live for a small fix, ordinary release or major change. Investigate overruns. No budget permits skipping a required assertion. Require a distinct failure mode for every new costly startup. Prefer extending a related journey or exercising pure code. Physical phone and human judgment limitations must be explicit. Preserve art baselines, credentials and Casey's paid-generation approvals.
 
 ## Decision log
+
+- 2026-12-25. Track named projects through a pull request, exact review, public proof and a documentation closure. See the [coordination plan](plans/2026-12-25-deployment-coordination.md).
 
 - 2026-12-25. Check current and retired documentation against the published game before review and delivery. See the [documentation plan](plans/2026-12-25-release-documentation.md).
 

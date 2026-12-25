@@ -1,0 +1,4 @@
+interface:
+  display_name: "Brasswake Deployment Coordinator"
+  short_description: "Coordinate a named Brasswake project through verified release"
+  default_prompt: "Use $brasswake-deployment-coordinator to check my named project and coordinate its authorized deployment."
