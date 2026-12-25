@@ -39,6 +39,10 @@ function surveyCoast() {
   const blueprint = Estates.plan('1-cottage');
   const {w,h} = blueprint;
   let dry, wet;
+  // The empty setback around the lot doesn't protect the player standing
+  // beyond its southern door. Detection reaches 6.5 tiles. Allow room for
+  // creatures to wander while the camera settles and the bag opens.
+  const threats=m.ents.filter(e=>e.agg && !e.dead);
   const water = cell => {
     const [x,y] = Estates.xy(cell);
     return m.t[y*m.w+x] === 4;
@@ -58,6 +62,7 @@ function surveyCoast() {
     if (dry || quote.why || quote.price<=0 || quote.price>__bw.S.gold) return;
     const [a,b] = Estates.xy(quote.entrance);
     const approach = (b+1)*m.w+a;
+    if (threats.some(e=>Math.hypot(e.fx-a,e.fy-(b+1))<12)) return;
     if (m.seen[approach] && !m.solid[approach] && m.t[approach]<=1)
       dry={x,y,price:quote.price,approach:[a,b+1]};
   };
@@ -123,8 +128,31 @@ async function cottage(ctx) {
   log('Live lot '+JSON.stringify(dry)+' and wet control '+JSON.stringify(wet));
   await page.waitForFunction(()=>Scene.debug().viewSettled);
   await use(button('Bag'));
-  await use('[data-menu-page="bag.items"]:visible button[data-menu-action="bag.inspect"][data-menu-target*="shore-deed"]:visible');
-  await use('[data-menu-page="estate.deed"]:visible [data-menu-action="preview-deed"]');
+  const deed=page.locator('[data-menu-page="bag.items"]:visible button[data-menu-action="bag.inspect"][data-menu-target*="shore-deed"]:visible');
+  const report=page.locator('[data-menu-page="estate.deed"]:visible');
+  const previewDeed=report.locator('[data-menu-action="preview-deed"]');
+  await deed.waitFor();
+  // Reproduce the blocked blueprint with a real pursuit in the paused
+  // scene. End only the chase we started, then reopen the very same deed.
+  const pursuer=await page.evaluateHandle(()=>{
+    const e=Scene.find(a=>a.kind==='mon' && a.agg && !a.dead && !a.engaged && !a.chase && a.combat?.phase!=='chase');
+    if (!e) throw Error('Expected a live creature for the pursuit control');
+    Scene.chase(e);
+    return e;
+  });
+  await use(deed);
+  assert.equal(await report.getByRole('status').innerText(),'Lose your pursuer before building.');
+  assert.equal(await previewDeed.isDisabled(),true);
+  assert.deepEqual(await page.evaluate(()=>[__bw.S.gold,__bw.S.homes.length,__bw.S.deeds.length]),[4000,0,1]);
+  await pursuer.evaluate(e=>Scene.endChase(e));
+  await pursuer.dispose();
+  await use(report.getByRole('button',{name:'Close',exact:true}));
+  await use(button('Bag'));
+  await use(deed);
+  await previewDeed.waitFor();
+  assert.equal(await previewDeed.isEnabled(),true,await report.innerText());
+  log('Pursuit blocked building until the threat ended');
+  await use(previewDeed);
   const menu = '[data-menu-page="estate.placement"]:visible';
   const place = page.locator(menu+' [data-menu-action="estate-place"]');
   await place.waitFor();
