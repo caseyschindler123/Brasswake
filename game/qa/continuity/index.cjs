@@ -54,6 +54,47 @@ async function effectsSettled(page) {
     return effects.loading.length === 0 && effects.queued.length === 0;
   });
 }
+// Trigger the actual delayed reveal from an active field. Observe the native
+// timeout without shortening it or calling its callback ourselves. The other
+// tab commits a weapon while the map in the first tab is still dirty.
+async function staleCartographyAutosave({page, context, url, log}) {
+  log('Challenge: stale cartography autosave versus a newer sword and spent bandage');
+  const owner = await context.newPage();
+  try {
+    await owner.goto(url, {waitUntil:'domcontentloaded'});
+    await ready(owner);
+    await selected(owner, 'c90006');
+    const queued = await page.evaluate(() => {
+      const schedule = window.setTimeout;
+      let count = 0;
+      try {
+        window.setTimeout = (callback, ms, ...args) => {
+          count++;
+          return schedule(() => {
+            callback(...args);
+            window.qaMapSaved = true;
+          }, ms);
+        };
+        return __bw.CMap.moved(100, 100) && __bw.CMap.hasPendingReveal() && count === 1;
+      } finally {
+        window.setTimeout = schedule;
+      }
+    });
+    assert.ok(queued, 'the active field must have a pending map save');
+    assert.ok(await owner.evaluate(() => {
+      if (__bw.S.uid !== 'c90006') return false;
+      const sword = __bw.makeItem('common', 1, 'weapon', 'swords', {id:'i90123', source:'starter'});
+      __bw.S.inv.push(sword);
+      return __bw.save();
+    }));
+    const committed = await read(owner);
+    await page.waitForFunction(() => window.qaMapSaved);
+    assert.ok(await page.evaluate(() => __bw.CMap.hasPendingReveal()), 'stale tab consumed the pending map');
+    assert.equal(await read(owner), committed, 'delayed cartography overwrote the new inventory');
+  } finally {
+    await owner.close();
+  }
+}
 async function entry(env) {
   const {page, profile, capture} = env;
   const expected = account();
@@ -75,6 +116,8 @@ async function entry(env) {
   await backup(page, JSON.stringify(account()));
   await capture('supporting-character-healed');
   await effectsSettled(page);
+  const compete = profile === 'desktop-chromium' && !env.hosted;
+  if (compete) await staleCartographyAutosave(env);
   await page.reload({waitUntil:'domcontentloaded'});
   await ready(page);
   await selected(page, 'c90006');
@@ -83,6 +126,11 @@ async function entry(env) {
   const restored = await saved(page);
   assert.ok(restored.rev > current.rev);
   preserved(restored, expected);
+  if (compete) {
+    const owners = restored.worlds.flatMap(w => w.slots.flatMap(s =>
+      s ? s.inv.filter(item => item.id === 'i90123' && item.w === 'swords').map(() => s.uid) : []));
+    assert.deepEqual(owners, ['c90006'], 'only the correct world and character kept the sword');
+  }
   for (const world of restored.worlds) for (const slot of world.slots.filter(Boolean)) {
     assert.equal(slot.dyes.pearl, 1, 'one-time dye conversion, including inactive characters');
     assert.ok(!Object.hasOwn(slot, 'dyeU'));
@@ -112,6 +160,7 @@ async function restore(env) {
   const restored = await saved(page);
   preserved(restored, before);
   assert.ok(restored.rev > altered.rev);
+  await effectsSettled(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await ready(page);
   await play(page, 'c90000').waitFor();
@@ -127,15 +176,18 @@ async function stale(env) {
     await ready(owner);
     await act(owner, 'world', 'world-3').click();
     await selected(owner, 'c90002');
+    await effectsSettled(owner);
     const current = await read(owner);
     assert.equal(JSON.parse(current).world, 2);
     await page.getByText(/save on this device changed/i).waitFor();
     // Export from the displaced tab exercises the save path without authority.
     const old = await downloaded(page, 'saveFile');
     preserved(JSON.parse(Buffer.from(old.toString(),'base64').toString()), account());
+    await Promise.all([effectsSettled(page), effectsSettled(owner)]);
     await page.reload({waitUntil:'domcontentloaded'});
     await ready(page);
     await selected(page, 'c90002');
+    await effectsSettled(owner);
     assert.equal(await read(owner), current, 'stale export or pagehide overwrote the newer world');
   } finally {
     await owner.close();
@@ -164,6 +216,7 @@ async function interrupted(env) {
     assert.equal(await read(page), raw);
     if (destination === history) assert.equal(await read(page, history), null);
     else await backup(page, raw);
+    await effectsSettled(page);
     // Failure persists through pagehide. Reload discards the one-document fault.
     await page.reload({waitUntil:'domcontentloaded'});
     await ready(page);
@@ -212,6 +265,7 @@ async function failedDelete(env) {
   await act(page, 'delete').click();
   await page.getByText(/Could not save the deletion/).first().waitFor();
   assert.equal(await read(page), prior);
+  await effectsSettled(page);
   await page.reload({waitUntil:'domcontentloaded'});
   await ready(page);
   await play(page,'c90005').waitFor();
@@ -239,30 +293,51 @@ async function practice(env) {
 }
 
 async function offline(env) {
-  const {page, url, restart, allowFailure, log} = env;
+  const {page, url, restart, allowFailure, log, profile, context} = env;
+  const phone = profile === 'phone-webkit';
   await boot(env);
-  await act(page, 'world', 'world-3').click();
-  await selected(page, 'c90002');
-  const before = await saved(page);
+  await selected(page, 'c90000');
+  const before = account();
   const version = await page.locator('meta[name="brasswake-release"]').getAttribute('content');
   assert.match(version, /^[a-f0-9]{64}$/);
+  await page.waitForFunction(() => !Offline.status().disabled);
   await act(page, 'offline').click();
   await page.getByRole('button', {name:'Download for offline play'}).click();
-  await page.getByText('Ready for offline play',{exact:true}).waitFor({timeout: 280000});
-  log('Offline copy complete, closing and relaunching the temporary browser profile');
+  const terminal = page.locator('[data-session-offline-status]:visible').filter({hasText:/Ready for offline play|Download incomplete/});
+  await terminal.waitFor({timeout: 280000});
+  assert.equal(await terminal.textContent(), 'Ready for offline play');
+  log(phone ? 'Offline copy complete, disconnecting WebKit' : 'Offline copy complete, relaunching temporary browser profile');
+  if (phone) await context.setOffline(true);
+  // Only this uncached update check should fail after disconnection. Playwright
+  // WebKit reports its offline transport failure as an internal error on Windows.
   allowFailure((u, error) => String(u) === url + 'offline-manifest.json' &&
-    /ERR_INTERNET_DISCONNECTED/.test(error));
-  const {page: cold} = await restart({offline:true});
-  const shell = await cold.goto(url + '?qa=cold', {waitUntil:'domcontentloaded'});
-  assert.ok(shell.ok() && shell.fromServiceWorker(), 'must open an uncached URL from the installed worker');
+    (phone ? /offline|Internet connection|^WebKit encountered an internal error$/i.test(error)
+      : error === 'net::ERR_INTERNET_DISCONNECTED'));
+  const cold = phone ? page : (await restart({offline:true})).page;
+  // Observe failure of the network-only manifest check before navigating
+  // again. Otherwise the reload itself can cancel an outstanding request.
+  const disconnectedLoad = async navigate => {
+    const [response] = await Promise.all([
+      navigate(),
+      cold.waitForEvent('requestfailed', r => r.url() === url + 'offline-manifest.json')
+    ]);
+    return response;
+  };
+  const shell = await disconnectedLoad(() => cold.goto(url + '?qa=cold', {waitUntil:'domcontentloaded'}));
+  assert.ok(shell.ok());
+  if (phone) assert.ok(await cold.evaluate(() => !!navigator.serviceWorker.controller));
+  else assert.ok(shell.fromServiceWorker(), 'must open an uncached URL from the installed worker');
   await ready(cold);
   assert.equal(await cold.evaluate(() => navigator.onLine), false);
   assert.equal(await cold.locator('meta[name="brasswake-release"]').getAttribute('content'), version);
-  await selected(cold, 'c90002');
+  await selected(cold, 'c90000');
   preserved(await saved(cold), before);
   await act(cold, 'world', 'world-2').click();
   await selected(cold, 'c90001');
-  await cold.reload({waitUntil:'domcontentloaded'});
+  await cold.waitForFunction(() => typeof window.initSqlJs === 'function');
+  await cold.getByText(/Preparing world/).waitFor({state:'hidden'});
+  await effectsSettled(cold);
+  await disconnectedLoad(() => cold.reload({waitUntil:'domcontentloaded'}));
   await ready(cold);
   await selected(cold, 'c90001');
   before.world = 1;
@@ -335,5 +410,7 @@ module.exports = [
   {name:'offline-cold-restart', profiles:['desktop-chromium'], localOnly:true,
     persistent:true, timeout:360000, run:offline},
   {name:'overwritten-storage-event', localOnly:true, deep:true, run:displaced},
-  {name:'failed-import-is-atomic', localOnly:true, deep:true, run:failedImport}
+  {name:'failed-import-is-atomic', localOnly:true, deep:true, run:failedImport},
+  {name:'offline-phone-refresh', profiles:['phone-webkit'], localOnly:true, deep:true,
+    timeout:360000, run:offline}
 ];
