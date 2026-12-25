@@ -207,6 +207,49 @@ async function stale(env) {
   }
 }
 
+async function activeFieldTakeover(env) {
+  const {page,context,url}=env;
+  const initial=account(), visitor=initial.worlds[0].slots[0], other=initial.worlds[1].slots[4];
+  visitor.gd=-1;
+  visitor.metRedWidow=true;
+  visitor.dungeon={r:1,f:0,tutorial:false};
+  await boot(env,JSON.stringify(initial));
+  await play(page,visitor.uid).click();
+  await page.waitForFunction(()=>Scene.inDungeonMap() && Scene.debug().viewSettled);
+  await effectsSettled(page);
+
+  const owner=await context.newPage();
+  try {
+    await owner.goto(url,{waitUntil:'domcontentloaded'});
+    await ready(owner);
+    await act(owner,'world','world-2').click();
+    const rowan=owner.getByRole('button',{name:/Rowan.*Supporting character/});
+    await rowan.click();
+    await owner.locator('#nav .settings-gear:visible').waitFor({timeout:65000});
+    const inventory=await owner.evaluate(()=>{
+      __bw.S.inv.push(__bw.makeItem('common',1,'weapon','swords',{id:'i90432',source:'starter'}));
+      if(!__bw.save())throw Error('The new tab could not commit its inventory.');
+      return structuredClone(__bw.S.inv);
+    });
+    await owner.locator('#combat-bar [data-id="supply"]').click();
+    await owner.waitForFunction(({key,count})=>JSON.parse(localStorage.getItem(key)).worlds[1].slots[4].bandages===count,
+      {key,count:other.bandages-1});
+    await page.locator('#save-warning:visible').waitFor();
+    assert.equal(await page.evaluate(()=>Scene.inDungeonMap()),true,'The displaced player still has an open field scene.');
+    assert.equal(await page.evaluate(()=>__bw.save()),false,'The displaced scene cannot write over the newer inventory.');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
+    await selected(page,other.uid);
+    const result=await saved(page);
+    assert.equal(result.world,1);
+    assert.equal(result.worlds[1].slots[4].bandages,other.bandages-1);
+    assert.deepEqual(result.worlds[1].slots[4].inv,inventory,'The newer slot keeps its unrelated inventory.');
+    assert.equal(result.worlds[0].slots[0].uid,visitor.uid);
+  } finally {
+    await owner.close();
+  }
+}
+
 async function denyWrite(page, blocked) {
   await page.evaluate(blocked => {
     const set = Storage.prototype.setItem;
@@ -435,6 +478,7 @@ module.exports = [
   {name:'world-slot-resume', hosted:true, run:entry},
   {name:'restore-before-update', hosted:true, run:restore},
   {name:'stale-tab-export', hosted:true, run:stale},
+  {name:'active-field-tab-takeover', profiles:['desktop-chromium'], localOnly:true, timeout:150000, run:activeFieldTakeover},
   {name:'interrupted-first-write', localOnly:true, run:interrupted},
   {name:'recover-corrupt-device', localOnly:true, run:recover},
   {name:'failed-delete-is-atomic', localOnly:true, deep:true, run:failedDelete},

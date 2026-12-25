@@ -85,35 +85,23 @@ async function bountyBoard(ctx) {
   const dropped=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].criminalBounty,key);
   assert.equal(dropped,undefined);
   await use(button('Close'));
-  await page.evaluate(()=>{
-    const world=Scene.debug().world, here=Scene.pos();
-    const open=at=>{
-      const [x,y]=at, cell=y*world.w+x;
-      if(x<2||y<2||x>=world.w-2||y>=world.h-2||world.townPublic[cell]||
-          world.solid[cell]||world.t[cell]===4||!world.seen[cell]||
-          world.blds.some(b=>x>=b.x-2 && x<=b.x+b.w+2 && y>=b.y-2 && y<=b.y+b.h+2))return false;
-      return Scene.safePosition(at,1)?.every((value,i)=>value===at[i]);
-    };
-    let pair;
-    for(let radius=32;radius<100&&!pair;radius++)for(const [dx,dy] of [[radius,0],[0,radius],[-radius,0],[0,-radius]]){
-      const person=[here[0]+dx,here[1]+dy], bandit=[person[0]+1,person[1]];
-      if(open(person) && open(bandit)){pair=[person,bandit];break;}
-    }
-    if(!pair)throw Error('No free pair of road positions for the shakedown fixture.');
+  const paymentLane=await quietLane(page,2,16);
+  await page.evaluate(lane=>{
     const actor=__bw.A.worlds[0].adventurers.people[145];
-    actor.at=pair[1];
+    actor.at=lane[1];
     actor.scene=0;
     actor.wait=0;
     actor.targetMemory=null;
-    Scene.hop(...pair[0]);
-  });
+    Scene.hop(...lane[0]);
+  },paymentLane);
   const pay=page.getByRole('button',{name:/^Pay \d+ gold$/});
   try { await pay.waitFor({timeout:15000}); }
   catch(error){
     const diagnostic=await page.evaluate(()=>{
       const e=Scene.ents().find(actor=>actor.adventurer?.id===145), host=__bw.HOST;
       return {materialized:!!e,facts:e&&host.humanFacts(e,null),active:host.combatRunning(),
-        interior:Scene.inInterior(),guide:__bw.S.gd,firstDay:__bw.S.firstDay?.stage};
+        interior:Scene.inInterior(),guide:__bw.S.gd,firstDay:__bw.S.firstDay?.stage,
+        settled:Scene.viewSettled(),hp:__bw.S.hp,recovery:!!__bw.S.deathPending};
     });
     throw new Error('No shakedown in the road fixture '+JSON.stringify(diagnostic),{cause:error});
   }
@@ -122,14 +110,43 @@ async function bountyBoard(ctx) {
   const carried=await page.evaluate(()=>__bw.S.gold);
   assert.ok(demand>=2 && demand<=5,'The demand follows victim level at an actual encounter.');
   await checkpoint(ctx,'bandit-payment');
+  const livePayment=()=>page.evaluate(()=>{
+    const w=__bw.A.worlds[0];
+    return {gold:__bw.S.gold,purse:w.adventurers.people[145].purse,
+      demand:w.criminalLaw.demands.at(-1)?.result,warrant:w.criminalLaw.people['n:145']?.warrant||null,
+      fees:w.criminalLaw.people['n:145']?.thefts||0,claim:__bw.S.criminalBounty||null};
+  });
+  const pending=await livePayment(), saved=await page.evaluate(key=>localStorage.getItem(key),key);
+  await page.evaluate(key=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(name,value){
+      if(name===key){
+        Storage.prototype.setItem=set;
+        window.qaDeclinedBanditWrite=true;
+        throw new DOMException('QA bandit payment write denied','QuotaExceededError');
+      }
+      return set.call(this,name,value);
+    };
+  },key);
+  await use(pay);
+  await page.waitForFunction(()=>window.qaDeclinedBanditWrite && !document.querySelector('#save-warning').hidden,
+    null,{timeout:8000});
+  assert.deepEqual(await livePayment(),pending,'A rejected write rolls back both purses, the demand and warrant state.');
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),saved,'The failed payment leaves the stored save intact.');
+
   await use(pay);
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].criminalLaw.demands.at(-1)?.result==='paid',
     key,{timeout:8000});
   const paid=await page.evaluate(key=>{
     const w=JSON.parse(localStorage.getItem(key)).worlds[0];
-    return {gold:w.slots[0].gold,demand:w.criminalLaw.demands.at(-1)?.result};
+    return {gold:w.slots[0].gold,purse:w.adventurers.people[145].purse,
+      demand:w.criminalLaw.demands.at(-1)?.result,warrant:w.criminalLaw.people['n:145']?.warrant||null,
+      fees:w.criminalLaw.people['n:145']?.thefts||0,claim:w.slots[0].criminalBounty||null};
   },key);
-  assert.deepEqual(paid,{gold:carried-demand,demand:'paid'});
+  assert.ok(paid.warrant?.kind==='property','The accepted fee creates exactly one corresponding property warrant.');
+  assert.deepEqual(paid,{gold:carried-demand,purse:pending.purse+demand,demand:'paid',
+    warrant:paid.warrant,fees:pending.fees+1,claim:pending.claim});
+  assert.deepEqual(await livePayment(),paid,'The retried payment and property warrant agree with the save.');
   const lane=await quietLane(page,10,14);
   const witness=await page.evaluate(lane=>{
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-sword'});
@@ -379,6 +396,10 @@ async function protectedService(ctx) {
     return {player:h.humanRef(null).standing,red:h.humanRef(red).standing,barred:h.humanFacts(red,null).protected};
   });
   assert.deepEqual(gate,{player:'murderer',red:'murderer',barred:true});
+  const marker=page.locator('.npc-nameplate[data-standing="murderer"]:visible').first();
+  await marker.waitFor({timeout:6000});
+  assert.match(await marker.getAttribute('aria-label'),/Murderer.*Circle.*Level/);
+  await checkpoint(ctx,'criminal-standing');
   const contact=page.locator('.npc-nameplate').filter({hasText:banker});
   await use(contact);
   await use(contact);

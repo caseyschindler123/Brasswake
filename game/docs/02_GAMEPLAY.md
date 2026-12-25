@@ -169,7 +169,7 @@ Regional surveys and local waypoints govern travel. The [release history](RELEAS
 
 ### Crime and bounties
 
-Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share reported crimes and known hunting grounds. Adventurers share their own recent observations. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
+Speak to a town guard to open the bounty board. You can follow one criminal warrant at a time. Guards can share crimes reported in their region and known hunting grounds. Adventurers who saw your quarry may walk up and tell you where they saw them. A gold parchment marks a person with new information. Learn habits across repeated hunts. Sightings may already be out of date.
 
 A bandit’s demand follows the victim’s level. Pay the full amount to get safe passage from that bandit for 150 active seconds measured from the start of the encounter. If you are short, the share of the demand you can pay is your chance of acceptance. You get one offer and keep the gold if they reject it. You can also refuse, flee or fight.
 

@@ -1,6 +1,6 @@
 # Murderer System
 
-**Complex · Implemented locally, release pending.** Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Verified gameplay baseline `bf72f52f`.
+**Complex · Locally verified, release pending.** Criminal encounters share combat and save state with ordinary play. Duplicate claims or incorrect targeting at protected boundaries can affect progression and recovery. Development base `4ea78c19`. Verified gameplay baseline `bf72f52f`.
 
 The December 12 plan at `f33f4473` and the approved Astra compatibility audit define the scope. The audit adds 216 permanent travelers, dungeon capacity limits, witness approaches, higher rewards, thief warrants and bandit shakedowns. The main storyline is outside this project.
 
@@ -14,15 +14,19 @@ The December 12 plan at `f33f4473` and the approved Astra compatibility audit de
 | M5 | Bandit demands use victim level. Short offers resolve once at offered gold divided by demand. Witnesses and the Bilge Vaults introduction use real scenes. | Implemented |
 | M6 | Lawful town watches, Death Robe, warrants and clues work on real controls. | Implemented |
 | M7 | Blackwake supports physical arrival, services, housing, suspicion and private passage. Keep discovery character owned. | Implemented |
-| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Local verification in progress |
+| M8 | Developer checks, player journeys, save recovery, visual inspection and documentation review support clean handoff. | Local handoff ready |
 
 ## Build evidence
 
-The last gameplay source built locally is `cf5c8d2cc209768b0dbc3c693ddd0adf132d0a5a`. The local HTML SHA-256 was `376a57da4e5cfb5dacb6b77ee6413cbe3415150e7f413ae0c5a276772131d70e`. The active release baseline remains `bf72f52f`. Final integrated review and publication belong to the deployment coordinator.
+Local gameplay source `1867014132887a152eeb73601f4f8f7509746340` built with HTML SHA-256 `ba08a2298712e9cf20db1a24db2d53de76c94300e4f5fb185381d689b178e713` and package SHA-256 `04939fc466bbdc0654dd4ad98976db1212fa171bdc9a296a7f978e4723648106`. The active release baseline remains `bf72f52f`. Final integrated review and publication belong to the deployment coordinator.
 
 - Developer checks passed 154 cases across 25 files. Focused rules cover identity retention, capacity, legal attribution, partial-offer boundaries, death, guard protection and physical routes. A deliberate change to the offer comparison exposed the incorrect exact-boundary acceptance.
-- Desktop Chromium and phone WebKit passed Bilge Vaults sanctuary, mandatory banking at murderer standing and a lawful NPC's physical approach and delivery of a real sighting. The credited current-life defeat used the normal combat and SQL controls and paid exactly once in the save. Reentry kept the corpse and retired warrant.
-- Desktop Chromium and phone Chromium passed private discovery and the near-arrival charter recovery. Phone WebKit passed ordinary arrival. Desktop Chromium passed the wilderness crowd case.
+- On `18670141`, desktop Chromium and phone WebKit passed the sanctuary, mandatory banking at murderer standing, and an NPC's approach to share a real sighting. The credited current-life defeat used the combat and SQL controls and paid once. Reentry kept the corpse and retired warrant.
+- On both browsers, the bandit retained the original pending quote after reload. Rejection of a short offer left the purse unchanged, and the subsequent player defeat saved a new life and recoverable remains.
+- Both browsers also exercised a one-shot quota error during real full payment. The first write left the player's gold, the bandit's purse, the demand, the claim, the property warrant and the stored bytes unchanged. Retrying the same payment moved the gold once, created the property warrant and matched the saved state.
+- The `cf5c8d2c` package passed private discovery and near-arrival charter recovery on desktop Chromium and phone Chromium, ordinary arrival on phone WebKit, and the wilderness crowd and interrupted initial write cases on desktop Chromium.
+- Desktop Chromium passed the two-tab household case on `54352cc8`. The older fixture let unrelated NPC transactions update the save as the second tab loaded. The fixture now pauses the old scene and flushes an authoritative save before opening the second tab. Its delayed Cartography timer still runs and must preserve the second tab's newer inventory. A separate `18670141` desktop journey opened the new tab while the old field scene remained active. The new tab committed a sword and spent a bandage. The old tab's save was refused, and its next load showed the newer inventory.
+- The pursuit journey exposed travelers trying to navigate toward a home stop beyond their local path search. Travelers now favor a reachable nearby refuge or move away using clear local steps. Desktop Chromium and phone WebKit both passed the playable pursuit on `54352cc8` and `18670141`. On `18670141`, the full-payment and pending-quote reload checks assert that the scene is visible when the shakedown opens.
 - Early cases exposed a tree obstructing the warning sign, a prerequisite mandatory bank conversation, a deliberately invalid synthetic skill value that correctly tripped save validation, wildlife killing disposable encounter subjects, and audio cancellation on immediate reload. The feature fixes the obstructed approach. Revised fixtures complete the original bank dialogue, keep legal progression, use clear areas and mute only the disposable shakedown-loss and charter contexts. Existing arrival and crowd audio checks run with the ordinary settings.
 
 Current tuning starts one historical warrant per populated murderer level band without a sighting. The usual territory for a thief or bandit comes from the same region as their outing profile.
@@ -43,7 +47,9 @@ Use the current rules, journeys and continuity suites in [QA](../../qa/check.cjs
 
 The empty synthetic traveler roster grew from 21,160 bytes to 53,815 bytes after migration and eight historical warrants. This sample contains all 216 profiles. It does not represent a fully occupied household with inventories and active investigations.
 
-Local browser work uses emulated phones. The charter test boards at a real wharf and restores a disposable save near arrival. It checks both ends of the voyage without timing the full route. Long-run criminal contact rates, bounty earnings and physical phone play remain balance and device checks.
+Local browser work uses emulated phones. The bounty dossier and bandit choices were inspected at 390×720 and 1280×800. The 844×390 shakedown was a layout fixture. The live desktop standing capture shows the painted red robe and the distinct murderer, traveler and town watch nameplates. The 48-pose mounted check uses one mount. See the [W34 fit record](../character-assets/W34_CHECKLIST.md). Physical-device behavior and additional mounts remain unmeasured.
+
+The charter test boards at a real wharf and restores a disposable save near arrival. It checks both ends of the voyage without timing the full route. The desktop crowd journey observed 26 nearby actors at its busy stop. It is a short regression check. Sustained frame performance, long-run criminal contact and travel patterns, and average bounty earnings remain unmeasured.
 
 ## Decision log
 
