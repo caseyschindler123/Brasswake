@@ -680,11 +680,11 @@ The [menu project](plans/2026-12-15-universal-ui-framework.md) gives activities 
 
 - 2026-12-23 · Include [compact point previews and quieter creature defeats](plans/2026-12-23-storyline-skills-and-defeat.md) with Storyline after the save hotfix. Preserve point costs, confirmation, retraining, player death and loot behavior.
 
-- **2026-12-25 · Planned locally.** An explicit SQL Boost on Attack or Spark fulfills the ordinary check for five strikes, counting the opening strike if it already landed. Independent success earns the bonus. A correct answer with help grants five normal attacks. A committed miss stops repetition. Syntax repair stays on the same question. Existing required drafts survive cancellation. See [Living Wilderness](plans/2026-12-23-living-wilderness.md).
+- **2026-12-25 · Shipped.** An explicit SQL Boost on Attack or Spark fulfills the ordinary check for five strikes, counting the opening strike if it already landed. Independent success earns the bonus. A correct answer with help grants five normal attacks. A committed miss stops repetition. Syntax repair stays on the same question. Existing required drafts survive cancellation. See [Living Wilderness](plans/2026-12-23-living-wilderness.md).
 
-- **2026-12-24 · Planned locally.** Give all 59 current creature entries individual [pencil studies](03_ART_STYLE.md#creature-field-studies). Use the existing discovery rules and leave plant and fishing entries unchanged.
+- **2026-12-24 · Shipped December 25.** Expand the initial 59 studies to 226 individual [pencil studies](03_ART_STYLE.md#creature-field-studies). Use the existing discovery rules and leave plant and fishing entries unchanged.
 
-- **2026-12-24 · Planned locally.** Keep the regional roster, family behavior, field guide and taming with route coverage, bridge swimming and the crowd fade in [one build](plans/2026-12-23-living-wilderness.md). Review missing art and balance before release.
+- **2026-12-24 · Shipped December 25.** Keep the regional roster, family behavior, field guide and taming with route coverage, bridge swimming and the crowd fade in [one build](plans/2026-12-23-living-wilderness.md). Keep special crafting drops for a later build.
 
 - 2026-12-23 · [Creature loot and SQL feedback](RELEASE_HISTORY.md#creature-loot-and-sql-feedback) shipped together. Keep combat live during collection and let players choose whether to open the last SQL answer.
 

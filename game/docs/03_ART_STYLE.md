@@ -390,7 +390,7 @@ The [source receipt](../../arttools/creature_sketches.json) identifies 18 built-
 
 - 2026-12-23 · Planned Pilgrimage artwork. Casey chose the undiscovered original for the home-screen icon. Keep the journal and final design out of all public art. Use `game/art/app/seal.png` as the square opaque master, resized to 180, 192 and 512 pixels. For the 512 maskable icon use a centred 440-pixel copy with 36 pixels of extended edge on each side. The earlier book generator is for the prior release only. Verify installed masks after handoff.
 
-- **2026-12-24 · Planned locally.** Replace the painted game frames on 59 creature pages with individual loose pencil studies with restrained color. Casey found the first fully rendered color pass too perfect. Keep the lighter linework and review small sizes in the combined build.
+- **2026-12-24 · Shipped December 25.** Replace the painted game frames on the original 59 creature pages with individual loose pencil studies with restrained color. Casey found the first fully rendered color pass too perfect. All 226 creature pages use the lighter linework.
 
 - 2026-12-23 · [Movement and audio](RELEASE_HISTORY.md#movement-and-audio). Casey approved the movement clips. Preserve the on-foot scale reference for riders and swimmers.
 

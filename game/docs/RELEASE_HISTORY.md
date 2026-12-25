@@ -4,11 +4,21 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Living Wilderness
+
+Verified December 25, 2026 UTC. [Source bf72f52f](https://github.com/caseyschindler123/Brasswake/commit/bf72f52f230973dd2c1a4b859db0a12e356638bb) replaces `b818be62`. [Living Wilderness](plans/2026-12-23-living-wilderness.md) adds regional encounters and forage, group behavior, 137 painted movement sets, 226 creature studies, discovery and taming. It includes [high bridge swimming](plans/2026-12-23-high-bridge-swimming.md), proximity-based crowd sound and the Attack and Spark SQL Boost correction. Special crafting drops remain deferred.
+
+[Review 51822754502](https://github.com/caseyschindler123/Brasswake/actions/runs/51822754502) passed on attempt one with 130 checks and 101 journeys across desktop Chromium (34), phone Chromium (33) and phone WebKit (34). The three reports matched the same package. [Delivery 51824510650](https://github.com/caseyschindler123/Brasswake/actions/runs/51824510650) published the reviewed archive once. All 24 public checks passed after [one hosted WebKit replay](https://github.com/caseyschindler123/Brasswake/actions/runs/51824510650/attempts/2). The [first WebKit job](https://github.com/caseyschindler123/Brasswake/actions/runs/51824510650/job/160219700024) completed the stale-tab save and export assertions but reported a canceled click request during the two-tab test. The live 4,894-byte sound matched the archive. An isolated WebKit diagnostic passed on the silent local runner, so it could not identify the precise cancellation timing. Only WebKit ran again. All phones were emulated. Local WebKit checked crowd proximity on a silent path. Chromium verified the audio gain changes. No physical device or listening test.
+
+- Public [receipt](https://caseyschindler123.github.io/Brasswake/release.json), root and index HTML SHA-256 `26c5235cd6dfcfc3cd7bdd19f8d279a57f0ea04bcc48be5f65930791a3348406`
+- Reviewed archive SHA-256 `5b7ebb12398229f237fdf1e43c5cf731871c68495b122e4b78f4e5c55ff9ced6`
+- Package SHA-256 `159e38dc346b3b370ef2bcbb77d5dc7ab5e60387499006552eb478fbab6a89c0`
+
 ## Release documentation checks, 25 December 2026 UTC
 
 [Tooling b356b9dc](https://github.com/caseyschindler123/Brasswake/commit/b356b9dc1485d2a2606fc6d1bd6de597d3e0b29e) passed [all five review jobs](https://github.com/caseyschindler123/Brasswake/actions/runs/51811957174) in 13m 20s. The three profiles passed 86 browser cases with one archive, SHA-256 `61edda51d7d66c430959cd8cc4b236ab1c93ee553b5e7e174ee2ade79c778f6f`. See the [documentation plan](plans/2026-12-25-release-documentation.md) for two earlier failures, the reload check repair and the final guide corrections.
 
-Main gained the [release review requirement](05_CODING_WORKFLOW.md#documentation-before-publication). Production inputs were identical. No Pages deployment occurred. The public receipt still identified [Pilgrimage](#pilgrimage) at `b818be62`. The root and index matched its HTML SHA-256 `f7be03f08e826993fa91252c4a864a1ab771cae121309fffeb8e94eb01bf33ee`. Phone browsers used emulation. The first game release with the new requirement still needs its own review and delivery checks.
+Main gained the [release review requirement](05_CODING_WORKFLOW.md#documentation-before-publication). Production inputs were identical. No Pages deployment occurred. The public receipt still identified [Pilgrimage](#pilgrimage) at `b818be62`. The root and index matched its HTML SHA-256 `f7be03f08e826993fa91252c4a864a1ab771cae121309fffeb8e94eb01bf33ee`. Phone browsers used emulation. The first game release using these checks is [Living Wilderness](#living-wilderness).
 
 ## Pilgrimage
 
