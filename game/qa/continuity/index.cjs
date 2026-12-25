@@ -1,0 +1,339 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {key, history, account, preserved} = require('./data.cjs');
+
+// The runner supplies a new disposable browser context per case. Seed once on
+// the first navigation only. A reload must exercise what the game persisted.
+async function boot({page, url}, raw = JSON.stringify(account())) {
+  await page.addInitScript(({origin, key, raw}) => {
+    if (window === top && location.origin === origin && !sessionStorage.qaSeeded) {
+      if (localStorage.length) throw Error('Expected an empty, isolated QA origin');
+      localStorage.setItem(key, raw);
+      sessionStorage.qaSeeded = '1';
+    }
+  }, {origin: new URL(url).origin, key, raw});
+  await page.goto(url, {waitUntil: 'domcontentloaded'});
+  await ready(page);
+}
+async function ready(page) {
+  await page.locator('#app:not(.starting)').waitFor();
+}
+const act = (page, action, target) => page.locator(
+  '[data-menu-action="session.' + action + '"]' + (target ? '[data-menu-target="' + target + '"]' : '') + ':visible');
+const read = (page, k = key) => page.evaluate(k => localStorage.getItem(k), k);
+const saved = async page => JSON.parse(await read(page));
+async function backup(page, raw) {
+  const copies = JSON.parse(await read(page, history));
+  const bundle = await page.locator('script[src*="vendor/game-"]').getAttribute('src');
+  const build = bundle.match(/game-([a-f0-9]{64})\.js/)[1];
+  assert.equal(copies.build, build);
+  assert.equal(copies.copies.length, 1);
+  assert.equal(copies.copies[0].raw, raw, 'first-write backup must preserve original bytes');
+}
+async function downloaded(page, action) {
+  const [file] = await Promise.all([page.waitForEvent('download'), act(page, action).click()]);
+  const chunks = [];
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+async function pressLoad(page, file) {
+  await page.locator('input[type=file]:visible').setInputFiles({name:'save.txt', mimeType:'text/plain', buffer:file});
+  await page.getByText('Save file ready.', {exact:false}).waitFor();
+  await act(page, 'load').click();
+}
+const play = (page, id) => act(page, 'play', id);
+async function selected(page, uid) {
+  await play(page, uid).waitFor();
+  assert.equal(await play(page, uid).getAttribute('aria-pressed'), 'true');
+}
+// A roster click starts a bounded queue of effect downloads. Let real loads
+// complete before deliberately navigating away from a running scene.
+async function effectsSettled(page) {
+  await page.waitForFunction(() => {
+    const {effects} = Sound.status();
+    return effects.loading.length === 0 && effects.queued.length === 0;
+  });
+}
+async function entry(env) {
+  const {page, profile, capture} = env;
+  const expected = account();
+  await boot(env);
+  await act(page, 'world', 'world-2').click();
+  await play(page, 'c90001').waitFor();
+  const actor = page.getByRole('button', {name:/Rowan.*Supporting character/});
+  await (profile.startsWith('phone') ? actor.tap() : actor.click());
+  await page.locator('#nav .settings-gear:visible').waitFor({timeout: 65000});
+  assert.match(await page.locator('#hud').innerText(), /16\s*\/\s*52/, 'Rowan of world two has 16 XP');
+  await page.locator('#combat-bar [data-id="supply"]').click();
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).worlds[1].slots[4].bandages === 7, key);
+  expected.world = 1;
+  expected.worlds[1].cur = 4;
+  expected.worlds[1].slots[4].bandages--;
+  const current = await saved(page);
+  preserved(current, expected);
+  assert.ok(current.worlds[1].slots[4].hp > 50);
+  await backup(page, JSON.stringify(account()));
+  await capture('supporting-character-healed');
+  await effectsSettled(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  await selected(page, 'c90006');
+  await act(page, 'saves').click();
+  await act(page, 'save').click();
+  const restored = await saved(page);
+  assert.ok(restored.rev > current.rev);
+  preserved(restored, expected);
+  for (const world of restored.worlds) for (const slot of world.slots.filter(Boolean)) {
+    assert.equal(slot.dyes.pearl, 1, 'one-time dye conversion, including inactive characters');
+    assert.ok(!Object.hasOwn(slot, 'dyeU'));
+  }
+  assert.deepEqual(restored.worlds.map(w => w.calendar.seed), current.worlds.map(w => w.calendar.seed));
+  await backup(page, JSON.stringify(account()));
+}
+
+async function restore(env) {
+  const {page} = env;
+  const before = account();
+  before.worlds[0].cur = -1;
+  const raw = JSON.stringify(before, null, 1);
+  await boot(env, raw);
+  await act(page, 'world', 'world-3').click();
+  await selected(page, 'c90002');
+  await act(page, 'saves').click();
+  await act(page, 'backup').click();
+  const file = await downloaded(page, 'priorFile');
+  assert.equal(Buffer.from(file.toString(), 'base64').toString(), raw);
+  await page.locator('[data-menu-action="back"]:visible').click();
+  await act(page, 'import').click();
+  const altered = await saved(page);
+  assert.equal(altered.world, 2);
+  await pressLoad(page, file);
+  await play(page, 'c90000').waitFor();
+  const restored = await saved(page);
+  preserved(restored, before);
+  assert.ok(restored.rev > altered.rev);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  await play(page, 'c90000').waitFor();
+  preserved(await saved(page), before);
+}
+
+async function stale(env) {
+  const {page, context, url} = env;
+  await boot(env);
+  const owner = await context.newPage();
+  try {
+    await owner.goto(url, {waitUntil:'domcontentloaded'});
+    await ready(owner);
+    await act(owner, 'world', 'world-3').click();
+    await selected(owner, 'c90002');
+    const current = await read(owner);
+    assert.equal(JSON.parse(current).world, 2);
+    await page.getByText(/save on this device changed/i).waitFor();
+    // Export from the displaced tab exercises the save path without authority.
+    const old = await downloaded(page, 'saveFile');
+    preserved(JSON.parse(Buffer.from(old.toString(),'base64').toString()), account());
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
+    await selected(page, 'c90002');
+    assert.equal(await read(owner), current, 'stale export or pagehide overwrote the newer world');
+  } finally {
+    await owner.close();
+  }
+}
+
+async function denyWrite(page, blocked) {
+  await page.evaluate(blocked => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === blocked) throw new DOMException('QA storage full', 'QuotaExceededError');
+      return set.call(this, name, value);
+    };
+  }, blocked);
+}
+
+async function interrupted(env) {
+  const {page} = env;
+  const raw = JSON.stringify(account());
+  await boot(env, raw);
+  for (const destination of [history, key]) {
+    await denyWrite(page, destination);
+    await act(page, 'saves').click();
+    await act(page, 'save').click();
+    await page.locator('#save-warning:visible').waitFor();
+    assert.equal(await read(page), raw);
+    if (destination === history) assert.equal(await read(page, history), null);
+    else await backup(page, raw);
+    // Failure persists through pagehide. Reload discards the one-document fault.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
+    await selected(page, 'c90000');
+    assert.equal(await read(page), raw);
+  }
+  await act(page, 'saves').click();
+  await act(page, 'save').click();
+  const result = await saved(page);
+  assert.ok(result.rev > account().rev);
+  preserved(result, account());
+  await backup(page, raw);
+}
+
+async function recover(env) {
+  const {page} = env;
+  const broken = JSON.stringify(account()).slice(0, -7);
+  await boot(env, broken);
+  const download = await downloaded(page, 'rawBackup');
+  assert.equal(download.toString(), broken);
+  assert.equal(await read(page), broken);
+  await act(page, 'import').click();
+  const replacement = account();
+  replacement.worlds[0].cur = -1;
+  const encode = a => Buffer.from(Buffer.from(JSON.stringify(a)).toString('base64'));
+  const invalid = structuredClone(replacement);
+  invalid.worlds[2].slots[4].progression.xp = -1;
+  await pressLoad(page, encode(invalid));
+  await page.getByText(/valid save from the current progression version/).first().waitFor();
+  assert.equal(await read(page), broken);
+  await pressLoad(page, encode(replacement));
+  await play(page, 'c90000').waitFor();
+  preserved(await saved(page), replacement);
+  await backup(page, broken);
+}
+
+async function failedDelete(env) {
+  const {page} = env;
+  await boot(env);
+  await act(page, 'deletePicker').click();
+  await act(page, 'deleteCharacter','c90005').click();
+  await act(page, 'verify').click();
+  const prior = await read(page);
+  await page.getByLabel('Confirmation',{exact:true}).fill('Rowan');
+  await denyWrite(page, key);
+  await act(page, 'delete').click();
+  await page.getByText(/Could not save the deletion/).first().waitFor();
+  assert.equal(await read(page), prior);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await ready(page);
+  await play(page,'c90005').waitFor();
+  preserved(await saved(page), account());
+}
+
+async function practice(env) {
+  const {page, url} = env;
+  const raw = JSON.stringify(account());
+  await boot({...env, url:url+'?practice=shore'}, raw);
+  // A direct practice link can require a user gesture to start audio.
+  const running = page.locator('#app.practice-running');
+  const enable = page.getByRole('button', {name:'Enable sound'});
+  await running.or(enable).first().waitFor({timeout:65000});
+  if (await enable.isVisible()) await enable.click();
+  await running.waitFor();
+  assert.equal(await read(page), raw);
+  await effectsSettled(page);
+  await page.locator('#practice-exit').click();
+  await page.waitForURL(url + 'index.html');
+  await ready(page);
+  await selected(page,'c90000');
+  assert.equal(await read(page), raw);
+  assert.equal(await read(page, history), null);
+}
+
+async function offline(env) {
+  const {page, url, restart, allowFailure, log} = env;
+  await boot(env);
+  await act(page, 'world', 'world-3').click();
+  await selected(page, 'c90002');
+  const before = await saved(page);
+  const version = await page.locator('meta[name="brasswake-release"]').getAttribute('content');
+  assert.match(version, /^[a-f0-9]{64}$/);
+  await act(page, 'offline').click();
+  await page.getByRole('button', {name:'Download for offline play'}).click();
+  await page.getByText('Ready for offline play',{exact:true}).waitFor({timeout: 280000});
+  log('Offline copy complete, closing and relaunching the temporary browser profile');
+  allowFailure((u, error) => String(u) === url + 'offline-manifest.json' &&
+    /ERR_INTERNET_DISCONNECTED/.test(error));
+  const {page: cold} = await restart({offline:true});
+  const shell = await cold.goto(url + '?qa=cold', {waitUntil:'domcontentloaded'});
+  assert.ok(shell.ok() && shell.fromServiceWorker(), 'must open an uncached URL from the installed worker');
+  await ready(cold);
+  assert.equal(await cold.evaluate(() => navigator.onLine), false);
+  assert.equal(await cold.locator('meta[name="brasswake-release"]').getAttribute('content'), version);
+  await selected(cold, 'c90002');
+  preserved(await saved(cold), before);
+  await act(cold, 'world', 'world-2').click();
+  await selected(cold, 'c90001');
+  await cold.reload({waitUntil:'domcontentloaded'});
+  await ready(cold);
+  await selected(cold, 'c90001');
+  before.world = 1;
+  preserved(await saved(cold), before);
+  await backup(cold, JSON.stringify(account()));
+  await act(cold, 'offline').click();
+  await cold.getByText('Ready for offline play',{exact:true}).waitFor();
+}
+
+// A newer write may already have been overwritten when this document handles
+// its storage event. Identical current bytes cannot restore write authority.
+async function displaced(env) {
+  const {context, page, url} = env;
+  await boot(env);
+  const other = await context.newPage();
+  try {
+    await other.goto(url + 'release.json');
+    const prior = await read(page);
+    await other.evaluate(k => {
+      const text = localStorage.getItem(k);
+      const next = JSON.parse(text);
+      next.world = 2;
+      next.rev++;
+      localStorage.setItem(k, JSON.stringify(next));
+      localStorage.setItem(k, text);
+    }, key);
+    await page.getByText(/save on this device changed/i).waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await ready(page);
+    await selected(page,'c90000');
+    assert.equal(await read(page), prior);
+    assert.equal(await read(page, history), null);
+  } finally {
+    await other.close();
+  }
+}
+
+// Hold the replacement until the store has accepted it. Check both memory
+// (current exported progress) and disk after a deliberately refused import.
+async function failedImport(env) {
+  const {page} = env;
+  const raw = JSON.stringify(account());
+  await boot(env, raw);
+  await act(page, 'saves').click();
+  await act(page, 'import').click();
+  const next = account();
+  next.world = 1;
+  next.worlds[1].slots[4].gold += 100;
+  await denyWrite(page, key);
+  await pressLoad(page, Buffer.from(Buffer.from(JSON.stringify(next)).toString('base64')));
+  await page.getByText(/Could not write the replacement save/).first().waitFor();
+  assert.equal(await read(page), raw);
+  await backup(page, raw);
+  await page.locator('[data-menu-action="back"]:visible').click();
+  await page.getByRole('button', {name:'Leave', exact:true}).click();
+  await act(page, 'backup').click();
+  const file = await downloaded(page, 'saveFile');
+  preserved(JSON.parse(Buffer.from(file.toString(),'base64').toString()), account());
+  assert.equal(await read(page), raw);
+}
+
+module.exports = [
+  {name:'world-slot-resume', hosted:true, run:entry},
+  {name:'restore-before-update', hosted:true, run:restore},
+  {name:'stale-tab-export', hosted:true, run:stale},
+  {name:'interrupted-first-write', localOnly:true, run:interrupted},
+  {name:'recover-corrupt-device', localOnly:true, run:recover},
+  {name:'failed-delete-is-atomic', localOnly:true, deep:true, run:failedDelete},
+  {name:'practice-isolation', localOnly:true, deep:true, run:practice},
+  {name:'offline-cold-restart', profiles:['desktop-chromium'], localOnly:true,
+    persistent:true, timeout:360000, run:offline},
+  {name:'overwritten-storage-event', localOnly:true, deep:true, run:displaced},
+  {name:'failed-import-is-atomic', localOnly:true, deep:true, run:failedImport}
+];
