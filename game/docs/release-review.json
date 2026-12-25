@@ -1,7 +1,17 @@
 {
   "live": "bf72f52f230973dd2c1a4b859db0a12e356638bb",
-  "inputs": "ea5febaf04f215cffb5f60bee1e87a1ba19e9f0b06539f829e3ae66abac29716",
+  "inputs": "9858902c6574574d1187c1226a72dd637193d00e1d0c5280c8ee44a548421f0f",
   "changes": [
+    {
+      "paths": [
+        "game/src/adventurers.js",
+        "game/src/scene_adventurers.js"
+      ],
+      "guide": "02_GAMEPLAY.md",
+      "before": "A fallen traveler can leave carried belongings on their body, and a new traveler of the same experience takes their place after three minutes.",
+      "after": "The same individual returns after ten active minutes with their permanent identity and bank intact.",
+      "why": "Replaced the former traveler description after searching all gameplay guides for replacement and three-minute references. The staged corpse and migration checks cover the two timers and prevent a duplicate traveler or body."
+    },
     {
       "paths": [
         "game/src/blackwake_plan.js",

@@ -4622,7 +4622,8 @@
     const dungeon=Scene.inDungeonMap() && DG;
     const scene=dungeon ? 'dungeon:'+dungeon.r+':'+dungeon.f : map ? 'surface' : '';
     const present = e => !e || Scene.ents().includes(e);
-    const safe= !map || !S?.path || S.tut<2 || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
+    const sheltered=!dungeon && Scene.location()?.town && !Scene.inBlackwake?.() && !Scene.outdoors();
+    const safe= !map || sheltered || !S?.path || S.tut<2 || gOn() || S.firstDay && S.firstDay.stage!=='done' ||
       openingPresentation() || !!rankedBout || Scene.inShip() || Scene.inInterior() || Scene.inCave() ||
       Scene.isSwimming() || boatActive() || S.blackwakeVoyage || dungeon && (dungeon.tutorial || dungeon.r===1 && dungeon.f===0);
     const watch = !dungeon && !Scene.inBlackwake?.() && !!Scene.musicContext()?.town;
@@ -4715,6 +4716,14 @@
     if (staleDevice() || !S?.path || entity && !Scene.ents().includes(entity)) return false;
     const law=humanLaw(),attacker=humanRef(entity),victim=humanRef(target),facts=humanFacts(entity,target);
     if (action==='tip') return humanTip(entity,detail);
+    if (action==='deliver report') {
+      if(!target?.watchId || !entity?.adventurer || humanPlace().hidden)return false;
+      const person=entity.adventurer, region=target.watchRegion;
+      const entry=person.crimeMemory?.find(report=>report.region===region && law.clock-report.at<600);
+      if(!entry)return false;
+      person.crimeMemory=person.crimeMemory.filter(report=>report.id!==entry.id && law.clock-report.at<600);
+      return CriminalLaw.addLead(law,entry,true);
+    }
     if (action==='sighting') {
       if (!victim || victim.dead || facts.protected || humanPlace().hidden) return false;
       return CriminalLaw.addLead(law,{...humanPlace(),target:victim,detail:detail.detail});
@@ -4731,6 +4740,7 @@
     if (action==='attack' || action==='private hostility') {
       const entry=CriminalLaw.commit(law,attacker,victim,facts);
       if(!entry)return false;
+      if(entry.crime && facts.watch && !(entity?.chase>0))alertTownWatch(entry);
       if(action==='private hostility' && entity){
         entity.humanHostile={target:victim,until:law.clock+25};
         return {ok:true};

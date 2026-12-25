@@ -317,7 +317,15 @@
   }
 
   function stepWatchCombat(dt){
-    if(map!==world || P.venueFloor || host.humanFacts?.(null,null)?.protected)return;
+    if(map!==world)return;
+    if(P.venueFloor || host.humanFacts?.(null,null)?.protected){
+      for(const guard of world.townWatch?.values()||[]){
+        if(!guard.watchEngaged)continue;
+        guard.watchEngaged=null;
+        guard.chase=0;
+      }
+      return;
+    }
     const law=host.humanLaw?.(), player=host.humanRef?.(null);
     if(!law || !player || player.dead)return;
     const watchers=Array.from(world.townWatch?.values()||[]).filter(guard=>Math.hypot(guard.fx-P.fx,guard.fy-P.fy)<23);

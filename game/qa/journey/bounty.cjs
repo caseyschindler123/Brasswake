@@ -132,4 +132,218 @@ async function bountyBoard(ctx) {
   assert.equal(crime,'attack','A first deliberate strike records an offense even if its SQL fails.');
 }
 
-module.exports=[{name:'criminal-bounty-board',run:bountyBoard,localOnly:true,timeout:120000}];
+async function bilgeSanctuary(ctx){
+  const {page,url}=ctx, {use,button}=controls(ctx);
+  const owner=account(), slot=owner.worlds[0].slots[0];
+  slot.gd=-1;
+  slot.dungeon={r:1,f:0,tutorial:false};
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top || location.origin!==origin || sessionStorage.getItem('bilge-check'))return;
+    if(localStorage.length)throw Error('A fresh synthetic origin is required.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    sessionStorage.setItem('bilge-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  async function enter(){
+    await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  }
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await enter();
+  const introduction=page.getByRole('dialog').filter({hasText:'The Red Widow'});
+  await introduction.waitFor({timeout:60000});
+  assert.match(await introduction.innerText(),/creatures can still hurt you/i);
+  await use(button('Skip'));
+  assert.ok(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].metRedWidow,key));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  await scene(page);
+  assert.equal(await introduction.count(),0,'Reloading the same character cannot replay the introduction.');
+  const facts=await page.evaluate(()=>{
+    const ordinary=Scene.ents().filter(e=>e.kind==='mon' && !e.dead);
+    return {floor:__bw.DG?.f,tutorial:!!__bw.DG?.tutorial,protected:__bw.HOST.humanFacts(null,null).protected,
+      worldHasMonsters:ordinary.length>0};
+  });
+  assert.deepEqual(facts,{floor:0,tutorial:false,protected:true,worldHasMonsters:true});
+}
+
+async function bountySettlement(ctx) {
+  const {page,url}=ctx, {use,button}=controls(ctx);
+  const owner=account(), world=owner.worlds[0], slot=world.slots[0];
+  slot.gd=-1;
+  const target={id:'n:135',life:0,role:'thief',level:4};
+  world.adventurers=Adventurers.normalize(null,1);
+  world.criminalLaw=Law.fresh();
+  const warrant=Law.propertyCrime(world.criminalLaw,target,90);
+  slot.criminalBounty={target,warrantId:warrant.id,leads:{}};
+  const name=Adventurers.describe(world.adventurers.people[135]).name;
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top || location.origin!==origin || sessionStorage.getItem('settlement-check'))return;
+    if(localStorage.length)throw Error('A fresh synthetic origin is required.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    sessionStorage.setItem('settlement-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  async function enter(){
+    await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+    await scene(page);
+  }
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await enter();
+  const gold=await page.evaluate(()=>{
+    const w=Scene.debug().world, at=Scene.pos(), actor=__bw.A.worlds[0].adventurers.people[135];
+    const dry=([x,y])=>x>=1&&y>=1&&x<w.w-1&&y<w.h-1&&w.seen[y*w.w+x]&&
+      !w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&!w.blds.some(b=>x>=b.x-1&&x<=b.x+b.w+1&&y>=b.y-1&&y<=b.y+b.h+1);
+    let pair;
+    for(let d=5;d<80&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
+      const pos=[at[0]+dx,at[1]+dy], victim=[pos[0]+1,pos[1]];
+      if(dry(pos)&&dry(victim)){pair=[pos,victim];break;}
+    }
+    if(!pair)throw Error('No open positions for the bounty settlement fixture.');
+    actor.at=pair[1];actor.scene=0;actor.wait=60;actor.hp=1;
+    actor.targetMemory=[{person:'p:'+__bw.S.uid,until:__bw.A.worlds[0].adventurers.clock+90}];
+    const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-warrant-sword'});
+    __bw.S.inv.push(sword);
+    __bw.S.eq.weapon=sword.id;
+    __bw.S.sk.swords=110;
+    Scene.hop(...pair[0]);
+    return __bw.S.gold;
+  });
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  const plate=page.locator('.npc-nameplate').filter({hasText:name});
+  await use(plate);
+  await use(plate);
+  await use(button('Attack'));
+  await use(page.locator('#combat-bar').getByRole('button',{name:/^Attack/}));
+  await page.getByRole('textbox',{name:'SQL query'}).waitFor();
+  const query=await page.evaluate(()=>__bw.F?.task?.sql);
+  assert.ok(query,'A live combat question supplies an answer in the disposable profile.');
+  await page.getByRole('textbox',{name:'SQL query'}).fill(query);
+  await page.evaluate(()=>{window.restoreBountyRandom=Math.random;Math.random=()=>.035;});
+  try {await use(button('Run'));}
+  finally {await page.evaluate(()=>{Math.random=window.restoreBountyRandom;delete window.restoreBountyRandom;});}
+  await page.waitForFunction(({key,gold,reward})=>{
+    const w=JSON.parse(localStorage.getItem(key)).worlds[0];
+    return w.slots[0].gold===gold+reward && w.adventurers.people[135].hp===0;
+  },{key,gold,reward:warrant.amount});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  const saved=await page.evaluate(key=>{
+    const w=JSON.parse(localStorage.getItem(key)).worlds[0], actor=w.adventurers.people[135];
+    return {gold:w.slots[0].gold,closed:w.slots[0].criminalBounty.closed,life:actor.life,
+      body:!!actor.corpse,warrant:!!w.criminalLaw.people['n:135'].warrant};
+  },key);
+  assert.deepEqual(saved,{gold:gold+warrant.amount,closed:true,life:0,body:true,warrant:false});
+}
+
+async function protectedService(ctx) {
+  const {page,url}=ctx, {use,button}=controls(ctx);
+  const owner=account(), world=owner.worlds[0], slot=world.slots[0];
+  slot.gd=9; // Legacy mandatory bank step.
+  world.adventurers=Adventurers.normalize(null,1);
+  world.criminalLaw=Law.fresh();
+  world.criminalLaw.people['p:'+slot.uid]={active:5,lifetime:5};
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top || location.origin!==origin || sessionStorage.getItem('safe-service-check'))return;
+    if(localStorage.length)throw Error('A fresh synthetic origin is required.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    sessionStorage.setItem('safe-service-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+  await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+  await page.getByText(/Let’s stop at the bank/).waitFor({timeout:60000});
+  await use(button('Finish conversation'));
+  await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  await scene(page);
+  const banker=await page.evaluate(()=>{
+    const entity=Scene.ents().find(e=>e.kind==='banker'&&e.r===1);
+    if(!entity)throw Error('The bank has no staff.');
+    const map=Scene.debug().map;
+    const at=[[entity.x-1,entity.y],[entity.x+1,entity.y],[entity.x,entity.y+1],[entity.x,entity.y-1]]
+      .find(([x,y])=>!map.solid[y*map.w+x] && !map.occ.has(y*map.w+x));
+    if(!at)throw Error('The bank has no open approach.');
+    const hostile=__bw.A.worlds[0].adventurers.people[160];
+    hostile.at=[entity.x,entity.y+1];hostile.scene=0;hostile.wait=60;
+    Scene.hop(...at);
+    return entity.name;
+  });
+  await page.waitForFunction(()=>Scene.ents().some(e=>e.adventurer?.id===160) && Scene.debug().viewSettled);
+  const gate=await page.evaluate(()=>{
+    const red=Scene.ents().find(e=>e.adventurer?.id===160);
+    const h=__bw.HOST;
+    return {player:h.humanRef(null).standing,red:h.humanRef(red).standing,barred:h.humanFacts(red,null).protected};
+  });
+  assert.deepEqual(gate,{player:'murderer',red:'murderer',barred:true});
+  const contact=page.locator('.npc-nameplate').filter({hasText:banker});
+  await use(contact);
+  await use(contact);
+  await use(button('Open the bank'));
+  await page.locator('#registered-menu').filter({hasText:/Bank|Deposit/}).waitFor();
+  const stillRed=await page.evaluate(()=>__bw.HOST.humanRef(null).standing);
+  assert.equal(stillRed,'murderer');
+}
+
+async function shakedownLoss(ctx) {
+  const {page,url}=ctx, {use}=controls(ctx);
+  const owner=account(), slot=owner.worlds[0].slots[0];
+  slot.gd=-1;slot.gold=1;slot.hp=1;
+  owner.worlds[0].adventurers=Adventurers.normalize(null,1);
+  await page.addInitScript(({owner,key,origin})=>{
+    if(window!==top || location.origin!==origin || sessionStorage.getItem('shakedown-loss-check'))return;
+    if(localStorage.length)throw Error('A fresh synthetic origin is required.');
+    localStorage.setItem(key,JSON.stringify(owner));
+    sessionStorage.setItem('shakedown-loss-check','1');
+  },{owner,key,origin:new URL(url).origin});
+  async function enter(){
+    await page.locator('#artload').waitFor({state:'hidden',timeout:60000});
+    await use('[data-menu-action="session.play"][data-menu-target="c90000"]:visible');
+    await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  }
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await enter();
+  const initial=await page.evaluate(()=>{
+    const w=Scene.debug().world, at=Scene.pos();
+    const open=([x,y])=>x>=1&&y>=1&&x<w.w-1&&y<w.h-1&&w.seen[y*w.w+x]&&!w.townPublic[y*w.w+x]&&
+      !w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&!w.blds.some(b=>x>=b.x-2&&x<=b.x+b.w+2&&y>=b.y-2&&y<=b.y+b.h+2);
+    let pair;
+    for(let d=32;d<100&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
+      const pos=[at[0]+dx,at[1]+dy], other=[pos[0]+1,pos[1]];
+      if(open(pos)&&open(other)){pair=[pos,other];break;}
+    }
+    if(!pair)throw Error('No open road for the loss fixture.');
+    const bandit=__bw.A.worlds[0].adventurers.people[145];
+    bandit.at=pair[1];bandit.scene=0;bandit.wait=0;bandit.targetMemory=null;
+    window.restoreShakedownRandom=Math.random;
+    Math.random=()=>.91;
+    Scene.hop(...pair[0]);
+    return {purse:bandit.purse,life:__bw.S.humanLife||0};
+  });
+  const offer=page.getByRole('button',{name:/^Offer 1 gold/});
+  await offer.waitFor({timeout:15000});
+  await page.evaluate(()=>{Math.random=()=>.035;});
+  await use(offer);
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].deathPending,key);
+  const loss=await page.evaluate(key=>{
+    const world=JSON.parse(localStorage.getItem(key)).worlds[0], player=world.slots[0];
+    return {purse:world.adventurers.people[145].purse,life:player.humanLife,
+      body:!!player.remains,result:world.criminalLaw.demands.at(-1)?.result};
+  },key);
+  assert.equal(loss.purse,initial.purse,'Rejection did not transfer carried gold.');
+  assert.equal(loss.life,initial.life+1);
+  assert.equal(loss.body,true);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  const restored=await page.evaluate(()=>({life:__bw.S.humanLife,hp:__bw.S.hp,body:!!__bw.S.remains}));
+  assert.equal(restored.life,loss.life);
+  assert.ok(restored.hp>0 && restored.body,'The player returns alive and their unclaimed body persists.');
+}
+
+module.exports=[
+  {name:'criminal-bounty-board',run:bountyBoard,localOnly:true,timeout:120000},
+  {name:'criminal-bilge-sanctuary',run:bilgeSanctuary,localOnly:true,timeout:150000},
+  {name:'criminal-warrant-settlement',run:bountySettlement,localOnly:true,timeout:150000},
+  {name:'criminal-protected-service',run:protectedService,localOnly:true,timeout:120000},
+  {name:'criminal-shakedown-loss',run:shakedownLoss,localOnly:true,timeout:150000}
+];

@@ -216,8 +216,8 @@ const Adventurers = (() => {
       const recent=encounters.filter(entry=>typeof entry?.person==='string'&&entry.until>clock)
         .slice(-4).map(entry=>({person:entry.person.slice(0,128),until:amount(entry.until,1e10)}));
       if(recent.length)a.targetMemory=recent;
-      if (id<lawfulCount && Array.isArray(old.witnessMemory)) {
-        a.witnessMemory=old.witnessMemory.filter(lead=>Number.isSafeInteger(lead?.id)&&lead.id>0&&
+      if (id<lawfulCount)for(const field of ['witnessMemory','crimeMemory'])if(Array.isArray(old[field])){
+        a[field]=old[field].filter(lead=>Number.isSafeInteger(lead?.id)&&lead.id>0&&
           /^(p|n|w):[\w.-]{1,128}$/.test(lead.target?.id)&&Number.isSafeInteger(lead.target.life)&&
           lead.target.life>=0&&lead.target.life<=1e9&&Number.isFinite(lead.at)&&lead.at>=0&&
           Number.isInteger(lead.region)&&lead.region>=1&&lead.region<=8&&typeof lead.place==='string')

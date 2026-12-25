@@ -285,7 +285,8 @@ const CriminalLaw = (() => {
     const rows = report ? state.reports : state.sightings;
     const id = value.id || ++state.serial;
     if (rows.some(row => row.id === id)) return null;
-    const lead = {id,target:ref(value.target),at:state.clock,region:value.region,place:value.place.slice(0,95),
+    const at=report&&Number.isFinite(value.at)?Math.max(state.clock-600,Math.min(state.clock,value.at)):state.clock;
+    const lead = {id,target:ref(value.target),at,region:value.region,place:value.place.slice(0,95),
       detail:typeof value.detail === 'string' ? value.detail.slice(0,99) : ''};
     rows.push(lead);
     if (report) {

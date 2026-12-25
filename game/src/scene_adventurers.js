@@ -694,13 +694,20 @@
       if(!place?.hidden&&place?.place&&
           (['thief','bandit','murderer'].includes(other.role)||['wanted','murderer'].includes(other.standing)))
         rememberTravelerSighting(a,e,target,other,place,current.clock);
-      if(other.role!=='murderer'&&other.standing!=='murderer')continue;
-      const incident=incidents.find(entry=>entry.attacker?.id===other.id&&entry.attacker.life===other.life&&
+      const incident=incidents.find(entry=>entry.crime&&entry.attacker?.id===other.id&&entry.attacker.life===other.life&&
         options.some(({other:v})=>entry.victim?.id===v.id&&entry.victim.life===v.life));
       if(!incident)continue;
       const facts=host.humanFacts?.(e,target);
       if(facts?.watch)host.humanIntent(e,target,'report',{incidentId:incident.id});
-      if(rt.engagement||incident.victim?.id===ref.id||!facts||facts.protected)continue;
+      else if(place && !place.hidden){
+        const reports=a.crimeMemory ||= [];
+        if(!reports.some(report=>report.id===incident.id)){
+          reports.push({id:incident.id,target:{id:other.id,life:other.life},
+            at:current.clock,place:place.place,region:place.region,detail:incident.crime});
+          if(reports.length>3)reports.shift();
+        }
+      }
+      if(incident.crime==='theft'||rt.engagement||incident.victim?.id===ref.id||!facts||facts.protected)continue;
       const victim=options.find(({other:v})=>entryMatches(incident.victim,v));
       if(!victim)continue;
       const odds=Adventurers.rescueChance(rt.look.altruism)*(other.level>rt.look.level+15?.25:1);
@@ -749,6 +756,10 @@
   function travelerPerception(view,a,rt,e) {
     const current=host.humanLaw?.(),ref=host.humanRef?.(e);
     if(!current||!ref||ref.dead||!host.humanIntent)return;
+    if(rt.look.role==='adventurer' && a.crimeMemory?.length){
+      const watch=Array.from(world.townWatch?.values()||[]).find(guard=>!guard.dead&&travelerSight(e,guard));
+      if(watch)host.humanIntent(e,watch,'deliver report');
+    }
     const nearby=[...view.actors.values()].filter(target=>target!==e&&travelerSight(e,target));
     if(travelerSight(e,null))nearby.push(null);
     const options=nearby.flatMap(target=>{
