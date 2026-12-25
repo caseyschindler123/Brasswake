@@ -4,6 +4,18 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Pilgrimage
+
+Verified on December 25, 2026 UTC. [Source b818be62](https://github.com/caseyschindler123/Brasswake/commit/b818be624cffaa4fbb9f5a77cd6c9d2b259389b3) replaced `48d976cd`. The [combined release](plans/2026-12-22-pilgrimage-release.md) includes the eight towns and venues, personal progression, household discoveries, [character and defeat changes](plans/2026-12-23-storyline-skills-and-defeat.md), [mountain relief](plans/option-a-mountain-relief.md), touch handling and ambiguous identity protection. The portal remains closed.
+
+[Examine](https://github.com/caseyschindler123/Brasswake/actions/runs/51795779799) passed on attempt one in 13m 10s. All 86 browser cases passed across phone Chromium (28), phone WebKit (29) and desktop Chromium (29). All three reports matched one archive. [Delivery](https://github.com/caseyschindler123/Brasswake/actions/runs/51797502167) published that archive and passed all 24 hosted checks on attempt one in 6m 5s. The public receipt, root, index, manifests, worker, SQL engine, game bundle and app icon matched. Local checks included 74 rule and infrastructure checks and targeted play with disposable saves. The full review ran 76 deep checks and 30 paired fault controls.
+
+- Archive SHA-256 `30ef6b596bbf9a248cd498a9d9562df07cc81261c1282aedfcccab28ec8dd61e`
+- Package SHA-256 `642bf66358e3de12f8e2027591ad12b0a1000d04f9c41fe43487e0772151cf53`
+- Public HTML SHA-256 `f7be03f08e826993fa91252c4a864a1ab771cae121309fffeb8e94eb01bf33ee`
+
+Hosted verification finished at 14:16:25 UTC. The elapsed time was 1h 6m 35s from the restart and about 17h 41m 25s from the first integrated run at 20:35 UTC on December 24. This includes the [earlier failed reviews and repairs](plans/pilgrimage/READINESS.md#previous-attempts), pause and workflow replacement. The two repairs covered pursuit during a cottage purchase and pending art and sound requests during reloads. The new inventory does not reproduce every retired scenario. Phone checks used emulation. No physical device, personal save or complete human playthrough was tested.
+
 ## Verification rebuild, 25 December 2026 UTC
 
 [Source 08a599a9](https://github.com/caseyschindler123/Brasswake/commit/08a599a943e1f93333d90af1938a4bdae03c6ab3) passed [all five review jobs](https://github.com/caseyschindler123/Brasswake/actions/runs/51788877945) in 8m32s on the first attempt. This is a tooling activation on main. There was no Pages publication. The two [prerequisite repairs](plans/2026-12-25-quality-rebuild.md) await Storyline. Live remains 48d976cd at activation.

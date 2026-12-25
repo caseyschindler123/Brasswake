@@ -9,7 +9,7 @@ See the [verified release](RELEASE_HISTORY.md#seasons-world-travel-and-livelihoo
 - W3 supplies fresh water classifications before bridge and road fitting. The route crossing functions accept a classification callback for the early survey stage. Legacy samples leave new crossing intents pending. The integrated route fits each resolved span as a required, continuous section. Plank decks reserve the walking surface while retaining the underlying water. Chart routing admits designated fords only when the shared movement rules allow wading on foot and mounted and leave the channel closed to hulls.
 - Rerun the ledger and crossing audits after scenery and thaw or freeze. Check actual movement and vessel footprints against the same geometry. Do not count a disconnected ledger entry as a route.
 
-### Planned Pilgrimage plank crossings
+### Pilgrimage plank crossings
 
 The [town review](plans/pilgrimage/TOWNS.md) covers four two-row timber spans. The [route atlas](../src/world_route_atlas.js) records their dry ends and connecting trails. Coordinates include both end tiles.
 

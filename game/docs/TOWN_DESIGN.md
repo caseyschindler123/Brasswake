@@ -1,8 +1,8 @@
 # Measured town design
 
-## Planned eight-town revision
+## Eight-town revision
 
-The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and public walks for the unpublished Pilgrimage release. Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
+The [approved town survey](plans/pilgrimage/TOWNS.md) gives new addresses and public walks for the [verified release](RELEASE_HISTORY.md#pilgrimage). Use the original measured lots for identity and the destination register for placement. Survey both leaves of wide doors, the walking space beyond each threshold and the return trip from upper floors. The turn above the Kell hall drop leads to side stairs. Keep all three steps outside Tallyport Maps clear. Set the street approach, board and rail opening together at each stadium. Check both the daily street and an occupied meeting before accepting a site.
 
 ## Released survey
 

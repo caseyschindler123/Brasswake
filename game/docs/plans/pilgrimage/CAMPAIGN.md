@@ -1,8 +1,8 @@
 # Pilgrimage campaign adaptation
 
-[Integrated plan and release hold](../2026-12-22-pilgrimage-release.md)
+[Integrated plan](../2026-12-22-pilgrimage-release.md) and [verified release](../../RELEASE_HISTORY.md#pilgrimage)
 
-**Complex · local implementation in progress · one future release.** A saved win, a reported result and a private conversation give different people different knowledge. Confusing them can expose a confidence across slots, replay a payment or strand a returning player. This plan proposes the campaign rules and migration for the combined release. Nothing here has shipped.
+**Complex. Released with Pilgrimage.** A saved win, a reported result and a private conversation give different people different knowledge. Confusing them can expose a confidence across slots, replay a payment or strand a returning player. This plan records the campaign rules and migration for the combined release.
 
 ## 1. Account for every scene
 

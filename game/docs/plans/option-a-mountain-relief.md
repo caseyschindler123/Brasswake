@@ -2,11 +2,11 @@
 
 ## Casey’s visual approval
 
-**Casey approved the matched in-game rendering on December 24, 2026 UTC.** The approval covers the seventh rebuild at `c138143b30307d6c397c5a7c7129e6d76f839105`, as shown at normal player scale on phone and desktop. The redesign can be considered for the release after the urgent hotfix once the coordinator has selected and verified the assembled source. The current hotfix retains its road and collision corrections and its existing verification scope.
+**Casey approved the matched in-game rendering on December 24, 2026 UTC.** The approval covers the seventh rebuild at `c138143b30307d6c397c5a7c7129e6d76f839105`, as shown at normal player scale on phone and desktop. The seventh design shipped with the road and collision corrections in the [verified release](../RELEASE_HISTORY.md#pilgrimage).
 
 The earlier study at `e910e3c2d1f7c8bff4d0c397e22b764442415356` retains its four local material samples, including both v6 controls. The approved comparison is the seventh in-game rebuild described in [the rebuild review](#in-game-rebuild-review).
 
-The matched scenes cover the north Tallyport bend `(1013, 2005)` and nearby shoulder `(1026, 2013)`, plus the Highwatch gap `(1799, 352)` and saddle midpoint. The release check still covers the assembled source, including movement at the road and gap, cold arrivals, warm frame pacing, patch residency and the applicable browser profiles. Use a separate browser slot when the coordinator assigns it. Material changes to the approved appearance need a new visual review.
+The matched scenes cover the north Tallyport bend `(1013, 2005)` and nearby shoulder `(1026, 2013)`, plus the Highwatch gap `(1799, 352)` and saddle midpoint. The release check still covers the assembled source, including movement at the road and gap, cold arrivals, warm frame pacing, patch residency and the applicable browser profiles. Material changes to the approved appearance need a new visual review.
 
 ## Scope
 

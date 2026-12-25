@@ -1,6 +1,6 @@
 # Pilgrimage • Eight towns on foot
 
-**December 23, 2026 Pacific · complex · approved design in local implementation · unpublished**
+**December 25, 2026 Pacific.** All eight towns shipped together in the [verified release](../../RELEASE_HISTORY.md#pilgrimage).
 
 One pass with the [whole campaign](../2026-12-22-pilgrimage-release.md). Use the [coordinate register](../../../src/pilgrimage_town_plan.js) with the [grounds](../../../src/pilgrimage_competition_grounds.js). One tile is 1.5 m. Preserve building identities, entrance wall, span and footprint when moving a lot. Keep the river, banks, major spans, market greens and ferry sites. Protect housing and existing saves.
 

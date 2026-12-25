@@ -2,6 +2,8 @@
 
 ## December 25, 2026 Pacific
 
+**Closed.** See the [verified release](../../RELEASE_HISTORY.md#pilgrimage) for the exact reviewed package and delivery. The three profiles covered the replacement inventory. Previous results and open items below remain a record of the original attempts. No personal save, physical phone or exhaustive human playthrough was used. Earlier cases have no automatic one-to-one equivalent.
+
 The original review stopped before publication. The [new delivery procedure](../../05_CODING_WORKFLOW.md#deployment-test-review) supersedes all earlier checklists. Start from `3944b8a5` with the approved game, art and design delta through `fb4f877e`. Retain main's independent touch and duplicate identity repairs. No previous run earns credit. Use disposable saves and the complete current inventory.
 
 ### Handoff and verification order

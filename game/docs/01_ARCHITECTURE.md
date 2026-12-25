@@ -1,8 +1,8 @@
 # Brasswake: architecture and engineering practice
 
-## Planned Pilgrimage integration
+## Pilgrimage integration
 
-[Integration evidence](plans/pilgrimage/READINESS.md) tracks unpublished source. The live game still uses the release records below. `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
+[Integration evidence](plans/pilgrimage/READINESS.md) covers the [verified release](RELEASE_HISTORY.md#pilgrimage). `PilgrimageState` validates the world index, character identity, domain versions and matching award records. `PilgrimagePlay` adapts authored actions to game controls. `WorldTransaction` stages related changes together and installs them only after device storage accepts the account. The existing device history captures pre-update bytes. Field actions use the existing farm transaction and restore household discoveries if the action fails. Trophy geometry derives from the saved support address and the current floor plan.
 
 [Town placement](plans/pilgrimage/TOWNS.md) uses `pilgrimage_town_plan.js` for original and new addresses and `pilgrimage_competition_grounds.js` for stadium parcels. The measured harbour and architects consume the new addresses directly. Other lots move together after forms compile. `scene_pilgrimage_towns.js` transfers stair, staff and doorway records, fits the public walks after grading, and reserves the grounds before town population. The stadium renderer, movement and map pins consume the same pitch. Keep a fallback site for occupied legacy parcels.
 

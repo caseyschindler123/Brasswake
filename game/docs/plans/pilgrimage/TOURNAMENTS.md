@@ -1,14 +1,14 @@
 # Pilgrimage tournaments and monastery grounds
 
-[Integrated plan and release hold](../2026-12-22-pilgrimage-release.md)
+[Integrated plan](../2026-12-22-pilgrimage-release.md) and [verified release](../../RELEASE_HISTORY.md#pilgrimage)
 
-**Planned for the single Pilgrimage release.** Complex because a live fight can stop during a save, while its registration and the household clock have different owners. Local implementation is in progress. Live play verification remains open. This plan covers physical places, public meetings and combat. The [manuscript](../../pilgrimage/README.md) owns the performances. Use P0–P9, the continuity book and the corresponding M, L, R and V cues by ID. [Campaign](CAMPAIGN.md) owns the main character’s invitation, legacy conversion and durable personal scenes. Competition owns the draw, competition outcomes and eligibility projection used across all interfaces.
+**Released with Pilgrimage.** Complex because a live fight can stop during a save, while its registration and the household clock have different owners. This plan covers physical places, public meetings and combat. The [manuscript](../../pilgrimage/README.md) owns the performances. Use P0–P9, the continuity book and the corresponding M, L, R and V cues by ID. [Campaign](CAMPAIGN.md) owns the main character’s invitation, legacy conversion and durable personal scenes. Competition owns the draw, competition outcomes and eligibility projection used across all interfaces.
 
-## Personal venue review · pending
+## Personal venue review
 
-Casey wants to validate each stadium location and the look of a bout before release. For each of the eight towns capture the walking route and landmarks, official gate and board, an active match, cover and spectator sightlines on 390 × 720 and desktop. Check that the practice court is distinct. Redact story text. Verify that every fresh town uses its [approved parcel](TOWNS.md). Check the alternate placement separately on a legacy save where a home occupies the plot. Record actual offsets from town and monastery after hotfix reconciliation.
+Casey approved [all eight venues](TOWNS.md#stadium-review-december-24) as shown. Use the approved gallery as the reference. Keep any material revision subject to review.
 
-The approved designs are now in local source with a 29 by 24 tile final parcel. Check the rear stands, actor visibility, camera and performance in play. Casey still needs to review the actual venues.
+The final parcel measures 29 by 24 tiles. Keep fallback placement available when a legacy home occupies the preferred parcel.
 
 ## Walk from town to the field
 

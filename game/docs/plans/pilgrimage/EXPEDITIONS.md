@@ -1,8 +1,8 @@
 # Pilgrimage • Expeditions and the Field Ledger
 
-[Integrated plan and release hold](../2026-12-22-pilgrimage-release.md)
+[Integrated plan](../2026-12-22-pilgrimage-release.md) and [verified release](../../RELEASE_HISTORY.md#pilgrimage)
 
-**Complex · local implementation in progress · one future Pilgrimage release.** A first victory can change shared property while the fighter's vault remains locked. A failed save or a character switch could lose that property, pay twice or credit the wrong writer. Keep durable household discoveries separate from personal expeditions and settle related results together. Casey authorized local implementation on December 23. The release hold remains in effect.
+**Complex. Released with Pilgrimage.** A first victory can change shared property while the fighter's vault remains locked. A failed save or a character switch could lose that property, pay twice or credit the wrong writer. Keep durable household discoveries separate from personal expeditions and settle related results together. Casey authorized local implementation on December 23.
 
 The [manuscript index](../../pilgrimage/README.md) identifies the private D volume and the continuity rules. D governs every line, trigger, variant, illustration, encounter, answer and result. Keep the solution there. Use opaque encounter IDs in shared reports and review revealing captures privately. The mechanics marked proposed below need play evidence.
 

@@ -1,8 +1,8 @@
 # Brasswake • The Pilgrimage release plan
 
-**25 December 2026 Pacific. Integrated on current main and awaiting fresh verification.**
+**Closed December 25, 2026.** See the [verified release](../RELEASE_HISTORY.md#pilgrimage).
 
-The [current checklist](pilgrimage/READINESS.md#handoff-and-verification-order) replaces all previous submission instructions. The [last approved publication](../RELEASE_HISTORY.md) remains the baseline until the new delivery succeeds. The first eight venue designs were approved on December 24. Preserve character privacy, all household records, world ownership and the closed portal.
+The [final checklist](pilgrimage/READINESS.md#handoff-and-verification-order) supersedes all earlier submission instructions. The combined release retains private character progress and shared household records. The portal remains closed. The island is future work. Earlier holds, proposals and estimates below describe development history.
 
 ## Previous development history
 
@@ -127,8 +127,8 @@ Before any future human, wearable, held-item or mount design, use the [character
 - [x] 2026-12-22. Integrated manuscript and remaining design into a single future release scope. Drafted the three supporting plans and reconciled their interfaces.
 - [x] Explicit instruction to begin game work, December 23. Isolated development from 777260f0 with manuscript and plan preserved at daaa15af.
 - [x] 2026-12-23. Local checkpoint `fdc720f0` connects the three feature branches, staged saves, live controller adapters and focused tests. See [verification and outstanding work](pilgrimage/READINESS.md). No release registered.
-- [ ] Complete steps 0–5 with the actual predecessor changes, full contact audit, earned play and device evidence, then repeat independent integrated review.
+- [x] Reconcile the predecessor changes, apply the new verification workflow and record the limits of automated coverage in the [checklist](pilgrimage/READINESS.md).
 - [x] December 24. Autonomous deployment authorized after approvals and passing verification.
-- [ ] Publish and verify the exact package on the hosted game.
+- [x] Publish and verify the exact package on the hosted game.
 
 The schedule, bracket size, migration treatment, physical layouts, combat tuning and optional equipment effects are proposed implementation decisions. Validate them against the manuscript and observed play. No milestone authorizes itself.

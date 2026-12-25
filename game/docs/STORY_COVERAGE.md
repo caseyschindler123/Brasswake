@@ -4,9 +4,9 @@ Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing releas
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the testing plan. A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
-## Planned Pilgrimage coverage
+## Pilgrimage coverage
 
-The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the unpublished progression rewrite. Keep the verified coverage below as the prior baseline. Scene data, controller wiring, actual contact availability, presentation, and play-through evidence are separate checks. The December 23 local source has controller coverage. Full contact, accessibility, continuity and visual review remain open.
+The [private manuscript index](pilgrimage/README.md) and [integration checklist](plans/pilgrimage/READINESS.md) cover the [verified release](RELEASE_HISTORY.md#pilgrimage). The [rules](../qa/rules/pilgrimage.test.cjs) distinguish the main character from all four visitors at every monastery. They cover a saved lesson, competition eligibility, household discoveries and refused writes. The [household journey](../qa/journey/household.cjs) opens a supporting character from a synthetic save. These checks do not certify every line, accessibility path or a complete human playthrough. The entries below record earlier releases.
 
 ## Eightfold conversation presentation
 
