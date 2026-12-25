@@ -4,6 +4,7 @@ const {account,key}=require('../continuity/data.cjs');
 const {controls,scene,checkpoint}=require('./player.cjs');
 const Adventurers=require('../../src/adventurers');
 const Law=require('../../src/criminal_law');
+const Levels=require('../../src/character_levels');
 
 // A combat effect can start after the query sound and the first page load.
 // Let the real queue drain before a scripted reload interrupts its fetches.
@@ -14,7 +15,6 @@ async function finishCombatAudio(page) {
     return loading.length===0 && queued.length===0;
   },undefined,{timeout:12000});
 }
-const Levels=require('../../src/character_levels');
 
 // Locate a real outdoor lane where wildlife and unrelated travelers cannot dominate the case.
 async function quietLane(page, length, clearance) {
@@ -124,6 +124,7 @@ async function bountyBoard(ctx) {
     return {carried:__bw.S.gold,level,expected:CriminalLaw.demandAmount(level,Adventurers.describe(world.adventurers.people[145]).greed)};
   });
   assert.equal(level,10);
+  assert.ok(demand>=5 && demand<=15,'A level 10 bandit victim is asked for 5 to 15 gold.');
   assert.equal(demand,expected,'The bandit still demands the level-scaled amount at the boundary.');
   await checkpoint(ctx,'bandit-payment');
   const livePayment=()=>page.evaluate(()=>{
