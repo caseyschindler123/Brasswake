@@ -12,6 +12,8 @@ async function run(ctx){
     if(window!==top||location.origin!==origin||sessionStorage.getItem('private-check'))return;
     if(localStorage.length)throw Error('A fresh synthetic origin is required to test discovery.');
     localStorage.setItem(key,JSON.stringify(owner));
+    // The charter fixture tests world assembly and recovery. Audio has its own journeys.
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
     sessionStorage.setItem('private-check','1');
   },{owner:account(),origin:local.origin,key});
   await page.goto(url,{waitUntil:'domcontentloaded'});

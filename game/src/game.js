@@ -4880,8 +4880,9 @@
     return done;
   }
 
-  let nextBountyTip=0;
+  let nextBountyTip=0, bountyTipOwner=null;
   function humanTip(entity, detail) {
+    if(bountyTipOwner!==S){bountyTipOwner=S;nextBountyTip=0;}
     const clue=bountyFacts(entity).find(c=>c.key.startsWith('sighting'));
     if(!clue || livePaused() || activePursuit() || humanPlace().hidden || humanLaw().clock<nextBountyTip)return false;
     if(detail.distance>2)return detail.distance<=10?{approach:entity.travelerProfile?.altruism!=='cowardly'}:false;
@@ -5104,6 +5105,7 @@
     Scene.endHumanPursuit?.();
   }
   function beginHumanPursuit(e) {
+    if(!e || livePaused())return false;
     const actor=humanRef(e), facts=humanFacts(null,e);
     if(!actor || actor.dead || !e.humanFleeing || facts.protected || S.stamina<=0 || S.horse?.mounted)return false;
     humanPursuit={e,actor,owner:S,scene:facts.scene,seconds:0,lost:0};
@@ -6974,6 +6976,12 @@
     const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='brace'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'))
       .map(a=>a.canApproach?{...a,name:'Walk into reach',ready:true}:a);
     if(!bar.hidden&&view.target&&wildTameTarget())contextual.push({id:'wildtame',name:'Tame',ready:true});
+    const selected=Combat.targetEntity();
+    if(!choosingBoost && !speakingTheft){
+      if(humanPursuit)contextual.push({id:'stophumanpursuit',name:'Stop pursuit',ready:true});
+      else if(selected?.humanFleeing && !humanFacts(null,selected).protected)
+        contextual.push({id:'humanpursue',name:'Pursue',ready:!S.horse?.mounted && S.stamina>0});
+    }
     context.hidden=bar.hidden||contextual.length===0&&!rankedBout;
     // Keep the same touch targets while cooldowns and approach distance change.
     if(rankedBout)contextual.push({id:'rankedconcede',name:'Concede bout',ready:true});
@@ -17251,7 +17259,13 @@
     farmsoothe:shopTameSoothe,
     farmleave:leaveTame,
     farmend:shopTameEnd,
-    combatbegin:d=>{if(d.id==='wildtame')return offerToRoamingAnimal();if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
+    combatbegin:d=>{
+      if(d.id==='wildtame')return offerToRoamingAnimal();
+      if(d.id==='humanpursue')beginHumanPursuit(Combat.targetEntity());
+      else if(d.id==='stophumanpursuit')stopHumanPursuit();
+      else if(d.id&&combatView())Combat.request(d.id);
+      renderCombatUI(true);
+    },
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatsql:()=>{if(!Combat.toggleSQL())toast('No action can be boosted right now.');renderCombatUI(true);},
     sqlfeedback: inspectCombatSql,

@@ -36,9 +36,10 @@ async function bountyBoard(ctx) {
   await use(label);
   await use(label);
   await use(button('Bounty board'));
-  const picker=page.getByRole('combobox');
-  if(await picker.isVisible())await picker.selectOption('thieves');
-  else await use(button('Thieves'));
+  const filter=page.locator('#registered-menu select:visible, #registered-menu button[data-menu-section="thieves"]:visible').first();
+  await filter.waitFor();
+  if(await filter.evaluate(element=>element.tagName==='SELECT'))await filter.selectOption('thieves');
+  else await use(filter);
   await use(page.getByRole('button',{name:'View warrant for '+quarry}));
   await checkpoint(ctx,'bounty-dossier');
   await use(button('Accept bounty'));
@@ -99,10 +100,13 @@ async function bountyBoard(ctx) {
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-sword'});
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon=sword.id;
-    const citizen=__bw.A.worlds[0].adventurers.people[18];
+    const roster=__bw.A.worlds[0].adventurers;
+    const citizen=roster.people.find(a=>a.id>=64&&a.id<128&&Adventurers.describe(a).disposition==='cautious');
+    if(!citizen)throw Error('No cautious traveler for the pursuit fixture.');
     citizen.at=[at[0],at[1]+1];
     citizen.scene=0;
     citizen.wait=60;
+    citizen.hp=10;
     return {uid:__bw.S.uid,id:citizen.id};
   });
   await page.waitForFunction(id=>Scene.ents().some(e=>e.adventurer?.id===id),witness.id);
@@ -130,6 +134,12 @@ async function bountyBoard(ctx) {
     return law.incidents.find(i=>i.attacker.id==='p:'+witness.uid&&i.victim.id==='n:'+witness.id)?.crime;
   },witness);
   assert.equal(crime,'attack','A first deliberate strike records an offense even if its SQL fails.');
+  const pursue=page.locator('#combat-context').getByRole('button',{name:'Pursue',exact:true});
+  await pursue.waitFor({timeout:12000});
+  await use(pursue);
+  const stop=page.locator('#combat-context').getByRole('button',{name:'Stop pursuit',exact:true});
+  await use(stop);
+  assert.equal(await stop.isVisible(),false);
 }
 
 async function bilgeSanctuary(ctx){
@@ -192,25 +202,35 @@ async function bountySettlement(ctx) {
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await enter();
   const gold=await page.evaluate(()=>{
-    const w=Scene.debug().world, at=Scene.pos(), actor=__bw.A.worlds[0].adventurers.people[135];
+    const w=Scene.debug().world, at=Scene.pos(), roster=__bw.A.worlds[0].adventurers;
+    const actor=roster.people[135];
+    const witness=roster.people.find(candidate=>candidate.id>=64&&candidate.id<128&&
+      ['heroic','helpful'].includes(Adventurers.describe(candidate).altruism));
+    if(!witness)throw Error('No eligible witness fixture.');
     const dry=([x,y])=>x>=1&&y>=1&&x<w.w-1&&y<w.h-1&&w.seen[y*w.w+x]&&
-      !w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&!w.blds.some(b=>x>=b.x-1&&x<=b.x+b.w+1&&y>=b.y-1&&y<=b.y+b.h+1);
+      !w.townPublic[y*w.w+x]&&!w.solid[y*w.w+x]&&w.t[y*w.w+x]!==4&&
+      !w.blds.some(b=>x>=b.x-2&&x<=b.x+b.w+2&&y>=b.y-2&&y<=b.y+b.h+2);
     let pair;
-    for(let d=5;d<80&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
+    for(let d=32;d<100&&!pair;d++)for(const [dx,dy] of [[d,0],[0,d],[-d,0],[0,-d]]){
       const pos=[at[0]+dx,at[1]+dy], victim=[pos[0]+1,pos[1]];
-      if(dry(pos)&&dry(victim)){pair=[pos,victim];break;}
+      if(Array.from({length:6},(_,i)=>[pos[0]+i,pos[1]]).every(dry)){pair=[pos,victim,[pos[0]+5,pos[1]]];break;}
     }
     if(!pair)throw Error('No open positions for the bounty settlement fixture.');
     actor.at=pair[1];actor.scene=0;actor.wait=60;actor.hp=1;
-    actor.targetMemory=[{person:'p:'+__bw.S.uid,until:__bw.A.worlds[0].adventurers.clock+90}];
+    actor.targetMemory=[{person:'p:'+__bw.S.uid,until:roster.clock+90}];
+    witness.at=pair[2];witness.scene=0;witness.wait=60;
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-warrant-sword'});
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon=sword.id;
-    __bw.S.sk.swords=110;
     Scene.hop(...pair[0]);
-    return __bw.S.gold;
+    return {amount:__bw.S.gold,witnessId:witness.id,initialDistance:5};
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled,{},{timeout:60000});
+  await page.waitForFunction(({witnessId,initialDistance})=>{
+    const e=Scene.ents().find(entity=>entity.adventurer?.id===witnessId);
+    return !!e && Scene.theftFacts(e)?.distance<initialDistance-1 &&
+      __bw.S.criminalBounty?.leads?.sighting?.target?.id==='n:135';
+  },gold,{timeout:18000});
   const plate=page.locator('.npc-nameplate').filter({hasText:name});
   await use(plate);
   await use(plate);
@@ -221,12 +241,25 @@ async function bountySettlement(ctx) {
   assert.ok(query,'A live combat question supplies an answer in the disposable profile.');
   await page.getByRole('textbox',{name:'SQL query'}).fill(query);
   await page.evaluate(()=>{window.restoreBountyRandom=Math.random;Math.random=()=>.035;});
-  try {await use(button('Run'));}
-  finally {await page.evaluate(()=>{Math.random=window.restoreBountyRandom;delete window.restoreBountyRandom;});}
-  await page.waitForFunction(({key,gold,reward})=>{
-    const w=JSON.parse(localStorage.getItem(key)).worlds[0];
-    return w.slots[0].gold===gold+reward && w.adventurers.people[135].hp===0;
-  },{key,gold,reward:warrant.amount});
+  try {
+    await use(button('Run'));
+    await page.waitForFunction(({key,gold,reward})=>{
+      const w=JSON.parse(localStorage.getItem(key)).worlds[0];
+      return w.slots[0].gold===gold+reward && w.adventurers.people[135].hp===0;
+    },{key,gold:gold.amount,reward:warrant.amount},{timeout:12000});
+  } catch(error) {
+    const state=await page.evaluate(key=>{
+      const w=JSON.parse(localStorage.getItem(key)).worlds[0];
+      return {gold:w.slots[0].gold,hp:w.adventurers.people[135].hp,claim:w.slots[0].criminalBounty,
+        fight:__bw.F && {stage:__bw.F.st,message:__bw.F.pline,grade:__bw.F.res?.grade}};
+    },key);
+    throw new Error('Warrant settlement did not complete '+JSON.stringify(state),{cause:error});
+  } finally {
+    await page.evaluate(()=>{Math.random=window.restoreBountyRandom;delete window.restoreBountyRandom;});
+  }
+  const permitted=await page.evaluate(key=>!!ProgressionSnapshots.accountFrom(JSON.parse(localStorage.getItem(key))),key);
+  assert.equal(permitted,true,'The post-claim bytes pass the standard progression reader.');
+  await page.waitForLoadState('networkidle');
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
   const saved=await page.evaluate(key=>{
@@ -234,7 +267,7 @@ async function bountySettlement(ctx) {
     return {gold:w.slots[0].gold,closed:w.slots[0].criminalBounty.closed,life:actor.life,
       body:!!actor.corpse,warrant:!!w.criminalLaw.people['n:135'].warrant};
   },key);
-  assert.deepEqual(saved,{gold:gold+warrant.amount,closed:true,life:0,body:true,warrant:false});
+  assert.deepEqual(saved,{gold:gold.amount+warrant.amount,closed:true,life:0,body:true,warrant:false});
 }
 
 async function protectedService(ctx) {
@@ -294,6 +327,8 @@ async function shakedownLoss(ctx) {
     if(window!==top || location.origin!==origin || sessionStorage.getItem('shakedown-loss-check'))return;
     if(localStorage.length)throw Error('A fresh synthetic origin is required.');
     localStorage.setItem(key,JSON.stringify(owner));
+    // This scenario owns recovery and attribution. Ordinary journeys keep their native audio settings.
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
     sessionStorage.setItem('shakedown-loss-check','1');
   },{owner,key,origin:new URL(url).origin});
   async function enter(){
@@ -333,6 +368,8 @@ async function shakedownLoss(ctx) {
   assert.equal(loss.purse,initial.purse,'Rejection did not transfer carried gold.');
   assert.equal(loss.life,initial.life+1);
   assert.equal(loss.body,true);
+  // Finish the local sound requests before exercising save reload.
+  await page.waitForLoadState('networkidle');
   await page.reload({waitUntil:'domcontentloaded'});
   await enter();
   const restored=await page.evaluate(()=>({life:__bw.S.humanLife,hp:__bw.S.hp,body:!!__bw.S.remains}));

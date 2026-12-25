@@ -243,7 +243,8 @@ const CriminalLaw = (() => {
     const row = state.people[victim.id];
     delete row.warrant;
     row.stolen = row.thefts = 0;
-    const reward = eligibleClaim && attacker?.id !== victim.id && claimId === warrant.id ? warrant.amount : 0;
+    const reward = source && !source.crime && eligibleClaim &&
+      attacker?.id !== victim.id && claimId === warrant.id ? warrant.amount : 0;
     if (reward) row.paidUntil = state.clock+CLAIM_COOLDOWN;
     return {murder:!!source?.murder,reward,retired:warrant.id};
   }

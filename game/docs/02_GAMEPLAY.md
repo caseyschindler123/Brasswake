@@ -173,7 +173,7 @@ Speak to a town guard to open the bounty board. You can follow one criminal warr
 
 A bandit’s demand follows the victim’s level. Pay the full amount to get safe passage from that bandit for 150 active seconds measured from the start of the encounter. If you are short, the share of the demand you can pay is your chance of acceptance. You get one offer and keep the gold if they reject it. You can also refuse, flee or fight.
 
-Inspect a fleeing traveler and choose **Pursue**. You move faster while closing the distance, spend additional stamina and stop at attack range. Tapping **Stop pursuit**, taking over movement or losing sight can end the chase. You choose when to strike.
+Select a fleeing traveler and choose **Pursue** beside your combat actions. You move faster while closing the distance, spend additional stamina and stop at attack range. Tapping **Stop pursuit**, taking over movement or losing sight can end the chase. You choose when to strike.
 
 The Circle badge still shows the encounter’s SQL difficulty. The name and adjacent symbol show standing. Blue marks an innocent traveler. Grey marks a criminal such as a thief or bandit. Orange and scales mark a wanted target. Red and a skull identify a murderer. A gold name and shield identify the town watch. Inspect the traveler for combat details and legal consequences.
 

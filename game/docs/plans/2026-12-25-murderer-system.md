@@ -22,9 +22,23 @@ The feature branch contains the permanent roster, combat and crime integration, 
 
 Current tuning starts one historical warrant per populated murderer level band without a sighting. The usual territory for a thief or bandit comes from the same region as their outing profile.
 
+## Release scope and tuning
+
+- The permanent roster has 128 lawful adventurers, 16 thieves, 16 bandits, 48 murderers and 8 hunters. The 64 level 70 guards are separate. The murderer activity target is 26 at home, 5 traveling, 6 gathering or resting outside town, 6 fighting monsters and 5 hunting people. Treat these as averages to measure in play.
+- A traveler leaves eligible possessions on their corpse for three active minutes. The same person returns after ten. The 150-second offense alarm and the two-hour reduction of an active player murder count use eligible play time. The household calendar has its own clock.
+- Bilge Vaults Floor 1 carries a human-combat sanctuary. The Red Widow introduces it on an eligible normal visit. The existing starter-cellar entrance and story objectives keep their original rules. The dungeon-wide hostile ceilings for beginner, intermediate, advanced and endgame dungeons are 1, 2, 2 and 3. Limit normal hostile occupancy to one criminal on a floor.
+- One criminal bounty can be active per character. Three categories of information cover habits, personal sightings and reported crimes. Witnesses can approach the hunter. The parchment marks information worth asking about. Learning a habit persists across warrants. Sightings decay. The target remains unmarked.
+- Murderer base rewards span 500 to 15,000 gold. Each additional qualifying murder raises the current warrant by five percent of base, up to three times base. Property bounties span 100 to 5,000. A recent paid claim requires both a cooldown and a fresh offense before the same NPC funds another warrant.
+- A bandit asks for an amount based on the victim’s level. Full payment buys passage. Acceptance of a single short offer uses the fraction of the demand offered. Rejection leaves the gold with the victim. The accepted gold moves to the bandit’s purse. These rules also apply between NPCs.
+- The world owns permanent law and travel state. The player owns their investigation, introduction and settlement discovery. Private routes and survey details stay out of public documentation and clues before discovery.
+
 ## Checks
 
 Use the current rules, journeys and continuity suites in [QA](../../qa/check.cjs). Use disposable profiles and synthetic saves. Inspect phone, desktop and landscape captures. Keep the private survey and sensitive captures separate. Maintain the 2 GiB free space limit for browser QA.
+
+The empty synthetic traveler roster grew from 21,160 bytes to 53,815 bytes after migration and eight historical warrants. This sample contains all 216 profiles. It does not represent a fully occupied household with inventories and active investigations.
+
+Local browser work uses emulated phones. The charter test boards at a real wharf and restores a disposable save near arrival. It checks both ends of the voyage without timing the full route. Long-run criminal contact rates, bounty earnings and physical phone play remain balance and device checks.
 
 ## Decision log
 

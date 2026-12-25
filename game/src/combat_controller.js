@@ -820,7 +820,7 @@ const CombatController = (() => {
         return action.ready?'ready':action.canApproach?'approach':'cancel';
       },()=>begin(id),{quiet:id==='backstab'});
     }
-    return {snapshot,begin,request,cancel,questionCurrent,rememberQuestion,toggleSQL,stopRepeating,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,combatOpening,resolve,hit,bleed,reset,resetBout,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,targetEntity:()=>owner===state()?target:null,begin,request,cancel,questionCurrent,rememberQuestion,toggleSQL,stopRepeating,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,combatOpening,resolve,hit,bleed,reset,resetBout,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create,claimReason};
 })();

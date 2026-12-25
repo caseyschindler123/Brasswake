@@ -72,7 +72,13 @@ test('one funded bounty settles once and does not fund a replacement life', () =
   const w=Law.warrantFor(state,murderer);
   assert.equal(w.amount,45000);
   assert.equal(Law.warrantFor(state,{...murderer,life:1}),null);
-  assert.deepEqual(Law.settleDeath(state,murderer,{attacker:player,eligibleClaim:true,claimId:w.id}),
+  const attack=Law.commit(state,player,murderer,road);
+  const before=Law.normalize(structuredClone(state));
+  const uncredited=Law.settleDeath(before,murderer,{attacker:player,eligibleClaim:true,claimId:w.id});
+  assert.equal(uncredited.reward,0,'A selected warrant cannot pay for an unrelated death.');
+  const stale=Law.settleDeath(state,{...murderer,life:1},{attacker:player,sourceId:attack.id,eligibleClaim:true,claimId:w.id});
+  assert.equal(stale.reward,0);
+  assert.deepEqual(Law.settleDeath(state,murderer,{attacker:player,sourceId:attack.id,eligibleClaim:true,claimId:w.id}),
     {murder:false,reward:45000,retired:w.id});
   assert.equal(Law.settleDeath(state,murderer,{attacker:player,eligibleClaim:true,claimId:w.id}).reward,0);
 });

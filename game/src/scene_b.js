@@ -4273,7 +4273,8 @@
     }
     stopCombatApproach();
     selectedNpc=e;
-    host.selectContact?.(e);
+    if(e.humanFleeing && host.combatEnabled?.())host.combatSelect?.(e,false);
+    else host.selectContact?.(e);
   }
   function renderNpcLabel(e, x, y, selected = false, calling = false, mark = null) {
     const human = humanNameplate(e) || e.blackwakeResident || e.kind === 'tavern'
