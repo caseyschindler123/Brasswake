@@ -25,7 +25,7 @@ const WildernessSpecies = (() => {
     if (species[id] || Object.hasOwn(aliases,id)) throw new Error('Duplicate wilderness ID '+id);
     const regions=Object.freeze(Array.from(String(range),Number)), habitats=Object.freeze(ground.split(' '));
     const circle=gates.indexOf(gate)+1;
-    const sprite=options.sprite ?? null, kind=options.kind || 'animal';
+    const sprite=options.sprite ?? id, kind=options.kind || 'animal';
     const activity=options.activity || 'day', pose=options.pose || 'ground';
     const protectsYoung=options.protectsYoung ?? (temperament==='defensive' && group[1]>1);
     const behavior=options.behavior || responses[temperament];
@@ -36,7 +36,7 @@ const WildernessSpecies = (() => {
       social,group:Object.freeze(group),roam:Object.freeze(options.roam || defaultRoam[social]),
       temperament,behavior,protectsYoung,condition:options.condition || null,
       height,length:options.length ?? null,food,gate,circle,tameable:true,rating:ratings[circle-1],reason,
-      sprite,ready:!!sprite,surface:options.surface ?? true
+      sprite,ready:!!sprite,surface:options.surface ?? true,site:options.site || null
     });
   }
   // Existing actors. Gates and offerings for established farm species are
@@ -118,17 +118,16 @@ const WildernessSpecies = (() => {
 
   // Preserve owned stock. These IDs describe the animals, and never permit
   // recruiting another household's animals. Horses use their own renderer.
-  wild('s1','Cow',34,'open',1,15,'oats','herd',[3,9],'defensive',.95,'Open cattle pasture',farm);
-  wild('s2','Hen',34,'open',0,0,'oats','flock',[3,8],'docile',.5,'Meadow margins near farms',farm);
-  wild('s3','Pig',34,'open',1,15,'carrot','family',[2,6],'defensive',.55,'Shady ground around farms',farm);
-  wild('s4','Wild Horse',3,'open',2,45,'oats','herd',[4,10],'timid',1.1,'Wide pasture with a drinking pool',{...farm,roam:[50,120]});
-  wild('s5','Sheepdog',3,'open',1,15,meat,'pair',pair,'defensive',.57,'Hillside pastures',farm);
-  wild('s6','Duck',4,'water',0,0,'oats','flock',[3,9],'docile',.5,'Farm ponds',{...farm,...swimming});
-  wild('s7','Crow',34,'forest open',1,30,'oats','flock',[2,7],'timid',.5,'Trees above fields',{...farm,...perching});
-  wild('s8','Donkey',34,'open',1,30,'carrot','pair',pair,'docile',.84,'Dry grazing land',farm);
+  const pasture={surface:false,site:'pasture'};
+  wild('s1','Cow',34,'open',1,15,'oats','herd',[3,9],'defensive',.95,'Open cattle pasture',pasture);
+  wild('s2','Hen',34,'open',0,0,'oats','flock',[3,8],'docile',.5,'Meadow margins near farms',pasture);
+  wild('s3','Pig',34,'open',1,15,'carrot','family',[2,6],'defensive',.55,'Shady ground around farms',pasture);
+  wild('s4','Wild Horse',3,'open',2,45,'oats','herd',[4,10],'timid',1.1,'Wide grassy pastures',{...pasture,roam:[50,120]});
+  wild('s5','Sheepdog',3,'open',1,15,meat,'pair',pair,'defensive',.57,'Hillside pastures',pasture);
+  wild('s6','Duck',4,'water',0,0,'oats','flock',[3,9],'docile',.5,'Ponds in the lake country',{...pasture,...swimming});
+  wild('s7','Crow',34,'forest open',1,30,'oats','flock',[2,7],'timid',.5,'Trees above fields',{...pasture,...perching});
+  wild('s8','Donkey',34,'open',1,30,'carrot','pair',pair,'docile',.84,'Dry grazing land',pasture);
 
-  // Planned encounters have no sprite until their artwork is approved. A
-  // profile can be audited immediately, without creating a false sighting.
   const magic={kind:'fantasy'};
   add('sea-lion','Sea Lion',1,'coast',2,45,fish,'colony',[5,15],'defensive',.67,'Rock shelves above the tide',swimming);
   add('dolphin','Dolphin',1,'coast',2,45,fish,'pod',[3,8],'docile',.55,'Open water beyond the harbor',{...swimming,length:1.45});
@@ -303,16 +302,30 @@ const WildernessSpecies = (() => {
       ['redactor','Redactor',85,.95,fish]
     ]]
   ];
-  // Only exact, dedicated paintings can be offered. Some dungeon enemies
-  // intentionally borrow another animal's art. Keep those pending review.
-  const painted=new Set('mire-crocodile flood-eel rime-mammoth cinder-drake ashwing-dragon'.split(' '));
-  for(const [regions,habitat,rows] of sites) {
+  // Independent animals sometimes leave the den. These are new surface
+  // lives, never the inhabitants of a particular camp, plot or dungeon.
+  const outskirts={
+    1:['coast','Tidal banks near the wrecks'],
+    2:['water','Reed-lined pools and river bends'],
+    3:['rock open','Open slopes and stony banks above the barrows'],
+    4:['forest open','Woodland and grass above the root tunnels'],
+    5:['rock desert open','Dry terraces and volcanic slopes'],
+    46:['forest rock','Woodland and stony slopes near silk nests'],
+    6:['rock open','Ledges and clear ground outside the caverns'],
+    7:['snow rock','Snowfields and alpine ledges'],
+    8:['forest open','Garden margins outside the archives']
+  };
+  const swimmers=new Set(['keelbreaker','l09','mire-crocodile','flood-eel','reedback-leech','sluice-maw']);
+  const fliers=new Set(['cave-moth','chime-bat','burrow-bat','paper-moth']);
+  for(const [regions,den,rows] of sites) {
     for(const [id,name,gate,height,food,length] of rows) {
-      const sprite=/^[dl]\d\d$/.test(id)||painted.has(id)?id:null;
+      const [ground,habitat]=outskirts[regions];
       const pack=['l21','l24','d71','l29','d51','cairn-hound','great-cairn-hound'].includes(id);
       const temperament=food===meat||food===fish?'predatory':'defensive';
-      add(id,name,regions,'cave',4,gate,food,pack?'pack':'solitary',pack?[2,5]:solitary,
-        temperament,height,habitat,{...cave,...monster,sprite,length});
+      const pose=swimmers.has(id)?'water':fliers.has(id)?'overhead':'ground';
+      const tier=gate>=95?6:gate>=85?5:gate>=60?4:3;
+      add(id,name,regions,ground,tier,gate,food,pack?'pack':'solitary',pack?[2,5]:solitary,
+        temperament,height,habitat,{...cave,...monster,site:den,pose,length});
     }
   }
 

@@ -32,8 +32,12 @@ const Farm = (() => {
     rock:['rock'], desert:['ground','rock'], snow:['snow'], marsh:['bank','shallows'], road:['ground']
   };
   for(const p of Object.values(wilderness.species)){
-    if(!p.surface||!p.ready||!p.tameable||Object.hasOwn(animals,p.id))continue;
+    if(!(p.surface||p.site)||!p.ready||!p.tameable||Object.hasOwn(animals,p.id))continue;
     const habitats=[...new Set(p.habitats.flatMap(h=>terrainCodes[h]||[]))];
+    // The northern shoreline is snowy. The forest in Six has its own
+    // cave-mouth plate instead of the lowland hedge used in other regions.
+    if(p.region===7&&p.habitats.includes('coast'))habitats.push('snow');
+    if(p.region===6&&p.habitats.includes('forest')&&!habitats.includes('rock'))habitats.push('rock');
     const rarity=p.tier>=5?3:p.tier>=3?2:p.tier>=2?1:0;
     Object.defineProperty(animals,p.id,{enumerable:false,value:Object.freeze({
       name:p.name,sprite:p.sprite,region:p.region,gate:p.gate,circle:p.circle,food:p.food,rarity,
@@ -91,17 +95,17 @@ const Farm = (() => {
   // lair leaders, dungeon stand-ins and borrowed exercise or portrait IDs.
   function validWildMember(species,key,generation,pos,region){
     const p=wilderness.get(species);
-    if(!p?.surface||!p.ready||!p.tameable||p.id!==species||
+    if(!(p?.surface||p?.site)||!p.ready||!p.tameable||p.id!==species||
        !Number.isSafeInteger(generation)||generation<0||!validPosition(pos)||pos.some(n=>n>=8192)||
        typeof key!=='string'||key.length>96)return false;
     const match=/^wild:([1-8]):(\d{1,4}):(\d{1,4})::([a-z][a-z0-9-]{0,39}):0:(\d{1,4})$/.exec(key);
     return !!match&&region===+match[1]&&+match[2]<8192&&+match[3]<8192&&
-      wilderness.canonical(match[4])===species&&
-      (match[4]===p.sprite||/^a[0-9]+$/.test(match[4]));
+      (!p.site||p.regions.includes(region)&&+match[5]<p.group[1])&&wilderness.canonical(match[4])===species&&
+      (match[4]===p.id||match[4]===p.sprite||/^a[0-9]+$/.test(match[4]));
   }
   function reserveWild(f,actor,member){
     if(!record(f?.sightings)||!record(member)||typeof actor?.uid!=='string'||!actor.uid||
-       (member.kind!=null&&member.kind!=='mon'))return null;
+       member.kind!=='mon'||member.lair||member.camp||member.lead||member.owned||member.dead)return null;
     const {lifeKey,generation,pos,region}=member;
     const species=wilderness.canonical(member.species);
     if(!validWildMember(species,lifeKey,generation,pos,region))return null;

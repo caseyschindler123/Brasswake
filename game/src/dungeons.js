@@ -258,8 +258,32 @@ const Dungeons = (() => {
   ];
   const dangerSkills = [0, 32, 45, 54, 62, 70, 77, 83, 88];
 
+  const wildlifeCatalog = typeof WildernessSpecies === 'undefined' ? require('./wilderness_species') : WildernessSpecies;
+  function wildOpponent(enemy,row) {
+    const large=row.height>=1 || row.length>=1.7;
+    // Small aerial hunters pursue prey, not people. Long ambush predators
+    // can still be dangerous even when they lie low on the water.
+    const hunter=row.temperament==='predatory' && (large || row.pose!=='overhead' && (row.height>.55 || row.social==='pack'));
+    const hostile=hunter || row.temperament==='aggressive' || row.temperament==='territorial';
+    // Large defensive animals can put up a fight but do not hunt the player.
+    const fights=hostile || (large && row.temperament==='defensive');
+    const area=Number.isInteger(enemy.r) && enemy.r>=1 && enemy.r<=8 ? enemy.r : row.region;
+    const circle=fights ? Math.min(8,area+(row.tier>=5?1:0)) : 0;
+    const combat=fights ? CombatProfiles.wild(row,circle,large) : null;
+    const diff=fights ? 8+12*(circle-1)+(large?4:0) : 4;
+    return {id:row.id,wildlife:true,circle,sql:circle,dangerCircle:circle,dangerSkill:dangerSkills[circle],
+      overwhelmingDamage:false,combat,diff,trainingDifficulty:diff,mult:1,role:large?'brute':'',
+      special:false,hostile,tutorial:false,animal:!fights,fixedHealth:combat?.hp??Math.round(36*row.height)};
+  }
+
   function combatProfile(enemy) {
     const inst=enemy?.inst || {}, id=enemy?.species || inst.lk || inst.art || inst.tpl || '';
+    const wild=wildlifeCatalog.get(inst.tpl);
+    if((wild?.surface||wild?.site) && (!enemy.kind || enemy.kind==='mon') && !enemy.tutorial && !enemy.rankedOpponent &&
+       !enemy.mastery && !enemy.deepBoss && !enemy.lieutenant && !enemy.challengeBoss &&
+       !inst.lair && !inst.dungeon && !inst.elite && !inst.lead && !enemy.species &&
+       (inst.wilderness || enemy.terr?.type==='animal' && enemy.terr.wilderness ||
+        wild.surface && wild.kind!=='monster' && !/^a\d+$/.test(inst.tpl)))return wildOpponent(enemy,wild);
     const record=species[id] || {};
     const examiner=enemy?.kind==='boss', keeper=/^k[1-8]$/.test(id);
     const wildlife=/^a\d+/.test(id);

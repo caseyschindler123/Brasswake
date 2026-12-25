@@ -36,6 +36,8 @@ const CreatureAttacks = (() => {
   function select(e, opponent, profile) {
     if(e.challengeBoss)return measureSweep;
     if(!['mon','dmon','guard'].includes(e.kind)||e.rankedOpponent||e.mastery||e.deepBoss||e.lieutenant||e.tutorial||opponent?.trial||opponent?.animal)return null;
+    // A free-roaming variant never inherits a scripted dungeon attack.
+    if(opponent?.wildlife)return null;
     const id=identity(e), attack=named[id];
     if(attack)return attack;
     if(opponent?.pattern)return null;

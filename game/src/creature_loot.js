@@ -21,12 +21,24 @@ const CreatureLoot = (() => {
   assign('hide','great-cairn-hound');
   assign('game','cinder-drake ashwing-wyvern ashwing-dragon');
   assign('none','reedback-leech sluice-maw silk-weaver hedge-stalker');
+  // Ordinary field resources only. Tiny insects, spirits and other
+  // unlisted creatures carry nothing. No new crafting goods in this pass.
+  assign('game','ram elk s1 s3 bison pronghorn capybara caiman black-bear giant-monitor caribou musk-ox moose polar-bear fallow-deer red-deer oryx gazelle wild-camel');
+  assign('game','thunderhorn sunmane mist-stag furnace-ram crystal-antler-deer frosthorn-elk wild-rime-mammoth gilded-stag mirage-gazelle');
+  assign('meat','s2 s6 s7 sandpiper hermit-crab red-squirrel scarlet-ibis piranha prairie-dog golden-eagle quail field-mouse crane kingfisher woodpecker cliff-swallow black-vulture porcupine flying-squirrel snowy-owl marmot red-kite jerboa vulture sandgrouse');
+  assign('hide','s4 s5 s8 sea-lion raccoon water-viper giant-river-otter muskrat water-snake anaconda jaguar coyote beaver ash-viper pine-marten lynx wolverine snow-leopard arctic-wolf mountain-lion fennec-fox sidewinder sand-monitor caracal');
+  assign('hide','lantern-seal kelp-pony mire-serpent burrowing-drake river-kelpie obsidian-drake aurora-wolf snow-wyrmling marble-lion sand-wyrm sunscale-basilisk');
   // Hawks and harpies yield meat; leeches, insects and spiders have no useful
   // resource in the current inventory. New species default to no carried goods.
   function identity(enemy) {
+    if (enemy?.inst?.wilderness) return enemy.inst.tpl;
     return enemy && (enemy.species || enemy.inst && (enemy.inst.art || enemy.inst.lk || enemy.inst.tpl) || enemy.tpl);
   }
-  function profile(enemy) { return profiles[identity(enemy)] || 'none'; }
+  function profile(enemy) {
+    const kind=profiles[identity(enemy)] || 'none';
+    if (enemy?.inst?.wilderness && (kind==='carrier' || kind==='material')) return 'none';
+    return kind;
+  }
   function carries(enemy) { return profile(enemy) === 'carrier'; }
   function filter(loot, enemy, random = Math.random) {
     const kind = profile(enemy);
@@ -73,7 +85,7 @@ const CreatureLoot = (() => {
   }));
 
   function huntFinds(enemy, random = Math.random) {
-    if (!enemy?.inst?.dungeon || enemy.tutorial) return [];
+    if (!enemy?.inst?.dungeon || enemy.inst.wilderness || enemy.tutorial) return [];
     const region = enemy.r;
     if (!Number.isInteger(region) || region < 1 || region > 8) return [];
     const local = dungeonFinds.slice((region - 1) * 4, region * 4);

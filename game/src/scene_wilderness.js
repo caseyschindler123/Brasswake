@@ -2,7 +2,7 @@
 // approaches are final. Never renumber surveyed hunt and farm territories.
 function wildernessGround(m,x,y,r){
   const i=y*m.w+x;
-  return x>=3&&y>=3&&x<m.w-3&&y<m.h-3&&m.t[i]<=1&&!m.keep[i]&&m.seen[i]&&
+  return x>=3&&y>=3&&x<m.w-3&&y<m.h-3&&(m.t[i]<=1||r===1&&m.t[i]===5)&&!m.keep[i]&&m.seen[i]&&
     !m.pilgrimageSiteCells?.has(i)&&!m.pilgrimageCells?.has(i)&&
     !m.stairApproaches?.has(i)&&!m.campSpawnCells?.has(i)&&!m.fixedCampCells?.has(i)&&
     !m.landmarkCells?.has(i)&&!m.rockTravelLandings?.has(i)&&!m.estates?.building.has(i)&&
@@ -44,6 +44,7 @@ function fitWilderness(m){
     enemies:(r,hab)=>host.tpls(r).filter(id=>host.hunts(id)&&
       (host.habitat(id)===hab||hab==='snow'&&host.habitat(id)==='open'||hab==='open'&&host.habitat(id)==='road'))
   });
+  fitWildernessSites(m,seed);
   m.wildernessGroups=new Map();
   for(const t of m.wilderness){
     if(t.type==='forage')continue;
@@ -62,6 +63,7 @@ function fitWilderness(m){
 function wildGroupActive(t,calendar){
   const sight=host.wildAttempt?.(WildernessSpecies.canonical(t.tpl));
   if(sight?.attempt&&sight.wildKey?.startsWith(['wild',t.r,t.x,t.y,'',t.tpl,0,''].join(':')))return true;
+  if(t.wildSite&&!wildSiteActive(t,calendar))return false;
   if(calendar&&(!WildlifeSeasons.activity(t.tpl,{calendar,region:t.r}).eligible||
      WildlifeSeasons.regionFor(t.tpl,t.r,{calendar})!==t.r))return false;
   return WildernessPopulation.active(t,calendar,host.weather?.(t.r));
@@ -98,8 +100,11 @@ function wildernessSpawn(m,t,slot,life){
   if(t.resting)return;
   const roll=WildernessPopulation.random(life.lifeKey+':'+life.generation);
   const saved=Object.values(host.farmPatches?.()||{});
-  for(let n=0;n<64;n++){
-    const x=t.x+Math.floor(roll()*11)-5,y=t.y+Math.floor(roll()*11)-5;
+  // Visit the whole patch once. A single valid bank must stay reachable.
+  const start=Math.floor(roll()*121);
+  for(let n=0;n<121;n++){
+    const candidate=(start+37*n)%121;
+    const x=t.x+candidate%11-5,y=t.y+Math.floor(candidate/11)-5;
     const cell=y*m.w+x;
     const wet=t.shore?.wet.has(cell);
     if(t.shore&&!wet&&!t.shore.dry.has(cell))continue;
@@ -173,7 +178,8 @@ function wildernessObservation(e){
   if(e.kind!=='mon'||e.dead||!e.terr||e.terr.lair||e.terr.lead||e.dying!=null)return null;
   const id=WildernessSpecies.canonical(e.inst.tpl);
   const t=e.terr;
-  if(!id||!WildernessSpecies.get(id)?.ready)return null;
+  const p=WildernessSpecies.get(id);
+  if(!p?.ready||!(p.surface||p.site&&t.wildSite))return null;
   const [x,y]=t.lifeOrigin||[t.x,t.y];
   const source=FieldJournal.wildSource(id,'r'+t.r+'-'+x+'-'+y);
   if(!source)return null;

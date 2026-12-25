@@ -14,6 +14,145 @@ const {account} = require('../continuity/data.cjs');
 
 Guide.installWilderness(Species);
 
+test('all 226 guide entries have obtainable offerings and populated taming exercises',async()=>{
+  const Tasks=require('../../src/farm_tasks');
+  const SQL=await require('sql.js/dist/sql-asm.js')();
+  const ids=Object.keys(Species.species);
+  assert.equal(ids.length,226);
+  assert.equal(Object.keys(Farm.animals).length,38,'legacy population pools remain separate');
+  assert.deepEqual(Guide.entries('creatures').map(([id])=>id).sort(),ids.sort());
+  const schemas=new Map();
+  try{
+    for(const id of ids){
+      const p=Species.get(id),a=Farm.animals[id];
+      assert.ok(p.ready&&p.tameable,id);
+      assert.equal(a.gate,p.gate,id);
+      assert.ok(Farm.foodInfo(Farm.foodKey(a)),id);
+      const task=Tasks.taming(id,a.circle,0);
+      const resident=Object.prototype.propertyIsEnumerable.call(Farm.animals,id);
+      const key=resident?'resident':id;
+      const db=schemas.get(key)||new SQL.Database();
+      if(!schemas.has(key)){
+        schemas.set(key,db);
+        db.run(task.practiceSetup);
+      }
+      const result=db.exec('SELECT count(*) FROM wildlife_signs WHERE animal=?',[a.name]);
+      assert.equal(result[0].values[0][0],8,id);
+      // Three query forms at each of four starting watches.
+      for(let variant=0;variant<12;variant++){
+        const query=Tasks.taming(id,a.circle,variant);
+        assert.ok(db.exec(query.sql)[0]?.values.length,query.id+' must not accept an empty answer');
+      }
+      if(!resident){db.close();schemas.delete(key);}
+    }
+  }finally{for(const db of schemas.values())db.close();}
+});
+
+test('seasonal field visits keep protected lives distinct, even after reservation and reloading',()=>{
+  const owner={uid:'ranger'}, farm=Farm.create();
+  for(const p of Object.values(Species.species).filter(p=>p.site)){
+    const member=liveMember(p),key=member.lifeKey;
+    for(const bad of [
+      {kind:'stock'},{owned:true},{camp:true},{lead:true},{lair:'H1'},
+      {lifeKey:key.replace('::',':H1:')},{lifeKey:key.replace(':0:0',':1:0')},
+      {lifeKey:key.slice(0,-1)+'99'},{region:9},{species:'b104'}
+    ])assert.equal(Farm.reserveWild(farm,owner,{...member,...bad}),null,p.id);
+    const page=view(farm,owner,member);
+    assert.ok(Field.tameState(farm,owner,page),p.id);
+    page.entity.terr={camp:'H1'};
+    assert.equal(Field.tameState(farm,owner,page),null);
+    assert.equal(Guide.record(owner,{book:'creatures',id:p.id,source:'farm:'+p.id,
+      generation:6,kind:'seen',site:{space:'world',x:84,y:57,region:p.region}}).changed,false,p.id);
+    assert.equal(Guide.record(owner,{book:'creatures',id:p.id,source:Guide.wildSource(p.id,'r'+p.region+'-80-56'),
+      generation:6,kind:'seen',groupSize:1,site:{space:'world',x:84,y:57,region:p.region}}).firstConfirmation,true,p.id);
+  }
+  const saved=Farm.normalize(farm);
+  assert.equal(Object.keys(saved.sightings).length,60);
+  for(const [key,v] of Object.entries(saved.sightings))assert.equal(v.wildKey,farm.sightings[key].wildKey);
+  assert.equal(Guide.wildSource('b104','r1-80-56'),null);
+  assert.equal(Guide.wildSource('pony','r4-80-56'),null);
+});
+
+test('a remote sandy coast can support a sea animal when a nearby pier cannot',()=>{
+  const {fitWildernessSites}=require('../../src/scene_wilderness_sites');
+  const w=720,h=96,n=w*h,bank=w*48+631;
+  const m={w,h,reg:new Uint8Array(n).fill(1),t:new Uint8Array(n),
+    b:new Uint8Array(n),fo:new Uint8Array(n),sites:[{kind:'fish',r:1,x:55,y:48}],terr:[]};
+  m.t[bank]=5;
+  m.t[bank+1]=4;
+  const options={catalog:{...Species,species:{keelbreaker:Species.get('keelbreaker')}},
+    population:Population,legal:(map,x,y)=>map.t[y*w+x]===5,
+    shore:(map,t)=>t.wetOnly&&t.aquatic&&t.hab==='coast'};
+  m.wilderness=[];
+  fitWildernessSites(m,0,options);
+  assert.deepEqual(m.wilderness.map(t=>[t.tpl,t.x,t.y]),[['keelbreaker',631,48]]);
+  m.wilderness=[];
+  m.terr.push({r:1,x:630,y:48,lair:'H1'});
+  fitWildernessSites(m,0,options);
+  assert.deepEqual(m.missingWildSites,['keelbreaker']);
+  assert.equal(m.wilderness.length,0);
+});
+
+test('field sites are stable, sparse, local and give absent species independent opportunities',()=>{
+  const {fitWildernessSites,wildSiteActive}=require('../../src/scene_wilderness_sites');
+  const width=320,w=8*width,h=320,n=w*h;
+  const m={w,h,reg:new Uint8Array(n),b:new Uint8Array(n),t:new Uint8Array(n),
+    fo:new Uint8Array(n),sites:[],terr:[],wilderness:[]};
+  for(let r=1;r<=8;r++){
+    const start=(r-1)*width;
+    m.sites.push({kind:'home',r,x:start+80,y:135},{kind:'fish',r,x:start+120,y:64},
+      {kind:'lair',r,x:start+210,y:160});
+    m.terr.push({tpl:'l14',r,x:start+215,y:165,lair:'owned',lead:true});
+    for(let y=0;y<h;y++){
+      const i=y*w+start;
+      m.reg.fill(r,i,i+width);
+      m.b.fill(r===7?10:1,i,i+width);
+      m.fo.fill(1,i+175,i+width);
+      if(y>=60&&y<=67||y>=280&&y<=287){
+        m.t.fill(4,i,i+width);
+        if(r===1)m.b.fill(0,i,i+width);
+      }
+      if(r===5)m.b.fill(9,i,i+150);
+      if([5,6,7].includes(r))m.b.fill(11,i+220,i+width);
+    }
+  }
+  const first={r:4,x:1040,y:80,tpl:'a2',type:'animal'};
+  const stranded={r:4,x:1070,y:110,tpl:'a16',type:'animal',aquatic:true};
+  const authored=structuredClone(m.terr);
+  const legal=(map,x,y,r)=>map.reg[y*w+x]===r&&map.t[y*w+x]===0&&x%width>=15;
+  const shore=(map,t)=>['coast','water'].includes(t.hab)&&t!==stranded;
+  const run=(overrides={})=>{
+    m.wilderness=[first,stranded];
+    fitWildernessSites(m,27,{catalog:Species,population:Population,legal,shore,...overrides});
+    return m.wilderness.slice(2);
+  };
+  const fitted=run();
+  assert.deepEqual(m.terr,authored);
+  assert.deepEqual(fitted,run());
+  assert.equal(fitted.filter(t=>Species.get(t.tpl).site).length,60);
+  assert.equal(fitted.filter(t=>t.tpl==='a2').length,0);
+  assert.equal(fitted.filter(t=>t.tpl==='a16').length,1);
+  assert.ok(fitted.some(t=>t.condition==='extensive'));
+  assert.ok(fitted.some(t=>t.tpl==='orchidmaw'&&t.hab==='water'));
+  assert.ok(m.missingWildSites.includes('polar-bear'),'no north coast in this map');
+  for(const [i,t] of fitted.entries()){
+    const p=Species.get(t.tpl);
+    assert.ok(t.wildSite&&t.wilderness&&t.agg&&!t.lair&&!t.lead&&!t.species);
+    assert.ok(legal(m,t.x,t.y,t.r)&&p.regions.includes(t.r)&&Population.matches(p,t.r,t.hab));
+    assert.ok([...authored,first,stranded,...fitted.slice(0,i)].every(q=>Math.hypot(t.x-q.x,t.y-q.y)>=20));
+    assert.equal(t.condition,p.condition||undefined);
+    assert.ok(t.n>=p.group[0]&&t.n<=p.group[1]);
+    const days=Array.from({length:t.visitPeriod},(_,absoluteDay)=>wildSiteActive(t,{absoluteDay}));
+    assert.equal(days.filter(Boolean).length,1);
+    if(p.tier>=4)assert.ok(days.length>=6);
+    if(p.condition==='extensive')for(const [dx,dy] of [[12,0],[-12,0],[0,12],[0,-12]]){
+      assert.equal(Population.habitat(m,t.x+dx,t.y+dy),'desert');
+    }
+  }
+  assert.ok(run({shore:()=>false}).every(t=>!t.aquatic));
+  assert.deepEqual(run({legal:()=>false}),[]);
+});
+
 // A synthetic public road, one blocked strip, fields on the western half,
 // woods to the east and an existing authored encounter beside the road.
 function survey() {
@@ -245,7 +384,7 @@ test('a traveler can sketch before buying the guide and recover separate reports
 function liveMember(row) {
   return {
     kind:'mon',species:row.id,region:row.region,pos:[84,57],
-    lifeKey:['wild',row.region,80,56,'',row.sprite,0,3].join(':'),generation:6
+    lifeKey:['wild',row.region,80,56,'',row.sprite,0,row.site?0:3].join(':'),generation:6
   };
 }
 function view(farm,actor,member) {
@@ -262,7 +401,7 @@ function grade(farm,actor,request,quality=1){
 }
 
 test('each playable species accepts an obtainable offering and grades through to a single companion',()=>{
-  const candidates=Object.values(Species.species).filter(p=>p.surface&&p.ready&&p.tameable);
+  const candidates=Object.values(Species.species).filter(p=>(p.surface||p.site)&&p.ready&&p.tameable);
   const book=new Set(Guide.entries('creatures').map(([id])=>id));
   assert.ok(candidates.some(p=>p.sprite==='b102'));
   assert.ok(candidates.some(p=>p.sprite==='b403'));

@@ -296,7 +296,9 @@ const FarmField = (() => {
   function tameState(f,s,page) {
     const e=page.entity;
     const a=animals[e.wildSpecies||e.species],sight=f.sightings[sightingKey(e)];
-    if(e.wildSpecies&&(typeof s.uid!=='string'||!s.uid||!sight||e.dead||e.dying!=null||sight.wildKey!==e.lifeKey||
+    if(e.wildSpecies&&(typeof s.uid!=='string'||!s.uid||!sight||sight.species!==e.wildSpecies||
+       e.kind!=='mon'||e.terr?.lair||e.terr?.lead||e.terr?.camp||e.npcHunter||
+       e.dead||e.dying!=null||sight.wildKey!==e.lifeKey||
        sight.wildGeneration!==e.lifeGeneration||f.drops[e.lifeKey]?.generation>=e.lifeGeneration))return null;
     if(!a||!sight||sight.life!==page.entity.life||sight.retreat>f.time)return null;
     const attempt=sight.attempt;

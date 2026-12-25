@@ -109,7 +109,8 @@ const WildernessPopulation=(()=>{
       if(type==='animal'&&!profile||type==='monster'&&!threats.length)type='forage';
       const home={x,y,r,hab,type,rad:5,n:1,wilderness:true};
       if(type==='animal'){
-        home.tpl=profile.sprite;
+        home.tpl=profile.id;
+        home.agg=true;
         home.schedule=seed+':activity:'+r+':'+x+':'+y;
         home.activity=profile.activity;
         if(profile.condition)home.condition=profile.condition;

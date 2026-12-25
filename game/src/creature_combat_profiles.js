@@ -261,6 +261,20 @@ const CreatureCombatProfiles = (() => {
     return profiles.get(ref.join(':')+'@'+danger)||null;
   }
 
-  return {get};
+  // A wild encounter scales with the local danger band and the creature's
+  // build. No boss rank, spell pattern or reward comes from a shared painting.
+  function wild(row,circle,large) {
+    const rank=[0,19,42,54,62,69,75,82,88][circle];
+    const low=[0,9,14,21,27,32,38,43,49][circle];
+    const heavy=large || row.temperament==='territorial';
+    return {
+      key:'wild:'+row.id+'@'+circle,rank,hp:38+circle*10+(heavy?32:0),mana:0,
+      low,high:Math.round(low*(heavy?1.5:1.3)),armor:circle+(heavy?6:0),ward:circle,
+      speed:heavy?2.4:3.5,notice:heavy?2.2:1.6,windup:heavy?1.05:.7,
+      interval:heavy?4.1:3.1,magic:false,danger:'routine'
+    };
+  }
+
+  return {get,wild};
 })();
 if(typeof module!=='undefined')module.exports=CreatureCombatProfiles;

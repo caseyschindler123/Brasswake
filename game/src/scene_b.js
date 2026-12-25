@@ -3736,12 +3736,12 @@
       !m.campSpawnCells?.has(y*m.w+x)&&!m.fixedCampCells?.has(y*m.w+x)&&
       !m.pilgrimageSiteCells?.has(y*m.w+x)&&!m.pilgrimageCells?.has(y*m.w+x)&&(!patrol||patrol(x,y)));
     if(!p)return false;
-    const inst=t.wilderness?{tpl:t.tpl,elite:false}:host.spawn(t.tpl);
+    const inst=t.wilderness?{tpl:t.tpl,elite:false,wilderness:t.type==='animal'}:host.spawn(t.tpl);
     if(t.starterGulls)inst.elite=false;
     if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
     else if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
     const member=addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
-      pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
+      pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst,r:t.r}).hostile,name:host.monName(inst),
       spr:monSprite(inst.art||inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
       home:t.starterGulls?p:[t.x,t.y],range,alert:0,
       t:t.wilderness?WildernessPopulation.random(life.lifeKey)()*3:Math.random()*3});
@@ -7325,6 +7325,7 @@
       return p?[{at:p,x:p[0],y:p[1]}]:[];
     }
     const species=WildernessSpecies.get(id);
+    if(species?.site)return world.wilderness.filter(t=>t.wildSite&&t.tpl===species.id&&t.r===r).map(({x,y})=>({x,y,at:[x,y]}));
     if(species?.surface&&species.ready){
       const range=world.wilderness.filter(t=>t.r===r&&WildernessPopulation.matches(species,r,t.hab));
       if(range.length)return range.slice(0,6).map(({x,y})=>({x,y,at:[x,y]}));

@@ -193,11 +193,33 @@
     delete e.dungeonPursuit;
     if(map.progress?.pursuers)delete map.progress.pursuers[e.id];
   }
+  // A herd may roam much farther than a combat leash. Chase and return
+  // start where it noticed the player, within the same legal habitat.
+  function roamingGroup(e) {
+    return e.inst?.wilderness || (e.terr?.wilderness && e.terr.mode);
+  }
+  function combatAnchor(e) {
+    return e.pursuitAnchor || (!roamingGroup(e) && e.home?.slice()) || [e.x,e.y];
+  }
+  function combatBlocked(e,x,y) {
+    if(roamingGroup(e)){
+      if(e.terr?.shore)return !wildernessStepClear(e,x-e.x,y-e.y);
+      if(!wildernessGround(map,x,y,e.r))return true;
+    }
+    return blocked(x,y,e)||heroOverlaps(x,y);
+  }
+  function combatStepClear(e,dx,dy) {
+    if(roamingGroup(e)){
+      if(e.terr?.shore)return wildernessStepClear(e,dx,dy);
+      if(!wildernessGround(map,e.x+dx,e.y+dy,e.r))return false;
+    }
+    return npcStepClear(e,dx,dy);
+  }
   function combatEngage(e) {
     if(e?.npcHunter)return false;
     const state=combatState(e);if(!state||!LiveCombat.engage(state))return false;
     if(e.dungeonPursuit)endDungeonPursuit(e);
-    e.pursuitAnchor=e.pursuitAnchor||e.home?.slice()||[e.x,e.y];e.engaged=true;e.chase=LiveCombat.RULES.loseDelay+100/LiveCombat.RULES.aggroDecay;e.alert=4;e.calm=0;e.busy=0;e.lastSeen=[P.fx,P.fy];
+    e.pursuitAnchor=combatAnchor(e);e.engaged=true;e.chase=LiveCombat.RULES.loseDelay+100/LiveCombat.RULES.aggroDecay;e.alert=4;e.calm=0;e.busy=0;e.lastSeen=[P.fx,P.fy];
     return true;
   }
   function combatPush(e,amount=2) {
@@ -206,7 +228,7 @@
     e.tx=e.ty=null;
     for(let k=0;k<Math.floor(amount);k++){
       const sx=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx):0,sy=sx?0:Math.sign(dy)||1;
-      if(!npcStepClear(e,sx,sy))break;
+      if(!combatStepClear(e,sx,sy))break;
       sit(map,e,e.x+sx,e.y+sy);e.fx=e.x;e.fy=e.y;moved++;
     }
     return moved;
@@ -223,7 +245,7 @@
     return true;
   }
   function combatMove(e,next,dt,speed) {
-    if(e.tx==null&&next){const [nx,ny]=next;if(npcStepClear(e,nx-e.x,ny-e.y)){faceActor(e,nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
+    if(e.tx==null&&next){const [nx,ny]=next;if(combatStepClear(e,nx-e.x,ny-e.y)){faceActor(e,nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
     if(e.tx==null)return;
     const dx=e.tx-e.fx,dy=e.ty-e.fy,d=Math.hypot(dx,dy),step=Math.min(d,speed*dt);
     advanceGait(e,step,true);e.walk=(e.walk||0)+step*2;
@@ -312,8 +334,10 @@
         detectable=(chasing&&!host.visibility?.().hidden)||(host.detects?.(d,facing,chasing||!!e.agg)??true);
       }
       const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=Math.max(e.inst?.lead?4:5,p.attack?.notice?p.attack.range:0);
-      LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
+      const homeDistance=!e.pursuitAnchor&&roamingGroup(e)?0:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]);
+      LiveCombat.awareness(s,dt,{distance:d,homeDistance,visible,detectable,
         aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
+      if(s.phase==='idle'&&e.pursuitAnchor&&roamingGroup(e))delete e.pursuitAnchor;
       if(e.dungeonPursuit){
         // Brief visibility alone must not restart or cancel the return clock.
         if(s.phase==='chase')endDungeonPursuit(e);
@@ -337,7 +361,7 @@
       }
       if(s.phase==='chase'){
         e.engaged=true;e.chase=1;e.alert=4;e.hunt=true;
-        if(oldPhase!=='chase'){e.pursuitAnchor=anchor.slice();host.noticed?.();host.combatSelect?.(e,true);}
+        if(oldPhase!=='chase'){e.pursuitAnchor=combatAnchor(e);host.noticed?.();host.combatSelect?.(e,true);}
         if(visible&&detectable)e.lastSeen=[P.fx,P.fy];
       }else{e.chase=0;e.engaged=false;e.hunt=false;e.alert=s.awareness>0?1:0;}
       if(s.phase==='return'){
@@ -405,10 +429,12 @@
             const target=s.phase==='return'?anchor:e.lastSeen||[P.fx,P.fy];
             e.livePathWait=.3;
             if(s.phase==='return'||!canAttack){
-              const next=LiveCombat.pathStep([e.x,e.y],target,(x,y)=>blocked(x,y,e)||heroOverlaps(x,y),{
+              const next=LiveCombat.pathStep([e.x,e.y],target,(x,y)=>combatBlocked(e,x,y),{
                 range:s.phase==='return'?.4:p.range,maxNodes:1400,diagonals:true,edgeClear:creatureEdgeClear,
                 visible:s.phase==='return'?()=>true:(x,y)=>clearSight(x,y,target[0],target[1])});
               if(next)combatMove(e,next,dt,p.speed*(1-s.slow));
+              // An occupied or frozen return tile must not strand a group member.
+              else if(s.phase==='return'&&roamingGroup(e))e.pursuitAnchor=[e.x,e.y];
             }
           }
         }else combatMove(e,null,dt,p.speed*(1-s.slow));

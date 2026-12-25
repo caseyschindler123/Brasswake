@@ -52,12 +52,14 @@ INSERT INTO feeding_signs VALUES
     ],
   ];
   const literal=value=>"'"+String(value).replaceAll("'","''")+"'";
-  const signs=Object.values(FarmTaskRules.animals).flatMap((a,species)=>Array.from({length:8},(_,i)=>{
+  const signsFor=(a,species)=>Array.from({length:8},(_,i)=>{
     const site=['near bank','shelter','feeding ground','outer trail'][i%4];
     const activity=['feeding','resting','calling','tracking'][(i+species)%4];
     const visits=(i*3+species)%7+1;
     return `(${species*8+i+1},${literal(a.name)},${literal(site)},${literal(activity)},${visits},${i+1})`;
-  }));
+  });
+  const residents=Object.values(FarmTaskRules.animals);
+  const signs=residents.flatMap(signsFor);
   const fieldData='CREATE TABLE wildlife_signs (sign INTEGER PRIMARY KEY, animal TEXT, site TEXT, activity TEXT, visits INTEGER, watch INTEGER);\n'+
     'INSERT INTO wildlife_signs VALUES\n'+signs.join(',\n')+';';
 
@@ -92,7 +94,11 @@ INSERT INTO feeding_signs VALUES
         grouping,`SELECT ${grouping} FROM ${table} WHERE ${range} INTERSECT SELECT ${grouping} FROM ${table} WHERE ${filter} AND visits>=2`],
     ];
     const [ask,ret,sql,order,must]=tasks[circle-1];
-    return {id:`tame-${species}-${circle}-${kind}-${watch}`,r:circle,kind:'read',ask,ret,sql,order,must,tables:[table],schemaOnly:true,practiceSetup:fieldData};
+    // An outdoor species is deliberately absent from the farm's resident
+    // pool. Append just its eight signs to this isolated exercise.
+    const practiceSetup=residents.includes(animal)?fieldData:
+      fieldData+'\nINSERT INTO wildlife_signs VALUES\n'+signsFor(animal,residents.length).join(',\n')+';';
+    return {id:`tame-${species}-${circle}-${kind}-${watch}`,r:circle,kind:'read',ask,ret,sql,order,must,tables:[table],schemaOnly:true,practiceSetup};
   }
   function at(circle,variant){
     const tasks=rows[circle-1],index=variant%tasks.length;

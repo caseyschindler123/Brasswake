@@ -4682,7 +4682,7 @@
       if(f.prize==='prize')o.items.push(f.prizeItem||makeItem(rollRarity(luckValue,inst.elite?1:0),t));
       return o;
     }
-    if(opponent?.hostile){
+    if(opponent?.hostile&&!opponent.wildlife){
       const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
       o.gold=roll.gold;
       if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0,true),t,roll.slot,undefined,{ordinaryHunt:true}));
@@ -4728,7 +4728,7 @@
     const opponent=Dungeons.combatProfile(e),r=Math.max(1,opponent.circle),boss=e.kind==='boss'?BOSSES[r-1]:null;
     const {animal,diff,mult,role,fixedHealth}=opponent;
     const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:1}:mkFoe(r,diff,mult,!!boss);
-    return {kind:boss?'boss':'monster',act:'fight',r,diff,ent:e,inst,opponent,sig:inst.tpl,title:e.name||inst.nm||'Creature',boss,
+    return {kind:boss?'boss':'monster',act:'fight',r,diff,ent:e,inst,opponent,sig:opponent.wildlife?BOUNTIES.find(b=>b.r===r).id:inst.tpl,title:e.name||inst.nm||'Creature',boss,
       animal,keeper:0,drole:role,noHint:opponent.special,foe,tutorialSafe:!!e.tutorial};
   }
   function retireCombatMenu(encounter) {
@@ -5998,7 +5998,7 @@
         f.ent.alert = 6;
         curriculumPractical(S,'theft');
         professionOutcome(S,'theft',f.ent.lifeKey||f.ent.id,f.ent.lifeKey||f.ent.id);
-      } else { farmSeedDrop(f.ent,o); if(!dn&&f.ent.lifeKey&&!f.ent.tutorial&&!gOn()){
+      } else { if(!f.opponent?.wildlife)farmSeedDrop(f.ent,o); if(!f.opponent?.wildlife&&!dn&&f.ent.lifeKey&&!f.ent.tutorial&&!gOn()){
         const fieldPage=FieldJournal.dropLeaf(S,t,rnd());
         if(fieldPage)o.fieldPage=fieldPage;
       } const guidedKill=!dn && FirstDay.victory(S,f.ent,life); Scene.corpse(f.ent, o); if(guidedKill)toast('Harbor Gulls '+S.firstDay.gulls+'/3'+(S.firstDay.gulls===3?' · Talk to Tamsin':'')); body = f.ent; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === f.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } f.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (!S.firstDay && gid() === 'fight') { S.gd++; gEnter(); } } }
@@ -6234,7 +6234,7 @@
     if(F||Q||rankedBout||!sceneUp||tab!=='world'||!S?.path||S.tut<1||boatActive()||activePursuit())return null;
     const e=Scene.find(actor=>actor.kind==='mon'&&Combat.selected(actor));
     if(!e||e.dead||e.dying!=null||e.terr?.lair||e.terr?.camp||!e.lifeKey||e.npcHunter||
-       !Scene.farmOfferReach(e)||!Scene.sight(e)||!WildernessSpecies.get(e.inst.tpl)?.surface)return null;
+       !Scene.farmOfferReach(e)||!Scene.sight(e)||!(WildernessSpecies.get(e.inst.tpl)?.surface||WildernessSpecies.get(e.inst.tpl)?.site&&e.terr?.wildSite))return null;
     return e;
   }
   function offerToRoamingAnimal(){

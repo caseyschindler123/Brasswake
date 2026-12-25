@@ -24,7 +24,7 @@ const FieldJournal = (() => {
     wilderness=catalog;
     const creatures={...farm.animals};
     for(const row of Object.values(catalog.species)){
-      if(!row.ready||!key(row.id)||(!row.surface&&!Object.hasOwn(farm.animals,row.id)))continue;
+      if(!row.ready||!key(row.id)||(!row.surface&&!row.site&&!Object.hasOwn(farm.animals,row.id)))continue;
       const rarity=row.tier>=5?3:row.tier>=3?2:row.tier>=2?1:0;
       creatures[row.id]={...row,region:row.regions[0],rarity,...farm.animals[row.id]};
     }
@@ -93,7 +93,7 @@ const FieldJournal = (() => {
   const memberKey=value=>whole(value)||key(value)&&value.length<=40;
   function wildSource(id,groupId) {
     const row=typeof id==='string'&&wilderness?.get(id);
-    if(!row?.ready||!row.surface||!key(groupId))return null;
+    if(!row?.ready||!(row.surface||row.site)||!key(groupId))return null;
     const source='wild:'+row.id+':'+groupId;
     return key(source)?source:null;
   }
@@ -111,7 +111,7 @@ const FieldJournal = (() => {
   function seenSource(source) {
     if(typeof source!=='string'||!source.startsWith('farm:'))return false;
     const slot=source.slice(5);
-    return /^verge:[1-8]:[0-9]{1,4}:[0-9]{1,4}$/.test(slot)||slot==='dock-cat'||slot==='1:reid-oats'||Object.hasOwn(farm.animals,slot)||
+    return /^verge:[1-8]:[0-9]{1,4}:[0-9]{1,4}$/.test(slot)||slot==='dock-cat'||slot==='1:reid-oats'||Object.prototype.propertyIsEnumerable.call(farm.animals,slot)||
       /^ecology:[phclbivfkrqwdao]:legend:(fungus|plant)-[a-z-]+$/.test(slot)||
       /^[1-8]:[0-5]$/.test(slot)||/^ecology:[phclbivfkrqwdao]:(fungus|plant):[01]$/.test(slot);
   }
