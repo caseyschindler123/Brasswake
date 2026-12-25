@@ -1,16 +1,5 @@
 // Guide art resolves by catalog identity, including entries with only a report.
 const FieldGuideArt = (() => {
-  // The guide and first-sighting card share the same hand-drawn study.
-  // World, stable and mounted art stay with their separate renderers.
-  const studies = new Set([
-    'b102', 'a2', 'a11', 'a16', 'a14', 'a22', 'a4', 'a15', 'a21',
-    'pony', 'hart', 'ram', 'courser', 'elk', 'glasshorn', 'a6', 'a7', 'a28',
-    'a09', 'a10', 'a12', 'a13', 'a23', 'a39', 'a19', 'a26', 'a38',
-    'a18', 'a20', 'a24', 'a33', 'a34', 'a36', 'a37', 'a40', 'a1',
-    'a25', 'a27', 'a29', 'a30', 'a31', 'a32', 'marsh-boar', 'terrace-fox', 'a3',
-    'a5', 'b101', 'b103', 'b202', 'b203', 'b204', 'b205', 'b302', 'b303',
-    'b403', 'b502', 'b503', 'b504', 'b801',
-  ]);
   const plates = Object.freeze({
     fishing: Object.freeze({
       'fish.atlantic-sailfish': 'art/fishing/atlantic-sailfish.png',
@@ -64,9 +53,11 @@ const FieldGuideArt = (() => {
     const entries = Object.hasOwn(plates, book) ? plates[book] : null;
     if (entries && Object.hasOwn(entries, id)) return {image: entries[id]};
     if (book !== 'creatures') return null;
+    // The guide and first-sighting card share a study for each catalog species.
+    // World, stable and mounted art stay with their separate renderers.
     const catalog = typeof WildernessSpecies === 'undefined' ? require('./wilderness_species') : WildernessSpecies;
-    const key = catalog.canonical(id) || id;
-    return studies.has(key) ? {image: `art/creature-sketches/${key}.webp`} : null;
+    const key = catalog.canonical(id);
+    return key ? {image: `art/creature-sketches/${key}.webp`} : null;
   }
 
   return {illustration};

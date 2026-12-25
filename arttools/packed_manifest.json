@@ -44327,5 +44327,1508 @@
       432,
       432
     ]
+  },
+  {
+    "path": "art/creature-sketches/anaconda.webp",
+    "size": 19924,
+    "sha256": "44b1c6ac71fe38c57d577c98153366ed3b7b05c6330d1b0a3747342181e64489",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/anchor-crab.webp",
+    "size": 22114,
+    "sha256": "ae37273370a4ffcbaf3ef0001530a31288173898c21163442f2adb834e3cf17a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/arctic-wolf.webp",
+    "size": 17344,
+    "sha256": "82bdf5da1d1681796b12230b2c031d985dc0cdcdf2349e2fa3fad02ca9f956c0",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/ash-phoenix.webp",
+    "size": 26408,
+    "sha256": "82ddd39eae68d1c7bfbf386a2567f62fc2c56beacca2712c2cfb2c6c343de4f4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/ash-viper.webp",
+    "size": 19722,
+    "sha256": "1e939bfe525692685c18c82d4416d63050d6cf429481ecd41aa395d48cf54a8c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/ashwing-dragon.webp",
+    "size": 30364,
+    "sha256": "843df25482379c48b4e15e7e9828fe73e7e564ecba0dd5c9e7f9b68aee411572",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/ashwing-wyvern.webp",
+    "size": 19974,
+    "sha256": "f1c9b330073854f12a53ef49af0b544e263523b3faf171437719bfcc8db904a0",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/aurora-wolf.webp",
+    "size": 18408,
+    "sha256": "eab968a404ed8f6f9c40270ad76b8a374da6e8a91b287ac475d66ba2da94741e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/basalt-gecko.webp",
+    "size": 16332,
+    "sha256": "a3c8078f5e7211e5930c1cb28888384ec5622cc1eb4b50780d466b97b2fc78fb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/beaver.webp",
+    "size": 19874,
+    "sha256": "70db021de21b71941f60a2b0bb30e499feaeb117bec0e3e5c9258aa62c2860de",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/bellows-drake.webp",
+    "size": 26110,
+    "sha256": "f177a8000d62916a4ccb4ac73060392db1807f9140c00e512cbe130e7c4e17f3",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/bison.webp",
+    "size": 24698,
+    "sha256": "cf56eeec5181e15e983381b817695b2d2d1643985014dc810897f31f82ebf20a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/black-bear.webp",
+    "size": 22468,
+    "sha256": "69bffde97287fba8d0728dffb789e0463b3ec6beb2e3a6069275b40c740071a4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/black-vulture.webp",
+    "size": 21518,
+    "sha256": "c4c5ebd4d4a4a2381a90cf6335e3bc3acc2597e92fdb01e62ae8041c2de5d58c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/blind-burrower.webp",
+    "size": 15772,
+    "sha256": "67607b8c2b3705e280a5c00b85c607f138470fa61cc609b46db949db2020a640",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/bookworm.webp",
+    "size": 14274,
+    "sha256": "44244d3fec57b2c8ca38d6f7c31753b23e5d62de68aea93e1556ca0a7122d41c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/burrow-bat.webp",
+    "size": 17330,
+    "sha256": "31f6258552bf8d27c2bd0b26cc8f725bf997f17c0ec9e4f84f3a2b88fd47af2c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/burrowing-drake.webp",
+    "size": 17674,
+    "sha256": "a147f313a768d5904f76c06bf84ddd2f4390122f1adc37a1b25b744cea05d5fb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/caiman.webp",
+    "size": 17800,
+    "sha256": "3041f8012044641f4fb252381707a616911954ea24884fd4ca257261a03ea325",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cairn-hound.webp",
+    "size": 14850,
+    "sha256": "d47309d1fc034e68a54621b71ca555091020f2ef04e40d436ac1fac657691e66",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/capybara.webp",
+    "size": 20222,
+    "sha256": "e33593f4c71029c32eca6af8f1c564348ceede35cfbcdec17bece6f9a9956f1e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/caracal.webp",
+    "size": 18098,
+    "sha256": "45af8e59b103ae71fc491040dac931cb0041f96de104c2f1d3b5f9a05f89ea85",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/caribou.webp",
+    "size": 17940,
+    "sha256": "d04bf55575981a41c611e7d0625b60245ef98f1d8c363899184724cf34bb7832",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cave-moth.webp",
+    "size": 17714,
+    "sha256": "6375a7f742c5fb809f44d0907418cd49d152683f766f7313016417a71858e182",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cellar-rat.webp",
+    "size": 15058,
+    "sha256": "1afbbac421a984ed016eed3439b4f472268201dae6be60355d8ad52903bba9bb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/chime-bat.webp",
+    "size": 15944,
+    "sha256": "9187d6cfdc5a187fe1d0e56b91d0588948ec712a64cd5c0092ad166022380d49",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cinder-drake.webp",
+    "size": 14916,
+    "sha256": "bbeb5b132e7e48347bc0d5e67051fdc8bac8aee9e32dcd5695c3ff94b80e2c00",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cinder-mouse.webp",
+    "size": 17210,
+    "sha256": "286ab4daf20186e07e49e4b37386ab2aaf2d0c6a14157b4e947271c53d263e23",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cinder-skink.webp",
+    "size": 13942,
+    "sha256": "32c1984feb2cacaa98632ae8ee9f75787cfa80fcf9fcb2bb20496226e146ad9b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/cliff-swallow.webp",
+    "size": 15780,
+    "sha256": "aee2b45799547c8d2a7868c478cfec13c521a118a5004e3b54e48ae88b6cb9e3",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/coyote.webp",
+    "size": 18576,
+    "sha256": "841dbffe98957ec9623f1aa6371eac0f721d5e5e754dc344e910030e9ff568e7",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/crane.webp",
+    "size": 14094,
+    "sha256": "c7bb66a8ac8351d961b026c710408ebd42fddc79c3ac55b075a3f42c7878f0d4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/crystal-antler-deer.webp",
+    "size": 15766,
+    "sha256": "26ddd49b1da2835efd2949ae2a492a70a001c22d37baf618a6a71b8ef279e9ce",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d11.webp",
+    "size": 21044,
+    "sha256": "9d64e705cd3ceaeb8b8da9a223ee2d5ac534b59e708eb25cb781bccaaf9f2493",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d21.webp",
+    "size": 18478,
+    "sha256": "a4671e73531d25f08e7851db8f28e082615eefe7cc92b5dd286789a91684e498",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d41.webp",
+    "size": 24510,
+    "sha256": "20c07e63c55ccfd42ad66fe3f3cfcb896f892131799103e3f11649ddbf5aff17",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d42.webp",
+    "size": 17742,
+    "sha256": "37c201e0b905a41207181b129d8acdc7e47979f2dd264c7e353aae72bf953d24",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d51.webp",
+    "size": 21248,
+    "sha256": "3712aed3d743b69191985f303e6447940047c39b58fd44ebeacbebe099d26f65",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d61.webp",
+    "size": 23542,
+    "sha256": "6245f0779b1baaedf43fd3a81478b3b8648a4fc30137f3ea4fb63c43bece8936",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d71.webp",
+    "size": 18716,
+    "sha256": "00002873fbf654a27db02a65ed3bbec7c5a659aef0f3726606c2cc5657a9a461",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/d82.webp",
+    "size": 20564,
+    "sha256": "917ede10f0e37acdb023f5b583f9e69b84d9026dd3f9ce55597856ca675dae76",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/desert-tortoise.webp",
+    "size": 17458,
+    "sha256": "16473ed5b62e00ec9373eb08b8027686efb6aace8b51bbd197738b2da5988c09",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/dolphin.webp",
+    "size": 15468,
+    "sha256": "9833509a95e8a8ab8fdb1962dca66d7affc17ee3acb4caa758d1a2ba5c759f81",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/dragonfly.webp",
+    "size": 14576,
+    "sha256": "cf1a5f8933ed34a4b4925643f077a959d8204644a2167f37c4e20e49ac648073",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/dune-ray.webp",
+    "size": 15736,
+    "sha256": "a9d269b2f18960ad45a6e9e2e302a9beaa2e41cedeac6812b09b1a50a09a016b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/fallow-deer.webp",
+    "size": 17730,
+    "sha256": "f85e1e74ac4ccdb00f25b4c73a674205ed92cd09967ea73aad25d72275c873ff",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/fennec-fox.webp",
+    "size": 18590,
+    "sha256": "f4bc8630b6a5b1666b7e9868b1f677d9eeec464a04006a838f2cf9bbd835b5b4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/field-mouse.webp",
+    "size": 16290,
+    "sha256": "dd4d509e255cf1c31e3ce5941aeb180833c5c9453bd4f745d8efcdeeb3be7c72",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/flood-eel.webp",
+    "size": 16574,
+    "sha256": "23bba5d1052e9872b07b946083c284f570842e1a109c3d01cf9785b40f9157dd",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/flying-squirrel.webp",
+    "size": 17384,
+    "sha256": "f189031f6fb02c25ec3245abe61e69665191942ea75d2ccb6890f1df5deffdeb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/freshwater-turtle.webp",
+    "size": 16092,
+    "sha256": "4d721a3f60f27eb8d28f8a6916fd1683531a15d4cc6dfb1850ef932bcb8d299c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/frosthorn-elk.webp",
+    "size": 21392,
+    "sha256": "d8af606d2befa57aa652b9a8594e8255bd3ded0cf6b129323486badf3abec49c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/furnace-ram.webp",
+    "size": 20814,
+    "sha256": "a990eb09cabfbb4cc6bcfc3b16ac1fd90b8991c121aaa97e017835a844d2f925",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/gazelle.webp",
+    "size": 16020,
+    "sha256": "623636a9036bb74a73469948feaca3fc1f53847920c4874c9ba81d910ff342be",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/geode-wyrm.webp",
+    "size": 25986,
+    "sha256": "2abdd2137e012dc68f5cc3bb2530cf82c83af5ff504a319bf4faa71a5f76bd71",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/giant-millipede.webp",
+    "size": 26802,
+    "sha256": "890e3cbae530079261e7707fcf68eefd184a496b6dcdd61c69a850ff23fb409e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/giant-monitor.webp",
+    "size": 17128,
+    "sha256": "0c1b01ac65c3ee43c40f6fd0be25f4a134c1156d95cdb2172ec7bb4e297dd954",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/giant-river-otter.webp",
+    "size": 20482,
+    "sha256": "b20f05569e3023a1dbbd112975dd2c2e2cfe652c6350059439467ce2e77206a7",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/gilded-stag.webp",
+    "size": 18638,
+    "sha256": "4e21eb9c58ab34f507d9978300d0c9e8203f8ef59b37829fe5c3056c7d74fb3b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/glass-scorpion.webp",
+    "size": 15146,
+    "sha256": "cca5b963e901a40cf79fb0bc041c83893485ca1937b6bad5ae87bf9476ef9c49",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/glasswing-moth.webp",
+    "size": 16922,
+    "sha256": "a042790c93f8fdfeb910059aaf2038f4d80439c5ec88b743e47d19866f86f179",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/glowworm.webp",
+    "size": 13438,
+    "sha256": "85bf0ca5f031e89ab6324cb31e6800f33d4be1f064ef27cbd9ac62680e355998",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/golden-eagle.webp",
+    "size": 26386,
+    "sha256": "c54a63279b10a94ba8e4f3f98590d1efbdd0d3acc985777e5c60e4e38e27034f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/great-cairn-hound.webp",
+    "size": 23668,
+    "sha256": "52e8ceafd712249ae42ff32d674f12ccf046c40fc2916f5bc43f4157aaeb44a5",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/hedge-stalker.webp",
+    "size": 15502,
+    "sha256": "ba20aaffa179c0780c93afdc441a24c05612d450c0a03470be4ab79d7f427ce9",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/hermit-crab.webp",
+    "size": 21466,
+    "sha256": "5c78b1b32aecf0db68dffc9f7872ab5f8ca1e3c5f3a2fd7e52b6f534ae45ebce",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/hollowback.webp",
+    "size": 23020,
+    "sha256": "b10f40bcce41d87701e9563fbb173358d62dce60f4b95386fa42869ac2885845",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/iron-mantis.webp",
+    "size": 16282,
+    "sha256": "98f9a27ac653ba480386ea499d24a69ae49518d079c772ca9e00a55af6458577",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/jaguar.webp",
+    "size": 23436,
+    "sha256": "8edd9c548b74be5140fffb88e27ec9693eb17ae4670a740774c5f941ddebe168",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/jerboa.webp",
+    "size": 13570,
+    "sha256": "dfbfa04147288a841a42c3ad8e653bc541f1b78517c84f177b34ebd4074e7625",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/keelbreaker.webp",
+    "size": 23882,
+    "sha256": "e106d0d866471e18d804371e288b85a258aa4dbfa9155bfc27ef9e687daf5c43",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/kelp-pony.webp",
+    "size": 24658,
+    "sha256": "cd108430299dda6b5932aa52204f1a273cc32ddfb09a810aedf39cc50b485345",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/kingfisher.webp",
+    "size": 13694,
+    "sha256": "a967b11fde4c1ff71d4a6932e499b99ca1fc9201193c82eba49e9f1723105b9e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l09.webp",
+    "size": 22982,
+    "sha256": "edb83b7290d0c0093c435a1a4e4dd0cca4c72d8e1b9742c1acae82b23e860248",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l10.webp",
+    "size": 21670,
+    "sha256": "27e34d8af6c3c2567b96fd346425ac2d92e37c4a7714933ed60fa7595accbc9f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l11.webp",
+    "size": 27430,
+    "sha256": "0c6cc65ecfb7680e9be19c51091251037ada1e673f66aafc539da018fafc0171",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l13.webp",
+    "size": 19066,
+    "sha256": "2b94e90ebc309b7210f3e148b77ae9f7bf981efd348026f74b5f6343660dd2f8",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l14.webp",
+    "size": 28364,
+    "sha256": "74621997399d4e829082a429f1ec4051d3714663307526dd853b33343c03ba58",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l21.webp",
+    "size": 17118,
+    "sha256": "b26539d58470bbcf9affb3b0f4df3a6f81ddd9ea12a0497457a1e986518ee02d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l22.webp",
+    "size": 14582,
+    "sha256": "bdb34676b9834c98a274b2258be0afaeb3d726d64e0360267addb9545e08526f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l24.webp",
+    "size": 17522,
+    "sha256": "2268e3351b94b2596fae86c9a8bed58b9bea9989afa5cec6e222b2bc41e63958",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/l29.webp",
+    "size": 20096,
+    "sha256": "bf65e4186b0dc2dd255c2a37691d9fef65e2eb138c893b041953ddb3a6338080",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/lantern-frog.webp",
+    "size": 18672,
+    "sha256": "55e2c6be6b900fab13c648abc0e7de5037ce22ce923775aeba4617f175a29783",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/lantern-seal.webp",
+    "size": 15574,
+    "sha256": "2d40a95759646e2d8ab4e604e357e8cbe60e0e4675c39d25dafd461eb2c16be8",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/lynx.webp",
+    "size": 17210,
+    "sha256": "96d19e71803d06f31547eef0f1bf54d8a6bb78fb4c372e9080cd7c57b2df637d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/magma-tortoise.webp",
+    "size": 27558,
+    "sha256": "8f674020ad9839e61456557fd4c8e2f103a17abccc90d8f0f11a036d96b01e66",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mangrove-walker.webp",
+    "size": 22714,
+    "sha256": "71b177fcc89de8f7416fb2da4190e5ba7b9b687ba4c0dc3e85f6b6ad649b22f1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/marble-lion.webp",
+    "size": 22858,
+    "sha256": "0a49427b8163eb3e5d23687aab98bc924432ee3eaa02e56356fd0fa487204075",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/marmot.webp",
+    "size": 15502,
+    "sha256": "661f7a914146f0cee9a38a95c81d1b23078d5e87ae050092b7f3cbba01f8029a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mirage-gazelle.webp",
+    "size": 14846,
+    "sha256": "103fa5ed33da8cdb5fa7a81030e02057ab28850ceb0079300c55b1f483a3c77b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mire-crocodile.webp",
+    "size": 21148,
+    "sha256": "f89706039524d7705dbe1ad736337d72342c100fd93f9177489e2b0732c1076a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mire-serpent.webp",
+    "size": 20936,
+    "sha256": "5c06de207a651b524348df30fd6bce3440c8674bd7a30c576b0373f77310ecd8",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mist-stag.webp",
+    "size": 19420,
+    "sha256": "342bc4a4c67edcd03472ef7793cf88727efbfb72e3d6e48564cffaeb24bde72a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/monkey.webp",
+    "size": 26312,
+    "sha256": "2657303bd7d670cd5044ee5d8d7bdf3e040845dc5dade087f803d9d573aa77ad",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/moose.webp",
+    "size": 21708,
+    "sha256": "6a9d05dba4ff60b31a52f375a9d20c1a4e7dfdfa9301856a31a60c02d2752129",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/moss-giant.webp",
+    "size": 26042,
+    "sha256": "6dbcfc2c6bced80e752e91acfa6817bfc2b5bb617af9a1c36158bad7fd090811",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/mountain-lion.webp",
+    "size": 20138,
+    "sha256": "1f6225ebe8f7dd8ba9340d63859ce2db5fec5f7b8c0450d6c0b8d5a90127404f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/musk-ox.webp",
+    "size": 24898,
+    "sha256": "00b10046826eb847fc253272c35f5d762bf765f1b9f0457ce5fe724cd88e05e3",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/muskrat.webp",
+    "size": 21164,
+    "sha256": "651ab3c4bc1e1d102229175bc2eafd346e0d718df639d058f7fe183a0277e88a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/obsidian-drake.webp",
+    "size": 27318,
+    "sha256": "5da8901d1c4442a48d80e41f51ca8a234efd2db7e0e6fb90d7f1c34487006773",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/orchidmaw.webp",
+    "size": 23796,
+    "sha256": "a079e5a1f17c1428134f11e7f452244fbebc1834d6ec6e00f9e4b0550069343f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/oryx.webp",
+    "size": 15562,
+    "sha256": "a0920d762a943002c91aa11589b83f06d3c813e8a1c8f3240966a6949ce1baec",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/paper-moth.webp",
+    "size": 20944,
+    "sha256": "d7643d156775c6881522f823742150092bc8e33a9d1a6567665e6559a5f5cc24",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/paperfinch.webp",
+    "size": 11218,
+    "sha256": "03a7801779eb54948608c86b0a5de9158f86b3957d966c82bd02315defdb4ad5",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/pine-marten.webp",
+    "size": 22050,
+    "sha256": "d4c48097dd24f8aee39023d530b766b2e8c5440666f77acda62a122bba36887f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/piranha.webp",
+    "size": 21882,
+    "sha256": "54c3d04bf23f8bde447bc12b47b7c4f363ba769d11def23034acbdea588bc133",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/polar-bear.webp",
+    "size": 17328,
+    "sha256": "e9449cdb544324e81ab57b145d806d6275f7c49c93dc3c617a5c1191583aed24",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/porcelain-crane.webp",
+    "size": 13670,
+    "sha256": "915dc33abc84ecc5ce2ac3a01087bfd4cd17fc728d25bd917a695f4b0176c541",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/porcupine.webp",
+    "size": 27698,
+    "sha256": "d6b0dfbfe995a84bf65f73f13ef2ca8f6cd2d178fab905fc2a93049ef1ad7ac6",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/prairie-dog.webp",
+    "size": 15650,
+    "sha256": "1d0e042f53a80778f8ca3c8700b7c64069cd12a5b83a0cecd9cda17b6e661bd0",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/pronghorn.webp",
+    "size": 17588,
+    "sha256": "d42b36b8602c6589fe42f483fefafc7de32332f857be7d404748c1175c5422e8",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/quail.webp",
+    "size": 16742,
+    "sha256": "2c0ab99b1271e0e9bf05405d681434199dc8e0b5ee77d75548cc96b8b354b527",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/quartz-beetle.webp",
+    "size": 19794,
+    "sha256": "4077b279e037bb7bca17236ea45885a1ac9d502d0554253a75d270a56cc47c4d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/raccoon.webp",
+    "size": 20028,
+    "sha256": "99070d6995613449e9a90cde5e5fcfba2c9d1539c660cf603a8993d25ec87ff4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/red-deer.webp",
+    "size": 19620,
+    "sha256": "e5411d747e4456441a1285092da4b19258153812fb052e259f4e1854c1b5b4b3",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/red-kite.webp",
+    "size": 17504,
+    "sha256": "3da5b061d022aef6a25c552f199b46516ec55eaed4ce7fc1b7b9a322aa600983",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/red-squirrel.webp",
+    "size": 23056,
+    "sha256": "9dfa568add5b5e0c1961cadc7ee0b9a258f68e24d4c8362051f99035a17326ec",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/redactor.webp",
+    "size": 20134,
+    "sha256": "1d51e9b5310d3f3534ec3e28abc3147e49b9f10f85cb21ab5fa2ff2479d53b2b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/reed-sprite.webp",
+    "size": 16968,
+    "sha256": "c4ce607499a8903409dc823894bc0e911e925f6de8d86cec52f208d7384ffc72",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/reedback-leech.webp",
+    "size": 17250,
+    "sha256": "e93e8aec1bc67c1a84d3dc6fb358f9f933f602ab939da27fd164c13ebc276e3c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/rime-mammoth.webp",
+    "size": 29592,
+    "sha256": "eb290598e658a4cd274cbcd563ef48564dc5d6e3d80006178fe5201b826c4610",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/river-kelpie.webp",
+    "size": 31320,
+    "sha256": "21fb921353ac68f996e8bef501e1d324e3de998f8316caf8c84445448db6ed7c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/root-dragon.webp",
+    "size": 22840,
+    "sha256": "72bfa61762ea981f5b82b8eb4f87327566f3b11c011250c41ec54f95c44945e9",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/root-strangler.webp",
+    "size": 24554,
+    "sha256": "484ec4a4a357c845843f95fd8c1bb523c073489c7fd1fdc17d01b698386be9ab",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s1.webp",
+    "size": 20338,
+    "sha256": "d03e83ee74c7f510549e0d40fe61c6e8ea2683b3c4dcd207e1adde8db0da1d30",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s2.webp",
+    "size": 20490,
+    "sha256": "ffad0f164d43c3231d72011af319645be5510fa6bc12acaafe0079bd63c2f3bd",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s3.webp",
+    "size": 17664,
+    "sha256": "b5158306426478e559a4cdaea3a737216749d4a198ecc25df416f11afceb0796",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s4.webp",
+    "size": 23488,
+    "sha256": "98a2069101c7f136c04182cf6018a9d5246ba9fe3e6b1ecf3cc0b3a269180407",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s5.webp",
+    "size": 19044,
+    "sha256": "403182606b42770bc562270c040d77ce4b69ca4717a5ec345179faee988e5b67",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s6.webp",
+    "size": 15614,
+    "sha256": "8d68306c32103d76746040b668fe2a7bfa25eb0de01009443c6789435cfffa3d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s7.webp",
+    "size": 20676,
+    "sha256": "d8b4bcde4b9b4050e750e98df9863406144c9ce6c0f4c0ea24e6cdb039030a91",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/s8.webp",
+    "size": 19964,
+    "sha256": "7ef40e80914467d774f97d0b668316ada6752c4f22cd83655b49947c2c7b649f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sand-monitor.webp",
+    "size": 15182,
+    "sha256": "a3851fcf819b625286b0c2bc6c7852b8aad9891b171d277805f39bf7d0397f2b",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sand-wyrm.webp",
+    "size": 25998,
+    "sha256": "c2563ebf9356bf5e2977b0dce567f3093a121268c5fbad2018a5fe5973f72dc2",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sandgrouse.webp",
+    "size": 16642,
+    "sha256": "61335903735dbd02a94185e733c40687d3f3bb8702a80f22ae52b86e62eec5ad",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sandpiper.webp",
+    "size": 12650,
+    "sha256": "0e7fe75e9838336e4bdf4e0053d9fb8229d9e6d849f315db42d51b2b88a71ec8",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/scarlet-ibis.webp",
+    "size": 17022,
+    "sha256": "2a7610b4752398fe5c296f5373f4d80ebca7602c8551dbaed0137af74afc177d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/scorpion.webp",
+    "size": 20132,
+    "sha256": "5d9a1a6704244d92de54bfc815fe69ab0b8c0fa2be410518174336ac82d897f5",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sea-lion.webp",
+    "size": 19390,
+    "sha256": "a992a09cdf895d7a0b13c8ea1546efd10d36a0fdc54ccb8a507387a2a01195c7",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sea-turtle.webp",
+    "size": 19392,
+    "sha256": "4146df88d66922a4e5461beb8db0fd54259899eb23fa745a4e227ea8e7ec971d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/shelf-stalker.webp",
+    "size": 17034,
+    "sha256": "be3bfc293d0058235cacafb21bdcf5bf59b5bab52e41d71f9d2634d1f50214bc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/shellback.webp",
+    "size": 24260,
+    "sha256": "5f7a9910dae2e4053c08c69e369882bab0cba09b9345a9f7de743a1da1d17d3a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sidewinder.webp",
+    "size": 18502,
+    "sha256": "f91d9626f566a218dd6a93a9f1ba2f9c7bf6af47f29bdc137046d2c4db2539cc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/silk-hunter.webp",
+    "size": 14760,
+    "sha256": "7f7773eee8790f971e721d79805ee9c13789557e4b93e81d8b25c4642cd7ab53",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/silk-weaver.webp",
+    "size": 9620,
+    "sha256": "265467cdc6ca5a5efe2c1acd574f64ac59889c62d5b1f2a3c56ecda6c3ff6bf4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sluice-maw.webp",
+    "size": 23374,
+    "sha256": "91293698b7a6c0b9687aec83a7d70396f8833ca331c3506a3cc35d0cc19c5bab",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/snapping-turtle.webp",
+    "size": 22992,
+    "sha256": "3e552fd4af0bc52a7921bf1090e4108bec339592d026d7b10d4583250ee60dda",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/snow-leopard.webp",
+    "size": 22178,
+    "sha256": "dcb11be6dc1aab4401ee7626a2191650c091b6b17e9c3f644c01c87e114c81c4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/snow-rat.webp",
+    "size": 12368,
+    "sha256": "c769b6c19c4ee19405027ec46f8ae4164921c3830ee4a74e4bec491b06d858dd",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/snow-wyrmling.webp",
+    "size": 14764,
+    "sha256": "50889d4837580136cedc0f9dbea38c955d8b046eb52be199a5056230502dc1ed",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/snowy-owl.webp",
+    "size": 16434,
+    "sha256": "1f0a3459bad514259489cffc541710046e44f2ad429b0cbe098a81958a47a90e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sporeback.webp",
+    "size": 22290,
+    "sha256": "14ae8ec1d227dd88cf5ec44b7bb61a380f07bc3ba1d70c994423bf763a6857be",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/stag-beetle.webp",
+    "size": 18128,
+    "sha256": "42b0802a248adc85c4a77675388a6d1a3b3b0f93689fb3fb1b8cfe3f67414dd4",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sunmane.webp",
+    "size": 27280,
+    "sha256": "ffde4340911875d7518d8e62daac1a84e1e0b39ab7fcf6c1bbd0d56ac9576eab",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/sunscale-basilisk.webp",
+    "size": 19310,
+    "sha256": "453e7e18c0b9f7b95a64da0cb86e762d0d033f872b6791c34c5d4e7f7525a341",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/thunderhorn.webp",
+    "size": 26990,
+    "sha256": "9f71aeb580db79f9e8b1aeaa464099c2a152fc64e161600e3811f4f41dd6e5a5",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/tomb-beetle.webp",
+    "size": 19442,
+    "sha256": "f352817cd49f9d9f634f8c97cd8af1e678f6a6656dc53b8bff1c44356cdb9b2c",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/tree-frog.webp",
+    "size": 19776,
+    "sha256": "2d6f610529b3d1d41ef1b88bb1068e5fc59c59f8212781a16da15a563582db2f",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/volcanic-tortoise.webp",
+    "size": 24474,
+    "sha256": "e6935762b87ca20e0b6db57597884b7d4acc56890e03b440f66ec63d4e2b205e",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/vulture.webp",
+    "size": 23310,
+    "sha256": "e88b4262d2f58081ca6ab89203587fe839d5c72fde14548af99c1af567fd1c5a",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/water-snake.webp",
+    "size": 16662,
+    "sha256": "29eca2079dd9044fd3e8b8ef2e6f4ca87a084743d5c3ef9206326415f9943ed1",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/water-viper.webp",
+    "size": 25364,
+    "sha256": "06ce05c6c97e370c4fc26e6d41f7ac1bd5ea7c7ba90cdffdf0d3fae04f61e39d",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/weir-hydra.webp",
+    "size": 25860,
+    "sha256": "4df2147f444f7097a147580c63666ac42b11bfa306fa6376ca4a1f96e608b1bb",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/wild-camel.webp",
+    "size": 22194,
+    "sha256": "980f2d63086984fa213aa1edd300bfac460945abd23598479c5ac423c6d54f67",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/wild-rime-mammoth.webp",
+    "size": 27524,
+    "sha256": "41f993bb6d094caec5ec95d6d8304f525aa2af807ac2c9c7e54c8f5d4dd71b00",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/wolverine.webp",
+    "size": 17784,
+    "sha256": "737f121953d1b3daa3f12f36caefb55a5bec3bc376ac802a980f334d69b5dccc",
+    "dimensions": [
+      432,
+      432
+    ]
+  },
+  {
+    "path": "art/creature-sketches/woodpecker.webp",
+    "size": 15324,
+    "sha256": "5417e2cc66c76e4f27f520a1cb8b2ef072ea7f13dbfef42c8fc2725d7042d221",
+    "dimensions": [
+      432,
+      432
+    ]
   }
 ]

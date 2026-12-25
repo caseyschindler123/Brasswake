@@ -1,6 +1,7 @@
 {
-  "source": "Built-in ImageGen, 1254 px square. Original PNGs under generated_images/01a2a6cf-9de8-7632-ab00-f6ba703adf42. Cell bounds in pixels, right and bottom exclusive.",
+  "source": "Built-in ImageGen, 1254 px square. Verified copies of all original PNGs under generated_images/01a2a9fe-3571-76e2-b9be-64eb157bb134/guide-originals. Cell bounds in pixels, right and bottom exclusive.",
   "style": "Make a square scan of an ordinary working wildlife artist's sketchbook page on blank WHITE paper. Very loose, gestural, unfinished graphite pencil location sketches drawn quickly from life, like the rough pencil notebook of a highly skilled field observer trying to catch a fleeting movement. The subjects may move at any time. Deliberately stop EARLY, when the gesture is still alive. STRUCTURE OF EACH DRAWING: leave the pale exploratory scribble ovals for skull and ribcage, motion axes, visible false starts, ghost outlines extending beyond the silhouettes, stray lines traversing the forms, a few doubled or tripled freehand contours that confidently overshoot then correct themselves. Broken coarse dark 4B graphite strokes with light hairline flicks. Capture the weight and an expressive eye in a few bold decisive marks. Vanishing feet, barely indicated limbs, open gaps in the outlines; let the pencil trail off into nothing. A small knot of loose hatched shadow in just one place. Absolutely no detailed rendering of fur or feathers. The white space within an animal should be far greater than the marked space. COLOR: only a dab or two of translucent muted field watercolor applied hurriedly over the pencil in the single most characteristic spot of each subject, small rough-edged, irregular, going outside the pencil strokes, leaving at least 80% of the animal untouched raw paper. Black and grey sketch overwhelmingly dominant. Don't fill in the animals. No polish, no smooth gradients, no continuous clean outlines, no finished paintings, no realism rendering, no stickers, no icons, no typeset elements, absolutely no letters or writing, no frames nor grid lines. Different unscripted poses. \nCompose nine independent complete little gesture studies on a square white page, one centered in each ninth of an invisible 3 by 3 layout, with white paper space separating them. Keep each drawing inside its area, even the stray strokes. No extra studies, no environment, no shadows outside the page. ",
+  "fourByFourStyle": "Use attached sheet ONLY for drawing STYLE. Completely replace all its content, changing its composition to exactly FOUR rows by FOUR columns of SIXTEEN SEPARATE new animal studies, on one perfectly white square sheet. Every animal must fit fully in its own quarter-width and quarter-height cell, including stray strokes, wings and tails. Keep clean wide WHITE separation gaps, enclosing each single animal inside the centered 82% of its cell at exactly 12.5%, 37.5%, 62.5%, and 87.5% of page width/height. No visible grid and no letters, no ground or decoration. No extra animals. Follow each of these rows from left to right:\n",
   "sheets": [
     {
       "file": "exec-6f0f01fd-54f7-4eb5-9e65-7a3a3351794b.png",
@@ -100,7 +101,240 @@
         "b502": [428, 0, 830, 407],
         "b503": [830, 0, 1254, 407],
         "b504": [0, 407, 428, 810],
-        "b801": [428, 407, 830, 810]
+        "b801": [428, 407, 830, 810],
+        "bison": [830, 407, 1254, 810],
+        "anaconda": [0, 810, 418, 1254],
+        "capybara": [418, 810, 831, 1254],
+        "jaguar": [831, 810, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-31ae4299-95ac-4cf6-a043-e7d939031781.png",
+      "sha256": "62ba8f3fe8c591a0155e299e53f31083962e202ed29eac5e05d1da9e7064805b",
+      "cells": {
+        "s1": [0, 0, 314, 314],
+        "s2": [314, 0, 627, 314],
+        "s3": [627, 0, 929, 314],
+        "s4": [929, 0, 1254, 314],
+        "s5": [0, 314, 314, 627],
+        "s6": [314, 314, 623, 627],
+        "s7": [623, 314, 939, 627],
+        "s8": [939, 314, 1254, 627],
+        "sea-lion": [0, 627, 314, 941],
+        "dolphin": [314, 627, 627, 941],
+        "sandpiper": [627, 627, 941, 941],
+        "hermit-crab": [941, 627, 1254, 941],
+        "sea-turtle": [0, 941, 314, 1254],
+        "raccoon": [314, 941, 627, 1254],
+        "red-squirrel": [627, 941, 931, 1254],
+        "lantern-seal": [931, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-e3b0a792-cc45-483f-9362-3baa972e2937.png",
+      "sha256": "43d468b577de6668940e2b1d6bbd570bab3bff4a28e209f1d3edbc657367df1e",
+      "cells": {
+        "kelp-pony": [0, 0, 314, 314],
+        "shellback": [314, 0, 627, 314],
+        "scarlet-ibis": [627, 0, 941, 314],
+        "tree-frog": [941, 0, 1254, 314],
+        "water-viper": [0, 314, 314, 627],
+        "monkey": [314, 314, 627, 627],
+        "piranha": [627, 314, 941, 627],
+        "giant-river-otter": [941, 314, 1254, 627],
+        "muskrat": [0, 627, 314, 941],
+        "water-snake": [314, 627, 627, 941],
+        "caiman": [627, 627, 941, 941],
+        "orchidmaw": [941, 627, 1254, 941],
+        "lantern-frog": [0, 941, 314, 1254],
+        "mire-serpent": [314, 941, 627, 1254],
+        "mangrove-walker": [627, 941, 941, 1254],
+        "pronghorn": [941, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-c9cc5fd2-6623-45e4-b85d-e87580310406.png",
+      "sha256": "b7fef7dcc505c814c474c94c034860a5c22163ead30adb7e8dd17cf37cd6ae6c",
+      "cells": {
+        "prairie-dog": [0, 0, 314, 314],
+        "coyote": [314, 0, 621, 314],
+        "golden-eagle": [621, 0, 941, 314],
+        "quail": [941, 0, 1254, 314],
+        "field-mouse": [0, 314, 313, 627],
+        "thunderhorn": [313, 314, 629, 622],
+        "sunmane": [629, 314, 939, 627],
+        "burrowing-drake": [939, 314, 1254, 627],
+        "beaver": [0, 627, 314, 941],
+        "crane": [314, 622, 627, 941],
+        "freshwater-turtle": [627, 627, 938, 941],
+        "snapping-turtle": [938, 627, 1254, 941],
+        "kingfisher": [0, 941, 311, 1254],
+        "black-bear": [311, 941, 627, 1254],
+        "woodpecker": [627, 941, 933, 1254],
+        "dragonfly": [933, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-4bd89274-d5ec-4fd1-8563-03abb86af316.png",
+      "sha256": "e511ec7c781c1be64aa7808db203fdc315dc254de3a3eb55e4dcb477ce1a5b24",
+      "cells": {
+        "mist-stag": [0, 0, 314, 314],
+        "river-kelpie": [314, 0, 627, 314],
+        "reed-sprite": [627, 0, 936, 315],
+        "giant-monitor": [936, 0, 1254, 314],
+        "basalt-gecko": [0, 314, 314, 627],
+        "volcanic-tortoise": [314, 314, 627, 627],
+        "scorpion": [627, 315, 941, 627],
+        "cliff-swallow": [941, 314, 1254, 627],
+        "black-vulture": [0, 627, 311, 941],
+        "ash-viper": [311, 627, 627, 941],
+        "obsidian-drake": [627, 627, 941, 941],
+        "magma-tortoise": [941, 627, 1254, 941],
+        "cinder-skink": [0, 941, 314, 1254],
+        "furnace-ram": [314, 941, 627, 1254],
+        "ash-phoenix": [627, 941, 941, 1254],
+        "pine-marten": [941, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-a42a0fbc-ceb9-4bb0-9a90-01cab285ba18.png",
+      "sha256": "b479f499c74555421c1e9a48bad72158156c06dff2d207b330d251930e041927",
+      "cells": {
+        "porcupine": [0, 0, 314, 314],
+        "lynx": [314, 0, 627, 314],
+        "stag-beetle": [627, 0, 941, 314],
+        "glowworm": [941, 0, 1254, 314],
+        "giant-millipede": [0, 314, 314, 627],
+        "flying-squirrel": [314, 314, 627, 627],
+        "sporeback": [627, 314, 941, 627],
+        "crystal-antler-deer": [941, 314, 1254, 627],
+        "glasswing-moth": [0, 627, 312, 941],
+        "moss-giant": [312, 627, 627, 941],
+        "caribou": [627, 627, 941, 941],
+        "musk-ox": [941, 627, 1254, 941],
+        "moose": [0, 941, 314, 1254],
+        "snowy-owl": [314, 941, 615, 1254],
+        "wolverine": [615, 941, 941, 1254],
+        "snow-leopard": [941, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-83689d2c-ef0d-4fb7-9a5a-b9ecc66b3ad5.png",
+      "sha256": "820d0dcaf560dafb00d076b07129e030fd35026c09aa47bd40cf888a57265db0",
+      "cells": {
+        "arctic-wolf": [0, 0, 314, 314],
+        "marmot": [314, 0, 627, 314],
+        "mountain-lion": [627, 0, 936, 314],
+        "polar-bear": [936, 0, 1254, 314],
+        "aurora-wolf": [0, 314, 314, 627],
+        "frosthorn-elk": [314, 314, 627, 627],
+        "snow-wyrmling": [627, 314, 930, 627],
+        "wild-rime-mammoth": [930, 314, 1254, 627],
+        "fallow-deer": [0, 627, 314, 941],
+        "red-deer": [314, 627, 625, 941],
+        "red-kite": [625, 627, 941, 941],
+        "gilded-stag": [941, 627, 1254, 940],
+        "porcelain-crane": [0, 941, 314, 1254],
+        "marble-lion": [314, 941, 627, 1254],
+        "paperfinch": [627, 941, 941, 1254],
+        "oryx": [941, 940, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-7f6d8820-6fb1-4622-9ade-a5222d188a6f.png",
+      "sha256": "96494a08c743304d58563b2c337151c6a5df853267bcbe508d9313d218553d06",
+      "cells": {
+        "gazelle": [0, 0, 314, 314],
+        "wild-camel": [314, 0, 627, 314],
+        "fennec-fox": [627, 0, 941, 314],
+        "jerboa": [941, 0, 1254, 314],
+        "sidewinder": [0, 314, 314, 627],
+        "desert-tortoise": [314, 314, 622, 626],
+        "sand-monitor": [622, 314, 941, 627],
+        "vulture": [941, 314, 1254, 627],
+        "sandgrouse": [0, 627, 314, 941],
+        "caracal": [314, 626, 627, 941],
+        "dune-ray": [627, 627, 941, 941],
+        "glass-scorpion": [941, 627, 1254, 941],
+        "mirage-gazelle": [0, 941, 314, 1254],
+        "sand-wyrm": [314, 941, 620, 1254],
+        "sunscale-basilisk": [620, 941, 936, 1254],
+        "d11": [936, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-0cdbaa4e-a08c-4d48-bd2b-326ca3035595.png",
+      "sha256": "654fdd595bb5d50dea9443a570b1040e607bf74709691287a694e2b7d7429f2a",
+      "cells": {
+        "anchor-crab": [0, 0, 314, 314],
+        "keelbreaker": [314, 0, 627, 314],
+        "cellar-rat": [627, 0, 941, 314],
+        "d21": [941, 0, 1254, 314],
+        "l09": [0, 314, 309, 627],
+        "mire-crocodile": [309, 314, 627, 627],
+        "root-strangler": [627, 314, 941, 627],
+        "flood-eel": [941, 314, 1254, 627],
+        "weir-hydra": [0, 627, 314, 941],
+        "reedback-leech": [314, 627, 624, 941],
+        "sluice-maw": [624, 627, 941, 941],
+        "tomb-beetle": [941, 627, 1254, 941],
+        "cairn-hound": [0, 941, 312, 1254],
+        "great-cairn-hound": [312, 941, 627, 1254],
+        "d41": [627, 941, 941, 1254],
+        "d42": [941, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-ac769f5f-dd3d-4f48-ac9b-853d1850ce30.png",
+      "sha256": "ebb387a16d94816451b83508286f7ed448bb864c71f4537f962261371e12f092",
+      "cells": {
+        "burrow-bat": [0, 0, 314, 314],
+        "blind-burrower": [314, 0, 623, 313],
+        "silk-hunter": [623, 0, 941, 314],
+        "hollowback": [941, 0, 1254, 314],
+        "root-dragon": [0, 314, 314, 627],
+        "silk-weaver": [314, 313, 627, 627],
+        "hedge-stalker": [627, 314, 935, 627],
+        "l13": [935, 314, 1254, 627],
+        "l14": [0, 627, 317, 941],
+        "d51": [317, 627, 625, 941],
+        "cinder-mouse": [625, 627, 936, 941],
+        "bellows-drake": [936, 627, 1254, 938],
+        "iron-mantis": [0, 941, 314, 1254],
+        "cinder-drake": [314, 941, 622, 1254],
+        "ashwing-wyvern": [622, 941, 939, 1254],
+        "ashwing-dragon": [939, 938, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-ab0088d4-b694-43af-acc8-40166924f945.png",
+      "sha256": "cccd1b29ea0fbb35a6f19630435f178ba0471ea937361e237665c73ec8e2c40c",
+      "cells": {
+        "l10": [0, 0, 314, 314],
+        "l11": [314, 0, 627, 314],
+        "d61": [627, 0, 939, 314],
+        "cave-moth": [939, 0, 1254, 314],
+        "quartz-beetle": [0, 314, 308, 627],
+        "chime-bat": [308, 314, 627, 627],
+        "geode-wyrm": [627, 314, 936, 627],
+        "l21": [936, 314, 1254, 627],
+        "l22": [0, 627, 314, 941],
+        "l24": [314, 627, 627, 939],
+        "d71": [627, 627, 941, 941],
+        "snow-rat": [941, 627, 1254, 941],
+        "shelf-stalker": [0, 941, 309, 1254],
+        "rime-mammoth": [309, 939, 627, 1254],
+        "l29": [627, 941, 941, 1254],
+        "d82": [941, 941, 1254, 1254]
+      }
+    },
+    {
+      "file": "exec-00fc07d8-f593-4190-b15e-6638e457665b.png",
+      "sha256": "ab17c217fefd120568b967a3ec8d755d2a2434835d62926b2eaabd1ccbaf8e25",
+      "cells": {
+        "bookworm": [0, 0, 314, 314],
+        "paper-moth": [314, 0, 627, 314],
+        "redactor": [627, 0, 931, 314]
       }
     }
   ]
