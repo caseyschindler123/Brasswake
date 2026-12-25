@@ -19,12 +19,20 @@ Complex. An older game project can accidentally replace current saves, artwork o
 
 Complex. Players may resume midway through a conversation or criminal encounter. Both changes must ship in one reviewed package. Use disposable characters for all checks.
 
-- [ ] Reconcile the full script rewrite and protection from murder below level 10. Check saved conversations, progression, the opening after reload, both sides of the level boundary, shakedowns and self-defense. Review phone and desktop captures.
+- [x] Reconcile the full script rewrite and protection from murder below level 10. Check saved conversations, progression, the opening after reload, both sides of the level boundary, shakedowns and self-defense. Review phone and desktop captures.
 - [ ] Reconcile the guides and rolling review against the published game. Verify the exact integrated commit and its package, then check hosted play and record the release.
 - [x] Check that a spoken response appears once on its button. Verify older saved lines, genuine decisions, long replies and the secondary exit controls on phone and desktop. See the [conversation review](2026-12-25-plain-english.md#reply-controls-before-release).
-- [ ] Verify a protected player gets a single warning per murderer encounter about the level 10 boundary. Check that the encounter leaves the main story and protections intact.
+- [x] Verify a protected player gets a single warning per murderer encounter about the level 10 boundary. Check that the encounter leaves the main story and protections intact.
 - [ ] After verified publication, have the cleanup owner identify obsolete duplicate worktrees. Independently verify the retained sources, recovery and clean rebuild. Remove only unchanged, confirmed duplicates in batches and verify the game again. Protect active work and set uncertain cases aside. Keep the inventory private.
 - [ ] After the workspace review, assess the player experience across the full game and individual towns. Report spoiler-free findings without editing the game.
+
+## Combined local checks
+
+The combined source at `86889e07` includes the [writing changes](2026-12-25-plain-english.md) and [encounter rules](2026-12-25-murderer-system.md#encounter-taunts). All 172 developer checks passed. Phone Chromium passed arrival, warrant payment, level protection, attempted shakedown and bounty board. Checked phone and desktop captures for long replies, choices and the overhead warning. These were emulated browser sessions with disposable characters.
+
+Across four synthetic configurations in 37 scenes, 1,597 saved positions from `70e5ed89` still opened with the same actions, choice IDs and lessons. Compared 1,298 response selections with the step-by-step script at `d6e62476`. Personal and shared progress and effects matched after allowing one revision per tap. Stale and wrong-character submissions were rejected. The comparison sampled positions directly and did not play through the game.
+
+The [post-cleanup sweep](https://github.com/caseyschindler123/Brasswake/actions/runs/51856350240) reported a canceled hit sound while reloading the saved payout. The two scripted combat reloads now wait for pending sound loads and queued effects. Keep the separate download check. A delayed unlock also started a click download while the world was loading. A delayed-activation probe reproduced the cancellation and then verified one entry download with the fix. Keep the network failure checks. Windows WebKit lacked Web Audio in the earlier local run. Require the GitHub WebKit result.
 
 ## Decisions
 
