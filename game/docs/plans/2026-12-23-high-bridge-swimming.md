@@ -12,4 +12,6 @@ The original North Street approach failed at the deck edge in desktop Chromium. 
 
 The generated map has 18 fixed crossings. Harbour bridge has shallow lips, so an initial survey looking for a fully deep straight path there failed. Check both directions over connected water at actual depth, including shallow transitions. The other 17 spans also have continuous deep lanes. The native tap regression checks one deep route both ways, stamina, same-position scene restoration and pedestrian edge protection. Focused checks cover mixed depth, current, saved footing, mount rules and the drawbridge. Reviewed desktop Chromium and 390×720 phone WebKit images at both levels. WebKit is emulated. This evidence does not include a physical phone, full account relaunch or hosted verification.
 
+**December 25 · Integrated locally.** [Living Wilderness checks](2026-12-23-living-wilderness.md#december-25-local-verification) now cover the 18-span survey and North Street swimming both directions with desktop Chromium and emulated phone Chromium and WebKit. The release remains pending as part of that build.
+
 See [crossing rules](../WORLD_ROUTES.md). The release owner can close this record after the selected source passes combined review, CI and hosted verification.
