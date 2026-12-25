@@ -721,7 +721,7 @@
     }
     if(rt.engagement)return;
     const danger=options.find(({other,target})=>(other.role==='murderer'||other.standing==='murderer')&&
-      !host.humanFacts?.(e,target)?.protected&&(other.level>rt.look.level+14||a.roleMemory?.killer===other.id));
+      !host.humanFacts?.(e,target)?.protected&&(other.level>rt.look.level+14||a.roleMemory?.killer===other.id&&a.roleMemory.until>view.roster.clock));
     if(danger&&rt.look.disposition!=='fearless'){
       if(travelerSight(e,null)&&(view.warnAt||0)<=view.roster.clock&&['heroic','helpful','cowardly'].includes(rt.look.altruism)){
         travelerActivity(e,'Murderer! Run!');

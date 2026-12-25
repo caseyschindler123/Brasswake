@@ -84,7 +84,8 @@ const CriminalLaw = (() => {
           if(typeof lead?.place==='string' && typeof lead.key==='string' &&
               Number.isFinite(lead.at) && lead.at>=0){
             leads[type]={place:lead.place.slice(0,95),key:lead.key.slice(0,30),at:lead.at,
-              label:type==='report'?'Reported crime':'Eyewitness sighting'};
+              label:type==='report'?'Reported crime':'Eyewitness sighting',
+              speaker:typeof lead.speaker==='string'?lead.speaker.slice(0,95):''};
           }
         }
         slot.criminalBounty={target:ref(tracking.target),warrantId:tracking.warrantId,leads,

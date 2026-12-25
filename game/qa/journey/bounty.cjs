@@ -136,10 +136,24 @@ async function bountyBoard(ctx) {
   assert.equal(crime,'attack','A first deliberate strike records an offense even if its SQL fails.');
   const pursue=page.locator('#combat-context').getByRole('button',{name:'Pursue',exact:true});
   await pursue.waitFor({timeout:12000});
+  await page.waitForFunction(id=>{
+    const person=Scene.ents().find(e=>e.adventurer?.id===id);
+    const range=person&&Scene.combatFacts(person);
+    return range?.lineOfFire && range.distance>=3 && range.distance<9;
+  },witness.id,{timeout:8000});
+  const position=await page.evaluate(()=>{
+    const {P}=Scene.debug();
+    return {x:P.fx,y:P.fy};
+  });
   await use(pursue);
   const stop=page.locator('#combat-context').getByRole('button',{name:'Stop pursuit',exact:true});
+  await stop.waitFor();
+  await page.waitForFunction(({x,y})=>{
+    const {P}=Scene.debug();
+    return Math.hypot(P.fx-x,P.fy-y)>.15;
+  },position,{timeout:5000});
   await use(stop);
-  assert.equal(await stop.isVisible(),false);
+  await stop.waitFor({state:'hidden'});
 }
 
 async function bilgeSanctuary(ctx){
@@ -216,7 +230,7 @@ async function bountySettlement(ctx) {
       if(Array.from({length:6},(_,i)=>[pos[0]+i,pos[1]]).every(dry)){pair=[pos,victim,[pos[0]+5,pos[1]]];break;}
     }
     if(!pair)throw Error('No open positions for the bounty settlement fixture.');
-    actor.at=pair[1];actor.scene=0;actor.wait=60;actor.hp=1;
+    actor.at=pair[1];actor.scene=0;actor.wait=60;
     actor.targetMemory=[{person:'p:'+__bw.S.uid,until:roster.clock+90}];
     witness.at=pair[2];witness.scene=0;witness.wait=60;
     const sword=__bw.makeItem('common',1,'weapon','swords',{random:()=>.25,id:'qa-warrant-sword'});
@@ -240,7 +254,12 @@ async function bountySettlement(ctx) {
   const query=await page.evaluate(()=>__bw.F?.task?.sql);
   assert.ok(query,'A live combat question supplies an answer in the disposable profile.');
   await page.getByRole('textbox',{name:'SQL query'}).fill(query);
-  await page.evaluate(()=>{window.restoreBountyRandom=Math.random;Math.random=()=>.035;});
+  await page.evaluate(()=>{
+    const e=__bw.F.ent;
+    e.adventurer.hp=e.combat.hp=1;
+    window.restoreBountyRandom=Math.random;
+    Math.random=()=>.035;
+  });
   try {
     await use(button('Run'));
     await page.waitForFunction(({key,gold,reward})=>{
@@ -353,10 +372,16 @@ async function shakedownLoss(ctx) {
     window.restoreShakedownRandom=Math.random;
     Math.random=()=>.91;
     Scene.hop(...pair[0]);
+    __bw.S.pos=pair[0];
     return {purse:bandit.purse,life:__bw.S.humanLife||0};
   });
   const offer=page.getByRole('button',{name:/^Offer 1 gold/});
   await offer.waitFor({timeout:15000});
+  const quote=await offer.innerText();
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enter();
+  await offer.waitFor({timeout:12000});
+  assert.equal(await offer.innerText(),quote,'Reloading preserves the exact pending offer.');
   await page.evaluate(()=>{Math.random=()=>.035;});
   await use(offer);
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).worlds[0].slots[0].deathPending,key);

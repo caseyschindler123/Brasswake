@@ -4676,10 +4676,12 @@
     return settled;
   }
 
-  function humanDamage(entity, target, attacker, victim, entry, damage) {
+  function humanDamage(entity, target, attacker, victim, entry, damage, casting) {
     if (!Number.isFinite(damage) || damage < 0) return false;
     if (!target) {
-      const impact=Math.max(0,Math.round(damage*(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),false)/100)));
+      const armor=1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),!!casting)/100;
+      const resistance=casting?Progression.resistFactor(S):1;
+      const impact=Math.max(0,Math.round(damage*armor*resistance));
       if (impact>=S.hp && S.hp>0) return criminalTransaction([],()=>{
         S.hp=0;
         settleHumanDeath(null,victim,attacker,entry);
@@ -4746,7 +4748,7 @@
         return {ok:true};
       }
       const before=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
-      if(!humanDamage(entity,target,attacker,victim,entry,detail.damage||0))return false;
+      if(!humanDamage(entity,target,attacker,victim,entry,detail.damage||0,detail.casting))return false;
       const remaining=target?.adventurer?.hp ?? target?.combat?.hp ?? S.hp;
       return {ok:true,damage:Math.max(0,before-remaining)};
     }
@@ -4871,7 +4873,7 @@
         S.criminalClues=[...(S.criminalClues||[]),clue.key].slice(-96);
         const leads=contract.leads ||= {};
         const field=clue.key.startsWith('report')?'report':'sighting';
-        if(!leads[field] || clue.at>leads[field].at)leads[field]=clue;
+        if(!leads[field] || clue.at>leads[field].at)leads[field]={...clue,speaker:entity.name};
       }
       return true;
     });
@@ -4936,7 +4938,7 @@
       if(active)for(const clue of Object.values(contract.leads||{})){
         const age=law.clock-clue.at;
         if(age<(clue.key.startsWith('sighting')?300:600))
-          rows.push({id:clue.key,name:clue.label,note:clue.place+' · '+Math.max(0,Math.floor(age/60))+' min ago'});
+          rows.push({id:clue.key,name:clue.label,note:[clue.place,clue.speaker,Math.max(0,Math.floor(age/60))+' min ago'].filter(Boolean).join(' · ')});
       }
       return {title:look.name,subtitle:'Circle '+look.circle+' · Lv '+look.level,rows,
         summary:estateMoney(warrant.amount),portrait:'bounty-person:'+warrant.id,
@@ -5031,7 +5033,7 @@
       const choice=CriminalLaw.eligibility(law,humanRef(null),victim,facts);
       if(!choice.ok)return fail();
       if(choice.confirm && confirmedHuman?.target!==e){
-        confirmedHuman={owner:S,target:e,life:victim.life,scene:facts.scene};
+        confirmedHuman={owner:S,target:e,life:victim.life,scene:facts.scene,standing:victim.standing};
         return menuOk();
       }
       queueMicrotask(()=>{registeredMenus.close();Combat.selectTarget(e);});
@@ -5057,7 +5059,7 @@
     if(apply && (!spatial?.lineOfFire || spatial.distance>(exchange?.definition?.range||1.35)))return false;
     const confirmation=confirmedHuman;
     const confirmed=confirmation?.owner===S && confirmation.target===e &&
-      confirmation.life===victim.life && confirmation.scene===facts.scene;
+      confirmation.life===victim.life && confirmation.scene===facts.scene && confirmation.standing===victim.standing;
     if(gate.confirm&&!confirmed){
       if(!livePaused())inspectHuman(e);
       return false;
@@ -5112,11 +5114,24 @@
     queueMicrotask(()=>Combat.selectTarget(e));
     return true;
   }
+  function resumeHumanDemand() {
+    if(F || activePursuit() || registeredMenus?.current() || openingPresentation())return;
+    const victim=humanRef(null), law=humanLaw();
+    const demand=law.demands.find(d=>!d.result && d.until>law.clock && CriminalLaw.same(d.victim,victim));
+    const bandit=demand && humanEntity(demand.bandit.id);
+    if(!bandit || !CriminalLaw.same(demand.bandit,humanRef(bandit)))return;
+    const facts=humanFacts(bandit,null), contact=Scene.theftFacts(bandit);
+    if(!facts.protected && facts.scene===demand.scene && contact?.lineOfFire && contact.distance<=2){
+      registeredMenus.open({pageId:'bounty.shakedown',params:{demandId:demand.id}});
+    }
+  }
+
   function humanCombatTick(dt,moving,swimming) {
     if(!livePaused() && S?.path){
       CriminalLaw.tick(humanLaw(),dt,humanRef(null));
       tickBlackwakeVoyage(dt);
       checkBilgeIntroduction();
+      if(!widowDialog?.open)resumeHumanDemand();
     }
     let closing=false;
     const chase=humanPursuit;
