@@ -1,0 +1,171 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const saves = require('../../src/progression_snapshots');
+const worlds = require('../../src/character_worlds');
+const reset = require('../../src/progression_reset');
+const deletion = require('../../src/deletion_rules');
+const expansion = require('../../src/world_expansion_save');
+const {key, history, account, preserved} = require('./data.cjs');
+
+test('Device upgrades preserve identity, including inactive worlds, and have deterministic calendars', () => {
+  const original = account(), before = structuredClone(original);
+  const first = worlds.normalize(saves.accountFrom(original));
+  preserved(first, before);
+  const clocks = a => a.worlds.map(w => w.calendar);
+  assert.deepEqual(clocks(first), clocks(worlds.normalize(original)));
+  assert.equal(new Set(clocks(first).map(c => c.seed)).size, 3);
+  assert.equal(worlds.select(first, 2), true);
+  assert.equal(worlds.select(first, 3), false);
+  first.slots[4].bank.gold++;
+  const saved = JSON.parse(JSON.stringify(first));
+  assert.ok(!Object.hasOwn(saved, 'slots'));
+  const expected = account();
+  expected.world = 2;
+  expected.worlds[2].slots[4].bank.gold++;
+  preserved(worlds.normalize(saves.accountFrom(saved)), expected);
+  assert.deepEqual(original, before);
+  for (const breakIt of [
+    a => { a.world = 4; }, a => { a.worlds.pop(); }, a => { a.worlds[2].main = 2; },
+    a => { a.worlds[1].slots[4].uid = ''; }, a => { a.worlds[0].slots[4].progression.era = 0; },
+    a => { a.v = 11; }, a => { a.rev = -1; }, a => { a.worlds[0].learning = {rev: -1}; }
+  ]) {
+    const bad = account();
+    breakIt(bad);
+    assert.equal(saves.accountFrom(bad), null);
+  }
+  // Verify the comparison itself rejects valid-looking swapped and lost records.
+  for (const breakIt of [
+    a => { a.worlds.reverse(); }, a => { a.worlds[1].slots[4].bank.gold--; },
+    a => { a.worlds[1].slots[4].progression.xpReceipts = {}; }
+  ]) {
+    const bad = account();
+    breakIt(bad);
+    assert.throws(() => preserved(bad, original), assert.AssertionError);
+  }
+});
+
+test('Old rosters require explicit reset; only their household and learning survive, exactly once', () => {
+  const world = {
+    main: 0, cur: 0, slots: [{uid: 'former', stats: {ok: 2}}, null, null, null, null],
+    homes: [{furnishings: {pieces: [{id: 1, owner: 'former'}]}}], cmds: {},
+    farm: {stable: {animals: {pony: {rider: 'former'}}}}
+  };
+  for (const v of [6, 7, 8, 9]) {
+    const input = {v, rev: 37, ...v === 9 ? {world: 1, worlds: [world, world, world]} : world};
+    const raw = JSON.stringify(input);
+    assert.equal(saves.accountFrom(input), null);
+    assert.equal(reset.convert(input).ok, false);
+    const out = reset.convert(input, {targetEra: 1});
+    assert.equal(out.ok, true);
+    assert.equal(out.counts.characters, v === 9 ? 3 : 1);
+    const w = out.account.worlds[out.account.world];
+    assert.equal(w.main, -1);
+    assert.equal(w.cur, -1);
+    assert.deepEqual(w.slots, Array(5).fill(null));
+    assert.deepEqual(w.homes, [{furnishings: {pieces: [{id: 1}]}}]);
+    assert.equal(w.farm.stable.animals.pony.rider, null);
+    assert.equal(w.cmds.intro, 2);
+    assert.ok(w.learning.introduced.select);
+    assert.equal(out.account.progressionReset.sourceVersion, v);
+    assert.deepEqual(saves.accountFrom(out.account), out.account);
+    assert.equal(JSON.stringify(input), raw);
+  }
+});
+
+test('Surface migration translates land, occupants, boats and return points only once', () => {
+  const w = {
+    slots: [{region: 1, pos: [320,930], dungeon: {r: 1, back: [321,930], pos: [2,3]},
+      remains: {x: 322, y: 930, r: 1}, boats: {fleet: [{id:'skiff', bodyId:'central-lake', x: 502, y: 640}]}}],
+    homes: [{x:320, y:930, r:1, land:['320,930'], gate:{from:'320,930', to:'321,930'}}]
+  };
+  expansion.migrateWorld(w);
+  const s = w.slots[0];
+  assert.deepEqual(s.pos, [987,2110]);
+  assert.deepEqual(s.dungeon, {r: 1, back: [988,2110], pos:[2,3]});
+  assert.deepEqual(s.remains, {x:989, y:2110, r:1});
+  assert.deepEqual(s.boats.fleet[0], {id:'skiff', bodyId:'central-lake', x:1293, y:1630});
+  assert.deepEqual(w.homes[0].land, ['987,2110']);
+  assert.equal(w.homes[0].gate.to, '988,2110');
+  const after = structuredClone(w);
+  expansion.migrateWorld(w);
+  assert.deepEqual(w, after);
+});
+
+test('Destructive confirmations bind to one live account, world and character', () => {
+  const a = account();
+  const ticket = deletion.begin(a, 'character', 4);
+  assert.equal(deletion.commit(ticket, a, 'Rowan'), false);
+  const second = deletion.advance(ticket, a);
+  assert.equal(deletion.commit(second, structuredClone(a), 'Rowan'), false);
+  a.world = 1;
+  assert.equal(deletion.commit(second, a, 'Rowan'), false);
+  a.world = 0;
+  assert.equal(deletion.commit(second, a, 'Aster'), false);
+  a.worlds[0].slots[4] = a.worlds[2].slots[4];
+  assert.equal(deletion.commit(second, a, 'Rowan'), false);
+  a.worlds[0].slots[4] = account().worlds[0].slots[4];
+  assert.ok(deletion.commit(second, a, 'Rowan'));
+  assert.equal(deletion.commit(second, a, 'Rowan'), false);
+  const expected = account();
+  expected.worlds[0].slots[4] = null;
+  assert.deepEqual(a, expected);
+  const del = deletion.advance(deletion.begin(a, 'world'), a);
+  assert.equal(deletion.commit(del, a, 'DELETE WORLD 2', worlds.freshWorld), false);
+  assert.ok(deletion.commit(del, a, 'DELETE WORLD 1', worlds.freshWorld));
+  assert.deepEqual(a.worlds[0].slots, Array(5).fill(null));
+  assert.deepEqual(a.worlds.slice(1), expected.worlds.slice(1));
+});
+
+test('Pre-write protection rejects changed owners, lost writes, malformed history and failed verification', () => {
+  const rows = new Map();
+  const store = {getItem: k => rows.get(k) ?? null, setItem: (k, v) => rows.set(k, v)};
+  const build = i => String(i).padStart(64, '0');
+  for (let n = 1; n <= 5; n++) {
+    rows.set(key, 'v' + n);
+    saves.protect(store, 'v' + n, build(n), n);
+  }
+  const expected = ['v5', 'v4', 'v3'];
+  const before = rows.get(history);
+  rows.set(key, 'v6');
+  saves.protect(store, 'v6', build(5));
+  assert.equal(rows.get(history), before);
+  assert.deepEqual(saves.history(store).copies.map(c => c.raw), expected);
+  assert.throws(() => saves.protect(store, 'v5', build(6)), /changed/);
+  assert.throws(() => saves.protect(store, 'v6', 'unknown'), /build/);
+  assert.throws(() => saves.protect({...store, setItem() {}}, 'v6', build(6)), /confirm/);
+  assert.throws(() => saves.protect({...store, setItem(k,v) {rows.set(k,v); rows.set(key, 'other tab');}},
+    'v6', build(6)), /confirm/);
+  assert.equal(rows.get(key), 'other tab');
+  rows.set(history, '{}');
+  assert.throws(() => saves.protect(store, 'other tab', build(7)), /Unreadable/);
+  assert.equal(rows.get(history), '{}');
+});
+
+test('Sync never merges divergent characters or resurrects a missing remote', () => {
+  const base = {id: 'checkpoint-base', json: 'base'};
+  const local = saves.descendant({id: 'checkpoint-left', json: 'local'}, base);
+  const remote = saves.descendant({id: 'checkpoint-right', json: 'remote'}, base);
+  const later = saves.descendant({id:'checkpoint-later', json:'later'}, remote);
+  for (const [l, r, result] of [
+    [local, remote, 'conflict'], [local, null, 'conflict'], [local, base, 'upload'],
+    [base, later, 'download'], [remote, remote, 'same'], [base, {}, 'invalid']
+  ]) assert.equal(saves.transition({local: l, remote: r, baseId: base.id}), result);
+  assert.equal(saves.transition({local, remote}), 'conflict');
+});
+
+if (process.env.BW_DEEP === '1') test('Every active position survives serialization with sparse and full rosters', () => {
+  for (const full of [true, false]) for (let w = 0; w < 3; w++) for (let i = 0; i < 5; i++) {
+    const a = account();
+    a.world = w;
+    for (const [n, world] of a.worlds.entries()) {
+      world.cur = world.main = i;
+      const template = world.slots[0];
+      for (let j = 0; j < 5; j++) world.slots[j] = full || j === i
+        ? {...template, uid: 'slot-' + n + '-' + j} : null;
+    }
+    const after = worlds.normalize(saves.accountFrom(JSON.parse(JSON.stringify(a))));
+    preserved(after, a);
+    assert.equal(after.slots[i].uid, 'slot-' + w + '-' + i);
+  }
+});
