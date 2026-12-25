@@ -984,6 +984,9 @@ const Sound = (() => {
   }
   function warmEffects(idlePicker = false) {
     if (entryAudio || fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
+    // A delayed audio unlock can arrive after the picker drained its requests.
+    // Leave the click to prepareEntry once the world is built.
+    if (src()?.entering) return;
     // A Play gesture can be followed by a long synchronous world build.
     // Warm menu feedback now. The restored scene requests its own pack.
     if (src()?.title && !idlePicker) { loadEffect('s_click', false); return; }
